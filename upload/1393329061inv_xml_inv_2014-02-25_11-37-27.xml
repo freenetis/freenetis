@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?><dat:dataPack id="inv_2014-02-25_11-37-27" ico="71251626" application="FreenetIS" version="2.0" note="Imported from FreenetIS" xmlns:dat="http://www.stormware.cz/schema/version_2/data.xsd" xmlns:inv="http://www.stormware.cz/schema/version_2/invoice.xsd" xmlns:typ="http://www.stormware.cz/schema/version_2/type.xsd" >
+<dat:dataPackItem id="DP11100025" version="2.0" >
+	<inv:invoice version="2.0" >
+		<inv:invoiceHeader>
+			<inv:invoiceType>issuedInvoice</inv:invoiceType>
+			<inv:number>
+				<typ:numberRequested>11100025</typ:numberRequested>
+			</inv:number>
+			<inv:symVar>11100070</inv:symVar>
+			<inv:date>2014-02-10</inv:date>
+			<inv:dateTax>2014-02-10</inv:dateTax>
+			<inv:dateDue>2014-02-24</inv:dateDue>
+			<inv:partnerIdentity>
+				<typ:address>
+					<typ:company>Firma2</typ:company>
+					<typ:name>Adam Saňák</typ:name>
+					<typ:city>Slavičín</typ:city>
+					<typ:street>K Hájenkám 811</typ:street>
+					<typ:zip>76321</typ:zip>
+					<typ:ico>41725836</typ:ico>
+					<typ:dic>cz14253698</typ:dic>
+					<typ:country>
+						<typ:ids>Slovakia</typ:ids>
+					</typ:country>
+					<typ:phone>732920647</typ:phone>
+					<typ:email>adam.sanak@seznam.cz</typ:email>
+				</typ:address>
+			</inv:partnerIdentity>
+			<inv:myIdentity>
+				<typ:address>
+					<typ:company>Občanské sdružení UnArt Slavičín</typ:company>
+					<typ:city>Slavičín</typ:city>
+					<typ:street>1 594</typ:street>
+					<typ:zip>76321</typ:zip>
+					<typ:ico>71251626</typ:ico>
+					<typ:dic></typ:dic>
+					<typ:phone>774720193</typ:phone>
+					<typ:email>unart@unart.cz</typ:email>
+				</typ:address>
+			</inv:myIdentity>
+				<inv:numberOrder>32165</inv:numberOrder>
+			<inv:dateOrder>2014-02-10</inv:dateOrder>
+				<inv:paymentType>
+				<typ:paymentType>draft</typ:paymentType>
+			</inv:paymentType>
+		<inv:account>					
+			<typ:accountNo>1117780287</typ:accountNo>
+			<typ:bankCode>0300</typ:bankCode>
+		</inv:account>
+			<inv:symConst>1324</inv:symConst>
+					<inv:note>note</inv:note>
+			<inv:intNote>Import XML z FreenetISu.</inv:intNote>
+		</inv:invoiceHeader>
+		<inv:invoiceDetail>
+
+			<inv:invoiceItem>
+				<inv:text>test</inv:text>
+				<inv:quantity>1</inv:quantity>
+				<inv:payVAT>false</inv:payVAT>
+				<inv:rateVAT>high</inv:rateVAT>
+				<inv:discountPercentage>10</inv:discountPercentage>
+
+					<inv:homeCurrency>
+						<typ:unitPrice>100</typ:unitPrice>
+					<typ:price>90</typ:price>
+					<typ:priceVAT>18.9</typ:priceVAT>
+					<typ:priceSum>108.9</typ:priceSum>
+					</inv:homeCurrency>
+					<inv:code>3124</inv:code>
+			</inv:invoiceItem>	
+	
+			<inv:invoiceItem>
+				<inv:text>test2</inv:text>
+				<inv:quantity>2</inv:quantity>
+				<inv:payVAT>false</inv:payVAT>
+				<inv:rateVAT>high</inv:rateVAT>
+				<inv:discountPercentage>10</inv:discountPercentage>
+
+					<inv:homeCurrency>
+						<typ:unitPrice>100</typ:unitPrice>
+					<typ:price>180</typ:price>
+					<typ:priceVAT>37.8</typ:priceVAT>
+					<typ:priceSum>217.8</typ:priceSum>
+					</inv:homeCurrency>
+					<inv:code>1598</inv:code>
+			</inv:invoiceItem>	
+	
+			<inv:invoiceItem>
+				<inv:text>test3</inv:text>
+				<inv:quantity>1</inv:quantity>
+				<inv:payVAT>false</inv:payVAT>
+				<inv:rateVAT>none</inv:rateVAT>
+				<inv:discountPercentage>10</inv:discountPercentage>
+
+					<inv:homeCurrency>
+						<typ:unitPrice>100</typ:unitPrice>
+					<typ:price>90</typ:price>
+					<typ:priceVAT>0</typ:priceVAT>
+					<typ:priceSum>90</typ:priceSum>
+					</inv:homeCurrency>
+					<inv:code>4165</inv:code>
+			</inv:invoiceItem>	
+	
+			<inv:invoiceItem>
+				<inv:text>test3</inv:text>
+				<inv:quantity>1</inv:quantity>
+				<inv:payVAT>false</inv:payVAT>
+				<inv:rateVAT>low</inv:rateVAT>
+				<inv:discountPercentage>10</inv:discountPercentage>
+
+					<inv:homeCurrency>
+						<typ:unitPrice>100</typ:unitPrice>
+					<typ:price>90</typ:price>
+					<typ:priceVAT>13.5</typ:priceVAT>
+					<typ:priceSum>103.5</typ:priceSum>
+					</inv:homeCurrency>
+					<inv:code>1289</inv:code>
+			</inv:invoiceItem>	
+			</inv:invoiceDetail>
+		
+		
+		<inv:invoiceSummary>
+			<inv:roundingDocument>none</inv:roundingDocument>
+			<inv:homeCurrency>
+				<typ:priceNone>90</typ:priceNone>
+				<typ:priceLow>90</typ:priceLow>
+				<typ:priceLowVAT>13.5</typ:priceLowVAT>
+				<typ:priceLowSum>103.5</typ:priceLowSum>
+				<typ:priceHigh>180</typ:priceHigh>
+				<typ:priceHighVAT>37.8</typ:priceHighVAT>
+				<typ:priceHighSum>217.8</typ:priceHighSum>
+				<typ:round>
+					<typ:priceRound>0</typ:priceRound>
+				</typ:round>
+			</inv:homeCurrency>
+		</inv:invoiceSummary>
+	</inv:invoice>
+</dat:dataPackItem>
+<dat:dataPackItem id="DP11100026" version="2.0" >
+	<inv:invoice version="2.0" >
+		<inv:invoiceHeader>
+			<inv:invoiceType>issuedInvoice</inv:invoiceType>
+			<inv:number>
+				<typ:numberRequested>11100071</typ:numberRequested>
+			</inv:number>
+			<inv:symVar></inv:symVar>
+			<inv:date>2014-02-10</inv:date>
+			<inv:dateTax>2014-02-10</inv:dateTax>
+			<inv:dateDue>2014-02-24</inv:dateDue>
+			<inv:partnerIdentity>
+				<typ:address>
+					<typ:company>Adam Smolík</typ:company>
+					<typ:name></typ:name>
+					<typ:city>Bohuslavice nad Vláří</typ:city>
+					<typ:street>Bohuslavice nad Vláří 79</typ:street>
+					<typ:zip>76321</typ:zip>
+					<typ:ico></typ:ico>
+					<typ:dic></typ:dic>
+					<typ:country>
+						<typ:ids>Slovakia</typ:ids>
+					</typ:country>
+					<typ:phone></typ:phone>
+					<typ:email></typ:email>
+				</typ:address>
+			</inv:partnerIdentity>
+			<inv:myIdentity>
+				<typ:address>
+					<typ:company>Občanské sdružení UnArt Slavičín</typ:company>
+					<typ:city>Slavičín</typ:city>
+					<typ:street>1 594</typ:street>
+					<typ:zip>76321</typ:zip>
+					<typ:ico>71251626</typ:ico>
+					<typ:dic></typ:dic>
+          <typ:country>
+						<typ:ids>Slovakia</typ:ids>
+					</typ:country>
+					<typ:phone>774720193</typ:phone>
+					<typ:email>unart@unart.cz</typ:email>
+				</typ:address>
+			</inv:myIdentity>
+				<inv:paymentType>
+				<typ:paymentType>cash</typ:paymentType>
+			</inv:paymentType>
+			<inv:note></inv:note>
+			<inv:intNote>Import XML z FreenetISu.</inv:intNote>
+		</inv:invoiceHeader>
+		<inv:invoiceDetail>
+
+			<inv:invoiceItem>
+				<inv:text>test</inv:text>
+				<inv:quantity>1</inv:quantity>
+				<inv:payVAT>false</inv:payVAT>
+				<inv:rateVAT>high</inv:rateVAT>
+				<inv:discountPercentage>0</inv:discountPercentage>
+
+					<inv:homeCurrency>
+						<typ:unitPrice>97</typ:unitPrice>
+					<typ:price>97</typ:price>
+					<typ:priceVAT>20.37</typ:priceVAT>
+					<typ:priceSum>117.37</typ:priceSum>
+					</inv:homeCurrency>
+					<inv:code>98745</inv:code>
+			</inv:invoiceItem>	
+			</inv:invoiceDetail>
+		
+		
+		<inv:invoiceSummary>
+			<inv:roundingDocument>up2one</inv:roundingDocument>
+			<inv:homeCurrency>
+				<typ:priceNone>0</typ:priceNone>
+				<typ:priceLow>0</typ:priceLow>
+				<typ:priceLowVAT>0</typ:priceLowVAT>
+				<typ:priceLowSum>0</typ:priceLowSum>
+				<typ:priceHigh>97</typ:priceHigh>
+				<typ:priceHighVAT>20.37</typ:priceHighVAT>
+				<typ:priceHighSum>117.37</typ:priceHighSum>
+				<typ:round>
+					<typ:priceRound>0.63</typ:priceRound>
+				</typ:round>
+			</inv:homeCurrency>
+		</inv:invoiceSummary>
+	</inv:invoice>
+</dat:dataPackItem>
+</dat:dataPack>

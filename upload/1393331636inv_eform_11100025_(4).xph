@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="CP852"?><eform version="1.3"><invoice version="1.5"><documenttax number="11100025" date="2014-02-10" datetax="2014-02-10" datedue="2014-02-24" symvar="11100025" symconst="11100025" symspec"=1234" numberorder="32165" >note</documenttax><invoiceitem code="3124" quantity="1" price="90" payvat="yes" ratevat="high" pricesum="90" pricesumvat="108.9">test</invoiceitem><invoiceitem code="1598" quantity="2" price="90" payvat="yes" ratevat="high" pricesum="180" pricesumvat="217.8">test2</invoiceitem><invoiceitem code="4165" quantity="1" price="90" payvat="yes" ratevat="none" pricesum="90" pricesumvat="90">test3</invoiceitem><invoiceitem code="1289" quantity="1" price="90" payvat="yes" ratevat="low" pricesum="90" pricesumvat="103.5">test3</invoiceitem><pricestax pricehigh="180" pricehighvat="217.8" pricelow="90" pricelowvat="103.5" pricenone="90" priceround="51.3" roundingdocument="up2one" priceRoundSum="360" priceRoundSumVAT="411.3"><supplier>
+	<company>ObüanskÇ sdrußen° UnArt Slaviü°n</company>
+	<street>1 594</street>
+	<city>Slaviü°n</city>
+	<psc>76321</psc>
+	<ico>71251626</ico>
+	<dic></dic>
+	<tel>774720193</tel>
+	<fax></fax>
+	<email>unart@unart.cz</email>
+	<remark></remark>
+</supplier>
+<customer>
+	<company>Firma2</company>
+	<name>Adam SaÂ†k</name>
+	<street>K H†jenk†m 811</street>
+	<city>Slaviü°n</city>
+	<psc>76321</psc>
+	<ico>41725836</ico>
+	<dic>cz14253698</dic>
+	<tel>732920647</tel>
+	<fax></fax>
+	<email>adam.sanak@seznam.cz</email>
+	<remark></remark>
+</customer>
+<payment paytype="draft" payType="draft" payvat="yes" accountno="1117780287" bankcode="0300"></payment></pricestax>
+</invoice>
+</eform>

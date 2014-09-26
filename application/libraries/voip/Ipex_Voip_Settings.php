@@ -1,0 +1,59 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ * 
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ * 
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ * 
+ */
+
+/**
+ * VoIP settings for IPEX provider.
+ */
+class Ipex_Voip_Settings extends Voip_Settings
+{	
+	/*
+	 * @Override
+	 */
+	public function get_fields()
+	{	
+		return array
+		(
+			// domain
+			'domain' => array
+			(
+				'type'		=> self::TYPE_INPUT,
+				'name'		=> __('Domain') . ' ' . __('for webservice'),
+				'help'		=> 'domain_ipex',
+				'rules'		=> 'length[10,200]'
+			),
+			// username
+			'username' => array
+			(
+				'type'		=> self::TYPE_INPUT,
+				'name'		=> __('Username') . ' ' . __('for webservice'),
+				'rules'		=> 'length[5,20]'
+			),
+			// password
+			'password' => array
+			(
+				'type'		=> self::TYPE_INPUT,
+				'name'		=> __('Password') . ' ' . __('for webservice'),
+				'rules'		=> 'length[5,20]'
+			),
+			//fee type
+			'fee' => array
+			(
+				'type'		=> self::TYPE_DROPDOWN,
+				'name'		=> __('Fee type'),
+				'options'	=> ORM::factory('enum_type')
+									->where('type_id', Enum_type_Model::FEE_TYPE_ID)
+									->select_list('id', 'value')
+			)
+		);
+	}	
+}

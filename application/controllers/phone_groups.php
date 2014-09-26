@@ -1,0 +1,827 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ * 
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ * 
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ * 
+ */
+
+/**
+ * Controller performs actions over phone groups.
+ *
+ * @author Jan Dubina
+ * @package Controller
+ */
+class Phone_groups_Controller extends Controller
+{
+	/**
+	 * Check if phone invoices are enabled
+	 * 
+	 * @author Jan Dubina
+	 */
+	public function __construct()
+	{
+		parent::__construct();
+		
+	    // phone invoices are not enabled, quit
+	    if (!Settings::get('phone_invoices_enabled'))
+			Controller::error(ACCESS);
+	}
+	
+	/**
+	 * Index redirects to phone groups show all
+	 */
+	public function index()
+	{
+		url::redirect('phone_groups/show_all');
+	}
+
+	/**
+	 * Shows phone group
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $phone_group_id id of phone group to show
+	 */
+	public function show($phone_group_id = NULL)
+	{
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+			Controller::error (RECORD);
+
+		// access rights
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
+										$phone_group->member_id) ||
+			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices', 
+										$phone_group->member_id))
+			Controller::Error(ACCESS);
+		
+		//get member
+		$member = new Member_Model($phone_group->member_id);
+		
+		$phone_group_model = new Phone_group_Model();
+		$phone_numbers = $phone_group_model->get_numbers_in_group($phone_group->id);
+
+		// create grid for phone numbers
+		$ngrid = new Grid('phone_group_numbers', NULL, array
+		(
+				'use_paginator'	=> false,
+				'use_selector'	=> false
+		));
+
+
+		$ngrid->order_field('id');
+		
+		$ngrid->field('number');
+		
+		$ngrid->field('name');
+		
+		$actions = $ngrid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('user_id')
+					->icon_action('show')
+					->url('contacts/show_by_user');
+		}
+
+		// access control
+		if ($this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->url('phone_groups/delete_phone_number')
+					->class('delete_link');
+		}
+
+		$ngrid->datasource($phone_numbers);
+
+		// create grid for invoices
+		$phone_invoice_user = new Phone_invoice_user_Model();
+		$invoices = $phone_invoice_user->get_all_invoices_for_group($phone_group->id);
+
+		$igrid = new Grid('phone_group_numbers', NULL, array
+		(
+				'use_paginator'	=> false,
+				'use_selector'	=> false
+		));
+
+		$igrid->order_field('id');
+		
+		$igrid->order_field('date_of_issuance')
+				->label(__('Date of issue'));
+		
+		$igrid->order_field('billing_period_from');
+		
+		$igrid->order_field('billing_period_to');
+		
+		if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
+		{
+			$igrid->order_callback_field('price_private')
+					->label(__('Price vat'))
+					->callback('callback::money', 'no_transfer', 'print_zero');
+		}
+		else
+		{
+			$igrid->order_callback_field('price_private')
+					->label(__('Private') . '&nbsp;' . help::hint('price_tax'))
+					->callback('callback::money', 'no_transfer', 'print_zero');
+			
+			$igrid->order_callback_field('price_company')
+					->label(__('Company') . '&nbsp;' . help::hint('price_tax'))
+					->callback('callback::money', 'no_transfer', 'print_zero');
+		}
+		
+		$actions = $igrid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
+									$phone_group->member_id))
+		{
+			$actions->add_action()
+					->icon_action('show')
+					->label('Show details')
+					->url('phone_invoices/show_group_details2/' . $phone_group->id);
+		}
+		
+		if ($this->acl_check_view('Invoices_Controller', 'invoices', $phone_group->member_id))
+		{
+			$actions->add_action('invoice_id')
+					->icon_action('money')
+					->label('Show invoice')
+					->url('invoices/show');
+		}
+
+		$igrid->datasource($invoices);
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('phone_groups/show_all', 'Phone groups',
+						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+				->text($phone_group->name . ' (' . $phone_group->id . ')');
+
+		$view = new View('main');
+		$view->title = __('Show phone group');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('phone_groups/show');
+		$view->content->headline = __('Show phone group');
+		$view->content->phone_group = $phone_group;
+		$view->content->member = $member;
+		$view->content->ngrid = $ngrid;
+		$view->content->igrid = $igrid;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Shows all phone groups table
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param integer $page_word
+	 * @param integer $page
+	 */
+	public function show_all(
+			$limit_results = 200, $order_by = 'id', $order_by_direction = 'ASC',
+			$page_word = null, $page = 1)
+	{
+		// access rights
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+			Controller::Error(ACCESS);
+
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+
+		// parameters control
+		$allowed_order_type = array
+		(
+			'id', 'member', 'name', 'type'
+		);
+		
+		if (!in_array(strtolower($order_by), $allowed_order_type))
+			$order_by = 'id';
+		
+		if (strtolower($order_by_direction) != 'desc')
+			$order_by_direction = 'asc';
+		
+		$filter_form = Phone_groups_Controller::create_filter_form();
+		
+		$phone_group_model = new Phone_group_Model();
+
+		$total_phone_groups = $phone_group_model->count_all_phone_groups($filter_form->as_sql());
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_phone_groups)
+			$sql_offset = 0;
+
+		$phone_groups = $phone_group_model->get_all_phone_groups(
+				$sql_offset, $limit_results, $order_by, 
+				$order_by_direction, $filter_form->as_sql()
+		);
+		
+		// path to form
+		$path = Config::get('lang') . '/phone_groups/show_all/' . $limit_results . '/'
+				. $order_by . '/' . $order_by_direction.'/'
+				. $page_word. '/' . $page;
+		
+		// create grid
+		$grid = new Grid('invoices', '', array
+		(
+				'use_paginator'				=> true,
+				'use_selector'				=> true,
+				'current'					=> $limit_results,
+				'selector_increace'			=> 200,
+				'selector_min'				=> 200,
+				'selector_max_multiplier'	=> 10,
+				'base_url'					=> $path,
+				'uri_segment'				=> 'page',
+				'total_items'				=> $total_phone_groups,
+				'items_per_page'			=> $limit_results,
+				'style'						=> 'classic',
+				'order_by'					=> $order_by,
+				'order_by_direction'		=> $order_by_direction,
+				'limit_results'				=> $limit_results,
+				'filter'					=> $filter_form
+		));
+
+		// access control
+		if ($this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
+		{
+			$grid->add_new_button('phone_groups/add', __('Add new phone group'));
+		}
+		
+		$grid->order_field('id');
+		
+		$grid->order_field('name');
+		
+		$grid->order_callback_field('member')
+				->callback('callback::member_field');
+		
+		$grid->order_callback_field('type')
+				->callback('callback::phone_group_type_field');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('phone_groups/show');
+		}
+
+		// access control
+		if ($this->acl_check_edit('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->url('phone_groups/edit');
+		}
+
+		// access control
+		if ($this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->url('phone_groups/delete')
+					->class('delete_link');
+		}
+		
+		$grid->datasource($phone_groups);
+
+		$view = new View('main');
+		$view->title = __('List of all phone groups');
+		$view->breadcrumbs = __('Phone groups');
+		$view->content = new View('show_all');
+		$view->content->headline = __('List of all phone groups');
+		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Shows members phone groups
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $member_id
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param integer $page_word
+	 * @param integer $page
+	 */
+	public function show_by_member($member_id = null)
+	{
+		if (!$member_id || !is_numeric($member_id))
+			Controller::error (PARAMETER);
+		
+		$member = new Member_Model($member_id);
+		
+		if (!$member || !$member->id)
+			Controller::error (RECORD);
+		
+		// access rights
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups', $member->id))
+			Controller::Error(ACCESS);
+		
+		$phone_group_model = new Phone_group_Model();
+		$phone_groups = $phone_group_model->get_members_phone_groups($member->id);
+		
+		$total_phone_groups = $phone_groups->count();
+		
+		// create grid
+		$grid = new Grid('invoices', '', array
+		(
+				'use_paginator'				=> false,
+				'use_selector'				=> false,
+				'total_items'				=> $total_phone_groups,
+		));
+
+		// access control
+		if ($this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
+		{
+			$grid->add_new_button('phone_groups/add', __('Add new phone group'));
+		}
+		
+		$grid->order_field('id');
+		
+		$grid->order_field('name');
+		
+		$grid->order_callback_field('type')
+				->callback('callback::phone_group_type_field');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups', $member->id))
+		{
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('phone_groups/show');
+		}
+
+		// access control
+		if ($this->acl_check_edit('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->url('phone_groups/edit');
+		}
+
+		// access control
+		if ($this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->url('phone_groups/delete')
+					->class('delete_link');
+		}
+		
+		$grid->datasource($phone_groups);
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller','members'))
+				->link('members/show/' . $member->id,
+						'ID ' . $member->id . ' - ' . $member->name,
+						$this->acl_check_view('Members_Controller','members', $member->id))
+				->text('Phone groups');
+		
+		$view = new View('main');
+		$view->title = __('Phone groups of member') . ' ' . $member->name;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('show_all');
+		$view->content->headline = __('Phone groups of member') . ' ' . $member->name;
+		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Adds new phone group
+	 * 
+	 * @author Jan Dubina
+	 */
+	public function add()
+	{
+		// access rights
+		if (!$this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
+			Controller::Error(ACCESS);
+
+		//get members
+		$member_model = new Member_Model();
+		$members = $member_model->get_members_without_phone_group()->as_array();
+		
+		$arr_members = array();
+		
+		foreach ($members as $member)
+			$arr_members[$member->id] = $member->name;
+		
+		//get phone group types
+		$types = Phone_group_Model::get_types();
+		
+		// creates form
+		$this->form = new Forge();
+
+		$this->form->group('Basic information');
+		
+		$this->form->input('name')
+				->rules('required|length[3,200]');
+		
+		$this->form->dropdown('member_id')
+				->label('Member')
+				->rules('required')
+				->options($arr_members)
+				->style('width:200px');
+		
+		$this->form->dropdown('type')
+				->rules('required')
+				->options($types)
+				->style('width:200px');
+
+		$this->form->submit('Add');
+		
+
+		//if form is validated
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array();
+
+			// creates new phone group
+			$phone_group = new Phone_group_Model();
+			$phone_group->name = $form_data['name'];
+			$phone_group->member_id = $form_data['member_id'];
+			$phone_group->type = $form_data['type'];
+			
+			// success
+			if ($phone_group->save())
+				status::success('Phone group has been successfully added');
+			else
+				status::error('Error - cannot add phone group.');
+			
+			$this->redirect('phone_groups/show_all');
+		} else {
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('phone_groups/show_all', 'Phone groups',
+							$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+					->text('Add new phone group');
+
+			$view = new View('main');
+			$view->title = __('Add new phone group');
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('form');
+			$view->content->headline = __('Add new phone group');
+			$view->content->link_back = '';
+			$view->content->form = $this->form->html();
+			$view->render(TRUE);
+		}
+	}
+
+	/**
+	 * Edits phone group
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $phone_group_id	id of phone group to edit
+	 */
+	public function edit($phone_group_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_edit('Phone_groups_Controller', 'phone_groups'))
+			Controller::Error(ACCESS);
+
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+			url::redirect('phone_groups');
+
+		//get types
+		$types = Phone_group_Model::get_types();
+		
+		//get members
+		$member_model = new Member_Model();
+		$members = $member_model->get_members_without_phone_group()->as_array();
+		
+		$arr_members = array($phone_group->member_id => $phone_group->member->name);
+		
+		foreach ($members as $member)
+			$arr_members[$member->id] = $member->name;
+		
+		asort($arr_members);
+		
+		// creates form
+		$this->form = new Forge();
+
+		$this->form->group('Basic information');
+		
+		$this->form->input('name')
+				->rules('required|length[3,200]')
+				->value($phone_group->name);
+		
+		$this->form->dropdown('member_id')
+				->label('Member')
+				->rules('required')
+				->options($arr_members)
+				->style('width:200px')
+				->selected($phone_group->member_id);
+		
+		$this->form->dropdown('type')
+				->rules('required')
+				->options($types)
+				->style('width:200px')
+				->selected($phone_group->type);
+
+		$this->form->submit('Edit');
+
+		//if form is validated
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array();
+
+			$phone_group->name = $form_data['name'];
+			$phone_group->member_id = $form_data['member_id'];
+			$phone_group->type = $form_data['type'];
+
+			// succes
+			if ($phone_group->save())
+				status::success('Phone group has been successfully updated.');
+			else
+				status::error('Error - cannot update phone group.');
+			
+			url::redirect('phone_groups/show/' . $phone_group->id);
+		}
+
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('phone_groups/show_all', 'Phone groups',
+						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+				->link('phone_groups/show/' . $phone_group->id,
+						$phone_group->name . ' (' . $phone_group->id . ')',
+						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+				->text('Edit phone group');
+
+		$view = new View('main');
+		$view->title = __('Edit phone group');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Edit phone group');
+		$view->content->form = $this->form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Deletes phone group
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $phone_group_id	id of phone group to delete
+	 */
+	public function delete($phone_group_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
+			Controller::Error(ACCESS);
+		
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+			url::redirect('phone_groups');
+
+		if ($phone_group->delete())
+			status::success('Phone group has been successfully deleted');
+		else
+			status::error('Error - cannot delete phone group');
+		
+		url::redirect('phone_groups/show_all');
+	}
+	
+	/**
+	 * Static function for creating filter form
+	 * due to this filter is used in multiple controllers
+	 * 
+	 * @return \Filter_form
+	 */
+	public static function create_filter_form()
+	{	
+		// filter form
+		$filter_form = new Filter_form('pg');
+		
+		$filter_form->add('member_id')
+				->label('Member ID')
+				->type('number');
+		
+		$filter_form->add('name')
+				->callback('json/phone_group_name');
+		
+		$filter_form->add('member_name')
+				->label('Member')
+				->callback('json/phone_group_member_name');
+
+		$filter_form->add('type')
+				->type('select')
+				->values(Phone_group_Model::get_types());
+		
+		return $filter_form;
+	}
+	
+	/**
+	 * Adds new number to phone group
+	 * 
+	 * @param integer $phone_group_id
+	 * 
+	 * @author Jan Dubina
+	 */
+	public function add_phone_number($phone_group_id)
+	{
+		// access rights
+		if (!$this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
+			Controller::Error(ACCESS);
+		
+		$phone_group = new Phone_group_Model($phone_group_id);
+		
+		if (!$phone_group_id || !$phone_group->id)
+			Controller::error (PARAMETER);
+		
+		//get phone numbers
+		$phone_group_model = new Phone_group_Model();
+		$numbers = $phone_group_model->get_all_phone_numbers_without_group();
+		$arr_numbers = array(0 => '---');
+		
+		foreach($numbers as $number)
+			$arr_numbers[$number->id] =  $number->number;
+
+		//get default country
+		$def_country = new Country_Model(Settings::get('default_country'));
+		
+		// creates form
+		$this->form = new Forge();
+
+		$this->form->group('Phone number');
+		
+		$this->form->dropdown('number_select')
+				->label('Select')
+				->options($arr_numbers)
+				->style('width:200px');
+		
+		$this->form->input('number_input')
+				->label('or enter manually')
+				->rules('length[3,20]')
+				->value($def_country->country_code)
+				->callback(array($this, 'valid_phone_number'));
+
+		$this->form->submit('Add');
+		
+
+		//if form is validated
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array();
+
+			if (!empty($form_data['number_select']))
+				$phone_group->add (new Contact_Model($form_data['number_select']));
+			else
+			{
+				$phone_number = phone::get_phone_number($form_data['number_input']);
+				$phone_number_cc = phone::get_phone_number($form_data['number_input'], false);
+				
+				$contact_model = new Contact_Model();
+				$contacts = $contact_model->find_contacts(Contact_Model::TYPE_PHONE, 
+																$phone_number);
+				
+				$found = false;
+				
+				foreach ($contacts as $c)
+				{
+					$contact = new Contact_Model($c->id);
+					$country_code = $contact->get_phone_prefix();
+					
+					if (empty($country_code))
+						$country_code = $def_country->country_code;
+					
+					if ($country_code . $phone_number == $phone_number_cc)
+					{
+						$found = true;
+						break;
+					}
+				}
+
+				if (!$found)
+				{
+					status::error('This phone number does not exists in database.');
+					$this->redirect('phone_groups/show/' . $phone_group->id);
+				}
+				
+				if (count($contact->phone_groups) != 0)
+				{
+					status::error('Phone number is already assigned to another phone group.');
+					$this->redirect('phone_groups/show/' . $phone_group->id);
+				}
+				
+				$phone_group->add($contact);
+			}
+			
+			// success
+			if ($phone_group->save())
+				status::success('Phone number has been successfully added');
+			else
+				status::error('Error - cannot add phone number.');
+			
+			$this->redirect('phone_groups/show/' . $phone_group->id);
+		} else {
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('phone_groups/show_all', 'Phone groups',
+							$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+					->link('phone_groups/show/' . $phone_group->id, 
+							$phone_group->name . ' (' . $phone_group->id . ')',
+							$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+					->text('Add new phone number to group');
+
+			$view = new View('main');
+			$view->title = __('Add new phone number to group');
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('form');
+			$view->content->headline = __('Add new phone number to group');
+			$view->content->link_back = '';
+			$view->content->form = $this->form->html();
+			$view->render(TRUE);
+		}
+	}
+	
+	/**
+	 * Deletes phone number from group
+	 * 
+	 * @param integer $contact_id
+	 * 
+	 * @author Jan Dubina
+	 */
+	public function delete_phone_number($contact_id)
+	{
+		// access rights
+		if (!$this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
+			Controller::Error(ACCESS);
+		
+		$contact = new Contact_Model($contact_id);
+		
+		if (!$contact_id || !$contact->id)
+			Controller::error (PARAMETER);
+		
+		if (count($contact->phone_groups) == 0)
+			$this->redirect('phone_groups/show_all');
+		
+		$phone_group_id = $contact->phone_groups->current()->id;
+		
+		$phone_group = new Phone_group_Model($phone_group_id);
+		$phone_group->remove($contact);
+		
+		if ($phone_group->save())
+			status::success('Phone number has been successfully removed from group.');
+		else
+			status::error('Error - cannot remove phone number.');
+			
+		$this->redirect('phone_groups/show/' . $phone_group->id);
+	}
+	
+	/**
+	 * Checks if phone number is valid
+	 * 
+	 * @param $input
+	 */
+	public function valid_phone_number ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		if ($this->input->post('number_select') == 0)
+		{
+			if ($input->value != '')
+			{
+				$phone_number = phone::get_phone_number($input->value);
+				
+				if (valid::phone($phone_number))
+				{
+					$user_model = new User_Model();
+
+					if ($user_model->phone_exist($phone_number) === false) 
+						$input->add_error('required', __('This phone number does not exists in database.'));
+				}
+				else
+				{
+					$input->add_error('required', __('Bad phone format.'));
+				}
+			}
+			else
+			{
+				$input->add_error('required', __('This information is required'));
+			}
+		}
+	}
+}

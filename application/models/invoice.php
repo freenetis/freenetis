@@ -1,0 +1,865 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is release under GPLv3 licence.
+ * 
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ * 
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ * 
+ */
+
+/**
+ * Invoice
+ * 
+ * @package Model
+ * 
+ * @property integer $id
+ * @property integer $member_id
+ * @property Member_Model $partner
+ * @property integer $account_id
+ * @property integer $sequence_id
+ * @property Sequence_Model $sequence
+ * @property integer $rounding_transfer_id
+ * @property Transfer_Model $rounding_transfer
+ * @property integer $issuer_id
+ * @property User_Model $issuer
+ * @property string $partner_company
+ * @property string $partner_name
+ * @property string $partner_street
+ * @property string $partner_street_number
+ * @property string $partner_town
+ * @property string $partner_zip_code
+ * @property string $partner_country_id
+ * @property Country_Model $partner_country
+ * @property string $partner_organization_identifier
+ * @property string $partner_vat_organization_identifier
+ * @property string $partner_phone_number
+ * @property string $partner_email
+ * @property string $assoc_name
+ * @property string $assoc_street
+ * @property string $assoc_street_number
+ * @property string $assoc_town
+ * @property string $assoc_zip_code
+ * @property string $assoc_country_id
+ * @property Country_Model $assoc_country
+ * @property string $assoc_organization_identifier
+ * @property string $assoc_vat_organization_identifier
+ * @property string $assoc_phone_number
+ * @property string $assoc_email
+ * @property string $invoice_nr
+ * @property integer $invoice_type
+ * @property integer $rounding_type
+ * @property integer $automatically_generated
+ * @property integer $status
+ * @property integer $payment_method
+ * @property string $account_nr
+ * @property double $var_sym
+ * @property double $con_sym
+ * @property double $spec_sym
+ * @property date $date_inv
+ * @property date $date_due
+ * @property date $date_vat
+ * @property integer $vat
+ * @property double $discount
+ * @property double $order_nr
+ * @property string $currency
+ * @property string $note
+ * @property ORM_Iterator $invoice_items
+ */
+class Invoice_Model extends ORM
+{
+	protected $belongs_to = array('partner' => 'member',
+									'partner_country' => 'country',
+									'assoc_country' => 'country',
+									'sequence' => 'sequence',
+									'rounding_transfer' => 'transfer',
+									'issuer' => 'user'
+								);
+	protected $has_many = array('invoice_items');
+	
+	/** Type of invoice: issued */
+	const TYPE_ISSUED = 1;
+	/** Type of invoice: received */
+	const TYPE_RECEIVED = 2;
+	
+	//constants for invoice status
+	const STATUS_CREATED = 1;
+	const STATUS_SENT = 2;
+	const STATUS_PARTIALLY_PAID = 3;
+	const STATUS_PAID = 4;
+	
+	//constants for payment method
+	const PM_NOT_SPECIFIED = 1;
+	const PM_CASH = 2;
+	const PM_CARD = 3;
+	const PM_TRANSFER = 4;
+	const PM_COD = 5;
+	const PM_CHEQUE = 6;
+	const PM_POSTAL_ORDER = 7;
+	const PM_CREDIT = 8;
+	
+	//constants for rounding type
+	const RT_NONE = 1;
+	const RT_MATH2ONE = 2;
+	const RT_MATH2HALF = 3;
+	const RT_MATH2TENTH = 4;
+	const RT_UP2ONE = 5;
+	const RT_UP2HALF = 6;
+	const RT_UP2TENTH = 7;
+	const RT_DOWN2ONE = 8;
+	const RT_DOWN2HALF = 9;
+	const RT_DOWN2TENTH = 10;
+	
+	/**
+	* Payment methods of invoice
+	* 
+	* @var array
+	*/
+	private static $payment_methods = array
+	(
+		self::PM_NOT_SPECIFIED => 'Not specified',
+		self::PM_CASH => 'Cash',
+		self::PM_CARD => 'Card',
+		self::PM_TRANSFER => 'Transfer',
+		self::PM_COD => 'Cash on delivery',
+		self::PM_CHEQUE => 'Cheque',
+		self::PM_POSTAL_ORDER => 'Postal order',
+		self::PM_CREDIT => 'Credit',
+	);
+	
+	/**
+	* Statuses of invoice
+	* 
+	* @var array
+	*/
+	private static $statuses = array
+	(
+		self::STATUS_CREATED => 'Created',
+		self::STATUS_SENT => 'Sent',
+		self::STATUS_PARTIALLY_PAID => 'Partially paid',
+		self::STATUS_PAID => 'Paid',
+	);
+	
+	/**
+	* Types of invoice
+	* 
+	* @var array
+	*/
+	private static $types = array
+	(
+		self::TYPE_ISSUED		=> 'Issued',
+		self::TYPE_RECEIVED		=> 'Received'
+	);
+	
+	/**
+	* Rounding types of invoice
+	* 
+	* @var array
+	*/
+	private static $rounding_types = array
+	(
+		self::RT_NONE => 'Nonei',
+		self::RT_MATH2ONE => 'Math to one',
+		self::RT_MATH2HALF => 'Math to half',
+		self::RT_MATH2TENTH => 'Math to tenth',
+		self::RT_UP2ONE => 'Up to one',
+		self::RT_UP2HALF => 'Up to half',
+		self::RT_UP2TENTH => 'Up to tenth',
+		self::RT_DOWN2ONE => 'Down to one',
+		self::RT_DOWN2HALF => 'Down to half',
+		self::RT_DOWN2TENTH => 'Down to tenth',
+	);
+
+	/**
+	 * Returns payment method in string from integer
+	 * 
+	 * @author Jan Dubina
+	 * @param integer|string $method
+	 * @return string 
+	 */
+	public static function get_payment_method ($method)
+	{
+		if (isset(self::$payment_methods[$method]))
+			return __(self::$payment_methods[$method]);
+		else
+			return $method;
+	}
+	
+	/**
+	 * Returns status in string from integer
+	 * 
+	 * @author Jan Dubina
+	 * @param integer|string $type
+	 * @return string 
+	 */
+	public static function get_status ($status)
+	{
+		if (isset(self::$statuses[$status]))
+			return __(self::$statuses[$status]);
+		else
+			return $status;
+	}
+	
+	/**
+	 * Returns type in string from integer
+	 * 
+	 * @author Jan Dubina
+	 * @param integer|string $type
+	 * @return string 
+	 */
+	public static function get_type ($type)
+	{
+		if (isset(self::$types[$type]))
+			return __(self::$types[$type]);
+		else
+			return $type;
+	}
+	
+	/**
+	 * Returns rounding type in string from integer
+	 * 
+	 * @author Jan Dubina
+	 * @param integer|string $type
+	 * @return string 
+	 */
+	public static function get_rounging_type ($type)
+	{
+		if (isset(self::$rounding_types[$type]))
+			return __(self::$rounding_types[$type]);
+		else
+			return $type;
+	}
+	
+	/**
+	 * Return translated payment methods array
+	 *
+	 * @author Jan Dubina
+	 * @return array
+	 */
+	public static function payment_methods()
+	{
+		return array_map('__', self::$payment_methods);
+	}
+	
+	/**
+	 * Return translated invoice status array
+	 *
+	 * @author Jan Dubina
+	 * @return array
+	 */
+	public static function statuses()
+	{
+		return array_map('__', self::$statuses);
+	}
+	
+	/**
+	 * Return translated invoice type array
+	 *
+	 * @author Jan Dubina
+	 * @return array
+	 */
+	public static function types()
+	{
+		return array_map('__', self::$types);
+	}
+	
+	/**
+	 * Return translated rounding type array
+	 *
+	 * @author Jan Dubina
+	 * @return array
+	 */
+	public static function rounding_types()
+	{
+		return array_map('__', self::$rounding_types);
+	}
+	
+	/**
+	 * Return translated rounding type array for cash payments
+	 *
+	 * @author Jan Dubina
+	 * @return array
+	 */
+	public static function rounding_types_cash()
+	{
+		return array
+		(
+			self::RT_MATH2ONE => __('Math to one'),
+			self::RT_UP2ONE => __('Up to one'),
+			self::RT_DOWN2ONE => __('Down to one'),
+		);
+	}
+	
+	/**
+	 * Returns ORM_Iterator of all invoices
+	 * 
+	 * @author Michal Kliment
+	 * @param $limit_from
+	 * @param $limit_results
+	 * @param $order_by
+	 * @param $order_by_direction
+	 * @return Mysql_Result
+	 */
+	public function get_all_invoices(
+			$limit_from = 0, $limit_results = 50,
+			$order_by = 'id', $order_by_direction = 'ASC', 
+			$filter_sql = '')
+	{
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
+		$where = '';
+
+		if ($filter_sql != '')
+			$where = "WHERE $filter_sql";
+		
+		// query
+		return $this->db->query("
+				SELECT * 
+				FROM
+				(
+					SELECT iv.id, partner_company, partner_name, partner_street, 
+						partner_street_number, partner_town, partner_zip_code, 
+						co.country_name AS partner_country_name, 
+						partner_organization_identifier, 
+						partner_vat_organization_identifier, partner_phone_number,
+						partner_email,invoice_nr, invoice_type, account_nr, 
+						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
+						vat, order_nr, currency, note, automatically_generated, 
+						status, payment_method, discount, rounding_type,
+						COUNT(it.id) AS comments_count,
+						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
+						ROUND(
+							SUM(
+								IF(it.vat_included = 1, 
+									((it.price * it.quantity) / ROUND((it.vat_rate + 1), 4)),
+									it.price * it.quantity)
+								) * (1 - discount),
+							2) AS price, 
+						ROUND(
+							SUM(
+								IF(it.vat_included = 1,
+									it.price * it.quantity, 
+									it.price * it.quantity * (1 + it.vat_rate))
+								)* (1 - discount),
+							2) AS price_vat
+					FROM invoices iv
+					LEFT JOIN 
+					(
+						SELECT it.id, it.name, price, quantity, vat_included, 
+							vr.vat_rate, invoice_id
+						FROM invoice_items it
+						LEFT JOIN vat_rates vr
+						ON vr.id = it.vat_rate_id
+					) it ON iv.id = it.invoice_id
+					LEFT JOIN countries co ON iv.partner_country_id = co.id
+					GROUP BY iv.id
+				) iv $where
+				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			");
+	}
+	
+	/**
+	 * Returns ORM_Iterator of members invoices except the ones with type issued
+	 * 
+	 * @author Jan Dubina
+	 * @param $member_id
+	 * @param $limit_from
+	 * @param $limit_results
+	 * @param $order_by
+	 * @param $order_by_direction
+	 * @return Mysql_Result
+	 */
+	public function get_members_sent_invoices(
+			$member_id, $limit_from = 0, $limit_results = 50,
+			$order_by = 'id', $order_by_direction = 'ASC')
+	{
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
+		// query
+		return $this->db->query("
+				SELECT iv.id, invoice_nr, date_inv, date_due, 
+					note, status, COUNT(it.id) AS comments_count,
+					GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
+					ROUND(
+						SUM(
+							IF(it.vat_included = 1, 
+								((it.price * it.quantity) / ROUND((it.vat_rate + 1), 4)),
+								it.price * it.quantity)
+							) * (1 - discount),
+						2) AS price, 
+					ROUND(
+						SUM(
+							IF(it.vat_included = 1,
+								it.price * it.quantity, 
+								it.price * it.quantity * (1 + it.vat_rate))
+							)* (1 - discount),
+						2) AS price_vat
+				FROM invoices iv
+				LEFT JOIN 
+				(
+					SELECT it.id, it.name, price, quantity, vat_included, 
+						vr.vat_rate, invoice_id
+					FROM invoice_items it
+					LEFT JOIN vat_rates vr
+					ON vr.id = it.vat_rate_id
+				) it ON iv.id = it.invoice_id
+				WHERE member_id = ? AND invoice_type = ? AND status <> ?
+				GROUP BY iv.id
+				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			", $member_id, self::TYPE_ISSUED, self::STATUS_CREATED);
+	}
+	
+	/**
+	 * Returns ORM_Iterator of members invoices
+	 * 
+	 * @author Jan Dubina
+	 * @param $member_id
+	 * @param $limit_from
+	 * @param $limit_results
+	 * @param $order_by
+	 * @param $order_by_direction
+	 * @return Mysql_Result
+	 */
+	public function get_members_invoices(
+			$member_id, $limit_from = 0, $limit_results = 50,
+			$order_by = 'id', $order_by_direction = 'ASC')
+	{
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
+		// query
+		return $this->db->query("
+				SELECT iv.id, invoice_nr, date_inv, date_due, 
+					note, status, COUNT(it.id) AS comments_count,
+					GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
+					ROUND(
+						SUM(
+							IF(it.vat_included = 1, 
+								((it.price * it.quantity) / ROUND((it.vat_rate + 1), 4)),
+								it.price * it.quantity)
+							) * (1 - discount),
+						2) AS price, 
+					ROUND(
+						SUM(
+							IF(it.vat_included = 1,
+								it.price * it.quantity, 
+								it.price * it.quantity * (1 + it.vat_rate))
+							)* (1 - discount),
+						2) AS price_vat
+				FROM invoices iv
+				LEFT JOIN 
+				(
+					SELECT it.id, it.name, price, quantity, vat_included, 
+						vr.vat_rate, invoice_id
+					FROM invoice_items it
+					LEFT JOIN vat_rates vr
+					ON vr.id = it.vat_rate_id
+				) it ON iv.id = it.invoice_id
+				WHERE member_id = ?
+				GROUP BY iv.id
+				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			", $member_id);
+	}
+	
+	/**
+	 * Returns ORM_Iterator of all invoices
+	 * 
+	 * @author Michal Kliment
+	 * @param $limit_from
+	 * @param $limit_results
+	 * @param $order_by
+	 * @param $order_by_direction
+	 * @return Mysql_Result
+	 */
+	public function get_all_invoices_export($filter_sql = '')
+	{
+		$where = '';
+
+		if ($filter_sql != '')
+			$where = "WHERE $filter_sql";
+		
+		// query
+		return $this->db->query("
+				SELECT * 
+				FROM
+				(
+					SELECT iv.id, partner_company, partner_name, partner_street, 
+						partner_street_number, partner_town, partner_zip_code, 
+						cp.country_name AS partner_country_name,
+						cp.country_iso AS partner_country_code,
+						cp.country_iso2 AS partner_country_code2,
+						partner_organization_identifier, 
+						partner_vat_organization_identifier, partner_phone_number,
+						partner_email, assoc_name, assoc_street, 
+						assoc_street_number, assoc_town, assoc_zip_code, 
+						ca.country_name AS assoc_country_name, 
+						ca.country_iso AS assoc_country_code, 
+						ca.country_iso2 AS assoc_country_code2, 
+						assoc_organization_identifier, 
+						assoc_vat_organization_identifier, assoc_phone_number,
+						assoc_email, invoice_nr, invoice_type, account_nr, 
+						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
+						vat, order_nr, currency, note, automatically_generated, 
+						status, payment_method, discount, rounding_type,
+						COUNT(it.id) AS comments_count, pohoda,
+						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
+						ROUND(
+							SUM(
+								IF(it.vat_included = 1, 
+									((it.price * it.quantity) / ROUND((it.vat_rate + 1), 4)),
+									it.price * it.quantity)
+								) * (1 - discount),
+							2) AS price, 
+						ROUND(
+							SUM(
+								IF(it.vat_included = 1,
+									it.price * it.quantity, 
+									it.price * it.quantity * (1 + it.vat_rate))
+								)* (1 - discount),
+							2) AS price_vat
+					FROM invoices iv
+					LEFT JOIN 
+					(
+						SELECT it.id, it.name, price, quantity, vat_included, 
+							vr.vat_rate, invoice_id
+						FROM invoice_items it
+						LEFT JOIN vat_rates vr
+						ON vr.id = it.vat_rate_id
+					) it ON iv.id = it.invoice_id
+					LEFT JOIN countries cp ON iv.partner_country_id = cp.id
+					LEFT JOIN countries ca ON iv.assoc_country_id = ca.id
+					LEFT JOIN account_external_ids e ON e.account_id = iv.account_id 
+					GROUP BY iv.id
+				) iv $where
+				ORDER BY iv.id
+			");
+	}
+	
+	/**
+	 * Function counts all invoices.
+	 * 
+	 * !!!!!! SECURITY WARNING !!!!!!
+	 * Be careful when you using this method, param $filter_sql is unprotected
+	 * for SQL injections, security should be made at controller site using
+	 * Filter_form class.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * 
+	 * @param string $filter_values
+	 * @return integer
+	 */
+	public function count_all_invoices($filter_sql = "")
+	{
+		// optimalization
+		if (!empty($filter_sql))
+		{
+			$where = "WHERE $filter_sql";
+		}
+		else
+		{
+			return $this->count_all();
+		}
+		
+		// query
+		return $this->db->query("
+				SELECT COUNT(*) AS total 
+				FROM
+				(
+					SELECT iv.id, partner_company, partner_name, partner_street, 
+						partner_street_number, partner_town, partner_zip_code, 
+						co.country_name AS partner_country_name, 
+						partner_organization_identifier, 
+						partner_vat_organization_identifier, partner_phone_number,
+						partner_email,invoice_nr, invoice_type, account_nr, 
+						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
+						vat, order_nr, currency, note, automatically_generated, 
+						status, payment_method, discount, rounding_type,
+						COUNT(it.id) AS comments_count,
+						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
+						ROUND(
+							SUM(
+								IF(it.vat_included = 1, 
+									((it.price * it.quantity) / ROUND((it.vat_rate + 1), 4)),
+									it.price * it.quantity)
+								) * (1 - discount),
+							2) AS price, 
+						ROUND(
+							SUM(
+								IF(it.vat_included = 1,
+									it.price * it.quantity, 
+									it.price * it.quantity * (1 + it.vat_rate))
+								)* (1 - discount),
+							2) AS price_vat
+					FROM invoices iv
+					LEFT JOIN 
+					(
+						SELECT it.id, it.name, price, quantity, vat_included, 
+							vr.vat_rate, invoice_id
+						FROM invoice_items it
+						LEFT JOIN vat_rates vr
+						ON vr.id = it.vat_rate_id
+					) it ON iv.id = it.invoice_id
+					LEFT JOIN countries co ON iv.partner_country_id = co.id
+					GROUP BY iv.id
+				) iv $where
+			")->current()->total;
+	}
+	
+	/**
+	 * Function counts members invoices.
+	 * 
+	 * @param integer $member_id
+	 * @return integer
+	 */
+	public function count_members_invoices($member_id)
+	{
+		// query		
+		return $this->db->query("
+				SELECT COUNT(*) AS total
+				FROM invoices
+				WHERE member_id = ? AND status <> ? AND invoice_type = ?
+			", $member_id, self::STATUS_CREATED, self::TYPE_ISSUED)
+				->current()->total;
+	}
+	
+	/**
+	 * Returns all partner names by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_names ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_name
+			FROM invoices
+			WHERE partner_name LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all streets by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_streets ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_street
+			FROM invoices
+			WHERE partner_street LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all towns by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_towns ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_town
+			FROM invoices
+			WHERE partner_town LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all zip codes by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_zip_codes ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_zip_code
+			FROM invoices
+			WHERE partner_zip_code LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all street numbers by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_street_numbers ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_street_number
+			FROM invoices
+			WHERE partner_street_number LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all countries by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_countries ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_country_name
+			FROM invoices i
+			LEFT JOIN 
+			(
+				SELECT id, country_name AS partner_country_name
+				FROM countries
+			) co ON i.partner_country_id = co.id
+			WHERE partner_country_name LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all organization ids by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_organization_ids ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT organization_identifier
+			FROM invoices
+			WHERE organization_identifier IS NOT NULL AND organization_identifier LIKE " . 
+				$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all VAT organization ids by given like
+	 * 
+	 * @author Michal Kliment
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_vat_organization_ids ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT vat_organization_identifier
+			FROM invoices
+			WHERE vat_organization_identifier IS NOT NULL AND vat_organization_identifier LIKE " . 
+				$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all account numbers by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_account_nrs ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT account_nr 
+			FROM invoices
+			WHERE account_nr IS NOT NULL AND account_nr LIKE " . 
+				$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all emails by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_emails ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT email
+			FROM invoices
+			WHERE email IS NOT NULL AND email LIKE " . 
+				$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns all phone numbers by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_phone_numbers ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT phone_number 
+			FROM invoices
+			WHERE phone_number IS NOT NULL AND phone_number LIKE " . 
+				$this->db->escape("%$like%"),
+				array(Contact_Model::TYPE_PHONE));
+	}
+	
+	/**
+	 * Returns all companies by given like
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_companies ($like)
+	{
+		return $this->db->query("
+			SELECT DISTINCT partner_company
+			FROM invoices
+			WHERE partner_company LIKE ".$this->db->escape("%$like%"));
+	}	
+	
+	/**
+	 * Returns all invoice numbers
+	 * 
+	 * @author Jan Dubina
+	 * @param string $like
+	 * @return MySQL_Result 
+	 */
+	public function get_all_invoice_nrs ($like)
+	{
+		return $this->db->query("
+			SELECT invoice_nr
+			FROM invoices
+			WHERE invoice_nr LIKE ".$this->db->escape("%$like%"));
+	}
+	
+	/**
+	 * Returns id of automatically generated invoice for given member and current 
+	 * month or false if invoice doesnt exist.
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $member_id
+	 * 
+	 * @return integer/boolean id of invoice or false if doesnt exist
+	 */
+	public function get_autogen_invoice_id_for_member ($member_id)
+	{
+		$result = $this->db->query("
+			SELECT id 
+			FROM invoices
+			WHERE member_id = ? AND automatically_generated = 1 AND
+				status = ? AND MONTH(date_inv) = ?
+		", array($member_id, Invoice_Model::STATUS_CREATED, date('n'))
+		);
+		
+		return ($result->count() == 0) ? false : $result->current()->id;
+	}
+}

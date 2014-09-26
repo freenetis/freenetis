@@ -1,0 +1,59 @@
+                               <HTML>
+<HEAD>
+<META HTTP-EQUIV="Content-Type" content="text/html; charset=windows-1250">
+<SCRIPT LANGUAGE="JavaScript">
+var eFormWnd = null;
+function eFormClose() // po 1 sec. se nov‚ okno zavýe
+{
+	if (eFormWnd)
+		eFormWnd.close();
+}
+
+function eFormImport()
+{
+	sURL = "" + document.URL;
+
+	// nesmˇ bět z internetu
+	idx = sURL.indexOf("http://");
+	if (idx == 0)
+	{
+		alert("Pýed importem ulo§te soubor na disk.");
+		return;
+	}
+
+	// odýˇznutˇ protokolu file:
+	idx = sURL.indexOf("file://");
+	if (idx == 0)
+		sURL = sURL.substr(7);
+
+	// pýek˘dov nˇ mezer URL
+	sFile = "";
+	i = sURL.indexOf("%20");
+	while (i > -1)
+	{
+		sFile += sURL.substr(0, i) + " ";
+		sURL = sURL.substr(i+3);
+		i = sURL.indexOf("%20");
+	}
+	sFile += sURL;
+
+	// otevýenˇ tohoto HTML souboru protokolem eform:
+	eFormWnd = window.open("eform:" + sFile);
+	window.setTimeout("eFormClose()", 1000);
+}
+</SCRIPT>
+</HEAD>
+<BODY>
+
+... vizu lnˇ podoba dokladu ...
+
+<INPUT TYPE="button" VALUE="Import" onclick="eFormImport()">
+
+<XML>
+<eform version="1.1">
+... konkr‚tnˇ XML data zasˇlan‚ho dokladu ...
+</eform>
+</XML>
+
+</BODY>
+</HTML>

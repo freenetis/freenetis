@@ -3066,6 +3066,7 @@ $lang = array
 	'valid from' => 'Platné od',
 	'valid to' => 'Platné do',
 	'value' => 'Hodnota',
+	'value added tax' => 'Daň z přidané hodnoty',
 	'value for earning' => 'Hodnota pro příjem',
 	'value has not been entered' => 'Hodnota nebyla zadána.',
 	'value in range since' => 'hodnota v rozmezí od',

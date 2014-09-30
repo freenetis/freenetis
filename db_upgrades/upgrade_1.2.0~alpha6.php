@@ -119,8 +119,6 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	"UPDATE `countries` SET `country_iso2` = 'UY' WHERE `countries`.`id` = 224;",
 	"UPDATE `countries` SET `country_iso2` = 'WF' WHERE `countries`.`id` = 230;",
 	"UPDATE `countries` SET `country_iso2` = 'EH' WHERE `countries`.`id` = 231;",
-	"INSERT INTO `accounts` (`id`, `member_id`, `name`, `account_attribute_id`, `balance`, `comment`, `comments_thread_id`) VALUES (NULL, '1', 'Dodavatelé', '321000', '0', 'Dodavatelé', NULL);",
-	"INSERT INTO `accounts` (`id`, `member_id`, `name`, `account_attribute_id`, `balance`, `comment`, `comments_thread_id`) VALUES (NULL, '1', 'Daň z přidané hodnoty', '343000', '0', 'Daň z přidané hodnoty', NULL);",
 	"CREATE TABLE `sequences` (`id` INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY, `name` VARCHAR(100) NOT NULL, `prefix` VARCHAR(20) NOT NULL, `value` INT NOT NULL DEFAULT '1', `active` TINYINT(1) NOT NULL DEFAULT '1') ENGINE = MyISAM;",
 	"ALTER TABLE `sequences`  ADD `num_length` TINYINT NOT NULL DEFAULT '5' AFTER `value`;",
 	"ALTER TABLE `invoices` CHANGE `var_sym` `var_sym` DOUBLE NULL DEFAULT NULL, CHANGE `spec_sym` `spec_sym` DOUBLE NULL DEFAULT NULL;",

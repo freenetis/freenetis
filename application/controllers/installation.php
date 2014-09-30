@@ -616,6 +616,14 @@ class Installation_Controller extends Controller
 						$suppliers_account->comment = __('Suppliers account');
 						$suppliers_account->save_throwable();
 
+						// double-entry account of customers
+						$customers_account = new Account_Model();
+						$customers_account->member_id = $member->id;
+						$customers_account->name = __('Value added tax');
+						$customers_account->account_attribute_id = Account_attribute_Model::VAT;
+						$customers_account->comment = __('Value added tax');
+						$customers_account->save_throwable();
+						
 						// double-entry account of received member fees
 						$fees_account = new Account_Model();
 						$fees_account->member_id = $member->id;

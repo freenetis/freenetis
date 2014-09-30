@@ -203,7 +203,8 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	"UPDATE `invoice_templates` SET `rounding_amount` = 'string(./i:LegalMonetaryTotal/i:PayableRoundingAmount)' WHERE `invoice_templates`.`id` = 3;",
 	"UPDATE `invoice_templates` SET `rounding_type` = 'string(./inv:invoice/inv:invoiceSummary/inv:roundingDocument)', `rounding_amount` = 'string(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:round/typ:priceRound)' WHERE `invoice_templates`.`id` = 4;",
 	"ALTER TABLE `invoice_items` CHANGE `code` `code` VARCHAR(100) CHARACTER SET utf8 COLLATE utf8_czech_ci NULL;",
-	"UPDATE `invoice_templates` SET `invoice_type` = '1' WHERE `invoice_templates`.`id` = 5; UPDATE `invoice_templates` SET `invoice_type` = '2' WHERE `invoice_templates`.`id` = 6;",
+	"UPDATE `invoice_templates` SET `invoice_type` = '1' WHERE `invoice_templates`.`id` = 5;", 
+	"UPDATE `invoice_templates` SET `invoice_type` = '2' WHERE `invoice_templates`.`id` = 6;",
 	"CREATE TABLE `account_external_ids` (`id` INT(11) NOT NULL AUTO_INCREMENT, `account_id` INT(11) NOT NULL, `pohoda` VARCHAR(20) NULL, PRIMARY KEY (`id`)) ENGINE = InnoDB;",
 	"ALTER TABLE `account_external_ids` ADD INDEX `account_id` (`account_id`);",
 	"ALTER TABLE `account_external_ids` ADD FOREIGN KEY (`account_id`) REFERENCES `accounts`(`id`) ON DELETE CASCADE;",
@@ -233,7 +234,7 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	"ALTER TABLE `phone_invoice_users` DROP INDEX `user_id`;",
 	"ALTER TABLE `phone_invoice_users` DROP `user_id`;",
 	"UPDATE phone_invoice_users piu LEFT JOIN contacts c ON c.value = SUBSTR(piu.phone_number, 4) SET piu.contact_id = c.id;",
-	"INSERT INTO `vat_rates` (`name`, `valid_from`, `valid_to`, `type`, `vat_rate`, `vat_rate_perc`) VALUES
+	"INSERT INTO `vat_rates` (`name`, `valid_from`, `valid_to`, `type`, `vat_rate`, `vat_rate_perc`) VALUES 
 	('Nulová sazba DPH', '2004-05-01', '2020-12-31', 1, 0, 0),
 	('Snížená sazba DPH 2013', '2013-01-01', '2020-12-31', 2, 0.15, 15),
 	('Standardní sazba DPH 2013', '2013-01-01', '2020-12-31', 3, 0.21, 21),
@@ -269,64 +270,34 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	"UPDATE `invoice_templates` SET `export_method` = 'invoice_dbf/2' WHERE `invoice_templates`.`id` = 6;",
 	"UPDATE `invoice_templates` SET `export_method` = 'invoice_html' WHERE `invoice_templates`.`id` = 7;", 
 	"UPDATE `invoice_templates` SET `export_method` = 'invoice_pdf' WHERE `invoice_templates`.`id` = 8;",
-	"INSERT INTO `axo_sections` (`id`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Sequences_Controller', 'Manages sequences' FROM `axo_sections`;",
-	  "INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Sequences_Controller', 'sequences', 'Sequences' FROM `axo`;",
-	  "INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'Sequences_Controller', 'sequences');",   
-	"INSERT INTO `axo_sections` (`id`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Vat_rates_Controller', 'Manages VAT rates' FROM `axo_sections`;",
-	  "INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Vat_rates_Controller', 'vat_rates', 'VAT rates' FROM `axo`;",
-	  "INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'Vat_rates_Controller', 'vat_rates');",
-	"INSERT INTO `axo_sections` (`id`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Invoices_Controller', 'Manages invoices' FROM `axo_sections`;",
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Invoices_Controller', 'invoices', 'Invoices' FROM `axo`;",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'Invoices_Controller', 'invoices');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (43, 'Invoices_Controller', 'invoices');",
-	"INSERT INTO `axo_sections` (`id`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Vouchers_Controller', 'Manages vouchers' FROM `axo_sections`;",
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Vouchers_Controller', 'vouchers', 'Vouchers' FROM `axo`;",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'Vouchers_Controller', 'vouchers');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (43, 'Vouchers_Controller', 'vouchers');",
-	"INSERT INTO `axo_sections` (`id`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Phone_groups_Controller', 'Manages Phone groups' FROM `axo_sections`;",
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Phone_groups_Controller', 'phone_groups', 'Phone groups' FROM `axo`;",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'Phone_groups_Controller', 'phone_groups');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (43, 'Phone_groups_Controller', 'phone_groups');",
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'Phone_invoices_Controller', 'invoice', 'Invoice' FROM `axo`;",	
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'VoIP_Controller', 'voip_forwarding', 'Voip forwarding' FROM `axo`;",	  
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		  SELECT MAX(`id`)+1, 'VoIP_Controller', 'voip_voicemail', 'Voip forwarding' FROM `axo`;",	
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (67, 'VoIP_Controller', 'voip_forwarding');",	
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'VoIP_Controller', 'voip_forwarding');",	
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (44, 'VoIP_Controller', 'voip_forwarding');",	
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (67, 'VoIP_Controller', 'voip_voicemail');",	
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'VoIP_Controller', 'voip_voicemail');",	
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (44, 'VoIP_Controller', 'voip_voicemail');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (43, 'Phone_invoices_Controller', 'dumps');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (43, 'Phone_invoices_Controller', 'user_invoices');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		  (38, 'Phone_invoices_Controller', 'user_invoices');"	
+	"INSERT INTO `axo_sections` (`id`, `value`, `name`) SELECT MAX(`id`)+1, 'Sequences_Controller', 'Manages sequences' FROM `axo_sections`;",
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'Sequences_Controller', 'sequences', 'Sequences' FROM `axo`;",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Sequences_Controller', 'sequences');",   
+	"INSERT INTO `axo_sections` (`id`, `value`, `name`) SELECT MAX(`id`)+1, 'Vat_rates_Controller', 'Manages VAT rates' FROM `axo_sections`;",
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'Vat_rates_Controller', 'vat_rates', 'VAT rates' FROM `axo`;",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Vat_rates_Controller', 'vat_rates');",
+	"INSERT INTO `axo_sections` (`id`, `value`, `name`) SELECT MAX(`id`)+1, 'Invoices_Controller', 'Manages invoices' FROM `axo_sections`;",
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'Invoices_Controller', 'invoices', 'Invoices' FROM `axo`;",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Invoices_Controller', 'invoices');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Invoices_Controller', 'invoices');",
+	"INSERT INTO `axo_sections` (`id`, `value`, `name`) SELECT MAX(`id`)+1, 'Vouchers_Controller', 'Manages vouchers' FROM `axo_sections`;",
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'Vouchers_Controller', 'vouchers', 'Vouchers' FROM `axo`;",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Vouchers_Controller', 'vouchers');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Vouchers_Controller', 'vouchers');",
+	"INSERT INTO `axo_sections` (`id`, `value`, `name`) SELECT MAX(`id`)+1, 'Phone_groups_Controller', 'Manages Phone groups' FROM `axo_sections`;",
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'Phone_groups_Controller', 'phone_groups', 'Phone groups' FROM `axo`;",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Phone_groups_Controller', 'phone_groups');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Phone_groups_Controller', 'phone_groups');",
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'Phone_invoices_Controller', 'invoice', 'Invoice' FROM `axo`;",	
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'VoIP_Controller', 'voip_forwarding', 'Voip forwarding' FROM `axo`;",	  
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) SELECT MAX(`id`)+1, 'VoIP_Controller', 'voip_voicemail', 'Voip forwarding' FROM `axo`;",	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (67, 'VoIP_Controller', 'voip_forwarding');",	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'VoIP_Controller', 'voip_forwarding');",	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (44, 'VoIP_Controller', 'voip_forwarding');",	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (67, 'VoIP_Controller', 'voip_voicemail');",	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'VoIP_Controller', 'voip_voicemail');",	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (44, 'VoIP_Controller', 'voip_voicemail');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Phone_invoices_Controller', 'dumps');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Phone_invoices_Controller', 'user_invoices');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Phone_invoices_Controller', 'user_invoices');"	
 ); // end of $upgrade_sql['1.2.0~alpha6']

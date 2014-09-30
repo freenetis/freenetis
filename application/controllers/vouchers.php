@@ -618,6 +618,7 @@ class Vouchers_Controller extends Controller
 		$this->form->dropdown('sequence')
 				->style('width:200px')
 				->options($arr_sequences)
+				->add_button('sequences', 'add')
 				->rules('required');
 		
 		$this->form->dropdown('account_assignment')

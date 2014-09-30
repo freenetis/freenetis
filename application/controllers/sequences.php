@@ -231,28 +231,38 @@ class Sequences_Controller extends Controller
 
 		$this->form->submit('Add');
 		
-
 		//if form is validated
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
 
-			// creates new invoice item
-			$sequence = new Sequence_Model();
-			$sequence->name = $form_data['name'];
-			$sequence->type = $form_data['type'];
-			$sequence->prefix = $form_data['prefix'];
-			$sequence->starting_value = $form_data['starting_value'];
-			$sequence->num_length = $form_data['num_length'];
-			
-			// success
-			if ($sequence->save())
+			try
+			{
+				// creates new sequence
+				$sequence = new Sequence_Model();
+				$sequence->transaction_start();
+				
+				$sequence->name = $form_data['name'];
+				$sequence->type = $form_data['type'];
+				$sequence->prefix = $form_data['prefix'];
+				$sequence->starting_value = $form_data['starting_value'];
+				$sequence->num_length = $form_data['num_length'];
+				
+				$sequence->save_throwable();
+				$sequence->transaction_commit();
+				
 				status::success('Sequence has been successfully added');
-			else
+				$this->redirect('show', $sequence->id);
+			} 
+			catch (Exception $e) 
+			{
+				$sequence->transaction_rollback();
 				status::error('Error - cannot add sequence.');
-			
-			$this->redirect('sequences/show_all');
-		} else {
+				$this->redirect('show_all');
+			}
+		} 
+		else 
+		{
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('sequences/show_all', 'Sequences',
@@ -328,21 +338,31 @@ class Sequences_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-
-			$sequence->name = $form_data['name'];
-			$sequence->type = $form_data['type'];
-			$sequence->prefix = $form_data['prefix'];
-			$sequence->starting_value = $form_data['starting_value'];
-			$sequence->num_length = $form_data['num_length'];
-			$sequence->active = $form_data['active'];
-
-			// succes
-			if ($sequence->save())
-				status::success('Sequence has been successfully updated');
-			else
-				status::error('Error - cannot update sequence.');
 			
-			url::redirect('sequences/show/' . $sequence->id);
+			try
+			{
+				// edit sequence
+				$sequence->transaction_start();
+				
+				$sequence->name = $form_data['name'];
+				$sequence->type = $form_data['type'];
+				$sequence->prefix = $form_data['prefix'];
+				$sequence->starting_value = $form_data['starting_value'];
+				$sequence->num_length = $form_data['num_length'];
+				$sequence->active = $form_data['active'];
+				
+				$sequence->save_throwable();
+				$sequence->transaction_commit();
+				
+				status::success('Sequence has been successfully updated');
+				$this->redirect('show', $sequence->id);
+			} 
+			catch (Exception $e) 
+			{
+				$sequence->transaction_rollback();
+				status::error('Error - cannot update sequence.');
+				$this->redirect('show_all');
+			}
 		}
 
 		// breadcrumbs
@@ -391,16 +411,25 @@ class Sequences_Controller extends Controller
 		{
 			status::error (__('Error - cannot delete sequence') . ' - ' .
 							__('at least one invoice or voucher uses this sequence.'));
-			url::redirect('sequences/show_all');
+			url::redirect('show_all');
 		}
 
-		// success
-		if ($sequence->delete())
+		try
+		{
+			// delete sequence
+			$sequence->transaction_start();
+			$sequence->delete_throwable();
+			$sequence->transaction_commit();
+
 			status::success('Sequence has been successfully deleted');
-		else
+			$this->redirect('show_all');
+		} 
+		catch (Exception $e) 
+		{
+			$sequence->transaction_rollback();
 			status::error('Error - cannot delete sequence');
-		
-		url::redirect('sequences/show_all');
+			$this->redirect('show', $sequence->id);
+		}
 	}
 	
 	/**

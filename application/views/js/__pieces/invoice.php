@@ -125,7 +125,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			options.push('<option value="');
 			options.push(0);
 			options.push('">');
-			options.push('<?php echo __('No assignment') ?>');
+			options.push('<?php echo __('No accounting') ?>');
 			options.push('</option>');
 			$.each(data, function(key, val)
 			{

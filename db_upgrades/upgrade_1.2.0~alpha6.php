@@ -299,5 +299,7 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (44, 'VoIP_Controller', 'voip_voicemail');",
 	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Phone_invoices_Controller', 'dumps');",
 	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (43, 'Phone_invoices_Controller', 'user_invoices');",
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Phone_invoices_Controller', 'user_invoices');"	
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES (38, 'Phone_invoices_Controller', 'user_invoices');",
+	"INSERT INTO `config` (`name`, `value`) VALUES ('default_rounding', '1');",
+	"INSERT INTO `config` (`name`, `value`) VALUES ('default_rounding_cash', '5');"
 ); // end of $upgrade_sql['1.2.0~alpha6']

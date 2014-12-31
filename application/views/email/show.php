@@ -29,6 +29,42 @@
 		<th><?php echo __('Sender') ?></th>
 		<td><?php echo $email->from ?></td>
 	</tr>
+<?php	if (count($email->files)): ?>
+	<tr>
+		<th rowspan="<?php echo count($email->files) ?>"><?php echo __('Attachments') ?></th>
+	<?php	$first = true;
+	
+			foreach ($email->files as $file)
+			{
+				if ($first)
+				{
+					$row = '';
+					$first = false;
+				}
+				else
+				{
+					$row = '<tr>';
+				}
+				
+				$row .= '<td>';
+				
+				if (Controller::instance()->acl_check_view('Files_Controller', 'files') ||
+						Files_Controller::file_acl_check_view($file->id))
+				{
+					$row .= html::anchor('files/show/' . $file->id, $file->name . ' (' . network::size2($file->size) . ')');
+				}
+				else
+				{
+					$row .= $file->name . ' (' . network::size2($file->size) . ')';
+				}
+				
+				$row .= '</td></tr>';
+				
+				echo $row;
+			}
+		?>
+	</tr>
+<?php	endif; ?>
 </table>
 
 <br />

@@ -58,18 +58,14 @@ class Sequence_Model extends ORM
 	}
 	
 	/**
-	 * Returns translatedarray with types
+	 * Returns translated array with types
 	 * 
 	 * @author Jan Dubina
 	 * @return array 
 	 */
 	public static function get_types ()
 	{
-		return array
-		(
-			self::TYPE_INVOICE => __('Invoice'),
-			self::TYPE_VOUCHER => __('Voucher'),
-		);
+		return array_map('__', self::$types);
 	}
 	
     /**

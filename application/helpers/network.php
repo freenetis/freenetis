@@ -98,6 +98,43 @@ class network
 
 		return ($size) ? $size . ' ' . $unit : '0 ' . $unit;
 	}
+	
+	/**
+	 * Formats size
+	 *
+	 * @author Jan Dubina
+	 * @param integer	$size
+	 * @param boolean	$byte		size is in bits/bytes
+	 * @param string	$def_unit	unit of size, e.g. 'k' for kilo, 'm' for mega, ...
+	 * @return string
+	 */
+	public static function size2($size, $byte = TRUE, $def_unit = '')
+	{
+		$found = empty($def_unit);
+		$prev_unit = '';
+		
+		foreach (self::$sizes as $u => $s)
+		{
+			if (!$found)
+				$found = $u === strtoupper ($def_unit);
+			else
+			{
+				if ($size >= 1000)
+					$size = $size / 1000;
+				else
+					break;
+			}
+			
+			$prev_unit = $u;
+		}
+		
+		if ($prev_unit === 'K')
+			$prev_unit = 'k';
+		
+		$prev_unit .= ($byte) ? 'B' : 'b';
+
+		return ($size) ? round($size, 2) . ' ' . $prev_unit : '0 ' . $prev_unit;
+	}
 
 	/**
 	 * Formats speed

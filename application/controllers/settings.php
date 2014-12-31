@@ -1097,7 +1097,8 @@ class Settings_Controller extends Controller
 		$this->form->dropdown('member_fee_voucher_sequence')
 				->label('Sequence for member fee payment vouchers')
 				->options($arr_voucher_sequences)
-				->selected(Settings::get('member_fee_voucher_sequence'));
+				->selected(Settings::get('member_fee_voucher_sequence'))
+				->add_button('sequences', 'add', Sequence_Model::TYPE_VOUCHER);
 		
 		//fees
 		$this->form->checkbox('invoicing_fees_automatically_enabled')
@@ -1107,7 +1108,8 @@ class Settings_Controller extends Controller
 		$this->form->dropdown('automatic_invoicing_sequence')
 				->label('Sequence for automatic invoicing')
 				->options($arr_invoice_sequences)
-				->selected(Settings::get('automatic_invoicing_sequence'));
+				->selected(Settings::get('automatic_invoicing_sequence'))
+				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
 		
 		$this->form->dropdown('invoicing_fee_type1')
 					->label(__('Fee types to invoice') . ' / ' . __('Account assignment'))
@@ -1170,6 +1172,7 @@ class Settings_Controller extends Controller
 				->selected(Variable_Key_Generator::get_active_driver())
 				->style('width:200px');
 
+		// rounding
 		$this->form->group('Rounding');
 		
 		$this->form->dropdown('default_rounding')
@@ -1181,6 +1184,15 @@ class Settings_Controller extends Controller
 				->label('Default rounding for cash payments')
 				->options(Invoice_Model::rounding_types_cash())
 				->selected(Settings::get('default_rounding_cash'));
+		
+		//email text
+		$this->form->group('Sending invoices by e-mail');
+		
+		$this->form->html_textarea('invoice_email_text')
+				->label('Content of the message')
+				->rows(5)
+				->cols(100)
+				->value(Settings::get('invoice_email_text'));
 		
 		$this->form->submit('Save');
 
@@ -1223,7 +1235,7 @@ class Settings_Controller extends Controller
 			else
 			// if not
 			{
-				status::error('System variables havent been successfully updated.');
+				status::error('System variables havent been updated.');
 			}
 
 			url::redirect('settings/finance');
@@ -1521,7 +1533,7 @@ class Settings_Controller extends Controller
 			}
 			else
 			{
-				status::error('System variables havent been successfully updated.');
+				status::error('System variables havent been updated.');
 			}
 
 			url::redirect('settings/approval');
@@ -1758,7 +1770,8 @@ class Settings_Controller extends Controller
 			$settings_arr[$provider] = $settings;
 		}
 		
-		$this->form->group('Actual price of calls');
+		$this->form->group(__('Phone numbers for price calculation') . '&nbsp;' . 
+							help::hint('voip_price_calc'));
 		
 		$this->form->input('voip_tariff_fixed')
 				->label('Fixed line number')

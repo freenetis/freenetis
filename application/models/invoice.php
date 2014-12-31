@@ -478,11 +478,8 @@ class Invoice_Model extends ORM
 	/**
 	 * Returns ORM_Iterator of all invoices
 	 * 
-	 * @author Michal Kliment
-	 * @param $limit_from
-	 * @param $limit_results
-	 * @param $order_by
-	 * @param $order_by_direction
+	 * @author Jan Dubina
+	 * @param $filter_sql
 	 * @return Mysql_Result
 	 */
 	public function get_all_invoices_export($filter_sql = '')

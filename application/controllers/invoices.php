@@ -120,7 +120,19 @@ class Invoices_Controller extends Controller
 		{
 			$grid->add_new_button('invoices/add', __('Add new invoice'));
 			$grid->add_new_button('invoices/import', __('Import new invoice'));
+		}
+		
+		if ($this->acl_check_view('Invoices_Controller', 'invoices'))
+		{
 			$grid->add_new_button('invoices/export_filter/' . server::query_string(), __('Export'));
+		}
+		
+		if (Settings::get('email_enabled') &&
+				$this->acl_check_edit('Invoices_Controller', 'invoices') &&
+				$this->acl_check_new('Email_queues_Controller', 'email_queue'))
+		{
+			$grid->add_new_button('invoices/send_invoice/' . server::query_string(), 
+									__('Send selected'), array('id' => 'send_selection_link'));
 		}
 		
 		$grid->order_field('id');
@@ -474,11 +486,17 @@ class Invoices_Controller extends Controller
 		//set up links
 		$links = array();
 		
+		$links[] = html::anchor('invoices/export_single/' . $invoice->id, __('Export'));
+		
 		if ($invoice->status == Invoice_Model::STATUS_CREATED &&
 				$this->acl_check_edit('Invoices_Controller', 'invoices'))
+		{
 			$links[] = html::anchor('invoices/edit/' . $invoice->id, __('Edit'));
-		
-		$links[] = html::anchor('invoices/export_single/' . $invoice->id, __('Export'));
+			
+			if (Settings::get('email_enabled') && 
+					$this->acl_check_new('Email_queues_Controller', 'email_queue'))
+				$links[] = html::anchor('invoices/send_invoice/' . $invoice->id, __('Send'));
+		}
 		
 		if ($this->acl_check_view('Accounts_Controller', 'transfers'))
 		{
@@ -1720,7 +1738,7 @@ class Invoices_Controller extends Controller
 		$sequence_model = new Sequence_Model();
 		$sequences = $sequence_model->get_active_sequences(Sequence_Model::TYPE_INVOICE);
 		
-		$arr_sequences = array();
+		$arr_sequences = array(0 => __('Select sequence'));
 		
 		foreach ($sequences as $sequence)
 		{
@@ -1758,6 +1776,7 @@ class Invoices_Controller extends Controller
 		$this->form->dropdown('sequence')
 				->style('width:200px')
 				->options($arr_sequences)
+				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE)
 				->rules('required');
 		
 		$this->form->dropdown('account_assignment')
@@ -3032,5 +3051,146 @@ class Invoices_Controller extends Controller
 
 			return $invoice;
 		}
+	}
+	
+	/**
+	 * Sends either a single invoice or all invoices from filtered selection
+	 * 
+	 * @param integer $invoice_id
+	 */
+	public function send_invoice($invoice_id = NULL)
+	{
+		// email module 
+		if (!Settings::get('email_enabled'))
+			Controller::error (ACCESS);
+		
+		// access rights
+		if (!$this->acl_check_new('Email_queues_Controller', 'email_queue') ||
+				!$this->acl_check_edit('Invoices_Controller', 'invoices'))
+			Controller::error(ACCESS);
+		
+		// get one invoice or filtered selection
+		if(!empty($invoice_id) && is_numeric($invoice_id))
+		{
+			$filter = 'iv.id = ' . $invoice_id;
+		}
+		else
+		{
+			$filter_form = new Filter_form('iv');
+			$filter_form->autoload();
+			$filter = $filter_form->as_sql();
+		}
+
+		$invoice_model = new Invoice_Model();
+
+		try
+		{
+			$invoices = $invoice_model->get_all_invoices_export($filter);
+		}
+		catch (Exception $e)
+		{
+			Controller::error(PARAMETER);		
+		}
+
+		$invoices_count = $invoices->count();
+		
+		// no invoices selected
+		if (!$invoices_count) 
+		{
+			status::error('Invalid data - no data available');
+			$this->redirect('show_all');
+		}
+		
+		try 
+		{
+			$invoice_model->transaction_start();
+			
+			$sent_count = 0;
+			$not_sent_count = 0;
+			
+			foreach ($invoices as $i)
+			{
+				if ($i->status == Invoice_Model::STATUS_CREATED)
+				{
+					$invoice = new Invoice_Model($i->id);
+
+					if (empty($invoice->partner_email))
+					{
+						$not_sent_count++;
+						continue;
+					}
+
+					$sent_count++;
+					$this->send($invoice);
+				}
+			}
+			
+			$invoice_model->transaction_commit();
+			
+			if ($invoices_count == 1)
+				status::success('Invoice has been successfully sent.');
+			else
+				status::success(__('Invoices has been successfully sent (total %s, %s has no e-mail address).', 
+								array($sent_count, $not_sent_count)), FALSE);
+		} 
+		catch (Exception $e)
+		{
+			$invoice_model->transaction_rollback();
+			status::error('Error - cannot send invoice(s).');
+		}
+
+		// redirect
+		if ($invoices->count() == 1)
+			$this->redirect('show', $i->id);
+		else
+			$this->redirect('show_all');
+	}
+	
+	/**
+	 * Inserts e-mail into queue with invoice in PDF format as attachment
+	 * 
+	 * @param Invoice_Model $invoice
+	 */
+	private function send($invoice)
+	{			
+		// get association member model
+		$association = new Member_Model(Member_Model::ASSOCIATION);
+		
+		// create email
+		$email = new Email_queue_Model();
+		
+		$email->from = Settings::get('email_default_email');
+		$email->to = $invoice->partner_email;
+		$email->subject = Settings::get('email_subject_prefix') . ' - ' . 
+							__('Tax invoice no') . ' ' . $invoice->invoice_nr;
+		$email->body = Settings::get('invoice_email_text');
+		$email->state = Email_queue_Model::STATE_NEW;
+		
+		$email->save_throwable();
+		
+		// create file attachment
+		$file = new File_Model();
+		$file_category_model = new File_category_Model();
+		
+		$data = Export_Controller::invoice_pdf_as_string($invoice);
+
+		$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+		$file->mime = upload::get_mime('pdf');
+		$file->size = strlen($data);
+		$file->hash = sha1($data, true);
+		$file->data = $data;
+		$file->created = date("Y-m-d H:i:s");
+		$file->creator_id = $_SESSION['user_id'];
+		$file->file_category_id = $file_category_model
+									->get_email_attachments_category_id();
+		$file->save_throwable();
+
+		// link file to email
+		$email->add($file);
+		$email->save_throwable();
+		
+		// change invoice status
+		$invoice->status = Invoice_Model::STATUS_SENT;
+		$invoice->save_throwable();
 	}
 }

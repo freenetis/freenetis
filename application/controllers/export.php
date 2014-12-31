@@ -1019,14 +1019,12 @@ class Export_Controller extends Controller
 	 * Function returns invoice in html.
 	 * 
 	 * @author Jan Dubina
-	 * @param integer $invoice_id
+	 * @param Invoice_Model $invoice
 	 * 
 	 * @return string invoice in html
 	 */
-	private function get_invoice_html($invoice_id)
+	private static function get_invoice_html($invoice)
 	{
-		$invoice = new Invoice_Model($invoice_id);
-		
 		$prices = Invoices_Controller::get_prices($invoice->id);
 			
 		$page_width = '18cm';
@@ -1339,7 +1337,7 @@ class Export_Controller extends Controller
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
 
-		echo $this->get_invoice_html($invoice_id);
+		echo self::get_invoice_html($invoice);
 	}
 	
 	/**
@@ -1366,7 +1364,7 @@ class Export_Controller extends Controller
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
 		
 		// get HTML content
-		$html = $this->get_invoice_html($invoice_id);
+		$html = self::get_invoice_html($invoice);
 		
 		// logo image change (cannot load image from export/logo)
 		$html = str_replace(
@@ -1386,28 +1384,17 @@ class Export_Controller extends Controller
 	 * Function returns invoice in PDF format as string
 	 * 
 	 * @author Jan Dubina
-	 * @param integer $invoice_id
+	 * 
+	 * @param Invoice_Model $invoice
 	 * @return string
 	 */
-	public static function invoice_pdf_as_string($invoice_id)
-	{
-		if (!$invoice_id)
-			Controller::error(PARAMETER);
-		
-		$invoice = new Invoice_Model($invoice_id);
-
-		if (!$invoice->id)
-			Controller::error (RECORD);
-		
-		// access rights
-		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
-			Controller::Error(ACCESS);
-		
+	public static function invoice_pdf_as_string($invoice)
+	{	
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
 		
 		// get HTML content
-		$html = $this->get_invoice_html($invoice_id);
+		$html = self::get_invoice_html($invoice);
 		
 		// logo image change (cannot load image from export/logo)
 		$html = str_replace(
@@ -1427,16 +1414,15 @@ class Export_Controller extends Controller
 	 * Function returns voucher in html.
 	 * 
 	 * @author Jan Dubina
-	 * @param integer $voucher_id
+	 * @param Voucher_Model $voucher
 	 * 
 	 * @return string voucher in html
 	 */
-	private function get_voucher_html($voucher_id)
+	private static function get_voucher_html($voucher)
 	{
-		$voucher = new Voucher_Model($voucher_id);
 		$issuer = new User_Model($voucher->issuer_id);
 		
-		$price = Vouchers_Controller::get_total($voucher_id);
+		$price = Vouchers_Controller::get_total($voucher->id);
 			
 		$page_width = '18cm';
 		
@@ -1618,7 +1604,7 @@ class Export_Controller extends Controller
 		if (!$this->acl_check_view('Vouchers_Controller', 'vouchers', $voucher->member_id))
 			Controller::Error(ACCESS);
 		
-		echo $this->get_voucher_html($voucher_id);
+		echo self::get_voucher_html($voucher);
 	}
 	
 	/**
@@ -1644,7 +1630,7 @@ class Export_Controller extends Controller
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
 		
 		// get HTML content
-		$html = $this->get_voucher_html($voucher_id);
+		$html = self::get_voucher_html($voucher);
 		
 		// logo image change (cannot load image from export/logo)
 		$html = str_replace(

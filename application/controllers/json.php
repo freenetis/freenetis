@@ -2976,11 +2976,43 @@ class Json_Controller extends Controller
 	 * invoicing type and period (months)
 	 *
 	 * @author Jan Dubina
+	 * 
+	 * @param integer $type 
+	 * @param integer $period
 	 */
 	public function get_invoicing_period($type, $period)
 	{
 		$dates = date::invoicing_interval_dates($type, $period);
 		
 		echo json_encode($dates);
+	}
+	
+	/**
+	 * Returns files in given file category
+	 *
+	 * @author Jan Dubina
+	 * 
+	 * @param integer $file_category_id
+	 */
+	public function get_files_in_category($file_category_id)
+	{
+		$file_category = new File_category_Model($file_category_id);
+		$files = $file_category->get_files_in_category()->as_array();
+		
+		if (!$this->acl_check_view('Files_Controller', 'files'))
+		{
+			foreach ($files as $key => $file)
+				if (!Files_Controller::file_acl_check_view($file->id))
+					unset ($key);
+		}
+		
+		$return_arr = array();
+		
+		foreach ($files as $file)
+			$return_arr[$file->id] = $file->name;
+		
+		natcasesort($return_arr);
+		
+		echo json_encode($return_arr);
 	}
 }

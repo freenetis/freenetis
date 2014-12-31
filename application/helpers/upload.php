@@ -291,4 +291,20 @@ class upload {
 		return ($file['size'] <= $size);
 	}
 
+	/**
+	 * Save an uploaded file to a new location.
+	 * @author Jan Dubina
+	 * 
+	 * @param   string	$extension
+	 * 
+	 * @return	string	mime
+	 */
+	public static function get_mime($extension)
+	{
+		if (array_key_exists($extension, self::$mimes))
+			return self::$mimes[$extension][0];
+		
+		return self::$mimes['text'][0];
+	}
+	
 } // End upload

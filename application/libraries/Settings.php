@@ -73,10 +73,17 @@ class Settings
 		 */
 		// default currency is Czech crown
 		'currency'							=> 'CZK',
-		
 		// deduct day (1-31) (#332)
 		// default value is 15 because this constant was used before FreenetIS 1.1
 		'deduct_day'						=> 15,
+		// default bank account is the first one
+		'default_bank_account'				=> 1,
+		// default rounding is none (1) @see Invoice_Model
+		'default_rounding'					=> 1,
+		// default rounding for payments in cash is up to one (5) @see Invoice_Model
+		'default_rounding_cash'				=> 5,
+		// default number of days between date issued and date due on invoice
+		'invoice_due_days'					=> 14,
 		
 		/**
 		 * DATABASE SETTINGS

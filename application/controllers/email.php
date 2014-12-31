@@ -33,85 +33,166 @@ class Email_Controller extends Controller
 	}
 	
 	/**
-	 * Shows email form
+	 * Index
 	 */
 	public function index()
 	{
-		if ($this->input->post('address') == NULL ||
-			$this->input->post('email_member_id') == NULL)
-		{
-			Controller::warning(PARAMETER);
-		}
-
-		$te = new TextEditor();
-		$te->setWidth(656);
-		$te->setHeight(480);
-		$te->setFieldName('editor');
-		$te->setContent(
-				($this->input->post('editor') == NULL)
-				? '' : $this->input->post('editor')
-		);
-
-		$view = new View('main');
-		$view->title = __('Write email');
-		$view->content = new View('email/write');
-		$view->content->editorFieldName = $te->getFieldName();
-		$view->content->email_from = Settings::get('email_default_email');
-		$view->content->email_to = $this->input->post('address');
-		$view->content->subject = ($this->input->post('subject') == NULL) ? '' : $this->input->post('subject');
-		$view->content->editor = $te->getHtml();
-		$view->content->email_member_id = $this->input->post('email_member_id');
-		$view->render(TRUE);
+		$this->redirect('send');
 	}
-
+	
 	/**
-	 * Sends email
+	 * Send email to member 
+	 *
+	 * @author Jan Dubina
+	 * 
+	 * @param integer $contact_id
 	 */
-	public function send()
+	public function send($contact_id = NULL)
 	{
-		if ($this->input->post('email_from') == NULL ||
-			$this->input->post('email_to') == NULL ||
-			$this->input->post('email_member_id') == NULL)
+		// access rights
+		if (!$this->acl_check_new('Email_queues_Controller', 'email_queue'))
+			Controller::error (ACCESS);
+		
+		// check parameter	
+		if ($contact_id && is_numeric($contact_id))
 		{
-			Controller::warning(PARAMETER);
+			$contact = new Contact_Model($contact_id);
+
+			if (!$contact || !$contact->id ||
+					$contact->type != Contact_Model::TYPE_EMAIL)
+				unset($contact);
 		}
 
-		// Use connect() method to load Swiftmailer and connect
-		// using the parameters set in the email config file
-		$swift = email::connect();
-
-		// From, subject and HTML message
-		$from = $this->input->post('email_from');
-		$subject = 'FreenetIS - ' . $this->input->post('subject');
-
-		$message = '<html><body>' . $this->input->post('editor') . '</body></html>';
-		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo($this->input->post('email_to'));
-
-		// Build the HTML message
-		$message = new Swift_Message($subject, $message, "text/html");
-
-		if ($swift->send($message, $recipients, $from))
+		// set attachment options
+		$attachment_options = array(
+										1 => __('from file'), 
+										2 => __('from inner file system')
+			);
+		
+		// form
+		$form = new Forge();
+		
+		$form->input('from')
+				->rules('required')
+				->style('width:631px')
+				->value(Settings::get('email_default_email'));
+		
+		$form->input('to')
+				->rules('required|valid_email')
+				->style('width:631px')
+				->value(isset($contact) ? $contact->value : '');
+		
+		$form->input('subject')
+				->style('width:631px');
+		
+		$form->html_textarea('email_message')
+				->label('Message');
+		
+		$form->radio('att-source1')
+				->label('Attachments')
+				->options($attachment_options)
+				->default(1)
+				->class('radio attachment-source');
+		
+		$form->submit('Send');
+		
+		if ($form->validate())
 		{
-			url::redirect('members/show/' . $this->input->post('email_member_id'));
-		}
-		else
+			$form_data = $form->as_array();
+			$email = new Email_queue_Model();
+			$file_category_model = new File_category_Model();
+
+			try 
+			{
+				// insert email into queue
+				$email->transaction_start();
+				
+				$email->from = $form_data['from'];
+				$email->to = $form_data['to'];
+				$email->subject = $form_data['subject'];
+				$email->body = $form_data['email_message'];
+				$email->state = Email_queue_Model::STATE_NEW;
+
+				$email->save_throwable();
+				
+				// save attachments
+				foreach ($_POST as $name => $value)
+				{
+					if (strpos($name, 'att-source') === 0)
+					{
+						// strlen('att-source') = 10
+						$input_id = intval(substr($name, 10));
+						
+						if (empty($input_id))
+							continue;
+
+						// from file
+						if ($value == 1)
+						{
+							$file_input = 'att-file' . $input_id;
+							
+							if (!empty($_FILES[$file_input]['name']))
+							{
+								// save the file
+								$file = new File_Model();
+
+								$file->name = $_FILES[$file_input]['name'];
+								$file->mime = $_FILES[$file_input]['type'];
+								$file->size = $_FILES[$file_input]['size'];
+								$file->hash = sha1_file($_FILES[$file_input]['tmp_name'], true);
+								$file->data = file_get_contents($_FILES[$file_input]['tmp_name']);
+								$file->created = date("Y-m-d H:i:s");
+								$file->creator_id = $_SESSION['user_id'];
+								$file->file_category_id = $file_category_model
+															->get_email_attachments_category_id();
+								$file->save_throwable();
+
+								// link to email queue
+								$email->add($file);
+							}
+						}
+						// from inner file system
+						elseif (isset($_POST['att-inner-file' . $input_id]))
+						{
+							// get file model
+							$file = new File_Model($_POST['att-inner-file' . $input_id]);
+							
+							// link to email queue
+							$email->add($file);
+						}
+					}
+				}
+				
+				$email->save_throwable();
+				
+				$email->transaction_commit();
+				
+				status::success('E-mail was inserted to e-mail queue.');
+				$this->redirect('show', $email->id);
+			} 
+			catch (Exception $e) 
+			{
+				$email->transaction_rollback();
+				
+				status::error('Error - cannot insert e-mail to queue.');
+				$this->redirect('send');
+			}
+		} 
+		else 
 		{
-			$content = form::open(url_lang::base() . 'email');
-			$content.= form::hidden('email_member_id', $this->input->post('email_member_id'));
-			$content.= form::hidden('address', $this->input->post('email_to'));
-			$content.= form::hidden('email_from', $this->input->post('email_from'));
-			$content.= form::hidden('subject', $this->input->post('subject'));
-			$content.= form::hidden('editor', $this->input->post('editor'));
-			$content.= form::submit('submit', __('Back'), 'class="submit"');
-			$content.= form::close();
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+							->text('New e-mail');
 
-			Controller::error(EMAIL, $content);
+			$view = new View('main');
+			$view->title = __('New e-mail');
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('form');
+			$view->content->headline = __('New e-mail');
+			$view->content->link_back = '';
+			$view->content->form = $form->html();
+			$view->render(TRUE);
 		}
-
-		// Disconnect
-		$swift->disconnect();
 	}
 
 	/**

@@ -19,20 +19,6 @@
 		<td><?php echo callback::invoice_type_field($invoice, 'invoice_type') ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Automatically generated') ?></th>
-		<td><?php echo $invoice->automatically_generated ? __('Yes') : __('No') ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Issued by') ?></th>
-		<td><?php 
-					if ($this->acl_check_new('Users_Controller', 'users'))
-						echo html::anchor('users/show/' . $invoice->issuer->id, 
-								$invoice->issuer->name . '&nbsp;' . $invoice->issuer->surname);
-					else
-						echo $invoice->issuer->name . '&nbsp;' . $invoice->issuer->surname;
-		?></td>
-	</tr>
-	<tr>
 		<th><?php echo __('Status') ?></th>
 		<td><?php echo callback::invoice_status_field($invoice, 'status') ?></td>
 	</tr>
@@ -42,33 +28,6 @@
 											$account->name : 
 											__('No accounting') ?></td>
 	</tr>
-	<tr>
-		<th><?php echo __('Payment method') ?></th>
-		<td><?php echo callback::invoice_payment_method_field($invoice, 'payment_method') ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Rounding') ?></th>
-		<td><?php echo Invoice_Model::get_rounging_type($invoice->rounding_type) ?></td>
-	</tr>
-	<?php if($invoice->payment_method == Invoice_Model::PM_TRANSFER || 
-				$invoice->payment_method == Invoice_Model::PM_POSTAL_ORDER) { ?>
-	<tr>
-		<th><?php echo __('Account number') ?></th>
-		<td><?php echo $invoice->account_nr ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Variable symbol') ?></th>
-		<td><?php echo !empty($invoice->var_sym) ? $invoice->var_sym : '' ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Specific symbol') ?></th>
-		<td><?php echo !empty($invoice->spec_sym) ? $invoice->spec_sym : '' ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Constant symbol') ?></th>
-		<td><?php echo !empty($invoice->con_sym) ? str_pad($invoice->con_sym, 4, '0', STR_PAD_LEFT) : '' ?></td>
-	</tr>
-	<?php } ?>
 	<tr>
 		<th><?php echo __('Date of issue') ?></th>
 		<td><?php echo $invoice->date_inv ?></td>
@@ -82,21 +41,82 @@
 		<td><?php echo $invoice->date_vat ?></td>
 	</tr>
 	<tr>
+		<th colspan="2">
+			<?php echo  __('Details') ?>
+			<div style="float: right; text-align: right;">
+				<?php echo html::anchor('',	html::image('media/images/icons/downarrow.png'), 
+															array('id' => 'invoice_details_button_link')
+						) ?>
+			</div>
+		</th>
+	</tr>
+	<tr class="invoice_details">
+		<th><?php echo __('Automatically generated') ?></th>
+		<td><?php echo $invoice->automatically_generated ? __('Yes') : __('No') ?></td>
+	</tr>
+	<tr class="invoice_details">
+		<th><?php echo __('Issued by') ?></th>
+		<td><?php 
+					if ($this->acl_check_new('Users_Controller', 'users'))
+						echo html::anchor('users/show/' . $invoice->issuer->id, 
+								$invoice->issuer->name . '&nbsp;' . $invoice->issuer->surname);
+					else
+						echo $invoice->issuer->name . '&nbsp;' . $invoice->issuer->surname;
+		?></td>
+	</tr>
+	<tr class="invoice_details">
 		<th><?php echo __('Vat') ?></th>
 		<td><?php echo $invoice->vat ? __('Yes') : __('No') ?></td>
 	</tr>
-	<tr>
+	<tr class="invoice_details">
 		<th><?php echo __('Order number') ?></th>
 		<td><?php echo !empty($invoice->order_nr) ? $invoice->order_nr : '' ?></td>
 	</tr>
-	<tr>
-		<th><?php echo __('Currency') ?></th>
-		<td><?php echo __($invoice->currency) ?></td>
-	</tr>
-	<tr>
+	<tr class="invoice_details">
 		<th><?php echo __('Discount') ?></th>
 		<td><?php echo callback::percent2($invoice, 'discount') ?></td>
 	</tr>
+	<tr>
+		<th colspan="2">
+			<?php echo  __('Payment information') ?>
+			<div style="float: right; text-align: right;">
+				<?php echo html::anchor('',	html::image('media/images/icons/downarrow.png'), 
+															array('id' => 'invoice_payment_info_button_link')
+						) ?>
+			</div>
+		</th>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Currency') ?></th>
+		<td><?php echo __($invoice->currency) ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Payment method') ?></th>
+		<td><?php echo callback::invoice_payment_method_field($invoice, 'payment_method') ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Rounding') ?></th>
+		<td><?php echo Invoice_Model::get_rounging_type($invoice->rounding_type) ?></td>
+	</tr>
+	<?php if($invoice->payment_method == Invoice_Model::PM_TRANSFER || 
+				$invoice->payment_method == Invoice_Model::PM_POSTAL_ORDER) { ?>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Account number') ?></th>
+		<td><?php echo $invoice->account_nr ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Variable symbol') ?></th>
+		<td><?php echo !empty($invoice->var_sym) ? $invoice->var_sym : '' ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Specific symbol') ?></th>
+		<td><?php echo !empty($invoice->spec_sym) ? $invoice->spec_sym : '' ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('Constant symbol') ?></th>
+		<td><?php echo !empty($invoice->con_sym) ? str_pad($invoice->con_sym, 4, '0', STR_PAD_LEFT) : '' ?></td>
+	</tr>
+	<?php } ?>
 	<tr>
 		<th colspan="2"><?php echo  __('Note') ?></th>
 	</tr>
@@ -211,12 +231,12 @@
 		} ?>
 	<tr>
 		<th><?php echo __('Total') ?></th>
-		<td><?php echo money::format($prices['total']['price']) .
-						'&nbsp;' . __($invoice->currency) ?></td>
-		<td><?php echo money::format($prices['total']['vat']) .
-						'&nbsp;' . __($invoice->currency) ?></td>
-		<td><?php echo money::format($prices['total']['price_vat']) .
-						'&nbsp;' . __($invoice->currency) ?></td>
+		<td><b><?php echo money::format($prices['total']['price']) .
+						'&nbsp;' . __($invoice->currency) ?></b></td>
+		<td><b><?php echo money::format($prices['total']['vat']) .
+						'&nbsp;' . __($invoice->currency) ?></b></td>
+		<td><b><?php echo money::format($prices['total']['price_vat']) .
+						'&nbsp;' . __($invoice->currency) ?></b></td>
 	</tr>
 	<tr>
 		<th colspan="3"><?php echo __('Rounding') ?></th>
@@ -225,8 +245,8 @@
 	</tr>
 	<tr>
 		<th colspan="3"><?php echo __('Total payment') ?></th>
-		<td><?php echo money::format($price_rounded) . '&nbsp;' .
-						__($invoice->currency) ?></td>
+		<td><b><?php echo money::format($price_rounded) . '&nbsp;' .
+						__($invoice->currency) ?></b></td>
 	</tr>
 </table>
 

@@ -435,11 +435,7 @@
     			<tr>
         			<td><?php echo  __('E-mail') ?></td>
         			<td><?php if (Settings::get('email_enabled')):
-						echo  form::open(url_lang::base().'email') ;
-						echo  form::hidden('email_member_id', $member->id );
-						echo  form::hidden('address', $contact->value );
-						echo  form::imagebutton('submit', url::base().'media/images/icons/write_email.png', array('title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;'));
-						echo  form::close();
+						echo  html::anchor('email/send/' . $contact->id, html::image(array('src' => url::base().'media/images/icons/write_email.png', 'title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;')));
 					endif ?></td>
 				</tr>
 			</table>

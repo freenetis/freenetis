@@ -434,13 +434,14 @@ class Vouchers_Controller extends Controller
 
 		$grid->datasource($voucher_items);
 
+		// links
 		$links = array();
+		
+		$links[] = html::anchor('vouchers/export/' . $voucher->id, __('Export'));
 		
 		if ($this->acl_check_edit('Vouchers_Controller', 'vouchers'))
 			$links[] = html::anchor('vouchers/edit/' . $voucher->id, __('Edit')); 
 		
-		 $links[] = html::anchor('vouchers/export/' . $voucher->id, __('Export'));
-
 		if ($this->acl_check_view('Accounts_Controller', 'transfers'))
 			$links[] = html::anchor('transfers/show_by_voucher/' . $voucher->id, 
 									__('Show accounting'), 
@@ -568,7 +569,7 @@ class Vouchers_Controller extends Controller
 		$sequence_model = new Sequence_Model();
 		$sequences = $sequence_model->get_active_sequences(Sequence_Model::TYPE_VOUCHER);
 		
-		$arr_sequences = array();
+		$arr_sequences = array(0 => __('Select sequence'));
 		
 		foreach ($sequences as $sequence)
 		{
@@ -580,9 +581,7 @@ class Vouchers_Controller extends Controller
 		$account_model = new Account_Model();
 		$accounts = $account_model->get_accounts_for_profits();
 		
-		$arr_accounts = array(
-								0 => __('No accounting')
-		);
+		$arr_accounts = array(0 => __('No accounting'));
 		
 		foreach ($accounts as $account)
 		{
@@ -618,7 +617,7 @@ class Vouchers_Controller extends Controller
 		$this->form->dropdown('sequence')
 				->style('width:200px')
 				->options($arr_sequences)
-				->add_button('sequences', 'add')
+				->add_button('sequences', 'add', Sequence_Model::TYPE_VOUCHER)
 				->rules('required');
 		
 		$this->form->dropdown('account_assignment')

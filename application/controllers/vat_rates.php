@@ -24,7 +24,7 @@ class Vat_rates_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('vat_rates/show_all');
+		$this->redirect('show_all');
 	}
 
 	/**
@@ -39,17 +39,19 @@ class Vat_rates_Controller extends Controller
 		if (!$this->acl_check_view('Vat_rates_Controller', 'vat_rates'))
 			Controller::Error(ACCESS);
 		
+		if (!$vat_rate_id || !is_numeric($vat_rate_id))
+			Controller::error (PARAMETER);
+		
 		$vat_rate = new Vat_rate_Model($vat_rate_id);
 
-		if (!$vat_rate_id || !$vat_rate->id)
-			url::redirect('vat_rates');
+		if (!$vat_rate || !$vat_rate->id)
+			Controller::error (RECORD);
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('vat_rates/show_all', 'VAT rates',
 						$this->acl_check_view('Vat_rates_Controller', 'vat_rates'))
-				->text($vat_rate->name . ' (' . $vat_rate->id . ')')
-				->text('Show VAT rate');
+				->text($vat_rate->name . ' (' . $vat_rate->id . ')');
 
 		$view = new View('main');
 		$view->title = __('Show VAT rate');
@@ -89,7 +91,7 @@ class Vat_rates_Controller extends Controller
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
-			$order_by = 'id';
+			$order_by = 'active';
 		
 		if (strtolower($order_by_direction) != 'desc')
 			$order_by_direction = 'asc';
@@ -250,9 +252,9 @@ class Vat_rates_Controller extends Controller
 			
 			// success
 			if ($vat_rate->save())
-				status::success('VAT rate has been successfully added');
+				status::success('VAT rate has been successfully added.');
 			else
-				status::error ('Error - cannot add VAT rate');
+				status::error ('Error - cannot add VAT rate.');
 			
 			$this->redirect('vat_rates/show_all');
 		} else {
@@ -285,10 +287,13 @@ class Vat_rates_Controller extends Controller
 		if (!$this->acl_check_edit('Vat_rates_Controller', 'vat_rates'))
 			Controller::Error(ACCESS);
 
+		if (!$vat_rate_id || !is_numeric($vat_rate_id))
+			Controller::error (PARAMETER);
+		
 		$vat_rate = new Vat_rate_Model($vat_rate_id);
 
-		if (!$vat_rate_id || !$vat_rate->id)
-			url::redirect('vat_rates');
+		if (!$vat_rate || !$vat_rate->id)
+			Controller::error (RECORD);
 
 		// creates form
 		$this->form = new Forge();
@@ -336,11 +341,11 @@ class Vat_rates_Controller extends Controller
 
 			// succes
 			if ($vat_rate->save())
-				status::success('VAT rate has been successfully updated');
+				status::success('VAT rate has been successfully updated.');
 			else
-				status::error ('Error - cannot update VAT rate');
+				status::error ('Error - cannot update VAT rate.');
 			
-			url::redirect('vat_rates/show/' . $vat_rate->id);
+			$this->redirect('show/' . $vat_rate->id);
 		}
 
 		// breadcrumbs
@@ -348,7 +353,7 @@ class Vat_rates_Controller extends Controller
 				->link('vat_rates/show_all', 'VAT rates',
 						$this->acl_check_view('Vat_rates_Controller', 'vat_rates'))
 				->link('vat_rates/show/' . $vat_rate->id,
-						__('VAT rate') . ' (' . $vat_rate->id . ')',
+						$vat_rate->name . ' (' . $vat_rate->id . ')',
 						$this->acl_check_view('Vat_rates_Controller', 'vat_rates'))
 				->text('Edit VAT rate');
 
@@ -373,10 +378,13 @@ class Vat_rates_Controller extends Controller
 		if (!$this->acl_check_delete('Vat_rates_Controller', 'vat_rates'))
 			Controller::Error(ACCESS);
 		
+		if (!$vat_rate_id || !is_numeric($vat_rate_id))
+			Controller::error (PARAMETER);
+		
 		$vat_rate = new Vat_rate_Model($vat_rate_id);
 
-		if (!$vat_rate_id || !$vat_rate->id)
-			url::redirect('vat_rates');
+		if (!$vat_rate || !$vat_rate->id)
+			Controller::error (RECORD);
 
 		$count = ORM::factory('invoice_item')->where('vat_rate_id', $vat_rate->id)
 												->count_all();
@@ -390,16 +398,16 @@ class Vat_rates_Controller extends Controller
 		{
 			status::error (__('Error - cannot delete VAT rate') . ' - ' .
 							__('at least one invoice or voucher item uses this VAT rate.'));
-			url::redirect('vat_rates/show_all');
+			$this->redirect('show_all');
 		}
 		
 		// success
 		if ($vat_rate->delete())
-			status::success('VAT rate has been successfully deleted');
+			status::success('VAT rate has been successfully deleted.');
 		else
-			status::error ('Error - cannot delete VAT rate');
+			status::error ('Error - cannot delete VAT rate.');
 		
-		url::redirect('vat_rates/show_all');
+		$this->redirect('show_all');
 	}
 	
 	/**

@@ -3,3 +3,5 @@
 /nbproject/project.properties
 /.htaccess
 /config.php
+/upload/
+/logs/

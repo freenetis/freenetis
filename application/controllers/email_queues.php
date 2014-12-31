@@ -176,6 +176,10 @@ class Email_queues_Controller extends Controller
 		$grid->order_field('access_time')
 				->label(__('Time'));
 		
+		$grid->order_callback_field('comments_count')
+				->label('Attachments')
+				->callback('callback::comments_field');
+		
 		$actions = $grid->grouped_action_field();
 		
 		$actions->add_action()
@@ -373,6 +377,10 @@ class Email_queues_Controller extends Controller
 		$grid->order_field('access_time')
 				->label('Time');
 		
+		$grid->order_callback_field('comments_count')
+				->label('Attachments')
+				->callback('callback::comments_field');
+		
 		$actions = $grid->grouped_action_field();
 		
 		$actions->add_action()
@@ -433,11 +441,23 @@ class Email_queues_Controller extends Controller
 		// E-mail hash
 		$hash = sha1($email_queue->id . $email_queue->to . $email_queue->body);
 		$email_queue->hash = $hash;
-		
+
 		// Build the HTML message
 		$html_message = email::create_preview_link($hash) . $email_queue->body;
-		$message = new Swift_Message($email_queue->subject, $html_message, "text/html");
-			
+		
+		$message = new Swift_Message($email_queue->subject);
+		$message->addChild(new Swift_Message_Part($html_message, "text/html"));
+		
+		// Add attachments
+		foreach ($email_queue->files as $file)
+		{
+			// create attachment
+			$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
+
+			// attach to message
+			$message->attach($attachment);
+		}
+
 		// Send
 		$state = (
 				Config::get('unit_tester') ||
@@ -490,8 +510,27 @@ class Email_queues_Controller extends Controller
 		
 		if ($email_queue->state != Email_queue_Model::STATE_OK)
 		{
-			$email_queue->delete();
-			status::success('Message has been successfully deleted');
+			try 
+			{
+				$email_queue->transaction_start();
+			
+				foreach ($email_queue->files as $file)
+				{
+					if ($file->file_category->type == File_category_Model::EMAIL_ATTACHMENT && 
+							count($file->email_queues) == 1)
+						$file->delete_throwable();
+				}
+				
+				$email_queue->delete_throwable();
+				
+				$email_queue->transaction_commit();
+				status::success('Message has been successfully deleted');
+			} 
+			catch (Exception $e) 
+			{
+				$email_queue->transaction_rollback();
+				status::error('Error - cannot delete message');
+			}
 		}
 		else
 			status::error('Error - it is not possible delete already sent message');
@@ -518,17 +557,33 @@ class Email_queues_Controller extends Controller
 		// count first
 		$count = $eq_model->where(array
 		(
-			'state'	=> Email_queue_Model::STATE_NEW
+								'state'	=> Email_queue_Model::STATE_NEW
 		))->count_all();
 		
-		// delete all
-		$eq_model->where(array
-		(
-			'state'	=> Email_queue_Model::STATE_NEW
-		))->delete_all();
-		
-		// send notification
-		status::success('%d unsended e-mails has been deleted.', TRUE, $count);
+		try 
+		{
+			$eq_model->transaction_start();
+			
+			// delete all
+			$eq_model->where(array
+			(
+				'state'	=> Email_queue_Model::STATE_NEW
+			))->delete_all();
+
+			// delete attachments
+			$file_model = new File_Model();
+			$file_model->delete_unused_attachments();
+			
+			$eq_model->transaction_commit();
+			
+			status::success('%d unsended e-mails has been deleted.', TRUE, $count);
+		} 
+		catch (Exception $e) 
+		{
+			$eq_model->transaction_rollback();
+			status::error('Error - cannot delete message');
+		}
+
 		// redirects
 		url::redirect('email_queues/show_all_unsent');
 	}
@@ -545,7 +600,7 @@ class Email_queues_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 		// filter load
 		$f = new Filter_form();
 		$f->autoload();
@@ -557,21 +612,36 @@ class Email_queues_Controller extends Controller
 		// count first
 		$count = $eq_model->count_all_sent_emails($fsql);
 		
-		// delete all
-		if ($eq_model->count_all() == $count)
+		try 
 		{
-			$eq_model->truncate();
-		}
-		// delete filtered
-		else
+			$eq_model->transaction_start();
+			
+			// delete all
+			if ($eq_model->count_all() == $count)
+			{
+				$eq_model->truncate();
+			}
+			// delete filtered
+			else
+			{
+				$eq_model->delete_sent_emails($fsql);
+			}
+
+			// delete attachments
+			$file_model = new File_Model();
+			$file_model->delete_unused_attachments();
+			
+			$eq_model->transaction_commit();
+			
+			status::success('%d sended e-mails has been deleted.', TRUE, $count);
+		} 
+		catch (Exception $e) 
 		{
-			$eq_model->delete_sent_emails($fsql);			
+			$eq_model->transaction_rollback();
+			status::error('Error - cannot delete messages');
 		}
-		
-		// send notification
-		status::success('%d sended e-mails has been deleted.', TRUE, $count);
+					
 		// redirects
 		url::redirect('email_queues/show_all_sent');
 	}
-	
 }

@@ -24,7 +24,7 @@ class Sequences_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('sequences/show_all');
+		$this->redirect('show_all');
 	}
 
 	/**
@@ -39,17 +39,19 @@ class Sequences_Controller extends Controller
 		if (!$this->acl_check_view('Sequences_Controller', 'sequences'))
 			Controller::Error(ACCESS);
 		
+		if (!$sequence_id || !is_numeric($sequence_id))
+			Controller::error (PARAMETER);
+		
 		$sequence = new Sequence_Model($sequence_id);
 
-		if (!$sequence_id || !$sequence->id)
-			url::redirect('sequences');
+		if (!$sequence || !$sequence->id)
+			Controller::error (RECORD);
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('sequences/show_all', 'Sequences',
 						$this->acl_check_view('Sequences_Controller', 'sequences'))
-				->text($sequence->name . ' (' . $sequence->id . ')')
-				->text('Show sequence');
+				->text($sequence->name . ' (' . $sequence->id . ')');
 
 		$view = new View('main');
 		$view->title = __('Show sequence');
@@ -61,7 +63,7 @@ class Sequences_Controller extends Controller
 	}
 
 	/**
-	 * Shows all sequences table
+	 * Shows all sequences
 	 * 
 	 * @author Jan Dubina
 	 * @param integer $limit_results
@@ -71,7 +73,7 @@ class Sequences_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_all(
-			$limit_results = 200, $order_by = 'id', $order_by_direction = 'ASC',
+			$limit_results = 200, $order_by = 'active', $order_by_direction = 'DESC',
 			$page_word = null, $page = 1)
 	{
 		// access rights
@@ -89,7 +91,7 @@ class Sequences_Controller extends Controller
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
-			$order_by = 'id';
+			$order_by = 'active';
 		
 		if (strtolower($order_by_direction) != 'desc')
 			$order_by_direction = 'asc';
@@ -195,14 +197,21 @@ class Sequences_Controller extends Controller
 	 * Adds new sequence
 	 * 
 	 * @author Jan Dubina
+	 * 
+	 * @param integer $type
 	 */
-	public function add()
+	public function add($type = null)
 	{
 		// access rights
 		if (!$this->acl_check_new('Sequences_Controller', 'sequences'))
 			Controller::Error(ACCESS);
 
-		$types = Sequence_Model::get_types();
+		if ($type == Sequence_Model::TYPE_INVOICE)
+			$types = array(Sequence_Model::TYPE_INVOICE => __('Invoice'));
+		elseif ($type == Sequence_Model::TYPE_VOUCHER)
+			$types = array(Sequence_Model::TYPE_VOUCHER => __('Voucher'));
+		else
+			$types = Sequence_Model::get_types();
 		
 		// creates form
 		$this->form = new Forge();
@@ -251,7 +260,7 @@ class Sequences_Controller extends Controller
 				$sequence->save_throwable();
 				$sequence->transaction_commit();
 				
-				status::success('Sequence has been successfully added');
+				status::success('Sequence has been successfully added.');
 				$this->redirect('show', $sequence->id);
 			} 
 			catch (Exception $e) 
@@ -292,10 +301,13 @@ class Sequences_Controller extends Controller
 		if (!$this->acl_check_edit('Sequences_Controller', 'sequences'))
 			Controller::Error(ACCESS);
 
+		if (!$sequence_id || !is_numeric($sequence_id))
+			Controller::error (PARAMETER);
+		
 		$sequence = new Sequence_Model($sequence_id);
 
-		if (!$sequence_id || !$sequence->id)
-			url::redirect('sequences');
+		if (!$sequence || !$sequence->id)
+			Controller::error (RECORD);
 
 		$types = Sequence_Model::get_types();
 		
@@ -354,7 +366,7 @@ class Sequences_Controller extends Controller
 				$sequence->save_throwable();
 				$sequence->transaction_commit();
 				
-				status::success('Sequence has been successfully updated');
+				status::success('Sequence has been successfully updated.');
 				$this->redirect('show', $sequence->id);
 			} 
 			catch (Exception $e) 
@@ -370,7 +382,7 @@ class Sequences_Controller extends Controller
 				->link('sequences/show_all', 'Sequences',
 						$this->acl_check_view('Sequences_Controller', 'sequences'))
 				->link('sequences/show/' . $sequence->id,
-						__('Sequence') . ' (' . $sequence->id . ')',
+						$sequence->name . ' (' . $sequence->id . ')',
 						$this->acl_check_view('Sequences_Controller', 'sequences'))
 				->text('Edit sequence');
 
@@ -395,10 +407,13 @@ class Sequences_Controller extends Controller
 		if (!$this->acl_check_delete('Sequences_Controller', 'sequences'))
 			Controller::Error(ACCESS);
 		
+		if (!$sequence_id || !is_numeric($sequence_id))
+			Controller::error (PARAMETER);
+		
 		$sequence = new Sequence_Model($sequence_id);
 
-		if (!$sequence_id || !$sequence->id)
-			url::redirect('sequences');
+		if (!$sequence || !$sequence->id)
+			Controller::error (RECORD);
 		
 		if ($sequence->type == Sequence_Model::TYPE_INVOICE)
 			$count = ORM::factory('invoice')->where('sequence_id', $sequence->id)
@@ -411,7 +426,7 @@ class Sequences_Controller extends Controller
 		{
 			status::error (__('Error - cannot delete sequence') . ' - ' .
 							__('at least one invoice or voucher uses this sequence.'));
-			url::redirect('show_all');
+			$this->redirect('show_all');
 		}
 
 		try

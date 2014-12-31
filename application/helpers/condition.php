@@ -260,4 +260,17 @@ class condition
 	{
 		return ($item->status == Invoice_Model::STATUS_CREATED);
 	}
+	
+	/**
+	 * Checks if item has edit attribute set to 1 
+	 * Item has to have edit attribute.
+	 *
+	 * @author Jan Dubina
+	 * @param object $item	Data row
+	 * @return boolean
+	 */
+	public static function is_editable($item)
+	{
+		return ($item->edit == 1);
+	}
 }

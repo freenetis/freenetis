@@ -60,11 +60,15 @@
 	</tr>
     <tr>
 		<th><?php echo __('password') ?></th>
-		<td><?php echo $ndetails['password'] ?>
+		<td>
+			<span id="voip_password_span"><?php echo $ndetails['password'] ?></span>
+			<span id="fake_voip_password_span" class="dispNone">***********</span>
 			<div style="float: right; text-align: right;">
+				<a id="show_voip_password_link" class="dispNone" href="#"><?php echo __('Show') ?></a>
 				<?php echo html::anchor('voip/change_password/' . $voip->id,
 										__('Change')) ?>
 			</div>
+			<div class="clear"></div>
 		</td>
 	</tr>
     <tr>

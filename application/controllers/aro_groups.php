@@ -509,4 +509,58 @@ class Aro_groups_Controller extends Controller
 		}
 		url::redirect('aro_groups/show_all');
 	}
+	
+	/**
+	 * Prints aro groups structure in json format for jstree lazy-loading
+	 * 
+	 * @author Jan Dubina
+	 */
+	public function get_aro_group_structure_json()
+	{
+		// access rights
+		if (!$this->acl_check_view('Aro_groups_Controller', 'aro_group'))
+			Controller::Error(ACCESS);
+		
+		// get id
+		$aro_group_id = intval($this->input->get('id'));
+		$node_name = $this->input->get('name');
+		
+		echo json_encode($this->get_aro_groups_structure($node_name, $aro_group_id));
+	}
+	
+	/**
+	 * Returns array of aro groups formatted for jstree
+	 * 
+	 * @author Jan Dubina
+	 * 
+	 * @param integer $aro_group_id
+	 * @param string $node_name
+	 * @return array
+	 */
+	private function get_aro_groups_structure($node_name, $aro_group_id = null)
+	{
+		// get aro groups
+		$aro_groups = ORM::factory('aro_group')
+						->where('parent_id', $aro_group_id)
+						->find_all();
+		
+		$return_arr = array();
+		
+		foreach ($aro_groups as $aro_group)
+		{
+				$return_arr[] = array(
+										'data' => $aro_group->name,
+										'attr' => array
+										(
+											'id' => $node_name . $aro_group->id,
+											'data-index' => $aro_group->id,
+											'rel' => 'aro_group_none'
+										),
+										'children' => array(),
+										'state' => 'closed'
+									);
+		}
+			
+		return $return_arr;
+	}
 }

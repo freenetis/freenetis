@@ -3104,4 +3104,28 @@ class callback
 	{
 		echo Voip_sip_Model::get_providers_name($item->$name);
 	}
+	
+	/**
+	 * Callback field for filesize
+	 * 
+	 * @author Jan Dubina
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function filesize_field($item, $name)
+	{
+		echo network::size2($item->$name);
+	}
+	
+	/**
+	 * Callback field for hash
+	 * 
+	 * @author Jan Dubina
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function hash_field($item, $name)
+	{
+		echo bin2hex($item->$name);
+	}
 }

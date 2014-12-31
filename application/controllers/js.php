@@ -259,6 +259,47 @@ class Js_Controller extends Controller
 		$this->views['dns_edit']->dns_zone_id = $zone_id;
 	}
 	
+	private function _js_file_categories_edit($file_category_id)
+	{	
+		$json_arr = array();
+		
+		$file_category = new File_category_Model($file_category_id);
+		$json_arr[] = $file_category->id;
+		
+		foreach ($file_category->get_all_categories() as $category)
+			$json_arr[] = intval($category->id);
+		
+		$this->views['file_categories_edit'] = View::factory('js/file_categories_edit');
+		$this->views['file_categories_edit']->file_category_id = $file_category->id;
+		$this->views['file_categories_edit']->file_categories = json_encode($json_arr);
+	}
+	
+	private function _js_file_categories_edit_permissions($file_category_id)
+	{	
+		$this->views['file_categories_edit_permissions'] = View::factory('js/file_categories_edit_permissions');
+		$this->views['file_categories_edit_permissions']->file_category_id = $file_category_id;
+	}
+	
+	private function _js_files_edit_permissions($file_id)
+	{	
+		$this->views['files_edit_permissions'] = View::factory('js/files_edit_permissions');
+		$this->views['files_edit_permissions']->file_id = $file_id;
+	}
+	
+	private function _js_files_show_all()
+	{	
+		$file_model = new File_Model();
+		$files_edit_acl = $file_model->get_file_ids_with_edit_permissions($_SESSION['user_id']);
+		
+		$file_category_model = new File_category_Model();
+		$file_categories_edit_acl = $file_category_model
+										->get_file_category_ids_with_edit_permissions($_SESSION['user_id']);
+		
+		$this->views['files_show_all'] = View::factory('js/files_show_all');
+		$this->views['files_show_all']->files_edit_acl = $files_edit_acl;
+		$this->views['files_show_all']->file_categories_edit_acl = $file_categories_edit_acl;
+	}
+
 	private function _js_ifaces_add($device_id = null, $itype = null,
 			$add_button = FALSE, $connect_type = NULL)
 	{

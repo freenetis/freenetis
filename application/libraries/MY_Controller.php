@@ -950,6 +950,13 @@ class Controller extends Controller_Core
 			'count' => $this->unread_user_mails
 		));
 		
+		/***********************     FILES     *************************/
+		
+		$menu->addGroup('files', __('Files'));
+		
+		// files
+		$menu->addItem('files/show_all/', __('Files'), 'files');
+		
 		/***********************     USERS     *************************/
 		
 		$menu->addGroup('users', __('Users'));
@@ -1055,17 +1062,24 @@ class Controller extends Controller_Core
 		 * @todo Add own AXO
 		 */
 		if (Settings::get('finance_enabled') &&
-			$this->acl_check_view('Accounts_Controller', 'invoices'))
+			$this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
 			$menu->addItem(
 				'invoices/show_all', __('Invoices'), 'transfer');
 		}
 		
 		if (Settings::get('finance_enabled') &&
-			$this->acl_check_view('Accounts_Controller', 'invoices'))//'vouchers'))
+			$this->acl_check_view('Vouchers_Controller', 'vouchers'))
 		{
 			$menu->addItem(
 				'vouchers/show_all', __('Vouchers'), 'transfer');
+		}
+		
+		// list of VAT rates
+		if ($this->acl_check_view('Vat_rates_Controller', 'vat_rates'))
+		{
+			$menu->addItem(
+				'vat_rates/show_all', __('VAT rates'), 'transfer');
 		}
 		
 		/**********************     APPROVAL     ***********************/
@@ -1440,14 +1454,6 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'sequences/show_all', __('Sequences'),
-				'administration');
-		}
-		
-		// list of VAT rates
-		if ($this->acl_check_view('Vat_rates_Controller', 'vat_rates'))
-		{
-			$menu->addItem(
-				'vat_rates/show_all', __('VAT rates'),
 				'administration');
 		}
 		

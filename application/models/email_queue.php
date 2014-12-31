@@ -25,9 +25,12 @@
  * @property integer $state
  * @property timestamp $access_time
  * @property string $hash
+ * @property ORM_Iterator $files
  */
 class Email_queue_Model	extends ORM
 {
+	protected $has_and_belongs_to_many = array('email_queues_attachments' => 'files');
+	
 	/**
 	 * New e-mail in queue
 	 */
@@ -86,7 +89,8 @@ class Email_queue_Model	extends ORM
 					fuc.user_id AS from_user_id,
 					CONCAT(fu.name,' ',fu.surname) AS from_user_name,
 					tuc.user_id AS to_user_id,
-					CONCAT(tu.name,' ',tu.surname) AS to_user_name
+					CONCAT(tu.name,' ',tu.surname) AS to_user_name,
+					comments_count, comments
 				FROM email_queues eq
 				LEFT JOIN contacts fc ON eq.from = fc.value AND fc.type = ?
 				LEFT JOIN users_contacts fuc ON fc.id = fuc.contact_id
@@ -94,6 +98,16 @@ class Email_queue_Model	extends ORM
 				LEFT JOIN contacts tc ON eq.to = tc.value AND tc.type = ?
 				LEFT JOIN users_contacts tuc ON tc.id = tuc.contact_id
 				LEFT JOIN users tu ON tuc.user_id = tu.id
+				LEFT JOIN (
+					SELECT email_queue_id, COUNT(f.id) AS comments_count, 
+						GROUP_CONCAT(f.name ORDER BY f.name SEPARATOR '\n') AS comments
+					FROM email_queues_attachments eqt
+					LEFT JOIN (
+						SELECT id, name
+						FROM files
+					) f ON f.id = eqt.file_id 
+					GROUP BY email_queue_id
+				) at ON at.email_queue_id = eq.id
 				WHERE eq.state = ? OR eq.state = ? ";
 		
 		// filter
@@ -213,7 +227,7 @@ class Email_queue_Model	extends ORM
 		$having = '';
 		if (!empty($filter_sql))
 			$having = "HAVING $filter_sql";
-		
+
 		// cannot select from deleted table, so.. two step function
 		$ids = $this->db->query("
 			SELECT eq.*, fuc.user_id AS from_user_id,
@@ -240,8 +254,8 @@ class Email_queue_Model	extends ORM
 		foreach ($ids as $id)
 		{
 			$pids[] = $id->id;
-		}
-		
+	}
+	
 		$this->db->query("
 			DELETE FROM email_queues WHERE id IN (" . implode(',', $pids) . ")
 		");
@@ -272,7 +286,8 @@ class Email_queue_Model	extends ORM
 				fuc.user_id,
 				CONCAT(fu.name,' ',fu.surname) AS from_user_name,
 				tuc.user_id,
-				CONCAT(tu.name,' ',tu.surname) AS to_user_name
+				CONCAT(tu.name,' ',tu.surname) AS to_user_name,
+				comments_count, comments
 			FROM email_queues eq
 			LEFT JOIN contacts fc ON eq.from = fc.value AND fc.type = ?
 			LEFT JOIN users_contacts fuc ON fc.id = fuc.contact_id
@@ -280,6 +295,16 @@ class Email_queue_Model	extends ORM
 			LEFT JOIN contacts tc ON eq.to = tc.value AND tc.type = ?
 			LEFT JOIN users_contacts tuc ON tc.id = tuc.contact_id
 			LEFT JOIN users tu ON tuc.user_id = tu.id
+			LEFT JOIN (
+				SELECT email_queue_id, COUNT(f.id) AS comments_count, 
+					GROUP_CONCAT(f.name ORDER BY f.name SEPARATOR '\n') AS comments
+				FROM email_queues_attachments eqt
+				LEFT JOIN (
+					SELECT id, name
+					FROM files
+				) f ON f.id = eqt.file_id 
+				GROUP BY email_queue_id
+			) at ON at.email_queue_id = eq.id
 			WHERE eq.state <> ? AND eq.state <> ?
 			$having
 			ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction

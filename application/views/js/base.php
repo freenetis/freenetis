@@ -323,6 +323,8 @@ $(document).ready(function()
 				link.attr('id', 'popup-link-'+this._count);
 				
 				this._parents[this._count] = parent;
+				
+				return this._count;
 			},
 			
 			/**
@@ -461,7 +463,7 @@ $(document).ready(function()
 			{
 				// set title of dialog
 				this.setOption('title', $("h2:first", this._data).html());
-				
+
 				var status = $('<div>').append($(this._data).find('.status-message').clone()).remove().html();
 
 				// remove breadcrumbs and h2
@@ -489,6 +491,7 @@ $(document).ready(function()
 				 * @todo Do it better without global variable
 				 */
 				context = this._element;
+
 				$.getScript('<?php echo url_lang::base() ?>js/'+str_replace('<?php echo url_lang::base() ?>', '', this._url)+glue+'nobase=1');
 				
 				// this is hack because jQuery auto removes scipt tags (credits: http://blog.devlpr.net/2012/04/29/how-to-get-script-tags-with-jquery-find-from-ajax-result/)

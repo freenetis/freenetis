@@ -41,7 +41,8 @@ class Account_attribute_Model extends ORM
 	const INFRASTRUCTURE			= '221102'; // created in installation
 	const PROJECT					= '221103';
 	const BANK_DEBTS				= '231000';
-	const PURCHASERS				= '311000'; // created in installation
+	// temporary hack
+	const PURCHASERS				= '311001'; // created in installation
 	const SUPPLIERS					= '321000'; // created in installation
 	const VAT						= '343000'; // created in installation
 	const BANK_FEES					= '549001'; // created in installation

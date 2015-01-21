@@ -45,9 +45,9 @@ class Scheduler_Controller extends Controller
 	/** Activation Minute for VoIP invoicing - monthly action */
     const AM_VOIP_INVOICING     = '50';
 	/** Activation Minute for members fees invoicing - monthly action */
-    const AM_MEMBERS_FEE_INVOICING		= '55';
+    const AM_MEMBERS_FEES_INVOICING		= '55';
 	/** Activation Minute for members fees expiraton check - monthly action */
-    const AM_MEMBERS_FEE_EXPIRATION	= '59';
+    const AM_MEMBERS_FEES_EXPIRATION	= '59';
 	
 	/**
 	 * Log scheduler error
@@ -1289,7 +1289,7 @@ class Scheduler_Controller extends Controller
 	{
 		if (Settings::get('notification_fee_expiration') &&
 			intval(date('j', $this->t)) == 1 &&
-			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEE_EXPIRATION)
+			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_EXPIRATION)
 		{
 			try 
 			{

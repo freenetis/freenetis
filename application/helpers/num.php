@@ -123,5 +123,15 @@ class num {
 		return str_replace(',', '.', $number);
 	}
 
-
+	/**
+	 * Converts number to int
+	 * 
+	 * @author Michal Kliment
+	 * @param type $number
+	 * @return type
+	 */
+	public static function int($number)
+	{
+		return (int) $number;
+	}
 }

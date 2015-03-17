@@ -408,15 +408,10 @@ class Invoices_Controller extends Controller
 		
 		$partner = NULL;
 		if ($invoice->member_id)
-			$partner = new Member_Model($invoice->member_id);
+			$partner = $invoice->member;
 
 		$invoice_item_model = new Invoice_item_Model();
 		$invoice_items = $invoice_item_model->get_items_of_invoice($invoice_id);
-
-		if (!empty($invoice->account_id))
-			$account = new Account_Model($invoice->account_id);
-		else
-			$account = NULL;
 
 		// create grid
 		$grid = new Grid('invoice_items', NULL, array
@@ -493,6 +488,8 @@ class Invoices_Controller extends Controller
 		{
 			$links[] = html::anchor('invoices/edit/' . $invoice->id, __('Edit'));
 			
+			$links[] = html::anchor('invoices/delete/' . $invoice->id, __('Delete'), array('class' => 'delete_link'));
+			
 			if (Settings::get('email_enabled') && 
 					$this->acl_check_new('Email_queues_Controller', 'email_queue'))
 				$links[] = html::anchor('invoices/send_invoice/' . $invoice->id, __('Send'));
@@ -518,6 +515,19 @@ class Invoices_Controller extends Controller
 				->link('invoices/show_all', 'Invoices',
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
 				->text(__('Invoice') . ' (' . $invoice->id . ')');
+		
+		$total_price = $invoice->get_total_price();
+		
+		$total_vat = $invoice->get_total_vat();
+		
+		$total_price_vat = $invoice->get_total_price_vat();
+		
+		$rounded_price = Invoice_Model::get_rounded_price(
+			$total_price_vat,
+			$invoice->rounding_type
+		);
+		
+		$rounding_amount = round ($rounded_price - $total_price_vat, 2);
 
 		$view = new View('main');
 		$view->title = __('Show invoice');
@@ -526,9 +536,14 @@ class Invoices_Controller extends Controller
 		$view->content->headline = __('Show invoice');
 		$view->content->invoice = $invoice;
 		$view->content->partner = $partner;
-		$view->content->account = $account;
 		$view->content->links = $links;
 		$view->content->grid = $grid;
+		$view->content->prices = $invoice->get_vat_prices();
+		$view->content->total_price = $total_price;
+		$view->content->total_vat = $total_vat;
+		$view->content->total_price_vat = $total_price_vat;
+		$view->content->rounding_amount = $rounding_amount;
+		$view->content->rounded_price = $rounded_price;
 		$view->render(TRUE);
 	}
 
@@ -763,7 +778,9 @@ class Invoices_Controller extends Controller
 								}
 							}
 							
-							$invoice_nr = Sequences_Controller::get_sequence_number($sequence_id);
+							$sequence = new Sequence_Model($sequence_id);
+							
+							$invoice_nr = $sequence->get_sequence_number();
 			
 							if(!$invoice_nr)
 							{
@@ -1113,7 +1130,7 @@ class Invoices_Controller extends Controller
 												$vat_rate_type = Vat_rate_Model::ZERO_RATE;
 												break;
 											case 'low':
-												$vat_rate_type = Vat_rate_Model::REDUCED_RATE;
+												$vat_rate_type = Vat_rate_Model::FIRST_REDUCED_RATE;
 												break;
 											default:
 												$vat_rate_type = Vat_rate_Model::STANDARD_RATE;
@@ -1194,7 +1211,7 @@ class Invoices_Controller extends Controller
 										$invoice_item->invoice_id = $invoice->id;
 										$invoice_item->price = $price_low;
 										$invoice_item->quantity = 1;
-										$invoice_item->vat_rate_id = $vat_rates_arr[Vat_rate_Model::REDUCED_RATE];
+										$invoice_item->vat_rate_id = $vat_rates_arr[Vat_rate_Model::FIRST_REDUCED_RATE];
 										$invoice_item->save();
 									}
 
@@ -1417,8 +1434,10 @@ class Invoices_Controller extends Controller
 																			$account_nr : null;
 							}
 							
-							$invoice->sequence_id = $sequence_id;
-							$invoice->invoice_nr = Sequences_Controller::get_sequence_number($sequence_id);
+							$sequence = new Sequence_Model($sequence_id);
+							
+							$invoice->sequence_id = $sequence->id;
+							$invoice->invoice_nr = $sequence->get_sequence_number();
 							$invoice->invoice_type = $invoice_template->invoice_type;
 							$invoice->order_nr = array_key_exists($fields['order_nr'], $record) ?
 																	$record[$fields['order_nr']] : null;
@@ -1488,7 +1507,7 @@ class Invoices_Controller extends Controller
 									$invoice_item->vat_rate_id = $vat_rate->id;
 									$invoice_item->save();
 								}
-								elseif (($vat_rate->type == Vat_rate_Model::REDUCED_RATE) &&
+								elseif (($vat_rate->type == Vat_rate_Model::FIRST_REDUCED_RATE) &&
 										!empty($price_low)) 
 								{
 									$invoice_item = new Invoice_item_Model();
@@ -1723,10 +1742,16 @@ class Invoices_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new('Invoices_Controller', 'invoices'))
 			Controller::Error(ACCESS);
+		
+		$types = array
+		(
+			NULL => '---- ' . __('Select type') . ' -----'
+		) + Invoice_Model::types();
 
 		// countries
-		$arr_countries = ORM::factory('country')->where('enabled', 1)
-												->select_list('id', 'country_name');
+		$arr_countries = ORM::factory('country')
+			->where('enabled', 1)
+			->select_list('id', 'country_name');
 		
 		//members
 		$arr_members = array
@@ -1738,7 +1763,10 @@ class Invoices_Controller extends Controller
 		$sequence_model = new Sequence_Model();
 		$sequences = $sequence_model->get_active_sequences(Sequence_Model::TYPE_INVOICE);
 		
-		$arr_sequences = array(0 => __('Select sequence'));
+		$arr_sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		);
 		
 		foreach ($sequences as $sequence)
 		{
@@ -1747,41 +1775,45 @@ class Invoices_Controller extends Controller
 		}
 		
 		//get options for account assignment dropdown
-		$account_model = new Account_Model();
-		$accounts = $account_model->get_accounts_for_profits();
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('No accounting') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
 		
-		$arr_accounts = array(
-								0 => __('No accounting')
-		);
-		
-		foreach ($accounts as $account)
-		{
-			$arr_accounts[$account->id] = $account->account_attribute_id . 
-											' - ' . $account->name;
-		}
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
 		
 		// creates form
 		
 		$this->form = new Forge('invoices/add');
 
-		$this->form->group('')
-				->label(__('Basic information'));
+		$this->form->group('Basic information');
 		
 		$this->form->dropdown('invoice_type')
 				->label('Invoice type')
 				->style('width:200px')
-				->options(Invoice_Model::types())
+				->options($types)
 				->rules('required');
 		
-		$this->form->dropdown('sequence')
+		$this->form->dropdown('sequence_id')
 				->style('width:200px')
 				->options($arr_sequences)
 				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE)
 				->rules('required');
 		
-		$this->form->dropdown('account_assignment')
+		$this->form->dropdown('account_assignment_id')
+				->label('Account assignment')
 				->style('width:200px')
-				->options($arr_accounts);
+				->options($account_assignments)
+				->add_button('account_assignments');
+		
+		$this->form->dropdown('order_id')
+				->label('Order2')
+				->style('width:200px')
+				->options($orders)
+				->add_button('orders');
 
 		$this->form->dropdown('payment_method')
 				->label('Payment method')
@@ -1915,107 +1947,124 @@ class Invoices_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-
+			
 			// creates new Invoice
 			$invoice = new Invoice_Model();
-			
-			$invoice_nr = Sequences_Controller::get_sequence_number($form_data['sequence']);
-			
-			if(!$invoice_nr)
-			{
-				Controller::error('Error - unable to get a number from sequence');
-				url::redirect('sequence/show' . $form_data['sequence']);
-			}
 
-			$invoice->sequence_id = $form_data['sequence'];
-			$invoice->invoice_type = $form_data['invoice_type'];
-			$invoice->rounding_type = $form_data['rounding_type'];
-			$invoice->invoice_nr = $invoice_nr;
-			$invoice->payment_method = $form_data['payment_method'];
-			$invoice->issuer_id = Session::instance()->get('user_id');
-			
-			if (!empty($form_data['account_assignment']))
-				$invoice->account_id = $form_data['account_assignment'];
-			
-			if ($form_data['payment_method'] == Invoice_Model::PM_TRANSFER ||
-				$form_data['payment_method'] == Invoice_Model::PM_POSTAL_ORDER)
+			try
 			{
-				$invoice->account_nr = $form_data['account_nr'];
-				$invoice->spec_sym = $form_data['spec_sym'];
-				$invoice->con_sym = $form_data['con_sym'];
+				$invoice->transaction_start();
+				
+				$sequence = new Sequence_Model($form_data['sequence_id']);
+				
+				if (!$sequence->id)
+				{
+					throw new Exception('Error - unable to find sequence');
+				}
+			
+				$invoice_nr = $sequence->get_sequence_number();
+
+				if(!$invoice_nr)
+				{
+					throw new Exception('Error - unable to get a number from sequence');
+				}
+				
+				$invoice->sequence_id = $sequence->id;
+				$invoice->invoice_type = $form_data['invoice_type'];
+				$invoice->rounding_type = $form_data['rounding_type'];
+				$invoice->invoice_nr = $invoice_nr;
+				$invoice->payment_method = $form_data['payment_method'];
+				$invoice->issuer_id = Session::instance()->get('user_id');
+				$invoice->account_assignment_id = $form_data['account_assignment_id'];
+				$invoice->order_id = $form_data['order_id'];
+
+				if ($form_data['payment_method'] == Invoice_Model::PM_TRANSFER ||
+					$form_data['payment_method'] == Invoice_Model::PM_POSTAL_ORDER)
+				{
+					$invoice->account_nr = $form_data['account_nr'];
+					$invoice->spec_sym = $form_data['spec_sym'];
+					$invoice->con_sym = $form_data['con_sym'];
+				}
+
+				if ($form_data['var_sym_auto'] === '1')
+					$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
+				else
+					$invoice->var_sym = $form_data['var_sym'];
+
+				$invoice->date_inv = date("Y-m-d", $form_data['date_inv']);
+				$invoice->date_due = date("Y-m-d", $form_data['date_due']);
+				$invoice->date_vat = date("Y-m-d", $form_data['date_vat']);
+				$invoice->vat = $form_data['vat'];
+				$invoice->discount = $form_data['discount'] / 100;
+				$invoice->currency = $form_data['currency'];
+				$invoice->note = $form_data['note'];
+
+				if (!empty($form_data['order_nr']))
+					$invoice->order_nr = $form_data['order_nr'];
+
+				//partner info
+				$invoice->partner_street = $form_data['partner_street'];
+				$invoice->partner_street_number = $form_data['partner_street_number'];
+				$invoice->partner_town = $form_data['partner_town'];
+				$invoice->partner_zip_code = $form_data['partner_zip_code'];
+				$invoice->partner_country_id = $form_data['partner_country'];
+
+				if (!empty($form_data['member_id']))
+					$invoice->member_id = $form_data['member_id'];
+
+				if (!empty($form_data['partner_name']))
+					$invoice->partner_name = $form_data['partner_name'];
+
+				if (!empty($form_data['partner_company']))
+					$invoice->partner_company = $form_data['partner_company'];
+
+				if (!empty($form_data['organization_identifier']))
+					$invoice->partner_organization_identifier = $form_data['organization_identifier'];
+
+				if (!empty($form_data['vat_organization_identifier']))
+					$invoice->partner_vat_organization_identifier = $form_data['vat_organization_identifier'];
+
+				if (!empty($form_data['phone_number']))
+					$invoice->partner_phone_number = $form_data['phone_number'];
+
+				if (!empty($form_data['email']))
+					$invoice->partner_email = $form_data['email'];
+
+				//add association info
+				$invoice = self::add_association_info($invoice);
+
+				$invoice->save_throwable();
+				
+				$invoice->transaction_commit();
+				
+				status::success('Invoice has been successfully added.');
+				
+				$this->redirect('show', $invoice->id);
 			}
-			
-			if ($form_data['var_sym_auto'] === '1')
-				$invoice->var_sym = Sequences_Controller::get_variable_symbol_from_number($invoice_nr);
-			else
-				$invoice->var_sym = $form_data['var_sym'];
-			
-			$invoice->date_inv = date("Y-m-d", $form_data['date_inv']);
-			$invoice->date_due = date("Y-m-d", $form_data['date_due']);
-			$invoice->date_vat = date("Y-m-d", $form_data['date_vat']);
-			$invoice->vat = $form_data['vat'];
-			$invoice->discount = $form_data['discount'] / 100;
-			$invoice->currency = $form_data['currency'];
-			$invoice->note = $form_data['note'];
-			
-			if (!empty($form_data['order_nr']))
-				$invoice->order_nr = $form_data['order_nr'];
-			
-			//partner info
-			$invoice->partner_street = $form_data['partner_street'];
-			$invoice->partner_street_number = $form_data['partner_street_number'];
-			$invoice->partner_town = $form_data['partner_town'];
-			$invoice->partner_zip_code = $form_data['partner_zip_code'];
-			$invoice->partner_country_id = $form_data['partner_country'];
-			
-			if (!empty($form_data['member_id']))
-				$invoice->member_id = $form_data['member_id'];
-			
-			if (!empty($form_data['partner_name']))
-				$invoice->partner_name = $form_data['partner_name'];
-			
-			if (!empty($form_data['partner_company']))
-				$invoice->partner_company = $form_data['partner_company'];
-			
-			if (!empty($form_data['organization_identifier']))
-				$invoice->partner_organization_identifier = $form_data['organization_identifier'];
-			
-			if (!empty($form_data['vat_organization_identifier']))
-				$invoice->partner_vat_organization_identifier = $form_data['vat_organization_identifier'];
-			
-			if (!empty($form_data['phone_number']))
-				$invoice->partner_phone_number = $form_data['phone_number'];
-			
-			if (!empty($form_data['email']))
-				$invoice->partner_email = $form_data['email'];
-			
-			//add association info
-			$invoice = self::add_association_info($invoice);
-			
-			if (!$invoice->save())
+			catch (Exception $e)
 			{
+				$invoice->transaction_rollback();
+				
 				status::error('Error - cannot add invoice.');
-				url::redirect('invoices/show_all');
+				$this->redirect('show_all');
 			}
-
-			status::success('Invoice has been successfully added.');
-			
-			url::redirect('invoices/show_all');
 		}
+		else
+		{
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('invoices/show_all', 'Invoices',
+							$this->acl_check_view('Invoices_Controller', 'invoices'))
+					->text('Add new invoice');
 
-		// breadcrumbs
-		$breadcrumbs = breadcrumbs::add()
-				->link('invoices/show_all', 'Invoices',
-						$this->acl_check_view('Invoices_Controller', 'invoices'))
-				->text('Add new invoice');
-
-		$view = new View('main');
-		$view->title = __('Add new invoice');
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->content = new View('form');
-		$view->content->headline = __('Add new invoice');
-		$view->content->form = $this->form->html();
-		$view->render(TRUE);
+			$view = new View('main');
+			$view->title = __('Add new invoice');
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('form');
+			$view->content->headline = __('Add new invoice');
+			$view->content->form = $this->form->html();
+			$view->render(TRUE);
+		}
 	}
 
 	/**
@@ -2048,38 +2097,40 @@ class Invoices_Controller extends Controller
 												->select_list('id', 'country_name');
 		
 		//get options for account assignment dropdown
-		$account_model = new Account_Model();
+		$account_assignments = array
+		(
+			NULL => __('No accounting')
+		) + ORM::factory('account_assignment')->select_list();
 		
-		if ($invoice->invoice_type == Invoice_Model::TYPE_ISSUED)
-			$accounts = $account_model->get_accounts_for_profits();
-		else
-			$accounts = $account_model->get_accounts_for_expenses();
-		
-		$arr_accounts = array(
-								0 => __('No accounting')
-		);
-		
-		foreach ($accounts as $account)
-		{
-			$arr_accounts[$account->id] = $account->account_attribute_id . 
-											' - ' . $account->name;
-		}
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
 		
 		//var sym
-		if (Sequences_Controller::get_variable_symbol_from_number($invoice->invoice_nr) == $invoice->var_sym)
+		if (Sequence_Model::get_variable_symbol_from_number($invoice->invoice_nr) == $invoice->var_sym)
 			$var_sym_auto = true;
 		else 
 			$var_sym_auto = false;
 		
 		// creates form
-		$this->form = new Forge('invoices/edit/' . $invoice->id);
+		$this->form = new Forge();
 
 		$this->form->group('Basic information');
 		
-		$this->form->dropdown('account_assignment')
-				->options($arr_accounts)
+		$this->form->dropdown('account_assignment_id')
+				->label('Account assignment')
+				->options($account_assignments)
 				->style('width:200px')
-				->selected($invoice->account_id);
+				->selected($invoice->account_assignment_id)
+				->add_button('account_assignments');
+		
+		$this->form->dropdown('order_id')
+				->label('Order2')
+				->style('width:200px')
+				->selected($invoice->order_id)
+				->options($orders)
+				->add_button('orders');
 		
 		$this->form->dropdown('payment_method')
 				->label('Payment method')
@@ -2235,94 +2286,99 @@ class Invoices_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-			
-			if (!empty($form_data['member_id']))
-				$invoice->member_id = $form_data['member_id'];
-			else
-				$invoice->member_id = null;
-			
-			$invoice->rounding_type = $form_data['rounding_type'];
-			$invoice->payment_method = $form_data['payment_method'];
-			$invoice->issuer_id = Session::instance()->get('user_id');
-			
-			if ($form_data['payment_method'] == Invoice_Model::PM_TRANSFER ||
-					$form_data['payment_method'] == Invoice_Model::PM_POSTAL_ORDER)
+
+			try
 			{
-				$invoice->account_nr = $form_data['account_nr'];
-				$invoice->spec_sym = $form_data['spec_sym'];
-				$invoice->con_sym = $form_data['con_sym'];
-			}
-			if ($form_data['var_sym_auto'] === '1')
-				$invoice->var_sym = Sequences_Controller::get_variable_symbol_from_number($invoice->invoice_nr);
-			else
-				$invoice->var_sym = $form_data['var_sym'];
-			
-			$invoice->date_inv = date("Y-m-d", $form_data['date_inv']);
-			$invoice->date_due = date("Y-m-d", $form_data['date_due']);
-			$invoice->date_vat = date("Y-m-d", $form_data['date_vat']);
-			$invoice->vat = $form_data['vat'];
-			$invoice->currency = $form_data['currency'];
-			$invoice->note = $form_data['note'];
-			$invoice->automatically_generated = 0;
-			
-			if (!empty($form_data['order_nr']))
-				$invoice->order_nr = $form_data['order_nr'];
-			else 		
-				$invoice->order_nr = null;
-
-			$invoice->partner_street = $form_data['partner_street'];
-			$invoice->partner_street_number = $form_data['partner_street_number'];
-			$invoice->partner_town = $form_data['partner_town'];
-			$invoice->partner_zip_code = $form_data['partner_zip_code'];
-			$invoice->partner_country_id = $form_data['partner_country'];
-
-			if (!empty($form_data['member_id']))
-				$invoice->member_id = $form_data['member_id'];
-			else
-				$invoice->member_id = null;
-			
-			if (!empty($form_data['partner_name']))
-				$invoice->partner_name = $form_data['partner_name'];
-			else
-				$invoice->partner_company = null;
-			
-			if (!empty($form_data['partner_company']))
-				$invoice->partner_company = $form_data['partner_company'];
-			else
-				$invoice->partner_company = null;
-			
-			if (!empty($form_data['organization_identifier']))
-				$invoice->partner_organization_identifier = $form_data['organization_identifier'];
-			else
-				$invoice->partner_organization_identifier = null;
-			
-			if (!empty($form_data['vat_organization_identifier']))
-				$invoice->partner_vat_organization_identifier = $form_data['vat_organization_identifier'];
-			else
-				$invoice->partner_vat_organization_identifier = null;
-			
-			if (!empty($form_data['phone_number']))
-				$invoice->partner_phone_number = $form_data['phone_number'];
-			else
-				$invoice->partner_phone_number = null;
-			
-			if (!empty($form_data['email']))
-				$invoice->partner_email = $form_data['email'];
-			else
-				$invoice->partner_email = null;
-
-			$invoice->account_id = empty($form_data['account_assignment']) ?
-										null : $form_data['account_assignment'];
-			$invoice->discount = $form_data['discount'] / 100;
-
-			try {
 				$invoice->transaction_start();
+				
+				if (!empty($form_data['member_id']))
+					$invoice->member_id = $form_data['member_id'];
+				else
+					$invoice->member_id = null;
+
+				$invoice->rounding_type = $form_data['rounding_type'];
+				$invoice->payment_method = $form_data['payment_method'];
+				$invoice->issuer_id = Session::instance()->get('user_id');
+
+				if ($form_data['payment_method'] == Invoice_Model::PM_TRANSFER ||
+						$form_data['payment_method'] == Invoice_Model::PM_POSTAL_ORDER)
+				{
+					$invoice->account_nr = $form_data['account_nr'];
+					$invoice->spec_sym = $form_data['spec_sym'];
+					$invoice->con_sym = $form_data['con_sym'];
+				}
+				if ($form_data['var_sym_auto'] === '1')
+					$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice->invoice_nr);
+				else
+					$invoice->var_sym = $form_data['var_sym'];
+
+				$invoice->date_inv = date("Y-m-d", $form_data['date_inv']);
+				$invoice->date_due = date("Y-m-d", $form_data['date_due']);
+				$invoice->date_vat = date("Y-m-d", $form_data['date_vat']);
+				$invoice->vat = $form_data['vat'];
+				$invoice->currency = $form_data['currency'];
+				$invoice->note = $form_data['note'];
+				$invoice->automatically_generated = 0;
+
+				if (!empty($form_data['order_nr']))
+					$invoice->order_nr = $form_data['order_nr'];
+				else 		
+					$invoice->order_nr = null;
+
+				$invoice->partner_street = $form_data['partner_street'];
+				$invoice->partner_street_number = $form_data['partner_street_number'];
+				$invoice->partner_town = $form_data['partner_town'];
+				$invoice->partner_zip_code = $form_data['partner_zip_code'];
+				$invoice->partner_country_id = $form_data['partner_country'];
+
+				if (!empty($form_data['member_id']))
+					$invoice->member_id = $form_data['member_id'];
+				else
+					$invoice->member_id = null;
+
+				if (!empty($form_data['partner_name']))
+					$invoice->partner_name = $form_data['partner_name'];
+				else
+					$invoice->partner_company = null;
+
+				if (!empty($form_data['partner_company']))
+					$invoice->partner_company = $form_data['partner_company'];
+				else
+					$invoice->partner_company = null;
+
+				if (!empty($form_data['organization_identifier']))
+					$invoice->partner_organization_identifier = $form_data['organization_identifier'];
+				else
+					$invoice->partner_organization_identifier = null;
+
+				if (!empty($form_data['vat_organization_identifier']))
+					$invoice->partner_vat_organization_identifier = $form_data['vat_organization_identifier'];
+				else
+					$invoice->partner_vat_organization_identifier = null;
+
+				if (!empty($form_data['phone_number']))
+					$invoice->partner_phone_number = $form_data['phone_number'];
+				else
+					$invoice->partner_phone_number = null;
+
+				if (!empty($form_data['email']))
+					$invoice->partner_email = $form_data['email'];
+				else
+					$invoice->partner_email = null;
+
+				$invoice->account_assignment_id = $form_data['account_assignment_id'];
+				$invoice->order_id = $form_data['order_id'];
+
+				$invoice->discount = $form_data['discount'] / 100;
 				
 				$invoice->save_throwable();
 				
-				Transfers_Controller::update_transfers_for_invoice_edit($invoice->id);
+				foreach ($invoice->invoice_items as $invoice_item)
+				{
+					Transfer_Model::update_transfers_for_invoice_item($invoice_item);
+				}
 				
-				Transfers_Controller::update_rounding_transfer_for_invoice($invoice->id);
+				Transfer_Model::update_rounding_transfer_for_invoice($invoice);
 				
 				$invoice->transaction_commit();
 			} 
@@ -2376,26 +2432,202 @@ class Invoices_Controller extends Controller
 		if ($invoice->status != Invoice_Model::STATUS_CREATED)
 			Controller::error (PARAMETER);
 		
-		try {
+		try
+		{
 			$invoice->transaction_start();
 					
-			Transfers_Controller::delete_transfers_for_invoice($invoice->id);
+			foreach ($invoice->invoice_items as $invoice_item)
+			{
+				Transfer_Model::delete_transfers_for_invoice_item($invoice_item);
+				
+				$invoice_item->delete_throwable();
+				
+				$invoice->remove($invoice_item);
+			}
+			
+			$invoice->save_throwable();
+			
+			Transfer_Model::delete_rounding_transfer_for_invoice($invoice);
 			
 			$invoice->delete_throwable();
 			
 			$invoice->transaction_commit();
+			
+			// success
+			status::success('Invoice has been successfully deleted.');
 		} 
 		catch (Exception $e)
 		{
 			$invoice->transaction_rollback();
 			status::error('Error - cannot delete invoice.', $e);
-			url::redirect('invoices/show_all');
 		}
-
-		// success
-		status::success('Invoice has been successfully deleted.');
 		
 		url::redirect('invoices/show_all');
+	}
+	
+	/**
+	 * Generates invoice and invoice items for given members fee, year and invoicing period number
+	 * 
+	 * @author Michal Kliment
+	 * @param type $members_fee_id
+	 * @param type $year
+	 * @param type $invoicing_period_number
+	 */
+	public function generate_members_fee($members_fee_id = NULL, $year = NULL, $invoicing_period_number = NULL)
+	{
+		// bad parameter
+		if (!$members_fee_id)
+			Controller::warning (PARAMETER);
+		
+		$members_fee = new Members_fee_Model($members_fee_id);
+		
+		// record doesn't exist
+		if (!$members_fee->id)
+			Controller::error (RECORD);
+		
+		// access control
+		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $members_fee->member_id))
+			Controller::error (ACCESS);
+		
+		try
+		{
+			$invoice_items_count = self::worker_generate_members_fee(
+				$members_fee,
+				$year,
+				$invoicing_period_number
+			);
+			
+			status::success('Invoice with %s items has been successfully generated.', TRUE, array($invoice_items_count));
+		}
+		catch (Exception $e)
+		{
+			status::error('Error - Cannot generate invoice.', $e);
+		}
+		
+		$this->redirect('members_fees/show/'.$members_fee_id);
+	}
+	
+	/**
+	 * Worker method for generate invoice and invoice items for given members fee, year and invoicing period number
+	 * 
+	 * @author Michal Kliment
+	 * @param Members_fee_Model $members_fee
+	 * @param type $year
+	 * @param type $invoicing_period_number
+	 * @return integer Number of generated invoice items
+	 * @throws Exception
+	 */
+	public static function worker_generate_members_fee(Members_fee_Model $members_fee, $year, $invoicing_period_number)
+	{
+		$invoice_model = new Invoice_Model();
+		
+		try
+		{	
+			// first find all amounts to invoicing in given invoicing period
+			$amounts = Members_fees_Controller::get_amounts_to_invoice($members_fee, $year, $invoicing_period_number);
+			
+			// find start and end month of invoicing period
+			$start_month = ($invoicing_period_number - 1) * $members_fee->invoicing_period + 1;
+			$end_month = ($invoicing_period_number * $members_fee->invoicing_period);
+			
+			// find start and end date of invoicing period
+			$from_date = date::create(1, $start_month, $year);
+			$to_date = date::create(date::days_of_month($end_month), $end_month, $year);
+			
+			// invoicing is forward
+			if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
+			{
+				// by default date of invoice is start date of invoicing period
+				$date_inv = $from_date;
+
+				// date of invoice is date of members fee activation
+				if (strtotime($members_fee->activation_date) > strtotime($from_date))
+				{
+					$date_inv = $members_fee->activation_date;
+				}
+			}
+			// invoicing is backward
+			elseif ($members_fee->invoicing_type == Members_fee_Model::TYPE_BACKWARD)
+			{
+				// by default date of invoice is end date of invoicing period
+				$date_inv = $to_date;
+
+				// date of invoice is date of members fee deactivation
+				if (strtotime($members_fee->deactivation_date) < strtotime($to_date))
+				{
+					$date_inv = $members_fee->deactivation_date;
+				}
+			}
+			else
+			{
+				throw new Exception('Error - unknown type of invocing');
+			}
+			
+			// get autogen invoice
+			$invoice = Invoices_Controller::get_autogen_invoice_for_member(
+				$members_fee->member,
+				$from_date,
+				$to_date,
+				$date_inv
+			);
+			
+			$invoice_model->transaction_start();
+			
+			// account assignment  of invoice is not set
+			if (!$invoice->account_assignment_id)
+			{
+				// use account assignment of member
+				$invoice->account_assignment_id = $members_fee->account_assignment_id;
+				
+				$invoice->save_throwable();
+			}
+			
+			$invoice_item = new Invoice_item_Model();
+			
+			foreach ($invoice->invoice_items as $invoice_item)
+			{
+				if ($invoice_item->members_fee_id == $members_fee->id)
+				{
+					$invoice_item->delete_throwable();
+				}
+			}
+
+			$vat_rate_model = new Vat_rate_Model();
+
+			foreach ($amounts as $month => $amount)
+			{
+				$invoice_item->clear();
+
+				$invoice_item->invoice_id = $invoice->id;
+				$invoice_item->members_fee_id = $members_fee->id;
+				$invoice_item->account_assignment_id = $members_fee->account_assignment_id;
+				$invoice_item->order_id = $members_fee->order_id;
+				$invoice_item->name = $members_fee->fee->name . ' (' . $year . '/' . $month . ')';
+				$invoice_item->quantity = 1;
+				$invoice_item->service = TRUE;
+				$invoice_item->price = $amount;
+				$invoice_item->vat_included = 0;
+				$invoice_item->vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
+					$date_inv,
+					Vat_rate_Model::STANDARD_RATE
+				);
+
+				$invoice_item->save_throwable();
+
+				Transfer_Model::update_transfers_for_invoice_item($invoice_item);
+			}
+
+			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
+			
+			$invoice_model->transaction_commit();
+			
+			return count($amounts);
+		}
+		catch (Exception $e)
+		{
+			$invoice_model->transaction_rollback();
+			throw $e;
+		}
 	}
 
 	/**
@@ -2520,107 +2752,61 @@ class Invoices_Controller extends Controller
 	/**
 	 * Generates invoices for member fees.
 	 * 
-	 * @author Jan Dubina
+	 * @author Jan Dubina, Michal Kliment
 	 */
 	public static function invoice_fees()
 	{
-		//get fee types
-		$accounts = json_decode(Settings::get('invoicing_fees'), true);
-		$types = array_keys($accounts);
-		
-		//get members fees to invoice
-		$members_fee_model = new Members_fee_Model();
-		$members_fees = $members_fee_model->get_active_fees_to_invoice($types);
-
-		if ($members_fees->count() == 0)
-			return;
-
-		//get vat rate id
-		$vat_rate_model = new Vat_rate_Model();
-		$vat_rate_id_curr_month = $vat_rate_model->get_active_vat_rate_id(
-													date('Y-m-01'), 
-													Vat_rate_Model::STANDARD_RATE
-				);
-		$vat_rate_id_last_month = $vat_rate_model->get_active_vat_rate_id(
-												date('Y-m-01', strtotime(date('Y-m-d') . '-1 month')), 
-												Vat_rate_Model::STANDARD_RATE
-				);
-		
-		if (!$vat_rate_id_curr_month || !$vat_rate_id_last_month)
-			throw new Exception('VAT rates for this date do not exist');
-		
-		$invoice_model = new Invoice_Model();
-		
-		//create invoice for member fee
-		try 
+		try
 		{
-			$invoice_model->transaction_start();
-			
-			foreach ($members_fees as $fee)
+			$members_fee_model = new Members_fee_Model();
+
+			$members_fees = $members_fee_model
+				->where('invoicing_auto', TRUE)
+				->find_all();
+
+			foreach ($members_fees as $members_fee)
 			{
-				$invoice = self::get_autogen_invoice_for_member($fee->member_id);
+				$start_month = date('n');
+				$year = date('Y');
 
-				//get invoicing amount
-				$price = Members_fees_Controller::get_amount_to_invoice($fee->id);
+				// generate invoices only first month of invoicing period
+				if (($start_month - 1) % $members_fee->invoicing_period > 0)
+					continue;
 
-				//get interval string
-				$interval_string = date::invoicing_interval_string($fee->invoicing_type,
-																	$fee->invoicing_period);
-
-				//create an invoice item for the fee 
-				$invoice_item = new Invoice_item_Model();
-				$invoice_item->fee_id = $fee->fee_id;
-				$invoice_item->account_id = (empty($accounts[$fee->type_id]) ? 
-												null :  $accounts[$fee->type_id]);
-				$invoice_item->name = $fee->name . ' (' . $interval_string . ')';
-				$invoice_item->quantity = 1;
-				$invoice_item->service = 1;
-				$invoice_item->price = $price;
-				$invoice_item->vat_included = 0;
-				$invoice_item->vat_rate_id = ($fee->invoicing_type == Members_fee_Model::TYPE_FORWARD ?
-												$vat_rate_id_curr_month : $vat_rate_id_last_month);
-
-				if (empty($invoice->account_id) && !empty($accounts[$fee->type_id]))
-					$invoice->account_id = $accounts[$fee->type_id];
-				
-				$invoice->save_throwable();
-
-				$invoice_item->invoice_id = $invoice->id;
-				$invoice_item->save_throwable();
-
-				Transfers_Controller::create_transfers_for_invoice_item($invoice_item->id);
-				Transfers_Controller::update_rounding_transfer_for_invoice($invoice->id);
-			}
-
-			//send notification about automatic invoicing
-			if (Settings::get('notification_invoicing'))
-			{
-				$aro_group = new Aro_group_Model(Settings::get('notification_invoicing_group'));
-				$users = $aro_group->get_aros();
-				$auto_user_id = Settings::get('automatical_issuer');
-				$month_string = __(date('F')) . ' ' . date('Y');
-
-				foreach ($users as $user)
+				// backward invoicing, go one invoicing period back
+				if ($members_fee->invoicing_type == Members_fee_Model::TYPE_BACKWARD)
 				{
-					Mail_message_Model::create(
-							$auto_user_id, $user->id, 
-							mail_message::format(
-								'automatic_invoicing_subject', 
-								array(__('fees'), $month_string)), 
-							mail_message::format(
-								'automatic_invoicing', 
-								array(__('fees2'), $month_string)), 
-							1
-					);
+					$start_month -= $members_fee->invoicing_period;
+
+					if ($start_month <= 0)
+					{
+						$start_month += 12;
+						$year--;
+					}
 				}
+
+				$end_month = $start_month + $members_fee->invoicing_period - 1;
+
+				$start_time = mktime(0, 0, 0, $start_month, 1, $year);
+				$end_time = mktime(0, 0, 0, $end_month, date::days_of_month($end_month), $year);
+
+				$activation_time = strtotime($members_fee->activation_date);
+				$deactivation_time = strtotime($members_fee->deactivation_date);
+
+				// test activation interval
+				if ($end_time < $activation_time || $start_time > $deactivation_time)
+					continue;
+
+				// find number of invoicing period
+				$invoicing_period_number = ($start_month - 1) / $members_fee->invoicing_period + 1;
+				
+				// generate members fees
+				self::worker_generate_members_fee($members_fee, $year, $invoicing_period_number);
 			}
-			
-			$invoice_model->transaction_commit();
-		} 
-		catch (Exception $e) 
+		}
+		catch (Exception $e)
 		{
-			$invoice_model->transaction_rollback();
-			throw new Exception(__('Error - cannot save data.') . ' ' . $e->getMessage());
+			throw $e;
 		}
 	}
 	
@@ -2705,42 +2891,6 @@ class Invoices_Controller extends Controller
 	}
 	
 	/**
-	 * Returns rounded price
-	 * 
-	 * @param double $price
-	 * @param integer $rounding_type
-	 * 
-	 * @return float
-	 */
-	public static function round_price($price, $rounding_type)
-	{
-		$number = round($price, 4);
-		
-		switch ($rounding_type) {
-			case Invoice_Model::RT_MATH2ONE:
-				return round($number);
-			case Invoice_Model::RT_MATH2HALF:
-				return num::round($number, 0.5);
-			case Invoice_Model::RT_MATH2TENTH:
-				return num::round($number, 0.1);
-			case Invoice_Model::RT_UP2ONE:
-				return ceil($number);
-			case Invoice_Model::RT_UP2HALF:
-				return num::round_up($number, 0.5);
-			case Invoice_Model::RT_UP2TENTH:
-				return num::round_up($number, 0.1);	
-			case Invoice_Model::RT_DOWN2ONE:
-				return floor($number);
-			case Invoice_Model::RT_DOWN2HALF:
-				return num::round_down($number, 0.5);
-			case Invoice_Model::RT_DOWN2TENTH:
-				return num::round_down($number, 0.1);		
-			default:
-				return round($number, 2);
-		}
-	}
-	
-	/**
 	 * Returns rounding type
 	 * 
 	 * @param double $price
@@ -2799,185 +2949,6 @@ class Invoices_Controller extends Controller
 	}
 	
 	/**
-	 * Returns array with invoice prices
-	 * 
-	 * @param integer $invoice_id
-	 * 
-	 * @return array|false
-	 */
-	public static function get_prices($invoice_id)
-	{
-		$invoice = new Invoice_Model($invoice_id);
-		
-		if (!$invoice_id | !$invoice->id)
-			return false;
-		
-		$vat_rate_model = new Vat_rate_Model();
-		$vat_rates = $vat_rate_model->get_active_vat_rates($invoice->date_vat);
-		
-		$ra = array();
-		
-		$ra['vat_rates'] = array();
-		$ra['total'] = array(
-								'price' => 0,
-								'vat' => 0,
-								'price_vat' => 0,
-		);
-		
-		foreach($vat_rates as $vat_rate)
-		{
-			$ra['vat_rates'][$vat_rate->type] = array(
-														'vat_rate_perc' => $vat_rate->vat_rate_perc,
-														'price' => 0,
-														'vat' => 0,
-														'price_vat' => 0,
-			);
-		}
-		
-		if (count($invoice->invoice_items) == 0)
-			return $ra;
-		
-		foreach ($invoice->invoice_items as $item)
-		{
-			$price = money::get_price($item->price * $item->quantity,
-										$item->vat_included,
-										$item->vat_rate->vat_rate,
-										$invoice->discount);
-			
-			$price_vat = money::get_price_with_vat($item->price * $item->quantity,
-													$item->vat_included,
-													$item->vat_rate->vat_rate,
-													$invoice->discount);
-			
-			$ra['vat_rates'][$item->vat_rate->type]['price'] += $price;
-			$ra['vat_rates'][$item->vat_rate->type]['price_vat'] += $price_vat;
-			$ra['vat_rates'][$item->vat_rate->type]['vat'] += round($price_vat - $price, 2);
-			
-			$ra['total']['price'] += $price;
-			$ra['total']['price_vat'] += $price_vat;
-			$ra['total']['vat'] += round($price_vat - $price, 2);
-		} 
-		
-		return $ra;
-	}
-	
-	/**
-	 * Returns total price of invoice
-	 * 
-	 * @param integer $invoice_id
-	 * 
-	 * @return double|false
-	 */
-	public static function get_total($invoice_id)
-	{
-		$invoice = new Invoice_Model($invoice_id);
-				
-		if (!$invoice_id | !$invoice->id)
-			return false;
-		
-		$total = 0;
-		
-		foreach ($invoice->invoice_items as $item)
-			$total += money::get_price_with_vat ($item->price * $item->quantity,
-													$item->vat_included, 
-													$item->vat_rate->vat_rate,
-													$item->invoice->discount);
-		
-		return $total;
-	}
-	
-	/**
-	 * Adds association info to invoice model.
-	 * 
-	 * @param Invoice_Model $invoice
-	 * 
-	 * @return Invoice_Model
-	 */
-	private function add_association_info($invoice)
-	{
-		//association info
-		$association = new Member_Model(Member_model::ASSOCIATION);
-			
-		$invoice->assoc_name = $association->name;
-		$invoice->assoc_street = $association->address_point->street->street;
-		$invoice->assoc_street_number = $association->address_point->street_number;
-		$invoice->assoc_town = $association->address_point->town->town;
-		$invoice->assoc_zip_code = $association->address_point->town->zip_code;
-		$invoice->assoc_country_id = $association->address_point->country_id;
-			
-		if (!empty($association->organization_identifier))
-			$invoice->assoc_organization_identifier = $association->organization_identifier;
-			
-		if (!empty($association->vat_organization_identifier))
-			$invoice->assoc_vat_organization_identifier = $association->vat_organization_identifier;
-			
-		$assoc_user = ORM::factory('user')->where(array
-		(
-			'member_id' => Member_Model::ASSOCIATION,
-			'type' => User_Model::MAIN_USER
-		))->find();
-
-		foreach ($assoc_user->contacts as $contact)
-		{
-			if (empty($invoice->assoc_phone_number) && 
-				$contact->type == Contact_Model::TYPE_PHONE)
-				$invoice->assoc_phone_number = $contact->value;
-
-			if (empty($invoice->assoc_email) && 
-				$contact->type == Contact_Model::TYPE_EMAIL)
-				$invoice->assoc_email = $contact->value;
-		}
-		
-		return $invoice;
-	}
-	
-	/**
-	 * Adds member info to invoice model.
-	 * 
-	 * @param Invoice_Model $invoice
-	 * @param integer $member_id
-	 * 
-	 * @return Invoice_Model
-	 */
-	private function add_member_info($invoice, $member_id)
-	{
-		$member = new Member_Model($member_id);
-			
-		$invoice->member_id = $member_id;
-		$invoice->partner_name = $member->name;
-		$invoice->partner_street = $member->address_point->street->street;
-		$invoice->partner_street_number = $member->address_point->street_number;
-		$invoice->partner_town = $member->address_point->town->town;
-		$invoice->partner_zip_code = $member->address_point->town->zip_code;
-		$invoice->partner_country_id = $member->address_point->country_id;
-			
-		if (!empty($member->organization_identifier))
-			$invoice->partner_organization_identifier = $member->organization_identifier;
-			
-		if (!empty($member->vat_organization_identifier))
-			$invoice->partner_vat_organization_identifier = $member->vat_organization_identifier;
-			
-		$user = ORM::factory('user')->where(array
-		(
-			'member_id' => $member->id,
-			'type' => User_Model::MAIN_USER
-		))->find();
-
-		foreach ($user->contacts as $contact)
-		{
-			if (empty($invoice->partner_phone_number) && 
-				$contact->type == Contact_Model::TYPE_PHONE)
-				$invoice->partner_phone_number = $contact->value;
-
-			if (empty($invoice->partner_email) && 
-				$contact->type == Contact_Model::TYPE_EMAIL)
-				$invoice->partner_email = $contact->value;
-		}
-		
-		return $invoice;
-	}
-	
-	/**
 	 * Returns automatically generated invoice for given member and current month
 	 * or creates a new one.
 	 * 
@@ -2985,71 +2956,86 @@ class Invoices_Controller extends Controller
 	 * 
 	 * @return Invoice_Model
 	 */
-	public static function get_autogen_invoice_for_member($member_id)
-	{
+	public static function get_autogen_invoice_for_member(Member_Model $member, $from_date, $to_date, $date_inv)
+	{	
 		$invoice_model = new Invoice_Model();
-		$invoice_id = $invoice_model->get_autogen_invoice_id_for_member($member_id);
-
-		if (!empty($invoice_id))
+		
+		try
 		{
-			$invoice = new Invoice_Model($invoice_id);
+			$invoice_model->transaction_start();
+
+			$invoice = $invoice_model
+				->where('member_id', $member->id)
+				->where('automatically_generated', TRUE)
+				->where('date_inv >=', $from_date)
+				->where('date_inv <=', $to_date)
+				->find();
+
+			if (!$invoice->id)
+			{
+				$invoice->clear();
+
+				$invoice->note = __('Automatic invoicing');
+
+				$data = $member->get_data_to_invoice();
+
+				if (!$data)
+					throw new Exception ('Invalid member data');
+
+				foreach ($data as $key => $value)
+				{
+					$invoice->$key = $value;
+				}
+
+				//get sequence number
+				$sequence = new Sequence_Model(Settings::get('automatic_invoicing_sequence'));
+				
+				if (!$sequence->id)
+					throw new Exception('Error - cannot find sequence');
+				
+				$invoice_nr = $sequence->get_sequence_number();
+
+				if (!$invoice_nr)
+					throw new Exception('Error - unable to get a number from sequence');
+
+				//get bank account
+				$bank_acc = new Bank_account_Model(Settings::get('default_bank_account'));
+
+				//set invoice info
+				$invoice->sequence_id = $sequence->id;
+				$invoice->invoice_nr = $invoice_nr;
+				$invoice->invoice_type = Invoice_Model::TYPE_ISSUED;
+				$invoice->automatically_generated = TRUE;
+				$invoice->status = Invoice_Model::STATUS_CREATED;
+				$invoice->payment_method = Invoice_Model::PM_TRANSFER;
+				$invoice->account_nr = $bank_acc->account_nr . '/' . $bank_acc->bank_nr;
+				$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
+				$invoice->rounding_type = Settings::get('default_rounding');
+
+				$invoice->vat = TRUE;
+				$invoice->currency = Settings::get('currency');
+				$invoice->issuer_id = Settings::get('automatical_issuer');
+			}
+
+			$invoice->date_inv = $date_inv;
 			
-			//edit dates
-			$invoice->date_inv = date('Y-m-d'); 
-			$invoice->date_due = date('Y-m-d', strtotime(date('Y-m-d') . ' + ' . 
-										Settings::get('invoice_due_days') . 
-										' days'));
-			$invoice->date_vat = date('Y-m-d'); 
+			$invoice->date_vat = $date_inv;
+
+			$invoice->date_due = date::append_days(
+				$date_inv,
+				Settings::get('invoice_due_days')
+			);
+
+			$invoice->save_throwable();
 			
+			$invoice_model->transaction_commit();
+
 			return $invoice;
 		}
-		else 
+		catch (Exception $e)
 		{
-			//create new one
-			$invoice = new Invoice_Model();
-
-			//add association info
-			$invoice = self::add_association_info($invoice);
-			
-			//add member info
-			$invoice = self::add_member_info($invoice, $member_id);
-			
-			//get sequence number
-			$sequence_id = Settings::get('automatic_invoicing_sequence');
-			$invoice_nr = Sequences_Controller::get_sequence_number($sequence_id);
-			
-			if (!$invoice_nr)
-				throw new Exception('Error - unable to get a number from sequence');
-
-			//get bank account
-			$bank_acc = new Bank_account_Model(Settings::get('default_bank_account'));
-			
-			//set invoice info
-			$invoice->sequence_id = $sequence_id;
-			$invoice->invoice_nr = $invoice_nr;
-			$invoice->invoice_type = Invoice_Model::TYPE_ISSUED;
-			$invoice->automatically_generated = 1;
-			$invoice->status = Invoice_Model::STATUS_CREATED;
-			$invoice->payment_method = Invoice_Model::PM_TRANSFER;
-			$invoice->account_nr = $bank_acc->account_nr . '/' . $bank_acc->bank_nr;
-			$invoice->var_sym = Sequences_Controller::get_variable_symbol_from_number($invoice_nr);
-			$invoice->rounding_type = Settings::get('default_rounding');
-			
-			$member_model = new Member_Model();
-			$invoice->spec_sym = $member_model->get_members_variable_symbol($member_id);
-					
-			$invoice->date_inv = date('Y-m-d'); 
-			$invoice->date_due = date('Y-m-d', strtotime(date('Y-m-d') . ' + ' . 
-										Settings::get('invoice_due_days') . 
-										' days'));
-			$invoice->date_vat = date('Y-m-d'); 
-			$invoice->vat = 1;
-			$invoice->currency = Settings::get('currency');
-			$invoice->issuer_id = Settings::get('automatical_issuer');
-			$invoice->note = __('Automatic invoicing') . ' - ' . 
-								__(date('F')) . ' ' . date('Y');
-
-			return $invoice;
+			$invoice_model->transaction_rollback();
+			throw $e;
 		}
 	}
 	

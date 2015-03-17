@@ -464,7 +464,7 @@ class Vat_rates_Controller extends Controller
 		array_unique($vat_cats);
 		
 		if (!in_array(Vat_rate_Model::ZERO_RATE, $vat_cats) ||
-				!in_array(Vat_rate_Model::REDUCED_RATE, $vat_cats) ||
+				!in_array(Vat_rate_Model::FIRST_REDUCED_RATE, $vat_cats) ||
 				!in_array(Vat_rate_Model::STANDARD_RATE, $vat_cats))
 			return false;
 

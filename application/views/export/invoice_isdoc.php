@@ -225,19 +225,19 @@ foreach ($invoice->invoice_items as $item) {
 	</TaxSubTotal>
 <?php }
 	
-	$total_rounded_price = Invoices_Controller::round_price($prices['total']['price_vat'], $invoice->rounding_type);
+	$total_rounded_price = Invoice_Model::get_rounded_price($invoice->get_total_price_vat(), $invoice->rounding_type);
 	?>
-	<TaxAmount><?php echo $prices['total']['vat'] ?></TaxAmount>
+	<TaxAmount><?php echo $invoice->get_total_vat() ?></TaxAmount>
 </TaxTotal>
 
 <LegalMonetaryTotal>
-	<TaxExclusiveAmount><?php echo $prices['total']['price'] ?></TaxExclusiveAmount>
-	<TaxInclusiveAmount><?php echo $prices['total']['price_vat'] ?></TaxInclusiveAmount>
+	<TaxExclusiveAmount><?php echo $invoice->get_total_price() ?></TaxExclusiveAmount>
+	<TaxInclusiveAmount><?php echo $invoice->get_total_price_vat() ?></TaxInclusiveAmount>
 	<AlreadyClaimedTaxExclusiveAmount>0</AlreadyClaimedTaxExclusiveAmount>
 	<AlreadyClaimedTaxInclusiveAmount>0</AlreadyClaimedTaxInclusiveAmount>
-	<DifferenceTaxExclusiveAmount><?php echo $prices['total']['price'] ?></DifferenceTaxExclusiveAmount>
-	<DifferenceTaxInclusiveAmount><?php echo $prices['total']['price_vat'] ?></DifferenceTaxInclusiveAmount>
-	<PayableRoundingAmount><?php echo round($total_rounded_price - $prices['total']['price_vat'], 2) ?></PayableRoundingAmount>
+	<DifferenceTaxExclusiveAmount><?php echo $invoice->get_total_price() ?></DifferenceTaxExclusiveAmount>
+	<DifferenceTaxInclusiveAmount><?php echo $invoice->get_total_price_vat() ?></DifferenceTaxInclusiveAmount>
+	<PayableRoundingAmount><?php echo round($total_rounded_price - $invoice->get_total_price_vat(), 2) ?></PayableRoundingAmount>
 	<PaidDepositsAmount>0</PaidDepositsAmount>
 	<PayableAmount><?php echo $total_rounded_price ?></PayableAmount>
 </LegalMonetaryTotal>

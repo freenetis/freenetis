@@ -609,7 +609,7 @@ class Nfx_Voip extends Abstract_Voip
 		
 		//get voip type
 		$members_fee_model = new Members_fee_Model();
-		$fees = $members_fee_model->get_active_fees_to_invoice(array($settings->fee));
+		$fees = $members_fee_model->get_active_fees_to_invoice_todo(array($settings->fee));
 		
 		if ($fees->count() != 0)
 			$type = 'postpaid';

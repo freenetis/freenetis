@@ -1264,7 +1264,7 @@ class Scheduler_Controller extends Controller
 	 * @author Jan Dubina
 	 */
 	private function invoice_fees()
-	{
+	{	
 		if (Settings::get('invoicing_fees_automatically_enabled') &&
 			intval(date('j', $this->t)) == 1 &&
 			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
@@ -1273,7 +1273,7 @@ class Scheduler_Controller extends Controller
 			{
 				Invoices_Controller::invoice_fees();
 			} 
-			catch (Exception $e) 
+			catch (Exception $e)
 			{
 				self::log_error('members_fees_invoicing', $e);
 			}

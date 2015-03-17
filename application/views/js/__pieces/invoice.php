@@ -115,30 +115,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	});
 	
-	$("#invoice_type").change(function()
-	{
-		var type = $(this).val();
-		$("#account_assignment").html('<option value=""><?php echo __('Loading data, please wait') ?>...</option>');
-		$.getJSON("<?php echo url_lang::base() ?>json/get_accounts_by_invoice_type/" + type, function(data)
-		{
-			var options = [];
-			options.push('<option value="');
-			options.push(0);
-			options.push('">');
-			options.push('<?php echo __('No accounting') ?>');
-			options.push('</option>');
-			$.each(data, function(key, val)
-			{
-				options.push('<option value="');
-				options.push(val['id']);
-				options.push('">');
-				options.push(val['name']);
-				options.push('</option>');
-			});
-			$("#account_assignment").html(options.join(''));
-		});
-	});
-	
 	$("#payment_method, #member_id, #invoice_type").change(function()
 	{
 		var pm = $('#payment_method').val();

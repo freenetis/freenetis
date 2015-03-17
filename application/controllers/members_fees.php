@@ -19,6 +19,13 @@
  */
 class Members_fees_Controller extends Controller
 {
+	protected $_members_fee_id = NULL;
+
+	protected $_fee_id = NULL;
+	
+	protected $_member_id = NULL;
+
+
 	/**
 	 * Constructor, only test if finance is enabled
 	 */
@@ -28,6 +35,150 @@ class Members_fees_Controller extends Controller
 		
 		if (!Settings::get('finance_enabled'))
 			Controller::error (ACCESS);
+	}
+	
+	/**
+	 * Index method, only redirects to list of all tariffs
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function index()
+	{
+		$this->redirect('show_all');
+	}
+	
+	public function show_all($limit_results = 40, $order_by = 'id',
+			$order_by_direction = 'ASC', $page_word = 'page', $page = 1)
+	{
+		// access control
+		if (!$this->acl_check_view('Members_Controller', 'fees'))
+			Controller::error(ACCESS);
+		
+		$filter_form = self::create_filter_form();
+		
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+		
+		$members_fee_Model = new Members_fee_Model();
+		
+		$total_members_fees = $members_fee_Model->count_all_fees($filter_form->as_sql());
+		
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_members_fees)
+			$sql_offset = 0;
+		
+		$members_fees = $members_fee_Model->get_all_fees(
+			$sql_offset, $limit_results, $order_by, $order_by_direction,
+			$filter_form->as_sql()
+		);
+		
+		$grid = new Grid(NULL, '', array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 40,
+			'selector_min' 				=> 40,
+			'selector_max_multiplier'   => 25,
+			'base_url'					=> Config::get('lang') . '/members_fees/show_all/' . $limit_results . '/'
+				. $order_by . '/' . $order_by_direction.'/'.$page_word.'/'
+				. $page,
+			'uri_segment'				=> 'page',
+			'total_items'				=> isset($total_members_fees) ? $total_members_fees : 0,
+			'items_per_page' 			=> $limit_results,
+			'style'		  				=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'filter'					=> $filter_form
+		));
+		
+		// access control
+		if ($this->acl_check_new('Members_Controller', 'fees'))
+		{
+			$grid->add_new_button('members_fees/add', 'Add new tariff');
+		}
+		
+		$grid->order_field('id')
+			->label('ID')
+			->class('center');
+		
+		$grid->order_callback_field('state')
+			->callback('enabled_field')
+			->class('center');
+		
+		$grid->link_field('member_id')
+			->url('members/show')
+			->data_name('member_name')
+			->label('Member');
+		
+		$grid->order_callback_field('type')
+			->callback('type_field');
+		
+		$grid->order_callback_field('fee')
+			->callback('money');
+		
+		$grid->order_callback_field('name');
+		
+		$grid->order_callback_field('activation_date');
+		
+		$grid->order_callback_field('deactivation_date');
+		
+		$grid->order_callback_field('invoicing')
+			->callback('enabled_field')
+			->class('center');
+		
+		$grid->order_callback_field('invoicing_auto')
+			->label('Automatic invoicing')
+			->callback('enabled_field')
+			->class('center');
+		
+		$grid->order_callback_field('invoicing_period')
+			->callback('invoicing_period_field');
+			
+		$grid->order_callback_field('invoicing_type')
+			->callback('invoicing_type_field');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Members_Controller', 'fees'))
+		{
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('members_fees/show')
+				->label('Show');
+		}
+		
+		// access control
+		if ($this->acl_check_edit('Members_Controller', 'fees'))
+		{
+			$actions->add_action('id')
+				->icon_action('edit')
+				->url('members_fees/edit')
+				->label('Edit');
+		}
+		
+		// access control
+		if ($this->acl_check_delete('Members_Controller', 'fees'))
+		{
+			$actions->add_action('id')
+				->icon_action('delete')
+				->url('members_fees/delete')
+				->label('Delete')
+				->class('delete_link');
+		}
+		
+		$grid->datasource($members_fees);
+		
+		$title = __('List of all tariffs');
+		
+		$view = new View('main');
+		$view->breadcrumbs = __('Tariffs');
+		$view->title = $title;
+		$view->content = new View('show_all');
+		$view->content->headline = $title;
+		$view->content->table = $grid;
+		$view->render(TRUE);
 	}
 	
 	/**
@@ -137,6 +288,15 @@ class Members_fees_Controller extends Controller
 			$actions = $members_fees_grids[$fee_type_id]->grouped_action_field();
 			
 			// access control
+			if ($this->acl_check_view('Members_Controller', 'fees', $member->id))
+			{
+				$actions->add_conditional_action()
+						->icon_action('show')
+						->condition('special_type_id_is_not_membership_interrupt')
+						->url('members_fees/show');
+			}
+			
+			// access control
 			if ($this->acl_check_edit('Members_Controller', 'fees', $member->id))
 			{
 				$actions->add_conditional_action()
@@ -214,558 +374,475 @@ class Members_fees_Controller extends Controller
 		$view->content->default_fee = $default_fee;
 		$view->render(TRUE);
 	}
-
+	
 	/**
-	 * Function to add new tariffs
-	 * If member is set, adds new tariff to this member
-	 * If fee type is set, adds new tariffs only for fees of this type
+	 * Shows detailt of members fee (tariff)
 	 * 
 	 * @author Michal Kliment
-	 * @param number $member_id id of member, to which adds new tariff (optional)
-	 * @param number $fee_type_id id fee type (optional)
+	 * @param type $members_fee_id
+	 */
+	public function show($members_fee_id = NULL)
+	{
+		// bad parameter
+		if (!$members_fee_id)
+			Controller::warning (PARAMETER);
+		
+		$members_fee = new Members_fee_Model($members_fee_id);
+		
+		// record doesn't exist
+		if (!$members_fee->id)
+			Controller::error (RECORD);
+		
+		$member = $members_fee->member->get_member_joined($members_fee->member_id);
+		
+		// access control
+		if (!$this->acl_check_view('Members_Controller', 'fees', $members_fee->member_id))
+			Controller::error (ACCESS);
+		
+		$title = __('Show detail of tariff');
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/'.$member->id,
+						"ID $member->id - $member->name $member->surname",
+						$this->acl_check_view(
+								'Members_Controller', 'members', $member->id
+						)
+				)
+				->enable_translation()
+				->link('members_fees/show_by_member/' . $member->id, 'Tariffs',
+						$this->acl_check_view('Members_Controller', 'fees', $member->id))
+				->text($members_fee->fee->name . ' (' . $members_fee->fee->fee . ')');
+		
+		// print invocing months only for tariff with invoicing
+		if ($members_fee->invoicing)
+		{
+			$invoicing_periods = $members_fee->get_all_invoicing_periods();
+
+			$grid = new Grid(NULL, '', array
+			(
+				'use_paginator' => FALSE
+			));
+
+			$grid->field('year');
+
+			$grid->field('number')
+				->class('center');
+
+			$grid->field('from');
+
+			$grid->field('to');
+
+			$grid->callback_field('year')
+				->callback('members_fee_invoice_item_field', $members_fee, $member)
+				->label('Invoice');
+
+			$grid->datasource($invoicing_periods);
+		}
+		
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->title = $title;
+		$view->content = new View('members_fees/show');
+		$view->content->headline = $title;
+		$view->content->members_fee = $members_fee;
+		$view->content->grid = isset($grid) ? $grid : NULL;
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Adds new members fee (tariff)
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $member_id
+	 * @param integer $fee_type_id
 	 */
 	public function add($member_id = NULL, $fee_type_id = NULL)
 	{
-		$member_model = new Member_Model();
-		$fee_model = new Fee_Model();
-		$enum_type_model = new Enum_type_Model();
-		$translation_model = new Translation_Model();
-		$breadcrumbs = breadcrumbs::add();
-
-		// array of members, if member is set, it will be contain only this member
-		$arr_members = array();
-
-		$arr_fee_types = array();
-
-		// array of fees, if fee type is set, it will be contain only fees with this type
-		$arr_fees = array();
-
-		// default value for from field
-		$from = '';
-
-		// member_id is set and is numeric
-		if($member_id && is_numeric($member_id))
+		// member is set
+		if ($member_id)
 		{
-			// finds member with this ID
-			$member = $member_model->get_member_joined($member_id);
-
-			// he doesn't exist
-			if (!$member || !$member->id)
-				Controller::error(RECORD);
-
+			// bad parameter
+			if (!is_numeric($member_id))
+				Controller::warning (PARAMETER);
+			
+			$member = new Member_Model($member_id);
+			
+			// member doesn't exist
+			if (!$member->id)
+				Controller::error (RECORD);
+			
+			$this->_member_id = $member->id;
+			
 			// access control
-			if (!$this->acl_check_new('Members_Controller', 'fees', $member->id))
-				Controller::error(ACCESS);
-
-			// his entrance date
-			$entrance_date = str_replace('-', '/', $member->entrance_date);
-
-			// set up from default value to member entrance date
-			$from = $member->entrance_date;
-
-			// his leaving date (empthy if is not set)
-			$leaving_date = ($member->leaving_date!='0000-00-00') ?
-					str_replace('-', '/', $member->leaving_date) : '';
-
-			// stores member to array
-			$arr_members[$member->id] = $member->surname.' '.
-					$member->name. ' (ID '.$member->id.') - '.$entrance_date;
-
-			// it's former member
-			if ($leaving_date!='')
-					$arr_members[$member->id] .= ' - '.$leaving_date;
+			if  (!$this->acl_check_new('Members_Controller', 'fees', $member->id))
+				Controller::error (ACCESS);
+			
+			$title = __('Add new tariff to member') . ' ' . $member->name;
 			
 			// breadcrumbs
-			$breadcrumbs->link('members/show_all', 'Members',
-							$this->acl_check_view('Members_Controller', 'members'))
-					->disable_translation()
-					->link('members/show/'.$member->id,
-							"ID $member->id - $member->name $member->surname",
-							$this->acl_check_view(
-									'Members_Controller', 'members', $member->id
-							)
+			$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/'.$member->id,
+						"ID $member->id - $member->name",
+						$this->acl_check_view(
+								'Members_Controller', 'members', $member->id
+						)
+				)
+				->enable_translation()
+				->link('members_fees/show_by_member/'.$member->id, 'Tariffs',
+					$this->acl_check_view(
+						'Members_Controller', 'fees', $member->id
 					)
-					->enable_translation()
-					->link('members_fees/show_by_member/' . $member_id, 'Tariffs',
-							$this->acl_check_view('Members_Controller', 'fees', $member->id))
-					->text('Add new tariff');
+				);
 		}
-		// member_id is not set (or it is not numeric)
 		else
-		{
-			// access control
-			if (!$this->acl_check_new('Members_Controller', 'fees'))
-				Controller::error(ACCESS);
-
-			// finds all members
-			$members = $member_model->get_members_joined();
-
-			// convert to array
-			foreach ($members as $member)
-			{
-				// member's entrance date
-				$entrance_date = str_replace('-', '/', $member->entrance_date);
-
-				// member's leaving date (empthy if is not set)
-				$leaving_date = ($member->leaving_date!='0000-00-00') ? 
-						str_replace('-', '/', $member->leaving_date) : '';
-
-				// stores member to array
-				$arr_members[$member->id] = $member->surname.' '.$member->name
-						. ' (ID '.$member->id.') - '.$entrance_date;
-
-				// it's former member
-				if ($leaving_date!='')
-					$arr_members[$member->id] .= ' - '.$leaving_date;
-			}
-
-			// adds empthy option
-			$arr_members = arr::merge(array
+		{	
+			$members = array
 			(
-				NULL => '----- '.__('Select member').' -----'
-			), $arr_members);
+				NULL => '----- ' . __('Select member') . ' -----'
+			) + ORM::factory('member')->select_list_grouped();
+			
+			$title = __('Add new tariff');
 			
 			// breadcrumbs
-			$breadcrumbs->link('members/show_all', 'Members',
-							$this->acl_check_view('Members_Controller', 'members'))
-					->text('Add new tariff');
+			$breadcrumbs = breadcrumbs::add()
+				->link('members_fees/show_all', 'Tariffs',
+					$this->acl_check_view('Members_Controller', 'fees')
+				);
 		}
-
-		// fee_id is not set (or it is not numeric)
-		if ($fee_type_id && is_numeric($fee_type_id))
-		{
-			// find fee type
-			$fee_type = $enum_type_model->where(array
-			(
-				'id' => $fee_type_id,
-				'type_id' => Enum_type_Model::FEE_TYPE_ID
-			))->find();
-
-			// it doesn't exist
-			if (!$fee_type || !$fee_type->id)
-				Controller::error(RECORD);
-
-			// store fee type to array
-			$arr_fee_types[$fee_type->id] =
-					$translation_model->get_translation($fee_type->value);
-
-			// finds all fees of this type
-			$fees = $fee_model->get_all_fees_by_fee_type_id($fee_type->id);
-
-		}
-
-		// fee_id is not set (or it is not numeric)
-		else
-		{
-			// finds all fees
-			$arr_fee_types = $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID);
-			$arr_fee_types = arr::merge(array
-			(
-				NULL => '----- '.__('Select fee type').' -----'
-			), $arr_fee_types);
-
-			// finds all fees
-			$total_fees = $fee_model->count_all();
-			$fees = $fee_model->get_all_fees(0, $total_fees, 'type_id');
-		}
-
-		// converts to array
-		foreach ($fees as $fee)
-		{
-			// tariff of membership interrupt can be add only by adding of new membership interrupt
-			if ($fee->special_type_id == Fee_Model::MEMBERSHIP_INTERRUPT)
-				continue;
-
-			// name is optional, uses it only if it is not empty
-			$name = ($fee->readonly) ? __(''.$fee->name) : $fee->name;
-			$name = ($name!='') ? "- $name " : "";
-
-			// in from and to date replaces dashes with slashes
-			$fee_from = str_replace('-','/',$fee->from);
-			$fee_to = str_replace('-','/',$fee->to);
-
-			// stores fee to array
-			$arr_fees[$fee->id] = "$fee->fee ".$this->settings->get('currency')
-					." $name($fee_from-$fee_to)";
-		}
-
-		// adds empthy option
-		$arr_fees = arr::merge(array
-		(
-			NULL => '----- '.__('Select fee').' -----'
-		), $arr_fees);
-
-		// creates form
-		$form = new Forge(url::base(TRUE).url::current());
-
-		$form->dropdown('member_id')
-				->label('Member')
-				->options($arr_members)->rules('required')
-				->style('width: 620px');
 		
-		$form->dropdown('fee_type_id')
-				->label('Fee type')
-				->options($arr_fee_types)
-				->style('width: 620px');
+		$breadcrumbs->text('Add new');
+		
+		if ($fee_type_id)
+		{
+			// bad parameter
+			if (!is_numeric($fee_type_id))
+				Controller::warning (PARAMETER);
+			
+			$fee_type = new Enum_type_Model($fee_type_id);
+			
+			// record doesn't exist
+			if (!$fee_type->id || $fee_type->type_id != Enum_type_Model::FEE_TYPE_ID)
+				Controller::error (RECORD);
+		}
+		else
+		{	
+			$fee_types = array
+			(
+				NULL => '---- ' . __('Select type') . ' -----'
+			) + ORM::factory('enum_type')->get_values(
+				Enum_type_Model::FEE_TYPE_ID
+			);
+		}
+			
+		$fees = array
+		(
+			NULL => '---- ' . __('Select fee') . ' -----'
+		) + ORM::factory('fee')->select_list_without_membership_interrupt(
+			$fee_type_id
+		);
+		
+		$form = new Forge();
+		
+		$form->group('Basic data');
+		
+		if (!$member_id)
+		{
+			$form->dropdown('member_id')
+				->options($members)
+				->label('Member')
+				->rules('required');
+		}
+		
+		if (!$fee_type_id)
+		{
+			$form->dropdown('fee_type')
+				->options($fee_types);
+		}
 		
 		$form->dropdown('fee_id')
-				->label('Fee')
-				->options($arr_fees)
-				->rules('required')
-				->add_button('fees', 'add', $fee_type_id."?popup=1")
-				->style('width: 600px');
+			->options($fees)
+			->label('Fee')
+			->rules('required')
+			->callback(array($this, 'valid_fee'))
+			->add_button('fees');
 		
-		$form->dropdown('invoicing_period')
-				->label('Invoicing period')
-				->options(Members_fee_Model::get_invoicing_periods())
-				->rules('required')
-				->style('width: 620px');
+		$date = strtotime(date::create(1, date('m'), date('Y')));
 		
-		$form->dropdown('invoicing_type')
-				->label('Invoicing type')
-				->options(Members_fee_Model::get_invoicing_types())
-				->rules('required')
-				->style('width: 620px')
-				->callback(array($this, 'valid_type'));
+		$form->date('activation_date')
+			->label('Activation date')
+			->rules('required')
+			->value($date);
 		
-		$form->date('from')
-				->label('Date from')
-				->rules('required')
-				->callback(array($this, 'valid_from'))
-				->value(strtotime($from));
-		
-		$form->date('to')
-				->label('Date to')
-				->callback(array($this, 'valid_to'));
+		$form->date('deactivation_date')
+			->label('Deactivation date')
+			->rules('required')
+			->value($date);
 		
 		$form->textarea('comment');
-
-		$form->submit('Save');
-
+		
+		$invoicing_group = $form->group('Invoicing');
+		
+		$invoicing_group->checkbox('invoicing')
+			->label('Invoicing');
+		
+		$invoicing_group->checkbox('invoicing_auto')
+			->label('Automatic invoicing');
+		
+		$invoicing_periods = array
+		(
+			NULL => '---- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
+		
+		$invoicing_group->dropdown('invoicing_period')
+			->options($invoicing_periods)
+			->callback(array($this, 'valid_invoicing'));
+		
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+		
+		$invoicing_group->dropdown('invoicing_type')
+			->options($invoicing_types)
+			->callback(array($this, 'valid_invoicing'));
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$invoicing_group->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->label('Account assignment')
+			->add_button('account_assignments');
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+		
+		$invoicing_group->dropdown('order_id')
+			->options($orders)
+			->label('Order2')
+			->add_button('orders');
+		
+		$form->submit('Submit');
+		
 		// form is validate
 		if ($form->validate())
 		{
-			// converts form data to array
 			$form_data = $form->as_array();
 			
-			$member = new Member_Model($form_data['member_id']);
-			
-			$from = date('Y-m-d', $form_data['from']);
-			$to = date('Y-m-d', $form_data['to']);
-
-			unset($fee);
-			
-			// to is empthy? uses fee's end date
-			if ($to == '')
-			{
-				$fee = new Fee_Model($form_data['fee_id']);
-				$to = $fee->to;
-			}
-			
-			//create member fee
 			$members_fee = new Members_fee_Model();
-			$members_fee->member_id = $member->id;
-			$members_fee->fee_id = $form_data['fee_id'];
-			$members_fee->invoicing_period = $form_data['invoicing_period'];
-			$members_fee->invoicing_type = $form_data['invoicing_type'];
-			$members_fee->activation_date = $from;
-			$members_fee->deactivation_date = $to;
-			$members_fee->comment = $form_data['comment'];
-			
-			$create_invoice = false;
-			
-			$inv_dates = date::invoicing_interval_dates($members_fee->invoicing_type, 
-														$members_fee->invoicing_period);
-			
-			//create new invoice if the fee is set to be invoiced and invoicing type is forward
-			if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD &&
-					$members_fee->activation_date >= $inv_dates['from'] &&
-					$members_fee->activation_date <= $inv_dates['to'] &&
-					!($members_fee->activation_date = $inv_dates['from'] &&
-					date('H:i') < ('00:' . Scheduler_Controller::AM_MEMBERS_FEE_INVOICING)))
-			{
-				$accounts = json_decode(Settings::get('invoicing_fees'),true);
-				$invoiced_fees = array_keys($accounts);
-				$create_invoice = in_array($members_fee->fee->type_id, $invoiced_fees);
-
-				if ($create_invoice)
-				{
-					//get fee
-					if (!isset($fee))
-						$fee = new Fee_Model($form_data['fee_id']);
-
-					//get account id
-					$account_id = (empty($accounts[$fee->type_id]) ? 
-									null : $accounts[$fee->type_id]);
-					
-					//get invoice
-					$invoice = Invoices_Controller::get_autogen_invoice_for_member($member->id);
-					
-					//set account id if empty
-					if (empty($invoice->account_id))
-						$invoice->account_id = $account_id;
-					
-					//get invoicing dates and string for invoicing interval
-					$inv_dates = date::invoicing_interval_dates(
-													$members_fee->invoicing_type, 
-													$members_fee->invoicing_period
-							);
-					$inv_string = date::invoicing_interval_string(
-													$members_fee->invoicing_type, 
-													$members_fee->invoicing_period
-							);
-					
-					//get vat rate
-					$vat_rate_model = new Vat_rate_Model();
-					$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
-										$inv_dates['to'], Vat_rate_Model::STANDARD_RATE
-							);
-					
-					if (empty($vat_rate_id))
-					{
-						status::error('VAT rates for this date do not exist.');
-						url::redirect('members_fees/show_by_member/' . $member->id);
-					}
-					
-					//create an invoice item for the fee 
-					$fee_item = new Invoice_item_Model();
-					$fee_item->fee_id = $fee->id;
-					$fee_item->account_id = $account_id;
-					$fee_item->name = $fee->name . ' (' . $inv_string . ')';
-					$fee_item->quantity = 1;
-					$fee_item->service = 1;
-					$fee_item->vat_included = 0;
-					$fee_item->vat_rate_id = $vat_rate_id;
-				}
-			}
 			
 			try
 			{
 				$members_fee->transaction_start();
-
-				$members_fee->save_throwable();
 				
-				Accounts_Controller::recalculate_member_fees(
-					$member->get_credit_account()->id
-				);	
-
-				ORM::factory ('member')
-					->reactivate_messages($member->id);
+				$members_fee->fee_id = $form_data['fee_id'];
 				
-				if ($create_invoice)
+				if ($member_id)
+					$members_fee->member_id = $member_id;
+				else
+					$members_fee->member_id = $form_data['member_id'];
+				
+				$members_fee->activation_date = date('Y-m-d', $form_data['activation_date']);
+				$members_fee->deactivation_date = date('Y-m-d', $form_data['deactivation_date']);
+				$members_fee->comment = $form_data['comment'];
+				
+				$members_fee->invoicing = $form_data['invoicing'];
+				
+				if ($members_fee->invoicing)
 				{
-					$invoice->save_throwable();
-					
-					$fee_item->invoice_id = $invoice->id;
-					$fee_item->price = self::get_amount_to_invoice($members_fee->id);
-					$fee_item->save_throwable();
-
-					Transfers_Controller::create_transfers_for_invoice_item($fee_item->id);
-					Transfers_Controller::update_rounding_transfer_for_invoice($invoice->id);
+					$members_fee->invoicing_auto = $form_data['invoicing_auto'];
+					$members_fee->invoicing_period = $form_data['invoicing_period'];
+					$members_fee->invoicing_type = $form_data['invoicing_type'];
+					$members_fee->account_assignment_id = $form_data['account_assignment_id'];
+					$members_fee->order_id = $form_data['order_id'];
 				}
 				
+				$members_fee->save_throwable();
+				
 				$members_fee->transaction_commit();
-
-				status::success('Tariff has been successfully added.');
+				status::success('Members fee has been successfully added.');
+				
+				$this->redirect('show', $members_fee->id);
 			}
 			catch (Exception $e)
 			{
 				$members_fee->transaction_rollback();
-				Log::add_exception($e);
-				status::success('Error - Cannot add tariff.');
+				status::error('Error - Cannot add members fee.');
+				
+				$this->redirect('show_all');
 			}
-			
-			if ($create_invoice)
-				$this->redirect ('invoices/show/' . $invoice->id);
-			else
-				$this->redirect('members_fees/show_by_member/'.$form_data['member_id']);
 		}
 		else
 		{
-			// member_id is set
-			if ($member_id)
-			{
-				// fee_type_id is set
-				if ($fee_type_id)
-					// writes title with member name and fee type name
-					$title = __('Add new tariff of type %s to member',
-							$arr_fee_types[$fee_type_id]
-					).' '.$member->member_name;
-				else
-					// writes title with only member name
-					$title = __('Add new tariff to member')
-						. ' '.$member->member_name;
-			}
-			else
-				// writes general title
-				$title = __('Add new tariff');
-
 			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
 			$view->title = $title;
-			$view->breadcrumbs = $breadcrumbs->html();
 			$view->content = new View('form');
-			$view->content->form = $form->html();
 			$view->content->headline = $title;
+			$view->content->form = $form;
 			$view->render(TRUE);
 		}
 	}
-
+	
 	/**
-	 * Function to edit tariff
+	 * Edits given members fee (tariff)
 	 * 
 	 * @author Michal Kliment
-	 * @param number $members_fee_id id of members fee to edit
+	 * @param integer $members_fee_id
 	 */
-	public function edit ($members_fee_id = NULL)
+	public function edit($members_fee_id = NULL)
 	{
-		// wrong paremeter
-		if (!$members_fee_id || !is_numeric($members_fee_id))
-			Controller::warning(PARAMETER);
-
+		// bad parameter
+		if (!$members_fee_id)
+			Controller::warning (PARAMETER);
+		
 		$members_fee = new Members_fee_Model($members_fee_id);
-
-		// members fee doesn't exist
-		if (!$members_fee->id)
-			Controller::error(RECORD);
-
+		
+		// record doesn't exist
+		if (!$members_fee->id || $members_fee->fee->special_type_id == Fee_Model::MEMBERSHIP_INTERRUPT)
+			Controller::error (RECORD);
+		
 		// access control
 		if (!$this->acl_check_edit('Members_Controller', 'fees', $members_fee->member->id))
 			Controller::error(ACCESS);
-
-		// read-only tariff cannot be edited
-		if ($members_fee->fee->special_type_id == Fee_Model::MEMBERSHIP_INTERRUPT)
-		{
-			status::success('Read-only tariff cannot be edited.');
-			url::redirect(
-					url_lang::base().'members_fees/show_by_member/'.
-					$members_fee->member_id
-			);
-		}
-
-		// finds entrance date of member, who belongs to members fee
-		$entrance_date = str_replace('-', '/', $members_fee->member->entrance_date);
-
-		// finds leaving date of member, who belongs to members fee (empthy if is not set)
-		$leaving_date = ($members_fee->member->leaving_date!='0000-00-00') ? 
-				str_replace('-', '/', $members_fee->member->leaving_date) : '';
-
-		// stores member into array
-		$arr_members[$members_fee->member->id] = $members_fee->member->name. 
-				' (ID '.$members_fee->member->id.') - '.$entrance_date;
-
-		// it's former member
-		if ($leaving_date!='')
-			$arr_members[$members_fee->member->id] .= ' - '.$leaving_date;
-
-		$translation_model = new Translation_Model();
-
-		// translate fee type name
-		$type = $translation_model->get_translation(
-				$members_fee->fee->type->value
-		);
-
-		// name is optional, uses it only if it is not empthy
-		$name = ($members_fee->fee->readonly) ? 
-					__(''.$members_fee->fee->name) :
-					$members_fee->fee->name;
-		$name = ($name!='') ? $name." ($type)" : $type;
-
-		// in from and to date replaces dashes with slashes
-		$from = str_replace('-','/',$members_fee->fee->from);
-		$to = str_replace('-','/',$members_fee->fee->to);
-
-		// stores fee to array
-		$arr_fees[$members_fee->fee_id] = "$name - ".$members_fee->fee->fee." ".
-				$this->settings->get('currency')." ($from-$to)";
-
-		// creates form
-		$form = new Forge(url::base(TRUE).url::current());
-		// stores members_fee_id for callback function
-		$form->hidden('members_fee_id')
-				->value($members_fee->id);
 		
-		$form->dropdown('member_id')
-				->label('Member')
-				->options($arr_members)
-				->rules('required')
-				->style('width: 620px');
+		$this->_members_fee_id = $members_fee->id;
 		
-		$form->dropdown('fee_id')
-				->label('Fee')
-				->options($arr_fees)
-				->rules('required')
-				->style('width: 620px');
-
-		$form->dropdown('invoicing_period')
-				->label('Invoicing period')
-				->options(Members_fee_Model::get_invoicing_periods())
-				->rules('required')
-				->style('width: 620px')
-				->selected($members_fee->invoicing_period);
+		$this->_fee_id = $members_fee->fee_id;
 		
-		$form->dropdown('invoicing_type')
-				->label('Invoicing type')
-				->options(Members_fee_Model::get_invoicing_types())
-				->rules('required')
-				->style('width: 620px')
-				->selected($members_fee->invoicing_type)
-				->callback(array($this, 'valid_type'));
+		$this->_member_id = $members_fee->member_id;
 		
-		$form->date('from')
-				->label('Date from')
-				->rules('required')
-				->callback(array($this, 'valid_from'))
-				->value(strtotime($members_fee->activation_date));
+		$form = new Forge();
 		
-		$form->date('to')
-				->label('Date to')
-				->rules('required')
-				->callback(array($this, 'valid_to'))
-				->value(strtotime($members_fee->deactivation_date));
+		$form->group('Basic data');
 		
-		$form->textarea('comment')
-				->value($members_fee->comment);
-
-		$form->submit('Save');
-
+		$form->date('activation_date')
+			->label('Activation date')
+			->rules('required')
+			->value(strtotime($members_fee->activation_date))
+			->callback(array($this, 'valid_fee'));
+		
+		$form->date('deactivation_date')
+			->label('Deactivation date')
+			->rules('required')
+			->value(strtotime($members_fee->deactivation_date))
+			->callback(array($this, 'valid_fee'));
+		
+		$form->textarea('comment');
+		
+		$invoicing_group = $form->group('Invoicing');
+		
+		$invoicing_group->checkbox('invoicing')
+			->label('Invoicing')
+			->checked($members_fee->invoicing);
+		
+		$invoicing_group->checkbox('invoicing_auto')
+			->label('Automatic invoicing')
+			->checked($members_fee->invoicing_auto);
+		
+		$invoicing_periods = array
+		(
+			NULL => '---- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
+		
+		$invoicing_group->dropdown('invoicing_period')
+			->options($invoicing_periods)
+			->selected($members_fee->invoicing_period)
+			->callback(array($this, 'valid_invoicing'));
+		
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+		
+		$invoicing_group->dropdown('invoicing_type')
+			->options($invoicing_types)
+			->selected($members_fee->invoicing_type)
+			->callback(array($this, 'valid_invoicing'));
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$invoicing_group->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->selected($members_fee->account_assignment_id)
+			->label('Account assignment')
+			->add_button('account_assignments');
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+		
+		$invoicing_group->dropdown('order_id')
+			->options($orders)
+			->selected($members_fee->order_id)
+			->label('Order2')
+			->add_button('orders');
+		
+		$form->submit('Submit');
+		
 		// form is validate
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
-
+			
 			try
 			{
 				$members_fee->transaction_start();
 				
-				$members_fee->invoicing_period = $form_data['invoicing_period'];
-				$members_fee->invoicing_type = $form_data['invoicing_type'];
-				$members_fee->activation_date = date('Y-m-d', $form_data['from']);
-				$members_fee->deactivation_date = date('Y-m-d', $form_data['to']);
+				$members_fee->activation_date = date('Y-m-d', $form_data['activation_date']);
+				$members_fee->deactivation_date = date('Y-m-d', $form_data['deactivation_date']);
 				$members_fee->comment = $form_data['comment'];
+				
+				$members_fee->invoicing = $form_data['invoicing'];
+				
+				if ($members_fee->invoicing)
+				{
+					$members_fee->invoicing_auto = $form_data['invoicing_auto'];
+					$members_fee->invoicing_period = $form_data['invoicing_period'];
+					$members_fee->invoicing_type = $form_data['invoicing_type'];
+					$members_fee->account_assignment_id = $form_data['account_assignment_id'];
+					$members_fee->order_id = $form_data['order_id'];
+				}
+				else
+				{
+					$members_fee->invoicing_auto = NULL;
+					$members_fee->invoicing_period = NULL;
+					$members_fee->invoicing_type = NULL;
+					$members_fee->account_assignment_id = NULL;
+					$members_fee->order_id = NULL;
+				}
 				
 				$members_fee->save_throwable();
 				
-				Accounts_Controller::recalculate_member_fees(
-					$members_fee->member->get_credit_account()->id
-				);	
-
-				ORM::factory ('member')
-					->reactivate_messages($members_fee->member->id);
-				
 				$members_fee->transaction_commit();
-				status::success('Tariff has been successfully updated.');
+				status::success('Members fee has been successfully updated.');
 			}
 			catch (Exception $e)
 			{
 				$members_fee->transaction_rollback();
-				status::error('Error - Cannot update tariff.', $e);
-				Log::add_exception($e);
+				status::error('Error - Cannot update members fee.');
 			}
-
-	 		$this->redirect('members_fees/show_by_member/'.$form_data['member_id']);
+			
+			$this->redirect('show', $members_fee->id);
 		}
 		else
 		{
+			$title = __('Edit tariff of member'). ' ' . $members_fee->member->name;
+			
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('members/show_all', 'Members',
@@ -784,16 +861,19 @@ class Members_fees_Controller extends Controller
 									'Members_Controller', 'fees',
 									$members_fee->member->id
 							)
-					)->text($members_fee->fee->name . ' (' . $members_fee->fee->fee . ')')
-					->text('Edit tariff');
+					)->link('members_fees/show/' . $members_fee->id, $members_fee->fee->name . ' (' . $members_fee->fee->fee . ')',
+							$this->acl_check_view(
+									'Members_Controller', 'fees',
+									$members_fee->member->id
+							)
+					)->text('Edit');
 
 			$view = new View('main');
-			$view->title = __('Edit tariff of member').
-					' '.$members_fee->member->name;
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
 			$view->content = new View('form');
-			$view->content->form = $form->html();
-			$view->content->headline = __('Edit tariff of member').' '.$members_fee->member->name;
+			$view->content->headline = $title;
+			$view->content->form = $form;
 			$view->render(TRUE);
 		}
 	}
@@ -858,9 +938,153 @@ class Members_fees_Controller extends Controller
 
 	 	$this->redirect('members_fees/show_by_member/'.$member_id);
 	}
+	
+	/**
+	 * Creates form for filter
+	 * 
+	 * @author Michal Kliment
+	 * @return \Filter_form
+	 */
+	public static function create_filter_form()
+	{
+		$filter_form = new Filter_form();
+		
+		$filter_form->add('state')
+			->type('select')
+			->values(array
+			(
+				1	=> __('Active'),
+				0	=> __('Inactive')
+			));
+		
+		$filter_form->add('member_name')
+			->callback('json/member_name');
+		
+		$filter_form->add('type')
+			->type('select')
+			->values(
+				ORM::factory('enum_type')
+					->get_values(Enum_type_Model::FEE_TYPE_ID)
+			);
+		
+		$filter_form->add('fee')
+			->type('number');
+		
+		$filter_form->add('name');
+		
+		$filter_form->add('activation_date')
+			->type('date');
+		
+		$filter_form->add('deactivation_date')
+			->type('date');
+		
+		$filter_form->add('invoicing')
+			->type('select')
+			->values(arr::bool());
+		
+		$filter_form->add('invoicing_auto')
+			->label('Automatic invoicing')
+			->type('select')
+			->values(arr::bool());
+		
+		$filter_form->add('invoicing_period')
+			->type('select')
+			->values(Members_fee_Model::get_invoicing_periods());
+		
+		$filter_form->add('invoicing_type')
+			->type('select')
+			->values(Members_fee_Model::get_invoicing_types());
+		
+		$filter_form->add('order_id')
+			->label('Order2')
+			->type('select')
+			->values(ORM::factory('order')->select_list());
+		
+		return $filter_form;
+	}
 
 	/* ----------- CALLBACK FUNCTIONS --------------------------------------- */
-
+	
+	public function valid_fee ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$fee_id = $this->_fee_id ? $this->_fee_id : (int) $this->input->post('fee_id');
+		
+		$fee = new Fee_Model($fee_id);
+		
+		if ($fee->id)
+		{
+			$activation_time = strtotime($this->input->post('activation_date'));
+			$deactivation_time = strtotime($this->input->post('deactivation_date'));
+			
+			if ($activation_time > $deactivation_time)
+			{
+				$input->add_error('required', __('Date of activation cannot be greater than date of deactivation.'));
+			}
+			
+			$member_id = $this->_member_id ? $this->_member_id : $this->input->post('member_id');
+			
+			$members_fee_model = new Members_fee_Model();
+			
+			// find all members fees of members
+			$members_fees = $members_fee_model
+				->where('member_id', $member_id)
+				->find_all();
+			
+			foreach ($members_fees as $members_fee)
+			{
+				// it is different type, let it be
+				if ($members_fee->fee->type_id != $fee->type_id)
+					continue;
+				
+				// dates don't collide
+				if ($deactivation_time < strtotime($members_fee->activation_date) || 
+					$activation_time > strtotime($members_fee->deactivation_date))
+				{
+					continue;
+				}
+				
+				if ($members_fee->id == $this->_members_fee_id)
+					continue;
+				
+				$input->add_error('required', __('This member has already set up this fee type for this interval.'));
+			}
+		}
+		else
+		{
+			$input->add_error('required', __('Invalid fee.'));
+		}
+	}
+	
+	/**
+	 * Callback function to validate invoicing's fields
+	 * 
+	 * @author Michal Kliment
+	 * @param type $input
+	 */
+	public function valid_invoicing ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$invoicing = (int) $this->input->post('invoicing');
+		
+		$value = (int) $input->value;
+		
+		if ($invoicing && !$value)
+		{
+			$input->add_error('required', __('This field is required'));
+		}
+	}
+	
 	/**
 	 * Callback function to validate form field
 	 * 
@@ -1050,66 +1274,72 @@ class Members_fees_Controller extends Controller
 	}
 	
 	/**
-	 * Calculates amount to invoice for member fee
+	 * Returns array of amounts to invoicing in given year and invoicing period number
 	 * 
-	 * @author Jan Dubina
-	 * @param integer $members_fee_id
-	 * @param object $input
+	 * @author Michal Kliment
+	 * @param Members_fee_Model $members_fee
+	 * @param integer $year
+	 * @param integer $invoicing_period_number
+	 * @return array
 	 */
-	public static function get_amount_to_invoice($members_fee_id, $date = null)
+	public static function get_amounts_to_invoice(Members_fee_Model $members_fee, $year, $invoicing_period_number)
 	{
-		$members_fee = new Members_fee_Model($members_fee_id);
+		$amounts = array();
 		
-		if (empty($date))
-			$date = date('Y-m-d');
+		$start_month = ($invoicing_period_number - 1) * $members_fee->invoicing_period + 1;
+		$end_month = ($invoicing_period_number * $members_fee->invoicing_period);
 		
-		$inv_dates = date::invoicing_interval_dates(
-											$members_fee->invoicing_type, 
-											$members_fee->invoicing_period, 
-											$date
-				);
-
-		$fee = $members_fee->fee;
+		$start_offset = 0;
+		$end_offset = 0;
 		
-		//check if fee is active for the whole period
-		if ($inv_dates['from'] >= $members_fee->activation_date && 
-				$inv_dates['to'] <= $members_fee->deactivation_date)
-			return $fee->fee * $members_fee->invoicing_period;
-			
-		if ($inv_dates['from'] < $members_fee->activation_date)
-			$inv_dates['from'] = $members_fee->activation_date;
-
-		if ($inv_dates['to'] > $members_fee->deactivation_date)
-			$inv_dates['to'] = $members_fee->deactivation_date;
-
-		$pd_from = date_parse($inv_dates['from']);
-		$pd_to = date_parse($inv_dates['to']);
-
-		if ($pd_to['month'] == $pd_from['month'])
+		$start_date = date::create(1, $start_month, $year);
+		$end_date = date::create(date::days_of_month($end_month, $year), $end_month, $year);
+		
+		$start_time = strtotime($start_date);
+		$end_time = strtotime($end_date);
+		
+		$activation_time = strtotime($members_fee->activation_date);
+		$deactivation_time = strtotime($members_fee->deactivation_date);
+		
+		if ($start_time < $deactivation_time && $end_time > $activation_time)
 		{
-			return (($pd_to['day'] - $pd_from['day'] + 1) / 
-					date::days_of_month($pd_to['month'], $pd_to['year'])) * $fee->fee;
+			if ($start_time < $activation_time)
+			{
+				$start_date = $members_fee->activation_date;
+
+				$pd = date_parse($start_date);
+
+				$start_month = $pd['month'];
+				$start_offset = $pd['day'] - 1;
+			}
+
+			if ($end_time > $deactivation_time)
+			{
+				$end_date = $members_fee->deactivation_date;
+
+				$pd = date_parse($end_date);
+
+				$end_month = $pd['month'];
+				$end_offset = date::days_of_month($end_month, $year) - $pd['day'];
+			}
+			
+			$months = array();
+
+			for($month = $start_month; $month <= $end_month; $month++)
+			{
+				$months[$month] = date::days_of_month($month, $year);
+			}
+
+			$months[$start_month] -= $start_offset;
+			$months[$end_month] -= $end_offset;
+			
+			foreach ($months as $month => $days)
+			{
+				$amounts[$month] = round($days/date::days_of_month($month, $year)*$members_fee->fee->fee, 2);
+			}
 		}
-		else
-		{
-			$amount = 0;
-			$dom_from = date::days_of_month($pd_from['month'], $pd_from['year']);
-			$dom_to = date::days_of_month($pd_to['month'], $pd_to['year']);
-			
-			if ($pd_from['day'] == 1)
-				$amount += $fee->fee;
-			else
-				$amount += (($dom_from - $pd_from['day'] + 1) / $dom_from) * $fee->fee;
-			
-			if ($pd_to['day'] == $dom_to)
-				$amount += $fee->fee;
-			else
-				$amount += (($dom_to - $pd_to['day'] + 1) / $dom_to) * $fee->fee;
-			
-			$amount += ($pd_to['month'] - $pd_from['month'] - 1) * $fee->fee;
-			
-			return $amount;
-		}
+		
+		return $amounts;
 	}
 	
 	/**

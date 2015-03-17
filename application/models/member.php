@@ -1782,4 +1782,103 @@ class Member_Model extends ORM
 			ORDER BY m.name
 		");
 	}
+	
+	/**
+	 * Returns data about association and member to invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $member_id
+	 * @return type
+	 */
+	public function get_data_to_invoice($member_id = NULL)
+	{
+		if (!$member_id)
+			$member_id = $this->id;
+		
+		return $this->db->query("
+			SELECT a.*, m.*
+			FROM
+			(
+				SELECT
+					m.name AS assoc_name,
+					s.street AS assoc_street,
+					ap.street_number AS assoc_street_number,
+					t.town AS assoc_town,
+					t.zip_code AS assoc_zip_code,
+					ap.country_id AS assoc_country_id,
+					m.organization_identifier AS assoc_organization_identifier,
+					m.vat_organization_identifier AS assoc_vat_organization_identifier,
+					p.value AS assoc_phone_number,
+					e.value AS assoc_email
+				FROM members m
+				JOIN users u ON u.member_id = m.id AND u.type = ?
+				LEFT JOIN
+				(
+					SELECT uc.user_id, c.value
+					FROM contacts c
+					JOIN users_contacts uc ON uc.contact_id = c.id AND c.type = ?
+				) p ON p.user_id = u.id
+				LEFT JOIN
+				(
+					SELECT uc.user_id, c.value
+					FROM contacts c
+					JOIN users_contacts uc ON uc.contact_id = c.id AND c.type = ?
+				) e ON e.user_id = u.id
+				JOIN address_points ap ON m.address_point_id = ap.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				JOIN towns t ON ap.town_id = t.id
+				WHERE m.id = ?
+			) a,
+			(
+				SELECT
+					m.id AS member_id,
+					m.name AS partner_name,
+					IF(d.address_point_id IS NOT NULL, ds.street, s.street) AS partner_street,
+					IF(d.address_point_id IS NOT NULL, dap.street_number, ap.street_number) AS partner_street_number,
+					IF(d.address_point_id IS NOT NULL, dt.town, t.town) AS partner_town,
+					IF(d.address_point_id IS NOT NULL, dt.zip_code, t.zip_code) AS partner_zip_code,
+					IF(d.address_point_id IS NOT NULL, dap.country_id, ap.country_id) AS partner_country_id,
+					m.organization_identifier AS partner_organization_identifier,
+					m.vat_organization_identifier AS partner_vat_organization_identifier,
+					p.value AS partner_phone_number,
+					e.value AS partner_email,
+					vs.variable_symbol AS spec_sym
+				FROM members m
+				JOIN users u ON u.member_id = m.id AND u.type = ?
+				LEFT JOIN
+				(
+					SELECT uc.user_id, c.value
+					FROM contacts c
+					JOIN users_contacts uc ON uc.contact_id = c.id AND c.type = ?
+				) p ON p.user_id = u.id
+				LEFT JOIN
+				(
+					SELECT uc.user_id, c.value
+					FROM contacts c
+					JOIN users_contacts uc ON uc.contact_id = c.id AND c.type = ?
+				) e ON e.user_id = u.id
+				JOIN address_points ap ON m.address_point_id = ap.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				JOIN towns t ON ap.town_id = t.id
+				LEFT JOIN members_domiciles d ON d.member_id = m.id
+				LEFT JOIN address_points dap ON d.address_point_id = dap.id
+				LEFT JOIN streets ds ON dap.street_id = ds.id
+				LEFT JOIN towns dt ON dap.town_id = dt.id
+				JOIN accounts a ON a.member_id = m.id AND a.account_attribute_id = ?
+				LEFT JOIN variable_symbols vs ON vs.account_id = a.id
+				WHERE m.id = ?
+			) m
+		", array
+		(
+			User_Model::MAIN_USER,
+			Contact_Model::TYPE_PHONE,
+			Contact_Model::TYPE_EMAIL,
+			Member_Model::ASSOCIATION,
+			User_Model::MAIN_USER,
+			Contact_Model::TYPE_PHONE,
+			Contact_Model::TYPE_EMAIL,
+			Account_attribute_Model::CREDIT,
+			$member_id
+		))->current();
+	}
 }

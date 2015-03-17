@@ -44,9 +44,9 @@ class Account_Model extends ORM
 	/** Other accounts group */
 	const OTHER = 4;
 
-	protected $has_many = array('transfers','variable_symbols', 'account_external_ids');
+	protected $has_many = array('transfers','variable_symbols');
 	protected $belongs_to = array('member', 'account_attribute', 'comments_thread');
-	protected $has_and_belongs_to_many = array('bank_accounts');
+	protected $has_and_belongs_to_many = array('bank_accounts', 'external_ids');
 
 	/**
 	 * Contruct of app, shutdown action logs by default
@@ -820,5 +820,27 @@ class Account_Model extends ORM
 			WHERE member_id = 1 AND account_attribute_id >= ? AND 
 				account_attribute_id <= ?
 		", Account_attribute_Model::CASH, intval(Account_attribute_Model::CASH) + 999);
+	}
+	
+	/**
+	 * Returns all accounts of association as select list in format
+	 * ID => "account attribute id - account name"
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public function select_list_association_accounts()
+	{
+		$accounts = $this->where('member_id', Member_Model::ASSOCIATION)
+			->orderby('account_attribute_id')
+			->find_all();
+		
+		$arr_accounts = array();
+		foreach ($accounts as $account)
+		{
+			$arr_accounts[$account->id] = $account->account_attribute_id. ' - '.$account->name;
+		}
+		
+		return $arr_accounts;
 	}
 }

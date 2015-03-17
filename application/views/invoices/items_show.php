@@ -18,13 +18,19 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Account assignment') ?></th>
-		<td><?php if (empty($invoice_item->account->id))
-						echo __('Default');
-					else
-						echo $invoice_item->account->account_attribute_id .
-								' - ' . $invoice_item->account->name;
-			?></td>
+<?php if ($invoice_item->account_assignment_id): ?>
+		<td><?php echo html::anchor(url_lang::base().'account_assignments/show/'.$invoice_item->account_assignment_id, $invoice_item->account_assignment->name) ?></td>
+<?php else: ?>
+		<td><?php echo __('Default') ?></td>
+<?php endif ?>
 	</tr>
+	
+<?php if ($invoice_item->order_id): ?>
+	<tr>
+		<th><?php echo __('Order2') ?></th>
+		<td><?php echo html::anchor(url_lang::base().'orders/show/'.$invoice_item->order_id, $invoice_item->order->name) ?></td>
+	</tr>
+<?php endif ?>
 	<tr>
 		<th><?php echo __('Name') ?></th>
 		<td><?php echo $invoice_item->name ?></td>

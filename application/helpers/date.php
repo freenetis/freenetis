@@ -1228,6 +1228,12 @@ class date
 		$d->modify('+' . ($invoicing_period - 1) . ' month');
 		$return_arr['to'] = $d->format('Y-m-t');
 		
+		$return_arr['year'] = $year;
+		
+		$return_arr['month'] = $from_month;
+		
+		$return_arr['number'] = ($from_month - 1) / $invoicing_period + 1;
+		
 		return $return_arr;
 	}
 	
@@ -1256,5 +1262,21 @@ class date
 					//year
 					return __('Year') . ' ' . __(date('Y', strtotime($dates['from'])));
 		}
+	}
+	
+	/**
+	 * Appends given days to given date
+	 * 
+	 * @author Michal Kliment
+	 * @param type $date
+	 * @param type $days
+	 * @return string
+	 */
+	public static function append_days($date, $days)
+	{
+		$date = DateTime::createFromFormat('Y-m-d', $date);
+		$date->modify("+ $days days");
+		
+		return $date->format('Y-m-d');
 	}
 } // End date

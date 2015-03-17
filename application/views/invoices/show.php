@@ -24,10 +24,19 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Account assignment') ?></th>
-		<td><?php echo !empty($account) ? $account->account_attribute_id . ' - ' . 
-											$account->name : 
-											__('No accounting') ?></td>
+		<td><?php if ($invoice->account_assignment_id): ?>
+				<?php echo html::anchor('account_assignments/show/'.$invoice->account_assignment_id, $invoice->account_assignment->name) ?>
+			<?php else: ?>
+				<?php echo __('No accounting') ?>
+			<?php endif ?>
+		</td>
 	</tr>
+	<?php if ($invoice->order_id): ?>
+	<tr>
+		<th><?php echo __('Order2') ?></th>
+		<td><?php echo html::anchor(url_lang::base().'orders/show/'.$invoice->order_id, $invoice->order->name) ?></td>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Date of issue') ?></th>
 		<td><?php echo $invoice->date_inv ?></td>
@@ -199,12 +208,6 @@
 
 <div class="clear"></div>
 
-<?php  
-	$prices = Invoices_Controller::get_prices($invoice->id);
-
-	$price_rounded = Invoices_Controller::round_price($prices['total']['price_vat'], $invoice->rounding_type);
-?>
-
 <table class="extended" cellspacing="0" style="float:left; margin-top:10px; width:730px;">
 	<tr>
 		<th colspan="4"><?php echo  __('Summary') ?></th>
@@ -215,37 +218,37 @@
 		<th><?php echo __('VAT') ?></th>
 		<th><?php echo __('Price VAT') ?></th>
 	</tr>
-<?php foreach ($prices['vat_rates'] as $type => $vat_rate) { 
-			if (!empty($vat_rate['price_vat'])) { ?>
-				<tr>
-					<th><?php echo Vat_rate_Model::get_vat_rate_type($type) .
-									' - ' . $vat_rate['vat_rate_perc'] . '&nbsp;%' ?></th>
-					<td><?php echo money::format($vat_rate['price']) .
-									'&nbsp;' . __($invoice->currency) ?></td>	
-					<td><?php echo money::format($vat_rate['vat']) .
-									'&nbsp;' . __($invoice->currency) ?></td>	
-					<td><?php echo money::format($vat_rate['price_vat']) .
-									'&nbsp;' . __($invoice->currency) ?></td>	
-				</tr>
-<?php		}
-		} ?>
+<?php foreach ($prices as $type => $vat_rate): ?>
+<?php if (!empty($vat_rate['price_vat'])): ?>
+	<tr>
+		<th><?php echo Vat_rate_Model::get_vat_rate_type($type) .
+						' - ' . $vat_rate['vat_rate_perc'] . '&nbsp;%' ?></th>
+		<td><?php echo money::format($vat_rate['price']) .
+						'&nbsp;' . __($invoice->currency) ?></td>	
+		<td><?php echo money::format($vat_rate['vat']) .
+						'&nbsp;' . __($invoice->currency) ?></td>	
+		<td><?php echo money::format($vat_rate['price_vat']) .
+						'&nbsp;' . __($invoice->currency) ?></td>	
+	</tr>
+<?php endif ?>
+<?php endforeach ?>
 	<tr>
 		<th><?php echo __('Total') ?></th>
-		<td><b><?php echo money::format($prices['total']['price']) .
+		<td><b><?php echo money::format($total_price) .
 						'&nbsp;' . __($invoice->currency) ?></b></td>
-		<td><b><?php echo money::format($prices['total']['vat']) .
+		<td><b><?php echo money::format($total_vat) .
 						'&nbsp;' . __($invoice->currency) ?></b></td>
-		<td><b><?php echo money::format($prices['total']['price_vat']) .
+		<td><b><?php echo money::format($total_price_vat) .
 						'&nbsp;' . __($invoice->currency) ?></b></td>
 	</tr>
 	<tr>
 		<th colspan="3"><?php echo __('Rounding') ?></th>
-		<td><?php echo money::format(round($price_rounded - $prices['total']['price_vat'], 2)) . 
+		<td><?php echo money::format($rounding_amount) . 
 						'&nbsp;' . __($invoice->currency) ?></td>
 	</tr>
 	<tr>
 		<th colspan="3"><?php echo __('Total payment') ?></th>
-		<td><b><?php echo money::format($price_rounded) . '&nbsp;' .
+		<td><b><?php echo money::format($rounded_price) . '&nbsp;' .
 						__($invoice->currency) ?></b></td>
 	</tr>
 </table>

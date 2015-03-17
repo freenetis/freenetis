@@ -885,22 +885,17 @@ class Accounts_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new('Accounts_Controller', 'accounts'))
 			Controller::Error(ACCESS);
-		
-		$arr_acc_attributes = ORM::factory('account_attribute')->select_list('id', 'name', 'id');
-		
-		foreach ($arr_acc_attributes as $key => &$value)
-			$value = $key . ' - ' . $value;
 
 		// creates form
 		$this->form = new Forge();
 
 		$this->form->group('Basic information');
 		
-		$this->form->dropdown('account_attribute')
+		$this->form->input('account_attribute_id')
 				->label('Account number')
 				->style('width:600px')
-				->rules('required')
-				->options($arr_acc_attributes);
+				->rules('required|valid_numeric|length[6,6]')
+				->callback(array($this, 'valid_account_attribute_id'));
 		
 		$this->form->input('name')
 				->label('Account name')
@@ -910,11 +905,14 @@ class Accounts_Controller extends Controller
 		$this->form->textarea('comment')
 				->style('width:600px')
 				->rules('length[0,250]');
-
-		$this->form->input('pohoda')
-				->label(__('External ID') . ' (Pohoda)')
-				->style('width:600px')
-				->rules('length[1,20]');
+		
+		$this->form->group('External IDs');
+		
+		foreach (External_id_Model::get_types(External_id_Model::GROUP_FINANCE) as $external_id_type => $external_id_type_label)
+		{
+			$this->form->input('external_ids['.$external_id_type.']')
+				->label($external_id_type_label);
+		}
 		
 		$this->form->submit('Add');
 		
@@ -923,40 +921,62 @@ class Accounts_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-
-			// creates new invoice item
+			
 			$account = new Account_Model();
-			$account->member_id = Member_Model::ASSOCIATION;
-			$account->account_attribute_id = $form_data['account_attribute'];
-			$account->name = $form_data['name'];
-			$account->comment = $form_data['comment'];
-
-			$external_id = new Account_external_id_Model();
-			$external_id->pohoda = $form_data['pohoda'];
-
-			try {
+			
+			try
+			{
 				$account->transaction_start();
 				
+				$account_attribute = new Account_attribute_Model($form_data["account_attribute_id"]);
+				
+				if (!$account_attribute->id)
+				{
+					$account_attribute->clear();
+					$account_attribute->id = $form_data["account_attribute_id"];
+					$account_attribute->name = $form_data["name"];
+					$account_attribute->save_throwable();
+				}
+				
+				$account->member_id = Member_Model::ASSOCIATION;
+				$account->name = $form_data["name"];
+				$account->account_attribute_id = $account_attribute->id;
+				
 				$account->save_throwable();
+				
+				foreach ((array) $_POST['external_ids'] as $external_id_type => $external_id_value)
+				{
+					$external_id_value = trim($external_id_value);
 
-				$external_id->account_id = $account->id;
-				$external_id->save_throwable();
+					if ($external_id_value == "")
+						continue;
+
+					$external_id = External_id_Model::insert(
+						$external_id_type,
+						$external_id_value
+					);
+
+					$account->add($external_id);
+
+					$account->save_throwable();
+				}
 				
 				$account->transaction_commit();
-			} 
-			catch (Exception $e) 
+				
+				status::success('Account has been successfully added.');
+			}
+			catch (Exception $e)
 			{
 				$account->transaction_rollback();
 				status::error('Error - cant add new account.');
-				url::redirect('accounts/show_all?name=&group=2&submit=Filter');
+				$this->redirect('show_all');
 			}
 			
-			// success
-			status::success('Account has been successfully added.');
-			
-			url::redirect('accounts/show_all?name=&group=2&submit=Filter');
-		} else {
-			// bread crumbs
+			$this->redirect('show', $account->id);
+		}
+		else
+		{
+			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('accounts/show_all/1', 'Accounts',
 							$this->acl_check_view('Accounts_Controller', 'accounts'))
@@ -1059,5 +1079,34 @@ class Accounts_Controller extends Controller
 			return $account->id;
 		}
 		
+	}
+	
+	/**
+	 * Callback function to validate account attribute ID
+	 * 
+	 * @author Michal Kliment
+	 * @param type $input
+	 */
+	public function valid_account_attribute_id ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$account_attribute_id = (int) $input->value;
+		
+		if ($account_attribute_id < 100000)
+		{
+			$input->add_error('required', __('Invalid account number.'));
+		}
+		
+		$account_attribute = new Account_attribute_Model($account_attribute_id);
+		
+		if ($account_attribute->id && $account_attribute->account->id)
+		{
+			$input->add_error('required', __('Account already exists.'));
+		}
 	}
 }

@@ -19,11 +19,14 @@
  * @property integer $id
  * @property integer $member_id
  * @property Member_Model $partner
- * @property integer $account_id
+ * @property integer $account_assignment_id
+ * @property Account_assignment_Model $account_assignment
  * @property integer $sequence_id
  * @property Sequence_Model $sequence
  * @property integer $rounding_transfer_id
  * @property Transfer_Model $rounding_transfer
+ * @property integer $order_id
+ * @property Order_Model $order
  * @property integer $issuer_id
  * @property User_Model $issuer
  * @property string $partner_company
@@ -76,7 +79,9 @@ class Invoice_Model extends ORM
 									'assoc_country' => 'country',
 									'sequence' => 'sequence',
 									'rounding_transfer' => 'transfer',
-									'issuer' => 'user'
+									'issuer' => 'user',
+									'account_assignment',
+									'order'
 								);
 	protected $has_many = array('invoice_items');
 	
@@ -512,7 +517,7 @@ class Invoice_Model extends ORM
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
 						vat, order_nr, currency, note, automatically_generated, 
 						status, payment_method, discount, rounding_type,
-						COUNT(it.id) AS comments_count, pohoda,
+						COUNT(it.id) AS comments_count,
 						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
 						ROUND(
 							SUM(
@@ -527,7 +532,9 @@ class Invoice_Model extends ORM
 									it.price * it.quantity, 
 									it.price * it.quantity * (1 + it.vat_rate))
 								)* (1 - discount),
-							2) AS price_vat
+							2) AS price_vat,
+						paei.value AS pohoda_accounting,
+						poei.value AS pohoda_contract
 					FROM invoices iv
 					LEFT JOIN 
 					(
@@ -539,11 +546,14 @@ class Invoice_Model extends ORM
 					) it ON iv.id = it.invoice_id
 					LEFT JOIN countries cp ON iv.partner_country_id = cp.id
 					LEFT JOIN countries ca ON iv.assoc_country_id = ca.id
-					LEFT JOIN account_external_ids e ON e.account_id = iv.account_id 
+					LEFT JOIN account_assignments_external_ids aai ON iv.account_assignment_id = aai.account_assignment_id
+					LEFT JOIN external_ids paei ON aai.external_id_id = paei.id AND paei.type = ?
+					LEFT JOIN external_ids_orders oi ON iv.order_id = oi.order_id
+					LEFT JOIN external_ids poei ON oi.external_id_id = poei.id AND poei.type = ?
 					GROUP BY iv.id
 				) iv $where
 				ORDER BY iv.id
-			");
+			", array(External_id_Model::TYPE_POHODA, External_id_Model::TYPE_POHODA));
 	}
 	
 	/**
@@ -839,24 +849,130 @@ class Invoice_Model extends ORM
 	}
 	
 	/**
-	 * Returns id of automatically generated invoice for given member and current 
-	 * month or false if invoice doesnt exist.
+	 * Returns total price without VAT of invoice
 	 * 
-	 * @author Jan Dubina
-	 * @param integer $member_id
-	 * 
-	 * @return integer/boolean id of invoice or false if doesnt exist
+	 * @author Michal Kliment
+	 * @return integer
 	 */
-	public function get_autogen_invoice_id_for_member ($member_id)
+	public function get_total_price()
 	{
-		$result = $this->db->query("
-			SELECT id 
-			FROM invoices
-			WHERE member_id = ? AND automatically_generated = 1 AND
-				status = ? AND MONTH(date_inv) = ?
-		", array($member_id, Invoice_Model::STATUS_CREATED, date('n'))
-		);
+		$total_price = 0;
 		
-		return ($result->count() == 0) ? false : $result->current()->id;
+		foreach ($this->invoice_items as $invoice_item)
+		{
+			$total_price += $invoice_item->get_price();
+		}
+		
+		return $total_price;
+	}
+	
+	/**
+	 * Returns total price with VAT of invoice
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function get_total_price_vat()
+	{
+		$total_price_vat = 0;
+		
+		foreach ($this->invoice_items as $invoice_item)
+		{
+			$total_price_vat += $invoice_item->get_price_vat();
+		}
+		
+		return $total_price_vat;
+	}
+	
+	/**
+	 * Returns total VAT of invoice
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function get_total_vat()
+	{
+		$total_vat = 0;
+		
+		foreach ($this->invoice_items as $invoice_item)
+		{
+			$total_vat += $invoice_item->get_vat();
+		}
+		
+		return $total_vat;
+	}
+	
+	/**
+	 * Returns all sums of VAT prices of invoice
+	 * 
+	 * @author Jan Dubina, Michal Kliment
+	 * @return array
+	 */
+	public function get_vat_prices()
+	{	
+		$vat_rate_model = new Vat_rate_Model();
+		$vat_rates = $vat_rate_model->get_active_vat_rates($this->date_vat);
+		
+		$prices = array();
+		
+		foreach($vat_rates as $vat_rate)
+		{
+			$prices[$vat_rate->type] = array
+			(
+				'vat_rate_perc'	=> $vat_rate->vat_rate_perc,
+				'price'			=> 0,
+				'vat'			=> 0,
+				'price_vat'		=> 0,
+			);
+		}
+		
+		if (!count($this->invoice_items))
+			return $prices;
+		
+		foreach ($this->invoice_items as $invoice_item)
+		{	
+			$prices[$invoice_item->vat_rate->type]['price'] += $invoice_item->get_price();
+			$prices[$invoice_item->vat_rate->type]['price_vat'] += $invoice_item->get_price_vat();
+			$prices[$invoice_item->vat_rate->type]['vat'] += $invoice_item->get_vat();
+		} 
+		
+		return $prices;
+	}
+	
+	/**
+	 * Returns rounded price by given rounding type
+	 * 
+	 * @author Michal Kliment
+	 * @param float $price
+	 * @param integer $rounding_type
+	 * @return float
+	 */
+	public static function get_rounded_price($price, $rounding_type)
+	{	
+		$rounded_price = round($price, 4);
+		
+		switch ($rounding_type)
+		{
+			case self::RT_MATH2ONE:
+				return round($rounded_price);
+			case self::RT_MATH2HALF:
+				return num::round($rounded_price, 0.5);
+			case self::RT_MATH2TENTH:
+				return num::round($rounded_price, 0.1);
+			case self::RT_UP2ONE:
+				return ceil($rounded_price);
+			case self::RT_UP2HALF:
+				return num::round_up($rounded_price, 0.5);
+			case self::RT_UP2TENTH:
+				return num::round_up($rounded_price, 0.1);
+			case self::RT_DOWN2ONE:
+				return floor($rounded_price);
+			case self::RT_DOWN2HALF:
+				return num::round_down($rounded_price, 0.5);
+			case self::RT_DOWN2TENTH:
+				return num::round_down($rounded_price, 0.1);		
+			default:
+				return round($rounded_price, 2);
+		}
 	}
 }

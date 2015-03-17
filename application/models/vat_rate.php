@@ -30,9 +30,11 @@ class Vat_rate_Model extends ORM
 	
 	/** Zero vat rate */
 	const ZERO_RATE = 1;
-	/** Reduced vat rate */
-	const REDUCED_RATE = 2;
-	/** Strandard vat rate */
+	/** First reduced vat rate */
+	const FIRST_REDUCED_RATE = 2;
+	/** Second reduced vat rae */
+	const SECOND_REDUCED_RATE = 4;
+	/** Standard vat rate */
 	const STANDARD_RATE = 3;
 	
 	/**
@@ -43,7 +45,8 @@ class Vat_rate_Model extends ORM
 	private static $types = array
 	(
 		self::ZERO_RATE => 'Zero vat rate',
-		self::REDUCED_RATE => 'Reduced vat rate',
+		self::FIRST_REDUCED_RATE => 'First reduced vat rate',
+		self::SECOND_REDUCED_RATE => 'Second reduced vat rate',
 		self::STANDARD_RATE => 'Standard vat rate',
 	);
 
@@ -55,11 +58,7 @@ class Vat_rate_Model extends ORM
 	 */
 	public static function get_vat_rate_types ()
 	{
-		return array(
-						self::ZERO_RATE => __(self::$types[self::ZERO_RATE]),
-						self::REDUCED_RATE => __(self::$types[self::REDUCED_RATE]),
-						self::STANDARD_RATE => __(self::$types[self::STANDARD_RATE]),
-		);
+		return array_map('__', self::$types);
 	}
 	
 	/**

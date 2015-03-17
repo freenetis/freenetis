@@ -707,7 +707,9 @@ class Vouchers_Controller extends Controller
 			// creates new voucher
 			$voucher = new Voucher_Model();
 			
-			$voucher_nr = Sequences_Controller::get_sequence_number($form_data['sequence']);
+			$sequence = new Sequence_Model($form_data['sequence']);
+			
+			$voucher_nr = $sequence->get_sequence_number();
 			
 			if(!$voucher_nr)
 			{

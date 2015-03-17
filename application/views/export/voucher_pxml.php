@@ -69,7 +69,7 @@ foreach ($vouchers as $voucher) { ?>
 		{
 			$vat_rate = 'none';
 
-			if ($item->type == Vat_rate_Model::REDUCED_RATE)
+			if ($item->type == Vat_rate_Model::FIRST_REDUCED_RATE)
 				$vat_rate = 'low';
 			elseif ($item->type == Vat_rate_Model::STANDARD_RATE)
 				$vat_rate = 'high';

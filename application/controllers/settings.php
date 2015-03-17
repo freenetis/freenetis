@@ -1035,7 +1035,10 @@ class Settings_Controller extends Controller
 		//get options for sequences dropdown
 		$sequence_model = new Sequence_Model();
 		$invoice_sequences = $sequence_model->get_active_sequences(Sequence_Model::TYPE_INVOICE);
-		$arr_invoice_sequences = array();
+		$arr_invoice_sequences = array
+		(
+			NULL => '----- ' . __('select sequence') . ' -----'
+		);
 		
 		foreach ($invoice_sequences as $sequence)
 		{
@@ -1043,7 +1046,10 @@ class Settings_Controller extends Controller
 		}
 		
 		$voucher_sequences = $sequence_model->get_active_sequences(Sequence_Model::TYPE_VOUCHER);
-		$arr_voucher_sequences = array();
+		$arr_voucher_sequences = array
+		(
+			NULL => '----- ' . __('select sequence') . ' -----'
+		);
 		
 		foreach ($voucher_sequences as $sequence)
 		{
@@ -1111,17 +1117,44 @@ class Settings_Controller extends Controller
 				->selected(Settings::get('automatic_invoicing_sequence'))
 				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
 		
-		$this->form->dropdown('invoicing_fee_type1')
-					->label(__('Fee types to invoice') . ' / ' . __('Account assignment'))
-					->options(array())
-					->class('join1 fee_types')
-					->style('width:200px');
+		$enum_type_model = new Enum_type_Model();
 		
-		$this->form->dropdown('invoicing_fee_account1')
-					->label('Account for fee')
-					->options($arr_accounts)
-					->class('join2')
-					->style('width:200px');
+		$fee_types = array
+		(
+			NULL => '----- ' . __('Select fee type') . ' -----'
+		) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID);
+		
+		$account_assignment_model = new Account_assignment_Model();
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('No accounting') . ' -----'
+		) + $account_assignment_model->select_list();
+		
+		$invoicing_fees = (array) json_decode(Settings::get('invoicing_fees'));
+		
+		foreach ($invoicing_fees as $i => $invoicing_fee)
+		{
+			$this->form->dropdown('invoicing_fees['.$i.'][fee_type]')
+				->label(__('Fee types to invoice') . ' / ' . __('Account assignment'))
+				->options($fee_types)
+				->selected($invoicing_fee->fee_type)
+				->class('join1');
+
+			$this->form->dropdown('invoicing_fees['.$i.'][account_assignment]')
+				->options($account_assignments)
+				->selected($invoicing_fee->account_assignment)
+				->class('join2');
+		}
+		
+		$this->form->dropdown('invoicing_fees['.count($invoicing_fees).'][fee_type]')	
+			->label(__('Fee types to invoice') . ' / ' . __('Account assignment'))
+			->options($fee_types)
+			->class('join1');
+
+		$this->form->dropdown('invoicing_fees['.count($invoicing_fees).'][account_assignment]')
+			->options($account_assignments)
+			->class('join2');
 		
 		//VoIP
 		$this->form->checkbox('invoicing_voip_automatically_enabled')
@@ -1185,6 +1218,23 @@ class Settings_Controller extends Controller
 				->options(Invoice_Model::rounding_types_cash())
 				->selected(Settings::get('default_rounding_cash'));
 		
+		$association_accounts = array
+		(
+			NULL => '----- ' . __('Without rounding') . ' -----'
+		) + $account_model->select_list_association_accounts();
+		
+		$this->form->dropdown('default_rounding_up_account')
+				->options($association_accounts)
+				->selected(Settings::get('default_rounding_up_account'))
+				->label('Account for rounding up')
+				->add_button('accounts');
+		
+		$this->form->dropdown('default_rounding_down_account')
+				->options($association_accounts)
+				->selected(Settings::get('default_rounding_down_account'))
+				->label('Account for rounding down')
+				->add_button('accounts');
+		
 		//email text
 		$this->form->group('Sending invoices by e-mail');
 		
@@ -1200,29 +1250,24 @@ class Settings_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
-
+			
 			$issaved = true;
-
-			foreach ($form_data as $name => $value)
+			
+			foreach ($form_data as $key => $value)
 			{
-				if ($name != 'invoicing_fee_type1' && $name != 'invoicing_fee_account1')
-					$issaved = $issaved && Settings::set($name, $value);
+				if (text::starts_with($key, 'invoicing_fees['))
+					continue;
+				
+				$issaved = $issaved && Settings::set($key, $value);
 			}
 			
 			$invoicing_fees = array();
-			
-			foreach ($_POST as $name => $value)
+			foreach ($_POST['invoicing_fees'] as $i => $invoicing_fee)
 			{
-				if (strpos($name, 'invoicing_fee_type') === 0 && !empty($value))
-				{
-					$number = substr($name, strlen('invoicing_fee_type'));
-					
-					if (is_numeric($number) && 
-							isset($_POST['invoicing_fee_account' . $number]))
-					{
-						$invoicing_fees[$value] = $_POST['invoicing_fee_account' . $number];
-					}
-				}
+				$invoicing_fee = array_map('num::int', $invoicing_fee);
+				
+				if (is_int($invoicing_fee['fee_type']) && $invoicing_fee['fee_type'])
+					$invoicing_fees[] = $invoicing_fee;
 			}
 			
 			$issaved = $issaved && Settings::set('invoicing_fees', json_encode($invoicing_fees));

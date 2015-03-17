@@ -829,7 +829,7 @@ class Phone_invoices_Controller extends Controller
 				$phone_invoice->transaction_start();
 				
 				//get invoice model
-				$invoice = Invoices_Controller::get_autogen_invoice_for_member($phone_group->member_id);
+				$invoice = Invoices_Controller::get_autogen_invoice_for_member_todo($phone_group->member_id);
 				$invoice->account_id = Settings::get('bookkeeping_account_vpn');
 				$invoice->save_throwable();
 

@@ -29,7 +29,7 @@ foreach ($invoice->invoice_items as $item) {
 	
 	$vat_rate = 'none';
 	
-	if ($item->vat_rate->type == Vat_rate_Model::REDUCED_RATE)
+	if ($item->vat_rate->type == Vat_rate_Model::FIRST_REDUCED_RATE)
 		$vat_rate = 'low';
 	elseif ($item->vat_rate->type == Vat_rate_Model::STANDARD_RATE)
 		$vat_rate = 'high';
@@ -45,17 +45,17 @@ foreach ($invoice->invoice_items as $item) {
 			'">' . iconv($enc['in'], $enc['out'], $item->name) . '</invoiceItem>';
 }
 
-$prices = Invoices_Controller::get_prices($invoice->id);
+$prices = $invoice->get_vat_prices();
 
-echo '<pricesTax priceHigh="' . $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['price'] .
-		'" priceHighVAT="' . $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['vat'] .
-		'" priceLow="' . $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['price'] . 
-		'" priceLowVAT="' . $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['vat'] . 
-		'" priceNone="' . $prices['vat_rates'][Vat_rate_Model::ZERO_RATE]['price'];
+echo '<pricesTax priceHigh="' . $prices[Vat_rate_Model::STANDARD_RATE]['price'] .
+		'" priceHighVAT="' . $prices[Vat_rate_Model::STANDARD_RATE]['vat'] .
+		'" priceLow="' . $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['price'] . 
+		'" priceLowVAT="' . $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['vat'] . 
+		'" priceNone="' . $prices[Vat_rate_Model::ZERO_RATE]['price'];
 
-$total_price_rounded = Invoices_Controller::round_price($prices['total']['price_vat'], $invoice->rounding_type);
+$total_price_rounded = Invoice_Model::get_rounded_price($invoice->get_total_price_vat(), $invoice->rounding_type);
 
-echo '" priceRound="' . round($total_price_rounded - $prices['total']['price_vat'], 2) . 
+echo '" priceRound="' . round($total_price_rounded - $invoice->get_total_price_vat(), 2) . 
 		'" roundingVAT="none" roundingDocument="';
 
 switch ($invoice->rounding_type) {

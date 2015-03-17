@@ -12,7 +12,10 @@ echo '<dat:dataPack id="' . $const['id'] .
 ?>
 
 <?php  
-foreach ($invoices as $invoice) { ?>
+foreach ($invoices as $invoice)	
+{ 
+	$inv = new Invoice_Model($invoice->id);
+	?>
 <dat:dataPackItem <?php echo 'id="DP' . $invoice->invoice_nr . '" version="' . $const['invoice_ver'] . '" '?>>
 	<inv:invoice <?php echo 'version="' . $const['invoice_ver'] . '" '?>>
 		<inv:invoiceHeader>
@@ -26,11 +29,20 @@ foreach ($invoices as $invoice) { ?>
 			<inv:date><?php echo $invoice->date_inv ?></inv:date>
 			<inv:dateTax><?php echo $invoice->date_vat ?></inv:dateTax>
 			<inv:dateDue><?php echo $invoice->date_due ?></inv:dateDue>
-	<?php if (!empty($invoice->pohoda)) { ?>
+	<?php if (!empty($invoice->pohoda_accounting)) { ?>
 			<inv:accounting>
-				<typ:ids><?php echo $invoice->pohoda ?></typ:ids>
+				<typ:ids><?php echo $invoice->pohoda_accounting ?></typ:ids>
 			</inv:accounting>
 	<?php } ?>
+	<?php if (!empty($invoice->pohoda_contract)) { ?>
+			<inv:contract>
+				<typ:ids><?php echo $invoice->pohoda_contract ?></typ:ids>
+			</inv:contract>
+	<?php } ?>
+			<inv:classificationVAT>
+				<typ:ids>UD</typ:ids>
+			</inv:classificationVAT>
+			<inv:text>Fakturujeme Vám:</inv:text>
 			<inv:partnerIdentity>
 				<typ:address>
 		<?php if ($invoice->invoice_type == Invoice_Model::TYPE_RECEIVED &&
@@ -145,7 +157,7 @@ foreach ($invoices as $invoice) { ?>
 
 			$vat_rate = 'none';
 
-			if ($item->type == Vat_rate_Model::REDUCED_RATE)
+			if ($item->type == Vat_rate_Model::FIRST_REDUCED_RATE)
 				$vat_rate = 'low';
 			elseif ($item->type == Vat_rate_Model::STANDARD_RATE)
 				$vat_rate = 'high';
@@ -171,10 +183,15 @@ foreach ($invoices as $invoice) { ?>
 				</inv:homeCurrency>
 	<?php	} ?>
 				<inv:code><?php echo $item->code ?></inv:code>
-	<?php if (!empty($item->pohoda) && $item->pohoda != $invoice->pohoda) { ?>
+	<?php if (!empty($item->pohoda_accounting) && $item->pohoda_accounting != $invoice->pohoda_accounting) { ?>
 			<inv:accounting>
-				<typ:ids><?php echo $item->pohoda ?></typ:ids>
+				<typ:ids><?php echo $item->pohoda_accounting ?></typ:ids>
 			</inv:accounting>
+	<?php } ?>
+	<?php if (!empty($item->pohoda_contract) && $item->pohoda_contract != $invoice->pohoda_contract) { ?>
+			<inv:contract>
+				<typ:ids><?php echo $item->pohoda_contract ?></typ:ids>
+			</inv:contract>
 	<?php } ?>
 			</inv:invoiceItem>	
 	<?php } ?>
@@ -183,7 +200,7 @@ foreach ($invoices as $invoice) { ?>
 		
 		<inv:invoiceSummary>
 <?php	
-		$prices = Invoices_Controller::get_prices($invoice->id);
+		$prices = $inv->get_vat_prices();
 
 		switch ($invoice->rounding_type) {
 			case Invoice_Model::RT_MATH2ONE:
@@ -222,7 +239,7 @@ foreach ($invoices as $invoice) { ?>
 			<inv:roundingDocument><?php echo $rd ?></inv:roundingDocument>
 
 <?php	
-		$total_price_rounded = Invoices_Controller::round_price($prices['total']['price_vat'], $invoice->rounding_type);
+		$total_price_rounded = Invoice_Model::get_rounded_price($inv->get_total_price_vat(), $invoice->rounding_type);
 
 		if ($foreign_curr) {?>
 			<inv:foreignCurrency>
@@ -233,16 +250,16 @@ foreach ($invoices as $invoice) { ?>
 			</inv:foreignCurrency>
 <?php	} else { ?>
 			<inv:homeCurrency>
-				<typ:priceNone><?php echo $prices['vat_rates'][Vat_rate_Model::ZERO_RATE]['price'] ?></typ:priceNone>
-				<typ:priceLow><?php echo $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['price'] ?></typ:priceLow>
-				<typ:priceLowVAT><?php echo $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['vat'] ?></typ:priceLowVAT>
-				<typ:priceLowSum><?php echo $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['price_vat'] ?></typ:priceLowSum>
-				<typ:priceHigh><?php echo $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['price'] ?></typ:priceHigh>
-				<typ:priceHighVAT><?php echo $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['vat'] ?></typ:priceHighVAT>
-				<typ:priceHighSum><?php echo $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['price_vat'] ?></typ:priceHighSum>
+				<typ:priceNone><?php echo $prices[Vat_rate_Model::ZERO_RATE]['price'] ?></typ:priceNone>
+				<typ:priceLow><?php echo $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['price'] ?></typ:priceLow>
+				<typ:priceLowVAT><?php echo $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['vat'] ?></typ:priceLowVAT>
+				<typ:priceLowSum><?php echo $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['price_vat'] ?></typ:priceLowSum>
+				<typ:priceHigh><?php echo $prices[Vat_rate_Model::STANDARD_RATE]['price'] ?></typ:priceHigh>
+				<typ:priceHighVAT><?php echo $prices[Vat_rate_Model::STANDARD_RATE]['vat'] ?></typ:priceHighVAT>
+				<typ:priceHighSum><?php echo $prices[Vat_rate_Model::STANDARD_RATE]['price_vat'] ?></typ:priceHighSum>
 				<typ:round>
 					<typ:priceRound>
-						<?php echo round($total_price_rounded - $prices['total']['price_vat'], 2) ?>
+						<?php echo round($total_price_rounded - $inv->get_total_price_vat(), 2) ?>
 					</typ:priceRound>
 				</typ:round>
 			</inv:homeCurrency>

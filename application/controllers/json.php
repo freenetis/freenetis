@@ -372,10 +372,45 @@ class Json_Controller extends Controller
 			'id' =>		$fee_model->id,
 			'from' =>	$fee_model->from,
 			'to' =>		$fee_model->to,
-			'type' =>	$fee_model->type_id
+			'type' =>	$fee_model->type_id,
+			'default_duration' => $fee_model->default_duration
 		);
 
 		echo json_encode($fee);
+	}
+	
+	/**
+	 * Returns activation and deactivation dates for given fee
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_member_fee_dates_by_fee_id()
+	{
+		$activation_date = $this->input->get('activation_date');
+		
+		if (!valid::date_string($activation_date))
+			$activation_date = date('Y-m-d');
+		
+		$result = array
+		(
+			'activation_date'	=> $activation_date,
+			'deactivation_date'	=> $activation_date
+		);
+		
+		$fee_id = (int) $this->input->get('fee_id');
+		
+		$fee = new Fee_Model($fee_id);
+		
+		if ($fee->id)
+		{	
+			$date = DateTime::createFromFormat('Y-m-d', $result['activation_date']);
+			$date->modify("+ $fee->default_duration months");
+			$date->modify("- 1 days");
+		
+			$result['deactivation_date'] = $date->format('Y-m-d');
+		}
+		
+		echo json_encode($result);
 	}
 
 	/**
@@ -388,36 +423,25 @@ class Json_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Fees_Controller', 'fees'))
 			Controller::Error(ACCESS);
-
-		$id = (int) $this->input->get('id');
-
+		
+		$type = (int) $this->input->get('type');
+		
 		$fee_model = new Fee_Model();
-
-		if ($id)
-			$fees = $fee_model->get_all_fees_by_fee_type_id($id);
-		else
-			$fees = $fee_model->get_all_fees();
-
-		$arr_fees = array();
-		$arr_fees[0] = '----- ' . __('Select fee') . ' -----';
-
-		foreach ($fees as $fee)
+		
+		$fees = $fee_model->select_list_without_membership_interrupt($type);
+		
+		$data = array();
+		
+		foreach ($fees as $fee_id => $fee_name)
 		{
-			// tariff of membership interrupt can be add only by adding
-			// of new membership interrupt
-			if ($fee->special_type_id == Fee_Model::MEMBERSHIP_INTERRUPT)
-				continue;
-
-			// name is optional, uses it only if it is not empthy
-			$name = ($fee->readonly) ? __('' . $fee->name) : $fee->name;
-			$name = ($name != '') ? "- $name " : "";
-
-			$from = str_replace('-', '/', $fee->from);
-			$to = str_replace('-', '/', $fee->to);
-			$arr_fees[$fee->id] = "$fee->fee " . __($this->settings->get('currency')) . " $name($from-$to)";
+			$data[] = array
+			(
+				'id'	=> $fee_id,
+				'name'	=> $fee_name
+			);
 		}
-
-		echo json_encode($arr_fees);
+		
+		echo json_encode($data);
 	}
 
 	/**
@@ -3014,5 +3038,44 @@ class Json_Controller extends Controller
 		natcasesort($return_arr);
 		
 		echo json_encode($return_arr);
+	}
+	
+	/**
+	 * Callback function for account attribute ID autocomplete
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function account_attribute_id()
+	{
+		$term = $this->input->get('term');
+
+		$account_attribute_model = new Account_attribute_Model();
+
+		$account_attributes = $account_attribute_model->like('id', $term)
+				->orderby('id')
+				->find_all();
+		
+		$account_attribute_ids = array();
+		
+		foreach ($account_attributes as $account_attribute)
+		{
+			$account_attribute_ids[] = "$account_attribute->id";
+		}
+		
+		echo json_encode($account_attribute_ids);
+	}
+	
+	/**
+	 * Returns account attribute data by given ID
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_account_attribute_by_id()
+	{
+		$account_attribute_id = (int) $this->input->get('id');
+		
+		$account_attribute = new Account_attribute_Model($account_attribute_id);
+		
+		echo json_encode($account_attribute->as_array());
 	}
 }

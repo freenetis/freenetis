@@ -19,9 +19,12 @@
  * @property integer $id
  * @property integer $invoice_id
  * @property Invoice_model $invoice
- * @property integer $fee_id
- * @property integer $account_id
- * @property Account_model $account
+ * @property integer $members_fee_id
+ * @property Members_fee_Model $members_fee
+ * @property integer $account_assignment_id
+ * @property Account_assignment_Model $account_assignment
+ * @property integer $order_id
+ * @property Order_Model $order
  * @property string $name
  * @property string $code
  * @property double $quantity
@@ -36,7 +39,7 @@
  */
 class Invoice_item_Model extends ORM
 {	
-    protected $belongs_to = array('invoice', 'account', 'vat_rate');
+    protected $belongs_to = array('invoice', 'account_assignment', 'order', 'vat_rate');
 	protected $has_and_belongs_to_many = array('invoice_items_transfers' => 'transfers');
 
 	/**
@@ -48,7 +51,7 @@ class Invoice_item_Model extends ORM
 	public function get_items_of_invoice($invoice_id)
 	{
 		return $this->db->query("
-				SELECT id, invoice_id, fee_id, name, code, quantity, vat_rate_perc,
+				SELECT id, invoice_id, members_fee_id, name, code, quantity, vat_rate_perc,
 					author_fee, contractual_increase, service,
 					price, vat_included,  total_vat, currency, type,
 					ROUND(
@@ -65,7 +68,7 @@ class Invoice_item_Model extends ORM
 				(
 					SELECT it.id, invoice_id, it.name, code, quantity, author_fee, 
 					contractual_increase, service, price, vat_included, 
-					vat_rate_perc, vat_rate, vr.type, currency, fee_id, 
+					vat_rate_perc, vat_rate, vr.type, currency, members_fee_id, 
 						ROUND(
 								IF(vat_included = 1, 
 									(price * quantity * ROUND(vat_rate / (vat_rate + 1), 4)),
@@ -96,13 +99,88 @@ class Invoice_item_Model extends ORM
 		return $this->db->query("
 				SELECT it.id, invoice_id, it.name, code, quantity, author_fee, 
 					contractual_increase, service, price, vat_included, 
-					vr.vat_rate_perc, vr.vat_rate, vr.type, pohoda
+					vr.vat_rate_perc, vr.vat_rate, vr.type,
+					paei.value AS pohoda_accounting,
+					poei.value AS pohoda_contract
 				FROM invoice_items it
-				LEFT JOIN vat_rates vr
-				ON vr.id = it.vat_rate_id
-				LEFT JOIN account_external_ids e
-				ON e.account_id = it.account_id
+				LEFT JOIN vat_rates vr ON vr.id = it.vat_rate_id
+				LEFT JOIN account_assignments_external_ids aai ON it.account_assignment_id = aai.account_assignment_id
+				LEFT JOIN external_ids paei ON aai.external_id_id = paei.id AND paei.type = ?
+				LEFT JOIN external_ids_orders oi ON it.order_id = oi.order_id
+				LEFT JOIN external_ids poei ON oi.external_id_id = poei.id AND poei.type = ?
 				WHERE invoice_id = ?
-		", $invoice_id);
+		", array
+		(
+			External_id_Model::TYPE_POHODA,
+			External_id_Model::TYPE_POHODA,
+			$invoice_id
+		));
+	}
+	
+	/**
+	 * Returns final price of item without VAT
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function get_price()
+	{
+		return money::get_price(
+			$this->price * $this->quantity, 
+			$this->vat_included, 
+			$this->vat_rate->vat_rate,
+			$this->invoice->discount
+		);
+	}
+	
+	/**
+	 * Returns final price of item with VAT
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function get_price_vat()
+	{
+		return money::get_price_with_vat(
+			$this->price * $this->quantity, 
+			$this->vat_included, 
+			$this->vat_rate->vat_rate,
+			$this->invoice->discount
+		);
+	}
+	
+	/**
+	 * Returns final VAT of item
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function get_vat()
+	{
+		return money::get_vat(
+			$this->price * $this->quantity,
+			$this->vat_included, 
+			$this->vat_rate->vat_rate,
+			$this->invoice->discount
+		);
+	}
+	
+	/**
+	 * Returns all invoice items belong to given members fee and date of invoice in given interval
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $members_fee_id
+	 * @param string $from_date
+	 * @param string $to_date
+	 * @return MySQL_Result object
+	 */
+	public function get_invoice_items_by_members_fee_and_dates($members_fee_id, $from_date, $to_date)
+	{
+		return $this->db->query("
+			SELECT ii.*
+			FROM invoice_items ii
+			JOIN invoices i ON ii.invoice_id = i.id
+			WHERE ii.members_fee_id = ? AND i.date_inv >= ? AND i.date_inv <= ?
+		", array($members_fee_id, $from_date, $to_date));
 	}
 }

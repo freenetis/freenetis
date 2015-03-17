@@ -673,7 +673,7 @@ class Export_Controller extends Controller
 		}
 		catch (Exception $e)
 		{
-			Controller::error(PARAMETER);		
+			Controller::error(RECORD);		
 		}
 
 		//no invoices selected
@@ -838,6 +838,8 @@ class Export_Controller extends Controller
 		foreach ($invoices as $invoice) {
 			if ($invoice->invoice_type == $type)
 			{
+				$inv = new Invoice_Model($invoice->id);
+				
 				$record = array();
 
 				$record[$fields['type']] = 'Faktura';
@@ -904,19 +906,19 @@ class Export_Controller extends Controller
 						$record[$fields['spec_sym']] = $invoice->spec_sym;
 				}
 
-				$prices = Invoices_Controller::get_prices($invoice->id);
+				$prices = $inv->get_vat_prices();
 
-				$record[$fields['price_none']] = $prices['vat_rates'][Vat_rate_Model::ZERO_RATE]['price'];
-				$record[$fields['price_low']] = $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['price'];
-				$record[$fields['price_low_vat']] = $prices['vat_rates'][Vat_rate_Model::REDUCED_RATE]['vat'];
-				$record[$fields['price_high']] = $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['price'];
-				$record[$fields['price_high_vat']] = $prices['vat_rates'][Vat_rate_Model::STANDARD_RATE]['vat'];
+				$record[$fields['price_none']] = $prices[Vat_rate_Model::ZERO_RATE]['price'];
+				$record[$fields['price_low']] = $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['price'];
+				$record[$fields['price_low_vat']] = $prices[Vat_rate_Model::FIRST_REDUCED_RATE]['vat'];
+				$record[$fields['price_high']] = $prices[Vat_rate_Model::STANDARD_RATE]['price'];
+				$record[$fields['price_high_vat']] = $prices[Vat_rate_Model::STANDARD_RATE]['vat'];
 
-				$rounded = Invoices_Controller::round_price($prices['total']['price_vat'], $invoice->rounding_type);
+				$rounded = Invoice_Model::get_rounded_price($inv->get_total_price_vat(), $invoice->rounding_type);
 				
 				$record[$fields['price_sum']] = $rounded;
 				$record[$fields['price_liq']] = $rounded;
-				$record[$fields['rounding_amount']] = round($rounded - $prices['total']['price_vat'], 2);
+				$record[$fields['rounding_amount']] = round($rounded - $inv->get_total_price_vat(), 2);
 
 				if ($invoice->invoice_type == Invoice_Model::TYPE_RECEIVED &&
 						empty($invoice->partner_company))
@@ -1025,7 +1027,7 @@ class Export_Controller extends Controller
 	 */
 	private static function get_invoice_html($invoice)
 	{
-		$prices = Invoices_Controller::get_prices($invoice->id);
+		$prices = $invoice->get_vat_prices();
 			
 		$page_width = '18cm';
 		$page_height = '25.5cm';
@@ -1251,13 +1253,13 @@ class Export_Controller extends Controller
 		//items total
 		$page .= '<tr>';
 		$page .= '<td colspan="3" class="lastleft">' . __('Items total') . '</td>';
-		$page .= '<td colspan="2" class="last">' . money::format($prices['total']['price']) . '</td>';
-		$page .= '<td colspan="2"  class="last">' . money::format($prices['total']['vat']) . '</td>';
-		$page .= '<td class="lastright">' . money::format($prices['total']['price_vat']) . '</td>';
+		$page .= '<td colspan="2" class="last">' . money::format($invoice->get_total_price()) . '</td>';
+		$page .= '<td colspan="2"  class="last">' . money::format($invoice->get_total_vat()) . '</td>';
+		$page .= '<td class="lastright">' . money::format($invoice->get_total_price_vat()) . '</td>';
 		$page .= '</tr>';
 		$page .= '<tr>';
 		$page .= '<td colspan="7" class="left"><b>' . __('Amount to pay') . '</b></td>';
-		$page .= '<td class="right"><b>' . money::format($prices['total']['price_vat']) . '</b></td>';
+		$page .= '<td class="right"><b>' . money::format($invoice->get_total_price_vat()) . '</b></td>';
 		$page .= '</tr>';
 		$page .= '</table></td></tr>';
 		
@@ -1290,7 +1292,7 @@ class Export_Controller extends Controller
 		$page .= '<td class="right">' . __('Total with tax in') . '&nbsp;' . __($invoice->currency) . '</td>';
 		$page .= '</tr>';
 
-		foreach ($prices['vat_rates'] as $rate)
+		foreach ($prices as $rate)
 		{
 			$page .= '<tr>';
 			$page .= '<td>' . money::format($rate['price']) . '</td>';

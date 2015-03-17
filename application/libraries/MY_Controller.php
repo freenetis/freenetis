@@ -1082,6 +1082,20 @@ class Controller extends Controller_Core
 				'vat_rates/show_all', __('VAT rates'), 'transfer');
 		}
 		
+		if (Settings::get('finance_enabled') &&
+			$this->acl_check_view('Account_assignments_Controller', 'account_assignment'))
+		{
+			$menu->addItem(
+				'account_assignments/show_all', __('Account assignments'), 'transfer');
+		}
+		
+		if (Settings::get('finance_enabled') &&
+			$this->acl_check_view('Orders_Controller', 'order'))
+		{
+			$menu->addItem(
+				'orders/show_all', __('Orders'), 'transfer');
+		}
+		
 		/**********************     APPROVAL     ***********************/
 		
 		$menu->addGroup('approval', __('Approval'));
@@ -1402,6 +1416,15 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'fees/show_all', __('Fees'),
+				'administration');
+		}
+		
+		// list of tariffs
+		if (Settings::get('finance_enabled') &&
+			$this->acl_check_view('Members_Controller', 'fees'))
+		{
+			$menu->addItem(
+				'members_fees/show_all', __('Tariffs'),
 				'administration');
 		}
 		

@@ -57,7 +57,7 @@ class Fees_Controller extends Controller
 	{
 		// check if logged user have access right to view all fees
 		if (!$this->acl_check_view('Fees_Controller', 'fees'))
-			Controller::Error(ACCESS);
+			Controller::error(ACCESS);
 
 		// to-do - pagination
 		// get new selector
@@ -133,6 +133,8 @@ class Fees_Controller extends Controller
 		$grid->order_field('to')
 				->label(__('Date to'));
 		
+		$grid->order_field('default_duration');
+		
 		$actions = $grid->grouped_action_field();
 
 		// check if logged user have access right to edit this enum types
@@ -197,7 +199,10 @@ class Fees_Controller extends Controller
 			$enum_type_name = $enum_type_name_model->where('type_name', 'Fees types')->find();
 
 			$enum_type_model = new Enum_type_Model();
-			$enum_types = $enum_type_model->get_values($enum_type_name->id);
+			$enum_types = array
+			(
+				NULL => '----- ' . __('Select type') . ' -----'
+			) + $enum_type_model->get_values($enum_type_name->id);
 		}
 		
 		$form = new Forge();
@@ -222,6 +227,11 @@ class Fees_Controller extends Controller
 			->rules('required')
 			->label('Date to');
 		
+		$form->input('default_duration')				
+			->rules('valid_numeric')
+			->class('increase_decrease_buttons')
+			->value(0);
+		
 		$form->submit('Add');
 		
 		if ($form->validate())
@@ -239,6 +249,7 @@ class Fees_Controller extends Controller
 				$fee->fee = $form_data['fee'];
 				$fee->from = date("Y-m-d", $form_data['from']);
 				$fee->to = date("Y-m-d", $form_data['to']);
+				$fee->default_duration = $form_data['default_duration'];
 				
 				$fee->save_throwable();
 				
@@ -337,6 +348,11 @@ class Fees_Controller extends Controller
 			->label('Date to')
 			->value(strtotime($fee->to));
 		
+		$form->input('default_duration')				
+			->rules('valid_numeric')
+			->class('increase_decrease_buttons')
+			->value($fee->default_duration);
+		
 		$form->submit('Edit');
 
 		if ($form->validate())
@@ -354,6 +370,7 @@ class Fees_Controller extends Controller
 				$fee->fee = $form_data['fee'];
 				$fee->from = date("Y-m-d", $form_data['from']);
 				$fee->to = date("Y-m-d", $form_data['to']);
+				$fee->default_duration = $form_data['default_duration'];
 				
 				$fee->save_throwable();
 				

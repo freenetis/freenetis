@@ -68,6 +68,20 @@ class Sequence_Model extends ORM
 		return array_map('__', self::$types);
 	}
 	
+	/**
+	 * Returns valid variable symbol from number
+	 * 
+	 * @author Jan Dubina
+	 * @param string $number
+	 */	
+	public static function get_variable_symbol_from_number($number)
+	{
+		$arr = preg_split('/([0-9]{1,9}$)/', $number, -1, 
+							PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+		
+		return $arr[count($arr) - 1];
+	}
+	
     /**
      * Returns ORM_Iterator of all sequences
 	 * 
@@ -115,6 +129,53 @@ class Sequence_Model extends ORM
 				WHERE active = 1
 				$filter
 		");
+	}
+	
+	/**
+	 * Returns sequence number
+	 * 
+	 * @author Jan Dubina
+	 */
+	public function get_sequence_number()
+	{	
+		//get all existing numbers
+		if ($this->type == Sequence_Model::TYPE_INVOICE)
+			$sequence_numbers = array_values(ORM::factory('invoice')
+												->where('sequence_id', $this->id)
+												->select_list('id', 'invoice_nr', 'invoice_nr')
+											);
+		elseif ($sequence->type == Sequence_Model::TYPE_VOUCHER)
+			$sequence_numbers = array_values(ORM::factory('voucher')
+												->where('sequence_id', $this->id)
+												->select_list('id', 'voucher_nr', 'voucher_nr')
+											);
+		
+		$value = $this->starting_value;
+		
+		//if there are no existing numbers
+		if (empty($sequence_numbers))
+			return $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+
+		//else start looking for gaps in sequence
+		$i = 0;
+		
+		do
+		{
+			$number = $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+			
+			if (strlen(strval($value)) > $this->num_length)
+				return false;
+
+			if ($number != $sequence_numbers[$i])
+				return $number;
+			
+			$i++;
+			$value++;
+		}
+		while (isset($sequence_numbers[$i]));
+		
+		//no gaps - return last number
+		return $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
 	}
 	
 }

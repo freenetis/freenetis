@@ -28,41 +28,6 @@ class Sequences_Controller extends Controller
 	}
 
 	/**
-	 * Shows sequence
-	 * 
-	 * @author Jan Dubina
-	 * @param integer $sequence	id of sequence to show
-	 */
-	public function show($sequence_id = NULL)
-	{
-		// access rights
-		if (!$this->acl_check_view('Sequences_Controller', 'sequences'))
-			Controller::Error(ACCESS);
-		
-		if (!$sequence_id || !is_numeric($sequence_id))
-			Controller::error (PARAMETER);
-		
-		$sequence = new Sequence_Model($sequence_id);
-
-		if (!$sequence || !$sequence->id)
-			Controller::error (RECORD);
-		
-		// breadcrumbs
-		$breadcrumbs = breadcrumbs::add()
-				->link('sequences/show_all', 'Sequences',
-						$this->acl_check_view('Sequences_Controller', 'sequences'))
-				->text($sequence->name . ' (' . $sequence->id . ')');
-
-		$view = new View('main');
-		$view->title = __('Show sequence');
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->content = new View('sequences/show');
-		$view->content->headline = __('Show sequence');
-		$view->content->sequence = $sequence;
-		$view->render(TRUE);
-	}
-
-	/**
 	 * Shows all sequences
 	 * 
 	 * @author Jan Dubina
@@ -194,6 +159,41 @@ class Sequences_Controller extends Controller
 	}
 	
 	/**
+	 * Shows sequence
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $sequence	id of sequence to show
+	 */
+	public function show($sequence_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_view('Sequences_Controller', 'sequences'))
+			Controller::Error(ACCESS);
+		
+		if (!$sequence_id || !is_numeric($sequence_id))
+			Controller::error (PARAMETER);
+		
+		$sequence = new Sequence_Model($sequence_id);
+
+		if (!$sequence || !$sequence->id)
+			Controller::error (RECORD);
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('sequences/show_all', 'Sequences',
+						$this->acl_check_view('Sequences_Controller', 'sequences'))
+				->text($sequence->name . ' (' . $sequence->id . ')');
+
+		$view = new View('main');
+		$view->title = __('Show sequence');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('sequences/show');
+		$view->content->headline = __('Show sequence');
+		$view->content->sequence = $sequence;
+		$view->render(TRUE);
+	}
+	
+	/**
 	 * Adds new sequence
 	 * 
 	 * @author Jan Dubina
@@ -244,11 +244,12 @@ class Sequences_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
+			
+			// creates new sequence
+			$sequence = new Sequence_Model();
 
 			try
 			{
-				// creates new sequence
-				$sequence = new Sequence_Model();
 				$sequence->transaction_start();
 				
 				$sequence->name = $form_data['name'];
@@ -462,68 +463,6 @@ class Sequences_Controller extends Controller
 		
 		if (strlen(strval($input->value)) > $this->input->post('num_length')) 
 			$input->add_error('required', __('Starting value is longer than length.'));
-	}
-	
-	/**
-	 * Returns sequence number
-	 * 
-	 * @author Jan Dubina
-	 * @param integer $sequence_id	id of sequence
-	 */
-	public static function get_sequence_number($sequence_id)
-	{
-		$sequence = new Sequence_Model($sequence_id);
-		
-		//get all existing numbers
-		if ($sequence->type == Sequence_Model::TYPE_INVOICE)
-			$sequence_numbers = array_values(ORM::factory('invoice')
-												->where('sequence_id', $sequence->id)
-												->select_list('id', 'invoice_nr', 'invoice_nr')
-											);
-		elseif ($sequence->type == Sequence_Model::TYPE_VOUCHER)
-			$sequence_numbers = array_values(ORM::factory('voucher')
-												->where('sequence_id', $sequence->id)
-												->select_list('id', 'voucher_nr', 'voucher_nr')
-											);
-		
-		$value = $sequence->starting_value;
-		
-		//if there are no existing numbers
-		if (empty($sequence_numbers))
-			return $sequence->prefix . str_pad($value, $sequence->num_length, "0", STR_PAD_LEFT);
-
-		//else start looking for gaps in sequence
-		$i = 0;
-		
-		do {
-			$number = $sequence->prefix . str_pad($value, $sequence->num_length, "0", STR_PAD_LEFT);
-			
-			if (strlen(strval($value)) > $sequence->num_length)
-				return false;
-
-			if ($number != $sequence_numbers[$i])
-				return $number;
-			
-			$i++;
-			$value++;
-		} while (isset($sequence_numbers[$i]));
-		
-		//no gaps - return last number
-		return $sequence->prefix . str_pad($value, $sequence->num_length, "0", STR_PAD_LEFT);
-	}
-	
-	/**
-	 * Returns valid variable symbol from number
-	 * 
-	 * @author Jan Dubina
-	 * @param string $number
-	 */	
-	public static function get_variable_symbol_from_number($number)
-	{
-		$arr = preg_split('/([0-9]{1,9}$)/', $number, -1, 
-							PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
-		
-		return $arr[count($arr) - 1];
 	}
 	
 	/**

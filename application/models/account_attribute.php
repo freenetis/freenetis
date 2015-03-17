@@ -40,17 +40,19 @@ class Account_attribute_Model extends ORM
 	const OPERATING					= '221101'; // created in installation
 	const INFRASTRUCTURE			= '221102'; // created in installation
 	const PROJECT					= '221103';
-	const BANK_DEBTS				= '231000';
-	// temporary hack
-	const PURCHASERS				= '311001'; // created in installation
+	const BANK_DEBTS					= '231000';
+	const PURCHASERS					= '311000'; // created in installation
 	const SUPPLIERS					= '321000'; // created in installation
 	const VAT						= '343000'; // created in installation
 	const BANK_FEES					= '549001'; // created in installation
-	const BANK_INTERESTS			= '644000'; // created in installation
+	const BANK_INTERESTS				= '644000'; // created in installation
 	const MEMBER_FEES				= '684000'; // created in installation
 	const TIME_DEPOSITS_INTERESTS	= '655000'; 
 	const TIME_DEPOSITS				= '259000';
 	const NEXT_PROFITS				= '385000';
+	const OTHER_OPERATING_COSTS		= '548000';
+	const OTHER_OPERATING_REVENUES	= '648000';
+	
 
 	/**
 	 * Accounting system requires special query.

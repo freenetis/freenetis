@@ -1358,7 +1358,7 @@ class VoIP_Controller extends Controller
 			$inv_dates = date::invoicing_interval_dates($fee->invoicing_type, $fee->invoicing_period);
 
 			//get amount to invoice and string for invoicing period
-			$data->fee_price = Members_fees_Controller::get_amount_to_invoice($fee->id);
+			$data->fee_price = Members_fees_Controller::get_amount_to_invoice_todo($fee->id);
 			$data->interval_string = date::invoicing_interval_string(
 															$fee->invoicing_type, 
 															$fee->invoicing_period
@@ -1419,7 +1419,7 @@ class VoIP_Controller extends Controller
 						empty($voip_data[$fee->id]->price))
 					continue;
 				
-				$invoice = Invoices_Controller::get_autogen_invoice_for_member($fee->member_id);
+				$invoice = Invoices_Controller::get_autogen_invoice_for_member_todo($fee->member_id);
 				
 				if (empty($invoice->account_id) && !empty($account_id))
 					$invoice->account_id = $account_id;

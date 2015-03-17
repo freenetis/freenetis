@@ -45,16 +45,20 @@ class Invoice_items_Controller extends Controller
 	 * @param integer $invoice_item_id	id of invoice item do show
 	 */
 	public function show($invoice_item_id = NULL)
-	{
+	{		
+		// bad parameter
+		if (!$invoice_item_id)
+			Controller::warning (PARAMETER);
+		
 		$invoice_item = new Invoice_item_Model($invoice_item_id);
 
-		if (!$invoice_item_id || !$invoice_item->id)
-			url::redirect('invoices');
+		// record doesn't exist
+		if (!$invoice_item->id)
+			Controller::error (RECORD);
 		
 		// access rights
-		if (!$this->acl_check_view('Invoices_Controller', 'invoices',
-									$invoice_item->invoice->member_id))
-			Controller::Error(ACCESS);
+		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice_item->invoice->member_id))
+			Controller::error(ACCESS);
 
 		$this->session->set('ssInvoice_item_id', $invoice_item_id);
 		
@@ -66,7 +70,6 @@ class Invoice_items_Controller extends Controller
 						__('Invoice') . ' (' . $invoice_item->invoice->id . ')',
 						$this->acl_check_view('Invoices_Controller', 'invoices', 
 												$invoice_item->invoice->member_id))
-				->text($invoice_item->name . ' (' . $invoice_item->id . ')')
 				->text('Show invoice item');
 
 		$view = new View('main');
@@ -107,18 +110,13 @@ class Invoice_items_Controller extends Controller
 			
 			$arr_invoices = array($invoice->id => $invoice->invoice_nr);
 		}
-
-		//get options for account assignment dropdown
-		$account_model = new Account_Model();
 		
-		$arr_accounts = array(
-								0 => __('Default'),
+		$vat_rates = ORM::factory('vat_rate')->get_active_vat_rates();
+		
+		$arr_vat_rates = array
+		(
+			NULL => '----- ' . __('Select VAT rate') . ' -----'
 		);
-		
-		//get options for vat rates dropdown
-		$vat_rates_model = new Vat_rate_Model();
-		$vat_rates = $vat_rates_model->get_active_vat_rates();
-		$arr_vat_rates = array();
 		
 		foreach ($vat_rates	as $vat_rate)
 		{
@@ -126,19 +124,15 @@ class Invoice_items_Controller extends Controller
 											$vat_rate->vat_rate_perc . '%';
 		}
 		
-		if (!empty($invoice))
-		{
-			if ($invoice->invoice_type == Invoice_Model::TYPE_ISSUED)
-				$accounts = $account_model->get_accounts_for_profits();
-			else
-				$accounts = $account_model->get_accounts_for_expenses();
+		$account_assignments = array
+		(
+			NULL => __('Default')
+		) + ORM::factory('account_assignment')->select_list();
 		
-			foreach ($accounts as $account)
-			{
-				$arr_accounts[$account->id] = $account->account_attribute_id .
-												' - ' . $account->name;
-			}
-		}
+		$orders = array
+		(
+			NULL => __('Default')
+		) + ORM::factory('order')->select_list();
 		
 		// creates form
 		$this->form = new Forge();
@@ -152,9 +146,17 @@ class Invoice_items_Controller extends Controller
 				->rules('required')
 				->selected($invoice_id);
 		
-		$this->form->dropdown('account_assignment')
+		$this->form->dropdown('account_assignment_id')
+				->label('Account assignment')
 				->style('width:200px')
-				->options($arr_accounts);
+				->options($account_assignments)
+				->add_button('account_assignments');
+		
+		$this->form->dropdown('order_id')
+				->label('Order2')
+				->style('width:200px')
+				->options($orders)
+				->add_button('orders');
 		
 		$this->form->input('name')
 				->rules('required|length[3,40]');
@@ -198,30 +200,37 @@ class Invoice_items_Controller extends Controller
 
 			// creates new invoice item
 			$invoice_item = new Invoice_item_Model();
-			$invoice_item->invoice_id = $form_data['invoice_id'];
-			$invoice_item->name = $form_data['name'];
-			$invoice_item->code = $form_data['code'];
-			$invoice_item->quantity = (double) $form_data['quantity'];
-			$invoice_item->author_fee = (double) $form_data['author_fee'];
-			$invoice_item->contractual_increase = (double) $form_data['contractual_increase'];
-			$invoice_item->service = $form_data['service'];
-			$invoice_item->vat_included = $form_data['vat_included'];
-			$invoice_item->price = (double) $form_data['price'];
-			$invoice_item->vat_rate_id = $form_data['vat_rate'];
 			
-			if (!empty($form_data['account_assignment']))
-				$invoice_item->account_id = $form_data['account_assignment'];
-
-			try {
+			try
+			{
 				$invoice_item->transaction_start();
+			
+				$invoice_item->invoice_id = $form_data['invoice_id'];
+				$invoice_item->name = $form_data['name'];
+				$invoice_item->code = $form_data['code'];
+				$invoice_item->quantity = (double) $form_data['quantity'];
+				$invoice_item->author_fee = (double) $form_data['author_fee'];
+				$invoice_item->contractual_increase = (double) $form_data['contractual_increase'];
+				$invoice_item->service = $form_data['service'];
+				$invoice_item->vat_included = $form_data['vat_included'];
+				$invoice_item->price = (double) $form_data['price'];
+				$invoice_item->vat_rate_id = $form_data['vat_rate'];
+
+				$invoice_item->account_assignment_id = $form_data['account_assignment_id'];
+				$invoice_item->order_id = $form_data['order_id'];
 				
 				$invoice_item->save_throwable();
 
-				Transfers_Controller::create_transfers_for_invoice_item($invoice_item->id);
+				Transfer_Model::update_transfers_for_invoice_item($invoice_item);
 				
-				Transfers_Controller::update_rounding_transfer_for_invoice($invoice_item->invoice_id);
+				Transfer_Model::update_rounding_transfer_for_invoice($invoice);
 				
 				$invoice_item->transaction_commit();
+				
+				// success
+				status::success('Invoice item has been successfully added');
+				
+				$this->redirect('invoices/show/' . $invoice_id);
 			} 
 			catch (Exception $e) 
 			{
@@ -229,12 +238,9 @@ class Invoice_items_Controller extends Controller
 				status::error('Failed to save invoice item.', $e);
 				$this->redirect('invoices/show/' . $invoice_id);
 			}
-
-			// success
-			status::success('Invoice item has been successfully added');
-			
-			$this->redirect('invoices/show/' . $invoice_id);
-		} else {
+		}
+		else
+		{
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('invoices/show_all', 'Invoices',
@@ -272,23 +278,16 @@ class Invoice_items_Controller extends Controller
 		if (!$invoice_item_id || !$invoice_item->id)
 			url::redirect('invoices');
 		
-		//get options for account assignment dropdown
-		$account_model = new Account_Model();
+		//get options for account assignment dropdown		
+		$account_assignments = array
+		(
+			NULL => __('Default')
+		) + ORM::factory('account_assignment')->select_list();
 		
-		if ($invoice_item->invoice->invoice_type == Invoice_Model::TYPE_ISSUED)
-			$accounts = $account_model->get_accounts_for_profits();
-		else
-			$accounts = $account_model->get_accounts_for_expenses();
-		
-		$arr_accounts = array(
-								0 => __('Default'),
-		);
-		
-		foreach ($accounts as $account)
-		{
-			$arr_accounts[$account->id] = $account->account_attribute_id .
-											' - ' . $account->name;
-		}
+		$orders = array
+		(
+			NULL => __('Default')
+		) + ORM::factory('order')->select_list();
 		
 		//get options for vat rates dropdown
 		$vat_rates_model = new Vat_rate_Model();
@@ -302,15 +301,23 @@ class Invoice_items_Controller extends Controller
 		}
 		
 		// creates form
-
 		$this->form = new Forge();
 
 		$this->form->group('Basic information');
 		
-		$this->form->dropdown('account_assignment')
-				->options($arr_accounts)
+		$this->form->dropdown('account_assignment_id')
+				->label('Account assignment')
+				->options($account_assignments)
 				->style('width:200px')
-				->selected($invoice_item->account_id);
+				->selected($invoice_item->account_assignment_id)
+				->add_button('account_assignments');
+		
+		$this->form->dropdown('order_id')
+				->label('Order2')
+				->style('width:200px')
+				->options($orders)
+				->selected($invoice_item->order_id)
+				->add_button('orders');
 		
 		$this->form->input('name')
 				->rules('required|length[3,40]')
@@ -359,31 +366,37 @@ class Invoice_items_Controller extends Controller
 		{
 			$form_data = $this->form->as_array();
 
-			// creates new Invoice
+			// creates new invoice item
 			$invoice_item = new Invoice_item_Model($invoice_item_id);
 			
-			$invoice_item->name = $form_data['name'];
-			$invoice_item->code = $form_data['code'];
-			$invoice_item->quantity = (double) $form_data['quantity'];
-			$invoice_item->author_fee = (double) $form_data['author_fee'];
-			$invoice_item->contractual_increase = (double) $form_data['contractual_increase'];
-			$invoice_item->service = $form_data['service'];
-			$invoice_item->vat_included = $form_data['vat_included'];
-			$invoice_item->price = (double) $form_data['price'];
-			$invoice_item->vat_rate_id = $form_data['vat_rate'];
-			$invoice_item->account_id = empty($form_data['account_assignment']) ?
-											null : $form_data['account_assignment'];
-
-			try {
+			try
+			{
 				$invoice_item->transaction_start();
+			
+				$invoice_item->name = $form_data['name'];
+				$invoice_item->code = $form_data['code'];
+				$invoice_item->quantity = (double) $form_data['quantity'];
+				$invoice_item->author_fee = (double) $form_data['author_fee'];
+				$invoice_item->contractual_increase = (double) $form_data['contractual_increase'];
+				$invoice_item->service = $form_data['service'];
+				$invoice_item->vat_included = $form_data['vat_included'];
+				$invoice_item->price = (double) $form_data['price'];
+				$invoice_item->vat_rate_id = $form_data['vat_rate'];
+				$invoice_item->account_assignment_id = $form_data['account_assignment_id'];
+				$invoice_item->order_id = $form_data['order_id'];
 				
 				$invoice_item->save_throwable();
-
-				Transfers_Controller::update_transfers_for_invoice_item($invoice_item->id);
 				
-				Transfers_Controller::update_rounding_transfer_for_invoice($invoice_item->invoice_id);
+				Transfer_Model::update_transfers_for_invoice_item($invoice_item);
+				
+				Transfer_Model::update_rounding_transfer_for_invoice($invoice_item->invoice);
 
 				$invoice_item->transaction_commit();
+				
+				// succes
+				status::success('Invoice item has been successfully updated.');
+				
+				url::redirect('invoices/show/' . $invoice_item->invoice_id);
 			} 
 			catch (Exception $e) 
 			{
@@ -391,24 +404,19 @@ class Invoice_items_Controller extends Controller
 				status::error('Error - cant update invoice item.', $e);
 				url::redirect('invoices/show/' . $invoice_item->invoice_id);
 			}
-
-			// succes
-			status::success('Invoice item has been successfully updated.');
-			
-			url::redirect('invoices/show/' . $invoice_item->invoice_id);
-		}
-
+		}		
+		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('invoices/show_all', 'Invoices',
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
 				->link('invoices/show/' . $invoice_item->invoice->id,
 						__('Invoice') . ' (' . $invoice_item->invoice->id . ')',
+						$this->acl_check_view('Invoices_Controller', 'invoices', 
+												$invoice_item->invoice->member_id))
+				->link('invoice_items/show/' . $invoice_item_id, 'Show invoice item',
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
-				->link('invoice_items/show/' . $invoice_item_id,
-						$invoice_item->name . ' (' . $invoice_item->id . ')',
-						$this->acl_check_view('Invoices_Controller', 'invoices'))
-				->text('Edit invoice item');
+				->text('Edit');
 
 		$view = new View('main');
 		$view->title = __('Edit invoice item');
@@ -427,37 +435,42 @@ class Invoice_items_Controller extends Controller
 	 */
 	public function delete($invoice_item_id = NULL)
 	{
-		// access rights
-		if (!$this->acl_check_delete('Invoices_Controller', 'invoices'))
-			Controller::Error(ACCESS);
+		// bad parameter
+		if (!$invoice_item_id)
+			Controller::warning (PARAMETER);
 		
 		$invoice_item = new Invoice_item_Model($invoice_item_id);
+		
+		// record doesn't exist
+		if (!$invoice_item->id)
+			Controller::error (RECORD);
+		
+		// access control
+		if (!$this->acl_check_delete('Invoices_Controller', 'invoices', $invoice_item->invoice->member_id))
+			Controller::error (ACCESS);
 
-		if (!$invoice_item_id || !$invoice_item->id)
-			url::redirect('invoices');
+		$invoice = $invoice_item->invoice;
 
-		$invoice_id = $invoice_item->invoice_id;
-
-		try {
+		try
+		{
 			$invoice_item->transaction_start();
 			
-			Transfers_Controller::delete_transfers_for_invoice_item($invoice_item->id);
+			Transfer_Model::delete_transfers_for_invoice_item($invoice_item);
 			
 			$invoice_item->delete_throwable();
 			
-			Transfers_Controller::update_rounding_transfer_for_invoice($invoice_id);
+			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
 			
 			$invoice_item->transaction_commit();
+			
+			status::success('Invoice item has been successfully deleted.');
 		} 
-		catch (Exception $e) {
+		catch (Exception $e)
+		{
 			$invoice_item->transaction_rollback();
 			status::error('Error - cannot delete invoice item.', $e);
-			url::redirect('invoices/show/' . $invoice_id);
 		}
-
-		// success
-		status::success('Invoice item has been successfully deleted.');
 			
-		url::redirect('invoices/show/' . $invoice_id);
+		url::redirect('invoices/show/' . $invoice->id);
 	}
 }

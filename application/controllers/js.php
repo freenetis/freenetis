@@ -429,40 +429,6 @@ class Js_Controller extends Controller
 		
 		$this->domicile_toogle();
 	}
-	
-	private function _js_members_fees_add($member_id = NULL, $fee_type_id = NULL)
-	{
-		$fee_model = new Fee_Model();
-		$enum_type_model = new Enum_type_Model();
-		
-		$fees = array();
-		
-		// fee_id is not set (or it is not numeric)
-		if ($fee_type_id && is_numeric($fee_type_id))
-		{
-			// find fee type
-			$fee_type = $enum_type_model->where(array
-			(
-				'id'		=> $fee_type_id,
-				'type_id'	=> Enum_type_Model::FEE_TYPE_ID
-			))->find();
-
-			// finds all fees of this type
-			if ($fee_type && $fee_type->id)
-			{
-				$fees = $fee_model->get_all_fees_by_fee_type_id($fee_type->id);
-			}
-		}
-		// fee_id is not set (or it is not numeric)
-		else
-		{
-			$total_fees = $fee_model->count_all();
-			$fees = $fee_model->get_all_fees(0, $total_fees, 'type_id');
-		}
-		
-		$this->views['members_fees_add'] = View::factory('js/members_fees_add');
-		$this->views['members_fees_add']->fees = $fees;
-	}
 		
 	private function _js_members_show()
 	{

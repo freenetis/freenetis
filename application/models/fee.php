@@ -25,6 +25,7 @@
  * @property Enum_type_Model $enum_type
  * @property name $name
  * @property integer $special_type_id
+ * @property integer $default_duration
  * @property ORM_Iterator $members_fees
  */
 class Fee_Model extends ORM
@@ -61,7 +62,8 @@ class Fee_Model extends ORM
 		return $this->db->query("
 				SELECT fees.id, fees.readonly, fees.special_type_id, fees.type_id,
 					fees.fee, fees.from, fees.to, fees.name,
-					IFNULL(translations.translated_term, enum_types.value) as type
+					IFNULL(translations.translated_term, enum_types.value) as type,
+					fees.default_duration
 				FROM fees
 				LEFT JOIN enum_types on enum_types.id = fees.type_id
 				LEFT JOIN translations on translations.original_term = enum_types.value
@@ -300,6 +302,51 @@ class Fee_Model extends ORM
 	public function get_min_fromdate_fee_by_type($type)
 	{
 		return $this->_get_date_fee($type, 'from', 'ASC');
+	}
+	
+	/**
+	 * Returns select list without membership interrupt
+	 * 
+	 * @author Michal Kliment
+	 * @param type $type_id
+	 * @return string
+	 */
+	public function select_list_without_membership_interrupt($type_id = NULL)
+	{
+		$list = array();
+		
+		if ($type_id)
+		{
+			$fees = $this->orderby('from')
+				->where('type_id', $type_id)
+				->find_all();
+		}
+		else
+		{
+			$fees = $this->orderby('from')
+				->find_all();
+		}
+		
+		foreach ($fees as $fee)
+		{
+			if ($fee->special_type_id === self::MEMBERSHIP_INTERRUPT)
+				continue;
+			
+			$name = $fee->name;
+			
+			if ($fee->readonly)
+				$name = __($name);
+			
+			if ($name != "")
+				$name  = $name." - ";
+			
+			$list[$fee->id] = $name . $fee->fee." "
+				. Settings::get('currency')." ("
+				. str_replace('-','/', $fee->from)." - "
+				. str_replace('-','/', $fee->to).")";
+		}
+		
+		return $list;
 	}
 
 }

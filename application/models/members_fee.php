@@ -22,9 +22,15 @@
  * @property Fee_Model $fee
  * @property integer $member_id
  * @property Member_Model $member
+ * @property integer $account_assignment_id
+ * @property Account_assignment_Model $account_assignment
+ * @property integer $order_id
+ * @property Order_Model $order
  * @property date $activation_date
  * @property date $deactivation_date
  * @property integer $priority
+ * @property boolean $invoicing
+ * @property boolean $invoicing_auto
  * @property integer $invoicing_period
  * @property integer $invoicing_type
  * @property string $comment
@@ -115,6 +121,62 @@ class Members_fee_Model extends ORM
 	}
 	
 	/**
+	 * Returns all fees
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $limit_from
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
+	 * @return MySQL_Iterator object
+	 */
+	public function get_all_fees($limit_from = NULL, $limit_results = NULL,
+			$order_by = NULL, $order_by_direction = NULL, $filter_sql = '')
+	{
+		$limit = "";
+		$order = "";
+		$where = "";
+		
+		if (!is_null($limit_from) && !is_null($limit_results))
+			$limit = "LIMIT $limit_from, $limit_results";
+		
+		if (!is_null($order_by) && !is_null($order_by_direction))
+			$order = "ORDER BY $order_by $order_by_direction";
+		
+		if ($filter_sql != "")
+			$where = "WHERE $filter_sql";
+		
+		return $this->db->query("
+			SELECT *
+			FROM
+			(
+				SELECT mf.*, m.name AS member_name, f.type_id AS type, f.fee, f.name,
+				IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state
+				FROM members_fees mf
+				JOIN members m ON mf.member_id = m.id
+				JOIN fees f ON mf.fee_id = f.id
+			) mf
+			$where
+			$order
+			$limit
+		");
+	}
+	
+	/**
+	 * Counts all fees
+	 * 
+	 * @author Michal Kliment
+	 * @param string $filter_sql
+	 * @return integer
+	 */
+	public function count_all_fees($filter_sql = '')
+	{
+		return $this->get_all_fees(NULL, NULL, NULL, NULL, $filter_sql)
+			->count();
+	}
+	
+	/**
 	 * Checks whether exists another tariff for this member and this fee type in the same time
 	 *
 	 * @author Michal Kliment
@@ -197,41 +259,6 @@ class Members_fee_Model extends ORM
 		", date('Y-m-d'), date('Y-m-d'), $type_id, $member_id);
 		
 		return ($result && $result->count()) ? $result->current() : null;
-	}
-	
-	/**
-	 * Returns active fees for current date by member and fee type
-	 *
-	 * @author Jan Dubina
-	 * @param array $type_ids
-	 * @return Database_Result object
-	 */
-	public function get_active_fees_to_invoice($type_ids)
-	{
-		$types = implode (',', $type_ids);
-
-		return $this->db->query("
-				SELECT mf.*, f.name, f.fee, f.type_id
-				FROM members_fees mf
-				LEFT JOIN fees f ON mf.fee_id = f.id
-				WHERE mf.activation_date <= IF(invoicing_type = ?, 
-												LAST_DAY(DATE_ADD(CURDATE(), INTERVAL (invoicing_period-1) MONTH)),
-												DATE_SUB(CAST(DATE_FORMAT(NOW() ,'%Y-%m-01') as DATE), INTERVAL 1 DAY)) 
-					  AND
-					  mf.deactivation_date >= IF(invoicing_type = ?, 
-												CAST(DATE_FORMAT(NOW() ,'%Y-%m-01') as DATE),
-												CAST(DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL invoicing_period MONTH) ,'%Y-%m-01') as DATE)) 
-					  AND
-							f.type_id IN ($types)
-					  AND
-						 ((MOD(MONTH(DATE_SUB(CURDATE(),INTERVAL 1 MONTH)), invoicing_period) = 0
-							AND NOT (invoicing_type = ? 
-								AND mf.deactivation_date < CAST(DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH) ,'%Y-%m-01') as DATE)))
-						 OR
-						 (invoicing_type = ? AND mf.deactivation_date < CAST(DATE_FORMAT(NOW() ,'%Y-%m-01') as DATE)
-							AND mf.deactivation_date > CAST(DATE_FORMAT(DATE_SUB(CURDATE(), INTERVAL 1 MONTH) ,'%Y-%m-01') as DATE)))
-		", self::TYPE_FORWARD, self::TYPE_FORWARD,
-			self::TYPE_BACKWARD, self::TYPE_BACKWARD);
 	}
 	
 	/**
@@ -359,4 +386,64 @@ class Members_fee_Model extends ORM
 		return $amount;
 	}
 
+	/**
+	 * Returns all invoicing periods of member fee (tariff)
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public function get_all_invoicing_periods()
+	{
+		$months = array();
+		
+		$activation_time = strtotime($this->activation_date);
+		$deactivation_time = strtotime($this->deactivation_date);
+		
+		$start_year = date('Y', $activation_time);
+		$start_number = ceil(date('n', $activation_time) / $this->invoicing_period);
+		
+		$end_year = date('Y', $deactivation_time);
+		$end_number = ceil(date('n', $deactivation_time) / $this->invoicing_period);
+		
+		$max_number = 12 / $this->invoicing_period;
+		
+		$year = $start_year;
+		$number = $start_number;
+		
+		while (true)
+		{
+			$start_month = ($number - 1) * $this->invoicing_period + 1;
+			$end_month = $number * $this->invoicing_period;
+			
+			$start_date = date::create(1, $start_month, $year);
+			$end_date = date::create(date::days_of_month($end_month), $end_month, $year);
+			
+			if (strtotime($start_date) < $activation_time)
+				$start_date = $this->activation_date;
+			
+			if (strtotime($end_date) > $deactivation_time)
+				$end_date = $this->deactivation_date;
+			
+			$months[] = arr::to_object(array
+			(
+				'year'		=> $year,
+				'number'	=> $number,
+				'from'		=> $start_date,
+				'to'		=> $end_date
+			));
+			
+			if ($year == $end_year && $number == $end_number)
+				break;
+			
+			$number++;
+			
+			if ($number > $max_number)
+			{
+				$year++;
+				$number = 1;
+			}
+		}
+		
+		return $months;
+	}
 }

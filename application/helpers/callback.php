@@ -202,7 +202,7 @@ class callback
 		if (property_exists($item, 'rounding_type') && 
 				in_array('round', $args))
 		{
-			$price = Invoices_Controller::round_price($price, $item->rounding_type);
+			$price = Invoice_Model::get_rounded_price($price, $item->rounding_type);
 		}
 		else
 		{
@@ -1542,6 +1542,69 @@ class callback
 	}
 	
 	/**
+	 * Callback function to print invoice actions for tariff
+	 * 
+	 * @author Michal Kliment
+	 * @staticvar type $invoice_item_model
+	 * @param type $item
+	 * @param type $name
+	 * @param type $args
+	 */
+	public static function members_fee_invoice_item_field ($item, $name, $args = array())
+	{
+		$members_fee = $args[0];
+		
+		static $invoice_item_model = NULL;
+		
+		if ($invoice_item_model === NULL)
+		{
+			$invoice_item_model = new Invoice_item_Model();
+		}
+		
+		$invoice_items = $invoice_item_model->get_invoice_items_by_members_fee_and_dates(
+			$members_fee->id, $item->from, $item->to
+		);
+		
+		// invoice exists
+		if ($invoice_items->count())
+		{	
+			echo html::anchor(
+				'invoices/show/' . $invoice_items->current()->invoice_id,
+				html::image(array
+				(
+					'src' => url::base().'media/images/icons/grid_action/show.png'
+				)),
+				array
+				(
+					'title' => __('Show invoice')
+				)
+			);
+			
+			echo "&nbsp;";
+			
+			$title = __('Regenerate invoice');
+		}
+		else
+		{
+			$title = __('Generate invoice');
+		}
+		
+		// print button for generate of invoice
+		echo html::anchor(
+			'invoices/generate_members_fee/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
+			html::image(array
+			(
+				'src' => url::base().'media/images/icons/grid_action/import.png'
+			)),
+			array
+			(
+				'title' => $title,
+				'class' => 'invoice_generate_link'
+			)
+		);
+	}
+	
+	/**
 	 * Callback function to print avarage of traffic of members
 	 * 
 	 * @author Michal Kliment
@@ -1756,6 +1819,18 @@ class callback
 		}
 
 		echo $order_number.'.';
+	}
+	
+	/**
+	 * Callback function to print state of order
+	 * 
+	 * @author Michal Kliment
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function order_state_field($item, $name)
+	{
+		echo Order_Model::get_state($item->$name);
 	}
 
 	/**
@@ -2351,6 +2426,18 @@ class callback
 					' ' . __(Settings::get('currency'))
 			);
 		}
+	}
+	
+	/**
+	 * Callback function to print type
+	 * 
+	 * @author Michal Kliment
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function type_field($item, $name)
+	{	
+		echo ORM::factory('enum_type')->get_value($item->$name);
 	}
 	
 	/**

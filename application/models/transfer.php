@@ -857,4 +857,171 @@ class Transfer_Model extends ORM
 				ORDER BY ta.id ASC
 		", array($voucher_id, $voucher_id));
 	}
+	
+	/**
+	 * Deletes rounding transfer for given invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param Invoice_Model $invoice
+	 */
+	public static function delete_rounding_transfer_for_invoice(Invoice_Model $invoice)
+	{
+		// first delete old rounding transfer (if exists)
+		if ($invoice->rounding_transfer_id)
+		{
+			$invoice->rounding_transfer->delete_throwable();
+			
+			$invoice->save_throwable();
+		}
+	}
+	
+	/**
+	 * Updates rounding transfer for given invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param Invoice_Model $invoice
+	 */
+	public static function update_rounding_transfer_for_invoice(Invoice_Model $invoice)
+	{
+		// first delete old rounding transfer
+		self::delete_rounding_transfer_for_invoice($invoice);
+		
+		$total_price_vat = $invoice->get_total_price_vat();
+		
+		$total_rounded_price_vat = Invoice_Model::get_rounded_price(
+			$total_price_vat,
+			$invoice->rounding_type
+		);
+		
+		$rounding_amount = round($total_rounded_price_vat - $total_price_vat, 2);
+		
+		if ($rounding_amount && $invoice->account_assignment_id)
+		{	
+			if ($rounding_amount > 0)
+			{
+				$origin_id = Settings::get('default_rounding_up_account');
+				$destination_id = $invoice->account_assignment->base_destination_id;
+			}
+			else
+			{
+				$origin_id = $invoice->account_assignment->base_destination_id;
+				$destination_id = Settings::get('default_rounding_down_account');
+			}
+			
+			if ($origin_id && $destination_id)
+			{
+				$invoice->rounding_transfer_id = self::insert_transfer(
+					$origin_id,
+					$destination_id,
+					NULL, 
+					$invoice->member_id,
+					NULL,
+					NULL, 
+					$invoice->date_inv,
+					date('Y-m-d H:i:s'), 
+					__('Invoice') . ' ID ' . $invoice->id,
+					abs($rounding_amount)
+				);
+			}
+		}
+		
+		$invoice->save_throwable();
+	}
+	
+	/**
+	 * Deletes transfers for given invoice item
+	 * 
+	 * @author Michal Kliment
+	 * @param Invoice_item_Model $invoice_item
+	 */
+	public static function delete_transfers_for_invoice_item(Invoice_item_Model $invoice_item)
+	{
+		foreach ($invoice_item->transfers as $transfer)
+		{
+			$transfer->delete_throwable();
+			
+			$invoice_item->remove($transfer);
+		}
+		
+		$invoice_item->save_throwable();
+	}
+	
+	/**
+	 * Updates transfers for given invoice item
+	 * 
+	 * @author Michal Kliment
+	 * @param Invoice_item_Model $invoice_item
+	 * @return type
+	 */
+	public static function update_transfers_for_invoice_item(Invoice_item_Model $invoice_item)
+	{
+		// first delete old transfers
+		self::delete_transfers_for_invoice_item($invoice_item);
+		
+		if ($invoice_item->account_assignment_id)
+			$account_assignment = $invoice_item->account_assignment;
+		else
+			$account_assignment = $invoice_item->invoice->account_assignment;
+		
+		if (!$account_assignment || !$account_assignment->id)
+			return;
+		
+		$transfer_id = Transfer_Model::insert_transfer(
+			$account_assignment->base_origin_id,
+			$account_assignment->base_destination_id,
+			NULL,
+			$invoice_item->invoice->member_id,
+			NULL,
+			NULL,
+			$invoice_item->invoice->date_inv,
+			date('Y-m-d H:i:s'),
+			__('Invoice') . ' ID ' . $invoice_item->invoice->id,
+			$invoice_item->get_price()
+		);
+
+		$invoice_item->add(new Transfer_Model($transfer_id));
+
+		switch ($invoice_item->vat_rate->type)
+		{
+			case Vat_rate_Model::STANDARD_RATE:
+				$origin_id = $account_assignment->standard_vat_rate_origin_id;
+				$destination_id = $account_assignment->standard_vat_rate_destination_id;
+				break;
+
+			case Vat_rate_Model::FIRST_REDUCED_RATE:
+				$origin_id = $account_assignment->first_reduced_vat_rate_origin_id;
+				$destination_id = $account_assignment->first_reduced_vat_rate_destination_id;
+				break;
+
+			case Vat_rate_Model::SECOND_REDUCED_RATE:
+				$origin_id = $account_assignment->second_reduced_vat_rate_origin_id;
+				$destination_id = $account_assignment->second_reduced_vat_rate_destination_id;
+				break;
+
+			default:
+				$origin_id = NULL;
+				$destination_id = NULL;
+				break;
+		}
+
+		if ($origin_id && $destination_id)
+		{
+			$transfer_id = Transfer_Model::insert_transfer(
+				$origin_id,
+				$destination_id,
+				NULL,
+				$invoice_item->invoice->member_id,
+				NULL,
+				NULL,
+				$invoice_item->invoice->date_inv,
+				date('Y-m-d H:i:s'),
+				__('Invoice') . ' ID ' . $invoice_item->invoice->id,
+				$invoice_item->get_vat()
+			);
+
+			$invoice_item->add(new Transfer_Model($transfer_id));
+		}
+
+		$invoice_item->save_throwable();
+	}
 }

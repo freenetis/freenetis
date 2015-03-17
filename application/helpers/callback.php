@@ -1565,6 +1565,8 @@ class callback
 			$members_fee->id, $item->from, $item->to
 		);
 		
+		$can_generate = TRUE;
+		
 		// invoice exists
 		if ($invoice_items->count())
 		{	
@@ -1580,6 +1582,8 @@ class callback
 				)
 			);
 			
+			$can_generate = ($invoice_items->current()->invoice_status == Invoice_Model::STATUS_CREATED);
+			
 			echo "&nbsp;";
 			
 			$title = __('Regenerate invoice');
@@ -1589,19 +1593,22 @@ class callback
 			$title = __('Generate invoice');
 		}
 		
-		// print button for generate of invoice
-		echo html::anchor(
-			'invoices/generate_members_fee/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
-			html::image(array
-			(
-				'src' => url::base().'media/images/icons/grid_action/import.png'
-			)),
-			array
-			(
-				'title' => $title,
-				'class' => 'invoice_generate_link'
-			)
-		);
+		if ($can_generate)
+		{
+			// print button for generate of invoice
+			echo html::anchor(
+				'invoices/generate_members_fee/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
+				html::image(array
+				(
+					'src' => url::base().'media/images/icons/grid_action/import.png'
+				)),
+				array
+				(
+					'title' => $title,
+					'class' => 'invoice_generate_link'
+				)
+			);
+		}
 	}
 	
 	/**

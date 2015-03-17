@@ -177,7 +177,7 @@ class Invoice_item_Model extends ORM
 	public function get_invoice_items_by_members_fee_and_dates($members_fee_id, $from_date, $to_date)
 	{
 		return $this->db->query("
-			SELECT ii.*
+			SELECT ii.*, i.status AS invoice_status
 			FROM invoice_items ii
 			JOIN invoices i ON ii.invoice_id = i.id
 			WHERE ii.members_fee_id = ? AND i.date_inv >= ? AND i.date_inv <= ?

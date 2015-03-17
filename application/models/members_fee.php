@@ -307,16 +307,14 @@ class Members_fee_Model extends ORM
 	 * @param array $type_ids
 	 * @return Database_Result object
 	 */
-	public function get_fees_close_to_expiration($type_ids)
-	{
-		$types = implode(',', $type_ids);
-		
+	public function get_fees_close_to_expiration()
+	{	
 		return $this->db->query("
 				SELECT mf.*, f.name AS fee_name, m.name AS member_name
 				FROM members_fees mf
 				LEFT JOIN fees f ON mf.fee_id = f.id
 				LEFT JOIN members m on m.id = mf.member_id
-				WHERE f.type_id IN ($types) AND
+				WHERE mf.invoicing = 1 AND
 					(DATE_SUB(LAST_DAY(DATE_ADD(NOW(), INTERVAL 1 MONTH)), 
 						INTERVAL DAY(LAST_DAY(DATE_ADD(NOW(), INTERVAL 1 MONTH)))-1 DAY)
 						<= mf.deactivation_date) AND

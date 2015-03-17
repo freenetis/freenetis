@@ -2803,6 +2803,29 @@ class Invoices_Controller extends Controller
 				// generate members fees
 				self::worker_generate_members_fee($members_fee, $year, $invoicing_period_number);
 			}
+			
+			//send notification about automatic invoicing
+			if (Settings::get('notification_invoicing'))
+			{
+				$aro_group = new Aro_group_Model(Settings::get('notification_invoicing_group'));
+				$users = $aro_group->get_aros();
+				$auto_user_id = Settings::get('automatical_issuer');
+				$month_string = __(date('F')) . ' ' . date('Y');
+
+				foreach ($users as $user)
+				{
+					Mail_message_Model::create(
+							$auto_user_id, $user->id, 
+							mail_message::format(
+								'automatic_invoicing_subject', 
+								array(__('fees'), $month_string)), 
+							mail_message::format(
+								'automatic_invoicing', 
+								array(__('fees2'), $month_string)), 
+							1
+					);
+				}
+			}
 		}
 		catch (Exception $e)
 		{
@@ -2967,6 +2990,7 @@ class Invoices_Controller extends Controller
 			$invoice = $invoice_model
 				->where('member_id', $member->id)
 				->where('automatically_generated', TRUE)
+				->where('status', Invoice_Model::STATUS_CREATED)
 				->where('date_inv >=', $from_date)
 				->where('date_inv <=', $to_date)
 				->find();

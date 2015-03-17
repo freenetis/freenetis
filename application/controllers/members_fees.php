@@ -1388,7 +1388,7 @@ class Members_fees_Controller extends Controller
 				$table .= date::pretty($fee->deactivation_date);
 				$table .= '</td><td>' . html::anchor('members/show/' . $fee->member_id,
 													$fee->member_name);
-				$table .= '</td><td>' . html::anchor('members_fees/show_by_member/' . $fee->member_id,
+				$table .= '</td><td>' . html::anchor('members_fees/show/' . $fee->id,
 													$fee->fee_name);
 				$table .= '</td></tr>';
 			}

@@ -254,18 +254,8 @@ class Fees_Controller extends Controller
 				$fee->save_throwable();
 				
 				$fee->transaction_commit();
-				
-				// for popup adding
-				if ($this->popup)
-				{
-					$this->redirect('fees/show_all', $fee->id);
-				}
-				else
-				{
-					status::success('Fee has been successfully added');
 					
-					$this->redirect('fees/show_all');
-				}
+				$this->redirect('fees/show_all', $fee->id);
 			}
 			catch (Exception $e)
 			{
@@ -276,23 +266,25 @@ class Fees_Controller extends Controller
 				$this->redirect('fees/show_all');
 			}
 		}
-		
-		$headline = __('Add new fee');
-		
-		// bread crumbs
-		$breadcrumbs = breadcrumbs::add()
-				->link('fees/show_all', 'Fees',
-						$this->acl_check_view('Fees_Controller', 'fees'))
-				->text('Add new fee');
+		else
+		{
+			$headline = __('Add new fee');
 
-		// view for adding translation
-		$view = new View('main');
-		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->content = new View('fees/add');
-		$view->content->headline = $headline;
-		$view->content->form = $form->html();
-		$view->render(TRUE);
+			// bread crumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('fees/show_all', 'Fees',
+							$this->acl_check_view('Fees_Controller', 'fees'))
+					->text('Add new fee');
+
+			// view for adding translation
+			$view = new View('main');
+			$view->title = $headline;
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('fees/add');
+			$view->content->headline = $headline;
+			$view->content->form = $form->html();
+			$view->render(TRUE);
+		}
 	}
 
 	/**

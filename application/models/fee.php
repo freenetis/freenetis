@@ -317,7 +317,8 @@ class Fee_Model extends ORM
 		
 		if ($type_id)
 		{
-			$fees = $this->orderby('from')
+			$fees = $this->orderby('name')
+				->orderby('fee')
 				->where('type_id', $type_id)
 				->find_all();
 		}

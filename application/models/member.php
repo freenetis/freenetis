@@ -1832,6 +1832,7 @@ class Member_Model extends ORM
 			(
 				SELECT
 					m.id AS member_id,
+					m.name AS partner_company,
 					m.name AS partner_name,
 					IF(d.address_point_id IS NOT NULL, ds.street, s.street) AS partner_street,
 					IF(d.address_point_id IS NOT NULL, dap.street_number, ap.street_number) AS partner_street_number,

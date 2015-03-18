@@ -3304,6 +3304,7 @@ $lang = array
 	'waiting for connection confirmation' => 'Čekám na potvrzení spojení',
 	'waiting for registration' => 'Čekám na registraci',
 	'warning' => 'Varování',
+	'we invoice you for period' => 'Fakturujeme Vám za období',
 	'weak' => 'Slabé',
 	'webservice settings' => 'Nastavení webové služby',
 	'website after redirection' => 'Webová stránka po přesměrování',

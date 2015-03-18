@@ -42,7 +42,7 @@ foreach ($invoices as $invoice)
 			<inv:classificationVAT>
 				<typ:ids>UD</typ:ids>
 			</inv:classificationVAT>
-			<inv:text>Fakturujeme Vám:</inv:text>
+			<inv:text><?php echo $invoice->text ?></inv:text>
 			<inv:partnerIdentity>
 				<typ:address>
 		<?php if ($invoice->invoice_type == Invoice_Model::TYPE_RECEIVED &&

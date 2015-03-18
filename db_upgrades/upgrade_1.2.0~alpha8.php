@@ -184,5 +184,7 @@ $upgrade_sql['1.2.0~alpha8'] = array
 		DROP FOREIGN KEY `invoice_items_ibfk_2`,
 		DROP `fee_id`;",
 	
-	"ALTER TABLE `fees` ADD `default_duration` INT(11) NOT NULL DEFAULT '0';"
+	"ALTER TABLE `fees` ADD `default_duration` INT(11) NOT NULL DEFAULT '0';",
+	
+	"ALTER TABLE `invoices` ADD `text` TEXT NOT NULL AFTER `assoc_email`;",
 ); // end of $upgrade_sql['1.2.0~alpha8']

@@ -148,8 +148,8 @@ class Invoices_Controller extends Controller
 				->label('Invoice type')
 				->callback('callback::invoice_type_field');
 		
-		$grid->order_callback_field('note')
-				->label('Description');
+		$grid->order_callback_field('text')
+				->label('Text');
 		
 		$grid->order_field('date_inv')
 				->label('Date of issue');
@@ -1886,6 +1886,9 @@ class Invoices_Controller extends Controller
 				->rules('required|length[3,3]')
 				->value(Settings::get('currency'));
 		
+		$this->form->input('text')
+				->rules('length[3,240]');
+		
 		$this->form->input('note')
 				->rules('length[3,240]');
 		
@@ -1997,6 +2000,7 @@ class Invoices_Controller extends Controller
 				$invoice->vat = $form_data['vat'];
 				$invoice->discount = $form_data['discount'] / 100;
 				$invoice->currency = $form_data['currency'];
+				$invoice->text = $form_data['text'];
 				$invoice->note = $form_data['note'];
 
 				if (!empty($form_data['order_nr']))
@@ -2213,6 +2217,10 @@ class Invoices_Controller extends Controller
 				->rules('required|length[3,3]')
 				->value($invoice->currency);
 		
+		$this->form->input('text')
+				->rules('length[3,240]')
+				->value($invoice->text);
+		
 		$this->form->input('note')
 				->rules('length[3,240]')
 				->value($invoice->note);
@@ -2317,6 +2325,7 @@ class Invoices_Controller extends Controller
 				$invoice->date_vat = date("Y-m-d", $form_data['date_vat']);
 				$invoice->vat = $form_data['vat'];
 				$invoice->currency = $form_data['currency'];
+				$invoice->text = $form_data['text'];
 				$invoice->note = $form_data['note'];
 				$invoice->automatically_generated = 0;
 
@@ -2998,6 +3007,13 @@ class Invoices_Controller extends Controller
 			if (!$invoice->id)
 			{
 				$invoice->clear();
+				
+				$from_time = strtotime($from_date);
+				$to_time = strtotime($to_date);
+				
+				$period = __(date('F', $from_time)) . ' - ' . __(date('F', $to_time)) . ' ' . date('Y', $from_time);
+				
+				$invoice->text = __('We invoice you for period') . ' ' . $period . ':';
 
 				$invoice->note = __('Automatic invoicing');
 

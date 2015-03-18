@@ -52,6 +52,7 @@
  * @property string $assoc_vat_organization_identifier
  * @property string $assoc_phone_number
  * @property string $assoc_email
+ * @property string $text
  * @property string $invoice_nr
  * @property integer $invoice_type
  * @property integer $rounding_type
@@ -336,7 +337,7 @@ class Invoice_Model extends ORM
 						partner_vat_organization_identifier, partner_phone_number,
 						partner_email,invoice_nr, invoice_type, account_nr, 
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
-						vat, order_nr, currency, note, automatically_generated, 
+						vat, order_nr, currency, text, note, automatically_generated, 
 						status, payment_method, discount, rounding_type,
 						COUNT(it.id) AS comments_count,
 						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
@@ -515,7 +516,7 @@ class Invoice_Model extends ORM
 						assoc_vat_organization_identifier, assoc_phone_number,
 						assoc_email, invoice_nr, invoice_type, account_nr, 
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
-						vat, order_nr, currency, note, automatically_generated, 
+						vat, order_nr, currency, text, note, automatically_generated, 
 						status, payment_method, discount, rounding_type,
 						COUNT(it.id) AS comments_count,
 						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,

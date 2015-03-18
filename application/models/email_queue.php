@@ -306,6 +306,7 @@ class Email_queue_Model	extends ORM
 				GROUP BY email_queue_id
 			) at ON at.email_queue_id = eq.id
 			WHERE eq.state <> ? AND eq.state <> ?
+			GROUP BY eq.id
 			$having
 			ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction
 			LIMIT " . intval($limit_from) . "," . intval($limit_results) . "

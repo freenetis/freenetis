@@ -4,7 +4,7 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <title><?php echo  $title ?> | <?php echo $this->settings->get('title') ?></title>
 <?php echo html::link('media/images/favicon.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
-<?php echo html::stylesheet('media/css/installation.css') ?>
+<?php echo html::stylesheet('media/css/installation_orange.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
 <?php echo html::stylesheet('media/css/jquery.autocomplete.css') ?>
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>

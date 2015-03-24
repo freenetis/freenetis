@@ -904,6 +904,7 @@ class Settings_Controller extends Controller
 			$additional_info = '';
 			$logo = Settings::get('registration_logo');
 			$document = Settings::get('registration_document');
+			$stamp = Settings::get('registration_stamp');
 			
 			if (file_exists($logo))
 			{
@@ -931,6 +932,22 @@ class Settings_Controller extends Controller
 					->rules('allow[pdf]')
 					->new_name('registration_document.pdf')
 					->help(help::hint('registration_document'))
+					->additional_info($additional_info);
+			
+			if (file_exists($stamp))
+			{
+				$additional_info = '<img src="'. url_lang::base().'export/stamp" style="margin-left:10%;height:50px;vertical-align:middle"/>';
+			}
+			else
+			{
+				$additional_info = '';
+			}
+			
+			$this->form->upload('registration_stamp')
+					->label('Stamp')
+					->rules('allow[jpg]')
+					->new_name('registration_stamp.jpg')
+					->help(help::hint('registration_stamp'))
 					->additional_info($additional_info);
 		}
 

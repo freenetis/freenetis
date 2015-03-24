@@ -597,6 +597,21 @@ class Export_Controller extends Controller
 	}
 	
 	/**
+	 * Function returns organization stamp for export
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function stamp()
+	{
+		$logo = Settings::get('registration_stamp');
+		
+		if (!empty($logo) && file_exists($logo))
+		{
+			download::force($logo);
+		}
+	}
+	
+	/**
 	 * Function to export invoice in isdoc format
 	 * 
 	 * @author Jan Dubina
@@ -1052,14 +1067,14 @@ class Export_Controller extends Controller
 					table.in td.paym { width:2cm; text-align:right; }
 					table.in td.date { width:2cm; border: 1px solid black; text-align:center; }
 					table.in td.ba { width:2cm; padding:0px; border:none; }
-					table.in td.account { width:4cm; text-align:right; border: 1px solid black; }
-					table.in td.bank { width:1.5cm; border: 1px solid black; }
+					table.in td.account { width:4cm; text-align:right; border: 1px solid black; padding-right: 5px; }
+					table.in td.bank { width:1.5cm; border: 1px solid black; padding-left: 5px; }
 					table.in2 { height:100%; min-height:100%; }
 					table.in2 td { padding:0px; border:none; }
 					table.in2 td.issuer { width:1.5cm; }
 					table.in2 td.text { height:100%; min-height:100%; vertical-align:bottom; }
 					table.items { width:17.96cm; border:none; }
-					table.items td { border:none; padding:0px; text-align:right; }
+					table.items td { border:none; padding: 1px; padding-right: 10px; text-align:right; }
 					table.items td.dname { width:30%; text-align:left; padding:0px 0px 5px 25px; }
 					table.items td.quan { width:8%; padding-bottom:5px; }
 					table.items td.unitp { width:10%; padding-bottom:5px }
@@ -1070,11 +1085,11 @@ class Export_Controller extends Controller
 					table.items td.total { width:15%; padding:0px 25px 5px 0px; }
 					table.items td.right {  padding-right:25px; }
 					table.items td.left {  padding-left:25px; text-align:left; }
-					table.items td.last { border-top: 1px solid black; padding:5px 0px 2px 0px; }
+					table.items td.last { border-top: 1px solid black; padding: 5px 10px 2px 0px; }
 					table.items td.lastright { border-top: 1px solid black; padding:5px 25px 2px 0px; }
 					table.items td.lastleft { border-top: 1px solid black; padding:5px 0px 2px 25px; text-align:left; }
 					table.items td.text {  padding:10px 25px 10px 25px; text-align:left; border-top: 1px solid black; }
-					table.items td.recap {  width:50%; padding:0px 0px 0px 25px; text-align:left; }
+					table.items td.recap {  width:40%; padding:0px 0px 0px 25px; text-align:left; }
 					table.head { font-size:18px; border:none; }
 					table.head td.right { text-align:right; }
 				  </STYLE>";
@@ -1222,7 +1237,7 @@ class Export_Controller extends Controller
 		
 		//invoice text
 		$page .= '<tr><td colspan="8" class="text">';
-		$page .= $invoice->note . '</td></tr>';
+		$page .= $invoice->text . '</td></tr>';
 		
 		foreach ($invoice->invoice_items as $item)
 		{
@@ -1261,8 +1276,11 @@ class Export_Controller extends Controller
 		
 		//items total
 		$page .= '<tr>';
-		$page .= '<td colspan="3" class="lastleft">' . __('Items total') . '</td>';
-		$page .= '<td colspan="2" class="last">' . money::format($invoice->get_total_price()) . '</td>';
+		$page .= '<td class="lastleft">' . __('Items total') . '</td>';
+		$page .= '<td class="last"></td>';
+		$page .= '<td class="last"></td>';
+		$page .= '<td class="last"></td>';
+		$page .= '<td class="last">' . money::format($invoice->get_total_price()) . '</td>';
 		$page .= '<td colspan="2"  class="last">' . money::format($invoice->get_total_vat()) . '</td>';
 		$page .= '<td class="lastright">' . money::format($total_price_vat) . '</td>';
 		$page .= '</tr>';
@@ -1286,9 +1304,21 @@ class Export_Controller extends Controller
 		$page .= '<td class="issuer">' . __('Issued by') . ':</td>';
 		$page .= '<td>' . $invoice->issuer->name . '&nbsp;' . 
 					$invoice->issuer->surname . '</td>';
-		$page .= '</tr><tr>';
+		$page .= '</tr>';
+		$page .= '<tr>';
 		$page .= '<td></td>';
 		$page .= '<td>' . $email . '</td>';
+		$page .= '</tr>';
+		$page .= '<tr>';
+		$page .= '<td></td>';
+		$page .= '<td>';
+		
+		if (file_exists(Settings::get('registration_stamp')))
+		{	
+			$page .= '<img src="' . url_lang::base() . 'export/stamp" alt="stamp">';
+		}
+		
+		$page .= '</td>';
 		$page .= '</tr>';
 		$page .= '<tr><td colspan="2" class="text">';
 		$page .= Settings::get('invoice_info_text');
@@ -1375,24 +1405,17 @@ class Export_Controller extends Controller
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
 		
-		// include pdf library
-		require_once(APPPATH.'vendors/mpdf/mpdf.php');
+		$data = self::invoice_pdf_as_string($invoice);
 		
-		// get HTML content
-		$html = self::get_invoice_html($invoice);
-		
-		// logo image change (cannot load image from export/logo)
-		$html = str_replace(
-				url_lang::base() . 'export/logo',
-				Settings::get('registration_logo'),
-				$html
-		);
-		
-		// transform it to PDF
 		$filename = url::title(__('Invoice').'-'.$invoice->invoice_nr).'.pdf';
-		$mpdf = new mPDF('utf-8', 'A4');
-		$mpdf->WriteHTML($html);
-		$mpdf->Output($filename, 'I');
+		
+		//set headers
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Content-Type: application/pdf');
+		header('Connection: close');
+
+		//send file data
+		echo $data;
 	}
 	
 	/**
@@ -1415,6 +1438,13 @@ class Export_Controller extends Controller
 		$html = str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
+				$html
+		);
+		
+		// stamp image change (cannot load image from export/stamp)
+		$html = str_replace(
+				url_lang::base() . 'export/stamp',
+				Settings::get('registration_stamp'),
 				$html
 		);
 		

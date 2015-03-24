@@ -17,6 +17,7 @@
  * @package Model
  * 
  * @property integer $id
+ * @property string $contract_nr
  * @property integer $user_id
  * @property boolean $registration
  * @property string $name
@@ -253,7 +254,7 @@ class Member_Model extends ORM
 		// query
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
-					surname, firstname,
+					surname, firstname, contract_nr,
 					name, street, street_number, town, quarter, variable_symbol, aid, balance,
 					a_comment, a_comments_thread_id, type, entrance_date, leaving_date,
 					redirect_type_id, GROUP_CONCAT(DISTINCT redirect_type SEPARATOR ', ') AS redirect,
@@ -265,7 +266,7 @@ class Member_Model extends ORM
 				(
 					SELECT
 						m.id, m.registration, m.registrations, m.name,
-						u.surname, u.name AS firstname,
+						u.surname, u.name AS firstname, contract_nr,
 						s.street, ap.street_number, t.town, t.quarter,
 						vs.variable_symbol, a.id AS aid,
 						a.balance, a_comment,
@@ -288,7 +289,8 @@ class Member_Model extends ORM
 							m.organization_identifier, m.vat_organization_identifier,
 							m.comment, m.entrance_date, m.leaving_date,
 							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
-							m.notification_by_email, m.notification_by_sms, applicant_connected_from
+							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
+							IFNULL(contract_nr, '') AS contract_nr
 						FROM members m
 						LEFT JOIN enum_types e ON m.type = e.id
 						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -505,7 +507,8 @@ class Member_Model extends ORM
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.organization_identifier, m.vat_organization_identifier,
 								m.comment, m.entrance_date, m.leaving_date,
-								m.entrance_fee, m.speed_class_id, m.applicant_connected_from
+								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
+								m.contract_nr
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?

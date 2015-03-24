@@ -21,6 +21,7 @@ require_once PVI_MODELS_PATH . "/Internet_Service.php";
 require_once PVI_MODELS_PATH . "/Vpn_Call_Service.php";
 require_once PVI_MODELS_PATH . "/Fixed_Call_Service.php";
 require_once PVI_MODELS_PATH . "/Pay_Service.php";
+require_once PVI_MODELS_PATH . "/Thirdparty_Pay_Service.php";
 require_once PVI_MODELS_PATH . "/RoamingSms_Service.php";
 
 
@@ -31,7 +32,7 @@ require_once PVI_MODELS_PATH . "/RoamingSms_Service.php";
  * TENTO PARSER JE POUŽÍVÁN NA FAKTURY Z VODAFONE ONENET V XML
  *
  * @author David Raška - jeffraska(at)gmail(dot)com
- * @version 1.0
+ * @version 1.1
  */
 class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 {	
@@ -46,7 +47,8 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 	const TYPE_ROAMING_SMS	= 5;
 	const TYPE_PAY_SERVICE	= 6;
 	const TYPE_INTERNET		= 7;
-	const TYPE_BILL_PAYS		= 8;
+	const TYPE_THIRDPARTY_PAY = 8;
+	const TYPE_TOTAL_COST	= 9;
 	
 	/*
 	 * Text constants for recognizing type of service
@@ -113,14 +115,6 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 	
 	private static $pay_service_ids = array
 	(
-		'Prémiové služby',
-		'Dárcovská SMS',
-		'SMS hlasování',
-		'objednací SMS',
-		'Speciální služby na bázi Premium SMS',
-		'Zátěžové SMS služby (televizní hlasování)',
-		'SMS Info',
-		'SMS platba u lékaře',
 	);
 	
 	private static $internet_service_ids = array
@@ -139,9 +133,19 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 		'Internet Roaming - ',
 	);
 	
-	private static $bill_pays_ids = array
+	private static $thirdparty_pays_ids = array
+ 	(
+		'Prémiové služby',
+		'Dárcovská SMS',
+		'Speciální služby na bázi Premium SMS',
+		'Zátěžové SMS služby (televizní hlasování)',
+		'SMS platba u lékaře',
+		'SMS hlasování',
+ 	);
+	
+	private static $total_cost_ids = array
 	(
-		'Uživatel mobilního čísla',
+		"Účtováno celkem za Používání služeb a ostatní poplatky",
 	);
 	
 	/**
@@ -242,20 +246,25 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 		$xml->XML($text);
 		$xml_path = array();
 		
-		$total_bill_sum = FALSE;
-		$total_cost = 0.0;
-		$total_tax = 0.0;
 		$service = new stdClass();
+		
+		$bill_sum_array = array();
+		$bill_sum = new stdClass();
 		
 		$phone_list_total_cost = 0.0;
 		$phone_list_total_cost_tax = 0.0;
 
 		$phone_lists = array();
 		$phone_list = new stdClass();
-		$phone_list[] = '999999999999999';
+		$phone_lists[] = '999999999999999';
+		
+		$used_services = array();
 		
 		$sum = 0.0;
 		$sum_tax = 0.0;
+		
+		$thirdparty_pays_sum = 0.0;
+		$thirdparty_pays_sum_tax = 0.0;
 		
 		while ($xml->read())
 		{
@@ -278,8 +287,10 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$service->pb = $xml->readString();
 							break;
 						case 'service':
-							$key = $meta->str_lists[trim($xml->readString())];
+							$srv = trim($xml->readString());
+							$key = $meta->str_lists[$srv];
 							$service->service = self::get_type($key);
+							$service->srv_id = $srv;
 							
 							$service->description = $key;
 							break;
@@ -290,7 +301,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$service->data = $xml->readString();
 							break;
 						case 'cost':
-							$service->cost = (float)$xml->readString();
+							$service->cost = round((float)$xml->readString(), 2);
 							break;
 						case 'discount':
 							$service->discount = (float)$xml->readString();
@@ -307,6 +318,11 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 						case 'pGroup':
 							$service->group = $xml->readString();
 							break;
+						case 'item':
+							$item = trim($xml->readString());
+							$used_services[] = $item;
+							$service->item = $item;
+							break;
 					}
 				}
 				// read billing sumary
@@ -315,22 +331,16 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 					switch ($xml->name)
 					{
 						case 'service':
-							if ($xml->readString() == '-2')
-							{
-								$total_bill_sum = TRUE;
-							}
+							$srv = trim($xml->readString());
+							$key = $meta->str_lists[$srv];
+							$bill_sum->service = self::get_type($key);
+							$bill_sum->description = $key;
 							break;
 						case 'cost':
-							if ($total_bill_sum)
-							{
-								$total_cost = (float)$xml->readString();
-							}
+							$bill_sum->cost = (float)$xml->readString();
 							break;
 						case 'cost_tax':
-							if ($total_bill_sum)
-							{
-								$total_tax = (float)$xml->readString() - $total_cost;
-							}
+							$bill_sum->cost_tax = (float)$xml->readString();
 							break;
 					}
 				}
@@ -376,9 +386,11 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$service->description .= ' - '.$meta->str_lists[trim($xml->readString())];
 							break;
 						case 'service':
-							$key = $meta->str_lists[trim($xml->readString())];
+							$srv = trim($xml->readString());
+							$key = $meta->str_lists[$srv];
 							$service->service = self::get_type($key);
 							$service->description .= ' - '.$key;
+							$service->srv_id = $srv;
 							break;
 						case 'cost':
 							$service->cost = (float)$xml->readString();
@@ -394,30 +406,56 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							break;
 					}
 				}
+				else if ($prev == 'Document')
+				{
+					if ($xml->name == 'bill_sum')
+					{
+						$bill_sum = new stdClass();
+						$bill_sum->cost = 0.0;
+						$bill_sum->cost_tax = 0.0;
+						$bill_sum->description = "";
+					}
+				}
 			}
 			else if ($xml->nodeType == XMLReader::END_ELEMENT)
 			{
 				array_pop($xml_path);
 				$end = end($xml_path);
 				
-				if (($xml->name == 'dur' && $end == 'Document') ||
-					($xml->name == 'service_detail' &&
-						$service->service == self::TYPE_BILL_PAYS &&
-						$service->pa != '999999999999999')
+				if (
+						(
+							$xml->name == 'dur' &&
+							$end == 'Document'
+						) ||
+						(
+							$xml->name == 'service_detail' &&
+							$service->pa != '999999999999999' &&
+							!in_array($service->srv_id, $used_services)
+						)
 					)
 				{
-					if (round($service->cost, 3) != round($service->real_cost - $service->discount, 3))
+					if (abs(round($service->cost, 3) - round($service->real_cost - $service->discount, 3)) > 0.01)
 					{
 						throw new Exception('Cost and Real cost are not equal');
 					}
 				
-					$sum += $service->cost;
-					$sum_tax += $service->cost_tax;
-					
-					if ($service->service == self::TYPE_BILL_PAYS)
+					if ($service->service != self::TYPE_THIRDPARTY_PAY &&
+						$service->cost == $service->cost_tax &&
+						$service->cost != 0
+						)
 					{
-						debug::vardump($service->description);
-						$service->service = self::TYPE_PAY_SERVICE;
+						$service->service = self::TYPE_THIRDPARTY_PAY;
+					}
+					
+					if ($service->service == self::TYPE_THIRDPARTY_PAY)
+					{
+						$thirdparty_pays_sum += $service->cost;
+						$thirdparty_pays_sum_tax += $service->cost_tax;
+					}
+					else
+					{
+						$sum += $service->cost;
+						$sum_tax += $service->cost_tax;
 					}
 					
 					try
@@ -441,7 +479,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				}
 				else if ($xml->name == 'bill_sum')
 				{
-					$total_bill_sum = FALSE;
+					$bill_sum_array[] = $bill_sum;
 				}
 				else if ($xml->name == 'phone_list' && $end == 'Document')
 				{
@@ -479,20 +517,74 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 					throw new Exception(__("Some phones wasn't finded ").$p);
 		}
 		
-		if (round($total_cost) != round($phone_list_total_cost) ||
-			round($total_cost+$total_tax) != round($phone_list_total_cost_tax) ||
-			round($total_cost) != round($sum) ||
-			round($total_cost+$total_tax) != round($sum_tax)
+		// parse bill sum
+		$other_invoice_pays_cost = 0.0;
+		$other_invoice_pays_cost_tax = 0.0;
+		$total_cost = 0.0;
+		$total_cost_tax = 0.0;
+		
+		for ($i = 0; $i < count($bill_sum_array); $i++)
+		{
+			if ($bill_sum_array[$i]->service == self::TYPE_TOTAL_COST)
+			{
+				$total_cost = $bill_sum_array[$i]->cost;
+				$total_cost_tax = $bill_sum_array[$i]->cost_tax;
+			}
+			else
+			{
+				$service = new stdClass();
+				$service->cost = $bill_sum_array[$i]->cost;
+				$service->number = NULL;
+				$service->service = self::TYPE_PAY_SERVICE;
+				$service->description = $bill_sum_array[$i]->description;
+				$service->date_time = $data->billing_period_from;
+				
+				try
+				{
+					$services = $data->get_bill_number(NULL);
+
+					$services = self::append_service($services, $service, $meta);
+
+					$data->set_bill_number(NULL, $services);
+				}
+				catch (InvalidArgumentException $e)
+				{
+					$services = new Services(NULL);
+
+					$services = self::append_service($services, $service, $meta);
+
+					$data->add_bill_number(NULL, $services);
+				}
+				
+				$other_invoice_pays_cost += $bill_sum_array[$i]->cost;
+				$other_invoice_pays_cost_tax += $bill_sum_array[$i]->cost_tax;
+			}
+		}
+		
+		
+		if (abs($total_cost - $phone_list_total_cost) > 1 ||
+			abs($total_cost_tax - $phone_list_total_cost_tax) > 1 ||
+			abs($total_cost - $sum - $thirdparty_pays_sum) > 1 || 
+			abs($total_cost_tax - $sum_tax - $thirdparty_pays_sum_tax) > 1
 			)
 		{
 			throw new Exception('Sum of costs and total cost are not equal.');
 		}
 		
 		$xml->close();
-		
-		$data->dph = $total_tax;
-		$data->dph_rate = round((($total_cost  + $total_tax)/$total_cost - 1) * 100);
-		$data->total_price = $total_cost;
+		$data->dph = ($total_cost_tax - $total_cost) + ($other_invoice_pays_cost_tax - $other_invoice_pays_cost);
+		$data->dph_rate = (
+							$total_cost + $other_invoice_pays_cost == 0 ?
+							0 :
+							round
+							(
+								(
+									($total_cost_tax + $other_invoice_pays_cost_tax - $thirdparty_pays_sum) / 
+									($total_cost + $other_invoice_pays_cost - $thirdparty_pays_sum) - 1
+								) * 100
+							)
+						);
+		$data->total_price = $total_cost + $other_invoice_pays_cost;
 		
 		return $data;
     }
@@ -601,6 +693,18 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				
 				$services->add_pay($service);
 				break;
+			
+			case self::TYPE_THIRDPARTY_PAY:
+				$service = new Thirdparty_Pay_Service();
+				$service->price = $data->cost;
+				$service->date_time = DateTime::createFromFormat('Y-m-d\TH:i:s',
+					$data->event_date);
+				
+				$service->number = $data->pb;
+				$service->description = $data->description;
+				
+				$services->add_thirdparty_pay($service);
+				break;
 
 			case self::TYPE_INTERNET:
 				$service = new Internet_Service();
@@ -612,7 +716,6 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				$service->transfered = $data->data;
 					
 				$service->period = period::NO_PERIOD;
-				//$service->apn
 				
 				$services->add_internet($service);
 				break;
@@ -652,8 +755,11 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 		if (in_array($key, self::$internet_service_ids))
 			return self::TYPE_INTERNET;
 		
-		if (in_array($key, self::$bill_pays_ids))
-			return self::TYPE_BILL_PAYS;
+		if (in_array($key, self::$thirdparty_pays_ids))
+			return self::TYPE_THIRDPARTY_PAY;
+ 		
+		if (in_array($key, self::$total_cost_ids))
+			return self::TYPE_TOTAL_COST;
 		
 		// call service prefix
 		foreach (self::$call_service_id_prefixes as $p)

@@ -187,4 +187,8 @@ $upgrade_sql['1.2.0~alpha8'] = array
 	"ALTER TABLE `fees` ADD `default_duration` INT(11) NOT NULL DEFAULT '0';",
 	
 	"ALTER TABLE `invoices` ADD `text` TEXT NOT NULL AFTER `assoc_email`;",
+	
+	"ALTER TABLE `members`
+		ADD `contract_nr` VARCHAR(255) NULL DEFAULT NULL AFTER `id`,
+		ADD UNIQUE (`contract_nr`);",
 ); // end of $upgrade_sql['1.2.0~alpha8']

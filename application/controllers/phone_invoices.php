@@ -229,6 +229,153 @@ class Phone_invoices_Controller extends Controller
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
+	
+	/**
+	* Adds credit note to phone invoice
+	*/
+	public function add_credit_note($phone_invoice_id = NULL)
+	{
+		if (!$this->acl_check_new('Phone_invoices_Controller', 'invoices'))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
+		
+		if (!$phone_invoice_id || !$phone_invoice->id)
+		{
+			Controller::error(RECORD);
+		}
+		
+		$form = new Forge(url::base(TRUE) . url::current(true));
+		
+		$form->textarea('parse')
+				->rules('required')
+				->label('Text to parse');
+		
+		$form->submit('Parse')->id('phone_invoices_sumit');
+		
+		if ($form->validate())
+		{
+			$form_array = $form->as_array();
+			$item_pattern = '/(.*) (\d+) (\d{2}%|-) ([-0-9,.]+)/';
+			$date_pattern = '/\d{2}\.\d{2}\.\d{4}/';
+			$item_result = preg_match_all($item_pattern, $form_array['parse'], $matches);
+			$date_result = preg_match($date_pattern, $form_array['parse'], $date);
+			
+			$pay_service = array();
+			$thirdparty_pay = array();
+			
+			if ($item_result > 0 && $date_result > 0)
+			{
+				try
+				{
+					$phone_invoice->transaction_start();
+					
+					for ($i = 0; $i < $item_result; $i++)
+					{
+						if ($phone_invoice->variable_symbol !== $matches[2][$i])
+						{
+							status::error('Cannot add credit note - Credit note do not belong to this phone invoice');
+							url::redirect('/phone_invoices/add_credit_note/' . $phone_invoice->id . '/');
+						}
+					
+						if ($matches[3][$i] == '-')
+						{
+							$thirdparty_pay[] = array
+							(
+								'description'	=> $matches[1][$i],
+								'cost'			=> (float)(str_replace(',', '.', $matches[4][$i]))
+							);
+						}
+						else
+						{
+							$pay_service[] = array
+							(
+								'description'	=> $matches[1][$i],
+								'cost'			=> (float)(str_replace(',', '.', $matches[4][$i]))
+							);
+						}
+					}
+					
+					$piu = new Phone_invoice_user_Model();
+					$unknown_number = $piu->where(array('phone_invoice_id' => $phone_invoice_id))->where(array('phone_number' => ''))->find_all();
+					
+					$user_id = 0;
+					if (count($unknown_number) > 0)
+					{
+						$user_id = $unknown_number->current()->id;
+					}
+					else
+					{
+						$piu->phone_invoice_id = $phone_invoice_id;
+						$piu->phone_number = '';
+						$piu->save_throwable();
+						$user_id = $piu->id;
+					}
+					
+					for ($i = 0; $i < count($thirdparty_pay); $i++)
+					{
+						$model = new Phone_thirdparty_pay_Model();
+						$model->set_logger(FALSE);
+						$model->phone_invoice_user_id = $user_id;
+						$model->datetime = DateTime::createFromFormat('d.m.Y', $date[0])->format('Y-m-d H:i:s');
+						$model->description = $thirdparty_pay[$i]['description'];
+						$model->price = $thirdparty_pay[$i]['cost'];
+						$model->private = '1';
+						$model->number = '';
+						$model->save_throwable();
+					}
+				
+					for ($i = 0; $i < count($pay_service); $i++)
+					{
+						$model = new Phone_pay_Model();
+						$model->set_logger(FALSE);
+						$model->phone_invoice_user_id = $user_id;
+						$model->datetime = DateTime::createFromFormat('d.m.Y', $date[0])->format('Y-m-d H:i:s');
+						$model->description = $pay_service[$i]['description'];
+						$model->price = $pay_service[$i]['cost'];
+						$model->private = '1';
+						$model->number = '';
+						$model->save_throwable();
+					}
+					
+					$phone_invoice->transaction_commit();
+					status::success('Credit note has been successfully added');
+					url::redirect('/phone_invoices/show/' . $phone_invoice->id . '/');
+				}
+				catch (Exception $e)
+				{
+					$phone_invoice->transaction_rollback();
+					Log::add_exception($e);
+					status::error('Error - Cannot add credit note', $e);
+				}
+			}
+			else
+			{
+				status::error('Error - Cannot read credit note - unknown format');
+			}
+		}
+		
+		$breadcrumbs = breadcrumbs::add()
+				->link('phone_invoices/show_all', 'Phone invoices',
+						$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
+				->disable_translation()
+				->link('phone_invoices/show/' . $phone_invoice->id,
+						$phone_invoice->billing_period_from . ' - ' .
+						$phone_invoice->billing_period_to . ' (' . 
+						$phone_invoice->id. ')',
+						$this->acl_check_view('Phone_invoices_Controller', 'details'))
+				->enable_translation()
+				->text('Add credit note to phone invoice');
+		
+		$view = new View('main');
+		$view->title = __('Add credit note to phone invoice');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('phone_invoices/add_credit_note');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
 
 	/**
 	 * Shows all invoices.
@@ -430,6 +577,138 @@ class Phone_invoices_Controller extends Controller
 		
 		$grid->datasource($query);
 		
+		$dropdown_array = array
+		(
+			NULL => '----- '.__('Select phone number').' -----'
+		);
+		
+		$query->rewind();
+		
+		/*for ($i = 0; $i < $query->count(); $i++)
+		{
+			$dropdown_array += array
+			(
+				$query->current()->phone_number => $query->current()->phone_number . ($query->current()->name != NULL ? ' - ' . $query->current()->name : '')
+			);
+			
+			$query->next();
+		}*/
+		
+		ksort($dropdown_array);
+		
+		
+		$unassigned_pays_grid = new Grid('phone_invoices/show_details', NULL, array
+		(
+			'use_paginator' => false,
+			'use_selector' => false,
+			'form_submit_value' => __('Update pays')
+		));
+		
+		$unassigned_pays_grid->field('id')
+				->label(__('ID'));
+		
+		$unassigned_pays_grid->callback_field('price')
+				->label('Price out of tax')
+				->callback('callback::money', 'print_zero');
+		
+		$unassigned_pays_grid->field('description');
+
+		$unassigned_pays_grid->form_field('id')
+				->label(__('Assign phone number'))
+				->type('dropdown')
+				->options($dropdown_array);
+		
+		$unassigned_thirdparty_pays_grid = new Grid('phone_invoices/show_details', NULL, array
+		(
+			'use_paginator' => false,
+			'use_selector' => false,
+			'form_submit_value' => __('Update third party pays')
+		));
+		
+		$unassigned_thirdparty_pays_grid->field('id')
+				->label(__('ID'));
+		
+		$unassigned_thirdparty_pays_grid->callback_field('price')
+				->callback('callback::money', 'print_zero');
+		
+		$unassigned_thirdparty_pays_grid->field('description');
+
+		$unassigned_thirdparty_pays_grid->form_field('id')
+				->label(__('Assign phone number'))
+				->type('dropdown')
+				->options($dropdown_array);
+		
+		$pay = new Phone_pay_Model();
+		$tpay = new Phone_thirdparty_pay_Model();
+		$piu = new Phone_invoice_user_Model();
+		$unassigned_pays = $piu->where(array('phone_invoice_id' => $phone_invoice_id))->where(array('phone_number' => ''))->find_all();
+		$pays = array();
+		$thirdparty_pays = array();
+		
+		if ($unassigned_pays->count() > 0)
+		{
+			$pays = $pay->get_pays_from($unassigned_pays->current()->id);
+			$thirdparty_pays = $tpay->get_thirdparty_pays_from($unassigned_pays->current()->id);
+			$unassigned_pays_grid->datasource($pays);
+			$unassigned_thirdparty_pays_grid->datasource($thirdparty_pays);
+		}
+		
+		if (isset ($_POST) && count ($_POST) > 1)
+		{
+			$keys = array_keys($_POST['id']);
+			$piu_to_delete = NULL;
+			$piu = new Phone_invoice_user_Model();
+			$piu->transaction_start();
+			
+			try
+			{
+				$normal_pays = $_POST['submit'] == __('Update pays');
+				
+				for ($i = 0; $i < count($_POST['id']); $i++)
+				{
+					if ($_POST['id'][$keys[$i]] !== "")
+					{
+						$piu_id = $piu->where(array('phone_number' => $_POST['id'][$keys[$i]]))->where(array('phone_invoice_id' => $phone_invoice_id))->find_all();
+					
+						if ($normal_pays)
+						{
+							$pay_model = new Phone_pay_Model($keys[$i]);
+						}
+						else
+						{
+							$pay_model = new Phone_thirdparty_pay_Model($keys[$i]);
+						}
+						$piu_to_delete = $pay_model->phone_invoice_user_id;
+						$pay_model->phone_invoice_user_id = $piu_id->current()->id;
+						$pay_model->save_throwable();
+					}
+				}
+			
+				// delete unused phone invoice user
+				$pay_model = new Phone_pay_Model();
+				$thirdparty_pay_model = new Phone_thirdparty_pay_Model();
+			
+				if ($piu_to_delete !== NULL && 
+					$pay_model->where(array('phone_invoice_user_id' => $piu_to_delete))->count_all() == 0 &&
+					$thirdparty_pay_model->where(array('phone_invoice_user_id' => $piu_to_delete))->count_all() == 0)
+				{
+					$piu->delete_throwable($piu_to_delete);
+				}
+				
+				$piu->transaction_commit();
+				status::success('Phone number has been assigned');
+				url::redirect('phone_invoices/show/' . $phone_invoice_id);
+			}
+			catch (Exception $e)
+			{
+				$piu->transaction_rollback();
+				
+				Log::add_exception($e);
+
+				status::error('Cannot assign phone number', $e, FALSE);
+			}
+		}
+		
 		$breadcrumbs = breadcrumbs::add()
 				->link('phone_invoices/show_all', 'Phone invoices',
 						$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
@@ -442,6 +721,12 @@ class Phone_invoices_Controller extends Controller
 		$view->content->phone_invoice = $phone_invoice;
 		$view->content->unassigned = $unassigned;
 		$view->content->grid = $grid;
+		
+		$view->content->unassigned_pays_grid = $unassigned_pays_grid;
+		$view->content->unassigned_thirdparty_pays_grid = $unassigned_thirdparty_pays_grid;
+		$view->content->unassigned_pays_count = count($pays);
+		$view->content->unassigned_thirdparty_pays_count = count($thirdparty_pays);
+		
 		$view->render(TRUE);
 	}
 
@@ -1321,7 +1606,7 @@ class Phone_invoices_Controller extends Controller
 	{
 		$detail_of_arrgs = array
 		(
-			'calls', 'fixed_calls', 'pays', 'connections', 'pays', 'vpn_calls',
+			'calls', 'fixed_calls', 'pays', 'connections', 'thirdparty_pays', 'vpn_calls',
 			'sms_messages', 'roaming_sms_messages'
 		);
 
@@ -1640,6 +1925,39 @@ class Phone_invoices_Controller extends Controller
 
 				$heading = __('Pays');
 				break;
+			case 'thirdparty_pays':
+				$pay = new Phone_thirdparty_pay_Model();
+				
+				$grid->callback_field('number')
+						->callback('callback::phone_number_field');
+
+				$grid->callback_field('price')
+						->callback('callback::money');
+				
+				$grid->field('description');
+
+				if ($edit_enabled)
+				{
+					if ($_POST && count($_POST))
+					{
+						$pay->set_thirdparty_pays_private($phone_inv_user->id, @$_POST['private']);
+					}
+
+					$grid->form_field('private')
+							->type('checkbox')
+							->order(false)
+							->callback('callback::phone_private_checkbox');
+				}
+				else
+				{
+					$grid->callback_field('private')
+							->callback('callback::phone_invoice_private_field_locked');
+				}
+
+				$grid->datasource($pay->get_thirdparty_pays_from($phone_inv_user->id));
+
+				$heading = __('Third party pays');
+				break;
 			case 'connections':
 				$conn = new Phone_connection_Model();
 
@@ -1690,7 +2008,8 @@ class Phone_invoices_Controller extends Controller
 				$prices->phone_connections_private +
 				$prices->phone_sms_messages_private +
 				$prices->phone_roaming_sms_messages_private +
-				$prices->phone_pays_private;
+				$prices->phone_pays_private +
+				$prices->phone_thirdparty_pays_private;
 			
 			$price_company = $prices->phone_calls_company +
 					$prices->phone_fixed_calls_company +
@@ -1699,6 +2018,7 @@ class Phone_invoices_Controller extends Controller
 					$prices->phone_sms_messages_company +
 					$prices->phone_roaming_sms_messages_company +
 					$prices->phone_pays_company +
+					$prices->phone_thirdparty_pays_company +
 					$phone_inv_user->fees_price;
 			
 			$price = $phone_inv_user->services_price + 
@@ -2404,6 +2724,21 @@ class Phone_invoices_Controller extends Controller
 			foreach ($services->pays as $item)
 			{
 				$model = new Phone_pay_Model();
+				$model->set_logger(FALSE);
+				$model->phone_invoice_user_id = $phone_inv_user->id;
+				$model->datetime = $item->date_time->format('Y-m-d H:i:s');
+				$model->price = $item->price;
+				$model->number = $item->number;
+				$model->description = $item->description;
+				$model->private = '1';
+
+				$model->save_throwable();
+			}
+			
+			/* @var $item Thirdparty_pay_Service */
+			foreach ($services->thirdparty_pays as $item)
+			{
+				$model = new Phone_thirdparty_pay_Model();
 				$model->set_logger(FALSE);
 				$model->phone_invoice_user_id = $phone_inv_user->id;
 				$model->datetime = $item->date_time->format('Y-m-d H:i:s');

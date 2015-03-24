@@ -18,6 +18,7 @@
 		<th><?php echo __('SMS messages') ?></th>
 		<th><?php echo __('Roaming SMS messages') ?></th>
 		<th><?php echo __('Pays') ?></th>
+		<th><?php echo __('Third party pays') ?></th>
 		<th><?php echo __('Fees') ?></th>
 		<th><?php echo __('Price out of tax') ?></th>
 	</tr>
@@ -31,6 +32,7 @@
 		<td><?php echo number_format($prices->phone_sms_messages_company, 2, ',', ' ') ?></td>
 		<td><?php echo number_format($prices->phone_roaming_sms_messages_company, 2, ',', ' ') ?></td>
 		<td><?php echo number_format($prices->phone_pays_company, 2, ',', ' ') ?></td>
+		<td><?php echo number_format($prices->phone_thirdparty_pays_company, 2, ',', ' ') ?></td>
 		<td><?php echo number_format($phone_invoice_user->fees_price, 2, ',', ' ') ?></td>
 		<td><?php echo number_format($price_company, 2, ',', ' ') ?></td>
 	</tr>
@@ -116,7 +118,8 @@
 <?php echo html::anchor('phone_invoices/show_user_details/' . $phone_invoice_user->id . '/connections', __('Connections')) ?> |
 <?php echo html::anchor('phone_invoices/show_user_details/' . $phone_invoice_user->id . '/sms_messages', __('SMS messages')) ?> |
 <?php echo html::anchor('phone_invoices/show_user_details/' . $phone_invoice_user->id . '/roaming_sms_messages', __('Roaming SMS messages')) ?> |
-<?php echo html::anchor('phone_invoices/show_user_details/' . $phone_invoice_user->id . '/pays', __('Pays')) ?>
+<?php echo html::anchor('phone_invoices/show_user_details/' . $phone_invoice_user->id . '/pays', __('Pays')) ?> | 
+<?php echo html::anchor('phone_invoices/show_user_details/' . $phone_invoice_user->id . '/thirdparty_pays', __('Third party pays')) ?>
 <br /><br />
 <h2><?php echo $heading; ?></h2><br />
 

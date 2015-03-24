@@ -96,6 +96,10 @@ class Phone_invoice_user_Model extends ORM
 							(SELECT IFNULL(SUM( price ), 0)
 							FROM phone_connections
 							WHERE phone_invoice_user_id =piu.id AND private = 1)
+							+
+							(SELECT IFNULL(SUM( price ), 0)
+							FROM phone_thirdparty_pays
+							WHERE phone_invoice_user_id =piu.id AND private = 1)
 						)  * (1 + vr.vat_rate)
 						+
 						(SELECT IFNULL(SUM( price ), 0)
@@ -184,6 +188,10 @@ class Phone_invoice_user_Model extends ORM
 								WHERE phone_invoice_user_id =piu.id AND private = 1)
 								+
 								(SELECT IFNULL(SUM( price ), 0)
+								FROM phone_thirdparty_pays
+								WHERE phone_invoice_user_id =piu.id AND private = 1)
+								+
+								(SELECT IFNULL(SUM( price ), 0)
 								FROM phone_connections
 								WHERE phone_invoice_user_id =piu.id AND private = 1)
 							)  * (1 + vr.vat_rate)
@@ -245,6 +253,10 @@ class Phone_invoice_user_Model extends ORM
 									+
 									(SELECT IFNULL(SUM( price ), 0)
 									FROM phone_roaming_sms_messages
+									WHERE phone_invoice_user_id =piu.id AND private = 1)
+									+
+									(SELECT IFNULL(SUM( price ), 0)
+									FROM phone_thirdparty_pays
 									WHERE phone_invoice_user_id =piu.id AND private = 1)
 									+
 									(SELECT IFNULL(SUM( price ), 0)
@@ -352,6 +364,10 @@ class Phone_invoice_user_Model extends ORM
 										WHERE phone_invoice_user_id =piu.id AND private = 1)
 										+
 										(SELECT IFNULL(SUM( price ), 0)
+										FROM phone_thirdparty_pays
+										WHERE phone_invoice_user_id =piu.id AND private = 1)
+										+
+										(SELECT IFNULL(SUM( price ), 0)
 										FROM phone_connections
 										WHERE phone_invoice_user_id =piu.id AND private = 1)
 									) * (1 + vr.vat_rate / 100)
@@ -421,6 +437,16 @@ class Phone_invoice_user_Model extends ORM
 						FROM phone_pays
 						WHERE phone_invoice_user_id=" . $this->id . " AND private=1
 					) AS phone_pays_private,
+					
+					(
+						SELECT IFNULL(SUM(price), 0)
+						FROM phone_thirdparty_pays
+						WHERE phone_invoice_user_id=" . $this->id . " AND private=0
+					) AS phone_thirdparty_pays_company,(
+						SELECT IFNULL(SUM(price), 0)
+						FROM phone_thirdparty_pays
+						WHERE phone_invoice_user_id=" . $this->id . " AND private=1
+					) AS phone_thirdparty_pays_private,
 
 					(
 						SELECT IFNULL(SUM(price), 0)
@@ -479,6 +505,12 @@ class Phone_invoice_user_Model extends ORM
 						FROM phone_pays
 						WHERE phone_invoice_user_id=" . $this->id . "
 					) AS phone_pays_private,
+					
+					(
+						SELECT IFNULL(SUM(price), 0)
+						FROM phone_thirdparty_pays
+						WHERE phone_invoice_user_id=" . $this->id . "
+					) AS phone_thirdparty_pays_private,
 
 					(
 						SELECT IFNULL(SUM(price), 0)
@@ -521,6 +553,11 @@ class Phone_invoice_user_Model extends ORM
 						(
 							SELECT IFNULL(SUM(price), 0)
 							FROM phone_vpn_calls
+							WHERE phone_invoice_user_id=" . $this->id . " AND private=1
+						) +
+						(
+							SELECT IFNULL(SUM(price), 0)
+							FROM phone_thirdparty_pays
 							WHERE phone_invoice_user_id=" . $this->id . " AND private=1
 						) +
 						(

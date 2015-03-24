@@ -1250,16 +1250,29 @@ class Export_Controller extends Controller
 			$page .= '</tr>';
 		}
 		
+		$total_price_vat = $invoice->get_total_price_vat();
+		
+		$total_rounded_price_vat = Invoice_Model::get_rounded_price(
+			$total_price_vat,
+			$invoice->rounding_type
+		);
+		
+		$rounding_amount = round($total_rounded_price_vat - $total_price_vat, 2);
+		
 		//items total
 		$page .= '<tr>';
 		$page .= '<td colspan="3" class="lastleft">' . __('Items total') . '</td>';
 		$page .= '<td colspan="2" class="last">' . money::format($invoice->get_total_price()) . '</td>';
 		$page .= '<td colspan="2"  class="last">' . money::format($invoice->get_total_vat()) . '</td>';
-		$page .= '<td class="lastright">' . money::format($invoice->get_total_price_vat()) . '</td>';
+		$page .= '<td class="lastright">' . money::format($total_price_vat) . '</td>';
+		$page .= '</tr>';
+		$page .= '<tr>';
+		$page .= '<td colspan="7" class="left">' . __('Rounding') . '</td>';
+		$page .= '<td class="right">' . money::format($rounding_amount) . '</td>';
 		$page .= '</tr>';
 		$page .= '<tr>';
 		$page .= '<td colspan="7" class="left"><b>' . __('Amount to pay') . '</b></td>';
-		$page .= '<td class="right"><b>' . money::format($invoice->get_total_price_vat()) . '</b></td>';
+		$page .= '<td class="right"><b>' . money::format($total_rounded_price_vat) . '</b></td>';
 		$page .= '</tr>';
 		$page .= '</table></td></tr>';
 		

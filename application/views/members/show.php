@@ -13,6 +13,12 @@
 		<th><?php echo __('Member ID')?></th>
 		<td><?php echo $member->id ?></td>
 	</tr>
+	<?php if ($member->contract_nr): ?>
+	<tr>
+		<th><?php echo __('Contract number')?></th>
+		<td><?php echo $member->contract_nr ?></td>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Member name') ?></th>
 		<td><?php echo $member->name ?></td>

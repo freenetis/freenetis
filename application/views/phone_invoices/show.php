@@ -1,5 +1,11 @@
 <h2><?php echo __('Detail of invoice') ?> <?php echo $phone_invoice->id; ?></h2><br />
 
+<?php 
+if (!$phone_invoice->locked):
+	echo html::anchor('phone_invoices/add_credit_note/' . $phone_invoice->id, __('Add credit note to phone invoice')); ?>
+<br /><br />
+<?php endif; ?>
+
 <table class="extended" cellspacing="0">
 	<tr>
 		<th><?php echo __('ID') ?></th>
@@ -47,7 +53,7 @@
 				!$phone_invoice->is_paid_company()): ?>
 	<tr>
 		<th><?php echo html::image(array('src' => 'media/images/states/locked.png')); ?></th>
-		<th><?php echo html::anchor('phone_invoices/lock_set/' . $phone_invoice->id, $phone_invoice->locked ? __('Unlock invoice') : __('Lock invoice')) ?></th>
+		<th><?php echo ($unassigned_pays_count + $unassigned_thirdparty_pays_count? __('Assign pays before locking invoice') : html::anchor('phone_invoices/lock_set/' . $phone_invoice->id, $phone_invoice->locked ? __('Unlock invoice') : __('Lock invoice'))) ?></th>
 	</tr>
 	<?php endif; ?>
 	
@@ -92,6 +98,21 @@
 	<?php endif; ?>
 	
 </table><br />
+
+<?php if ($unassigned_pays_count + $unassigned_thirdparty_pays_count): ?>
+
+<h2><?php echo __('Assign pays to phone numbers') ?></h2><br />
+
+<?php if ($unassigned_pays_count): ?>
+<?php echo $unassigned_pays_grid ?>
+<br />
+<?php endif; ?>
+<?php if ($unassigned_thirdparty_pays_count): ?>
+<?php echo $unassigned_thirdparty_pays_grid ?>
+<br />
+<?php endif;
+endif; ?>
+
 
 <h2><?php echo __('Phone groups in invoice') ?></h2><br />
 <?php if ($unassigned):

@@ -32,6 +32,7 @@ require_once "Vpn_Call_Service.php";
  * @property-read array $internet
  * @property-read array $smss
  * @property-read array $pays
+ * @property-read array $thirdparty_pays
  * @property-read array $roaming_smss
  */
 class Services
@@ -72,6 +73,11 @@ class Services
      * @var array
      */
     protected $pays;
+	/**
+	 * Platby třetím stranám
+	 * @var array
+	 */
+    protected $thirdparty_pays;
     /**
      * Roamingoé sms
      * @var array
@@ -109,6 +115,7 @@ class Services
         $this->fixed_calls = array();
         $this->internet = array();
         $this->pays = array();
+		$this->thirdparty_pays = array();
         $this->vpn_calls = array();
         $this->roaming_smss = array();
         $this->smss = array();
@@ -178,6 +185,11 @@ class Services
     public function add_pay(Pay_Service $pay)
     {
         $this->pays[] = $pay;
+    }
+	
+	public function add_thirdparty_pay(Thirdparty_Pay_Service $pay)
+    {
+        $this->thirdparty_pays[] = $pay;
     }
 
     public function add_internet(Internet_Service $internet)

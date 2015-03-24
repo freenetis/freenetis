@@ -2580,7 +2580,7 @@ class Invoices_Controller extends Controller
 				$date_inv
 			);
 			
-			$invoice_model->transaction_start();
+			$invoice->transaction_start();
 			
 			// account assignment  of invoice is not set
 			if (!$invoice->account_assignment_id)
@@ -2628,13 +2628,13 @@ class Invoices_Controller extends Controller
 
 			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
 			
-			$invoice_model->transaction_commit();
+			$invoice->transaction_commit();
 			
 			return count($amounts);
 		}
 		catch (Exception $e)
 		{
-			$invoice_model->transaction_rollback();
+			$invoice->transaction_rollback();
 			throw $e;
 		}
 	}

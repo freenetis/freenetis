@@ -10,7 +10,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
 	
-	var types = <?php echo $types ?>;
+	/*var types = <?php echo $types ?>;
 	var files = <?php echo $files ?>;
 	
 	// disable since and until form fields if whitelist is permanent
@@ -51,5 +51,5 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				break;
 		}
 		
-	}).trigger('change');
+	}).trigger('change');*/
 	

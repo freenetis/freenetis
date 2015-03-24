@@ -1172,7 +1172,7 @@ class Export_Controller extends Controller
 		$page .= '<td class="date">' . 
 					date('d.m.Y', strtotime($invoice->date_inv)) . '</td></tr>';
 
-		$page .= '<tr><td>' . __('Payment date') . ':</td>';
+		$page .= '<tr><td>' . __('Due date') . ':</td>';
 		$page .= '<td class="date">' . 
 					date('d.m.Y', strtotime($invoice->date_due)) . '</td></tr>';
 

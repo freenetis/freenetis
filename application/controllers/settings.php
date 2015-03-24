@@ -384,6 +384,17 @@ class Settings_Controller extends Controller
 				->label('Page title')
 				->rules('length[3,40]|required')
 				->value(Settings::get('title'));
+		
+		$theme_colors = array
+		(
+			'orange'	=> __('Orange'),
+			'blue'		=> __('Blue')
+		);
+		
+		$this->form->dropdown('theme_color')
+			->options($theme_colors)
+			->selected(Settings::get('theme_color'))
+			->rules('required');
 
 		$countries = ORM::factory('country')->select_list('id', 'country_name');
 

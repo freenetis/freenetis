@@ -235,6 +235,9 @@ class Settings
 		'self_registration_enable_approval_without_registration' => 1,
 		'self_registration_enable_additional_payment' => 1,
 		
+		// theme color
+		'theme_color'						=> 'orange',
+		
 		// default title of system
 		'title'								=> 'FreenetIS',
 		

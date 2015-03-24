@@ -106,7 +106,7 @@ input.v.error {
 	max-width:1360px;
 	width:auto;
 	margin:auto;
-	background:#ffffff url(../images/layout/bg-main250.jpg) left top repeat-y;
+	background:#ffffff url(../images/layout/orange/bg-main250.jpg) left top repeat-y;
 	border: 1px solid #ccc;
 	border-top-width: 0;
 	border-bottom-width: 0;
@@ -123,7 +123,7 @@ input.v.error {
 #header {
 	position:relative;
 	height:90px;
-	background: url(../images/layout/bg_header.png) repeat-x;
+	background: url(../images/layout/orange/bg_header.png) repeat-x;
 	border-bottom:1px #CCCCCC solid;
 }
 
@@ -164,7 +164,7 @@ input.v.error {
 	height:35px;
 	bottom:0px;
 	left:0px;
-	background: url(../images/layout/bg_footer.jpg) top repeat-x;
+	background: url(../images/layout/orange/bg_footer.jpg) top repeat-x;
 	border-top:1px #CCCCCC solid;
 	width:100%;
 }
@@ -180,7 +180,7 @@ input.v.error {
 /* ------- BOXES ------ */
 /* ------------------------ */
 #header .separator1 {
-	background:url(../images/layout/header_separator.jpg);
+	background:url(../images/layout/orange/header_separator.jpg);
 	width:3px;
 	height:77px;
 	position:absolute;
@@ -191,7 +191,7 @@ input.v.error {
 	position:absolute;
 	top:11px;
 	right:110px;
-	background:url(../images/layout/header_map.jpg) no-repeat;
+	background:url(../images/layout/orange/header_map.jpg) no-repeat;
 	width:332px;
 	height:77px;
 }
@@ -227,7 +227,7 @@ input.v.error {
 	width:85px;
 }
 #header .logout div {
-	background:url(../images/layout/ico_logout.png) right 0px no-repeat;
+	background:url(../images/layout/orange/ico_logout.png) right 0px no-repeat;
 	padding-right: 1.5em;
 	margin-right: 1.5em;
 }
@@ -329,7 +329,7 @@ h1#logo {
 	position:absolute;
 	top:24px;
 	left:18px;
-	background:url(../images/layout/logo_freenetis.jpg);
+	background:url(../images/layout/orange/logo_freenetis.jpg);
 	width:212px;
 	height:49px;
 }
@@ -347,7 +347,7 @@ h3 {
 	padding-bottom:5px;
 }
 .status span.logged_user {
-	background: url(../images/layout/ico_user.gif) no-repeat;
+	background: url(../images/layout/orange/ico_user.gif) no-repeat;
 	padding-left:20px;
 	color:#B3B3B3;
 	line-height: 20px;
@@ -379,7 +379,7 @@ a:hover {
 	list-style-type:none;
 }
 #menu ul ul li {
-	background:url(../images/layout/bull.gif) 0px 6px no-repeat;
+	background:url(../images/layout/orange/bull.gif) 0px 6px no-repeat;
 	padding-left:15px;
 }
 #menu li h2 {
@@ -393,40 +393,40 @@ a:hover {
 	padding-left:30px;
 	padding-top:10px;
 	list-style-type:none;
-	background: #FFFFFF url(../images/layout/bg-gray2.gif) repeat-x;
+	background: #FFFFFF url(../images/layout/orange/bg-gray2.gif) repeat-x;
 	border:1px #ebebeb solid;
 	margin-bottom:10px;
 }
 
 #menu li.favourites {
-	background: #FFFFFF url(../images/menu/favourites.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/favourites.png) 5px 5px no-repeat;
 }
 #menu li.account {
-	background: #FFFFFF url(../images/menu/profile.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/profile.png) 5px 5px no-repeat;
 }
 #menu li.transfer {
-	background: #FFFFFF url(../images/menu/money.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/money.png) 5px 5px no-repeat;
 }
 #menu li.users {
-	background: #FFFFFF url(../images/menu/users.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/users.png) 5px 5px no-repeat;
 }
 #menu li.approval {
-	background: #FFFFFF url(../images/menu/approval.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/approval.png) 5px 5px no-repeat;
 }
 #menu li.networks {
-	background: #FFFFFF url(../images/menu/network.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/network.png) 5px 5px no-repeat;
 }
 #menu li.administration {
-	background: #FFFFFF url(../images/menu/administration.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/administration.png) 5px 5px no-repeat;
 }
 #menu li.redirection {
-	background: #FFFFFF url(../images/menu/redirections.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/redirections.png) 5px 5px no-repeat;
 }
 #menu li.backup {
-	background: #FFFFFF url(../images/menu/backup.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/backup.png) 5px 5px no-repeat;
 }
 #menu li.help {
-	background: #FFFFFF url(../images/menu/help.png) 5px 5px no-repeat;
+	background: #FFFFFF url(../images/menu/orange/help.png) 5px 5px no-repeat;
 }
 #a_show_menu {
 	/* only for mobile phones */

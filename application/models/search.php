@@ -59,6 +59,14 @@ class Search_Model extends Model
 		),
 		array
 		(
+			'method' => 'member_contract_nr',
+			'model' => 'member',
+			'weight' => 0.1,
+			'limit_weight' => 0.5,
+			'access' => array('Members_Controller', 'members')
+		),
+		array
+		(
 			'method' => 'member_variable_symbol',
 			'model' => 'member',
 			'weight' => 0.1,
@@ -326,6 +334,44 @@ class Search_Model extends Model
 				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
 				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
 				WHERE m.id LIKE ? COLLATE utf8_general_ci
+				GROUP BY m.id
+				ORDER BY ABS(LENGTH(value) - " . mb_strlen($keyword) . ")
+		".$sql_limit, array
+		(
+			" (" . __('I') . ")",
+			Config::get('lang'),
+			"$keyword%"
+		));
+	}
+	
+	/**
+	 * Searchs in members by contract number
+	 *
+	 * @author Michal Kliment
+	 * @param string $keyword
+	 * @return MySQL_Result object
+	 */
+	public function member_contract_nr($keyword, $limit = null)
+	{
+		$sql_limit = '';
+		if ($limit)
+		{
+			$sql_limit = ' LIMIT '.$limit;
+		}
+		
+		return $this->db->query("
+				SELECT m.id, m.id AS value,
+					CONCAT('ID ',m.id,', ',s.street,' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
+					'members/show/' AS link FROM members m
+				JOIN enum_types e ON m.type = e.id
+				LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
+				JOIN address_points ap ON m.address_point_id = ap.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				JOIN towns tw ON ap.town_id = tw.id
+				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
+				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
+				WHERE m.contract_nr LIKE ? COLLATE utf8_general_ci
 				GROUP BY m.id
 				ORDER BY ABS(LENGTH(value) - " . mb_strlen($keyword) . ")
 		".$sql_limit, array

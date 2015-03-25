@@ -2794,6 +2794,8 @@ class Members_Controller extends Controller
 					}
 
 					$member->type = $form_data['type'];
+					
+					$member->contract_nr = $form_data['contract_nr'];
 
 					// access control
 					if ($this->acl_check_new('Members_Controller', 'organization_id'))

@@ -23,7 +23,7 @@ $upgrade_sql['1.2.0~alpha10'] = array
 	"CREATE TABLE IF NOT EXISTS `contracts` (
 	  `id` int(11) NOT NULL AUTO_INCREMENT,
 	  `number` varchar(255) COLLATE utf8_czech_ci NOT NULL,
-	  `order_number` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL
+	  `order_number` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
 	  PRIMARY KEY (`id`),
 	  KEY `number` (`number`),
 	  KEY `order_number` (`order_number`)

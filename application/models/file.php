@@ -32,6 +32,7 @@
  * @property File_category_Model $file_category
  * @property ORM_Iterator $aro_groups
  * @property ORM_Iterator $email_queues
+ * @property ORM_Iterator $contracts
  */
 class File_Model extends ORM
 {	
@@ -40,10 +41,12 @@ class File_Model extends ORM
 									'$file_category' => 'file_category'
 	);
 	
-	protected $has_and_belongs_to_many = array(
-											'files_permissions' => 'aro_groups',
-											'email_queues_attachments' => 'email_queues'
-			);
+	protected $has_and_belongs_to_many = array
+	(
+		'files_permissions' => 'aro_groups',
+		'email_queues_attachments' => 'email_queues',
+		'contracts'
+	);
 	
 	// @todo check the name of this variable when ORM modification is finished
 	protected $omitted_columns = array('data');

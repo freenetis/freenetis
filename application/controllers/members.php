@@ -44,7 +44,7 @@ class Members_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_all(
-			$limit_results = 40, $order_by = 'contract_nr',
+			$limit_results = 40, $order_by = 'contract_order_nr',
 			$order_by_direction = 'ASC', $page_word = 'page', $page = 1,
 			$regs = 0)
 	{
@@ -62,10 +62,11 @@ class Members_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'contract_nr', 'registration', 'name', 'street','redirect',  'street_number',
-			'town', 'quarter', 'ZIP_code', 'entrance_fee',
-			'debt_payment_rate', 'current_credit', 'entrance_date', 'comment',
-			'balance', 'type_name', 'redirect', 'whitelisted'
+			'id', 'contract_nr', 'contract_order_nr', 'registration', 'name',
+			'street','redirect',  'street_number', 'town', 'quarter',
+			'ZIP_code', 'entrance_fee', 'debt_payment_rate', 'current_credit',
+			'entrance_date', 'comment', 'balance', 'type_name', 'redirect',
+			'whitelisted'
 		);
 		
 		// order by check
@@ -215,6 +216,9 @@ class Members_Controller extends Controller
 		
 		$grid->order_field('contract_nr')
 				->label('Contract number');
+		
+		$grid->order_field('contract_order_nr')
+				->label('Contract order number');
 
 		if ($regs)
 		{
@@ -2374,9 +2378,15 @@ class Members_Controller extends Controller
 					->rules('length[3,30]');
 		}
 		
-		$form->input('contract_nr')
-			->label('Contract number')
-			->callback(array($this, 'valid_contract_nr'));
+		$contracts = array
+		(
+			NULL => '----- ' . __('Select contract') . ' -----'
+		) + ORM::factory('contract')->select_list('id', 'number');
+		
+		$form->dropdown('contract_id')
+			->options($contracts)
+			->label('Contract')
+			->add_button('contracts');
 
 		$form->group('Login data');
 		
@@ -2795,7 +2805,7 @@ class Members_Controller extends Controller
 
 					$member->type = $form_data['type'];
 					
-					$member->contract_nr = $form_data['contract_nr'];
+					$member->contract_id = $form_data['contract_id'];
 
 					// access control
 					if ($this->acl_check_new('Members_Controller', 'organization_id'))
@@ -3151,10 +3161,16 @@ class Members_Controller extends Controller
 					->value($member->vat_organization_identifier);
 		}
 		
-		$form->input('contract_nr')
-			->label('Contract number')
-			->value($member->contract_nr)
-			->callback(array($this, 'valid_contract_nr'));
+		$contracts = array
+		(
+			NULL => '----- ' . __('Select contract') . ' -----'
+		) + ORM::factory('contract')->select_list('id', 'number');
+		
+		$form->dropdown('contract_id')
+			->options($contracts)
+			->selected($member->contract_id)
+			->label('Contract')
+			->add_button('contracts');
 			
 		if ($this->acl_check_edit(get_class($this), 'address', $member->id))
 		{	
@@ -3731,7 +3747,7 @@ class Members_Controller extends Controller
 					if ($this->acl_check_edit(get_class($this),'comment',$member->id))
 						$member->comment = $form_data['comment'];
 					
-					$member->contract_nr = $form_data['contract_nr'];
+					$member->contract_id = $form_data['contract_id'];
 
 					$entrance_date_changed = FALSE;
 
@@ -4714,36 +4730,6 @@ class Members_Controller extends Controller
 		}
 	}
 	
-	public function valid_contract_nr ($input = NULL)
-	{
-		// validators cannot be accessed
-		if (empty($input) || !is_object($input))
-		{
-			self::error(PAGE);
-		}
-		
-		$contract_nr = trim($input->value);
-		
-		if ($contract_nr != '')
-		{
-			if (!valid::alpha_numeric($contract_nr))
-			{
-				$input->add_error('required', __('This field can contain only alphanumeric characters.'));
-			}
-			
-			$member_model = new Member_Model();
-			
-			$member = $member_model
-				->like('contract_nr', $contract_nr)
-				->find();
-			
-			if ($member->id && $member->id != $this->_member_id)
-			{
-				$input->add_error('required', __('Contrack with this number already exists.'));
-			}
-		}
-	}
-	
 	/**
 	 * Static function for creating filter form
 	 * due to this filter is used in multiple controllers
@@ -4767,6 +4753,9 @@ class Members_Controller extends Controller
 		
 		$filter_form->add('contract_nr')
 				->label('Contract number');
+		
+		$filter_form->add('contract_order_nr')
+				->label('Contract order number');
 
 		$filter_form->add('type')
 				->type('select')

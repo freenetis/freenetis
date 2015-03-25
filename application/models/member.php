@@ -17,7 +17,8 @@
  * @package Model
  * 
  * @property integer $id
- * @property string $contract_nr
+ * @property integer $contract_id
+ * @property Contract_Model $contract
  * @property integer $user_id
  * @property boolean $registration
  * @property string $name
@@ -110,7 +111,10 @@ class Member_Model extends ORM
 		'connection_requests', 'members_whitelists', 'phone_groups'
 	);
 	
-	protected $belongs_to = array('address_point', 'user', 'speed_class');
+	protected $belongs_to = array
+	(
+		'address_point', 'user', 'speed_class', 'contract'
+	);
 	
 	/**
 	 * Returns type in string from integer
@@ -254,7 +258,7 @@ class Member_Model extends ORM
 		// query
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
-					surname, firstname, contract_nr,
+					surname, firstname, contract_nr, contract_order_nr,
 					name, street, street_number, town, quarter, variable_symbol, aid, balance,
 					a_comment, a_comments_thread_id, type, entrance_date, leaving_date,
 					redirect_type_id, GROUP_CONCAT(DISTINCT redirect_type SEPARATOR ', ') AS redirect,
@@ -266,7 +270,8 @@ class Member_Model extends ORM
 				(
 					SELECT
 						m.id, m.registration, m.registrations, m.name,
-						u.surname, u.name AS firstname, contract_nr,
+						u.surname, u.name AS firstname,
+						contract_nr, contract_order_nr,
 						s.street, ap.street_number, t.town, t.quarter,
 						vs.variable_symbol, a.id AS aid,
 						a.balance, a_comment,
@@ -290,7 +295,8 @@ class Member_Model extends ORM
 							m.comment, m.entrance_date, m.leaving_date,
 							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
 							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
-							IFNULL(contract_nr, '') AS contract_nr
+							IFNULL(ct.number, '') AS contract_nr,
+							IFNULL(ct.order_number, '') AS contract_order_nr
 						FROM members m
 						LEFT JOIN enum_types e ON m.type = e.id
 						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -301,6 +307,7 @@ class Member_Model extends ORM
 							LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
 							WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 						) mi ON mi.member_id = m.id
+						LEFT JOIN contracts ct ON m.contract_id = ct.id
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
@@ -508,7 +515,8 @@ class Member_Model extends ORM
 								m.organization_identifier, m.vat_organization_identifier,
 								m.comment, m.entrance_date, m.leaving_date,
 								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
-								m.contract_nr
+								IFNULL(ct.number, '') AS contract_nr,
+								IFNULL(ct.order_number, '') AS contract_order_nr
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -519,6 +527,7 @@ class Member_Model extends ORM
 								LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
 								WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 							) mi ON mi.member_id = m.id
+							LEFT JOIN contracts ct ON m.contract_id = ct.id
 						) AS m
 						LEFT JOIN users u ON u.member_id = m.id
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id

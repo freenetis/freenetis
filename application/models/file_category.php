@@ -50,6 +50,9 @@ class File_category_Model extends ORM
 	// Device photos constant
 	const DEVICE_PHOTOS = 3;
 	
+	// Contract scans
+	const CONTRACT_SCANS = 4;
+	
 	/**
 	 * Checks if member has permissions for viewing/editing file category
 	 * 

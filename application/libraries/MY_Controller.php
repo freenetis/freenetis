@@ -1428,6 +1428,14 @@ class Controller extends Controller_Core
 				'administration');
 		}
 		
+		// list of contracts
+		if ($this->acl_check_view('Contracts_Controller', 'contract'))
+		{
+			$menu->addItem(
+				'contracts/show_all', __('Contracts'),
+				'administration');
+		}
+		
 		// list of login logs
 		if ($this->acl_check_view('Login_logs_Controller', 'logs'))
 		{

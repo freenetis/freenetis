@@ -13,11 +13,17 @@
 		<th><?php echo __('Member ID')?></th>
 		<td><?php echo $member->id ?></td>
 	</tr>
-	<?php if ($member->contract_nr): ?>
+	<?php if ($member->contract_id): ?>
 	<tr>
 		<th><?php echo __('Contract number')?></th>
-		<td><?php echo $member->contract_nr ?></td>
+		<td><?php echo $member->contract->number ?></td>
 	</tr>
+	<?php if ($member->contract->order_number): ?>
+	<tr>
+		<th><?php echo __('Contract order number')?></th>
+		<td><?php echo $member->contract->order_number ?></td>
+	</tr>
+	<?php endif ?>
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Member name') ?></th>

@@ -15,15 +15,14 @@
 	</tr>
 	<?php if ($member->contract_id): ?>
 	<tr>
-		<th><?php echo __('Contract number')?></th>
-		<td><?php echo $member->contract->number ?></td>
+		<th><?php echo __('Contract')?></th>
+		<td>
+			<b><?php echo html::anchor(
+				'contracts/show/'.$member->contract_id,
+				$member->contract
+					); ?></b>
+		</td>
 	</tr>
-	<?php if ($member->contract->order_number): ?>
-	<tr>
-		<th><?php echo __('Contract order number')?></th>
-		<td><?php echo $member->contract->order_number ?></td>
-	</tr>
-	<?php endif ?>
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Member name') ?></th>

@@ -902,6 +902,7 @@ $lang = array
 	'detail of access control group of users' => 'Detail přístupové skupiny uživatelů',
 	'detail of access control rule' => 'Detail přístupového pravidla',
 	'detail of account assignment' => 'Detail předkontace',
+	'detail of contract' => 'Detail smlouvy',
 	'detail of invoice' => 'Detail faktury',
 	'detail of invoice for phone group' => 'Detail faktury pro telefonní skupinu',
 	'detail of order' => 'Detail zakázky',

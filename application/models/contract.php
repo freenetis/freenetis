@@ -26,6 +26,16 @@ class Contract_Model extends ORM
 {
 	protected $has_and_belongs_to_many = array('files');
 	
+	public function __toString()
+	{
+		$val = $this->number;
+		
+		if ($this->order_number)
+			$val .= ' (' . $this->order_number . ')';
+		
+		return $val;
+	}
+	
 	/**
 	 * Returns all contracts
 	 * 

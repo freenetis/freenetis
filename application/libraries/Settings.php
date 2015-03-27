@@ -116,6 +116,9 @@ class Settings
 		// ID of bank account that is shown on registration (if null random is used)
 		'export_header_bank_account'		=> NULL,
 		
+		// default fee date to
+		'fee_default_date_to'				=> '2033-12-31',
+		
 		// finance is enabled by default
 		'finance_enabled'					=> TRUE,
 		

@@ -3011,7 +3011,17 @@ class Invoices_Controller extends Controller
 				$from_time = strtotime($from_date);
 				$to_time = strtotime($to_date);
 				
-				$period = __(date('F', $from_time)) . ' - ' . __(date('F', $to_time)) . ' ' . date('Y', $from_time);
+				$from_month = __(date('F', $from_time));
+				$to_month = __(date('F', $to_time));
+				
+				if ($from_month != $to_month)
+				{
+					$period = __(date('F', $from_time)) . ' - ' . __(date('F', $to_time)) . ' ' . date('Y', $from_time);
+				}
+				else
+				{
+					$period = __(date('F', $from_time)) . ' ' . date('Y', $from_time);
+				}
 				
 				$invoice->text = __('We invoice you for period') . ' ' . $period . ':';
 

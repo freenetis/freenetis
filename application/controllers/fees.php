@@ -205,6 +205,8 @@ class Fees_Controller extends Controller
 			) + $enum_type_model->get_values($enum_type_name->id);
 		}
 		
+		$association = new Member_Model(Member_Model::ASSOCIATION);
+		
 		$form = new Forge();
 		
 		$form->dropdown('type_id')
@@ -221,11 +223,13 @@ class Fees_Controller extends Controller
 		$form->date('from')
 			->rules('required')
 			->callback(array($this, 'valid_interval'))
-			->label('Date from');
+			->label('Date from')
+			->value(strtotime($association->entrance_date));
 		
 		$form->date('to')
 			->rules('required')
-			->label('Date to');
+			->label('Date to')
+			->value(strtotime(Settings::get('fee_default_date_to')));
 		
 		$form->input('default_duration')				
 			->rules('valid_numeric')

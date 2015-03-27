@@ -2763,14 +2763,17 @@ class Invoices_Controller extends Controller
 	 * 
 	 * @author Jan Dubina, Michal Kliment
 	 */
-	public static function invoice_fees()
+	public function invoice_fees()
 	{
 		try
 		{
 			$members_fee_model = new Members_fee_Model();
 
 			$members_fees = $members_fee_model
+				->join('members', 'member_id', 'members.id', 'LEFT')
+				->join('contracts', 'members.contract_id', 'contracts.id', 'LEFT')
 				->where('invoicing_auto', TRUE)
+				->orderby('contracts.order_number')
 				->find_all();
 
 			foreach ($members_fees as $members_fee)

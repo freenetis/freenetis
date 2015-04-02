@@ -59,6 +59,9 @@
  * @property integer $automatically_generated
  * @property integer $status
  * @property integer $payment_method
+ * @property string $bank
+ * @property string $swift
+ * @property string $iban
  * @property string $account_nr
  * @property double $var_sym
  * @property double $con_sym

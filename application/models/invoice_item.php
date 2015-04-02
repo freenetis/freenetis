@@ -118,6 +118,22 @@ class Invoice_item_Model extends ORM
 	}
 	
 	/**
+	 * Returns unit price of item without VAT
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function get_unit_price()
+	{
+		return money::get_price(
+			$this->price, 
+			$this->vat_included, 
+			$this->vat_rate->vat_rate,
+			$this->invoice->discount
+		);
+	}
+	
+	/**
 	 * Returns final price of item without VAT
 	 * 
 	 * @author Michal Kliment

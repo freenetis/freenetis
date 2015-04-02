@@ -1042,228 +1042,25 @@ class Export_Controller extends Controller
 	 */
 	private static function get_invoice_html($invoice)
 	{
-		$prices = $invoice->get_vat_prices();
-			
 		$page_width = '18cm';
 		$page_height = '25.5cm';
 		
-		// html head
-		$page = '<!doctype html><html>';
-		$page .= '<head>';
-		$page .= "<title>".__('Invoice'). '</title>';
-		$page .= "<STYLE type=\"text/css\">
-					p { font-size: 10px; padding: 0; margin: 0}
-					table { font-size:12px; width:100%; border-collapse:collapse; }
-					td { vertical-align:top; }
-					table.main { border:1px solid black; height:25cm; min-height:25cm; }
-					table.main td { padding:10px 25px 5px 25px; border:1px solid black; }
-					table.main td.bold { border:3px solid black; }
-					table.main td.nopad { padding:10px 0px 5px 0px; }
-					table.main td.foot { padding:10px 0px 70px 25px; }
-					table.main td.middle { height:100%; min-height:100%; }
-					table.in { width:7.6cm; border:none; }
-					table.in td { padding:0px; border:none; }
-					table.in td.right { width:50%; text-align:right; }
-					table.in td.paym { width:2cm; text-align:right; }
-					table.in td.date { width:2cm; border: 1px solid black; text-align:center; }
-					table.in td.ba { width:2cm; padding:0px; border:none; }
-					table.in td.account { width:4cm; text-align:right; border: 1px solid black; padding-right: 5px; }
-					table.in td.bank { width:1.5cm; border: 1px solid black; padding-left: 5px; }
-					table.in2 { height:100%; min-height:100%; }
-					table.in2 td { padding:0px; border:none; }
-					table.in2 td.issuer { width:1.5cm; }
-					table.in2 td.text { height:100%; min-height:100%; vertical-align:bottom; }
-					table.items { width:17.96cm; border:none; }
-					table.items td { border:none; padding: 1px; padding-right: 10px; text-align:right; }
-					table.items td.dname { width:30%; text-align:left; padding:0px 0px 5px 25px; }
-					table.items td.quan { width:8%; padding-bottom:5px; }
-					table.items td.unitp { width:10%; padding-bottom:5px }
-					table.items td.disc { width:6%; padding-bottom:5px }
-					table.items td.price { padding-bottom:5px }
-					table.items td.vatp { width:7%; padding-bottom:5px }
-					table.items td.vat { padding-bottom:5px }
-					table.items td.total { width:15%; padding:0px 25px 5px 0px; }
-					table.items td.right {  padding-right:25px; }
-					table.items td.left {  padding-left:25px; text-align:left; }
-					table.items td.last { border-top: 1px solid black; padding: 5px 10px 2px 0px; }
-					table.items td.lastright { border-top: 1px solid black; padding:5px 25px 2px 0px; }
-					table.items td.lastleft { border-top: 1px solid black; padding:5px 0px 2px 25px; text-align:left; }
-					table.items td.text {  padding:10px 25px 10px 25px; text-align:left; border-top: 1px solid black; }
-					table.items td.recap {  width:40%; padding:0px 0px 0px 25px; text-align:left; }
-					table.head { font-size:18px; border:none; }
-					table.head td.right { text-align:right; }
-				  </STYLE>";
-		$page .= '</head>';
-		$page .= '<body>';
-		$page .= '<div style="width: ' . $page_width . 
-							'; height: ' . $page_height . 
-							'; min-height: ' . $page_height . ';">';
-
-		//header
-		$page .= '<table class="head">';
-		$page .= '<tr><td><b>' .$invoice->assoc_name . '</b></td>';
-		$page .= '<td class="right"><b>';
-		$page .= __('Tax invoice no');
-		$page .= '&nbsp;' . $invoice->invoice_nr . '</b></td></tr>';
-		$page .= '</table>';
+		// logo
+		$logo_exists = file_exists(Settings::get('registration_logo'));
 		
-		//main table
-		$page .= '<table class="main">';
-		$page .= '<tr><td rowspan=3>';
-		
-		//contractor
-		$page .= '<p>' . __('Contractor') . '</p>';
-		
-		//logo
-		$logo = Settings::get('registration_logo');
-		$logo_exists = file_exists($logo);
-		
-		if ($logo_exists)
-		{
-			$page .= '<table class="in"><tr><td>' .
-					'<img src="' . url_lang::base() . 'export/logo" alt="logo">' .
-					'</td><td>';
-		}
-		
-		//association info
-		$page .= '<b>' . $invoice->assoc_name . '<br>';
-		$page .= $invoice->assoc_street . ' ' .
-				$invoice->assoc_street_number . '<br>';
-		$page .= $invoice->assoc_town .
-					', ' . $invoice->assoc_zip_code . '</b><br><br>';
-		
-		$page .= __('Organization identifier') . ':&nbsp;' . 
-					$invoice->assoc_organization_identifier . '<br>';
-		$page .= __('VAT organization identifier') . ':&nbsp;' . 
-					$invoice->assoc_vat_organization_identifier . '<br>';
-		
-		$page .= __('Phone') . ':&nbsp;' . $invoice->assoc_phone_number . '<br>';
-		$page .= __('E-mail') . ':&nbsp;' . $invoice->assoc_email . '<br>';
-		
-		if ($logo_exists)
-		{
-			$page .= '</td></tr></table>';
-		}
-		
-		//account number
 		$account_nr = null;
 		$bank_code = null;
 
 		if (!empty($invoice->account_nr))
 			@list($account_nr, $bank_code) = explode('/', $invoice->account_nr);
 		
-		$page .= '<br>';
-		$page .= '<table class="in">';
-		$page .= '<tr><td class="ba">' . __('Account number') . ':</td>';
-		$page .= '<td class="account">' . $account_nr . '</td>';
-		$page .= '<td class="bank">' . $bank_code . '</td></tr>';
-		$page .= '</table>';
-		$page .= '<br>';
+		$payment_method = Invoice_Model::get_payment_method(
+			$invoice->payment_method
+		);
 		
-		//payment type
-		$invoice_model = new Invoice_Model();
-		
-		$page .= '<table class="in">';
-		$page .= '<tr><td>' . __('Payment method') . ':</td>';
-		$page .= '<td class="paym">' . $invoice_model->get_payment_method($invoice->payment_method) . '</td></tr>';
-		
-		//dates
-		$page .= '<tr><td>' . __('Issue date') . ':</td>';
-		$page .= '<td class="date">' . 
-					date('d.m.Y', strtotime($invoice->date_inv)) . '</td></tr>';
-
-		$page .= '<tr><td>' . __('Due date') . ':</td>';
-		$page .= '<td class="date">' . 
-					date('d.m.Y', strtotime($invoice->date_due)) . '</td></tr>';
-
-		$page .= '<tr><td>' . __('vat date') . ':</td>';
-		$page .= '<td class="date">' . 
-					date('d.m.Y', strtotime($invoice->date_vat)) . '</td></tr></table>';
-		$page .= '</td>';
-		
-		//variable, specific, constant symbols and order number
-		$page .= '<td>';
-		$page .= '<table class="in">';
-		$page .= '<tr><td>' . __('Variable symbol') . ':</td>';
-		$page .= '<td class="right">' . $invoice->var_sym . '</td></tr>';
-		$page .= '<tr><td>' . __('Specific symbol') . ':</td>';
-		$page .= '<td class="right">' . $invoice->spec_sym . '</td></tr>';
-		$page .= '<tr><td>' . __('Constant symbol') . ':</td>';
-		$page .= '<td class="right">' . $invoice->con_sym . '</td></tr>';
-		$page .= '<tr><td>' . __('Order nr.') . ':</td>';
-		$page .= '<td class="right">' . $invoice->order_nr . '</td></tr>';
-		$page .= '</table>';
-		$page .= '</td></tr>';
-		
-		//partner info
-		$page .= '<tr><td class="bold"><p>';
-		$page .= __('Customer');
-				
-		$page .= '</p>';
-		$page .= '<b>' . $invoice->partner_name . '<br>';
-		$page .= $invoice->partner_street . ' ' .
-				$invoice->partner_street_number. '<br>';
-		$page .= $invoice->partner_town .
-					', ' . $invoice->partner_zip_code . '</b><br><br>';
-		
-		$page .= __('Organization identifier') . ':&nbsp;' . 
-					$invoice->partner_organization_identifier . '<br>';
-		$page .= __('VAT organization identifier') . ':&nbsp;' . 
-					$invoice->partner_vat_organization_identifier;
-
-		$page .= '</td></tr>';
-		
-		//end recipient
-		$page .= '<tr><td>';
-		$page .= '<p>';
-		$page .= __('End recipient');
-		$page .= '</p>';
-		$page .= '<br><br><br>';
-		$page .= '</td></tr>';
-		
-		//items header
-		$page .= '<tr><td colspan="2" class="nopad">';
-		$page .= '<table class="items"><tr>';
-		$page .= '<td class="dname">' . __('Delivery name') . '</td>';
-		$page .= '<td class="quan">' . __('Quantity') . '</td>';
-		$page .= '<td class="unitp">' . __('Unit price') . '</td>';
-		$page .= '<td class="disc">' . __('Discount') . '</td>';
-		$page .= '<td class="price">' . __('Price') . '</td>';
-		$page .= '<td class="vatp">%&nbsp;' . __('VAT') . '</td>';
-		$page .= '<td class="vat">' . __('VAT') . '</td>';
-		$page .= '<td class="total">' . __($invoice->currency) . '&nbsp;' . 
-						__('Total') . '</td>';
-		$page .= '</tr>';
-		
-		//invoice text
-		$page .= '<tr><td colspan="8" class="text">';
-		$page .= $invoice->text . '</td></tr>';
-		
-		foreach ($invoice->invoice_items as $item)
-		{
-			$unit_price = money::get_price($item->price, $item->vat_included, 
-											$item->vat_rate->vat_rate, 
-											$invoice->discount);
-			$price = money::get_price($item->price * $item->quantity,
-										$item->vat_included, 
-										$item->vat_rate->vat_rate, 
-										$invoice->discount);
-			$vat = money::get_vat($item->price * $item->quantity,
-									$item->vat_included, 
-									$item->vat_rate->vat_rate, 
-									$invoice->discount);
-			
-			$page .= '<tr>';
-			$page .= '<td class="left">' . $item->name . '</td>';
-			$page .= '<td>' . $item->quantity . '</td>';
-			$page .= '<td>' . money::format($unit_price) . '</td>';
-			$page .= '<td>' . $invoice->discount * 100 . '%</td>';
-			$page .= '<td>' . money::format($price) . '</td>';
-			$page .= '<td>' . $item->vat_rate->vat_rate_perc . '%</td>';
-			$page .= '<td>' . money::format($vat) . '</td>';
-			$page .= '<td class="right">' . money::format($price + $vat) . '</td>';
-			$page .= '</tr>';
-		}
+		$date_inv = date('d.m.Y', strtotime($invoice->date_inv));
+		$date_due = date('d.m.Y', strtotime($invoice->date_due));
+		$date_vat = date('d.m.Y', strtotime($invoice->date_vat));
 		
 		$total_price_vat = $invoice->get_total_price_vat();
 		
@@ -1272,94 +1069,33 @@ class Export_Controller extends Controller
 			$invoice->rounding_type
 		);
 		
-		$rounding_amount = round($total_rounded_price_vat - $total_price_vat, 2);
+		$rounding_amount = round(
+			$total_rounded_price_vat - $total_price_vat, 2
+		);
 		
-		//items total
-		$page .= '<tr>';
-		$page .= '<td class="lastleft">' . __('Items total') . '</td>';
-		$page .= '<td class="last"></td>';
-		$page .= '<td class="last"></td>';
-		$page .= '<td class="last"></td>';
-		$page .= '<td class="last">' . money::format($invoice->get_total_price()) . '</td>';
-		$page .= '<td colspan="2"  class="last">' . money::format($invoice->get_total_vat()) . '</td>';
-		$page .= '<td class="lastright">' . money::format($total_price_vat) . '</td>';
-		$page .= '</tr>';
-		$page .= '<tr>';
-		$page .= '<td colspan="7" class="left">' . __('Rounding') . '</td>';
-		$page .= '<td class="right">' . money::format($rounding_amount) . '</td>';
-		$page .= '</tr>';
-		$page .= '<tr>';
-		$page .= '<td colspan="7" class="left"><b>' . __('Amount to pay') . '</b></td>';
-		$page .= '<td class="right"><b>' . money::format($total_rounded_price_vat) . '</b></td>';
-		$page .= '</tr>';
-		$page .= '</table></td></tr>';
-		
-		//issuer
 		$user_model = new User_Model();
 		$emails = $user_model->get_user_emails($invoice->issuer_id);
-		$email = $emails->current()->email;
+		$issuer_email = $emails->current() ? $emails->current()->email : '';
 		
-		$page .= '<tr><td colspan="2" class="middle">';
-		$page .= '<table class="in2"><tr>';		
-		$page .= '<td class="issuer">' . __('Issued by') . ':</td>';
-		$page .= '<td>' . $invoice->issuer->name . '&nbsp;' . 
-					$invoice->issuer->surname . '</td>';
-		$page .= '</tr>';
-		$page .= '<tr>';
-		$page .= '<td></td>';
-		$page .= '<td>' . $email . '</td>';
-		$page .= '</tr>';
-		$page .= '<tr>';
-		$page .= '<td></td>';
-		$page .= '<td>';
+		$stamp_exists = file_exists(Settings::get('registration_stamp'));
 		
-		if (file_exists(Settings::get('registration_stamp')))
-		{	
-			$page .= '<img src="' . url_lang::base() . 'export/stamp" alt="stamp">';
-		}
+		$view = new View('export/invoice_html');
+		$view->invoice = $invoice;
+		$view->page_width = $page_width;
+		$view->page_height = $page_height;
+		$view->logo_exists = $logo_exists;
+		$view->account_nr = $account_nr;
+		$view->bank_code = $bank_code;
+		$view->payment_method = $payment_method;
+		$view->date_inv = $date_inv;
+		$view->date_due = $date_due;
+		$view->date_vat = $date_vat;
+		$view->total_rounded_price_vat = $total_rounded_price_vat;
+		$view->rounding_amount = $rounding_amount;
+		$view->issuer_email = $issuer_email;
+		$view->stamp_exists = $stamp_exists;
 		
-		$page .= '</td>';
-		$page .= '</tr>';
-		$page .= '<tr><td colspan="2" class="text">';
-		$page .= Settings::get('invoice_info_text');
-		$page .= '</td></tr></table>';
-		$page .= '</td></tr>';
-		
-		//recapitulation
-		$page .= '<tr><td colspan="2" class="nopad">';
-		$page .= '<table class="items"><tr>';
-		$page .= '<td rowspan="4" class="recap">' . __('Tax recapitulation in') . '&nbsp;' . __($invoice->currency) . ':</td>';
-		$page .= '<td>' . __('Tax base in') . '&nbsp;' . __($invoice->currency) . '</td>';
-		$page .= '<td>' . __('Rate') . '</td>';
-		$page .= '<td>' . __('Tax in') . '&nbsp;' . __($invoice->currency) . '</td>';
-		$page .= '<td class="right">' . __('Total with tax in') . '&nbsp;' . __($invoice->currency) . '</td>';
-		$page .= '</tr>';
-
-		foreach ($prices as $rate)
-		{
-			$page .= '<tr>';
-			$page .= '<td>' . money::format($rate['price']) . '</td>';
-			$page .= '<td>' . $rate['vat_rate_perc'] . '%</td>';
-			$page .= '<td>' . money::format($rate['vat']) . '</td>';
-			$page .= '<td class="right">' . money::format($rate['price_vat']) . '</td>';
-			$page .= '</tr>';
-		}
-		
-		$page .= '</table></td></tr>';
-		
-		//footer
-		$page .= '<tr><td class="foot">' . __('Served to') . ':</td>';
-		$page .= '<td class="foot">'; 
-		$page .= __('Stamp');
-		
-		$page .= ':</td></tr>';
-		$page .= '</table></div>';
-		
-		$page .= '<div style="float:left;font-size: 10px">';
-		$page .= __('Generated by') . ' ' . Settings::get('title') . '.' . '</div>';
-		$page .= '</body></html>';
-		
-		return $page;
+		return $view->render(FALSE);
 	}
 	
 	/**
@@ -1449,7 +1185,18 @@ class Export_Controller extends Controller
 		);
 		
 		// transform it to PDF
-		$mpdf = new mPDF('utf-8', 'A4');
+		$mpdf = new mPDF(
+			'utf-8',	// encoding
+			'A4',		// format
+			0,			// font-size
+			'',			// font-family
+			5,			// margin left
+			5,			// margin right
+			6,			// margin top
+			0,			// margin header
+			0			// margin footer
+		);
+		
 		$mpdf->WriteHTML($html);
 		
 		return $mpdf->Output('', 'S');

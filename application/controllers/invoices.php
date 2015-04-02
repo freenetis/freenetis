@@ -1826,6 +1826,15 @@ class Invoices_Controller extends Controller
 				->options(Invoice_Model::rounding_types())
 				->selected(Settings::get('default_rounding'));
 		
+		$this->form->input('bank')
+				->label('Bank account name');
+		
+		$this->form->input('swift')
+				->label('SWIFT');
+		
+		$this->form->input('iban')
+				->label('IBAN');
+		
 		$this->form->input('account_nr')
 				->label('Account number')
 				->rules('valid_bank_account')
@@ -1984,6 +1993,9 @@ class Invoices_Controller extends Controller
 				if ($form_data['payment_method'] == Invoice_Model::PM_TRANSFER ||
 					$form_data['payment_method'] == Invoice_Model::PM_POSTAL_ORDER)
 				{
+					$invoice->bank = $form_data['bank'];
+					$invoice->swift = $form_data['swift'];
+					$invoice->iban = $form_data['iban'];
 					$invoice->account_nr = $form_data['account_nr'];
 					$invoice->spec_sym = $form_data['spec_sym'];
 					$invoice->con_sym = $form_data['con_sym'];
@@ -2148,6 +2160,18 @@ class Invoices_Controller extends Controller
 				->options(Invoice_Model::rounding_types())
 				->selected($invoice->rounding_type);
 		
+		$this->form->input('bank')
+				->label(__('Bank account name') . ':')
+				->value($invoice->bank);
+		
+		$this->form->input('swift')
+				->label(__('SWIFT') . ':')
+				->value($invoice->swift);
+		
+		$this->form->input('iban')
+				->label(__('IBAN') . ':')
+				->value($invoice->iban);
+		
 		$this->form->input('account_nr')
 				->label(__('Account number') . ':')
 				->rules('valid_bank_account')
@@ -2311,6 +2335,9 @@ class Invoices_Controller extends Controller
 				if ($form_data['payment_method'] == Invoice_Model::PM_TRANSFER ||
 						$form_data['payment_method'] == Invoice_Model::PM_POSTAL_ORDER)
 				{
+					$invoice->bank = $form_data['bank'];
+					$invoice->swift = $form_data['swift'];
+					$invoice->iban = $form_data['iban'];
 					$invoice->account_nr = $form_data['account_nr'];
 					$invoice->spec_sym = $form_data['spec_sym'];
 					$invoice->con_sym = $form_data['con_sym'];
@@ -3061,6 +3088,9 @@ class Invoices_Controller extends Controller
 				$invoice->automatically_generated = TRUE;
 				$invoice->status = Invoice_Model::STATUS_CREATED;
 				$invoice->payment_method = Invoice_Model::PM_TRANSFER;
+				$invoice->bank = $bank_acc->name;
+				$invoice->swift = $bank_acc->SWIFT;
+				$invoice->iban = $bank_acc->IBAN;
 				$invoice->account_nr = $bank_acc->account_nr . '/' . $bank_acc->bank_nr;
 				$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
 				$invoice->rounding_type = Settings::get('default_rounding');

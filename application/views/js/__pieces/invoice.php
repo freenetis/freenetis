@@ -17,12 +17,18 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var pm = $(this).val();
 
 		if ((pm != <?php echo Invoice_Model::PM_TRANSFER ?>) && (pm != <?php echo Invoice_Model::PM_POSTAL_ORDER ?>)) {
+			$('th.bank').parent().hide();
+			$('th.swift').parent().hide();
+			$('th.iban').parent().hide();
 			$('th.account_nr').parent().hide();
 			$('th.var_sym_auto').parent().hide();
 			$('th.var_sym').parent().hide();
 			$('th.spec_sym').parent().hide();
 			$('th.con_sym').parent().hide();
 		} else {
+			$('th.bank').parent().show();
+			$('th.swift').parent().show();
+			$('th.iban').parent().show();
 			$('th.account_nr').parent().show();
 			$('th.var_sym_auto').parent().show();      
 			$('th.spec_sym').parent().show();

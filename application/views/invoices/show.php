@@ -114,6 +114,18 @@
 	<?php if($invoice->payment_method == Invoice_Model::PM_TRANSFER || 
 				$invoice->payment_method == Invoice_Model::PM_POSTAL_ORDER) { ?>
 	<tr class="invoice_payment_info">
+		<th><?php echo __('Bank account name') ?></th>
+		<td><?php echo $invoice->bank ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('SWIFT') ?></th>
+		<td><?php echo $invoice->swift ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
+		<th><?php echo __('IBAN') ?></th>
+		<td><?php echo $invoice->iban ?></td>
+	</tr>
+	<tr class="invoice_payment_info">
 		<th><?php echo __('Account number') ?></th>
 		<td><?php echo $invoice->account_nr ?></td>
 	</tr>

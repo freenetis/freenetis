@@ -516,6 +516,7 @@ $lang = array
 	'balance date' => 'Datum zůstatku',
 	'balance from date' => 'Zůstatek od data',
 	'balance to date' => 'Zůstatek do data',
+	'bank' => 'Banka',
 	'bank account' => 'Bankovní účet',
 	'bank account number in listing (%s) header does not match bank account %s in database!' => 'Číslo bankovního účtu v hlavičce výpisu (%s) neodpovídá bankovnímu účtu (%s) v databázi!',
 	'bank account id' => 'ID bankovního účtu',

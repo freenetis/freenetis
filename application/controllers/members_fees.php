@@ -435,7 +435,7 @@ class Members_fees_Controller extends Controller
 			$grid->field('to');
 
 			$grid->callback_field('year')
-				->callback('members_fee_invoice_item_field', $members_fee, $member)
+				->callback('members_fee_invoice_item_field', $members_fee)
 				->label('Invoice');
 
 			$grid->datasource($invoicing_periods);

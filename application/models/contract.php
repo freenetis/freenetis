@@ -90,4 +90,26 @@ class Contract_Model extends ORM
 		return $this->get_all_contracts(NULL, NULL, NULL, 
 			NULL, $filter_sql)->count();
 	}
+	
+	/**
+	 * Returns select list
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public function select_list()
+	{
+		$list = array();
+		
+		$contracts = $this
+			->orderby('order_number')
+			->find_all();
+		
+		foreach ($contracts as $contract)
+		{
+			$list[$contract->id] = $contract;
+		}
+		
+		return $list;
+	}
 }

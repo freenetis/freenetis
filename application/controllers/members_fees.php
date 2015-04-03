@@ -393,8 +393,6 @@ class Members_fees_Controller extends Controller
 		if (!$members_fee->id)
 			Controller::error (RECORD);
 		
-		$member = $members_fee->member->get_member_joined($members_fee->member_id);
-		
 		// access control
 		if (!$this->acl_check_view('Members_Controller', 'fees', $members_fee->member_id))
 			Controller::error (ACCESS);
@@ -402,18 +400,19 @@ class Members_fees_Controller extends Controller
 		$title = __('Show detail of tariff');
 		
 		// breadcrumbs
-		$breadcrumbs = breadcrumbs::add()->link('members/show_all', 'Members',
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
-				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name $member->surname",
+				->link('members/show/'.$members_fee->member_id,
+						"ID ".$members_fee->member->id." - ".$members_fee->member->name,
 						$this->acl_check_view(
-								'Members_Controller', 'members', $member->id
+								'Members_Controller', 'members', $members_fee->member_id
 						)
 				)
 				->enable_translation()
-				->link('members_fees/show_by_member/' . $member->id, 'Tariffs',
-						$this->acl_check_view('Members_Controller', 'fees', $member->id))
+				->link('members_fees/show_by_member/' . $members_fee->member_id, 'Tariffs',
+						$this->acl_check_view('Members_Controller', 'fees', $members_fee->member_id))
 				->text($members_fee->fee->name . ' (' . $members_fee->fee->fee . ')');
 		
 		// print invocing months only for tariff with invoicing
@@ -480,6 +479,23 @@ class Members_fees_Controller extends Controller
 			if  (!$this->acl_check_new('Members_Controller', 'fees', $member->id))
 				Controller::error (ACCESS);
 			
+			$members_fee_model = new Members_fee_Model();
+			
+			$members_fees = $members_fee_model
+				->where('member_id', $member->id)
+				->orderby('activation_date')
+				->find_all();
+			
+			$activation_date = $member->entrance_date;
+			
+			foreach ($members_fees as $members_fee)
+			{
+				if ($members_fee->deactivation_date != Settings::get('fee_default_date_to'))
+					$activation_date = date::append_days($members_fee->deactivation_date, 1);
+				else
+					$activation_date = date::create(1, date('m'), date('Y'));
+			}
+			
 			$title = __('Add new tariff to member') . ' ' . $member->name;
 			
 			// breadcrumbs
@@ -506,6 +522,8 @@ class Members_fees_Controller extends Controller
 			(
 				NULL => '----- ' . __('Select member') . ' -----'
 			) + ORM::factory('member')->select_list_grouped();
+			
+			$activation_date = date::create(1, date('m'), date('Y'));
 			
 			$title = __('Add new tariff');
 			
@@ -572,7 +590,7 @@ class Members_fees_Controller extends Controller
 			->callback(array($this, 'valid_fee'))
 			->add_button('fees');
 		
-		$date = strtotime(date::create(1, date('m'), date('Y')));
+		$date = strtotime($activation_date);
 		
 		$form->date('activation_date')
 			->label('Activation date')

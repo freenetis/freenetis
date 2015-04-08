@@ -151,8 +151,21 @@ class Members_fee_Model extends ORM
 			SELECT *
 			FROM
 			(
-				SELECT mf.*, m.name AS member_name, f.type_id AS type, f.fee, f.name,
-				IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state
+				SELECT
+					mf.id,
+					mf.member_id,
+					mf.activation_date,
+					mf.deactivation_date,
+					mf.invoicing,
+					mf.invoicing_auto,
+					mf.invoicing_period,
+					mf.invoicing_type,
+					m.name AS member_name,
+					f.type_id AS type,
+					f.fee,
+					f.name,
+					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
+					IFNULL(mf.order_id, '') AS order_id
 				FROM members_fees mf
 				JOIN members m ON mf.member_id = m.id
 				JOIN fees f ON mf.fee_id = f.id

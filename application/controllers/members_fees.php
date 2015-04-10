@@ -488,10 +488,17 @@ class Members_fees_Controller extends Controller
 			
 			$activation_date = strtotime ($member->entrance_date);
 			
-			if ($member->contract_id)
+			$contract_model = new Contract_Model();
+			
+			$contracts = $contract_model
+				->where('member_id', $member->id)
+				->orderby('start_date')
+				->find_all();
+			
+			foreach ($contracts as $contract)
 			{
-				$activation_date = strtotime ($member->contract->start_date);
-				$deactivation_date = strtotime ($member->contract->end_date);
+				$activation_date = strtotime ($contract->start_date);
+				$deactivation_date = strtotime ($contract->end_date);
 			}
 			
 			foreach ($members_fees as $members_fee)

@@ -1851,8 +1851,7 @@ class Invoices_Controller extends Controller
 		
 		$this->form->input('spec_sym')
 				->label('Specific symbol')
-				->rules('length[1,10]|valid_digit')
-				->callback(array($this, 'transfer_info_required'));
+				->rules('valid_digit');
 		
 		$this->form->input('con_sym')
 				->label('Constant symbol')
@@ -2189,9 +2188,8 @@ class Invoices_Controller extends Controller
 		
 		$this->form->input('spec_sym')
 				->label(__('Specific symbol') . ':')
-				->rules('length[3,10]|valid_digit')
-				->value($invoice->spec_sym)
-				->callback(array($this, 'transfer_info_required'));
+				->rules('valid_digit')
+				->value($invoice->spec_sym);
 		
 		$this->form->input('con_sym')
 				->label(__('Constant symbol') . ':')

@@ -2796,7 +2796,7 @@ class Invoices_Controller extends Controller
 	 * 
 	 * @author Jan Dubina, Michal Kliment
 	 */
-	public function invoice_fees()
+	public static function invoice_fees()
 	{
 		try
 		{

@@ -13,12 +13,12 @@
 		<td><?php echo $contract->id ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Number') ?></th>
-		<td><?php echo $contract->number ?></td>
+		<th><?php echo __('Member') ?></th>
+		<td><?php echo html::anchor('members/show/'.$contract->member_id, $contract->member->name) ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Order number2') ?></th>
-		<td><?php echo $contract->order_number ?></td>
+		<th><?php echo __('Number') ?></th>
+		<td><?php echo $contract->number ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Start date') ?></th>

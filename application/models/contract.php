@@ -18,8 +18,9 @@
  * @package Model
  * 
  * @property integer $id
+ * @property integer $member_id
+ * @property Member_Model $member
  * @property string $number
- * @property string $order_number
  * @property date $start_date
  * @property date $end_date
  * @property integer $duration
@@ -27,14 +28,26 @@
  */
 class Contract_Model extends ORM
 {
+	protected $belongs_to = array('member');
+	
 	protected $has_and_belongs_to_many = array('files');
 	
 	public function __toString()
 	{
-		$val = $this->number;
+		$val = '';
 		
-		if ($this->order_number)
-			$val .= ' (' . $this->order_number . ')';
+		if ($this->number)
+			$val .= __('n.') . ' ' . $this->number . ' (';
+		
+		$val .= date::pretty($this->start_date) . ' - ';
+		
+		if ($this->duration)
+			$val .= date::pretty($this->end_date);
+		else
+			$val .= '???';
+		
+		if ($this->number)
+			$val .= ')';
 		
 		return $val;
 	}
@@ -78,12 +91,11 @@ class Contract_Model extends ORM
 					m.id AS member_id,
 					m.name AS member_name,
 					IFNULL(c.number, '') AS number,
-					IFNULL(c.order_number, '') AS order_number,
 					start_date,
 					end_date,
 					duration
 				FROM contracts c
-				LEFT JOIN members m ON m.contract_id = c.id
+				LEFT JOIN members m ON c.member_id = m.id
 			) c
 			$where
 			$order
@@ -115,7 +127,7 @@ class Contract_Model extends ORM
 		$list = array();
 		
 		$contracts = $this
-			->orderby('order_number')
+			->orderby('start_date')
 			->find_all();
 		
 		foreach ($contracts as $contract)

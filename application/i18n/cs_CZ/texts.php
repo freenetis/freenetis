@@ -2194,6 +2194,7 @@ $lang = array
 	'notify owner' => 'Upozornit majitele',
 	'november' => 'Listopad',
 	'now you can login using account name and password you entered during installation' => 'Nyní se můžete přihlásit pomocí uživatelského jména a hesla, které jste zadali při instalaci.',
+	'n' => 'č.',
 	'number' => 'Číslo',
 	'number of the recipient' => 'Číslo příjemce',
 	'number of the sender' => 'Číslo odesilatele',

@@ -2796,7 +2796,7 @@ class Invoices_Controller extends Controller
 	 * 
 	 * @author Jan Dubina, Michal Kliment
 	 */
-	public static function invoice_fees()
+	public function invoice_fees()
 	{
 		try
 		{
@@ -2804,9 +2804,8 @@ class Invoices_Controller extends Controller
 
 			$members_fees = $members_fee_model
 				->join('members', 'member_id', 'members.id', 'LEFT')
-				->join('contracts', 'members.contract_id', 'contracts.id', 'LEFT')
 				->where('invoicing_auto', TRUE)
-				->orderby('contracts.order_number')
+				->orderby('members.order_number')
 				->find_all();
 
 			foreach ($members_fees as $members_fee)
@@ -3058,20 +3057,22 @@ class Invoices_Controller extends Controller
 
 				$invoice->note = '';
 				
-				// warning about contract end
-				if ($member->contract_id &&
-					strtotime($member->contract->end_date) >= strtotime($from_date) &&
-					strtotime($member->contract->end_date) <= strtotime($to_date))
+				foreach ($member->contracts as $contract)
 				{
-					$contract = arr::to_object($member->contract->as_array());
-					
-					$contract->start_date = date::pretty($contract->start_date);
-					$contract->end_date = date::pretty($contract->end_date);
-					
-					$invoice->note .= text::object_format(
-						$contract,
-						Settings::get('invoice_warning_contract_end_text')
-					);
+					// warning about contract end
+					if (strtotime($contract->end_date) >= strtotime($from_date) &&
+						strtotime($contract->end_date) <= strtotime($to_date))
+					{
+						$contract_data = arr::to_object($contract->as_array());
+
+						$contract_data->start_date = date::pretty($contract->start_date);
+						$contract_data->end_date = date::pretty($contract->end_date);
+
+						$invoice->note .= text::object_format(
+							$contract_data,
+							Settings::get('invoice_warning_contract_end_text')
+						);
+					}
 				}
 
 				$data = $member->get_data_to_invoice();

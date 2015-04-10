@@ -528,6 +528,26 @@ class Json_Controller extends Controller
 
 		echo json_encode(array_values($members));
 	}
+	
+	/**
+	 * Callback AJAX function to filter's whisper for member's order number
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function member_order_number()
+	{
+		$term = $this->input->get('term');
+		
+		$member_model = new Member_Model();
+		
+		$members = $member_model->like('order_number', $term)
+				->groupby('order_number')
+				->orderby('order_number')
+				->find_all()
+				->select_list('id', 'order_number');
+		
+		echo json_encode(array_values($members));
+	}
 
 	/**
 	 * Callback AJAX funxtion to obtain MAC address from given IP and subnet.
@@ -978,26 +998,6 @@ class Json_Controller extends Controller
 				->orderby('number')
 				->find_all()
 				->select_list('id', 'number');
-		
-		echo json_encode(array_values($contracts));
-	}
-	
-	/**
-	 * Callback AJAX function to filter's whisper for contract's order number
-	 * 
-	 * @author Michal Kliment
-	 */
-	public function contract_order_number()
-	{
-		$term = $this->input->get('term');
-		
-		$contract_model = new Contract_Model();
-		
-		$contracts = $contract_model->like('order_number', $term)
-				->groupby('order_number')
-				->orderby('order_number')
-				->find_all()
-				->select_list('id', 'order_number');
 		
 		echo json_encode(array_values($contracts));
 	}

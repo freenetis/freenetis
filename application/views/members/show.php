@@ -13,14 +13,20 @@
 		<th><?php echo __('Member ID')?></th>
 		<td><?php echo $member->id ?></td>
 	</tr>
-	<?php if ($member->contract_id): ?>
 	<tr>
-		<th><?php echo __('Contract')?></th>
+		<th><?php echo __('Order number2')?></th>
+		<td><?php echo $member->order_number ?></td>
+	</tr>
+	<?php if ($member->contracts->count()): ?>
+	<tr>
+		<th><?php echo $member->contracts->count() > 1 ? __('Contracts') : __('Contract')?></th>
 		<td>
+			<?php foreach ($member->contracts as $contract): ?>
 			<b><?php echo html::anchor(
-				'contracts/show/'.$member->contract_id,
-				$member->contract
-					); ?></b>
+				'contracts/show/'.$contract->id,
+				$contract
+					); ?></b><br />
+			<?php endforeach ?>
 		</td>
 	</tr>
 	<?php endif ?>

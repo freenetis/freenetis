@@ -55,8 +55,8 @@ class Contracts_Controller extends Controller
 		$allowed_order_type = array
 		(
 			'id',
+			'member_id',
 			'number',
-			'order_number',
 			'start_date',
 			'end_date',
 			'duration'
@@ -117,14 +117,11 @@ class Contracts_Controller extends Controller
 		$grid->order_field('id')
 			->label('ID');
 		
-		$grid->link_field('member_id')
-			->link('members/show', 'member_name')
-			->label('Member');
+		$grid->order_callback_field('member_id')
+			->label('Member')
+			->callback('member_field');
 		
 		$grid->order_field('number');
-		
-		$grid->order_field('order_number')
-			->label('Order number2');
 		
 		$grid->order_field('start_date');
 		
@@ -245,11 +242,18 @@ class Contracts_Controller extends Controller
 		
 		$form->group('Basic data');
 		
-		$form->input('number');
+		$members = array
+		(
+			NULL => '----- ' . __('Select member') . ' -----'
+		) + ORM::factory('member')
+			->select_list_grouped();
 		
-		$form->input('order_number')
-			->label('Order number2')
+		$form->dropdown('member_id')
+			->options($members)
+			->label('Member')
 			->rules('required');
+		
+		$form->input('number');
 		
 		$form->date('start_date')
 			->label('Start date')
@@ -277,8 +281,8 @@ class Contracts_Controller extends Controller
 			{
 				$contract->transaction_start();
 				
+				$contract->member_id = $form_data['member_id'];
 				$contract->number = $form_data['number'];
-				$contract->order_number = $form_data['order_number'];
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);
 				$contract->duration = $form_data['duration'];
@@ -342,13 +346,20 @@ class Contracts_Controller extends Controller
 		
 		$form->group('Basic data');
 		
+		$members = array
+		(
+			NULL => '----- ' . __('Select member') . ' -----'
+		) + ORM::factory('member')
+			->select_list_grouped();
+		
+		$form->dropdown('member_id')
+			->options($members)
+			->selected($contract->member_id)
+			->label('Member')
+			->rules('required');
+		
 		$form->input('number')
 			->value($contract->number);
-		
-		$form->input('order_number')		
-			->rules('required')
-			->label('Order number2')
-			->value($contract->order_number);
 		
 		$form->date('start_date')
 			->value(strtotime($contract->start_date))
@@ -376,8 +387,8 @@ class Contracts_Controller extends Controller
 			{
 				$contract->transaction_start();
 				
+				$contract->member_id = $form_data['member_id'];
 				$contract->number = $form_data['number'];
-				$contract->order_number = $form_data['order_number'];
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);
 				$contract->duration = $form_data['duration'];
@@ -472,10 +483,6 @@ class Contracts_Controller extends Controller
 		
 		$filter_form->add('number')
 			->callback('json/contract_number');
-		
-		$filter_form->add('order_number')
-			->label('Order number2')
-			->callback('json/contract_order_number');
 		
 		$filter_form->add('start_date')
 			->type('date');

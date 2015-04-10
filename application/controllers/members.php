@@ -44,7 +44,7 @@ class Members_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_all(
-			$limit_results = 40, $order_by = 'contract_order_nr',
+			$limit_results = 40, $order_by = 'order_number',
 			$order_by_direction = 'ASC', $page_word = 'page', $page = 1,
 			$regs = 0)
 	{
@@ -62,7 +62,7 @@ class Members_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'contract_nr', 'contract_order_nr', 'registration', 'name',
+			'id', 'order_number', 'registration', 'name',
 			'street','redirect',  'street_number', 'town', 'quarter',
 			'ZIP_code', 'entrance_fee', 'debt_payment_rate', 'current_credit',
 			'entrance_date', 'comment', 'balance', 'type_name', 'redirect',
@@ -214,11 +214,8 @@ class Members_Controller extends Controller
 		$grid->order_field('id')
 				->label('ID');
 		
-		$grid->order_field('contract_nr')
-				->label('Contract number');
-		
-		$grid->order_field('contract_order_nr')
-				->label('Contract order number');
+		$grid->order_field('order_number')
+				->label('Order number2');
 
 		if ($regs)
 		{
@@ -2336,6 +2333,10 @@ class Members_Controller extends Controller
 
 		$form->group('Basic information');
 		
+		$form->input('order_number')
+				->label('Order number2')
+				->rules('required');
+		
 		$form->input('title1')
 				->label('Pre title')
 				->rules('length[3,40]');
@@ -2377,16 +2378,6 @@ class Members_Controller extends Controller
 			$form->input('vat_organization_identifier')
 					->rules('length[3,30]');
 		}
-		
-		$contracts = array
-		(
-			NULL => '----- ' . __('Select contract') . ' -----'
-		) + ORM::factory('contract')->select_list('id', 'number');
-		
-		$form->dropdown('contract_id')
-			->options($contracts)
-			->label('Contract')
-			->add_button('contracts');
 
 		$form->group('Login data');
 		
@@ -2767,6 +2758,8 @@ class Members_Controller extends Controller
 					}
 
 					$member->address_point_id = $address_point->id;
+					
+					$member->order_number = $form_data['order_number'];
 
 					$account->account_attribute_id = Account_attribute_Model::CREDIT;
 
@@ -2804,8 +2797,6 @@ class Members_Controller extends Controller
 					}
 
 					$member->type = $form_data['type'];
-					
-					$member->contract_id = $form_data['contract_id'];
 
 					// access control
 					if ($this->acl_check_new('Members_Controller', 'organization_id'))
@@ -3122,6 +3113,11 @@ class Members_Controller extends Controller
 
 		$form->group('Basic information');
 		
+		$form->input('order_number')
+				->value($member->order_number)
+				->label('Order number2')
+				->rules('required');
+		
 		if ($this->acl_check_edit(get_class($this),'name',$member->id))
 		{
 			$form->input('membername')
@@ -3160,17 +3156,6 @@ class Members_Controller extends Controller
 					->rules('length[3,20]')
 					->value($member->vat_organization_identifier);
 		}
-		
-		$contracts = array
-		(
-			NULL => '----- ' . __('Select contract') . ' -----'
-		) + ORM::factory('contract')->select_list('id', 'number');
-		
-		$form->dropdown('contract_id')
-			->options($contracts)
-			->selected($member->contract_id)
-			->label('Contract')
-			->add_button('contracts');
 			
 		if ($this->acl_check_edit(get_class($this), 'address', $member->id))
 		{	
@@ -3716,6 +3701,8 @@ class Members_Controller extends Controller
 					{
 						$member->type = $form_data['type'];
 					}
+					
+					$member->order_number = $form_data['order_number'];
 
 					// access control
 					if ($this->acl_check_edit('Members_Controller', 'organization_id', $member->id))
@@ -3746,8 +3733,6 @@ class Members_Controller extends Controller
 
 					if ($this->acl_check_edit(get_class($this),'comment',$member->id))
 						$member->comment = $form_data['comment'];
-					
-					$member->contract_id = $form_data['contract_id'];
 
 					$entrance_date_changed = FALSE;
 
@@ -4751,13 +4736,13 @@ class Members_Controller extends Controller
 		$filter_form->add('id')
 				->type('number');
 		
-		$filter_form->add('contract_nr')
+		$filter_form->add('order_number')
+				->label('Order number2')
+				->callback('json/member_order_number');
+		
+		$filter_form->add('contract_number')
 				->label('Contract number')
 				->callback('json/contract_number');
-		
-		$filter_form->add('contract_order_nr')
-				->label('Contract order number')
-				->callback('json/contract_order_number');
 
 		$filter_form->add('type')
 				->type('select')

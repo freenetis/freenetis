@@ -1856,7 +1856,8 @@ class Member_Model extends ORM
 					m.vat_organization_identifier AS partner_vat_organization_identifier,
 					p.value AS partner_phone_number,
 					e.value AS partner_email,
-					vs.variable_symbol AS spec_sym
+					'' AS spec_sym,
+					308 AS con_sym
 				FROM members m
 				JOIN users u ON u.member_id = m.id AND u.type = ?
 				LEFT JOIN

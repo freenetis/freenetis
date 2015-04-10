@@ -144,14 +144,18 @@
 										<td><?php echo __('Variable symbol') ?>:</td>
 										<td class="right"><?php echo $invoice->var_sym ?></td>
 									</tr>
+									<?php if ($invoice->spec_sym): ?>
 									<tr>
 										<td><?php echo __('Specific symbol') ?>:</td>
 										<td class="right"><?php echo $invoice->spec_sym ?></td>
 									</tr>
+									<?php endif ?>
+									<?php if ($invoice->con_sym): ?>
 									<tr>
 										<td><?php echo __('Constant symbol') ?>:</td>
-										<td class="right"><?php echo $invoice->con_sym ?></td>
+										<td class="right"><?php echo str_pad($invoice->con_sym, 4, '0', STR_PAD_LEFT) ?></td>
 									</tr>
+									<?php endif ?>
 									<tr>
 										<td><?php echo __('Order nr.') ?>:</td>
 										<td class="right"><?php echo $invoice->order_nr ?></td>

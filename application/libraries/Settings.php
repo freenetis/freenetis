@@ -141,6 +141,11 @@ class Settings
 		// to pay, default 14
 		'initial_immunity'					=> 14,
 		
+		/**
+		 * Text on invoice
+		 */
+		'invoice_text'						=> 'We invoice you',
+		
 		// IP adresses states interval
 		'ip_addresses_states_interval'		=> 60,
 		

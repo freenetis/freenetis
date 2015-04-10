@@ -1105,6 +1105,14 @@ class Settings_Controller extends Controller
 				->options($arr_bank_accs)
 				->selected(Settings::get('default_bank_account'));
 		
+		$this->form->textarea('invoice_text')
+				->label(__('Text on invoice'))
+				->value(Settings::get('invoice_text'));
+		
+		$this->form->textarea('invoice_warning_contract_end_text')
+				->label(__('Text with warning for end of contract on invoice'))
+				->value(Settings::get('invoice_warning_contract_end_text'));
+		
 		$this->form->textarea('invoice_info_text')
 				->label(__('Information text on invoice'))
 				->value(Settings::get('invoice_info_text'));

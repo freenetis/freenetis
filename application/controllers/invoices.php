@@ -1898,8 +1898,7 @@ class Invoices_Controller extends Controller
 		$this->form->input('text')
 				->rules('length[3,240]');
 		
-		$this->form->input('note')
-				->rules('length[3,240]');
+		$this->form->textarea('note');
 		
 		$this->form->group('')
 				->label(__('Contact information'));
@@ -2245,8 +2244,7 @@ class Invoices_Controller extends Controller
 				->rules('length[3,240]')
 				->value($invoice->text);
 		
-		$this->form->input('note')
-				->rules('length[3,240]')
+		$this->form->textarea('note')
 				->value($invoice->note);
 
 		$this->form->group('Contact information');
@@ -2553,7 +2551,7 @@ class Invoices_Controller extends Controller
 	 * @return integer Number of generated invoice items
 	 * @throws Exception
 	 */
-	public static function worker_generate_members_fee(Members_fee_Model $members_fee, $year, $invoicing_period_number)
+	public static function worker_generate_members_fee(Members_fee_Model $members_fee, $year, $invoicing_period_number, $date_inv = NULL)
 	{
 		$invoice_model = new Invoice_Model();
 		
@@ -2573,25 +2571,33 @@ class Invoices_Controller extends Controller
 			// invoicing is forward
 			if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
 			{
-				// by default date of invoice is start date of invoicing period
-				$date_inv = $from_date;
-
-				// date of invoice is date of members fee activation
-				if (strtotime($members_fee->activation_date) > strtotime($from_date))
+				// date of invoice is not set
+				if (!$date_inv)
 				{
-					$date_inv = $members_fee->activation_date;
+					// by default date of invoice is start date of invoicing period
+					$date_inv = $from_date;
+
+					// date of invoice is date of members fee activation
+					if (strtotime($members_fee->activation_date) > strtotime($from_date))
+					{
+						$date_inv = $members_fee->activation_date;
+					}
 				}
 			}
 			// invoicing is backward
 			elseif ($members_fee->invoicing_type == Members_fee_Model::TYPE_BACKWARD)
 			{
-				// by default date of invoice is end date of invoicing period
-				$date_inv = $to_date;
-
-				// date of invoice is date of members fee deactivation
-				if (strtotime($members_fee->deactivation_date) < strtotime($to_date))
+				// date of invoice is not set
+				if (!$date_inv)
 				{
-					$date_inv = $members_fee->deactivation_date;
+					// by default date of invoice is end date of invoicing period
+					$date_inv = $to_date;
+
+					// date of invoice is date of members fee deactivation
+					if (strtotime($members_fee->deactivation_date) < strtotime($to_date))
+					{
+						$date_inv = $members_fee->deactivation_date;
+					}
 				}
 			}
 			else
@@ -2790,7 +2796,7 @@ class Invoices_Controller extends Controller
 	 * 
 	 * @author Jan Dubina, Michal Kliment
 	 */
-	public function invoice_fees()
+	public static function invoice_fees()
 	{
 		try
 		{
@@ -2823,6 +2829,11 @@ class Invoices_Controller extends Controller
 						$year--;
 					}
 				}
+				
+				/**
+				 * @todo Add correct date of invoicing for backward invoicing
+				 */
+				$date_inv = date('Y-m-d');
 
 				$end_month = $start_month + $members_fee->invoicing_period - 1;
 
@@ -2840,7 +2851,12 @@ class Invoices_Controller extends Controller
 				$invoicing_period_number = ($start_month - 1) / $members_fee->invoicing_period + 1;
 				
 				// generate members fees
-				self::worker_generate_members_fee($members_fee, $year, $invoicing_period_number);
+				self::worker_generate_members_fee(
+					$members_fee,
+					$year,
+					$invoicing_period_number,
+					$date_inv
+				);
 			}
 			
 			//send notification about automatic invoicing
@@ -3038,24 +3054,25 @@ class Invoices_Controller extends Controller
 			{
 				$invoice->clear();
 				
-				$from_time = strtotime($from_date);
-				$to_time = strtotime($to_date);
-				
-				$from_month = __(date('F', $from_time));
-				$to_month = __(date('F', $to_time));
-				
-				if ($from_month != $to_month)
-				{
-					$period = __(date('F', $from_time)) . ' - ' . __(date('F', $to_time)) . ' ' . date('Y', $from_time);
-				}
-				else
-				{
-					$period = __(date('F', $from_time)) . ' ' . date('Y', $from_time);
-				}
-				
-				$invoice->text = __('We invoice you for period') . ' ' . $period . ':';
+				$invoice->text = Settings::get('invoice_text');
 
-				$invoice->note = __('Automatic invoicing');
+				$invoice->note = '';
+				
+				// warning about contract end
+				if ($member->contract_id &&
+					strtotime($member->contract->end_date) >= strtotime($from_date) &&
+					strtotime($member->contract->end_date) <= strtotime($to_date))
+				{
+					$contract = arr::to_object($member->contract->as_array());
+					
+					$contract->start_date = date::pretty($contract->start_date);
+					$contract->end_date = date::pretty($contract->end_date);
+					
+					$invoice->note .= text::object_format(
+						$contract,
+						Settings::get('invoice_warning_contract_end_text')
+					);
+				}
 
 				$data = $member->get_data_to_invoice();
 

@@ -26,7 +26,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});		
 	});
 	
-	$("#fee_id").live('change', function (){
+	/*$("#fee_id").live('change', function (){
 		var fee_id = $(this).val();
 		
 		$.getJSON("<?php echo url_lang::base() ?>json/get_member_fee_dates_by_fee_id/", {'fee_id': fee_id, 'activation_date': $("#activation_date").val()}, function (data){
@@ -35,7 +35,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$("#deactivation_date").val(data.deactivation_date);
 			
 		});
-	});
+	});*/
 	
 	$("#invoicing").live('change', function (){
 		var invoicing = $(this).is(':checked');

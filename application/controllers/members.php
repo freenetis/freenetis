@@ -4752,10 +4752,12 @@ class Members_Controller extends Controller
 				->type('number');
 		
 		$filter_form->add('contract_nr')
-				->label('Contract number');
+				->label('Contract number')
+				->callback('json/contract_number');
 		
 		$filter_form->add('contract_order_nr')
-				->label('Contract order number');
+				->label('Contract order number')
+				->callback('json/contract_order_number');
 
 		$filter_form->add('type')
 				->type('select')

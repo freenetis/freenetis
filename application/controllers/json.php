@@ -412,6 +412,72 @@ class Json_Controller extends Controller
 		
 		echo json_encode($result);
 	}
+	
+	/**
+	 * Returns start and end date for contract by given duration
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_contract_dates_by_duration()
+	{
+		$start_date = $this->input->get('start_date');
+		
+		if (!valid::date_string($start_date))
+			$start_date = date('Y-m-d');
+		
+		$duration = (int) $this->input->get('duration');
+		
+		if ($duration)
+		{
+			$date = DateTime::createFromFormat('Y-m-d', $start_date);
+			$date->modify("+ $duration months");
+			$date->modify("- 1 days");
+			
+			$end_date = $date->format('Y-m-d');
+		}
+		else
+		{
+			$end_date = Settings::get('fee_default_date_to');
+		}
+		
+		echo json_encode(array
+		(
+			'start_date'	=> $start_date,
+			'end_date'		=> $end_date
+		));
+	}
+	
+	/**
+	 * Returns start and end duration for contract by given start and end dates
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_contract_duration_by_dates()
+	{
+		$start_date = $this->input->get('start_date');
+		
+		$end_date = $this->input->get('end_date');
+		
+		if (valid::date_string($start_date) && valid::date_string($end_date))
+		{
+			$start_date = DateTime::createFromFormat('Y-m-d', $start_date);
+			$end_date = DateTime::createFromFormat('Y-m-d', $end_date);
+			$end_date->modify("+ 1 days");
+			
+			$diff = $end_date->diff($start_date);
+			
+			$duration = $diff->format('%Y') * 12 + $diff->format('%m');
+		}
+		else
+		{
+			$duration = 0;
+		}
+		
+		echo json_encode(array
+		(
+			'duration'	=> $duration
+		));
+	}
 
 	/**
 	 * Returns all fees belongs to fee type in json format
@@ -894,6 +960,46 @@ class Json_Controller extends Controller
 				->select_list('id', 'value');
 
 		echo json_encode(array_values($contacts));
+	}
+	
+	/**
+	 * Callback AJAX function to filter's whisper for contract's number
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function contract_number()
+	{
+		$term = $this->input->get('term');
+		
+		$contract_model = new Contract_Model();
+		
+		$contracts = $contract_model->like('number', $term)
+				->groupby('number')
+				->orderby('number')
+				->find_all()
+				->select_list('id', 'number');
+		
+		echo json_encode(array_values($contracts));
+	}
+	
+	/**
+	 * Callback AJAX function to filter's whisper for contract's order number
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function contract_order_number()
+	{
+		$term = $this->input->get('term');
+		
+		$contract_model = new Contract_Model();
+		
+		$contracts = $contract_model->like('order_number', $term)
+				->groupby('order_number')
+				->orderby('order_number')
+				->find_all()
+				->select_list('id', 'order_number');
+		
+		echo json_encode(array_values($contracts));
 	}
 	
 	/**

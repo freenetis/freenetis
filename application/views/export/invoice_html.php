@@ -19,7 +19,7 @@
 					table.main td.symbol { border: 0px; height: 81px; }
 					table.main td.customer { border: 2px solid black; border-bottom: 1px solid black; height: 150px; }
 					table.main td.foot { padding:10px 0px 70px 25px; }
-					table.main td.middle { height:100%; min-height:100%; }
+					table.main td.middle {  }
 					table.in { width:7.6cm; border:none; }
 					table.in td { padding:0px; border:none; }
 					table.in td.right { width:50%; text-align:right; }
@@ -32,6 +32,8 @@
 					table.in2 td { padding:0px; border:none; }
 					table.in2 td.issuer { width:1.5cm; }
 					table.in2 td.text { height:100%; min-height:100%; vertical-align:bottom; }
+					table.note { width:15cm; border: none; }
+					table.note td { font-size: 10px; padding: 0px; border: none; }
 					table.items { width:17.96cm; border:none; }
 					table.items td { border:none; padding: 1px; padding-right: 10px; text-align:right; }
 					table.items td.dname { width:25%; text-align:left; padding:0px 0px 5px 25px; }
@@ -160,7 +162,9 @@
 							<tr>
 								<td class="customer">
 									<p><?php echo __('Customer') ?>:</p>
-									<b><?php echo $invoice->partner_name ?><br>
+									<b>
+										<?php echo $invoice->partner_company ?><br>
+										<?php echo $invoice->partner_name ?><br>
 										<?php echo $invoice->partner_street ?> <?php echo $invoice->partner_street_number ?><br>
 										<?php echo $invoice->partner_town ?>, <?php echo $invoice->partner_zip_code ?>
 									</b>
@@ -286,6 +290,18 @@
 						</table>
 					</td>
 				</tr>
+				
+				<?php if ($invoice->note != ""): ?>
+				<tr>
+					<td colspan="2">
+						<table class="note">
+							<tr>
+								<td><?php echo $invoice->note ?></td>
+							</tr>
+						</table>
+					</td>
+				</tr>
+				<?php endif ?>
 		
 				<!-- recapitulation -->
 				<tr>

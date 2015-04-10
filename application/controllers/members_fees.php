@@ -486,14 +486,25 @@ class Members_fees_Controller extends Controller
 				->orderby('activation_date')
 				->find_all();
 			
-			$activation_date = $member->entrance_date;
+			$activation_date = strtotime ($member->entrance_date);
+			
+			if ($member->contract_id)
+			{
+				$activation_date = strtotime ($member->contract->start_date);
+				$deactivation_date = strtotime ($member->contract->end_date);
+			}
 			
 			foreach ($members_fees as $members_fee)
 			{
 				if ($members_fee->deactivation_date != Settings::get('fee_default_date_to'))
-					$activation_date = date::append_days($members_fee->deactivation_date, 1);
+					$activation_date = strtotime (date::append_days($members_fee->deactivation_date, 1));
 				else
-					$activation_date = date::create(1, date('m'), date('Y'));
+					$activation_date = strtotime (date::create(1, date('m'), date('Y')));
+			}
+			
+			if ($activation_date > $deactivation_date)
+			{
+				$deactivation_date = strtotime(Settings::get('fee_default_date_to'));
 			}
 			
 			$title = __('Add new tariff to member') . ' ' . $member->name;
@@ -523,7 +534,7 @@ class Members_fees_Controller extends Controller
 				NULL => '----- ' . __('Select member') . ' -----'
 			) + ORM::factory('member')->select_list_grouped();
 			
-			$activation_date = date::create(1, date('m'), date('Y'));
+			$activation_date = $deactivation_date = strtotime(date::create(1, date('m'), date('Y')));
 			
 			$title = __('Add new tariff');
 			
@@ -588,19 +599,17 @@ class Members_fees_Controller extends Controller
 			->label('Fee')
 			->rules('required')
 			->callback(array($this, 'valid_fee'))
-			->add_button('fees');
-		
-		$date = strtotime($activation_date);
+			->add_button('fees');;
 		
 		$form->date('activation_date')
 			->label('Activation date')
 			->rules('required')
-			->value($date);
+			->value($activation_date);
 		
 		$form->date('deactivation_date')
 			->label('Deactivation date')
 			->rules('required')
-			->value($date);
+			->value($deactivation_date);
 		
 		$form->textarea('comment');
 		

@@ -20,6 +20,9 @@
  * @property integer $id
  * @property string $number
  * @property string $order_number
+ * @property date $start_date
+ * @property date $end_date
+ * @property integer $duration
  * @property ORM_Iterator $files
  */
 class Contract_Model extends ORM
@@ -67,11 +70,21 @@ class Contract_Model extends ORM
 			$limit = "LIMIT  $sql_offset, $limit_results";
 		
 		return $this->db->query("
-			SELECT
-				c.id,
-				IFNULL(c.number, '') AS number,
-				IFNULL(c.order_number, '') AS order_number
-			FROM contracts c
+			SELECT *
+			FROM
+			(
+				SELECT
+					c.id,
+					m.id AS member_id,
+					m.name AS member_name,
+					IFNULL(c.number, '') AS number,
+					IFNULL(c.order_number, '') AS order_number,
+					start_date,
+					end_date,
+					duration
+				FROM contracts c
+				LEFT JOIN members m ON m.contract_id = c.id
+			) c
 			$where
 			$order
 			$limit

@@ -20,4 +20,16 @@
 		<th><?php echo __('Order number2') ?></th>
 		<td><?php echo $contract->order_number ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Start date') ?></th>
+		<td><?php echo $contract->start_date ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('End date') ?></th>
+		<td><?php echo $contract->end_date ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Duration') ?></th>
+		<td><?php echo $contract->duration ?></td>
+	</tr>
 </table>

@@ -1377,6 +1377,122 @@ class Members_fees_Controller extends Controller
 	}
 	
 	/**
+	 * Generates invoice and invoice items for given members fee, year and invoicing period number
+	 * 
+	 * @author Michal Kliment
+	 * @param type $members_fee_id
+	 * @param type $year
+	 * @param type $invoicing_period_number
+	 */
+	public function generate_invoice($members_fee_id = NULL, $year = NULL, $invoicing_period_number = NULL)
+	{
+		// bad parameter
+		if (!$members_fee_id)
+			Controller::warning (PARAMETER);
+		
+		$members_fee = new Members_fee_Model($members_fee_id);
+		
+		// record doesn't exist
+		if (!$members_fee->id)
+			Controller::error (RECORD);
+		
+		// access control
+		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $members_fee->member_id))
+			Controller::error (ACCESS);
+		
+		if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
+		{
+			$date_inv = date::create(
+				1,
+				($invoicing_period_number - 1) * $members_fee->invoicing_period + 1,
+				$year
+			);
+		}
+		else
+		{
+			$date_inv = date::create(
+				date::days_of_month(
+					$invoicing_period_number * $members_fee->invoicing_period
+				),
+				$invoicing_period_number * $members_fee->invoicing_period,
+				$year
+			);
+		}
+		
+		$form = new Forge();
+		
+		$form->group('Basic data');
+		
+		$form->date('date_inv')
+			->label('Date of issue')
+			->rules('required')
+			->value(strtotime($date_inv));
+		
+		$form->submit('Submit');
+		
+		// form is validate
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			
+			try
+			{
+				$invoice_items_count = Invoices_Controller::worker_generate_members_fee(
+					$members_fee,
+					$year,
+					$invoicing_period_number,
+					date('Y-m-d', $form_data['date_inv'])
+				);
+
+				status::success('Invoice with %s items has been successfully generated.', TRUE, array($invoice_items_count));
+			}
+			catch (Exception $e)
+			{
+				status::error('Error - Cannot generate invoice.', $e);
+			}
+
+			$this->redirect('members_fees/show/'.$members_fee_id);
+		}
+		else
+		{
+			$title = __('Generate invoice for tariff');
+			
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('members/show_all', 'Members',
+							$this->acl_check_view('Members_Controller', 'members'))
+					->disable_translation()
+					->link('members/show/'.$members_fee->member->id,
+							'ID ' . $members_fee->member->id . ' - ' . 
+							$members_fee->member->name,
+							$this->acl_check_view(
+									'Members_Controller', 'members',
+									$members_fee->member->id
+							)
+					)->enable_translation()
+					->link('members_fees/show_by_member/' . $members_fee->member->id, 'Tariffs',
+							$this->acl_check_view(
+									'Members_Controller', 'fees',
+									$members_fee->member->id
+							)
+					)->link('members_fees/show/' . $members_fee->id, $members_fee->fee->name . ' (' . $members_fee->fee->fee . ')',
+							$this->acl_check_view(
+									'Members_Controller', 'fees',
+									$members_fee->member->id
+							)
+					)->text('Generate invoice');
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->render(TRUE);
+		}
+	}
+	
+	/**
 	 * Finds members fees expiring next month and notificates set group of users.
 	 * 
 	 * @author Jan Dubina

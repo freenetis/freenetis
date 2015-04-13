@@ -1557,6 +1557,7 @@ $lang = array
 	'generate forward dns files' => 'Generovat dopředné soubory DNS',
 	'generate htaccess' => 'Vygenerovat htaccess',
 	'generate invoice' => 'Vygenerovat fakturu',
+	'generate invoice for tariff' => 'Vygenerovat fakturu pro tarif',
 	'generate mac restriction files' => 'Generovat soubory MAC restrikcí',
 	'generate ptr record' => 'Vygeneruj PTR záznam',
 	'generate reverse dns files' => 'Generovat zpětné soubory DNS',

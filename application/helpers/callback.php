@@ -1597,7 +1597,7 @@ class callback
 		{
 			// print button for generate of invoice
 			echo html::anchor(
-				'invoices/generate_members_fee/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
+				'members_fees/generate_invoice/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
 				html::image(array
 				(
 					'src' => url::base().'media/images/icons/grid_action/import.png'
@@ -1605,7 +1605,7 @@ class callback
 				array
 				(
 					'title' => $title,
-					'class' => 'invoice_generate_link'
+					'class' => 'popup_link'
 				)
 			);
 		}

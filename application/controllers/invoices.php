@@ -2498,48 +2498,6 @@ class Invoices_Controller extends Controller
 	}
 	
 	/**
-	 * Generates invoice and invoice items for given members fee, year and invoicing period number
-	 * 
-	 * @author Michal Kliment
-	 * @param type $members_fee_id
-	 * @param type $year
-	 * @param type $invoicing_period_number
-	 */
-	public function generate_members_fee($members_fee_id = NULL, $year = NULL, $invoicing_period_number = NULL)
-	{
-		// bad parameter
-		if (!$members_fee_id)
-			Controller::warning (PARAMETER);
-		
-		$members_fee = new Members_fee_Model($members_fee_id);
-		
-		// record doesn't exist
-		if (!$members_fee->id)
-			Controller::error (RECORD);
-		
-		// access control
-		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $members_fee->member_id))
-			Controller::error (ACCESS);
-		
-		try
-		{
-			$invoice_items_count = self::worker_generate_members_fee(
-				$members_fee,
-				$year,
-				$invoicing_period_number
-			);
-			
-			status::success('Invoice with %s items has been successfully generated.', TRUE, array($invoice_items_count));
-		}
-		catch (Exception $e)
-		{
-			status::error('Error - Cannot generate invoice.', $e);
-		}
-		
-		$this->redirect('members_fees/show/'.$members_fee_id);
-	}
-	
-	/**
 	 * Worker method for generate invoice and invoice items for given members fee, year and invoicing period number
 	 * 
 	 * @author Michal Kliment

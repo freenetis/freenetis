@@ -445,19 +445,28 @@ class Email_queues_Controller extends Controller
 		// Build the HTML message
 		$html_message = email::create_preview_link($hash) . $email_queue->body;
 		
-		$message = new Swift_Message($email_queue->subject);
-		$message->addChild(new Swift_Message_Part($html_message, "text/html"));
-		
-		// Add attachments
-		foreach ($email_queue->files as $file)
+		// email has attachment
+		if (count($email_queue->files))
 		{
-			// create attachment
-			$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
+			$message = new Swift_Message($email_queue->subject);
+			$message->addChild(new Swift_Message_Part($html_message, "text/html"));
+			
+			// Add attachments
+			foreach ($email_queue->files as $file)
+			{
+				// create attachment
+				$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
 
-			// attach to message
-			$message->attach($attachment);
+				// attach to message
+				$message->attach($attachment);
+			}
 		}
-
+		else
+		{
+			// Build the HTML message
+			$message = new Swift_Message($email_queue->subject, $html_message, "text/html");
+		}
+		
 		// Send
 		$state = (
 				Config::get('unit_tester') ||

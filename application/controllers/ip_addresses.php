@@ -263,7 +263,7 @@ class Ip_addresses_Controller extends Controller
 						'Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$ip_address->member_id,
-					"ID ".$ip_address->member->id." - ".$ip_address->member->name,
+					$ip_address->member,
 						$this->acl_check_view(
 							'Members_Controller', 'members', $ip_address->member_id));
 		}
@@ -287,8 +287,7 @@ class Ip_addresses_Controller extends Controller
 					->disable_translation()
 					->link('members/show/' .
 						$iface->device->user->member->id,
-						'ID ' . $iface->device->user->member->id .
-						' - ' . $iface->device->user->member->name,
+						$iface->device->user->member,
 						$this->acl_check_view(
 							'Members_Controller',
 							'members',

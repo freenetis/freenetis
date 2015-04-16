@@ -188,7 +188,7 @@ class VoIP_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller','members'))
 				->link('members/show/' . $member->id,
-						'ID ' . $member->id . ' - ' . $member->name,
+						$member,
 						$this->acl_check_view('Members_Controller','members', $member->id))
 				->text('VoIP accounts');
 		
@@ -981,7 +981,7 @@ class VoIP_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$member->id,
-							"ID $member->id - $member->name",
+							$member,
 							$this->acl_check_view(
 									'Members_Controller', 'members', $member->id
 							)
@@ -1113,7 +1113,7 @@ class VoIP_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller', 'members'))
 				->link('members/show/'.$user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members', $user->member->id
 						)

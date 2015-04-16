@@ -376,7 +376,7 @@ class Invoices_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller','members'))
 				->link('members/show/' . $member->id,
-						'ID ' . $member->id . ' - ' . $member->name,
+						$member,
 						$this->acl_check_view('Members_Controller','members', $member->id))
 				->text('Issued invoices');
 		

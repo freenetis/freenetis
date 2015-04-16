@@ -176,6 +176,122 @@ class Contracts_Controller extends Controller
 	}
 	
 	/**
+	 * Shows all contracts of given member
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $member_id
+	 */
+	public function show_by_member($member_id = NULL)
+	{
+		// bad parameter
+		if (!$member_id)
+			Controller::warning(PARAMETER);
+		
+		$member = new Member_Model($member_id);
+		
+		// record doesn't exist
+		if (!$member->id)
+			Controller::error(RECORD);
+		
+		// access control
+		if (!$this->acl_check_view('Contracts_Controller', 'contract', $member->id))
+			Controller::error(ACCESS);
+		
+		$contract_model = new Contract_Model();
+		
+		$contracts = $contract_model->get_all_contracts_by_member($member->id);
+		
+		$grid = new Grid(NULL, '', array
+		(
+				'use_paginator'				=> false,
+				'use_selector'				=> false
+		));
+		
+		// access control
+		if ($this->acl_check_new('Contracts_Controller', 'contract', $member->id))
+		{	
+			$grid->add_new_button(
+				'contracts/add/'.$member->id,
+				__('Add new contract'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+		}
+		
+		$grid->field('id')
+			->label('ID');
+		
+		$grid->field('number');
+		
+		$grid->field('start_date');
+		
+		$grid->field('end_date');
+		
+		$grid->field('duration');
+		
+		$grid->callback_field('auto_switch_to_indefinite')
+			->label('Automatically switch to indefinite period')
+			->help(help::hint('auto_switch_to_indefinite'))
+			->callback('boolean')
+			->class('center');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Contracts_Controller', 'contract', $member->id))
+		{
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('contracts/show');
+		}
+		
+		// access control
+		if ($this->acl_check_edit('Contracts_Controller', 'contract', $member->id))
+		{
+			$actions->add_conditional_action()
+						->icon_action('edit')
+						->url('contracts/edit');
+		}
+
+		// access control
+		if ($this->acl_check_delete('Contracts_Controller', 'contract', $member->id))
+		{
+			$actions->add_conditional_action()
+						->icon_action('delete')
+						->url('contracts/delete')
+						->class('delete_link');
+		}
+		
+		$grid->datasource($contracts);
+		
+		$title = __('List of all contracts of member'). ' ' .$member->name;
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/'.$member->id,
+						$member,
+						$this->acl_check_view(
+								'Members_Controller', 'members', $member->id
+						)
+				)
+				->enable_translation()
+				->text('Contracts');
+		
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->title = $title;
+		$view->content = new View('show_all');
+		$view->content->headline = $title;
+		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+	
+	/**
 	 * Shows detail of contract
 	 * 
 	 * @author Michal Kliment
@@ -199,11 +315,22 @@ class Contracts_Controller extends Controller
 		
 		$title = __('Detail of contract');
 		
+		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
-				->link('contracts/show_all', 'Contracts',
-					$this->acl_check_view('Contracts_Controller', 'contract'))
-				->disable_translation()
-				->text('ID '.$contract->id.' - '.$contract->number);
+			->link('members/show_all', 'Members',
+					$this->acl_check_view('Members_Controller', 'members'))
+			->disable_translation()
+			->link('members/show/'.$contract->member->id,
+					$contract->member,
+					$this->acl_check_view(
+							'Members_Controller', 'members', $contract->member->id
+					)
+			)
+			->enable_translation()
+			->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
+				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+			->disable_translation()
+			->text($contract);
 		
 		$links = array();
 		
@@ -216,11 +343,13 @@ class Contracts_Controller extends Controller
 		// access control
 		if ($this->acl_check_delete('Contracts_Controller', 'contract'))
 		{
-			$links[] = html::anchor('contracts/delete/'.$contract->id, __('Delete'),
-			array
-			(
-				'class' => 'delete_link'
-			));
+			$links[] = html::anchor(
+				'contracts/delete/'.$contract->id,
+				__('Delete'),
+				array
+				(
+					'class' => 'delete_link'
+				));
 		}
 		
 		$view = new View('main');
@@ -238,32 +367,89 @@ class Contracts_Controller extends Controller
 	 * 
 	 * @author Michal Kliment
 	 */
-	public function add()
+	public function add($member_id = NULL)
 	{
-		// access control
-		if (!$this->acl_check_new('Contracts_Controller', 'contract'))
-			Controller::error(ACCESS);
+		// member_id is set
+		if ($member_id)
+		{
+			$member = new Member_Model($member_id);
+			
+			// record doesn't exist
+			if (!$member->id)
+				Controller::error(RECORD);
+			
+			$start_date = strtotime($member->entrance_date);
+			
+			$contract_model = new Contract_Model();
+			
+			$contracts = $contract_model
+				->where('member_id', $member->id)
+				->orderby('start_date')
+				->find_all();
+			
+			foreach ($contracts as $contract)
+			{
+				$start_date = strtotime(
+					date::append_days($contract->end_date, 1)
+				);
+			}
+			
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('members/show_all', 'Members',
+							$this->acl_check_view('Members_Controller', 'members'))
+					->disable_translation()
+					->link('members/show/'.$member->id,
+							$member,
+							$this->acl_check_view(
+									'Members_Controller', 'members', $member->id
+							)
+					)
+					->enable_translation()
+					->link('contracts/show_by_member/'.$member->id, 'Contracts',
+							$this->acl_check_view('Contracts_Controller', 'contract', $member->id));
+		}
+		else
+		{
+			// access control
+			if (!$this->acl_check_new('Contracts_Controller', 'contract'))
+				Controller::error(ACCESS);
+			
+			$breadcrumbs = breadcrumbs::add()
+				->link('contracts/show_all', 'Contracts',
+						$this->acl_check_view('Contracts_Controller', 'contract'));
+			
+			$start_date = time();
+		}
+		
+		$title = __('Add new contract');
+		
+		$breadcrumbs->text($title);
 		
 		$form = new Forge();
 		
 		$form->group('Basic data');
 		
-		$members = array
-		(
-			NULL => '----- ' . __('Select member') . ' -----'
-		) + ORM::factory('member')
-			->select_list_grouped();
-		
-		$form->dropdown('member_id')
-			->options($members)
-			->label('Member')
-			->rules('required');
+		if (!$member_id)
+		{
+			$members = array
+			(
+				NULL => '----- ' . __('Select member') . ' -----'
+			) + ORM::factory('member')
+				->select_list_grouped();
+
+			$form->dropdown('member_id')
+				->options($members)
+				->label('Member')
+				->rules('required');
+		}
 		
 		$form->input('number');
 		
 		$form->date('start_date')
 			->label('Start date')
-			->rules('required');
+			->rules('required')
+			->value($start_date);
 		
 		$form->date('end_date')
 			->label('End date')
@@ -291,7 +477,7 @@ class Contracts_Controller extends Controller
 			{
 				$contract->transaction_start();
 				
-				$contract->member_id = $form_data['member_id'];
+				$contract->member_id = $member_id ? $member_id : $form_data['member_id'];
 				$contract->number = $form_data['number'];
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);
@@ -314,13 +500,6 @@ class Contracts_Controller extends Controller
 		}
 		else
 		{
-			$title = __('Add new contract');
-
-			$breadcrumbs = breadcrumbs::add()
-				->link('contracts/show_all', 'Contracts',
-						$this->acl_check_view('Contracts_Controller', 'contract'))
-				->text($title);
-
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs->html();
 			$view->title = $title;
@@ -426,14 +605,25 @@ class Contracts_Controller extends Controller
 		else
 		{
 			$title = __('Edit contract');
-
+			
+			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
-				->link('contracts/show_all', 'Contracts',
-					$this->acl_check_view('Contracts_Controller', 'contract'))
-				->disable_translation()
-				->link('contracts/show/'.$contract->id, 'ID '.$contract->id.' - '.$contract->number,
-					$this->acl_check_view('Contracts_Controller', 'contract'))
-				->text($title);
+			->link('members/show_all', 'Members',
+					$this->acl_check_view('Members_Controller', 'members'))
+			->disable_translation()
+			->link('members/show/'.$contract->member->id,
+					$contract->member,
+					$this->acl_check_view(
+							'Members_Controller', 'members', $contract->member->id
+					)
+			)
+			->enable_translation()
+			->link('contracts/show_by_member', 'Contracts',
+				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+			->disable_translation()
+			->link('contracts/show/'.$contract->id, $contract,
+				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member_id))
+					->text($title);
 
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs->html();
@@ -467,6 +657,8 @@ class Contracts_Controller extends Controller
 		if (!$this->acl_check_delete('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
 		
+		$member_id = $contract->member_id;
+		
 		try
 		{
 			$contract->transaction_start();
@@ -482,7 +674,7 @@ class Contracts_Controller extends Controller
 			status::error('Error - Cannot delete contract.');
 		}
 		
-		$this->redirect('show_all');
+		$this->redirect('contracts/show_by_member/'.$member_id);
 	}
 	
 	/**

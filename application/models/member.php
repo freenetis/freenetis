@@ -130,6 +130,19 @@ class Member_Model extends ORM
 		else
 			return $type;
 	}
+	
+	/**
+	 * String representation of member object
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function __toString()
+	{
+		$text = $this->order_number .' - '. $this->name;
+		
+		return $text;
+	}
 
 	/**
 	 * Gets joined values of member for members fees

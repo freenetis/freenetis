@@ -1074,7 +1074,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this), 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(get_class($this), 'members', $member->id)
 				)->text($headline);
 
@@ -1735,6 +1735,16 @@ class Members_Controller extends Controller
 			);
 		}
 		
+		// contracts
+		if (!$is_former &&
+			$this->acl_check_view('Contracts_Controller', 'contract', $member->id))
+		{
+			$member_links[] = html::anchor(
+					'contracts/show_by_member/'.$member->id,
+					__('Show contracts')
+			);
+		}
+		
 		if (Settings::get('finance_enabled'))
 		{
 			// members's transfers link
@@ -2055,7 +2065,7 @@ class Members_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
-				->text("ID $member->id - $member->name");
+				->text($member);
 		
 		
 		// view
@@ -3819,7 +3829,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this),'members', $member->id
 						)
@@ -3912,7 +3922,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this), 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this), 'members', $member->id
 						)
@@ -4053,7 +4063,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this),'members', $member->id
 						)
@@ -4205,7 +4215,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this),'members', $member->id
 						)

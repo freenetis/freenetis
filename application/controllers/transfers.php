@@ -514,7 +514,7 @@ class Transfers_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members')
 				)->disable_translation()
 				->link('members/show/' . $account->member_id,
-						'ID ' . $account->member->id . ' - ' . $account->member->name,
+						$account->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$account->member_id
@@ -756,7 +756,7 @@ class Transfers_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members')
 				)->disable_translation()
 				->link('members/show/' . $oa->member_id,
-						'ID ' . $oa->member->id . ' - ' . $oa->member->name,
+						$oa->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$oa->member_id
@@ -1027,7 +1027,7 @@ class Transfers_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members')
 				)->disable_translation()
 				->link('members/show/' . $origin_acc->member->id,
-						'ID ' . $origin_acc->member->id . ' - ' . $origin_acc->member->name,
+						$origin_acc->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$origin_acc->member->id
@@ -1775,7 +1775,7 @@ class Transfers_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members')
 					)->disable_translation()
 					->link('members/show/' . $member->id,
-							'ID ' . $member->id . ' - ' . $member->name,
+							$member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$member->id

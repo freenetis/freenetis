@@ -101,7 +101,7 @@ class Variable_Symbols_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $account->member->id,
-						"ID ".$account->member->id." - ".$account->member->name,
+						$account->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $account->member_id
 						))
@@ -219,7 +219,7 @@ class Variable_Symbols_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $account->member->id, 
-						"ID ".$account->member->id." - ".$account->member->name,
+						$account->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $account->member_id
 						))
@@ -335,7 +335,7 @@ class Variable_Symbols_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $account->member_id, 
-						"ID ".$account->member_id." - ".$account->member->name,
+						$account->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $account->member_id
 						))

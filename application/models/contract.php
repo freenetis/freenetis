@@ -119,6 +119,36 @@ class Contract_Model extends ORM
 	}
 	
 	/**
+	 * Returns all contracts belong to given member
+	 * 
+	 * @author Michal Kliment
+	 * @param type $member_id
+	 * @return type
+	 */
+	public function get_all_contracts_by_member($member_id)
+	{		
+		return $this->db->query("
+			SELECT *
+			FROM
+			(
+				SELECT
+					c.id,
+					m.id AS member_id,
+					m.name AS member_name,
+					IFNULL(c.number, '') AS number,
+					start_date,
+					end_date,
+					duration,
+					auto_switch_to_indefinite
+				FROM contracts c
+				LEFT JOIN members m ON c.member_id = m.id
+			) c
+			WHERE c.member_id = ?
+			ORDER BY start_date
+		", $member_id);
+	}
+	
+	/**
 	 * Returns select list
 	 * 
 	 * @author Michal Kliment

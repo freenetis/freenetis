@@ -63,7 +63,7 @@ class Comments_Controller extends Controller
 				$breadcrumbs->link('members/show_all', 'Members')
 						->disable_translation()
 						->link('members/show/' . $parent->member_id,
-								'ID ' . $parent->member->id . ' - ' . $parent->member->name)
+								$parent->member)
 						->enable_translation()
 						->link($link_back_url, 'Transfers')
 						->text('Add comment to financial state of member');
@@ -102,7 +102,7 @@ class Comments_Controller extends Controller
 									$this->acl_check_view('Members_Controller', 'members'))
 							->disable_translation()
 							->link('members/show/' . $parent->user->member->id,
-									'ID ' . $parent->user->member->id . ' - ' . $parent->user->member->name,
+									$parent->user->member,
 									$this->acl_check_view('Members_Controller', 'members', $parent->user->member->id))
 							->enable_translation()
 							->link('users/show_by_member/' . $parent->user->member_id, 'Users',
@@ -178,8 +178,7 @@ class Comments_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$parent->user->member->id,
-							'ID ' . $parent->user->member->id . ' - ' .
-							$parent->user->member->name,
+							$parent->user->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$parent->user->member->id
@@ -345,7 +344,7 @@ class Comments_Controller extends Controller
 				$breadcrumbs->link('members/show_all', 'Members')
 						->disable_translation()
 						->link('members/show/' . $parent->member_id,
-								'ID ' . $parent->member->id . ' - ' . $parent->member->name)
+								$parent->member)
 						->enable_translation()
 						->link($link_back_url, 'Transfers')
 						->text('Edit comment');
@@ -400,7 +399,7 @@ class Comments_Controller extends Controller
 									$this->acl_check_view('Members_Controller', 'members'))
 							->disable_translation()
 							->link('members/show/' . $parent->user->member->id,
-									'ID ' . $parent->user->member->id . ' - ' . $parent->user->member->name,
+									$parent->user->member,
 									$this->acl_check_view('Members_Controller', 'members', $parent->user->member->id))
 							->enable_translation()
 							->link('users/show_by_member/' . $parent->user->member_id, 'Users',
@@ -457,8 +456,7 @@ class Comments_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$parent->user->member->id,
-							'ID ' . $parent->user->member->id . ' - ' .
-							$parent->user->member->name,
+							$parent->user->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$parent->user->member->id

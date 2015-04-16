@@ -63,7 +63,7 @@ class Private_phone_contacts_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view('Members_Controller', 'members', $user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $user->member_id, 'Users',
@@ -419,7 +419,7 @@ class Private_phone_contacts_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view('Members_Controller', 'members', $user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $user->member_id, 'Users',
@@ -503,7 +503,7 @@ class Private_phone_contacts_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view('Members_Controller', 'members', $user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $user->member_id, 'Users',

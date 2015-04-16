@@ -159,7 +159,7 @@ class Invoice_items_Controller extends Controller
 				->add_button('orders');
 		
 		$this->form->input('name')
-				->rules('required|length[3,40]');
+				->rules('required|length[3,255]');
 		
 		$this->form->input('code')
 				->rules('length[3,40]');
@@ -320,7 +320,7 @@ class Invoice_items_Controller extends Controller
 				->add_button('orders');
 		
 		$this->form->input('name')
-				->rules('required|length[3,40]')
+				->rules('required|length[3,255]')
 				->value($invoice_item->name);
 		
 		$this->form->input('code')

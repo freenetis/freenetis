@@ -3015,6 +3015,10 @@ class Invoices_Controller extends Controller
 				
 				foreach ($member->contracts as $contract)
 				{
+					// only warning for contract with automatically switch to indefinite period
+					if (!$contract->auto_switch_to_indefinite)
+						continue;
+					
 					// warning about contract end
 					if (strtotime($contract->end_date) >= strtotime($from_date) &&
 						strtotime($contract->end_date) <= strtotime($to_date))

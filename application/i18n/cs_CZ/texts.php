@@ -408,6 +408,7 @@ $lang = array
 	'automatically generated' => 'Automaticky generovaná',
 	'automatically import admins' => 'Automaticky přidat správce oblastí',
 	'automatically load mac address' => 'Automaticky načti MAC adresu',
+	'automatically switch to indefinite period' => 'Automatické přepnutí na dobu neurčitou',
 	'availability' => 'Dostupnost',
 	'average' => 'Průměr',
 	'avarage day download' => 'Průměrný denní download',

@@ -129,6 +129,12 @@ class Contracts_Controller extends Controller
 		
 		$grid->order_field('duration');
 		
+		$grid->order_callback_field('auto_switch_to_indefinite')
+			->label('Automatically switch to indefinite period')
+			->help(help::hint('auto_switch_to_indefinite'))
+			->callback('boolean')
+			->class('center');
+		
 		$actions = $grid->grouped_action_field();
 		
 		// access control
@@ -268,6 +274,10 @@ class Contracts_Controller extends Controller
 			->rules('valid_numeric')
 			->class('increase_decrease_buttons');
 		
+		$form->checkbox('auto_switch_to_indefinite')
+			->label('Automatically switch to indefinite period')
+			->help(help::hint('auto_switch_to_indefinite'));
+		
 		$form->submit('Submit');
 		
 		// form is validate
@@ -286,6 +296,7 @@ class Contracts_Controller extends Controller
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);
 				$contract->duration = $form_data['duration'];
+				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 				
 				$contract->save_throwable();
 				
@@ -376,6 +387,11 @@ class Contracts_Controller extends Controller
 			->rules('valid_numeric')
 			->class('increase_decrease_buttons');
 		
+		$form->checkbox('auto_switch_to_indefinite')
+			->checked($contract->auto_switch_to_indefinite)
+			->label('Automatically switch to indefinite period')
+			->help(help::hint('auto_switch_to_indefinite'));
+		
 		$form->submit('Submit');
 		
 		// form is validate
@@ -392,6 +408,7 @@ class Contracts_Controller extends Controller
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);
 				$contract->duration = $form_data['duration'];
+				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 				
 				$contract->save_throwable();
 				
@@ -492,6 +509,11 @@ class Contracts_Controller extends Controller
 		
 		$filter_form->add('duration')
 			->type('number');
+		
+		$filter_form->add('auto_switch_to_indefinite')
+			->type('select')
+			->values(arr::bool())
+			->label('Automatically switch to indefinite period');
 		
 		return $filter_form;
 	}

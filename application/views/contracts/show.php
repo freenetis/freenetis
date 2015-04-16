@@ -32,4 +32,8 @@
 		<th><?php echo __('Duration') ?></th>
 		<td><?php echo $contract->duration ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Automatically switch to indefinite period').' '.help::hint('auto_switch_to_indefinite') ?></th>
+		<td><?php echo callback::boolean($contract, 'auto_switch_to_indefinite') ?></td>
+	</tr>
 </table>

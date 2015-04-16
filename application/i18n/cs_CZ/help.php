@@ -58,6 +58,7 @@ $lang = array
 	'approval_type_min_suggested_amount' => 'Tento hlasovací typ je pouze aplikován pokud navrhovaná částka u předmětu hlasování je vyšší nebo stejná.',
 	'aro_groups' => 'Jedná se o skupiny ARO objektů přiřazených k pravidlu. Ke každé skupině ARO objektů je přiřazena určitá skupina uživatelů.',
 	'aro_groups_count' => 'Jedná se o počet skupin ARO objektů přiřazených k pravidlu. Ke každé skupině ARO objektů je přiřazena určitá skupina uživatelů.',
+	'auto_switch_to_indefinite' => 'Pokud je tato možnost zapnuta, smlouva se po uplynutí doby určité automaticky prodlouží na dobu neurčitou.',
 	'axo' => 'AXO objekt označuje objekty, nad kterými lze provádět operace.',
 	'axo_count' => 'Jedná se o počet položek AXO objektů přiřazených k pravidlu. AXO objekt označuje objekty, nad kterými lze provádět operace.',
 	'bank_accounts' => 'Bankovní účty jsou primárně vytvářeny automaticky během importu bankovního výpisu. V případě úspěšného rozpoznání platby je rovnou tento bankovní účet svázán s rozpoznaným členem. V případě, že člen v budoucnu splete variabilní symbol, pak toto ukládání bankovních účtů usnadňuje identifikaci platby v případě, že opět platil ze stejného účtu. Ruční přidávání bankovních účtů je vyhrazeno pro nestandardní případy.',

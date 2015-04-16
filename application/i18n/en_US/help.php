@@ -47,6 +47,7 @@ $lang = array
 	'approval_state' => 'State with the format in Agree / Disagree / Abstain.',
 	'approval_type_one_vote' => 'Voting is closed after the first vote that is not setup to "abstain".',
 	'approval_type_min_suggested_amount' => 'This approval type is only applied when suggested amount of voted subject is higher or equal.',
+	'auto_switch_to_indefinite' => 'If this option is enabled contract after expiration will be renewable to indefinite period.',
 	'bank_accounts' => 'Bank accounts are primarily created automatically during import bank statement. In case of successful recognition of payment is equal to the bank account linked with recognized member. In the event that a member makes a mistake in the future variable symbol, then the saving bank accounts, facilitating identification of the payment in case the back pay from the same account. Manually adding a bank account is reserved for unusual cases.',
 	'bank_accounts_of_association' => 'The Association may have multiple bank accounts, one is always based upon the installation, however, it is possible to add more time. The relevant bank account can then perform the import statements.',
 	'connection_request_device_type' => 'Typically the device that you are trying to access the internet (PC, laptop, mobile, ...).',

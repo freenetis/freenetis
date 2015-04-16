@@ -24,6 +24,7 @@
  * @property date $start_date
  * @property date $end_date
  * @property integer $duration
+ * @property boolean $auto_switch_to_indefinite
  * @property ORM_Iterator $files
  */
 class Contract_Model extends ORM
@@ -93,7 +94,8 @@ class Contract_Model extends ORM
 					IFNULL(c.number, '') AS number,
 					start_date,
 					end_date,
-					duration
+					duration,
+					auto_switch_to_indefinite
 				FROM contracts c
 				LEFT JOIN members m ON c.member_id = m.id
 			) c

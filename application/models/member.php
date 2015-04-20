@@ -1868,7 +1868,7 @@ class Member_Model extends ORM
 					m.organization_identifier AS partner_organization_identifier,
 					m.vat_organization_identifier AS partner_vat_organization_identifier,
 					p.value AS partner_phone_number,
-					e.value AS partner_email,
+					GROUP_CONCAT(e.value SEPARATOR '; ') AS partner_email,
 					'' AS spec_sym,
 					308 AS con_sym
 				FROM members m

@@ -1948,8 +1948,7 @@ class Invoices_Controller extends Controller
 		$this->form->input('phone_number')
 				->rules('valid_phone');
 		
-		$this->form->input('email')
-				->rules('valid_email');
+		$this->form->input('email');
 		
 		$this->form->submit('Add');
 
@@ -2305,7 +2304,6 @@ class Invoices_Controller extends Controller
 				->value($invoice->partner_phone_number);
 		
 		$this->form->input('email')
-				->rules('valid_email')
 				->value($invoice->partner_email);
 		
 		$this->form->submit('Edit');
@@ -3199,21 +3197,11 @@ class Invoices_Controller extends Controller
 	 * @param Invoice_Model $invoice
 	 */
 	private function send($invoice)
-	{			
-		// get association member model
-		$association = new Member_Model(Member_Model::ASSOCIATION);
-		
-		// create email
-		$email = new Email_queue_Model();
-		
-		$email->from = Settings::get('email_default_email');
-		$email->to = $invoice->partner_email;
-		$email->subject = Settings::get('email_subject_prefix') . ' - ' . 
+	{	
+		$from = Settings::get('email_default_email');
+		$subject = Settings::get('email_subject_prefix') . ' - ' . 
 							__('Tax invoice no') . ' ' . $invoice->invoice_nr;
-		$email->body = Settings::get('invoice_email_text');
-		$email->state = Email_queue_Model::STATE_NEW;
-		
-		$email->save_throwable();
+		$body = Settings::get('invoice_email_text');
 		
 		// create file attachment
 		$file = new File_Model();
@@ -3232,9 +3220,25 @@ class Invoices_Controller extends Controller
 									->get_email_attachments_category_id();
 		$file->save_throwable();
 
-		// link file to email
-		$email->add($file);
-		$email->save_throwable();
+		$partner_emails = explode(";", $invoice->partner_email);
+		
+		foreach ($partner_emails as $partner_email)
+		{
+			// create email
+			$email = new Email_queue_Model();
+			
+			$email->from = $from;
+			$email->to = $partner_email;
+			$email->subject = $subject;
+			$email->body = $body;
+			$email->state = Email_queue_Model::STATE_NEW;
+
+			$email->save_throwable();
+			
+			// link file to email
+			$email->add($file);
+			$email->save_throwable();
+		}
 		
 		// change invoice status
 		$invoice->status = Invoice_Model::STATUS_SENT;

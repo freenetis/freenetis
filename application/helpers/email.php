@@ -40,7 +40,8 @@ class email {
 				$connection = new Swift_Connection_SMTP
 				(
 					Settings::get('email_hostname'),
-					Settings::get('email_port')
+					Settings::get('email_port'),
+					Settings::get('email_encryption')
 				);
 
 				// Do authentication, if part of the DSN

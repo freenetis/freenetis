@@ -1452,6 +1452,8 @@ class Settings_Controller extends Controller
 	 */
 	public function email()
 	{
+		require_once Kohana::find_file('vendor', 'swift/Swift/Connection/SMTP');
+		
 		// access control
 		if (!module::e('email') ||
 			!$this->acl_check_edit('Settings_Controller', 'email_settings'))
@@ -1489,6 +1491,19 @@ class Settings_Controller extends Controller
 				->label('Port')
 				->rules('valid_numeric')
 				->value(Settings::get('email_port'))
+				->help(__('For SMTP settings only.'));
+		
+		$encryptions = array
+		(
+			Swift_Connection_SMTP::ENC_OFF	=> __('Off'),
+			Swift_Connection_SMTP::ENC_SSL	=> __('SSL'),
+			Swift_Connection_SMTP::ENC_TLS	=> __('TLS'),
+		);
+		
+		$this->form->dropdown('email_encryption')
+				->options($encryptions)
+				->label('Encryption')
+				->selected(Settings::get('email_encryption'))
 				->help(__('For SMTP settings only.'));
 
 		$this->form->input('email_username')

@@ -11,6 +11,8 @@
  * 
  */
 
+require_once Kohana::find_file('vendor', 'swift/Swift/Connection/SMTP');
+
 /**
  * Settings of whole FreenetIS.
  * Settings are cached except passwords because of security.
@@ -109,6 +111,8 @@ class Settings
 		'email_driver'						=> 'native',
 		// default email port
 		'email_port'						=> 25,
+		// default email encryption
+		'email_encryption'					=> Swift_Connection_SMTP::ENC_OFF,
 		// default value for prefix of subject of notification
 		// e-mails to members
 		'email_subject_prefix'				=> 'FreenetIS',
@@ -302,6 +306,7 @@ class Settings
 	 */
 	private static function init()
 	{
+		
 		// not connected? connect!
 		if (!self::$config_model)
 		{

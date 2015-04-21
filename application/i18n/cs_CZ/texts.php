@@ -1184,6 +1184,7 @@ $lang = array
 	'enable' => 'Zapnout',
 	'enabled' => 'Zapnuto',
 	'enabled countries' => 'Povolené země',
+	'encryption' => 'Šifrování',
 	'end date' => 'Koncové datum',
 	'end editing of registrations' => 'Ukončit upravování přihlášek',
 	'end membership' => 'Ukončit členství',

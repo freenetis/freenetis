@@ -19,6 +19,8 @@
  */
 class Sequences_Controller extends Controller
 {
+	protected $_sequence_id = NULL;
+	
 	/**
 	 * Index redirects to sequences show all
 	 */
@@ -205,13 +207,20 @@ class Sequences_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new('Sequences_Controller', 'sequences'))
 			Controller::Error(ACCESS);
-
-		if ($type == Sequence_Model::TYPE_INVOICE)
-			$types = array(Sequence_Model::TYPE_INVOICE => __('Invoice'));
-		elseif ($type == Sequence_Model::TYPE_VOUCHER)
-			$types = array(Sequence_Model::TYPE_VOUCHER => __('Voucher'));
-		else
-			$types = Sequence_Model::get_types();
+		
+		$types = Sequence_Model::get_types();
+		
+		// type is set
+		if ($type)
+		{
+			// bad parameter
+			if (!is_numeric($type))
+				Controller::warning (PARAMETER);
+			
+			// unknown type
+			if (!array_key_exists($type, $types))
+				Controller::error (RECORD);
+		}
 		
 		// creates form
 		$this->form = new Forge();
@@ -221,9 +230,12 @@ class Sequences_Controller extends Controller
 		$this->form->input('name')
 				->rules('required|length[3,100]');
 		
-		$this->form->dropdown('type')
-				->rules('required')
-				->options($types);
+		if (!$type)
+		{
+			$this->form->dropdown('type')
+					->rules('required')
+					->options($types);
+		}
 		
 		$this->form->input('prefix')
 				->rules('required|length[3,20]')
@@ -253,7 +265,7 @@ class Sequences_Controller extends Controller
 				$sequence->transaction_start();
 				
 				$sequence->name = $form_data['name'];
-				$sequence->type = $form_data['type'];
+				$sequence->type = $type ? $type : $form_data['type'];
 				$sequence->prefix = $form_data['prefix'];
 				$sequence->starting_value = $form_data['starting_value'];
 				$sequence->num_length = $form_data['num_length'];
@@ -309,6 +321,8 @@ class Sequences_Controller extends Controller
 
 		if (!$sequence || !$sequence->id)
 			Controller::error (RECORD);
+		
+		$this->_sequence_id = $sequence->id;
 
 		$types = Sequence_Model::get_types();
 		
@@ -498,7 +512,12 @@ class Sequences_Controller extends Controller
 		$prefixes = ORM::factory('sequence')->where('type', $type)
 											->select_list('id', 'prefix');
 		
-		if (in_array($input->value, $prefixes)) 
-			$input->add_error('required', __('Prefix already exists.'));
+		foreach ($prefixes as $sequence_id => $prefix)
+		{
+			if ($prefix == $input->value && $sequence_id != $this->_sequence_id)
+			{
+				$input->add_error('required', __('Prefix already exists.'));
+			}
+		}
 	}
 }

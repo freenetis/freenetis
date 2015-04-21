@@ -2343,7 +2343,19 @@ class Members_Controller extends Controller
 
 		$form->group('Basic information');
 		
+		if (Settings::get('member_order_number_sequence'))
+		{
+			$member_order_number_sequence = new Sequence_Model(Settings::get('member_order_number_sequence'));
+			
+			$order_number = $member_order_number_sequence->get_sequence_number();
+		}
+		else
+		{
+			$order_number = '';
+		}
+		
 		$form->input('order_number')
+				->value($order_number)
 				->label('Order number2')
 				->rules('required');
 		

@@ -30,6 +30,8 @@ class Sequence_Model extends ORM
 	const TYPE_INVOICE = 1;
 	/* Type: voucher */
 	const TYPE_VOUCHER = 2;
+	/* Type: order number */
+	const TYPE_ORDER_NUMBER = 3;
 	
 	/**
 	* Types for sequence
@@ -40,6 +42,7 @@ class Sequence_Model extends ORM
 	(
 		self::TYPE_INVOICE => 'Invoice',
 		self::TYPE_VOUCHER => 'Voucher',
+		self::TYPE_ORDER_NUMBER => 'Order number2'
 	);
 	
 	/**
@@ -144,10 +147,15 @@ class Sequence_Model extends ORM
 												->where('sequence_id', $this->id)
 												->select_list('id', 'invoice_nr', 'invoice_nr')
 											);
-		elseif ($sequence->type == Sequence_Model::TYPE_VOUCHER)
+		elseif ($this->type == Sequence_Model::TYPE_VOUCHER)
 			$sequence_numbers = array_values(ORM::factory('voucher')
 												->where('sequence_id', $this->id)
 												->select_list('id', 'voucher_nr', 'voucher_nr')
+											);
+		elseif ($this->type == Sequence_Model::TYPE_ORDER_NUMBER)
+			$sequence_numbers = array_values(ORM::factory('member')
+												->where('order_number <> ""')
+												->select_list('id', 'order_number', 'order_number')
 											);
 		
 		$value = $this->starting_value;
@@ -158,6 +166,15 @@ class Sequence_Model extends ORM
 
 		//else start looking for gaps in sequence
 		$i = 0;
+		
+		$number = $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+		
+		$start_key = arr::search($number, $sequence_numbers);
+		
+		if ($start_key !== FALSE)
+		{
+			$i = $start_key;
+		}
 		
 		do
 		{

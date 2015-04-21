@@ -2715,6 +2715,7 @@ $lang = array
 	'sequence' => 'Číselná řada',
 	'sequence for automatic invoicing' => 'Číselná řada pro automatickou fakturaci',
 	'sequence for member fee payment vouchers' => 'Číselná řada pro pokladní doklady za přijaté členské příspěvky',
+	'sequence for order number of members' => 'Číselná řada pro pořadové číslo členů',
 	'sequence has been successfully added' => 'Číselná řada byla úspěšně přidána',
 	'sequence has been successfully deleted' => 'Číselná řada byla úspěšně odstraněna',
 	'sequence has been successfully updated' => 'Číselná řada byla úspěšně upravena',

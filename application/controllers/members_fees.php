@@ -498,7 +498,7 @@ class Members_fees_Controller extends Controller
 			foreach ($contracts as $contract)
 			{
 				$activation_date = strtotime ($contract->start_date);
-				$deactivation_date = strtotime ($contract->end_date);
+				$deactivation_date = (!$contract->auto_switch_to_indefinite) ? strtotime ($contract->end_date) : strtotime(Settings::get('fee_default_date_to'));
 			}
 			
 			foreach ($members_fees as $members_fee)

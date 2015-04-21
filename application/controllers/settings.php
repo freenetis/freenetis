@@ -828,6 +828,27 @@ class Settings_Controller extends Controller
 				->label('Enable automatical deletion of devices of former members')
 				->checked(Settings::get('former_member_auto_device_remove'));
 		
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		);
+		
+		$sequence_model = new Sequence_Model();
+		$active_sequences = $sequence_model->get_active_sequences(
+				Sequence_Model::TYPE_ORDER_NUMBER
+		);
+		
+		foreach ($active_sequences as $active_sequence)
+		{
+				$sequences[$active_sequence->id] = $active_sequence->name;
+		}
+		
+		$this->form->dropdown('member_order_number_sequence')
+				->options($sequences)
+				->selected(Settings::get('member_order_number_sequence'))
+				->label('Sequence for order number of members')
+				->add_button('sequences', 'add', Sequence_Model::TYPE_ORDER_NUMBER);
+		
 		$this->form->group('Security');
 		
 		$this->form->input('security_password_length')

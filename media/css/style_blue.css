@@ -232,7 +232,7 @@ input.v.error {
 	margin-right: 1.5em;
 }
 #header .logout a {
-	color:#7888BF;
+	color:#121ea0;
 }
 #header .logout a:hover {
 	text-decoration:none;
@@ -242,11 +242,11 @@ input.v.error {
 	padding:10px 0 0px 0;
 }
 .pagination strong {
-	border:1px #7888BF solid;
+	border:1px #121ea0 solid;
 	padding:0 5px 0 5px;
 }
 .message {
-	border:1px #7888BF solid;
+	border:1px #121ea0 solid;
 	background:#F7F7F7;
 	font-weight:bold;
 	text-align:center;
@@ -354,7 +354,7 @@ h3 {
 	vertical-align: top;
 }
 .status .blue {
-	color:#7888BF;
+	color:#121ea0;
 }
 a:hover {
 	color: #EC7A04;
@@ -582,7 +582,7 @@ ul.tabs li.current, ul.tabs li.ui-tabs-selected {
 }
 
 .rbg {
-	background-color: #7888BF;
+	background-color: #121ea0;
 	color: white;
 }
 

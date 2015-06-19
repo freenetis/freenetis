@@ -70,19 +70,19 @@ class Phone_invoices_Controller extends Controller
 					->label('Phone invoice file')
 					->rules('allow[xml,csv]')
 					->new_name('phone_invoice_file_1')
-					->class('files');
+					->class('invoicefiles');
 			
 			$form->upload('file2')
 					->label('Detailed listing file')
 					->rules('allow[csv]')
 					->new_name('phone_invoice_file_2')
-					->class('files');
+					->class('invoicefiles');
 			
 			$form->upload('file3')
 					->label('Phone invoice details file')
 					->rules('allow[csv]')
 					->new_name('phone_invoice_file_3')
-					->class('files');
+					->class('invoicefiles');
 		}
 		
 		$form->checkbox('test_number_count_enabled')

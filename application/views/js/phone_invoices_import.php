@@ -10,7 +10,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
 	
-	/*var types = <?php echo $types ?>;
+	var types = <?php echo $types ?>;
 	var files = <?php echo $files ?>;
 	
 	// disable since and until form fields if whitelist is permanent
@@ -22,7 +22,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var parse = $('#parse');
 		var parse_row = parse.parent().parent();
 		
-		var file = $('.files');
+		var file = $('.invoicefiles');
 		var file_row = file.parent().parent();
 		
 		var hint = $('#phone_invoice_import_hint');
@@ -36,7 +36,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		switch (type)
 		{
 			case <?php echo	Parser_Phone_Invoice::TYPE_UPLOAD ?>:
-				var selected = $('.files:lt('+file_num+')');
+				var selected = $('.invoicefiles:lt('+file_num+')');
 				console.log(file_num);
 				selected.each(function(){
 					$(this).addClass('required');
@@ -51,5 +51,5 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				break;
 		}
 		
-	}).trigger('change');*/
+	}).trigger('change');
 	

@@ -1044,25 +1044,6 @@ class VoIP_Controller extends Controller
 				->options(array())
 				->rules('required')
 				->style('width: 200px');
-		
-		$form->dropdown('fee_id')
-				->label('Fee')
-				->options(array())
-				->style('width: 200px')
-				->callback(array($this, 'valid_fee'));
-		
-		$form->date('from')
-				->label('Date from')
-				->callback(array($this, 'valid_date_from'));
-		
-		$form->date('to')
-				->label('Date to')
-				->callback(array($this, 'valid_date_to'));
-		
-		$form->dropdown('period')
-				->label('Invoicing period')
-				->options(Members_fee_Model::get_invoicing_periods())
-				->style('width: 200px');
 
 		$form->submit('Save');
 

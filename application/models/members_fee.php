@@ -22,6 +22,8 @@
  * @property Fee_Model $fee
  * @property integer $member_id
  * @property Member_Model $member
+ * @property integer $contract_id
+ * @property Contract_Model $contract
  * @property integer $account_assignment_id
  * @property Account_assignment_Model $account_assignment
  * @property integer $order_id

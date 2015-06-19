@@ -28,6 +28,10 @@ class Voip_Factory
 	const PREPAID = 1;
 	const POSTPAID = 2;
 	
+	// state of driver (these are used in database table config)
+	const DRIVER_INACTIVE = 1;
+	const DRIVER_ACTIVE = 2;
+	
 	/**
 	 * List of available drivers.
 	 * Key contains name of driver.
@@ -57,6 +61,37 @@ class Voip_Factory
 						'account_limit'				=> false
 		)
 	);
+	
+	/**
+	 * Returns all drivers
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_drivers()
+	{
+		return self::$DRIVERS;
+	}
+	
+	/**
+	 * Returns all active drivers
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_active_drivers()
+	{
+		$available_drivers = self::get_drivers();
+		
+		$active_drivers = array();
+		foreach ($available_drivers as $driver_name => $driver)
+		{
+			if (Settings::get('sms_driver_state' . strtolower($driver_name)) == self::DRIVER_ACTIVE)
+				$active_drivers[$driver_name] = $driver;
+		}
+		
+		return $active_drivers;
+	}
 	
 	/**
 	 * Checks if driver has prepaid type

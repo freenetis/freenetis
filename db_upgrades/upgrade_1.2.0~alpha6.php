@@ -94,6 +94,10 @@ $upgrade_sql['1.2.0~alpha6'] = array
 		CHANGE `phone_number` `partner_phone_number` VARCHAR(15) CHARACTER SET utf8 COLLATE utf8_czech_ci NULL DEFAULT NULL, 
 		CHANGE `email` `partner_email` VARCHAR(255) CHARACTER SET utf8 COLLATE utf8_czech_ci NULL DEFAULT NULL;",
 	
+	"UPDATE invoices i, config c
+		SET i.assoc_country_id = c.value, i.partner_country_id = c.value
+		WHERE c.name LIKE 'default_country'",
+	
 	// Add indexes
 	"ALTER TABLE `invoices` 
 		ADD INDEX `account_id` (`account_id`),
@@ -119,6 +123,8 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	
 	// Modify existing columns
 	"ALTER TABLE `invoice_items` CHANGE `vat` `vat_rate_id` INT(11) NOT NULL;",
+	
+	"UPDATE invoice_items SET vat_rate_id = 3",
 	
 	// Add indexes
 	"ALTER TABLE `invoice_items` 	
@@ -576,7 +582,7 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	
 	// Drop user_id - using contact id instead
 	"ALTER TABLE `phone_invoice_users` 
-		DROP FOREIGN KEY `phone_invoice_users_ibfk_2`,
+		DROP FOREIGN KEY `phone_invoice_users_ibfk_1`,
 		DROP INDEX `user_id`,
 		DROP `user_id`;",
 	

@@ -17,6 +17,8 @@
  * @package Model
  * 
  * @property integer $id
+ * @property integer $sequence_id
+ * @property Sequence_Model $sequence
  * @property string $order_number
  * @property integer $user_id
  * @property boolean $registration
@@ -59,6 +61,7 @@
  * @property ORM_Iterator $members_whitelists
  * @property ORM_Iterator $phone_groups
  * @property ORM_Iterator $contracts
+ * @property ORM_Iterator $symbols
  * @property boolean $notification_by_redirection
  * @property boolean $notification_by_email
  * @property boolean $notification_by_sms
@@ -101,20 +104,33 @@ class Member_Model extends ORM
 	
 	protected $has_one = array
 	(
-		'allowed_subnets_count', 'members_traffic', 'members_domicile'
+		'allowed_subnets_count',
+		'members_domicile',
+		'members_traffic'
 	);
 	
 	protected $has_many = array
 	(
-		'allowed_subnets', 'invoices', 'users', 'accounts',
-		'transfers', 'bank_accounts', 'membership_interrupts',
-		'connection_requests', 'members_whitelists', 'phone_groups',
-		'contracts'
+		'accounts',
+		'allowed_subnets',
+		'bank_accounts',
+		'connection_requests',
+		'contracts',
+		'invoices',
+		'members_whitelists',
+		'membership_interrupts',
+		'phone_groups',
+		'symbols',
+		'transfers',
+		'users'
 	);
 	
 	protected $belongs_to = array
 	(
-		'address_point', 'user', 'speed_class'
+		'address_point',
+		'sequence',
+		'speed_class',
+		'user'
 	);
 	
 	/**
@@ -139,7 +155,12 @@ class Member_Model extends ORM
 	 */
 	public function __toString()
 	{
-		$text = $this->order_number .' - '. $this->name;
+		$text = '';
+		
+		if ($this->order_number != '')
+			$text .= $this->order_number . ' - ';
+		
+		$text .= $this->name;
 		
 		return $text;
 	}
@@ -273,6 +294,7 @@ class Member_Model extends ORM
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
 					surname, firstname, contract_number, order_number,
+					sequence_id, sequence,
 					name, street, street_number, town, quarter, variable_symbol, aid, balance,
 					a_comment, a_comments_thread_id, type, entrance_date, leaving_date,
 					redirect_type_id, GROUP_CONCAT(DISTINCT redirect_type SEPARATOR ', ') AS redirect,
@@ -285,7 +307,7 @@ class Member_Model extends ORM
 					SELECT
 						m.id, m.registration, m.registrations, m.name,
 						u.surname, u.name AS firstname,
-						contract_number, order_number,
+						contract_number, order_number, sequence_id, sequence,
 						s.street, ap.street_number, t.town, t.quarter,
 						vs.variable_symbol, a.id AS aid,
 						a.balance, a_comment,
@@ -310,7 +332,7 @@ class Member_Model extends ORM
 							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
 							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
 							IFNULL(ct.number, '') AS contract_number,
-							order_number
+							order_number, sequence_id, s.name AS sequence
 						FROM members m
 						LEFT JOIN enum_types e ON m.type = e.id
 						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -322,13 +344,19 @@ class Member_Model extends ORM
 							WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 						) mi ON mi.member_id = m.id
 						LEFT JOIN contracts ct ON ct.member_id = m.id
+						LEFT JOIN sequences s ON m.sequence_id = s.id
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id
-					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
-					LEFT JOIN variable_symbols vs ON vs.account_id = a.id
+					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> ?
+					LEFT JOIN
+					(
+						SELECT symbol AS variable_symbol, member_id
+						FROM symbols vs 
+						WHERE type = ?
+					) vs ON vs.member_id = m.id
 					LEFT JOIN
 					(
 						SELECT
@@ -381,6 +409,8 @@ class Member_Model extends ORM
 			__('Yes'),
 			__('No'),
 			Config::get('lang'),
+			self::ASSOCIATION,
+			Symbol_Model::TYPE_VARIABLE,
 			Config::get('lang'),
 			// redir shortcuts
 			__('IM'),
@@ -530,7 +560,7 @@ class Member_Model extends ORM
 								m.comment, m.entrance_date, m.leaving_date,
 								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
 								IFNULL(ct.number, '') AS contract_number,
-								order_number
+								order_number, sequence_id
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -547,8 +577,13 @@ class Member_Model extends ORM
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
 						LEFT JOIN streets s ON ap.street_id = s.id
 						LEFT JOIN towns t ON ap.town_id = t.id
-						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
-						LEFT JOIN variable_symbols vs ON vs.account_id = a.id 
+						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> ?
+						LEFT JOIN
+						(
+							SELECT symbol AS variable_symbol, member_id
+							FROM symbols vs 
+							WHERE type = ?
+						) vs ON vs.member_id = m.id
 						LEFT JOIN comments_threads ct ON a.comments_thread_id = ct.id
 						LEFT JOIN comments c ON ct.id = c.comments_thread_id
 						LEFT JOIN users cu ON c.user_id = cu.id
@@ -590,6 +625,8 @@ class Member_Model extends ORM
 			__('Yes'),
 			__('No'),
 			Config::get('lang'),
+			Member_Model::ASSOCIATION,
+			Symbol_Model::TYPE_VARIABLE,
 			Config::get('lang'),
 			__('IM'),
 			__('DB'),
@@ -1892,8 +1929,7 @@ class Member_Model extends ORM
 				LEFT JOIN address_points dap ON d.address_point_id = dap.id
 				LEFT JOIN streets ds ON dap.street_id = ds.id
 				LEFT JOIN towns dt ON dap.town_id = dt.id
-				JOIN accounts a ON a.member_id = m.id AND a.account_attribute_id = ?
-				LEFT JOIN variable_symbols vs ON vs.account_id = a.id
+				LEFT JOIN symbols ss ON ss.member_id = ss.id AND ss.type = ?
 				WHERE m.id = ?
 			) m
 		", array
@@ -1905,7 +1941,7 @@ class Member_Model extends ORM
 			User_Model::MAIN_USER,
 			Contact_Model::TYPE_PHONE,
 			Contact_Model::TYPE_EMAIL,
-			Account_attribute_Model::CREDIT,
+			Symbol_Model::TYPE_SPECIFIC,
 			$member_id
 		))->current();
 	}

@@ -278,11 +278,11 @@ class Scheduler_Controller extends Controller
 			// fee deduction (monthly)
 			$this->fee_deduction();
 			
-			// invoice member fees (monthly)
-			$this->invoice_fees();
+			// invoice member fees forward (monthly)
+			$this->invoice_fees_forward();
 			
-			// check expiration dates of member fees (monthly)
-			$this->check_expiring_fees();
+			// invoice member fees backward (monthly)
+			$this->invoice_fees_backward();
 			
 			// invoice voip (monthly)
 			$this->invoice_voip();
@@ -1259,11 +1259,11 @@ class Scheduler_Controller extends Controller
 	}
 	
 	/**
-	 * Invoices members fees.
+	 * Invoices members fees forward
 	 * 
-	 * @author Jan Dubina
+	 * @author Jan Dubina, Michal Kliment
 	 */
-	private function invoice_fees()
+	private function invoice_fees_forward()
 	{	
 		if (Settings::get('invoicing_fees_automatically_enabled') &&
 			intval(date('j', $this->t)) == 1 &&
@@ -1271,7 +1271,7 @@ class Scheduler_Controller extends Controller
 		{
 			try 
 			{
-				Invoices_Controller::invoice_fees();
+				Invoices_Controller::invoice_fees(Members_fee_Model::TYPE_FORWARD);
 			} 
 			catch (Exception $e)
 			{
@@ -1281,23 +1281,23 @@ class Scheduler_Controller extends Controller
 	}
 	
 	/**
-	 * Finds members fees close to expiration date and notificates set group of users
+	 * Invoices members fees backward
 	 * 
-	 * @author Jan Dubina
+	 * @author Jan Dubina, Michal Kliment
 	 */
-	private function check_expiring_fees()
-	{
-		if (Settings::get('notification_fee_expiration') &&
-			intval(date('j', $this->t)) == 1 &&
-			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_EXPIRATION)
+	private function invoice_fees_backward()
+	{	
+		if (Settings::get('invoicing_fees_automatically_enabled') &&
+			intval(date('j', $this->t)) == date::days_of_month(intval(date('n', $this->t))) &&
+			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
 		{
 			try 
 			{
-				Members_fees_Controller::check_expiring_fees();
+				Invoices_Controller::invoice_fees(Members_fee_Model::TYPE_BACKWARD);
 			} 
-			catch (Exception $e) 
+			catch (Exception $e)
 			{
-				self::log_error('members_fee_expiration', $e);
+				self::log_error('members_fees_invoicing', $e);
 			}
 		}
 	}

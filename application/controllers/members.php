@@ -45,7 +45,7 @@ class Members_Controller extends Controller
 	 */
 	public function show_all(
 			$limit_results = 40, $order_by = 'order_number',
-			$order_by_direction = 'ASC', $page_word = 'page', $page = 1,
+			$order_by_direction = 'DESC', $page_word = 'page', $page = 1,
 			$regs = 0)
 	{
 		
@@ -62,7 +62,7 @@ class Members_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'order_number', 'registration', 'name',
+			'id', 'sequence', 'order_number', 'registration', 'name',
 			'street','redirect',  'street_number', 'town', 'quarter',
 			'ZIP_code', 'entrance_fee', 'debt_payment_rate', 'current_credit',
 			'entrance_date', 'comment', 'balance', 'type_name', 'redirect',
@@ -213,6 +213,8 @@ class Members_Controller extends Controller
 
 		$grid->order_field('id')
 				->label('ID');
+		
+		$grid->order_field('sequence');
 		
 		$grid->order_field('order_number')
 				->label('Order number2');
@@ -554,7 +556,7 @@ class Members_Controller extends Controller
 			$this->redirect('members/applicants');
 		}
 		
-		if (!Variable_Key_Generator::get_active_driver())
+		if (!Settings::get('variable_symbol_generator_id'))
 		{
 			status::warning('Set variable key generator before approving applicants.');
 			$this->redirect('members/applicants');
@@ -852,10 +854,10 @@ class Members_Controller extends Controller
 			$form->input('variable_symbol')
 					->rules('length[1,10]')
 					->class('join1')
-					->callback('Variable_Symbols_Controller::valid_var_sym')
+					->callback(array($this, 'valid_variable_symbol'))
 					->style('width:120px');
 			
-			if (Variable_Key_Generator::get_active_driver())
+			if (Settings::get('variable_symbol_generator_id'))
 			{
 				$form->checkbox('variable_symbol_generate')
 						->label('Generate automatically')
@@ -1490,14 +1492,25 @@ class Members_Controller extends Controller
 		// contacts of main user of member
 		$contacts = $contact_model->find_all_users_contacts($user->id);
 		
-		if (Settings::get('finance_enabled'))
+		if ($member_id != Member_Model::ASSOCIATION &&
+			Settings::get('finance_enabled'))
 		{
-			$variable_symbol_model = new Variable_Symbol_Model();
-
-			$variable_symbols = 0;
-			if ($member_id != 1)
+			$symbol_model = new Symbol_Model();
+			
+			if (Settings::get('variable_symbols_enabled'))
 			{
-				$variable_symbols = $variable_symbol_model->find_account_variable_symbols($account->id);
+				$variable_symbols = $symbol_model->get_symbols_by_member(
+					$member->id,
+					Symbol_Model::TYPE_VARIABLE
+				);
+			}
+			
+			if (Settings::get('specific_symbols_enabled'))
+			{
+				$specific_symbols = $symbol_model->get_symbols_by_member(
+					$member->id,
+					Symbol_Model::TYPE_SPECIFIC
+				);
 			}
 		}
 
@@ -1729,14 +1742,13 @@ class Members_Controller extends Controller
 					__('Edit'),
 					array
 					(
-						'title' => __('Edit'),
-						'class' => 'popup_link'
+						'title' => __('Edit')
 					)
 			);
 		}
 		
 		// contracts
-		if (!$is_former &&
+		if (!$is_former &&  $member->id != Member_Model::ASSOCIATION && 
 			$this->acl_check_view('Contracts_Controller', 'contract', $member->id))
 		{
 			$member_links[] = html::anchor(
@@ -2086,6 +2098,7 @@ class Members_Controller extends Controller
 		$view->content->contacts = $contacts;
 		$view->content->contact_types = $contact_types;
 		$view->content->variable_symbols = (isset($variable_symbols)) ? $variable_symbols : NULL;
+		$view->content->specific_symbols = (isset($specific_symbols)) ? $specific_symbols : NULL;
 		$view->content->expiration_date = $expiration_date;
 		$view->content->entrance_fee_paid = (isset($entrance_fee_paid)) ? $entrance_fee_paid : NULL;
 		$view->content->entrance_fee_left = (isset($entrance_fee_left)) ? $entrance_fee_left : NULL;
@@ -2343,21 +2356,26 @@ class Members_Controller extends Controller
 
 		$form->group('Basic information');
 		
-		if (Settings::get('member_order_number_sequence'))
-		{
-			$member_order_number_sequence = new Sequence_Model(Settings::get('member_order_number_sequence'));
-			
-			$order_number = $member_order_number_sequence->get_sequence_number();
-		}
-		else
-		{
-			$order_number = '';
-		}
+		$sequence_model = new Sequence_Model();
+		$active_sequences = $sequence_model->get_active_sequences(
+			Sequence_Model::TYPE_MEMBER
+		);
+		
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		) + arr::from_objects($active_sequences);
+		
+		$form->dropdown('sequence_id')
+				->options($sequences)
+				->selected(Settings::get('default_member_order_number_sequence'))
+				->label('Sequence')
+				->add_button('sequences', 'add', Sequence_Model::TYPE_MEMBER)
+				->callback(array($this, 'valid_sequence'));
 		
 		$form->input('order_number')
-				->value($order_number)
 				->label('Order number2')
-				->rules('required');
+				->callback(array($this, 'valid_order_number'));
 		
 		$form->input('title1')
 				->label('Pre title')
@@ -2572,25 +2590,51 @@ class Members_Controller extends Controller
 		if (Settings::get('finance_enabled'))
 		{
 			$form->group('Account information');
-
-			$form->input('variable_symbol')
-					->label('Variable symbol')
-					->help(help::hint('variable_symbol'))
-					->rules('length[1,10]')
-					->class('join1')
-					->callback('Variable_Symbols_Controller::valid_var_sym');
-
-			if (Variable_Key_Generator::get_active_driver())
+			
+			if (Settings::get('variable_symbols_enabled'))
 			{
-				$form->checkbox('variable_symbol_generate')
-						->label('Generate automatically')
-						->checked(TRUE)
-						->class('join2')
-						->style('width:auto;margin-left:5px');
+				$form->input('variable_symbol')
+						->label('Variable symbol')
+						->help(help::hint('variable_symbol'))
+						->rules('length[1,10]|valid_numeric')
+						->class('join1')
+						->callback(array($this, 'valid_variable_symbol'));
+
+				if (Settings::get('variable_symbols_generator_id'))
+				{
+					$form->checkbox('variable_symbol_generate')
+							->label('Generate automatically')
+							->checked(TRUE)
+							->class('join2')
+							->style('width:auto;margin-left:5px');
+				}
+				else
+				{
+					$form->variable_symbol->rules('required|length[1,10]');
+				}
 			}
-			else
+			
+			if (Settings::get('specific_symbols_enabled'))
 			{
-				$form->variable_symbol->rules('required|length[1,10]');
+				$form->input('specific_symbol')
+						->label('Specific symbol')
+						->help(help::hint('specific_symbol'))
+						->rules('length[1,10]|valid_numeric')
+						->class('join1')
+						->callback(array($this, 'valid_specific_symbol'));
+
+				if (Settings::get('specific_symbols_generator_id'))
+				{
+					$form->checkbox('specific_symbol_generate')
+							->label('Generate automatically')
+							->checked(TRUE)
+							->class('join2')
+							->style('width:auto;margin-left:5px');
+				}
+				else
+				{
+					$form->specific_symbol->rules('required|length[1,10]');
+				}
 			}
 
 			$form->input('entrance_fee')
@@ -2626,8 +2670,7 @@ class Members_Controller extends Controller
 		$form->date('entrance_date')
 				->label('Entrance date')
 				->years($entrace_start_year)
-				->rules('required')
-				->callback(array($this, 'valid_entrance_date'));
+				->rules('required');
 		
 		$form->textarea('comment')
 				->rules('length[0,250]');
@@ -2781,6 +2824,8 @@ class Members_Controller extends Controller
 
 					$member->address_point_id = $address_point->id;
 					
+					$member->sequence_id = $form_data['sequence_id'];
+					
 					$member->order_number = $form_data['order_number'];
 
 					$account->account_attribute_id = Account_attribute_Model::CREDIT;
@@ -2902,26 +2947,59 @@ class Members_Controller extends Controller
 
 					if (Settings::get('finance_enabled'))
 					{
-						// saving variable symbol
-						if (!isset($form_data['variable_symbol_generate']) ||
-							!$form_data['variable_symbol_generate'])
+						if (Settings::get('variable_symbols_enabled'))
 						{
-							$var_sym = $form_data['variable_symbol'];
-						}
-						else
-						{
-							$var_sym = Variable_Key_Generator::factory()->generate($member->id);
-						}
+							if (Settings::get('variable_symbols_generator_id') &&
+								isset($form_data['variable_symbol_generate']) &&
+								$form_data['variable_symbol_generate'])
+							{
+								$var_sym = Variable_Key_Generator::factory(
+									Settings::get('variable_symbols_generator_id')
+								)->generate($member->id);
+							}
+							else
+							{
+								$var_sym = $form_data['variable_symbol'];
+							}
 
-						if (empty($var_sym))
-						{
-							throw new Exception(__('Empty variable symbol.'));
-						}
+							if (empty($var_sym))
+							{
+								throw new Exception(__('Empty variable symbol.'));
+							}
 
-						$variable_symbol_model = new Variable_Symbol_Model();
-						$variable_symbol_model->account_id = $account->id;
-						$variable_symbol_model->variable_symbol = $var_sym;
-						$variable_symbol_model->save_throwable();
+							$variable_symbol = new Symbol_Model();
+							$variable_symbol->type = Symbol_Model::TYPE_VARIABLE;
+							$variable_symbol->member_id = $member->id;
+							$variable_symbol->symbol = $var_sym;
+							$variable_symbol->save_throwable();
+						}
+						
+						if (Settings::get('specific_symbols_enabled'))
+						{
+							if (Settings::get('specific_symbols_generator_id') &&
+								isset($form_data['specific_symbol_generate']) &&
+								$form_data['specific_symbol_generate'])
+							{
+								$spec_sym = Variable_Key_Generator::factory(
+									Settings::get('specific_symbols_generator_id')
+								)->generate($member->id);
+							}
+							else
+							{
+								$spec_sym = $form_data['specific_symbol'];
+							}
+
+							if (empty($spec_sym))
+							{
+								throw new Exception(__('Empty specific symbol.'));
+							}
+
+							$specific_symbol = new Symbol_Model();
+							$specific_symbol->type = Symbol_Model::TYPE_SPECIFIC;
+							$specific_symbol->member_id = $member->id;
+							$specific_symbol->symbol = $spec_sym;
+							$specific_symbol->save_throwable();
+						}
 					}
 
 					// save allowed subnets count of member
@@ -3135,10 +3213,27 @@ class Members_Controller extends Controller
 
 		$form->group('Basic information');
 		
+		$sequence_model = new Sequence_Model();
+		$active_sequences = $sequence_model->get_active_sequences(
+			Sequence_Model::TYPE_MEMBER
+		);
+		
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		) + arr::from_objects($active_sequences);
+		
+		$form->dropdown('sequence_id')
+				->options($sequences)
+				->selected($member->sequence_id)
+				->label('Sequence')
+				->add_button('sequences', 'add', Sequence_Model::TYPE_MEMBER)
+				->callback(array($this, 'valid_sequence'));
+		
 		$form->input('order_number')
 				->value($member->order_number)
 				->label('Order number2')
-				->rules('required');
+				->callback(array($this, 'valid_order_number'));
 		
 		if ($this->acl_check_edit(get_class($this),'name',$member->id))
 		{
@@ -3723,6 +3818,8 @@ class Members_Controller extends Controller
 					{
 						$member->type = $form_data['type'];
 					}
+					
+					$member->sequence_id = $form_data['sequence_id'];
 					
 					$member->order_number = $form_data['order_number'];
 
@@ -4637,26 +4734,6 @@ class Members_Controller extends Controller
 	}
 
 	/**
-	 * Entrance has to be before current date.
-	 * 
-	 * @param object $input
-	 * @return unknown_type
-	 */
-	public static function valid_entrance_date($input = NULL)
-	{
-		// validators cannot be accessed
-		if (empty($input) || !is_object($input))
-		{
-			self::error(PAGE);
-		}
-		
-		if ($input->value > time())
-		{
-			$input->add_error('required', __('Bad entrance date.'));
-		}
-	}
-
-	/**
 	 * Leaving has to be after entrance.
 	 * 
 	 * @param object $input
@@ -4737,6 +4814,67 @@ class Members_Controller extends Controller
 		}
 	}
 	
+	/*
+	 * Callback function to validate sequence
+	 * 
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_sequence ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$sequence_id = (int) $input->value;  
+		
+		$order_number = $this->input->post('order_number');
+		
+		if ($order_number != "" && !$sequence_id)
+		{
+			$input->add_error('required', __('This information is required.'));
+		}
+	}
+	
+	/**
+	 * Callback function to validate order number
+	 * 
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_order_number ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$sequence_id = (int) $this->input->post('sequence_id');
+		
+		$order_number = trim($input->value);
+		
+		if ($sequence_id)
+		{
+			if ($order_number != "")
+			{
+				$sequence = new Sequence_Model($sequence_id);
+				
+				if ((substr($order_number, 0, strlen($sequence->prefix)) != $sequence->prefix) ||
+					(strlen($order_number) != strlen($sequence->prefix) + $sequence->num_length))
+				{
+					$input->add_error('required', __('Order number doesn\'t belong to given sequence.'));
+				}
+			}
+			else
+			{
+				$input->add_error('required', __('This information is required.'));
+			}
+		}
+	}
+	
 	/**
 	 * Static function for creating filter form
 	 * due to this filter is used in multiple controllers
@@ -4757,6 +4895,16 @@ class Members_Controller extends Controller
 		
 		$filter_form->add('id')
 				->type('number');
+		
+		$filter_form->add('sequence_id')
+				->label('Sequence')
+				->type('select')
+				->values(
+					arr::from_objects(
+						ORM::factory('sequence')
+							->get_active_sequences(Sequence_Model::TYPE_MEMBER)
+					)
+				);
 		
 		$filter_form->add('order_number')
 				->label('Order number2')
@@ -5634,6 +5782,54 @@ class Members_Controller extends Controller
 			$view->content->headline = $title;
 			$view->content->form = $filter_form;
 			$view->render(TRUE);
+		}
+	}
+	
+	/**
+	 * Check validity of variable symbol
+	 *
+	 * @param object $input 
+	 */
+	public function valid_variable_symbol($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$symbol_id = ORM::factory('symbol')
+			->get_symbol_id(trim($input->value), Symbol_Model::TYPE_VARIABLE);
+		
+		if ($symbol_id)
+		{
+			$input->add_error('required', __(
+				'Symbol already exists in database.'
+			));
+		}
+	}
+	
+	/**
+	 * Check validity of specific symbol
+	 *
+	 * @param object $input 
+	 */
+	public function valid_specific_symbol($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$symbol_id = ORM::factory('symbol')
+			->get_symbol_id(trim($input->value), Symbol_Model::TYPE_SPECIFIC);
+		
+		if ($symbol_id)
+		{
+			$input->add_error('required', __(
+				'Symbol already exists in database.'
+			));
 		}
 	}
 }

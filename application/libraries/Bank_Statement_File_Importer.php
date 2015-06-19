@@ -456,15 +456,18 @@ abstract class Bank_Statement_File_Importer
 	 */
 	protected function find_member_by_vs($variable_symbol, $error_correction = TRUE)
 	{
-		static $vk_model = NULL;
+		static $symbol_model = NULL;
 		
-		if (!$vk_model)
+		if (!$symbol_model)
 		{
-			$vk_model = new Variable_Symbol_Model();
+			$symbol_model = new Symbol_Model();
 		}
 		
 		// locate in database
-		$member_id = $vk_model->get_member_id($variable_symbol);
+		$member_id = $symbol_model->get_member_id(
+			$variable_symbol,
+			Symbol_Model::TYPE_VARIABLE
+		);
 		
 		// located
 		if ($member_id)
@@ -474,7 +477,9 @@ abstract class Bank_Statement_File_Importer
 		// not located try to detect error if a variable generator is used
 		else if ($error_correction)
 		{
-			$vkg = Variable_Key_Generator::factory();
+			$vkg = Variable_Key_Generator::factory(
+				Settings::get('variable_symbol_generator_id')
+			);
 			
 			if ($vkg)
 			{

@@ -19,6 +19,13 @@
 class Sms_Soudvinv100 extends Sms
 {
 	/**
+	 * Count of parts of sended SMS
+	 *
+	 * @var integer
+	 */
+    private $parts;
+	
+	/**
 	 * Recieved messages
 	 *
 	 * @var array
@@ -101,41 +108,74 @@ class Sms_Soudvinv100 extends Sms
 			return false;
 		}
 		
+		$this->parts = 0;
+		
 		if (!text::starts_with($recipient, '+'))
 		{
 			$recipient = '+' . $recipient;
 		}
-
-		$vars = array
-		(
-			'sms_number'	=> $recipient,
-			'max_digit'		=> $message
-		);
-
-		$data = http_build_query($vars);
-
-		$curl = curl_init();
-		curl_setopt($curl, CURLOPT_URL, 'http://' . $this->hostname . '/do_gsm_sms.cgi');
-		curl_setopt($curl, CURLOPT_USERPWD, $this->user . ':' . $this->password);
-		curl_setopt($curl, CURLOPT_POST, 1);
-		curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
-		curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
-		curl_setopt($curl, CURLOPT_TIMEOUT, 30);
-
-		$result = curl_exec($curl);
-		curl_close($curl);
-
-		if ($result == '' || $result === null)
+		
+		$messages = array();
+		
+		if (strlen($message) > 160)
 		{
-			$this->status = FALSE;
-			$this->error = 1;
-			return false;
+			$parts = text::split($message, 150);
+			
+			foreach ($parts as $i => $part)
+			{
+				$messages[] = ($i+1) . "/" . count($parts) . " " .$part;
+			}
 		}
 		else
 		{
-			$this->status = 0;
-			$this->error = FALSE;
-			return true;
+			$messages[] = $message;
+		}
+		
+		$this->status = 0;
+		$this->error = FALSE;
+		
+		$curl = curl_init();
+		
+		curl_setopt($curl, CURLOPT_URL, 'http://' . $this->hostname . '/do_gsm_sms.cgi');
+		curl_setopt($curl, CURLOPT_USERPWD, $this->user . ':' . $this->password);
+		curl_setopt($curl, CURLOPT_POST, 1);
+		curl_setopt($curl, CURLOPT_RETURNTRANSFER, 1);
+		curl_setopt($curl, CURLOPT_TIMEOUT, 30);
+		
+		foreach ($messages as $message)
+		{
+			$this->parts++;
+			
+			$vars = array
+			(
+				'sms_number'	=> $recipient,
+				'max_digit'		=> $message
+			);
+
+			$data = http_build_query($vars);
+			
+			curl_setopt($curl, CURLOPT_POSTFIELDS, $data);
+
+			$result = curl_exec($curl);
+
+			if ($result == '' || $result === null)
+			{
+				$this->status = FALSE;
+				$this->error = 1;
+			}
+			
+			sleep (5);
+		}
+		
+		curl_close($curl);
+		
+		if ($this->status !== FALSE)
+		{
+			return TRUE;
+		}
+		else
+		{
+			return FALSE;
 		}
 	}
 
@@ -191,10 +231,29 @@ class Sms_Soudvinv100 extends Sms
 					$item->sender = substr($from, 5);
 					$item->date = substr($sub_message[1], 0, 17);
 		
-					$item->text = substr(
+					$text = substr(
 							substr($sub_message[1], 26), 0,
 							strlen(substr($sub_message[1], 26)) - 2
 					);
+					
+					// string contains diacritics, is encoded in UTF-16
+					if (substr($text, 0, 2) == '00')
+					{
+						// encode it to UTF-8
+						$chars = str_split($text, 4);
+						
+						$text = '';
+						foreach ($chars as $char)
+						{
+							$text .= mb_convert_encoding(
+								'&#' . intval(hexdec($char)) . ';',
+								'UTF-8',
+								'HTML-ENTITIES'
+							);
+						}
+					}
+
+					$item->text = $text;
 
 					$sms[] = $item;
 				}
@@ -244,7 +303,7 @@ class Sms_Soudvinv100 extends Sms
 		switch ($this->status)
 		{
 			case '0':
-				return 'SMS message send';
+				return 'SMS message send, parts count: ' . $this->parts;
 			case '1':
 				return 'SMS message recieved';
 			default:

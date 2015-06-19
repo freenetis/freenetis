@@ -488,6 +488,8 @@ class Members_fees_Controller extends Controller
 			
 			$activation_date = strtotime ($member->entrance_date);
 			
+			$deactivation_date = strtotime(Settings::get('fee_default_date_to'));
+			
 			$contract_model = new Contract_Model();
 			
 			$contracts = $contract_model
@@ -1487,90 +1489,6 @@ class Members_fees_Controller extends Controller
 			$view->content->headline = $title;
 			$view->content->form = $form;
 			$view->render(TRUE);
-		}
-	}
-	
-	/**
-	 * Finds members fees expiring next month and notificates set group of users.
-	 * 
-	 * @author Jan Dubina
-	 */
-	public static function check_expiring_fees()
-	{		
-		$accounts = json_decode(Settings::get('invoicing_fees'), true);
-		$types = array_keys($accounts);
-		
-		//get fees
-		$members_fee_model = new Members_fee_Model();
-		$members_fees = $members_fee_model->get_fees_close_to_expiration($types);
-
-		//get data for notifications
-		$aro_group = new Aro_group_Model(Settings::get('notification_fee_expiration_group'));
-		$users = $aro_group->get_aros();
-		$auto_user_id = Settings::get('automatical_issuer');
-		
-		$mail_messsage_model = new Mail_message_Model();
-		
-		$next_months_ts = strtotime(date('Y-m-01') . '+ 1 month');
-		$month_string = __(date('F', $next_months_ts));
-		$year_month_string = $month_string . ' ' . date('Y', $next_months_ts);
-		
-		//prepare mail body
-		if ($members_fees->count() == 0)
-		{
-			$mail_body = mail_message::format('automatic_fee_check_empty', 
-												array($month_string));
-		}
-		else
-		{
-			//create table for message
-			$table = '<table class="extended">';
-			$table .= '<tr><td>' . __('Deactivation date');
-			$table .= '</td><td>' . __('Member');
-			$table .= '</td><td>' . __('Fee');
-			$table .= '</td></tr>';
-
-			foreach ($members_fees as $fee)
-			{
-				$table .= '<tr><td>';
-				$table .= date::pretty($fee->deactivation_date);
-				$table .= '</td><td>' . html::anchor('members/show/' . $fee->member_id,
-													$fee->member_name);
-				$table .= '</td><td>' . html::anchor('members_fees/show/' . $fee->id,
-													$fee->fee_name);
-				$table .= '</td></tr>';
-			}
-
-			$table .= '</table>';
-			
-			$mail_body = mail_message::format('automatic_fee_check', 
-												array($month_string, $table));
-		}
-
-		//send
-		try
-		{
-			$mail_messsage_model->transaction_start();
-
-			foreach ($users as $user)
-			{
-				Mail_message_Model::create(
-						$auto_user_id, $user->id, 
-						mail_message::format(
-							'automatic_fee_check_subject', 
-							array($year_month_string)), 
-						$mail_body, 
-						1
-				);
-			}
-
-			$mail_messsage_model->transaction_commit();
-
-		}
-		catch (Exception $e)
-		{
-			$mail_messsage_model->transaction_rollback();
-			throw new Exception(__('Failed to notificate users.') . ' ' . $e->getMessage());
 		}
 	}
 }

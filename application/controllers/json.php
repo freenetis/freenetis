@@ -460,13 +460,7 @@ class Json_Controller extends Controller
 		
 		if (valid::date_string($start_date) && valid::date_string($end_date))
 		{
-			$start_date = DateTime::createFromFormat('Y-m-d', $start_date);
-			$end_date = DateTime::createFromFormat('Y-m-d', $end_date);
-			$end_date->modify("+ 1 days");
-			
-			$diff = $end_date->diff($start_date);
-			
-			$duration = $diff->format('%Y') * 12 + $diff->format('%m');
+			$duration = date::duration($start_date, $end_date);
 		}
 		else
 		{
@@ -729,12 +723,13 @@ class Json_Controller extends Controller
 	{
 		$term = $this->input->get('term');
 		
-		$variable_symbol_model = new Variable_Symbol_Model();
+		$symbol_model = new Symbol_Model();
 		
-		$variable_symbols = $variable_symbol_model->like('variable_symbol', $term)
-				->orderby('variable_symbol')
+		$variable_symbols = $symbol_model->like('symbol', $term)
+				->where('type', Symbol_Model::TYPE_VARIABLE)
+				->orderby('symbol')
 				->find_all()
-				->select_list('id', 'variable_symbol');
+				->select_list('id', 'symbol');
 
 		echo json_encode(array_values($variable_symbols));
 	}
@@ -3183,5 +3178,97 @@ class Json_Controller extends Controller
 		$account_attribute = new Account_attribute_Model($account_attribute_id);
 		
 		echo json_encode($account_attribute->as_array());
+	}
+	
+	/**
+	 * Returns SMS states
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_sms_states()
+	{
+		$type = (int) $this->input->get('type');
+		
+		$states = Sms_message_Model::get_states($type);
+		
+		$result = array();
+		foreach ($states as $id => $name)
+		{
+			$result[] = array
+			(
+				'id'	=> $id,
+				'name'	=> $name
+			);
+		}
+		
+		die(json_encode($result));
+	}
+	
+	/**
+	 * Callback function for phone number autocomplete
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function phone_number()
+	{
+		$term = $this->input->get('term');
+		
+		$contact_model = new Contact_Model();
+		
+		$contacts = $contact_model
+			->where('type', Contact_Model::TYPE_PHONE)
+			->like('value', $term)
+			->find_all();
+		
+		$phone_numbers = array();
+		foreach ($contacts as $contact)
+		{
+			$phone_numbers[] = $contact->countries->current()->country_code . $contact->value;
+		}
+		
+		die(json_encode($phone_numbers));
+	}
+	
+	/**
+	 * Callback function to print available logins from given name and surname
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_available_logins()
+	{	
+		$name = url::title($this->input->get('name'), "");
+		$surname = url::title($this->input->get('surname'), "");
+		
+		$data = array();
+		
+		for ($i = 0; $i <= max(strlen($name), strlen($surname)); $i++)
+		{
+			if ($surname != "")
+				$data[] = substr($name, 0, $i) . $surname;
+			
+			if ($name != "")
+				$data[] = substr($surname, 0, $i) . $name;
+		}
+		
+		die(json_encode(array_values(array_unique($data))));
+	}
+	
+	public function get_sequence_number()
+	{
+		$data = array();
+		
+		$sequence_id = (int) $this->input->get('sequence_id');
+		
+		if ($sequence_id)
+		{
+			$sequence = new Sequence_Model($sequence_id);
+
+			if ($sequence->id)
+			{
+				$data[] = $sequence->get_sequence_number();
+			}
+		}
+		
+		die(json_encode($data));
 	}
 }

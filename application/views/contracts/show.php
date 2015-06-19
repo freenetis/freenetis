@@ -37,3 +37,13 @@
 		<td><?php echo callback::boolean($contract, 'auto_switch_to_indefinite') ?></td>
 	</tr>
 </table>
+
+<div class="clear"></div>
+
+<br /><br />
+<h3><?php echo __('Amendments') ?></h3>
+<?php echo $amendments_grid ?>
+
+<br /><br />
+<h3><?php echo __('Scans') ?></h3>
+<?php echo $scans_grid ?>

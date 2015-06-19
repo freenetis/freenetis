@@ -48,26 +48,24 @@ abstract class Variable_Key_Generator
 			'name'		=> 'Checksum variable key generator',
 			'class'		=> 'Checksum_Variable_Key_Generator',
 		),
+		'member_id' => array
+        (
+			'id'		=> 'member_id',
+			'name'		=> 'Member ID variable key generator',
+			'class'		=> 'Member_Id_Variable_Key_Generator',
+        ),
 	);
 	
 	/**
 	 * Factory for Variable key drivers
 	 *
-	 * @param mixed $driver	String index of driver or integer ID of driver or NUL
-	 *						if current should be selected.
+	 * @param mixed $driver	String index of driver or integer ID of driver
 	 * @return Variable_Key_Generator	Generator instance or NULL
 	 *									if driver name or ID is incorect.
 	 */
-	public static function factory($driver = NULL)
+	public static function factory($driver)
 	{
-		if ($driver === NULL)
-		{
-			$selected_driver = self::get_active_driver();
-		}
-		else
-		{
-			$selected_driver = self::_get_driver_index($driver);
-		}
+		$selected_driver = self::_get_driver_index($driver);
 		
 		if ($selected_driver)
 		{
@@ -154,17 +152,6 @@ abstract class Variable_Key_Generator
 		}
 		
 		return $options;
-	}
-	
-	/**
-	 * Gets list of active drivers for selectboxes.
-	 * Key is id of driver and value is name.
-	 *
-	 * @return string ID of driver
-	 */
-	public static function get_active_driver()
-	{
-		return Settings::get('variable_key_generator_id');
 	}
 
 	/**

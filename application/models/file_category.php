@@ -634,5 +634,19 @@ class File_category_Model extends ORM
 					WHERE type = ?
 				", self::DEVICE_PHOTOS)->current()->id;
 	}
+	
+	/**
+	 * Returns id of contract scans file category
+	 * 
+	 * @return integer
+	 */
+	public function get_contract_scans_category_id()
+	{
+		return $this->db->query("
+					SELECT id
+					FROM file_categories fc
+					WHERE type = ?
+				", self::CONTRACT_SCANS)->current()->id;
+	}
 }
 ?>

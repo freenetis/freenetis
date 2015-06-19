@@ -172,3 +172,16 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			currentDD.val(selected);
 		});
 	}
+	
+	$('#variable_symbols_enabled, #specific_symbols_enabled').live('change', function (){
+		var enabled = $(this).is(':checked');
+		
+		if ($(this).attr('id') == 'variable_symbols_enabled')
+			var element = $('#variable_symbols_generator_id');
+		else
+			var element = $('#specific_symbols_generator_id');
+		
+		element.parent().parent().toggle(enabled);
+	});
+
+	$('#variable_symbols_enabled, #specific_symbols_enabled').trigger('change');

@@ -111,7 +111,15 @@ class Contracts_Controller extends Controller
 		// access control
 		if ($this->acl_check_new('Contracts_Controller', 'contract'))
 		{	
-			$grid->add_new_button('contracts/add', __('Add new contract'));
+			$grid->add_new_button(
+				'contracts/add/' . Contract_Model::TYPE_CONTRACT,
+				__('Add new contract')
+			);
+			
+			$grid->add_new_button(
+				'contracts/add/' . Contract_Model::TYPE_AMENDMENT,
+				__('Add new amendment')
+			);
 		}
 		
 		$grid->order_field('id')
@@ -190,7 +198,7 @@ class Contracts_Controller extends Controller
 		$member = new Member_Model($member_id);
 		
 		// record doesn't exist
-		if (!$member->id)
+		if (!$member->id || $member->id == Member_Model::ASSOCIATION)
 			Controller::error(RECORD);
 		
 		// access control
@@ -199,7 +207,10 @@ class Contracts_Controller extends Controller
 		
 		$contract_model = new Contract_Model();
 		
-		$contracts = $contract_model->get_all_contracts_by_member($member->id);
+		$contracts = $contract_model->get_all_contracts_by_member(
+			$member->id,
+			Contract_Model::TYPE_CONTRACT
+		);
 		
 		$grid = new Grid(NULL, '', array
 		(
@@ -211,8 +222,17 @@ class Contracts_Controller extends Controller
 		if ($this->acl_check_new('Contracts_Controller', 'contract', $member->id))
 		{	
 			$grid->add_new_button(
-				'contracts/add/'.$member->id,
+				'contracts/add/' . Contract_Model::TYPE_CONTRACT . '/' . $member->id,
 				__('Add new contract'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+			
+			$grid->add_new_button(
+				'contracts/add/' . Contract_Model::TYPE_AMENDMENT . '/' . $member->id,
+				__('Add new amendment'),
 				array
 				(
 					'class' => 'popup_link'
@@ -229,12 +249,17 @@ class Contracts_Controller extends Controller
 		
 		$grid->field('end_date');
 		
-		$grid->field('duration');
+		$grid->field('duration')
+			->class('center');
 		
 		$grid->callback_field('auto_switch_to_indefinite')
 			->label('Automatically switch to indefinite period')
 			->help(help::hint('auto_switch_to_indefinite'))
 			->callback('boolean')
+			->class('center');
+		
+		$grid->callback_field('amendments')
+			->callback('amendments_field')
 			->class('center');
 		
 		$actions = $grid->grouped_action_field();
@@ -337,7 +362,14 @@ class Contracts_Controller extends Controller
 		// access control
 		if ($this->acl_check_edit('Contracts_Controller', 'contract'))
 		{	
-			$links[] = html::anchor('contracts/edit/'.$contract->id, __('Edit'));
+			$links[] = html::anchor(
+				'contracts/edit/'. $contract->id,
+				__('Edit'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
 		}
 
 		// access control
@@ -349,8 +381,110 @@ class Contracts_Controller extends Controller
 				array
 				(
 					'class' => 'delete_link'
-				));
+				)
+			);
 		}
+		
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$amendments = $contract->contracts;
+
+			$amendments_grid = new Grid(NULL, '', array
+			(
+				'use_paginator' => FALSE,
+				'use_selector' => FALSE
+			));
+
+			$amendments_grid->add_new_button(
+				'contracts/add/' . Contract_Model::TYPE_AMENDMENT . '/' . $contract->member_id . '/' . $contract->id,
+				'Add new amendment',
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+
+			$amendments_grid->field('id');
+			
+			$amendments_grid->field('start_date');
+			
+			$amendments_grid->field('end_date');
+			
+			// actions
+			$actions = $amendments_grid->grouped_action_field();
+
+			// show
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('contracts/show')
+				->class('popup_link');
+			
+			$actions->add_action('id')
+				->icon_action('edit')
+				->url('contracts/edit')
+				->class('popup_link');
+			
+			$actions->add_action('id')
+				->icon_action('delete')
+				->url('contracts/delete')
+				->class('popup_link');
+
+			$amendments_grid->datasource($amendments);
+		}
+		
+		$scans_grid = new Grid(NULL, '', array
+		(
+			'use_paginator' => FALSE,
+			'use_selector' => FALSE
+		));
+		
+		$scans_grid->add_new_button(
+			'contracts_scans/add/' . $contract->id,
+			'Add new scan',
+			array
+			(
+				'class' => 'popup_link'
+			)
+		);
+		
+		$scans_grid->field('id')
+			->label('ID');
+		
+		$scans_grid->field('name');
+		
+		$scans_grid->field('mime');
+		
+		$scans_grid->callback_field('size')
+				->callback('callback::filesize_field');
+		
+		$scans_grid->callback_field('hash')
+				->label('sha-1 hash')
+				->callback('callback::hash_field');
+		
+		// actions
+		$actions = $scans_grid->grouped_action_field();
+		
+		// show
+		$actions->add_action('id')
+					->icon_action('show')
+					->url('files/show')
+					->class('popup_link');
+		
+		// download
+		$actions->add_action('id')
+					->icon_action('import')
+					->url('files/download');
+
+		// delete
+		if ($this->acl_check_delete('Files_Controller', 'files'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->url('contracts_scans/delete')
+					->class('delete_link');
+		}
+		
+		$scans_grid->datasource($contract->files);
 		
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs;
@@ -359,6 +493,8 @@ class Contracts_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->links = $links;
 		$view->content->contract = $contract;
+		$view->content->amendments_grid = isset($amendments_grid) ? $amendments_grid : '';
+		$view->content->scans_grid = $scans_grid;
 		$view->render(TRUE);
 	}
 	
@@ -367,47 +503,48 @@ class Contracts_Controller extends Controller
 	 * 
 	 * @author Michal Kliment
 	 */
-	public function add($member_id = NULL)
+	public function add($type = NULL, $member_id = NULL, $original_contract_id = NULL)
 	{
+		// bad parameter
+		if (!$type)
+			Controller::warning (PARAMETER);
+		
+		$types = Contract_Model::get_types();
+		
+		// type doesn't exist
+		if (!array_key_exists($type, $types))
+			Controller::error (RECORD);
+		
+		$start_date = time();
+		
 		// member_id is set
 		if ($member_id)
 		{
 			$member = new Member_Model($member_id);
 			
 			// record doesn't exist
-			if (!$member->id)
+			if (!$member->id || $member->id == Member_Model::ASSOCIATION)
 				Controller::error(RECORD);
 			
-			$start_date = strtotime($member->entrance_date);
-			
-			$contract_model = new Contract_Model();
-			
-			$contracts = $contract_model
-				->where('member_id', $member->id)
-				->orderby('start_date')
-				->find_all();
-			
-			foreach ($contracts as $contract)
+			if ($type == Contract_Model::TYPE_CONTRACT)
 			{
-				$start_date = strtotime(
-					date::append_days($contract->end_date, 1)
-				);
+				$start_date = strtotime($member->entrance_date);
+
+				$contract_model = new Contract_Model();
+
+				$contracts = $contract_model
+					->where('member_id', $member->id)
+					->where('type', Contract_Model::TYPE_CONTRACT)
+					->orderby('start_date')
+					->find_all();
+
+				foreach ($contracts as $contract)
+				{
+					$start_date = strtotime(
+						date::append_days($contract->end_date, 1)
+					);
+				}
 			}
-			
-			// breadcrumbs
-			$breadcrumbs = breadcrumbs::add()
-					->link('members/show_all', 'Members',
-							$this->acl_check_view('Members_Controller', 'members'))
-					->disable_translation()
-					->link('members/show/'.$member->id,
-							$member,
-							$this->acl_check_view(
-									'Members_Controller', 'members', $member->id
-							)
-					)
-					->enable_translation()
-					->link('contracts/show_by_member/'.$member->id, 'Contracts',
-							$this->acl_check_view('Contracts_Controller', 'contract', $member->id));
 		}
 		else
 		{
@@ -415,16 +552,25 @@ class Contracts_Controller extends Controller
 			if (!$this->acl_check_new('Contracts_Controller', 'contract'))
 				Controller::error(ACCESS);
 			
-			$breadcrumbs = breadcrumbs::add()
-				->link('contracts/show_all', 'Contracts',
-						$this->acl_check_view('Contracts_Controller', 'contract'));
-			
 			$start_date = time();
 		}
 		
-		$title = __('Add new contract');
-		
-		$breadcrumbs->text($title);
+		if ($original_contract_id)
+		{
+			// type must be amendment
+			if ($type != Contract_Model::TYPE_AMENDMENT)
+				Controller::error (RECORD);
+			
+			$original_contract = new Contract_Model($original_contract_id);
+			
+			// contract doesn't exist
+			if (!$original_contract->id)
+				Controller::error(RECORD);
+			
+			// contract doesn't belong to given member
+			if ($original_contract->member_id != $member_id)
+				Controller::error (RECORD);
+		}
 		
 		$form = new Forge();
 		
@@ -444,7 +590,31 @@ class Contracts_Controller extends Controller
 				->rules('required');
 		}
 		
-		$form->input('number');
+		if ($type == Contract_Model::TYPE_AMENDMENT && !$original_contract_id)
+		{
+			$contracts = array
+			(
+				NULL => '----- ' . __('Select contract') . ' -----'
+			) + ORM::factory('contract')->select_list(
+				Contract_Model::TYPE_CONTRACT,
+				$member_id
+			);
+
+			$form->dropdown('contract_id')
+				->options($contracts)
+				->rules('required')
+				->label('Contract')
+				->add_button(
+					'contracts',
+					'add',
+					Contract_Model::TYPE_CONTRACT . '/' . $member_id
+				);
+		}
+		
+		if ($type == Contract_Model::TYPE_CONTRACT)
+		{
+			$form->input('number');
+		}
 		
 		$form->date('start_date')
 			->label('Start date')
@@ -460,9 +630,12 @@ class Contracts_Controller extends Controller
 			->rules('valid_numeric')
 			->class('increase_decrease_buttons');
 		
-		$form->checkbox('auto_switch_to_indefinite')
-			->label('Automatically switch to indefinite period')
-			->help(help::hint('auto_switch_to_indefinite'));
+		if ($type == Contract_Model::TYPE_CONTRACT)
+		{
+			$form->checkbox('auto_switch_to_indefinite')
+				->label('Automatically switch to indefinite period')
+				->help(help::hint('auto_switch_to_indefinite'));
+		}
 		
 		$form->submit('Submit');
 		
@@ -478,18 +651,36 @@ class Contracts_Controller extends Controller
 				$contract->transaction_start();
 				
 				$contract->member_id = $member_id ? $member_id : $form_data['member_id'];
-				$contract->number = $form_data['number'];
+				$contract->type = $type;
+				
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);
 				$contract->duration = $form_data['duration'];
-				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+				
+				if ($type == Contract_Model::TYPE_CONTRACT)
+				{
+					$contract->number = $form_data['number'];
+					$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+				}
+				else
+				{	
+					$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
+				}
 				
 				$contract->save_throwable();
 				
 				$contract->transaction_commit();
-				status::success('Contract has been successfully added.');
 				
-				$this->redirect('show', $contract->id);
+				if ($type == Contract_Model::TYPE_CONTRACT)
+				{
+					status::success('Contract has been successfully added.');
+					$this->redirect('show', $contract->id);
+				}
+				else
+				{
+					status::success('Amendment has been successfully added.');
+					$this->redirect('show', $contract->contract_id);
+				}
 			}
 			catch (Exception $e)
 			{
@@ -500,6 +691,53 @@ class Contracts_Controller extends Controller
 		}
 		else
 		{
+			if ($member_id)
+			{
+				// breadcrumbs
+				$breadcrumbs = breadcrumbs::add()
+						->link('members/show_all', 'Members',
+								$this->acl_check_view('Members_Controller', 'members'))
+						->disable_translation()
+						->link('members/show/'.$member->id,
+								$member,
+								$this->acl_check_view(
+										'Members_Controller', 'members', $member->id
+								)
+						)
+						->enable_translation()
+						->link('contracts/show_by_member/'.$member->id, 'Contracts',
+								$this->acl_check_view('Contracts_Controller', 'contract', $member->id));
+			}
+			else
+			{
+				$breadcrumbs = breadcrumbs::add()
+					->link('contracts/show_all', 'Contracts',
+						$this->acl_check_view('Contracts_Controller', 'contract'));
+			}
+			
+			// type is contract
+			if ($type == Contract_Model::TYPE_CONTRACT)
+			{
+				$title = $member_id ? __('Add new contract to member') . ' ' . $member->name : __('Add new contract');
+				
+				$breadcrumbs_add_text = 'Add new contract';
+			}
+			// type is amendment
+			elseif ($type == Contract_Model::TYPE_AMENDMENT)
+			{
+				if ($original_contract_id)
+				{
+					$breadcrumbs->link('contracts/show/'.$original_contract->id, $original_contract,
+									$this->acl_check_view('Contracts_Controller', 'contract', $member->id));
+				}
+				
+				$title = $member_id ? __('Add new amendment to member') . ' ' . $member->name : __('Add new amendment');
+				
+				$breadcrumbs_add_text = 'Add new amendment';
+			}
+			
+			$breadcrumbs->text($breadcrumbs_add_text);
+			
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs->html();
 			$view->title = $title;
@@ -529,27 +767,18 @@ class Contracts_Controller extends Controller
 			Controller::error(RECORD);
 		
 		// access control
-		if (!$this->acl_check_edit('Contracts_Controller', 'contract'))
+		if (!$this->acl_check_edit('Contracts_Controller', 'contract', $contract->member_id))
 			Controller::error(ACCESS);
 		
 		$form = new Forge();
 		
 		$form->group('Basic data');
 		
-		$members = array
-		(
-			NULL => '----- ' . __('Select member') . ' -----'
-		) + ORM::factory('member')
-			->select_list_grouped();
-		
-		$form->dropdown('member_id')
-			->options($members)
-			->selected($contract->member_id)
-			->label('Member')
-			->rules('required');
-		
-		$form->input('number')
-			->value($contract->number);
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$form->input('number')
+				->value($contract->number);
+		}
 		
 		$form->date('start_date')
 			->value(strtotime($contract->start_date))
@@ -582,7 +811,6 @@ class Contracts_Controller extends Controller
 			{
 				$contract->transaction_start();
 				
-				$contract->member_id = $form_data['member_id'];
 				$contract->number = $form_data['number'];
 				$contract->start_date = date('Y-m-d', $form_data['start_date']);
 				$contract->end_date = date('Y-m-d', $form_data['end_date']);

@@ -20,6 +20,9 @@
  * @property integer $id
  * @property integer $member_id
  * @property Member_Model $member
+ * @property integer $contract_id
+ * @property Contract_Model $contract
+ * @property integer $type
  * @property string $number
  * @property date $start_date
  * @property date $end_date
@@ -29,10 +32,53 @@
  */
 class Contract_Model extends ORM
 {
+	/**
+	 * Type for original contract
+	 */
+	const TYPE_CONTRACT		= 1;
+	
+	/**
+	 * Type for amendment of contract
+	 */
+	const TYPE_AMENDMENT	= 2;
+	
 	protected $belongs_to = array('member');
 	
-	protected $has_and_belongs_to_many = array('files');
+	protected $has_many = array('contracts');
 	
+	protected $has_and_belongs_to_many = array
+	(
+		'contracts_scans' => 'files'
+	);
+	
+	/**
+	 * Array with all types
+	 * 
+	 * @var array 
+	 */
+	private static $types = array
+	(
+		self::TYPE_CONTRACT		=> 'Contract',
+		self::TYPE_AMENDMENT	=> 'Amendment',
+	);
+	
+	/**
+	 * Returns all types
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_types()
+	{
+		return array_map('__', self::$types);
+	}
+	
+	/**
+	 * Prints ORM object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
 	public function __toString()
 	{
 		$val = '';
@@ -125,7 +171,7 @@ class Contract_Model extends ORM
 	 * @param type $member_id
 	 * @return type
 	 */
-	public function get_all_contracts_by_member($member_id)
+	public function get_all_contracts_by_member($member_id, $type)
 	{		
 		return $this->db->query("
 			SELECT *
@@ -133,19 +179,46 @@ class Contract_Model extends ORM
 			(
 				SELECT
 					c.id,
-					m.id AS member_id,
-					m.name AS member_name,
+					c.member_id,
 					IFNULL(c.number, '') AS number,
-					start_date,
-					end_date,
-					duration,
-					auto_switch_to_indefinite
+					c.start_date,
+					IFNULL(a.end_date, c.end_date) AS end_date,
+					c.duration,
+					c.auto_switch_to_indefinite,
+					c.type,
+					a.amendments_count,
+					a.amendments
 				FROM contracts c
 				LEFT JOIN members m ON c.member_id = m.id
+				LEFT JOIN
+				(
+					SELECT
+						a.*,
+						COUNT(*) AS amendments_count,
+						GROUP_CONCAT(
+							a.start_date
+							ORDER BY a.start_date
+							SEPARATOR '\n'
+						) AS amendments
+					FROM
+					(
+						SELECT
+							a.*
+						FROM contracts a
+						WHERE type = ?
+						ORDER BY a.start_date DESC
+					) a
+					GROUP BY a.contract_id
+				) a ON a.contract_id = c.id
 			) c
-			WHERE c.member_id = ?
+			WHERE c.member_id = ? AND c.type = ?
 			ORDER BY start_date
-		", $member_id);
+		", array
+		(
+			Contract_Model::TYPE_AMENDMENT,
+			$member_id,
+			$type
+		));
 	}
 	
 	/**
@@ -154,13 +227,35 @@ class Contract_Model extends ORM
 	 * @author Michal Kliment
 	 * @return array
 	 */
-	public function select_list()
+	public function select_list($type = NULL, $member_id = NULL)
 	{
 		$list = array();
 		
-		$contracts = $this
-			->orderby('start_date')
-			->find_all();
+		$where = array();
+		
+		if ($type)
+		{	
+			$where['type'] = $type;
+		}
+		
+		if ($member_id)
+		{
+			$where['member_id'] = $member_id;
+		}
+		
+		if (count($where))
+		{
+			$contracts = $this
+				->where($where)
+				->orderby('start_date')
+				->find_all();
+		}
+		else
+		{
+			$contracts = $this
+				->orderby('start_date')
+				->find_all();
+		}
 		
 		foreach ($contracts as $contract)
 		{

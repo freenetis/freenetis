@@ -20,9 +20,7 @@ class Ipex_Voip_Settings extends Voip_Settings
 	 * @Override
 	 */
 	public function get_fields()
-	{	
-		$enum_model = new Enum_type_Model();
-		
+	{
 		return array
 		(
 			// domain
@@ -46,14 +44,6 @@ class Ipex_Voip_Settings extends Voip_Settings
 				'type'		=> self::TYPE_INPUT,
 				'name'		=> __('Password') . ' ' . __('for webservice'),
 				'rules'		=> 'length[5,20]'
-			),
-			//fee type
-			'fee' => array
-			(
-				'type'		=> self::TYPE_DROPDOWN,
-				'name'		=> __('Tariff group for provider') . '&nbsp;' . 
-								help::hint('voip_fee_type'),
-				'options'	=> $enum_model->get_values(Enum_type_Model::FEE_TYPE_ID)
 			)
 		);
 	}	

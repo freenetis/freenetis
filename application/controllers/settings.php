@@ -835,7 +835,7 @@ class Settings_Controller extends Controller
 		
 		$sequence_model = new Sequence_Model();
 		$active_sequences = $sequence_model->get_active_sequences(
-				Sequence_Model::TYPE_ORDER_NUMBER
+				Sequence_Model::TYPE_MEMBER
 		);
 		
 		foreach ($active_sequences as $active_sequence)
@@ -843,11 +843,11 @@ class Settings_Controller extends Controller
 				$sequences[$active_sequence->id] = $active_sequence->name;
 		}
 		
-		$this->form->dropdown('member_order_number_sequence')
+		$this->form->dropdown('default_member_order_number_sequence')
 				->options($sequences)
-				->selected(Settings::get('member_order_number_sequence'))
-				->label('Sequence for order number of members')
-				->add_button('sequences', 'add', Sequence_Model::TYPE_ORDER_NUMBER);
+				->selected(Settings::get('default_member_order_number_sequence'))
+				->label('Default sequence for order number of members')
+				->add_button('sequences', 'add', Sequence_Model::TYPE_MEMBER);
 		
 		$this->form->group('Security');
 		
@@ -1126,15 +1126,15 @@ class Settings_Controller extends Controller
 				->options($arr_bank_accs)
 				->selected(Settings::get('default_bank_account'));
 		
-		$this->form->textarea('invoice_text')
+		$this->form->html_textarea('invoice_text')
 				->label(__('Text on invoice'))
 				->value(Settings::get('invoice_text'));
 		
-		$this->form->textarea('invoice_warning_contract_end_text')
+		$this->form->html_textarea('invoice_warning_contract_end_text')
 				->label(__('Text with warning for end of contract on invoice'))
 				->value(Settings::get('invoice_warning_contract_end_text'));
 		
-		$this->form->textarea('invoice_info_text')
+		$this->form->html_textarea('invoice_info_text')
 				->label(__('Information text on invoice'))
 				->value(Settings::get('invoice_info_text'));
 		
@@ -1163,6 +1163,8 @@ class Settings_Controller extends Controller
 				->selected(Settings::get('member_fee_voucher_sequence'))
 				->add_button('sequences', 'add', Sequence_Model::TYPE_VOUCHER);
 		
+		$this->form->group('Invoicing');
+		
 		//fees
 		$this->form->checkbox('invoicing_fees_automatically_enabled')
 				->checked(Settings::get('invoicing_fees_automatically_enabled'))
@@ -1174,12 +1176,13 @@ class Settings_Controller extends Controller
 				->selected(Settings::get('automatic_invoicing_sequence'))
 				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
 		
-		$enum_type_model = new Enum_type_Model();
+		$this->form->group(__('Invoicing').' - '.__('Internet'));
 		
-		$fee_types = array
-		(
-			NULL => '----- ' . __('Select fee type') . ' -----'
-		) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID);
+		$this->form->group(__('Invoicing').' - '.__('VoIP'));
+		
+		$this->form->group(__('Invoicing').' - '.__('VPN'));
+		
+		$enum_type_model = new Enum_type_Model();
 		
 		$account_assignment_model = new Account_assignment_Model();
 		
@@ -1187,31 +1190,6 @@ class Settings_Controller extends Controller
 		(
 			NULL => '----- ' . __('No accounting') . ' -----'
 		) + $account_assignment_model->select_list();
-		
-		$invoicing_fees = (array) json_decode(Settings::get('invoicing_fees'));
-		
-		foreach ($invoicing_fees as $i => $invoicing_fee)
-		{
-			$this->form->dropdown('invoicing_fees['.$i.'][fee_type]')
-				->label(__('Fee types to invoice') . ' / ' . __('Account assignment'))
-				->options($fee_types)
-				->selected($invoicing_fee->fee_type)
-				->class('join1');
-
-			$this->form->dropdown('invoicing_fees['.$i.'][account_assignment]')
-				->options($account_assignments)
-				->selected($invoicing_fee->account_assignment)
-				->class('join2');
-		}
-		
-		$this->form->dropdown('invoicing_fees['.count($invoicing_fees).'][fee_type]')	
-			->label(__('Fee types to invoice') . ' / ' . __('Account assignment'))
-			->options($fee_types)
-			->class('join1');
-
-		$this->form->dropdown('invoicing_fees['.count($invoicing_fees).'][account_assignment]')
-			->options($account_assignments)
-			->class('join2');
 		
 		//VoIP
 		$this->form->checkbox('invoicing_voip_automatically_enabled')
@@ -1245,23 +1223,42 @@ class Settings_Controller extends Controller
 				->options($arr_aro_groups)
 				->selected(Settings::get('notification_invoicing_group'));
 		
-		$this->form->checkbox('notification_fee_expiration')
-				->checked(Settings::get('notification_fee_expiration'))
-				->label('Notify about member fee expiration');
+		$this->form->checkbox('notification_contract_expiration')
+				->checked(Settings::get('notification_contract_expiration'))
+				->label('Notify about member contract expiration');
 		
-		$this->form->dropdown('notification_fee_expiration_group')
-				->label('Group to notificate about member fee expiration')
+		$this->form->dropdown('notification_contract_expiration_group')
+				->label('Group to notificate about member contract expiration')
 				->options($arr_aro_groups)
-				->selected(Settings::get('notification_fee_expiration_group'));
+				->selected(Settings::get('notification_contract_expiration_group'));
 		
-		$this->form->group('Variable symbol settings');
+		$this->form->group('Symbols settings');
 		
-		$this->form->dropdown('variable_key_generator_id')
-				->options(array(NULL => '') + Variable_Key_Generator::get_drivers_for_dropdown())
+		$drivers = array
+		(
+			NULL => ''
+		) + Variable_Key_Generator::get_drivers_for_dropdown();
+		
+		$this->form->checkbox('variable_symbols_enabled')
+				->checked(Settings::get('variable_symbols_enabled'))
+				->label('Enable variable symbols');
+		
+		$this->form->dropdown('variable_symbols_generator_id')
+				->options($drivers)
 				->label('Algorithm for generation of variable symbols')
-				->selected(Variable_Key_Generator::get_active_driver())
+				->selected(Settings::get('variable_symbols_generator_id'))
 				->style('width:200px');
-
+		
+		$this->form->checkbox('specific_symbols_enabled')
+				->checked(Settings::get('specific_symbols_enabled'))
+				->label('Enable specific symbols');
+		
+		$this->form->dropdown('specific_symbols_generator_id')
+				->options($drivers)
+				->label('Algorithm for generation of specific symbols')
+				->selected(Settings::get('specific_symbols_generator_id'))
+				->style('width:200px');
+		
 		// rounding
 		$this->form->group('Rounding');
 		
@@ -1292,15 +1289,6 @@ class Settings_Controller extends Controller
 				->label('Account for rounding down')
 				->add_button('accounts');
 		
-		//email text
-		$this->form->group('Sending invoices by e-mail');
-		
-		$this->form->html_textarea('invoice_email_text')
-				->label('Content of the message')
-				->rows(5)
-				->cols(100)
-				->value(Settings::get('invoice_email_text'));
-		
 		$this->form->submit('Save');
 
 		// form validate
@@ -1311,23 +1299,9 @@ class Settings_Controller extends Controller
 			$issaved = true;
 			
 			foreach ($form_data as $key => $value)
-			{
-				if (text::starts_with($key, 'invoicing_fees['))
-					continue;
-				
+			{				
 				$issaved = $issaved && Settings::set($key, $value);
 			}
-			
-			$invoicing_fees = array();
-			foreach ($_POST['invoicing_fees'] as $i => $invoicing_fee)
-			{
-				$invoicing_fee = array_map('num::int', $invoicing_fee);
-				
-				if (is_int($invoicing_fee['fee_type']) && $invoicing_fee['fee_type'])
-					$invoicing_fees[] = $invoicing_fee;
-			}
-			
-			$issaved = $issaved && Settings::set('invoicing_fees', json_encode($invoicing_fees));
 			
 			if ($issaved)
 			// if all action were succesfull
@@ -1841,9 +1815,15 @@ class Settings_Controller extends Controller
 		$providers = Voip_sip_Model::get_providers();
 		$settings_arr = array();
 		$fields_arr = array();
+		
+		$state_options = array
+		(
+			Voip_Factory::DRIVER_INACTIVE	=> __('Inactive'),
+			Voip_Factory::DRIVER_ACTIVE		=> __('Active')
+		);
 
 		foreach ($providers as $provider)
-		{
+		{	
 			$settings = Voip_Settings::factory($provider);
 			
 			$settings->load_data(Settings::get('voip_settings_' . strtolower($provider)));
@@ -1851,6 +1831,11 @@ class Settings_Controller extends Controller
 			$fields_arr[$provider] = array();
 			
 			$this->form->group(__('VoIP settings') . ' - ' . $provider);
+			
+			$this->form->dropdown('sms_driver_state' . strtolower($provider))
+				->label('State')
+				->options($state_options)
+				->selected(Settings::get('voip_settings_' . strtolower($provider) . '_state'));
 			
 			foreach($fields as $id => $field)
 			{
@@ -1875,10 +1860,6 @@ class Settings_Controller extends Controller
 									->label($field['name'])
 									->options($field['options'])
 									->selected($settings->$id);
-					
-					//add callback for fees
-					if ($id == 'fee')
-						$input->callback(array($this, 'valid_fee'));
 				}
 				
 				$fields_arr[$provider][$id] = $input_name;
@@ -3008,34 +2989,37 @@ class Settings_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		// parse interval to array of VoIP numbers
-		$numbers = explode('-', $input->value);
-		// check if count of numbers is smaller or longer than 2 
-		// (123456789, 987654321; NOT 123456,654321,987654)
-		if (count($numbers) != 2)
+		if ($input->value != '')
 		{
-			$input->add_error('required', __('Bad VoIP number interval format'));
-		}
-		else
-		{
-			// check if first and second number are 9 characters long (123456789, NOT 1234567890)
-			if (strlen($numbers[0]) != 9 || strlen($numbers[1]) != 9)
+			// parse interval to array of VoIP numbers
+			$numbers = explode('-', $input->value);
+			// check if count of numbers is smaller or longer than 2 
+			// (123456789, 987654321; NOT 123456,654321,987654)
+			if (count($numbers) != 2)
 			{
-				$input->add_error('required', __(
-						'VoIP number must be 9 characters long'
-				));
+				$input->add_error('required', __('Bad VoIP number interval format'));
 			}
-			// check if first and second number are numbers :-) (123456789, NOT abcdefghi)
-			if (!is_numeric($numbers[0]) || !is_numeric($numbers[1]))
+			else
 			{
-				$input->add_error('required', __('VoIP number must be a number'));
-			}
-			// check if first number are not larger than second number
-			if ($numbers[0] > $numbers[1])
-			{
-				$input->add_error('required', __(
-						'First number mustn\'t be larger then second number'
-				));
+				// check if first and second number are 9 characters long (123456789, NOT 1234567890)
+				if (strlen($numbers[0]) != 9 || strlen($numbers[1]) != 9)
+				{
+					$input->add_error('required', __(
+							'VoIP number must be 9 characters long'
+					));
+				}
+				// check if first and second number are numbers :-) (123456789, NOT abcdefghi)
+				if (!is_numeric($numbers[0]) || !is_numeric($numbers[1]))
+				{
+					$input->add_error('required', __('VoIP number must be a number'));
+				}
+				// check if first number are not larger than second number
+				if ($numbers[0] > $numbers[1])
+				{
+					$input->add_error('required', __(
+							'First number mustn\'t be larger then second number'
+					));
+				}
 			}
 		}
 	}
@@ -3053,24 +3037,27 @@ class Settings_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		// parse interval to array of VoIP numbers
-		$numbers = explode(';', $input->value);
-		// check if count of numbers is smaller or longer than 2 
-		// (123456789, 987654321; NOT 123456,654321,987654)
-
-		foreach ($numbers as $number)
+		if ($input->value != '')
 		{
-			// check if first and second number are 9 characters long (123456789, NOT 1234567890)
-			if (strlen($number) != 9)
+			// parse interval to array of VoIP numbers
+			$numbers = explode(';', $input->value);
+			// check if count of numbers is smaller or longer than 2 
+			// (123456789, 987654321; NOT 123456,654321,987654)
+
+			foreach ($numbers as $number)
 			{
-				$input->add_error('required', __('VoIP number must be 9 characters long'));
-				break;
-			}
-			// check if first and second number are numbers :-) (123456789, NOT abcdefghi)
-			if (!is_numeric($number))
-			{
-				$input->add_error('required', __('VoIP number must be a number'));
-				break;
+				// check if first and second number are 9 characters long (123456789, NOT 1234567890)
+				if (strlen($number) != 9)
+				{
+					$input->add_error('required', __('VoIP number must be 9 characters long'));
+					break;
+				}
+				// check if first and second number are numbers :-) (123456789, NOT abcdefghi)
+				if (!is_numeric($number))
+				{
+					$input->add_error('required', __('VoIP number must be a number'));
+					break;
+				}
 			}
 		}
 	}// end of validatation function

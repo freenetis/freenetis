@@ -1353,10 +1353,10 @@ class Controller extends Controller_Core
 		
 		// list of SMS messages
 		if (Settings::get('sms_enabled') &&
-			$this->acl_check_view('Sms_Controller', 'sms'))
+			$this->acl_check_view('Sms_messages_Controller', 'sms_message'))
 		{
 			$menu->addItem(
-				'sms/show_all', __('SMS messages'),
+				'sms_messages/show_all', __('SMS messages'),
 				'administration');
 		}
 		

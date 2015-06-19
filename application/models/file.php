@@ -45,7 +45,7 @@ class File_Model extends ORM
 	(
 		'files_permissions' => 'aro_groups',
 		'email_queues_attachments' => 'email_queues',
-		'contracts'
+		'contracts_scans' => 'contracts'
 	);
 	
 	// @todo check the name of this variable when ORM modification is finished

@@ -23,6 +23,19 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	}).trigger('change');
 	
+	// on enable of VS generation, disable VS field
+	$('#specific_symbol_generate', context).change(function ()
+	{
+		if ($(this).is(':checked'))
+		{
+			$('#specific_symbol', context).attr('disabled', true);	
+		}
+		else
+		{
+			$('#specific_symbol', context).removeAttr('disabled').focus();
+		}
+	}).trigger('change');
+	
 	$("#organization_identifier").parent().append('<img id="load-from-ares-button" src="<?php echo url::base() ?>media/images/icons/reload.png" title="<?php echo __('Load data about member from ARES') ?>">');
 	
 	/**

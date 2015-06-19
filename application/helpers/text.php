@@ -561,5 +561,45 @@ class text {
 		return $r;
 	}
 
+	/**
+	 * Splits string to array of strings with preserving of words
+	 * 
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @param integer $limit
+	 * @return array
+	 */
+	public static function split($str, $limit = 100)
+	{
+		$parts = array();
+		
+		$words = explode(" ", str_replace("\n", " ", trim($str)));
+		
+		$part = "";
+		while (true)
+		{
+			if (!count($words))
+			{
+				if ($part != "")
+					$parts[] = $part;
+				
+				break;
+			}
+			
+			$word = trim(array_shift($words));
+			
+			if ((strlen($part) + strlen($word) + 1) <= $limit)
+			{
+				$part .= ($part != "") ? " ".$word : $word;
+			}
+			else
+			{
+				$parts[] = $part;
+				$part = $word;
+			}
+		}
+		
+		return $parts;
+	}
 
 } // End text

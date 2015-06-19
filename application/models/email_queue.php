@@ -29,7 +29,10 @@
  */
 class Email_queue_Model	extends ORM
 {
-	protected $has_and_belongs_to_many = array('email_queues_attachments' => 'files');
+	protected $has_and_belongs_to_many = array
+	(
+		'email_queues_attachments' => 'files'
+	);
 	
 	/**
 	 * New e-mail in queue

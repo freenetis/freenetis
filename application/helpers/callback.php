@@ -425,6 +425,25 @@ class callback
 				break;
 		}
 	}
+	
+	/**
+	 * Callback to print amendments count with amendments as title
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function amendments_field ($item, $name)
+	{
+		echo $item->amendments_count;
+
+		if ($item->amendments_count)
+		{
+			echo "<span title='$item->amendments' class='help'>";
+			echo "<img src='".url::base()."media/images/icons/comment.png'>";
+			echo "</span>";
+		}
+	}
 
 	/**
 	 * Callback for amount field in transfers of account
@@ -2359,6 +2378,70 @@ class callback
 		}
 		else
 			echo $item->sender;
+	}
+	
+	/**
+	 * Callback for type of SMS message
+	 *
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function sms_type($item, $name)
+	{
+		if ($item->type == Sms_message_Model::RECEIVED)
+		{
+			echo html::image(array
+			(
+				'src'	=> resource::sms('receive'),
+				'alt'	=> __('Received message'),
+				'title'	=> __('Received message')
+			));
+		}
+		else if ($item->type == Sms_message_Model::SENT)
+		{
+			echo html::image(array
+			(
+				'src'	=> resource::sms('send'),
+				'alt'	=> __('Sent message'),
+				'title'	=> __('Sent message')
+			));
+		}
+	}
+
+	/**
+	 * Callback for state of SMS message
+	 *
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function sms_state($item, $name)
+	{
+		if ($item->type == Sms_message_Model::RECEIVED)
+		{
+			if ($item->state == Sms_message_Model::RECEIVED_READ)
+			{
+				echo '<div style="color:black;">' . __('Read') . '</div>';
+			}
+			elseif ($item->state == Sms_message_Model::RECEIVED_UNREAD)
+			{
+				echo '<b style="color:black;">' . __('Unread') . '</b>';
+			}
+		}
+		else if ($item->type == Sms_message_Model::SENT)
+		{
+			if ($item->state == Sms_message_Model::SENT_OK)
+			{
+				echo '<div style="color:green;">' . __('Sent') . '</div>';
+			}
+			elseif ($item->state == Sms_message_Model::SENT_UNSENT)
+			{
+				echo '<div style="color:grey;">' . __('Unsent') . '</div>';
+			}
+			elseif ($item->state == Sms_message_Model::SENT_FAILED)
+			{
+				echo '<b style="color:red;">' . __('Failed') . '</b>';
+			}
+		}
 	}
 
 	/**

@@ -445,26 +445,26 @@ class Search_Model extends Model
 		}
 		
 		return $this->db->query("
-				SELECT m.id, vs.variable_symbol AS value,
-					CONCAT(?, vs.variable_symbol) AS `desc`,
+				SELECT m.id, vs.symbol AS value,
+					CONCAT(?, vs.symbol) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
-				LEFT JOIN accounts a ON a.member_id = m.id
-				LEFT JOIN variable_symbols vs ON vs.account_id = a.id
+				LEFT JOIN symbols vs ON vs.member_id = m.id AND vs.type = ?
 				LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
 				JOIN address_points ap ON m.address_point_id = ap.id
 				LEFT JOIN streets s ON ap.street_id = s.id
 				JOIN towns tw ON ap.town_id = tw.id
 				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
 				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
-				WHERE vs.variable_symbol LIKE ? COLLATE utf8_general_ci
+				WHERE vs.symbol LIKE ? COLLATE utf8_general_ci
 				GROUP BY m.id
 				ORDER BY ABS(LENGTH(value) - " . mb_strlen($keyword) . ")
 		".$sql_limit, array
 		(
 			__('Variable symbol') . ": ",
 			" (" . __('I') . ")",
+			Symbol_Model::TYPE_VARIABLE,
 			Config::get('lang'),
 			"$keyword%"
 		));

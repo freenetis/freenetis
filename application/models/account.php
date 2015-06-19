@@ -44,7 +44,7 @@ class Account_Model extends ORM
 	/** Other accounts group */
 	const OTHER = 4;
 
-	protected $has_many = array('transfers','variable_symbols');
+	protected $has_many = array('transfers');
 	protected $belongs_to = array('member', 'account_attribute', 'comments_thread');
 	protected $has_and_belongs_to_many = array('bank_accounts', 'external_ids');
 

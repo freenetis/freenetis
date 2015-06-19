@@ -30,8 +30,8 @@ class Sequence_Model extends ORM
 	const TYPE_INVOICE = 1;
 	/* Type: voucher */
 	const TYPE_VOUCHER = 2;
-	/* Type: order number */
-	const TYPE_ORDER_NUMBER = 3;
+	/* Type: member */
+	const TYPE_MEMBER = 3;
 	
 	/**
 	* Types for sequence
@@ -42,7 +42,7 @@ class Sequence_Model extends ORM
 	(
 		self::TYPE_INVOICE => 'Invoice',
 		self::TYPE_VOUCHER => 'Voucher',
-		self::TYPE_ORDER_NUMBER => 'Order number2'
+		self::TYPE_MEMBER => 'Member'
 	);
 	
 	/**
@@ -83,6 +83,17 @@ class Sequence_Model extends ORM
 							PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
 		
 		return $arr[count($arr) - 1];
+	}
+	
+	/**
+	 * Prints object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return type
+	 */
+	public function __toString()
+	{	
+		return $this->name;
 	}
 	
     /**
@@ -152,7 +163,7 @@ class Sequence_Model extends ORM
 												->where('sequence_id', $this->id)
 												->select_list('id', 'voucher_nr', 'voucher_nr')
 											);
-		elseif ($this->type == Sequence_Model::TYPE_ORDER_NUMBER)
+		elseif ($this->type == Sequence_Model::TYPE_MEMBER)
 			$sequence_numbers = array_values(ORM::factory('member')
 												->where('order_number <> ""')
 												->select_list('id', 'order_number', 'order_number')

@@ -1,4 +1,5 @@
 <h2><?php echo __('Show SMS message') ?></h2>
+<?php echo implode(' | ', $links) ?><br>
 
 <br />
 <table class="extended" style="margin-right:10px; float:left; width:360px;">
@@ -7,7 +8,7 @@
 	</tr>
 	<tr>
 		<th><?php echo __('ID') ?></th>
-		<td><?php echo $sms->id ?></td>
+		<td><?php echo $sms_message->id ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Author') ?></th>
@@ -15,15 +16,15 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Create date') ?></th>
-		<td><?php echo $sms->stamp ?></td>
+		<td><?php echo $sms_message->stamp ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Send date') ?></th>
-		<td><?php echo $sms->send_date ?></td>
+		<td><?php echo $sms_message->send_date ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Number of the sender') ?></th>
-		<td><?php echo $sms->sender ?></td>
+		<td><?php echo $sms_message->sender ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Number of the recipient') ?></th>
@@ -37,19 +38,19 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Type') ?></th>
-		<td><b><?php echo ($sms->type == Sms_message_Model::RECEIVED) ? __('Received message') : __('Sent message'); ?></b></td>
+		<td><b><?php echo ($sms_message->type == Sms_message_Model::RECEIVED) ? __('Received message') : __('Sent message'); ?></b></td>
 	</tr>
 	<tr>
 		<th><?php echo __('State') ?></th>
-		<td><?php $this->state($sms, null) ?></td>
+		<td><?php callback::sms_state($sms_message, null) ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Gateway') ?></th>
-		<td><?php echo Sms::get_driver_name($sms->driver) ?></td>
+		<td><?php echo Sms::get_driver_name($sms_message->driver) ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Information') ?></th>
-		<td><?php echo ($sms->state == Sms_message_Model::SENT_FAILED) ? __($sms->message) : $sms->message ?></td>
+		<td><?php echo ($sms_message->state == Sms_message_Model::SENT_FAILED) ? __($sms_message->message) : $sms_message->message ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Answer') ?></th>
@@ -65,7 +66,7 @@
 		<th colspan="2"><?php echo __('Text') ?></th>
 	</tr>
 	<tr>
-		<td><?php echo $sms->text ?></td>
+		<td><?php echo $sms_message->text ?></td>
 	</tr>
 </table>
 

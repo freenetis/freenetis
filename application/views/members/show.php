@@ -14,6 +14,10 @@
 		<td><?php echo $member->id ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Sequence')?></th>
+		<td><?php echo html::anchor('sequences/show/'.$member->sequence_id, $member->sequence) ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Order number2')?></th>
 		<td><?php echo $member->order_number ?></td>
 	</tr>
@@ -34,26 +38,39 @@
 		<th><?php echo __('Member name') ?></th>
 		<td><?php echo $member->name ?></td>
 	</tr>
-	<?php if (!$is_association && isset($variable_symbols)) { ?>
+	<?php if (isset($variable_symbols)): ?>
 	<tr>
 		<th><?php echo __('Variable symbols').'&nbsp;'.help::hint('variable_symbol') ?></th>
 		<td>
 		    <?php foreach ($variable_symbols as $i => $variable_s):?>
-			<?php echo  $variable_s->variable_symbol ?><br />
+			<?php echo  $variable_s->symbol ?><br />
 		    <?php endforeach; ?>
 		</td>
 	</tr>
-	<?php if ($this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols') || ($member->id == $this->session->get('user_id') && $this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols', $member->id))) { ?>
+	<?php endif ?>
+	<?php if (isset($specific_symbols)): ?>
 	<tr>
-		<td colspan="2"><?php echo  html::anchor(url_lang::base().'variable_symbols/show_by_account/'.$account->id,__('Administrate variable symbols')) ?></td>
+		<th><?php echo __('Specific symbols').'&nbsp;'.help::hint('specific_symbol') ?></th>
+		<td>
+		    <?php foreach ($specific_symbols as $i => $specific_s):?>
+			<?php echo  $specific_s->symbol ?><br />
+		    <?php endforeach; ?>
+		</td>
 	</tr>
+	<?php endif ?>
+	<?php if ((Settings::get('variable_symbols_enabled') ||
+		Settings::get('specific_symbols_enabled')) &&
+		$this->acl_check_view('Symbols_Controller', 'symbol', $member->id)): ?>
+	<tr>
+		<td colspan="2"><?php echo  html::anchor(url_lang::base().'symbols/show_by_member/'.$member->id,__('Administration of symbols')) ?></td>
+	</tr>
+	<?php endif ?>
 	<?php if (Settings::get('self_registration') && $member->applicant_connected_from) { ?>
 	<tr>
 		<th><?php echo  __('Connected from') ?></th>
 		<td><?php echo $member->applicant_connected_from ?></td>
 	</tr>
 	<?php } ?>
-	<?php }} ?>
 	<?php if ($this->acl_check_view('Members_Controller', 'entrance_date', $member->id) && $member->type != Member_Model::TYPE_APPLICANT) { ?>
 	<tr>
 		<th><?php echo  __('Entrance date').'&nbsp;'.help::hint('entrance_date', Settings::get('deduct_day')) ?></th>
@@ -441,7 +458,20 @@
 	        <?php
 			if (Settings::get('sms_enabled') && $this->acl_check_new('Sms_Controller', 'sms') && valid::phone($contact->value))
 			{
-				echo html::anchor('sms/send/'.$contact->value, html::image(array('src' => 'media/images/icons/send_sms.png', 'alt' => __('Send SMS'), 'title' => __('Send SMS'))), array('title' => __('Send SMS')));
+				echo html::anchor(
+					'sms/send/'.$contact->value,
+					html::image(array
+					(
+						'src' => 'media/images/icons/send_sms.png',
+						'alt' => __('Send SMS'),
+						'title' => __('Send SMS'),
+					)),
+					array
+					(
+						'class' => 'popup_link',
+						'title' => __('Send SMS')
+					)
+				);
 			}
 	        ?>
 		</td></tr></table></th>

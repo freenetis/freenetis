@@ -303,6 +303,19 @@ class Invoice_Model extends ORM
 	}
 	
 	/**
+	 * Prints object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function __toString()
+	{
+		$str = __('Invoice') . ' (' . $this->id . ')';
+		
+		return $str;
+	}
+	
+	/**
 	 * Returns ORM_Iterator of all invoices
 	 * 
 	 * @author Michal Kliment

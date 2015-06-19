@@ -1279,4 +1279,23 @@ class date
 		
 		return $date->format('Y-m-d');
 	}
+	
+	/**
+	 * Returns duration in months between 2 dates
+	 * 
+	 * @author Michal Kliment
+	 * @param string $start_date
+	 * @param string $end_date
+	 * @return integer
+	 */
+	public static function duration ($start_date, $end_date)
+	{
+		$start_date = DateTime::createFromFormat('Y-m-d', $start_date);
+		$end_date = DateTime::createFromFormat('Y-m-d', $end_date);
+		$end_date->modify("+ 1 days");
+
+		$diff = $end_date->diff($start_date);
+
+		return $diff->format('%Y') * 12 + $diff->format('%m');
+	}
 } // End date

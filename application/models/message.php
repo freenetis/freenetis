@@ -137,6 +137,11 @@ class Message_Model extends ORM
 	 */
 	const FORMER_MEMBER_MESSAGE											= 19;
 	
+	/**
+	 * notification message with new invoice
+	 */
+	const INVOICE_NOTIFY_MESSAGE										= 20;
+	
 	// self-cancel constants
 	
 	/**
@@ -182,7 +187,8 @@ class Message_Model extends ORM
 		self::CONNECTION_TEST_EXPIRED						=> 'Test connection has expired',
 		self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE	=> 'Membership interrupt begins notification',
 		self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE		=> 'Membership interrupt ends notification',
-		self::FORMER_MEMBER_MESSAGE							=> 'Former member message',	
+		self::FORMER_MEMBER_MESSAGE							=> 'Former member message',
+		self::INVOICE_NOTIFY_MESSAGE						=> 'Invoice notification message',
 	);
 	
 	/**
@@ -285,7 +291,8 @@ class Message_Model extends ORM
 			$type == self::MONITORING_HOST_UP ||
 			$type == self::CONNECTION_TEST_EXPIRED ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
-			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE
+			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
+			$type == self::INVOICE_NOTIFY_MESSAGE
 		);
 	}
 	
@@ -308,7 +315,8 @@ class Message_Model extends ORM
 			$type != self::MONITORING_HOST_DOWN &&
 			$type != self::MONITORING_HOST_UP &&
 			$type != self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE &&
-			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE
+			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE &&
+			$type != self::INVOICE_NOTIFY_MESSAGE
 		);
 	}
 	
@@ -336,7 +344,8 @@ class Message_Model extends ORM
 			$type == self::MONITORING_HOST_UP ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
-			$type == self::FORMER_MEMBER_MESSAGE
+			$type == self::FORMER_MEMBER_MESSAGE ||
+			$type == self::INVOICE_NOTIFY_MESSAGE
 		);
 	}
 	
@@ -358,7 +367,8 @@ class Message_Model extends ORM
 			$type == self::CONNECTION_REQUEST_REFUSE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
-			$type == self::FORMER_MEMBER_MESSAGE
+			$type == self::FORMER_MEMBER_MESSAGE ||
+			$type == self::INVOICE_NOTIFY_MESSAGE
 		);
 	}
 	
@@ -389,7 +399,8 @@ class Message_Model extends ORM
 			$type != self::INTERRUPTED_MEMBERSHIP_MESSAGE &&
 			$type != self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE &&
 			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE &&
-			$type != self::FORMER_MEMBER_MESSAGE
+			$type != self::FORMER_MEMBER_MESSAGE &&
+			$type != self::INVOICE_NOTIFY_MESSAGE
 		);
 	}
 	
@@ -1019,7 +1030,7 @@ class Message_Model extends ORM
 	 * @param boolean $push Whether message will be push on top of queue
 	 * @throws Exception
 	 */
-	public static function send_email (Message_Model $message, $email, $object = NULL, $push = FALSE)
+	public static function send_email (Message_Model $message, $email, $object = NULL, $push = FALSE, $subject = NULL, File_Model $file = NULL)
 	{
 		if (!Settings::get('email_enabled'))
 		{
@@ -1038,7 +1049,11 @@ class Message_Model extends ORM
 			throw new Exception('Email not configured properly');
 		}
 		
-		$subject = $message->name;
+		if (is_null($subject))
+		{
+			$subject = $message->name;
+		}
+		
 		$text = $message->email_text;
 		
 		foreach ($object as $key => $value)
@@ -1047,35 +1062,51 @@ class Message_Model extends ORM
 			$text		= str_replace('{'.$key.'}', $value, $text);
 		}
 		
+		$email_queue = new Email_queue_Model();
+		
 		try
 		{
-			$email_queue_model = new Email_queue_Model();
+			$email_queue->transaction_start();
 			
-			$email_queue_model->transaction_start();
+			$email_queue->from = Settings::get('email_default_email');
+			$email_queue->to = $email;
+			$email_queue->subject = $subject;
+			$email_queue->body = $text;
+			$email_queue->state = Email_queue_Model::STATE_NEW;
 			
-			// push e-mail on top of queue?
 			if ($push)
 			{
-				$email_queue_model->push(
-						Settings::get('email_default_email'),
-						$email, $subject, $text
-				);
-			}
-			else
-			{
-				$email_queue_model->from = Settings::get('email_default_email');
-				$email_queue_model->to = $email;
-				$email_queue_model->subject = $subject;
-				$email_queue_model->body = $text;
-				$email_queue_model->state = Email_queue_Model::STATE_NEW;
-				$email_queue_model->save_throwable();
+				$email_queue_top = ORM::factory('email_queue')
+					->orderby('access_time')
+					->limit(0, 1)
+					->find_all()
+					->current();
+		
+				if ($email_queue_top)
+				{
+					$email_queue->access_time = date('Y-m-d H:i:s',
+						strtotime($email_queue_top->access_time) - 1
+					);
+				}
+				else
+				{
+					$email_queue->access_time = time();
+				}
 			}
 			
-			$email_queue_model->transaction_commit();
+			$email_queue->save_throwable();
+			
+			if (!is_null($file) && $file instanceof File_Model)
+			{
+				$email_queue->add($file);
+				$email_queue->save_throwable();
+			}
+
+			$email_queue->transaction_commit();
 		}
 		catch (Exception $e)
 		{
-			$email_queue_model->transaction_rollback();
+			$email_queue->transaction_rollback();
 			Log::add_exception($e);
 			throw $e;
 		}
@@ -1187,6 +1218,93 @@ class Message_Model extends ORM
 		}
 		
 		return $sms_count;
+	}	
+	
+	/**
+	 * Send single SMS
+	 * 
+	 * @author Michal Kliment
+	 * @param Message_Model $message
+	 * @param type $phone
+	 * @param type $object
+	 * @param type $user_id
+	 * @return boolean
+	 * @throws Exception
+	 */
+	public static function send_sms_message(
+			Message_Model $message, $phone, $object = NULL, $user_id = NULL)
+	{
+		// param check
+		if (!$message->id)
+		{
+			throw new Exception('Wrong args');
+		}
+		
+		// check if enabled
+		if (!Settings::get('sms_enabled'))
+		{
+			throw new Exception('SMS are not enabled');
+		}
+		
+		// preparations
+		$datetime = date('Y-m-d H:i:s');
+		$user_id = (intval($user_id)) ? intval($user_id) : 'NULL';
+		
+		// if SMS enabled, is any active SMS driver
+		// SMS sender number is set and SMS default driver is set
+		if (!Sms::enabled() ||
+			!Sms::has_active_driver() ||
+			!Settings::get('sms_sender_number') ||
+			!Settings::get('sms_driver'))
+		{
+			return FALSE;
+		}
+		
+		// text of message
+		$text = $message->sms_text;
+		
+		foreach ($object as $key => $value)
+		{
+			$text = str_replace('{'.$key.'}', $value, $text);
+		}
+		
+		// if empty message or invalid number for sending SMS do not send
+		if (empty($text) || !Phone_operator_Model::is_sms_enabled_for($phone))
+		{
+			return FALSE;
+		}
+		
+		// SMS model
+		$sms = new Sms_message_Model();
+		
+		// continue
+		try
+		{
+			// start transaction
+			$sms->transaction_start();
+
+			// add SMS
+			$sms->user_id = $user_id;
+			$sms->sms_message_id = NULL;
+			$sms->stamp = $datetime;
+			$sms->send_date = $datetime;
+			$sms->text = text::cs_utf2ascii($text);
+			$sms->sender = Settings::get('sms_sender_number');
+			$sms->receiver = $phone;
+			$sms->driver = Settings::get('sms_driver');
+			$sms->type = Sms_message_Model::SENT;
+			$sms->state = Sms_message_Model::SENT_UNSENT;
+			$sms->save_throwable();
+
+			// end transaction
+			$sms->transaction_commit();
+		}
+		catch (Exception $e)
+		{
+			$sms->transaction_rollback();
+			Log::add_exception($e);
+			throw $e;
+		}
 	}	
 	
 }

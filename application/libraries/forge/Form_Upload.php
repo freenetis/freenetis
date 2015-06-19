@@ -333,7 +333,20 @@ class Form_Upload extends Form_Input {
 
 	protected function html_element()
 	{
-		return form::upload($this->data);
+		$data = $this->data;
+		
+		// convert to array
+		$data['class'] = array($data['class']);
+		
+		foreach ($this->rules as $rule)
+		{
+			if ($rule == 'required')
+				$data['class'][] = 'required';
+		}
+		
+		$data['class'] = implode(' ', $data['class']);
+		
+		return form::upload($data);
 	}
 
 } // End Form Upload

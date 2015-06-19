@@ -282,6 +282,9 @@ class Settings
 		
 		// username regex #360
 		'username_regex'					=> '/^[a-z][a-z0-9_]{4,}$/',
+		
+		// variable symbols are enabled by default
+		'variable_symbols_enabled'			=> 1
 	);
 	
 	/**

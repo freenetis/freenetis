@@ -4,7 +4,7 @@
 		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 		<title><?php echo __('Setup config') ?> - FreenetIS</title>
 		<?php echo html::link('media/images/favicon.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
-		<?php echo html::stylesheet('media/css/installation.css') ?>
+		<?php echo html::stylesheet('media/css/installation_'.Settings::get('theme_color').'.css') ?>
 	</head>
 
 	<body>

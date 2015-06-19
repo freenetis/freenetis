@@ -582,7 +582,7 @@ $upgrade_sql['1.2.0~alpha6'] = array
 	
 	// Drop user_id - using contact id instead
 	"ALTER TABLE `phone_invoice_users` 
-		DROP FOREIGN KEY `phone_invoice_users_ibfk_1`,
+		DROP FOREIGN KEY `phone_invoice_users_ibfk_2`,
 		DROP INDEX `user_id`,
 		DROP `user_id`;",
 	

@@ -717,15 +717,15 @@ class Phone_invoices_Controller extends Controller
 
 						// Add price to selected phone group
 						$upi = new Phone_invoice_user_Model($piu->current()->id);
+						$upi->fees_price += $pay_model->price;
+						$upi->fees_tax += $tax;
+						$upi->save_throwable();
+
+						// Remove price from "empty phone number" phone invoice
+						$upi = new Phone_invoice_user_Model($pay_model->phone_invoice_user_id);
 						$upi->fees_price -= $pay_model->price;
 						$upi->fees_tax -= $tax;
 						$upi->save_throwable();
-
-						// Remove price from empty phone invoice
-						/*$upi = new Phone_invoice_user_Model($pay_model->phone_invoice_user_id);
-						$upi->fees_price += $pay_model->price;
-						$upi->fees_tax += $tax;
-						$upi->save_throwable();*/
 
 						$piu_to_delete = $pay_model->phone_invoice_user_id;
 						$pay_model->phone_invoice_user_id = $piu->current()->id;

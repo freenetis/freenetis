@@ -70,8 +70,8 @@ class Phone_group_Model extends ORM
 	{
 		return array
 		(
-			self::TYPE_COMPANY => __('Company'),
 			self::TYPE_PRIVATE => __('Private'),
+			self::TYPE_COMPANY => __('Company'),
 		);
 	}
 	

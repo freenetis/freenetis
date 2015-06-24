@@ -692,7 +692,7 @@ class Phone_groups_Controller extends Controller
 				$contact_model = new Contact_Model();
 				$contacts = $contact_model->find_contacts(Contact_Model::TYPE_PHONE, 
 																$phone_number);
-				
+
 				$found = false;
 				
 				foreach ($contacts as $c)
@@ -712,8 +712,19 @@ class Phone_groups_Controller extends Controller
 
 				if (!$found)
 				{
-					status::error('This phone number does not exists in database.');
-					$this->redirect('phone_groups/show/' . $phone_group->id);
+					$mainuser = new User_Model($phone_group->member->get_main_user());
+					$country_model = new Country_Model();
+					$country = ORM::factory('country', $country_model->find_phone_country_id($phone_number_cc));
+
+					$contact = new Contact_Model();
+					$contact->type = Contact_Model::TYPE_PHONE;
+					$contact->value = $phone_number;
+					$contact->save_throwable();
+
+					$contact->add($mainuser);
+					$contact->add($country);
+
+					$contact->save_throwable();
 				}
 				
 				if (count($contact->phone_groups) != 0)
@@ -806,14 +817,7 @@ class Phone_groups_Controller extends Controller
 			{
 				$phone_number = phone::get_phone_number($input->value);
 				
-				if (valid::phone($phone_number))
-				{
-					$user_model = new User_Model();
-
-					if ($user_model->phone_exist($phone_number) === false) 
-						$input->add_error('required', __('This phone number does not exists in database.'));
-				}
-				else
+				if (!valid::phone($phone_number))
 				{
 					$input->add_error('required', __('Bad phone format.'));
 				}

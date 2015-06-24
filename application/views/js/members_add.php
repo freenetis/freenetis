@@ -58,7 +58,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	});
 	
 	$("#login").live('click', function (){
-		alert ('aaa');
+		//alert ('aaa');
 	});
 	
 	$("#sequence_id").live('change', function (){

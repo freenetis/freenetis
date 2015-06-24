@@ -126,6 +126,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 		'Připojení na den',
 		'Připojení pro mobil super - objem dat',
 		'Mobilní připojení 4 GB',
+		'Internet v mobilu naplno'
 	);
 	
 	private static $roaming_internet_service_id_prefixes = array
@@ -231,7 +232,8 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
      * @throws InvalidArgumentException  Při prázdném vstupu
      */
     public static function parse($text, $integrity_test_enabled = TRUE)
-    {	
+    {
+	    set_time_limit(0);
 		$meta = self::read_meta_data($text);
 
 		$data = new Bill_Data();
@@ -534,26 +536,33 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			{
 				$service = new stdClass();
 				$service->cost = $bill_sum_array[$i]->cost;
-				$service->number = NULL;
+				$num = NULL;
+				$service->number = $num;
 				$service->service = self::TYPE_PAY_SERVICE;
 				$service->description = $bill_sum_array[$i]->description;
 				$service->date_time = $data->billing_period_from;
 				
 				try
 				{
-					$services = $data->get_bill_number(NULL);
+					$services = $data->get_bill_number($num);
+
+					$services->services_cost += $service->cost;
+					$services->services_cost_tax += $bill_sum_array[$i]->cost_tax;
 
 					$services = self::append_service($services, $service, $meta);
 
-					$data->set_bill_number(NULL, $services);
+					$data->set_bill_number($num, $services);
 				}
 				catch (InvalidArgumentException $e)
 				{
-					$services = new Services(NULL);
+					$services = new Services($num);
+
+					$services->services_cost += $service->cost;
+					$services->services_cost_tax += $bill_sum_array[$i]->cost_tax;
 
 					$services = self::append_service($services, $service, $meta);
 
-					$data->add_bill_number(NULL, $services);
+					$data->add_bill_number($num, $services);
 				}
 				
 				$other_invoice_pays_cost += $bill_sum_array[$i]->cost;

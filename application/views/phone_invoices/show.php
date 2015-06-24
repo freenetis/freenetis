@@ -1,11 +1,5 @@
 <h2><?php echo __('Detail of invoice') ?> <?php echo $phone_invoice->id; ?></h2><br />
 
-<?php 
-if (!$phone_invoice->locked):
-	echo html::anchor('phone_invoices/add_credit_note/' . $phone_invoice->id, __('Add credit note to phone invoice')); ?>
-<br /><br />
-<?php endif; ?>
-
 <table class="extended" cellspacing="0">
 	<tr>
 		<th><?php echo __('ID') ?></th>

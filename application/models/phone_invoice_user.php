@@ -613,4 +613,26 @@ class Phone_invoice_user_Model extends ORM
 				WHERE piu.phone_invoice_id = ? AND pgc.phone_group_id IS NULL
 		", $invoice_id);
 	}
+
+	/**
+	 * Gets info about all phone numbers in invoice
+	 *
+	 * @param integer $invoice_id
+	 * @return Mysql_Result
+	 */
+	public function get_all_invoices_group($invoice_id)
+	{
+		return $this->db->query("
+				SELECT piu.id,
+					CONCAT_WS(' ', u.name, u.surname) AS user_name,
+					u.id AS user_id, piu.phone_number,
+					services_price + fees_price AS price,
+					services_price + services_tax + fees_price + fees_tax AS price_vat
+				FROM phone_invoice_users piu
+				LEFT JOIN phone_groups_contacts pgc ON piu.contact_id = pgc.contact_id
+				LEFT JOIN users_contacts uc ON uc.contact_id = piu.contact_id
+				LEFT JOIN users u ON u.id = uc.user_id
+				WHERE piu.phone_invoice_id = ?
+		", $invoice_id);
+	}
 }

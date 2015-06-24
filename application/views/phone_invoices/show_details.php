@@ -46,6 +46,7 @@
 		<td><?php echo number_format($prices->phone_sms_messages_private, 2, ',', ' ') ?></td>
 		<td><?php echo number_format($prices->phone_roaming_sms_messages_private, 2, ',', ' ') ?></td>
 		<td><?php echo number_format($prices->phone_pays_private, 2, ',', ' ') ?></td>
+		<td><?php echo number_format($prices->phone_thirdparty_pays_private, 2, ',', ' ') ?></td>
 		<td><?php echo ($phone_group->type == Phone_group_Model::TYPE_COMPANY) ?
 						number_format(0, 2, ',', ' ') : 
 						number_format($phone_invoice_user->fees_price, 2, ',', ' ') ?></td>

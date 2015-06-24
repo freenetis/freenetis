@@ -163,6 +163,9 @@ class Phone_invoices_Controller extends Controller
 						$data = $parser->parse($form->parse->value, $integrity_test);
 					}
 
+					// Free up memory
+					$file_data = NULL;
+
 					$phone_invoice->set_logger(FALSE);
 					$phone_invoice->date_of_issuance = $data->date_of_issuance->format('Y-m-d');
 					$phone_invoice->billing_period_from = $data->billing_period_from->format('Y-m-d');
@@ -233,18 +236,11 @@ class Phone_invoices_Controller extends Controller
 	/**
 	* Adds credit note to phone invoice
 	*/
-	public function add_credit_note($phone_invoice_id = NULL)
+	public function add_credit_note()
 	{
 		if (!$this->acl_check_new('Phone_invoices_Controller', 'invoices'))
 		{
 			Controller::error(ACCESS);
-		}
-		
-		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
-		
-		if (!$phone_invoice_id || !$phone_invoice->id)
-		{
-			Controller::error(RECORD);
 		}
 		
 		$form = new Forge(url::base(TRUE) . url::current(true));
@@ -270,16 +266,8 @@ class Phone_invoices_Controller extends Controller
 			{
 				try
 				{
-					$phone_invoice->transaction_start();
-					
 					for ($i = 0; $i < $item_result; $i++)
 					{
-						if ($phone_invoice->variable_symbol !== $matches[2][$i])
-						{
-							status::error('Cannot add credit note - Credit note do not belong to this phone invoice');
-							url::redirect('/phone_invoices/add_credit_note/' . $phone_invoice->id . '/');
-						}
-					
 						if ($matches[3][$i] == '-')
 						{
 							$thirdparty_pay[] = array
@@ -297,6 +285,24 @@ class Phone_invoices_Controller extends Controller
 							);
 						}
 					}
+
+					$pim = new Phone_invoice_Model();
+					$phone_invoice = $pim->where(array
+					(
+						'variable_symbol' => $matches[2][0],
+						'locked' => 0
+					))->find_all();
+
+					if ($phone_invoice->count() == 0)
+					{
+						status::error('Cannot add credit note - No invoice with corresponding variable number found.');
+						url::redirect('/phone_invoices/show_all');
+					}
+
+					$phone_invoice = $phone_invoice->current();
+					$phone_invoice_id = $phone_invoice->id;
+
+					$phone_invoice->transaction_start();
 					
 					$piu = new Phone_invoice_user_Model();
 					$unknown_number = $piu->where(array('phone_invoice_id' => $phone_invoice_id))->where(array('phone_number' => ''))->find_all();
@@ -305,6 +311,7 @@ class Phone_invoices_Controller extends Controller
 					if (count($unknown_number) > 0)
 					{
 						$user_id = $unknown_number->current()->id;
+						$piu = $unknown_number->current();
 					}
 					else
 					{
@@ -313,6 +320,9 @@ class Phone_invoices_Controller extends Controller
 						$piu->save_throwable();
 						$user_id = $piu->id;
 					}
+
+					$total = 0;
+					$tax = 0;
 					
 					for ($i = 0; $i < count($thirdparty_pay); $i++)
 					{
@@ -325,6 +335,8 @@ class Phone_invoices_Controller extends Controller
 						$model->private = '1';
 						$model->number = '';
 						$model->save_throwable();
+						$total += $thirdparty_pay[$i]['cost'];
+						$tax += $thirdparty_pay[$i]['cost'];
 					}
 				
 					for ($i = 0; $i < count($pay_service); $i++)
@@ -338,8 +350,18 @@ class Phone_invoices_Controller extends Controller
 						$model->private = '1';
 						$model->number = '';
 						$model->save_throwable();
+						$total += $pay_service[$i]['cost'];
+						$tax += $pay_service[$i]['cost'] * $phone_invoice->vat_rate->vat_rate;
 					}
-					
+
+					$phone_invoice->total_price += $total;
+					$phone_invoice->tax += $tax;
+					$phone_invoice->save_throwable();
+
+					$piu->fees_price += $total;
+					$piu->fees_tax += $tax;
+					$piu->save_throwable();
+
 					$phone_invoice->transaction_commit();
 					status::success('Credit note has been successfully added');
 					url::redirect('/phone_invoices/show/' . $phone_invoice->id . '/');
@@ -360,13 +382,6 @@ class Phone_invoices_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('phone_invoices/show_all', 'Phone invoices',
 						$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
-				->disable_translation()
-				->link('phone_invoices/show/' . $phone_invoice->id,
-						$phone_invoice->billing_period_from . ' - ' .
-						$phone_invoice->billing_period_to . ' (' . 
-						$phone_invoice->id. ')',
-						$this->acl_check_view('Phone_invoices_Controller', 'details'))
-				->enable_translation()
 				->text('Add credit note to phone invoice');
 		
 		$view = new View('main');
@@ -439,8 +454,8 @@ class Phone_invoices_Controller extends Controller
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
 			'current'					=> $limit_results,
-			'selector_increace'			=> 200,
-			'selector_min'				=> 200,
+			'selector_increace'			=> 20,
+			'selector_min'				=> 20,
 			'selector_max_multiplier'	=> 10,
 			'base_url'					=> Config::get('lang').'/phone_invoices/show_all/'.
 											$limit_results.'/'.$order_by.'/'.$order_by_direction,
@@ -581,18 +596,33 @@ class Phone_invoices_Controller extends Controller
 		(
 			NULL => '----- '.__('Select phone number').' -----'
 		);
-		
-		$query->rewind();
-		
-		/*for ($i = 0; $i < $query->count(); $i++)
+
+		$query = $phone_inv_user->get_all_invoices_group($phone_invoice->id);
+
+
+		for ($i = 0; $i < $query->count(); $i++)
 		{
-			$dropdown_array += array
-			(
-				$query->current()->phone_number => $query->current()->phone_number . ($query->current()->name != NULL ? ' - ' . $query->current()->name : '')
-			);
-			
+			if (!isset($dropdown_array[$query->current()->user_name]))
+			{
+				$dropdown_array[$query->current()->user_name] = array();
+			}
+
+			if ($query->current()->user_name != NULL)
+			{
+				$dropdown_array[$query->current()->user_name] += array
+				(
+					$query->current()->phone_number => $query->current()->phone_number
+				);
+			}
+			else
+			{
+				$dropdown_array += array
+				(
+					$query->current()->phone_number => $query->current()->phone_number
+				);
+			}
 			$query->next();
-		}*/
+		}
 		
 		ksort($dropdown_array);
 		
@@ -640,8 +670,8 @@ class Phone_invoices_Controller extends Controller
 		
 		$pay = new Phone_pay_Model();
 		$tpay = new Phone_thirdparty_pay_Model();
-		$piu = new Phone_invoice_user_Model();
-		$unassigned_pays = $piu->where(array('phone_invoice_id' => $phone_invoice_id))->where(array('phone_number' => ''))->find_all();
+		$piu_model = new Phone_invoice_user_Model();
+		$unassigned_pays = $piu_model->where(array('phone_invoice_id' => $phone_invoice_id))->where(array('phone_number' => ''))->find_all();
 		$pays = array();
 		$thirdparty_pays = array();
 		
@@ -657,9 +687,9 @@ class Phone_invoices_Controller extends Controller
 		{
 			$keys = array_keys($_POST['id']);
 			$piu_to_delete = NULL;
-			$piu = new Phone_invoice_user_Model();
-			$piu->transaction_start();
-			
+			$piu_model = new Phone_invoice_user_Model();
+			$piu_model->transaction_start();
+
 			try
 			{
 				$normal_pays = $_POST['submit'] == __('Update pays');
@@ -668,18 +698,37 @@ class Phone_invoices_Controller extends Controller
 				{
 					if ($_POST['id'][$keys[$i]] !== "")
 					{
-						$piu_id = $piu->where(array('phone_number' => $_POST['id'][$keys[$i]]))->where(array('phone_invoice_id' => $phone_invoice_id))->find_all();
-					
+						$piu = $piu_model->where(array('phone_number' => $_POST['id'][$keys[$i]]))->where(array('phone_invoice_id' => $phone_invoice_id))->find_all();
+
+						$tax = 0;
+
 						if ($normal_pays)
 						{
 							$pay_model = new Phone_pay_Model($keys[$i]);
+
+							$tax = $pay_model->price * $piu->current()->phone_invoice->vat_rate->vat_rate;
 						}
 						else
 						{
 							$pay_model = new Phone_thirdparty_pay_Model($keys[$i]);
+
+							$tax = $pay_model->price;
 						}
+
+						// Add price to selected phone group
+						$upi = new Phone_invoice_user_Model($piu->current()->id);
+						$upi->fees_price -= $pay_model->price;
+						$upi->fees_tax -= $tax;
+						$upi->save_throwable();
+
+						// Remove price from empty phone invoice
+						/*$upi = new Phone_invoice_user_Model($pay_model->phone_invoice_user_id);
+						$upi->fees_price += $pay_model->price;
+						$upi->fees_tax += $tax;
+						$upi->save_throwable();*/
+
 						$piu_to_delete = $pay_model->phone_invoice_user_id;
-						$pay_model->phone_invoice_user_id = $piu_id->current()->id;
+						$pay_model->phone_invoice_user_id = $piu->current()->id;
 						$pay_model->save_throwable();
 					}
 				}
@@ -692,16 +741,17 @@ class Phone_invoices_Controller extends Controller
 					$pay_model->where(array('phone_invoice_user_id' => $piu_to_delete))->count_all() == 0 &&
 					$thirdparty_pay_model->where(array('phone_invoice_user_id' => $piu_to_delete))->count_all() == 0)
 				{
-					$piu->delete_throwable($piu_to_delete);
+					$piu_model->delete_throwable($piu_to_delete);
 				}
 				
-				$piu->transaction_commit();
+				$piu_model->transaction_commit();
 				status::success('Phone number has been assigned');
+
 				url::redirect('phone_invoices/show/' . $phone_invoice_id);
 			}
 			catch (Exception $e)
 			{
-				$piu->transaction_rollback();
+				$piu_model->transaction_rollback();
 				
 				Log::add_exception($e);
 
@@ -2564,7 +2614,7 @@ class Phone_invoices_Controller extends Controller
 			else
 			{
 				$contact = new Contact_Model($contact_id);
-				
+
 				if (($contact->countries->current()->country_code . $contact->value ==
 						$services->number) && (count($contact->users) != 0))
 				{

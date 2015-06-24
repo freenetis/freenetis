@@ -40,13 +40,17 @@ class Phone_thirdparty_pay_Model extends ORM
 	public function get_thirdparty_pays_from($phone_invoice_user_id)
 	{
 		return $this->db->query("
-				SELECT phone_invoice_users.user_id, phone_thirdparty_pays.id, phone_thirdparty_pays.price,
+				SELECT users_contacts.user_id, phone_thirdparty_pays.id, phone_thirdparty_pays.price,
 					phone_thirdparty_pays.private, phone_thirdparty_pays.datetime,
-					phone_thirdparty_pays.description, phone_invoice_user_id, phone_thirdparty_pays.number
+					phone_thirdparty_pays.description, phone_invoice_user_id, phone_thirdparty_pays.number,
+					ROUND(phone_thirdparty_pays.price * (1 + vat_rates.vat_rate), 2) AS price_vat
 				FROM phone_thirdparty_pays
 				LEFT JOIN phone_invoice_users ON phone_thirdparty_pays.phone_invoice_user_id = phone_invoice_users.id
+				LEFT JOIN phone_invoices ON phone_invoices.id = phone_invoice_users.phone_invoice_id
+				LEFT JOIN vat_rates ON vat_rates.id = phone_invoices.vat_rate_id
+				LEFT JOIN users_contacts ON users_contacts.contact_id = phone_invoice_users.contact_id
 				WHERE phone_thirdparty_pays.phone_invoice_user_id=?
-		", array($phone_invoice_user_id));
+		", $phone_invoice_user_id);
     }
 
 	/**

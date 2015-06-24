@@ -857,12 +857,12 @@ class Phone_invoices_Controller extends Controller
 		}
 		
 		//cannot unlock invoice with only private phone groups
-		if (!$phone_invoice->has_company_group() &&
+		/*if (!$phone_invoice->has_company_group() &&
 				$phone_invoice->locked == 1)
 		{
 			status::error('Cannot unlock invoice with private phone groups only.');
 			url::redirect('phone_invoices/show/' . $phone_invoice_id);
-		}
+		}*/
 		
 		$phone_invoice->locked = !$phone_invoice->locked;
 		$phone_invoice->save();

@@ -495,6 +495,7 @@ class Contracts_Controller extends Controller
 		// download
 		$actions->add_action('id')
 					->icon_action('import')
+					->label('Download')
 					->url('files/download');
 
 		// delete
@@ -633,15 +634,16 @@ class Contracts_Controller extends Controller
 				);
 		}
 		
-		if ($type == Contract_Model::TYPE_CONTRACT)
-		{
-			$form->input('number');
-		}
+		$form->input('number');
+
+		$form->hidden('contract_id')
+			->value($original_contract_id);
 		
 		$form->date('start_date')
 			->label('Start date')
 			->rules('required')
-			->value($start_date);
+			->value($start_date)
+			->callback(array($this, 'valid_start_date'));;
 		
 		$form->date('end_date')
 			->label('End date')
@@ -796,16 +798,17 @@ class Contracts_Controller extends Controller
 		
 		$form->group('Basic data');
 		
-		if ($contract->type == Contract_Model::TYPE_CONTRACT)
-		{
-			$form->input('number')
-				->value($contract->number);
-		}
+		$form->input('number')
+			->value($contract->number);
+
+		$form->hidden('contract_id')
+			->value($contract->contract_id);
 		
 		$form->date('start_date')
 			->value(strtotime($contract->start_date))
 			->label('Start date')
-			->rules('required');
+			->rules('required')
+			->callback(array($this, 'valid_start_date'));
 		
 		$form->date('end_date')
 			->value(strtotime($contract->end_date))
@@ -850,7 +853,7 @@ class Contracts_Controller extends Controller
 				status::error('Error - cannot update contract.');
 			}
 			
-			$this->redirect('show', $contract->id);
+			$this->redirect(Path::instance()->previous());
 		}
 		else
 		{
@@ -924,6 +927,8 @@ class Contracts_Controller extends Controller
 			Controller::warning (PARAMETER);
 		
 		$contract = new Contract_Model($contract_id);
+		$parent_id = $contract->contract_id;
+		$type = $contract->type;
 		
 		// record doesn't exist
 		if (!$contract->id)
@@ -949,8 +954,15 @@ class Contracts_Controller extends Controller
 			$contract->transaction_rollback();
 			status::error('Error - Cannot delete contract.');
 		}
-		
-		$this->redirect('contracts/show_by_member/'.$member_id);
+
+		if ($type == Contract_Model::TYPE_CONTRACT)
+		{
+			$this->redirect('contracts/show_by_member/'.$member_id);
+		}
+		else
+		{
+			$this->redirect('contracts/show/'.$parent_id);
+		}
 	}
 	
 	/**
@@ -984,6 +996,35 @@ class Contracts_Controller extends Controller
 			->label('Automatically switch to indefinite period');
 		
 		return $filter_form;
+	}
+
+	/**
+	 * Callback function to validate start date of amendment
+	 *
+	 * @author David Raška
+	 * @param type $input
+	 */
+	public function valid_start_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!isset($_POST['contract_id']) || empty($_POST['contract_id']))
+		{
+			return;
+		}
+
+		$contract_id = intval($_POST['contract_id']);
+
+		$contract = new Contract_Model($contract_id);
+
+		if (strtotime($_POST['start_date']) < strtotime($contract->start_date))
+		{
+			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
+		}
 	}
 }
 

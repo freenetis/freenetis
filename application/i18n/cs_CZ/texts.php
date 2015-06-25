@@ -302,6 +302,7 @@ $lang = array
 	'already filled in' => 'Vyplněno',
 	'amendment' => 'Dodatek',
 	'amendments' => 'Dodatky',
+	'amendment start date cannot be before contract start date' => 'Počáteční datum dodatku nesmí být před počátečním datem smlouvy.',
 	'amount' => 'Částka',
 	'amount still to be paid' => 'Zbývá zaplatit částku',
 	'amount to pay is %s %s' => 'Částka k zaplacení je %s %s.',

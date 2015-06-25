@@ -803,23 +803,26 @@ class Contracts_Controller extends Controller
 
 		$form->hidden('contract_id')
 			->value($contract->contract_id);
-		
-		$form->date('start_date')
-			->value(strtotime($contract->start_date))
-			->label('Start date')
-			->rules('required')
-			->callback(array($this, 'valid_start_date'));
-		
-		$form->date('end_date')
-			->value(strtotime($contract->end_date))
-			->label('End date')
-			->rules('required');
-		
-		$form->input('duration')
-			->value($contract->duration)
-			->rules('valid_numeric')
-			->class('increase_decrease_buttons');
-		
+
+		if (!$contract->has_any_amendments())
+		{
+			$form->date('start_date')
+				->value(strtotime($contract->start_date))
+				->label('Start date')
+				->rules('required')
+				->callback(array($this, 'valid_start_date'));
+
+			$form->date('end_date')
+				->value(strtotime($contract->end_date))
+				->label('End date')
+				->rules('required');
+
+			$form->input('duration')
+				->value($contract->duration)
+				->rules('valid_numeric')
+				->class('increase_decrease_buttons');
+		}
+
 		$form->checkbox('auto_switch_to_indefinite')
 			->checked($contract->auto_switch_to_indefinite)
 			->label('Automatically switch to indefinite period')
@@ -837,9 +840,13 @@ class Contracts_Controller extends Controller
 				$contract->transaction_start();
 				
 				$contract->number = $form_data['number'];
-				$contract->start_date = date('Y-m-d', $form_data['start_date']);
-				$contract->end_date = date('Y-m-d', $form_data['end_date']);
-				$contract->duration = $form_data['duration'];
+
+				if (!$contract->has_any_amendments())
+				{
+					$contract->start_date = date('Y-m-d', $form_data['start_date']);
+					$contract->end_date = date('Y-m-d', $form_data['end_date']);
+					$contract->duration = $form_data['duration'];
+				}
 				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 				
 				$contract->save_throwable();

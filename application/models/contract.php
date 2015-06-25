@@ -265,6 +265,18 @@ class Contract_Model extends ORM
 		return $list;
 	}
 
+	public function has_any_amendments($contract_id = NULL)
+	{
+		if (empty($contract_id)  && isset($this) && $this->id)
+		{
+			$contract_id = $this->id;
+		}
+
+		$amendments = $this->where('contract_id', $contract_id)->orderby('start_date', 'desc')->find_all();
+
+		return $amendments->count() > 0;
+	}
+
 	public function get_end_date($contract_id = NULL)
 	{
 		if (empty($contract_id)  && isset($this) && $this->id)

@@ -337,8 +337,15 @@ class Contracts_Controller extends Controller
 		// access control
 		if (!$this->acl_check_edit('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
-		
-		$title = __('Detail of contract');
+
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$title = __('Detail of contract');
+		}
+		else
+		{
+			$title = __('Detail of amendment');
+		}
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
@@ -354,8 +361,23 @@ class Contracts_Controller extends Controller
 			->enable_translation()
 			->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
 				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
-			->disable_translation()
-			->text($contract);
+			->disable_translation();
+
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$breadcrumbs->text($contract);
+		}
+		else
+		{
+			$parent_contract = new Contract_Model($contract->contract_id);
+			$breadcrumbs->enable_translation()
+				->link('contracts/show/'.$contract->contract_id, $parent_contract,
+					$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+				->enable_translation()
+				->text('Amendments')
+				->disable_translation()
+				->text($contract);
+		}
 		
 		$links = array();
 		
@@ -427,7 +449,7 @@ class Contracts_Controller extends Controller
 			$actions->add_action('id')
 				->icon_action('delete')
 				->url('contracts/delete')
-				->class('popup_link');
+				->class('delete_link');
 
 			$amendments_grid->datasource($amendments);
 		}
@@ -832,26 +854,52 @@ class Contracts_Controller extends Controller
 		}
 		else
 		{
-			$title = __('Edit contract');
-			
+			if ($contract->type == Contract_Model::TYPE_CONTRACT)
+			{
+				$title = __('Edit contract');
+			}
+			else
+			{
+				$title = __('Edit amendment');
+			}
+
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
-			->link('members/show_all', 'Members',
+				->link('members/show_all', 'Members',
 					$this->acl_check_view('Members_Controller', 'members'))
-			->disable_translation()
-			->link('members/show/'.$contract->member->id,
+				->disable_translation()
+				->link('members/show/'.$contract->member->id,
 					$contract->member,
 					$this->acl_check_view(
-							'Members_Controller', 'members', $contract->member->id
+						'Members_Controller', 'members', $contract->member->id
 					)
-			)
-			->enable_translation()
-			->link('contracts/show_by_member', 'Contracts',
-				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
-			->disable_translation()
-			->link('contracts/show/'.$contract->id, $contract,
-				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member_id))
+				)
+				->enable_translation()
+				->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
+					$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+				->disable_translation();
+
+			if ($contract->type == Contract_Model::TYPE_CONTRACT)
+			{
+				$breadcrumbs
+					->link('contracts/show/'.$contract->id, $contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $contract->member_id))
 					->text($title);
+			}
+			else
+			{
+				$parent_contract = new Contract_Model($contract->contract_id);
+
+				$breadcrumbs->enable_translation()
+					->link('contracts/show/'.$parent_contract->id, $parent_contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $parent_contract->member->id))
+					->enable_translation()
+					->text('Amendments')
+					->disable_translation()
+					->link('contracts/show/'.$contract->id, $parent_contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+					->text($title);
+			}
 
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs->html();

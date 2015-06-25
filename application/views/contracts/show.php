@@ -41,9 +41,11 @@
 <div class="clear"></div>
 
 <br /><br />
+<?php if ($contract->type == Contract_Model::TYPE_CONTRACT): ?>
 <h3><?php echo __('Amendments') ?></h3>
 <?php echo $amendments_grid ?>
 
 <br /><br />
+<?php endif; ?>
 <h3><?php echo __('Scans') ?></h3>
 <?php echo $scans_grid ?>

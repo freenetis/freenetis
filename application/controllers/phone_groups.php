@@ -468,7 +468,7 @@ class Phone_groups_Controller extends Controller
 			else
 				status::error('Error - cannot add phone group.');
 			
-			$this->redirect('phone_groups/show_all');
+			$this->redirect('phone_groups/show/'.$phone_group->id);
 		} else {
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()

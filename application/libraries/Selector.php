@@ -25,6 +25,7 @@ class Selector
 	protected $selector_max_multiplier = 5;
 	protected $current = 10;
 	protected $base_url = NULL;
+	protected $query_string = NULL;
 
 	/**
 	 * Constructs the Selector object.
@@ -68,6 +69,8 @@ class Selector
 		$view = new View('selector');
 
 		$view->base_url = ($this->base_url) ? $this->base_url : url_lang::base() . url_lang::current();
+		
+		$view->query_string = ($this->query_string) ? $this->query_string : server::query_string();
 
 		$sel_values_array = array();
 

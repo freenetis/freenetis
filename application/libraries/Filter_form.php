@@ -742,6 +742,32 @@ class Filter_form
 		return $data;
 	}
 	
+	public function as_query_data()
+	{
+		// loads default filter's values
+		$this->load_default();
+		
+		$data = array
+		(
+			'on' => array(),
+			'types' => array(),
+			'opers' => array(),
+			'values' => array(),
+		);
+		
+		foreach ($this->types as $i => $type)
+		{
+			$data['on'][] = 1;
+			$data['types'][] = $type;
+			$data['opers'][] = $this->operations[$i];
+			$data['values'][] = $this->values[$i];
+		}
+		
+		$data['tables'] = $this->tables;
+		
+		return $data;
+	}
+	
 	/**
 	 * Evaluate given item object against filter form
 	 * 

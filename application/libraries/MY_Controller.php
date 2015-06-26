@@ -1065,7 +1065,11 @@ class Controller extends Controller_Core
 			$this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
 			$menu->addItem(
-				'invoices/show_all', __('Invoices'), 'transfer');
+				'invoices/show_all', __('Invoices'), 'transfer',
+				array
+				(
+					'count' => $pm->count_all_created_invoices()
+				));
 		}
 		
 		if (Settings::get('finance_enabled') &&

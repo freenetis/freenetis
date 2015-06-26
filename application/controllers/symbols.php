@@ -232,6 +232,8 @@ class Symbols_Controller extends Controller
 				if (!Settings::get('variable_symbols_enabled'))
 					Controller::error (RECORD);
 				
+				$generator_id = Settings::get('variable_symbols_generator_id');
+				
 				break;
 			
 			case Symbol_Model::TYPE_SPECIFIC:
@@ -239,6 +241,8 @@ class Symbols_Controller extends Controller
 				// specific symbols are not enabled
 				if (!Settings::get('specific_symbols_enabled'))
 					Controller::error (RECORD);
+				
+				$generator_id = Settings::get('specific_symbols_generator_id');
 				
 				break;
 			
@@ -262,8 +266,22 @@ class Symbols_Controller extends Controller
 		$form->group('Basic data');
 		
 		$form->input('symbol')
-			->rules('required|valid_numeric|length[1,10]')
+			->rules('valid_numeric|length[1,10]')
+			->class('join1')
 			->callback(array($this, 'valid_symbol'));
+		
+		if ($generator_id)
+		{
+			$form->checkbox('symbol_generate')
+					->label('Generate automatically')
+					->checked(TRUE)
+					->class('join2')
+					->style('width:auto;margin-left:5px');
+		}
+		else
+		{
+			$form->symbol->rules('required|length[1,10]');
+		}
 		
 		$form->submit('Submit');
 		
@@ -272,26 +290,40 @@ class Symbols_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			
-			$symbol = new Symbol_Model();
+			$symbol_model = new Symbol_Model();
 			
 			try
 			{
-				$symbol->transaction_start();
+				$symbol_model->transaction_start();
 				
-				$symbol->member_id = $member_id;
-				$symbol->type = $type;
-				$symbol->symbol = $form_data['symbol'];
+				if ($generator_id && $form_data['symbol_generate'])
+				{
+					$symbol = Variable_Key_Generator::factory($generator_id)
+						->generate($member->id);
+				}
+				else
+				{
+					$symbol = $form_data['symbol'];
+				}
+
+				if (empty($symbol))
+				{
+					throw new Exception(__('Empty symbol.'));
+				}
+
+				$symbol_model->type = $type;
+				$symbol_model->member_id = $member->id;
+				$symbol_model->symbol = $symbol;
+				$symbol_model->save_throwable();
 				
-				$symbol->save_throwable();
-				
-				$symbol->transaction_commit();
+				$symbol_model->transaction_commit();
 				status::success('Symbol has been successfully added.');
 				
-				$this->redirect('symbols/show_by_member/'.$member_id, $symbol->id);
+				$this->redirect('symbols/show_by_member/'.$member_id, $symbol_model->id);
 			}
 			catch (Exception $e)
 			{
-				$symbol->transaction_rollback();
+				$symbol_model->transaction_rollback();
 				status::error('Error - Cannot add symbol.');
 				
 				$this->redirect('symbols/show_by_member/'.$member_id);

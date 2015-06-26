@@ -52,8 +52,8 @@ class Invoices_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_all(
-			$limit_results = 200, $order_by = 'date_inv', $order_by_direction = 'DESC',
-			$page_word = null, $page = 1)
+			$limit_results = 50, $order_by = 'date_inv', $order_by_direction = 'DESC',
+			$page_word = 'page', $page = 1)
 	{
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
@@ -90,6 +90,10 @@ class Invoices_Controller extends Controller
 				$order_by_direction, $filter_form->as_sql()
 		);
 		
+		$query_data = $filter_form->as_query_data();
+		$query_data['sql_offset'] = $sql_offset;
+		$query_data['limit_results'] = $limit_results;
+		
 		// path to form
 		$path = Config::get('lang') . '/invoices/show_all/' . $limit_results . '/'
 				. $order_by . '/' . $order_by_direction.'/'
@@ -101,8 +105,8 @@ class Invoices_Controller extends Controller
 				'use_paginator'				=> true,
 				'use_selector'				=> true,
 				'current'					=> $limit_results,
-				'selector_increace'			=> 200,
-				'selector_min'				=> 200,
+				'selector_increace'			=> 50,
+				'selector_min'				=> 50,
 				'selector_max_multiplier'	=> 10,
 				'base_url'					=> $path,
 				'uri_segment'				=> 'page',
@@ -112,8 +116,11 @@ class Invoices_Controller extends Controller
 				'order_by'					=> $order_by,
 				'order_by_direction'		=> $order_by_direction,
 				'limit_results'				=> $limit_results,
-				'filter'					=> $filter_form
+				'filter'					=> $filter_form,
+				'query_string'				=> http_build_query($query_data)
 		));
+		
+		//echo http_build_query($query_data);
 
 		// access control
 		if ($this->acl_check_new('Invoices_Controller', 'invoices'))
@@ -2707,88 +2714,6 @@ class Invoices_Controller extends Controller
 		$filter_form->add('note');
 		
 		return $filter_form;
-	}
-	
-	/**
-	 * Generates invoices for member fees.
-	 * 
-	 * @author Jan Dubina, Michal Kliment
-	 */
-	public static function invoice_fees($invoicing_type)
-	{
-		try
-		{
-			$members_fee_model = new Members_fee_Model();
-
-			$members_fees = $members_fee_model
-				->join('members', 'member_id', 'members.id', 'LEFT')
-				->where('invoicing_auto', TRUE)
-				->where('invoicing_type', $invoicing_type)
-				->orderby('members.order_number')
-				->find_all();
-
-			foreach ($members_fees as $members_fee)
-			{
-				$start_month = date('n');
-				$year = date('Y');
-
-				// generate invoices only first month of invoicing period
-				if (($start_month - 1) % $members_fee->invoicing_period > 0)
-					continue;
-				
-				$date_inv = date('Y-m-d');
-
-				$end_month = $start_month + $members_fee->invoicing_period - 1;
-
-				$start_time = mktime(0, 0, 0, $start_month, 1, $year);
-				$end_time = mktime(0, 0, 0, $end_month, date::days_of_month($end_month), $year);
-
-				$activation_time = strtotime($members_fee->activation_date);
-				$deactivation_time = strtotime($members_fee->deactivation_date);
-
-				// test activation interval
-				if ($end_time < $activation_time || $start_time > $deactivation_time)
-					continue;
-
-				// find number of invoicing period
-				$invoicing_period_number = ($start_month - 1) / $members_fee->invoicing_period + 1;
-				
-				// generate members fees
-				self::worker_generate_members_fee(
-					$members_fee,
-					$year,
-					$invoicing_period_number,
-					$date_inv
-				);
-			}
-			
-			//send notification about automatic invoicing
-			if (Settings::get('notification_invoicing'))
-			{
-				$aro_group = new Aro_group_Model(Settings::get('notification_invoicing_group'));
-				$users = $aro_group->get_aros();
-				$auto_user_id = Settings::get('automatical_issuer');
-				$month_string = __(date('F')) . ' ' . date('Y');
-
-				foreach ($users as $user)
-				{
-					Mail_message_Model::create(
-							$auto_user_id, $user->id, 
-							mail_message::format(
-								'automatic_invoicing_subject', 
-								array(__('fees'), $month_string)), 
-							mail_message::format(
-								'automatic_invoicing', 
-								array(__('fees2'), $month_string)), 
-							1
-					);
-				}
-			}
-		}
-		catch (Exception $e)
-		{
-			throw $e;
-		}
 	}
 	
 	/**

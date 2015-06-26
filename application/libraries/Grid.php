@@ -149,7 +149,8 @@ class Grid
 				'current'					=> $this->current,
 				'selector_increace'			=> $this->selector_increace,
 				'selector_min'				=> $this->selector_min,
-				'selector_max_multiplier'	=> $this->selector_max_multiplier
+				'selector_max_multiplier'	=> $this->selector_max_multiplier,
+				'query_string'				=> $this->query_string
 			));
 		}
 

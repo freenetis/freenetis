@@ -1906,7 +1906,7 @@ class Member_Model extends ORM
 					m.vat_organization_identifier AS partner_vat_organization_identifier,
 					p.value AS partner_phone_number,
 					GROUP_CONCAT(e.value SEPARATOR '; ') AS partner_email,
-					'' AS spec_sym,
+					IFNULL(ss.symbol, '') AS spec_sym,
 					308 AS con_sym
 				FROM members m
 				JOIN users u ON u.member_id = m.id AND u.type = ?
@@ -1929,7 +1929,7 @@ class Member_Model extends ORM
 				LEFT JOIN address_points dap ON d.address_point_id = dap.id
 				LEFT JOIN streets ds ON dap.street_id = ds.id
 				LEFT JOIN towns dt ON dap.town_id = dt.id
-				LEFT JOIN symbols ss ON ss.member_id = ss.id AND ss.type = ?
+				LEFT JOIN symbols ss ON ss.member_id = m.id AND ss.type = ?
 				WHERE m.id = ?
 			) m
 		", array

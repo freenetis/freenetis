@@ -1109,6 +1109,7 @@ $lang = array
 	'edit link' => 'Úprava linku',
 	'edit sequence' => 'Upravit číselnou řadu',
 	'edit smokeping record' => 'Upravit záznam smokepingu',
+	'edit specific symbol' => 'Upravit specifický symbol',
 	'edit speed class' => 'Upravit třídu rychlosti',
 	'edit ssh key' => 'Upravit SSH klíč',
 	'edit ssh key of user' => 'Upravit SSH klíč uživatele',

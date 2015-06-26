@@ -455,4 +455,19 @@ class Preprocessor_Model extends Model
 		
 		return ($result->count() > 0 ? $result->current()->subnet_id : NULL);
 	}
+	
+	/**
+	 * Counts all invoices with created status
+	 * 
+	 * @author Michal Kliment
+	 * @return integer
+	 */
+	public function count_all_created_invoices()
+	{
+		return $this->db->query("
+			SELECT COUNT(*) AS count
+			FROM invoices
+			WHERE status = ?
+		", Invoice_Model::STATUS_CREATED)->current()->count;
+	}
 }

@@ -384,6 +384,7 @@ class Invoice_Model extends ORM
 					GROUP BY iv.id
 				) iv $where
 				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+				LIMIT $limit_from, $limit_results
 			");
 	}
 	

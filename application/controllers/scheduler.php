@@ -278,11 +278,8 @@ class Scheduler_Controller extends Controller
 			// fee deduction (monthly)
 			$this->fee_deduction();
 			
-			// invoice member fees forward (monthly)
-			$this->invoice_fees_forward();
-			
-			// invoice member fees backward (monthly)
-			$this->invoice_fees_backward();
+			// invoice member fees
+			$this->invoice_member_fees();
 			
 			// invoice voip (monthly)
 			$this->invoice_voip();
@@ -1263,37 +1260,91 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jan Dubina, Michal Kliment
 	 */
-	private function invoice_fees_forward()
+	private function invoice_member_fees()
 	{	
 		if (Settings::get('invoicing_fees_automatically_enabled') &&
-			intval(date('j', $this->t)) == 1 &&
 			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
 		{
 			try 
 			{
-				Invoices_Controller::invoice_fees(Members_fee_Model::TYPE_FORWARD);
-			} 
-			catch (Exception $e)
-			{
-				self::log_error('members_fees_invoicing', $e);
-			}
-		}
-	}
-	
-	/**
-	 * Invoices members fees backward
-	 * 
-	 * @author Jan Dubina, Michal Kliment
-	 */
-	private function invoice_fees_backward()
-	{	
-		if (Settings::get('invoicing_fees_automatically_enabled') &&
-			intval(date('j', $this->t)) == date::days_of_month(intval(date('n', $this->t))) &&
-			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
-		{
-			try 
-			{
-				Invoices_Controller::invoice_fees(Members_fee_Model::TYPE_BACKWARD);
+				$date = date('Y-m-d', $this->t);
+				$year = date('Y', $this->t);
+				$month = date('m', $this->t);
+
+				$members_fee_model = new Members_fee_Model();
+
+				$members_fees = $members_fee_model
+						->join('members', 'member_id', 'members.id', 'LEFT')
+						->where('invoicing_auto', TRUE)
+						->where('activation_date <=', $date)
+						->where('deactivation_date >=', $date)
+						->orderby('members.order_number')
+						->find_all();
+
+				foreach ($members_fees as $members_fee)
+				{	
+					$invoicing_period_number = floor(($month - 1) / $members_fee->invoicing_period) + 1;
+
+					$start_month = $members_fee->invoicing_period * ($invoicing_period_number - 1) + 1;
+					$end_month = $members_fee->invoicing_period * $invoicing_period_number;
+
+					$start_date = date::create(1, $start_month, $year);
+					$end_date = date::create(date::days_of_month($end_month), $end_month, $year);
+
+					$start_time = strtotime($start_date);
+					$end_time = strtotime($end_date);
+
+					$activation_time = strtotime($members_fee->activation_date);
+					$deactivation_time = strtotime($members_fee->deactivation_date);
+
+					if ($activation_time > $start_time)
+					{
+						$start_date = $members_fee->activation_date;
+					}
+
+					if ($deactivation_time < $end_time)
+					{
+						$end_date = $members_fee->deactivation_date;
+					}
+
+					if (($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD && $start_date != $date) ||
+						($members_fee->invoicing_type == Members_fee_Model::TYPE_BACKWARD && $end_date != $date))
+					{
+						continue;
+					}
+					
+
+					// generate members fees
+					Invoices_Controller::worker_generate_members_fee(
+						$members_fee,
+						$year,
+						$invoicing_period_number,
+						$date
+					);
+				}
+				
+				//send notification about automatic invoicing
+				if (Settings::get('notification_invoicing'))
+				{
+					$aro_group = new Aro_group_Model(Settings::get('notification_invoicing_group'));
+					$users = $aro_group->get_aros();
+					$auto_user_id = Settings::get('automatical_issuer');
+					$month_string = __(date('F')) . ' ' . date('Y');
+
+					foreach ($users as $user)
+					{
+						Mail_message_Model::create(
+								$auto_user_id, $user->id, 
+								mail_message::format(
+									'automatic_invoicing_subject', 
+									array(__('fees'), $month_string)), 
+								mail_message::format(
+									'automatic_invoicing', 
+									array(__('fees2'), $month_string)), 
+								1
+						);
+					}
+				}
 			} 
 			catch (Exception $e)
 			{

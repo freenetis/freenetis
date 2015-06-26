@@ -58,7 +58,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	});
 	
 	$("#login").live('click', function (){
-		//alert ('aaa');
+		$("#login").autocomplete("search", "");
 	});
 	
 	$("#sequence_id").live('change', function (){

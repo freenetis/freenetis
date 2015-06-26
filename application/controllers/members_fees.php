@@ -706,7 +706,7 @@ class Members_fees_Controller extends Controller
 				$members_fee->save_throwable();
 				
 				$members_fee->transaction_commit();
-				status::success('Members fee has been successfully added.');
+				status::success('Member fee has been successfully added.');
 				
 				$this->redirect('show', $members_fee->id);
 			}

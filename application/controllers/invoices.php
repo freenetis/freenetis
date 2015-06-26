@@ -90,14 +90,14 @@ class Invoices_Controller extends Controller
 				$order_by_direction, $filter_form->as_sql()
 		);
 		
-		$query_data = $filter_form->as_query_data();
-		$query_data['sql_offset'] = $sql_offset;
-		$query_data['limit_results'] = $limit_results;
-		
 		// path to form
 		$path = Config::get('lang') . '/invoices/show_all/' . $limit_results . '/'
 				. $order_by . '/' . $order_by_direction.'/'
 				. $page_word. '/' . $page;
+		
+		$query_data = $filter_form->as_query_data();
+		
+		$query_string = http_build_query($query_data);
 		
 		// create grid
 		$grid = new Grid('invoices', '', array
@@ -117,10 +117,8 @@ class Invoices_Controller extends Controller
 				'order_by_direction'		=> $order_by_direction,
 				'limit_results'				=> $limit_results,
 				'filter'					=> $filter_form,
-				'query_string'				=> http_build_query($query_data)
+				'query_string'				=> $query_string
 		));
-		
-		//echo http_build_query($query_data);
 
 		// access control
 		if ($this->acl_check_new('Invoices_Controller', 'invoices'))
@@ -131,14 +129,14 @@ class Invoices_Controller extends Controller
 		
 		if ($this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
-			$grid->add_new_button('invoices/export_filter/' . server::query_string(), __('Export'));
+			$grid->add_new_button('invoices/export_filter/' . $query_string, __('Export'));
 		}
 		
 		if (Settings::get('email_enabled') &&
 				$this->acl_check_edit('Invoices_Controller', 'invoices') &&
 				$this->acl_check_new('Email_queues_Controller', 'email_queue'))
 		{
-			$grid->add_new_button('invoices/send_invoice/' . server::query_string(), 
+			$grid->add_new_button('invoices/send_invoice/' . $query_string, 
 									__('Send selected'));
 		}
 		

@@ -742,6 +742,12 @@ class Filter_form
 		return $data;
 	}
 	
+	/**
+	 * Returns filters as array which can be used for http_build_query
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
 	public function as_query_data()
 	{
 		// loads default filter's values

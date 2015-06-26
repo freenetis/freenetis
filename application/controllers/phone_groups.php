@@ -418,7 +418,10 @@ class Phone_groups_Controller extends Controller
 		$member_model = new Member_Model();
 		$members = $member_model->get_members_without_phone_group()->as_array();
 		
-		$arr_members = array();
+		$arr_members = array
+		(
+			NULL => '----- '.__('Select member').' -----'
+		);
 		
 		foreach ($members as $member)
 			$arr_members[$member->id] = $member->name;
@@ -430,15 +433,15 @@ class Phone_groups_Controller extends Controller
 		$this->form = new Forge();
 
 		$this->form->group('Basic information');
-		
+
+		$this->form->dropdown('member_id')
+			->label('Member')
+			->rules('required')
+			->options($arr_members)
+			->style('width:200px');
+
 		$this->form->input('name')
 				->rules('required|length[3,200]');
-		
-		$this->form->dropdown('member_id')
-				->label('Member')
-				->rules('required')
-				->options($arr_members)
-				->style('width:200px');
 		
 		$this->form->dropdown('type')
 				->rules('required')

@@ -428,6 +428,9 @@ a:hover {
 #menu li.help {
 	background: #FFFFFF url(../images/menu/orange/help.png) 5px 5px no-repeat;
 }
+#menu li.help {
+    background: #FFFFFF url(../images/menu/orange/files.png) 5px 5px no-repeat;
+}
 #a_show_menu {
 	/* only for mobile phones */
 	display: none;

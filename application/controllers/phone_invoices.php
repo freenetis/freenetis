@@ -287,15 +287,24 @@ class Phone_invoices_Controller extends Controller
 					}
 
 					$pim = new Phone_invoice_Model();
+					$phone_invoice = $pim->where('variable_symbol', $matches[2][0])->find_all();
+
+					if ($phone_invoice->count() == 0)
+					{
+						status::error('Cannot add credit note - No invoice with corresponding variable symbol found.');
+						url::redirect('/phone_invoices/show_all');
+					}
+
 					$phone_invoice = $pim->where(array
 					(
-						'variable_symbol' => $matches[2][0],
+						'billing_period_from >' => $phone_invoice->current()->billing_period_from,
+						'specific_symbol' => $phone_invoice->current()->specific_symbol,
 						'locked' => 0
 					))->find_all();
 
 					if ($phone_invoice->count() == 0)
 					{
-						status::error('Cannot add credit note - No invoice with corresponding variable number found.');
+						status::error('Cannot add credit note - No unlocked invoice with corresponding specific symbol found.');
 						url::redirect('/phone_invoices/show_all');
 					}
 
@@ -848,12 +857,12 @@ class Phone_invoices_Controller extends Controller
 		}
 		
 		//cannot unlock invoice with only private phone groups
-		if (!$phone_invoice->has_company_group() &&
+		/*if (!$phone_invoice->has_company_group() &&
 				$phone_invoice->locked == 1)
 		{
 			status::error('Cannot unlock invoice with private phone groups only.');
 			url::redirect('phone_invoices/show/' . $phone_invoice_id);
-		}
+		}*/
 		
 		$phone_invoice->locked = !$phone_invoice->locked;
 		$phone_invoice->save();
@@ -1430,7 +1439,8 @@ class Phone_invoices_Controller extends Controller
 		
 		$actions = $grid->grouped_action_field();
 		 
-		$actions->add_action()
+		$actions->add_conditional_action()
+				->condition('number_can_be_assigned')
 				->icon_action('user_add')
 				->url('phone_invoices/assign_user_or_group')
 				->label('Assign user or group');
@@ -1479,7 +1489,12 @@ class Phone_invoices_Controller extends Controller
 		{
 			Controller::error(PARAMETER);
 		}
-		
+
+		if (empty($phone_invoice_user->phone_number))
+		{
+			Controller::error(ACCESS);
+		}
+
 		$phone_invoice = new Phone_invoice_Model($phone_invoice_user->phone_invoice_id);
 		
 		//get contact model

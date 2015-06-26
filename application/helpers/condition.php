@@ -23,6 +23,15 @@
 class condition
 {
 	/**
+	 * Checks if phone number can be assigned to user or group
+	 * @param $item
+	 */
+	public static function number_can_be_assigned($item)
+	{
+		return !empty($item->phone_number);
+	}
+
+	/**
 	 * Check if current row is owned by logged user.
 	 * Data row has to have user_id column.
 	 *

@@ -41,16 +41,24 @@
 		<th><?php echo __('Total price') ?></th>
 		<td><b><?php echo number_format($phone_invoice->total_price + $phone_invoice->tax, 2, ',', ' ') ?> <?php echo __(Settings::get('currency')) ?></b></td>
 	</tr>
-	
+
 	<?php if (!$phone_invoice->has_unassigned_numbers() &&
-				$phone_invoice->has_company_group() &&
-				!$phone_invoice->is_paid_company()): ?>
+				(
+					(
+						$phone_invoice->has_company_group() &&
+						!$phone_invoice->is_paid_company()
+					) ||
+					(
+						$phone_invoice->has_private_group() &&
+						!$phone_invoice->is_paid_private()
+					)
+				)): ?>
 	<tr>
 		<th><?php echo html::image(array('src' => 'media/images/states/locked.png')); ?></th>
 		<th><?php echo ($unassigned_pays_count + $unassigned_thirdparty_pays_count? __('Assign pays before locking invoice') : html::anchor('phone_invoices/lock_set/' . $phone_invoice->id, $phone_invoice->locked ? __('Unlock invoice') : __('Lock invoice'))) ?></th>
 	</tr>
 	<?php endif; ?>
-	
+
 	<?php if ($phone_invoice->has_company_group()): ?>
 	<?php if (!$phone_invoice->locked && 
 				$this->acl_check_new('Phone_invoices_Controller', 'mail_warning') &&

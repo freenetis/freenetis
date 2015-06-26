@@ -26,7 +26,7 @@
 	</tr>
 	<tr>
 		<th><?php echo __('End date') ?></th>
-		<td><?php echo $contract->end_date ?></td>
+		<td><?php echo $contract->get_end_date() ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Duration') ?></th>
@@ -41,9 +41,11 @@
 <div class="clear"></div>
 
 <br /><br />
+<?php if ($contract->type == Contract_Model::TYPE_CONTRACT): ?>
 <h3><?php echo __('Amendments') ?></h3>
 <?php echo $amendments_grid ?>
 
 <br /><br />
+<?php endif; ?>
 <h3><?php echo __('Scans') ?></h3>
 <?php echo $scans_grid ?>

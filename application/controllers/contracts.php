@@ -337,8 +337,15 @@ class Contracts_Controller extends Controller
 		// access control
 		if (!$this->acl_check_edit('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
-		
-		$title = __('Detail of contract');
+
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$title = __('Detail of contract');
+		}
+		else
+		{
+			$title = __('Detail of amendment');
+		}
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
@@ -354,8 +361,23 @@ class Contracts_Controller extends Controller
 			->enable_translation()
 			->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
 				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
-			->disable_translation()
-			->text($contract);
+			->disable_translation();
+
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$breadcrumbs->text($contract);
+		}
+		else
+		{
+			$parent_contract = new Contract_Model($contract->contract_id);
+			$breadcrumbs->enable_translation()
+				->link('contracts/show/'.$contract->contract_id, $parent_contract,
+					$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+				->enable_translation()
+				->text('Amendments')
+				->disable_translation()
+				->text($contract);
+		}
 		
 		$links = array();
 		
@@ -427,7 +449,7 @@ class Contracts_Controller extends Controller
 			$actions->add_action('id')
 				->icon_action('delete')
 				->url('contracts/delete')
-				->class('popup_link');
+				->class('delete_link');
 
 			$amendments_grid->datasource($amendments);
 		}
@@ -473,6 +495,7 @@ class Contracts_Controller extends Controller
 		// download
 		$actions->add_action('id')
 					->icon_action('import')
+					->label('Download')
 					->url('files/download');
 
 		// delete
@@ -611,15 +634,16 @@ class Contracts_Controller extends Controller
 				);
 		}
 		
-		if ($type == Contract_Model::TYPE_CONTRACT)
-		{
-			$form->input('number');
-		}
+		$form->input('number');
+
+		$form->hidden('contract_id')
+			->value($original_contract_id);
 		
 		$form->date('start_date')
 			->label('Start date')
 			->rules('required')
-			->value($start_date);
+			->value($start_date)
+			->callback(array($this, 'valid_start_date'));;
 		
 		$form->date('end_date')
 			->label('End date')
@@ -774,27 +798,31 @@ class Contracts_Controller extends Controller
 		
 		$form->group('Basic data');
 		
-		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		$form->input('number')
+			->value($contract->number);
+
+		$form->hidden('contract_id')
+			->value($contract->contract_id);
+
+		if (!$contract->has_any_amendments())
 		{
-			$form->input('number')
-				->value($contract->number);
+			$form->date('start_date')
+				->value(strtotime($contract->start_date))
+				->label('Start date')
+				->rules('required')
+				->callback(array($this, 'valid_start_date'));
+
+			$form->date('end_date')
+				->value(strtotime($contract->end_date))
+				->label('End date')
+				->rules('required');
+
+			$form->input('duration')
+				->value($contract->duration)
+				->rules('valid_numeric')
+				->class('increase_decrease_buttons');
 		}
-		
-		$form->date('start_date')
-			->value(strtotime($contract->start_date))
-			->label('Start date')
-			->rules('required');
-		
-		$form->date('end_date')
-			->value(strtotime($contract->end_date))
-			->label('End date')
-			->rules('required');
-		
-		$form->input('duration')
-			->value($contract->duration)
-			->rules('valid_numeric')
-			->class('increase_decrease_buttons');
-		
+
 		$form->checkbox('auto_switch_to_indefinite')
 			->checked($contract->auto_switch_to_indefinite)
 			->label('Automatically switch to indefinite period')
@@ -812,9 +840,13 @@ class Contracts_Controller extends Controller
 				$contract->transaction_start();
 				
 				$contract->number = $form_data['number'];
-				$contract->start_date = date('Y-m-d', $form_data['start_date']);
-				$contract->end_date = date('Y-m-d', $form_data['end_date']);
-				$contract->duration = $form_data['duration'];
+
+				if (!$contract->has_any_amendments())
+				{
+					$contract->start_date = date('Y-m-d', $form_data['start_date']);
+					$contract->end_date = date('Y-m-d', $form_data['end_date']);
+					$contract->duration = $form_data['duration'];
+				}
 				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 				
 				$contract->save_throwable();
@@ -828,30 +860,56 @@ class Contracts_Controller extends Controller
 				status::error('Error - cannot update contract.');
 			}
 			
-			$this->redirect('show', $contract->id);
+			$this->redirect(Path::instance()->previous());
 		}
 		else
 		{
-			$title = __('Edit contract');
-			
+			if ($contract->type == Contract_Model::TYPE_CONTRACT)
+			{
+				$title = __('Edit contract');
+			}
+			else
+			{
+				$title = __('Edit amendment');
+			}
+
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
-			->link('members/show_all', 'Members',
+				->link('members/show_all', 'Members',
 					$this->acl_check_view('Members_Controller', 'members'))
-			->disable_translation()
-			->link('members/show/'.$contract->member->id,
+				->disable_translation()
+				->link('members/show/'.$contract->member->id,
 					$contract->member,
 					$this->acl_check_view(
-							'Members_Controller', 'members', $contract->member->id
+						'Members_Controller', 'members', $contract->member->id
 					)
-			)
-			->enable_translation()
-			->link('contracts/show_by_member', 'Contracts',
-				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
-			->disable_translation()
-			->link('contracts/show/'.$contract->id, $contract,
-				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member_id))
+				)
+				->enable_translation()
+				->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
+					$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+				->disable_translation();
+
+			if ($contract->type == Contract_Model::TYPE_CONTRACT)
+			{
+				$breadcrumbs
+					->link('contracts/show/'.$contract->id, $contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $contract->member_id))
 					->text($title);
+			}
+			else
+			{
+				$parent_contract = new Contract_Model($contract->contract_id);
+
+				$breadcrumbs->enable_translation()
+					->link('contracts/show/'.$parent_contract->id, $parent_contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $parent_contract->member->id))
+					->enable_translation()
+					->text('Amendments')
+					->disable_translation()
+					->link('contracts/show/'.$contract->id, $parent_contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+					->text($title);
+			}
 
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs->html();
@@ -876,6 +934,8 @@ class Contracts_Controller extends Controller
 			Controller::warning (PARAMETER);
 		
 		$contract = new Contract_Model($contract_id);
+		$parent_id = $contract->contract_id;
+		$type = $contract->type;
 		
 		// record doesn't exist
 		if (!$contract->id)
@@ -901,8 +961,15 @@ class Contracts_Controller extends Controller
 			$contract->transaction_rollback();
 			status::error('Error - Cannot delete contract.');
 		}
-		
-		$this->redirect('contracts/show_by_member/'.$member_id);
+
+		if ($type == Contract_Model::TYPE_CONTRACT)
+		{
+			$this->redirect('contracts/show_by_member/'.$member_id);
+		}
+		else
+		{
+			$this->redirect('contracts/show/'.$parent_id);
+		}
 	}
 	
 	/**
@@ -936,6 +1003,35 @@ class Contracts_Controller extends Controller
 			->label('Automatically switch to indefinite period');
 		
 		return $filter_form;
+	}
+
+	/**
+	 * Callback function to validate start date of amendment
+	 *
+	 * @author David Raška
+	 * @param type $input
+	 */
+	public function valid_start_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!isset($_POST['contract_id']) || empty($_POST['contract_id']))
+		{
+			return;
+		}
+
+		$contract_id = intval($_POST['contract_id']);
+
+		$contract = new Contract_Model($contract_id);
+
+		if (strtotime($_POST['start_date']) < strtotime($contract->start_date))
+		{
+			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
+		}
 	}
 }
 

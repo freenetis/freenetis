@@ -40,144 +40,7 @@ class Phone_groups_Controller extends Controller
 	{
 		url::redirect('phone_groups/show_all');
 	}
-
-	/**
-	 * Shows phone group
-	 * 
-	 * @author Jan Dubina
-	 * @param integer $phone_group_id id of phone group to show
-	 */
-	public function show($phone_group_id = NULL)
-	{
-		$phone_group = new Phone_group_Model($phone_group_id);
-
-		if (!$phone_group_id || !$phone_group->id)
-			Controller::error (RECORD);
-
-		// access rights
-		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
-										$phone_group->member_id) ||
-			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices', 
-										$phone_group->member_id))
-			Controller::Error(ACCESS);
-		
-		//get member
-		$member = new Member_Model($phone_group->member_id);
-		
-		$phone_group_model = new Phone_group_Model();
-		$phone_numbers = $phone_group_model->get_numbers_in_group($phone_group->id);
-
-		// create grid for phone numbers
-		$ngrid = new Grid('phone_group_numbers', NULL, array
-		(
-				'use_paginator'	=> false,
-				'use_selector'	=> false
-		));
-
-
-		$ngrid->order_field('id');
-		
-		$ngrid->field('number');
-		
-		$ngrid->field('name');
-		
-		$actions = $ngrid->grouped_action_field();
-		
-		// access control
-		if ($this->acl_check_view('Users_Controller', 'additional_contacts'))
-		{
-			$actions->add_action('user_id')
-					->icon_action('show')
-					->url('contacts/show_by_user');
-		}
-
-		// access control
-		if ($this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
-		{
-			$actions->add_action('id')
-					->icon_action('delete')
-					->url('phone_groups/delete_phone_number')
-					->class('delete_link');
-		}
-
-		$ngrid->datasource($phone_numbers);
-
-		// create grid for invoices
-		$phone_invoice_user = new Phone_invoice_user_Model();
-		$invoices = $phone_invoice_user->get_all_invoices_for_group($phone_group->id);
-
-		$igrid = new Grid('phone_group_numbers', NULL, array
-		(
-				'use_paginator'	=> false,
-				'use_selector'	=> false
-		));
-
-		$igrid->order_field('id');
-		
-		$igrid->order_field('date_of_issuance')
-				->label(__('Date of issue'));
-		
-		$igrid->order_field('billing_period_from');
-		
-		$igrid->order_field('billing_period_to');
-		
-		if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
-		{
-			$igrid->order_callback_field('price_private')
-					->label(__('Price vat'))
-					->callback('callback::money', 'no_transfer', 'print_zero');
-		}
-		else
-		{
-			$igrid->order_callback_field('price_private')
-					->label(__('Private') . '&nbsp;' . help::hint('price_tax'))
-					->callback('callback::money', 'no_transfer', 'print_zero');
-			
-			$igrid->order_callback_field('price_company')
-					->label(__('Company') . '&nbsp;' . help::hint('price_tax'))
-					->callback('callback::money', 'no_transfer', 'print_zero');
-		}
-		
-		$actions = $igrid->grouped_action_field();
-		
-		// access control
-		if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
-									$phone_group->member_id))
-		{
-			$actions->add_action()
-					->icon_action('show')
-					->label('Show details')
-					->url('phone_invoices/show_group_details2/' . $phone_group->id);
-		}
-		
-		if ($this->acl_check_view('Invoices_Controller', 'invoices', $phone_group->member_id))
-		{
-			$actions->add_action('invoice_id')
-					->icon_action('money')
-					->label('Show invoice')
-					->url('invoices/show');
-		}
-
-		$igrid->datasource($invoices);
-		
-		// breadcrumbs
-		$breadcrumbs = breadcrumbs::add()
-				->link('phone_groups/show_all', 'Phone groups',
-						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
-				->text($phone_group->name . ' (' . $phone_group->id . ')');
-
-		$view = new View('main');
-		$view->title = __('Show phone group');
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->content = new View('phone_groups/show');
-		$view->content->headline = __('Show phone group');
-		$view->content->phone_group = $phone_group;
-		$view->content->member = $member;
-		$view->content->ngrid = $ngrid;
-		$view->content->igrid = $igrid;
-		$view->render(TRUE);
-	}
-
+	
 	/**
 	 * Shows all phone groups table
 	 * 
@@ -261,7 +124,7 @@ class Phone_groups_Controller extends Controller
 		
 		$grid->order_field('name');
 		
-		$grid->order_callback_field('member')
+		$grid->order_callback_field('member_name')
 				->callback('callback::member_field');
 		
 		$grid->order_callback_field('type')
@@ -402,6 +265,143 @@ class Phone_groups_Controller extends Controller
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Shows phone group
+	 * 
+	 * @author Jan Dubina
+	 * @param integer $phone_group_id id of phone group to show
+	 */
+	public function show($phone_group_id = NULL)
+	{
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+			Controller::error (RECORD);
+
+		// access rights
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
+										$phone_group->member_id) ||
+			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices', 
+										$phone_group->member_id))
+			Controller::Error(ACCESS);
+		
+		//get member
+		$member = new Member_Model($phone_group->member_id);
+		
+		$phone_group_model = new Phone_group_Model();
+		$phone_numbers = $phone_group_model->get_numbers_in_group($phone_group->id);
+
+		// create grid for phone numbers
+		$ngrid = new Grid('phone_group_numbers', NULL, array
+		(
+				'use_paginator'	=> false,
+				'use_selector'	=> false
+		));
+
+
+		$ngrid->order_field('id');
+		
+		$ngrid->field('number');
+		
+		$ngrid->field('name');
+		
+		$actions = $ngrid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('user_id')
+					->icon_action('show')
+					->url('contacts/show_by_user');
+		}
+
+		// access control
+		if ($this->acl_check_delete('Phone_groups_Controller', 'phone_groups'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->url('phone_groups/delete_phone_number')
+					->class('delete_link');
+		}
+
+		$ngrid->datasource($phone_numbers);
+
+		// create grid for invoices
+		$phone_invoice_user = new Phone_invoice_user_Model();
+		$invoices = $phone_invoice_user->get_all_invoices_for_group($phone_group->id);
+
+		$igrid = new Grid('phone_group_numbers', NULL, array
+		(
+				'use_paginator'	=> false,
+				'use_selector'	=> false
+		));
+
+		$igrid->order_field('id');
+		
+		$igrid->order_field('date_of_issuance')
+				->label(__('Date of issue'));
+		
+		$igrid->order_field('billing_period_from');
+		
+		$igrid->order_field('billing_period_to');
+		
+		if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
+		{
+			$igrid->order_callback_field('price_private')
+					->label(__('Price vat'))
+					->callback('callback::money', 'no_transfer', 'print_zero');
+		}
+		else
+		{
+			$igrid->order_callback_field('price_private')
+					->label(__('Private') . '&nbsp;' . help::hint('price_tax'))
+					->callback('callback::money', 'no_transfer', 'print_zero');
+			
+			$igrid->order_callback_field('price_company')
+					->label(__('Company') . '&nbsp;' . help::hint('price_tax'))
+					->callback('callback::money', 'no_transfer', 'print_zero');
+		}
+		
+		$actions = $igrid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
+									$phone_group->member_id))
+		{
+			$actions->add_action()
+					->icon_action('show')
+					->label('Show details')
+					->url('phone_invoices/show_group_details2/' . $phone_group->id);
+		}
+		
+		if ($this->acl_check_view('Invoices_Controller', 'invoices', $phone_group->member_id))
+		{
+			$actions->add_action('invoice_id')
+					->icon_action('money')
+					->label('Show invoice')
+					->url('invoices/show');
+		}
+
+		$igrid->datasource($invoices);
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('phone_groups/show_all', 'Phone groups',
+						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+				->text($phone_group->name . ' (' . $phone_group->id . ')');
+
+		$view = new View('main');
+		$view->title = __('Show phone group');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('phone_groups/show');
+		$view->content->headline = __('Show phone group');
+		$view->content->phone_group = $phone_group;
+		$view->content->member = $member;
+		$view->content->ngrid = $ngrid;
+		$view->content->igrid = $igrid;
+		$view->render(TRUE);
+	}
 	
 	/**
 	 * Adds new phone group
@@ -447,6 +447,26 @@ class Phone_groups_Controller extends Controller
 				->rules('required')
 				->options($types)
 				->style('width:200px');
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+		
+		$this->form->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->label('Account assignment')
+			->add_button('account_assignments');
+		
+		$this->form->dropdown('order_id')
+			->options($orders)
+			->label('Order2')
+			->add_button('orders');
 
 		$this->form->submit('Add');
 		
@@ -458,18 +478,43 @@ class Phone_groups_Controller extends Controller
 
 			// creates new phone group
 			$phone_group = new Phone_group_Model();
-			$phone_group->name = $form_data['name'];
-			$phone_group->member_id = $form_data['member_id'];
-			$phone_group->type = $form_data['type'];
 			
-			// success
-			if ($phone_group->save())
+			try
+			{
+				$phone_group->transaction_start();
+				
+				$phone_group->name = $form_data['name'];
+				$phone_group->member_id = $form_data['member_id'];
+				$phone_group->type = $form_data['type'];
+				
+				if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
+				{
+					$phone_group->account_assignment_id = $form_data['account_assignment_id'];
+					$phone_group->order_id = $form_data['order_id'];
+				}
+				else
+				{
+					$phone_group->account_assignment_id = NULL;
+					$phone_group->order_id = NULL;
+				}
+				
+				$phone_group->save_throwable();
+				
+				$phone_group->transaction_commit();
 				status::success('Phone group has been successfully added');
-			else
+				
+				$this->redirect('show', $phone_group->id);
+			}
+			catch (Exception $e)
+			{
+				$phone_group->transaction_rollback();
 				status::error('Error - cannot add phone group.');
-			
-			$this->redirect('phone_groups/show/'.$phone_group->id);
-		} else {
+				
+				$this->redirect('phone_groups/show_all');
+			}
+		}
+		else
+		{
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('phone_groups/show_all', 'Phone groups',
@@ -539,6 +584,28 @@ class Phone_groups_Controller extends Controller
 				->options($types)
 				->style('width:200px')
 				->selected($phone_group->type);
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+		
+		$this->form->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->selected($phone_group->account_assignment_id)
+			->label('Account assignment')
+			->add_button('account_assignments');
+		
+		$this->form->dropdown('order_id')
+			->options($orders)
+			->selected($phone_group->order_id)
+			->label('Order2')
+			->add_button('orders');
 
 		$this->form->submit('Edit');
 
@@ -546,18 +613,38 @@ class Phone_groups_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-
-			$phone_group->name = $form_data['name'];
-			$phone_group->member_id = $form_data['member_id'];
-			$phone_group->type = $form_data['type'];
-
-			// succes
-			if ($phone_group->save())
-				status::success('Phone group has been successfully updated.');
-			else
-				status::error('Error - cannot update phone group.');
 			
-			url::redirect('phone_groups/show/' . $phone_group->id);
+			try
+			{
+				$phone_group->transaction_start();
+				
+				$phone_group->name = $form_data['name'];
+				$phone_group->member_id = $form_data['member_id'];
+				$phone_group->type = $form_data['type'];
+				
+				if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
+				{
+					$phone_group->account_assignment_id = $form_data['account_assignment_id'];
+					$phone_group->order_id = $form_data['order_id'];
+				}
+				else
+				{
+					$phone_group->account_assignment_id = NULL;
+					$phone_group->order_id = NULL;
+				}
+				
+				$phone_group->save_throwable();
+				
+				$phone_group->transaction_commit();
+				status::success('Phone group has been successfully updated.');
+			}
+			catch (Exception $e)
+			{
+				$phone_group->transaction_rollback();
+				status::error('Error - cannot update phone group.');
+			}
+			
+			$this->redirect('show', $phone_group->id);
 		}
 
 		// breadcrumbs
@@ -614,20 +701,29 @@ class Phone_groups_Controller extends Controller
 		// filter form
 		$filter_form = new Filter_form('pg');
 		
-		$filter_form->add('member_id')
-				->label('Member ID')
-				->type('number');
-		
 		$filter_form->add('name')
 				->callback('json/phone_group_name');
 		
 		$filter_form->add('member_name')
-				->label('Member')
-				->callback('json/phone_group_member_name');
+				->callback('json/member_name');
 
 		$filter_form->add('type')
 				->type('select')
 				->values(Phone_group_Model::get_types());
+		
+		$filter_form->add('account_assignment_id')
+				->type('select')
+				->label('Account assignment')
+				->values(
+					ORM::factory('account_assignment')->select_list()
+				);
+		
+		$filter_form->add('order_id')
+				->type('select')
+				->label('Order2')
+				->values(
+					ORM::factory('order')->select_list()
+				);
 		
 		return $filter_form;
 	}

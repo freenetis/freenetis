@@ -3143,6 +3143,7 @@ $lang = array
 	'total price' => 'Celková cena',
 	'total vat'	=> 'Celkem DPH',
 	'total price with vat' => 'Celková cena s DPH',
+	'total price without vat' => 'Celková cena bez DPH',
 	'total speed' => 'Celková rychlost',
 	'total traffic' => 'Celkový provoz',
 	'total upload' => 'Celkový upload',

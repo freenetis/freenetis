@@ -279,10 +279,12 @@ class Phone_invoice_user_Model extends ORM
 		
 		return $this->db->query("
 				SELECT id, transfer_id, invoice_id,	locked, filled, user_name, 
-					user_id, phone_number,services_price, fees_price,
+					user_id, phone_number, services_price, fees_price,
 					(services_price + services_tax) AS services_price_tax,
 					(fees_price + fees_tax) AS fees_price_tax,
-					(services_price + services_tax + fees_price + fees_tax) AS total_price,
+					(services_price + fees_price) AS total_price,
+					(services_tax + fees_tax) AS total_vat,
+					(services_price + services_tax + fees_price + fees_tax) AS total_price_vat,
 					price_private,
 					$price_company AS price_company
 				FROM
@@ -290,18 +292,20 @@ class Phone_invoice_user_Model extends ORM
 					SELECT piu.id, piu.transfer_id, piu.invoice_id,	
 						piu.locked AS filled, p.locked,			
 						CONCAT_WS(' ', u.name, u.surname) AS user_name, 
-						u.id AS user_id, piu.phone_number, 
+						u.id AS user_id, IFNULL(c.value, piu.phone_number) AS phone_number,
 						services_price, services_tax,
 						fees_price, fees_tax,
 						$price_private AS price_private
 					FROM phone_invoice_users piu
 					LEFT JOIN phone_invoices p ON p.id =  piu.phone_invoice_id
+					LEFT JOIN contacts c ON piu.contact_id = c.id
 					LEFT JOIN phone_groups_contacts pgc ON piu.contact_id = pgc.contact_id
 					LEFT JOIN users_contacts uc ON uc.contact_id = piu.contact_id
 					LEFT JOIN users u ON u.id = uc.user_id
 					LEFT JOIN vat_rates vr ON vr.id = p.vat_rate_id
 					WHERE piu.phone_invoice_id = ? AND pgc.phone_group_id = ?
 				) a
+				ORDER BY phone_number
 		", array($invoice_id, $phone_group_id));
 	}
 	

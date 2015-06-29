@@ -131,6 +131,7 @@ $lang = array
 	'phone_invoice_user_unlock' => 'Odznačí fakturu jako vyplněnou, čímž Vám umožní její editaci.',
 	'port_vlan' => 'Port VLAN označuje výchozí VLAN portu.',
 	'price_tax' => 'Cena s DPH',
+	'price_without_tax' => 'Cena bez DPH',
 	'project_subaccounts' => 'Projektový účet 221103 pro účetního představuje jeden účet. Zde jsou ovšem rozepsány všechny projektové podúčty z pohledu Freenetisu. Každý člen má právo vytvořit svůj projekt, který je v souladu se stanovami sdružení, může jít například o nějakou akci nebo školení. Cílem takovéhoto projektového podúčtu je, aby ostatní členové měli možnost zakladateli projektu přispět peníze ze svého kreditního účtu na realizaci projektu.',
 	'qos_active_speed' => 'Jedná se o hodnotu omezení rychlostu pro příliš aktivní členy (viz Logování). Lze zapsat ve tvaru XXXJ (kde XXX je hodnota pro upload i download a J je jednotka, například 300M, 1G, apod.) nebo ve tvaru XXXJ/YYYJ (kde XXX je hodnota pro upload, YYY pro download a J je jednotka, například 100M/300M, 400M/1G, apod.).',
 	'qos_ceil' => 'Jedná se o maximální možnou rychlost. Lze zapsat ve tvaru XXXJ (kde XXX je hodnota pro upload i download a J je jednotka, například 300M, 1G, apod.) nebo ve tvaru XXXJ/YYYJ (kde XXX je hodnota pro upload, YYY pro download a J je jednotka, například 100M/300M, 400M/1G, apod.).',

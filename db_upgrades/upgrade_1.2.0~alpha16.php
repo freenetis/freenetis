@@ -11,13 +11,19 @@
  * 
  */
 
-
+/**
+ * Added account assignment and order support to phone groups.
+ * 
+ * @author Michal Kliment
+ */
 $upgrade_sql['1.2.0~alpha16'] = array
 (
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		SELECT MAX(`id`)+1, 'Invoices_Controller', 'status', 'Status of invoice' FROM `axo`;",
-
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		(38, 'Invoices_Controller', 'status');"
+	"ALTER TABLE `phone_groups`
+		ADD `account_assignment_id` INT(11) NULL DEFAULT NULL,
+		ADD `order_id` INT(11) NULL DEFAULT NULL;",
+	
+	"ALTER TABLE `phone_groups`
+		ADD INDEX (`account_assignment_id`),
+		ADD INDEX (`order_id`);",
 	
 ); // end of $upgrade_sql['1.2.0~alpha16']

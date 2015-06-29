@@ -197,6 +197,16 @@ class Invoices_Controller extends Controller
 		}
 
 		// access control
+		if ($this->acl_check_edit('Invoices_Controller', 'status'))
+		{
+			$actions->add_conditional_action()
+				->icon_action('transfer')
+				->label('Change invoice status')
+				->url('invoices/change_status')
+				->class('popup_link');
+		}
+
+		// access control
 		if ($this->acl_check_delete('Invoices_Controller', 'invoices'))
 		{
 			$actions->add_conditional_action()
@@ -214,6 +224,75 @@ class Invoices_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->headline = __('List of all invoices');
 		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+
+	public function change_status($invoice_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_edit('Invoices_Controller', 'status'))
+			Controller::Error(ACCESS);
+
+		$invoice = new Invoice_Model($invoice_id);
+
+		if (!$invoice_id || !$invoice->id)
+			Controller::error (PARAMETER);
+
+		$title = __('Change invoice status');
+
+		$form = new Forge();
+
+		$form->dropdown('status')
+			->options(array
+			(
+				Invoice_Model::STATUS_CREATED => __('Created'),
+				Invoice_Model::STATUS_SENT => __('Sent'),
+				Invoice_Model::STATUS_PARTIALLY_PAID => __('Partially paid'),
+				Invoice_Model::STATUS_PAID => __('Paid')
+			))
+			->selected($invoice->status);
+
+		$form->submit('Change');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			try
+			{
+				$invoice->transaction_start();
+
+				$invoice->status = $form_data['status'];
+				$invoice->save_throwable();
+
+				$invoice->transaction_commit();
+				status::success('Invoice status has been successfully changed');
+			}
+			catch (Exception $e)
+			{
+				status::error('Error - Cannot change invoice status');
+				$invoice->transaction_rollback();
+			}
+
+
+			$this->redirect(Path::instance()->previous());
+		}
+
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+			->link('invoices/show_all', 'Invoices',
+				$this->acl_check_view('Invoices_Controller', 'invoices'))
+			->link('invoices/show/' . $invoice_id,
+				__('Invoice') . ' (' . $invoice_id . ')',
+				$this->acl_check_view('Invoices_Controller', 'invoices'))
+			->text($title);
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
 
@@ -509,6 +588,18 @@ class Invoices_Controller extends Controller
 											'class' => 'popup_link'
 										)
 					);
+		}
+
+		if ($this->acl_check_edit('Invoices_Controller', 'status'))
+		{
+			$links[] = html::anchor('invoices/change_status/'.$invoice->id,
+									__('Change invoice status'),
+									array
+									(
+										'title' => __('Change invoice status'),
+										'class' => 'popup_link'
+									)
+			);
 		}
 
 		$links = implode(' | ', $links);

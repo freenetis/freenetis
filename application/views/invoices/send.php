@@ -16,18 +16,6 @@ foreach ($ids as $id)
 
 <h3>
 	<?php echo __('Invoice no') . ' ' . $invoice_data['invoice_nr'] ?>
-	<?php echo html::anchor(
-		'invoices/show/'. $invoice_id,
-		html::image(array
-		(
-			'src' => url::base() . 'media/images/icons/grid_action/show.png'
-		)),
-		array
-		(
-			'title' => __('Show invoice'),
-			'class' => 'popup_link'
-		)
-	) ?>
 </h3>
 
 <table cellspacing="0" class="form" id="form_table">

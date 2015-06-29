@@ -52,14 +52,14 @@
 	position: absolute;
 	height: 100%;
 	right: 0;
-	background: #ff5c00 url('../../media/images/menu/hide_menu.png') no-repeat center 10px;
+	background: #ff5c00 url('../../media/images/menu/orange/hide_menu.png') no-repeat center 10px;
 	cursor: pointer;
 }
 
 .cellphone #cellphone_show_menu {
 	top: 24px;
 	left: 18px;
-	background: #FF5C00 url('../../media/images/layout/logo_freenetis.jpg') no-repeat -1px 0px;
+	background: #FF5C00 url('../../media/images/layout/orange/logo_freenetis.jpg') no-repeat -1px 0px;
 	position: absolute;
 	width: 48px;
 	height: 48px;

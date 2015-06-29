@@ -329,7 +329,7 @@ h1#logo {
 	position:absolute;
 	top:24px;
 	left:18px;
-	background:url(../images/layout/blue/logo_freenetis.jpg);
+	background:url(../images/layout/blue/logo_freenetis.png);
 	width:212px;
 	height:49px;
 }
@@ -357,7 +357,7 @@ h3 {
 	color:#121ea0;
 }
 a:hover {
-	color: #EC7A04;
+	color: #293692;
 	text-decoration:none;
 }
 
@@ -751,8 +751,8 @@ a.action_field_icon {
 }
 
 a.action_field_icon:hover img {
-	background-color: #EC7A04;
-	border-color: #ac8736;
+	background-color: #293692;
+	border-color: #2d3465;
 	cursor: pointer;
 }
 

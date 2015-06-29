@@ -84,7 +84,7 @@ table.picturebox td {
 	position:relative;
 	width:1000px;
 	margin:auto;
-	background:#ffffff url(../images/layout/bg-main250.jpg) left top repeat-y;
+	background:#ffffff url(../images/layout/orange/bg-main250.jpg) left top repeat-y;
 	
 	
 	height:auto;
@@ -96,7 +96,7 @@ table.picturebox td {
         display: none;
 	position:relative;
 	height:90px;
-	background: url(../images/layout/bg_header.png) repeat-x;
+	background: url(../images/layout/orange/bg_header.png) repeat-x;
 	border-bottom:1px #CCCCCC solid;
 }
 #middle {
@@ -140,7 +140,7 @@ table.picturebox td {
 	height:35px;
 	bottom:0px;
 	left:0px;
-	background: url(../images/layout/bg_footer.jpg) top repeat-x;
+	background: url(../images/layout/orange/bg_footer.jpg) top repeat-x;
 	border-top:1px #CCCCCC solid;
 	width:1000px;	
 }
@@ -155,7 +155,7 @@ table.picturebox td {
 /* ------- BOXES ------ */
 /* ------------------------ */
 #header .separator1 {
-	background:url(../images/layout/header_separator.jpg);
+	background:url(../images/layout/orange/header_separator.jpg);
 	width:3px;
 	height:77px;
 	position:absolute;
@@ -166,7 +166,7 @@ table.picturebox td {
 	position:absolute;
 	top:11px;
 	right:110px;
-	background:url(../images/layout/header_map.jpg) no-repeat;
+	background:url(../images/layout/orange/header_map.jpg) no-repeat;
 	width:332px;
 	height:77px;
 }
@@ -186,7 +186,7 @@ table.picturebox td {
 	width:110px;
 }
 #header .logout span {
-	background:url(../images/layout/ico_logout.png) right 0px no-repeat;
+	background:url(../images/layout/orange/ico_logout.png) right 0px no-repeat;
 	padding-right:22px;
 }
 #header .logout a {
@@ -249,7 +249,7 @@ h1 {
 	position:absolute;
 	top:24px;
 	left:18px;
-	background:url(../images/layout/logo_freenetis.jpg);
+	background:url(../images/layout/orange/logo_freenetis.jpg);
 	width:212px;
 	height:49px;
 }
@@ -264,7 +264,7 @@ h3 {
 	padding-bottom:5px;
 }
 .status span {
-	background: url(../images/layout/ico_user.gif) no-repeat;
+	background: url(../images/layout/orange/ico_user.gif) no-repeat;
 	padding-left:20px;
 	color:#B3B3B3;
 }
@@ -296,7 +296,7 @@ table.main {
 	border-bottom:none;
 }
 .main th {
-	background:#F1F1F1 url(../images/layout/bg-gray.gif) top left repeat-x;
+	background:#F1F1F1 url(../images/layout/orange/bg-gray.gif) top left repeat-x;
 	border-top:none;
 	text-align:center;
 	color:#990000;

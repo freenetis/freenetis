@@ -3,7 +3,7 @@
 	<head>
 		<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 		<title><?php echo $title ?> | <?php echo $this->settings->get('title') ?></title>
-		<?php echo html::link('media/images/favicon.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
+		<?php echo html::link('media/images/favicon_' . Settings::get('theme_color') . '.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
 		<?php echo html::stylesheet('media/css/installation_' . Settings::get('theme_color') . '.css') ?>
 		<?php echo html::stylesheet('media/css/jquery-ui.css') ?>
 		<?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>

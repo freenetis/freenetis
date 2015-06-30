@@ -1,0 +1,449 @@
+/* CSS Document */
+* {
+    color: #464646;
+}
+
+table.picturebox td {
+    color:#990000;
+}
+
+.error {
+    color:#CC0000;
+}
+
+input.error, input.error:focus, textarea.error, textarea.error:focus, select.error, select.error:focus {
+    border-color: red;
+}
+
+.error_text {
+    color: white;
+    background-color: red;
+}
+
+/* ------------------------ */
+/* -------- LAYOUT -------- */
+/* ------------------------ */
+#main {
+    background:#ffffff url(../images/layout/green/bg-main250.jpg) left top repeat-y;
+    border: 1px solid #ccc;
+
+    /* shadow */
+    -webkit-box-shadow: 0px 0px 3px 1px rgba(0, 0, 0, 0.2);
+    box-shadow: 0px 0px 3px 1px rgba(0, 0, 0, 0.2);
+}
+
+#header {
+    background: url(../images/layout/green/bg_header.png) repeat-x;
+    border-bottom:1px #CCCCCC solid;
+}
+
+#footer {
+    background: url(../images/layout/green/bg_footer.jpg) top repeat-x;
+    border-top-color: #CCCCCC;
+}
+
+/* -----#end LAYOUT-------- */
+/* ------------------------ */
+
+/* ------------------------ */
+/* ------- BOXES ------ */
+/* ------------------------ */
+#header .separator1 {
+    background:url(../images/layout/green/header_separator.jpg);
+}
+
+#header .map {
+    background:url(../images/layout/green/header_map.jpg) no-repeat;
+}
+
+#header .logout div {
+    background:url(../images/layout/green/ico_logout.png) right 0px no-repeat;
+}
+
+#header .logout a {
+    color:#05AF0E;
+}
+
+.pagination strong {
+    border:1px #05AF0E solid;
+}
+
+.message {
+    border:1px #05AF0E solid;
+    background:#F7F7F7;
+}
+
+.status_message_success, .status_message_warning, .status_message_error, .status_message_info {
+    border: 1px solid black;
+}
+
+.status_message_info {
+    background: url(../images/icons/status/info.png) 6px 6px no-repeat;
+    background-color: #cdd2fe;
+    border-color: #2635d2;
+    color: #2635d2;
+}
+.status_message_success {
+    background: url(../images/icons/status/success.png) 6px 6px no-repeat;
+    background-color: #a9fdc9;
+    border-color: #068c00;
+    color: #068c00;
+}
+.status_message_warning {
+    background: url(../images/icons/status/warning.png) 6px 6px no-repeat;
+    background-color: #fef4c5;
+    border-color: #ff8900;
+    color: #ff8900;
+}
+.status_message_error {
+    background: url(../images/icons/status/error.png) 6px 6px no-repeat;
+    background-color: #fec2b9;
+    border-color: #CC0000;
+    color: #CC0000;
+}
+.status-message-exception {
+    color: black;
+}
+/* -----#end BOXES-------- */
+/* ------------------------ */
+
+#statesbox div.statebox_table
+{
+    background: #F7F7F7;
+    border: 3px #666666 solid;
+}
+
+/* -------------------------------- */
+/* ------- HEADLINES & Texts ------ */
+/* -------------------------------- */
+
+h1#logo {
+    background:url(../images/layout/green/logo_freenetis.png);
+}
+.status span.logged_user {
+    background: url(../images/layout/green/ico_user.gif) no-repeat;
+    color:#B3B3B3;
+}
+.status .color {
+    color:#05AF0E;
+}
+a:hover {
+    color: #299129;
+}
+/* ----#end HEADLINES------ */
+/* ------------------------ */
+
+/* ------------------------ */
+/* --------- MENU --------- */
+/* ------------------------ */
+#menu ul ul li {
+    background:url(../images/layout/green/bull.gif) 0px 6px no-repeat;
+}
+#menu li h2 {
+    color:#544A5C;
+}
+#menu li.favourites, li.account, #menu li.files, #menu li.transfer, #menu li.users, #menu li.approval, #menu li.networks,  #menu li.administration, #menu li.redirection, #menu li.backup, #menu li.help {
+    background: #FFFFFF url(../images/layout/green/bg-gray2.gif) repeat-x;
+    border:1px #ebebeb solid;
+}
+
+#menu li.favourites {
+    background: #FFFFFF url(../images/menu/green/favourites.png) 5px 5px no-repeat;
+}
+#menu li.account {
+    background: #FFFFFF url(../images/menu/green/profile.png) 5px 5px no-repeat;
+}
+#menu li.transfer {
+    background: #FFFFFF url(../images/menu/green/money.png) 5px 5px no-repeat;
+}
+#menu li.users {
+    background: #FFFFFF url(../images/menu/green/users.png) 5px 5px no-repeat;
+}
+#menu li.approval {
+    background: #FFFFFF url(../images/menu/green/approval.png) 5px 5px no-repeat;
+}
+#menu li.networks {
+    background: #FFFFFF url(../images/menu/green/network.png) 5px 5px no-repeat;
+}
+#menu li.administration {
+    background: #FFFFFF url(../images/menu/green/administration.png) 5px 5px no-repeat;
+}
+#menu li.redirection {
+    background: #FFFFFF url(../images/menu/green/redirections.png) 5px 5px no-repeat;
+}
+#menu li.backup {
+    background: #FFFFFF url(../images/menu/green/backup.png) 5px 5px no-repeat;
+}
+#menu li.help {
+    background: #FFFFFF url(../images/menu/green/help.png) 5px 5px no-repeat;
+}
+#menu li.files {
+    background: #FFFFFF url(../images/menu/green/files.png) 5px 5px no-repeat;
+}
+.menu_item_counter {
+    background-color: #CCC;
+}
+
+/* -------#end MENU-------- */
+/* ------------------------ */
+
+.popup  {
+    border: 1px solid black;
+}
+
+ul.tabs  {
+    border-bottom: 1px solid #ccc ! important;
+}
+
+ul.tabs li {
+    border: 1px solid #ccc ! important;
+    background: white ! important;
+}
+
+ul.tabs li.current, ul.tabs li.ui-tabs-selected {
+    border-bottom: 1px solid white ! important;
+}
+.button_link  {
+    border: 1px solid #ccc;
+}
+
+.button_link:hover {
+    border: 1px solid green;
+}
+.ip_box  {
+    border: 1px solid black;
+}
+
+.red  {
+    color: red;
+}
+
+.rbg {
+    background-color: #05AF0E;
+    color: white;
+}
+
+/* highlighting of results of searching */
+span.highlighted {
+    background-color: #fed480;
+}
+
+#whisper	{
+    background-color: white;
+    border: 1px solid #ebebeb;
+}
+
+#whisper a:hover {
+    background-color: lightGoldenrodYellow;
+    border: 1px solid green;
+}
+
+.whisper_search_result	{
+    border: 1px solid white;
+    border-bottom: 1px solid #ebebeb;
+}
+
+.delete_button	{
+    border: 0px solid black;
+}
+
+.ui-autocomplete-loading {
+    background: white url('../images/icons/animations/ajax-loader.gif') right center no-repeat;
+}
+
+.more	{
+    color: black;
+    border-bottom: 1px dotted black;
+}
+
+#tabs, div.tabs {
+    border-bottom: 1px solid #CCCCCC ! important;
+}
+
+a.action_field_icon:hover img {
+    background-color: #299129;
+    border-color: #2e662e;
+}
+
+a.action_field_icon img {
+    border: 1px solid #ccc;
+    background-color: white;
+}
+
+.disable	{
+    color: #666666 !important;
+}
+
+.active	{
+    background-color: green;
+}
+
+.deactive	{
+    background-color: red;
+}
+
+#loading-overlay	{
+    background-image: url('../images/icons/animations/ajax-loader-big.gif');
+    background-color: white;
+}
+
+#filter_form fieldset	{
+    border: 1px solid #E4E4E4;
+}
+
+.with-border	{
+    border: 1px solid #E4E4E4;
+}
+.save-button:hover	{
+    color: white;
+}
+.loading	{
+    background-image: url('../images/icons/animations/ajax-loader-big.gif');
+    background-color: white;
+}
+
+.monitor-down	{
+    background-color: red;
+    color: white !important;
+}
+
+.monitor-down a	{
+    color: white !important;
+}
+
+.ui-autocomplete span {
+    color: #000;
+}
+
+.ap_form_map_container {
+    border: 1px solid #CCCCCC;
+}
+
+#ap_map div.no_map,
+#domicile_ap_map div.no_map {
+    background: url('../images/icons/map_icon.gif') #F1F1F1 no-repeat center center;
+}
+
+div.map_zoom_in {
+    background: url('../images/icons/ico_math_plus.gif') #2F7CC4 no-repeat center center;
+}
+
+div.map_zoom_out {
+    background: url('../images/icons/ico_math_minus.gif') #2F7CC4 no-repeat center center;
+}
+
+#secondary_options option:disabled {
+    color: #AAAAAA;
+}
+
+/* ------------------------ */
+/* -------tables.css------- */
+/* ------------------------ */
+table.main {
+    border:1px #CCCCCC solid;
+}
+.main th, .main td {
+    border:1px #CCCCCC solid;
+}
+.main th {
+    background:#F1F1F1 url(../images/layout/green/bg-gray.gif) top left repeat-x;
+    color:#009900;
+}
+.main tr.even {
+    background-color:#f1f1f1;
+}
+
+table.extended {
+    border:1px #CCCCCC solid;
+}
+.extended th, .extended td {
+    border-bottom:1px #CCCCCC solid;
+}
+.extended th, .extended .th  {
+    background:#F1F1F1;
+    color:#009900;
+}
+.extended td, .extended .th {
+    border-left:1px #CCCCCC solid;
+}
+
+/* ------------------------ */
+/* -------forms.css-------- */
+/* ------------------------ */
+.form th {
+    background-color:#F1F1F1;
+}
+.form td {
+    background-color:#F1F1F1;
+}
+.form th.group {
+    background:#fff;
+    border-bottom:3px #CCCCCC solid;
+}
+input, .submit, select, textarea {
+    border:1px #CCCCCC solid;
+}
+
+.submit {
+    color: #ffffff;
+
+    /* background */
+    background: #02fa2c; /* Old browsers */
+    background: -moz-linear-gradient(top,  #02fa2c 0%, #baffba 1%, #0dbf1f 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#02fa2c), color-stop(1%,#baffba), color-stop(100%,#0dbf1f)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top, #02fa2c 0%,#baffba 1%,#0dbf1f 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top, #02fa2c 0%,#baffba 1%,#0dbf1f 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top, #02fa2c 0%,#baffba 1%,#0dbf1f 100%); /* IE10+ */
+    background: linear-gradient(to bottom, #02fa2c 0%,#baffba 1%,#0dbf1f 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#02fa2c', endColorstr='#0dbf1f',GradientType=0 ); /* IE6-9 */
+
+    /* border */
+    border: 1px solid #878787;
+
+    /* shadows */
+    -moz-box-shadow:
+    0px 1px 3px rgba(43,43,43,1),
+    inset 0px 0px 10px rgba(087,087,087,0);
+    -webkit-box-shadow:
+    0px 1px 3px rgba(43,43,43,1),
+    inset 0px 0px 10px rgba(087,087,087,0);
+    box-shadow:
+    0px 1px 3px rgba(43,43,43,1),
+    inset 0px 0px 10px rgba(087,087,087,0);
+    text-shadow:
+    0px 0px 8px rgba(87,30,0,1),
+    0px 1px 0px rgba(0,0,0,0.3);
+}
+
+.submit:hover {
+    /* background */
+    background: -moz-linear-gradient(top,  #02fa2c 0%, #a8e5a8 1%, #0dbf1f 100%); /* FF3.6+ */
+    background: -webkit-gradient(linear, left top, left bottom, color-stop(0%,#02fa2c), color-stop(1%,#a8e5a8), color-stop(100%,#0dbf1f)); /* Chrome,Safari4+ */
+    background: -webkit-linear-gradient(top, #02fa2c 0%,#a8e5a8 1%,#0dbf1f 100%); /* Chrome10+,Safari5.1+ */
+    background: -o-linear-gradient(top, #02fa2c 0%,#a8e5a8 1%,#0dbf1f 100%); /* Opera 11.10+ */
+    background: -ms-linear-gradient(top, #02fa2c 0%,#a8e5a8 1%,#0dbf1f 100%); /* IE10+ */
+    background: linear-gradient(to bottom, #02fa2c 0%,#a8e5a8 1%,#0dbf1f 100%); /* W3C */
+    filter: progid:DXImageTransform.Microsoft.gradient( startColorstr='#02fa2c', endColorstr='#0dbf1f',GradientType=0 ); /* IE6-9 */
+}
+
+.button_big {
+
+    border: 1px solid #AAA;
+}
+
+.required {
+    background: #ffffff url(../images/icons/required.gif) top right no-repeat;
+}
+
+.label_required {
+    color: #009900;
+}
+
+.label_required label {
+    color: #009900;
+}
+
+input:focus, select:focus, textarea:focus {
+    border-color: #2d8000;
+    background-color: #E0FAE0;
+}

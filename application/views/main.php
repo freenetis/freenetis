@@ -6,7 +6,7 @@
 <meta name="format-detection" content="telephone=no" />
 <title><?php echo strip_tags($title) ?> | <?php echo $this->settings->get('title') ?></title>
 <?php echo html::link('media/images/favicon_' . Settings::get('theme_color') . '.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
-<?php echo html::stylesheet('media/css/style_' . Settings::get('theme_color') . '.css', 'screen') ?>
+<?php echo html::stylesheet('media/css/style.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/m.style.css', 'handheld, screen and (max-device-width: 640px)') ?>
 <?php echo html::stylesheet('media/css/tables.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/forms.css', 'screen') ?>
@@ -14,6 +14,7 @@
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>
 <?php echo html::stylesheet('media/css/jquery.jstree.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
+<?php echo html::stylesheet('media/css/color_' . Settings::get('theme_color') . '.css', 'screen') ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.ui.datepicker-cs', FALSE) ?>
@@ -112,12 +113,12 @@
 			{
 				
 				$caption = __('Mail inbox');
-				$src = 'media/images/layout/orange/inbox.png';
+				$src = 'media/images/layout/' . Settings::get('theme_color') . '/inbox.png';
 				
 				if ($this->unread_user_mails)
 				{
 					$caption .= ' ('.$this->unread_user_mails.')';
-					$src = 'media/images/layout/orange/inbox_warning.png';
+					$src = 'media/images/layout/' . Settings::get('theme_color') . '/inbox_warning.png';
 				}
 				
 				echo html::anchor('mail/inbox', html::image(array
@@ -133,19 +134,19 @@
 			}
 
 			?>
-			<span class="cellphone_hide"><a class="action_field_icon" href="javascript: window.print();"><img src="<?php echo url::base() ?>media/images/layout/orange/print.png" alt="print icon" /></a></span>
+			<span class="cellphone_hide"><a class="action_field_icon" href="javascript: window.print();"><img src="<?php echo url::base() ?>media/images/layout/<?php echo Settings::get('theme_color')?>/print.png" alt="print icon" /></a></span>
 			
 			<?php
 			
 			if (isset($this->is_favourite) && $this->user_id)
 			{
 				$caption = __('Add to favourites');
-				$src = 'media/images/layout/orange/fav_empty.png';
+				$src = 'media/images/layout/' . Settings::get('theme_color') . '/fav_empty.png';
 				
 				if ($this->is_favourite)
 				{
 					$caption = __('Edit favourites');
-					$src = 'media/images/layout/orange/fav.png';
+					$src = 'media/images/layout/' . Settings::get('theme_color') . '/fav.png';
 				}
 				
 				// add to favourites page canot be added to favourites
@@ -170,7 +171,7 @@
 			{
 				echo '<a href="'.AXODOC_URL.'?controller='.urlencode(url::slice(url::current(), 1, 2)).'" class="action_field_icon cellphone_hide" target="_blank">' . html::image(array
 				(
-					'src'	=> 'media/images/layout/orange/axodoc.png',
+					'src'	=> 'media/images/layout/' . Settings::get('theme_color') . '/axodoc.png',
 					'alt'	=> __('Show AXO documentation (required access rights) for this page'),
 					'title'	=> __('Show AXO documentation (required access rights) for this page'),
 					'class' => 'action_field_icon'
@@ -181,11 +182,11 @@
 			
 			<table>
 				<tr>
-					<td class="orange cellphone_hide"><?php echo $this->user_id ? __('Name').':' : '' ?></td>
+					<td class="color cellphone_hide"><?php echo $this->user_id ? __('Name').':' : '' ?></td>
 					<td class="bold">&nbsp;<?php echo $this->session->get('user_full_name') ?>&nbsp;(<?php echo $this->session->get('member_login') ?>)</td>
 				</tr>
 				<tr>
-					<td class="orange cellphone_hide"><?php echo __('IP address').':' ?></td>
+					<td class="color cellphone_hide"><?php echo __('IP address').':' ?></td>
 					<td class="bold"><div id="user_ip_address">&nbsp;<?php echo $this->ip_address_span ?></div></td>
 				</tr>
 			</table>
@@ -205,7 +206,7 @@
 				if ($this->user_id):
 					echo form::open(url_lang::base().'search', array('method' => 'get', 'autocomplete' => 'off', 'class' => 'search'));
 					echo form::input('keyword',(isset($keyword) ? $keyword : ''));
-					echo form::imagebutton('search_submit', url::base().'media/images/layout/orange/search.gif');
+					echo form::imagebutton('search_submit', url::base().'media/images/layout/' . Settings::get('theme_color') . '/search.gif');
 					echo form::close();
 				?>
 				<div id="whisper"></div>

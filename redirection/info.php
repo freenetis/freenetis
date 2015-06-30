@@ -124,8 +124,9 @@ mysql_close($link);
 <meta http-equiv="Expires" content="0" />
 <meta http-equiv="Cache-Control" content="No-Cache" />
 <title>FreenetIS</title>
-<link href="../media/images/favicon.ico" rel="shorcut icon" type="image/x-icon" />
+<link href="../media/images/favicon_orange.ico" rel="shorcut icon" type="image/x-icon" />
 <link href="../media/css/style.css" rel="stylesheet" type="text/css" />
+<link href="../media/css/color_orange.css" rel="stylesheet" type="text/css" />
 <style type="text/css"><!--
 	#content-padd {margin:10px;}
 	#content-padd h2 {margin: 10px 0px;}

@@ -63,7 +63,9 @@ class Email_queue_Model	extends ORM
 	 */
 	public function get_current_queue($count = 10)
 	{		
-		return $this->where('state <> ',self::STATE_OK)
+		return $this
+			->where('state <> ',self::STATE_OK)
+			->where('state <> ',self::STATE_READ)
 			->orderby('access_time')
 			->limit($count,0)
 			->find_all();

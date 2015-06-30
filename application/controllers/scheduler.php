@@ -1034,17 +1034,26 @@ class Scheduler_Controller extends Controller
 			// Build the HTML message
 			$html_message = email::create_preview_link($hash) . $email->body;
 			
-			$message = new Swift_Message($email_queue->subject);
-			$message->addChild(new Swift_Message_Part($html_message, "text/html"));
-			
-			// Add attachments
-			foreach ($email->files as $file)
+			// email has attachment
+			if (count($email->files))
 			{
-				// Create attachment
-				$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
+				$message = new Swift_Message($email->subject);
+				$message->addChild(new Swift_Message_Part($html_message, "text/html"));
 
-				// Attach to message
-				$message->attach($attachment);
+				// Add attachments
+				foreach ($email->files as $file)
+				{
+					// create attachment
+					$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
+
+					// attach to message
+					$message->attach($attachment);
+				}
+			}
+			else
+			{
+				// Build the HTML message
+				$message = new Swift_Message($email->subject, $html_message, "text/html");
 			}
 			
 			// Send

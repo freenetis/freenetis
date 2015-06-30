@@ -110,9 +110,9 @@ class Users_contacts_Model extends Model
 		return $this->db->query("
 			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,
 				(
-					SELECT GROUP_CONCAT(vs.variable_symbol) AS variable_symbol
-					FROM variable_symbols vs
-					WHERE vs.account_id = a.id
+					SELECT GROUP_CONCAT(vs.symbol) AS variable_symbol
+					FROM symbols vs
+					WHERE vs.member_id = m.id AND type = ?
 				) AS variable_symbol, u.login, cou.country_code
 			FROM members m
 			JOIN accounts a ON a.member_id = m.id
@@ -123,7 +123,7 @@ class Users_contacts_Model extends Model
 			LEFT JOIN countries cou ON cou.id = cc.country_id
 			WHERE $where $former $whitelisted $member_whitelisted $interrupted
 			GROUP BY c.id
-		", $type);
+		", array(Symbol_Model::TYPE_VARIABLE, $type));
 	}
 	
 	/**

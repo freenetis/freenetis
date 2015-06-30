@@ -1679,53 +1679,62 @@ class Notifications_Controller extends Controller
 		// stats array
 		$stats = array();
 		
-		/* disable old redirection */
+		/* redirection notification */
 		
-		// remove members that are highlighted as KEEP and ACTIVATE
-		$dis_redir = array_diff($to_redirect, array(self::KEEP, self::ACTIVATE));
-		$dis_redir_assoc = self::_make_array_for_notify(array_keys($dis_redir));
-		
-		$stats[] = self::notify(
-				$message, $dis_redir_assoc, $user_id, $comment,
-				FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE,
-				$notification_type, TRUE
-		);
-		
-		/* make new redirection */
-		
-		// remove members that are highlighted as KEEP and DEACTIVATE
-		$en_redir = array_diff($to_redirect, array(self::KEEP, self::DEACTIVATE));
-		$en_redir_assoc = self::_make_array_for_notify(array_keys($en_redir));
-		
-		$stats[] = self::notify(
-				$message, $en_redir_assoc, $user_id, $comment,
-				TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE,
-				$notification_type, TRUE
-		);
+		if (Settings::get('redirection_enabled'))
+		{
+			/* disable old redirection */
+			
+			// remove members that are highlighted as KEEP and ACTIVATE
+			$dis_redir = array_diff($to_redirect, array(self::KEEP, self::ACTIVATE));
+			$dis_redir_assoc = self::_make_array_for_notify(array_keys($dis_redir));
+
+			$stats[] = self::notify(
+					$message, $dis_redir_assoc, $user_id, $comment,
+					FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE,
+					$notification_type, TRUE
+			);
+
+			/* make new redirection */
+
+			// remove members that are highlighted as KEEP and DEACTIVATE
+			$en_redir = array_diff($to_redirect, array(self::KEEP, self::DEACTIVATE));
+			$en_redir_assoc = self::_make_array_for_notify(array_keys($en_redir));
+
+			$stats[] = self::notify(
+					$message, $en_redir_assoc, $user_id, $comment,
+					TRUE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE,
+					$notification_type, TRUE
+			);
+		}
 		
 		/* send email notification */
-		
-		// remove members that are highlighted as KEEP
-		$em_notif = array_diff($to_notify_by_email, array(self::KEEP));
-		$em_notif_assoc = self::_make_array_for_notify(array_keys($em_notif));
-		
-		$stats[] = self::notify(
-				$message, $em_notif_assoc, $user_id, $comment,
-				FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE,
-				$notification_type, TRUE
-		);
+		if (Settings::get('email_enabled'))
+		{
+			// remove members that are highlighted as KEEP
+			$em_notif = array_diff($to_notify_by_email, array(self::KEEP));
+			$em_notif_assoc = self::_make_array_for_notify(array_keys($em_notif));
+
+			$stats[] = self::notify(
+					$message, $em_notif_assoc, $user_id, $comment,
+					FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE,
+					$notification_type, TRUE
+			);
+		}
 		
 		/* send SMS notification */
-		
-		// remove members that are highlighted as KEEP
-		$sms_notif = array_diff($to_notify_by_sms, array(self::KEEP));
-		$sms_notif_assoc = self::_make_array_for_notify(array_keys($sms_notif));
-		
-		$stats[] = self::notify(
-				$message, $sms_notif_assoc, $user_id, $comment,
-				FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE,
-				$notification_type, TRUE
-		);
+		if (Settings::get('sms_enabled'))
+		{
+			// remove members that are highlighted as KEEP
+			$sms_notif = array_diff($to_notify_by_sms, array(self::KEEP));
+			$sms_notif_assoc = self::_make_array_for_notify(array_keys($sms_notif));
+
+			$stats[] = self::notify(
+					$message, $sms_notif_assoc, $user_id, $comment,
+					FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE,
+					$notification_type, TRUE
+			);
+		}
 		
 		/* sum stats from all parts */
 		$stat = array();

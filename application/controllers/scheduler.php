@@ -1044,7 +1044,11 @@ class Scheduler_Controller extends Controller
 				foreach ($email->files as $file)
 				{
 					// create attachment
-					$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
+					$attachment = new Swift_Message_Attachment(
+						$file->get_data(),
+						$file->name,
+						$file->mime
+					);
 
 					// attach to message
 					$message->attach($attachment);

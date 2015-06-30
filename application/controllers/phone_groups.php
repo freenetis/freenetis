@@ -897,6 +897,17 @@ class Phone_groups_Controller extends Controller
 		$this->redirect('phone_groups/show/' . $phone_group->id);
 	}
 	
+	public function generate_invoice($phone_group_id = NULL, $phone_invoice_id = NULL)
+	{
+		$phone_group = new Phone_group_Model($phone_group_id);
+		
+		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
+		
+		$date_inv = date('Y-m-d');
+		
+		Invoices_Controller::worker_generate_phone_group($phone_group, $phone_invoice, $date_inv);
+	}
+	
 	/**
 	 * Checks if phone number is valid
 	 * 

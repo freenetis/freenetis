@@ -495,10 +495,10 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 						$services = new Services($phone_list->phone_number);
 					}
 					
-					$services->services_cost = $phone_list->services_cost;
-					$services->services_cost_tax = $phone_list->services_cost_tax;
-					$services->fees_cost = $phone_list->fees_cost;
-					$services->fees_cost_tax = $phone_list->fees_cost_tax;
+					$services->services_cost += $phone_list->services_cost;
+					$services->services_cost_tax += $phone_list->services_cost_tax;
+					$services->fees_cost += $phone_list->fees_cost;
+					$services->fees_cost_tax += $phone_list->fees_cost_tax;
 					
 					try
 					{

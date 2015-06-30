@@ -21,6 +21,8 @@
  * @property Invoice_model $invoice
  * @property integer $members_fee_id
  * @property Members_fee_Model $members_fee
+ * @property integer $phone_invoice_user_id
+ * @property Phone_invoice_user_Model $phone_invoice_user
  * @property integer $account_assignment_id
  * @property Account_assignment_Model $account_assignment
  * @property integer $order_id
@@ -39,8 +41,19 @@
  */
 class Invoice_item_Model extends ORM
 {	
-    protected $belongs_to = array('invoice', 'account_assignment', 'order', 'vat_rate');
-	protected $has_and_belongs_to_many = array('invoice_items_transfers' => 'transfers');
+    protected $belongs_to = array
+	(
+		'account_assignment',
+		'invoice',
+		'order',
+		'phone_invoice_user',
+		'vat_rate',
+	);
+	
+	protected $has_and_belongs_to_many = array
+	(
+		'invoice_items_transfers' => 'transfers'
+	);
 
 	/**
 	 * Gets items of invoice

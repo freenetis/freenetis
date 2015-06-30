@@ -11,14 +11,13 @@
  * 
  */
 
-/**
- * Added column for price to services without vat
- * 
- * @author Michal Kliment
- */
+
 $upgrade_sql['1.2.0~alpha17'] = array
 (
-	"ALTER TABLE `phone_invoice_users`
-		ADD `services_no_tax_price` FLOAT NOT NULL AFTER `services_tax`;"
-	
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
+		SELECT MAX(`id`)+1, 'Invoices_Controller', 'status', 'Status of invoice' FROM `axo`;",
+
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
+		(38, 'Invoices_Controller', 'status');"
+
 ); // end of $upgrade_sql['1.2.0~alpha17']

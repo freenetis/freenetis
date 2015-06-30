@@ -165,8 +165,9 @@ if ($suffix_array &&
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <meta name="format-detection" content="telephone=no" />
 <title>FreenetIS</title>
-<link href="../media/images/favicon.ico" rel="shorcut icon" type="image/x-icon" />
+<link href="../media/images/favicon_orange.ico" rel="shorcut icon" type="image/x-icon" />
 <link href="../media/css/style.css" rel="stylesheet" type="text/css" />
+<link href="../media/css/color_orange.css" rel="stylesheet" type="text/css" />
 <style type="text/css"><!--
 	#main {background-image: none; min-width: 0; width: 800px; min-height: 0;}
 	#content-padd h2 {margin: 10px 0px;}

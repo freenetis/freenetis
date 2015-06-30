@@ -284,8 +284,9 @@ mysql_close($link);
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
 <meta name="format-detection" content="telephone=no" />
 <title>FreenetIS</title>
-<link href="../media/images/favicon.ico" rel="shorcut icon" type="image/x-icon" />
+<link href="../media/images/favicon_orange.ico.ico" rel="shorcut icon" type="image/x-icon" />
 <link href="../media/css/style.css" rel="stylesheet" type="text/css" />
+<link href="../media/css/color_orange.css" rel="stylesheet" type="text/css" />
 <style type="text/css"><!--
 	#footer-padd {text-align:center;}
 	#content-padd h2 {margin: 10px 0px;}

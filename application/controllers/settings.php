@@ -388,7 +388,9 @@ class Settings_Controller extends Controller
 		$theme_colors = array
 		(
 			'orange'	=> __('Orange'),
-			'blue'		=> __('Blue')
+			'blue'		=> __('Blue'),
+			'green'     => __('Green'),
+			'red'       => __('Red')
 		);
 		
 		$this->form->dropdown('theme_color')

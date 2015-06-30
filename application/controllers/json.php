@@ -505,6 +505,56 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns all fees with given fee amount
+	 *
+	 * @author David Raska
+	 */
+	public function get_fees_by_fee()
+	{
+		// access control
+		if (!$this->acl_check_view('Fees_Controller', 'fees'))
+			Controller::Error(ACCESS);
+
+		$fee = $this->input->get('fee');
+		$type = (int) $this->input->get('type');
+
+		$fee_model = new Fee_Model();
+
+		$where = array();
+
+		if ($type)
+		{
+			$where['type_id'] = $type;
+		}
+
+		if ($fee !== "")
+		{
+			$where['fee'] = (int) $fee;
+		}
+
+		$fees = $fee_model
+			->where($where)
+			->orderby('name')
+			->find_all();
+
+		$data = array();
+
+		foreach ($fees as $fee)
+		{
+			$data[] = array
+			(
+				'id' => $fee->id,
+				'name' => $fee->name . " - ". $fee->fee." "
+					. Settings::get('currency')." ("
+					. str_replace('-','/', $fee->from)." - "
+					. str_replace('-','/', $fee->to).")"
+			);
+		}
+
+		echo json_encode($data);
+	}
+
+	/**
 	 *  Callback AJAX function to filter's whisper for member name
 	 *
 	 * @author Michal Kliment

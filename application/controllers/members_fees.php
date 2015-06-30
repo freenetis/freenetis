@@ -602,8 +602,15 @@ class Members_fees_Controller extends Controller
 			$form->dropdown('fee_type')
 				->options($fee_types);
 		}
+
+		$form->input('fee')
+			->style('width:45px; margin-right: 5px;')
+			->rules('valid_numeric')
+			->class('join1');
 		
 		$form->dropdown('fee_id')
+			->style('width:330px')
+			->class('join2')
 			->options($fees)
 			->label('Fee')
 			->rules('required')

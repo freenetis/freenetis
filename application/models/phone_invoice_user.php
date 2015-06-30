@@ -28,6 +28,7 @@
  * @property Invoice_Model $invoice
  * @property string $phone_number
  * @property double $services_price
+ * @property double $services_no_tax_price
  * @property double $services_tax
  * @property double $fees_price
  * @property double $fees_tax 
@@ -162,7 +163,7 @@ class Phone_invoice_user_Model extends ORM
 					pg.id AS phone_group_id, 
 					pg.name AS phone_group_name,
 					pg.type,
-					SUM(services_price + services_tax) AS services_cost,
+					SUM(services_price + services_tax + services_no_tax_price) AS services_cost,
 					SUM(fees_price + fees_tax) AS fees_cost,
 					IF (pg.type = ?, 
 						SUM(
@@ -282,9 +283,10 @@ class Phone_invoice_user_Model extends ORM
 					user_id, phone_number, services_price, fees_price,
 					(services_price + services_tax) AS services_price_tax,
 					(fees_price + fees_tax) AS fees_price_tax,
-					(services_price + fees_price) AS total_price,
+					(services_price + services_no_tax_price + fees_price) AS total_price,
 					(services_tax + fees_tax) AS total_vat,
-					(services_price + services_tax + fees_price + fees_tax) AS total_price_vat,
+					(services_price + services_tax + services_no_tax_price + fees_price + fees_tax) AS total_price_vat,
+					services_no_tax_price,
 					price_private,
 					$price_company AS price_company
 				FROM
@@ -293,7 +295,7 @@ class Phone_invoice_user_Model extends ORM
 						piu.locked AS filled, p.locked,			
 						CONCAT_WS(' ', u.name, u.surname) AS user_name, 
 						u.id AS user_id, IFNULL(c.value, piu.phone_number) AS phone_number,
-						services_price, services_tax,
+						services_price, services_no_tax_price, services_tax,
 						fees_price, fees_tax,
 						$price_private AS price_private
 					FROM phone_invoice_users piu

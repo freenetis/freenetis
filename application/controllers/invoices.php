@@ -2594,6 +2594,11 @@ class Invoices_Controller extends Controller
 			throw $e;
 		}
 	}
+	
+	public static function worker_generate_phone_group(Phone_group_Model $phone_group, Phone_invoice_Model $phone_invoice, $date_inv)
+	{
+		
+	}
 
 	/**
 	 * Static function for creating filter form

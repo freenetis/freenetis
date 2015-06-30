@@ -94,6 +94,11 @@ class Services
      */
     protected $services_cost_tax;
 	/**
+	 * Cena za služby nepodléhající DPH (služby třetích stran)
+	 * @var double 
+	 */
+	protected $services_no_tax_cost;
+	/**
      * Cena za poplatky bez DPH
      * @var double
      */
@@ -121,6 +126,7 @@ class Services
         $this->smss = array();
 		$this->services_cost = 0;
 		$this->services_cost_tax = 0;
+		$this->services_no_tax_cost = 0;
 		$this->fees_cost = 0;
 		$this->fees_cost_tax = 0;
     }
@@ -189,6 +195,10 @@ class Services
 	
 	public function add_thirdparty_pay(Thirdparty_Pay_Service $pay)
     {
+		$this->services_cost -= $pay->price;
+		$this->services_cost_tax -= $pay->price;
+		$this->services_no_tax_cost += $pay->price;
+		
         $this->thirdparty_pays[] = $pay;
     }
 

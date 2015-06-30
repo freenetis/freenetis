@@ -162,6 +162,8 @@ class Phone_invoices_Controller extends Controller
 					{
 						$data = $parser->parse($form->parse->value, $integrity_test);
 					}
+					
+					
 
 					// Free up memory
 					$file_data = NULL;
@@ -1075,40 +1077,63 @@ class Phone_invoices_Controller extends Controller
 		if (!$this->acl_check_new('Invoices_Controller', 'invoices'))
 			Controller::error (ACCESS);
 		
-		$phone_invoice_user_model = new Phone_invoice_user_Model();
-		
-		$phone_groups = $phone_invoice_user_model->get_all_invoice_groups(
-			$phone_invoice->id
-		);
-		
-		$members = array();
-		
-		foreach ($phone_groups as $phone_group)
+		$date_inv = date('Y-m-d');
+			
+		/*try
 		{
-			if ($phone_group->type == Phone_group_Model::TYPE_COMPANY)
-				continue;
-			
-			$members[$phone_group->member_id] = array();
-			
-			$phone_group_users = $phone_invoice_user_model->get_all_invoice_group_users(
-				$phone_invoice->id,
-				$phone_group->id
+			$vat_rate_model = new Vat_rate_Model();
+		
+			$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
+				$date_inv,
+				Vat_rate_Model::STANDARD_RATE
 			);
 			
-			foreach ($phone_group_users as $phone_group_user)
+			$phone_invoice_user_model = new Phone_invoice_user_Model();
+		
+			$phone_groups = $phone_invoice_user_model->get_all_invoice_groups(
+				$phone_invoice->id
+			);
+			
+			foreach ($phone_groups as $phone_group)
 			{
-				$members[$phone_group->member_id][$phone_group_user->phone_number] = round($phone_group_user->total_price, 2);
+				if ($phone_group->type == Phone_group_Model::TYPE_COMPANY)
+					continue;
+
+				$phone_group_users = $phone_invoice_user_model->get_all_invoice_group_users(
+					$phone_invoice->id,
+					$phone_group->id
+				);
+
+				$invoice = NULL;
+
+				foreach ($phone_group_users as $phone_group_user)
+				{
+					if ($phone_group_user->total_price == 0)
+						continue;
+
+					$no_tax_price = round($phone_group_user->services_no_tax_price, 2);
+
+					$price = round($phone_group_user->total_price, 2) - $no_tax_price;
+
+					if (!$invoice)
+					{
+						$member = new Member_Model($phone_group->member_id);
+
+						// get autogen invoice
+						$invoice = Invoices_Controller::get_autogen_invoice_for_member(
+							$member,
+							$phone_invoice->billing_period_from,
+							$phone_invoice->billing_period_to,
+							$date_inv
+						);
+					}
+				}
 			}
 		}
-		
-		$date_inv = date('Y-m-d');
-		
-		$vat_rate_model = new Vat_rate_Model();
-		
-		$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
-			$date_inv,
-			Vat_rate_Model::STANDARD_RATE
-		);
+		catch (Exception $e)
+		{
+			
+		}*/
 	}
 
 	/**
@@ -1352,14 +1377,6 @@ class Phone_invoices_Controller extends Controller
 		
 		$grid->field('phone_number')
 				->label(__('Phone number'));
-		
-		$grid->callback_field('services_price_tax')
-				->label(__('Services price') . '&nbsp;' . help::hint('price_tax'))
-				->callback('callback::money', 'print_zero', 'no_transfer');
-		
-		$grid->callback_field('fees_price_tax')
-				->label(__('Fees price') . '&nbsp;' . help::hint('price_tax'))
-				->callback('callback::money', 'print_zero', 'no_transfer');
 		
 		$grid->callback_field('total_price')
 				->label(__('Total price without vat') . '&nbsp;' . help::hint('price_without_tax'))
@@ -2717,6 +2734,7 @@ class Phone_invoices_Controller extends Controller
 			$phone_inv_user->services_price = $services->services_cost;
 			$phone_inv_user->services_tax = $services->services_cost_tax - 
 											$services->services_cost;
+			$phone_inv_user->services_no_tax_price = $services->services_no_tax_cost;
 			$phone_inv_user->fees_price = $services->fees_cost;
 			$phone_inv_user->fees_tax = $services->fees_cost_tax - 
 											$services->fees_cost;

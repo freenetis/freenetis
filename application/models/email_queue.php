@@ -26,12 +26,14 @@
  * @property timestamp $access_time
  * @property string $hash
  * @property ORM_Iterator $files
+ * @property ORM_Iterator $invoices
  */
 class Email_queue_Model	extends ORM
 {
 	protected $has_and_belongs_to_many = array
 	(
-		'email_queues_attachments' => 'files'
+		'email_queues_attachments' => 'files',
+		'invoices',
 	);
 	
 	/**

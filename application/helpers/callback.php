@@ -1013,6 +1013,10 @@ class callback
 			case Email_queue_Model::STATE_FAIL:
 				echo "<span style='color: red'>".__('Failed')."</span>";
 				break;
+			
+			case Email_queue_Model::STATE_READ:
+				echo "<span style='color: green'>".__('Read')."</span>";
+				break;
 		}
 	}
 	

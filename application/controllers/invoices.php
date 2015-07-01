@@ -575,9 +575,20 @@ class Invoices_Controller extends Controller
 			$links[] = html::anchor('invoices/delete/' . $invoice->id, __('Delete'), array('class' => 'delete_link'));
 		}
 		
-		if (Settings::get('email_enabled') && 
-					$this->acl_check_new('Email_queues_Controller', 'email_queue'))
+		if (Settings::get('email_enabled'))
+		{
+			if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
 				$links[] = html::anchor('invoices/send_invoice/' . $invoice->id, __('Send'));
+			
+			$links[] = html::anchor(
+				'invoices/show_emails/' . $invoice->id,
+				__('Show e-mails'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+		}
 		
 		if ($this->acl_check_view('Accounts_Controller', 'transfers'))
 		{
@@ -640,6 +651,86 @@ class Invoices_Controller extends Controller
 		$view->content->total_price_vat = $total_price_vat;
 		$view->content->rounding_amount = $rounding_amount;
 		$view->content->rounded_price = $rounded_price;
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Shows all emails belong to given invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $invoice_id
+	 */
+	public function show_emails($invoice_id = NULL)
+	{
+		// bad parameter
+		if (!$invoice_id)
+			Controller::warning (PARAMETER);
+		
+		$invoice = new Invoice_Model($invoice_id);
+		
+		// record doesn't exist
+		if (!$invoice->id)
+			Controller::error (RECORD);
+		
+		// access rights
+		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
+			Controller::error(ACCESS);
+		
+		$grid = new Grid(NULL, '', array());
+		
+		// database columns
+		
+		$grid->order_field('id')
+				->label('ID');
+		
+		$grid->order_callback_field('from');
+		
+		$grid->order_callback_field('to')
+				->label('To');
+		
+		$grid->order_callback_field('subject');
+		
+		$grid->order_callback_field('state')
+				->callback('callback::email_state_field');
+		
+		$grid->order_field('access_time')
+				->label(__('Time'));
+		
+		$actions = $grid->grouped_action_field();
+		
+		$actions->add_action()
+				->icon_action('show')
+				->url('email/show')
+				->class('popup_link');
+		
+		if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_action()
+					->icon_action('mail_send')
+					->label('Send again')
+					->url('email_queues/send');
+		}
+		
+		$grid->datasource($invoice->email_queues);
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('invoices/show_all', 'Invoices',
+						$this->acl_check_view('Invoices_Controller', 'invoices'))
+				->link('invoices/show/'.$invoice->id, $invoice,
+						$this->acl_check_view(
+							'Invoices_Controller', 'invoices', $invoice->member_id
+					))
+				->text('Show e-mails');
+		
+		$title = __('List of e-mails with invoice');
+		
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $title;
+		$view->content = new View('show_all');
+		$view->content->headline = $title;
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 
@@ -3456,7 +3547,7 @@ class Invoices_Controller extends Controller
 
 		foreach ($emails as $email)
 		{
-			Message_Model::send_email(
+			$email_queue = Message_Model::send_email(
 				$invoice_notify_message,
 				$email,
 				$invoice->as_array(),
@@ -3464,6 +3555,8 @@ class Invoices_Controller extends Controller
 				$subject,
 				$file
 			);
+			
+			$invoice->add($email_queue);
 		}
 
 		foreach ($phones as $phone)

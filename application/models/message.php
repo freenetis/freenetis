@@ -1103,6 +1103,8 @@ class Message_Model extends ORM
 			}
 
 			$email_queue->transaction_commit();
+			
+			return $email_queue;
 		}
 		catch (Exception $e)
 		{

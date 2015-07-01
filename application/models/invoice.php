@@ -75,19 +75,31 @@
  * @property string $currency
  * @property string $note
  * @property ORM_Iterator $invoice_items
+ * @property ORM_Iterator $email_queues
  */
 class Invoice_Model extends ORM
 {
-	protected $belongs_to = array('partner' => 'member',
-									'partner_country' => 'country',
-									'assoc_country' => 'country',
-									'sequence' => 'sequence',
-									'rounding_transfer' => 'transfer',
-									'issuer' => 'user',
-									'account_assignment',
-									'order'
-								);
-	protected $has_many = array('invoice_items');
+	protected $belongs_to = array
+	(
+		'partner' => 'member',
+		'partner_country' => 'country',
+		'assoc_country' => 'country',
+		'sequence' => 'sequence',
+		'rounding_transfer' => 'transfer',
+		'issuer' => 'user',
+		'account_assignment',
+		'order'
+	);
+	
+	protected $has_many = array
+	(
+		'invoice_items'
+	);
+	
+	protected $has_and_belongs_to_many = array
+	(
+		'email_queues'
+	);
 	
 	/** Type of invoice: issued */
 	const TYPE_ISSUED = 1;

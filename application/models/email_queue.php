@@ -63,7 +63,9 @@ class Email_queue_Model	extends ORM
 	 */
 	public function get_current_queue($count = 10)
 	{		
-		return $this->where('state <> ',self::STATE_OK)
+		return $this
+			->where('state <> ',self::STATE_OK)
+			->where('state <> ',self::STATE_READ)
 			->orderby('access_time')
 			->limit($count,0)
 			->find_all();
@@ -377,7 +379,8 @@ class Email_queue_Model	extends ORM
 			INSERT INTO email_queues
 			SELECT
 				NULL, ?, ?, ?, ?, ?,
-				FROM_UNIXTIME(UNIX_TIMESTAMP(MIN(access_time))-1)
+				FROM_UNIXTIME(UNIX_TIMESTAMP(MIN(access_time))-1),
+				''
 			FROM email_queues
 		", array($from, $to, $subject, $body, self::STATE_NEW));
 	}

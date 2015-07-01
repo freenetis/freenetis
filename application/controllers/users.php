@@ -299,7 +299,6 @@ class Users_Controller extends Controller
 			'limit_results'				=> $limit_results,
 			'variables'					=> $member_id . '/',
 			'url_array_ofset'			=> 1,
-			'query_string'				=> $this->input->get(),
 		));
 
 		if ($this->acl_check_new(get_class($this), 'users', $member_id))

@@ -2688,7 +2688,117 @@ class Invoices_Controller extends Controller
 	
 	public static function worker_generate_phone_group(Phone_group_Model $phone_group, Phone_invoice_Model $phone_invoice, $date_inv)
 	{
+		$invoice_model = new Invoice_Model();
 		
+		try
+		{
+			$phone_invoice_user_model = new Phone_invoice_user_Model();
+
+			$phone_invoice_users = $phone_invoice_user_model
+				->join('phone_groups_contacts', 'phone_groups_contacts.contact_id', 'phone_invoice_users.contact_id')
+				->join('invoice_items', 'invoice_items.phone_invoice_user_id', 'phone_invoice_users.id', 'LEFT')
+				->where('phone_invoice_id', $phone_invoice->id)
+				->where('phone_groups_contacts.phone_group_id', $phone_group->id)
+				->where('invoice_items.id IS NULL')
+				->find_all();
+
+			if (count($phone_invoice_users))
+			{
+				// get autogen invoice
+				$invoice = Invoices_Controller::get_autogen_invoice_for_member(
+					$phone_group->member,
+					$phone_invoice->billing_period_to,
+					$date_inv,
+					$date_inv
+				);
+				
+				$invoice_model->transaction_start();
+				
+				// account assignment  of invoice is not set
+				if (!$invoice->account_assignment_id)
+				{
+					// use account assignment of member
+					$invoice->account_assignment_id = $phone_group->account_assignment_id;
+
+					$invoice->save_throwable();
+				}
+				
+				$invoice_model->transaction_start();
+				
+				$invoice_item = new Invoice_item_Model();
+				
+				$vat_rate_model = new Vat_rate_Model();
+				
+				$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
+					$date_inv,
+					Vat_rate_Model::STANDARD_RATE
+				);
+				
+				$zero_vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
+					$date_inv,
+					Vat_rate_Model::ZERO_RATE
+				);
+				
+				foreach ($phone_invoice_users as $phone_invoice_user)
+				{
+					foreach ($invoice->invoice_items as $invoice_item)
+					{
+						if ($invoice_item->phone_invoice_user_id == $phone_invoice_user->id)
+						{
+							$invoice_item->delete_throwable();
+						}
+					}
+					
+					$invoice_item->clear();
+
+					$invoice_item->invoice_id = $invoice->id;
+					$invoice_item->phone_invoice_user_id = $phone_invoice_user->id;
+					$invoice_item->account_assignment_id = $phone_group->account_assignment_id;
+					$invoice_item->order_id = $phone_group->order_id;
+					$invoice_item->name = __('services charge') . ' '. $phone_invoice_user->contact->value;
+					$invoice_item->quantity = 1;
+					$invoice_item->service = TRUE;
+					$invoice_item->price = round($phone_invoice_user->services_price + $phone_invoice_user->fees_price, 2);
+					$invoice_item->vat_included = 0;
+					$invoice_item->vat_rate_id = $vat_rate_id;
+
+					$invoice_item->save_throwable();
+
+					Transfer_Model::update_transfers_for_invoice_item($invoice_item);
+					
+					if ($phone_invoice_user->services_no_tax_price > 0)
+					{
+						$invoice_item->clear();
+
+						$invoice_item->invoice_id = $invoice->id;
+						$invoice_item->phone_invoice_user_id = $phone_invoice_user->id;
+						$invoice_item->account_assignment_id = $phone_group->account_assignment_id;
+						$invoice_item->order_id = $phone_group->order_id;
+						$invoice_item->name = __('services charge') . ' '. $phone_invoice_user->contact->value . ' - ' . __('third party services');
+						$invoice_item->quantity = 1;
+						$invoice_item->service = TRUE;
+						$invoice_item->price = round($phone_invoice_user->services_no_tax_price, 2);
+						$invoice_item->vat_included = 0;
+						$invoice_item->vat_rate_id = $zero_vat_rate_id;
+
+						$invoice_item->save_throwable();
+
+						Transfer_Model::update_transfers_for_invoice_item($invoice_item);
+					}
+				}
+				
+				Transfer_Model::update_rounding_transfer_for_invoice($invoice);
+			
+				$invoice_model->transaction_commit();
+			}
+			
+			return count($phone_invoice_users);
+		}
+		catch (Exception $e)
+		{
+			$invoice_model->transaction_rollback();
+			throw $e;
+		}
 	}
 
 	/**

@@ -1,9 +1,9 @@
 <?php
 /**
- * Members fees add javascript view.
+ * Members fees add/edit javascript view.
  * Sets up times.
  * 
- * @author Michal Kliment
+ * @author David Raska
  */
 
 // IDE complementation
@@ -62,17 +62,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$fee_loading = null;
 		});
 	});
-	
-	/*$("#fee_id").live('change', function (){
-		var fee_id = $(this).val();
-		
-		$.getJSON("<?php echo url_lang::base() ?>json/get_member_fee_dates_by_fee_id/", {'fee_id': fee_id, 'activation_date': $("#activation_date").val()}, function (data){
-			
-			$("#activation_date").val(data.activation_date);
-			$("#deactivation_date").val(data.deactivation_date);
-			
-		});
-	});*/
 	
 	$("#invoicing").live('change', function (){
 		var invoicing = $(this).is(':checked');

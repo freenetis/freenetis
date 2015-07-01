@@ -1133,13 +1133,15 @@ class Settings_Controller extends Controller
 				->value(Settings::get('invoice_text'))
 				->style('width: 630px; height: 200px;');
 		
-		$this->form->html_textarea('invoice_warning_contract_end_text')
+		$this->form->textarea('invoice_warning_contract_end_text')
 				->label(__('Text with warning for end of contract on invoice'))
-				->value(Settings::get('invoice_warning_contract_end_text'));
+				->value(Settings::get('invoice_warning_contract_end_text'))
+				->style('width: 630px; height: 200px;');
 		
-		$this->form->html_textarea('invoice_info_text')
+		$this->form->textarea('invoice_info_text')
 				->label(__('Information text on invoice'))
-				->value(Settings::get('invoice_info_text'));
+				->value(Settings::get('invoice_info_text'))
+				->style('width: 630px; height: 200px;');
 		
 		$this->form->group('Automatic actions');
 		

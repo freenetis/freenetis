@@ -431,6 +431,16 @@ class Js_Controller extends Controller
 		
 		$this->domicile_toogle();
 	}
+
+	private function _js_members_fees_add()
+	{
+		$this->views['members_fees_add'] = View::factory('js/__pieces/members_fees');
+	}
+
+	private function _js_members_fees_edit()
+	{
+		$this->views['members_fees_edit'] = View::factory('js/__pieces/members_fees');
+	}
 		
 	private function _js_members_show()
 	{

@@ -602,8 +602,15 @@ class Members_fees_Controller extends Controller
 			$form->dropdown('fee_type')
 				->options($fee_types);
 		}
+
+		$form->input('fee')
+			->style('width:45px; margin-right: 5px;')
+			->rules('valid_numeric')
+			->class('join1');
 		
 		$form->dropdown('fee_id')
+			->style('width:330px')
+			->class('join2')
 			->options($fees)
 			->label('Fee')
 			->rules('required')
@@ -754,13 +761,46 @@ class Members_fees_Controller extends Controller
 		
 		$this->_members_fee_id = $members_fee->id;
 		
-		$this->_fee_id = $members_fee->fee_id;
-		
 		$this->_member_id = $members_fee->member_id;
+
+		$fee_type_id = $members_fee->fee->type_id;
+
+		$fee_types = array
+			(
+				NULL => '---- ' . __('Select type') . ' -----'
+			) + ORM::factory('enum_type')->get_values(
+				Enum_type_Model::FEE_TYPE_ID
+			);
+
+		$fees = array
+		(
+			NULL => '---- ' . __('Select fee') . ' -----'
+		) + ORM::factory('fee')->select_list_without_membership_interrupt(
+			$fee_type_id
+		);
 		
 		$form = new Forge();
 		
 		$form->group('Basic data');
+
+		$form->dropdown('fee_type')
+			->options($fee_types)
+			->selected($fee_type_id);
+
+		$form->input('fee')
+			->style('width:45px; margin-right: 5px;')
+			->rules('valid_numeric')
+			->class('join1');
+
+		$form->dropdown('fee_id')
+			->style('width:260px')
+			->class('join2')
+			->options($fees)
+			->selected($members_fee->fee->id)
+			->label('Fee')
+			->rules('required')
+			->callback(array($this, 'valid_fee'))
+			->add_button('fees');
 		
 		$form->date('activation_date')
 			->label('Activation date')
@@ -838,6 +878,8 @@ class Members_fees_Controller extends Controller
 			try
 			{
 				$members_fee->transaction_start();
+
+				$members_fee->fee_id = $form_data['fee_id'];
 				
 				$members_fee->activation_date = date('Y-m-d', $form_data['activation_date']);
 				$members_fee->deactivation_date = date('Y-m-d', $form_data['deactivation_date']);

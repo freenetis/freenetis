@@ -1,5 +1,11 @@
 <h2><?php echo __('Detail of invoice for phone group') . ' ' . $phone_group->name ?></h2><br />
-
+<?php
+if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups', $phone_group->member_id) &&
+	$this->acl_check_view('Phone_invoices_Controller', 'user_invoices', $phone_group->member_id))
+{
+	echo html::anchor('phone_invoices/export/'.$phone_invoice->id . '/'.$phone_group->id, __('Export'));
+}
+?><br /><br />
 <table class="extended" cellspacing="0">
 	<tr>
 		<th><?php echo __('Phone group') ?></th>

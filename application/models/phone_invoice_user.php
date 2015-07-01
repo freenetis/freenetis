@@ -37,6 +37,7 @@
  * @property ORM_Iterator $phone_calls
  * @property ORM_Iterator $phone_fixed_calls
  * @property ORM_Iterator $phone_pays
+ * @property ORM_Iterator $phone_thirdparty_pays
  * @property ORM_Iterator $phone_roaming_sms_messages
  * @property ORM_Iterator $phone_sms_messages
  * @property ORM_Iterator $phone_vpn_calls
@@ -51,7 +52,8 @@ class Phone_invoice_user_Model extends ORM
 	protected $has_many = array
 	(
 		'phone_connections', 'phone_calls', 'phone_fixed_calls', 'phone_pays',
-		'phone_roaming_sms_messages', 'phone_sms_messages', 'phone_vpn_calls'
+		'phone_roaming_sms_messages', 'phone_sms_messages', 'phone_vpn_calls',
+		'phone_thirdparty_pays'
 	);
 
 	/**

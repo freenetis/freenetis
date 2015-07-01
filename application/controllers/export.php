@@ -1201,6 +1201,204 @@ class Export_Controller extends Controller
 		
 		return $mpdf->Output('', 'S');
 	}
+
+	/**
+	 * Function returns phone invoice group details in HTML
+	 *
+	 * @author David Raška
+	 * @param $phone_invoice_id
+	 * @param $phone_group_id
+	 */
+	private static function get_phone_invoice_group_html($phone_invoice_id, $phone_group_id)
+	{
+		$page_width = '18cm';
+		$page_height = '25.5cm';
+
+		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
+		$pium = new Phone_invoice_user_Model();
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		$ids = $phone_group->contacts->select_list('id', 'id');
+
+		$data = array();
+
+		foreach ($ids AS $id)
+		{
+			$user = $pium->where(array
+			(
+				'phone_invoice_id' => $phone_invoice_id,
+				'contact_id' => $id
+			))->find_all();
+
+			if ($user->count() == 0)
+			{
+				continue;
+			}
+
+			$data[$user->current()->phone_number] = array(
+				'data' => $user->current()->as_array(),
+				'calls' => array(),
+				'fixed_calls' => array(),
+				'vpn_calls' => array(),
+				'connections' => array(),
+				'sms_messages' => array(),
+				'roaming_sms_messages' => array(),
+				'pays' => array(),
+				'thirdparty_pays' => array()
+			);
+
+			foreach ($user->current()->phone_calls AS $s)
+			{
+				$data[$user->current()->phone_number]['calls'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_fixed_calls AS $s)
+			{
+				$data[$user->current()->phone_number]['fixed_calls'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_vpn_calls AS $s)
+			{
+				$data[$user->current()->phone_number]['vpn_calls'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_connections AS $s)
+			{
+				$data[$user->current()->phone_number]['connections'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_sms_messages AS $s)
+			{
+				$data[$user->current()->phone_number]['sms_messages'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_roaming_sms_messages AS $s)
+			{
+				$data[$user->current()->phone_number]['roaming_sms_messages'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_pays AS $s)
+			{
+				$data[$user->current()->phone_number]['pays'][] = $s->as_array();
+			}
+
+			foreach ($user->current()->phone_thirdparty_pays AS $s)
+			{
+				$data[$user->current()->phone_number]['thirdparty_pays'][] = $s->as_array();
+			}
+		}
+
+		$view = new View('export/phone_invoice_group_html');
+		$view->array = $data;
+		$view->page_width = $page_width;
+		$view->page_height = $page_height;
+		$view->invoice = $phone_invoice;
+		$view->group = $phone_group;
+
+		return $view->render(FALSE);
+	}
+
+	/**
+	 * Function exports phone group invoice in HTML format
+	 *
+	 * @param null $phone_invoice_id
+	 * @param null $phone_group_id
+	 */
+	public function phone_invoice_group_html($phone_invoice_id = NULL, $phone_group_id = NULL)
+	{
+		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
+
+		if (!$phone_invoice_id || !$phone_invoice->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups',
+				$phone_group->member_id) ||
+			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices',
+				$phone_group->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		echo self::get_phone_invoice_group_html($phone_invoice_id, $phone_group_id);
+	}
+
+	/**
+	 * Function exports phone group invoice in PDF format
+	 *
+	 * @param null $phone_invoice_id
+	 * @param null $phone_group_id
+	 */
+	public function phone_invoice_group_pdf($phone_invoice_id = NULL, $phone_group_id = NULL)
+	{
+		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
+
+		if (!$phone_invoice_id || !$phone_invoice->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups',
+				$phone_group->member_id) ||
+			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices',
+				$phone_group->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$data = self::phone_invoice_group_pdf_as_string($phone_invoice_id, $phone_group_id);
+
+		$filename = url::title(__('Phone invoice').'-'.$phone_group->name).'.pdf';
+
+		//set headers
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Content-Type: application/pdf');
+		header('Connection: close');
+
+		//send file data
+		echo $data;
+	}
+
+	public static function phone_invoice_group_pdf_as_string($phone_invoice_id, $phone_group_id)
+	{
+		// include pdf library
+		require_once(APPPATH.'vendors/mpdf/mpdf.php');
+
+		// get HTML content
+		$html = self::get_phone_invoice_group_html($phone_invoice_id, $phone_group_id);
+
+		// transform it to PDF
+		$mpdf = new mPDF(
+			'utf-8',	// encoding
+			'A4',		// format
+			0,			// font-size
+			'',			// font-family
+			5,			// margin left
+			5,			// margin right
+			6,			// margin top
+			0,			// margin header
+			0			// margin footer
+		);
+
+		$mpdf->WriteHTML($html);
+
+		return $mpdf->Output('', 'S');
+	}
 	
 	/**
 	 * Function returns voucher in html.

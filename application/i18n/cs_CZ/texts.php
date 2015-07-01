@@ -1847,6 +1847,7 @@ $lang = array
 	'item separator' => 'Oddělovač položek',
 	'items count' => 'Počet položek',
 	'items total' => 'Součet položek',
+	'items with' => 'Položky s',
 	'item(s) have been successfully added' => 'Položka(y) byly úspěšně přidány',
 	'is not in system' => 'Není v systému',
 	'is not telephonists' => 'Není telefonista',

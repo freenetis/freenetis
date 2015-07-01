@@ -600,6 +600,11 @@ class Phone_invoices_Controller extends Controller
 				->icon_action('show')
 				->url('phone_invoices/show_group_details/' . $phone_invoice->id)
 				->label('Show details');
+
+		$actions->add_action()
+			->icon_action('import')
+			->url('phone_invoices/export/' . $phone_invoice->id)
+			->label('Export');
 		
 		$grid->datasource($query);
 		
@@ -1452,6 +1457,78 @@ class Phone_invoices_Controller extends Controller
 		$view->content->fees_vat = $fees_vat;
 		$view->content->invoice_id = $invoice_id;
 		$view->content->grid = $grid;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Displays detail of invoice for phone group
+	 *
+	 * @param integer $phone_invoice_id
+	 * @param integer $phone_invoice_group_id
+	 */
+	public function export($phone_invoice_id = NULL, $phone_group_id = NULL)
+	{
+		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
+
+		if (!$phone_invoice_id || !$phone_invoice->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		$phone_group = new Phone_group_Model($phone_group_id);
+
+		if (!$phone_group_id || !$phone_group->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups',
+				$phone_group->member_id) ||
+			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices',
+				$phone_group->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$form = new Forge();
+
+		$form->group('Select type');
+
+		$form->dropdown('type')
+			->options(array
+			(
+				'html' => __("HTML invoice"),
+				'pdf'   => __("PDF invoice")
+			))->rules('required');
+
+		$form->submit('Do export');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$this->redirect('export/phone_invoice_group_'.$form_data['type'].'/'.$phone_invoice_id.'/'.$phone_group_id);
+		}
+
+		$title = __("Export");
+
+		$breadcrumbs = breadcrumbs::add()
+			->link('phone_invoices/show_all', 'Phone invoices',
+				$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
+			->link('phone_invoices/show/' . $phone_invoice->id,
+				__('Phone invoice') . ' (' . $phone_invoice->id . ')',
+				$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
+			->disable_translation()
+			->link('phone_invoices/show_group_details/'.$phone_invoice->id.'/'.$phone_group->id,
+				$phone_group->name)
+			->text($title);
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
 	

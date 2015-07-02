@@ -3280,6 +3280,7 @@ class Invoices_Controller extends Controller
 		$title = __('Send invoice');
 
 		$ids = array();
+		$current = 1;
 
 		if ($invoice_id)
 		{
@@ -3301,6 +3302,8 @@ class Invoices_Controller extends Controller
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
 				->link('invoices/show/'.$invoice->id, $invoice,
 						$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id));
+
+			$total = 1;
 		}
 		else
 		{
@@ -3318,6 +3321,10 @@ class Invoices_Controller extends Controller
 				$invoice = new Invoice_Model(intval(array_shift($_POST['ids'])));
 
 				$ids = $_POST['ids'];
+
+				$total = $_POST['total'];
+
+				$current = $total - count($ids) + 1;
 			}
 			else
 			{
@@ -3344,6 +3351,8 @@ class Invoices_Controller extends Controller
 					$invoices->next();
 				}
 				$ids[] = -1;
+
+				$total = $invoices->count();
 			}
 		}
 
@@ -3422,6 +3431,8 @@ class Invoices_Controller extends Controller
 		$view->content->invoice_id = $inv_id;
 		$view->content->invoice_data = $data;
 		$view->content->ids = $ids;
+		$view->content->total = $total;
+		$view->content->current = $current;
 		$html = $view->render();
 
 		if ($_POST && array_key_exists('skip', $_POST)) // SKIP

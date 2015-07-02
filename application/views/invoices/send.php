@@ -1,10 +1,11 @@
 <?php echo status::render() ?>
 
-<h2><?php echo $headline ?></h2>
+<h2><?php echo $headline ?> (<?php echo $current.' '.__('from2').' '.$total;?>)</h2>
 <br />
 
 <?php echo form::open() ?>
 <?php echo form::hidden('invoice_id', $invoice_id) ?>
+<?php echo form::hidden('total', $total); ?>
 
 <?php
 $i = 0;
@@ -61,6 +62,7 @@ foreach ($ids as $id)
 <br />
 
 <?php echo form::open() ?>
+<?php echo form::hidden('total', $total); ?>
 
 <?php
 $i = 0;

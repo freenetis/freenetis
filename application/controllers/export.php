@@ -1211,6 +1211,7 @@ class Export_Controller extends Controller
 	 */
 	private static function get_phone_invoice_group_html($phone_invoice_id, $phone_group_id)
 	{
+		set_time_limit(0);
 		$page_width = '18cm';
 		$page_height = '25.5cm';
 

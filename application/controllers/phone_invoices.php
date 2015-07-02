@@ -2086,6 +2086,9 @@ class Phone_invoices_Controller extends Controller
 			case 'roaming_sms_messages':
 				$sms = new Phone_roaming_sms_message_Model();
 
+				$grid->callback_field('number')
+					->callback('callback::phone_number_field');
+
 				$grid->callback_field('price')
 						->callback('callback::money', 'print_zero');
 								
@@ -2114,7 +2117,7 @@ class Phone_invoices_Controller extends Controller
 
 				$grid->datasource($sms->get_roaming_sms_messages_from($phone_inv_user->id));
 
-				$heading = __('SMS messages');
+				$heading = __('Roaming SMS messages');
 				break;
 			case 'pays':
 				$pay = new Phone_pay_Model();
@@ -2926,6 +2929,7 @@ class Phone_invoices_Controller extends Controller
 				$model->phone_invoice_user_id = $phone_inv_user->id;
 				$model->datetime = $item->date_time->format('Y-m-d H:i:s');
 				$model->price = $item->price;
+				$model->number = $item->number;
 				$model->roaming_zone = $item->roaming_zone;
 				$model->private = '1';
 				$model->save_throwable();

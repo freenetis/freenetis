@@ -22,6 +22,7 @@
  * @property Phone_invoice_user_Model $phone_invoice_user
  * @property datetime $datetime
  * @property double $price
+ * @property string $number
  * @property string $roaming_zone
  * @property boolean $private
  */
@@ -64,6 +65,7 @@ class Phone_roaming_sms_message_Model extends ORM
     {
         return $this->db->query("
 				SELECT users_contacts.user_id, phone_roaming_sms_messages.id,
+					phone_roaming_sms_messages.number,
 					phone_roaming_sms_messages.price,
 					phone_roaming_sms_messages.private, phone_roaming_sms_messages.datetime,
 					phone_roaming_sms_messages.roaming_zone, phone_invoice_user_id,

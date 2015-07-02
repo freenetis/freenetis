@@ -148,6 +148,8 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 	(
 		"Účtováno celkem za Používání služeb a ostatní poplatky",
 	);
+
+	private static $billing_time_of_unknown;
 	
 	/**
 	 * Reads base data required to load whole document
@@ -243,6 +245,8 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 		$data->billing_period_to = DateTime::createFromFormat('Y-m-d', $meta->to_date);
 		$data->specific_symbol = $meta->wallet_id;
 		$data->variable_symbol = $meta->invoice_number;
+
+	    self::$billing_time_of_unknown = $meta->from_date."T00:00:00";
 		
 		$xml = new XMLReader();
 		$xml->XML($text);
@@ -594,7 +598,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							)
 						);
 		$data->total_price = $total_cost + $other_invoice_pays_cost;
-		
+
 		return $data;
     }
 	
@@ -610,7 +614,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 	{
 		if (!isset($data->event_date))
 		{
-			$data->event_date = date('Y-m-d\TH:i:s');
+			$data->event_date = self::$billing_time_of_unknown;
 		}
 		
 		if (!isset($data->pb))
@@ -685,7 +689,8 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				$service->price = $data->cost;
 				$service->date_time = DateTime::createFromFormat('Y-m-d\TH:i:s',
 					$data->event_date);
-				
+
+				$service->number = $data->pb;
 				$service->roaming_zone = $data->description;
 				
 				$services->add_roaming_sms($service);

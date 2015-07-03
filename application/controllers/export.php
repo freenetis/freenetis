@@ -1400,6 +1400,193 @@ class Export_Controller extends Controller
 
 		return $mpdf->Output('', 'S');
 	}
+
+	/**
+	 * Function returns phone invoice user details in HTML
+	 *
+	 * @author David Raška
+	 * @param $phone_invoice_user_id
+	 */
+	private static function get_phone_invoice_user_html($phone_invoice_user_id)
+	{
+		set_time_limit(0);
+		$page_width = '18cm';
+		$page_height = '25.5cm';
+
+		$user = new Phone_invoice_user_Model($phone_invoice_user_id);
+		$phone_invoice = $user->phone_invoice;
+		$phone_group = $user->contact->phone_groups->current();
+
+		$data = array();
+
+		$data = array(
+			'data' => $user->as_array(),
+			'calls' => array(),
+			'fixed_calls' => array(),
+			'vpn_calls' => array(),
+			'connections' => array(),
+			'sms_messages' => array(),
+			'roaming_sms_messages' => array(),
+			'pays' => array(),
+			'thirdparty_pays' => array()
+		);
+
+		foreach ($user->phone_calls AS $s)
+		{
+			$data['calls'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_fixed_calls AS $s)
+		{
+			$data['fixed_calls'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_vpn_calls AS $s)
+		{
+			$data['vpn_calls'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_connections AS $s)
+		{
+			$data['connections'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_sms_messages AS $s)
+		{
+			$data['sms_messages'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_roaming_sms_messages AS $s)
+		{
+			$data['roaming_sms_messages'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_pays AS $s)
+		{
+			$data['pays'][] = $s->as_array();
+		}
+
+		foreach ($user->phone_thirdparty_pays AS $s)
+		{
+			$data['thirdparty_pays'][] = $s->as_array();
+		}
+
+		$view = new View('export/phone_invoice_user_html');
+		$view->d = $data;
+		$view->page_width = $page_width;
+		$view->page_height = $page_height;
+		$view->invoice = $phone_invoice;
+		$view->group = $phone_group;
+		$view->prices = $user->get_prices();
+
+		return $view->render(FALSE);
+	}
+
+	/**
+	 * Function exports phone user invoice in HTML format
+	 *
+	 * @param null $phone_invoice_user_id
+	 */
+	public function phone_invoice_user_html($phone_invoice_user_id = NULL)
+	{
+		if (!$phone_invoice_user_id || !is_numeric($phone_invoice_user_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$phone_inv_user = new Phone_invoice_user_Model($phone_invoice_user_id);
+
+		if (!$phone_inv_user->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		//check if the contact is assigned to phone group
+		if (isset($phone_inv_user->contact->phone_groups->current()->id))
+		{
+			$user = $phone_inv_user->contact->users->current();
+		}
+		else
+			Controller::error (PARAMETER);
+
+		if (!$this->acl_check_view('Phone_invoices_Controller', 'dumps', $user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		echo self::get_phone_invoice_user_html($phone_invoice_user_id);
+	}
+
+	/**
+	 * Function exports phone user invoice in PDF format
+	 *
+	 * @param null $phone_invoice_user_id
+	 */
+	public function phone_invoice_user_pdf($phone_invoice_user_id = NULL)
+	{
+		if (!$phone_invoice_user_id || !is_numeric($phone_invoice_user_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$phone_inv_user = new Phone_invoice_user_Model($phone_invoice_user_id);
+
+		if (!$phone_inv_user->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		//check if the contact is assigned to phone group
+		if (isset($phone_inv_user->contact->phone_groups->current()->id))
+		{
+			$user = $phone_inv_user->contact->users->current();
+		}
+		else
+			Controller::error (PARAMETER);
+
+		if (!$this->acl_check_view('Phone_invoices_Controller', 'dumps', $user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$data = self::phone_invoice_user_pdf_as_string($phone_invoice_user_id);
+
+		$filename = url::title(__('Phone invoice').'-'.$phone_inv_user->phone_number).'.pdf';
+
+		//set headers
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Content-Type: application/pdf');
+		header('Connection: close');
+
+		//send file data
+		echo $data;
+	}
+
+	public static function phone_invoice_user_pdf_as_string($phone_invoice_user_id)
+	{
+		// include pdf library
+		require_once(APPPATH.'vendors/mpdf/mpdf.php');
+
+		// get HTML content
+		$html = self::get_phone_invoice_user_html($phone_invoice_user_id);
+
+		// transform it to PDF
+		$mpdf = new mPDF(
+			'utf-8',	// encoding
+			'A4',		// format
+			0,			// font-size
+			'',			// font-family
+			5,			// margin left
+			5,			// margin right
+			6,			// margin top
+			0,			// margin header
+			0			// margin footer
+		);
+
+		$mpdf->WriteHTML($html);
+
+		return $mpdf->Output('', 'S');
+	}
 	
 	/**
 	 * Function returns voucher in html.

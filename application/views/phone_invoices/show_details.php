@@ -3,6 +3,9 @@
 				$user->name . '&nbsp;' . $user->surname . ')'?>
 </h2><br />
 
+<?php echo html::anchor('phone_invoices/export_user_details/'.$phone_invoice_user->id, __('Export')); ?>
+<br /><br />
+
 <h3>
 	<?php echo __('Since') ?> <?php echo date::pretty($phone_invoice->billing_period_from) ?>
 	<?php echo __('until') ?> <?php echo date::pretty($phone_invoice->billing_period_to) ?>

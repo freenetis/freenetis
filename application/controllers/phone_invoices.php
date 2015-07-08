@@ -1434,6 +1434,11 @@ class Phone_invoices_Controller extends Controller
 				->url('phone_invoices/show_user_details')
 				->label('Show details');
 		}
+
+		$actions->add_action()
+			->icon_action('import')
+			->label('Export')
+			->url('phone_invoices/export_user_details');
 		
 		$grid->datasource($query);
 		
@@ -1461,7 +1466,7 @@ class Phone_invoices_Controller extends Controller
 	}
 
 	/**
-	 * Displays detail of invoice for phone group
+	 * Exports detail of invoice for phone group
 	 *
 	 * @param integer $phone_invoice_id
 	 * @param integer $phone_invoice_group_id
@@ -1521,6 +1526,91 @@ class Phone_invoices_Controller extends Controller
 			->disable_translation()
 			->link('phone_invoices/show_group_details/'.$phone_invoice->id.'/'.$phone_group->id,
 				$phone_group->name)
+			->text($title);
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Exports details of user in phone group
+	 *
+	 * @param integer $phone_invoice_user_id
+	 */
+	public function export_user_details($phone_invoice_user_id = NULL)
+	{
+		if (!$phone_invoice_user_id || !is_numeric($phone_invoice_user_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$phone_inv_user = new Phone_invoice_user_Model($phone_invoice_user_id);
+
+		if (!$phone_inv_user->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		//check if the contact is assigned to phone group
+		if (isset($phone_inv_user->contact->phone_groups->current()->id))
+		{
+			$phone_group = $phone_inv_user->contact->phone_groups->current();
+
+			$user = $phone_inv_user->contact->users->current();
+		}
+		else
+			Controller::error (PARAMETER);
+
+		if (!$this->acl_check_view('Phone_invoices_Controller', 'dumps', $user->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$phone_inv_user = new Phone_invoice_user_Model($phone_invoice_user_id);
+		$phone_invoice = $phone_inv_user->phone_invoice;
+
+		$form = new Forge();
+
+		$form->group('Select type');
+
+		$form->dropdown('type')
+			->options(array
+			(
+				'html' => __("HTML invoice"),
+				'pdf'   => __("PDF invoice")
+			))->rules('required');
+
+		$form->submit('Do export');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$this->redirect('export/phone_invoice_user_'.$form_data['type'].'/'.$phone_invoice_user_id);
+		}
+
+		$title = __("Export");
+
+		$breadcrumbs = breadcrumbs::add()
+			->link('phone_invoices/show_all', 'Phone invoices',
+				$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
+			->link('phone_invoices/show/' . $phone_invoice->id,
+				__('Phone invoice') . ' (' . $phone_invoice->id . ')',
+				$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
+			->link('phone_invoices/show_group_details/' . $phone_invoice->id .
+				'/' . $phone_group->id,
+				$phone_group->name,
+				$this->acl_check_view('Phone_invoices_Controller',
+					'user_invoices', $phone_group->member_id))
+			->link('phone_invoices/show_user_details/'.$phone_invoice_user_id,
+				$phone_inv_user->phone_number . ' (' . $user->name .
+				' ' . $user->surname . ')',
+				$this->acl_check_view('Phone_invoices_Controller', 'dumps', $user->member_id))
 			->text($title);
 
 		$view = new View('main');

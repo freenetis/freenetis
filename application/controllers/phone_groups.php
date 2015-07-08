@@ -781,66 +781,91 @@ class Phone_groups_Controller extends Controller
 		{
 			$form_data = $this->form->as_array();
 
-			if (!empty($form_data['number_select']))
-				$phone_group->add (new Contact_Model($form_data['number_select']));
-			else
+			$phone_group->transaction_start();
+
+			try
 			{
-				$phone_number = phone::get_phone_number($form_data['number_input']);
-				$phone_number_cc = phone::get_phone_number($form_data['number_input'], false);
-				
-				$contact_model = new Contact_Model();
-				$contacts = $contact_model->find_contacts(Contact_Model::TYPE_PHONE, 
-																$phone_number);
-
-				$found = false;
-				
-				foreach ($contacts as $c)
+				if (!empty($form_data['number_select']))
 				{
-					$contact = new Contact_Model($c->id);
-					$country_code = $contact->get_phone_prefix();
-					
-					if (empty($country_code))
-						$country_code = $def_country->country_code;
-					
-					if ($country_code . $phone_number == $phone_number_cc)
+					$phone_group->add(new Contact_Model($form_data['number_select']));
+				}
+				else
+				{
+					$phone_number = phone::get_phone_number($form_data['number_input']);
+					$phone_number_cc = phone::get_phone_number($form_data['number_input'], false);
+
+					$contact_model = new Contact_Model();
+					$contacts = $contact_model->find_contacts(Contact_Model::TYPE_PHONE,
+																	$phone_number);
+
+					$found = false;
+
+					foreach ($contacts as $c)
 					{
-						$found = true;
-						break;
+						$contact = new Contact_Model($c->id);
+						$country_code = $contact->get_phone_prefix();
+
+						if (empty($country_code))
+							$country_code = $def_country->country_code;
+
+						if ($country_code . $phone_number == $phone_number_cc)
+						{
+							$found = true;
+							break;
+						}
 					}
+
+					if (!$found)
+					{
+						$mainuser = new User_Model($phone_group->member->get_main_user());
+						$country_model = new Country_Model();
+						$country = ORM::factory('country', $country_model->find_phone_country_id($phone_number_cc));
+
+						$contact = new Contact_Model();
+						$contact->type = Contact_Model::TYPE_PHONE;
+						$contact->value = $phone_number;
+						$contact->save_throwable();
+
+						$contact->add($mainuser);
+						$contact->add($country);
+
+						$contact->save_throwable();
+					}
+
+					$piu = new Phone_invoice_user_Model();
+					$users = $piu->where(array
+						(
+							'phone_number' => $phone_number_cc,
+							'contact_id' => null
+						)
+					)->find_all();
+
+					foreach ($users as $u)
+					{
+						$u->contact_id = $contact->id;
+						$u->save_throwable();
+					}
+
+					if (count($contact->phone_groups) != 0)
+					{
+						status::error('Phone number is already assigned to another phone group.');
+						$this->redirect('phone_groups/show/' . $phone_group->id);
+					}
+
+					$phone_group->add($contact);
 				}
 
-				if (!$found)
-				{
-					$mainuser = new User_Model($phone_group->member->get_main_user());
-					$country_model = new Country_Model();
-					$country = ORM::factory('country', $country_model->find_phone_country_id($phone_number_cc));
+				$phone_group->save_throwable();
+				$phone_group->transaction_commit();
 
-					$contact = new Contact_Model();
-					$contact->type = Contact_Model::TYPE_PHONE;
-					$contact->value = $phone_number;
-					$contact->save_throwable();
-
-					$contact->add($mainuser);
-					$contact->add($country);
-
-					$contact->save_throwable();
-				}
-				
-				if (count($contact->phone_groups) != 0)
-				{
-					status::error('Phone number is already assigned to another phone group.');
-					$this->redirect('phone_groups/show/' . $phone_group->id);
-				}
-				
-				$phone_group->add($contact);
-			}
-			
-			// success
-			if ($phone_group->save())
 				status::success('Phone number has been successfully added');
-			else
+			}
+			catch (Exception $e)
+			{
+				$phone_group->transaction_rollback();
 				status::error('Error - cannot add phone number.');
-			
+			}
+
 			$this->redirect('phone_groups/show/' . $phone_group->id);
 		} else {
 			// breadcrumbs

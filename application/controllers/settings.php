@@ -1183,9 +1183,27 @@ class Settings_Controller extends Controller
 		
 		$this->form->group(__('Invoicing').' - '.__('Internet'));
 		
+		// VoIP
 		$this->form->group(__('Invoicing').' - '.__('VoIP'));
 		
+		$this->form->checkbox('invoicing_voip_automatically_enabled')
+				->checked(Settings::get('invoicing_voip_automatically_enabled'))
+				->label('Invoice VoIP automatically');
+		
+		// VPN
 		$this->form->group(__('Invoicing').' - '.__('VPN'));
+		
+		$this->form->checkbox('vpn_invoicing_enabled')
+				->checked(Settings::get('vpn_invoicing_enabled'))
+				->label('Enable invoicing of private phone numbers');
+		
+		$this->form->input('vpn_invoicing_telecommunication_services_text')
+				->value(Settings::get('vpn_invoicing_telecommunication_services_text'))
+				->label('Text for invoice item with telecommunication services');
+		
+		$this->form->input('vpn_invoicing_thirdparty_services_text')
+				->value(Settings::get('vpn_invoicing_thirdparty_services_text'))
+				->label('Text for invoice item with third party services');
 		
 		$enum_type_model = new Enum_type_Model();
 		
@@ -1195,26 +1213,6 @@ class Settings_Controller extends Controller
 		(
 			NULL => '----- ' . __('No accounting') . ' -----'
 		) + $account_assignment_model->select_list();
-		
-		//VoIP
-		$this->form->checkbox('invoicing_voip_automatically_enabled')
-				->checked(Settings::get('invoicing_voip_automatically_enabled'))
-				->label('Invoice VoIP automatically');
-		
-		$this->form->dropdown('bookkeeping_account_voip')
-				->label('Bookkeeping account for voip')
-				->options($arr_accounts)
-				->selected(Settings::get('bookkeeping_account_voip'));
-		
-		//VPN
-		$this->form->checkbox('vpn_invoicing_enabled')
-				->checked(Settings::get('vpn_invoicing_enabled'))
-				->label('Enable invoicing of private phone numbers');
-		
-		$this->form->dropdown('bookkeeping_account_vpn')
-				->label('Bookkeeping account for VPN')
-				->options($arr_accounts)
-				->selected(Settings::get('bookkeeping_account_vpn'));
 		
 		//notifications
 		$this->form->group('Notifications for automatic actions');

@@ -327,12 +327,13 @@ class Phone_invoice_user_Model extends ORM
 		{
 			return $this->db->query("
 					SELECT p.id, p.date_of_issuance, p.billing_period_to,
-						p.billing_period_from, invoice_id,
+						p.billing_period_from, ii.invoice_id,
 						SUM(piu.services_price + piu.services_tax + piu.fees_price +
 							piu.fees_tax) AS price_private
 					FROM phone_invoice_users piu
 					LEFT JOIN phone_invoices p ON p.id =  piu.phone_invoice_id
 					LEFT JOIN phone_groups_contacts pgc ON piu.contact_id = pgc.contact_id
+					LEFT JOIN invoice_items ii ON ii.phone_invoice_user_id = piu.id
 					WHERE pgc.phone_group_id = ?
 					GROUP BY p.id
 			", array($phone_group_id));

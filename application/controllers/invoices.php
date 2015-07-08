@@ -2777,12 +2777,24 @@ class Invoices_Controller extends Controller
 		}
 	}
 	
+	/**
+	 * Worker method for generate invoice and invoice items for given phone group and phone invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param Phone_group_Model $phone_group
+	 * @param Phone_invoice_Model $phone_invoice
+	 * @param type $date_inv
+	 * @return integer
+	 * @throws Exception
+	 */
 	public static function worker_generate_phone_group(Phone_group_Model $phone_group, Phone_invoice_Model $phone_invoice, $date_inv)
 	{
 		$invoice_model = new Invoice_Model();
 		
 		try
 		{
+			$invoice_items_count = 0;
+			
 			$phone_invoice_user_model = new Phone_invoice_user_Model();
 
 			$phone_invoice_users = $phone_invoice_user_model
@@ -2846,7 +2858,7 @@ class Invoices_Controller extends Controller
 					$invoice_item->phone_invoice_user_id = $phone_invoice_user->id;
 					$invoice_item->account_assignment_id = $phone_group->account_assignment_id;
 					$invoice_item->order_id = $phone_group->order_id;
-					$invoice_item->name = __('services charge') . ' '. $phone_invoice_user->contact->value;
+					$invoice_item->name = $phone_invoice_user->contact->value . ' - ' . Settings::get('vpn_invoicing_telecommunication_services_text');
 					$invoice_item->quantity = 1;
 					$invoice_item->service = TRUE;
 					$invoice_item->price = round($phone_invoice_user->services_price + $phone_invoice_user->fees_price, 2);
@@ -2854,6 +2866,8 @@ class Invoices_Controller extends Controller
 					$invoice_item->vat_rate_id = $vat_rate_id;
 
 					$invoice_item->save_throwable();
+					
+					$invoice_items_count++;
 
 					Transfer_Model::update_transfers_for_invoice_item($invoice_item);
 					
@@ -2865,7 +2879,7 @@ class Invoices_Controller extends Controller
 						$invoice_item->phone_invoice_user_id = $phone_invoice_user->id;
 						$invoice_item->account_assignment_id = $phone_group->account_assignment_id;
 						$invoice_item->order_id = $phone_group->order_id;
-						$invoice_item->name = __('services charge') . ' '. $phone_invoice_user->contact->value . ' - ' . __('third party services');
+						$invoice_item->name = $phone_invoice_user->contact->value . ' - ' . Settings::get('vpn_invoicing_thirdparty_services_text');
 						$invoice_item->quantity = 1;
 						$invoice_item->service = TRUE;
 						$invoice_item->price = round($phone_invoice_user->services_no_tax_price, 2);
@@ -2873,6 +2887,8 @@ class Invoices_Controller extends Controller
 						$invoice_item->vat_rate_id = $zero_vat_rate_id;
 
 						$invoice_item->save_throwable();
+						
+						$invoice_items_count++;
 
 						Transfer_Model::update_transfers_for_invoice_item($invoice_item);
 					}
@@ -2883,7 +2899,7 @@ class Invoices_Controller extends Controller
 				$invoice_model->transaction_commit();
 			}
 			
-			return count($phone_invoice_users);
+			return $invoice_items_count;
 		}
 		catch (Exception $e)
 		{

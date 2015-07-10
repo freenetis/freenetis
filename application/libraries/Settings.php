@@ -75,6 +75,8 @@ class Settings
 		 */
 		// default currency is Czech crown
 		'currency'							=> 'CZK',
+		// credit accounts are enabled by default
+		'credit_accounts_enabled'			=> 1,
 		// deduct day (1-31) (#332)
 		// default value is 15 because this constant was used before FreenetIS 1.1
 		'deduct_day'						=> 15,

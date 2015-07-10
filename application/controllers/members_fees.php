@@ -615,7 +615,7 @@ class Members_fees_Controller extends Controller
 			->label('Fee')
 			->rules('required')
 			->callback(array($this, 'valid_fee'))
-			->add_button('fees');;
+			->add_button('fees');
 		
 		$form->date('activation_date')
 			->label('Activation date')

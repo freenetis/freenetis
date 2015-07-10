@@ -156,7 +156,7 @@ class Members_Controller extends Controller
 			));
 		}
 		
-		if (!$hide_grid && $this->acl_check_edit('Members_Controller', 'registration'))
+		if (!$hide_grid && Settings::get('registrations_enabled') && $this->acl_check_edit('Members_Controller', 'registration'))
 		{
 			if (!$regs)
 			{
@@ -218,27 +218,30 @@ class Members_Controller extends Controller
 		
 		$grid->order_field('order_number')
 				->label('Order number2');
-
-		if ($regs)
+		
+		if (Settings::get('registrations_enabled'))
 		{
-			$grid->order_form_field('registrations')
-				->type('checkbox')
-				->label('Reg')
-				->class('center');
+			if ($regs)
+			{
+				$grid->order_form_field('registrations')
+					->type('checkbox')
+					->label('Reg')
+					->class('center');
 
-			$grid->form_extra_buttons = array
-			(
-				form::hidden(
-					'url', url_lang::current().server::query_string()
-				)
-			);
-		}
-		else
-		{
-			$grid->order_callback_field('registration')
-				->label('Reg')
-				->class('center')
-				->callback('callback::registration_field');
+				$grid->form_extra_buttons = array
+				(
+					form::hidden(
+						'url', url_lang::current().server::query_string()
+					)
+				);
+			}
+			else
+			{
+				$grid->order_callback_field('registration')
+					->label('Reg')
+					->class('center')
+					->callback('callback::registration_field');
+			}
 		}
 
 		$grid->order_callback_field('type')
@@ -252,9 +255,12 @@ class Members_Controller extends Controller
 
 		$grid->order_field('town');
 		
-		$grid->order_field('quarter');
+		/**
+		 * @todo Do it better :-(
+		 */
+		//$grid->order_field('quarter');
 
-		if (Settings::get('finance_enabled'))
+		if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
 		{
 			$grid->order_callback_field('balance')
 					->callback('callback::balance_field');
@@ -285,12 +291,15 @@ class Members_Controller extends Controller
 					->label('Show member');
 		}
 		
-		if (Settings::get('finance_enabled') && $this->acl_check_edit(get_class($this), 'members'))
+		if (Settings::get('finance_enabled'))
 		{
-			$actions->add_action('aid')
+			if (Settings::get('credit_accounts_enabled') &&	$this->acl_check_edit(get_class($this), 'members'))
+			{
+				$actions->add_action('aid')
 					->icon_action('money')
 					->url('transfers/show_by_account')
 					->label('Show transfers');
+			}
 		}
 		
 		if (!$hide_grid)
@@ -299,7 +308,7 @@ class Members_Controller extends Controller
 			$grid->datasource($query);
 		}
 
-		if (isset($_POST) && count($_POST) > 1)
+		if (Settings::get('registrations_enabled') && isset($_POST) && count($_POST) > 1)
 		{
 			$ids = $_POST["ids"];
 			$regs = $_POST["registrations"];
@@ -364,9 +373,12 @@ class Members_Controller extends Controller
 		
 		$filter_form->add('comment');
 		
-		$filter_form->add('registration')
+		if (Settings::get('registrations_enabled'))
+		{
+			$filter_form->add('registration')
 				->type('select')
 				->values(arr::bool());
+		}
 		
 		$filter_form->add('town')
 				->type('select')
@@ -464,8 +476,11 @@ class Members_Controller extends Controller
 		$grid->order_field('applicant_connected_from')
 				->label('Connected from');
 		
-		$grid->order_callback_field('registration')
+		if (Settings::get('registrations_enabled'))
+		{
+			$grid->order_callback_field('registration')
 				->callback('callback::registration_field');
+		}
 		
 		$grid->order_callback_field('comment')
 				->callback('callback::limited_text');
@@ -617,8 +632,11 @@ class Members_Controller extends Controller
 		
 		$grid->order_field('name');
 		
-		$grid->order_callback_field('registration')
+		if (Settings::get('registrations_enabled'))
+		{
+			$grid->order_callback_field('registration')
 				->callback('callback::registration_field');
+		}
 		
 		$grid->datasource($items);
 		
@@ -841,7 +859,7 @@ class Members_Controller extends Controller
 				->rules('required')
 				->value(time());
 		
-		if ($this->acl_check_edit(get_class($this), 'registration'))
+		if (Settings::get('registrations_enabled') && $this->acl_check_edit(get_class($this), 'registration'))
 		{
 			$form->dropdown('registration')
 					->options(arr::rbool())
@@ -917,7 +935,7 @@ class Members_Controller extends Controller
 				// change member
 				$member->entrance_date = date('Y-m-d', $form_data['entrance_date']);
 				
-				if ($this->acl_check_edit('Members_Controller', 'registration'))
+				if (Settings::get('registrations_enabled') && $this->acl_check_edit('Members_Controller', 'registration'))
 				{
 					$member->registration = $form_data['registration'];
 				}
@@ -1257,7 +1275,7 @@ class Members_Controller extends Controller
 		}
 
 		// finds credit account of member
-		if (Settings::get('finance_enabled') && !$is_association)
+		if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled') && !$is_association)
 		{
 			$account = ORM::factory('account')->where(array
 			(
@@ -1470,8 +1488,8 @@ class Members_Controller extends Controller
 		// finds date of expiration of member fee
 		$expiration_date = '';
 		
-		if (Settings::get('finance_enabled') &&
-			isset($account) && !$is_applicant && !$is_former)
+		if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled')
+			&& isset($account) && !$is_applicant && !$is_former)
 		{
 			$expiration_date = self::get_expiration_date($account);
 		}
@@ -1760,7 +1778,7 @@ class Members_Controller extends Controller
 		if (Settings::get('finance_enabled'))
 		{
 			// members's transfers link
-			if (!$is_association &&
+			if (!$is_association && Settings::get('credit_accounts_enabled') &&
 				$this->acl_check_view('Accounts_Controller', 'transfers', $member->id))
 			{
 				$member_links[] = html::anchor(
@@ -1786,7 +1804,7 @@ class Members_Controller extends Controller
 			}
 			
 			// members's vouchers
-			if (!$is_association &&
+			if (!$is_association && Settings::get('vouchers_enabled') &&
 				$this->acl_check_view('Vouchers_Controller', 'vouchers', $member->id))
 			{
 				$member_links[] = html::anchor(
@@ -1857,7 +1875,7 @@ class Members_Controller extends Controller
 			}
 
 			// access control
-			if ($this->acl_check_view(get_class($this), 'registration_export', $member->id))
+			if (Settings::get('registrations_enabled') && $this->acl_check_view(get_class($this), 'registration_export', $member->id))
 			{
 				$member_links[] = html::anchor(
 						'members/registration_export/'.$member->id,
@@ -2636,18 +2654,21 @@ class Members_Controller extends Controller
 					$form->specific_symbol->rules('required|length[1,10]');
 				}
 			}
-
-			$form->input('entrance_fee')
+			
+			if (Settings::get('credit_accounts_enabled'))
+			{
+				$form->input('entrance_fee')
 					->label('Entrance fee')
 					->help(help::hint('entrance_fee'))
 					->rules('valid_numeric')
 					->value($entrance_fee);
 
-			$form->input('debt_payment_rate')
+				$form->input('debt_payment_rate')
 					->label('Monthly instalment of entrance')
 					->help(help::hint('entrance_fee_instalment'))
 					->rules('valid_numeric')
 					->value($entrance_fee);
+			}
 		}
 		
 		$form->group('Additional information');
@@ -2879,7 +2900,7 @@ class Members_Controller extends Controller
 
 					$member->speed_class_id = $form_data['speed_class'];
 
-					if (Settings::get('finance_enabled'))
+					if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
 					{
 						$member->entrance_fee = $form_data['entrance_fee'];
 						$member->debt_payment_rate = $form_data['debt_payment_rate'];
@@ -3470,23 +3491,26 @@ class Members_Controller extends Controller
 		
 		if (Settings::get('finance_enabled'))
 		{
-			$form->group('Account information');
+			if (Settings::get('credit_accounts_enabled'))
+			{
+				$form->group('Account information');
 
-			if ($this->acl_check_edit(get_class($this), 'en_fee', $member->id))
-			{
-				$form->input('entrance_fee')
-						->label('Entrance fee')
-						->help(help::hint('entrance_fee'))
-						->rules('valid_numeric')
-						->value($member->entrance_fee);
-			}
-			if ($this->acl_check_edit(get_class($this),'debit', $member->id))
-			{
-				$form->input('debt_payment_rate')
-						->label('Monthly instalment of entrance')
-						->help(help::hint('entrance_fee_instalment'))
-						->rules('valid_numeric')
-						->value($member->debt_payment_rate);
+				if ($this->acl_check_edit(get_class($this), 'en_fee', $member->id))
+				{
+					$form->input('entrance_fee')
+							->label('Entrance fee')
+							->help(help::hint('entrance_fee'))
+							->rules('valid_numeric')
+							->value($member->entrance_fee);
+				}
+				if ($this->acl_check_edit(get_class($this),'debit', $member->id))
+				{
+					$form->input('debt_payment_rate')
+							->label('Monthly instalment of entrance')
+							->help(help::hint('entrance_fee_instalment'))
+							->rules('valid_numeric')
+							->value($member->debt_payment_rate);
+				}
 			}
 		}
 		// additional information
@@ -3537,7 +3561,7 @@ class Members_Controller extends Controller
 					->selected($member->locked);
 		}
 		
-		if ($member->id != Member_Model::ASSOCIATION &&
+		if (Settings::get('registrations_enabled') && $member->id != Member_Model::ASSOCIATION &&
 			$this->acl_check_edit('Members_Controller', 'registration', $member->id))
 		{
 			$form->dropdown('registration')
@@ -3841,7 +3865,7 @@ class Members_Controller extends Controller
 						$member->locked = $form_data['locked'];
 					}
 
-					if ($member->id != Member_Model::ASSOCIATION &&
+					if (Settings::get('registrations_enabled') && $member->id != Member_Model::ASSOCIATION &&
 						$this->acl_check_edit('Members_Controller', 'registration', $member->id))
 					{
 						$member->registration = $form_data['registration'];
@@ -3874,7 +3898,7 @@ class Members_Controller extends Controller
 						$this->acl_check_edit(get_class($this), 'qos_rate',$member->id))
 						$member->speed_class_id = $form_data['speed_class'];
 
-					if (Settings::get('finance_enabled'))
+					if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
 					{
 						$entrance_fee_changed = FALSE;
 
@@ -3898,7 +3922,7 @@ class Members_Controller extends Controller
 					$member->save_throwable();
 
 					// entrance date, fee or debt payment has been changed => recalculate entrance fee's transfers
-					if (Settings::get('finance_enabled') && ($entrance_date_changed || $entrance_fee_changed || $debt_payment_rate_changed))
+					if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled') && ($entrance_date_changed || $entrance_fee_changed || $debt_payment_rate_changed))
 					{
 						Accounts_Controller::recalculate_entrance_fees($member->get_credit_account()->id);
 					}
@@ -4258,6 +4282,10 @@ class Members_Controller extends Controller
 	 */
 	public function registration_export($member_id = NULL)
 	{
+		// registrations are disabled
+		if (!Settings::get('registrations_enabled'))
+			Controller::error (ACCESS);
+		
 		// no parameter
 		if (!isset($member_id))
 			Controller::warning(PARAMETER);
@@ -4953,7 +4981,7 @@ class Members_Controller extends Controller
 		$filter_form->add('leaving_date')
 				->type('date');
 		
-		if (Settings::get('finance_enabled'))
+		if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
 		{
 			$filter_form->add('entrance_fee')
 					->type('number');
@@ -4961,9 +4989,12 @@ class Members_Controller extends Controller
 		
 		$filter_form->add('comment');
 		
-		$filter_form->add('registration')
+		if (Settings::get('registrations_enabled'))
+		{
+			$filter_form->add('registration')
 				->type('select')
 				->values(arr::bool());
+		}
 		
 		$filter_form->add('organization_identifier')
 				->callback('json/organization_identifier');

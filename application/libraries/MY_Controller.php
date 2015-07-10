@@ -822,7 +822,8 @@ class Controller extends Controller_Core
 		}
 		
 		// my transfers
-		if (Settings::get('finance_enabled') && $this->member_account_id &&
+		if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled') &&
+			$this->member_account_id &&
 		    ($this->acl_check_view('Accounts_Controller', 'transfers', $this->member_id) ||
 		    $this->acl_check_view('Members_Controller', 'currentcredit')))
 		{
@@ -845,7 +846,7 @@ class Controller extends Controller_Core
 		// my receipt vouchers
 		if ($this->member_id != Member_Model::ASSOCIATION &&
 				$this->session->get('user_type') == User_Model::MAIN_USER &&
-				Settings::get('finance_enabled') && 
+				Settings::get('finance_enabled') && Settings::get('vouchers_enabled') && 
 				$this->acl_check_view('Vouchers_Controller', 'vouchers', $this->member_id))
 		{
 			$menu->addItem(
@@ -1072,7 +1073,7 @@ class Controller extends Controller_Core
 				));
 		}
 		
-		if (Settings::get('finance_enabled') &&
+		if (Settings::get('finance_enabled') && Settings::get('vouchers_enabled') &&
 			$this->acl_check_view('Vouchers_Controller', 'vouchers'))
 		{
 			$menu->addItem(

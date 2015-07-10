@@ -851,6 +851,11 @@ class Settings_Controller extends Controller
 				->label('Default sequence for order number of members')
 				->add_button('sequences', 'add', Sequence_Model::TYPE_MEMBER);
 		
+		$this->form->checkbox('registrations_enabled')
+			->label('Registrations enabled')
+			->value(1)
+			->checked(Settings::get('registrations_enabled'));
+		
 		$this->form->group('Security');
 		
 		$this->form->input('security_password_length')
@@ -1128,6 +1133,30 @@ class Settings_Controller extends Controller
 				->options($arr_bank_accs)
 				->selected(Settings::get('default_bank_account'));
 		
+		$this->form->checkbox('credit_accounts_enabled')
+			->label('Credit accounts enabled')
+			->value(1)
+			->checked(Settings::get('credit_accounts_enabled'));
+		
+		$this->form->group('Vouchers');
+		
+		$this->form->checkbox('vouchers_enabled')
+			->label('Vouchers enabled')
+			->value(1)
+			->checked(Settings::get('vouchers_enabled'));
+		
+		$this->form->checkbox('create_voucher_for_member_fee_payment')
+				->checked(Settings::get('create_voucher_for_member_fee_payment'))
+				->label('Create vouchers for member fee payments by cash');
+		
+		$this->form->dropdown('member_fee_voucher_sequence')
+				->label('Sequence for member fee payment vouchers')
+				->options($arr_voucher_sequences)
+				->selected(Settings::get('member_fee_voucher_sequence'))
+				->add_button('sequences', 'add', Sequence_Model::TYPE_VOUCHER);
+		
+		$this->form->group('Invoicing');
+		
 		$this->form->textarea('invoice_text')
 				->label(__('Text on invoice'))
 				->value(Settings::get('invoice_text'))
@@ -1156,19 +1185,7 @@ class Settings_Controller extends Controller
 				->value('1')
 				->checked(Settings::get('deduct_fees_automatically_enabled'))
 				->label(__('Deduct fees automatically') . ' ' . 
-						help::hint('deduct_fees_automatically_enabled', $deduct_day));
-		
-		$this->form->checkbox('create_voucher_for_member_fee_payment')
-				->checked(Settings::get('create_voucher_for_member_fee_payment'))
-				->label('Create vouchers for member fee payments by cash');
-		
-		$this->form->dropdown('member_fee_voucher_sequence')
-				->label('Sequence for member fee payment vouchers')
-				->options($arr_voucher_sequences)
-				->selected(Settings::get('member_fee_voucher_sequence'))
-				->add_button('sequences', 'add', Sequence_Model::TYPE_VOUCHER);
-		
-		$this->form->group('Invoicing');
+						help::hint('deduct_fees_automatically_enabled', $deduct_day));		
 		
 		//fees
 		$this->form->checkbox('invoicing_fees_automatically_enabled')

@@ -63,7 +63,13 @@
 
 <table class="extended" cellspacing="0">
 	<tr>
-		<th><?php echo __('Price out of tax') ?></th>
+		<th><?php echo __('Items not subject to VAT') ?></th>
+		<td><?php echo number_format($price_no_vat, 2, ',', ' ') .
+				__(Settings::get('currency')) ?>
+		</td>
+	</tr>
+	<tr>
+		<th><?php echo __('Items subject to VAT') ?></th>
 		<td><?php echo number_format($price, 2, ',', ' ') . 
 							__(Settings::get('currency')) ?>
 		</td>
@@ -74,7 +80,7 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Tax') ?></th>
-		<td><?php echo number_format($price_vat - $price, 2, ',', ' ') ?></b> <?php echo __(Settings::get('currency')) ?></td>
+		<td><?php echo number_format($price_vat - $price - $price_no_vat, 2, ',', ' ') ?></b> <?php echo __(Settings::get('currency')) ?></td>
 	</tr>
 	<?php if ($phone_invoice_user->transfer_id): ?>
 	<tr>

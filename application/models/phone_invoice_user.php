@@ -259,7 +259,7 @@ class Phone_invoice_user_Model extends ORM
 									WHERE phone_invoice_user_id =piu.id AND private = 1)
 									+
 									(SELECT IFNULL(SUM( price ), 0)
-									FROM phone_thirdparty_pays
+									FROM phone_pays
 									WHERE phone_invoice_user_id =piu.id AND private = 1)
 									+
 									(SELECT IFNULL(SUM( price ), 0)
@@ -268,7 +268,7 @@ class Phone_invoice_user_Model extends ORM
 								) * (1 + vr.vat_rate)
 								+
 								(SELECT IFNULL(SUM( price ), 0)
-								FROM phone_pays
+								FROM phone_thirdparty_pays
 								WHERE phone_invoice_user_id =piu.id AND private = 1)
 							)';
 			$price_company = '(services_price + services_tax + fees_price + 
@@ -285,12 +285,12 @@ class Phone_invoice_user_Model extends ORM
 					user_id, phone_number, services_price, fees_price,
 					(services_price + services_tax) AS services_price_tax,
 					(fees_price + fees_tax) AS fees_price_tax,
-					(services_price + services_no_tax_price + fees_price) AS total_price,
+					(services_price + fees_price) AS total_price,
 					(services_tax + fees_tax) AS total_vat,
 					(services_price + services_tax + services_no_tax_price + fees_price + fees_tax) AS total_price_vat,
 					services_no_tax_price,
 					price_private,
-					$price_company AS price_company
+					$price_company AS price_company, IFNULL(SUM(tpp), 0) AS total_price_no_vat
 				FROM
 				(
 					SELECT piu.id, piu.transfer_id, piu.invoice_id,	
@@ -298,7 +298,7 @@ class Phone_invoice_user_Model extends ORM
 						CONCAT_WS(' ', u.name, u.surname) AS user_name, 
 						u.id AS user_id, IFNULL(c.value, piu.phone_number) AS phone_number,
 						services_price, services_no_tax_price, services_tax,
-						fees_price, fees_tax,
+						fees_price, fees_tax, tpp.price as tpp,
 						$price_private AS price_private
 					FROM phone_invoice_users piu
 					LEFT JOIN phone_invoices p ON p.id =  piu.phone_invoice_id
@@ -307,8 +307,13 @@ class Phone_invoice_user_Model extends ORM
 					LEFT JOIN users_contacts uc ON uc.contact_id = piu.contact_id
 					LEFT JOIN users u ON u.id = uc.user_id
 					LEFT JOIN vat_rates vr ON vr.id = p.vat_rate_id
+					LEFT JOIN (
+						SELECT phone_invoice_user_id as id, price
+						FROM phone_thirdparty_pays
+					) tpp ON tpp.id = piu.id
 					WHERE piu.phone_invoice_id = ? AND pgc.phone_group_id = ?
 				) a
+				GROUP BY phone_number
 				ORDER BY phone_number
 		", array($invoice_id, $phone_group_id));
 	}

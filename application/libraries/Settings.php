@@ -284,7 +284,17 @@ class Settings
 		'username_regex'					=> '/^[a-z][a-z0-9_]{4,}$/',
 		
 		// variable symbols are enabled by default
-		'variable_symbols_enabled'			=> 1
+		'variable_symbols_enabled'			=> 1,
+		
+		/**
+		 * VPN INVOICING SETTINGS
+		 */
+		
+		// text for invoice item with telecommunication services
+		'vpn_invoicing_telecommunication_services_text'	=> 'telecommunication services',
+		
+		// text for invoice item with third party services'
+		'vpn_invoicing_thirdparty_services_text' => 'third party services',
 	);
 	
 	/**

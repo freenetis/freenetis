@@ -329,7 +329,10 @@ class Phone_groups_Controller extends Controller
 
 		// create grid for invoices
 		$phone_invoice_user = new Phone_invoice_user_Model();
-		$invoices = $phone_invoice_user->get_all_invoices_for_group($phone_group->id);
+		
+		$phone_invoices = $phone_invoice_user->get_all_invoices_for_group(
+			$phone_group->id
+		);
 
 		$igrid = new Grid('phone_group_numbers', NULL, array
 		(
@@ -375,15 +378,25 @@ class Phone_groups_Controller extends Controller
 					->url('phone_invoices/show_group_details2/' . $phone_group->id);
 		}
 		
-		if ($this->acl_check_view('Invoices_Controller', 'invoices', $phone_group->member_id))
+		if ($this->acl_check_new('Phone_invoices_Controller', 'invoices', $phone_group->member_id))
 		{
 			$actions->add_action('invoice_id')
 					->icon_action('money')
 					->label('Show invoice')
 					->url('invoices/show');
 		}
+		
+		if ($this->acl_check_new('Phone_invoices_Controller', 'invoices', $phone_group->member_id))
+		{
+			$actions->add_action()
+					->icon_action('import')
+					->label('Generate invoice')
+					->url('phone_groups/generate_invoice/'.$phone_group->id)
+					->class('popup_link');
+		}
+		
 
-		$igrid->datasource($invoices);
+		$igrid->datasource($phone_invoices);
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
@@ -922,15 +935,87 @@ class Phone_groups_Controller extends Controller
 		$this->redirect('phone_groups/show/' . $phone_group->id);
 	}
 	
+	/**
+	 * Generates invoice for given phone group and phone invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $phone_group_id
+	 * @param integer $phone_invoice_id
+	 */
 	public function generate_invoice($phone_group_id = NULL, $phone_invoice_id = NULL)
 	{
+		// bad parameters
+		if (!$phone_group_id || !$phone_invoice_id)
+			Controller::warning (PARAMETER);
+		
 		$phone_group = new Phone_group_Model($phone_group_id);
+		
+		// record doesn't exist
+		if (!$phone_group->id)
+			Controller::error (RECORD);
 		
 		$phone_invoice = new Phone_invoice_Model($phone_invoice_id);
 		
-		$date_inv = date('Y-m-d');
+		// record doesn't exist
+		if (!$phone_invoice->id)
+			Controller::error (RECORD);
 		
-		Invoices_Controller::worker_generate_phone_group($phone_group, $phone_invoice, $date_inv);
+		// access control
+		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $phone_group->member_id))
+			Controller::error (ACCESS);
+		
+		$form = new Forge();
+		
+		$form->group('Basic data');
+		
+		$form->date('date_inv')
+			->label('Date of issue')
+			->rules('required');
+		
+		$form->submit('Submit');
+		
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			
+			try
+			{
+				$invoice_items_count = Invoices_Controller::worker_generate_phone_group(
+					$phone_group,
+					$phone_invoice,
+					date('Y-m-d', $form_data['date_inv'])
+				);
+
+				status::success('Invoice with %s items has been successfully generated.', TRUE, array($invoice_items_count));
+			}
+			catch (Exception $e)
+			{
+				status::error('Error - Cannot generate invoice.', $e);
+			}
+
+			$this->redirect('phone_groups/show/'.$phone_group->id);
+		}
+		else
+		{
+			$title = __('Generate invoice');
+
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('phone_groups/show_all', 'Phone groups',
+							$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+					->link('phone_groups/show/'.$phone_group->id,
+							$phone_group->name . ' (' . $phone_group->id . ')',
+							$this->acl_check_view('Phone_groups_Controller', 'phone_groups', $phone_group->member_id))
+					->text($title);
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->render(TRUE);
+		}
 	}
 	
 	/**

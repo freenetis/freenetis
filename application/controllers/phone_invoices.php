@@ -1382,9 +1382,13 @@ class Phone_invoices_Controller extends Controller
 		
 		$grid->field('phone_number')
 				->label(__('Phone number'));
-		
+
+		$grid->callback_field('total_price_no_vat')
+			->label(__('Items not subject to VAT'))
+			->callback('callback::money', 'print_zero', 'no_transfer');
+
 		$grid->callback_field('total_price')
-				->label(__('Total price without vat') . '&nbsp;' . help::hint('price_without_tax'))
+				->label(__('Items subject to VAT') . '&nbsp;' . help::hint('price_without_tax'))
 				->callback('callback::money', 'print_zero', 'no_transfer');
 		
 		$grid->callback_field('total_vat')
@@ -2341,8 +2345,9 @@ class Phone_invoices_Controller extends Controller
 			
 			$price = $phone_inv_user->services_price + 
 						$phone_inv_user->fees_price - $price_company;
-			$price_vat = $prices->phone_pays_private +
-							($prices->phone_calls_private +
+			$price_vat = $prices->phone_thirdparty_pays_private +
+							($prices->phone_pays_private +
+							$prices->phone_calls_private +
 							$prices->phone_fixed_calls_private +
 							$prices->phone_vpn_calls_private +
 							$prices->phone_connections_private +
@@ -2353,8 +2358,10 @@ class Phone_invoices_Controller extends Controller
 		else
 		{
 			$price = $phone_inv_user->services_price + $phone_inv_user->fees_price;
+			$price_no_vat = $prices->phone_thirdparty_pays_private;
 			$price_vat = $phone_inv_user->services_price + $phone_inv_user->fees_price + 
-						$phone_inv_user->services_tax + $phone_inv_user->fees_tax;
+						$phone_inv_user->services_tax + $phone_inv_user->fees_tax +
+						$prices->phone_thirdparty_pays_private;
 			$price_company = 0;
 			$price_private = $price;
 		}
@@ -2388,6 +2395,7 @@ class Phone_invoices_Controller extends Controller
 		$view->content->heading = $heading;
 		$view->content->price = $price;
 		$view->content->price_vat = $price_vat;
+		$view->content->price_no_vat = $price_no_vat;
 		$view->content->prices = $prices;
 		$view->content->price_company = $price_company;
 		$view->content->price_private = $price_private;

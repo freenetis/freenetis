@@ -41,6 +41,10 @@
 			<td><?php echo __('Billing period to')?></td>
 			<td><?php echo date::pretty($invoice->billing_period_to)?></td>
 		</tr>
+		<tr>
+			<td><?php echo __('VAT')?></td>
+			<td><?php echo $invoice->vat_rate->vat_rate_perc."%"?></td>
+		</tr>
 	</table>
 	<div class="space"></div>
 	<?php foreach($array AS $pn => $d): ?>
@@ -50,11 +54,11 @@
 			<td></td>
 		</tr>
 		<tr>
-			<td><?php echo __('Items with').' 0% '.__('VAT').': '.$d['data']['services_no_tax_price'].' '.Settings::get('currency')?></td>
+			<td><?php echo __('Items not subject to VAT').': '.$d['data']['services_no_tax_price'].' '.Settings::get('currency')?></td>
 			<td><?php echo __('Total price').': '.($d['data']['services_price']+$d['data']['services_no_tax_price']+$d['data']['fees_price']).' '.Settings::get('currency')?></td>
 		</tr>
 		<tr>
-			<td><?php echo __('Items with').' '.$invoice->vat_rate->vat_rate_perc.'% '.__('VAT').': '.($d['data']['services_price']+$d['data']['fees_price']).' '.Settings::get('currency')?></td>
+			<td><?php echo __('Items subject to VAT').': '.($d['data']['services_price']+$d['data']['fees_price']).' '.Settings::get('currency')?></td>
 			<td><?php echo __('Total price with VAT').': '.($d['data']['services_price']+$d['data']['services_tax']+$d['data']['services_no_tax_price']+$d['data']['fees_price']+$d['data']['fees_tax']).' '.Settings::get('currency')?></td>
 		</tr>
 	</table>

@@ -284,13 +284,96 @@ class Phone_groups_Controller extends Controller
 										$phone_group->member_id) ||
 			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices', 
 										$phone_group->member_id))
-			Controller::Error(ACCESS);
+		{
+			Controller::error(ACCESS);
+		}
 		
-		//get member
-		$member = new Member_Model($phone_group->member_id);
+		if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
+		{
+			$members_fee_model = new Members_fee_Model();
+			
+			$members_fees = $members_fee_model->get_all_members_fees_by_phone_group_id(
+				$phone_group->id
+			);
+			
+			// create grid for members fees
+			$members_fees_grid = new Grid('phone_group_numbers', NULL, array
+			(
+					'use_paginator'	=> false,
+					'use_selector'	=> false
+			));
+			
+			// access control
+			if ($this->acl_check_new('Members_Controller', 'fees', $phone_group->member_id))
+			{
+				$members_fees_grid->add_new_button(
+						'members_fees/add/'.$phone_group->member_id.'/85',
+						__('Add new'),
+						array('class' => 'popup_link')
+				);
+			}
+			
+			$members_fees_grid->field('id');
+			
+			$members_fees_grid->callback_field('fee_amount')
+					->label(__('Fee'))
+					->callback('callback::money');
+			
+			$members_fees_grid->callback_field('fee_name')
+					->label(__('Name'))
+					->callback('Members_fees_Controller::fee_name_field');
+			
+			$members_fees_grid->field('activation_date');
+			
+			$members_fees_grid->field('deactivation_date');
+			
+			$members_fees_grid->callback_field('status')
+					->class('center')
+					->callback('Members_fees_Controller::status_field');
+			
+			$members_fees_grid->callback_field('invoicing_period')
+					->label(__('Invoicing period'))
+					->callback('callback::invoicing_period_field');
+			
+			$actions = $members_fees_grid->grouped_action_field();
+			
+			// access control
+			if ($this->acl_check_view('Members_Controller', 'fees', $phone_group->member_id))
+			{
+				$actions->add_conditional_action()
+						->icon_action('show')
+						->condition('special_type_id_is_not_membership_interrupt')
+						->url('members_fees/show');
+			}
+			
+			// access control
+			if ($this->acl_check_edit('Members_Controller', 'fees', $phone_group->member_id))
+			{
+				$actions->add_conditional_action()
+						->icon_action('edit')
+						->condition('special_type_id_is_not_membership_interrupt')
+						->url('members_fees/edit')
+						->class('popup_link');
+			}
+
+			// access control
+			if ($this->acl_check_delete('Members_Controller', 'fees', $phone_group->member_id))
+			{
+				$actions->add_conditional_action()
+						->icon_action('delete')
+						->condition('special_type_id_is_not_membership_interrupt')
+						->url('members_fees/delete')
+						->class('delete_link');
+			}
+			
+			$members_fees_grid->datasource($members_fees);
+		}
 		
 		$phone_group_model = new Phone_group_Model();
-		$phone_numbers = $phone_group_model->get_numbers_in_group($phone_group->id);
+		
+		$phone_numbers = $phone_group_model->get_numbers_in_group(
+			$phone_group->id
+		);
 
 		// create grid for phone numbers
 		$ngrid = new Grid('phone_group_numbers', NULL, array
@@ -410,7 +493,8 @@ class Phone_groups_Controller extends Controller
 		$view->content = new View('phone_groups/show');
 		$view->content->headline = __('Show phone group');
 		$view->content->phone_group = $phone_group;
-		$view->content->member = $member;
+		$view->content->member = $phone_group->member;
+		$view->content->members_fees_grid = $members_fees_grid ? $members_fees_grid : '';
 		$view->content->ngrid = $ngrid;
 		$view->content->igrid = $igrid;
 		$view->render(TRUE);
@@ -421,65 +505,95 @@ class Phone_groups_Controller extends Controller
 	 * 
 	 * @author Jan Dubina
 	 */
-	public function add()
+	public function add($member_id = NULL, $type = NULL)
 	{
-		// access rights
-		if (!$this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
-			Controller::Error(ACCESS);
+		// member is set
+		if ($member_id)
+		{
+			// bad parameter
+			if (!is_numeric($member_id))
+				Controller::warning (ACCESS);
+			
+			$member = new Member_Model($member_id);
+			
+			// record doesn't exist
+			if (!$member->id)
+				Controller::error (RECORD);
+			
+			// access rights
+			if (!$this->acl_check_new('Phone_groups_Controller', 'phone_groups', $member->id))
+				Controller::error(ACCESS);
+			
+			$name = $member->name;
+		}
+		else
+		{
+		
+			// access rights
+			if (!$this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
+				Controller::error(ACCESS);
 
-		//get members
-		$member_model = new Member_Model();
-		$members = $member_model->get_members_without_phone_group()->as_array();
-		
-		$arr_members = array
-		(
-			NULL => '----- '.__('Select member').' -----'
-		);
-		
-		foreach ($members as $member)
-			$arr_members[$member->id] = $member->name;
+			//get members
+			$member_model = new Member_Model();
+			$members = $member_model->get_members_without_phone_group()->as_array();
+
+			$arr_members = array
+			(
+				NULL => '----- '.__('Select member').' -----'
+			);
+
+			foreach ($members as $member)
+				$arr_members[$member->id] = $member->name;
+			
+			$name = '';
+		}
 		
 		//get phone group types
 		$types = Phone_group_Model::get_types();
+		
+		// type is set
+		if ($type)
+		{
+			// unknown type
+			if (!array_key_exists($type, $types))
+				Controller::error (RECORD);
+		}
 		
 		// creates form
 		$this->form = new Forge();
 
 		$this->form->group('Basic information');
-
-		$this->form->dropdown('member_id')
-			->label('Member')
-			->rules('required')
-			->options($arr_members)
-			->style('width:200px');
+		
+		if (!$member_id)
+		{
+			$this->form->dropdown('member_id')
+				->label('Member')
+				->rules('required')
+				->options($arr_members)
+				->style('width:200px');
+		}
+		else
+		{
+			$this->form->hidden('member_id')
+				->value($member_id);
+		}
 
 		$this->form->input('name')
-				->rules('required|length[3,200]');
+				->rules('required|length[3,200]')
+				->value($name);
 		
-		$this->form->dropdown('type')
+		if (!$type)
+		{
+			$this->form->dropdown('type')
 				->rules('required')
 				->options($types)
 				->style('width:200px');
-		
-		$account_assignments = array
-		(
-			NULL => '----- ' . __('Select account assignment') . ' -----'
-		) + ORM::factory('account_assignment')->select_list();
-		
-		$orders = array
-		(
-			NULL => '----- ' . __('Select order') . ' -----'
-		) + ORM::factory('order')->select_list();
-		
-		$this->form->dropdown('account_assignment_id')
-			->options($account_assignments)
-			->label('Account assignment')
-			->add_button('account_assignments');
-		
-		$this->form->dropdown('order_id')
-			->options($orders)
-			->label('Order2')
-			->add_button('orders');
+		}
+		else
+		{
+			$this->form->hidden('type')
+				->value($type);
+		}
 
 		$this->form->submit('Add');
 		
@@ -499,17 +613,6 @@ class Phone_groups_Controller extends Controller
 				$phone_group->name = $form_data['name'];
 				$phone_group->member_id = $form_data['member_id'];
 				$phone_group->type = $form_data['type'];
-				
-				if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
-				{
-					$phone_group->account_assignment_id = $form_data['account_assignment_id'];
-					$phone_group->order_id = $form_data['order_id'];
-				}
-				else
-				{
-					$phone_group->account_assignment_id = NULL;
-					$phone_group->order_id = NULL;
-				}
 				
 				$phone_group->save_throwable();
 				
@@ -597,28 +700,6 @@ class Phone_groups_Controller extends Controller
 				->options($types)
 				->style('width:200px')
 				->selected($phone_group->type);
-		
-		$account_assignments = array
-		(
-			NULL => '----- ' . __('Select account assignment') . ' -----'
-		) + ORM::factory('account_assignment')->select_list();
-		
-		$orders = array
-		(
-			NULL => '----- ' . __('Select order') . ' -----'
-		) + ORM::factory('order')->select_list();
-		
-		$this->form->dropdown('account_assignment_id')
-			->options($account_assignments)
-			->selected($phone_group->account_assignment_id)
-			->label('Account assignment')
-			->add_button('account_assignments');
-		
-		$this->form->dropdown('order_id')
-			->options($orders)
-			->selected($phone_group->order_id)
-			->label('Order2')
-			->add_button('orders');
 
 		$this->form->submit('Edit');
 
@@ -634,17 +715,6 @@ class Phone_groups_Controller extends Controller
 				$phone_group->name = $form_data['name'];
 				$phone_group->member_id = $form_data['member_id'];
 				$phone_group->type = $form_data['type'];
-				
-				if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
-				{
-					$phone_group->account_assignment_id = $form_data['account_assignment_id'];
-					$phone_group->order_id = $form_data['order_id'];
-				}
-				else
-				{
-					$phone_group->account_assignment_id = NULL;
-					$phone_group->order_id = NULL;
-				}
 				
 				$phone_group->save_throwable();
 				
@@ -723,20 +793,6 @@ class Phone_groups_Controller extends Controller
 		$filter_form->add('type')
 				->type('select')
 				->values(Phone_group_Model::get_types());
-		
-		$filter_form->add('account_assignment_id')
-				->type('select')
-				->label('Account assignment')
-				->values(
-					ORM::factory('account_assignment')->select_list()
-				);
-		
-		$filter_form->add('order_id')
-				->type('select')
-				->label('Order2')
-				->values(
-					ORM::factory('order')->select_list()
-				);
 		
 		return $filter_form;
 	}

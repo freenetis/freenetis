@@ -33,8 +33,15 @@ class Fee_Model extends ORM
 	/** special type constants */
 	const MEMBERSHIP_INTERRUPT = 1;
 
-	protected $belongs_to = array('type' => 'enum_type');
-	protected $has_many = array('members_fees');
+	protected $belongs_to = array
+	(
+		'type' => 'enum_type'
+	);
+	
+	protected $has_many = array
+	(
+		'members_fees'
+	);
 
 	/**
 	 * Returns all fees with translated type names

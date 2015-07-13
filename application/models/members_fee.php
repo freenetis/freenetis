@@ -28,19 +28,19 @@
  * @property Account_assignment_Model $account_assignment
  * @property integer $order_id
  * @property Order_Model $order
+ * @property integer $speed_class_id
+ * @property Speed_class_Model $speed_class
  * @property integer $phone_group_id
  * @property Phone_group_Model $phone_group
  * @property date $activation_date
  * @property date $deactivation_date
+ * @property double $fee_amount
  * @property integer $priority
  * @property boolean $invoicing
  * @property boolean $invoicing_auto
  * @property integer $invoicing_period
  * @property integer $invoicing_type
  * @property string $comment
- * @property double $fee_amount
- * @property integer $speed_class_id
- * @property Speed_class_Model $speed_class
  * @property ORM_Iterator $membership_interrupts
  */
 class Members_fee_Model extends ORM
@@ -476,5 +476,28 @@ class Members_fee_Model extends ORM
 		}
 		
 		return $months;
+	}
+	
+	/**
+	 * Returns all members fees belongs to given phone group
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $phone_group_id
+	 * @return MySQL_Iterator
+	 */
+	public function get_all_members_fees_by_phone_group_id ($phone_group_id)
+	{
+		return $this->db->query("
+			SELECT 
+				mf.*,
+				f.readonly,
+				f.name AS fee_name,
+				f.type_id AS fee_type_id,
+				f.special_type_id
+			FROM members_fees mf
+			JOIN fees f ON mf.fee_id = f.id
+			WHERE mf.phone_group_id = ?
+			ORDER BY mf.activation_date
+		", array($phone_group_id));
 	}
 }

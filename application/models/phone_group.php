@@ -21,22 +21,19 @@
  * @property Member_model $member
  * @property string $name
  * @property integer $type
- * @property integer $account_assignment_id
- * @property Account_assignment_Model $account_assignment
- * @property integer $order_id
- * @property Order_Model $order
  * @property ORM_Iterator $contacts
  */
 class Phone_group_Model extends ORM
 {	
     protected $belongs_to = array
 	(
-		'account_assignment',
 		'member',
-		'order'
 	);
 	
-	protected $has_and_belongs_to_many = array('phone_groups_contacts' => 'contacts');
+	protected $has_and_belongs_to_many = array
+	(
+		'phone_groups_contacts' => 'contacts'
+	);
 
 	/* Type: company */
 	const TYPE_COMPANY = 1;
@@ -108,8 +105,7 @@ class Phone_group_Model extends ORM
 				FROM
 				(
 					SELECT
-						pgr.id, name, member_id, member_name, type,
-						account_assignment_id, order_id
+						pgr.id, name, member_id, member_name, type
 					FROM phone_groups pgr
 					LEFT JOIN
 					(
@@ -155,8 +151,7 @@ class Phone_group_Model extends ORM
 				FROM
 				(
 					SELECT
-						pgr.id, name, member_id, member_name, type,
-						account_assignment_id, order_id
+						pgr.id, name, member_id, member_name, type
 					FROM phone_groups pgr
 					LEFT JOIN
 					(

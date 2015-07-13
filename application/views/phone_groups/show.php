@@ -31,27 +31,15 @@
 		<th><?php echo __('Type') ?></th>
 		<td><?php echo callback::phone_group_type_field($phone_group, 'type') ?></td>
 	</tr>
-	<?php if ($phone_group->account_assignment_id): ?>
-	<tr>
-		<th><?php echo __('Account assignment') ?></th>
-		<td><?php echo html::anchor(
-			'account_assignments/show/'.$phone_group->account_assignment_id,
-			$phone_group->account_assignment->name
-		) ?></td>
-	</tr>
-	<?php endif ?>
-	<?php if ($phone_group->order_id): ?>
-	<tr>
-		<th><?php echo __('Order2') ?></th>
-		<td><?php echo html::anchor(
-			'orders/show/'.$phone_group->order_id,
-			$phone_group->order->name
-		) ?></td>
-	</tr>
-	<?php endif ?>
 </table><br />
 
 <div class="clear"></div>
+
+<?php if ($members_fees_grid != ''): ?>
+<br /><br />
+<h3><?php echo __('Tariffs') ?></h3>
+<?php echo $members_fees_grid ?>
+<?php endif ?>
 	
 <br /><br />
 <h3><?php echo __('Phone numbers in group') ?></h3>

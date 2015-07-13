@@ -373,7 +373,8 @@ class Json_Controller extends Controller
 			'from' =>	$fee_model->from,
 			'to' =>		$fee_model->to,
 			'type' =>	$fee_model->type_id,
-			'default_duration' => $fee_model->default_duration
+			'default_duration' => $fee_model->default_duration,
+			'fee' => $fee_model->fee
 		);
 
 		echo json_encode($fee);

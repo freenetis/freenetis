@@ -25,7 +25,7 @@ echo implode(' | ', $links);
 	</tr>
 	<tr>
 		<th><?php echo __('Fee') ?></th>
-		<td><?php echo $members_fee->fee->fee ?> <?php echo Settings::get('currency') ?></td>
+		<td><?php echo $members_fee->fee_amount ?> <?php echo Settings::get('currency') ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Activation date') ?></th>

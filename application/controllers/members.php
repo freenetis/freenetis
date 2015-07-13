@@ -2673,7 +2673,7 @@ class Members_Controller extends Controller
 		
 		$form->group('Additional information');
 		
-		$speed_class = new Speed_class_Model();
+		/*$speed_class = new Speed_class_Model();
 		$speed_classes = array(NULL => '') + $speed_class->select_list();
 		$default_speed_class = $speed_class->get_members_default_class();
 			
@@ -2681,7 +2681,7 @@ class Members_Controller extends Controller
 				->options($speed_classes)
 				->selected($default_speed_class ? $default_speed_class->id : NULL)
 				->add_button('speed_classes')
-				->style('width:200px');
+				->style('width:200px');*/
 		
 		$form->date('birthday')
 				->label('Birthday')
@@ -2898,7 +2898,7 @@ class Members_Controller extends Controller
 						$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
 					}
 
-					$member->speed_class_id = $form_data['speed_class'];
+					//$member->speed_class_id = $form_data['speed_class'];
 
 					if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
 					{
@@ -3519,13 +3519,13 @@ class Members_Controller extends Controller
 		if ($this->acl_check_edit(get_class($this), 'qos_ceil', $member->id) &&
 			$this->acl_check_edit(get_class($this), 'qos_rate', $member->id))
 		{
-			$speed_classes = array(NULL => '') + ORM::factory('speed_class')->select_list();
+			/*$speed_classes = array(NULL => '') + ORM::factory('speed_class')->select_list();
 			
 			$form->dropdown('speed_class')
 					->options($speed_classes)
 					->selected($member->speed_class_id)
 					->add_button('speed_classes')
-					->style('width:200px');
+					->style('width:200px');*/
 		}
 		
 		$form->input('allowed_subnets_count')
@@ -3894,9 +3894,9 @@ class Members_Controller extends Controller
 					if ($this->acl_check_edit(get_class($this),'name',$member->id))
 						$member->name = $form_data['membername'];
 
-					if ($this->acl_check_edit(get_class($this), 'qos_ceil',$member->id) &&
+					/*if ($this->acl_check_edit(get_class($this), 'qos_ceil',$member->id) &&
 						$this->acl_check_edit(get_class($this), 'qos_rate',$member->id))
-						$member->speed_class_id = $form_data['speed_class'];
+						$member->speed_class_id = $form_data['speed_class'];*/
 
 					if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
 					{

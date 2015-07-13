@@ -19,7 +19,15 @@
 class callback
 {
 	/************** Callbacks for global use **********************************/
-	
+
+	/**
+	 *
+	 */
+	public static function aggregation($item, $name)
+	{
+		echo "1:".$item->aggregation;
+	}
+
 	/**
 	 * Callback function to print boolean as word (yes or no)
 	 * 

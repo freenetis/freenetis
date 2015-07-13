@@ -23,13 +23,14 @@
  * @property integer $d_rate
  * @property integer $u_ceil
  * @property integer $u_rate
+ * @property integer $aggregation
  * @property boolean $regular_member_default
  * @property boolean $applicant_default
  * @property Member_Model $member
  */
 class Speed_class_Model extends ORM
 {
-	protected $has_many = array('members');
+	protected $has_many = array('members', 'members_fees');
 	
 	/**
 	 * Gets all speed classes
@@ -44,7 +45,8 @@ class Speed_class_Model extends ORM
 				COUNT(m.id) AS members_count,
 				GROUP_CONCAT(m.name SEPARATOR '\n') AS members_names
 			FROM speed_classes sc
-			LEFT JOIN members m ON m.speed_class_id = sc.id
+			LEFT JOIN members_fees mf ON mf.speed_class_id = sc.id
+			LEFT JOIN members m ON m.id = mf.member_id
 			GROUP BY sc.id
 			ORDER BY members_count DESC
 		");
@@ -68,12 +70,13 @@ class Speed_class_Model extends ORM
 		
 		return $this->db->query("
 			SELECT m.id AS member_id, ip.ip_address, u.login AS user_login
-			FROM members m
+			FROM members_fees mf
+			JOIN members m ON mf.member_id = m.id
 			JOIN users u ON u.member_id = m.id
 			LEFT JOIN devices d ON d.user_id = u.id
 			LEFT JOIN ifaces i ON i.device_id = d.id
 			JOIN ip_addresses ip ON ip.iface_id = i.id OR ip.member_id = m.id
-			WHERE m.speed_class_id = ? $assoc
+			WHERE mf.speed_class_id = ? $assoc
 			GROUP BY ip.ip_address
 			ORDER BY m.id, ip.id
 		", $class_id);

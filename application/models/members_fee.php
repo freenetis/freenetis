@@ -38,6 +38,9 @@
  * @property integer $invoicing_period
  * @property integer $invoicing_type
  * @property string $comment
+ * @property double $fee_amount
+ * @property integer $speed_class_id
+ * @property Speed_class_Model $speed_class
  * @property ORM_Iterator $membership_interrupts
  */
 class Members_fee_Model extends ORM
@@ -50,6 +53,7 @@ class Members_fee_Model extends ORM
 		'member',
 		'order',
 		'phone_group',
+		'speed_class'
 	);
 	
 	protected $has_many = array
@@ -178,7 +182,7 @@ class Members_fee_Model extends ORM
 					mf.invoicing_type,
 					m.name AS member_name,
 					f.type_id AS type,
-					f.fee,
+					mf.fee_amount,
 					f.name,
 					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
 					IFNULL(mf.order_id, '') AS order_id
@@ -257,7 +261,7 @@ class Members_fee_Model extends ORM
 		return $this->db->query("
 				SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
 					IFNULL(t.translated_term,et.value) AS fee_type_name,
-					f.name AS fee_name, f.fee AS fee_fee, 1 AS status,
+					f.name AS fee_name, mf.fee_amount AS fee_fee, 1 AS status,
 					f.special_type_id
 				FROM members_fees mf
 				LEFT JOIN fees f ON mf.fee_id = f.id

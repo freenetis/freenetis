@@ -76,6 +76,9 @@ class Speed_classes_Controller extends Controller
 				->label('QoS rate')
 				->help(help::hint('qos_rate'))
 				->callback('callback::speed_class_rate_field');
+
+		$grid->callback_field('aggregation')
+				->callback('callback::aggregation');
 		
 		$grid->callback_field('members_count')
 				->callback('callback::count_field', 'members_names')
@@ -165,6 +168,10 @@ class Speed_classes_Controller extends Controller
 				->label('QoS rate')
 				->help(help::hint('qos_rate'))
 				->rules('required|valid_speed_size');
+
+		$form->input('aggregation')
+				->rules('required|valid_aggregation')
+				->value('1:10');
 		
 		$form->submit('Add');
 		
@@ -189,9 +196,10 @@ class Speed_classes_Controller extends Controller
 				$u_rate = substr($u_rate, 0, strpos($u_rate, '/'));
 				$d_rate = substr($d_rate, strpos($d_rate, '/') + 1);
 			}
-			
+
 			try
 			{
+				preg_match ("/^1:([0-9]+)$/i", $form_data['aggregation'], $out);
 				$speed_class->transaction_start();
 				
 				$speed_class->name = $form_data['name'];
@@ -199,6 +207,7 @@ class Speed_classes_Controller extends Controller
 				$speed_class->u_ceil = network::str2bytes($u_ceil);
 				$speed_class->d_rate = network::str2bytes($d_rate);
 				$speed_class->u_rate = network::str2bytes($u_rate);
+				$speed_class->aggregation = $out[1];
 				$speed_class->save_throwable();
 				
 				$speed_class->transaction_commit();
@@ -289,6 +298,10 @@ class Speed_classes_Controller extends Controller
 				->help(help::hint('qos_rate'))
 				->rules('required|valid_speed_size')
 				->value($rate);
+
+		$form->input('aggregation')
+				->rules('required|valid_aggregation')
+				->value('1:'.$sc->aggregation);
 		
 		$form->submit('Update');
 		
@@ -315,6 +328,7 @@ class Speed_classes_Controller extends Controller
 			
 			try
 			{
+				preg_match ("/^1:([0-9]+)$/i", $form_data['aggregation'], $out);
 				$sc->transaction_start();
 				
 				$sc->name = $form_data['name'];
@@ -322,6 +336,7 @@ class Speed_classes_Controller extends Controller
 				$sc->u_ceil = network::str2bytes($u_ceil);
 				$sc->d_rate = network::str2bytes($d_rate);
 				$sc->u_rate = network::str2bytes($u_rate);
+				$sc->aggregation = $out[1];
 				$sc->save_throwable();
 				
 				$sc->transaction_commit();

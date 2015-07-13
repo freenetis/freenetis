@@ -114,7 +114,8 @@ class Members_fees_Controller extends Controller
 		$grid->order_callback_field('type')
 			->callback('type_field');
 		
-		$grid->order_callback_field('fee')
+		$grid->order_callback_field('fee_amount')
+			->label('Fee')
 			->callback('money');
 		
 		$grid->order_callback_field('name');
@@ -398,7 +399,7 @@ class Members_fees_Controller extends Controller
 			Controller::error (ACCESS);
 		
 		$title = __('Show detail of tariff');
-		
+
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('members/show_all', 'Members',
@@ -584,6 +585,30 @@ class Members_fees_Controller extends Controller
 		) + ORM::factory('fee')->select_list_without_membership_interrupt(
 			$fee_type_id
 		);
+
+		$sc = new Speed_class_Model();
+		$speed_classes = array
+		(
+			NULL => '---- ' .__('Select speed class') . ' -----'
+		);
+
+		foreach ($sc->find_all() AS $class)
+		{
+			$ceil = network::speed($class->d_ceil);
+			//$rate = network::speed($class->d_rate);
+
+			if ($class->d_ceil != $class->u_ceil)
+			{
+				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
+			}
+
+			/*if ($class->d_rate != $class->u_rate)
+			{
+				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
+			}*/
+
+			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
+		}
 		
 		$form = new Forge();
 		
@@ -603,19 +628,27 @@ class Members_fees_Controller extends Controller
 				->options($fee_types);
 		}
 
-		$form->input('fee')
-			->style('width:45px; margin-right: 5px;')
-			->rules('valid_numeric')
-			->class('join1');
-		
 		$form->dropdown('fee_id')
-			->style('width:330px')
-			->class('join2')
+			->style('width: 320px')
 			->options($fees)
 			->label('Fee')
 			->rules('required')
 			->callback(array($this, 'valid_fee'))
 			->add_button('fees');
+
+		$form->input('fee')
+			->label('Amount')
+			->rules('required|valid_numeric');
+
+		$form->dropdown('speedclass_id')
+		->style('width: 320px')
+		->options($speed_classes)
+		->label('Speed class');
+
+		if ($fee_type_id == 82) // 82 is value of internet in fees types enum
+		{
+			$form->inputs['speedclass_id']->rules('required');
+		}
 		
 		$form->date('activation_date')
 			->label('Activation date')
@@ -676,19 +709,30 @@ class Members_fees_Controller extends Controller
 			->add_button('orders');
 		
 		$form->submit('Submit');
-		
+
+		if ($_POST && isset($_POST['fee_id']))
+		{
+			$fee = new Fee_Model($_POST['fee_id']);
+			if ($fee->type_id == 82) // 82 is value of internet in fees types enum
+			{
+				$form->inputs['speedclass_id']->rules('required');
+			}
+		}
+
 		// form is validate
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
 			
 			$members_fee = new Members_fee_Model();
-			
+
 			try
 			{
 				$members_fee->transaction_start();
 				
 				$members_fee->fee_id = $form_data['fee_id'];
+				$members_fee->fee_amount = $form_data['fee'];
+				$members_fee->speed_class_id = $form_data['speedclass_id'];
 				
 				if ($member_id)
 					$members_fee->member_id = $member_id;
@@ -778,6 +822,30 @@ class Members_fees_Controller extends Controller
 		) + ORM::factory('fee')->select_list_without_membership_interrupt(
 			$fee_type_id
 		);
+
+		$sc = new Speed_class_Model();
+		$speed_classes = array
+		(
+			NULL => '---- ' .__('Select speed class') . ' -----'
+		);
+
+		foreach ($sc->find_all() AS $class)
+		{
+			$ceil = network::speed($class->d_ceil);
+			//$rate = network::speed($class->d_rate);
+
+			if ($class->d_ceil != $class->u_ceil)
+			{
+				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
+			}
+
+			/*if ($class->d_rate != $class->u_rate)
+			{
+				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
+			}*/
+
+			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
+		}
 		
 		$form = new Forge();
 		
@@ -787,20 +855,29 @@ class Members_fees_Controller extends Controller
 			->options($fee_types)
 			->selected($fee_type_id);
 
-		$form->input('fee')
-			->style('width:45px; margin-right: 5px;')
-			->rules('valid_numeric')
-			->class('join1');
-
 		$form->dropdown('fee_id')
-			->style('width:260px')
-			->class('join2')
 			->options($fees)
 			->selected($members_fee->fee->id)
 			->label('Fee')
 			->rules('required')
 			->callback(array($this, 'valid_fee'))
 			->add_button('fees');
+
+		$form->input('fee')
+			->label('Amount')
+			->rules('required|valid_numeric')
+			->value($members_fee->fee_amount);
+
+		$form->dropdown('speedclass_id')
+			->style('width: 320px')
+			->options($speed_classes)
+			->label('Speed class')
+			->value($members_fee->speed_class_id);
+
+		if ($members_fee->fee->type_id == 82)   // 82 is value of internet in fees types enum
+		{
+			$form->inputs['speedclass_id']->rules('required');
+		}
 		
 		$form->date('activation_date')
 			->label('Activation date')
@@ -869,7 +946,16 @@ class Members_fees_Controller extends Controller
 			->add_button('orders');
 		
 		$form->submit('Submit');
-		
+
+		if ($_POST && isset($_POST['fee_id']))
+		{
+			$fee = new Fee_Model($_POST['fee_id']);
+			if ($fee->type_id == 82) // 82 is value of internet in fees types enum
+			{
+				$form->inputs['speedclass_id']->rules('required');
+			}
+		}
+
 		// form is validate
 		if ($form->validate())
 		{
@@ -880,12 +966,15 @@ class Members_fees_Controller extends Controller
 				$members_fee->transaction_start();
 
 				$members_fee->fee_id = $form_data['fee_id'];
+				$members_fee->fee_amount = $form_data['fee'];
 				
 				$members_fee->activation_date = date('Y-m-d', $form_data['activation_date']);
 				$members_fee->deactivation_date = date('Y-m-d', $form_data['deactivation_date']);
 				$members_fee->comment = $form_data['comment'];
 				
 				$members_fee->invoicing = $form_data['invoicing'];
+
+				$members_fee->speed_class_id = $form_data['speedclass_id'];
 				
 				if ($members_fee->invoicing)
 				{
@@ -1044,7 +1133,8 @@ class Members_fees_Controller extends Controller
 					->get_values(Enum_type_Model::FEE_TYPE_ID)
 			);
 		
-		$filter_form->add('fee')
+		$filter_form->add('fee_amount')
+			->label('Fee')
 			->type('number');
 		
 		$filter_form->add('name');

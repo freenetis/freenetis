@@ -435,11 +435,13 @@ class Js_Controller extends Controller
 	private function _js_members_fees_add()
 	{
 		$this->views['members_fees_add'] = View::factory('js/__pieces/members_fees');
+		$this->views['members_fees_add']->types = ORM::factory('fee')->select_list('id', 'type_id');
 	}
 
 	private function _js_members_fees_edit()
 	{
 		$this->views['members_fees_edit'] = View::factory('js/__pieces/members_fees');
+		$this->views['members_fees_edit']->types = ORM::factory('fee')->select_list('id', 'type_id');
 	}
 		
 	private function _js_members_show()

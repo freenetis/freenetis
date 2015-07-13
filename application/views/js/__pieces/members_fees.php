@@ -10,58 +10,70 @@
 if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
-	
+	var fee_types = {
+		<?php
+		foreach ($types AS $id => $type)
+		{
+			echo "$id: $type,";
+		}
+		?>
+	};
+
 	$("#fee_type").live('change', function (){
-		
+		var par = $(this).parent().parent().parent();
 		var type = $(this).val();
-		$("#fee").val("");
+		par.find("#fee").val("");
 
 		$.getJSON("<?php echo url_lang::base() ?>json/get_fees_by_type/", {'type': type}, function (data){
 			
 			var first_option = $("#fee_id option:first").clone();
-			$("#fee_id").html(first_option);
+			par.find("#fee_id").html(first_option);
 			
 			$.each(data, function (index, fee){
-				$("#fee_id").append('<option value="' + fee.id + '">' + fee.name + '</option>');
+				par.find("#fee_id").append('<option value="' + fee.id + '">' + fee.name + '</option>');
 			});
 		});		
 	});
 
 	var $fee_loading = null;
 
-	$('#fee').live('keyup', function(){
+	$('#fee_id').live('change keyup', function(){
+		var par = $(this).parent().parent().parent();
 		if ($fee_loading != null)
 		{
 			$fee_loading.abort();
 		}
 		var value = $(this).val();
-		var type = $("#fee_type").val();
+
+		if (fee_types[value] == 82)     // 82 is value of internet in fees types enum
+		{
+			par.find("th.speedclass_id").addClass('label_required');
+			par.find("#speedclass_id").addClass('required');
+			par.find("#speedclass_id").parent().parent().show();
+		}
+		else
+		{
+			par.find("th.speedclass_id").removeClass('label_required');
+			par.find("#speedclass_id").removeClass('required');
+			par.find("#speedclass_id").parent().parent().hide();
+		}
 
 		// reload devices templates
-		$('#fee_id').html('<option><?php echo __('Loading data, please wait') ?>...</option>');
 
-		$fee_loading = $.getJSON('<?php echo url_lang::base() ?>json/get_fees_by_fee/', {'fee': value, 'type': type}, function(data)
+		$fee_loading = $.getJSON('<?php echo url_lang::base() ?>json/get_fee_by_id/', {'id': value}, function(data)
 		{
-			var options = [];
-			var select = "";
-
-			options.push('<option value="">---- <?php echo __('Select fee') ?> ----</option>');
-
-			if (count(data) == 1)
+			if (typeof data.fee === 'undefined')
 			{
-				select = "selected=selected";
+				$('#fee').val('');
 			}
-
-			$.each(data, function(key, val)
+			else
 			{
-				options.push('<option '+select+' value="' + val.id + '">' + val.name + '</option>');
-			});
-
-			$('#fee_id').html(options.join(''));
+				$('#fee').val(data.fee);
+			}
 
 			$fee_loading = null;
 		});
-	});
+	}).change();
 	
 	$("#invoicing").live('change', function (){
 		var invoicing = $(this).is(':checked');

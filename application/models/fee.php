@@ -324,7 +324,7 @@ class Fee_Model extends ORM
 		}
 		else
 		{
-			$fees = $this->orderby('from')
+			$fees = $this->orderby('name')
 				->find_all();
 		}
 		

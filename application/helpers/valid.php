@@ -12,6 +12,18 @@
 class valid {
 
 	/**
+	 * Checks whether string is valid aggregation (eg. in format 1:100)
+	 *
+	 * @author David Raška
+	 * @param type $str
+	 * @return type
+	 */
+	public static function aggregation ($str)
+	{
+		return preg_match ("/^1:([0-9]+)$/i", $str);
+	}
+
+	/**
 	 * Validate email, commonly used characters only
 	 *
 	 * @param   string   email address

@@ -336,13 +336,13 @@ class Registration_Controller extends Controller
 					}
 
 					// speed class
-					$speed_class_model = new Speed_class_Model();
+					/*$speed_class_model = new Speed_class_Model();
 					$default_speed_class = $speed_class_model->get_applicants_default_class();
 
 					if ($default_speed_class)
 					{
 						$member->speed_class_id = $default_speed_class->id;
-					}
+					}*/
 
 					$member->name = ($form_data['membername'] != '') ?
 							$form_data['membername'] : $user->name . ' ' . $user->surname;

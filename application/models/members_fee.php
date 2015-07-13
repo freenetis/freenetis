@@ -28,6 +28,8 @@
  * @property Account_assignment_Model $account_assignment
  * @property integer $order_id
  * @property Order_Model $order
+ * @property integer $phone_group_id
+ * @property Phone_group_Model $phone_group
  * @property date $activation_date
  * @property date $deactivation_date
  * @property integer $priority
@@ -40,8 +42,20 @@
  */
 class Members_fee_Model extends ORM
 {
-	protected $belongs_to = array('fee', 'member');
-	protected $has_many = array('membership_interrupts');
+	protected $belongs_to = array
+	(
+		'account_assignment',
+		'contract',
+		'fee',
+		'member',
+		'order',
+		'phone_group',
+	);
+	
+	protected $has_many = array
+	(
+		'membership_interrupts'
+	);
 
 	/** Type of invoicing: Forward */
 	const TYPE_FORWARD = 1;

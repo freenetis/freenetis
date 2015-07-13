@@ -645,7 +645,13 @@ class Members_fees_Controller extends Controller
 		->options($speed_classes)
 		->label('Speed class');
 
-		if ($fee_type_id == 82) // 82 is value of internet in fees types enum
+		$internet_enum = ORM::factory('enum_type')->get_type_id
+		(
+			'internet',
+			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
+		);
+
+		if ($fee_type_id == $internet_enum)
 		{
 			$form->inputs['speedclass_id']->rules('required');
 		}
@@ -713,7 +719,7 @@ class Members_fees_Controller extends Controller
 		if ($_POST && isset($_POST['fee_id']))
 		{
 			$fee = new Fee_Model($_POST['fee_id']);
-			if ($fee->type_id == 82) // 82 is value of internet in fees types enum
+			if ($fee->type_id == $internet_enum)
 			{
 				$form->inputs['speedclass_id']->rules('required');
 			}
@@ -874,7 +880,13 @@ class Members_fees_Controller extends Controller
 			->label('Speed class')
 			->value($members_fee->speed_class_id);
 
-		if ($members_fee->fee->type_id == 82)   // 82 is value of internet in fees types enum
+		$internet_enum = ORM::factory('enum_type')->get_type_id
+		(
+			'internet',
+			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
+		);
+
+		if ($fee_type_id == $internet_enum)
 		{
 			$form->inputs['speedclass_id']->rules('required');
 		}
@@ -950,7 +962,7 @@ class Members_fees_Controller extends Controller
 		if ($_POST && isset($_POST['fee_id']))
 		{
 			$fee = new Fee_Model($_POST['fee_id']);
-			if ($fee->type_id == 82) // 82 is value of internet in fees types enum
+			if ($fee->type_id == $internet_enum)
 			{
 				$form->inputs['speedclass_id']->rules('required');
 			}

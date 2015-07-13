@@ -45,7 +45,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		var value = $(this).val();
 
-		if (fee_types[value] == 82)     // 82 is value of internet in fees types enum
+		if (fee_types[value] == <?php echo $internet_enum; ?>)
 		{
 			par.find("th.speedclass_id").addClass('label_required');
 			par.find("#speedclass_id").addClass('required');

@@ -2239,6 +2239,7 @@ $lang = array
 	'now you can login using account name and password you entered during installation' => 'Nyní se můžete přihlásit pomocí uživatelského jména a hesla, které jste zadali při instalaci.',
 	'n' => 'č.',
 	'number' => 'Číslo',
+	'number of days before contract expiration is notification sent' => 'Počet dní před vypršením smlouvy, kdy je zasláno upozornění',
 	'number of the recipient' => 'Číslo příjemce',
 	'number of the sender' => 'Číslo odesilatele',
 	'number interval' => 'Rozsah čísel',

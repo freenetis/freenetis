@@ -1251,6 +1251,10 @@ class Settings_Controller extends Controller
 				->label('Group to notificate about member contract expiration')
 				->options($arr_aro_groups)
 				->selected(Settings::get('notification_contract_expiration_group'));
+
+		$this->form->input('days_before_contract_expiration_notification')
+			->value(Settings::get('days_before_contract_expiration_notification'))
+			->label('Number of days before contract expiration is notification sent');
 		
 		$this->form->group('Symbols settings');
 		

@@ -92,4 +92,10 @@ $lang = array
 	'automatic_fee_check_subject' => 'Automatická kontrola data vypršení poplatků (%s)',
 	'automatic_fee_check' => 'Příští měsíc (%s) vyprší platnost těchto poplatků:<br/><br/>%s',
 	'automatic_fee_check_empty' => 'Příští měsíc (%s) nevyprší žádné poplatky.',
+
+	'contract_end_subject' => 'Ukončení smlouvy č. %s',
+	'contract_end' => 'Dne %s bude členovi <b>%s</b> ukončena smlouva č. <b>%s</b>.',
+
+	'contract_indefinite_subject' => 'Převod smlouvy č. %s na neurčitou',
+	'contract_indefinite' => 'Dne %s bude členovi <b>%s</b> smlouva č. <b>%s</b> převedena na neurčitou.',
 );

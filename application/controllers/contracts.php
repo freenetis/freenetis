@@ -151,6 +151,11 @@ class Contracts_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('show')
 					->url('contracts/show');
+
+			$actions->add_action('id')
+				->icon_action('import')
+				->label('export')
+				->url('contracts/export');
 		}
 		
 		// access control
@@ -270,6 +275,11 @@ class Contracts_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('show')
 					->url('contracts/show');
+
+			$actions->add_conditional_action()
+				->icon_action('import')
+				->label('Export')
+				->url('contracts/export');
 		}
 		
 		// access control
@@ -335,7 +345,7 @@ class Contracts_Controller extends Controller
 			Controller::error(RECORD);
 		
 		// access control
-		if (!$this->acl_check_edit('Contracts_Controller', 'contract'))
+		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
 
 		if ($contract->type == Contract_Model::TYPE_CONTRACT)
@@ -406,6 +416,11 @@ class Contracts_Controller extends Controller
 				)
 			);
 		}
+
+		$links[] = html::anchor(
+			'contracts/export/'.$contract->id,
+			__('Export')
+		);
 		
 		if ($contract->type == Contract_Model::TYPE_CONTRACT)
 		{
@@ -1032,6 +1047,93 @@ class Contracts_Controller extends Controller
 		{
 			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
 		}
+	}
+
+	/**
+	 * Exports contract to PDF and HTML
+	 *
+	 * @param integer $contract_id
+	 */
+	public function export($contract_id = NULL)
+	{
+		// bad parameter
+		if (!$contract_id)
+			Controller::warning (PARAMETER);
+
+		$contract = new Contract_Model($contract_id);
+
+		// record doesn't exist
+		if (!$contract->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+			Controller::error(ACCESS);
+
+		$form = new Forge();
+
+		$form->dropdown('type')
+			->options(array
+			(
+				'html' => __("HTML contract"),
+				'pdf'   => __("PDF contract")
+			))->rules('required');
+
+		$form->dropdown('template_id')
+			->label('Contract template')
+			->options(ORM::factory('contract_template')->orderby('id')->select_list())->rules('required');
+
+		$form->submit('Do export');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$this->redirect('export/contract_'.$form_data['type'].'/'.$form_data['template_id'].'/'.$contract_id);
+		}
+
+		$title = __("Export");
+
+		$breadcrumbs = breadcrumbs::add()
+			->link('members/show_all', 'Members',
+				$this->acl_check_view('Members_Controller', 'members'))
+			->disable_translation()
+			->link('members/show/'.$contract->member->id,
+				$contract->member,
+				$this->acl_check_view(
+					'Members_Controller', 'members', $contract->member->id
+				)
+			)
+			->enable_translation()
+			->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
+				$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+			->disable_translation();
+
+		if ($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$breadcrumbs->text($contract);
+		}
+		else
+		{
+			$parent_contract = new Contract_Model($contract->contract_id);
+			$breadcrumbs->enable_translation()
+				->link('contracts/show/'.$contract->contract_id, $parent_contract,
+					$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+				->enable_translation()
+				->text('Amendments')
+				->disable_translation()
+				->text($contract);
+		}
+
+		$breadcrumbs->text($title);
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	}
 }
 

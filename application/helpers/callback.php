@@ -3317,4 +3317,24 @@ class callback
 	{
 		echo bin2hex($item->$name);
 	}
+
+	public static function contract_field($item, $name)
+	{
+		$contract = new Contract_Model($item->$name);
+		if ($contract->id)
+		{
+			if (Controller::instance()->acl_check_view('Contracts_Controller', 'contract'))
+			{
+				echo html::anchor('contracts/show/'.$contract->id, $contract);
+			}
+			else
+			{
+				echo $contract;
+			}
+		}
+		else
+		{
+			echo '<span style="color: red">'.__('noneii').'</span>';
+		}
+	}
 }

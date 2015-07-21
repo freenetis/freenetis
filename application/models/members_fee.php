@@ -165,6 +165,7 @@ class Members_fee_Model extends ORM
 					mf.invoicing_auto,
 					mf.invoicing_period,
 					mf.invoicing_type,
+					mf.contract_id,
 					m.name AS member_name,
 					f.type_id AS type,
 					mf.fee_amount,

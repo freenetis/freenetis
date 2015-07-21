@@ -1587,7 +1587,299 @@ class Export_Controller extends Controller
 
 		return $mpdf->Output('', 'S');
 	}
-	
+
+	/**
+	 * Function returns contract in HTML
+	 *
+	 * @param $template_id
+	 * @param $contract_id
+	 * @return mixed|string
+	 */
+	private static function get_contract_html($template_id, $contract_id)
+	{
+		$template = new Contract_template_Model($template_id);
+		$contract = new Contract_Model($contract_id);
+
+		$main_user = new User_Model($contract->member->get_main_user());
+
+		$data = array();
+		$data['{stamp}'] = url_lang::base()."export/stamp";
+		$data['{logo}'] = url_lang::base()."export/logo";
+		$data['{contract_no}'] = $contract->number;
+		$data['{name}'] = $contract->member->name;
+		$data['{representative}'] = $main_user->get_full_name();
+
+		$mdm = new Members_domicile_Model();
+		$domicile = $mdm->where('member_id', $contract->member_id)->find_all()->current();
+		if ($domicile)
+		{
+			$data['{connecting_place}'] =
+				($contract->member->address_point->street->street ? $contract->member->address_point->street->street.' ':'').
+				$contract->member->address_point->street_number."<br>".
+				$contract->member->address_point->town->zip_code." ".
+				$contract->member->address_point->town->town;
+
+			$data['{place}'] =
+				($contract->member->members_domicile->address_point->street->street ? $contract->member->members_domicile->address_point->street->street.' ':'').
+				$contract->member->members_domicile->address_point->street_number."<br>".
+				$contract->member->members_domicile->address_point->town->zip_code." ".
+				$contract->member->members_domicile->address_point->town->town;
+		}
+		else
+		{
+			$data['{connecting_place}'] = $data['{place}'] =
+				($contract->member->address_point->street->street ? $contract->member->address_point->street->street.' ':'').
+				$contract->member->address_point->street_number."<br>".
+				$contract->member->address_point->town->zip_code." ".
+				$contract->member->address_point->town->town;
+		}
+
+		$data['{organization_identifier}'] = $contract->member->organization_identifier;
+		$data['{vat_organization_identifier}'] = $contract->member->vat_organization_identifier;
+
+		foreach ($main_user->contacts AS $c)
+		{
+			if ($c->type == Contact_Model::TYPE_EMAIL && empty($data['{email}']))
+			{
+				$data['{email}'] = $c->value;
+			}
+			if ($c->type == Contact_Model::TYPE_PHONE && empty($data['{phone}']))
+			{
+				$data['{phone}'] = $c->value;
+			}
+		}
+
+		// Internet member fee
+		$mfm = new Members_fee_Model();
+		$mf = $mfm->join('fees', 'fees.id', 'members_fees.fee_id')->where(array
+		(
+			'contract_id' => $contract_id,
+			'speed_class_id IS NOT' => NULL
+		))->orderby('id', 'DESC')->find_all()->current();
+
+		if ($mf)
+		{
+			$data['{internet_fee_name}'] = $mf->fee->name;
+			$ceil = '';
+			if ($mf->speed_class_id)
+			{
+				$ceil = network::speed($mf->speed_class->d_ceil);
+
+				if ($mf->speed_class->d_ceil != $mf->speed_class->u_ceil)
+				{
+					$ceil = network::speed($mf->speed_class->u_ceil) . '/' . network::speed($mf->speed_class->d_ceil);
+				}
+			}
+
+			$data['{internet_speed}'] = $ceil;
+			$data['{internet_aggregation}'] = ($mf->speed_class_id ? "1:".$mf->speed_class->aggregation : '');
+			$data['{internet_invoicing_period}'] = Members_fee_Model::get_invoicing_period($mf->invoicing_period);
+			$data['{internet_invoicing_type}'] = Members_fee_Model::get_invoicing_type($mf->invoicing_type);
+			$data['{internet_fee}'] = $mf->fee_amount .' '. Settings::get('currency');
+		}
+
+		// VOIP member fee
+		$mf = $mfm->join('fees', 'fees.id', 'members_fees.fee_id')->where(array
+		(
+			'contract_id' => $contract_id,
+			//'speed_class_id IS NOT' => NULL
+		))->orderby('id', 'DESC')->find_all()->current();
+
+		if ($mf)
+		{
+			$data['{voip_fee_name}'] = $mf->fee->name;
+			$data['{voip_invoicing_period}'] = Members_fee_Model::get_invoicing_period($mf->invoicing_period);
+			$data['{voip_invoicing_type}'] = Members_fee_Model::get_invoicing_type($mf->invoicing_type);
+			$data['{voip_fee}'] = $mf->fee_amount .' '. Settings::get('currency');
+
+			$numbers = array();
+			foreach ($contract->member->users AS $user)
+			{
+				foreach ($user->voip_sips AS $vs)
+				{
+					$numbers[] = $vs->name;
+				}
+			}
+			$data['{voip_numbers}'] = implode(', ', $numbers);
+		}
+
+		$data['{comment}'] = $contract->member->comment;
+
+		$data['{instalation_fee}'] = $contract->member->entrance_fee .' '. Settings::get('currency');
+		$data['{start_date}'] = $contract->start_date;
+		if ($contract->contract_id)
+		{
+			$data['{contract_start_date}'] = $contract->contract->start_date;
+		}
+
+		if ($contract->duration)    // definite
+		{
+			$data['{definite}'] = __('definite');
+			$data['{indefinite}'] = '<del>'.__('indefinite').'</del>';
+			$data['{in_definite}'] = __('definite');
+			$data['{months}'] = $contract->duration;
+		}
+		else    // indefinite
+		{
+			$data['{definite}'] = '<del>'.__('definite').'</del>';
+			$data['{indefinite}'] = __('indefinite');
+			$data['{in_definite}'] = __('indefinite');
+			$data['{months}'] = '...';
+		}
+
+		$contr = $template->template;
+
+		// replace keywords with data
+		foreach($data AS $key => $val)
+		{
+			$contr = str_replace($key, $val, $contr);
+		}
+
+		// return final HTML
+		return "<!doctype html>
+			<html>
+			<head>
+				<title></title>
+				<style>
+					* {
+						margin: 0;
+						padding: 0;
+					}
+					li {
+						margin-left: 20px;
+					}
+				</style>
+			</head>
+			<body>
+				$contr
+			</body>
+			</html>";
+	}
+
+	/**
+	 * Returns contract in PDF format for export
+	 *
+	 * @param $template_id
+	 * @param $contract_id
+	 * @return string
+	 */
+	private static function get_contract_pdf_as_string($template_id, $contract_id)
+	{
+		// include pdf library
+		require_once(APPPATH.'vendors/mpdf/mpdf.php');
+
+		// get HTML content
+		$html = self::get_contract_html($template_id,$contract_id);
+
+		// logo image change (cannot load image from export/logo)
+		$html = str_replace(
+			url_lang::base() . 'export/logo',
+			Settings::get('registration_logo'),
+			$html
+		);
+
+		// stamp image change (cannot load image from export/stamp)
+		$html = str_replace(
+			url_lang::base() . 'export/stamp',
+			Settings::get('registration_stamp'),
+			$html
+		);
+
+		// convert TinyMCE page break to mPDF pagebreak
+		$html = str_replace(
+			"<!-- pagebreak -->",
+			"<pagebreak />",
+			$html
+		);
+
+		// transform it to PDF
+		$mpdf = new mPDF(
+			'utf-8',	// encoding
+			'A4',		// format
+			0,			// font-size
+			'',			// font-family
+			15,			// margin left
+			15,			// margin right
+			10,			// margin top
+			0,			// margin header
+			0			// margin footer
+		);
+
+		$mpdf->WriteHTML($html);
+
+		return $mpdf->Output('', 'S');
+	}
+
+	/**
+	 * Function returns contract in HTML
+	 *
+	 * @param $template_id
+	 * @param $contract_id
+	 */
+	public function contract_html($template_id, $contract_id)
+	{
+		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		if (!$template_id || !is_numeric($template_id) ||
+			!$contract_id || !is_numeric($contract_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$template = new Contract_template_Model($template_id);
+		$contract = new Contract_Model($contract_id);
+
+		if (!$template->id || !$contract->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		echo self::get_contract_html($template_id, $contract_id);
+	}
+
+	/**
+	 * Function returns contract in PDF
+	 *
+	 * @param $template_id
+	 * @param $contract_id
+	 */
+	public function contract_pdf($template_id, $contract_id)
+	{
+		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		if (!$template_id || !is_numeric($template_id) ||
+			!$contract_id || !is_numeric($contract_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$template = new Contract_template_Model($template_id);
+		$contract = new Contract_Model($contract_id);
+
+		if (!$template->id || !$contract->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$data = self::get_contract_pdf_as_string($template_id, $contract_id);
+
+		$filename = url::title(__('Contract').'-'.$contract->number).'.pdf';
+
+		//set headers
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Content-Type: application/pdf');
+		header('Connection: close');
+
+		//send file data
+		echo $data;
+	}
+
 	/**
 	 * Function returns voucher in html.
 	 * 

@@ -103,6 +103,8 @@ class Controller extends Controller_Core
 	public $devices_down_count = 0;
 	/** @var Database_Result */
 	public $user_favourites_pages = NULL;
+	/** @var integer */
+	public $member_fee_without_contract_count = 0;
 	/** @var boolean $axo_doc_access Enable access to AXO doc */
 	public $axo_doc_access = FALSE;
 	/** @var integer $member_id		ID of logged member */
@@ -756,6 +758,8 @@ class Controller extends Controller_Core
 
 		// menu favourites
 		$this->user_favourites_pages = $pm->get_users_favourites($this->user_id);
+
+		$this->member_fee_without_contract_count = ORM::factory('members_fee')->where('contract_id', null)->count_all();
 		
 		// access to AXO doc
 		$this->axo_doc_access = (
@@ -1430,7 +1434,12 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'members_fees/show_all', __('Tariffs'),
-				'administration');
+				'administration',
+				array
+				(
+					'count' => $this->member_fee_without_contract_count,
+					'color' => 'red'
+				));
 		}
 		
 		// list of contracts
@@ -1438,6 +1447,14 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'contracts/show_all', __('Contracts'),
+				'administration');
+		}
+
+		// list of contract templates
+		if ($this->acl_check_view('Contract_templates_Controller', 'contract_template'))
+		{
+			$menu->addItem(
+				'contract_templates/show_all', __('Contract templates'),
 				'administration');
 		}
 		

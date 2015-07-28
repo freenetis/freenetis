@@ -71,16 +71,25 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$('#fee').val(data.fee);
 			}
 
+			if (typeof data.speed_class === 'undefined')
+			{
+				$('#speedclass_id').val('');
+			}
+			else
+			{
+				$('#speedclass_id').val(data.speed_class);
+			}
+
 			$fee_loading = null;
 		});
 	}).change();
-	
+
 	$("#invoicing").live('change', function (){
 		var invoicing = $(this).is(':checked');
-		
+
 		$("#invoicing_auto, #invoicing_period, #invoicing_type, #account_assignment_id, #order_id").parent().parent().toggle(invoicing);
 	});
-	
+
 	$("#invoicing").trigger('change');
 
 	$('#member_id').live('change', function () {
@@ -90,14 +99,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("#contract_id").html('<option value=""><?php echo __('Loading data, please wait') ?>...</option>');
 
 		$.getJSON("<?php echo url_lang::base() ?>json/get_contracts_by_member/", {'member_id': member}, function (data){
-
-			var first_option = $("#fee_id option:first").clone();
-			par.find("#fee_id").html(first_option);
-
-			$.each(data, function (index, fee){
-				par.find("#fee_id").append('<option value="' + fee.id + '">' + fee.name + '</option>');
-			});
-
 			var options = [];
 			$.each(data, function(key, val)
 			{

@@ -26,15 +26,65 @@
  * @property name $name
  * @property integer $special_type_id
  * @property integer $default_duration
+ * @property integer $cto_connection_type
  * @property ORM_Iterator $members_fees
+ * @property integer $speed_class_id
+ * @property Speed_class_Model $speed_class
  */
 class Fee_Model extends ORM
 {
 	/** special type constants */
 	const MEMBERSHIP_INTERRUPT = 1;
 
-	protected $belongs_to = array('type' => 'enum_type');
+	protected $belongs_to = array('type' => 'enum_type', 'speed_class');
 	protected $has_many = array('members_fees');
+
+	/** Czech telecommunication Office communication types */
+	const CTO_ADSL = 1;
+	const CTO_VDSL = 2;
+	const CTO_xDSL = 3;
+	const CTO_WIFI = 4;
+	const CTO_FWA  = 5;
+	const CTO_CABEL = 6;
+	const CTO_FTTH = 8;
+	const CTO_FTTB = 9;
+	const CTO_FTTCab = 10;
+	const CTO_SAT = 11;
+	const CTO_PLC = 12;
+	const CTO_OTHER = 13;
+
+	/**
+	 * Czech telecommunication office connection types
+	 *
+	 * @var array
+	 */
+	private static $cto_connection_types = array
+	(
+		self::CTO_ADSL => 'CTO_ADSL',
+		self::CTO_VDSL => 'CTO_VDSL',
+		self::CTO_xDSL => 'CTO_xDSL',
+		self::CTO_WIFI => 'CTO_WIFI',
+		self::CTO_FWA  => 'CTO_FWA',
+		self::CTO_CABEL => 'CTO_CABEL',
+		self::CTO_FTTH => 'CTO_FTTH',
+		self::CTO_FTTB => 'CTO_FTTB',
+		self::CTO_FTTCab => 'CTO_FTTCab',
+		self::CTO_SAT => 'CTO_SAT',
+		self::CTO_PLC => 'CTO_PLC',
+		self::CTO_OTHER => 'CTO_OTHER'
+	);
+
+
+	/**
+	 * Returns array with translated CTO connection types
+	 *
+	 * @author David Raška
+	 * @return array
+	 */
+	public static function get_cto_connection_types()
+	{
+		return array_map('__', self::$cto_connection_types);
+	}
 
 	/**
 	 * Returns all fees with translated type names

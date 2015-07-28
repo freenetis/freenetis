@@ -599,25 +599,7 @@ class Members_fees_Controller extends Controller
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
-		);
-
-		foreach ($sc->find_all() AS $class)
-		{
-			$ceil = network::speed($class->d_ceil);
-			//$rate = network::speed($class->d_rate);
-
-			if ($class->d_ceil != $class->u_ceil)
-			{
-				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
-			}
-
-			/*if ($class->d_rate != $class->u_rate)
-			{
-				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
-			}*/
-
-			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
-		}
+		) + $sc->get_array_for_dropdown();
 
 		$contract_ids = array();
 		if ($member_id)
@@ -858,25 +840,7 @@ class Members_fees_Controller extends Controller
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
-		);
-
-		foreach ($sc->find_all() AS $class)
-		{
-			$ceil = network::speed($class->d_ceil);
-			//$rate = network::speed($class->d_rate);
-
-			if ($class->d_ceil != $class->u_ceil)
-			{
-				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
-			}
-
-			/*if ($class->d_rate != $class->u_rate)
-			{
-				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
-			}*/
-
-			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
-		}
+		) + $sc->get_array_for_dropdown();
 
 		$contract_model = new Contract_Model();
 		$contract_ids = array
@@ -1560,7 +1524,7 @@ class Members_fees_Controller extends Controller
 			
 			foreach ($months as $month => $days)
 			{
-				$amounts[$month] = round($days/date::days_of_month($month, $year)*$members_fee->fee->fee, 2);
+				$amounts[$month] = round($days/date::days_of_month($month, $year)*$members_fee->fee_amount, 2);
 			}
 		}
 		

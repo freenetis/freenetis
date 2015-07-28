@@ -156,6 +156,36 @@ class Speed_class_Model extends ORM
 			WHERE id <> ?
 		", $speed_class_id);
 	}
+
+	/**
+	 * Returns indexed array of speed classes
+	 *
+	 * @return array
+	 */
+	public function get_array_for_dropdown()
+	{
+		$speed_classes = array();
+
+		foreach ($this->find_all() AS $class)
+		{
+			$ceil = network::speed($class->d_ceil);
+			//$rate = network::speed($class->d_rate);
+
+			if ($class->d_ceil != $class->u_ceil)
+			{
+				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
+			}
+
+			/*if ($class->d_rate != $class->u_rate)
+			{
+				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
+			}*/
+
+			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
+		}
+
+		return $speed_classes;
+	}
 	
 }
 

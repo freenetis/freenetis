@@ -432,6 +432,30 @@ class Js_Controller extends Controller
 		$this->domicile_toogle();
 	}
 
+	private function _js_fees_add()
+	{
+		$internet_enum = ORM::factory('enum_type')->get_type_id
+		(
+			'internet',
+			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
+		);
+
+		$this->views['fees_add'] = View::factory('js/__pieces/fees');
+		$this->views['fees_add']->internet_enum = $internet_enum;
+	}
+
+	private function _js_fees_edit()
+	{
+		$internet_enum = ORM::factory('enum_type')->get_type_id
+		(
+			'internet',
+			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
+		);
+
+		$this->views['fees_edit'] = View::factory('js/__pieces/fees');
+		$this->views['fees_edit']->internet_enum = $internet_enum;
+	}
+
 	private function _js_members_fees_add()
 	{
 		$internet_enum = ORM::factory('enum_type')->get_type_id

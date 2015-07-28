@@ -332,7 +332,7 @@ class Account_Model extends ORM
 			LEFT JOIN enum_types e ON e.id = m.type
 			LEFT JOIN
 			(
-				SELECT * FROM (SELECT f.fee, f.readonly, f.name, mf.member_id, priority
+				SELECT * FROM (SELECT mf.fee_amount, f.readonly, f.name, mf.member_id, priority
 				FROM members_fees mf
 				LEFT JOIN fees f ON mf.fee_id = f.id
 				LEFT JOIN enum_types et ON f.type_id = et.id

@@ -38,6 +38,8 @@ class Scheduler_Controller extends Controller
 	const AM_FORMER_MEMBER		= '09';
 	/** Activation Minute for interrupted member message */
 	const AM_INTERRUPTED_MEMBER	= '09';
+	/** Activation minute for financial automatic actions */
+	const AM_FINANCE_AUTOMATIC_ACTIONS = '09';
 	/** Activation Minute for notification (long action) */
 	const AM_NOTIFICATION		= '10';
     /** Activation Minute for Vtiger synchronization - each hour (long action) */
@@ -265,6 +267,14 @@ class Scheduler_Controller extends Controller
 		
 		// former members message activation (each day after midnight)
 		$this->update_and_redirect_former_members();
+
+		if (Settings::get('notification_contract_expiration'))
+		{
+			// send mail about member contract end
+			$this->notification_contract_expiration();
+		}
+
+		$this->switch_contracts_to_indefinite();
 		
 		// bank statements import
 		$this->bank_statements_import();
@@ -861,6 +871,96 @@ class Scheduler_Controller extends Controller
 			);
 			// set last update info
 			Settings::set('allowed_subnets_update_state', date('Y-m-d H:i:s'));
+		}
+	}
+
+	/**
+	 * Notifies adminstrator about end of member contract
+	 *
+	 * @author David Raška
+	 */
+	private function notification_contract_expiration()
+	{
+		if (date('H:i', $this->t) == '00:' . self::AM_FINANCE_AUTOMATIC_ACTIONS)
+		{
+			if (Settings::get('notification_contract_expiration_group'))
+			{
+				try
+				{
+					$cm = new Contract_Model();
+					$ending_contracts = $cm->where('end_date', date::append_days(date('Y-m-d', $this->t), Settings::get('days_before_contract_expiration_notification')))->find_all();
+
+					$agm = new Aro_group_Model();
+					$aros = $agm->get_aros(Settings::get('notification_contract_expiration_group'));
+
+					foreach ($ending_contracts as $contract)
+					{
+						$message = 'contract_end';
+
+						if ($contract->auto_switch_to_indefinite)
+						{
+							$message = 'contract_indefinite';
+						}
+
+						foreach ($aros as $aro)
+						{
+							Mail_message_Model::create(
+								User_Model::ASSOCIATION, $aro->id,
+								mail_message::format(
+									$message.'_subject',
+									array
+									(
+										$contract->number
+									)),
+								mail_message::format(
+									$message,
+									array
+									(
+										date('Y-m-d', strtotime($contract->end_date)),
+										$contract->member->name,
+										$contract->number
+									))
+							);
+						}
+					}
+				} catch (Exception $e)
+				{
+					self::log_error('notification_contract_expiration', $e);
+				}
+			}
+		}
+	}
+
+	/**
+	 * Changes end date of contracts to indefinite
+	 *
+	 * @author David Raška
+	 */
+	private function switch_contracts_to_indefinite()
+	{
+		if (date('H:i', $this->t) == '00:' . self::AM_FINANCE_AUTOMATIC_ACTIONS)
+		{
+			try
+			{
+				$cm = new Contract_Model();
+				$cm->transaction_start();
+				$ending_contracts = $cm->where('end_date', date('Y-m-d', $this->t))->find_all();
+
+				foreach ($ending_contracts as $contract)
+				{
+					if ($contract->auto_switch_to_indefinite)
+					{
+						$contract->end_date = Settings::get('fee_default_date_to');
+						$contract->duration = 0;
+						$contract->save_throwable();
+					}
+				}
+				$cm->transaction_commit();
+			} catch (Exception $e)
+			{
+				$cm->transaction_rollback();
+				self::log_error('notification_contract_expiration', $e);
+			}
 		}
 	}
 

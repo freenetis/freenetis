@@ -1186,3 +1186,24 @@ div.map_zoom_out {
 	margin-right: 10px;
 	font-weight: normal;
 }
+
+#contract_template {
+    width: 25cm;
+}
+
+#contract_template table {
+    border: 1px solid black;
+    border-bottom: 0;
+    border-right: 0;
+}
+
+#contract_template table td {
+    border-bottom: 1px solid black;
+    border-right: 1px solid black;
+    padding: 5px;
+}
+
+#contract_template li {
+    margin-left: 10px;
+    margin-left: 10px;
+}

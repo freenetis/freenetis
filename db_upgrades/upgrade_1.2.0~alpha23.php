@@ -12,20 +12,26 @@
  */
 
 /**
- * Added column for phone group in members fees
+ * Add contract templates for exporting contracts
  *
- * @author Michal Kliment
+ * @author David Raška
  */
 $upgrade_sql['1.2.0~alpha23'] = array
 (
-	"ALTER TABLE `members_fees`
-		ADD `phone_group_id` INT(11) NULL DEFAULT NULL AFTER `order_id`;",
-	
-	"ALTER TABLE `members_fees`
-		ADD INDEX (`phone_group_id`);",
-	
-	"ALTER TABLE `members_fees`
-		ADD FOREIGN KEY (`phone_group_id`)
-		REFERENCES `phone_groups` (`id`)
-		ON DELETE CASCADE ON UPDATE RESTRICT;",
+"CREATE TABLE `contract_templates` (
+		`id` INT NOT NULL AUTO_INCREMENT,
+		`name` VARCHAR( 255 ) NOT NULL ,
+		`template` TEXT NOT NULL ,
+		PRIMARY KEY ( `id` )
+	) ENGINE = InnoDB;",
+
+	"INSERT INTO `axo_sections` (`id`, `value`, `name`)
+		SELECT MAX(`id`)+1, 'Contract_templates_Controller', 'Manages contract templates' FROM `axo_sections`;",
+
+	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
+		SELECT MAX(`id`)+1, 'Contract_templates_Controller', 'contract_template', 'Contract template' FROM `axo`;",
+
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
+		(38, 'Contract_templates_Controller', 'contract_template');"
+
 ); // end of $upgrade_sql['1.2.0~alpha23']

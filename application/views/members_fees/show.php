@@ -44,6 +44,28 @@ echo implode(' | ', $links);
 		<td><?php echo Members_fee_Model::get_invoicing_type($members_fee->invoicing_type) ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Contract') ?></th>
+		<td><?php echo callback::contract_field($members_fee, 'contract_id') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Speed class') ?></th>
+		<td>
+		<?php
+			if ($members_fee->speed_class_id)
+			{
+				$ceil = network::speed($members_fee->speed_class->d_ceil);
+
+				if ($members_fee->speed_class->d_ceil != $members_fee->speed_class->u_ceil)
+				{
+					$ceil = network::speed($members_fee->speed_class->u_ceil) . '/' . network::speed($members_fee->speed_class->d_ceil);
+				}
+
+				echo $members_fee->speed_class->name . ' - Ceil '. $ceil . ' - 1:' .$members_fee->speed_class->aggregation;
+			}
+		?>
+		</td>
+	</tr>
+	<tr>
 		<th><?php echo __('Comment') ?></th>
 		<td><?php echo $members_fee->comment ?></td>
 	</tr>

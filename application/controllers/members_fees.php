@@ -110,6 +110,11 @@ class Members_fees_Controller extends Controller
 			->url('members/show')
 			->data_name('member_name')
 			->label('Member');
+
+		$grid->callback_field('contract_id')
+			->callback('callback::contract_field')
+			->url('contracts/show')
+			->label('Contract');
 		
 		$grid->order_callback_field('type')
 			->callback('type_field');
@@ -283,6 +288,10 @@ class Members_fees_Controller extends Controller
 			$members_fees_grids[$fee_type_id]->callback_field('invoicing_type')
 					->label(__('Invoicing type'))
 					->callback('callback::invoicing_type_field');
+
+			$members_fees_grids[$fee_type_id]->callback_field('contract_id')
+					->label('Contract')
+					->callback('callback::contract_field');
 			
 			$members_fees_grids[$fee_type_id]->callback_field('comment');
 
@@ -615,7 +624,17 @@ class Members_fees_Controller extends Controller
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
-		
+
+		$contract_ids = array();
+		if ($member_id)
+		{
+			$members_contracts = $contract_model->where('member_id', $member_id)->find_all();
+			foreach ($members_contracts AS $mc)
+			{
+				$contract_ids[$mc->id] = $mc;
+			}
+		}
+
 		$form = new Forge();
 		
 		$form->group('Basic data');
@@ -647,9 +666,14 @@ class Members_fees_Controller extends Controller
 			->rules('required|valid_numeric');
 
 		$form->dropdown('speedclass_id')
-		->style('width: 320px')
-		->options($speed_classes)
-		->label('Speed class');
+			->style('width: 320px')
+			->options($speed_classes)
+			->label('Speed class');
+
+		$form->dropdown('contract_id')
+			->label('Contract')
+			->options($contract_ids)
+			->rules('required');
 
 		if ($fee_type_id == $internet_enum)
 		{
@@ -739,6 +763,7 @@ class Members_fees_Controller extends Controller
 				$members_fee->fee_id = $form_data['fee_id'];
 				$members_fee->fee_amount = $form_data['fee'];
 				$members_fee->speed_class_id = $form_data['speedclass_id'];
+				$members_fee->contract_id = $form_data['contract_id'];
 				
 				if ($member_id)
 					$members_fee->member_id = $member_id;
@@ -826,6 +851,20 @@ class Members_fees_Controller extends Controller
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
+
+		$contract_model = new Contract_Model();
+		$contract_ids = array
+		(
+			NULL => '---- ' .__('Select contract') . ' -----'
+		);
+		if ($this->_member_id)
+		{
+			$members_contracts = $contract_model->where('member_id', $this->_member_id)->find_all();
+			foreach ($members_contracts AS $mc)
+			{
+				$contract_ids[$mc->id] = $mc;
+			}
+		}
 		
 		$form = new Forge();
 		
@@ -848,7 +887,13 @@ class Members_fees_Controller extends Controller
 			->style('width: 320px')
 			->options($speed_classes)
 			->label('Speed class')
-			->value($members_fee->speed_class_id);
+			->selected($members_fee->speed_class_id);
+
+		$form->dropdown('contract_id')
+			->label('Contract')
+			->options($contract_ids)
+			->rules('required')
+			->selected($members_fee->contract_id);
 
 		$internet_enum = ORM::factory('enum_type')->get_type_id
 		(
@@ -957,6 +1002,7 @@ class Members_fees_Controller extends Controller
 				$members_fee->invoicing = $form_data['invoicing'];
 
 				$members_fee->speed_class_id = $form_data['speedclass_id'];
+				$members_fee->contract_id = $form_data['contract_id'];
 				
 				if ($members_fee->invoicing)
 				{

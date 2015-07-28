@@ -85,4 +85,10 @@ $lang = array
 
 	'phone_invoice_warning_subject' => 'Phone invoice for number %s in period from %s to %s',
 	'phone_invoice_warning' => "To the system was added phone invoice, which contains your phone number %s.<br /><br />In interface <a href='%s'><b>My phone invoices</b></a> please fill, which phone calls and services was private and which company.",
+
+	'contract_end_subject' => 'Contract no. %s end',
+	'contract_end' => "At %s <b>%s's</b> contract no. <b>%s</b> will be ended.",
+
+	'contract_indefinite_subject' => 'Contract no. %s switch to indefinite',
+	'contract_indefinite' => "At %s <b>%s's</b> contract no. <b>%s</b> will be switched to indefinite.",
 );

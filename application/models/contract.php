@@ -42,7 +42,7 @@ class Contract_Model extends ORM
 	 */
 	const TYPE_AMENDMENT	= 2;
 	
-	protected $belongs_to = array('member');
+	protected $belongs_to = array('member', 'contract');
 	
 	protected $has_many = array('contracts');
 	

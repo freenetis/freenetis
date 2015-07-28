@@ -88,6 +88,8 @@ class Settings
 		'default_rounding_cash'				=> 5,
 		// default number of days between date issued and date due on invoice
 		'invoice_due_days'					=> 14,
+		// default number of days, before notification about contract expiration are sent
+		'days_before_contract_expiration_notification'   => 90,
 		
 		/**
 		 * DATABASE SETTINGS

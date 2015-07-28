@@ -413,7 +413,29 @@ class Json_Controller extends Controller
 		
 		echo json_encode($result);
 	}
-	
+
+	/**
+	 * Returns contracts of given member
+	 *
+	 * @author David Raška
+	 */
+	public function get_contracts_by_member()
+	{
+		$member_id = (int) $this->input->get('member_id');
+
+		$cm = new Contract_Model();
+		$contracts = $cm->where('member_id', $member_id)->find_all();
+
+		$array = array();
+
+		foreach ($contracts AS $c)
+		{
+			$array[$c->id] = (string) $c;
+		}
+
+		echo json_encode($array);
+	}
+
 	/**
 	 * Returns start and end date for contract by given duration
 	 * 

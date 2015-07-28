@@ -30,7 +30,40 @@
  */
 class Speed_class_Model extends ORM
 {
-	protected $has_many = array('members', 'members_fees');
+	protected $has_many = array
+	(
+		'members',
+		'members_fees'
+	);
+	
+	public function __toString()
+	{
+		$text = $this->name. ' (' . __('max') . ' ';
+
+		if ($this->d_ceil != $this->u_ceil)
+		{
+			$text .= network::speed($this->u_ceil);
+		}
+		else
+		{
+			$text .= network::speed($this->d_ceil);
+		}
+		
+		$text .= '/' . network::speed($this->d_ceil). ', ' . __('min') . ' ';
+		
+		if ($this->d_rate != $this->u_rate)
+		{
+			$text .= network::speed($this->u_rate);
+		}
+		else
+		{
+			$text .= network::speed($this->d_rate);
+		}
+		
+		$text .= '/' . network::speed($this->d_rate) . ', ' . __('aggregation') . ' 1:' .$this->aggregation . ')';
+		
+		return $text;
+	}
 	
 	/**
 	 * Gets all speed classes
@@ -155,6 +188,20 @@ class Speed_class_Model extends ORM
 			SET regular_member_default = 0
 			WHERE id <> ?
 		", $speed_class_id);
+	}
+	
+	public function select_list()
+	{
+		$list = array();
+		
+		$speed_classes = $this->find_all();
+		
+		foreach ($speed_classes as $speed_class)
+		{
+			$list[$speed_class->id] = $speed_class;
+		}
+		
+		return $list;
 	}
 	
 }

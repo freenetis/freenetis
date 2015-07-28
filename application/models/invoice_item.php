@@ -21,6 +21,8 @@
  * @property Invoice_model $invoice
  * @property integer $members_fee_id
  * @property Members_fee_Model $members_fee
+ * @property date $start_date
+ * @property date $start_end
  * @property integer $phone_invoice_user_id
  * @property Phone_invoice_user_Model $phone_invoice_user
  * @property integer $account_assignment_id
@@ -209,7 +211,7 @@ class Invoice_item_Model extends ORM
 			SELECT ii.*, i.status AS invoice_status
 			FROM invoice_items ii
 			JOIN invoices i ON ii.invoice_id = i.id
-			WHERE ii.members_fee_id = ? AND i.date_inv >= ? AND i.date_inv <= ?
+			WHERE ii.members_fee_id = ? AND ii.start_date >= ? AND ii.end_date <= ?
 		", array($members_fee_id, $from_date, $to_date));
 	}
 }

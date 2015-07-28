@@ -459,7 +459,7 @@ class Members_fees_Controller extends Controller
 	 * @param integer $member_id
 	 * @param integer $fee_type_id
 	 */
-	public function add($member_id = NULL, $fee_type_id = NULL)
+	public function add($member_id = NULL, $fee_type_id = NULL, $phone_group_id = NULL)
 	{
 		// member is set
 		if ($member_id)
@@ -578,6 +578,31 @@ class Members_fees_Controller extends Controller
 				Enum_type_Model::FEE_TYPE_ID
 			);
 		}
+		
+		if ($phone_group_id)
+		{
+			// bad parameter
+			if (!is_numeric($phone_group_id))
+				Controller::warning (PARAMETER);
+			
+			$phone_group = new Phone_group_Model($phone_group_id);
+			
+			// phone group doesn't exist or doesn't belong to given member
+			if (!$phone_group->id || $phone_group->member_id != $member_id)
+				Controller::error (RECORD);
+		}
+		
+		$internet_enum = ORM::factory('enum_type')->get_type_id
+		(
+			'internet',
+			Enum_type_Model::FEE_TYPE_ID
+		);
+		
+		$vpn_enum = ORM::factory('enum_type')->get_type_id
+		(
+			'VPN',
+			Enum_type_Model::FEE_TYPE_ID
+		);
 			
 		$fees = array
 		(
@@ -586,29 +611,10 @@ class Members_fees_Controller extends Controller
 			$fee_type_id
 		);
 
-		$sc = new Speed_class_Model();
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
-		);
-
-		foreach ($sc->find_all() AS $class)
-		{
-			$ceil = network::speed($class->d_ceil);
-			//$rate = network::speed($class->d_rate);
-
-			if ($class->d_ceil != $class->u_ceil)
-			{
-				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
-			}
-
-			/*if ($class->d_rate != $class->u_rate)
-			{
-				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
-			}*/
-
-			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
-		}
+		) + ORM::factory('speed_class')->select_list();
 		
 		$form = new Forge();
 		
@@ -644,12 +650,6 @@ class Members_fees_Controller extends Controller
 		->style('width: 320px')
 		->options($speed_classes)
 		->label('Speed class');
-
-		$internet_enum = ORM::factory('enum_type')->get_type_id
-		(
-			'internet',
-			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
-		);
 
 		if ($fee_type_id == $internet_enum)
 		{
@@ -815,51 +815,21 @@ class Members_fees_Controller extends Controller
 
 		$fee_type_id = $members_fee->fee->type_id;
 
-		$fee_types = array
-			(
-				NULL => '---- ' . __('Select type') . ' -----'
-			) + ORM::factory('enum_type')->get_values(
-				Enum_type_Model::FEE_TYPE_ID
-			);
-
 		$fees = array
 		(
 			NULL => '---- ' . __('Select fee') . ' -----'
 		) + ORM::factory('fee')->select_list_without_membership_interrupt(
 			$fee_type_id
 		);
-
-		$sc = new Speed_class_Model();
+		
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
-		);
-
-		foreach ($sc->find_all() AS $class)
-		{
-			$ceil = network::speed($class->d_ceil);
-			//$rate = network::speed($class->d_rate);
-
-			if ($class->d_ceil != $class->u_ceil)
-			{
-				$ceil = network::speed($class->u_ceil) . '/' . network::speed($class->d_ceil);
-			}
-
-			/*if ($class->d_rate != $class->u_rate)
-			{
-				$rate = network::speed($class->u_rate) . '/' . network::speed($class->d_rate);
-			}*/
-
-			$speed_classes[$class->id] = $class->name . ' - Ceil '. $ceil . ' - 1:' .$class->aggregation;
-		}
+		) + ORM::factory('speed_class')->select_list();
 		
 		$form = new Forge();
 		
 		$form->group('Basic data');
-
-		$form->dropdown('fee_type')
-			->options($fee_types)
-			->selected($fee_type_id);
 
 		$form->dropdown('fee_id')
 			->options($fees)
@@ -1453,17 +1423,17 @@ class Members_fees_Controller extends Controller
 	}
 	
 	/**
-	 * Returns array of amounts to invoicing in given year and invoicing period number
+	 * Returns array of items to invoicing in given year and invoicing period number
 	 * 
 	 * @author Michal Kliment
 	 * @param Members_fee_Model $members_fee
 	 * @param integer $year
 	 * @param integer $invoicing_period_number
-	 * @return array
+	 * @return string
 	 */
-	public static function get_amounts_to_invoice(Members_fee_Model $members_fee, $year, $invoicing_period_number)
+	public static function get_items_to_invoice(Members_fee_Model $members_fee, $year, $invoicing_period_number)
 	{
-		$amounts = array();
+		$items = array();
 		
 		$start_month = ($invoicing_period_number - 1) * $members_fee->invoicing_period + 1;
 		$end_month = ($invoicing_period_number * $members_fee->invoicing_period);
@@ -1502,23 +1472,75 @@ class Members_fees_Controller extends Controller
 				$end_offset = date::days_of_month($end_month, $year) - $pd['day'];
 			}
 			
-			$months = array();
+			$months = $start_dates = $end_dates = array();
 
 			for($month = $start_month; $month <= $end_month; $month++)
 			{
 				$months[$month] = date::days_of_month($month, $year);
+				$start_dates[$month] = date::create(1, $month, $year);
+				$end_dates[$month] = date::create($months[$month], $month, $year);
 			}
 
 			$months[$start_month] -= $start_offset;
 			$months[$end_month] -= $end_offset;
 			
+			$start_dates[$start_month] = $start_date;
+			$end_dates[$end_month] = $end_date;
+			
+			$grouped = TRUE;
+			$print_date = TRUE;
+			
+			$amount = 0;
 			foreach ($months as $month => $days)
 			{
-				$amounts[$month] = round($days/date::days_of_month($month, $year)*$members_fee->fee->fee, 2);
+				$amount += round(
+					$days / date::days_of_month($month, $year) * $members_fee->fee->fee, 2
+				);
+				
+				if ($grouped)
+					continue;
+				
+				$name = $members_fee->fee->name;
+				
+				if ($print_date)
+					$name .= ' (' . $year . '/' . $month . ')';
+				
+				$items[] = array
+				(
+					'amount' => $amount,
+					'start_date' => $start_dates[$month],
+					'end_date' => $end_dates[$month],
+					'name' => $name
+				);
+
+				$amount = 0;
+			}
+			
+			if ($grouped)
+			{
+				$name = $members_fee->fee->name;
+				
+				if ($print_date)
+				{
+					$name .= ' (' . $year . '/' . $start_month;
+					
+					if ($start_month != $end_month)
+						$name .= '-'. $end_month;
+					
+					$name .= ')';
+				}
+				
+				$items[] = array
+				(
+					'amount' => $amount,
+					'start_date' => $start_date,
+					'end_date' => $end_date,
+					'name' => $name
+				);
 			}
 		}
 		
-		return $amounts;
+		return $items;
 	}
 	
 	/**
@@ -1545,33 +1567,13 @@ class Members_fees_Controller extends Controller
 		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $members_fee->member_id))
 			Controller::error (ACCESS);
 		
-		if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
-		{
-			$date_inv = date::create(
-				1,
-				($invoicing_period_number - 1) * $members_fee->invoicing_period + 1,
-				$year
-			);
-		}
-		else
-		{
-			$date_inv = date::create(
-				date::days_of_month(
-					$invoicing_period_number * $members_fee->invoicing_period
-				),
-				$invoicing_period_number * $members_fee->invoicing_period,
-				$year
-			);
-		}
-		
 		$form = new Forge();
 		
 		$form->group('Basic data');
 		
 		$form->date('date_inv')
 			->label('Date of issue')
-			->rules('required')
-			->value(strtotime($date_inv));
+			->rules('required');
 		
 		$form->submit('Submit');
 		

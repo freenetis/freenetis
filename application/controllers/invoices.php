@@ -140,6 +140,19 @@ class Invoices_Controller extends Controller
 									__('Send selected'));
 		}
 		
+		if ($this->acl_check_edit('Invoices_Controller', 'invoices'))
+		{
+			$grid->add_new_button(
+				'invoices/update_statuses',
+				__('Update statuses'),
+				array
+				(
+					'class' => 'popup_link'
+				),
+				help::hint('invoices_update_statuses')
+			);
+		}
+		
 		$grid->order_field('id');
 		
 		$grid->order_callback_field('partner_name')
@@ -227,6 +240,12 @@ class Invoices_Controller extends Controller
 		$view->render(TRUE);
 	}
 
+	/**
+	 * Changes status of given invoice
+	 * 
+	 * @author David Raška
+	 * @param integer $invoice_id
+	 */
 	public function change_status($invoice_id = NULL)
 	{
 		// access rights
@@ -1786,6 +1805,147 @@ class Invoices_Controller extends Controller
 		}
 	}
 	
+	/**
+	 * Updates statuses of invoices from given CSV format
+	 * 
+	 * @author Michal Kliment
+	 * @throws Exception
+	 */
+	public function update_statuses()
+	{
+		$form = new Forge();
+		
+		$form->group('Basic data');
+		
+		$form->input('invoice_nr_column_name')
+			->rules('required')
+			->label('Name of column with invoice number');
+		
+		$form->input('total_price_column_name')
+			->rules('required')
+			->label('Name of column with total price');
+		
+		$form->input('debt_price_column_name')
+			->rules('required')
+			->label('Name of column with debt price');
+		
+		$form->textarea('text')
+			->label('Text to parse')
+			->rules('required');
+		
+		$form->submit('Submit');
+		
+		if ($form->validate())
+		{
+			$form_data = $form->as_array(FALSE);
+			
+			$invoice_model = new Invoice_Model();
+			
+			try
+			{
+				$data = explode("\n", $form_data['text']);
+
+				$columns = explode(";", array_shift($data));
+
+				$columns = array_map(
+					"trim",
+					$columns,
+					array_fill(0, count($columns), '"')
+				);
+
+				$invoice_nr_column_id = arr::search(
+					$form_data['invoice_nr_column_name'],
+					$columns
+				);
+
+				$total_price_column_id = arr::search(
+					$form_data['total_price_column_name'],
+					$columns
+				);
+
+				$debt_price_column_id = arr::search(
+					$form_data['debt_price_column_name'],
+					$columns
+				);
+				
+				if (!$invoice_nr_column_id)
+					throw new Exception ('Invalid column name with invoice number');
+				
+				if (!$total_price_column_id)
+					throw new Exception ('Invalid column name with total amount');
+				
+				if (!$debt_price_column_id)
+					throw new Exception ('Invalid column name with debt amount');
+
+				$invoices = array();
+				foreach ($data as $line)
+				{
+					$values = explode(";", $line);
+
+					$invoice_nr = (int) trim($values[$invoice_nr_column_id], '"');
+
+					$total_price = (float) trim($values[$total_price_column_id], '"');
+
+					$debt_price = (float) trim($values[$debt_price_column_id], '"');
+
+					$invoices[$invoice_nr] = array
+					(
+						'total_price' => $total_price,
+						'debt_price' => $debt_price
+					);
+				}
+				
+				$invoice_model->transaction_start();
+				
+				foreach ($invoices as $invoice_nr => $invoice_data)
+				{
+					$invoice = $invoice_model
+						->where('invoice_nr', $invoice_nr)
+						->find();
+					
+					if (!$invoice->id)
+						continue;
+					
+					if ($invoice_data['debt_price'] == 0)
+						$invoice->status = Invoice_Model::STATUS_PAID;
+					elseif ($invoice_data['debt_price'] < $invoice_data['total_price'])
+						$invoice->status = Invoice_Model::STATUS_PARTIALLY_PAID;
+					else
+						$invoice->status = Invoice_Model::STATUS_SENT;
+					
+					$invoice->save_throwable();
+				}
+				
+				$invoice_model->transaction_commit();
+				
+				status::success('Statuses of invoices has been successfully updated.');
+			}
+			catch (Exception $e)
+			{
+				$invoice_model->transaction_rollback();
+				status::error('Error - cannot update statuses of invoices.');
+			}
+			
+			$this->redirect('show_all');
+		}
+		else
+		{
+			$title = __('Update statuses of invoices');
+			
+			$breadcrumbs = breadcrumbs::add()
+				->link('invoices/show_all', 'Invoices', $this->acl_check_view('Invoices_Controller', 'invoices'))
+				->text($title);
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline  = $title;
+			$view->content->form  = $form;
+			$view->render(TRUE);
+		}
+	}
+	
 /**
 	 * Function to export invoice
 	 * 
@@ -2698,9 +2858,13 @@ class Invoices_Controller extends Controller
 		$invoice_model = new Invoice_Model();
 		
 		try
-		{	
-			// first find all amounts to invoicing in given invoicing period
-			$amounts = Members_fees_Controller::get_amounts_to_invoice($members_fee, $year, $invoicing_period_number);
+		{
+			// first find all items to invoicing in given invoicing period
+			$items = Members_fees_Controller::get_items_to_invoice(
+				$members_fee,
+				$year,
+				$invoicing_period_number
+			);
 			
 			// find start and end month of invoicing period
 			$start_month = ($invoicing_period_number - 1) * $members_fee->invoicing_period + 1;
@@ -2741,7 +2905,7 @@ class Invoices_Controller extends Controller
 
 			$vat_rate_model = new Vat_rate_Model();
 
-			foreach ($amounts as $month => $amount)
+			foreach ($items as $item)
 			{
 				$invoice_item->clear();
 
@@ -2749,10 +2913,12 @@ class Invoices_Controller extends Controller
 				$invoice_item->members_fee_id = $members_fee->id;
 				$invoice_item->account_assignment_id = $members_fee->account_assignment_id;
 				$invoice_item->order_id = $members_fee->order_id;
-				$invoice_item->name = $members_fee->fee->name . ' (' . $year . '/' . $month . ')';
+				$invoice_item->start_date = $item['start_date'];
+				$invoice_item->end_date = $item['end_date'];
+				$invoice_item->name = $item['name'];
 				$invoice_item->quantity = 1;
 				$invoice_item->service = TRUE;
-				$invoice_item->price = $amount;
+				$invoice_item->price = $item['amount'];
 				$invoice_item->vat_included = 0;
 				$invoice_item->vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
 					$date_inv,
@@ -2768,7 +2934,7 @@ class Invoices_Controller extends Controller
 			
 			$invoice_model->transaction_commit();
 			
-			return count($amounts);
+			return count($items);
 		}
 		catch (Exception $e)
 		{
@@ -3182,11 +3348,12 @@ class Invoices_Controller extends Controller
 			$invoice_model->transaction_start();
 
 			$invoice = $invoice_model
+				->join('invoice_items', 'invoice_items.invoice_id', 'invoices.id', 'LEFT')
 				->where('member_id', $member->id)
 				->where('automatically_generated', TRUE)
 				->where('status', Invoice_Model::STATUS_CREATED)
-				->where('date_inv >=', $from_date)
-				->where('date_inv <=', $to_date)
+				->where('start_date >=', $from_date)
+				->where('end_date <=', $to_date)
 				->find();
 
 			if (!$invoice->id)
@@ -3399,15 +3566,38 @@ class Invoices_Controller extends Controller
 				'items' => array()
 			);
 		}
-
-		$emails = explode(';', $invoice->partner_email);
+		
+		$main_user_id = $invoice->member->get_main_user();
+		
+		$contact_model = new Contact_Model();
+		
+		$emails = array();
+		
+		$main_user_emails = $contact_model->find_all_users_contacts(
+			$main_user_id,
+			Contact_Model::TYPE_EMAIL
+		);
+		
+		foreach ($main_user_emails as $main_user_email)
+		{
+			$emails[] = $main_user_email->value;
+		}
+		
+		$partner_emails = explode(';', $invoice->partner_email);
+		
+		foreach ($partner_emails as $partner_email)
+		{
+			$emails[] = trim($partner_email);
+		}
+		
+		$emails = array_unique($emails);
 
 		foreach ($emails as $email)
 		{
 			$data['groups']['emails']['items'][] = array
 			(
 				'active' => 1,
-				'value' => trim($email)
+				'value' => $email
 			);
 		}
 
@@ -3419,14 +3609,31 @@ class Invoices_Controller extends Controller
 
 		if (module::e('sms'))
 		{
-			$phones = explode(';', $invoice->partner_phone_number);
+			$phones = array();
+			
+			$main_user_phones = $contact_model->find_all_users_contacts(
+				$main_user_id,
+				Contact_Model::TYPE_PHONE
+			);
+			
+			foreach ($main_user_phones as $main_user_phone)
+			{
+				$phones[] = $main_user_phone->value;
+			}
+			
+			$partner_phones = explode(';', $invoice->partner_phone_number);
+			
+			foreach ($partner_phones as $partner_phone)
+			{
+				$phones[] = $country->country_code . trim($partner_phone);
+			}
 
 			foreach ($phones as $phone)
 			{
 				$data['groups']['phones']['items'][] = array
 				(
 					'active' => 1,
-					'value' => $country->country_code . trim($phone)
+					'value' => $phone
 				);
 			}
 

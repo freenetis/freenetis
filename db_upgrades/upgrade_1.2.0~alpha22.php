@@ -12,7 +12,8 @@
  */
 
 /**
- *
+ * Adds fee_amout and speed_class_id column to members_fees
+ * and aggregation to speed_classes
  *
  * @author David Raška
  */

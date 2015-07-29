@@ -190,19 +190,5 @@ class Speed_class_Model extends ORM
 		", $speed_class_id);
 	}
 	
-	public function select_list()
-	{
-		$list = array();
-		
-		$speed_classes = $this->find_all();
-		
-		foreach ($speed_classes as $speed_class)
-		{
-			$list[$speed_class->id] = $speed_class;
-		}
-		
-		return $list;
-	}
-	
 }
 

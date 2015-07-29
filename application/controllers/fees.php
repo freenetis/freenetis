@@ -204,6 +204,12 @@ class Fees_Controller extends Controller
 				NULL => '----- ' . __('Select type') . ' -----'
 			) + $enum_type_model->get_values($enum_type_name->id);
 		}
+
+		$sc = new Speed_class_Model();
+		$speed_classes = array
+		(
+			NULL => '---- ' .__('Select speed class') . ' -----'
+		) + $sc->get_array_for_dropdown();
 		
 		$association = new Member_Model(Member_Model::ASSOCIATION);
 		
@@ -219,6 +225,21 @@ class Fees_Controller extends Controller
 		$form->input('fee')
 			->rules('valid_numeric')
 			->value(0);
+
+		$cto_types = array
+			(
+				NULL => '----- ' . __('Select type') . ' -----'
+			) + Fee_Model::get_cto_connection_types();
+
+		$form->dropdown('cto_connection_type')
+			->style('width: 320px')
+			->options($cto_types)
+			->label('Connection type according to CTO');
+
+		$form->dropdown('speedclass_id')
+			->style('width: 320px')
+			->options($speed_classes)
+			->label('Speed class');
 		
 		$form->date('from')
 			->rules('required')
@@ -254,6 +275,8 @@ class Fees_Controller extends Controller
 				$fee->from = date("Y-m-d", $form_data['from']);
 				$fee->to = date("Y-m-d", $form_data['to']);
 				$fee->default_duration = $form_data['default_duration'];
+				$fee->cto_connection_type = $form_data['cto_connection_type'];
+				$fee->speed_class_id = $form_data['speedclass_id'];
 				
 				$fee->save_throwable();
 				
@@ -318,6 +341,12 @@ class Fees_Controller extends Controller
 		$enum_type_model = new Enum_type_Model();
 		$enum_types = $enum_type_model->get_values($enum_type_name->id);
 
+		$sc = new Speed_class_Model();
+		$speed_classes = array
+		(
+			NULL => '---- ' .__('Select speed class') . ' -----'
+		) + $sc->get_array_for_dropdown();
+
 		$form = new Forge();
 		
 		$form->dropdown('type_id')
@@ -332,7 +361,24 @@ class Fees_Controller extends Controller
 		$form->input('fee')
 			->rules('valid_numeric')
 			->value($fee->fee);
-		
+
+		$cto_types = array
+			(
+				NULL => '----- ' . __('Select type') . ' -----'
+			) + Fee_Model::get_cto_connection_types();
+
+		$form->dropdown('cto_connection_type')
+			->options($cto_types)
+			->style('width: 320px')
+			->label('Connection type according to CTO')
+			->selected($fee->cto_connection_type);
+
+		$form->dropdown('speedclass_id')
+			->style('width: 320px')
+			->options($speed_classes)
+			->label('Speed class')
+			->selected($fee->speed_class_id);
+
 		$form->date('from')
 			->rules('required')
 			->callback(array($this, 'valid_interval'))
@@ -367,6 +413,8 @@ class Fees_Controller extends Controller
 				$fee->from = date("Y-m-d", $form_data['from']);
 				$fee->to = date("Y-m-d", $form_data['to']);
 				$fee->default_duration = $form_data['default_duration'];
+				$fee->cto_connection_type = $form_data['cto_connection_type'];
+				$fee->speed_class_id = $form_data['speedclass_id'];
 				
 				$fee->save_throwable();
 				

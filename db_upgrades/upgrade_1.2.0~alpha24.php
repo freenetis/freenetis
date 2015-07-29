@@ -12,20 +12,26 @@
  */
 
 /**
- * Added column for phone group in members fees
+ * Adds column for saving connection type for Czech Telecommunication Office
+ * Updates members fee amount from fees table
  *
- * @author Michal Kliment
+ * @author David Raška
  */
 $upgrade_sql['1.2.0~alpha24'] = array
 (
-	"ALTER TABLE `members_fees`
-		ADD `phone_group_id` INT(11) NULL DEFAULT NULL AFTER `order_id`;",
-	
-	"ALTER TABLE `members_fees`
-		ADD INDEX (`phone_group_id`);",
-	
-	"ALTER TABLE `members_fees`
-		ADD FOREIGN KEY (`phone_group_id`)
-		REFERENCES `phone_groups` (`id`)
-		ON DELETE CASCADE ON UPDATE RESTRICT;",
+	"ALTER TABLE `fees` ADD `cto_connection_type` TINYINT NULL DEFAULT NULL;",
+
+	"ALTER TABLE `fees` ADD `speed_class_id` INT NULL,
+		ADD INDEX ( `speed_class_id` );",
+
+	"ALTER TABLE `fees` ADD FOREIGN KEY ( `speed_class_id` ) REFERENCES `speed_classes` (
+		`id`
+		) ON DELETE SET NULL;",
+
+	"UPDATE members_fees mf
+		LEFT JOIN fees f ON mf.fee_id = f.id
+		JOIN enum_types et ON f.type_id = et.id
+		LEFT JOIN enum_type_names etn ON et.type_id = etn.id
+		SET mf.fee_amount=f.fee
+		WHERE et.value LIKE 'internet' AND etn.type_name LIKE 'Fees types';"
 ); // end of $upgrade_sql['1.2.0~alpha24']

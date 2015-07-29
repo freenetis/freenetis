@@ -35,6 +35,12 @@ echo implode(' | ', $links);
 		<th><?php echo __('Deactivation date') ?></th>
 		<td><?php echo $members_fee->deactivation_date ?></td>
 	</tr>
+	<?php if ($members_fee->speed_class_id): ?>
+	<tr>
+		<th><?php echo __('Speed class') ?></th>
+		<td><?php echo $members_fee->speed_class ?></td>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Invoicing period') ?></th>
 		<td><?php echo Members_fee_Model::get_invoicing_period($members_fee->invoicing_period) ?></td>
@@ -44,26 +50,16 @@ echo implode(' | ', $links);
 		<td><?php echo Members_fee_Model::get_invoicing_type($members_fee->invoicing_type) ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Contract') ?></th>
-		<td><?php echo callback::contract_field($members_fee, 'contract_id') ?></td>
+		<th><?php echo __('Invoicing grouped') ?> <?php echo help::hint('members_fees_invoicing_grouped') ?></th>
+		<td><?php echo callback::boolean($members_fee, 'invoicing_grouped') ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Speed class') ?></th>
-		<td>
-		<?php
-			if ($members_fee->speed_class_id)
-			{
-				$ceil = network::speed($members_fee->speed_class->d_ceil);
-
-				if ($members_fee->speed_class->d_ceil != $members_fee->speed_class->u_ceil)
-				{
-					$ceil = network::speed($members_fee->speed_class->u_ceil) . '/' . network::speed($members_fee->speed_class->d_ceil);
-				}
-
-				echo $members_fee->speed_class->name . ' - Ceil '. $ceil . ' - 1:' .$members_fee->speed_class->aggregation;
-			}
-		?>
-		</td>
+		<th><?php echo __('Invoicing with date') ?> <?php echo help::hint('members_fees_invoicing_with_date') ?></th>
+		<td><?php echo callback::boolean($members_fee, 'invoicing_with_date') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Contract') ?></th>
+		<td><?php echo callback::contract_field($members_fee, 'contract_id') ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Comment') ?></th>

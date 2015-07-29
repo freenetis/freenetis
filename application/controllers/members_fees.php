@@ -47,6 +47,16 @@ class Members_fees_Controller extends Controller
 		$this->redirect('show_all');
 	}
 	
+	/**
+	 * Shows list of all tariffs
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param integer $page
+	 */
 	public function show_all($limit_results = 40, $order_by = 'id',
 			$order_by_direction = 'ASC', $page_word = 'page', $page = 1)
 	{
@@ -292,8 +302,6 @@ class Members_fees_Controller extends Controller
 			$members_fees_grids[$fee_type_id]->callback_field('contract_id')
 					->label('Contract')
 					->callback('callback::contract_field');
-			
-			$members_fees_grids[$fee_type_id]->callback_field('comment');
 
 			$actions = $members_fees_grids[$fee_type_id]->grouped_action_field();
 			
@@ -668,8 +676,7 @@ class Members_fees_Controller extends Controller
 
 		$form->dropdown('contract_id')
 			->label('Contract')
-			->options($contracts)
-			->rules('required');
+			->options($contracts);
 		
 		$form->date('activation_date')
 			->label('Activation date')
@@ -729,6 +736,14 @@ class Members_fees_Controller extends Controller
 			->label('Order2')
 			->add_button('orders');
 		
+		$invoicing_group->checkbox('invoicing_grouped')
+			->label('Invoicing grouped')
+			->help('members_fees_invoicing_grouped');
+		
+		$invoicing_group->checkbox('invoicing_with_date')
+			->label('Invoicing with date')
+			->help('members_fees_invoicing_with_date');
+		
 		$form->submit('Submit');
 
 		if ($_POST && isset($_POST['fee_id']))
@@ -774,6 +789,8 @@ class Members_fees_Controller extends Controller
 					$members_fee->invoicing_type = $form_data['invoicing_type'];
 					$members_fee->account_assignment_id = $form_data['account_assignment_id'];
 					$members_fee->order_id = $form_data['order_id'];
+					$members_fee->invoicing_grouped = (int) $form_data['invoicing_grouped'];
+					$members_fee->invoicing_with_date = (int) $form_data['invoicing_with_date'];
 				}
 				
 				$members_fee->save_throwable();
@@ -884,7 +901,6 @@ class Members_fees_Controller extends Controller
 		$form->dropdown('contract_id')
 			->label('Contract')
 			->options($contract_ids)
-			->rules('required')
 			->selected($members_fee->contract_id);
 
 		$internet_enum = ORM::factory('enum_type')->get_type_id
@@ -964,6 +980,16 @@ class Members_fees_Controller extends Controller
 			->label('Order2')
 			->add_button('orders');
 		
+		$invoicing_group->checkbox('invoicing_grouped')
+			->checked($members_fee->invoicing_grouped)
+			->label('Invoicing grouped')
+			->help('members_fees_invoicing_grouped');
+		
+		$invoicing_group->checkbox('invoicing_with_date')
+			->checked($members_fee->invoicing_with_date)
+			->label('Invoicing with date')
+			->help('members_fees_invoicing_with_date');
+		
 		$form->submit('Submit');
 
 		if ($_POST && isset($_POST['fee_id']))
@@ -1003,6 +1029,8 @@ class Members_fees_Controller extends Controller
 					$members_fee->invoicing_type = $form_data['invoicing_type'];
 					$members_fee->account_assignment_id = $form_data['account_assignment_id'];
 					$members_fee->order_id = $form_data['order_id'];
+					$members_fee->invoicing_grouped = (int) $form_data['invoicing_grouped'];
+					$members_fee->invoicing_with_date = (int) $form_data['invoicing_with_date'];
 				}
 				else
 				{
@@ -1011,6 +1039,8 @@ class Members_fees_Controller extends Controller
 					$members_fee->invoicing_type = NULL;
 					$members_fee->account_assignment_id = NULL;
 					$members_fee->order_id = NULL;
+					$members_fee->invoicing_grouped = NULL;
+					$members_fee->invoicing_with_date = NULL;
 				}
 				
 				$members_fee->save_throwable();
@@ -1525,22 +1555,19 @@ class Members_fees_Controller extends Controller
 			$start_dates[$start_month] = $start_date;
 			$end_dates[$end_month] = $end_date;
 			
-			$grouped = TRUE;
-			$print_date = TRUE;
-			
 			$amount = 0;
 			foreach ($months as $month => $days)
 			{
 				$amount += round(
-					$days / date::days_of_month($month, $year) * $members_fee->fee->fee, 2
+					$days / date::days_of_month($month, $year) * $members_fee->fee_amount, 2
 				);
 				
-				if ($grouped)
+				if ($members_fee->invoicing_grouped)
 					continue;
 				
 				$name = $members_fee->fee->name;
 				
-				if ($print_date)
+				if ($members_fee->invoicing_with_date)
 					$name .= ' (' . $year . '/' . $month . ')';
 				
 				$items[] = array
@@ -1554,11 +1581,11 @@ class Members_fees_Controller extends Controller
 				$amount = 0;
 			}
 			
-			if ($grouped)
+			if ($members_fee->invoicing_grouped)
 			{
 				$name = $members_fee->fee->name;
 				
-				if ($print_date)
+				if ($members_fee->invoicing_with_date)
 				{
 					$name .= ' (' . $year . '/' . $start_month;
 					

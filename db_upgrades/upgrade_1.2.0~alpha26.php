@@ -28,7 +28,7 @@ $upgrade_sql['1.2.0~alpha26'] = array
 		VALUES (NULL, '6', 'VPN', '1');",
 	
 	"INSERT INTO fees
-		SELECT NULL, 1, 0, m.entrance_date, '2033-12-31', e.id, 'VPN', NULL, 0
+		SELECT NULL, 1, 0, m.entrance_date, '2033-12-31', e.id, 'VPN', NULL, 0, NULL, NULL
 		FROM enum_types e, members m
 		WHERE e.type_id = 6 AND e.value = 'VPN' AND m.id = 1",
 	

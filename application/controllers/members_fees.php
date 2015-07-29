@@ -644,7 +644,8 @@ class Members_fees_Controller extends Controller
 		$form->dropdown('speedclass_id')
 			->style('width: 320px')
 			->options($speed_classes)
-			->label('Speed class');
+			->label('Speed class')
+			->add_button('speed_classes');
 
 		$form->dropdown('contract_id')
 			->label('Contract')
@@ -881,7 +882,8 @@ class Members_fees_Controller extends Controller
 			->style('width: 320px')
 			->options($speed_classes)
 			->label('Speed class')
-			->selected($members_fee->speed_class_id);
+			->selected($members_fee->speed_class_id)
+			->add_button('speed_classes');
 
 		$form->dropdown('contract_id')
 			->label('Contract')

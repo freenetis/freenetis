@@ -470,6 +470,8 @@ class Members_fees_Controller extends Controller
 	 */
 	public function add($member_id = NULL, $fee_type_id = NULL, $phone_group_id = NULL)
 	{
+		$contract_model = new Contract_Model();
+		
 		// member is set
 		if ($member_id)
 		{
@@ -499,8 +501,6 @@ class Members_fees_Controller extends Controller
 			$activation_date = strtotime ($member->entrance_date);
 			
 			$deactivation_date = strtotime(Settings::get('fee_default_date_to'));
-			
-			$contract_model = new Contract_Model();
 			
 			$contracts = $contract_model
 				->where('member_id', $member->id)
@@ -547,7 +547,7 @@ class Members_fees_Controller extends Controller
 				);
 		}
 		else
-		{	
+		{
 			$members = array
 			(
 				NULL => '----- ' . __('Select member') . ' -----'
@@ -600,18 +600,6 @@ class Members_fees_Controller extends Controller
 			if (!$phone_group->id || $phone_group->member_id != $member_id)
 				Controller::error (RECORD);
 		}
-		
-		$internet_enum = ORM::factory('enum_type')->get_type_id
-		(
-			'internet',
-			Enum_type_Model::FEE_TYPE_ID
-		);
-		
-		$vpn_enum = ORM::factory('enum_type')->get_type_id
-		(
-			'VPN',
-			Enum_type_Model::FEE_TYPE_ID
-		);
 			
 		$fees = array
 		(
@@ -625,14 +613,21 @@ class Members_fees_Controller extends Controller
 			NULL => '---- ' .__('Select speed class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
 
-		$contract_ids = array();
+		$contracts = array
+		(
+			NULL => '----- ' . __('Select contract') . ' -----'
+		);
+		
 		if ($member_id)
 		{
-			$members_contracts = $contract_model->where('member_id', $member_id)->find_all();
-			foreach ($members_contracts AS $mc)
-			{
-				$contract_ids[$mc->id] = $mc;
-			}
+			$contracts += $contract_model
+					->where('member_id', $member_id)
+					->select_list();
+		}
+		else
+		{
+			$contracts += $contract_model
+					->select_list();
 		}
 
 		$form = new Forge();
@@ -672,13 +667,8 @@ class Members_fees_Controller extends Controller
 
 		$form->dropdown('contract_id')
 			->label('Contract')
-			->options($contract_ids)
+			->options($contracts)
 			->rules('required');
-
-		if ($fee_type_id == $internet_enum)
-		{
-			$form->inputs['speedclass_id']->rules('required');
-		}
 		
 		$form->date('activation_date')
 			->label('Activation date')

@@ -40,6 +40,8 @@
  * @property boolean $invoicing_auto
  * @property integer $invoicing_period
  * @property integer $invoicing_type
+ * @property integer $invoicing_grouped
+ * @property integer $invoicing_with_date
  * @property string $comment
  * @property ORM_Iterator $membership_interrupts
  */

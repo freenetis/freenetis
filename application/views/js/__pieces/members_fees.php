@@ -84,21 +84,17 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	$("#invoicing").trigger('change');
 
 	$('#member_id').live('change', function () {
-		var par = $(this).parent().parent().parent();
-		var member = $(this).val();
+		var member_id = $(this).val();
+		
+		var first_option = $("#contract_id option:first")[0].outerHTML;
 
 		$("#contract_id").html('<option value=""><?php echo __('Loading data, please wait') ?>...</option>');
 
-		$.getJSON("<?php echo url_lang::base() ?>json/get_contracts_by_member/", {'member_id': member}, function (data){
-
-			var first_option = $("#fee_id option:first").clone();
-			par.find("#fee_id").html(first_option);
-
-			$.each(data, function (index, fee){
-				par.find("#fee_id").append('<option value="' + fee.id + '">' + fee.name + '</option>');
-			});
-
+		$.getJSON("<?php echo url_lang::base() ?>json/get_contracts_by_member/", {'member_id': member_id}, function (data){
 			var options = [];
+			
+			options.push(first_option);
+			
 			$.each(data, function(key, val)
 			{
 				options.push('<option value="'+key+'">'+val+'</option>');

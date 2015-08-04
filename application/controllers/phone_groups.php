@@ -209,7 +209,7 @@ class Phone_groups_Controller extends Controller
 		// access control
 		if ($this->acl_check_new('Phone_groups_Controller', 'phone_groups'))
 		{
-			$grid->add_new_button('phone_groups/add', __('Add new phone group'));
+			$grid->add_new_button('phone_groups/add/'.$member_id, __('Add new phone group'));
 		}
 		
 		$grid->order_field('id');

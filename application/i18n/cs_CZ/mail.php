@@ -86,8 +86,8 @@ $lang = array
 	'phone_invoice_warning_subject' => 'Účet za telefoní číslo %s v oddobí od %s do %s',
 	'phone_invoice_warning' => "Do systému byla přidána telefoní faktura, na níž se nachází i Vaše číslo %s.<br /><br />V rozhraní <a href='%s'><b>Moje telefoní účty</b></a> prosím vyplňte, které telefonní hovory a služby byly soukromé a firemní.",
 	
-	'automatic_invoicing_subject' => 'Automatická fakturace - %s (%s)',
-	'automatic_invoicing' => 'Proběhla automatická fakturace %s v měsíci %s.',
+	'automatic_invoicing_subject' => 'Automatická fakturace - %s (%s) - %s faktur',
+	'automatic_invoicing' => 'Proběhla automatická fakturace %s v měsíci %s. Vytvořeno %s faktur.',
 	
 	'automatic_fee_check_subject' => 'Automatická kontrola data vypršení poplatků (%s)',
 	'automatic_fee_check' => 'Příští měsíc (%s) vyprší platnost těchto poplatků:<br/><br/>%s',

@@ -1388,6 +1388,8 @@ class VoIP_Controller extends Controller
 		}
 		
 		$invoice_model = new Invoice_Model();
+
+		$invoice_count = 0;
 		
 		//create invoice for member fee
 		try 
@@ -1447,11 +1449,13 @@ class VoIP_Controller extends Controller
 				}
 
 				Transfers_Controller::update_rounding_transfer_for_invoice($invoice->id);
+
+				$invoice_count++;
 			}
 
 
 			//send notifications
-			if (Settings::get('notification_invoicing'))
+			if (Settings::get('notification_invoicing') && $invoice_count > 0)
 			{
 				foreach ($users as $user)
 				{
@@ -1459,10 +1463,10 @@ class VoIP_Controller extends Controller
 							$auto_user_id, $user->id, 
 							mail_message::format(
 								'automatic_invoicing_subject', 
-								array(__('VoIP'), $month_year_string)), 
+								array(__('VoIP'), $month_year_string, $invoice_count)),
 							mail_message::format(
 								'automatic_invoicing', 
-								array(__('VoIP'), $month_year_string)), 
+								array(__('VoIP'), $month_year_string, $invoice_count)),
 							1
 					);
 				}

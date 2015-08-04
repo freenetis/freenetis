@@ -1384,6 +1384,8 @@ class Scheduler_Controller extends Controller
 				$year = date('Y', $this->t);
 				$month = date('m', $this->t);
 
+				$invoice_count = 0;
+
 				$members_fee_model = new Members_fee_Model();
 
 				$members_fees = $members_fee_model
@@ -1434,10 +1436,12 @@ class Scheduler_Controller extends Controller
 						$invoicing_period_number,
 						$date
 					);
+
+					$invoice_count++;
 				}
 				
 				//send notification about automatic invoicing
-				if (Settings::get('notification_invoicing'))
+				if (Settings::get('notification_invoicing') && $invoice_count > 0)
 				{
 					$aro_group = new Aro_group_Model(Settings::get('notification_invoicing_group'));
 					$users = $aro_group->get_aros();
@@ -1450,10 +1454,10 @@ class Scheduler_Controller extends Controller
 								$auto_user_id, $user->id, 
 								mail_message::format(
 									'automatic_invoicing_subject', 
-									array(__('fees'), $month_string)), 
+									array(__('fees'), $month_string, $invoice_count)),
 								mail_message::format(
 									'automatic_invoicing', 
-									array(__('fees2'), $month_string)), 
+									array(__('fees2'), $month_string, $invoice_count)),
 								1
 						);
 					}

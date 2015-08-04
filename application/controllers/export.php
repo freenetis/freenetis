@@ -1636,6 +1636,8 @@ class Export_Controller extends Controller
 
 		$data['{organization_identifier}'] = $contract->member->organization_identifier;
 		$data['{vat_organization_identifier}'] = $contract->member->vat_organization_identifier;
+		$data['{identity_card_number}'] = $contract->member->identity_card_number;
+		$data['{birth_certificate_number}'] = $contract->member->birth_certificate_number;
 
 		foreach ($main_user->contacts AS $c)
 		{

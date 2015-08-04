@@ -2437,6 +2437,10 @@ class Members_Controller extends Controller
 					->rules('length[3,30]');
 		}
 
+		$form->input('identity_card_number');
+
+		$form->input('birth_certificate_number');
+
 		$form->group('Login data');
 		
 		$form->input('login')
@@ -2898,6 +2902,9 @@ class Members_Controller extends Controller
 						$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
 					}
 
+					$member->identity_card_number = $form_data['identity_card_number'];
+					$member->birth_certificate_number = $form_data['birth_certificate_number'];
+
 					//$member->speed_class_id = $form_data['speed_class'];
 
 					if (Settings::get('finance_enabled') && Settings::get('credit_accounts_enabled'))
@@ -3294,6 +3301,12 @@ class Members_Controller extends Controller
 					->rules('length[3,20]')
 					->value($member->vat_organization_identifier);
 		}
+
+		$form->input('identity_card_number')
+			->value($member->identity_card_number);
+
+		$form->input('birth_certificate_number')
+			->value($member->birth_certificate_number);
 			
 		if ($this->acl_check_edit(get_class($this), 'address', $member->id))
 		{	
@@ -3893,6 +3906,9 @@ class Members_Controller extends Controller
 
 					if ($this->acl_check_edit(get_class($this),'name',$member->id))
 						$member->name = $form_data['membername'];
+
+					$member->identity_card_number = $form_data['identity_card_number'];
+					$member->birth_certificate_number = $form_data['birth_certificate_number'];
 
 					/*if ($this->acl_check_edit(get_class($this), 'qos_ceil',$member->id) &&
 						$this->acl_check_edit(get_class($this), 'qos_rate',$member->id))

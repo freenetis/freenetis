@@ -28,6 +28,8 @@
  * @property integer $external_type
  * @property string $vat_organization_identifier
  * @property string $organization_identifier
+ * @property string $identity_card_number
+ * @property string $birth_certificate_number
  * @property double $entrance_fee
  * @property double $debt_payment_rate
  * @property date $entrance_date

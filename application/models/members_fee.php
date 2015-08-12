@@ -503,4 +503,26 @@ class Members_fee_Model extends ORM
 			ORDER BY mf.activation_date
 		", array($phone_group_id));
 	}
+	
+	/**
+	 * Returns all members fees by given fee
+	 * 
+	 * @param integer $fee_id
+	 * @return MySQL_Iterator
+	 */
+	public function get_all_members_fees_by_fee_id ($fee_id)
+	{
+		return $this->db->query("
+			SELECT
+				mf.*,
+				m.name AS member_name,
+				IF(
+					mf.activation_date <= CURDATE() AND
+					mf.deactivation_date >= CURDATE(), 1, 0
+				) AS state
+			FROM members_fees mf
+			JOIN members m ON mf.member_id = m.id
+			WHERE mf.fee_id = ?
+		", $fee_id);
+	}
 }

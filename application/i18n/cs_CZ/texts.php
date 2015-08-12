@@ -2859,6 +2859,7 @@ $lang = array
 	'show clouds' => 'Zobrazit oblasti',
 	'show connection requests' => 'Zobrazit požadavky o připojení',
 	'show contracts' => 'Zobrazit smlouvy',
+	'show detail of fee' => 'Zobrazit detail poplatku',
 	'show detail of tariff' => 'Zobrazit detail tarifu',
 	'show details' => 'Zobrazit detaily',
 	'show details of voip number' => 'Zobrazit detaily VoIP čísla',

@@ -71,17 +71,20 @@ class Fees_Controller extends Controller
 		
 		if (strtolower($order_by_direction) != 'desc')
 			$order_by_direction = 'asc';
+		
+		$filter_form = self::create_filter_form();
 
 		$fee_model = new Fee_Model();
 		
-		$total_fees = $fee_model->count_all();
+		$total_fees = $fee_model->count_all_fees($filter_form->as_sql());
 		
 		// limit check
 		if (($sql_offset = ($page - 1) * $limit_results) > $total_fees)
 			$sql_offset = 0;
 		
 		$fees = $fee_model->get_all_fees(
-			$sql_offset, $limit_results, $order_by, $order_by_direction
+			$sql_offset, $limit_results, $order_by, $order_by_direction,
+			$filter_form->as_sql()
 		);
 		
 		// path to form
@@ -105,7 +108,8 @@ class Fees_Controller extends Controller
 				'style'						=> 'classic',
 				'order_by'					=> $order_by,
 				'order_by_direction'		=> $order_by_direction,
-				'limit_results'				=> $limit_results
+				'limit_results'				=> $limit_results,
+				'filter'					=> $filter_form
 		));
 
 		// add button for new translation
@@ -136,6 +140,14 @@ class Fees_Controller extends Controller
 		$grid->order_field('default_duration');
 		
 		$actions = $grid->grouped_action_field();
+		
+		// check if logged user have access right to show this enum types
+		if ($this->acl_check_view('Fees_Controller', 'fees'))
+		{
+			$actions->add_action()
+					->icon_action('show')
+					->url('fees/show');
+		}
 
 		// check if logged user have access right to edit this enum types
 		if ($this->acl_check_edit('Fees_Controller', 'fees'))
@@ -165,6 +177,149 @@ class Fees_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('Fees');
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Shows detail of fee
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $fee_id
+	 */
+	public function show($fee_id = NULL)
+	{
+		// bad parameter
+		if (!$fee_id)
+			Controller::warning (ACCESS);
+		
+		$fee = new Fee_Model($fee_id);
+		
+		// record doesn't exist
+		if (!$fee->id)
+			Controller::error (RECORD);
+		
+		// access control
+		if (!$this->acl_check_view('Fees_Controller', 'fees'))
+			Controller::error (ACCESS);
+		
+		$members_fee_model = new Members_fee_Model();
+		
+		$members_fees = $members_fee_model->get_all_members_fees_by_fee_id(
+			$fee->id
+		);
+		
+		$grid = new Grid(NULL, '', array
+		(
+			'use_paginator' => FALSE
+		));
+		
+		$grid->field('id')
+			->label('ID');
+		
+		$grid->callback_field('state')
+			->callback('enabled_field')
+			->class('center');
+		
+		$grid->link_field('member_id')
+			->link('members/show', 'member_name')
+			->label('Member');
+		
+		$grid->callback_field('fee_amount')
+			->label('Fee')
+			->callback('money');
+		
+		$grid->callback_field('activation_date');
+		
+		$grid->callback_field('deactivation_date');
+		
+		$grid->callback_field('invoicing')
+			->callback('enabled_field')
+			->class('center');
+		
+		$grid->callback_field('invoicing_auto')
+			->label('Automatic invoicing')
+			->callback('enabled_field')
+			->class('center');
+		
+		$grid->callback_field('invoicing_period')
+			->callback('invoicing_period_field');
+			
+		$grid->callback_field('invoicing_type')
+			->callback('invoicing_type_field');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view('Members_Controller', 'fees'))
+		{
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('members_fees/show')
+				->label('Show');
+		}
+		
+		// access control
+		if ($this->acl_check_edit('Members_Controller', 'fees'))
+		{
+			$actions->add_action('id')
+				->icon_action('edit')
+				->url('members_fees/edit')
+				->label('Edit');
+		}
+		
+		// access control
+		if ($this->acl_check_delete('Members_Controller', 'fees'))
+		{
+			$actions->add_action('id')
+				->icon_action('delete')
+				->url('members_fees/delete')
+				->label('Delete')
+				->class('delete_link');
+		}
+		
+		$grid->datasource($members_fees);
+		
+		if ($fee->type->read_only)
+		{
+			$fee_type = ORM::factory('translation')
+				->get_translation($fee->type->value);
+		}
+		else
+		{
+			$fee_type = $fee->type->value;
+		}
+		
+		$title = __('Show detail of fee');
+		
+		$breadcrumbs = breadcrumbs::add()
+			->link('fees/show_all', 'Fees', $this->acl_check_view('Fees_Controller', 'fees'))
+			->text($fee);
+		
+		$links = array();
+		
+		if ($this->acl_check_edit('Fees_Controller', 'fees'))
+		{
+			$links[] = html::anchor('fees/edit/'.$fee->id, __('Edit'));
+		}
+		
+		if ($this->acl_check_delete('Fees_Controller', 'fees'))
+		{
+			$links[] = html::anchor('fees/delete/'.$fee->id, __('Delete'),
+			array
+			(
+				'class' => 'delete_link'
+			));
+		}
+		
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $title;
+		$view->content = new View('fees/show');
+		$view->content->headline = $title;
+		$view->content->links = $links;
+		$view->content->fee = $fee;
+		$view->content->fee_type = $fee_type;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 
@@ -204,20 +359,22 @@ class Fees_Controller extends Controller
 				NULL => '----- ' . __('Select type') . ' -----'
 			) + $enum_type_model->get_values($enum_type_name->id);
 		}
-
-		$sc = new Speed_class_Model();
+		
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
-		) + $sc->get_array_for_dropdown();
+		) + ORM::factory('speed_class')->select_list();
 		
 		$association = new Member_Model(Member_Model::ASSOCIATION);
 		
 		$form = new Forge();
 		
+		$form->group('Basic information');
+		
 		$form->dropdown('type_id')
 			->label('Type')
-			->options($enum_types);
+			->options($enum_types)
+			->rules('required');
 		
 		$form->input('name')
 			->label('Tariff name');
@@ -239,7 +396,8 @@ class Fees_Controller extends Controller
 		$form->dropdown('speedclass_id')
 			->style('width: 320px')
 			->options($speed_classes)
-			->label('Speed class');
+			->label('Speed class')
+			->add_button('speed_classes');
 		
 		$form->date('from')
 			->rules('required')
@@ -281,8 +439,9 @@ class Fees_Controller extends Controller
 				$fee->save_throwable();
 				
 				$fee->transaction_commit();
-					
-				$this->redirect('fees/show_all', $fee->id);
+				
+				status::success('Fee has been successfully added.');
+				$this->redirect('fees/show/', $fee->id);
 			}
 			catch (Exception $e)
 			{
@@ -340,14 +499,15 @@ class Fees_Controller extends Controller
 
 		$enum_type_model = new Enum_type_Model();
 		$enum_types = $enum_type_model->get_values($enum_type_name->id);
-
-		$sc = new Speed_class_Model();
+		
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
-		) + $sc->get_array_for_dropdown();
+		) + ORM::factory('speed_class')->select_list();
 
 		$form = new Forge();
+		
+		$form->group('Basic information');
 		
 		$form->dropdown('type_id')
 			->label('Type')
@@ -363,9 +523,9 @@ class Fees_Controller extends Controller
 			->value($fee->fee);
 
 		$cto_types = array
-			(
-				NULL => '----- ' . __('Select type') . ' -----'
-			) + Fee_Model::get_cto_connection_types();
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Fee_Model::get_cto_connection_types();
 
 		$form->dropdown('cto_connection_type')
 			->options($cto_types)
@@ -377,7 +537,8 @@ class Fees_Controller extends Controller
 			->style('width: 320px')
 			->options($speed_classes)
 			->label('Speed class')
-			->selected($fee->speed_class_id);
+			->selected($fee->speed_class_id)
+			->add_button('speed_classes');
 
 		$form->date('from')
 			->rules('required')
@@ -421,39 +582,37 @@ class Fees_Controller extends Controller
 				$fee->transaction_commit();
 				
 				status::success('Fee has been successfully updated.');
-
-				$this->redirect('fees/show_all');
 			}
 			catch (Exception $e)
 			{
 				$fee->transaction_rollback();
 				status::error('Error - cant edit fee.');
 				Log::add_exception($e);
-				
-				if (!$this->popup)
-				{
-					$this->redirect('fees/show_all');
-				}
 			}
+			
+			$this->redirect('fees/show/', $fee->id);
 		}
-		
-		$headline = __('Edit fee');
-		
-		// bread crumbs
-		$breadcrumbs = breadcrumbs::add()
-				->link('fees/show_all', 'Fees',
-						$this->acl_check_view('Fees_Controller', 'fees'))
-				->text($fee->name . ' (' . $fee->id . ')')
-				->text('Edit fee');
+		else
+		{
+			$headline = __('Edit fee');
 
-		// view for adding translation
-		$view = new View('main');
-		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->content = new View('fees/add');
-		$view->content->headline = $headline;
-		$view->content->form = $form->html();
-		$view->render(TRUE);
+			// bread crumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('fees/show_all', 'Fees',
+							$this->acl_check_view('Fees_Controller', 'fees'))
+					->link('fees/show/'.$fee->id, $fee,
+							$this->acl_check_view('Fees_Controller', 'fees'))
+					->text('Edit');
+
+			// view for adding translation
+			$view = new View('main');
+			$view->title = $headline;
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('fees/add');
+			$view->content->headline = $headline;
+			$view->content->form = $form->html();
+			$view->render(TRUE);
+		}
 	}
 
 	/**
@@ -548,6 +707,42 @@ class Fees_Controller extends Controller
 		else
 		// show name
 			echo $item->name;
+	}
+	
+	/**
+	 * Returns filter form for fees
+	 * 
+	 * @author Michal Kliment
+	 * @return \Filter_form
+	 */
+	private static function create_filter_form()
+	{
+		$filter_form = new Filter_form();
+		
+		$filter_form->add('type_id')
+			->type('select')
+			->values(ORM::factory('enum_type')
+					->get_values(Enum_type_Model::FEE_TYPE_ID))
+			->label('Type');
+		
+		$filter_form->add('name')
+			->callback('json/fee_name');
+		
+		$filter_form->add('fee')
+			->type('number');
+		
+		$filter_form->add('from')
+			->type('date')
+			->label('Date from');
+		
+		$filter_form->add('to')
+			->type('date')
+			->label('Date to');
+		
+		$filter_form->add('default_duration')
+			->type('number');
+		
+		return $filter_form;
 	}
 
 }

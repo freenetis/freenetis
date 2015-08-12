@@ -3327,6 +3327,11 @@ class Json_Controller extends Controller
 		die(json_encode(array_values(array_unique($data))));
 	}
 	
+	/**
+	 * Returns sequence number to given sequence ID
+	 * 
+	 * @author Michal Kliment
+	 */
 	public function get_sequence_number()
 	{
 		$data = array();
@@ -3344,5 +3349,31 @@ class Json_Controller extends Controller
 		}
 		
 		die(json_encode($data));
+	}
+	
+	/**
+	 * Callback function to prints fee names
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function fee_name()
+	{
+		$term = $this->input->get('term');
+		
+		$fee_names = array();
+		
+		$fee_model = new Fee_Model();
+		
+		$fees = $fee_model->like('name', $term)
+			->groupby('name')
+			->orderby('name')
+			->find_all();
+		
+		foreach ($fees as $fee)
+		{
+			$fee_names[] = $fee->name;
+		}
+		
+		die(json_encode($fee_names));
 	}
 }

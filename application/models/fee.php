@@ -93,45 +93,112 @@ class Fee_Model extends ORM
 	{
 		return array_map('__', self::$cto_connection_types);
 	}
-
+	
 	/**
-	 * Returns all fees with translated type names
-	 *
-	 * @param string $order_by
-	 * @param string $order_by_direction
-	 * @return Mysql_Result object
+	 * Prints object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
 	 */
-	public function get_all_fees($limit_from = 0, $limit_results = NULL,
-			$order_by = 'from', $order_by_direction = 'asc')
+	public function __toString()
 	{
-		$limit = '';
-		// order by direction check
-		if (strtolower($order_by_direction) != 'desc')
+		$text = $this->get_name()
+			. " (". $this->fee ." "
+			. Settings::get('currency') . ")";
+		
+		return $text;
+	}
+	
+	/**
+	 * Return name of fee
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function get_name()
+	{
+		if ($this->readonly)
 		{
-			$order_by_direction = 'asc';
+			$name = __($this->name);
+		}
+		elseif (!$this->name)
+		{
+			$name = ORM::factory('translation')->get_translation(
+				($this->name) ? $this->name : $this->type->value
+			);
+		}
+		else
+		{
+			$name = $this->name;
 		}
 		
-		if ($limit_results !== NULL &&
-			is_numeric($limit_results))
+		return $name;
+	}
+	
+	/**
+	 * Returns all fees with translated type names
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $limit_from
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
+	 * @return MySQL_Iterator
+	 */
+	public function get_all_fees($limit_from = NULL, $limit_results = NULL,
+			$order_by = NULL, $order_by_direction = NULL, $filter_sql = '')
+	{
+		$order = '';
+		$limit = '';
+		$where = '';
+		
+		if (!is_null($order_by) && !is_null($order_by_direction))
 		{
-			$limit = "LIMIT ". intval($limit_from) . ", " . intval($limit_results);
+			$order = "ORDER BY " . $this->db->escape_column($order_by) . " " . $order_by_direction;
+		}
+		
+		if (!is_null($limit_from) && !is_null($limit_results))
+		{
+			$limit = "LIMIT " . intval($limit_from) . ", " . intval($limit_results);
+		}
+		
+		if ($filter_sql != '')
+		{
+			$where = "WHERE " . $filter_sql;
 		}
 		
 		return $this->db->query("
-				SELECT fees.id, fees.readonly, fees.special_type_id, fees.type_id,
-					fees.fee, fees.from, fees.to, fees.name,
-					IFNULL(translations.translated_term, enum_types.value) as type,
-					fees.default_duration
-				FROM fees
-				LEFT JOIN enum_types on enum_types.id = fees.type_id
-				LEFT JOIN translations on translations.original_term = enum_types.value
-					and translations.lang = ?
-				GROUP BY fees.id
-				ORDER BY fees.readonly DESC,
-					fees.special_type_id ASC, "
-					. $this->db->escape_column($order_by) . " $order_by_direction
-					$limit
+				SELECT *
+				FROM
+				(
+					SELECT fees.id, fees.readonly, fees.special_type_id, fees.type_id,
+						fees.fee, fees.from, fees.to, fees.name,
+						IFNULL(translations.translated_term, enum_types.value) as type,
+						fees.default_duration
+					FROM fees
+					LEFT JOIN enum_types on enum_types.id = fees.type_id
+					LEFT JOIN translations on translations.original_term = enum_types.value
+						and translations.lang = ?
+					GROUP BY fees.id
+				) f
+				$where
+				$order
+				$limit
 		", Config::get('lang'));
+	}
+	
+	/**
+	 * Counts all fees
+	 * 
+	 * @author Michal Kliment
+	 * @param string $filter_sql
+	 * @return type
+	 */
+	public function count_all_fees($filter_sql = '')
+	{
+		return $this->get_all_fees(NULL, NULL, NULL, NULL, $filter_sql)
+			->count();
 	}
 
 	/**

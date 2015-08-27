@@ -535,6 +535,11 @@ class Js_Controller extends Controller
 	{
 		$this->notification_activate();
 	}
+
+	private function _js_notifications_invoices()
+	{
+		$this->notification_activate();
+	}
 	
 	private function _js_notifications_subnet()
 	{

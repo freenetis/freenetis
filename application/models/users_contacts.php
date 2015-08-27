@@ -125,6 +125,136 @@ class Users_contacts_Model extends Model
 			GROUP BY c.id
 		", array(Symbol_Model::TYPE_VARIABLE, $type));
 	}
+
+	/**
+	 * Returns all contacts of invoices member by type
+	 *
+	 * @author David Raska
+	 * @param integer|array $invoice_id Invoice ID or array of invoice IDs
+	 * @param integer $type
+	 * @param boolean $ignore_whitelisted
+	 * @param boolean $notify_former_members Can be former members notified?
+	 * @param boolean $notify_interrupted_members Can be interrupted members notified?
+	 * @param boolean $ignore_member_notif_settings Should be member notification setting ignored?
+	 * @return Mysql_Result
+	 */
+	public function get_contacts_by_invoice_and_type (
+		$invoice_id, $type, $ignore_whitelisted = FALSE,
+		$notify_former_members = FALSE, $notify_interrupted_members = FALSE,
+		$ignore_member_notif_settings = FALSE)
+	{
+		/* where */
+		if (!is_array($invoice_id))
+		{
+			$where = 'iv.id = ' . intval($invoice_id);
+		}
+		else if (count($invoice_id))
+		{
+			$where = 'iv.id IN (' . implode(',', array_map('intval', $invoice_id)) . ')';
+		}
+		else // empty (non sense condition)
+		{
+			$where = '1 = 2';
+		}
+
+		/* whitelist */
+		$whitelisted = '';
+
+		if (!$ignore_whitelisted)
+		{
+			$whitelisted = " AND m.id NOT IN
+				(
+					SELECT mw.member_id
+					FROM members_whitelists mw
+					WHERE mw.member_id = " . intval($invoice_id) . "
+						AND mw.since <= CURDATE()
+						AND mw.until >= CURDATE()
+				)";
+		}
+
+		/* member whitelist - member notification settings */
+		$member_whitelisted = '';
+
+		if (!$ignore_member_notif_settings)
+		{
+			switch ($type)
+			{
+				case Contact_Model::TYPE_EMAIL:
+					$member_whitelisted = " AND m.notification_by_email > 0 ";
+					break;
+				case Contact_Model::TYPE_PHONE:
+					$member_whitelisted = " AND m.notification_by_sms > 0 ";
+					break;
+			}
+		}
+
+		/* former members */
+		$former = '';
+
+		if (!$notify_former_members)
+		{
+			$former = ' AND m.type <> ' . intval(Member_Model::TYPE_FORMER);
+		}
+
+		/* interrupted members */
+		$interrupted = '';
+
+		if (!$notify_interrupted_members)
+		{
+			$interrupted = " AND m.id NOT IN
+				(
+					SELECT mi.member_id
+					FROM membership_interrupts mi
+					JOIN members_fees mf ON mi.members_fee_id = mf.id
+					WHERE mi.member_id = " . intval($invoice_id) . "
+						AND mf.activation_date <= CURDATE()
+						AND mf.deactivation_date >= CURDATE()
+				) ";
+		}
+
+		/* query */
+		return $this->db->query("
+			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,
+				(
+					SELECT GROUP_CONCAT(vs.symbol) AS variable_symbol
+					FROM symbols vs
+					WHERE vs.member_id = m.id AND type = ?
+				) AS variable_symbol, u.login, cou.country_code,
+				iv.invoice_nr, iv.account_nr,
+				ROUND(
+					SUM(
+						IF(it.vat_included = 1,
+							((it.price * it.quantity) / ROUND((it.vat_rate + 1), 4)),
+							it.price * it.quantity)
+						) * (1 - discount),
+					2) AS price,
+				ROUND(
+					SUM(
+						IF(it.vat_included = 1,
+							it.price * it.quantity,
+							it.price * it.quantity * (1 + it.vat_rate))
+						)* (1 - discount),
+					2) AS price_vat
+			FROM invoices iv
+			LEFT JOIN
+			(
+				SELECT it.id, it.name, price, quantity, vat_included,
+					vr.vat_rate, invoice_id
+				FROM invoice_items it
+				LEFT JOIN vat_rates vr
+				ON vr.id = it.vat_rate_id
+			) it ON iv.id = it.invoice_id
+			JOIN members m ON m.id = iv.member_id
+			JOIN accounts a ON a.member_id = m.id
+			JOIN users u ON u.member_id = m.id
+			JOIN users_contacts uc ON uc.user_id = u.id
+			JOIN contacts c ON uc.contact_id = c.id AND c.type = ?
+			LEFT JOIN contacts_countries cc ON cc.contact_id = c.id
+			LEFT JOIN countries cou ON cou.id = cc.country_id
+			WHERE $where $former $whitelisted $member_whitelisted $interrupted
+			GROUP BY c.id
+		", array(Symbol_Model::TYPE_VARIABLE, $type));
+	}
 	
 	/**
 	 * Returns all contacts of users by type

@@ -67,7 +67,7 @@ class Invoices_Controller extends Controller
 		$allowed_order_type = array
 		(
 			'id', 'partner', 'invoice_nr', 'invoice_type', 'note', 'date_inv', 
-			'date_due', 'comments_count', 'price', 'price_vat', 'status',
+			'date_due', 'comments_count', 'price', 'price_vat', 'status', 'notification_count'
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -139,6 +139,12 @@ class Invoices_Controller extends Controller
 			$grid->add_new_button('invoices/send_invoice/' . $query_string, 
 									__('Send selected'));
 		}
+
+		if ($this->acl_check_new('Notifications_Controller', 'invoices'))
+		{
+			$grid->add_new_button('notifications/invoices'.$query_string,
+										__('Activate not paid notification'));
+		}
 		
 		if ($this->acl_check_edit('Invoices_Controller', 'invoices'))
 		{
@@ -189,6 +195,9 @@ class Invoices_Controller extends Controller
 		$grid->order_callback_field('status')
 				->label('status')
 				->callback('callback::invoice_status_field');
+
+		$grid->order_field('notification_count')
+				->label('Not paid notifications');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -347,7 +356,7 @@ class Invoices_Controller extends Controller
 		$allowed_order_type = array
 		(
 			'id', 'invoice_nr', 'note', 'date_inv', 'date_due',
-			'comments_count', 'price', 'price_vat', 'status',
+			'comments_count', 'price', 'price_vat', 'status', 'notification_count'
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -389,7 +398,7 @@ class Invoices_Controller extends Controller
 																	$order_by_direction
 			);
 		}
-		
+
 		// path to form
 		$path = Config::get('lang') . '/invoices/show_by_member/' . $member->id . 
 				'/' . $limit_results . '/' . $order_by . '/' . 
@@ -442,6 +451,9 @@ class Invoices_Controller extends Controller
 		$grid->order_callback_field('status')
 				->label('status')
 				->callback('callback::invoice_status_field');
+
+		$grid->order_field('notification_count')
+				->label('Not paid notifications');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -3103,6 +3115,10 @@ class Invoices_Controller extends Controller
 		$filter_form->add('status')
 				->type('select')
 				->values(Invoice_Model::statuses());
+
+		$filter_form->add('notification_count')
+				->type('number')
+				->label('Not paid notifications');
 		
 		$filter_form->add('payment_method')
 				->type('select')

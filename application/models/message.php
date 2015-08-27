@@ -141,6 +141,14 @@ class Message_Model extends ORM
 	 * notification message with new invoice
 	 */
 	const INVOICE_NOTIFY_MESSAGE										= 20;
+
+	/**
+	 * notification messages for not paying invoices
+	 */
+	const NOT_PAID_1_MESSAGE											= 21;
+	const NOT_PAID_2_MESSAGE											= 22;
+	const NOT_PAID_3_MESSAGE											= 23;
+	const NOT_PAID_4_MESSAGE											= 24;
 	
 	// self-cancel constants
 	
@@ -189,6 +197,10 @@ class Message_Model extends ORM
 		self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE		=> 'Membership interrupt ends notification',
 		self::FORMER_MEMBER_MESSAGE							=> 'Former member message',
 		self::INVOICE_NOTIFY_MESSAGE						=> 'Invoice notification message',
+		self::NOT_PAID_1_MESSAGE							=> '1. not paid invoice notification',
+		self::NOT_PAID_2_MESSAGE							=> '2. not paid invoice notification',
+		self::NOT_PAID_3_MESSAGE							=> '3. not paid invoice notification',
+		self::NOT_PAID_4_MESSAGE							=> '4. not paid invoice notification'
 	);
 	
 	/**
@@ -345,7 +357,11 @@ class Message_Model extends ORM
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
 			$type == self::FORMER_MEMBER_MESSAGE ||
-			$type == self::INVOICE_NOTIFY_MESSAGE
+			$type == self::INVOICE_NOTIFY_MESSAGE ||
+			$type == self::NOT_PAID_1_MESSAGE ||
+			$type == self::NOT_PAID_2_MESSAGE ||
+			$type == self::NOT_PAID_3_MESSAGE ||
+			$type == self::NOT_PAID_4_MESSAGE
 		);
 	}
 	
@@ -368,7 +384,11 @@ class Message_Model extends ORM
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
 			$type == self::FORMER_MEMBER_MESSAGE ||
-			$type == self::INVOICE_NOTIFY_MESSAGE
+			$type == self::INVOICE_NOTIFY_MESSAGE ||
+			$type == self::NOT_PAID_1_MESSAGE ||
+			$type == self::NOT_PAID_2_MESSAGE ||
+			$type == self::NOT_PAID_3_MESSAGE ||
+			$type == self::NOT_PAID_4_MESSAGE
 		);
 	}
 	
@@ -966,7 +986,7 @@ class Message_Model extends ORM
 			$eq_model = new Email_queue_Model();
 			// start transaction
 			$eq_model->transaction_start();
-			
+
 			// for each contact
 			foreach ($contacts as $contact)
 			{

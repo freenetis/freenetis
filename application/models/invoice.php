@@ -76,6 +76,7 @@
  * @property string $note
  * @property ORM_Iterator $invoice_items
  * @property ORM_Iterator $email_queues
+ * @property integer $notification_count
  */
 class Invoice_Model extends ORM
 {
@@ -366,8 +367,8 @@ class Invoice_Model extends ORM
 						partner_email,invoice_nr, invoice_type, account_nr, 
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
 						vat, order_nr, currency, text, note, automatically_generated, 
-						status, payment_method, discount, rounding_type,
-						COUNT(it.id) AS comments_count,
+						status, payment_method, discount, rounding_type, notification_count,
+						COUNT(it.id) AS comments_count, 1 AS redirection, 1 AS email, 1 AS sms,
 						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
 						ROUND(
 							SUM(
@@ -424,7 +425,7 @@ class Invoice_Model extends ORM
 		// query
 		return $this->db->query("
 				SELECT iv.id, invoice_nr, date_inv, date_due, 
-					note, status, COUNT(it.id) AS comments_count,
+					note, status, COUNT(it.id) AS comments_count, notification_count,
 					GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
 					ROUND(
 						SUM(
@@ -478,7 +479,7 @@ class Invoice_Model extends ORM
 		
 		// query
 		return $this->db->query("
-				SELECT iv.id, invoice_nr, date_inv, date_due, 
+				SELECT iv.id, invoice_nr, date_inv, date_due, notification_count,
 					note, status, COUNT(it.id) AS comments_count,
 					GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
 					ROUND(
@@ -623,7 +624,7 @@ class Invoice_Model extends ORM
 						partner_email,invoice_nr, invoice_type, account_nr, 
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, 
 						vat, order_nr, currency, note, automatically_generated, 
-						status, payment_method, discount, rounding_type,
+						status, payment_method, discount, rounding_type, notification_count,
 						COUNT(it.id) AS comments_count,
 						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
 						ROUND(

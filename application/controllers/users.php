@@ -993,10 +993,14 @@ class Users_Controller extends Controller
 				->class('join1')
 				->matches($form->password);
 
-		$form->checkbox('autogen_pass')
-			->label('Generate onetime password')
-			->class('join2')
-			->style('width: initial; margin-left: 15px;');
+		if ($this->acl_check_edit(get_class($this), 'password') &&
+			$user_id != $this->user_id)
+		{
+			$form->checkbox('autogen_pass')
+				->label('Generate onetime password')
+				->class('join2')
+				->style('width: initial; margin-left: 15px;');
+		}
 		
 		$form->submit('submit')
 				->value(__('Change'));
@@ -1017,7 +1021,7 @@ class Users_Controller extends Controller
 
 				$user = new User_Model($user_id);
 
-				if ($form_data['autogen_pass'] == "1")
+				if (@$form_data['autogen_pass'] == "1")
 				{
 					// generate random password
 					$raw_password = security::generate_password(6);
@@ -1034,7 +1038,7 @@ class Users_Controller extends Controller
 
 				if ($user->save())
 				{
-					$m = ($form_data['autogen_pass'] == "1" ? '<br />'.__('Generated password of user is: %s', $raw_password) : '');
+					$m = (@$form_data['autogen_pass'] == "1" ? '<br />'.__('Generated password of user is: %s', $raw_password) : '');
 
 					status::success(__('Password has been successfully changed.').$m, FALSE);
 				}

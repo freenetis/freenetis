@@ -3029,7 +3029,7 @@ class Members_Controller extends Controller
 						$groups_aro_map->save_throwable();
 
 						$password_message = '';
-						if ($form_data['autogen_pass'] == 1)
+						if ($form_data['autogen_pass'] == "1")
 						{
 							$password_message = '<br />'.__('Generated password of user is: %s', $raw_password);
 						}

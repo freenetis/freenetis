@@ -22,16 +22,16 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			parent.find('.password label.error').remove();
 			parent.find('.confirm_password label.error').remove();
 
-			parent.find('#password').removeClass('required error main_password').attr('disabled', 'disabled');
-			parent.find('#confirm_password').removeClass('required error').attr('disabled', 'disabled');
+			parent.find('#password').removeClass('required error main_password').attr('disabled', 'disabled').val('');
+			parent.find('#confirm_password').removeClass('required error').attr('disabled', 'disabled').val('');
 		}
 		else
 		{
 			parent.find('th.password').addClass('label_required');
 			parent.find('th.confirm_password').addClass('label_required');
 
-			parent.find('#password').addClass('required main_password');
-			parent.find('#confirm_password').addClass('required');
+			parent.find('#password').addClass('required main_password').removeAttr('disabled');
+			parent.find('#confirm_password').addClass('required').removeAttr('disabled');
 		}
 	});
 

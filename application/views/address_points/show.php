@@ -12,7 +12,7 @@ if ($this->acl_check_edit('Address_points_Controller', 'address_point'))
 
 if ($this->acl_check_delete('Address_points_Controller', 'address_point'))
 {
-	$links[] = html::anchor('address_points/edit/' . $address_point->id, __('Delete'), array('class' => 'delete_link'));
+	$links[] = html::anchor('address_points/delete/' . $address_point->id, __('Delete'), array('class' => 'delete_link'));
 }
 
 echo implode(' | ', $links);

@@ -21,8 +21,8 @@ class Address_points_Controller extends Controller
 
 	const METHOD_GOOGLE = 1;
 	
-	const STREET_NUMBER_MATCH_REGEX = '/((ev\.č\.)?[0-9][0-9]*(\/[0-9][0-9]*[a-zA-Z]*)*)$/m';
-	const STREET_NUMBER_REPLACE_REGEX = '/ ((ev\.č\.)?[0-9][0-9]*(\/[0-9][0-9]*[a-zA-Z]*)*)$/m';
+	const STREET_NUMBER_MATCH_REGEX = '/((ev\.č\.)?[1-9][0-9]*(\/[1-9][0-9]*[a-zA-Z]*)*)$/m';
+	const STREET_NUMBER_REPLACE_REGEX = '/ ((ev\.č\.)?[1-9][0-9]*(\/[1-9][0-9]*[a-zA-Z]*)*)$/m';
 	
 	/**
 	 * Index redirects to show all

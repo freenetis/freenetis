@@ -108,15 +108,49 @@ class Json_Controller extends Controller
 			}
 			else
 			{
-				json_encode(array());
+				echo json_encode(array());
 			}
 		}
 		else
 		{
-			json_encode(array());
+			echo json_encode(array());
 		}
 	}
 	
+	/**
+	 * Validates address point
+	 *
+	 * @author David Ra�ka
+	 */
+	public function validate_address()
+	{
+		if (Address_points_Controller::is_address_point_server_active())
+		{
+			$curl = new Curl_HTTP_Client();
+			$result = $curl->fetch_url(Settings::get('address_point_url').server::query_string().'&mode=validate');
+
+			if ($curl->get_http_response_code() == 200 && $result !== FALSE)
+				
+				if ($result !== FALSE)
+				{
+					echo $result;
+				}
+				else
+				{
+					echo json_encode(array('state' => FALSE));
+				}
+		}
+		else
+		{
+			echo json_encode(array('state' => FALSE));
+		}
+	}
+	
+	/**
+	 * Returns address point details of given ID
+	 * 
+	 * @author David Ra�ka
+	 */
 	public function get_named_address_point()
 	{
 		$id = (int) $this->input->get('id');

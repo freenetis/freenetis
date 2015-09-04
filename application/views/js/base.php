@@ -1539,27 +1539,27 @@ $(document).ready(function()
 	});
 
 	// replace jQuery validator internal function
-    (function(showErrors) {
-    	jQuery.validator.prototype.showErrors = function()
-    	{
+	(function(showErrors) {
+		jQuery.validator.prototype.showErrors = function()
+		{
 			// call original function
-    		var result = showErrors.apply(this, arguments);
-    		
-    		// disable for #filter_form
-    		if ($('input.error:first').parents('form').attr('id') !== 'filter_form')
+			var result = showErrors.apply(this, arguments);
+			
+			// disable for #filter_form
+			if ($('input.error:first').parents('form').attr('id') !== 'filter_form')
 			{
-    			$('input.error').each(function(){
-    				// open group if element is in closed group
-    				var input_tr = $(this).parent().parent();
-    				if (input_tr.attr('class').indexOf('group-') !== -1 && input_tr.is(':hidden'))
-    				{
-    					input_tr.prevAll('.group_title:first').find('img').click();
-    				}
-    			});
-    		}
-    		return result;
-    	};
-    })(jQuery.validator.prototype.showErrors);
+				$('input.error').each(function(){
+					// open group if element is in closed group
+					var input_tr = $(this).parent().parent();
+					if (input_tr.attr('class').indexOf('group-') !== -1 && input_tr.is(':hidden'))
+					{
+						input_tr.prevAll('.group_title:first').find('img').click();
+					}
+				});
+			}
+			return result;
+		};
+	})(jQuery.validator.prototype.showErrors);
 	
 	// validate all form and filters
 	$('.form, #filter_form').each(function() {

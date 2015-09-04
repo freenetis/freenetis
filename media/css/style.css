@@ -1075,6 +1075,10 @@ button#toggle_addresses_button img {
 	margin-left: 10px;
 }
 
+#town + b {
+	margin-right: 20px;
+}
+
 table.languages td {
 	padding-right: 5px;
 }

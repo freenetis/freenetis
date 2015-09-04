@@ -22,7 +22,6 @@ class Address_points_Controller extends Controller
 	const METHOD_GOOGLE = 1;
 	
 	const STREET_NUMBER_MATCH_REGEX = '/((ev\.č\.)?[1-9][0-9]*(\/[1-9][0-9]*[a-zA-Z]*)*)$/m';
-	const STREET_NUMBER_REPLACE_REGEX = '/ ((ev\.č\.)?[1-9][0-9]*(\/[1-9][0-9]*[a-zA-Z]*)*)$/m';
 	
 	/**
 	 * Index redirects to show all
@@ -785,10 +784,9 @@ class Address_points_Controller extends Controller
 		if (preg_match(self::STREET_NUMBER_MATCH_REGEX, $street, $match))
 		{
 			// street
-			$street = trim(preg_replace(self::STREET_NUMBER_REPLACE_REGEX, '', $street));
+			$street = trim(preg_replace(self::STREET_NUMBER_MATCH_REGEX, '', $street));
 
 			$number = $match[0];
-
 
 			// first try find in already exist address points
 			$address_point = ORM::factory('address_point')
@@ -814,7 +812,7 @@ class Address_points_Controller extends Controller
 				echo $result;
 				return;
 			}
-
+			
 			// try find by google API
 			$country_model = new Country_Model($country_id);
 			$country = ($country_model) ? $country_model->country_name : '';
@@ -904,7 +902,6 @@ class Address_points_Controller extends Controller
 							'&district='.urlencode($district).
 							"&mode=gps"
 						);
-		
 			if ($curl->get_http_response_code() == 200 && $result !== FALSE)
 			{
 				return $result;
@@ -1290,7 +1287,7 @@ class Address_points_Controller extends Controller
 			preg_match(self::STREET_NUMBER_MATCH_REGEX, $street, $match);
 		}
 		
-		$street = trim(preg_replace(self::STREET_NUMBER_REPLACE_REGEX, '', $street));
+		$street = trim(preg_replace(self::STREET_NUMBER_MATCH_REGEX, '', $street));
 		if (count($match) == 0)
 		{
 			$number = NULL;

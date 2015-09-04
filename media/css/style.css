@@ -1098,7 +1098,8 @@ table.languages img {
 
 #ap_map div.no_map,
 #domicile_ap_map div.no_map,
-#ap_map img {
+#ap_map img,
+#domicile_ap_map img {
 	background: url('../images/icons/map_icon.gif') #F1F1F1 no-repeat center center;
 	width: 233px;
 	height: 104px;

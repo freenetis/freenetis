@@ -2509,10 +2509,12 @@ class Members_Controller extends Controller
 			catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 			{
 				Log_queue_Model::error('Duplicate town in database', $e);
+				$form->street->add_error('required', __('Duplicate town in database'));
 			}
 			catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 			{
 				Log_queue_Model::error('Duplicate street in database', $e);
+				$form->street->add_error('required', __('Duplicate street in database'));
 			}
 			
 			if ($form_data['use_domicile'])
@@ -2535,10 +2537,12 @@ class Members_Controller extends Controller
 				catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 				{
 					Log_queue_Model::error('Duplicate town in database', $e);
+					$form->domicile_street->add_error('required', __('Duplicate town in database'));
 				}
 				catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 				{
 					Log_queue_Model::error('Duplicate street in database', $e);
+					$form->domicile_street->add_error('required', __('Duplicate street in database'));
 				}
 			}
 				
@@ -3036,10 +3040,12 @@ class Members_Controller extends Controller
 			catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 			{
 				Log_queue_Model::error('Duplicate town in database', $e);
+				$form->street->add_error('required', __('Duplicate town in database'));
 			}
 			catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 			{
 				Log_queue_Model::error('Duplicate street in database', $e);
+				$form->street->add_error('required', __('Duplicate street in database'));
 			}
 			
 			if ($form_data['use_domicile'])
@@ -3062,10 +3068,12 @@ class Members_Controller extends Controller
 				catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 				{
 					Log_queue_Model::error('Duplicate town in database', $e);
+					$form->domicile_street->add_error('required', __('Duplicate town in database'));
 				}
 				catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 				{
 					Log_queue_Model::error('Duplicate street in database', $e);
+					$form->domicile_street->add_error('required', __('Duplicate street in database'));
 				}
 			}
 			
@@ -3073,59 +3081,7 @@ class Members_Controller extends Controller
 			{
 				try
 				{
-						$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
-
-						$number = $match[0];
-					}
-					if ($form_data['use_domicile'] &&
-						$address_point_server_active)
-					{
-						$domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['domicile_street']));
-
-						$domicile_number = $match2[0];
-					}
-					
 					$member->transaction_start();
-
-					// gps
-					$gpsx = NULL;
-					$gpsy = NULL;
-
-					if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
-					{
-						$gpsx = doubleval($form_data['gpsx']);
-						$gpsy = doubleval($form_data['gpsy']);
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
-						{
-							$gpsx = gps::degrees2real($form_data['gpsx']);
-						}
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
-						{
-							$gpsy = gps::degrees2real($form_data['gpsy']);
-						}
-					}
-
-					// gps domicicle
-					$domicile_gpsx = NULL;
-					$domicile_gpsy = NULL;
-
-					if (!empty($form_data['domicile_gpsx']) && !empty($form_data['domicile_gpsy']))
-					{
-						$domicile_gpsx = doubleval($form_data['domicile_gpsx']);
-						$domicile_gpsy = doubleval($form_data['domicile_gpsy']);
-
-						if (gps::is_valid_degrees_coordinate($form_data['domicile_gpsx']))
-						{
-							$domicile_gpsx = gps::degrees2real($form_data['domicile_gpsx']);
-						}
-
-						if (gps::is_valid_degrees_coordinate($form_data['domicile_gpsy']))
-						{
-							$domicile_gpsy = gps::degrees2real($form_data['domicile_gpsy']);
-						}
-					}
 
 					// access control
 					if ($this->acl_check_edit(get_class($this),'address',$member_id))

@@ -1120,10 +1120,12 @@ class Devices_Controller extends Controller
 			catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 			{
 				Log_queue_Model::error('Duplicate town in database', $e);
+				$group_address->street->add_error('required', __('Duplicate town in database'));
 			}
 			catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 			{
 				Log_queue_Model::error('Duplicate street in database', $e);
+				$group_address->street->add_error('required', __('Duplicate street in database'));
 			}
 			
 			// validate address
@@ -1752,23 +1754,17 @@ class Devices_Controller extends Controller
 			catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 			{
 				Log_queue_Model::error('Duplicate town in database', $e);
+				$group_address->street->add_error('required', __('Duplicate town in database'));
 			}
 			catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 			{
 				Log_queue_Model::error('Duplicate street in database', $e);
+				$group_address->street->add_error('required', __('Duplicate street in database'));
 			}
 			
 			// validate address
 			if ($ap_valid)
 			{
-				// street
-				if ($address_point_server_active)
-				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
-
-					$number = $match[0];
-				}
-				
 				try
 				{
 					$dm->transaction_start();
@@ -2084,10 +2080,12 @@ class Devices_Controller extends Controller
 			catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
 			{
 				Log_queue_Model::error('Duplicate town in database', $e);
+				$group_address->street->add_error('required', __('Duplicate town in database'));
 			}
 			catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
 			{
 				Log_queue_Model::error('Duplicate street in database', $e);
+				$group_address->street->add_error('required', __('Duplicate street in database'));
 			}
 			
 			if ($ap_valid)

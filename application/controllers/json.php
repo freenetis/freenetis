@@ -1162,6 +1162,26 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Callback AJAX function to get all towns to dropdown
+	 * 
+	 * @author David Ra�ka
+	 */
+	public function get_towns()
+	{
+		// H@ck: key is swaped with value because of sorting asociative array
+		// by town name in JavaScript couse by auto sorting in jQuery AJAX fnc.
+		$streets = ORM::factory('town')
+						->select_list
+						(
+							"IF(quarter IS NULL OR quarter LIKE '', town, CONCAT(town, ' - ', quarter))",
+							'id',
+							"IF(quarter IS NULL OR quarter LIKE '', town, CONCAT(town, ' - ', quarter))"
+						);
+		
+		echo json_encode($streets);
+	}
+	
+	/**
 	 * Gets suggestion for connecting one type of interface on location given by
 	 * member address point or by given GPS.
 	 * 
@@ -1990,6 +2010,7 @@ class Json_Controller extends Controller
 					$result['street'] = strval($el->AA->NU);
 					$result['street_number'] = strval($el->AA->CD);
 					$result['other_street_number'] = strval($el->AA->CA);
+					$result['orientation_street_number'] = strval($el->AA->CO);
 				}
 				else
 				{
@@ -2047,6 +2068,7 @@ class Json_Controller extends Controller
 							$result['street'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_ulice);
 							$result['street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_domovni);
 							$result['other_street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_do_adresy);
+							$result['orientation_street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_orientacni);
 						}
 						else
 						{
@@ -2094,6 +2116,7 @@ class Json_Controller extends Controller
 							$result['street'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_ulice);
 							$result['street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_domovni);
 							$result['other_street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_do_adresy);
+							$result['orientation_street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_orientacni);
 						}
 						else
 						{
@@ -2111,15 +2134,6 @@ class Json_Controller extends Controller
 		{
 			$town_model = new Town_Model();
 			$street_model = new Street_Model();
-			
-			if ($result['quarter'] == $result['town'] || $result['quarter'] == '')
-				$result['quarter'] = NULL;
-			
-			// if street is empty, use town as street
-			if ($result['street'] == '')
-			{
-				$result['street'] = ($result['quarter'] !== NULL) ? $result['quarter'] : $result['town'];
-			}
 			
 			// try find town in db
 			$town = $town_model->where(array
@@ -2179,11 +2193,15 @@ class Json_Controller extends Controller
 			
 			$result['street_id'] = $street->id;
 			
+			if ($result['street_number'] !== '' && $result['orientation_street_number'] !== '')
+			{
+				$result['street_number'] .= '/'.$result['orientation_street_number'];
+			}
+
 			if ($result['street_number'] == '' && $result['other_street_number'] != '')
 				$result['street_number'] = $result['other_street_number'];
 			
 			// unset useless variables
-			unset($result['quarter']);
 			unset($result['ns']);
 			unset($result['data']);
 		}

@@ -54,11 +54,20 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$("#organization_identifier").val(data.organization_identifier);
 				$("#vat_organization_identifier").val(data.vat_organization_identifier);
 
+				// reload towns in case of new town has been added by
+				// json/load_member_data_from_ares
+				reload_towns();
+
 				$("#town_id").val(data.town_id);
 				$("#town_id").trigger('change');
 				$("#street_id").val(data.street_id);
 				$("#street_number").val(data.street_number);
 				$("#street_number").trigger('change');
+
+				$('#town').val(data.town);
+				$('#district').val(data.quarter);
+				$('#zip').val(data.zip_code);
+				$('#street').val((data.street == '' ? data.street_number : data.street + ' ' + data.street_number)).change();
 
 				// for invoice
 				$("#partner_street").val(data.street);
@@ -95,3 +104,24 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		
 	});
+
+	function reload_towns()
+	{
+		$.ajax({
+			url: '<?php echo url_lang::base() ?>json/get_towns',
+			async: false,
+			dataType: 'json',
+			success: function (data) {
+				$('#town_id').html('');
+				$('#town_id').append($('<option></option>')
+					.attr('value', '')
+					.text('--- <?php echo __('Select town') ?> ---'));
+
+				$.each(data, function (k, v) {
+					var o = $('<option></option>').attr('value', v).text(k)
+
+					$('#town_id').append(o);
+				});
+			}
+		});
+	}

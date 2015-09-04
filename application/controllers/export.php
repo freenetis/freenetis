@@ -481,7 +481,7 @@ class Export_Controller extends Controller
 			
 			$ap = $mm->address_point;
 
-			$street = ($ap->street != NULL ? $ap->street->street." " : "");
+			$street = ($ap->street_id != NULL ? $ap->street->street." " : "");
 			$street .= $ap->street_number;
 			$town = $ap->town->town;
 			$zip = $ap->town->zip_code;
@@ -568,7 +568,7 @@ class Export_Controller extends Controller
 			
 			$ap = $mm->address_point;
 
-			$street = ($ap->street != NULL ? $ap->street->street." " : "");
+			$street = ($ap->street_id != NULL ? $ap->street->street." " : "");
 			$street .= $ap->street_number;
 			$town = $ap->town->town;
 			$zip = $ap->town->zip_code;

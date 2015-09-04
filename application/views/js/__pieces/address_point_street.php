@@ -127,3 +127,34 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		
 		return ajax_data;
 	}
+
+    $("select[id*='named_address_point']").change(function () {
+        var prefix_end = $(this).attr('id').indexOf('named_address_point');
+        var prefix = $(this).attr('id').substring(0, prefix_end);
+
+        if ($(this).val().length) {
+            // named address point ID
+            var napid = $(this).val();
+
+        	// reset inputs
+            $('#' + prefix + 'town_id').val(null);
+            $('#' + prefix + 'street_id').val(null);
+            $('#' + prefix + 'street_number').val('');
+            $('#' + prefix + 'country_id').val(null);
+
+            $.ajax({
+              	url: '<?php echo url::base() ?>cs/json/get_named_address_point',
+              	dataType: "json",
+              	data: "id=" + napid,
+              	success: function (data) {
+              		var data = eval(data);
+
+              		// set inputs
+              		$('#' + prefix + 'town_id').val(data['town_id']).change();
+              		$('#' + prefix + 'street_id').val(data['street_id']);
+              		$('#' + prefix + 'street_number').val(data['street_number']);
+              		$('#' + prefix + 'country_id').val(data['country_id']);
+              	}
+            });
+        }
+    });

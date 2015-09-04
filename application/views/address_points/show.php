@@ -1,10 +1,21 @@
 <h2><?php echo __('Address point detail') . ' ' . $address_point->name ?></h2><br />
 
 <?php
-if ($gps == '' && $this->acl_check_edit('Address_points_Controller', 'address_point'))
-	echo html::anchor('address_points/edit/' . $address_point->id, __('Fill in GPS'));
-else
-	echo html::anchor('address_points/edit/' . $address_point->id, __('Edit'), array('title' => __('Edit'), 'class' => 'popup_link'));
+$links = array();
+if ($this->acl_check_edit('Address_points_Controller', 'address_point'))
+{
+	if ($gps == '')
+		$links[] = html::anchor('address_points/edit/' . $address_point->id, __('Fill in GPS'));
+	else
+		$links[] = html::anchor('address_points/edit/' . $address_point->id, __('Edit'), array('title' => __('Edit'), 'class' => 'popup_link'));
+}
+
+if ($this->acl_check_delete('Address_points_Controller', 'address_point'))
+{
+	$links[] = html::anchor('address_points/edit/' . $address_point->id, __('Delete'), array('class' => 'delete_link'));
+}
+
+echo implode(' | ', $links);
 
 ?>
 <br /><br />

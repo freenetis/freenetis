@@ -20,10 +20,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			{
 				$.get("<?php echo url_lang::base() ?>address_points/get_gps_by_address",
 				{
-					"street":		$("#street_id option:selected").text(),
+					"street_id":		$("#street_id option:selected").val(),
 					"street_number":	$("#street_number").val(),
-					"town":			$("#town_id option:selected").text(),
-					"country":		$("#country_id option:selected").text()
+					"town_id":			$("#town_id option:selected").val(),
+					"country_id":		$("#country_id option:selected").val()
 				}, function(data)
 				{
 					var s = data.split(" ");

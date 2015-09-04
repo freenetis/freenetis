@@ -117,6 +117,27 @@ class Json_Controller extends Controller
 		}
 	}
 	
+	public function get_named_address_point()
+	{
+		$id = (int) $this->input->get('id');
+		
+		$apm = new Address_point_Model($id);
+		
+		$result = array(
+			'name' => $apm->name,
+			'town' => ($apm->town_id !== NULL ? $apm->town->town : ''),
+			'town_id' => $apm->town_id,
+			'quarter' => ($apm->town_id !== NULL ? $apm->town->quarter : ''),
+			'zip' => ($apm->town_id !== NULL ? $apm->town->zip_code : ''),
+			'street' => ($apm->street_id !== NULL ? $apm->street->street : ''),
+			'street_id' => $apm->street_id,
+			'street_number' => ($apm->street_number !== NULL ? $apm->street_number : ''),
+			'country_id' => $apm->country_id
+		);
+		
+		echo json_encode($result);
+	}
+	
 	/**
 	 * Returns fee details in json format
 	 *

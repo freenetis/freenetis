@@ -69,7 +69,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		
 		domicile_gps_get = $.ajax({
 			url: '<?php echo url_lang::base() ?>address_points/get_gps_by_address_string/',
-			data: "country_id="+encodeURIComponent($("#domicile_country_id").val())+"&town="+encodeURIComponent($("#domicile_town").val())+"&street="+encodeURIComponent($("#domicile_street").val())+"&zip="+encodeURIComponent($("#domicile_zip").val()),
+			data: "country_id=" + encodeURIComponent($("#domicile_country_id").val()) + "&town=" + encodeURIComponent($("#domicile_town").val()) + "&district=" + encodeURIComponent($("#domicile_district").val()) + "&street=" + encodeURIComponent($("#domicile_street").val()) + "&zip=" + encodeURIComponent($("#domicile_zip").val()),
 			success: function( data ) {
 				if (data !== '')
 				{

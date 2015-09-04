@@ -9,7 +9,6 @@
 if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
-	
 	var apd_xhr = null;
 	var apd_search_again = false;
 	var apd_context = null;
@@ -41,12 +40,20 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	function apd_district_render( ul, item ) {
 		var details = '';
 		var cls = '';
+		var detail_array = new Array();
 
 		if (typeof item.town !== 'undefined' &&
 			item.town.length)
 		{
-			details = item.town;
+			detail_array.push(item.town);
 		}
+
+		if (typeof item.quarter !== 'undefined' &&
+			item.quarter.length) {
+			detail_array.push(item.quarter);
+		}
+
+		details = detail_array.join(' - ');
 
 		if (details !== '')
 		{
@@ -202,7 +209,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 									label: item.district_name,
 									item: item,
 									town: item.town_name,
-									district: item.district_name
+									district: item.district_name,
+									quarter: item.town_quarter
 							}
 						}));
 						
@@ -410,6 +418,49 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$('#zip').val(data['zip']).change();
 			}
 		});
+	});
+
+	$("select[id*='named_address_point']").change(function ()
+	{
+		var prefix_end = $(this).attr('id').indexOf('named_address_point');
+		var prefix = $(this).attr('id').substring(0, prefix_end);
+
+		if ($(this).val().length) {
+			// named address point ID
+			var napid = $(this).val();
+
+			// reset inputs
+			$('#' + prefix + 'town').val('');
+			$('#' + prefix + 'district').val('');
+			$('#' + prefix + 'street').val('');
+			$('#' + prefix + 'zip').val('');
+			$('#' + prefix + 'country_id').val(null);
+
+			$.ajax({
+				url: '<?php echo url::base() ?>cs/json/get_named_address_point',
+				dataType: "json",
+				data: "id=" + napid,
+				success: function (data) {
+					var data = eval(data);
+
+					// set inputs
+					$('#' + prefix + 'town').val(data['town']);
+					$('#' + prefix + 'district').val(data['quarter']);
+					if (data['street'] === '')
+					{
+						$('#' + prefix + 'street').val(data['street_number']);
+					}
+					else
+					{
+						$('#' + prefix + 'street').val(data['street'] + ' ' + data['street_number']);
+					}
+					$('#' + prefix + 'zip').val(data['zip']);
+
+					// update map
+					$('#' + prefix + 'town').change();
+				}
+			});
+		}
 	});
 	
 $(document).ready(function(){

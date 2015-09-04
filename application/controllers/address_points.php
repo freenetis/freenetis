@@ -21,6 +21,9 @@ class Address_points_Controller extends Controller
 
 	const METHOD_GOOGLE = 1;
 	
+	const STREET_NUMBER_MATCH_REGEX = '/((ev\.č\.)?[0-9][0-9]*(\/[0-9][0-9]*[a-zA-Z]*)*)$/m';
+	const STREET_NUMBER_REPLACE_REGEX = '/ ((ev\.č\.)?[0-9][0-9]*(\/[0-9][0-9]*[a-zA-Z]*)*)$/m';
+	
 	/**
 	 * Index redirects to show all
 	 */
@@ -645,7 +648,7 @@ class Address_points_Controller extends Controller
 			// view
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs;
-			$view->title = __('Add address point');
+			$view->title = __('Edit address point');
 			$view->content = new View('form');
 			$view->content->headline = __('Editing of address point');
 			$view->content->form = $form->html();
@@ -772,12 +775,17 @@ class Address_points_Controller extends Controller
 		$street = $this->input->get('street');
 		$zip = $this->input->get('zip');
 		
+		if (empty($district))
+		{
+			$district = $town;
+		}
+		
 		$match = array();
 		
-		if (preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $street, $match))
+		if (preg_match(self::STREET_NUMBER_MATCH_REGEX, $street, $match))
 		{
 			// street
-			$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $street));
+			$street = trim(preg_replace(self::STREET_NUMBER_REPLACE_REGEX, '', $street));
 
 			$number = $match[0];
 
@@ -796,6 +804,14 @@ class Address_points_Controller extends Controller
 				echo gps::real2degrees($gps[0], FALSE) . ' ';
 				echo gps::real2degrees($gps[1], FALSE);
 
+				return;
+			}
+			
+			// get address from address point server
+			$result = self::get_geocode_from_address_point_server($street, $number, $town, $district, $zip, $country_id);
+			if ($result !== FALSE)
+			{
+				echo $result;
 				return;
 			}
 
@@ -861,6 +877,47 @@ class Address_points_Controller extends Controller
 		}
 		
 		return $data;
+	}
+	
+	/**
+	 * Helper function to get geocode data from address point server
+	 * 
+	 * @param string $street 
+	 * @param string $street_number 
+	 * @param string $town 
+	 * @param string $district 
+	 * @param string $zip 
+	 * @param integer $country 
+	 * @return string
+	 */
+	public static function get_geocode_from_address_point_server($street, $street_number, $town, $district, $zip, $country)
+	{
+		if (self::is_address_point_server_active())
+		{
+			$curl = new Curl_HTTP_Client();
+			$result = $curl->
+				fetch_url(
+							Settings::get('address_point_url').
+							"?country=$country&town=".urlencode($town).
+							'&street='.urlencode($street .' '. $street_number).
+							'&zip='.urlencode($zip).
+							'&district='.urlencode($district).
+							"&mode=gps"
+						);
+		
+			if ($curl->get_http_response_code() == 200 && $result !== FALSE)
+			{
+				return $result;
+			}
+			else
+			{
+				return FALSE;
+			}
+		}
+		else
+		{
+			return FALSE;
+		}
 	}
 	
 	/**
@@ -1020,4 +1077,414 @@ class Address_points_Controller extends Controller
 			return FALSE;
 		}
 	}
+	
+	/**
+	 * Generates address point input form
+	 * 
+	 * @author David Raška
+	 * @param Forge $form
+	 * @param Address_point_Model $address_point
+	 * @param boolean $required
+	 * @param string $prefix
+	 */
+	public static function create_address_point_form(&$form, $address_point = NULL, $required = TRUE, $prefix = NULL)
+	{
+		// countries
+		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
+		if ($address_point !== NULL)
+		{
+			$arr_countries = $arr_countries + ORM::factory('country')->where('id', $address_point->country_id)->select_list('id', 'country_name');
+		}
+		
+		$named_address_points = array
+		(
+			NULL => '--- ' . __('Select named address point') . ' ---'
+		) + ORM::factory('address_point')->where('name IS NOT NULL')->where('NAME NOT LIKE ""')->select_list('id', 'name');
+		
+		// streets
+		// loads all streets if GET parametr with name 'street_id' exists.
+		// otherwise it loads just streets for selected town (request #614)
+		$arr_streets = array
+		(
+			NULL => '--- ' . __('Without street') . ' ---'
+		);
+		
+		if ((array_key_exists('street_id', $_GET) && $prefix === NULL) || $address_point === NULL)
+			$arr_streets += ORM::factory('street')->select_list('id', 'street');
+		else 
+			$arr_streets += $address_point->town->streets->select_list('id', 'street');
+		
+		// towns with zip code and quarter
+		$arr_towns = array
+		(
+			NULL => '--- ' . __('Select town') . ' ---'
+		) + ORM::factory('town')->select_list_with_quater();
+		
+		// gps
+		$gpsx = '';
+		$gpsy = '';
+
+		if (!empty($address_point->gps))
+		{
+			$gps_result = $address_point->get_gps_coordinates($address_point->id);
+
+			if (!empty($gps_result))
+			{
+				$gpsx = gps::real2degrees($gps_result->gpsx, false);
+				$gpsy = gps::real2degrees($gps_result->gpsy, false);
+			}
+		}
+		
+		if ($prefix !== NULL)
+		{
+			$prefix .= "_";
+		}
+		
+		$required = ($required ? 'required': '-required');
+		
+		$address_point_server_active = self::is_address_point_server_active();
+		
+		$form->dropdown($prefix.'named_address_point')
+					->label('Named address point')
+					->style('width:300px')
+					->options($named_address_points)
+					->selected(($address_point !== NULL ? $address_point->id : NULL));
+		
+		// If address database application is set show new form
+		if ($address_point_server_active)
+		{
+			if (Controller::instance()->member_id !== 0 && Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point'))
+			{
+				$form->checkbox($prefix.'allow_invalid')
+					->label('Allow invalid address point');
+				
+			}
+			
+			$form->dropdown($prefix.'country_id')
+					->label('Country')
+					->rules($required)
+					->options($arr_countries)
+					->style('width:200px')
+					->selected(($address_point !== NULL ? $address_point->country_id : Settings::get('default_country')));
+
+			$form->input($prefix.'town')
+				->label(__('Town').' - '.__('District'))
+				->rules($required)
+				->class('join1')
+				->value(($address_point !== NULL ? $address_point->town->town : NULL));
+
+			$form->input($prefix.'district')
+				->class('join2')
+				->value(($address_point !== NULL ? ($address_point->town->quarter !== NULL ? $address_point->town->quarter : $address_point->town->town) : NULL));
+
+			$form->input($prefix.'street')
+				->label('Street')
+				->rules($required)
+				->value(
+				(
+					$address_point !== NULL ?
+						($address_point->street_id != NULL ?
+							$address_point->street->street." ".$address_point->street_number :
+							$address_point->street_number
+						) :
+						NULL
+				));
+
+			$form->input($prefix.'zip')
+				->label('Zip code')
+				->rules($required)
+				->value(($address_point !== NULL ? $address_point->town->zip_code : NULL));
+		}
+		else
+		{
+			$form->dropdown($prefix.'town_id')
+					->label('Town')
+					->rules($required)
+					->options($arr_towns)
+					->selected(($address_point !== NULL ? $address_point->town_id : NULL))
+					->style('width:200px')
+					->add_button('towns');
+
+			$form->dropdown($prefix.'street_id')
+					->label('Street')
+					->options($arr_streets)
+					->selected(($address_point !== NULL ? $address_point->street_id : NULL))
+					->style('width:200px')
+					->add_button('streets');
+
+			$form->input($prefix.'street_number')
+					->label('Street number')
+					->rules('length[1,50]')
+					->value(($address_point !== NULL ? $address_point->street_number : NULL));
+
+			$form->dropdown($prefix.'country_id')
+					->label('Country')
+					->rules($required)
+					->options($arr_countries)
+					->selected(($address_point !== NULL ? $address_point->country_id : Settings::get('default_country')))
+					->style('width:200px');
+		}
+		
+		$form->input($prefix.'gpsx')
+				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+				->rules('gps')
+				->value($gpsx);
+
+		$form->input($prefix.'gpsy')
+				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+				->rules('gps')
+				->value($gpsy);
+	}
+	
+	/**
+	 * Returns address point ID from strings
+	 * Address point exist - returns ID
+	 * Address point doesnt exist - creates it and returns ID
+	 * 
+	 * @param integer $country_id	Country ID
+	 * @param string $town			Town
+	 * @param string $town_quarter	Town quarter
+	 * @param string $zip_code		ZIP code
+	 * @param string $street		Street
+	 * @param string $street_number	Street number
+	 * @param string $gpsx			GPS X
+	 * @param string $gpsy			GPS Y
+	 * @throws Address_Point_Server_Not_Active_Exception 
+	 * @throws InvalidArgumentException
+	 * @throws Invalid_Address_Exception
+	 * @throws Duplicate_Town_Database_Exception
+	 * @throws Duplicate_Street_Database_Exception
+	 * @throws Kohana_Database_Exception
+	 * @return integer				Address point ID
+	 */
+	private static function get_address_point_from_string($country_id, $town, $town_quarter, $zip_code,
+															$street, $gpsx, $gpsy, $allow_invalid)
+	{
+		if (!self::is_address_point_server_active())
+		{
+			throw new Address_Point_Server_Not_Active_Exception();
+		}
+		
+		$match = array();
+		
+		if (!$allow_invalid)
+		{
+			if (!preg_match(self::STREET_NUMBER_MATCH_REGEX, $street, $match))
+			{
+				throw new InvalidArgumentException();
+			}
+			
+			if (!self::is_address_point_valid(
+						$country_id,
+						$town,
+						$town_quarter,
+						$street,
+						$zip_code
+					))
+			{
+				throw new Invalid_Address_Exception();
+			}
+		}
+		else
+		{
+			preg_match(self::STREET_NUMBER_MATCH_REGEX, $street, $match);
+		}
+		
+		$street = trim(preg_replace(self::STREET_NUMBER_REPLACE_REGEX, '', $street));
+		if (count($match) == 0)
+		{
+			$number = NULL;
+		}
+		else
+		{
+			$number = $match[0];
+		}
+		
+		// gps
+		$gpsx = NULL;
+		$gpsy = NULL;
+
+		if (!empty($gpsx_param) && !empty($gpsy_param))
+		{
+			$gpsx = doubleval($gpsx_param);
+			$gpsy = doubleval($gpsy_param);
+
+			if (gps::is_valid_degrees_coordinate($gpsx_param))
+			{
+				$gpsx = gps::degrees2real($gpsx_param);
+			}
+
+			if (gps::is_valid_degrees_coordinate($gpsy_param))
+			{
+				$gpsy = gps::degrees2real($gpsy_param);
+			}
+		}
+		
+		$address_point_model = new Address_point_Model();
+		
+		$t = new Town_Model();
+		$s = new Street_Model();
+		$t_id = $t->get_town($zip_code, $town, $town_quarter);
+		
+		if ($t_id === NULL)
+		{
+			throw new Duplicate_Town_Database_Exception("$town - $town_quarter - $zip_code");
+		}
+		
+		$s_id = NULL;
+		if (!empty($street))
+		{
+			$s_id = $s->get_street($street, $t_id->id);
+			
+			if ($s_id === NULL)
+			{
+				throw new Duplicate_Street_Database_Exception("$town - $street");
+			}
+		}
+
+		$address_point = $address_point_model->get_address_point($country_id, $t_id->id, $s_id->id, $number,
+				$gpsx, $gpsy);
+		
+		// add address point if there is no such
+		if (!$address_point->id)
+		{
+			$address_point->save_throwable();
+		}
+
+		// add GPS
+		if (!empty($gpsx) && !empty($gpsy))
+		{ // save
+			$address_point->update_gps_coordinates(
+					$address_point->id, $gpsx, $gpsy
+			);
+		}
+		else
+		{ // delete gps
+			$address_point->gps = '';
+			$address_point->save_throwable();
+		}
+		
+		return $address_point->id;
+	}
+	
+	/**
+	 * Returns address point ID from IDs
+	 * Address point exist - returns ID
+	 * Address point doesnt exist - creates it and returns ID
+	 * 
+	 * @param integer $country_id	Country ID
+	 * @param integer $town_id		Town ID
+	 * @param integer $street_id	Street ID
+	 * @param string $street_number Street number
+	 * @param string $gpsx_param	GPS X
+	 * @param string $gpsy_param	GPS Y
+	 * @throws InvalidArgumentException
+	 * @throws Kohana_Database_Exception
+	 * @return integer				Address point ID
+	 */
+	private static function get_address_point_from_id($country_id, $town_id, $street_id, $street_number, $gpsx_param, $gpsy_param, $allow_invalid)
+	{
+		// gps
+		$gpsx = NULL;
+		$gpsy = NULL;
+		
+		if (!$allow_invalid)
+		{
+			if (!preg_match(self::STREET_NUMBER_MATCH_REGEX, $street_number))
+			{
+				throw new InvalidArgumentException();
+			}		
+		}
+
+		if (!empty($gpsx_param) && !empty($gpsy_param))
+		{
+			$gpsx = doubleval($gpsx_param);
+			$gpsy = doubleval($gpsy_param);
+
+			if (gps::is_valid_degrees_coordinate($gpsx_param))
+			{
+				$gpsx = gps::degrees2real($gpsx_param);
+			}
+
+			if (gps::is_valid_degrees_coordinate($gpsy_param))
+			{
+				$gpsy = gps::degrees2real($gpsy_param);
+			}
+		}
+	
+		$address_point_model = new Address_point_Model();
+		
+		$address_point = $address_point_model->get_address_point(
+			$country_id, $town_id, $street_id, $street_number,
+			$gpsx, $gpsy
+		);
+
+		// add address point if there is no such
+		if (!$address_point->id)
+		{
+			$address_point->save_throwable();
+		}
+
+		// add GPS
+		if (!empty($gpsx) && !empty($gpsy))
+		{ // save
+			$address_point->update_gps_coordinates(
+				$address_point->id, $gpsx, $gpsy
+			);
+		}
+		else
+		{ // delete gps
+			$address_point->gps = '';
+			$address_point->save_throwable();
+		}
+	
+		return $address_point->id;
+	}
+	
+	/**
+	 * Returns address point ID from received form POST data
+	 * Address point exist - returns ID
+	 * Address point doesnt exist - creates it and returns ID
+	 * 
+	 * @author David Ra�ka
+	 * @param array $form_data 
+	 * @param string $prefix
+	 * @return integer Address point ID
+	 */
+	public static function get_address_point_from_form($form_data, $prefix = NULL)
+	{
+		if ($prefix !== NULL)
+		{
+			$prefix .= "_";
+		}
+		
+		$address_point_server_active = self::is_address_point_server_active();
+		
+		$allow_invalid = (Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point') && 
+			isset($form_data[$prefix.'allow_invalid']) &&
+			$form_data[$prefix.'allow_invalid'] == "1"
+		);
+		
+		if ($address_point_server_active)
+		{
+			return self::get_address_point_from_string($form_data[$prefix.'country_id'], $form_data[$prefix.'town'],
+														$form_data[$prefix.'district'], $form_data[$prefix.'zip'],
+														$form_data[$prefix.'street'], $form_data[$prefix.'gpsx'], $form_data[$prefix.'gpsy'],
+														$allow_invalid);
+		}
+		else
+		{
+			return self::get_address_point_from_id($form_data[$prefix.'country_id'], $form_data[$prefix.'town_id'],
+													$form_data[$prefix.'street_id'], $form_data[$prefix.'street_number'],
+													$form_data[$prefix.'gpsx'], $form_data[$prefix.'gpsy'], $allow_invalid);
+		}
+	}
 }
+
+class Invalid_Address_Exception extends Exception {}
+
+class Duplicate_Town_Database_Exception extends Exception {}
+
+class Duplicate_Street_Database_Exception extends Exception {}
+
+class Address_Point_Server_Not_Active_Exception extends Exception {}

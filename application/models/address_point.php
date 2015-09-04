@@ -546,12 +546,11 @@ class Address_point_Model extends ORM
 			SELECT ap.id, s.street, ap.street_number, t.town, t.quarter,
 				t.zip_code, c.country_name
 			FROM address_points ap
-			JOIN streets s ON ap.street_id = s.id
+			LEFT JOIN streets s ON ap.street_id = s.id
 			JOIN towns t ON ap.town_id = t.id
 			JOIN countries c ON ap.country_id = c.id
 			WHERE country_id IS NOT NULL
 				AND ap.town_id IS NOT NULL
-				AND street_id IS NOT NULL
 				AND street_number IS NOT NULL
 				AND X(ap.gps) IS NULL
 				AND Y(ap.gps) IS NULL

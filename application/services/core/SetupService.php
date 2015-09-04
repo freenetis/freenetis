@@ -68,12 +68,16 @@ class SetupService extends AbstractService
             // address
             $town = $town_model->get_town($d->zip_code, $d->town, $d->quarter);
 
-            $street = $street_model->get_street($d->street, $town->id);
+            $s_id = NULL;
+            if (!empty($d->street))
+            {
+                $s_id = $street_model->get_street($d->street, $town->id);
+            }
 
             $address_point_model = new \Address_point_Model();
 
             $address_point = $address_point_model->get_address_point(
-                    $d->default_country, $town->id, $street->id,
+                    $d->default_country, $town->id, $s_id,
                     $d->street_number
             );
 

@@ -16,6 +16,21 @@
 </script>
 
 <?php echo $open; ?>
+<?php $errors = '' ?>
+<?php foreach($inputs as $input):
+	if($input->type == 'group'):
+		$input = $input->inputs;
+	else:
+		$input = array($input);
+	endif;
+
+	foreach ($input as $i):
+		foreach ($i->error_messages() as $error):
+			$errors .= "$error<br/>";
+		endforeach;
+	endforeach;
+endforeach; ?>
+<?php echo (empty($errors) ? '' : "<div class='status_message_error'>$errors</div>"); ?>
 <table cellspacing="0" class="form" id="form_table">
 <?php if ($title != ''): ?>
 <caption><?php echo $title ?></caption>

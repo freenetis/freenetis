@@ -23,6 +23,10 @@
 		<td><?php echo callback::invoice_status_field($invoice, 'status') ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Not paid notifications') ?></th>
+		<td><?php echo $invoice->notification_count ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Account assignment') ?></th>
 		<td><?php if ($invoice->account_assignment_id): ?>
 				<?php echo html::anchor('account_assignments/show/'.$invoice->account_assignment_id, $invoice->account_assignment->name) ?>

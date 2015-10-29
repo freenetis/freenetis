@@ -36,6 +36,9 @@ class Notifications_Controller extends Controller
 	
 	/** Notification is applicated on users */
 	const TYPE_USER = 2;
+
+	/** Notification is applicated on invoices members (all its users) */
+	const TYPE_INVOICE = 3;
 	
 	/**
 	 * Only enable if notification enabled
@@ -1512,6 +1515,12 @@ class Notifications_Controller extends Controller
 					$member_ids, NULL, NULL, $ignore_mnotif_settings
 				);
 			}
+			elseif ($notification_type == self::TYPE_INVOICE)
+			{
+				$member_ips = $ip_model->get_ip_addresses_of_invoice_member(
+					$member_ids, NULL, NULL, $ignore_mnotif_settings
+				);
+			}
 			else
 			{
 				$member_ips = $ip_model->get_ip_addresses_of_member(
@@ -1579,6 +1588,14 @@ class Notifications_Controller extends Controller
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
+				elseif ($notification_type == self::TYPE_INVOICE)
+				{
+					$contacts = $uc_model->get_contacts_by_invoice_and_type(
+						$member_ids, Contact_Model::TYPE_EMAIL,
+						$message->ignore_whitelist, $notify_former_members,
+						$notify_interrupted_members, $ignore_mnotif_settings
+					);
+				}
 				else
 				{
 					$contacts = $uc_model->get_contacts_by_member_and_type(
@@ -1608,6 +1625,14 @@ class Notifications_Controller extends Controller
 				if ($notification_type == self::TYPE_USER)
 				{
 					$contacts = $uc_model->get_contacts_by_user_and_type(
+							$member_ids, Contact_Model::TYPE_PHONE,
+							$message->ignore_whitelist, $notify_former_members,
+							$notify_interrupted_members, $ignore_mnotif_settings
+					);
+				}
+				elseif ($notification_type == self::TYPE_INVOICE)
+				{
+					$contacts = $uc_model->get_contacts_by_invoice_and_type(
 							$member_ids, Contact_Model::TYPE_PHONE,
 							$message->ignore_whitelist, $notify_former_members,
 							$notify_interrupted_members, $ignore_mnotif_settings
@@ -1783,5 +1808,336 @@ class Notifications_Controller extends Controller
 		
 		return $assoc;
 	}
-	
+
+	/**
+	 * Activates notifications for not paid invoices
+	 *
+	 * @author David Raska
+	 */
+	public function invoices()
+	{
+		if (!$this->acl_check_new('Notifications_Controller', 'invoices'))
+			Controller::error(ACCESS);
+
+		// add TinyMCE init to page
+		TextEditor::$instance_counter++;
+
+		$invoice_model = new Invoice_Model();
+
+		$message1 = ORM::factory('message')->where('type', Message_Model::NOT_PAID_1_MESSAGE)->find();
+
+		if (!isset($_POST) || !isset($_POST['ids']))
+		{
+			$filter_form = Invoices_Controller::create_filter_form();
+
+			$total_invoices = $invoice_model->count_all_invoices(
+				$filter_form->as_sql()
+			);
+
+			$invoices = $invoice_model->get_all_invoices(
+				0, $total_invoices, 'id', 'ASC',
+				$filter_form->as_sql()
+			);
+
+			$grid = new Grid('notifications/members', '', array
+			(
+				'use_paginator' => false,
+				'use_selector' => false,
+				'total_items' => $total_invoices
+			));
+
+			$grid->Field('id')
+				->label('ID');
+
+			$grid->Field('partner_company')
+				->label('Partner');
+
+			$grid->Field('invoice_nr')
+				->label('Invoice number');
+
+			$grid->Field('text');
+
+			$grid->Field('date_inv')
+				->label('Date of issue');
+
+			$grid->Field('date_due')
+				->label('Due date');
+
+			$grid->callback_field('price')
+				->callback('callback::money');
+
+			$grid->callback_field('price_vat')
+				->label('price vat')
+				->callback('callback::money', 'round');
+
+			$grid->Field('notification_count')
+				->label('Not paid notifications');
+
+			if (module::e('redirection') &&
+				Message_Model::has_redirection_content($message1->type)
+			)
+			{
+				$grid->form_field('redirection')
+					->type('dropdown')
+					->options(notification::redirection_form_array())
+					->callback(
+						'callback::notification_form_field', $message1
+					)->class('center');
+			}
+
+			if (module::e('email') &&
+				Message_Model::has_email_content($message1->type)
+			)
+			{
+				$grid->form_field('email')
+					->label('E-mail')
+					->type('dropdown')
+					->options(notification::redirection_form_array(TRUE))
+					->callback(
+						'callback::notification_form_field', $message1
+					)->class('center');
+			}
+
+			if (module::e('sms') &&
+				Message_Model::has_sms_content($message1->type)
+			)
+			{
+				$grid->form_field('sms')
+					->label('SMS')
+					->type('dropdown')
+					->options(notification::redirection_form_array(TRUE))
+					->callback(
+						'callback::notification_form_field', $message1
+					)->class('center');
+			}
+
+			$grid->form_extra_buttons = array
+			(
+				"position" => 'top',
+				form::label(
+					'comment',
+					"<b>" . __('Comment') . ":</b>"
+				) . form::textarea('comment', '', 'style="margin-left: 30px"') . "<br /><br />"
+			);
+
+			$grid->form_submit_value = __('Activate');
+
+
+			$headline = __('Notification setting of not paid invoices');
+
+			$breadcrumbs = breadcrumbs::add()
+				->link('invoices/show_all/' . server::query_string(), 'Invoices',
+					$this->acl_check_view('Invoices_Controller', 'invoices'))
+				->text($headline)
+				->html();
+
+			$grid->datasource($invoices);
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $headline;
+			$view->content = new View('show_all');
+			$view->content->headline = $headline;
+			$view->content->table = $grid;
+			$view->content->status_message_info = url_lang::lang('help.notification_settings');
+			$view->render(TRUE);
+		}
+		else
+		{
+			// params
+			$comment = $_POST['comment'];
+			$user_id = $this->user_id;
+			$redirections = $emails = $smss = array();
+
+			if (isset($_POST['redirection']) && module::e('redirection'))
+			{
+				$redirections = $_POST['redirection'];
+			}
+
+			if (isset($_POST['email']) && module::e('email'))
+			{
+				$emails = $_POST['email'];
+			}
+
+			if (isset($_POST['sms']) && module::e('sms'))
+			{
+				$smss = $_POST['sms'];
+			}
+
+			try
+			{
+				$msg1 = $msg2 = $msg3 = $msg4 = array('redirections' => array(), 'emails' => array(), 'smss' => array());
+
+				$invoice_model->transaction_start();
+
+				foreach ($_POST['ids'] as $inv_id)
+				{
+					$invoice = new Invoice_Model($inv_id);
+
+					switch ($invoice->notification_count)
+					{
+						case 0:
+							$msg1['redirections'][$inv_id] = (empty($redirections) ? NULL : $redirections[$inv_id]);
+							$msg1['emails'][$inv_id] = (empty($emails) ? NULL : $emails[$inv_id]);
+							$msg1['smss'][$inv_id] = (empty($smss) ? NULL : $smss[$inv_id]);
+
+							if ($msg1['redirections'][$inv_id] != NULL ||
+								$msg1['emails'][$inv_id] != NULL ||
+								$msg1['smss'][$inv_id] != NULL)
+							{
+								$invoice->notification_count++;
+								$invoice->save_throwable();
+							}
+							break;
+						case 1:
+							$msg2['redirections'][$inv_id] = (empty($redirections) ? NULL : $redirections[$inv_id]);
+							$msg2['emails'][$inv_id] = (empty($emails) ? NULL : $emails[$inv_id]);
+							$msg2['smss'][$inv_id] = (empty($smss) ? NULL : $smss[$inv_id]);
+
+							if ($msg2['redirections'][$inv_id] != NULL ||
+								$msg2['emails'][$inv_id] != NULL ||
+								$msg2['smss'][$inv_id] != NULL)
+							{
+								$invoice->notification_count++;
+								$invoice->save_throwable();
+							}
+							break;
+						case 2:
+							$msg3['redirections'][$inv_id] = (empty($redirections) ? NULL : $redirections[$inv_id]);
+							$msg3['emails'][$inv_id] = (empty($emails) ? NULL : $emails[$inv_id]);
+							$msg3['smss'][$inv_id] = (empty($smss) ? NULL : $smss[$inv_id]);
+
+							if ($msg3['redirections'][$inv_id] != NULL ||
+								$msg3['emails'][$inv_id] != NULL ||
+								$msg3['smss'][$inv_id] != NULL)
+							{
+								$invoice->notification_count++;
+								$invoice->save_throwable();
+							}
+							break;
+						default:
+							$msg4['redirections'][$inv_id] = (empty($redirections) ? NULL : $redirections[$inv_id]);
+							$msg4['emails'][$inv_id] = (empty($emails) ? NULL : $emails[$inv_id]);
+							$msg4['smss'][$inv_id] = (empty($smss) ? NULL : $smss[$inv_id]);
+
+							if ($msg4['redirections'][$inv_id] != NULL ||
+								$msg4['emails'][$inv_id] != NULL ||
+								$msg4['smss'][$inv_id] != NULL)
+							{
+								$invoice->notification_count++;
+								$invoice->save_throwable();
+							}
+							break;
+					}
+				}
+
+				$message2 = ORM::factory('message')->where('type', Message_Model::NOT_PAID_2_MESSAGE)->find();
+				$message3 = ORM::factory('message')->where('type', Message_Model::NOT_PAID_3_MESSAGE)->find();
+				$message4 = ORM::factory('message')->where('type', Message_Model::NOT_PAID_4_MESSAGE)->find();
+
+
+				// notify
+				$stats1 = Notifications_Controller::notify_from_form(
+					$message1, $user_id, $comment,
+					$msg1['redirections'], $msg1['emails'], $msg1['smss'],
+					self::TYPE_INVOICE
+				);
+				$stats2 = Notifications_Controller::notify_from_form(
+					$message2, $user_id, $comment,
+					$msg2['redirections'], $msg2['emails'], $msg2['smss'],
+					self::TYPE_INVOICE
+				);
+				$stats3 = Notifications_Controller::notify_from_form(
+					$message3, $user_id, $comment,
+					$msg3['redirections'], $msg3['emails'], $msg3['smss'],
+					self::TYPE_INVOICE
+				);
+				$stats4 = Notifications_Controller::notify_from_form(
+					$message4, $user_id, $comment,
+					$msg4['redirections'], $msg4['emails'], $msg4['smss'],
+					self::TYPE_INVOICE
+				);
+				// info messages
+				$info_messages1 = notification::build_stats_string(
+					$stats1, module::e('redirection'), module::e('email'),
+					module::e('sms'), module::e('redirection')
+				);
+				$info_messages2 = notification::build_stats_string(
+					$stats2, module::e('redirection'), module::e('email'),
+					module::e('sms'), module::e('redirection')
+				);
+				$info_messages3 = notification::build_stats_string(
+					$stats3, module::e('redirection'), module::e('email'),
+					module::e('sms'), module::e('redirection')
+				);
+				$info_messages4 = notification::build_stats_string(
+					$stats4, module::e('redirection'), module::e('email'),
+					module::e('sms'), module::e('redirection')
+				);
+
+				$stats = array
+				(
+					'redirection' => 0,
+					'redirection_removed' => 0,
+					'email' => 0,
+					'sms' => 0
+				);
+
+				$s = array($stats1, $stats2, $stats3, $stats4);
+				foreach ($s as $stat)
+				{
+					foreach ($stat as $k => $v)
+					{
+						$stats[$k] += $v;
+					}
+				}
+
+				$info_messages = notification::build_stats_string(
+					$stats, module::e('redirection'), module::e('email'),
+					module::e('sms'), module::e('redirection')
+				);
+
+				// log action
+				$un = ORM::factory('user', $user_id)->get_full_name();
+				if (count($info_messages1))
+				{
+					$m = __('User "%s" has activated notification message "%s" on "%s"',
+						array($un, __($message1->name), __('filtered invoices', array(), 1)));
+					Log_queue_Model::info($m, implode("\n", $info_messages1));
+				}
+				if (count($info_messages2))
+				{
+					$m = __('User "%s" has activated notification message "%s" on "%s"',
+						array($un, __($message2->name), __('filtered invoices', array(), 1)));
+					Log_queue_Model::info($m, implode("\n", $info_messages2));
+				}
+				if (count($info_messages3))
+				{
+					$m = __('User "%s" has activated notification message "%s" on "%s"',
+						array($un, __($message3->name), __('filtered invoices', array(), 1)));
+					Log_queue_Model::info($m, implode("\n", $info_messages3));
+				}
+				if (count($info_messages4))
+				{
+					$m = __('User "%s" has activated notification message "%s" on "%s"',
+						array($un, __($message4->name), __('filtered invoices', array(), 1)));
+					Log_queue_Model::info($m, implode("\n", $info_messages4));
+				}
+				$invoice_model->transaction_commit();
+
+				if (count($info_messages))
+				{
+					status::success(implode('<br />', $info_messages), FALSE);
+				}
+
+				// redirect
+				url::redirect('invoices/show_all/'.server::query_string());
+			}
+			catch (Exception $e)
+			{
+				$invoice_model->transaction_rollback();
+				status::error('Cannot activate not paid notification');
+			}
+		}
+	}
 }

@@ -1507,7 +1507,7 @@ class callback
 	{
 		$selected = Notifications_Controller::KEEP;
 		$message = $args[0];
-		
+
 		// valid message?
 		if ($message instanceof Message_Model && $message && $message->id)
 		{
@@ -1549,6 +1549,14 @@ class callback
 
 					break;
 
+				case Message_Model::NOT_PAID_1_MESSAGE:
+				case Message_Model::NOT_PAID_2_MESSAGE:
+				case Message_Model::NOT_PAID_3_MESSAGE:
+				case Message_Model::NOT_PAID_4_MESSAGE:
+
+					$selected = Notifications_Controller::ACTIVATE;
+
+					break;
 			}
 
 			// member notification settings if message is self cancelable

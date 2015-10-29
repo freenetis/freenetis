@@ -263,7 +263,7 @@ class Ip_address_Model extends ORM
 	
 	/**
 	 * Function gets all ip address of interfaces of devices of users of given member.
-	 * 
+	 *
 	 * @param integer|array $member_id Member ID or array of member IDs
 	 * @param integer $subnet_id
 	 * @param integer $cloud_id
@@ -275,40 +275,40 @@ class Ip_address_Model extends ORM
 	{
 		$where = "";
 		$cloud_subnets = "";
-		
+
 		if (!is_array($member_id))
 		{
 			$where = 'IFNULL(u.member_id, ip.member_id) = ' . intval($member_id);
 		}
 		else if (count($member_id))
 		{
-			$where = 'IFNULL(u.member_id, ip.member_id) IN (' 
+			$where = 'IFNULL(u.member_id, ip.member_id) IN ('
 					. implode(',', array_map('intval', $member_id)) . ')';
 		}
 		else // empty (non sense condition)
 		{
 			$where = '1 = 2';
 		}
-		
-		
+
+
 		if ($subnet_id)
 		{
 			$where .= " AND ip.subnet_id = ".intval($subnet_id);
 		}
-		
+
 		if ($cloud_id)
 		{
 			$where .= " AND cs.cloud_id = ".intval($cloud_id);
 			$cloud_subnets = "LEFT JOIN subnets s ON ip.subnet_id = s.id "
 					. "LEFT JOIN clouds_subnets cs ON cs.subnet_id = s.id";
 		}
-		
+
 		/* member whitelist - member notification settings */
 		if (!$ignore_member_notif_settings)
 		{
 			$where .= " AND m.notification_by_redirection > 0 ";
 		}
-		
+
 		return $this->db->query("
 				SELECT ip.*, i.device_id
 				FROM ip_addresses ip
@@ -317,6 +317,67 @@ class Ip_address_Model extends ORM
 				LEFT JOIN devices d ON d.id = i.device_id
 				LEFT JOIN users u ON u.id = d.user_id
 				LEFT JOIN members m ON m.id = IFNULL(u.member_id, ip.member_id)
+				WHERE $where
+		");
+	}
+
+	/**
+	 * Function gets all ip address of interfaces of devices of users of member of given invoice.
+	 *
+	 * @param integer|array $invoice_id Invoice ID or array of invoice IDs
+	 * @param integer $subnet_id
+	 * @param integer $cloud_id
+	 * @param boolean $ignore_member_notif_settings Should be member notification setting ignored?
+	 * @return Mysql_Result
+	 */
+	public function get_ip_addresses_of_invoice_member($invoice_id, $subnet_id = NULL,
+											   $cloud_id = NULL, $ignore_member_notif_settings = TRUE)
+	{
+		$where = "";
+		$cloud_subnets = "";
+
+		if (!is_array($invoice_id))
+		{
+			$where = 'iv.id = ' . intval($invoice_id);
+		}
+		else if (count($invoice_id))
+		{
+			$where = 'iv.id IN ('
+				. implode(',', array_map('intval', $invoice_id)) . ')';
+		}
+		else // empty (non sense condition)
+		{
+			$where = '1 = 2';
+		}
+
+
+		if ($subnet_id)
+		{
+			$where .= " AND ip.subnet_id = ".intval($subnet_id);
+		}
+
+		if ($cloud_id)
+		{
+			$where .= " AND cs.cloud_id = ".intval($cloud_id);
+			$cloud_subnets = "LEFT JOIN subnets s ON ip.subnet_id = s.id "
+				. "LEFT JOIN clouds_subnets cs ON cs.subnet_id = s.id";
+		}
+
+		/* member whitelist - member notification settings */
+		if (!$ignore_member_notif_settings)
+		{
+			$where .= " AND m.notification_by_redirection > 0 ";
+		}
+
+		return $this->db->query("
+				SELECT ip.*, i.device_id
+				FROM ip_addresses ip
+				$cloud_subnets
+				LEFT JOIN ifaces i ON i.id = ip.iface_id
+				LEFT JOIN devices d ON d.id = i.device_id
+				LEFT JOIN users u ON u.id = d.user_id
+				LEFT JOIN members m ON m.id = IFNULL(u.member_id, ip.member_id)
+				LEFT JOIN invoices iv ON iv.member_id = m.id
 				WHERE $where
 		");
 	}

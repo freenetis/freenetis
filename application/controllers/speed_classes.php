@@ -104,12 +104,20 @@ class Speed_classes_Controller extends Controller
 		
 		$actions = $grid->grouped_action_field();
 		
+		if ($this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
+		{
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('speed_classes/show')
+					->label('Show');
+		}
+		
 		if ($this->acl_check_edit('Speed_classes_Controller', 'speed_classes'))
 		{
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('speed_classes/edit')
-					->label('Delete')
+					->label('Edit')
 					->class('popup_link');
 		}
 		
@@ -132,14 +140,69 @@ class Speed_classes_Controller extends Controller
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
+	
 	/**
-	 * Shows speed class - hack for popup adding
+	 * Shows detail of speed class
 	 * 
+	 * @author Michal Kliment
 	 * @param integer $speed_class_id
 	 */
 	public function show($speed_class_id = NULL)
 	{
-		url::redirect('speed_classes/show_all');
+		// bad paramater
+		if (!$speed_class_id)
+			Controller::warning (PARAMETER);
+		
+		$speed_class = new Speed_class_Model($speed_class_id);
+		
+		// record doesn't exist
+		if (!$speed_class->id)
+			Controller::error (RECORD);
+		
+		// access control
+		if (!$this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
+			Controller::error(ACCESS);
+		
+		$title = __('Detail of speed class') . ' ' . $speed_class->name;
+		
+		$links = array();
+		
+		if ($this->acl_check_edit('Speed_classes_Controller', 'speed_classes'))
+		{
+			$links[] = html::anchor(
+				'speed_classes/edit/'.$speed_class->id,
+				__('Edit'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+		}
+		
+		if ($this->acl_check_delete('Speed_classes_Controller', 'speed_classes'))
+		{
+			$links[] = html::anchor(
+				'speed_classes/delete/'.$speed_class->id,
+				__('Delete'),
+				array
+				(
+					'class' => 'delete_link'
+				)
+			);
+		}
+		
+		$breadcrumbs = breadcrumbs::add()
+			->link('speed_classes/show_all', 'Speed classes')
+			->text($speed_class);
+		
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->title = $title;
+		$view->content = new View('speed_classes/show');
+		$view->content->headline = $title;
+		$view->content->links = $links;
+		$view->content->speed_class = $speed_class;
+		$view->render(TRUE);
 	}
 	
 	/**
@@ -179,6 +242,7 @@ class Speed_classes_Controller extends Controller
 		if($form->validate())
 		{
 			$form_data = $form->as_array();
+			
 			$speed_class = new Speed_class_Model();
 			
 			// parse ceil and rate
@@ -259,23 +323,23 @@ class Speed_classes_Controller extends Controller
 		if (!$speed_class_id || !is_numeric($speed_class_id))
 			Controller::warning (PARAMETER);
 		
-		$sc = new Speed_class_Model($speed_class_id);
+		$speed_class = new Speed_class_Model($speed_class_id);
 		
 		// record doesn't exis
-		if (!$sc->id)
+		if (!$speed_class->id)
 			Controller::error(RECORD);
 		
-		$ceil = network::speed($sc->d_ceil);
-		$rate = network::speed($sc->d_rate);
+		$ceil = network::speed($speed_class->d_ceil);
+		$rate = network::speed($speed_class->d_rate);
 		
-		if ($sc->d_ceil != $sc->u_ceil)
+		if ($speed_class->d_ceil != $speed_class->u_ceil)
 		{
-			$ceil = network::speed($sc->u_ceil) . '/' . network::speed($sc->d_ceil);
+			$ceil = network::speed($speed_class->u_ceil) . '/' . network::speed($speed_class->d_ceil);
 		}
 		
-		if ($sc->d_rate != $sc->u_rate)
+		if ($speed_class->d_rate != $speed_class->u_rate)
 		{
-			$rate = network::speed($sc->u_rate) . '/' . network::speed($sc->d_rate);
+			$rate = network::speed($speed_class->u_rate) . '/' . network::speed($speed_class->d_rate);
 		}
 		
 		// form
@@ -285,7 +349,7 @@ class Speed_classes_Controller extends Controller
 		
 		$form->input('name')
 				->rules('required')
-				->value($sc->name);
+				->value($speed_class->name);
 		
 		$form->input('qos_ceil')
 				->label('QoS ceil')
@@ -301,7 +365,7 @@ class Speed_classes_Controller extends Controller
 
 		$form->input('aggregation')
 				->rules('required|valid_aggregation')
-				->value('1:'.$sc->aggregation);
+				->value('1:'.$speed_class->aggregation);
 		
 		$form->submit('Update');
 		
@@ -329,27 +393,27 @@ class Speed_classes_Controller extends Controller
 			try
 			{
 				preg_match ("/^1:([0-9]+)$/i", $form_data['aggregation'], $out);
-				$sc->transaction_start();
+				$speed_class->transaction_start();
 				
-				$sc->name = $form_data['name'];
-				$sc->d_ceil = network::str2bytes($d_ceil);
-				$sc->u_ceil = network::str2bytes($u_ceil);
-				$sc->d_rate = network::str2bytes($d_rate);
-				$sc->u_rate = network::str2bytes($u_rate);
-				$sc->aggregation = $out[1];
-				$sc->save_throwable();
+				$speed_class->name = $form_data['name'];
+				$speed_class->d_ceil = network::str2bytes($d_ceil);
+				$speed_class->u_ceil = network::str2bytes($u_ceil);
+				$speed_class->d_rate = network::str2bytes($d_rate);
+				$speed_class->u_rate = network::str2bytes($u_rate);
+				$speed_class->aggregation = $out[1];
+				$speed_class->save_throwable();
 				
-				$sc->transaction_commit();
+				$speed_class->transaction_commit();
 				status::success('Speed class has been successfully updated.');
-				$this->redirect('speed_classes/show', $sc->id);
 			}
 			catch (Exception $e)
 			{
-				$sc->transaction_rollback();
+				$speed_class->transaction_rollback();
 				Log::add_exception($e);
 				status::error('Error - Cannot update speed class.', $e);
-				$this->redirect('speed_classes/show_all');
 			}
+			
+			$this->redirect('speed_classes/show', $speed_class->id);
 		}
 		else
 		{
@@ -360,7 +424,7 @@ class Speed_classes_Controller extends Controller
 					->link('speed_classes/show_all', 'Speed classes',
 							$this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
 					->disable_translation()
-					->text($sc->name)
+					->link('speed_classes/show/'.$speed_class->id, $speed_class)
 					->text($headline);
 
 			$view = new View('main');

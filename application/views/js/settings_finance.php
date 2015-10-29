@@ -6,17 +6,7 @@
 // IDE complementation
 if (FALSE): ?><script type="text/javascript"><?php endif
 
-?>
-
-	$('#invoicing_fees_automatically_enabled').change(function (){
-	
-		if ($(this).is(":checked")) {
-			$('th.automatic_invoicing_sequence').parent().show();
-		} else {
-			$('th.automatic_invoicing_sequence').parent().hide();
-		}
-	}).change();
-	
+?>	
 	$('#invoicing_voip_automatically_enabled').change(function (){
 	
 		if ($(this).is(":checked")) {

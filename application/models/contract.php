@@ -293,4 +293,14 @@ class Contract_Model extends ORM
 
 		return $amendments->current()->end_date;
 	}
+	
+	public function get_with_pretty_dates()
+	{
+		$data = arr::to_object($this->as_array());
+
+		$data->start_date = date::pretty($this->start_date);
+		$data->end_date = date::pretty($this->end_date);
+		
+		return $data;
+	}
 }

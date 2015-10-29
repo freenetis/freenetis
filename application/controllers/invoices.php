@@ -2859,8 +2859,8 @@ class Invoices_Controller extends Controller
 		
 		try
 		{
-			// first find all items to invoicing in given invoicing period
-			$items = Members_fees_Controller::get_items_to_invoice(
+			// first find all motnhs to invoicing in given invoicing period
+			$months = Members_fees_Controller::get_months_to_invoice(
 				$members_fee,
 				$year,
 				$invoicing_period_number
@@ -2935,137 +2935,6 @@ class Invoices_Controller extends Controller
 			$invoice_model->transaction_commit();
 			
 			return count($items);
-		}
-		catch (Exception $e)
-		{
-			$invoice_model->transaction_rollback();
-			throw $e;
-		}
-	}
-	
-	/**
-	 * Worker method for generate invoice and invoice items for given phone group and phone invoice
-	 * 
-	 * @author Michal Kliment
-	 * @param Phone_group_Model $phone_group
-	 * @param Phone_invoice_Model $phone_invoice
-	 * @param type $date_inv
-	 * @return integer
-	 * @throws Exception
-	 */
-	public static function worker_generate_phone_group(Phone_group_Model $phone_group, Phone_invoice_Model $phone_invoice, $date_inv)
-	{
-		$invoice_model = new Invoice_Model();
-		
-		try
-		{
-			$invoice_items_count = 0;
-			
-			$phone_invoice_user_model = new Phone_invoice_user_Model();
-
-			$phone_invoice_users = $phone_invoice_user_model
-				->join('phone_groups_contacts', 'phone_groups_contacts.contact_id', 'phone_invoice_users.contact_id')
-				->join('invoice_items', 'invoice_items.phone_invoice_user_id', 'phone_invoice_users.id', 'LEFT')
-				->where('phone_invoice_id', $phone_invoice->id)
-				->where('phone_groups_contacts.phone_group_id', $phone_group->id)
-				->where('invoice_items.id IS NULL')
-				->find_all();
-
-			if (count($phone_invoice_users))
-			{
-				// get autogen invoice
-				$invoice = Invoices_Controller::get_autogen_invoice_for_member(
-					$phone_group->member,
-					$phone_invoice->billing_period_to,
-					$date_inv,
-					$date_inv
-				);
-				
-				$invoice_model->transaction_start();
-				
-				// account assignment  of invoice is not set
-				if (!$invoice->account_assignment_id)
-				{
-					// use account assignment of member
-					$invoice->account_assignment_id = $phone_group->account_assignment_id;
-
-					$invoice->save_throwable();
-				}
-				
-				$invoice_model->transaction_start();
-				
-				$invoice_item = new Invoice_item_Model();
-				
-				$vat_rate_model = new Vat_rate_Model();
-				
-				$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
-					$date_inv,
-					Vat_rate_Model::STANDARD_RATE
-				);
-				
-				$zero_vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
-					$date_inv,
-					Vat_rate_Model::ZERO_RATE
-				);
-				
-				foreach ($phone_invoice_users as $phone_invoice_user)
-				{
-					foreach ($invoice->invoice_items as $invoice_item)
-					{
-						if ($invoice_item->phone_invoice_user_id == $phone_invoice_user->id)
-						{
-							$invoice_item->delete_throwable();
-						}
-					}
-					
-					$invoice_item->clear();
-
-					$invoice_item->invoice_id = $invoice->id;
-					$invoice_item->phone_invoice_user_id = $phone_invoice_user->id;
-					$invoice_item->account_assignment_id = $phone_group->account_assignment_id;
-					$invoice_item->order_id = $phone_group->order_id;
-					$invoice_item->name = $phone_invoice_user->contact->value . ' - ' . Settings::get('vpn_invoicing_telecommunication_services_text');
-					$invoice_item->quantity = 1;
-					$invoice_item->service = TRUE;
-					$invoice_item->price = round($phone_invoice_user->services_price + $phone_invoice_user->fees_price, 2);
-					$invoice_item->vat_included = 0;
-					$invoice_item->vat_rate_id = $vat_rate_id;
-
-					$invoice_item->save_throwable();
-					
-					$invoice_items_count++;
-
-					Transfer_Model::update_transfers_for_invoice_item($invoice_item);
-					
-					if ($phone_invoice_user->services_no_tax_price > 0)
-					{
-						$invoice_item->clear();
-
-						$invoice_item->invoice_id = $invoice->id;
-						$invoice_item->phone_invoice_user_id = $phone_invoice_user->id;
-						$invoice_item->account_assignment_id = $phone_group->account_assignment_id;
-						$invoice_item->order_id = $phone_group->order_id;
-						$invoice_item->name = $phone_invoice_user->contact->value . ' - ' . Settings::get('vpn_invoicing_thirdparty_services_text');
-						$invoice_item->quantity = 1;
-						$invoice_item->service = TRUE;
-						$invoice_item->price = round($phone_invoice_user->services_no_tax_price, 2);
-						$invoice_item->vat_included = 0;
-						$invoice_item->vat_rate_id = $zero_vat_rate_id;
-
-						$invoice_item->save_throwable();
-						
-						$invoice_items_count++;
-
-						Transfer_Model::update_transfers_for_invoice_item($invoice_item);
-					}
-				}
-				
-				Transfer_Model::update_rounding_transfer_for_invoice($invoice);
-			
-				$invoice_model->transaction_commit();
-			}
-			
-			return $invoice_items_count;
 		}
 		catch (Exception $e)
 		{
@@ -3331,123 +3200,156 @@ class Invoices_Controller extends Controller
 		return false;
 	}
 	
-	/**
-	 * Returns automatically generated invoice for given member and current month
-	 * or creates a new one.
-	 * 
-	 * @param integer $member_id
-	 * 
-	 * @return Invoice_Model
-	 */
-	public static function get_autogen_invoice_for_member(Member_Model $member, $from_date, $to_date, $date_inv)
-	{	
-		$invoice_model = new Invoice_Model();
+	public static function get_note_of_ending_contract(Contract_Model $contract, $start_time, $end_time)
+	{
+		$note = '';
 		
-		try
+		if ($contract->id &&
+			$contract->auto_switch_to_indefinite &&
+			strtotime($contract->end_date) >= $start_time &&
+			strtotime($contract->end_date) <= $end_time)
 		{
-			$invoice_model->transaction_start();
+			$note = text::object_format(
+				$contract->get_with_pretty_dates(),
+				Settings::get('invoice_warning_contract_end_text')
+			);
+		}
+		
+		return $note;
+	}
+	
+	
+	public static function worker_generate_invoice(Member_Model $member, $sequence_id, $items, $user_id, $date_inv, $note = '')
+	{	
+		$invoice = new Invoice_Model();
 
-			$invoice = $invoice_model
-				->join('invoice_items', 'invoice_items.invoice_id', 'invoices.id', 'LEFT')
-				->where('member_id', $member->id)
-				->where('automatically_generated', TRUE)
-				->where('status', Invoice_Model::STATUS_CREATED)
-				->where('start_date >=', $from_date)
-				->where('end_date <=', $to_date)
-				->find();
+		$invoice->text = Settings::get('invoice_text');
 
-			if (!$invoice->id)
+		$invoice->note = $note;
+
+		$data = $member->get_data_to_invoice();
+
+		if (!$data)
+			throw new Exception ('Invalid member data');
+
+		foreach ($data as $key => $value)
+		{
+			$invoice->$key = $value;
+		}
+
+		//get sequence number
+		$sequence = new Sequence_Model($sequence_id);
+
+		if (!$sequence->id)
+			throw new Exception('Error - cannot find sequence');
+
+		$invoice_nr = $sequence->get_sequence_number();
+
+		if (!$invoice_nr)
+			throw new Exception('Error - unable to get a number from sequence');
+
+		//get bank account
+		$bank_acc = new Bank_account_Model(Settings::get('default_bank_account'));
+
+		//set invoice info
+		$invoice->sequence_id = $sequence->id;
+		$invoice->invoice_nr = $invoice_nr;
+		$invoice->invoice_type = Invoice_Model::TYPE_ISSUED;
+		$invoice->automatically_generated = TRUE;
+		$invoice->status = Invoice_Model::STATUS_CREATED;
+		$invoice->payment_method = Invoice_Model::PM_TRANSFER;
+		$invoice->bank = $bank_acc->name;
+		$invoice->swift = $bank_acc->SWIFT;
+		$invoice->iban = $bank_acc->IBAN;
+		$invoice->account_nr = $bank_acc->account_nr . '/' . $bank_acc->bank_nr;
+		$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
+		$invoice->rounding_type = Settings::get('default_rounding');
+
+		$invoice->vat = TRUE;
+		$invoice->currency = Settings::get('currency');
+		$invoice->issuer_id = $user_id;
+
+		$invoice->date_inv = $date_inv;
+
+		$invoice->date_vat = $date_inv;
+
+		$invoice->date_due = date::append_days(
+			$date_inv,
+			Settings::get('invoice_due_days')
+		);
+
+		//$invoice->save_throwable();
+
+		return $invoice;
+	}
+	
+	public function worker_invoicing_member_fees($date)
+	{
+		$members_fee_model = new Members_fee_Model();
+		
+		// find all tariffs to automatic invoicing
+		$members_fees = $members_fee_model
+			->join('members', 'member_id', 'members.id', 'LEFT')
+			->where(array
+			(
+				'invoicing' => TRUE,
+				'invoicing_auto' => TRUE,
+				'activation_date <= ' => $date
+			))
+			->orderby('members.order_number')
+			->find_all();
+		
+		$data = array();
+		
+		foreach ($members_fees as $members_fee)
+		{
+			// find all invoicing periods until given date
+			$invoicing_periods = $members_fee->get_all_invoicing_periods(
+				NULL,
+				$date
+			);
+			
+			foreach ($invoicing_periods as $invoicing_period)
 			{
-				$invoice->clear();
-				
-				$invoice->text = Settings::get('invoice_text');
-
-				$invoice->note = '';
-				
-				foreach ($member->contracts as $contract)
+				// get all items of tariff to invoicing
+				$items = Members_fees_Controller::get_items_to_invoicing(
+					$members_fee,
+					$invoicing_period->year,
+					$invoicing_period->number
+				);
+				if ($items !== FALSE)
 				{
-					// only warning for contract with automatically switch to indefinite period
-					if (!$contract->auto_switch_to_indefinite)
-						continue;
-					
-					// warning about contract end
-					if (strtotime($contract->end_date) >= strtotime($from_date) &&
-						strtotime($contract->end_date) <= strtotime($to_date))
+					if (array_key_exists($members_fee->member_id, $data))
 					{
-						$contract_data = arr::to_object($contract->as_array());
-
-						$contract_data->start_date = date::pretty($contract->start_date);
-						$contract_data->end_date = date::pretty($contract->end_date);
-
-						$invoice->note .= text::object_format(
-							$contract_data,
-							Settings::get('invoice_warning_contract_end_text')
+						$data[$members_fee->member_id] = array_merge(
+							$data[$members_fee->member_id],
+							$items
 						);
 					}
+					else
+					{
+						$data[$members_fee->member_id] = $items;
+					}
 				}
-
-				$data = $member->get_data_to_invoice();
-
-				if (!$data)
-					throw new Exception ('Invalid member data');
-
-				foreach ($data as $key => $value)
-				{
-					$invoice->$key = $value;
-				}
-
-				//get sequence number
-				$sequence = new Sequence_Model(Settings::get('automatic_invoicing_sequence'));
-				
-				if (!$sequence->id)
-					throw new Exception('Error - cannot find sequence');
-				
-				$invoice_nr = $sequence->get_sequence_number();
-
-				if (!$invoice_nr)
-					throw new Exception('Error - unable to get a number from sequence');
-
-				//get bank account
-				$bank_acc = new Bank_account_Model(Settings::get('default_bank_account'));
-
-				//set invoice info
-				$invoice->sequence_id = $sequence->id;
-				$invoice->invoice_nr = $invoice_nr;
-				$invoice->invoice_type = Invoice_Model::TYPE_ISSUED;
-				$invoice->automatically_generated = TRUE;
-				$invoice->status = Invoice_Model::STATUS_CREATED;
-				$invoice->payment_method = Invoice_Model::PM_TRANSFER;
-				$invoice->bank = $bank_acc->name;
-				$invoice->swift = $bank_acc->SWIFT;
-				$invoice->iban = $bank_acc->IBAN;
-				$invoice->account_nr = $bank_acc->account_nr . '/' . $bank_acc->bank_nr;
-				$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
-				$invoice->rounding_type = Settings::get('default_rounding');
-
-				$invoice->vat = TRUE;
-				$invoice->currency = Settings::get('currency');
-				$invoice->issuer_id = Settings::get('automatical_issuer');
 			}
-
-			$invoice->date_inv = $date_inv;
-			
-			$invoice->date_vat = $date_inv;
-
-			$invoice->date_due = date::append_days(
-				$date_inv,
-				Settings::get('invoice_due_days')
-			);
-
-			$invoice->save_throwable();
-			
-			$invoice_model->transaction_commit();
-
-			return $invoice;
 		}
-		catch (Exception $e)
+		
+		foreach ($data as $member_id => $items)
 		{
-			$invoice_model->transaction_rollback();
-			throw $e;
+			$price = 0;
+			
+			foreach ($items as $item)
+				$price += $item->price;
+			
+			// total price is greater than minimal price
+			if ($price < Settings::get('automatic_invoicing_minimum_price'))
+				continue;
+			
+			$member = new Member_Model($member_id);
+			
+			echo "$member->id $member->order_number $price<br >";
+			
+			debug::printr($items);
 		}
 	}
 	

@@ -18,18 +18,25 @@
  * 
  * @property integer $id
  * @property boolean $readonly
- * @property double $fee
- * @property date $from
- * @property date $to
  * @property integer $type_id
- * @property Enum_type_Model $enum_type
- * @property name $name
+ * @property Enum_type_Model $type
+ * @property string $name
  * @property integer $special_type_id
- * @property integer $default_duration
+ * @property double $default_amount
+ * @property boolean $default_duration
+ * @property boolean $default_invoicing
+ * @property boolean $default_invoicing_auto
+ * @property integer $default_invoicing_period
+ * @property integer $default_invoicing_type
+ * @property integer $default_invoicing_grouped_type
+ * @property boolean $default_invoicing_with_date
+ * @property integer $default_account_assignment_id
+ * @property Account_assignment_Model $default_account_assignment
+ * @property integer $default_order_id
+ * @property Order_Model $default_order
+ * @property integer $default_speed_class_id
+ * @property Speed_class_Model $default_speed_class
  * @property integer $cto_connection_type
- * @property ORM_Iterator $members_fees
- * @property integer $speed_class_id
- * @property Speed_class_Model $speed_class
  */
 class Fee_Model extends ORM
 {
@@ -38,8 +45,10 @@ class Fee_Model extends ORM
 
 	protected $belongs_to = array
 	(
+		'default_account_assignment' => 'account_assignment',
+		'default_order' => 'order',
+		'default_speed_class' => 'speed_class',
 		'type' => 'enum_type',
-		'speed_class'
 	);
 	
 	protected $has_many = array
@@ -89,6 +98,24 @@ class Fee_Model extends ORM
 	 * @author David Raška
 	 * @return array
 	 */
+	public static function get_cto_connection_type($cto_connection_type)
+	{
+		if (array_key_exists($cto_connection_type, self::$cto_connection_types))
+		{
+			return __(self::$cto_connection_types[$cto_connection_type]);
+		}
+		else
+		{
+			return $cto_connection_type;
+		}
+	}
+	
+	/**
+	 * Returns array with translated CTO connection types
+	 *
+	 * @author David Raška
+	 * @return array
+	 */
 	public static function get_cto_connection_types()
 	{
 		return array_map('__', self::$cto_connection_types);
@@ -103,7 +130,7 @@ class Fee_Model extends ORM
 	public function __toString()
 	{
 		$text = $this->get_name()
-			. " (". $this->fee ." "
+			. " (". $this->default_amount ." "
 			. Settings::get('currency') . ")";
 		
 		return $text;
@@ -172,15 +199,30 @@ class Fee_Model extends ORM
 				SELECT *
 				FROM
 				(
-					SELECT fees.id, fees.readonly, fees.special_type_id, fees.type_id,
-						fees.fee, fees.from, fees.to, fees.name,
-						IFNULL(translations.translated_term, enum_types.value) as type,
-						fees.default_duration
-					FROM fees
-					LEFT JOIN enum_types on enum_types.id = fees.type_id
-					LEFT JOIN translations on translations.original_term = enum_types.value
-						and translations.lang = ?
-					GROUP BY fees.id
+					SELECT
+						f.id,
+						f.readonly,
+						f.special_type_id,
+						f.type_id,
+						f.default_amount,
+						f.name,
+						IFNULL(t.translated_term, et.value) as type,
+						f.default_duration,
+						f.default_invoicing,
+						f.default_invoicing_auto,
+						f.default_invoicing_period,
+						f.default_invoicing_type,
+						f.default_invoicing_grouped_type,
+						f.default_invoicing_with_date,
+						f.default_account_assignment_id,
+						f.default_order_id,
+						f.default_speed_class_id,
+						f.cto_connection_type
+					FROM fees f
+					LEFT JOIN enum_types et on et.id = f.type_id
+					LEFT JOIN translations t on t.original_term = et.value
+						and t.lang = ?
+					GROUP BY f.id
 				) f
 				$where
 				$order
@@ -443,7 +485,7 @@ class Fee_Model extends ORM
 		if ($type_id)
 		{
 			$fees = $this->orderby('name')
-				->orderby('fee')
+				->orderby('default_amount')
 				->where('type_id', $type_id)
 				->find_all();
 		}
@@ -458,18 +500,7 @@ class Fee_Model extends ORM
 			if ($fee->special_type_id === self::MEMBERSHIP_INTERRUPT)
 				continue;
 			
-			$name = $fee->name;
-			
-			if ($fee->readonly)
-				$name = __($name);
-			
-			if ($name != "")
-				$name  = $name." - ";
-			
-			$list[$fee->id] = $name . $fee->fee." "
-				. Settings::get('currency')." ("
-				. str_replace('-','/', $fee->from)." - "
-				. str_replace('-','/', $fee->to).")";
+			$list[$fee->id] = $fee;
 		}
 		
 		return $list;

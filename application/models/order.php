@@ -91,6 +91,17 @@ class Order_Model extends ORM
 	}
 	
 	/**
+	 * Returns object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function __toString()
+	{
+		return $this->name;
+	}
+	
+	/**
 	 * Gets all orders
 	 * 
 	 * @author Michal Kliment

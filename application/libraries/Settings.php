@@ -291,6 +291,13 @@ class Settings
 		'variable_symbols_enabled'			=> 1,
 		
 		/**
+		 * AUTOMATIC INVOICING SETTINGS
+		 */
+		
+		// minimal price to generate automatic invoice
+		'automatic_invoicing_minimum_price' => 0,
+		
+		/**
 		 * VPN INVOICING SETTINGS
 		 */
 		
@@ -299,6 +306,9 @@ class Settings
 		
 		// text for invoice item with third party services'
 		'vpn_invoicing_thirdparty_services_text' => 'third party services',
+		
+		// text for invoice item with compensation
+		'invoicing_compensation_text' => 'compensation',
 	);
 	
 	/**

@@ -1079,14 +1079,6 @@ class Settings_Controller extends Controller
 		
 		//get options for bookkeeping accounts dropdown
 		$account_model = new Account_Model();
-		$accounts = $account_model->get_accounts_for_profits();
-		$arr_accounts = array(0 => __('No accounting'));
-		
-		foreach ($accounts as $account)
-		{
-			$arr_accounts[$account->id] = $account->account_attribute_id . ' - ' . 
-											$account->name;
-		}
 		
 		//get options for sequences dropdown
 		$sequence_model = new Sequence_Model();
@@ -1138,6 +1130,14 @@ class Settings_Controller extends Controller
 			->value(1)
 			->checked(Settings::get('credit_accounts_enabled'));
 		
+		$deduct_day = Settings::get('deduct_day');
+		
+		$this->form->checkbox('deduct_fees_automatically_enabled')
+				->value('1')
+				->checked(Settings::get('deduct_fees_automatically_enabled'))
+				->label(__('Deduct fees automatically') . ' ' . 
+						help::hint('deduct_fees_automatically_enabled', $deduct_day));
+		
 		$this->form->group('Vouchers');
 		
 		$this->form->checkbox('vouchers_enabled')
@@ -1172,31 +1172,27 @@ class Settings_Controller extends Controller
 				->value(Settings::get('invoice_info_text'))
 				->style('width: 630px; height: 200px;');
 		
-		$this->form->group('Automatic actions');
+		$automatic_invoicing_group = $this->form->group('Automatic invoicing');
 		
-		$this->form->dropdown('automatical_issuer')
-				->label('User for automatic actions')
+		$automatic_invoicing_group->checkbox('automatic_invoicing_enabled')
+				->checked(Settings::get('automatic_invoicing_enabled'))
+				->label('Invoice automatically');
+		
+		$automatic_invoicing_group->dropdown('automatic_invoicing_issuer')
+				->label('User for automatic invoicing')
 				->options($arr_users)
-				->selected(Settings::get('automatical_issuer'));
+				->selected(Settings::get('automatic_invoicing_issuer'));
 		
-		$deduct_day = Settings::get('deduct_day');
-		
-		$this->form->checkbox('deduct_fees_automatically_enabled')
-				->value('1')
-				->checked(Settings::get('deduct_fees_automatically_enabled'))
-				->label(__('Deduct fees automatically') . ' ' . 
-						help::hint('deduct_fees_automatically_enabled', $deduct_day));		
-		
-		//fees
-		$this->form->checkbox('invoicing_fees_automatically_enabled')
-				->checked(Settings::get('invoicing_fees_automatically_enabled'))
-				->label('Invoice fees automatically');
-		
-		$this->form->dropdown('automatic_invoicing_sequence')
+		$automatic_invoicing_group->dropdown('automatic_invoicing_sequence')
 				->label('Sequence for automatic invoicing')
 				->options($arr_invoice_sequences)
 				->selected(Settings::get('automatic_invoicing_sequence'))
 				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
+		
+		$automatic_invoicing_group->input('automatic_invoicing_minimum_price')
+				->value(Settings::get('automatic_invoicing_minimum_price'))
+				->rules('valid_numeric')
+				->label('Minimal price for automatic invoicing');
 		
 		$this->form->group(__('Invoicing').' - '.__('Internet'));
 		
@@ -1221,15 +1217,6 @@ class Settings_Controller extends Controller
 		$this->form->input('vpn_invoicing_thirdparty_services_text')
 				->value(Settings::get('vpn_invoicing_thirdparty_services_text'))
 				->label('Text for invoice item with third party services');
-		
-		$enum_type_model = new Enum_type_Model();
-		
-		$account_assignment_model = new Account_assignment_Model();
-		
-		$account_assignments = array
-		(
-			NULL => '----- ' . __('No accounting') . ' -----'
-		) + $account_assignment_model->select_list();
 		
 		//notifications
 		$this->form->group('Notifications for automatic actions');

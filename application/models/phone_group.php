@@ -81,6 +81,11 @@ class Phone_group_Model extends ORM
 		);
 	}
 	
+	public function __toString()
+	{
+		return $this->name;
+	}
+	
 	/**
 	 * Counts all phone groups
 	 *
@@ -275,5 +280,28 @@ class Phone_group_Model extends ORM
 			ON m.id = pg.member_id
 			WHERE m.name LIKE ".$this->db->escape("%$like%"));
 	}
+	
+	public function select_list($member_id = NULL)
+	{
+		$list = array();
+		
+		if ($member_id)
+		{
+			$phone_groups = $this->orderby('name')
+				->where('member_id', $member_id)
+				->find_all();
+		}
+		else
+		{
+			$phone_groups = $this->orderby('name')
+				->find_all();
+		}
+		
+		foreach ($phone_groups as $phone_group)
+		{
+			$list[$phone_group->id] = $phone_group;
+		}
+		
+		return $list;
+	}
 }
-?>

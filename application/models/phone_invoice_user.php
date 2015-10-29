@@ -338,7 +338,8 @@ class Phone_invoice_user_Model extends ORM
 					FROM phone_invoice_users piu
 					LEFT JOIN phone_invoices p ON p.id =  piu.phone_invoice_id
 					LEFT JOIN phone_groups_contacts pgc ON piu.contact_id = pgc.contact_id
-					LEFT JOIN invoice_items ii ON ii.phone_invoice_user_id = piu.id
+					LEFT JOIN invoice_items_phone_invoice_users iipiu ON iipiu.phone_invoice_user_id = piu.id
+					LEFT JOIN invoice_items ii ON iipiu.invoice_item_id = ii.id
 					WHERE pgc.phone_group_id = ?
 					GROUP BY p.id
 			", array($phone_group_id));
@@ -648,5 +649,39 @@ class Phone_invoice_user_Model extends ORM
 				LEFT JOIN users u ON u.id = uc.user_id
 				WHERE piu.phone_invoice_id = ?
 		", $invoice_id);
+	}
+	
+	/**
+	 * Returns all items in given interval to invoicing
+	 * 
+	 * @author Michal Kliment
+	 * @param date $start_date
+	 * @param date $end_date
+	 * @param integer $members_fee_id
+	 * @return MySQL_Iterator
+	 */
+	public function get_all_items_to_invoicing($start_date, $end_date, $members_fee_id = NULL)
+	{
+		$where = "";
+		
+		if ($members_fee_id)
+			$where .= " AND mf.id = " . intval($members_fee_id);
+		
+		return $this->db->query("
+			SELECT piu.*
+			FROM phone_invoice_users piu
+			JOIN phone_invoices pi ON piu.phone_invoice_id = pi.id
+			JOIN phone_groups_contacts pgc ON pgc.contact_id = piu.contact_id
+			JOIN phone_groups pg ON pgc.phone_group_id = pg.id AND pg.type = ?
+			JOIN members_fees mf ON mf.phone_group_id = pg.id AND mf.activation_date <= pi.billing_period_to AND mf.deactivation_date >= pi.billing_period_from
+			LEFT JOIN invoice_items_phone_invoice_users iipiu ON iipiu.phone_invoice_user_id = piu.id
+			WHERE iipiu.invoice_item_id IS NULL AND pi.billing_period_to >= ? AND pi.billing_period_from <= ? $where
+			GROUP BY piu.id
+		", array
+		(
+			Phone_group_Model::TYPE_PRIVATE,
+			$start_date,
+			$end_date
+		));
 	}
 }

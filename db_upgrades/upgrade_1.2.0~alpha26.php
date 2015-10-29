@@ -47,7 +47,7 @@ $upgrade_sql['1.2.0~alpha26'] = array
 			f.fee,
 			1,
 			1,
-			1,
+			0,
 			1,
 			2,
 			''

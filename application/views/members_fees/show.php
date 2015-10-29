@@ -20,12 +20,15 @@ echo implode(' | ', $links);
 		<td><?php echo $members_fee->id ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Name') ?></th>
-		<td><?php echo $members_fee->fee->name ?></td>
+		<th><?php echo __('Fee') ?></th>
+		<td><?php echo html::anchor(
+			'fees/show/'.$members_fee->fee_id,
+			$members_fee->fee
+		) ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Fee') ?></th>
-		<td><?php echo $members_fee->fee_amount ?> <?php echo Settings::get('currency') ?></td>
+		<th><?php echo __('Amount') ?></th>
+		<td><?php echo $members_fee->amount ?> <?php echo Settings::get('currency') ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Activation date') ?></th>
@@ -38,9 +41,44 @@ echo implode(' | ', $links);
 	<?php if ($members_fee->speed_class_id): ?>
 	<tr>
 		<th><?php echo __('Speed class') ?></th>
-		<td><?php echo $members_fee->speed_class ?></td>
+		<td><?php echo html::anchor(
+			'speed_classes/show/'.$members_fee->speed_class_id,
+			$members_fee->speed_class
+		) ?></td>
 	</tr>
 	<?php endif ?>
+	<?php if ($members_fee->phone_group_id): ?>
+	<tr>
+		<th><?php echo __('Phone group') ?></th>
+		<td><?php echo html::anchor(
+			'phone_groups/show/'.$members_fee->phone_group_id,
+			$members_fee->phone_group
+		) ?></td>
+	</tr>
+	<?php endif ?>
+	<tr>
+		<th><?php echo __('Contract') ?></th>
+		<td><?php echo callback::contract_field($members_fee, 'contract_id') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Comment') ?></th>
+		<td><?php echo $members_fee->comment ?></td>
+	</tr>
+</table>
+
+<table class="extended" cellspacing="0" style="float:left; width:360px; margin-left: 50px;">
+	<tr>
+		<th colspan="2"><?php echo  __('Invoicing settings') ?></th>
+	</tr>
+	<tr>
+		<th><?php echo __('Invoicing') ?></th>
+		<td><?php echo callback::boolean($members_fee, 'invoicing') ?></td>
+	</tr>
+	<?php if ($members_fee->invoicing): ?>
+	<tr>
+		<th><?php echo __('Automatic invoicing') ?></th>
+		<td><?php echo callback::boolean($members_fee, 'invoicing_auto') ?></td>
+	</tr>
 	<tr>
 		<th><?php echo __('Invoicing period') ?></th>
 		<td><?php echo Members_fee_Model::get_invoicing_period($members_fee->invoicing_period) ?></td>
@@ -57,15 +95,15 @@ echo implode(' | ', $links);
 		<th><?php echo __('Invoicing with date') ?> <?php echo help::hint('members_fees_invoicing_with_date') ?></th>
 		<td><?php echo callback::boolean($members_fee, 'invoicing_with_date') ?></td>
 	</tr>
+	<?php if ($members_fee->phone_group_id): ?>
 	<tr>
-		<th><?php echo __('Contract') ?></th>
-		<td><?php echo callback::contract_field($members_fee, 'contract_id') ?></td>
+		<th><?php echo __('Invoicing with number') ?> <?php echo help::hint('members_fees_invoicing_with_number') ?></th>
+		<td><?php echo callback::boolean($members_fee, 'invoicing_with_number') ?></td>
 	</tr>
-	<tr>
-		<th><?php echo __('Comment') ?></th>
-		<td><?php echo $members_fee->comment ?></td>
-	</tr>
+	<?php endif ?>
+	<?php endif ?>
 </table>
+
 <div class="clear"></div>
 <br /><br />
 <?php if ($grid): ?>

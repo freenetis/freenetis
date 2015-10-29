@@ -354,6 +354,22 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Returns contract details in json format
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_contract_by_id()
+	{
+		// access control
+		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+			Controller::error (ACCESS);
+		
+		$contract = new Contract_Model((int) $this->input->get('id'));
+		
+		die(json_encode($contract->as_array()));
+	}
+	
+	/**
 	 * Returns fee details in json format
 	 *
 	 * @author David Raška
@@ -364,55 +380,44 @@ class Json_Controller extends Controller
 		if (!$this->acl_check_view('Fees_Controller', 'fees'))
 			Controller::Error(ACCESS);
 
-		$id = (int) $this->input->get('id');
-
-		$fee_model = new Fee_Model($id);
-
-		$fee = array(
-			'id' =>		$fee_model->id,
-			'from' =>	$fee_model->from,
-			'to' =>		$fee_model->to,
-			'type' =>	$fee_model->type_id,
-			'default_duration' => $fee_model->default_duration,
-			'fee' => $fee_model->fee,
-			'speed_class' => $fee_model->speed_class_id
-		);
-
-		echo json_encode($fee);
+		$fee = new Fee_Model((int) $this->input->get('id'));
+		
+		die(json_encode($fee->as_array()));
 	}
 	
 	/**
-	 * Returns activation and deactivation dates for given fee
+	 * Returns activation date for new members fee
 	 * 
 	 * @author Michal Kliment
 	 */
-	public function get_member_fee_dates_by_fee_id()
+	public function get_members_fee_activation_date_by_member_and_fee_type()
 	{
-		$activation_date = $this->input->get('activation_date');
+		$activation_date = "";
 		
-		if (!valid::date_string($activation_date))
-			$activation_date = date('Y-m-d');
+		$member = new Member_Model((int) $this->input->get('member_id'));
+		$fee_type = new Enum_type_Model((int) $this->input->get('fee_type_id'));
 		
-		$result = array
-		(
-			'activation_date'	=> $activation_date,
-			'deactivation_date'	=> $activation_date
-		);
-		
-		$fee_id = (int) $this->input->get('fee_id');
-		
-		$fee = new Fee_Model($fee_id);
-		
-		if ($fee->id)
-		{	
-			$date = DateTime::createFromFormat('Y-m-d', $result['activation_date']);
-			$date->modify("+ $fee->default_duration months");
-			$date->modify("- 1 days");
-		
-			$result['deactivation_date'] = $date->format('Y-m-d');
+		if ($member->id)
+		{
+			$activation_date = $member->entrance_date;
+			
+			if ($fee_type->id && $fee_type->type_id == Enum_type_Model::FEE_TYPE_ID)
+			{	
+				$members_fee_model = new Members_fee_Model();
+
+				$maximal_deactivation_date = $members_fee_model->get_maximal_deactivation_date_by_member_and_fee_type(
+					$member->id,
+					$fee_type->id
+				);
+
+				if ($maximal_deactivation_date && $maximal_deactivation_date != Settings::get('fee_default_date_to'))
+				{
+					$activation_date = date("Y-m-d", strtotime($maximal_deactivation_date) + 86400);
+				}
+			}
 		}
 		
-		echo json_encode($result);
+		die(json_encode($activation_date));
 	}
 
 	/**
@@ -516,14 +521,14 @@ class Json_Controller extends Controller
 		
 		$data = array();
 		
-		foreach ($fees as $fee_id => $fee_name)
+		foreach ($fees as $fee_id => $fee)
 		{
 			$data[] = array
 			(
 				'id'	=> $fee_id,
-				'name'	=> $fee_name
+				'name'	=> (string) $fee
 			);
-		}
+		};
 		
 		echo json_encode($data);
 	}

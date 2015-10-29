@@ -64,10 +64,10 @@ class Fees_Controller extends Controller
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
 
-		$allowed_order_type = array('id', 'type', 'name', 'fee', 'from', 'to');
+		$allowed_order_type = array('id', 'type', 'name', 'default_amount');
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
-			$order_by = 'from';
+			$order_by = 'type';
 		
 		if (strtolower($order_by_direction) != 'desc')
 			$order_by_direction = 'asc';
@@ -123,19 +123,13 @@ class Fees_Controller extends Controller
 		$grid->order_field('id')
 			->label('ID');
 		
-		$grid->order_field('type');
-		
 		$grid->order_callback_field('name')
 				->callback(array($this, 'name_field'));
 		
-		$grid->order_callback_field('fee')
+		$grid->order_field('type');
+		
+		$grid->order_callback_field('default_amount')
 				->callback('callback::money', 'print_zero');
-		
-		$grid->order_field('from')
-				->label(__('Date from'));
-		
-		$grid->order_field('to')
-				->label(__('Date to'));
 		
 		$grid->order_field('default_duration');
 		
@@ -326,7 +320,7 @@ class Fees_Controller extends Controller
 	/**
 	 * Adds new fee
 	 * 
-	 * @author David Raška
+	 * @author David Raška, Michal Kliment
 	 */
 	public function add($fee_type_id = NULL)
 	{
@@ -334,89 +328,136 @@ class Fees_Controller extends Controller
 		if (!$this->acl_check_new('Fees_Controller', 'fees'))
 			Controller::error(ACCESS);
 		
-		if ($fee_type_id && is_numeric($fee_type_id))
+		if ($fee_type_id)
 		{
-			$enum_type_model = new Enum_type_Model();
-			$fee_type = $enum_type_model->where(array
-			(
-				'id'		=> $fee_type_id,
-				'type_id'	=> Enum_type_Model::FEE_TYPE_ID)
-			)->find();
+			// bad parameter
+			 if (!is_numeric($fee_type_id))
+				 Controller::warning (PARAMETER);
+			
+			$fee_type = new Enum_type_Model($fee_type_id);
 
-			if (!$fee_type || !$fee_type->id)
+			// bad parameter
+			if (!$fee_type->id || $fee_type->type_id != Enum_type_Model::FEE_TYPE_ID)
 				Controller::error(RECORD);
-
-			$enum_types = array($fee_type->id => $enum_type_model->get_value($fee_type->id));
 		}
-		else
-		{
-			$enum_type_name_model = new Enum_type_name_Model();
-			$enum_type_name = $enum_type_name_model->where('type_name', 'Fees types')->find();
-
-			$enum_type_model = new Enum_type_Model();
-			$enum_types = array
-			(
-				NULL => '----- ' . __('Select type') . ' -----'
-			) + $enum_type_model->get_values($enum_type_name->id);
-		}
+		
+		$types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + ORM::factory('enum_type')
+			->get_values(Enum_type_Model::FEE_TYPE_ID);
+		
+		$cto_connection_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Fee_Model::get_cto_connection_types();
 		
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
 		
-		$association = new Member_Model(Member_Model::ASSOCIATION);
+		$invoicing_periods = array
+		(
+			NULL => '----- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
 		
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+		
+		$invoicing_grouped_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_grouped_types();
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+
 		$form = new Forge();
 		
 		$form->group('Basic information');
 		
 		$form->dropdown('type_id')
 			->label('Type')
-			->options($enum_types)
-			->rules('required');
+			->rules('required')
+			->options($types)
+			->selected($fee_type_id);
 		
 		$form->input('name')
-			->label('Tariff name');
+			->label('Name')
+			->rules('required');
 		
-		$form->input('fee')
-			->rules('valid_numeric')
-			->value(0);
-
-		$cto_types = array
-			(
-				NULL => '----- ' . __('Select type') . ' -----'
-			) + Fee_Model::get_cto_connection_types();
-
 		$form->dropdown('cto_connection_type')
-			->style('width: 320px')
-			->options($cto_types)
-			->label('Connection type according to CTO');
-
-		$form->dropdown('speedclass_id')
-			->style('width: 320px')
-			->options($speed_classes)
-			->label('Speed class')
-			->add_button('speed_classes');
+			->label('Connection type according to CTO')
+			->options($cto_connection_types)
+			->callback(array($this, 'valid_cto_connection_type'))
+			->style('width: 320px');
 		
-		$form->date('from')
-			->rules('required')
-			->callback(array($this, 'valid_interval'))
-			->label('Date from')
-			->value(strtotime($association->entrance_date));
-		
-		$form->date('to')
-			->rules('required')
-			->label('Date to')
-			->value(strtotime(Settings::get('fee_default_date_to')));
+		$form->input('default_amount')
+			->rules('valid_numeric')
+			->help('fees_default_amount');
 		
 		$form->input('default_duration')				
 			->rules('valid_numeric')
 			->class('increase_decrease_buttons')
-			->value(0);
+			->help('fees_default_duration');
+		
+		$form->dropdown('default_speed_class_id')
+			->label('Default speed class')
+			->style('width: 320px')
+			->options($speed_classes)
+			->add_button('speed_classes')
+			->help('fees_default_speed_class');
+		
+		$form->checkbox('default_invoicing')
+			->label('Default invoicing')
+			->help('fees_default_invoicing');
+		
+		$form->checkbox('default_invoicing_auto')
+			->label('Default automatic invoicing')
+			->help('fees_default_invoicing_auto');
+		
+		$form->dropdown('default_invoicing_period')
+			->options($invoicing_periods)
+			->help('fees_default_invoicing_period');
+		
+		$form->dropdown('default_invoicing_type')
+			->options($invoicing_types)
+			->callback(array($this, 'valid_invoicing_type'))
+			->help('fees_default_invoicing_type');
+		
+		$form->dropdown('default_invoicing_grouped_type')
+			->label('Default grouping items')
+			->options($invoicing_grouped_types)
+			->help('fees_default_invoicing_grouped_type');
+		
+		$form->checkbox('default_invoicing_with_date')
+			->label('Default invoicing with date')
+			->help('fees_default_invoicing_with_date');
+		
+		$form->dropdown('default_account_assignment_id')
+			->label('Default account assignment')
+			->options($account_assignments)
+			->add_button('account_assignments')
+			->help('fees_default_account_assignment');
+		
+		$form->dropdown('default_order_id')
+			->label('Default order')
+			->options($orders)
+			->add_button('orders')
+			->help('fees_default_order');
 		
 		$form->submit('Add');
-		
+
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
@@ -427,26 +468,42 @@ class Fees_Controller extends Controller
 			{
 				$fee->transaction_start();
 				
-				$fee->type_id = $form_data['type_id'];
-				$fee->name = $form_data['name'];
-				$fee->fee = $form_data['fee'];
-				$fee->from = date("Y-m-d", $form_data['from']);
-				$fee->to = date("Y-m-d", $form_data['to']);
-				$fee->default_duration = $form_data['default_duration'];
-				$fee->cto_connection_type = $form_data['cto_connection_type'];
-				$fee->speed_class_id = $form_data['speedclass_id'];
+				$fee->type_id = $form_data["type_id"];
+				$fee->name = $form_data["name"];
+				$fee->default_amount = $form_data["default_amount"];
+				$fee->default_duration = $form_data["default_duration"];				
+				
+				$fee->default_invoicing = $form_data["default_invoicing"];
+				
+				if ($fee->default_invoicing)
+				{
+					$fee->default_invoicing_auto = $form_data["default_invoicing_auto"];
+					$fee->default_invoicing_period = $form_data["default_invoicing_period"];
+					$fee->default_invoicing_type = $form_data["default_invoicing_type"];
+					$fee->default_invoicing_grouped_type = $form_data["default_invoicing_grouped_type"];
+					$fee->default_invoicing_with_date = $form_data["default_invoicing_with_date"];
+					$fee->default_account_assignment_id = $form_data["default_account_assignment_id"];
+					$fee->default_order_id = $form_data["default_order_id"];
+				}
+				
+				if ($fee->type_id == Settings::get('fee_type_internet'))
+				{
+					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
+					$fee->cto_connection_type = $form_data["cto_connection_type"];
+				}
 				
 				$fee->save_throwable();
 				
 				$fee->transaction_commit();
 				
 				status::success('Fee has been successfully added.');
+				
 				$this->redirect('fees/show/', $fee->id);
 			}
 			catch (Exception $e)
 			{
 				$fee->transaction_rollback();
-				status::error('Error - can\'t add new fee.');
+				status::error('Error - cant add fee.');
 				Log::add_exception($e);
 				
 				$this->redirect('fees/show_all');
@@ -454,19 +511,19 @@ class Fees_Controller extends Controller
 		}
 		else
 		{
-			$headline = __('Add new fee');
+			$headline = __('Add fee');
 
 			// bread crumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('fees/show_all', 'Fees',
 							$this->acl_check_view('Fees_Controller', 'fees'))
-					->text('Add new fee');
+					->text('Add');
 
 			// view for adding translation
 			$view = new View('main');
 			$view->title = $headline;
 			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('fees/add');
+			$view->content = new View('form');
 			$view->content->headline = $headline;
 			$view->content->form = $form->html();
 			$view->render(TRUE);
@@ -476,7 +533,7 @@ class Fees_Controller extends Controller
 	/**
 	 * Edits fee
 	 * 
-	 * @author David Raška
+	 * @author David Raška, Michal Kliment
 	 * @param integer $fee_id
 	 */
 	public function edit($fee_id = NULL)
@@ -493,17 +550,47 @@ class Fees_Controller extends Controller
 		// item is read only
 		if ($fee->readonly)
 			Controller::error(READONLY);
-
-		$enum_type_name_model = new Enum_type_name_Model();
-		$enum_type_name = $enum_type_name_model->where('type_name', 'Fees types')->find();
-
-		$enum_type_model = new Enum_type_Model();
-		$enum_types = $enum_type_model->get_values($enum_type_name->id);
+		
+		$types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + ORM::factory('enum_type')
+			->get_values(Enum_type_Model::FEE_TYPE_ID);
+		
+		$cto_connection_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Fee_Model::get_cto_connection_types();
 		
 		$speed_classes = array
 		(
 			NULL => '---- ' .__('Select speed class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
+		
+		$invoicing_periods = array
+		(
+			NULL => '----- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
+		
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+		
+		$invoicing_grouped_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_grouped_types();
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
 
 		$form = new Forge();
 		
@@ -511,50 +598,86 @@ class Fees_Controller extends Controller
 		
 		$form->dropdown('type_id')
 			->label('Type')
-			->options($enum_types)
+			->rules('required')
+			->options($types)
 			->selected($fee->type_id);
 		
 		$form->input('name')
-			->label('Tariff name')
+			->label('Name')
+			->rules('required')
 			->value($fee->name);
 		
-		$form->input('fee')
-			->rules('valid_numeric')
-			->value($fee->fee);
-
-		$cto_types = array
-		(
-			NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
-
 		$form->dropdown('cto_connection_type')
-			->options($cto_types)
-			->style('width: 320px')
 			->label('Connection type according to CTO')
-			->selected($fee->cto_connection_type);
-
-		$form->dropdown('speedclass_id')
-			->style('width: 320px')
-			->options($speed_classes)
-			->label('Speed class')
-			->selected($fee->speed_class_id)
-			->add_button('speed_classes');
-
-		$form->date('from')
-			->rules('required')
-			->callback(array($this, 'valid_interval'))
-			->label('Date from')
-			->value(strtotime($fee->from));
+			->options($cto_connection_types)
+			->selected($fee->cto_connection_type)
+			->callback(array($this, 'valid_cto_connection_type'))
+			->style('width: 320px');
 		
-		$form->date('to')
-			->rules('required')
-			->label('Date to')
-			->value(strtotime($fee->to));
+		$form->input('default_amount')
+			->rules('valid_numeric')
+			->value($fee->default_amount)
+			->help('fees_default_amount');
 		
 		$form->input('default_duration')				
 			->rules('valid_numeric')
 			->class('increase_decrease_buttons')
-			->value($fee->default_duration);
+			->value($fee->default_duration)
+			->help('fees_default_duration');
+		
+		$form->dropdown('default_speed_class_id')
+			->label('Default speed class')
+			->style('width: 320px')
+			->options($speed_classes)
+			->selected($fee->default_speed_class_id)
+			->add_button('speed_classes')
+			->help('fees_default_speed_class');
+		
+		$form->checkbox('default_invoicing')
+			->checked($fee->default_invoicing)
+			->label('Default invoicing')
+			->help('fees_default_invoicing');
+		
+		$form->checkbox('default_invoicing_auto')
+			->checked($fee->default_invoicing_auto)
+			->label('Default automatic invoicing')
+			->help('fees_default_invoicing_auto');
+		
+		$form->dropdown('default_invoicing_period')
+			->options($invoicing_periods)
+			->selected($fee->default_invoicing_period)
+			->help('fees_default_invoicing_period');
+		
+		$form->dropdown('default_invoicing_type')
+			->options($invoicing_types)
+			->selected($fee->default_invoicing_type)
+			->callback(array($this, 'valid_invoicing_type'))
+			->help('fees_default_invoicing_type');
+		
+		$form->dropdown('default_invoicing_grouped_type')
+			->label('Default grouping items')
+			->options($invoicing_grouped_types)
+			->selected($fee->default_invoicing_grouped_type)
+			->help('fees_default_invoicing_grouped_type');
+		
+		$form->checkbox('default_invoicing_with_date')
+			->checked($fee->default_invoicing_with_date)
+			->label('Default invoicing with date')
+			->help('fees_default_invoicing_with_date');
+		
+		$form->dropdown('default_account_assignment_id')
+			->label('Default account assignment')
+			->options($account_assignments)
+			->selected($fee->default_account_assignment_id)
+			->add_button('account_assignments')
+			->help('fees_default_account_assignment');
+		
+		$form->dropdown('default_order_id')
+			->label('Default order')
+			->options($orders)
+			->selected($fee->default_order_id)
+			->add_button('orders')
+			->help('fees_default_order');
 		
 		$form->submit('Edit');
 
@@ -562,20 +685,48 @@ class Fees_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			
-			$fee = new Fee_Model($fee_id);
-			
 			try
 			{
 				$fee->transaction_start();
 				
-				$fee->type_id = $form_data['type_id'];
-				$fee->name = $form_data['name'];
-				$fee->fee = $form_data['fee'];
-				$fee->from = date("Y-m-d", $form_data['from']);
-				$fee->to = date("Y-m-d", $form_data['to']);
-				$fee->default_duration = $form_data['default_duration'];
-				$fee->cto_connection_type = $form_data['cto_connection_type'];
-				$fee->speed_class_id = $form_data['speedclass_id'];
+				$fee->type_id = $form_data["type_id"];
+				$fee->name = $form_data["name"];
+				$fee->default_amount = $form_data["default_amount"];
+				$fee->default_duration = $form_data["default_duration"];				
+				
+				$fee->default_invoicing = $form_data["default_invoicing"];
+				
+				if ($fee->default_invoicing)
+				{
+					$fee->default_invoicing_auto = $form_data["default_invoicing_auto"];
+					$fee->default_invoicing_period = $form_data["default_invoicing_period"];
+					$fee->default_invoicing_type = $form_data["default_invoicing_type"];
+					$fee->default_invoicing_grouped_type = $form_data["default_invoicing_grouped_type"];
+					$fee->default_invoicing_with_date = $form_data["default_invoicing_with_date"];
+					$fee->default_account_assignment_id = $form_data["default_account_assignment_id"];
+					$fee->default_order_id = $form_data["default_order_id"];
+				}
+				else
+				{
+					$fee->default_invoicing_auto = NULL;
+					$fee->default_invoicing_period = NULL;
+					$fee->default_invoicing_type = NULL;
+					$fee->default_invoicing_grouped_type = NULL;
+					$fee->default_invoicing_with_date = NULL;
+					$fee->default_account_assignment_id = NULL;
+					$fee->default_order_id = NULL;
+				}
+				
+				if ($fee->type_id == Settings::get('fee_type_internet'))
+				{
+					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
+					$fee->cto_connection_type = $form_data["cto_connection_type"];
+				}
+				else
+				{
+					$fee->default_speed_class_id = NULL;
+					$fee->cto_connection_type = NULL;
+				}
 				
 				$fee->save_throwable();
 				
@@ -608,7 +759,7 @@ class Fees_Controller extends Controller
 			$view = new View('main');
 			$view->title = $headline;
 			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('fees/add');
+			$view->content = new View('form');
 			$view->content->headline = $headline;
 			$view->content->form = $form->html();
 			$view->render(TRUE);
@@ -656,13 +807,8 @@ class Fees_Controller extends Controller
 
 		url::redirect(url_lang::base() . 'fees/show_all');
 	}
-
-	/**
-	 * Checks overlapping of fee validity intervals.
-	 * 
-	 * @param Input $input
-	 */
-	public function valid_interval($input = NULL)
+	
+	public function valid_cto_connection_type ($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -670,24 +816,36 @@ class Fees_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$arr_from = date_parse_from_format(DateTime::ISO8601, $this->input->post('from'));
-		$arr_to = date_parse_from_format(DateTime::ISO8601, $this->input->post('to'));
+		$type_id = (int) $this->input->post('type_id');
 		
-		$date_from = date::round_month($arr_from['day'], $arr_from['month'], $arr_from['year']);
-		$date_to = date::round_month($arr_to['day'], $arr_to['month'], $arr_to['year']);
+		$cto_connection_type = (int) $input->value;
 		
-		$diff = date::diff_month($date_to, $date_from);
-		
-		if ($diff < 0)
+		if ($type_id == Settings::get('fee_type_internet') && !$cto_connection_type)
 		{
-			$input->add_error('required', __('Date from must be smaller then date to.'));
-			return;
+			$input->add_error('required', __('This field is required'));
+		}
+	}
+	
+	public function valid_invoicing_type ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
 		}
 		
-		if ($diff == 0)
+		$invoicing = (int) $this->input->post('default_invoicing');
+		
+		$invoicing_type = (int) $input->value;
+		
+		if ($invoicing)
 		{
-			$input->add_error('required', __('Minimal duration is one month.'));
-			return;
+			$fee_type_id = (int) $this->input->post('type_id');
+
+			if ($fee_type_id == Settings::get('fee_type_vpn') && $invoicing_type == Members_fee_Model::TYPE_FORWARD)
+			{
+				$input->add_error('required', __('Forward invoicing is not possible with this fee type.'));
+			}
 		}
 	}
 
@@ -728,19 +886,57 @@ class Fees_Controller extends Controller
 		$filter_form->add('name')
 			->callback('json/fee_name');
 		
-		$filter_form->add('fee')
+		$filter_form->add('default_amount')
 			->type('number');
-		
-		$filter_form->add('from')
-			->type('date')
-			->label('Date from');
-		
-		$filter_form->add('to')
-			->type('date')
-			->label('Date to');
 		
 		$filter_form->add('default_duration')
 			->type('number');
+		
+		$filter_form->add('default_invoicing')
+			->type('select')
+			->values(arr::bool());
+		
+		$filter_form->add('default_invoicing_auto')
+			->label('Default automatic invoicing')
+			->type('select')
+			->values(arr::bool());
+		
+		$filter_form->add('default_invoicing_period')
+			->type('select')
+			->values(Members_fee_Model::get_invoicing_periods());
+		
+		$filter_form->add('default_invoicing_type')
+			->type('select')
+			->values(Members_fee_Model::get_invoicing_types());
+		
+		$filter_form->add('default_invoicing_grouped_type')
+			->label('Default grouping items')
+			->type('select')
+			->values(Members_fee_Model::get_invoicing_grouped_types());
+		
+		$filter_form->add('default_invoicing_with_date')
+			->type('select')
+			->values(arr::bool());
+		
+		$filter_form->add('default_account_assignment_id')
+			->label('Default account assignment')
+			->type('select')
+			->values(ORM::factory('account_assignment')->select_list());
+		
+		$filter_form->add('default_order_id')
+			->label('Default order')
+			->type('select')
+			->values(ORM::factory('order')->select_list());
+		
+		$filter_form->add('default_speed_class_id')
+			->label('Default speed class')
+			->type('select')
+			->values(ORM::factory('speed_class')->select_list());
+		
+		$filter_form->add('cto_connection_type')
+			->label('Connection type according to CTO')
+			->type('select')
+			->values(Fee_Model::get_cto_connection_types());
 		
 		return $filter_form;
 	}

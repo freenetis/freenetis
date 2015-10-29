@@ -21,14 +21,12 @@
  * @property Invoice_model $invoice
  * @property integer $members_fee_id
  * @property Members_fee_Model $members_fee
- * @property date $start_date
- * @property date $start_end
- * @property integer $phone_invoice_user_id
- * @property Phone_invoice_user_Model $phone_invoice_user
  * @property integer $account_assignment_id
  * @property Account_assignment_Model $account_assignment
  * @property integer $order_id
  * @property Order_Model $order
+ * @property date $start_date
+ * @property date $start_end
  * @property string $name
  * @property string $code
  * @property double $quantity
@@ -42,7 +40,17 @@
  * @property Vat_rate_model $vat_rate
  */
 class Invoice_item_Model extends ORM
-{	
+{
+	/**
+	 * .Type for invoicing of members fee
+	 */
+	const TYPE_MEMBERS_FEE = 1;
+	
+	/**
+	 * Type for invoicing of phone invoice
+	 */
+	const TYPE_PHONE_INVOICE = 2;
+	
     protected $belongs_to = array
 	(
 		'account_assignment',
@@ -56,6 +64,17 @@ class Invoice_item_Model extends ORM
 	(
 		'invoice_items_transfers' => 'transfers'
 	);
+	
+	/**
+	 * Returns types
+	 * 
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_types()
+	{
+		return array_map('__', self::$types);
+	}
 
 	/**
 	 * Gets items of invoice
@@ -66,7 +85,7 @@ class Invoice_item_Model extends ORM
 	public function get_items_of_invoice($invoice_id)
 	{
 		return $this->db->query("
-				SELECT id, invoice_id, members_fee_id, name, code, quantity, vat_rate_perc,
+				SELECT id, invoice_id, name, code, quantity, vat_rate_perc,
 					author_fee, contractual_increase, service,
 					price, vat_included,  total_vat, currency, type,
 					ROUND(
@@ -83,7 +102,7 @@ class Invoice_item_Model extends ORM
 				(
 					SELECT it.id, invoice_id, it.name, code, quantity, author_fee, 
 					contractual_increase, service, price, vat_included, 
-					vat_rate_perc, vat_rate, vr.type, currency, members_fee_id, 
+					vat_rate_perc, vat_rate, vr.type, currency, 
 						ROUND(
 								IF(vat_included = 1, 
 									(price * quantity * ROUND(vat_rate / (vat_rate + 1), 4)),
@@ -205,13 +224,64 @@ class Invoice_item_Model extends ORM
 	 * @param string $to_date
 	 * @return MySQL_Result object
 	 */
-	public function get_invoice_items_by_members_fee_and_dates($members_fee_id, $from_date, $to_date)
+	public function get_invoice_items_by_member_fee_type_and_dates($member_id, $fee_type_id, $from_date, $to_date)
 	{
 		return $this->db->query("
 			SELECT ii.*, i.status AS invoice_status
 			FROM invoice_items ii
 			JOIN invoices i ON ii.invoice_id = i.id
-			WHERE ii.members_fee_id = ? AND ii.start_date >= ? AND ii.end_date <= ?
-		", array($members_fee_id, $from_date, $to_date));
+			WHERE i.member_id = ? AND ii.fee_type_id = ? AND ii.start_date >= ? AND ii.end_date <= ?
+		", array($member_id, $fee_type_id, $from_date, $to_date));
+	}
+	
+	public function get_invoiced_price ($member_id, $fee_type_id, $start_date, $end_date)
+	{
+		$result = $this->db->query("
+			SELECT
+			SUM(
+				ROUND(
+					(
+						DATEDIFF(
+							LEAST(
+								ii.end_date,
+								?
+							),
+							GREATEST(
+								ii.start_date,
+								?
+							)
+						) + 1
+					)
+					/
+					(
+						DATEDIFF(
+							ii.end_date,
+							ii.start_date
+						) + 1
+					)
+					* ii.price,
+					2
+				)
+			) AS invoiced_price
+			FROM invoice_items ii
+			JOIN invoices i ON ii.invoice_id = i.id
+			WHERE
+				i.member_id = ?
+				AND ii.type = ?
+				AND ii.start_date <= ?
+				AND ii.end_date >= ?
+				AND ii.fee_type_id = ?
+		", array
+		(
+			$end_date,
+			$start_date,
+			$member_id,
+			Invoice_item_Model::TYPE_MEMBERS_FEE,
+			$end_date,
+			$start_date,
+			$fee_type_id
+		));
+		
+		return $result->current()->invoiced_price;
 	}
 }

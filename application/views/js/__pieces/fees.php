@@ -10,27 +10,28 @@
 if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
-	$('#type_id').live('change keyup', function(){
-		var par = $(this).parent().parent().parent();
-
-		if ($(this).val() == <?php echo $internet_enum; ?>)
-		{
-			par.find("th.cto_connection_type").addClass('label_required');
-			par.find("#cto_connection_type").addClass('required');
-			par.find("#cto_connection_type").parent().parent().show();
-
-			par.find("th.speedclass_id").addClass('label_required');
-			par.find("#speedclass_id").addClass('required');
-			par.find("#speedclass_id").parent().parent().show();
-		}
-		else
-		{
-			par.find("th.cto_connection_type").removeClass('label_required');
-			par.find("#cto_connection_type").removeClass('required');
-			par.find("#cto_connection_type").parent().parent().hide();
-
-			par.find("th.speedclass_id").removeClass('label_required');
-			par.find("#speedclass_id").removeClass('required');
-			par.find("#speedclass_id").parent().parent().hide();
-		}
-	}).change();
+	$("#type_id").live('change', function (){
+		var type_id = $(this).val();
+		
+		var isInternet = (type_id == <?php echo Settings::get('fee_type_internet')?>);
+		var isVPN = (type_id == <?php echo Settings::get('fee_type_vpn')?>);
+		
+		$("#default_speed_class_id").parent().parent().toggle(isInternet);
+		$("#cto_connection_type").parent().parent().toggle(isInternet);
+		$("#cto_connection_type").toggleClass("required", isInternet);
+		$("th.cto_connection_type").toggleClass("label_required", isInternet);
+	});
+	
+	$("#default_invoicing").live('change', function (){
+		var isInvoicing = $(this).is(":checked");
+		
+		$('#default_invoicing_auto').parent().parent().parent().toggle(isInvoicing);
+		$('#default_invoicing_period').parent().parent().toggle(isInvoicing);
+		$('#default_invoicing_type').parent().parent().toggle(isInvoicing);
+		$('#default_invoicing_grouped_type').parent().parent().toggle(isInvoicing);
+		$('#default_invoicing_with_date').parent().parent().parent().toggle(isInvoicing);
+		$('#default_account_assignment_id').parent().parent().toggle(isInvoicing);
+		$('#default_order_id').parent().parent().toggle(isInvoicing);
+	});
+	
+	$("#type_id, #default_invoicing").trigger('change');

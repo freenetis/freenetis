@@ -320,16 +320,16 @@ class Phone_groups_Controller extends Controller
 					->callback('callback::money');
 			
 			$members_fees_grid->callback_field('fee_name')
-					->label(__('Name'))
-					->callback('Members_fees_Controller::fee_name_field');
+					->label(__('Name'));
+					//->callback('Members_fees_Controller::fee_name_field');
 			
 			$members_fees_grid->field('activation_date');
 			
 			$members_fees_grid->field('deactivation_date');
 			
-			$members_fees_grid->callback_field('status')
-					->class('center')
-					->callback('Members_fees_Controller::status_field');
+			//$members_fees_grid->callback_field('status')
+			//		->class('center');
+					//->callback('Members_fees_Controller::status_field');
 			
 			$members_fees_grid->callback_field('invoicing_period')
 					->label(__('Invoicing period'))

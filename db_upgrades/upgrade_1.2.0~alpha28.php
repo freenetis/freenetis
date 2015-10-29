@@ -14,7 +14,7 @@
 /**
  * Added start identity card number and birth certificate number
  *
- * @author David Raška
+ * @author David RaÅ¡ka
  */
 $upgrade_sql['1.2.0~alpha28'] = array
 (

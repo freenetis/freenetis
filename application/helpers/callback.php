@@ -1116,6 +1116,59 @@ class callback
 	}
 	
 	/**
+	 * Callback function to render fee's name
+	 *
+	 * @author Michal Kliment
+	 * @param $item
+	 * @param $name
+	 */
+	public static function fee_name_field($item, $name)
+	{
+		// translates only read-only fee names
+		if ($item->readonly)
+			echo __(''.$item->fee_name);
+		else
+			echo $item->fee_name;
+	}
+	
+	/**
+	 * Callback function to render images for status field
+	 * 
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function fee_status_field($item, $name)
+	{
+		// finds active fee for current date and this member and this fee type
+		$activate_fee = ORM::factory('members_fee')->get_active_fee_by_member_type(
+				$item->member_id, $item->fee_type_id
+		);
+
+		// tariff is active
+		if ($activate_fee && $activate_fee->id == $item->id)
+		{
+			// show active image
+			echo html::image(array
+			(
+				'src' => resource::state('active'),
+				'alt' => __('Active'),
+				'title' => __('Active')
+			));
+		}
+		else
+		{
+			// show inactive image
+			echo html::image(array
+			(
+				'src' => resource::state('inactive'),
+				'alt' => __('Inactive'),
+				'title' => __('Inactive')
+			));
+		}
+	}
+	
+	/**
 	 * Callback function to print type of interface
 	 * 
 	 * @author Michal Kliment
@@ -1581,7 +1634,7 @@ class callback
 	 * @param type $name
 	 * @param type $args
 	 */
-	public static function members_fee_invoice_item_field ($item, $name, $args = array())
+	public static function members_fee_invoice_field ($item, $name, $args = array())
 	{
 		$members_fee = $args[0];
 		
@@ -1592,16 +1645,27 @@ class callback
 			$invoice_item_model = new Invoice_item_Model();
 		}
 		
-		$invoice_items = $invoice_item_model->get_invoice_items_by_members_fee_and_dates(
-			$members_fee->id, $item->from, $item->to
+		echo html::anchor(
+			'members_fees/generate_invoice/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
+			html::image(array
+			(
+				'src' => url::base().'media/images/icons/grid_action/import.png'
+			)),
+			array
+			(
+				'title' => __('Generate invoice'),
+				'class' => 'popup_link'
+			)
 		);
 		
-		$can_generate = TRUE;
+		$invoice_items = $invoice_item_model->get_invoice_items_by_member_fee_type_and_dates(
+			$members_fee->member_id, $members_fee->fee->type_id, $item->from, $item->to
+		);
 		
 		// invoice exists
 		if ($invoice_items->count())
 		{	
-			echo html::anchor(
+			echo ' ' .html::anchor(
 				'invoices/show/' . $invoice_items->current()->invoice_id,
 				html::image(array
 				(
@@ -1610,33 +1674,6 @@ class callback
 				array
 				(
 					'title' => __('Show invoice')
-				)
-			);
-			
-			$can_generate = ($invoice_items->current()->invoice_status == Invoice_Model::STATUS_CREATED);
-			
-			echo "&nbsp;";
-			
-			$title = __('Regenerate invoice');
-		}
-		else
-		{
-			$title = __('Generate invoice');
-		}
-		
-		if ($can_generate)
-		{
-			// print button for generate of invoice
-			echo html::anchor(
-				'members_fees/generate_invoice/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
-				html::image(array
-				(
-					'src' => url::base().'media/images/icons/grid_action/import.png'
-				)),
-				array
-				(
-					'title' => $title,
-					'class' => 'popup_link'
 				)
 			);
 		}

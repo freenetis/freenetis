@@ -51,7 +51,21 @@ class Account_assignment_Model extends ORM
 		'second_reduced_vat_rate_destination' => 'account'
 	);
 	
-	protected $has_and_belongs_to_many = array('external_ids');
+	protected $has_and_belongs_to_many = array
+	(
+		'external_ids'
+	);
+	
+	/**
+	 * Returns object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function __toString()
+	{
+		return $this->name;
+	}
 	
 	/**
 	 * Returns all account assignments

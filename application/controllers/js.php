@@ -455,31 +455,11 @@ class Js_Controller extends Controller
 		$this->views['fees_edit'] = View::factory('js/__pieces/fees');
 		$this->views['fees_edit']->internet_enum = $internet_enum;
 	}
-
-	private function _js_members_fees_add()
+	
+	private function _js_members_fees_add($member_id = NULL)
 	{
-		$internet_enum = ORM::factory('enum_type')->get_type_id
-		(
-			'internet',
-			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
-		);
-
-		$this->views['members_fees_add'] = View::factory('js/__pieces/members_fees');
-		$this->views['members_fees_add']->types = ORM::factory('fee')->select_list('id', 'type_id');
-		$this->views['members_fees_add']->internet_enum = $internet_enum;
-	}
-
-	private function _js_members_fees_edit()
-	{
-		$internet_enum = ORM::factory('enum_type')->get_type_id
-		(
-			'internet',
-			ORM::factory('enum_type_name')->where('type_name', 'Fees types')->find_all()->current()->id
-		);
-
-		$this->views['members_fees_edit'] = View::factory('js/__pieces/members_fees');
-		$this->views['members_fees_edit']->types = ORM::factory('fee')->select_list('id', 'type_id');
-		$this->views['members_fees_edit']->internet_enum = $internet_enum;
+		$this->views['members_fees_add'] = View::factory('js/members_fees_add');
+		$this->views['members_fees_add']->member_id = $member_id;
 	}
 		
 	private function _js_members_show()

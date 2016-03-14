@@ -370,7 +370,8 @@ class Fees_Controller extends Controller
 		$invoicing_grouped_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + Members_fee_Model::get_invoicing_grouped_types();
+		);
+		//+ Members_fee_Model::get_invoicing_grouped_types();
 		
 		$account_assignments = array
 		(
@@ -580,7 +581,8 @@ class Fees_Controller extends Controller
 		$invoicing_grouped_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + Members_fee_Model::get_invoicing_grouped_types();
+		);
+				//+ Members_fee_Model::get_invoicing_grouped_types();
 		
 		$account_assignments = array
 		(
@@ -909,10 +911,10 @@ class Fees_Controller extends Controller
 			->type('select')
 			->values(Members_fee_Model::get_invoicing_types());
 		
-		$filter_form->add('default_invoicing_grouped_type')
+		/*$filter_form->add('default_invoicing_grouped_type')
 			->label('Default grouping items')
 			->type('select')
-			->values(Members_fee_Model::get_invoicing_grouped_types());
+			->values(Members_fee_Model::get_invoicing_grouped_types());*/
 		
 		$filter_form->add('default_invoicing_with_date')
 			->type('select')

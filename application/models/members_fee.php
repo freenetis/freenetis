@@ -284,11 +284,15 @@ class Members_fee_Model extends ORM
 				SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
 					IFNULL(t.translated_term,et.value) AS fee_type_name,
 					f.name AS fee_name, mf.amount AS fee_fee, 1 AS status,
-					f.special_type_id
+					f.special_type_id,
+					sc.name AS speed_class,
+					pg.name AS phone_group
 				FROM members_fees mf
 				LEFT JOIN fees f ON mf.fee_id = f.id
 				LEFT JOIN enum_types et ON f.type_id = et.id
 				LEFT JOIN translations t ON et.value = t.original_term
+				LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
+				LEFT JOIN phone_groups pg ON mf.phone_group_id = pg.id
 				WHERE mf.member_id = ?
 				ORDER BY fee_type_id, mf.activation_date, mf.priority
 		", $member_id);
@@ -445,86 +449,42 @@ class Members_fee_Model extends ORM
 	 * @author Michal Kliment
 	 * @return array
 	 */
-	public function get_all_invoicing_periods($from_date = NULL, $to_date = NULL)
-	{	
-		$from_time = (int) strtotime($from_date);
-		$activation_time = strtotime($this->activation_date);
+	public function get_all_invoicing_periods()
+	{
+		$invoicing_periods = date::invoicing_periods(
+			$this->invoicing_period,
+			$this->invoicing_type,
+			$this->activation_date,
+			$this->deactivation_date
+		);
 		
-		if (!$from_time || $from_time < $activation_time)
+		$invoice_item_model = new Invoice_item_Model();
+		
+		$periods = array();
+		foreach ($invoicing_periods as $period)
 		{
-			$from_time = $activation_time;
-			$from_date = $this->activation_date;
-		}
-		
-		$to_time = (int) strtotime($to_date);
-		$deactivation_time = strtotime($this->deactivation_date);
-		
-		if (!$to_time || $to_time > $deactivation_time)
-		{
-			$to_time = $deactivation_time;
-			$to_date = $this->deactivation_date;
-		}
-		
-		$start_year = date('Y', $from_time);
-		$start_number = ceil(date('n', $from_time) / $this->invoicing_period);
-		
-		$end_year = date('Y', $to_time);
-		$end_number = ceil(date('n', $to_time) / $this->invoicing_period);
-		
-		$max_number = 12 / $this->invoicing_period;
-		
-		$year = $start_year;
-		$number = $start_number;
-		
-		$invoicing_periods = array();
-		
-		while (true)
-		{
-			$start_month = ($number - 1) * $this->invoicing_period + 1;
-			$end_month = $number * $this->invoicing_period;
+			$period['members_fee_id'] = $this->id;
 			
-			$start_date = date::create(1, $start_month, $year);
-			$end_date = date::create(date::days_of_month($end_month), $end_month, $year);
+			$invoice_items = $invoice_item_model
+				->get_invoice_items_by_member_fee_type_and_dates(
+					$this->member_id,
+					$this->fee->type_id,
+					$period['from'],
+					$period['to']
+				);
 			
-			$start_time = strtotime($start_date);
-			$end_time = strtotime($end_date);
-			
-			if ($start_time < $activation_time)
-			{
-				$start_time = $activation_time;
-				$start_date = $this->activation_date;
+			$period['invoice_id'] = NULL;
+
+			// invoice exists
+			if ($invoice_items->count())
+			{	
+				$period['invoice_id'] = $invoice_items->current()->invoice_id;
 			}
 			
-			if ($end_time > $deactivation_time)
-			{
-				$end_time = $deactivation_time;
-				$end_date = $this->deactivation_date;
-			}
-			
-			if ($this->invoicing_type == self::TYPE_BACKWARD && $end_time > $to_time)
-				break;
-			
-			$invoicing_periods[] = arr::to_object(array
-			(
-				'year'		=> $year,
-				'number'	=> $number,
-				'from'		=> $start_date,
-				'to'		=> $end_date
-			));
-			
-			if ($year == $end_year && $number == $end_number)
-				break;
-			
-			$number++;
-			
-			if ($number > $max_number)
-			{
-				$year++;
-				$number = 1;
-			}
+			$periods[] = arr::to_object($period);
 		}
 		
-		return $invoicing_periods;
+		return $periods;
 	}
 	
 	/**

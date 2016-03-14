@@ -99,7 +99,7 @@ class Country_Model extends ORM
 				WHERE country_code != '' AND ? LIKE CONCAT( country_code, '%' ) LIMIT 1
 		", $phone_number);
 
-		return ($query->count() == 1) ? $query->current() : '';
+		return ($query->count() == 1) ? $query->current() : NULL;
 	}
 	
 	/**

@@ -22,8 +22,8 @@
  * @property Phone_invoice_user_Model $phone_invoice_user
  * @property datetime $datetime
  * @property double $price
- * @property string $description
  * @property string $number
+ * @property string $description
  * @property boolean $private
  */
 class Phone_thirdparty_pay_Model extends ORM

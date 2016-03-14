@@ -294,6 +294,9 @@ class Settings
 		 * AUTOMATIC INVOICING SETTINGS
 		 */
 		
+		// due days for automatic invoicing
+		'automatic_invoicing_due_days' => 14,
+		
 		// minimal price to generate automatic invoice
 		'automatic_invoicing_minimum_price' => 0,
 		

@@ -323,9 +323,7 @@ class Invoice_Model extends ORM
 	 */
 	public function __toString()
 	{
-		$str = __('Invoice') . ' (' . $this->id . ')';
-		
-		return $str;
+		return __('Invoice') . ' (' . $this->invoice_nr . ')';
 	}
 	
 	/**

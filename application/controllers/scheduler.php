@@ -1376,47 +1376,19 @@ class Scheduler_Controller extends Controller
 	 */
 	public function invoice_member_fees()
 	{
-		$start = time();
-		
-		//$profiler = new Profiler();
-		
-		$date = date('Y-m-d', $this->t);
-		$year = date('Y', $this->t);
-		
-		$data = array();
-		
-		foreach ($members_fees as $members_fee)
+		if (Settings::get('automatic_invoicing_enabled') &&
+			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
 		{
-			//echo $members_fee->activation_date." ".$members_fee->deactivation_date." ". Members_fee_Model::get_invoicing_period($members_fee->invoicing_period). " " .Members_fee_Model::get_invoicing_type($members_fee->invoicing_type)."<br>";
-			
-			$invoicing_periods = $members_fee->get_all_invoicing_periods(TRUE);
-			
-			foreach ($invoicing_periods as $invoicing_period)
+			$date = date('Y-m-d', $this->t);
+
+			try
 			{
-				/*$from = strtotime($invoicing_period->from);
-				$to = strtotime($invoicing_period->to);
-				
-				if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD && $from > $this->t)
-					continue;
-				
-				if ($members_fee->invoicing_type == Members_fee_Model::TYPE_BACKWARD && $to > $this->t)
-					continue;*/
-				
-				//echo $invoicing_period->from." ".$invoicing_period->to."<br>";
-				
-				$items = Members_fees_Controller::get_items_to_invoice($members_fee, $invoicing_period->year, $invoicing_period->number);
-				
-				if ($items !== FALSE)
-				{
-					if (!in_array($members_fee->member_id, $data))
-						$data[$members_fee->member_id] = array();
-					
-					$data[$members_fee->member_id] += $items;
-				}
+				Invoices_Controller::worker_invoicing_members_fees($date);
 			}
-			//echo "<br>";
+			catch (Exception $e)
+			{
+				self::log_error('voip_invoicing', $e);
+			}
 		}
-		
-		debug::printr($data);
 	}
 }

@@ -1298,4 +1298,93 @@ class date
 
 		return $diff->format('%Y') * 12 + $diff->format('%m');
 	}
+	
+	public static function invoicing_periods (
+		$invoicing_period,
+		$invoicing_type,
+		$activation_date,
+		$deactivation_date,
+		$from_date = NULL,	
+		$to_date = NULL
+	)
+	{
+		$from_time = (int) strtotime($from_date);
+		$activation_time = strtotime($activation_date);
+		
+		if (!$from_time || $from_time < $activation_time)
+		{
+			$from_time = $activation_time;
+			$from_date = $activation_date;
+		}
+		
+		$to_time = (int) strtotime($to_date);
+		$deactivation_time = strtotime($deactivation_date);
+		
+		if (!$to_time || $to_time > $deactivation_time)
+		{
+			$to_time = $deactivation_time;
+			$to_date = $deactivation_date;
+		}
+		
+		$start_year = date('Y', $from_time);
+		$start_number = ceil(date('n', $from_time) / $invoicing_period);
+		
+		$end_year = date('Y', $to_time);
+		$end_number = ceil(date('n', $to_time) / $invoicing_period);
+		
+		$max_number = 12 / $invoicing_period;
+		
+		$year = $start_year;
+		$number = $start_number;
+		
+		$invoicing_periods = array();
+		
+		while (true)
+		{
+			$start_month = ($number - 1) * $invoicing_period + 1;
+			$end_month = $number * $invoicing_period;
+			
+			$start_date = date::create(1, $start_month, $year);
+			$end_date = date::create(date::days_of_month($end_month), $end_month, $year);
+			
+			$start_time = strtotime($start_date);
+			$end_time = strtotime($end_date);
+			
+			if ($start_time < $activation_time)
+			{
+				$start_time = $activation_time;
+				$start_date = $activation_date;
+			}
+			
+			if ($end_time > $deactivation_time)
+			{
+				$end_time = $deactivation_time;
+				$end_date = $deactivation_date;
+			}
+			
+			if ($invoicing_type == Members_fee_Model::TYPE_BACKWARD && $end_time > $to_time)
+				break;
+			
+			$invoicing_periods[] = array
+			(
+				'year'		=> $year,
+				'number'	=> $number,
+				'from'		=> $start_date,
+				'to'		=> $end_date
+			);
+			
+			if ($year == $end_year && $number == $end_number)
+				break;
+			
+			$number++;
+			
+			if ($number > $max_number)
+			{
+				$year++;
+				$number = 1;
+			}
+		}
+		
+		return $invoicing_periods;
+	}
 } // End date

@@ -45,6 +45,12 @@ class Internet_Service extends Service
      * @var string
      */
     protected $apn;
+	
+	/**
+	 * Popis hovoru
+	 * @param type $description
+	 */
+	protected $description;
 
     protected function set_period($period)
     {

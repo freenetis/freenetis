@@ -46,7 +46,7 @@ if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups', $phone_grou
 
 <table class="extended" cellspacing="0" style="width:600px;">
 	<tr>
-		<th colspan="4"><?php echo  __('Summary') ?></th>
+		<th colspan="4"><?php echo  __('Private items') ?></th>
 	</tr>
 	<tr>
 		<th></th>

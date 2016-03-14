@@ -62,7 +62,8 @@ class Invoice_item_Model extends ORM
 	
 	protected $has_and_belongs_to_many = array
 	(
-		'invoice_items_transfers' => 'transfers'
+		'invoice_items_transfers' => 'transfers',
+		'phone_invoice_users'
 	);
 	
 	/**

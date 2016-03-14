@@ -227,7 +227,7 @@ class Contract_Model extends ORM
 	 * @author Michal Kliment
 	 * @return array
 	 */
-	public function select_list($type = NULL, $member_id = NULL)
+	public function select_type_member_list($type = NULL, $member_id = NULL)
 	{
 		$list = array();
 		
@@ -292,6 +292,12 @@ class Contract_Model extends ORM
 		}
 
 		return $amendments->current()->end_date;
+	}
+	
+	public function is_ending_in_interval($from_time, $to_time)
+	{
+		return (strtotime($this->end_date) >= $from_time &&
+			strtotime($this->end_date) <= $to_time);
 	}
 	
 	public function get_with_pretty_dates()

@@ -1189,6 +1189,11 @@ class Settings_Controller extends Controller
 				->selected(Settings::get('automatic_invoicing_sequence'))
 				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
 		
+		$automatic_invoicing_group->input('automatic_invoicing_due_days')
+				->label('Due days for automatic invoicing')
+				->value(Settings::get('automatic_invoicing_due_days'))
+				->class('increase_decrease_buttons');
+		
 		$automatic_invoicing_group->input('automatic_invoicing_minimum_price')
 				->value(Settings::get('automatic_invoicing_minimum_price'))
 				->rules('valid_numeric')

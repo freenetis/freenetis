@@ -913,13 +913,30 @@ class Kohana {
 		{
 			$line = implode('.', $arr_strs);
 		}
-
-		if (is_string($line) AND func_num_args() > 1)
+		
+		// credits: http://stackoverflow.com/questions/2053664/how-to-check-that-vsprintf-has-the-correct-number-of-arguments-before-running/2053931#2053931
+		if (is_string($line) && preg_match_all(
+			'/%[-+]?(?:[ 0]|\'.)?a?\d*(?:\.\d*)?[%bcdeEufFgGosxX]/',
+			$line,
+			$matches
+		))
 		{
-			$args = array_slice(func_get_args(), 1);
-
+			$args = array();
+			
+			$func_args = array_slice(func_get_args(), 1);
+			
+			if (is_array($func_args[0]))
+			{
+				$func_args = $func_args[0];
+			}
+			
+			foreach ($matches[0] as $i => $match)
+			{
+				$args[] = array_key_exists($i, $func_args) ? $func_args[$i] : $match;
+			}
+			
 			// Add the arguments into the line
-			$line = vsprintf($line, is_array($args[0]) ? $args[0] : $args);
+			$line = vsprintf($line, $args);
 		}
 
 		return $line;

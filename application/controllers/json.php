@@ -3381,4 +3381,93 @@ class Json_Controller extends Controller
 		
 		die(json_encode($fee_names));
 	}
+	
+	/**
+	 * Returns main user of owner of phone group
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_main_user_by_phone_group_id()
+	{
+		$phone_group_id = (int) $this->input->get('phone_group_id');
+		
+		$phone_group = new Phone_group_Model($phone_group_id);
+	
+		$user_id = NULL;
+		
+		if ($phone_group->id)
+		{
+			$user_id = $phone_group->member->get_main_user();
+		}
+		
+		$user = new User_Model($user_id);
+		
+		die(json_encode($user->as_array()));
+	}
+	
+	/**
+	 * Returns phone group by user of owner
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_phone_group_by_user_id()
+	{
+		$user_id = (int) $this->input->get('user_id');
+		
+		$user = new User_Model($user_id);
+	
+		$phone_group_id = NULL;
+		
+		if ($user->id)
+		{
+			$phone_group = $user->member->phone_groups->current();
+			
+			if ($phone_group)
+				$phone_group_id = $phone_group->id;
+		}
+		
+		$phone_group = new Phone_group_Model($phone_group_id);
+		
+		die(json_encode($phone_group->as_array()));
+	}
+	
+	/**
+	 * Callback function to prints phone invoice user item by given phone invoice user and column
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $phone_invoice_user_id
+	 * @param string $column
+	 */
+	public function phone_invoice_user_item($phone_invoice_user_id, $column)
+	{
+		$items = array();
+		
+		$columns = array
+		(
+			'number',
+			'period',
+			'apn',
+			'roaming_zone',
+			'description'
+		);
+		
+		if (in_array($column, $columns))
+		{
+			$term = $this->input->get('term');
+
+			$phone_invoice_user_item_model = new Phone_invoice_user_item_Model();
+
+			$phone_invoice_user_items = $phone_invoice_user_item_model
+				->where('phone_invoice_user_id', $phone_invoice_user_id)
+				->like($column, $term)
+				->find_all();
+			
+			foreach ($phone_invoice_user_items as $phone_invoice_user_item)
+			{
+				$items[] = $phone_invoice_user_item->$column;
+			}
+		}
+		
+		die(json_encode(array_values(array_unique($items))));
+	}
 }

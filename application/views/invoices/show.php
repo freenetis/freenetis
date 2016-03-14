@@ -1,6 +1,10 @@
 <h2><?php echo $headline ?></h2>
-<?php echo $links ?>
-<br /><br />
+
+<?php if (count($links)): ?>
+	<?php echo implode(' | ', $links) ?><br />
+<?php endif ?>
+
+<br />
 
 <table class="extended" cellspacing="0" style="float:left; width:360px;">
 	<tr>

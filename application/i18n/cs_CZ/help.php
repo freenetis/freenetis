@@ -145,6 +145,7 @@ $lang = array
 	'payment_notice_boundary' => 'Hranice po upozornění na placení je taková částka, pro kterou platí, že jakmile bude mít člen nižší stav kreditu než je tato částka, pak mu bude aktivováno příslušné přesměrování. Např. při hranici 300 Kč začne být člen s kreditem 299Kč a méně být informován o tom, že by měl zaplatit. Tuto informaci ovšem může člen zatím sám zrušit.',
 	'phone_invoice_user_lock' => 'Označí fakturu jako vyplněnou, čímž Vám zabrání další editaci a usnadní přehled o tom které faktury jste již vyplnil(a).',
 	'phone_invoice_user_unlock' => 'Odznačí fakturu jako vyplněnou, čímž Vám umožní její editaci.',
+	'phone_invoices_integrity_test' => 'Každé číslo ve faktuře musí být v podrobném výpisu.',
 	'port_vlan' => 'Port VLAN označuje výchozí VLAN portu.',
 	'price_tax' => 'Cena s DPH',
 	'price_without_tax' => 'Cena bez DPH',

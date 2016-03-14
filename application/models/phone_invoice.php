@@ -24,18 +24,47 @@
  * @property Date $date_of_issuance
  * @property string $variable_symbol
  * @property string $specific_symbol
- * @property double $total_price
- * @property double $tax
- * @property double $vat_rate_id
- * @property Vat_rate_Model $vat_rate
  * @property boolean $locked
  * @property ORM_Iterator $phone_invoice_users
  */
 class Phone_invoice_Model extends ORM
 {
-
-    protected $has_many = array('phone_invoice_users');
-	protected $belongs_to = array('vat_rate');
+    protected $has_many = array
+	(
+		'phone_invoice_users'
+	);
+	
+	/**
+	 * Prints object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function __toString()
+	{
+		return __('Phone invoice') . ' (' . $this->id . ')';
+	}
+	
+	public function is_lockable()
+	{
+		$unassigned_phone_invoice_user = $this
+			->get_unassigned_phone_invoice_user();
+		
+		return ($unassigned_phone_invoice_user->id == 0);
+	}
+	
+	public function is_unlockable()
+	{
+		$unlockable = TRUE;
+		
+		foreach ($this->phone_invoice_users as $phone_invoice_user)
+		{
+			if (!$phone_invoice_user->is_unlockable())
+				$unlockable = FALSE;
+		}
+		
+		return $unlockable;
+	}
 
 	/**
 	 * Tests if company users have paid for invoice
@@ -170,14 +199,12 @@ class Phone_invoice_Model extends ORM
 			WHERE billing_period_from = ? 
 				AND billing_period_to = ? 
 				AND specific_symbol = ? 
-				AND variable_symbol = ? 
-				AND date_of_issuance = ?;
+				AND variable_symbol = ?;
 		", array(
 			$this->billing_period_from,
 			$this->billing_period_to,
 			$this->specific_symbol,
 			$this->variable_symbol,
-			$this->date_of_issuance
 		))->current()->count <= 0);
 	}
 
@@ -191,30 +218,116 @@ class Phone_invoice_Model extends ORM
      * @return Mysql_Result
      */
     public function get_all_phone_invoices(
-			$limit_from = 0, $limit_results = 20,
-			$order_by = 'billing_period_from',
-			$order_by_direction = 'desc')
+		$limit_from = NULL,
+		$limit_results = NULL,
+		$order_by = NULL,
+		$order_by_direction = NULL,
+		$filter_sql = ''
+	)
     {
-		// order by direction check
-		if (strtolower($order_by_direction) != 'desc')
-		{
-			$order_by_direction = 'asc';
-		}
+		$limit = '';
+		
+		if (!is_null($limit_from) && !is_null($limit_results))
+			$limit = 'LIMIT ' . intval($limit_from) . ', ' . intval ($limit_results);
+		
+		$order = '';
+		
+		if (!is_null($order_by) && !is_null($order_by_direction))
+			$order = 'ORDER BY '.$this->db->escape_column($order_by).' '.$order_by_direction;
+		
+		$where = '';
+		if ($filter_sql != '')
+			$where = 'WHERE ' . $filter_sql;
+		
 		// query
 		return $this->db->query("
-				SELECT pi.id, date_of_issuance, billing_period_from,
-					billing_period_to, variable_symbol, specific_symbol,
-					(total_price+tax) AS price, pi.locked,
-					COUNT(DISTINCT pg.id) AS comments_count,
-					GROUP_CONCAT(DISTINCT pg.name ORDER BY  pg.name SEPARATOR '\n') AS comments
-				FROM phone_invoices pi
-				LEFT JOIN phone_invoice_users piu ON piu.phone_invoice_id = pi.id
-				LEFT JOIN phone_groups_contacts pgc ON pgc.contact_id = piu.contact_id
-				LEFT JOIN phone_groups pg ON pg.id = pgc.phone_group_id
-				GROUP BY pi.id
-				ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction
-				LIMIT ".intval($limit_from).", ".intval($limit_results)."
+				SELECT *
+				FROM
+				(
+					SELECT
+						pi.id,
+						pi.date_of_issuance,
+						pi.billing_period_from,
+						pi.billing_period_to,
+						pi.variable_symbol,
+						pi.specific_symbol,
+						pi.locked,
+						SUM(IFNULL(piui.price,0)) AS price,
+						SUM(IFNULL(piui.price,0) * vr.vat_rate) AS vat,
+						SUM(IFNULL(piui.price,0) * (1 + vr.vat_rate)) AS price_vat
+					FROM phone_invoices pi
+					LEFT JOIN phone_invoice_users piu ON piu.phone_invoice_id = pi.id
+					LEFT JOIN phone_invoice_user_items piui ON piui.phone_invoice_user_id = piu.id
+					LEFT JOIN vat_rates vr ON piui.vat_rate_id = vr.id
+					GROUP BY pi.id
+				) pi
+				$where
+				$order
+				$limit
 		");
     }
+	
+	public function count_all_phone_invoices($filter_sql = '')
+    {
+		return $this
+			->get_all_phone_invoices(NULL, NULL, NULL, NULL, $filter_sql)
+			->count();
+    }
+	
+	/**
+	 * Returns Phone_invoice_user_Model object for unassigned pays
+	 * 
+	 * @author Michal Kliment
+	 * @return Phone_invoice_user_Model
+	 */
+	public function get_unassigned_phone_invoice_user()
+	{	
+		return ORM::factory('phone_invoice_user')
+			->where(array
+			(
+				'phone_invoice_id' => $this->id,
+				'contact_id IS' => NULL
+			))
+			->find();
+	}
+	
+	public function get_total_prices($phone_invoice_id = NULL)
+	{
+		if (!$phone_invoice_id && $this->id)
+			$phone_invoice_id = $this->id;
+		
+		return $this->db->query("
+			SELECT 
+				SUM(IFNULL(piui.price,0)) AS price,
+				SUM(IFNULL(piui.price,0) * vr.vat_rate) AS vat,
+				SUM(IFNULL(piui.price,0) * (1 + vr.vat_rate)) AS price_vat
+			FROM phone_invoices pi
+			LEFT JOIN phone_invoice_users piu ON piu.phone_invoice_id = pi.id
+			LEFT JOIN phone_invoice_user_items piui ON piui.phone_invoice_user_id = piu.id
+			LEFT JOIN vat_rates vr ON piui.vat_rate_id = vr.id
+			WHERE pi.id = ?
+		", $phone_invoice_id)->current();
+	}
 
+	public function get_vat_rate_prices($phone_invoice_id = NULL)
+	{
+		if (!$phone_invoice_id && $this->id)
+			$phone_invoice_id = $this->id;
+		
+		return $this->db->query("
+			SELECT
+				vr.name,
+				vat_rate_perc,
+				SUM(IFNULL(piui.price,0)) AS price,
+				SUM(IFNULL(piui.price,0) * vr.vat_rate) AS vat,
+				SUM(IFNULL(piui.price,0) * (1 + vr.vat_rate)) AS price_vat
+			FROM phone_invoices pi
+			LEFT JOIN phone_invoice_users piu ON piu.phone_invoice_id = pi.id
+			LEFT JOIN phone_invoice_user_items piui ON piui.phone_invoice_user_id = piu.id
+			LEFT JOIN vat_rates vr ON piui.vat_rate_id = vr.id
+			WHERE pi.id = ?
+			GROUP BY vr.id
+			ORDER BY vr.vat_rate_perc DESC
+		", $phone_invoice_id);
+	}
 }

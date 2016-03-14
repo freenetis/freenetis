@@ -40,7 +40,8 @@ class Contact_Model extends ORM
 
 	protected $has_many = array
 	(
-		'private_users_contacts'
+		'phone_invoice_users',
+		'private_users_contacts',
 	);
 	
 	protected $has_and_belongs_to_many = array
@@ -220,15 +221,28 @@ class Contact_Model extends ORM
 	 * 
 	 * @param string $type   Type of contact
 	 * @param string $value  Value of contact
+	 * @param integer $country_id Country (optional)
 	 * @return id or false if does't exists
 	 */
-	public function find_contact_id($type, $value)
+	public function find_contact_id($type, $value, $country_id = NULL)
 	{
-		$query = $this->db->query("
-				SELECT c.id
-				FROM contacts c
-				WHERE c.type = ? AND c.value = ?
-		", $type, $value);
+		if ($country_id)
+		{
+			$query = $this->db->query("
+					SELECT c.id
+					FROM contacts c
+					JOIN contacts_countries cc ON cc.contact_id = c.id
+					WHERE c.type = ? AND c.value = ? AND cc.country_id = ?
+			", $type, $value, $country_id);
+		}
+		else
+		{
+			$query = $this->db->query("
+					SELECT c.id
+					FROM contacts c
+					WHERE c.type = ? AND c.value = ?
+			", $type, $value);
+		}
 
 		return ($query->count() > 0) ? $query->current()->id : FALSE;
 	}

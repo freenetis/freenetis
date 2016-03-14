@@ -14,15 +14,19 @@
 require_once "Service.php";
 
 /**
- * Služba pro roamingové služby - sms
+ * Služba pro roamingové služby - mms
  *
  * @author Ondřej Fibich
  *
  * @property string $roaming_zone
  */
-class RoamingSms_Service extends Service
+class Roaming_Mms_Service extends Service
 {
-
+	/**
+	 * Popis
+	 * @param type $description
+	 */
+	protected $description;
     /**
      * Roamingová zóna
      * @var string

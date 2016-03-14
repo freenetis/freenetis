@@ -274,16 +274,22 @@ class Phone_groups_Controller extends Controller
 	 */
 	public function show($phone_group_id = NULL)
 	{
+		// bad parameter
+		if (!$phone_group_id)
+			Controller::warning (PARAMETER);
+		
 		$phone_group = new Phone_group_Model($phone_group_id);
 
-		if (!$phone_group_id || !$phone_group->id)
+		// record doesn't exist
+		if (!$phone_group->id)
 			Controller::error (RECORD);
 
-		// access rights
-		if (!$this->acl_check_view('Phone_groups_Controller', 'phone_groups', 
-										$phone_group->member_id) ||
-			!$this->acl_check_view('Phone_invoices_Controller', 'user_invoices', 
-										$phone_group->member_id))
+		// access control
+		if (!$this->acl_check_view(
+			'Phone_groups_Controller',
+			'phone_groups',
+			$phone_group->member_id
+		))
 		{
 			Controller::error(ACCESS);
 		}
@@ -315,25 +321,34 @@ class Phone_groups_Controller extends Controller
 			
 			$members_fees_grid->field('id');
 			
-			$members_fees_grid->callback_field('fee_amount')
+			$members_fees_grid->callback_field('amount')
 					->label(__('Fee'))
-					->callback('callback::money');
+					->callback('callback::money', 'print_zero');
 			
 			$members_fees_grid->callback_field('fee_name')
-					->label(__('Name'));
-					//->callback('Members_fees_Controller::fee_name_field');
+					->label(__('Name'))
+					->callback('callback::fee_name_field');
 			
 			$members_fees_grid->field('activation_date');
 			
 			$members_fees_grid->field('deactivation_date');
 			
-			//$members_fees_grid->callback_field('status')
-			//		->class('center');
-					//->callback('Members_fees_Controller::status_field');
+			$members_fees_grid->callback_field('status')
+					->class('center')
+					->callback('callback::fee_status_field');
+			
+			$members_fees_grid->callback_field('invoicing')
+					->label(__('Invoicing'))
+					->callback('callback::enabled_field')
+					->class('center');
 			
 			$members_fees_grid->callback_field('invoicing_period')
 					->label(__('Invoicing period'))
 					->callback('callback::invoicing_period_field');
+			
+			$members_fees_grid->callback_field('contract_id')
+					->label('Contract')
+					->callback('callback::contract_field');
 			
 			$actions = $members_fees_grid->grouped_action_field();
 			
@@ -413,9 +428,10 @@ class Phone_groups_Controller extends Controller
 		// create grid for invoices
 		$phone_invoice_user = new Phone_invoice_user_Model();
 		
-		$phone_invoices = $phone_invoice_user->get_all_invoices_for_group(
-			$phone_group->id
-		);
+		/**
+		 * @todo Add function to print all invoices of phone group
+		 */
+		$phone_invoices = array();
 
 		$igrid = new Grid('phone_group_numbers', NULL, array
 		(
@@ -434,16 +450,13 @@ class Phone_groups_Controller extends Controller
 		
 		if ($phone_group->type == Phone_group_Model::TYPE_PRIVATE)
 		{
-			$igrid->order_callback_field('price_private')
-					->label(__('Price vat'))
-					->callback('callback::money', 'no_transfer', 'print_zero');
+			
+			$igrid->order_callback_field('members_fee_id')
+				->callback('phone_invoice_members_fee')
+				->label('Tariff');
 		}
 		else
-		{
-			$igrid->order_callback_field('price_private')
-					->label(__('Private') . '&nbsp;' . help::hint('price_tax'))
-					->callback('callback::money', 'no_transfer', 'print_zero');
-			
+		{	
 			$igrid->order_callback_field('price_company')
 					->label(__('Company') . '&nbsp;' . help::hint('price_tax'))
 					->callback('callback::money', 'no_transfer', 'print_zero');
@@ -461,7 +474,7 @@ class Phone_groups_Controller extends Controller
 					->url('phone_invoices/show_group_details2/' . $phone_group->id);
 		}
 		
-		if ($this->acl_check_new('Phone_invoices_Controller', 'invoices', $phone_group->member_id))
+		if ($this->acl_check_view('Phone_invoices_Controller', 'phone_invoices', $phone_group->member_id))
 		{
 			$actions->add_action('invoice_id')
 					->icon_action('money')
@@ -469,13 +482,13 @@ class Phone_groups_Controller extends Controller
 					->url('invoices/show');
 		}
 		
-		if ($this->acl_check_new('Phone_invoices_Controller', 'invoices', $phone_group->member_id))
+		if ($this->acl_check_new('Phone_invoices_Controller', 'phone_invoices', $phone_group->member_id))
 		{
-			$actions->add_action()
+			$actions->add_conditional_action()
+					->condition('is_not_invoiced')
 					->icon_action('import')
-					->label('Generate invoice')
-					->url('phone_groups/generate_invoice/'.$phone_group->id)
-					->class('popup_link');
+					->label('Show invoice')
+					->url('phone_groups/generate_invoice/'.$phone_group->id);
 		}
 		
 
@@ -485,7 +498,7 @@ class Phone_groups_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('phone_groups/show_all', 'Phone groups',
 						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
-				->text($phone_group->name . ' (' . $phone_group->id . ')');
+				->text($phone_group);
 
 		$view = new View('main');
 		$view->title = __('Show phone group');
@@ -494,7 +507,7 @@ class Phone_groups_Controller extends Controller
 		$view->content->headline = __('Show phone group');
 		$view->content->phone_group = $phone_group;
 		$view->content->member = $phone_group->member;
-		$view->content->members_fees_grid = $members_fees_grid ? $members_fees_grid : '';
+		$view->content->members_fees_grid = isset($members_fees_grid) ? $members_fees_grid : '';
 		$view->content->ngrid = $ngrid;
 		$view->content->igrid = $igrid;
 		$view->render(TRUE);
@@ -735,7 +748,7 @@ class Phone_groups_Controller extends Controller
 				->link('phone_groups/show_all', 'Phone groups',
 						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
 				->link('phone_groups/show/' . $phone_group->id,
-						$phone_group->name . ' (' . $phone_group->id . ')',
+						$phone_group,
 						$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
 				->text('Edit phone group');
 
@@ -852,8 +865,8 @@ class Phone_groups_Controller extends Controller
 
 			$phone_group->transaction_start();
 
-			try
-			{
+			/*try
+			{*/
 				if (!empty($form_data['number_select']))
 				{
 					$phone_group->add(new Contact_Model($form_data['number_select']));
@@ -928,15 +941,17 @@ class Phone_groups_Controller extends Controller
 				$phone_group->transaction_commit();
 
 				status::success('Phone number has been successfully added');
-			}
+			/*}
 			catch (Exception $e)
 			{
 				$phone_group->transaction_rollback();
 				status::error('Error - cannot add phone number.');
 			}
 
-			$this->redirect('phone_groups/show/' . $phone_group->id);
-		} else {
+			$this->redirect('phone_groups/show/' . $phone_group->id);*/
+		}
+		else
+		{
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
 					->link('phone_groups/show_all', 'Phone groups',
@@ -1020,7 +1035,223 @@ class Phone_groups_Controller extends Controller
 		if (!$this->acl_check_new('Invoices_Controller', 'invoices', $phone_group->member_id))
 			Controller::error (ACCESS);
 		
+		$members_fee_model = new Members_fee_Model();
+		
+		$members_fee = $members_fee_model
+			->where(array
+			(
+				'phone_group_id' => $phone_group->id,
+				'activation_date <= ' => $phone_invoice->billing_period_from,
+				'deactivation_date >= ' => $phone_invoice->billing_period_to
+			))
+			->find();
+		
+		// doesn't exist
+		if (!$members_fee->id)
+			Controller::error(RECORD);
+		
+		$date = date_parse($phone_invoice->billing_period_from);
+		
+		$invoicing_period_number = floor(
+			($date['month'] - 1) / $members_fee->invoicing_period
+		) + 1;
+		
+		$date_inv = date('Y-m-d');
+		
+		$date_due = date::append_days(
+			$date_inv,
+			Settings::get('invoice_due_days')
+		);
+		
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		) + ORM::factory('sequence')->select_list();
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+		
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+		
+		$users = array
+		(
+			NULL => '----- ' . __('Select user') . ' -----'
+		) + ORM::factory('user')->select_list_grouped();
+		
+		$interval_times = $members_fee->get_invoicing_period_interval_times(
+			$date['year'],
+			$invoicing_period_number
+		);
+		
+		$note = "";
+		
+		if ($members_fee->contract->id &&
+			$members_fee->contract->auto_switch_to_indefinite &&
+			$members_fee->contract->is_ending_in_interval(
+				$interval_times['start_time'],
+				$interval_times['end_time']
+			))
+		{
+			$note = text::object_format(
+				$members_fee->contract->get_with_pretty_dates(),
+				Settings::get('invoice_warning_contract_end_text')
+			);
+		}
+		
 		$form = new Forge();
+		
+		$form->group('Basic data');
+		
+		$form->dropdown('sequence_id')
+			->options($sequences)
+			->selected(Settings::get('automatic_invoicing_sequence'))
+			->rules('required')
+			->label('sequence')
+			->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
+		
+		$form->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->selected($members_fee->account_assignment_id)
+			->label('Account assignment');
+		
+		$form->dropdown('order_id')
+			->options($orders)
+			->selected($members_fee->order_id)
+			->label('Order2');
+		
+		$form->date('date_inv')
+			->value(strtotime($date_inv))
+			->label('Date of issue')
+			->rules('required');
+		
+		$form->date('date_due')
+			->value(strtotime($date_due))
+			->label('Due date')
+			->rules('required');
+		
+		$form->date('date_vat')
+			->label('Date vat')
+			->rules('required');
+		
+		$form->dropdown('user_id')
+			->options($users)
+			->selected(Settings::get('automatic_invoicing_issuer'))
+			->rules('required')
+			->label('Issued by');
+		
+		$form->textarea('text')
+			->value(Settings::get('invoice_text'))
+			->rules('required')
+			->style('width: 500px; height: 150px;');
+		
+		$form->textarea('note')
+			->value($note)
+			->style('width: 500px; height: 150px;');
+		
+		$form->submit('Submit');
+		
+		// form is validate
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			
+			$items = Members_fees_Controller::get_items_to_invoicing(
+				$members_fee,
+				$date['year'],
+				$invoicing_period_number
+			);
+			
+			if ($items !== FALSE)
+			{			
+				try
+				{
+					$invoice = Invoices_Controller::worker_generate_invoice(
+						$members_fee->member,
+						$items,
+						new Sequence_Model($form_data['sequence_id']),
+						new User_Model($form_data['user_id']),
+						date('Y-m-d', $form_data['date_inv']),
+						date('Y-m-d', $form_data['date_due']),
+						date('Y-m-d', $form_data['date_vat']),
+						$form_data['text'],
+						$form_data['note'],
+						$form_data['account_assignment_id'],
+						$form_data['order_id']
+					);
+
+					status::success(
+						'Invoice with number %s has been successfully generated To view it, click %s.',
+						TRUE,
+						array
+						(
+							$invoice->invoice_nr,
+							html::anchor('invoices/show/'.$invoice->id, __('here'))
+						)
+					);
+				}
+				catch (Exception $e)
+				{
+					status::error('Error - Cannot generate invoice.', $e);
+				}
+			}
+			else
+			{
+				status::warning('Cannot generate invoice: there are no items to invoicing.');
+			}
+
+			$this->redirect('phone_groups/show/'.$phone_group->id);
+		}
+		else
+		{
+			$title = __('Generate invoice for phone group');
+			
+			// breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+					->link('members/show_all', 'Members',
+							$this->acl_check_view('Members_Controller', 'members'))
+					->disable_translation()
+					->link('members/show/'.$members_fee->member->id,
+							$members_fee->member,
+							$this->acl_check_view(
+									'Members_Controller', 'members',
+									$members_fee->member->id
+							)
+					)->enable_translation()
+					->link('phone_groups/show_by_member/' . $members_fee->member->id, 'Phone groups',
+							$this->acl_check_view(
+									'Phone_groups_Controller', 'phone_groups',
+									$members_fee->member->id
+							)
+					)
+					->link('phone_groups/show/' . $phone_group->id, $phone_group,
+							$this->acl_check_view(
+									'Phone_groups_Controller', 'phone_groups',
+									$members_fee->member->id
+							)
+					)
+					->link('phone_invoices/show_group_details/' . $phone_invoice->id . '/' . $phone_group->id,
+							$phone_invoice,
+							$this->acl_check_view(
+									'Phone_invoices_Controller', 'invoices',
+									$members_fee->member->id
+							)
+					)->text('Generate invoice');
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->render(TRUE);
+		}
+		
+		/*$form = new Forge();
 		
 		$form->group('Basic data');
 		
@@ -1070,6 +1301,58 @@ class Phone_groups_Controller extends Controller
 			$view->content = new View('form');
 			$view->content->headline = $title;
 			$view->content->form = $form;
+			$view->render(TRUE);
+		}*/
+	}
+	
+	public function filter()
+	{
+		// create filter form
+		$filter_form = self::create_filter_form();
+		
+		if (!$filter_form->is_first_load())
+		{
+			$filter_sql = $filter_form->as_sql();
+			
+			$phone_group_model = new Phone_group_Model();
+		
+			// counts all phone groups
+			$total_phone_groups = $phone_group_model->count_all_phone_groups($filter_sql);
+			
+			// returns all phone groups
+			$phone_groups = $phone_group_model->get_all_phone_groups(
+				0,
+				$total_phone_groups,
+				'name',
+				'asc',
+				$filter_sql
+			);
+			
+			$data = array();
+			
+			// transform phone groups from objects to array
+			$x = 0;
+			foreach ($phone_groups as $phone_group)
+			{
+				$data[$x++] = array
+				(
+					'id' => $phone_group->id,
+					'name' => $phone_group->name
+				);
+			}
+			
+			// print array with members in JSON
+			die(json_encode($data));
+		}
+		else
+		{
+			$title = __('Filter phone groups');
+			
+			$view = new View('main');
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $filter_form;
 			$view->render(TRUE);
 		}
 	}

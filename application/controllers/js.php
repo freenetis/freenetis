@@ -532,8 +532,8 @@ class Js_Controller extends Controller
 		$files = Parser_Phone_Invoice::get_parser_upload_files();
 		
 		$this->views['phone_invoices_import'] = View::factory('js/phone_invoices_import');
-		$this->views['phone_invoices_import']->types = json_encode($types);
-		$this->views['phone_invoices_import']->files = json_encode($files);
+		$this->views['phone_invoices_import']->types = $types;
+		$this->views['phone_invoices_import']->files = $files;
 	}
 	
 	private function _js_registration()

@@ -36,6 +36,12 @@ class Speed_class_Model extends ORM
 		'members_fees'
 	);
 	
+	/**
+	 * Prints object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
 	public function __toString()
 	{
 		$text = $this->name. ' (' . __('max') . ' ';

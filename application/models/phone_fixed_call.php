@@ -24,8 +24,8 @@
  * @property double $price
  * @property string $length
  * @property string $number
- * @property string $destiny
  * @property integer $period
+ * @property string $description
  * @property boolean $private
  */
 class Phone_fixed_call_Model extends ORM

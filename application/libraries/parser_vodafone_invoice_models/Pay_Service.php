@@ -36,5 +36,10 @@ class Pay_Service extends Service
      * @var string
      */
     protected $description;
+	/**
+	 * Skupina
+	 * @var string
+	 */
+	protected $group;
 
 }

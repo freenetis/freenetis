@@ -34,6 +34,11 @@ class Service extends Object
      * @var float
      */
     protected $price;
+	/**
+	 * Cena služby s DPH
+	 * @var float
+	 */
+	protected $price_tax;
 
     /**
      * Konstruktor

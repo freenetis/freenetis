@@ -23,8 +23,8 @@
  * @property datetime $datetime
  * @property double $price
  * @property string $number
- * @property string $descriptin
  * @property integer $period
+ * @property string $description
  * @property boolean $private
  */
 class Phone_sms_message_Model extends ORM

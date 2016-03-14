@@ -22,9 +22,10 @@
  * @property Phone_invoice_user_Model $phone_invoice_user
  * @property datetime $datetime
  * @property double $price
- * @property integer $transefed
- * @property string $apn
+ * @property integer $transfered
  * @property integer $period
+ * @property string $apn
+ * @property string $description
  * @property boolean $private
  */
 class Phone_connection_Model extends ORM

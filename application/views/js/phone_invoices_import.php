@@ -10,46 +10,47 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
 	
-	var types = <?php echo $types ?>;
-	var files = <?php echo $files ?>;
-	
-	// disable since and until form fields if whitelist is permanent
-	$('#parser').change(function ()
-	{
-		var type = types[$(this).val()];
-		var file_num = files[$(this).val()];
-		
-		var parse = $('#parse');
-		var parse_row = parse.parent().parent();
-		
-		var file = $('.invoicefiles');
-		var file_row = file.parent().parent();
-		
-		var hint = $('#phone_invoice_import_hint');
-		
-		parse.removeClass('required error').parent().find('.error').remove();
-		parse_row.hide();
-		file.removeClass('required error').parent().find('.error').remove();
-		file_row.hide();
-		hint.hide();
-		
-		switch (type)
+	$('#driver').change(function ()
+	{		
+		switch ($(this).val())
 		{
-			case <?php echo	Parser_Phone_Invoice::TYPE_UPLOAD ?>:
-				var selected = $('.invoicefiles:lt('+file_num+')');
-				console.log(file_num);
-				selected.each(function(){
-					$(this).addClass('required');
-					$(this).parent().parent().show();
-				});
-
+<?php foreach ($types as $driver => $type): ?>
+			case '<?php echo $driver ?>':
+<?php if ($type == Parser_Phone_Invoice::TYPE_TEXTAREA): ?>
+		
+				$('input[id^=file_]').removeClass('required');
+				$("input[id^=file_]").parent().parent().find("label").removeClass('label_required');
+				$('input[id^=file_]').parent().parent().hide();
+		
+				$('#text').addClass('required');
+				$("#text").parent().parent().find("label").addClass('label_required');
+				$('#text').parent().parent().show();
+				
+<?php elseif ($type == Parser_Phone_Invoice::TYPE_UPLOAD): ?>
+	
+				$('#text').removeClass('required');
+				$("#text").parent().parent().find("label").removeClass('label_required');
+				$('#text').parent().parent().hide();
+				
+<?php for ($i = 1; $i <= $files[$driver]; $i++): ?>
+				$('#file_<?php echo $i ?>').addClass('required');
+				$("#file_<?php echo $i ?>").parent().parent().find("label").addClass('label_required');
+				$('#file_<?php echo $i ?>').parent().parent().show();
+<?php endfor ?>
+				
+<?php endif ?>
 				break;
-			case <?php echo	Parser_Phone_Invoice::TYPE_TEXTAREA ?>:
-				parse.addClass('required');
-				parse_row.show();
-				hint.show();
+		
+<?php endforeach ?>
+			default:
+				$('#text, input[id^=file_]').parent().parent().hide();
 				break;
 		}
+		
+		var files_input = $('input[id^=file_]');
+		//var files_input_row = file.parent().parent();
+		
+		//files_input.toggleClass('required', type == <?php echo	Parser_Phone_Invoice::TYPE_UPLOAD ?>);
 		
 	}).trigger('change');
 	

@@ -282,4 +282,21 @@ class condition
 	{
 		return ($item->edit == 1);
 	}
+	
+	/**
+	 * Checks if item has been already invoiced (atrribute invoice_id is not null)
+	 * 
+	 * @author Michal Kliment
+	 * @param object $item	Data row
+	 * @return boolean
+	 */
+	public static function is_not_invoiced($item)
+	{
+		return ($item->invoice_id == 0);
+	}
+	
+	public static function has_members_fee_and_is_not_invoiced($item)
+	{
+		return ($item->members_fee_id != 0 && $item->invoice_id == 0);
+	}
 }

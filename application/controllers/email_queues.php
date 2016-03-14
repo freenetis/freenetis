@@ -411,6 +411,94 @@ class Email_queues_Controller extends Controller
 	}
 	
 	/**
+	 * Shows all emails belong to given invoice
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $invoice_id
+	 */
+	public function show_by_invoice($invoice_id = NULL)
+	{
+		// bad parameter
+		if (!$invoice_id)
+			Controller::warning (PARAMETER);
+		
+		$invoice = new Invoice_Model($invoice_id);
+		
+		// record doesn't exist
+		if (!$invoice->id)
+			Controller::error (RECORD);
+		
+		// access rights
+		if (!$this->acl_check_view(
+			'Invoices_Controller', 'invoices', $invoice->member_id
+		))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$grid = new Grid(NULL, '', array
+		(
+			'use_selector' => FALSE,
+			'use_paginator' => FALSE
+		));
+		
+		// database columns
+		
+		$grid->field('id')
+				->label('ID');
+		
+		$grid->callback_field('from');
+		
+		$grid->callback_field('to')
+				->label('To');
+		
+		$grid->callback_field('subject');
+		
+		$grid->callback_field('state')
+				->callback('callback::email_state_field');
+		
+		$grid->field('access_time')
+				->label(__('Time'));
+		
+		$actions = $grid->grouped_action_field();
+		
+		$actions->add_action()
+				->icon_action('show')
+				->url('email/show')
+				->class('popup_link');
+		
+		if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_action()
+					->icon_action('mail_send')
+					->label('Send again')
+					->url('email_queues/send');
+		}
+		
+		$grid->datasource($invoice->email_queues);
+		
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('invoices/show_all', 'Invoices',
+						$this->acl_check_view('Invoices_Controller', 'invoices'))
+				->link('invoices/show/'.$invoice->id, $invoice,
+						$this->acl_check_view(
+							'Invoices_Controller', 'invoices', $invoice->member_id
+					))
+				->text('Show e-mails');
+		
+		$title = __('List of e-mails with invoice');
+		
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $title;
+		$view->content = new View('show_all');
+		$view->content->headline = $title;
+		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+	
+	/**
 	 * Tries to send message from queue
 	 * 
 	 * @author Michal Kliment

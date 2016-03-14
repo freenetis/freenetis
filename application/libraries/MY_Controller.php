@@ -1510,30 +1510,23 @@ class Controller extends Controller_Core
 				'administration');
 		}
 		
-		// list of phone groups
-		if (Settings::get('phone_invoices_enabled') &&
-			$this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+		if (Settings::get('phone_invoices_enabled'))
 		{
-			$menu->addItem(
-				'phone_groups/show_all', __('Phone groups'),
-				'administration');
-		}
-		
-		// list of phone invoices
-		if (Settings::get('phone_invoices_enabled') &&
-			$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
-		{
-			$menu->addItem(
-				'phone_invoices/show_all', __('Phone invoices'),
-				'administration');
-		}
-		
-		// list of speed classes
-		if ($this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
-		{
-			$menu->addItem(
-				'speed_classes/show_all', __('Speed classes'),
-				'administration');
+			// list of phone invoices
+			if ($this->acl_check_view('Phone_invoices_Controller', 'phone_invoices'))
+			{
+				$menu->addItem(
+					'phone_invoices/show_all', __('Phone invoices'),
+					'administration');
+			}
+
+			// list of phone groups
+			if ($this->acl_check_view('Phone_groups_Controller', 'phone_groups'))
+			{
+				$menu->addItem(
+					'phone_groups/show_all', __('Phone groups'),
+					'administration');
+			}
 		}
 		
 		// list of phone operators
@@ -1542,6 +1535,14 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'phone_operators/show_all', __('Phone operators'),
+				'administration');
+		}
+		
+		// list of speed classes
+		if ($this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
+		{
+			$menu->addItem(
+				'speed_classes/show_all', __('Speed classes'),
 				'administration');
 		}
 		

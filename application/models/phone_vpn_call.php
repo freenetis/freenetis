@@ -24,7 +24,6 @@
  * @property double $price
  * @property string $length
  * @property string $number
- * @property string $group
  * @property integer $period
  * @property boolean $private
  */
@@ -45,7 +44,7 @@ class Phone_vpn_call_Model extends ORM
 				SELECT users_contacts.user_id, phone_vpn_calls.id, phone_vpn_calls.price,
 					phone_vpn_calls.private, phone_vpn_calls.datetime,
 					phone_vpn_calls.length, phone_vpn_calls.number, phone_vpn_calls.period,
-					phone_vpn_calls.group, phone_invoice_user_id,
+					phone_invoice_user_id,
 					ROUND(phone_vpn_calls.price * (1 + vat_rates.vat_rate), 2) AS price_vat
 				FROM phone_vpn_calls
 				LEFT JOIN phone_invoice_users ON phone_vpn_calls.phone_invoice_user_id = phone_invoice_users.id

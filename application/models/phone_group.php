@@ -81,6 +81,12 @@ class Phone_group_Model extends ORM
 		);
 	}
 	
+	/**
+	 * Prints object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
 	public function __toString()
 	{
 		return $this->name;
@@ -281,7 +287,14 @@ class Phone_group_Model extends ORM
 			WHERE m.name LIKE ".$this->db->escape("%$like%"));
 	}
 	
-	public function select_list($member_id = NULL)
+	/**
+	 * Returns select list with phone groups
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $member_id Returns only groups for given member (optional)
+	 * @return array
+	 */
+	public function select_member_list($member_id = NULL)
 	{
 		$list = array();
 		
@@ -299,7 +312,7 @@ class Phone_group_Model extends ORM
 		
 		foreach ($phone_groups as $phone_group)
 		{
-			$list[$phone_group->id] = $phone_group;
+			$list[$phone_group->id] = (string) $phone_group;
 		}
 		
 		return $list;

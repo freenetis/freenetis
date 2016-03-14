@@ -1554,7 +1554,7 @@ class Transfers_Controller extends Controller
 			{
 				//get vat rate
 				$vat_rate_model = new Vat_rate_Model();
-				$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(null, Vat_rate_Model::ZERO_RATE);
+				$vat_rate_id = $vat_rate_model->get_active_vat_rate_id(Vat_rate_Model::ZERO_RATE, date('Y-m-d'));
 				
 				if (!$vat_rate_id)
 				{

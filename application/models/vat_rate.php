@@ -26,7 +26,11 @@
  */
 class Vat_rate_Model extends ORM
 {
-	protected $has_many = array('invoice_items');
+	protected $has_many = array
+	(
+		'invoice_items',
+		'phone_invoice_user_items',
+	);
 	
 	/** Zero vat rate */
 	const ZERO_RATE = 1;
@@ -74,6 +78,11 @@ class Vat_rate_Model extends ORM
 			return __(self::$types[$type]);
 		else
 			return $type;
+	}
+	
+	public function __toString()
+	{
+		return $this->name . ' (' . $this->vat_rate_perc .'%)';
 	}
 	
 	/**
@@ -136,29 +145,21 @@ class Vat_rate_Model extends ORM
 	/**
 	 * Returns id of active vat rate with given type.
 	 * 
-	 * @author Jan Dubina
-	 * @param date $date
+	 * @author Jan Dubina, Michal Kliment
 	 * @param integer $type
+	 * @param date $date
 	 * @return integer
 	 */
-	public function get_active_vat_rate_id ($date = null, $type = null)
+	public function get_active_vat_rate_id ($type, $date)
 	{
-		$type_filter = '';
-		
-		if (!empty($type))
-			$type_filter = ' AND type = ' . $type;
-		
-		if (empty($date))
-			$date = date('Y-m-h');
-
-		$q = $this->db->query("
+		$result = $this->db->query("
 			SELECT *
 			FROM vat_rates
-			WHERE \"$date\" <= valid_to AND \"$date\" >= valid_from $type_filter
+			WHERE ? BETWEEN valid_from AND valid_to AND type = ?
 			ORDER BY vat_rate_perc
-		");
+		", $date, $type);
 		
-		return ($q->count() == 0) ? 0 : $q->current()->id;
+		return ($result && $result->current()) ? $result->current()->id : 0;
 	}
 }
 ?>

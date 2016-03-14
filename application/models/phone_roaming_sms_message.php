@@ -23,6 +23,7 @@
  * @property datetime $datetime
  * @property double $price
  * @property string $number
+ * @property string $description
  * @property string $roaming_zone
  * @property boolean $private
  */
@@ -107,5 +108,20 @@ class Phone_roaming_sms_message_Model extends ORM
 			");
 		}
     }
+	
+	public function get_sums($phone_invoice_user_id, $private = TRUE)
+	{
+		return $this->db->query("
+			SELECT
+				COUNT(*) AS count,
+				ROUND(SUM(IFNULL(price,0)), 2) AS price,
+			FROM phone_sms_messages 
+			WHERE phone_invoice_user_id = ? AND private = ?
+		", array
+		(
+			$phone_invoice_user_id,
+			$private
+		))->current();
+	}
 
 }

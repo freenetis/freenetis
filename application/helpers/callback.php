@@ -1644,37 +1644,27 @@ class callback
 	 */
 	public static function members_fee_invoice_field ($item, $name, $args = array())
 	{
-		$members_fee = $args[0];
-		
-		static $invoice_item_model = NULL;
-		
-		if ($invoice_item_model === NULL)
+		if ($item->members_fee_id)
 		{
-			$invoice_item_model = new Invoice_item_Model();
+			echo html::anchor(
+				'members_fees/generate_invoice/'.$item->members_fee_id.'/'.$item->year.'/'.$item->number,
+				html::image(array
+				(
+					'src' => url::base().'media/images/icons/grid_action/import.png'
+				)),
+				array
+				(
+					'title' => __('Generate invoice'),
+					'class' => 'popup_link'
+				)
+			);
 		}
 		
-		echo html::anchor(
-			'members_fees/generate_invoice/'.$members_fee->id.'/'.$item->year.'/'.$item->number,
-			html::image(array
-			(
-				'src' => url::base().'media/images/icons/grid_action/import.png'
-			)),
-			array
-			(
-				'title' => __('Generate invoice'),
-				'class' => 'popup_link'
-			)
-		);
-		
-		$invoice_items = $invoice_item_model->get_invoice_items_by_member_fee_type_and_dates(
-			$members_fee->member_id, $members_fee->fee->type_id, $item->from, $item->to
-		);
-		
 		// invoice exists
-		if ($invoice_items->count())
+		if ($item->invoice_id)
 		{	
 			echo ' ' .html::anchor(
-				'invoices/show/' . $invoice_items->current()->invoice_id,
+				'invoices/show/' . $item->invoice_id,
 				html::image(array
 				(
 					'src' => url::base().'media/images/icons/grid_action/show.png'
@@ -1915,6 +1905,43 @@ class callback
 	{
 		echo Order_Model::get_state($item->$name);
 	}
+	
+	/**
+	 * Callback function to print members fee in phone invoice of phone groups
+	 * 
+	 * @author Michal Kliment
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function phone_invoice_members_fee($item, $name)
+	{
+		if ($item->members_fee_id)
+		{
+			$text_items = array();
+			
+			if ($item->members_fee_amount)
+			{
+				$text_items[] = __('fee').' '.$item->members_fee_amount.' '.Settings::get('currency');
+			}
+			
+			if ($item->members_fee_invoicing)
+			{
+				$text_items[] = Members_fee_Model::get_invoicing_period(
+					$item->members_fee_invoicing_period
+				);
+			}
+			
+			$text = $item->members_fee_name;
+			
+			if (count($text_items))
+				$text .= ' (' . implode(', ', $text_items) . ')';
+			
+			echo html::anchor(
+				'members_fees/show/'.$item->members_fee_id,
+				$text
+			);
+		}
+	}
 
 	/**
 	 * Callback for locked private field in phone invoices
@@ -1933,6 +1960,18 @@ class callback
 		{
 			echo '<span style="color: red">' . __('no') . '</span>';
 		}
+	}
+	
+	/**
+	 * Callback function to print type of phone invoice user item
+	 * 
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function phone_invoice_user_item_type($item, $name)
+	{
+		echo Phone_invoice_user_item_Model::get_type($item->type);
 	}
 	
 	/**

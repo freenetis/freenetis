@@ -25,6 +25,7 @@
  * @property integer $street_id
  * @property integer $street_number
  * @property mixed $gps
+ * @property string $adm_code
  * @property ORM_Iterator $members
  * @property ORM_Iterator $devices
  */
@@ -216,7 +217,8 @@ class Address_point_Model extends ORM
 						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
 						c.country_name,
 						COUNT(ap.id) AS items_count,
-						GROUP_CONCAT(item_name SEPARATOR ', \n') AS items_count_title
+						GROUP_CONCAT(item_name SEPARATOR ', \n') AS items_count_title,
+						ap.adm_code
 				FROM
 				(
 					SELECT ap.*, m.id AS member_id, CONCAT(?,' ',m.name) AS item_name

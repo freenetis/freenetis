@@ -254,6 +254,7 @@ $lang = array
 	'address points' => 'Adresní body',
 	'address ranges' => 'Adresní rozsahy',
 	'additional contacts have been successfully updated' => 'Další kontakty úspěšně uloženy',
+	'adm code' => 'Kód ADM',
 	'administrate additional contacts' => 'Přidávání/editace dalších kontaktních informací',
 	'administration' => 'Administrace',
 	'administration of additional contacts' => 'Přidávání/editace dalších kontaktních informací',

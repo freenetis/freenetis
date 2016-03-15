@@ -14,6 +14,10 @@ else
 		<td><?php echo $address_point->id ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('ADM code') ?></th>
+		<td><?php echo $address_point->adm_code ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Country') ?></th>
 		<td><?php echo $address_point->country->country_name ?></td>
 	</tr>

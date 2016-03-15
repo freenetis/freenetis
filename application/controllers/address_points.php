@@ -161,6 +161,9 @@ class Address_points_Controller extends Controller
 		$grid->order_field('id')
 				->label('ID');
 		
+		$grid->order_field('adm_code')
+			->label('ADM code');
+		
 		$grid->order_field('name');
 		
 		$grid->order_field('country_name')

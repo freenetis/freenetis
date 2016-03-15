@@ -525,9 +525,11 @@ class Members_fee_Model extends ORM
 				IF(
 					mf.activation_date <= CURDATE() AND
 					mf.deactivation_date >= CURDATE(), 1, 0
-				) AS state
+				) AS state,
+				sc.name AS speed_class_name
 			FROM members_fees mf
 			JOIN members m ON mf.member_id = m.id
+			LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
 			WHERE mf.fee_id = ?
 		", $fee_id);
 	}

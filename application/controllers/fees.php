@@ -218,13 +218,17 @@ class Fees_Controller extends Controller
 			->link('members/show', 'member_name')
 			->label('Member');
 		
-		$grid->callback_field('fee_amount')
-			->label('Fee')
+		$grid->callback_field('amount')
+			->label('Amount')
 			->callback('money');
 		
 		$grid->callback_field('activation_date');
 		
 		$grid->callback_field('deactivation_date');
+		
+		$grid->link_field('speed_class_id')
+			->link('speed_classes/show', 'speed_class_name')
+			->label('Speed class');
 		
 		$grid->callback_field('invoicing')
 			->callback('enabled_field')

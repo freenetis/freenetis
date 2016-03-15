@@ -3508,6 +3508,8 @@ class Invoices_Controller extends Controller
 				$ids[] = -1;
 
 				$total = $invoices->count();
+				
+				$invoice = new Invoice_Model($invoice->id);
 			}
 		}
 

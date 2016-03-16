@@ -2341,14 +2341,10 @@ class Members_Controller extends Controller
 		// regular member by default
 		$type_id = $enum_types->get_type_id('Regular member');
 		
-		// entrance fee
-		$fee_model = new Fee_Model();
-		$fee = $fee_model->get_by_date_type(date('Y-m-d'), 'entrance fee');
-		
-		if (is_object($fee) && $fee->id)
-			$entrance_fee = $fee->fee;
-		else
-			$entrance_fee = 0;
+		/**
+		 * @todo Add new settings for entrance fee
+		 */
+		$entrance_fee = 0;
 		
 		// countries
 		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');

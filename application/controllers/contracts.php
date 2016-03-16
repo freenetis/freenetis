@@ -631,7 +631,7 @@ class Contracts_Controller extends Controller
 				$contracts = array
 				(
 					NULL => '----- ' . __('Select contract') . ' -----'
-				) + ORM::factory('contract')->select_list(
+				) + ORM::factory('contract')->select_type_member_list(
 					Contract_Model::TYPE_CONTRACT,
 					$member_id
 				);

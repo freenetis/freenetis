@@ -453,8 +453,8 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			}
 		}
 		
-		if (abs(floor($total_sum_cost) - floor($total_price)) > 1 ||
-			abs(floor($total_sum_cost_tax) - floor($total_price_tax)) > 1)
+		if (abs(floor($total_sum_cost) - floor($total_price)) > 2 ||
+			abs(floor($total_sum_cost_tax) - floor($total_price_tax)) > 2)
 		{
 			throw new Exception(__("Some costs are not equal."));
 		}

@@ -2,22 +2,22 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Helper for conditions used for Action_conditional_field of Grouped_action_field.
- * 
+ *
  * Conditions are boolean functions which are called before displaying action,
  * if false is returned from condition, nothing is displayed.
  * Conditions gets two params: first is data row second is name of action field.
- * 
+ *
  * @author Ondřej Fibich
  */
 class condition
@@ -43,7 +43,7 @@ class condition
 	{
 		return (Session::instance()->get('user_id') == $item->user_id);
 	}
-	
+
 	/**
 	 * Check if current row is locked.
 	 * Data row has to have locked column.
@@ -56,10 +56,10 @@ class condition
 	{
 		return ($item->locked > 0);
 	}
-	
+
 	/**
 	 * Check if the log queue is uncloded.
-	 * 
+	 *
 	 * @param object $item Data row
 	 * @return boolean
 	 */
@@ -67,7 +67,7 @@ class condition
 	{
 		return ($item->state != Log_queue_Model::STATE_CLOSED);
 	}
-	
+
 	/**
 	 * Check if current row is not locked.
 	 * Data row has to have locked column.
@@ -80,7 +80,7 @@ class condition
 	{
 		return ($item->locked == 0);
 	}
-	
+
 	/**
 	 * Check if current row is locked or filled.
 	 * Data row has to have locked and filled column.
@@ -93,7 +93,7 @@ class condition
 	{
 		return ($item->locked > 0 || $item->filled > 0);
 	}
-	
+
 	/**
 	 * Check if current row is not locked and not filled.
 	 * Data row has to have locked and filled column.
@@ -106,7 +106,7 @@ class condition
 	{
 		return ($item->locked == 0 && $item->filled == 0);
 	}
-	
+
 	/**
 	 * Check if current row is not read only.
 	 * Data row has to have readonly column.
@@ -119,7 +119,7 @@ class condition
 	{
 		return (!$item->readonly);
 	}
-	
+
 	/**
 	 * Check if special type id of item is not membership interrupt.
 	 * Data row has to have special_type_id column.
@@ -132,7 +132,7 @@ class condition
 	{
 		return ($item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT);
 	}
-	
+
 	/**
 	 * Check if current row is default vlan.
 	 *
@@ -144,7 +144,7 @@ class condition
 	{
 		return ($item->port_vlan != Vlan_Model::DEFAULT_VLAN_TAG);
 	}
-	
+
 	/**
 	 * Check if connection is undecided.
 	 *
@@ -156,11 +156,11 @@ class condition
 	{
 		return ($item->state == Connection_request_Model::STATE_UNDECIDED);
 	}
-	
+
 	/**
 	 * Check whether the approval of applicant can be made without submited
 	 * registration or applicant has submited the registration.
-	 * 
+	 *
 	 * @param object $item Member object
 	 * @return boolen
 	 */
@@ -169,10 +169,10 @@ class condition
 		return Settings::get('self_registration_enable_approval_without_registration') ||
 				$item->registration;
 	}
-	
+
 	/**
 	 * Is item in the new state?
-	 * 
+	 *
 	 * @param object $item
 	 * @return boolena
 	 */
@@ -180,10 +180,10 @@ class condition
 	{
 		return ($item->state == Vote_Model::STATE_NEW);
 	}
-	
+
 	/**
 	 * Checks whether the given notification message may be activated automatically.
-	 * 
+	 *
 	 * @param object $item
 	 * @return boolean
 	 */
@@ -191,23 +191,23 @@ class condition
 	{
 		return Message_Model::can_be_activate_automatically($item->type);
 	}
-	
+
 	/**
 	 * Checks if notification message may be activated directly
-	 * 
+	 *
 	 * @param object $item
 	 * @return boolean
 	 */
 	public static function is_activatable_directlty($item)
 	{
 		$message = new Message_Model($item->id);
-		
+
 		return Message_Model::can_be_activate_directly($message->type);
 	}
-	
+
 	/**
 	 * Checks whether the given notification message is user message.
-	 * 
+	 *
 	 * @param object $item
 	 * @return boolean
 	 */
@@ -215,11 +215,11 @@ class condition
 	{
 		return ($item->type == Message_Model::USER_MESSAGE);
 	}
-	
+
 	/**
 	 * Checks whether the given bank account has capability for automatical
 	 * sownload of bank statements.
-	 * 
+	 *
 	 * @param object $item
 	 * @return boolean
 	 */
@@ -236,11 +236,11 @@ class condition
 			return FALSE;
 		}
 	}
-	
+
 	/**
 	 * Checks whether the given bank account has capability for importing of
 	 * bank statement.
-	 * 
+	 *
 	 * @param object $item
 	 * @return boolean
 	 */
@@ -256,7 +256,7 @@ class condition
 			return FALSE;
 		}
 	}
-	
+
 	/**
 	 * Check if current row has status created.
 	 * Data row has to have status column.
@@ -269,9 +269,9 @@ class condition
 	{
 		return ($item->status == Invoice_Model::STATUS_CREATED);
 	}
-	
+
 	/**
-	 * Checks if item has edit attribute set to 1 
+	 * Checks if item has edit attribute set to 1
 	 * Item has to have edit attribute.
 	 *
 	 * @author Jan Dubina
@@ -282,10 +282,10 @@ class condition
 	{
 		return ($item->edit == 1);
 	}
-	
+
 	/**
 	 * Checks if item has been already invoiced (atrribute invoice_id is not null)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item	Data row
 	 * @return boolean
@@ -294,9 +294,54 @@ class condition
 	{
 		return ($item->invoice_id == 0);
 	}
-	
+
+	/**
+	 * Checks if item has tariff and if item is not already invoiced
+	 *
+	 * @author Michal Kliment
+	 * @param  object  $item Data row
+	 * @return boolean
+	 */
 	public static function has_members_fee_and_is_not_invoiced($item)
 	{
 		return ($item->members_fee_id != 0 && $item->invoice_id == 0);
+	}
+
+	/**
+	 * Checks if item has tariff and if item is not already invoiced
+	 *
+	 * @author Michal Kliment
+	 * @param  object  $item Data row
+	 * @return boolean
+	 */
+	public static function is_type_sent($item)
+	{
+		return $item->type == Sms_message_Model::SENT;
+	}
+
+	/**
+	 * Checks if type of item is received and if state of item is read
+	 *
+	 * @author Michal Kliment
+	 * @param  object  $item Data row
+	 * @return boolean
+	 */
+	public static function is_type_received_and_state_is_read($item)
+	{
+		return $item->type == Sms_message_Model::RECEIVED &&
+			$item->state == Sms_message_Model::RECEIVED_READ;
+	}
+
+	/**
+	 * Checks if type of item is received and if state of item is unread
+	 *
+	 * @author Michal Kliment
+	 * @param  object  $item Data row
+	 * @return boolean
+	 */
+	public static function is_type_received_and_state_is_unread($item)
+	{
+		return $item->type == Sms_message_Model::RECEIVED &&
+			$item->state == Sms_message_Model::RECEIVED_UNREAD;
 	}
 }

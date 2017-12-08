@@ -2,18 +2,18 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Controller performs logic of queue of SMS
- * 
+ *
  * @see Scheduler_Controller
  * @see Notification_Controller
  * @package Controller
@@ -22,17 +22,17 @@ class Sms_messages_Controller extends Controller
 {
 	/**
 	 * Constructor, only test if email is enabled
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function __construct()
 	{
 		parent::__construct();
-		
+
 		if (!Settings::get('sms_enabled'))
 			Controller::error (ACCESS);
 	}
-	
+
 	/**
 	 * Index redirects to show all
 	 */
@@ -40,10 +40,10 @@ class Sms_messages_Controller extends Controller
 	{
 		$this->redirect('show_all');
 	}
-	
+
 	/**
 	 * This function show all messages in database
-	 * 
+	 *
 	 * @author Roman Sevcik
 	 * @param integer $limit_results
 	 * @param string $order_by
@@ -52,7 +52,7 @@ class Sms_messages_Controller extends Controller
 	 * @param string $page
 	 */
 	public function show_all(
-			$limit_results = 50, $order_by = 'id',
+			$limit_results = 50, $order_by = 'send_date',
 			$order_by_direction = 'desc', $page_word = null, $page = 1)
 	{
 		// access
@@ -60,38 +60,40 @@ class Sms_messages_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 	    // get new selector
 	    if (is_numeric($this->input->post('record_per_page')))
 		{
 			$limit_results = (int) $this->input->post('record_per_page');
 		}
-		
+
 	    // parameters control
 	    $allowed_order_type = array
 		(
-			'id', 'name', 'user_id', 'send_date', 'type', 'sender_id',
-			'receiver_id', 'sender_type', 'receiver_type'
+			'id', 'sender_id', 'receiver_id', 'send_date', 'text', 'type',
+			'state', 'parts', 'billed'
 		);
-		
+
 	    if (!in_array(strtolower($order_by), $allowed_order_type))
 	    {
-			$order_by = 'user_id';
+			$order_by = 'id';
 		}
-		
+
 	    if (strtolower($order_by_direction) != 'asc')
 	    {
 			$order_by_direction = 'desc';
 		}
-		
+
 		$filter_form = self::create_filter_form();
+
+		$filter_sql = $filter_form->as_sql();
 
 	    $sms_message_model = new Sms_message_Model();
 
 	    $total_sms_messages = $sms_message_model->count_all_messages(
-			$filter_form->as_sql()
+			$filter_sql
 		);
-		
+
 	    if (($sql_offset = ($page - 1) * $limit_results) > $total_sms_messages)
 	    {
 			$sql_offset = 0;
@@ -100,9 +102,11 @@ class Sms_messages_Controller extends Controller
 	    $all_sms_message = $sms_message_model->get_all_sms_messages(
 				$sql_offset, $limit_results,
 				$order_by, $order_by_direction,
-				$filter_form->as_sql()
+				$filter_sql
 		);
-		
+
+		$query_string = server::query_string();
+
 	    $grid = new Grid('sms_messages', '', array
 		(
 			'use_paginator'				=> true,
@@ -120,63 +124,92 @@ class Sms_messages_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 	    ));
 
-	    if ($this->acl_check_new('Sms_Controller', 'sms'))
+	    if ($this->acl_check_new('Sms_messages_Controller', 'sms_message'))
 		{
-			$grid->add_new_button('sms/send', __('Send SMS message'));
+			$grid->add_new_button(
+				'sms_messages/write',
+				__('Write new SMS message'),
+				array
+				(
+					'class' => 'popup_link',
+					'title' => __('Write new SMS message')
+				)
+			);
 		}
-		
-		if ($this->acl_check_new('Sms_Controller', 'sms'))
+
+		if ($this->acl_check_new('Sms_messages_Controller', 'sms_message') &&
+			$query_string != ''
+		)
 		{
-			$grid->add_new_button('sms_messages/receive', __('Receive SMS messages'));
+			$grid->add_new_button(
+				'sms_messages/send/' . $query_string,
+				__('Send selected SMS messages')
+			);
 		}
-		
-	    $grid->order_field('id');
-		
+
+	    $grid->order_field('id')
+				->label('ID');
+
 		$grid->order_callback_field('sender_id')
 				->label('Sender')
 				->callback('callback::sms_sender_field');
-		
-		$grid->order_callback_field('sender_type')
-				->callback('callback::member_type_field');
-		
+
 		$grid->order_callback_field('receiver_id')
 				->label('Receiver')
 				->callback('callback::sms_receiver_field');
-		
-		$grid->order_callback_field('receiver_type')
-				->callback('callback::member_type_field');
-		
+
 	    $grid->order_callback_field('send_date')
 				->callback('callback::datetime');
-		
+
 	    $grid->order_callback_field('text')
 				->callback('callback::limited_text');
-		
+
 	    $grid->order_callback_field('type')
 				->callback('callback::sms_type')
 				->class('center');
-		
-	    $grid->callback_field('state')
+
+	    $grid->order_callback_field('state')
 				->callback('callback::sms_state');
-		
+
+		$grid->order_field('parts')
+				->label('Count of parts')
+				->class('center');
+
+		$grid->order_callback_field('billed')
+				->callback('money')
+				->class('center');
+
 		$actions = $grid->grouped_action_field();
-		
+
 		$actions->add_action()
 				->icon_action('show')
 				->url('sms_messages/show');
-		
-		$actions->add_action()
+
+		$actions->add_conditional_action()
+				->condition('is_type_sent')
 				->icon_action('mail_send')
-				->label('Send again')
-				->url('sms_messages/send');
-		
+				->url('sms_messages/send')
+				->label('Send');
+
+		$actions->add_conditional_action()
+				->condition('is_type_received_and_state_is_unread')
+				->icon_action('activate')
+				->url('sms_messages/read')
+				->label('Mark as read');
+
+		$actions->add_conditional_action()
+				->condition('is_type_received_and_state_is_read')
+				->icon_action('new')
+				->url('sms_messages/unread')
+				->label('Mark as unread');
+
 	    $grid->datasource($all_sms_message);
-		
+
 		$title = __('List of all SMS messages');
-		
+
 	    $view = new View('main');
 	    $view->title = $title;
 	    $view->content = new View('show_all');
@@ -185,10 +218,10 @@ class Sms_messages_Controller extends Controller
 		$view->breadcrumbs = __('SMS messages');
 	    $view->render(TRUE);
 	}
-	
+
 	/**
 	 * This function show message in database
-	 * 
+	 *
 	 * @author Roman Sevcik, Michal Kliment
 	 * @param integer $sms_id
 	 */
@@ -197,7 +230,7 @@ class Sms_messages_Controller extends Controller
 		// bad parameter
 		if (!$sms_id)
 			Controller::warning (PARAMETER);
-		
+
 		// access control
 		if (!$this->acl_check_view('Sms_messages_Controller', 'sms_message'))
 			Controller::error(ACCESS);
@@ -212,11 +245,11 @@ class Sms_messages_Controller extends Controller
 	    if ($sms_message->type == Sms_message_Model::RECEIVED)
 		{
 			$answer_sms = $sms_message->sms_message;
-			
+
 			if ($answer_sms->id == null)
 			{
 				$answer = html::anchor(
-						'sms/send/' . $sms_message->sender . '/' . $sms_message->id,
+						'sms_messages/write/' . $sms_message->sender . '/' . $sms_message->id,
 						__('Answer to this message')
 				);
 			}
@@ -244,34 +277,13 @@ class Sms_messages_Controller extends Controller
 			}
 		}
 
-		// find phone prefix
-		$code = ORM::factory('country')->find_phone_country_code($sms_message->receiver);
-	    $number = substr($sms_message->receiver, strlen($code));
-
-		// try to find owner of number
-	    $ru = $sms_message->user->get_user_by_phone_number_country_code($number, $code);
-
-		// receiver founded?
-	    if ($ru && $ru->id)
-		{
-			$receiver = html::anchor('users/show/'.$ru->id, $code.$number, array
-			(
-				'title' => $ru->name . ' ' . $ru->surname
-			));
-		}
-		// display number
-	    else
-	    {
-			$receiver = $sms_message->receiver;
-		}
-		
 		$breadcrumbs = breadcrumbs::add()
 				->link('sms_messages/show_all', 'SMS messages')
 				->disable_translation()
 				->text($sms_message);
-		
+
 		$links = array();
-		
+
 		if ($sms_message->type == Sms_message_Model::RECEIVED)
 		{
 			$links[] = html::anchor(
@@ -279,7 +291,14 @@ class Sms_messages_Controller extends Controller
 				'Mark as readed'
 			);
 		}
-	    
+		else
+		{
+			$links[] = html::anchor(
+				'sms_messages/send/'.$sms_message->id,
+				__('Send')
+			);
+		}
+
 	    $view = new View('main');
 	    $view->title = __('Show SMS message');
 	    $view->content = new View('sms_message/show');
@@ -287,15 +306,14 @@ class Sms_messages_Controller extends Controller
 	    $view->content->headline = __('SMS message');
 	    $view->content->sms_message = $sms_message;
 	    $view->content->answer = $answer;
-	    $view->content->receiver = $receiver;
 	    $view->content->user = $sms_message->user;
 		$view->content->links = $links;
 	    $view->render(true);
 	}
-	
+
 	/**
 	 * This function set message as read
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $sms_message_id
 	 */
@@ -304,7 +322,7 @@ class Sms_messages_Controller extends Controller
 		// bad parameter
 		if (!$sms_message_id)
 			Controller::warning (PARAMETER);
-		
+
 		// access control
 		if (!$this->acl_check_view('Sms_messages_Controller', 'sms_message'))
 			Controller::error(ACCESS);
@@ -318,16 +336,16 @@ class Sms_messages_Controller extends Controller
 		{
 			Controller::error(RECORD);
 		}
-		
+
 		try
 		{
 			$sms_message->transaction_start();
-			
+
 			$sms_message->state = Sms_message_Model::RECEIVED_READ;
 			$sms_message->save_throwable();
-			
+
 			$sms_message->transaction_commit();
-			
+
 			status::success('SMS message has been successfully marked as readed.');
 		}
 		catch (Exception $e)
@@ -335,261 +353,299 @@ class Sms_messages_Controller extends Controller
 			$sms_message->transaction_rollback();
 			status::error('Error - Cannot mark SMS message as readed.');
 		}
-		
+
 		$this->redirect('show', $sms_message->id);
 	}
-	
+
+	/**
+	 * This function set message as unread
+	 *
+	 * @author Michal Kliment
+	 * @param integer $sms_message_id
+	 */
+	public function unread($sms_message_id = null)
+	{
+		// bad parameter
+		if (!$sms_message_id)
+			Controller::warning (PARAMETER);
+
+		// access control
+		if (!$this->acl_check_view('Sms_messages_Controller', 'sms_message'))
+			Controller::error(ACCESS);
+
+	    $sms_message = new Sms_message_Model($sms_message_id);
+
+		// record doesn't exist
+	    if (!$sms_message->id ||
+			$sms_message->type != Sms_message_Model::RECEIVED ||
+			$sms_message->state != Sms_message_Model::RECEIVED_READ)
+		{
+			Controller::error(RECORD);
+		}
+
+		try
+		{
+			$sms_message->transaction_start();
+
+			$sms_message->state = Sms_message_Model::RECEIVED_UNREAD;
+			$sms_message->save_throwable();
+
+			$sms_message->transaction_commit();
+
+			status::success('SMS message has been successfully marked as unread.');
+		}
+		catch (Exception $e)
+		{
+			$sms_message->transaction_rollback();
+			status::error('Error - Cannot mark SMS message as unread.');
+		}
+
+		$this->redirect('show', $sms_message->id);
+	}
+
+	/**
+	 * Function save message for send to database.
+	 *
+	 * @author Roman Sevcik, Michal Kliment
+	 * @param string $phone
+	 * @param integer $sms_id
+	 *
+	 */
+	public function write($phone = null, $sms_id = null)
+	{
+		// access
+		if (!$this->acl_check_new('Sms_messages_Controller', 'sms_message'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		if (!is_numeric($phone))
+		{
+			$cid = Settings::get('default_country');
+			$phone = ORM::factory('country', $cid)->country_code;
+		}
+
+		if (!is_numeric($sms_id))
+		{
+			$sms_id = null;
+		}
+
+		if ($sms_id != null)
+		{
+			$sms = new Sms_message_Model($sms_id);
+
+			if (!$sms || !$sms->id)
+			{
+				Controller::error(RECORD);
+			}
+
+			$answer_sms = ORM::factory('sms_message')->where(array
+			(
+				'sms_message_id' => $sms_id
+			))->find();
+
+			if ($answer_sms->id)
+			{
+				url::redirect('sms/show/' . $answer_sms->id);
+			}
+		}
+
+		$form = new Forge();
+
+		//'sms_messages/write/' . $phone . '/' . $sms_id, '', 'POST', array
+		// (
+		// 	'name'	=> 'sms_form',
+		// 	'id'	=> 'sms_form'
+		// )
+
+		$form->group('About SMS');
+
+		$drivers = array
+		(
+			NULL => '----- ' . __('Select driver') . ' -----'
+		) + Sms::get_active_drivers();
+
+		$form->dropdown('sms_driver')
+				->label(__('Driver') . ':')
+				->rules('required')
+				->options($drivers)
+				->selected($this->settings->get('sms_driver'));
+
+		$form->group('Recipient information');
+
+		$form->input('receiver_number')
+				->label(__('Number of the recipient') . ':')
+				->rules('length[9,13]|required|valid_phone')
+				->callback(array($this, 'valid_phone_number'))
+				->value($phone);
+
+		$form->dateselect('stamp')
+				->label(__('Date') . ':');
+
+		$form->textarea('sms_text')
+				->label('Text')
+				->rules('length[1,760]|required')
+				->style('width: 530px; height: 150px');
+
+		$form->input('counter')
+				->style('width:530px;')
+				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
+
+		$form->hidden('s_id')
+				->value($sms_id);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$sms_message = new Sms_message_Model();
+
+			try
+			{
+				$sms_message->transaction_start();
+
+				$receiver_number = $form_data['receiver_number'];
+
+				$receiver = ORM::factory('user')
+					->get_user_by_phone_number($receiver_number);
+
+				if ($receiver)
+				{
+					$sms_message->receiver_id = $receiver->id;
+				}
+
+				$sms_message->user_id = $this->session->get('user_id');
+				$sms_message->sms_message_id = $form_data['s_id'];
+				$sms_message->stamp = date('Y-m-d H:i:s', time());
+				$sms_message->send_date = date('Y-m-d H:i:s', $form_data['stamp']);
+				$sms_message->text = $form_data['sms_text'];
+				$sms_message->receiver_number = $receiver_number;
+				$sms_message->driver = $form_data['sms_driver'];
+				$sms_message->type = Sms_message_Model::SENT;
+				$sms_message->state = Sms_message_Model::SENT_UNSENT;
+				$sms_message->save_throwable();
+
+				$sms_message->transaction_commit();
+				status::success('SMS message has been successfully added to send.');
+
+				$this->redirect('sms_messages/show/' . $sms_message->id);
+			}
+			catch (Exception $e)
+			{
+				$sms_message->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Error - cant add new SMS message to send.', $e);
+
+				$this->redirect('sms_messages/show_all');
+			}
+		}
+		else
+		{
+			$breadcrumbs = breadcrumbs::add()
+					->link('sms_messages/show_all', 'SMS messages')
+					->text('Write new message');
+
+			$headline = __('Write new message');
+			$view = new View('main');
+			$view->title = $headline;
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('form');
+			$view->content->headline = $headline;
+			$view->content->form = $form->html();
+			$view->render(TRUE);
+		}
+	}
+
 	/**
 	 * Send SMS message
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $sms_message_id
 	 */
 	public function send($sms_message_id = NULL)
 	{
-		// bad parameter
-		if (!$sms_message_id)
-			Controller::warning (PARAMETER);
-		
-		$sms_message = new Sms_message_Model($sms_message_id);
-		
-		// record doesn't exist
-		if (!$sms_message->id || $sms_message->type != Sms_message_Model::SENT)
-			Controller::error (RECORD);
-		
-		// access control
-		if (!$this->acl_check_new('Sms_messages_Controller', 'sms_message'))
-			Controller::error (ACCESS);
-		
-		try
-		{
-			$state = self::_send($sms_message);
-			
-			if ($state)
-				status::success('SMS message has been successfully sent.');
-			else
-				status::error('Error - Cannot sent SMS message.');
-		}
-		catch (Exception $e)
-		{
-			status::error('Error - Cannot sent SMS message.');
-		}
-		
-		$this->redirect('show_all');
-	}
-	
-	/**
-	 * Receive new SMS messages
-	 * 
-	 * @author Michal Kliment
-	 */
-	public function receive()
-	{			
-		// access control
-		if (!$this->acl_check_new('Sms_messages_Controller', 'sms_message'))
-			Controller::error (ACCESS);
-		
-		try
-		{
-			$received_messages_count = self::_receive();
-			
-			status::success(
-				'SMS messages has been successfully received, new messages count: %d.',
-				TRUE,
-				array ($received_messages_count)
-			);
-		}
-		catch (Exception $e)
-		{
-			status::error('Error - Cannot receive SMS messages.');
-		}
-		
-		$this->redirect('show_all');
-	}
-	
-	/**
-	 * Really send given SMS message
-	 * 
-	 * @param Sms_message_Model $sms_message
-	 * @throws Exception
-	 */
-	public static function _send(Sms_message_Model $sms_message)
-	{
-		try
-		{
-			$sms_message->transaction_start();
-			
-			// enabled operator?
-			if (Phone_operator_Model::is_sms_enabled_for($sms_message->receiver))
-			{
-				$driver = Sms::factory($sms_message->driver);
-
-				// driver is OK
-				if ($driver)
-				{
-					// set hostname
-					$driver->set_hostname(
-						Settings::get('sms_hostname' . $sms_message->driver)
-					);
-					
-					// set user
-					$driver->set_user(
-						Settings::get('sms_user' . $sms_message->driver)
-					);
-					
-					// set password
-					$driver->set_password(
-						Settings::get('sms_password' . $sms_message->driver)
-					);
-					
-					// set test mode
-					$driver->set_test(
-						(Settings::get('sms_test_mode' . $sms_message->driver) == 1)
-					);
-
-					// prepare message
-					$text = htmlspecialchars_decode($sms_message->text);
-					
-					// sends SMS
-					$state = $driver->send(
-						$sms_message->sender,
-						$sms_message->receiver,
-						$text
-					);
-
-					// state is OK
-					if ($state)
-					{
-						$sms_message->state = Sms_message_Model::SENT_OK;
-						$sms_message->message = $driver->get_status();
-					}
-					else
-					{
-						$sms_message->state = Sms_message_Model::SENT_FAILED;
-						$sms_message->message = $driver->get_error();
-					}
-
-					// save message
-					$sms_message->save_throwable();
-				}
-				else
-				{
-					$sms_message->state = Sms_message_Model::SENT_FAILED;
-					$sms_message->message = __('Unknown driver');
-					$sms_message->save_throwable();
-				}
-			}
-			else
-			{
-				$sms_message->state = Sms_message_Model::SENT_FAILED;
-				$sms_message->message = 'Phone operator of number is not enabled for sending SMS';
-				$sms_message->save_throwable();
-			}
-			
-			$sms_message->transaction_commit();
-			
-			return $state;
-		}
-		catch (Exception $e)
-		{
-			$sms_message->transaction_rollback();
-			throw new Exception($e);
-		}
-	}
-	
-	/**
-	 * Downloads new SMS messages from all drivers and store them to DB
-	 * 
-	 * @author Michal Kliment
-	 * @return int
-	 * @throws Exception
-	 */
-	public static function _receive()
-	{
 		$sms_message_model = new Sms_message_Model();
-		
+
+		$sms_messages = array();
+
+		if ($sms_message_id)
+		{
+			// bad parameter
+			if (!is_numeric($sms_message_id))
+				Controller::warning (PARAMETER);
+
+			$sms_message = new Sms_message_Model($sms_message_id);
+
+			// SMS message exist
+			if ($sms_message->id &&
+				$sms_message->type == Sms_message_Model::SENT
+			)
+			{
+				$sms_messages[] = $sms_message;
+			}
+		}
+		else
+		{
+			$filter_form = new Filter_form();
+			$filter_form->autoload();
+
+			$filter_sql = $filter_form->as_sql();
+
+			if ($filter_sql != '')
+			{
+				$messages = $sms_message_model->get_all_sms_messages(
+					NULL, NULL, NULL, NULL, $filter_sql
+				);
+
+				foreach ($messages as $message)
+				{
+					if ($message->type == Sms_message_Model::SENT)
+					{
+						$sms_messages[] = new Sms_message_Model($message->id);
+					}
+				}
+			}
+		}
+
+		// records don't exist
+		if (!count($sms_messages))
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_new('Sms_messages_Controller', 'sms_message'))
+			Controller::error (ACCESS);
+
 		try
 		{
 			$sms_message_model->transaction_start();
-			
-			$new_messages_count = 0;
-			
-			$active_drivers = Sms::get_active_drivers();
 
-			// for each active driver
-			foreach ($active_drivers as $key => $driver)
+			foreach ($sms_messages as $sms_message)
 			{
-				// create driver
-				$driver = Sms::factory($key);
+				$sms_message->state = Sms_message_Model::SENT_UNSENT;
 
-				// bad driver
-				if (!$driver)
-				{
-					continue;
-				}
-
-				// set hostname
-				$driver->set_hostname(
-					Settings::get('sms_hostname' . $key)
-				);
-				
-				// set user
-				$driver->set_user(
-					Settings::get('sms_user' . $key)
-				);
-				
-				// set password
-				$driver->set_password(
-					Settings::get('sms_password' . $key)
-				);
-
-				// receive
-				if (!$driver->receive())
-					continue;
-				
-				// get messages
-				$messages = $driver->get_received_messages();
-
-				foreach ($messages as $message)
-				{	
-					$recipient = Settings::get('sms_sim_card_number' . $key);
-
-					if ($recipient == null || $recipient == '')
-					{
-						$recipient = Settings::get('sms_sender_number');
-					}
-
-					// save message to database
-					$sms_message_model->clear();
-					$sms_message_model->user_id = 1;
-					$sms_message_model->stamp = $message->date;
-					$sms_message_model->send_date = $message->date;
-					$sms_message_model->text = htmlspecialchars($message->text);
-					$sms_message_model->sender = $message->sender;
-					$sms_message_model->receiver = $recipient;
-					$sms_message_model->driver = $key;
-					$sms_message_model->type = Sms_message_Model::RECEIVED;
-					$sms_message_model->state = Sms_message_Model::RECEIVED_UNREAD;
-					$sms_message_model->save_throwable();
-					
-					$new_messages_count++;
-				}
+				$sms_message->save_throwable();
 			}
-			
+
 			$sms_message_model->transaction_commit();
-			
-			return $new_messages_count;
 		}
 		catch (Exception $e)
 		{
+			status::error('Error - Cannot sent SMS messages.');
+
 			$sms_message_model->transaction_rollback();
-			throw new Exception($e);
 		}
+
+		if ($sms_message_id)
+			$this->redirect('sms_messages/show/' . $sms_message_id);
+		else
+			$this->redirect('sms_messages/show_all');
 	}
-	
+
 	/**
 	 * Creates filter form for SMS messages
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @return \Filter_form
 	 */
@@ -597,27 +653,68 @@ class Sms_messages_Controller extends Controller
 	{
 		// filter form
 		$filter_form = new Filter_form();
-		
+
 		$filter_form->add('type')
 				->type('select')
 				->values(Sms_message_Model::get_types());
-		
+
 		$filter_form->add('state')
 				->label('State')
 				->type('select')
 				->values(Sms_message_Model::get_states());
-		
+
 		$filter_form->add('send_date')
 				->type('date');
-		
+
 		$filter_form->add('sender')
 				->label('Telephone number of sender')
 				->callback('json/user_phone');
-		
+
+		$filter_form->add('sender_name')
+				->label('Name of sender')
+				->callback('json/user_fullname');
+
 		$filter_form->add('receiver')
 				->label('Telephone number of receiver')
 				->callback('json/user_phone');
-		
+
+		$filter_form->add('receiver_name')
+				->label('Name of receiver')
+				->callback('json/user_fullname');
+
+		$filter_form->add('text');
+
+		$filter_form->add('parts')
+				->type('number')
+				->label('Count of parts');
+
+		$filter_form->add('billed')
+				->type('number');
+
 		return $filter_form;
+	}
+
+
+	/**
+	 * Checks validity of phone number and check if it is enabled operator
+	 * for sending SMS.
+	 *
+	 * @param object $input phone number
+	 */
+	public static function valid_phone_number($input = NULL)
+	{
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$number = trim($input->value);
+
+		if (!Phone_operator_Model::is_sms_enabled_for($number))
+		{
+			$input->add_error('required', __(
+					'Phone operator of number is not enabled for sending SMS.'
+			));
+		}
 	}
 }

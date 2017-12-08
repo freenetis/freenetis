@@ -2,23 +2,23 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Contact are user for user contacts, private contacts.
  * Each contact has it's type and value.
  * Phone contacts are connected to countries by pivo table.
- * 
+ *
  * @author Ondrej Fibich
  * @package Model
- * 
+ *
  * @property int $id
  * @property int $type
  * @property string $value
@@ -43,16 +43,16 @@ class Contact_Model extends ORM
 		'phone_invoice_users',
 		'private_users_contacts',
 	);
-	
+
 	protected $has_and_belongs_to_many = array
 	(
-		'users_contacts' => 'users', 'countries', 
+		'users_contacts' => 'users', 'countries',
 		'phone_groups_contacts' => 'phone_groups'
 	);
 
 	/**
 	 * Check if user own this contact
-	 * 
+	 *
 	 * @param integer $user_id
 	 * @return boolean
 	 */
@@ -62,18 +62,18 @@ class Contact_Model extends ORM
 		{
 			return false;
 		}
-		
+
 		return $this->db->query("
 				SELECT COUNT(contact_id) AS count
 				FROM users_contacts
 				WHERE contact_id = ? AND user_id = ?
 		", $this->id, $user_id)->current()->count;
 	}
-	
+
 	/**
 	 * Check if the given user own this contact and also whether the contact
 	 * is an e-mail address with set up redirection from the inner mail.
-	 * 
+	 *
 	 * @param integer $user_id
 	 * @return boolean
 	 */
@@ -83,24 +83,24 @@ class Contact_Model extends ORM
 		{
 			return false;
 		}
-		
+
 		return $this->db->query("
 				SELECT COUNT(contact_id) AS count
 				FROM users_contacts
 				WHERE contact_id = ? AND user_id = ? AND mail_redirection = 1
 		", $this->id, $user_id)->current()->count;
 	}
-	
+
 	/**
 	 * Set state of e-mail inner mail redirection.
-	 * 
+	 *
 	 * @param integer $user_id
 	 * @param boolean $redirect IS redirection enabled?
 	 */
 	public function set_user_redirected_email($user_id, $redirect)
 	{
 		if ($this->id && $this->type == self::TYPE_EMAIL)
-		{		
+		{
 			$this->db->query("
 					UPDATE users_contacts
 					SET mail_redirection = ?
@@ -111,7 +111,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Search for relation between users and countacts (users_contacts)
-	 * 
+	 *
 	 * @param integer $contact_id
 	 * @return integer  Number of relation
 	 */
@@ -121,7 +121,7 @@ class Contact_Model extends ORM
 		{
 			$contact_id = $this->id;
 		}
-		
+
 		return $this->db->query("
 				SELECT COUNT(contact_id) AS count
 				FROM users_contacts
@@ -131,7 +131,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Search for all relation between users and countacts (users_contacts, private_users_contacts)
-	 * 
+	 *
 	 * @return integer  Number of relation
 	 */
 	public function count_all_relation()
@@ -140,7 +140,7 @@ class Contact_Model extends ORM
 		{
 			return 0;
 		}
-		
+
 		return $this->db->query("
 				SELECT (
 					(
@@ -159,7 +159,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Returns count of users contacts
-	 * 
+	 *
 	 * @param int $user_id
 	 * @param int $type     Contacts type
 	 * @return int
@@ -177,7 +177,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Returns all users contacts (id is from table contacts)
-	 * 
+	 *
 	 * @param int $user_id
 	 * @param int $type     Contacts type
 	 * @return Mysql_Result
@@ -198,7 +198,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Returns all private users contacts (id is from table private_users_contacts)
-	 * 
+	 *
 	 * @param int $user_id
 	 * @return Mysql_Result
 	 */
@@ -218,7 +218,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Find for contact id
-	 * 
+	 *
 	 * @param string $type   Type of contact
 	 * @param string $value  Value of contact
 	 * @param integer $country_id Country (optional)
@@ -249,7 +249,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Find for contacts
-	 * 
+	 *
 	 * @param string $type   Type of contact
 	 * @param string $value  Value of contact
 	 * @return Mysql_Result
@@ -265,7 +265,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Gets prefix of phone country code
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @return string	Prefix or empty string
 	 */

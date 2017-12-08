@@ -2,13 +2,13 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 define("PVI_MODELS_PATH", APPPATH . "libraries/parser_vodafone_invoice_models");
@@ -33,7 +33,7 @@ require_once PVI_MODELS_PATH . "/Roaming_Internet_Service.php";
 /**
  * Cílem parseru je získat informace o faktuře, fakturovaných telefoních číslech
  * a o službách které byly číslům poskytnuty.
- * 
+ *
  * TENTO PARSER JE POUŽÍVÁN NA FAKTURY Z VODAFONE ONENET V XML
  *
  * @author David Raška - jeffraska(at)gmail(dot)com
@@ -59,24 +59,24 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 	const TYPE_PAY					= 12;
 	const TYPE_THIRDPARTY_PAY		= 13;
 	const TYPE_TOTAL_COST			= 14;
-	
+
 	private static $type_rules = array
 	(
 		'Aktivace' => array
 		(
 			'default' => self::TYPE_PAY
 		),
-		
+
 		'Jednorázová sleva' => array
 		(
 			'default' => self::TYPE_PAY
 		),
-		
+
 		'Jednorázové poplatky' => array
 		(
 			'default' => self::TYPE_PAY
 		),
-		
+
 		'MMS' => array
 		(
 			'descriptions' => array
@@ -90,7 +90,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			),
 			'default' => self::TYPE_ROAMING_MMS,
 		),
-		
+
 		'Mezinárodní volání' => array
 		(
 			'description_prefixes' => array
@@ -102,7 +102,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			),
 			'default' => self::TYPE_ROAMING_CALL,
 		),
-		
+
 		'Národní volání' => array
 		(
 			'descriptions' => array
@@ -115,17 +115,17 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			),
 			'default' => self::TYPE_CALL,
 		),
-		
+
 		'Paušální měsíční poplatky' => array
 		(
 			'default' => self::TYPE_PAY
 		),
-		
+
 		'Poplatek za uživatele' => array
 		(
 			'default' => self::TYPE_PAY
 		),
-		
+
 		'Používání služeb' => array
 		(
 			'descriptions' => array
@@ -149,7 +149,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			),
 			'default' => self::TYPE_PAY
 		),
-		
+
 		'Premium SMS' => array
 		(
 			'descriptions' => array
@@ -164,12 +164,12 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			),
 			'default' => self::TYPE_THIRDPARTY_PAY
 		),
-		
+
 		'Roamingové volání' => array
 		(
 			'default' => self::TYPE_ROAMING_CALL,
 		),
-		
+
 		'SMS' => array
 		(
 			'descriptions' => array
@@ -185,27 +185,27 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 			),
 			'default' => self::TYPE_ROAMING_SMS,
 		),
-		
+
 		'Vnitrofiremní volání' => array
 		(
 			'default' => self::TYPE_VPN_CALL,
 		),
-		
+
 		'Volání na barevné linky' => array
 		(
 			'default' => self::TYPE_CALL,
 		),
-		
+
 		'Zvýhodněné destinace' => array
 		(
 			'default' => self::TYPE_PAY,
 		),
 	);
-	
+
 	const SERVICE_DELIMETER = ' - ';
-	
+
 	const TOTAL_SUM_DESCRIPTION = 'Účtováno celkem za Používání služeb a ostatní poplatky';
-	
+
 	private static $roaming_types = array
 	(
 		self::TYPE_ROAMING_CALL,
@@ -214,27 +214,27 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 		self::TYPE_ROAMING_MMS,
 		self::TYPE_ROAMING_SMS,
 	);
-	
+
 	private static $internet_types = array
 	(
 		self::TYPE_INTERNET,
 		self::TYPE_ROAMING_INTERNET
 	);
-	
+
 	private static $str_lists = array();
-	
+
 	private static function get_type($line, $description)
 	{
 		if (array_key_exists($line, self::$type_rules))
 		{
 			$rules = self::$type_rules[$line];
-			
+
 			if (array_key_exists('descriptions', $rules) &&
 				array_key_exists($description, $rules['descriptions']))
 			{
 				return $rules['descriptions'][$description];
 			}
-			
+
 			if (array_key_exists('description_prefixes', $rules))
 			{
 				foreach ($rules['description_prefixes'] as $prefix => $type)
@@ -243,7 +243,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 						return $type;
 				}
 			}
-			
+
 			if (array_key_exists('description_regexps', $rules))
 			{
 				foreach ($rules['description_regexps'] as $regexp => $type)
@@ -252,19 +252,19 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 						return $type;
 				}
 			}
-			
+
 			if (array_key_exists('default', $rules))
 				return $rules['default'];
 		}
-		
+
 		return self::TYPE_PAY;
 	}
-	
+
 	private static function is_roaming($type)
 	{
 		return in_array($type, self::$roaming_types);
 	}
-	
+
 	private static function is_internet($type)
 	{
 		return in_array($type, self::$internet_types);
@@ -283,55 +283,55 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
     public static function parse($text, $integrity_test_enabled = TRUE)
     {
 		set_time_limit(0);
-		
+
 		$xml = simplexml_load_string($text);
-		
+
 		self::$str_lists = array();
 		foreach ($xml->str_list as $str_list)
-		{	
+		{
 			self::$str_lists[(string) $str_list->id] = trim((string) $str_list->str);
 		}
-		
+
 		$to_date = self::get_date(
 			$xml->Customer->to_date
 		);
-		
+
 		$bill_data = new Bill_Data();
-		
+
 		$bill_data->date_of_issuance = $to_date;
-		
+
 		$bill_data->billing_period_from = self::get_date(
 			$xml->Customer->from_date
 		);
-		
+
 		$bill_data->billing_period_to = $to_date;
-		
+
 		$bill_data->specific_symbol = (string) $xml->Customer->wallet_id;
 		$bill_data->variable_symbol = (string) $xml->Customer->invoice_number;
-		
+
 		$total_sum_cost = 0;
 		$total_sum_cost_tax = 0;
-		
+
 		$iterators = array
 		(
 			"dur",
 			"service_detail",
 			"bill_sum"
 		);
-		
+
 		foreach ($iterators as $iterator)
 		{
 			foreach ($xml->$iterator as $item)
-			{	
+			{
 				$phone_number = (string) $item->pA;
-				
+
 				if ($phone_number == "999999999999999")
 					continue;
-				
+
 				$line = self::get_string($item->pLine);
-				
+
 				$description = self::get_string($item->service);
-				
+
 				if ($line == "")
 				{
 					if ($description == self::TOTAL_SUM_DESCRIPTION)
@@ -339,27 +339,27 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 						$total_sum_cost += (double) $item->cost;
 						$total_sum_cost_tax += (double) $item->cost_tax;
 					}
-					
+
 					continue;
 				}
-				
+
 				$type = self::get_type($line, $description);
-				
+
 				$service = self::get_service($type);
-				
+
 				$number = (string) $item->pB;
-				
+
 				if ($type == self::TYPE_THIRDPARTY_PAY &&
 					preg_match('/^([0-9]+)([^0-9]+)$/', $number, $matches))
 				{
 					$number = $matches[1];
 					$description = $matches[2];
 				}
-				
+
 				$service->number = $number;
-				
+
 				$service->group = self::get_string($item->pGroup);
-				
+
 				$service->line = $line;
 
 				if (self::is_roaming($type))
@@ -373,9 +373,9 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				}
 
 				$service->description = $description;
-				
+
 				$event_date = (string) $item->event_date;
-				
+
 				if ($event_date != "")
 					$service->date_time = self::get_date($event_date);
 				else
@@ -390,7 +390,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				$service->price_tax = (double) $item->cost_tax;
 
 				$service->period = period::NO_PERIOD;
-				
+
 				try
 				{
 					$services = $bill_data->get_bill_number($phone_number);
@@ -407,7 +407,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				$bill_data->set_bill_number($phone_number, $services);
 			}
 		}
-		
+
 		$phone_list = array();
 		foreach ($xml->phone_list as $phone)
 		{
@@ -417,51 +417,39 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				'price_tax' => (double) $phone->cost_tax
 			);
 		}
-		
+
 		$total_price = 0;
 		$total_price_tax = 0;
 		$total_tax_base = 0;
-		
+
 		foreach ($bill_data->bill_numbers as $phone_number => $bill_number)
 		{
 			$price = $bill_number->get_price();
 			$price_tax = $bill_number->get_price_tax();
-			
+
 			if ($phone_number && $integrity_test_enabled)
 			{
 				if (!array_key_exists($phone_number, $phone_list))
 				{
 					throw new Exception(__("Some phones wasn't finded ").$phone_number);
 				}
-				
-				if (abs(floor($price) - floor($phone_list[$phone_number]['price'])) > 1 ||
-					abs(floor($price_tax) - floor($phone_list[$phone_number]['price_tax'])) > 1)
-				{
-					throw new Exception(__("Some costs are not equal."));
-				}
 			}
-			
+
 			$total_price += $price;
 			$total_price_tax += $price_tax;
-			
+
 			$total_tax_base += $bill_number->get_tax_base();
-			
+
 			if ($phone_number == "")
 			{
 				$total_sum_cost += $price;
 				$total_sum_cost_tax += $price_tax;
 			}
 		}
-		
-		if (abs(floor($total_sum_cost) - floor($total_price)) > 2 ||
-			abs(floor($total_sum_cost_tax) - floor($total_price_tax)) > 2)
-		{
-			throw new Exception(__("Some costs are not equal."));
-		}
-		
+
 		$bill_data->total_price = $total_price;
 		$bill_data->dph = ($total_price_tax - $total_price);
-		
+
 		if ($total_tax_base)
 		{
 			$bill_data->dph_rate = round(
@@ -473,17 +461,17 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 
 		return $bill_data;
     }
-	
+
 	private static function get_string($id)
 	{
 		$id = (string) $id;
-		
+
 		if (array_key_exists($id, self::$str_lists))
 			return self::$str_lists[$id];
 		else
 			return "";
 	}
-	
+
 	private static function get_date($date, $input_format = 'Y-m-d\TH:i:s')
 	{
 		return DateTime::createFromFormat(
@@ -540,10 +528,10 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				throw new Exception('Invalid type');
 				break;
 		}
-		
+
 		return $service;
 	}
-	
+
 	private static function add_service(Services $services, $service, $type)
 	{
 		switch ($type)
@@ -603,7 +591,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 				throw new Exception('Invalid type');
 				break;
 		}
-		
+
 		return $services;
 	}
 }

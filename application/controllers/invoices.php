@@ -2,13 +2,13 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 require_once APPPATH."libraries/dbase/Dbase_Table.php";
@@ -26,13 +26,13 @@ class Invoices_Controller extends Controller
 	 * Constructor, only test if finance is enabled
 	 */
 	public function __construct()
-	{		
+	{
 		parent::__construct();
-		
+
 		if (!Settings::get('finance_enabled'))
 			Controller::error (ACCESS);
 	}
-	
+
 	/**
 	 * Index redirects to invoices show all
 	 */
@@ -43,7 +43,7 @@ class Invoices_Controller extends Controller
 
 	/**
 	 * Shows all invoices table
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $limit_results
 	 * @param string $order_by
@@ -52,7 +52,7 @@ class Invoices_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_all(
-			$limit_results = 50, $order_by = 'date_inv', $order_by_direction = 'DESC',
+			$limit_results = 100, $order_by = 'date_inv', $order_by_direction = 'DESC',
 			$page_word = 'page', $page = 1)
 	{
 		// access rights
@@ -66,18 +66,18 @@ class Invoices_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'partner', 'invoice_nr', 'invoice_type', 'note', 'date_inv', 
+			'id', 'partner', 'invoice_nr', 'invoice_type', 'note', 'date_inv',
 			'date_due', 'comments_count', 'price', 'price_vat', 'status', 'notification_count'
 		);
-		
+
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'date_inv';
-		
+
 		if (strtolower($order_by_direction) != 'asc')
 			$order_by_direction = 'desc';
-	
+
 		$filter_form = Invoices_Controller::create_filter_form();
-		
+
 		$invoice_model = new Invoice_Model();
 
 		$total_invoices = $invoice_model->count_all_invoices($filter_form->as_sql());
@@ -86,19 +86,21 @@ class Invoices_Controller extends Controller
 			$sql_offset = 0;
 
 		$invoices = $invoice_model->get_all_invoices(
-			$sql_offset, $limit_results, $order_by, 
+			$sql_offset, $limit_results, $order_by,
 			$order_by_direction, $filter_form->as_sql()
 		);
-		
+
 		// path to form
-		$path = Config::get('lang') . '/invoices/show_all/' . $limit_results . '/'
+		$path = $limit_results . '/'
 				. $order_by . '/' . $order_by_direction.'/'
 				. $page_word. '/' . $page;
-		
+
+		$base_url = Config::get('lang') . '/invoices/show_all/' . $path;
+
 		$query_data = $filter_form->as_query_data();
-		
+
 		$query_string = "?".http_build_query($query_data);
-		
+
 		// create grid
 		$grid = new Grid('invoices', '', array
 		(
@@ -108,7 +110,7 @@ class Invoices_Controller extends Controller
 				'selector_increace'			=> 50,
 				'selector_min'				=> 50,
 				'selector_max_multiplier'	=> 10,
-				'base_url'					=> $path,
+				'base_url'					=> $base_url,
 				'uri_segment'				=> 'page',
 				'total_items'				=> $total_invoices,
 				'items_per_page'			=> $limit_results,
@@ -126,17 +128,17 @@ class Invoices_Controller extends Controller
 			$grid->add_new_button('invoices/add', __('Add new invoice'));
 			$grid->add_new_button('invoices/import', __('Import new invoice'));
 		}
-		
+
 		if ($this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
 			$grid->add_new_button('invoices/export_filter/' . $query_string, __('Export'));
 		}
-		
+
 		if (Settings::get('email_enabled') &&
 				$this->acl_check_edit('Invoices_Controller', 'invoices') &&
 				$this->acl_check_new('Email_queues_Controller', 'email_queue'))
 		{
-			$grid->add_new_button('invoices/send_invoice/' . $query_string, 
+			$grid->add_new_button('invoices/send/0/' . $path . '/' . $query_string,
 									__('Send selected'));
 		}
 
@@ -145,7 +147,7 @@ class Invoices_Controller extends Controller
 			$grid->add_new_button('notifications/invoices'.$query_string,
 										__('Activate not paid notification'));
 		}
-		
+
 		if ($this->acl_check_edit('Invoices_Controller', 'invoices'))
 		{
 			$grid->add_new_button(
@@ -158,49 +160,51 @@ class Invoices_Controller extends Controller
 				help::hint('invoices_update_statuses')
 			);
 		}
-		
+
 		$grid->order_field('id');
-		
+
 		$grid->order_callback_field('partner_name')
 				->label('Partner')
 				->callback('callback::partner_field');
-		
+
 		$grid->order_field('invoice_nr')
 				->label('Invoice number');
-		
+
 		$grid->order_callback_field('invoice_type')
 				->label('Invoice type')
 				->callback('callback::invoice_type_field');
-		
+
 		$grid->order_callback_field('text')
 				->label('Text');
-		
+
 		$grid->order_field('date_inv')
 				->label('Date of issue');
-		
+
 		$grid->order_field('date_due')
 				->label('Due date');
-		
-		$grid->order_callback_field('comments_count')
+
+		$grid->order_callback_field('items_count')
 				->label('items count')
-				->callback('callback::comments_field');
-		
+				->callback('callback::items_count_field')
+				->class('center');
+
 		$grid->order_callback_field('price')
 				->callback('callback::money');
-		
+
 		$grid->order_callback_field('price_vat')
 				->label('price vat')
 				->callback('callback::money', 'round');
-		
+
 		$grid->order_callback_field('status')
 				->label('status')
 				->callback('callback::invoice_status_field');
 
 		$grid->order_field('notification_count')
-				->label('Not paid notifications');
-		
+				->label('Not paid notifications')
+				->class('center');
+
 		$actions = $grid->grouped_action_field();
-		
+
 		// access control
 		if ($this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
@@ -237,7 +241,7 @@ class Invoices_Controller extends Controller
 						->url('invoices/delete')
 						->class('delete_link');
 		}
-		
+
 		$grid->datasource($invoices);
 
 		$view = new View('main');
@@ -251,7 +255,7 @@ class Invoices_Controller extends Controller
 
 	/**
 	 * Shows members invoices
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $member_id
 	 * @param integer $limit_results
@@ -261,7 +265,7 @@ class Invoices_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_by_member(
-			$member_id = null, $limit_results = 200, $order_by = 'date_inv', 
+			$member_id = null, $limit_results = 200, $order_by = 'date_inv',
 			$order_by_direction = 'DESC', $page_word = null, $page = 1)
 	{
 		$member = new Member_Model($member_id);
@@ -283,13 +287,13 @@ class Invoices_Controller extends Controller
 			'id', 'invoice_nr', 'note', 'date_inv', 'date_due',
 			'comments_count', 'price', 'price_vat', 'status', 'notification_count'
 		);
-		
+
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'date_inv';
-		
+
 		if (strtolower($order_by_direction) != 'asc')
 			$order_by_direction = 'desc';
-		
+
 		if ($this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
 			$total_invoices = ORM::factory ('invoice')
@@ -303,32 +307,32 @@ class Invoices_Controller extends Controller
 								->where ('status <>', Invoice_Model::STATUS_CREATED)
 								->count_all ();
 		}
-		
+
 		if (($sql_offset = ($page - 1) * $limit_results) > $total_invoices)
 			$sql_offset = 0;
-		
+
 		$invoice_model = new Invoice_Model();
-		
+
 		if ($this->acl_check_view('Invoices_Controller', 'invoices'))
 		{
-			$invoices = $invoice_model->get_members_invoices($member->id, $sql_offset, 
-																$limit_results, $order_by, 
+			$invoices = $invoice_model->get_members_invoices($member->id, $sql_offset,
+																$limit_results, $order_by,
 																$order_by_direction
 			);
 		}
 		else
 		{
-			$invoices = $invoice_model->get_members_sent_invoices($member->id, $sql_offset, 
-																	$limit_results, $order_by, 
+			$invoices = $invoice_model->get_members_sent_invoices($member->id, $sql_offset,
+																	$limit_results, $order_by,
 																	$order_by_direction
 			);
 		}
 
 		// path to form
-		$path = Config::get('lang') . '/invoices/show_by_member/' . $member->id . 
-				'/' . $limit_results . '/' . $order_by . '/' . 
+		$path = Config::get('lang') . '/invoices/show_by_member/' . $member->id .
+				'/' . $limit_results . '/' . $order_by . '/' .
 				$order_by_direction.'/'	. $page_word. '/' . $page;
-		
+
 		// create grid
 		$grid = new Grid('invoices', '', array
 		(
@@ -347,41 +351,41 @@ class Invoices_Controller extends Controller
 				'order_by_direction'		=> $order_by_direction,
 				'limit_results'				=> $limit_results
 		));
-		
+
 		$grid->order_field('id');
-		
+
 		$grid->order_field('invoice_nr')
 				->label('Invoice number');
-		
+
 		$grid->order_callback_field('note')
 				->label('Description');
-		
+
 		$grid->order_field('date_inv')
 				->label('Date of issue');
-		
+
 		$grid->order_field('date_due')
 				->label('Due date');
-		
+
 		$grid->order_callback_field('comments_count')
 				->label('items count')
 				->callback('callback::comments_field');
-		
+
 		$grid->order_callback_field('price')
 				->callback('callback::money');
-		
+
 		$grid->order_callback_field('price_vat')
 				->label('price vat')
 				->callback('callback::money', 'round');
-		
+
 		$grid->order_callback_field('status')
 				->label('status')
 				->callback('callback::invoice_status_field');
 
 		$grid->order_field('notification_count')
 				->label('Not paid notifications');
-		
+
 		$actions = $grid->grouped_action_field();
-		
+
 		// access control
 		if ($this->acl_check_view('Invoices_Controller', 'invoices', $member->id))
 		{
@@ -408,7 +412,7 @@ class Invoices_Controller extends Controller
 						->url('invoices/delete')
 						->class('delete_link');
 		}
-		
+
 		$grid->datasource($invoices);
 
 		// breadcrumbs navigation
@@ -419,7 +423,7 @@ class Invoices_Controller extends Controller
 						$member,
 						$this->acl_check_view('Members_Controller','members', $member->id))
 				->text('Issued invoices');
-		
+
 		$view = new View('main');
 		$view->title = __('Issued invoice list of member');
 		$view->breadcrumbs = $breadcrumbs->html();
@@ -428,15 +432,15 @@ class Invoices_Controller extends Controller
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Shows one invoice
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $invoice_id	id of inoice to show
 	 */
 	public function show($invoice_id = NULL)
-	{		
+	{
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice_id || !$invoice->id)
@@ -445,7 +449,7 @@ class Invoices_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
-		
+
 		$partner = NULL;
 		if ($invoice->member_id)
 			$partner = $invoice->member;
@@ -462,37 +466,37 @@ class Invoices_Controller extends Controller
 
 
 		$grid->order_field('id');
-		
+
 		$grid->order_field('name');
 
 		$grid->order_field('code');
-		
+
 		$grid->order_callback_field('vat_rate_perc')
 				->label('VAT rate')
 				->callback('callback::percent');
-		
+
 		$grid->order_callback_field('price')
 				->callback('callback::price');
-		
+
 		$grid->order_callback_field('vat_included')
 				->label('VAT included')
 				->callback('callback::boolean');
-		
+
 		$grid->order_field('quantity');
-		
+
 		$grid->order_callback_field('total_price')
 				->callback('callback::price');
-		
+
 		$grid->order_callback_field('total_vat')
 				->label('Total VAT')
 				->callback('callback::price');
-		
+
 		$grid->order_callback_field('total_price_vat')
 				->label('total price with vat')
 				->callback('callback::price');
-		
+
 		$actions = $grid->grouped_action_field();
-		
+
 		// access control
 		if ($this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 		{
@@ -520,12 +524,12 @@ class Invoices_Controller extends Controller
 
 		//set up links
 		$links = array();
-		
+
 		$links[] = html::anchor(
 			'invoices/export_single/' . $invoice->id,
 			__('Export')
 		);
-		
+
 		if ($invoice->status == Invoice_Model::STATUS_CREATED &&
 				$this->acl_check_edit('Invoices_Controller', 'invoices'))
 		{
@@ -533,24 +537,24 @@ class Invoices_Controller extends Controller
 				'invoices/edit/' . $invoice->id,
 				__('Edit')
 			);
-			
+
 			$links[] = html::anchor(
 				'invoices/delete/' . $invoice->id,
 				__('Delete'),
 				array('class' => 'delete_link')
 			);
 		}
-		
+
 		if (Settings::get('email_enabled'))
 		{
 			if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
 			{
 				$links[] = html::anchor(
-					'invoices/send_invoice/' . $invoice->id,
+					'invoices/send/' . $invoice->id,
 					__('Send')
 				);
 			}
-			
+
 			if ($this->acl_check_view('Email_queues_Controller', 'email_queue'))
 			{
 				$links[] = html::anchor(
@@ -560,7 +564,7 @@ class Invoices_Controller extends Controller
 				);
 			}
 		}
-		
+
 		if ($this->acl_check_view('Accounts_Controller', 'transfers'))
 		{
 			$links[] = html::anchor(
@@ -578,7 +582,7 @@ class Invoices_Controller extends Controller
 				array ('class' => 'popup_link')
 			);
 		}
-		
+
 		$grid->datasource($invoice_items);
 
 		// breadcrumbs
@@ -586,18 +590,18 @@ class Invoices_Controller extends Controller
 				->link('invoices/show_all', 'Invoices',
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
 				->text($invoice);
-		
+
 		$total_price = $invoice->get_total_price();
-		
+
 		$total_vat = $invoice->get_total_vat();
-		
+
 		$total_price_vat = $invoice->get_total_price_vat();
-		
+
 		$rounded_price = Invoice_Model::get_rounded_price(
 			$total_price_vat,
 			$invoice->rounding_type
 		);
-		
+
 		$rounding_amount = round ($rounded_price - $total_price_vat, 2);
 
 		$view = new View('main');
@@ -617,10 +621,10 @@ class Invoices_Controller extends Controller
 		$view->content->rounded_price = $rounded_price;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Adds new invoice
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function add()
@@ -628,7 +632,7 @@ class Invoices_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new('Invoices_Controller', 'invoices'))
 			Controller::Error(ACCESS);
-		
+
 		$types = array
 		(
 			NULL => '---- ' . __('Select type') . ' -----'
@@ -638,7 +642,7 @@ class Invoices_Controller extends Controller
 		$arr_countries = ORM::factory('country')
 			->where('enabled', 1)
 			->select_list('id', 'country_name');
-		
+
 		//members
 		$arr_members = array
 		(
@@ -648,54 +652,54 @@ class Invoices_Controller extends Controller
 		//get options for sequences dropdown
 		$sequence_model = new Sequence_Model();
 		$sequences = $sequence_model->get_active_sequences(Sequence_Model::TYPE_INVOICE);
-		
+
 		$arr_sequences = array
 		(
 			NULL => '----- ' . __('Select sequence') . ' -----'
 		);
-		
+
 		foreach ($sequences as $sequence)
 		{
-			$arr_sequences[$sequence->id] = $sequence->name . ' (' . 
+			$arr_sequences[$sequence->id] = $sequence->name . ' (' .
 											$sequence->prefix . ')';
 		}
-		
+
 		//get options for account assignment dropdown
 		$account_assignments = array
 		(
 			NULL => '----- ' . __('No accounting') . ' -----'
 		) + ORM::factory('account_assignment')->select_list();
-		
+
 		$orders = array
 		(
 			NULL => '----- ' . __('Select order') . ' -----'
 		) + ORM::factory('order')->select_list();
-		
+
 		// creates form
-		
+
 		$this->form = new Forge('invoices/add');
 
 		$this->form->group('Basic information');
-		
+
 		$this->form->dropdown('invoice_type')
 				->label('Invoice type')
 				->style('width:200px')
 				->options($types)
 				->rules('required');
-		
+
 		$this->form->dropdown('sequence_id')
 				->label('Sequence')
 				->style('width:200px')
 				->options($arr_sequences)
 				->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE)
 				->rules('required');
-		
+
 		$this->form->dropdown('account_assignment_id')
 				->label('Account assignment')
 				->style('width:200px')
 				->options($account_assignments)
 				->add_button('account_assignments');
-		
+
 		$this->form->dropdown('order_id')
 				->label('Order2')
 				->style('width:200px')
@@ -706,165 +710,165 @@ class Invoices_Controller extends Controller
 				->label('Payment method')
 				->style('width:200px')
 				->options(Invoice_Model::payment_methods());
-		
+
 		$this->form->dropdown('rounding_type')
 				->label('Rounding')
 				->style('width:200px')
 				->options(Invoice_Model::rounding_types())
 				->selected(Settings::get('default_rounding'));
-		
+
 		$this->form->input('bank')
 				->label('Bank account name');
-		
+
 		$this->form->input('swift')
 				->label('SWIFT');
-		
+
 		$this->form->input('iban')
 				->label('IBAN');
-		
+
 		$this->form->input('account_nr')
 				->label('Account number')
 				->rules('valid_bank_account')
 				->callback(array($this, 'transfer_info_required'));
-		
+
 		$this->form->checkbox('var_sym_auto')
 				->label('Automatically fill in variable symbol')
 				->checked(true);
-				
+
 		$this->form->input('var_sym')
 				->label('Variable symbol')
 				->rules('length[1,9]|valid_digit')
 				->callback(array($this, 'var_sym_required'));
-		
+
 		$this->form->input('spec_sym')
 				->label('Specific symbol')
 				->rules('valid_digit');
-		
+
 		$this->form->input('con_sym')
 				->label('Constant symbol')
 				->rules('length[1,4]|valid_digit');
-		
+
 		$this->form->date('date_inv')
 				->label('Date of issue')
 				->years(date('Y') - 5, date('Y'))
 				->rules('required');
-		
+
 		$this->form->date('date_due')
 				->label('Due date')
 				->years(date('Y') - 5, date('Y') + 5)
 				->rules('required')
-				->value(strtotime(date('Y-m-d') . ' + ' . 
-									Settings::get('invoice_due_days') . 
+				->value(strtotime(date('Y-m-d') . ' + ' .
+									Settings::get('invoice_due_days') .
 									' days'));
-		
+
 		$this->form->date('date_vat')
 				->label('Date vat')
 				->years(date('Y') - 5, date('Y') + 5)
 				->callback(array($this, 'valid_vat_date'))
 				->rules('required');
-		
+
 		$this->form->radio('vat')
 				->label('VAT')
 				->options(arr::bool())
 				->default(1);
-		
+
 		$this->form->input('discount')
 				->label(__('Discount') . ' (%%)')
 				->rules('length[1,5]|valid_range|valid_numeric')
 				->value(0);
-		
+
 		$this->form->input('order_nr')
 				->label('Order number')
 				->rules('length[1,40]|valid_digit');
-		
+
 		$this->form->input('currency')
 				->rules('required|length[3,3]')
 				->value(Settings::get('currency'));
-		
+
 		$this->form->input('text')
 				->rules('length[3,240]');
-		
+
 		$this->form->textarea('note');
-		
+
 		$this->form->group('')
 				->label(__('Contact information'));
-		
+
 		$this->form->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
 				->style('width:200px');
-		
+
 		$this->form->input('partner_company')
 				->label('Company')
 				->rules('length[3,100]')
 				->callback(array($this, 'company_or_name_required'));
-		
+
 		$this->form->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
 				->callback(array($this, 'company_or_name_required'));
-		
+
 		$this->form->input('partner_street')
 				->label('Street')
 				->rules('length[3,30]|required');
-		
+
 		$this->form->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]|required');
-		
+
 		$this->form->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]|required');
-		
+
 		$this->form->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]|required');
-		
+
 		$this->form->dropdown('partner_country')
 				->label('Country')
 				->options($arr_countries)
 				->style('width:200px')
 				->rules('required');
-		
+
 		$this->form->input('organization_identifier')
 				->rules('length[3,20]');
-		
+
 		$this->form->input('vat_organization_identifier')
 				->rules('length[3,30]');
-		
+
 		$this->form->input('phone_number')
 				->rules('valid_phone');
-		
+
 		$this->form->input('email');
-		
+
 		$this->form->submit('Add');
 
 		//if form is validated
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-			
+
 			// creates new Invoice
 			$invoice = new Invoice_Model();
 
 			try
 			{
 				$invoice->transaction_start();
-				
+
 				$sequence = new Sequence_Model($form_data['sequence_id']);
-				
+
 				if (!$sequence->id)
 				{
 					throw new Exception('Error - unable to find sequence');
 				}
-			
+
 				$invoice_nr = $sequence->get_sequence_number();
 
 				if(!$invoice_nr)
 				{
 					throw new Exception('Error - unable to get a number from sequence');
 				}
-				
+
 				$invoice->sequence_id = $sequence->id;
 				$invoice->invoice_type = $form_data['invoice_type'];
 				$invoice->rounding_type = $form_data['rounding_type'];
@@ -934,17 +938,17 @@ class Invoices_Controller extends Controller
 				$invoice = self::add_association_info($invoice);
 
 				$invoice->save_throwable();
-				
+
 				$invoice->transaction_commit();
-				
+
 				status::success('Invoice has been successfully added.');
-				
+
 				$this->redirect('show', $invoice->id);
 			}
 			catch (Exception $e)
 			{
 				$invoice->transaction_rollback();
-				
+
 				status::error('Error - cannot add invoice.');
 				$this->redirect('show_all');
 			}
@@ -966,10 +970,10 @@ class Invoices_Controller extends Controller
 			$view->render(TRUE);
 		}
 	}
-	
+
 	/**
 	 * Edits invoice
-	 * 
+	 *
 	 * @param integer $invoice_id	id of invoice to edit
 	 */
 	public function edit($invoice_id = NULL)
@@ -982,11 +986,11 @@ class Invoices_Controller extends Controller
 
 		if (!$invoice_id || !$invoice->id)
 			Controller::error (PARAMETER);
-		
+
 		//cannot edit paid/sent invoices
 		if ($invoice->status != Invoice_Model::STATUS_CREATED)
 			Controller::error (PARAMETER);
-		
+
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
@@ -995,105 +999,105 @@ class Invoices_Controller extends Controller
 		// countries
 		$arr_countries = ORM::factory('country')->where('enabled', 1)
 												->select_list('id', 'country_name');
-		
+
 		//get options for account assignment dropdown
 		$account_assignments = array
 		(
 			NULL => __('No accounting')
 		) + ORM::factory('account_assignment')->select_list();
-		
+
 		$orders = array
 		(
 			NULL => '----- ' . __('Select order') . ' -----'
 		) + ORM::factory('order')->select_list();
-		
+
 		//var sym
 		if (Sequence_Model::get_variable_symbol_from_number($invoice->invoice_nr) == $invoice->var_sym)
 			$var_sym_auto = true;
-		else 
+		else
 			$var_sym_auto = false;
-		
+
 		// creates form
 		$this->form = new Forge();
 
 		$this->form->group('Basic information');
-		
+
 		$this->form->dropdown('account_assignment_id')
 				->label('Account assignment')
 				->options($account_assignments)
 				->style('width:200px')
 				->selected($invoice->account_assignment_id)
 				->add_button('account_assignments');
-		
+
 		$this->form->dropdown('order_id')
 				->label('Order2')
 				->style('width:200px')
 				->selected($invoice->order_id)
 				->options($orders)
 				->add_button('orders');
-		
+
 		$this->form->dropdown('payment_method')
 				->label('Payment method')
 				->style('width:200px')
 				->options(Invoice_Model::payment_methods())
 				->selected($invoice->payment_method);
-		
+
 		$this->form->dropdown('rounding_type')
 				->label('Rounding')
 				->style('width:200px')
 				->options(Invoice_Model::rounding_types())
 				->selected($invoice->rounding_type);
-		
+
 		$this->form->input('bank')
 				->label(__('Bank account name') . ':')
 				->value($invoice->bank);
-		
+
 		$this->form->input('swift')
 				->label(__('SWIFT') . ':')
 				->value($invoice->swift);
-		
+
 		$this->form->input('iban')
 				->label(__('IBAN') . ':')
 				->value($invoice->iban);
-		
+
 		$this->form->input('account_nr')
 				->label(__('Account number') . ':')
 				->rules('valid_bank_account')
 				->value($invoice->account_nr)
 				->callback(array($this, 'transfer_info_required'));
-		
+
 		$this->form->checkbox('var_sym_auto')
 				->label('automatically fill in variable symbol')
 				->checked($var_sym_auto);
-				
+
 		$this->form->input('var_sym')
 				->label('Variable symbol')
 				->rules('length[1,9]|valid_digit')
 				->callback(array($this, 'var_sym_required'))
 				->value($invoice->var_sym);
-		
+
 		$this->form->input('spec_sym')
 				->label(__('Specific symbol') . ':')
 				->rules('valid_digit')
 				->value($invoice->spec_sym);
-		
+
 		$this->form->input('con_sym')
 				->label(__('Constant symbol') . ':')
 				->rules('length[1,4]|valid_digit')
 				->value($invoice->con_sym);
-		
+
 		$this->form->date('date_inv')
 				->label(__('Date of issue') . ':')
 				->years(date('Y') - 5, date('Y') + 5)
 				->rules('required')
 				->value(strtotime($invoice->date_inv));
-		
+
 		$this->form->date('date_due')
 				->label(__('Due date') . ':')
 				->years(date('Y') - 5, date('Y') + 5)
 				->rules('required')
 				->value(strtotime($invoice->date_due));
-		
+
 		$this->form->date('date_vat')
 				->label(__('Date vat') . ':')
 				->years(date('Y', strtotime($invoice->date_vat)),
@@ -1103,96 +1107,96 @@ class Invoices_Controller extends Controller
 				->rules('required')
 				->callback(array($this, 'valid_vat_date'))
 				->value(strtotime($invoice->date_vat));
-		
+
 		$this->form->radio('vat')
 				->label(__('VAT') . ':')
 				->options(arr::bool())
 				->default($invoice->vat);
-		
+
 		$this->form->input('discount')
 				->label(__('Discount') . ' (%%)')
 				->rules('length[1,5]|valid_range|valid_numeric')
 				->value($invoice->discount * 100);
-		
+
 		$this->form->input('order_nr')
 				->label(__('Order number') . ':')
 				->rules('length[1,40]|valid_numeric')
 				->value($invoice->order_nr);
-		
+
 		$this->form->input('currency')
 				->label(__('Currency') . ':')
 				->rules('required|length[3,3]')
 				->value($invoice->currency);
-		
+
 		$this->form->input('text')
 				->rules('length[3,240]')
 				->value($invoice->text);
-		
+
 		$this->form->textarea('note')
 				->value($invoice->note);
 
 		$this->form->group('Contact information');
-		
+
 		$this->form->dropdown('member_id')
 				->label(__('Member') . ':')
 				->style('width:200px')
 				->options($arr_members)
 				->selected($invoice->member_id);
-		
+
 		$this->form->input('partner_company')
 				->label('Company')
 				->rules('length[3,100]')
 				->value($invoice->partner_company)
 				->callback(array($this, 'company_or_name_required'));
-		
+
 		$this->form->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
 				->value($invoice->partner_name)
 				->callback(array($this, 'company_or_name_required'));
-		
+
 		$this->form->input('partner_street')
 				->label('Street')
 				->rules('length[3,30]|required')
 				->value($invoice->partner_street);
-		
+
 		$this->form->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]|required')
 				->value($invoice->partner_street_number);
-		
+
 		$this->form->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]|required')
 				->value($invoice->partner_town);
-		
+
 		$this->form->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]|required')
 				->value($invoice->partner_zip_code);
-		
+
 		$this->form->dropdown('partner_country')
 				->label('Country')
 				->style('width:200px')
 				->options($arr_countries)
 				->rules('required')
 				->selected($invoice->partner_country_id);
-		
+
 		$this->form->input('organization_identifier')
 				->rules('length[3,20]')
 				->value($invoice->partner_organization_identifier);
-		
+
 		$this->form->input('vat_organization_identifier')
 				->rules('length[3,30]')
 				->value($invoice->partner_vat_organization_identifier);
-		
+
 		$this->form->input('phone_number')
 				->rules('valid_phone')
 				->value($invoice->partner_phone_number);
-		
+
 		$this->form->input('email')
 				->value($invoice->partner_email);
-		
+
 		$this->form->submit('Edit');
 
 		// if form is validated
@@ -1203,7 +1207,7 @@ class Invoices_Controller extends Controller
 			try
 			{
 				$invoice->transaction_start();
-				
+
 				if (!empty($form_data['member_id']))
 					$invoice->member_id = $form_data['member_id'];
 				else
@@ -1239,7 +1243,7 @@ class Invoices_Controller extends Controller
 
 				if (!empty($form_data['order_nr']))
 					$invoice->order_nr = $form_data['order_nr'];
-				else 		
+				else
 					$invoice->order_nr = null;
 
 				$invoice->partner_street = $form_data['partner_street'];
@@ -1287,19 +1291,19 @@ class Invoices_Controller extends Controller
 				$invoice->order_id = $form_data['order_id'];
 
 				$invoice->discount = $form_data['discount'] / 100;
-				
+
 				$invoice->save_throwable();
-				
+
 				foreach ($invoice->invoice_items as $invoice_item)
 				{
 					Transfer_Model::update_transfers_for_invoice_item($invoice_item);
 				}
-				
+
 				Transfer_Model::update_rounding_transfer_for_invoice($invoice);
-				
+
 				$invoice->transaction_commit();
-			} 
-			catch (Exception $e) 
+			}
+			catch (Exception $e)
 			{
 				$invoice->transaction_rollback();
 				status::error('Error - cant update invoice.', $e);
@@ -1307,7 +1311,7 @@ class Invoices_Controller extends Controller
 			}
 
 			status::success('Invoice has been successfully updated.');
-			
+
 			url::redirect('invoices/show_all');
 		}
 
@@ -1328,10 +1332,10 @@ class Invoices_Controller extends Controller
 		$view->content->form = $this->form->html();
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Deletes invoice
-	 * 
+	 *
 	 * @param integer $invoice_id id of invoice to delete
 	 */
 	public function delete($invoice_id = NULL)
@@ -1339,7 +1343,7 @@ class Invoices_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_delete('Invoices_Controller', 'invoices'))
 			Controller::Error(ACCESS);
-		
+
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice_id || !$invoice->id)
@@ -1348,43 +1352,43 @@ class Invoices_Controller extends Controller
 		//cannot delete paid/sent invoices
 		if ($invoice->status != Invoice_Model::STATUS_CREATED)
 			Controller::error (PARAMETER);
-		
+
 		try
 		{
 			$invoice->transaction_start();
-					
+
 			foreach ($invoice->invoice_items as $invoice_item)
 			{
 				Transfer_Model::delete_transfers_for_invoice_item($invoice_item);
-				
+
 				$invoice_item->delete_throwable();
-				
+
 				$invoice->remove($invoice_item);
 			}
-			
+
 			$invoice->save_throwable();
-			
+
 			Transfer_Model::delete_rounding_transfer_for_invoice($invoice);
-			
+
 			$invoice->delete_throwable();
-			
+
 			$invoice->transaction_commit();
-			
+
 			// success
 			status::success('Invoice has been successfully deleted.');
-		} 
+		}
 		catch (Exception $e)
 		{
 			$invoice->transaction_rollback();
 			status::error('Error - cannot delete invoice.', $e);
 		}
-		
+
 		url::redirect('invoices/show_all');
 	}
-	
+
 	/**
 	 * Function to import invoice
-	 * 
+	 *
 	 * @author Michal Kliment, Jan Dubina
 	 * @param integer $invoice_template_id	id of type of invoice template (type)
 	 * @param integer $sequence_id	id of sequence
@@ -1394,7 +1398,7 @@ class Invoices_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new('Invoices_Controller', 'invoices'))
 			Controller::Error(ACCESS);
-		
+
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('invoices/show_all', 'Invoices',
@@ -1410,7 +1414,7 @@ class Invoices_Controller extends Controller
 			// invoice template (type) doesn't exist
 			if (!$invoice_template->id && !$sequence->id)
 				Controller::error (PARAMETER);
-			
+
 			// file format is set up
 			switch ($invoice_template->type) {
 				case Invoice_template_Model::TYPE_EFORM:
@@ -1436,12 +1440,12 @@ class Invoices_Controller extends Controller
 			if ($_FILES)
 			{
 				$form = new Validation($_FILES);
-				
+
 				$form->add_rules(
 						'file', 'upload::valid', 'upload::type[' . $type . ']',
 						'upload::size[1M]'
 				);
-				
+
 				if ($form->validate())
 				{
 					// saving file
@@ -1458,14 +1462,14 @@ class Invoices_Controller extends Controller
 							// open html file
 							$file = @fopen($filename, 'r');
 
-							if (!$file) 
+							if (!$file)
 							{
 								status::error('File not specified');
 								url::redirect('invoices/import/' . $invoice_template->id);
 							}
 
 							$text = fread($file, filesize($filename));
-						
+
 							$ext = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
 
 							// parse xml from html
@@ -1473,7 +1477,7 @@ class Invoices_Controller extends Controller
 							{
 								//htmls from pohoda are encoded in CP1250
 								$text = iconv('CP1250', 'UTF-8', $text);
-								
+
 								// get only part from begin tag to end tag
 								if(preg_match(
 										'/(' . $invoice_template->begin_tag .
@@ -1510,9 +1514,9 @@ class Invoices_Controller extends Controller
 						}
 						else
 							$doc->load($filename);
-						
+
 						$xpath = new DOMXPath($doc);
-						
+
 						//add namespaces
 						$namespace = json_decode($invoice_template->namespace, true);
 
@@ -1539,7 +1543,7 @@ class Invoices_Controller extends Controller
 						foreach ($xpath->evaluate($invoice_template->invoices) as $xpath_invoice)
 						{
 							$invoice = new Invoice_Model();
-							$invoice_type = @$xpath->evaluate($invoice_template->invoice_type, 
+							$invoice_type = @$xpath->evaluate($invoice_template->invoice_type,
 												$xpath_invoice);
 
 							if ($invoice_type !== Invoice_Model::TYPE_ISSUED &&
@@ -1555,15 +1559,15 @@ class Invoices_Controller extends Controller
 							$partner_id = null;
 
 							// get partner by organization id
-							$partner_org_id = @$xpath->evaluate($invoice_template->sup_organization_identifier, 
+							$partner_org_id = @$xpath->evaluate($invoice_template->sup_organization_identifier,
 												$xpath_invoice);
-							
+
 							if (!empty($partner_org_id))
 							{
 								$partner = $member_model
 										->where('organization_identifier', $partner_org_id)
 										->find();
-								
+
 								if ($partner->id)
 									$partner_id = $partner->id;
 							}
@@ -1572,22 +1576,22 @@ class Invoices_Controller extends Controller
 							if ($invoice_type === false)
 							{
 								// get customer by organization id
-								$customer_org_id = @$xpath->evaluate($invoice_template->cus_organization_identifier, 
+								$customer_org_id = @$xpath->evaluate($invoice_template->cus_organization_identifier,
 													$xpath_invoice);
 								if (!empty($customer_org_id))
 								{
 									$customer = $member_model
 											->where('organization_identifier', $customer_org_id)
 											->find();
-									
+
 									if ($customer->id)
 										$customer_id = $customer->id;
 								}
 
 								$supplier_id = $partner_id;
-								
+
 								//check if invoice belongs to association
-								if ($supplier_id != Member_Model::ASSOCIATION && 
+								if ($supplier_id != Member_Model::ASSOCIATION &&
 										$customer_id != Member_Model::ASSOCIATION)
 								{
 									unlink($filename);
@@ -1595,11 +1599,11 @@ class Invoices_Controller extends Controller
 									url::redirect('invoices/import/' . $invoice_template->id);
 								}
 
-								$invoice_type = $supplier_id == Member_Model::ASSOCIATION ? 
+								$invoice_type = $supplier_id == Member_Model::ASSOCIATION ?
 													Invoice_Model::TYPE_ISSUED :
 													Invoice_Model::TYPE_RECEIVED;
 							}
-							else 
+							else
 							{
 								if ($invoice_type == Invoice_Model::TYPE_ISSUED)
 								{
@@ -1612,17 +1616,17 @@ class Invoices_Controller extends Controller
 									$customer_id = Member_Model::ASSOCIATION;
 								}
 							}
-							
+
 							$sequence = new Sequence_Model($sequence_id);
-							
+
 							$invoice_nr = $sequence->get_sequence_number();
-			
+
 							if(!$invoice_nr)
 							{
 								Controller::error('Error - unable to get a number from sequence');
 								url::redirect('sequence/show/' . $sequence_id);
 							}
-							
+
 							$invoice->invoice_nr = $invoice_nr;
 							$invoice->sequence_id = $sequence_id;
 							$invoice->invoice_type = $invoice_type;
@@ -1638,14 +1642,14 @@ class Invoices_Controller extends Controller
 							if (!Vat_rates_Controller::check_vat_rates($invoice->date_vat))
 							{
 								unlink($filename);
-								status::error(__('Error - missing VAT rates for invoice vat date') . 
+								status::error(__('Error - missing VAT rates for invoice vat date') .
 												' (' . $invoice->date_vat . ').');
 								url::redirect('invoices/import/');
 							}
-							
+
 							//get payment method
 							$payment_method = @$xpath->evaluate($invoice_template->payment_method, $xpath_invoice);
-							
+
 							if ($invoice_template->type == Invoice_template_Model::TYPE_ED_INV)
 								$invoice->payment_method = Invoice_Model::PM_TRANSFER;
 							elseif ($invoice_template->type == Invoice_template_Model::TYPE_EFORM ||
@@ -1700,24 +1704,24 @@ class Invoices_Controller extends Controller
 							}
 							else
 								$invoice->payment_method = Invoice_Model::PM_NOT_SPECIFIED;
-							
+
 							$var_sym = @$xpath->evaluate($invoice_template->var_sym, $xpath_invoice);
 							if (!empty($var_sym))
 								$invoice->var_sym = $var_sym;
-							
+
 							$con_sym = @$xpath->evaluate($invoice_template->con_sym, $xpath_invoice);
 							if (!empty($con_sym))
 								$invoice->con_sym = $con_sym;
-								
+
 							$spec_sym = @$xpath->evaluate($invoice_template->spec_sym, $xpath_invoice);
 							if (!empty($spec_sym))
 								$invoice->spec_sym = $spec_sym;
-							
+
 							$account_nr = @$xpath->evaluate($invoice_template->account_nr, $xpath_invoice);
 							$invoice->account_nr = valid::bank_account($account_nr) ? $account_nr : null;
 
 							$currency = @$xpath->evaluate($invoice_template->currency, $xpath_invoice);
-							
+
 							if (!empty($currency))
 								$invoice->currency = $currency;
 							else
@@ -1728,7 +1732,7 @@ class Invoices_Controller extends Controller
 							{
 								if (!empty($customer_id))
 									$invoice->member_id = $customer_id;
-								
+
 								$invoice->partner_company = @$xpath->evaluate($invoice_template->cus_company, $xpath_invoice);
 								$invoice->partner_name = @$xpath->evaluate($invoice_template->cus_name, $xpath_invoice);
 								$invoice->partner_town = @$xpath->evaluate($invoice_template->cus_town, $xpath_invoice);
@@ -1752,7 +1756,7 @@ class Invoices_Controller extends Controller
 								$invoice->partner_street_number = $street_number;
 
 								$country_name = @$xpath->evaluate($invoice_template->cus_country, $xpath_invoice);
-								
+
 								if (empty($country_name))
 								{
 									$invoice->partner_country_id = Settings::get('default_country');
@@ -1769,11 +1773,11 @@ class Invoices_Controller extends Controller
 										$invoice->partner_country_id = Settings::get('default_country');
 								}
 							}
-							else 
+							else
 							{
 								if (!empty($supplier_id))
 									$invoice->member_id = $supplier_id;
-								
+
 								$invoice->partner_company = @$xpath->evaluate($invoice_template->sup_company, $xpath_invoice);
 								$invoice->partner_name = @$xpath->evaluate($invoice_template->sup_name, $xpath_invoice);
 								$invoice->partner_town = @$xpath->evaluate($invoice_template->sup_town, $xpath_invoice);
@@ -1797,7 +1801,7 @@ class Invoices_Controller extends Controller
 								$invoice->partner_street_number = $street_number;
 
 								$country_name = @$xpath->evaluate($invoice_template->sup_country, $xpath_invoice);
-								
+
 								if (empty($country_name))
 								{
 									$invoice->partner_country_id = Settings::get('default_country');
@@ -1814,7 +1818,7 @@ class Invoices_Controller extends Controller
 										$invoice->partner_country_id = Settings::get('default_country');
 								}
 							}
-							
+
 							//get association info
 							if ($invoice_template->type == Invoice_template_Model::TYPE_EFORM ||
 									$invoice_template->type == Invoice_template_Model::TYPE_ISDOC)
@@ -1847,7 +1851,7 @@ class Invoices_Controller extends Controller
 									$invoice->assoc_street_number = $street_number;
 
 									$country_name = @$xpath->evaluate($invoice_template->sup_country, $xpath_invoice);
-								
+
 									if (empty($country_name))
 									{
 										$invoice->assoc_country_id = Settings::get('default_country');
@@ -1891,7 +1895,7 @@ class Invoices_Controller extends Controller
 									$invoice->assoc_street_number = $street_number;
 
 									$country_name = @$xpath->evaluate($invoice_template->cus_country, $xpath_invoice);
-								
+
 									if (empty($country_name))
 									{
 										$invoice->assoc_country_id = Settings::get('default_country');
@@ -1909,20 +1913,20 @@ class Invoices_Controller extends Controller
 									}
 								}
 							}
-							else 
+							else
 							{
 								//get association info from db
 								$invoice = self::add_association_info($invoice);
 							}
-							
+
 							if (!$invoice->save())
 								throw new Exception('Failed to save invoice.');
-							
+
 							$items = $xpath->evaluate($invoice_template->items, $xpath_invoice);
 
 							$vat_rate_model = new Vat_rate_Model();
 							$vat_rates = $vat_rate_model->get_active_vat_rates($invoice->date_vat)->as_array();
-							
+
 							//import invoice items
 							if ($items->length != 0)
 							{
@@ -1935,15 +1939,15 @@ class Invoices_Controller extends Controller
 									$invoice_item->quantity = @$xpath->evaluate($invoice_template->item_quantity, $item);
 									$invoice_item->price = @$xpath->evaluate($invoice_template->item_price, $item);
 									$item_vat_rate = @$xpath->evaluate($invoice_template->item_vat, $item);
-									
+
 									if ($invoice_template->type == Invoice_template_Model::TYPE_ED_INV ||
 											$invoice_template->type == Invoice_template_Model::TYPE_ISDOC)
-									//returns vat rate in percents as number 
+									//returns vat rate in percents as number
 									{
 										//eD system invoice has vat rate calculated from price and price with vat
 										if ($invoice_template->type == Invoice_template_Model::TYPE_ED_INV)
 											$item_vat_rate = round($item_vat_rate, 1);
-										
+
 										foreach ($vat_rates as $vat_rate)
 										{
 											if ($vat_rate->vat_rate_perc == $item_vat_rate)
@@ -1956,10 +1960,10 @@ class Invoices_Controller extends Controller
 									}
 									elseif ($invoice_template->type == Invoice_template_Model::TYPE_EFORM ||
 											$invoice_template->type == Invoice_template_Model::TYPE_XML)
-									//returns vat rate as string (none, low, high) 
+									//returns vat rate as string (none, low, high)
 									{
 										$vat_rate_type = null;
-										
+
 										switch ($item_vat_rate) {
 											case 'none':
 												$vat_rate_type = Vat_rate_Model::ZERO_RATE;
@@ -1971,7 +1975,7 @@ class Invoices_Controller extends Controller
 												$vat_rate_type = Vat_rate_Model::STANDARD_RATE;
 												break;
 										}
-										
+
 										foreach ($vat_rates as $vat_rate)
 											if ($vat_rate->type == $vat_rate_type)
 											{
@@ -1983,12 +1987,12 @@ class Invoices_Controller extends Controller
 									$invoice_item->save();
 								}
 							}
-							else	
+							else
 							{
 								if ($invoice_template->type == Invoice_template_Model::TYPE_ISDOC)
 								{
 									$prices = $xpath->evaluate($invoice_template->prices, $xpath_invoice);
-									
+
 									if ($prices->length > 0)
 									{
 										$vat_rates_arr = array();
@@ -2024,12 +2028,12 @@ class Invoices_Controller extends Controller
 									$price_none = @$xpath->evaluate($invoice_template->price_none, $xpath_invoice);
 									$price_low = @$xpath->evaluate($invoice_template->price_low, $xpath_invoice);
 									$price_high = @$xpath->evaluate($invoice_template->price_high, $xpath_invoice);
-									
+
 									$vat_rates_arr = array();
-									
+
 									foreach($vat_rates as $vat_rate)
 										$vat_rates_arr[$vat_rate->type] = $vat_rate->id;
-									
+
 									if (!empty($price_none))
 									{
 										$invoice_item = new Invoice_item_Model();
@@ -2061,11 +2065,11 @@ class Invoices_Controller extends Controller
 									}
 								}
 							}
-							
+
 							//get rounding type
 							$rounding_type = @$xpath->evaluate($invoice_template->rounding_type, $xpath_invoice);
 							$rounding_amount = @$xpath->evaluate($invoice_template->rounding_amount, $xpath_invoice);
-							
+
 							if (!empty($rounding_type))
 							{
 								switch ($rounding_type) {
@@ -2095,12 +2099,12 @@ class Invoices_Controller extends Controller
 										break;
 									case 'down2tenth':
 										$invoice->rounding_type = Invoice_Model::RT_DOWN2TENTH;
-										break;	
+										break;
 									default:
 										$invoice->rounding_type = Invoice_Model::RT_NONE;
 										break;
 								}
-								
+
 								$invoice->save();
 							}
 							elseif (!empty($rounding_amount))
@@ -2109,21 +2113,21 @@ class Invoices_Controller extends Controller
 								$total_price = 0;
 
 								foreach ($invoice->invoice_items as $item)
-									$total_price += money::get_price_with_vat($item->price * $item->quantity, 
-																				$item->vat_included, 
+									$total_price += money::get_price_with_vat($item->price * $item->quantity,
+																				$item->vat_included,
 																				$item->vat_rate->vat_rate);
-								
+
 								$rt = self::get_rounding_type($total_price, $rounding_amount);
-								
+
 								if ($rt != Invoice_Model::RT_NONE)
 								{
 									$invoice->rounding_type = $rt;
-									
+
 									if (!$invoice->save())
 										throw new Exception('Failed to save invoice.');
 								}
 							}
-							
+
 						} //for each invoice
 					}
 					else
@@ -2134,34 +2138,34 @@ class Invoices_Controller extends Controller
 
 						//get an array of field names
 						$fields = Invoice_template_Model::$fields;
-						
+
 						$member_model = new Member_Model();
 						$country_model = new Country_Model();
-						
-						foreach ($records as $record) 
+
+						foreach ($records as $record)
 						{
 							$invoice = new Invoice_Model();
-							
+
 							//link partner to existing member
 							if (array_key_exists($fields['organization_identifier'], $record))
 								if ($record[$fields['organization_identifier']])
 								{
 									$partner = $member_model
-											->where('organization_identifier', 
+											->where('organization_identifier',
 													$record[$fields['organization_identifier']])
 											->find();
-									
+
 									if ($partner && $partner->id)
 										$partner_id = $partner->id;
 								}
-							
+
 							if (!empty($partner_id))
 								$invoice->member_id = $partner_id;
-							
+
 							//get partner info
 							$invoice->partner_company = array_key_exists($fields['company'], $record) ?
 																	$record[$fields['company']] : null;
-							$invoice->partner_name = array_key_exists($fields['name'], $record) ? 
+							$invoice->partner_name = array_key_exists($fields['name'], $record) ?
 																	$record[$fields['name']] : null;
 
 							if (array_key_exists($fields['street'], $record))
@@ -2175,10 +2179,10 @@ class Invoices_Controller extends Controller
 																		$record[$fields['town']] : null;
 							$invoice->partner_zip_code = array_key_exists($fields['zip_code'], $record) ?
 																			$record[$fields['zip_code']] : null;
-							
+
 							$country_name = array_key_exists($fields['country'], $record) ?
 																$record[$fields['country']] : null;
-								
+
 							if (empty($country_name))
 							{
 								$invoice->partner_country_id = Settings::get('default_country');
@@ -2194,7 +2198,7 @@ class Invoices_Controller extends Controller
 								else
 									$invoice->partner_country_id = Settings::get('default_country');
 							}
-							
+
 							$invoice->partner_organization_identifier = array_key_exists($fields['organization_identifier'], $record) ?
 																					$record[$fields['organization_identifier']] : null;
 							$invoice->partner_vat_organization_identifier = array_key_exists($fields['vat_organization_identifier'], $record) ?
@@ -2223,19 +2227,19 @@ class Invoices_Controller extends Controller
 
 							foreach ($assoc_user->contacts as $contact)
 							{
-								if (empty($invoice->assoc_phone_number) && 
+								if (empty($invoice->assoc_phone_number) &&
 										$contact->type == Contact_Model::TYPE_PHONE)
 									$invoice->assoc_phone_number = $contact->value;
 
-								if (empty($invoice->assoc_email) && 
+								if (empty($invoice->assoc_email) &&
 										$contact->type == Contact_Model::TYPE_EMAIL)
 									$invoice->assoc_email = $contact->value;
 							}
-							
+
 							//get payment method
 							$payment_method = array_key_exists($fields['payment_method'], $record) ?
 																$record[$fields['payment_method']] : null;
-							
+
 							switch ($payment_method) {
 								case 'hotově':
 									$invoice->payment_method = Invoice_Model::PM_CASH;
@@ -2259,7 +2263,7 @@ class Invoices_Controller extends Controller
 									$invoice->payment_method = Invoice_Model::PM_NOT_SPECIFIED;
 									break;
 							}
-							
+
 							if (array_key_exists($fields['account_nr'], $record) &&
 									array_key_exists($fields['bank_code'], $record))
 							{
@@ -2268,9 +2272,9 @@ class Invoices_Controller extends Controller
 								$invoice->account_nr = valid::bank_account($account_nr) ?
 																			$account_nr : null;
 							}
-							
+
 							$sequence = new Sequence_Model($sequence_id);
-							
+
 							$invoice->sequence_id = $sequence->id;
 							$invoice->invoice_nr = $sequence->get_sequence_number();
 							$invoice->invoice_type = $invoice_template->invoice_type;
@@ -2292,33 +2296,33 @@ class Invoices_Controller extends Controller
 							$invoice->note = array_key_exists($fields['note'], $record) ?
 																$record[$fields['note']] : null;
 
-							if (array_key_exists($fields['currency'], $record) && 
+							if (array_key_exists($fields['currency'], $record) &&
 									$record[$fields['currency']] != '')
 								$invoice->currency = $record[$fields['currency']];
 							else
 								$invoice->currency = Settings::get('currency');
-						
+
 							//check if there are vat rates for imported invoice
 							if (!Vat_rates_Controller::check_vat_rates($invoice->date_vat))
 							{
 								unlink($filename);
-								status::error(__('Error - missing VAT rates for invoice vat date') . 
+								status::error(__('Error - missing VAT rates for invoice vat date') .
 												' (' . $invoice->date_vat . ').');
 								url::redirect('invoices/import/');
 							}
-							
-							try 
+
+							try
 							{
 								$invoice->save_throwable();
 								Sequences_Controller::increase_sequence_number($sequence_id);
-							} 
+							}
 							catch (Exception $e) {
 								$origin_invoice_nr = @$xpath->evaluate($invoice_template->invoice_nr, $xpath_invoice);
-								throw new Exception('Failed to import invoice number - ' . 
-														$origin_invoice_nr . '. ' . 
+								throw new Exception('Failed to import invoice number - ' .
+														$origin_invoice_nr . '. ' .
 														$e->getMessage());
 							}
-							
+
 							//get prices
 							$price_none = array_key_exists($fields['price_none'], $record) ?
 																$record[$fields['price_none']] : 0;
@@ -2333,7 +2337,7 @@ class Invoices_Controller extends Controller
 							foreach ($vat_rates as $vat_rate)
 							{
 								if (($vat_rate->type == Vat_rate_Model::ZERO_RATE) &&
-									!empty($price_none)) 
+									!empty($price_none))
 								{
 									$invoice_item = new Invoice_item_Model();
 									$invoice_item->invoice_id = $invoice->id;
@@ -2343,7 +2347,7 @@ class Invoices_Controller extends Controller
 									$invoice_item->save();
 								}
 								elseif (($vat_rate->type == Vat_rate_Model::FIRST_REDUCED_RATE) &&
-										!empty($price_low)) 
+										!empty($price_low))
 								{
 									$invoice_item = new Invoice_item_Model();
 									$invoice_item->invoice_id = $invoice->id;
@@ -2374,7 +2378,7 @@ class Invoices_Controller extends Controller
 				{
 					//validation error
 					status::error('Error - bad file.');
-					url::redirect('invoices/import/' . $invoice_template->id . 
+					url::redirect('invoices/import/' . $invoice_template->id .
 									'/' . $sequence->id);
 				}
 			}
@@ -2396,30 +2400,30 @@ class Invoices_Controller extends Controller
 
 			foreach ($invoice_templates as $invoice_template)
 				$types[$invoice_template->id] = __($invoice_template->name);
-			
+
 			$sequences_model = new Sequence_Model();
 			$sequences_result = $sequences_model->get_active_sequences(Sequence_Model::TYPE_INVOICE);
 			$sequences = array();
-			
+
 			foreach ($sequences_result as $seq)
 				$sequences[$seq->id] = $seq->name;
-			
+
 			$form = new Forge('invoices/import');
 
 			$form->group('Import settings');
-			
+
 			$form->dropdown('type')
 					->options($types)->rules('required');
 
 			$form->dropdown('sequence')
 					->options($sequences)->rules('required');
-			
+
 			$form->submit('Next');
 
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();
-				url::redirect('invoices/import/' . $form_data['type'] . 
+				url::redirect('invoices/import/' . $form_data['type'] .
 								'/' . $form_data['sequence']);
 			}
 
@@ -2433,10 +2437,10 @@ class Invoices_Controller extends Controller
 			$view->render(TRUE);
 		}
 	}
-	
+
 	/**
 	 * Changes status of given invoice
-	 * 
+	 *
 	 * @author David Raška
 	 * @param integer $invoice_id
 	 */
@@ -2508,43 +2512,43 @@ class Invoices_Controller extends Controller
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Updates statuses of invoices from given CSV format
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @throws Exception
 	 */
 	public function update_statuses()
 	{
 		$form = new Forge();
-		
+
 		$form->group('Basic data');
-		
+
 		$form->input('invoice_nr_column_name')
 			->rules('required')
 			->label('Name of column with invoice number');
-		
+
 		$form->input('total_price_column_name')
 			->rules('required')
 			->label('Name of column with total price');
-		
+
 		$form->input('debt_price_column_name')
 			->rules('required')
 			->label('Name of column with debt price');
-		
+
 		$form->textarea('text')
 			->label('Text to parse')
 			->rules('required');
-		
+
 		$form->submit('Submit');
-		
+
 		if ($form->validate())
 		{
 			$form_data = $form->as_array(FALSE);
-			
+
 			$invoice_model = new Invoice_Model();
-			
+
 			try
 			{
 				$data = explode("\n", $form_data['text']);
@@ -2571,13 +2575,13 @@ class Invoices_Controller extends Controller
 					$form_data['debt_price_column_name'],
 					$columns
 				);
-				
+
 				if (!$invoice_nr_column_id)
 					throw new Exception ('Invalid column name with invoice number');
-				
+
 				if (!$total_price_column_id)
 					throw new Exception ('Invalid column name with total amount');
-				
+
 				if (!$debt_price_column_id)
 					throw new Exception ('Invalid column name with debt amount');
 
@@ -2598,30 +2602,30 @@ class Invoices_Controller extends Controller
 						'debt_price' => $debt_price
 					);
 				}
-				
+
 				$invoice_model->transaction_start();
-				
+
 				foreach ($invoices as $invoice_nr => $invoice_data)
 				{
 					$invoice = $invoice_model
 						->where('invoice_nr', $invoice_nr)
 						->find();
-					
+
 					if (!$invoice->id)
 						continue;
-					
+
 					if ($invoice_data['debt_price'] == 0)
 						$invoice->status = Invoice_Model::STATUS_PAID;
 					elseif ($invoice_data['debt_price'] < $invoice_data['total_price'])
 						$invoice->status = Invoice_Model::STATUS_PARTIALLY_PAID;
 					else
 						$invoice->status = Invoice_Model::STATUS_SENT;
-					
+
 					$invoice->save_throwable();
 				}
-				
+
 				$invoice_model->transaction_commit();
-				
+
 				status::success('Statuses of invoices has been successfully updated.');
 			}
 			catch (Exception $e)
@@ -2629,13 +2633,13 @@ class Invoices_Controller extends Controller
 				$invoice_model->transaction_rollback();
 				status::error('Error - cannot update statuses of invoices.');
 			}
-			
+
 			$this->redirect('show_all');
 		}
 		else
 		{
 			$title = __('Update statuses of invoices');
-			
+
 			$breadcrumbs = breadcrumbs::add()
 				->link(
 					'invoices/show_all',
@@ -2653,10 +2657,10 @@ class Invoices_Controller extends Controller
 			$view->render(TRUE);
 		}
 	}
-	
+
 /**
 	 * Function to export invoice
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $invoice_id  id of invoice
 	 */
@@ -2664,26 +2668,26 @@ class Invoices_Controller extends Controller
 	{
 		if (!$invoice_id)
 			Controller::error (PARAMETER);
-		
+
 		$invoice = new Invoice_Model($invoice_id);
-		
+
 		if (!$invoice->id)
 			Controller::error (RECORD);
-		
+
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
-		
+
 		$invoice_template_model = new Invoice_template_Model();
 		$invoice_templates = $invoice_template_model->get_invoice_templates_for_export();
 
 		$types = array();
 
 		foreach ($invoice_templates as $invoice_template)
-			if (!($invoice_template->export_assoc_only && 
+			if (!($invoice_template->export_assoc_only &&
 					!$this->acl_check_view('Invoices_Controller', 'invoices')))
 				$types[$invoice_template->id] = __($invoice_template->name);
-			
+
 		$form = new Forge();
 
 		$form->group('Select type');
@@ -2707,17 +2711,17 @@ class Invoices_Controller extends Controller
 
 			url::redirect('export/' . $invoice_template->export_method . '/' . $invoice_id);
 		}
-		
+
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('invoices/show_all', 'Invoices',
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
-				->link('invoices/show/' . $invoice->id, 
+				->link('invoices/show/' . $invoice->id,
 						$invoice,
-						$this->acl_check_view('Invoices_Controller', 'invoices', 
+						$this->acl_check_view('Invoices_Controller', 'invoices',
 												$invoice->member_id))
 				->text('Export invoice');
-		
+
 		$view = new View('main');
 		$view->title = __('Export invoice');
 		$view->breadcrumbs = $breadcrumbs->html();
@@ -2727,10 +2731,10 @@ class Invoices_Controller extends Controller
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Function to export invoices
-	 * 
+	 *
 	 * @author Jan Dubina
 	 */
 	public function export_filter()
@@ -2767,7 +2771,7 @@ class Invoices_Controller extends Controller
 				status::error('Error - bad template');
 				url::redirect('invoices/show_all/');
 			}
-	
+
 			url::redirect('export/' . $invoice_template->export_method . '//' .server::query_string());
 		}
 
@@ -2776,7 +2780,7 @@ class Invoices_Controller extends Controller
 				->link('invoices/show_all', 'Invoices',
 						$this->acl_check_view('Invoices_Controller', 'invoices'))
 				->text('Export invoice');
-		
+
 		$view = new View('main');
 		$view->title = __('Export invoices');
 		$view->breadcrumbs = $breadcrumbs->html();
@@ -2784,12 +2788,12 @@ class Invoices_Controller extends Controller
 		$view->content->headline = __('Export invoices');
 		$view->content->link_back = '';
 		$view->content->form = $form->html();
-		$view->render(TRUE);	
+		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Worker method for generate invoice and invoice items for given members fee, year and invoicing period number
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param Members_fee_Model $members_fee
 	 * @param type $year
@@ -2800,7 +2804,7 @@ class Invoices_Controller extends Controller
 	public static function worker_generate_members_fee(Members_fee_Model $members_fee, $year, $invoicing_period_number, $date_inv)
 	{
 		$invoice_model = new Invoice_Model();
-		
+
 		try
 		{
 			// first find all motnhs to invoicing in given invoicing period
@@ -2809,15 +2813,15 @@ class Invoices_Controller extends Controller
 				$year,
 				$invoicing_period_number
 			);
-			
+
 			// find start and end month of invoicing period
 			$start_month = ($invoicing_period_number - 1) * $members_fee->invoicing_period + 1;
 			$end_month = ($invoicing_period_number * $members_fee->invoicing_period);
-			
+
 			// find start and end date of invoicing period
 			$from_date = date::create(1, $start_month, $year);
 			$to_date = date::create(date::days_of_month($end_month), $end_month, $year);
-			
+
 			// get autogen invoice
 			$invoice = Invoices_Controller::get_autogen_invoice_for_member(
 				$members_fee->member,
@@ -2825,20 +2829,20 @@ class Invoices_Controller extends Controller
 				$to_date,
 				$date_inv
 			);
-			
+
 			$invoice_model->transaction_start();
-			
+
 			// account assignment  of invoice is not set
 			if (!$invoice->account_assignment_id)
 			{
 				// use account assignment of member
 				$invoice->account_assignment_id = $members_fee->account_assignment_id;
-				
+
 				$invoice->save_throwable();
 			}
-			
+
 			$invoice_item = new Invoice_item_Model();
-			
+
 			foreach ($invoice->invoice_items as $invoice_item)
 			{
 				if ($invoice_item->members_fee_id == $members_fee->id)
@@ -2875,9 +2879,9 @@ class Invoices_Controller extends Controller
 			}
 
 			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
-			
+
 			$invoice_model->transaction_commit();
-			
+
 			return count($items);
 		}
 		catch (Exception $e)
@@ -2890,14 +2894,14 @@ class Invoices_Controller extends Controller
 	/**
 	 * Static function for creating filter form
 	 * due to this filter is used in multiple controllers
-	 * 
+	 *
 	 * @return \Filter_form
 	 */
 	public static function create_filter_form()
-	{	
+	{
 		// filter form
 		$filter_form = new Filter_form('iv');
-		
+
 		$filter_form->add('invoice_nr')
 				->label('Invoice number')
 				->callback('json/invoice_number');
@@ -2908,11 +2912,11 @@ class Invoices_Controller extends Controller
 		$filter_form->add('invoice_type')
 				->type('select')
 				->values(Invoice_Model::types());
-		
+
 		$filter_form->add('automatically_generated')
 				->type('select')
 				->values(arr::bool());
-		
+
 		$filter_form->add('status')
 				->type('select')
 				->values(Invoice_Model::statuses());
@@ -2920,7 +2924,7 @@ class Invoices_Controller extends Controller
 		$filter_form->add('notification_count')
 				->type('number')
 				->label('Not paid notifications');
-		
+
 		$filter_form->add('payment_method')
 				->type('select')
 				->values(Invoice_Model::payment_methods());
@@ -2932,87 +2936,87 @@ class Invoices_Controller extends Controller
 		$filter_form->add('var_sym')
 				->label('Variable symbol')
 				->type('number');
-		
+
 		$filter_form->add('con_sym')
 				->label('Constant symbol')
 				->type('number');
-		
+
 		$filter_form->add('date_inv')
 				->label('Date of issue')
 				->type('date');
-		
+
 		$filter_form->add('date_due')
 				->label('Due date')
 				->type('date');
-		
+
 		$filter_form->add('date_vat')
 				->label('Date vat')
 				->type('date');
-		
+
 		$filter_form->add('vat')
 				->type('select')
 				->values(arr::bool());
-		
+
 		$filter_form->add('order_nr')
 				->label('Order number')
 				->type('number');
-		
+
 		$filter_form->add('currency');
-		
+
 		$filter_form->add('price')
 				->type('number');
-		
+
 		$filter_form->add('price_vat')
 				->type('number');
-		
+
 		$filter_form->add('partner_company')
 				->label('Company')
 				->callback('json/invoice_company');
-		
+
 		$filter_form->add('partner_name')
 				->label('Name')
 				->callback('json/invoice_name');
-		
+
 		$filter_form->add('partner_street')
 				->label('Street')
 				->callback('json/invoice_street');
-		
+
 		$filter_form->add('partner_street_number')
 				->label('Street number')
 				->callback('json/invoice_street_number');
-		
+
 		$filter_form->add('partner_town')
 				->label('Town')
 				->callback('json/invoice_town');
-		
+
 		$filter_form->add('partner_zip_code')
 				->label('Zip code')
 				->callback('json/invoice_zip_code');
-		
+
 		$filter_form->add('partner_country_name')
 				->label('Country')
 				->callback('json/invoice_country');
-		
+
 		$filter_form->add('organization_identifier')
 				->callback('json/invoice_organization_id');
-		
+
 		$filter_form->add('vat_organization_identifier')
 				->callback('json/invoice_vat_organization_id');
-		
+
 		$filter_form->add('email')
 				->callback('json/invoice_email');
-		
+
 		$filter_form->add('phone')
 				->callback('json/invoice_phone_nr');
-		
+
 		$filter_form->add('note');
-		
+
 		return $filter_form;
 	}
-	
+
 	/**
 	 * Checks if var sym fields are filled when selected payment method is bank transfer.
-	 * 
+	 *
 	 * @param $input
 	 */
 	public function var_sym_required ($input = NULL)
@@ -3022,19 +3026,19 @@ class Invoices_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
+
 		if (($this->input->post('payment_method') == Invoice_Model::PM_TRANSFER ||
-				$this->input->post('payment_method') == Invoice_Model::PM_POSTAL_ORDER) && 
+				$this->input->post('payment_method') == Invoice_Model::PM_POSTAL_ORDER) &&
 				$this->input->post('var_sym_auto') == false &&
 				$input->value == '')
 		{
 			$input->add_error('required', __('This information is required.'));
 		}
 	}
-	
+
 	/**
 	 * Checks if transfer info fields are filled when selected payment method is bank transfer.
-	 * 
+	 *
 	 * @param $input
 	 */
 	public function transfer_info_required ($input = NULL)
@@ -3044,18 +3048,18 @@ class Invoices_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
+
 		if (($this->input->post('payment_method') == Invoice_Model::PM_TRANSFER ||
-				$this->input->post('payment_method') == Invoice_Model::PM_POSTAL_ORDER) && 
+				$this->input->post('payment_method') == Invoice_Model::PM_POSTAL_ORDER) &&
 				$input->value == '')
 		{
 			$input->add_error('required', __('This information is required.'));
 		}
 	}
-	
+
 	/**
 	 * Checks if company or name field is filled.
-	 * 
+	 *
 	 * @param $input
 	 */
 	public function company_or_name_required ($input = NULL)
@@ -3065,17 +3069,17 @@ class Invoices_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
-		if (($this->input->post('partner_company') == '') && 
+
+		if (($this->input->post('partner_company') == '') &&
 			($this->input->post('partner_name') == ''))
 		{
 			$input->add_error('required', __('This information is required.'));
 		}
 	}
-	
+
 	/**
 	 * Checks if there are three vat rate types for input date.
-	 * 
+	 *
 	 * @param $input
 	 */
 	public function valid_vat_date ($input = NULL)
@@ -3085,32 +3089,32 @@ class Invoices_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
-		if (!Vat_rates_Controller::check_vat_rates(date('Y-m-d', $input->value))) 
+
+		if (!Vat_rates_Controller::check_vat_rates(date('Y-m-d', $input->value)))
 			$input->add_error('required', __('Vat rates for this date do not exist.'));
 	}
-	
+
 	/**
 	 * Returns rounding type
-	 * 
+	 *
 	 * @param double $price
 	 * @param double $rounding_amount
-	 * 
+	 *
 	 * @return integer|false
 	 */
 	public static function get_rounding_type($price, $rounding_amount)
 	{
 		if ($rounding_amount == 0)
 			return Invoice_Model::RT_NONE;
-		
+
 		$str = strval($price);
-		
+
 		//rounding to one
 		if(preg_match('/^[+-]?([1-9]\d*|0)(\.0+)?$/', $str) === 1)
 		{
 			if (!(abs($rounding_amount) < 1))
 				return false;
-			
+
 			if (abs($rounding_amount) < 0.5)
 				return Invoice_Model::RT_MATH2ONE;
 			elseif ($rounding_amount > 0)
@@ -3123,7 +3127,7 @@ class Invoices_Controller extends Controller
 		{
 			if (!(abs($rounding_amount) < 0.5))
 				return false;
-			
+
 			if (abs($rounding_amount) < 0.25)
 				return Invoice_Model::RT_MATH2HALF;
 			elseif ($rounding_amount > 0)
@@ -3136,7 +3140,7 @@ class Invoices_Controller extends Controller
 		{
 			if (!(abs($rounding_amount) < 0.1))
 				return false;
-			
+
 			if (abs($rounding_amount) < 0.05)
 				return Invoice_Model::RT_MATH2TENTH;
 			elseif ($rounding_amount > 0)
@@ -3144,10 +3148,10 @@ class Invoices_Controller extends Controller
 			else
 				return Invoice_Model::RT_DOWN2TENTH;
 		}
-		
+
 		return false;
 	}
-	
+
 	public static function worker_generate_invoice(
 		Member_Model $member,
 		array $items,
@@ -3161,23 +3165,23 @@ class Invoices_Controller extends Controller
 		$account_assignment_id = NULL,
 		$order_id = NULL
 	)
-	{	
+	{
 		$invoice = new Invoice_Model();
-		
+
 		try
 		{
 			$invoice->transaction_start();
-			
+
 			if (!$member->id)
 				throw new Exception('Error - cannot find member');
-			
+
 			$member_data = $member->get_data_to_invoice();
 
 			if (!$member_data)
 				throw new Exception ('Error - invalid member data');
-			
+
 			$sequence = new Sequence_Model($sequence_id);
-			
+
 			if (!$sequence->id)
 				throw new Exception('Error - cannot find sequence');
 
@@ -3186,20 +3190,20 @@ class Invoices_Controller extends Controller
 
 			if (!$invoice_nr)
 				throw new Exception('Error - unable to get a number from sequence');
-			
+
 			$user = new User_Model($user_id);
-			
+
 			if (!$user->id)
 				throw new Exception ('Error - cannot find user');
-			
+
 			// get bank account
 			$bank_account = new Bank_account_Model(
 				Settings::get('default_bank_account')
 			);
-			
+
 			if (!$bank_account->id)
 				throw new Exception('Error - cannot find bank account');
-			
+
 			$invoice->text = $text;
 
 			$invoice->note = $note;
@@ -3232,10 +3236,10 @@ class Invoices_Controller extends Controller
 			$invoice->date_vat = $date_vat;
 
 			$invoice->date_due = $date_due;
-			
+
 			if ($account_assignment_id)
 				$invoice->account_assignment_id = $account_assignment_id;
-			
+
 			if ($order_id)
 				$invoice->order_id = $order_id;
 
@@ -3269,14 +3273,14 @@ class Invoices_Controller extends Controller
 				}
 
 				$invoice_item->save_throwable();
-				
+
 				Transfer_Model::update_transfers_for_invoice_item($invoice_item);
 			}
 
 			$invoice->save_throwable();
-			
+
 			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
-			
+
 			$invoice->transaction_commit();
 
 			return $invoice;
@@ -3284,14 +3288,14 @@ class Invoices_Controller extends Controller
 		catch (Exception $e)
 		{
 			$invoice->transaction_rollback();
-			
+
 			throw $e;
 		}
 	}
-	
+
 	/**
 	 * Invoicing members fees until given date
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $date
 	 * @return int
@@ -3299,7 +3303,7 @@ class Invoices_Controller extends Controller
 	public static function worker_invoicing_members_fees($date)
 	{
 		$members_fee_model = new Members_fee_Model();
-		
+
 		// find all tariffs to automatic invoicing
 		$members_fees = $members_fee_model
 			->join('members', 'member_id', 'members.id', 'LEFT')
@@ -3311,12 +3315,12 @@ class Invoices_Controller extends Controller
 			))
 			->orderby('members.order_number')
 			->find_all();
-		
+
 		$data = array();
-		
+
 		foreach ($members_fees as $members_fee)
 		{
-			// find all invoicing periods until given date			
+			// find all invoicing periods until given date
 			$invoicing_periods = date::invoicing_periods(
 				$members_fee->invoicing_period,
 				$members_fee->invoicing_type,
@@ -3325,7 +3329,7 @@ class Invoices_Controller extends Controller
 				NULL,
 				$date
 			);
-			
+
 			foreach ($invoicing_periods as $invoicing_period)
 			{
 				// get all items of tariff to invoicing
@@ -3334,17 +3338,17 @@ class Invoices_Controller extends Controller
 					$invoicing_period['year'],
 					$invoicing_period['number']
 				);
-				
+
 				if ($items === FALSE)
 					continue;
-				
+
 				$interval_times = $members_fee->get_invoicing_period_interval_times(
 					$invoicing_period['year'],
 					$invoicing_period['number']
 				);
-				
+
 				$note = "";
-		
+
 				if ($members_fee->contract->id &&
 					$members_fee->contract->auto_switch_to_indefinite &&
 					$members_fee->contract->is_ending_in_interval(
@@ -3357,11 +3361,11 @@ class Invoices_Controller extends Controller
 						Settings::get('invoice_warning_contract_end_text')
 					);
 				}
-				
+
 				if (array_key_exists($members_fee->member_id, $data))
 				{
 					$data[$members_fee->member_id]['note'] .= $note;
-					
+
 					$data[$members_fee->member_id]['items'] = array_merge(
 						$data[$members_fee->member_id]['items'],
 						$items
@@ -3377,28 +3381,28 @@ class Invoices_Controller extends Controller
 				}
 			}
 		}
-		
+
 		$date_inv = $date;
-		
+
 		$date_due = date::append_days(
 			$date_inv,
 			Settings::get('automatic_invoicing_due_days')
 		);
-		
+
 		$date_vat = $date;
-		
+
 		$generated_invoices_count = 0;
 		foreach ($data as $member_id => $member_data)
 		{
 			$total_price = 0;
-			
+
 			foreach ($member_data['items'] as $item)
 				$total_price += $item->price;
-			
+
 			// total price is greater than minimal price
 			if ($total_price < Settings::get('automatic_invoicing_minimum_price'))
 				continue;
-			
+
 			try
 			{
 				self::worker_generate_invoice(
@@ -3412,373 +3416,424 @@ class Invoices_Controller extends Controller
 					Settings::get('invoice_text'),
 					$member_data['note']
 				);
-				
+
 				$generated_invoices_count++;
 			}
 			catch (Exception $e)
 			{
 			}
 		}
-		
+
 		return $generated_invoices_count;
 	}
-	
-	/**
-	 * Sends either a single invoice or all invoices from filtered selection
-	 * 
-	 * @param integer $invoice_id
-	 */
-	public function send_invoice($invoice_id = NULL)
+
+	public function send(
+		$invoice_id = 0, $limit_results = 100, $order_by = 'date_inv',
+		$order_by_direction = 'DESC', $page_word = 'page', $page = 1
+	)
 	{
-		$invoice_model = new Invoice_Model();
+		// e-mail is required
+		if (!module::e('email'))
+			Controller::error(ACCESS);
 
-		$title = __('Send invoice');
+		// send multiple invoices
+		if (!$invoice_id)
+		{
+			// access rights
+			if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
+				Controller::error(ACCESS);
 
-		$ids = array();
-		$current = 1;
+			if (is_numeric($this->input->post('record_per_page')))
+				$limit_results = (int) $this->input->post('record_per_page');
 
-		if ($invoice_id)
+			// parameters control
+			$allowed_order_type = array
+			(
+				'id', 'partner', 'invoice_nr', 'invoice_type', 'note',
+				'date_inv', 'date_due', 'comments_count', 'price', 'price_vat',
+				'status', 'notification_count'
+			);
+
+			if (!in_array(strtolower($order_by), $allowed_order_type))
+				$order_by = 'date_inv';
+
+			if (strtolower($order_by_direction) != 'asc')
+				$order_by_direction = 'desc';
+
+			$filter_form = new Filter_form('iv');
+
+			$filter_form->autoload();
+
+			$filter_sql = $filter_form->as_sql();
+
+			$invoice_model = new Invoice_Model();
+
+			$total_invoices = $invoice_model->count_all_invoices($filter_sql);
+
+			if (($sql_offset = ($page - 1) * $limit_results) > $total_invoices)
+				$sql_offset = 0;
+
+			$invoices = $invoice_model->get_all_invoices(
+				$sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_sql
+			);
+
+			$query_string = '?' . http_build_query(
+				$filter_form->as_query_data()
+			);
+
+			$url = $limit_results . '/' . $order_by . '/'
+				. $order_by_direction . '/' . $page_word . '/' . $page
+				. $query_string;
+		}
+		// send only single invoice
+		else
 		{
 			// bad parameter
 			if (!is_numeric($invoice_id))
-				Controller::warning (PARAMETER);
+				Controller::warning(PARAMETER);
 
 			$invoice = new Invoice_Model($invoice_id);
 
 			// record doesn't exist
 			if (!$invoice->id)
-				Controller::error (RECORD);
+				Controller::error(RECORD);
 
-			$filter = 'iv.id = ' . $invoice_id;
+			// access rights
+			if (!$this->acl_check_view(
+				'Invoices_Controller', 'invoices', $invoice->member_id
+			))
+			{
+				Controller::error(ACCESS);
+			}
 
-			// breadcrumbs
-			$breadcrumbs = breadcrumbs::add()
-				->link('invoices/show_all', 'Invoices',
-						$this->acl_check_view('Invoices_Controller', 'invoices'))
-				->link('invoices/show/'.$invoice->id, $invoice,
-						$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id));
-
-			$total = 1;
+			$invoices = array($invoice);
 		}
-		else
+
+		$users_contacts_model = new Users_contacts_Model();
+
+		$form = new Forge();
+
+		$invoices_data = array();
+
+		$contacts = array();
+
+		$default_country = new Country_Model(Settings::get('default_country'));
+
+		$default_country_code = $default_country->id ?
+			$default_country->country_code : '';
+
+		foreach ($invoices as $invoice)
 		{
-			$filter_form = new Filter_form('iv');
-			$filter_form->autoload();
-			$filter = $filter_form->as_sql();
-
-			// breadcrumbs
-			$breadcrumbs = breadcrumbs::add()
-				->link('invoices/show_all', 'Invoices',
-						$this->acl_check_view('Invoices_Controller', 'invoices'));
-
-			if ($_POST && array_key_exists('ids', $_POST) && is_array($_POST['ids']))
+			if (!array_key_exists($invoice->member_id, $contacts))
 			{
-				$invoice = new Invoice_Model(intval(array_shift($_POST['ids'])));
-
-				$ids = $_POST['ids'];
-
-				$total = $_POST['total'];
-
-				$current = $total - count($ids) + 1;
-			}
-			else
-			{
-				try
-				{
-					$invoices = $invoice_model->get_all_invoices_export($filter);
-				}
-				catch (Exception $e)
-				{
-					Controller::error(PARAMETER);
-				}
-
-				if ($invoices->count() == 0)
-				{
-					$this->redirect('invoices/show_all');
-				}
-
-				$invoice = $invoices->current();
-				$invoices->next();
-
-				while($invoices->current() != NULL)
-				{
-					$ids[] = $invoices->current()->id;
-					$invoices->next();
-				}
-				$ids[] = -1;
-
-				$total = $invoices->count();
-				
-				$invoice = new Invoice_Model($invoice->id);
-			}
-		}
-
-		$breadcrumbs->text('Send');
-
-		$country = new Country_Model(Settings::get('default_country'));
-
-		$data = array
-		(
-			'invoice_nr' => $invoice->invoice_nr,
-			'groups' => array
-			(
-				'emails' => array
+				$contacts[$invoice->member_id] = array
 				(
-					'name' => 'emails',
-					'label' => __('E-mails'),
-					'items' => array()
+					'emails' => array(),
+					'phones' => array()
+				);
+
+				$emails = $users_contacts_model->get_contacts_by_member_and_type(
+					$invoice->member_id, Contact_Model::TYPE_EMAIL, TRUE, TRUE,
+					TRUE, TRUE
+				);
+
+				foreach ($emails as $email)
+					$contacts[$invoice->member_id]['emails'][] = $email->value;
+
+				if (module::e('sms'))
+				{
+					$phones = $users_contacts_model->get_contacts_by_member_and_type(
+						$invoice->member_id, Contact_Model::TYPE_PHONE, TRUE, TRUE,
+						TRUE, TRUE
+					);
+
+					foreach ($phones as $phone)
+					{
+						$country_code = $phone->country_code != '' ?
+							$phone->country_code : $default_country_code;
+
+						$contacts[$invoice->member_id]['phones'][] = $country_code . $phone->value;
+					}
+				}
+			}
+
+			$invoices_data[$invoice->id] = array
+			(
+				'invoice_nr' => $invoice->invoice_nr,
+				'emails' => array(),
+				'phones' => array()
+			);
+
+
+			$invoice_emails = array_map(
+				'trim', explode(';', $invoice->partner_email)
+			);
+
+			$emails = array_unique(
+				array_merge(
+					$invoice_emails, $contacts[$invoice->member_id]['emails']
 				)
-			)
-		);
-
-		if (module::e('sms'))
-		{
-			$data['groups']['phones'] = array
-			(
-				'name' => 'phones',
-				'label' => __('SMS'),
-				'items' => array()
 			);
-		}
-		
-		$main_user_id = $invoice->member->get_main_user();
-		
-		$contact_model = new Contact_Model();
-		
-		$emails = array();
-		
-		$main_user_emails = $contact_model->find_all_users_contacts(
-			$main_user_id,
-			Contact_Model::TYPE_EMAIL
-		);
-		
-		foreach ($main_user_emails as $main_user_email)
-		{
-			$emails[] = $main_user_email->value;
-		}
-		
-		$partner_emails = explode(';', $invoice->partner_email);
-		
-		foreach ($partner_emails as $partner_email)
-		{
-			$emails[] = trim($partner_email);
-		}
-		
-		$emails = array_unique($emails);
 
-		foreach ($emails as $email)
-		{
-			$data['groups']['emails']['items'][] = array
-			(
-				'active' => 1,
-				'value' => $email
-			);
-		}
-
-		$data['groups']['emails']['items'][] = array
-		(
-			'active' => 0,
-			'value' => ''
-		);
-
-		if (module::e('sms'))
-		{
-			$phones = array();
-			
-			$main_user_phones = $contact_model->find_all_users_contacts(
-				$main_user_id,
-				Contact_Model::TYPE_PHONE
-			);
-			
-			foreach ($main_user_phones as $main_user_phone)
+			foreach ($emails as $email)
 			{
-				$phones[] = $main_user_phone->value;
-			}
-			
-			$partner_phones = explode(';', $invoice->partner_phone_number);
-			
-			foreach ($partner_phones as $partner_phone)
-			{
-				$phones[] = $country->country_code . trim($partner_phone);
-			}
-
-			foreach ($phones as $phone)
-			{
-				$data['groups']['phones']['items'][] = array
+				$invoices_data[$invoice->id]['emails'][] = array
 				(
-					'active' => 1,
-					'value' => $phone
+					'checked' => in_array($email, $invoice_emails),
+					'value' => $email
 				);
 			}
 
-			$data['groups']['phones']['items'][] = array
-			(
-				'active' => 0,
-				'value' => ''
-			);
-		}
-
-		$inv_id = $invoice->id;
-
-		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs;
-		$view->title = $title;
-		$view->content = new View('invoices/send');
-		$view->content->headline = $title;
-		$view->content->invoice_id = $inv_id;
-		$view->content->invoice_data = $data;
-		$view->content->ids = $ids;
-		$view->content->total = $total;
-		$view->content->current = $current;
-		$html = $view->render();
-
-		if ($_POST && array_key_exists('skip', $_POST)) // SKIP
-		{
-			if (empty($ids))
+			if (module::e('sms'))
 			{
-				$this->redirect(Path::instance()->previous());
-			}
-		}
-		elseif ($_POST && array_key_exists('data', $_POST) && is_array($_POST['data'])) // SUBMIT
-		{
-			$data = array();
+				$invoice_phones = array();
 
-			$invoice_id = $_POST['invoice_id'];
-			$items = $_POST['data'];
+				$partner_phone_numbers = explode(
+					';', $invoice->partner_phone_number
+				);
 
-			$data['emails'] = array();
-			$data['phones'] = array();
-
-			if (module::e('email') && array_key_exists('emails', $items))
-			{
-				foreach ($items['emails'] as $email)
+				foreach ($partner_phone_numbers as $partner_phone_number)
 				{
-					if (!array_key_exists('active', $email) ||
-						!array_key_exists('value', $email) ||
-						!valid::email($email['value']))
-					{
-						continue;
-					}
+					$invoice_phones[] = $default_country_code
+						. trim($partner_phone_number);
+				}
 
-					$data['emails'][] = $email['value'];
+				$phones = array_unique(
+					array_merge(
+						$invoice_phones,
+						$contacts[$invoice->member_id]['phones']
+					)
+				);
+
+				foreach ($phones as $phone)
+				{
+					$invoices_data[$invoice->id]['phones'][] = array
+					(
+						'checked' => in_array($phone, $invoice_phones),
+						'value' => $phone
+					);
 				}
 			}
+		}
 
-			if (module::e('sms') && array_key_exists('phones', $items))
-			{
-				foreach ($items['phones'] as $phone)
-				{
-					if (!array_key_exists('active', $phone) ||
-						!array_key_exists('value', $phone) ||
-						!valid::phone($phone['value']))
-					{
-						continue;
-					}
-
-					$data['phones'][] = $phone['value'];
-				}
-			}
+		// form is submitted
+		if ($_POST && array_key_exists('invoices', $_POST))
+		{
+			$invoice_model = new Invoice_Model();
 
 			try
 			{
 				$invoice_model->transaction_start();
 
-				if (count($data['emails']))
+				$invoice_notify_message = ORM::factory('message')
+					->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
+					->find();
+
+				if (!$invoice_notify_message->id)
 				{
-					$invoice = new Invoice_Model($invoice_id);
+					throw new Exception('Message for invoice notification not found.');
+				}
 
-					$this->send($invoice, $data['emails'], $data['phones']);
+				$file_category_id = ORM::factory('file_category')
+					->get_email_attachments_category_id();
 
-					$invoice_model->transaction_commit();
+				$user_id = $_SESSION['user_id'];
 
+				$sent = 0;
+				$unsent = 0;
+
+				foreach ($_POST['invoices'] as $id => $data)
+				{
+					$invoice = $invoice_model->where('id', $id)->find();
+
+					$emails = array();
+					$phones = array();
+
+					foreach ($data['emails'] as $email)
+					{
+						if (array_key_exists('checked', $email) &&
+							valid::email($email['value']))
+						{
+							$emails[] = $email['value'];
+						}
+					}
+
+					if (module::e('sms'))
+					{
+						foreach ($data['phones'] as $phone)
+						{
+							if (array_key_exists('checked', $phone) &&
+								valid::phone($phone['value']))
+							{
+								$phones[] = $phone['value'];
+							}
+						}
+					}
+
+					if (count($emails))
+					{
+						$data = Export_Controller::invoice_pdf_as_string($invoice);
+
+						// create file attachment
+						$file = new File_Model();
+
+						$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+						$file->mime = upload::get_mime('pdf');
+						$file->size = strlen($data);
+						$file->hash = sha1($data, true);
+						$file->data = $data;
+						$file->created = date("Y-m-d H:i:s");
+						$file->creator_id = $user_id;
+						$file->file_category_id = $file_category_id;
+						$file->save_throwable();
+
+						$subject = Settings::get('email_subject_prefix') . ' - ' .
+											__('Tax invoice no') . ' ' . $invoice->invoice_nr;
+
+						foreach ($emails as $email)
+						{
+							$email_queue = Message_Model::send_email(
+								$invoice_notify_message,
+								$email,
+								$invoice->as_array(),
+								FALSE,
+								$subject,
+								$file
+							);
+
+							$invoice->add($email_queue);
+						}
+
+						foreach ($phones as $phone)
+						{
+							Message_Model::send_sms_message(
+								$invoice_notify_message,
+								$phone,
+								$invoice->as_array(),
+								$user_id
+							);
+						}
+
+						// change invoice status
+						$invoice->status = Invoice_Model::STATUS_SENT;
+						$invoice->save_throwable();
+
+						$sent++;
+					}
+					else
+					{
+						$unsent++;
+					}
+				}
+
+				$invoice_model->transaction_commit();
+
+				if ($invoice_id)
+				{
 					status::success('Invoice has been successfully sent.');
+
+					url::redirect('invoices/show/' . $invoice_id);
 				}
 				else
 				{
-					status::success(__('Error - cannot send invoice(s).').' - '.__('No e-mail address'), FALSE);
-				}
+					status::success(
+						'Invoices has been successfully sent (total %s, %s has no e-mail address).',
+						TRUE, array($sent, $unsent)
+					);
 
-				if (empty($ids))
-				{
-					$this->redirect(Path::instance()->previous());
+					url::redirect('invoices/send/'.$invoice_id.'/'.$url);
 				}
 			}
 			catch (Exception $e)
 			{
 				$invoice_model->transaction_rollback();
-				status::error('Error - cannot send invoice(s).');
 
-				$this->redirect('show_all');
+				if ($invoice_id)
+				{
+					status::error('Error - Cannot send invoice.', $e);
+
+					url::redirect('invoices/show/' . $invoice_id);
+				}
+				else
+				{
+					status::error('Error - Cannot send invoices.', $e);
+
+					url::redirect('invoices/send/'.$invoice_id.'/'.$url);
+				}
 			}
 		}
-
-		echo $html;
-	}
-	
-	/**
-	 * Inserts e-mail into queue with invoice in PDF format as attachment
-	 * 
-	 * @param Invoice_Model $invoice
-	 */
-	private function send($invoice, $emails = array(), $phones = array())
-	{
-		$message_model = new Message_Model();
-		
-		$invoice_notify_message = $message_model
-			->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
-			->find();
-		
-		if (!$invoice_notify_message->id)
+		else
 		{
-			throw new Exception('Message for invoice notification not found.');
+			// send multiple invoices
+			if (!$invoice_id)
+			{
+				$from = ($sql_offset + 1);
+				$to = $page * $limit_results;
+
+				if ($to > $total_invoices)
+					$to = $total_invoices;
+
+				$title = __('Send invoices') . ' ' . $from . '-' . $to .' ('
+					. __('from2') .' ' . $total_invoices . ')';
+
+				$pagination = new Pagination(array
+				(
+					'base_url'					=> Config::get('lang')
+						. '/invoices/send/' . $invoice_id . '/' . $url,
+					'uri_segment'				=> 'page',
+					'total_items'				=> $total_invoices,
+					'items_per_page'			=> $limit_results,
+				));
+
+				$selector = new Selector(array
+				(
+					'current'					=> $limit_results,
+					'selector_increace'			=> 50,
+					'selector_min'				=> 50,
+					'selector_max_multiplier'	=> 10,
+					'query_string'				=> $query_string
+				));
+
+				// breadcrumbs
+				$breadcrumbs = breadcrumbs::add()
+						->link('invoices/show_all/'.$url, 'Invoices',
+								$this->acl_check_view(
+									'Invoices_Controller', 'invoices'
+								));
+			}
+			// send single invoice
+			else
+			{
+				$title = __('Send invoice');
+
+				$pagination = '';
+				$selector = '';
+
+				// breadcrumbs
+				$breadcrumbs = breadcrumbs::add()
+						->link('invoices/show_all', 'Invoices',
+								$this->acl_check_view(
+									'Invoices_Controller', 'invoices'
+								))
+						->link('invoices/show/' . $invoice_id, $invoice,
+								$this->acl_check_view(
+									'Invoices_Controller', 'invoices',
+									$invoice->member_id
+								));
+			}
+
+			$breadcrumbs->text('Send');
+
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->title = $title;
+			$view->content = new View('invoices/send');
+			$view->content->headline = $title;
+			$view->content->pagination = $pagination;
+			$view->content->selector = $selector;
+			$view->content->invoices_data = $invoices_data;
+			$view->render(TRUE);
 		}
-
-		// create file attachment
-		$file = new File_Model();
-		$file_category_model = new File_category_Model();
-
-		$data = Export_Controller::invoice_pdf_as_string($invoice);
-
-		$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
-		$file->mime = upload::get_mime('pdf');
-		$file->size = strlen($data);
-		$file->hash = sha1($data, true);
-		$file->data = $data;
-		$file->created = date("Y-m-d H:i:s");
-		$file->creator_id = $_SESSION['user_id'];
-		$file->file_category_id = $file_category_model
-									->get_email_attachments_category_id();
-		$file->save_throwable();
-
-		$subject = Settings::get('email_subject_prefix') . ' - ' .
-							__('Tax invoice no') . ' ' . $invoice->invoice_nr;
-
-		foreach ($emails as $email)
-		{
-			$email_queue = Message_Model::send_email(
-				$invoice_notify_message,
-				$email,
-				$invoice->as_array(),
-				FALSE,
-				$subject,
-				$file
-			);
-			
-			$invoice->add($email_queue);
-		}
-
-		foreach ($phones as $phone)
-		{
-			Message_Model::send_sms_message(
-				$invoice_notify_message,
-				$phone,
-				$invoice->as_array(),
-				$_SESSION['user_id']
-			);
-		}
-
-		// change invoice status
-		$invoice->status = Invoice_Model::STATUS_SENT;
-		$invoice->save_throwable();
 	}
 }

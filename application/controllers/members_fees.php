@@ -55,7 +55,7 @@ class Members_fees_Controller extends Controller
 	 * @param string $page_word
 	 * @param integer $page
 	 */
-	public function show_all($limit_results = 40, $order_by = 'id',
+	public function show_all($limit_results = 40, $order_by = 'contract_id',
 			$order_by_direction = 'ASC', $page_word = 'page', $page = 1)
 	{
 		// access control

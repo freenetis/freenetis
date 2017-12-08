@@ -109,7 +109,7 @@
 	<?php } ?>
 	<tr>
 		<th>
-				<?php echo ($member->members_domicile->address_point->id) ? 
+				<?php echo ($member->members_domicile->address_point->id) ?
 							__('Address of connecting place').'&nbsp;'.help::hint('address_point_member_connecting_place') :
 							__('Address') ?>
 		</th>
@@ -255,9 +255,9 @@
 		<td>
 			<?php
 			$class = ($comments != '') ? 'help more' : '';
-			
+
 			echo "<span class='".$class."' title='".$comments."'>".number_format((float) $account->balance, 2, ',', ' ').' '.$this->settings->get('currency')."</span> ";
-					
+
 			if ($this->acl_check_new('Accounts_Controller', 'transfers'))
 					echo html::anchor(url_lang::base().'transfers/add_member_fee_payment_by_cash/'.$member->id, html::image(array('src' => url::base().'media/images/icons/purse.png', 'width' => 16, 'height' => 16)), array('title' => __('Add member fee payment by cash'), 'class' => 'action-icon popup_link'));
 			if ($member->type != Member_Model::TYPE_APPLICANT)
@@ -274,8 +274,8 @@
 	<?php if (isset($expiration_date) && ($entrance_fee_paid == $member->entrance_fee)) { ?>
 	<tr>
 		<th><?php echo __('Payed to').'&nbsp;'.help::hint('payed_to') ?></th>
-		<td><?php echo $account->balance >= 0 ? 
-						'<span style="color: green">' . $expiration_date . '</span>' : 
+		<td><?php echo $account->balance >= 0 ?
+						'<span style="color: green">' . $expiration_date . '</span>' :
 						'<span style="color: red">' . $expiration_date . '</span>';  ?></td>
 	</tr>
 	<?php } ?>
@@ -310,9 +310,9 @@
 	<?php } ?>
 	<?php } ?>
 	<?php if (Settings::get('voip_enabled') && !empty($voip_accounts))
-		  {		
-			foreach ($voip_accounts as $provider => $voip_account) 
-			{ 
+		  {
+			foreach ($voip_accounts as $provider => $voip_account)
+			{
 				if ($voip_account && $provider === Voip_sip_Model::PROVIDER_NFX)
 				{?>
 	<tr>
@@ -348,7 +348,7 @@
 		<th><?php echo  __('Type') ?></th>
 		<td><?php echo ($voip_account['type'] == 'prepaid') ? __('Prepaid') : __('Postpaid') ?></td>
 	</tr>
-	<?php	} 
+	<?php	}
 		}
 	}?>
 	<?php if ($this->acl_check_view('Members_Controller', 'qos_ceil', $member->id) &&
@@ -456,10 +456,13 @@
 		<td><?php echo  __('Phone') ?></td>
 		<td>
 	        <?php
-			if (Settings::get('sms_enabled') && $this->acl_check_new('Sms_Controller', 'sms') && valid::phone($contact->value))
+			if (Settings::get('sms_enabled') &&
+				$this->acl_check_new('Sms_messages_Controller', 'sms_message') &&
+				valid::phone($contact->value)
+			)
 			{
 				echo html::anchor(
-					'sms/send/'.$contact->value,
+					'sms_messages/write/'.$contact->value,
 					html::image(array
 					(
 						'src' => 'media/images/icons/send_sms.png',

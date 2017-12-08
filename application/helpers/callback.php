@@ -2,18 +2,18 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Helper for callback of Grid used at controllers.
- * 
+ *
  * @author Jiri Svitak
  */
 class callback
@@ -30,7 +30,7 @@ class callback
 
 	/**
 	 * Callback function to print boolean as word (yes or no)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -46,13 +46,13 @@ class callback
 			echo __('No');
 		}
 	}
-	
+
 	/**
 	 * Callback for axodoc
 	 *
 	 * @author David Raška
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function axodoc($item, $name)
 	{
@@ -65,16 +65,16 @@ class callback
 				'height' => '14',
 				'alt' => __('Show pages where is this AXO (access right) used.'),
 				'src' => url::base().'/media/images/icons/grid_action/axodoc.png'
-				
+
 			)).'</a>';
 	}
-	
+
 	/**
 	 * Callback for date
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function date($item, $name)
 	{
@@ -83,7 +83,7 @@ class callback
 
 	/**
 	 * Callback function to show datetime in human format
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -92,23 +92,23 @@ class callback
 	{
 		echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
 	}
-	
+
 	/**
 	 * Returns diff between field and current time
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
-	 * @param type $args 
+	 * @param type $args
 	 */
 	public static function datetime_diff($item, $name, $args = array())
 	{
 		// return in array ('y' => years, 'm' => months, etc.)
 		$interval = date::interval(date('Y-m-d H:i:s'), $item->$name);
-		
+
 		// don't print days
 		unset($interval['days']);
-		
+
 		$units = array
 		(
 				'y' => 'year',
@@ -118,10 +118,10 @@ class callback
 				'i' => 'minute',
 				's' => 'second'
 		);
-		
+
 		// short output?
 		$short = (isset($args[0]) && $args[0] == 'short');
-					
+
 		$pieces = array();
 		foreach ($interval as $unit => $val)
 		{
@@ -130,24 +130,24 @@ class callback
 			{
 				continue;
 			}
-			
+
 			// make plural (if needed) and translate
 			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')));
 
 			// create short output (if needed)
 			if ($short)
 				$unit = substr($unit,0,1);
-			
+
 			$pieces[] = $val.' '.$unit;
 		}
-		
+
 		// return result
 		echo implode(', ',$pieces);
 	}
-	
+
 	/**
 	 * Callback for display GPS
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -156,23 +156,23 @@ class callback
 	{
 	    echo gps::degrees_from_str($item->$name, true);
 	}
-	
+
 	/**
 	 * Callback for limited text, text over 50 character is stripped and added to title.
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function limited_text($item, $name)
 	{
 		$text = strip_tags($item->$name);
-		
+
 		if (mb_strlen($text) > 50)
 		{
 			$title = htmlspecialchars($text);
 			$text = text::limit_chars(htmlspecialchars($text), 50);
-			
+
 			echo '<span class="help" title="' . $title . '">' . $text . '</span>';
 		}
 		else
@@ -180,7 +180,7 @@ class callback
 			echo $text;
 		}
 	}
-	
+
 	/**
 	 * Callback for money, gets price from property with name given by args.
 	 *
@@ -189,7 +189,7 @@ class callback
 	 * @param string $name
 	 * @param array $args	no_transfer - do not print link to transfer
 	 *						round - custom rounding according to rounding type property
-	 *						print_zero - prints zero price with correct formating  
+	 *						print_zero - prints zero price with correct formating
 	 */
 	public static function money($item, $name, $args = array())
 	{
@@ -205,9 +205,9 @@ class callback
 		}
 
 		$price = $item->$name;
-		
+
 		// has rounding type?
-		if (property_exists($item, 'rounding_type') && 
+		if (property_exists($item, 'rounding_type') &&
 				in_array('round', $args))
 		{
 			$price = Invoice_Model::get_rounded_price($price, $item->rounding_type);
@@ -216,10 +216,10 @@ class callback
 		{
 			$price = round($price, 2);
 		}
-		
+
 		$price = number_format($price, 2, ',', ' ') . ' ';
 		$price = str_replace(' ', '&nbsp;', $price);
-		
+
 		// has currency?
 		if (property_exists($item, 'currency'))
 		{
@@ -230,9 +230,9 @@ class callback
 		{
 			$price .= __(Settings::get('currency'));
 		}
-		
+
 		// has transfer?
-		if (Settings::get('finance_enabled') && 
+		if (Settings::get('finance_enabled') &&
 				property_exists($item, 'transfer_id') && $item->transfer_id &&
 				!in_array('no_transfer', $args))
 		{
@@ -244,14 +244,14 @@ class callback
 			echo $price;
 		}
 	}
-	
+
 	/**
 	 * Prints value only if it is not empty, else prints dash (or given string)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
-	 * @param type $args 
+	 * @param type $args
 	 */
 	public static function not_empty($item, $name, $args = array())
 	{
@@ -262,52 +262,52 @@ class callback
 		else
 			echo $item->$name;
 	}
-	
+
 	/**
 	 * Callback for percents.
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function percent($item, $name)
 	{
 		echo $item->$name.'%';
 	}
-	
+
 	/**
 	 * Callback for percents.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function percent2($item, $name)
 	{
 		echo ($item->$name * 100) .'%';
 	}
-	
+
 	/**
 	 * Round value by first argument. If first argument is lower than 0,
 	 * value is rouded right from decimal point, left otherwise.
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
 	 * @param name $name
-	 * @param array $args 
+	 * @param array $args
 	 */
 	public static function round($item, $name, $args = array())
 	{
-		$precision = isset($args[0]) ? intval($args[0]) : 2; 
+		$precision = isset($args[0]) ? intval($args[0]) : 2;
 		echo round($item->$name, $precision);
 	}
-	
+
 	/**
 	 * Callback function to print count with title (column of thew title is
 	 * stored in args)
-	 * 
+	 *
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 * @param array $args
 	 */
 	public static function count_field($item, $name, $args = array())
@@ -318,28 +318,28 @@ class callback
 		else
 			echo $item->$name;
 	}
-	
+
 	/**
 	 * Callback function to print country name
-	 * 
+	 *
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function country_field($item, $name)
 	{
 		$country = new Country_Model($item->$name);
-		
+
 		echo $country->country_name;
 	}
-	
+
 	/************** Callbacks for using in special ocations *******************/
-	
+
 	/**
 	 * Callback function to print ACOs count with their preview of values
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function aco_count_field ($item, $name)
 	{
@@ -348,12 +348,12 @@ class callback
 		else
 			echo $item->aco_count;
 	}
-	
+
 	public static function aco_value_field ($item, $name)
 	{
 		echo Aco_Model::get_action($item->value);
 	}
-	
+
 	/**
 	 * Callback to draw active/inactive image in grid field
 	 *
@@ -365,19 +365,19 @@ class callback
 	{
 		$color = 'red';
 		$state = 'Yes';
-		
+
 		if (!$item->$name)
 		{
 			$state = 'No';
 			$color = 'green';
 		}
-		
+
 		echo '<span style="color: '.$color.'">'.__(''.$state).'</span>';
 	}
-	
+
 	/**
 	 * Callback for type field
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @staticvar string $enum_type_model
 	 * @param Contact_Model $item
@@ -393,12 +393,12 @@ class callback
 	    }
 
 	    echo $enum_type_model->get_value($item->type);
-		
+
 		if (isset($item->type) && $item->type == Contact_Model::TYPE_EMAIL &&
 			isset($item->user_id))
 		{
 			$contact_model = new Contact_Model($item->id);
-			
+
 			if ($contact_model->is_user_redirected_email($item->user_id))
 			{
 				echo ' ' . html::image(array
@@ -433,7 +433,7 @@ class callback
 				break;
 		}
 	}
-	
+
 	/**
 	 * Callback to print amendments count with amendments as title
 	 *
@@ -455,10 +455,10 @@ class callback
 
 	/**
 	 * Callback for amount field in transfers of account
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function amount_field($item, $name)
 	{
@@ -479,13 +479,13 @@ class callback
 			echo $item->amount;
 		}
 	}
-	
+
 	/**
 	 * Callback function to print ARO groups count with their preview of values
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function aro_groups_count_field ($item, $name)
 	{
@@ -494,13 +494,13 @@ class callback
 		else
 			echo $item->aro_groups_count;
 	}
-	
+
 	/**
 	 * Callback function to print ARO groups count with their preview of values
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function axo_count_field ($item, $name)
 	{
@@ -509,25 +509,25 @@ class callback
 		else
 			echo $item->axo_count;
 	}
-	
+
 	/**
 	 * Callback for balance field in accounts.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function balance_field($item, $name)
 	{
 		$balance = $item->balance;
-		
+
 		if ($item->balance != 0)
 		{
 			$balance = number_format((float)$item->balance, 2, ',', ' ');
 		}
-		
+
 		$color = '';
-		
+
 		if ($item->balance > 0)
 		{
 			$color = ' style="color:green"';
@@ -538,7 +538,7 @@ class callback
 		}
 
 		echo "<span$color>$balance</span>";
-		
+
 		if (isset($item->a_comment) && $item->a_comment != '')
 		{
 			echo "<span class='help' title='".$item->a_comment."'>";
@@ -549,7 +549,7 @@ class callback
 		if (isset($item->member_id) && $item->member_id != 1)
 		{
 			echo ' '.html::anchor(
-					($item->a_comments_thread_id) ? 
+					($item->a_comments_thread_id) ?
 						'comments/add/'.$item->a_comments_thread_id :
 						'comments_threads/add/account/'.$item->aid,
 					html::image('media/images/icons/ico_add.gif'), array
@@ -559,10 +559,10 @@ class callback
 			);
 		}
 	}
-	
+
 	/**
 	 * Bank account type field.
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -570,10 +570,10 @@ class callback
 	{
 		echo Bank_account_Model::get_type_name($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print rate of speed class
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -589,10 +589,10 @@ class callback
 			echo network::speed($item->d_ceil);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print ceil of speed class
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -608,10 +608,10 @@ class callback
 			echo network::speed($item->d_rate);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print bitrate of link
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -633,7 +633,7 @@ class callback
 
 	/**
 	 * Callback for device field.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -653,7 +653,7 @@ class callback
 			echo '<span style="color: green">'.__('Free').'</span>';
 		}
 	}
-	
+
 	/**
 	 * Callback function to print count of ports and grouped ports as title
 	 * @author Michal Kliment
@@ -675,7 +675,7 @@ class callback
 	/**
 	 * Callback field for canceling redirection of
 	 * one IP address on member's profile screen.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -689,24 +689,24 @@ class callback
 		else
 		{
 			echo __('Cancel').' ';
-			
+
 			echo html::anchor(
 					"redirect/delete/$item->ip_address_id/$item->message_id/member",
 					__('one IP address')
 			);
-			
+
 			echo ' | ';
-			
+
 			echo html::anchor(
 					"redirect/delete_from_member/$item->member_id/$item->message_id",
 					__('all IP addresses of member')
 			);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print network address in CIDR format
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -714,7 +714,7 @@ class callback
 	public static function cidr_field ($item, $name)
 	{
 		$last_ip = long2ip(ip2long($item->network_address) + (~ip2long($item->netmask) & 0xffffffff));
-		
+
 		echo "<span class='help' title='$item->network_address - $last_ip'>$item->cidr_address</span>";
 	}
 
@@ -736,13 +736,13 @@ class callback
 			echo "</span>";
 		}
 	}
-	
+
 	/**
 	 * Callback function to print subject of comment
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function comment_to_field ($item, $name)
 	{
@@ -754,10 +754,10 @@ class callback
 							array('title' => __('Show member'))
 				);
 				break;
-			
+
 			case 'job':
 				echo html::anchor(
-						'works/show/'.$item->work_id, __('Work'), 
+						'works/show/'.$item->work_id, __('Work'),
 						array('title' => __('Show work'))
 				).' '.__('of user').' '.html::anchor(
 						'users/show/'.$item->work_user_id,
@@ -767,13 +767,13 @@ class callback
 				break;
 		}
 	}
-	
+
 	/**
 	 * Callback function to print connected device
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function connected_to_device ($item, $name)
 	{
@@ -792,7 +792,7 @@ class callback
 				{
 					echo $item->connected_to_device_name;
 				}
-				
+
 				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface'))
 				{
 					echo " (". html::anchor(
@@ -823,25 +823,25 @@ class callback
 			}
 		}
 		else
-		{		
+		{
 			if (Iface_Model::type_has_link($item->type))
 				echo '<span style="color: green">'.__('Not connected').'</span>';
 			else
 				echo '-';
 		}
 	}
-	
+
 	/**
 	 * Callback function to print connected device to device
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function device_connected_to_device ($item, $name)
 	{
 		$connected = ORM::factory('device')->get_all_connected_to_device($item->id);
-		
+
 		if (isset($connected->connected_to_device_id) &&
 			$connected->connected_to_device_id)
 		{
@@ -858,7 +858,7 @@ class callback
 				{
 					echo $connected->connected_to_device_name;
 				}
-				
+
 				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface'))
 				{
 					echo " (". html::anchor(
@@ -877,21 +877,21 @@ class callback
 			}
 		}
 		else
-		{		
+		{
 			echo "<span style='color: green'>".__('Not connected')."</span>";
 		}
 	}
-	
+
 	/**
 	 * DHCP last access color diff.
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
 	public static function dhcp_servers_last_access_diff_field($item, $name)
 	{
 		$timeout = Settings::get('dhcp_server_reload_timeout');
-		
+
 		if (empty($item->$name))
 		{
 			echo '<b class="error_text">' . __('Never') . '</b>';
@@ -907,17 +907,17 @@ class callback
 			echo self::datetime_diff($item, $name);
 		}
 	}
-	
+
 	/**
 	 * DNS last access color diff.
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
 	public static function dns_servers_last_access_diff_field($item, $name)
 	{
 		$timeout = Settings::get('dns_server_reload_timeout');
-		
+
 		if (empty($item->$name))
 		{
 			echo '<b class="error_text">' . __('Never') . '</b>';
@@ -933,10 +933,10 @@ class callback
 			echo self::datetime_diff($item, $name);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print e-mail From address
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -956,10 +956,10 @@ class callback
 			echo $item->from;
 		}
 	}
-	
+
 	/**
 	 * Callback function to print e-mail To address
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -979,10 +979,10 @@ class callback
 			echo $item->to;
 		}
 	}
-	
+
 	/**
 	 * Callback function to print e-mail subject
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -998,10 +998,10 @@ class callback
 		}
 		echo ">$item->subject</span>";
 	}
-	
+
 	/**
 	 * Callback function to print e-mail state
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -1013,24 +1013,24 @@ class callback
 			case Email_queue_Model::STATE_NEW:
 				echo __('New');
 				break;
-			
+
 			case Email_queue_Model::STATE_OK:
 				echo "<span style='color: green'>".__('Sent')."</span>";
 				break;
-			
+
 			case Email_queue_Model::STATE_FAIL:
 				echo "<span style='color: red'>".__('Failed')."</span>";
 				break;
-			
+
 			case Email_queue_Model::STATE_READ:
 				echo "<span style='color: green'>".__('Read')."</span>";
 				break;
 		}
 	}
-	
+
 	/**
 	 * Callback function to print connection request state
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -1042,29 +1042,29 @@ class callback
 			case Connection_request_Model::STATE_UNDECIDED:
 				echo "<span style='color: #999'>".__('Undecided')."</span>";
 				break;
-			
+
 			case Connection_request_Model::STATE_APPROVED:
 				echo "<span style='color: green'>".__('Approved')."</span>";
 				break;
-			
+
 			case Connection_request_Model::STATE_REJECTED:
 				echo "<span style='color: red'>".__('Rejected')."</span>";
 				break;
 		}
-		
+
 		if (isset($item->a_comment) && !empty($item->a_comment))
 		{
 			echo '<span class="help" title="'.$item->a_comment.'">';
 			echo html::image('media/images/icons/comment.png');
 			echo '</span>';
 		}
-		
+
 		if (isset($item->member_id) && isset($item->a_comment_add) && $item->a_comment_add)
 		{
-			$url = (isset($item->a_comments_thread_id) && $item->a_comments_thread_id) ? 
+			$url = (isset($item->a_comments_thread_id) && $item->a_comments_thread_id) ?
 						'comments/add/'.$item->a_comments_thread_id :
 						'comments_threads/add/connection_request/'.$item->id;
-			
+
 			echo html::anchor($url, html::image('media/images/icons/ico_add.gif'), array
 			(
 				'title' => __('Add comment to connection request'),
@@ -1114,7 +1114,7 @@ class callback
 			));
 		}
 	}
-	
+
 	/**
 	 * Callback function to render fee's name
 	 *
@@ -1130,10 +1130,10 @@ class callback
 		else
 			echo $item->fee_name;
 	}
-	
+
 	/**
 	 * Callback function to render images for status field
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -1167,13 +1167,13 @@ class callback
 			));
 		}
 	}
-	
+
 	/**
 	 * Callback function to print type of interface
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function iface_type_field ($item, $name)
 	{
@@ -1186,7 +1186,7 @@ class callback
 					'title' => __('Wireless')
 				));
 				break;
-			
+
 			case Iface_Model::TYPE_ETHERNET:
 				echo html::image(array
 				(
@@ -1194,7 +1194,7 @@ class callback
 					'title' => __('Ethernet')
 				));
 				break;
-			
+
 			case Iface_Model::TYPE_PORT:
 				echo html::image(array
 				(
@@ -1202,7 +1202,7 @@ class callback
 					'title' => __('Port')
 				));
 				break;
-			
+
 			case Iface_Model::TYPE_BRIDGE:
 				echo html::image(array
 				(
@@ -1210,7 +1210,7 @@ class callback
 					'title' => __('Bridge')
 				));
 				break;
-			
+
 			case Iface_Model::TYPE_VLAN:
 				echo html::image(array
 				(
@@ -1218,7 +1218,7 @@ class callback
 					'title' => __('Vlan')
 				));
 				break;
-			
+
 			case Iface_Model::TYPE_VIRTUAL_AP:
 				echo html::image(array
 				(
@@ -1226,7 +1226,7 @@ class callback
 					'title' => __('Virtual AP')
 				));
 				break;
-			
+
 			case Iface_Model::TYPE_INTERNAL:
 				echo html::image(array
 				(
@@ -1239,52 +1239,52 @@ class callback
 
 	/**
 	 * Callback function to print payment method of invoice
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function invoice_payment_method_field ($item, $name)
 	{
 		echo Invoice_Model::get_payment_method($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print status of invoice
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function invoice_status_field ($item, $name)
 	{
 		if ($item->$name == Invoice_Model::STATUS_PAID)
-			echo '<span style="color: green">' . 
+			echo '<span style="color: green">' .
 					Invoice_Model::get_status($item->$name) . '</span>';
 		else
-			echo '<span style="color: red">' . 
+			echo '<span style="color: red">' .
 					Invoice_Model::get_status($item->$name) . '</span>';
 
 	}
-	
+
 	/**
 	 * Callback function to print type of invoice
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function invoice_type_field ($item, $name)
 	{
 		echo Invoice_Model::get_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print partner name or company
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function partner_field ($item, $name)
 	{
@@ -1293,10 +1293,10 @@ class callback
 		else
 			echo $item->$name;
 	}
-	
+
 	/**
 	 * Callback field for ip address. Leaves blank ip if needed.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -1305,15 +1305,15 @@ class callback
 	{
 		$class = 'popup_link';
 		$title = '';
-		
+
 		$ip_address = (isset($args[0]) && $args[0]) ?
 							$item->ip_address.'/'.$item->subnet_range :
 							$item->ip_address;
-		
+
 		if (isset($item->ip_addresses))
 		{
 			$title = $item->ip_addresses;
-			
+
 			if (count(explode(',', $item->ip_addresses)) > 2)
 			{
 				$class = 'more';
@@ -1348,7 +1348,7 @@ class callback
 		else
 			echo '&nbsp';
 	}
-	
+
 	/**
 	 * @author Michal Kliment
 	 * @param object $item
@@ -1358,13 +1358,13 @@ class callback
 	{
 		echo '<span class="help" title="'.$item->items_count_title.'">'.$item->items_count.'</span>';
 	}
-	
+
 	/**
 	 * Callback print latency (from monitoring)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function latency_field ($item, $name)
 	{
@@ -1372,15 +1372,15 @@ class callback
 				.__('Minimum').": ".round($item->latency_min,2)." ".__('ms')."\n"
 				.__('Average').": ".round($item->latency_avg,2)." ".__('ms')."\n"
 				.__('Maximum').": ".round($item->latency_max,2)." ".__('ms')."\n";
-		
+
 		$text = $item->latency_avg ? round($item->latency_avg,2).' '.__('ms') : '-';
-		
+
 		echo "<span class='help' title='$title'>$text</span>";
 	}
-	
+
 	/**
 	 * Callback for action of log
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -1404,7 +1404,7 @@ class callback
 	/**
 	 * Callback fields prints either translated system message or
 	 * user message for redirection.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -1431,7 +1431,7 @@ class callback
 
 	/**
 	 * Callback for message type, it distinguishes between system and user redirection messages.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -1447,13 +1447,13 @@ class callback
 			echo __('System message');
 		}
 	}
-	
+
 	/**
 	 * Callback to print host state (from monitoring)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function monitor_state_field($item, $name)
 	{
@@ -1463,18 +1463,18 @@ class callback
 				$image = url::base().'media/images/states/active.png';
 				$title = __('Online');
 				break;
-				
+
 			case Monitor_host_Model::STATE_DOWN:
 				$image = url::base().'media/images/states/inactive.png';
 				$title = __('Offline');
 				break;
-				
+
 			case Monitor_host_Model::STATE_UNKNOWN:
 				$image = url::base().'media/images/states/inactive.png';
 				$title = __('Offline');
 				break;
 		}
-		
+
 		echo html::image(array
 		(
 				'src' => $image,
@@ -1482,10 +1482,10 @@ class callback
 				'class' => 'monitor-state'
 		));
 	}
-	
+
 	/**
 	 * Callback function to print name of month
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -1497,11 +1497,11 @@ class callback
 
 	/**
 	 * Callback function to print form field for notification action
-	 * 
+	 *
 	 * @param type $item
 	 * @param type $name
 	 * @param type $input
-	 * @param type $args 
+	 * @param type $args
 	 */
 	public static function notification_form_field ($item, $name, $input, $args = array())
 	{
@@ -1600,10 +1600,10 @@ class callback
 
 	/**
 	 * Callback field for member name. Leaves blank name if needed.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function member_field($item, $name, $args = array())
 	{
@@ -1620,22 +1620,22 @@ class callback
 			echo '&nbsp';
 		}
 	}
-	
+
 	/**
 	 * Callback function to print type of member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function member_type_field ($item, $name)
 	{
 		echo Member_Model::get_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print invoice actions for tariff
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @staticvar type $invoice_item_model
 	 * @param type $item
@@ -1659,10 +1659,10 @@ class callback
 				)
 			);
 		}
-		
+
 		// invoice exists
 		if ($item->invoice_id)
-		{	
+		{
 			echo ' ' .html::anchor(
 				'invoices/show/' . $item->invoice_id,
 				html::image(array
@@ -1676,19 +1676,19 @@ class callback
 			);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print avarage of traffic of members
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
-	 * @param type $args 
+	 * @param type $args
 	 */
 	public static function members_traffic_avg_field($item, $name, $args = array())
 	{
 		$val = $item->$name;
-		
+
 		if (isset($args[0]))
 		{
 			switch ($args[0])
@@ -1696,17 +1696,17 @@ class callback
 				case 'weekly':
 					$val /= 7;
 					break;
-				
+
 				case 'monthly':
 					$val /= date::days_of_month($item->month);
 					break;
-				
+
 				case 'yearly':
 					$val /= 365;
 					break;
 			}
 		}
-		
+
 		echo network::size($val);
 	}
 
@@ -1714,7 +1714,7 @@ class callback
 	 * Activates multiple redirections. All interrupted members, all debtors
 	 * with credit below debtor boundary and all should-pay members with
 	 * credit below payment notice boundary may be redirected.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -1722,7 +1722,7 @@ class callback
 	public static function message_activate_field($item, $name)
 	{
 		$message = new Message_Model($item->id);
-		
+
 		if (!Message_Model::can_be_activate_directly($message->type))
 		{
 			echo '&nbsp;';
@@ -1735,7 +1735,7 @@ class callback
 
 	/**
 	 * Deactivates all activated redirections for given message.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -1743,7 +1743,7 @@ class callback
 	public static function message_deactivate_field($item, $name)
 	{
 		$message = new Message_Model($item->id);
-		
+
 		if (!Message_Model::can_be_activate_directly($message->type))
 		{
 			echo '&nbsp;';
@@ -1756,15 +1756,15 @@ class callback
 
 	/**
 	 * Callback function to print preview link of redirection message
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param unknown_type $item
-	 * @param unknown_type $name 
+	 * @param unknown_type $name
 	 */
 	public static function message_preview_field($item, $name)
 	{
 		$message = new Message_Model($item->id);
-		
+
 		if (empty($message->text))
 		{
 			echo '<span class="red">' . __('Empty') . '</span>';
@@ -1777,10 +1777,10 @@ class callback
 			);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print self-cancel state of message
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -1792,22 +1792,22 @@ class callback
 			case Message_Model::SELF_CANCEL_DISABLED:
 				echo __('No');
 				break;
-			
+
 			case Message_Model::SELF_CANCEL_MEMBER:
 				$title = __('Possibility of canceling redirection to all IP addresses of member');
 				echo "<span class='help' title='".$title."'>".__('Yes')."</span>";
 				break;
-			
+
 			case Message_Model::SELF_CANCEL_IP:
 				$title = __('Possibility of canceling redirection to only current IP address');
 				echo "<span class='help' title='".$title."'>".__('Yes')."</span>";
 				break;
 		}
 	}
-	
+
 	/**
 	 * Message auto activation settings type field
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -1815,10 +1815,10 @@ class callback
 	{
 		echo strtolower(Messages_automatical_activation_Model::get_type_message($item->$name));
 	}
-	
+
 	/**
 	 * Message auto activation settings attributes field
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -1826,16 +1826,16 @@ class callback
 	{
 		$ats = Messages_automatical_activation_Model::get_type_attributes($item->type);
 		$attrs = explode('/', $item->attribute);
-		
+
 		foreach ($ats as $at)
 		{
 			echo array_shift($attrs);
-			
+
 			if (isset($at['title']))
 			{
 				echo ' (' . __($at['title'], array(), 1) . ')';
 			}
-			
+
 			if (count($attrs))
 			{
 				echo ', ';
@@ -1846,7 +1846,7 @@ class callback
 
 	/**
 	 * Callback for object of log
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -1858,7 +1858,7 @@ class callback
 			$item->object_id
 		);
 	}
-	
+
 	/**
 	 * Callback for order number field in grid
 	 *
@@ -1893,10 +1893,10 @@ class callback
 
 		echo $order_number.'.';
 	}
-	
+
 	/**
 	 * Callback function to print state of order
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
@@ -1905,10 +1905,10 @@ class callback
 	{
 		echo Order_Model::get_state($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print members fee in phone invoice of phone groups
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
@@ -1918,24 +1918,24 @@ class callback
 		if ($item->members_fee_id)
 		{
 			$text_items = array();
-			
+
 			if ($item->members_fee_amount)
 			{
 				$text_items[] = __('fee').' '.$item->members_fee_amount.' '.Settings::get('currency');
 			}
-			
+
 			if ($item->members_fee_invoicing)
 			{
 				$text_items[] = Members_fee_Model::get_invoicing_period(
 					$item->members_fee_invoicing_period
 				);
 			}
-			
+
 			$text = $item->members_fee_name;
-			
+
 			if (count($text_items))
 				$text .= ' (' . implode(', ', $text_items) . ')';
-			
+
 			echo html::anchor(
 				'members_fees/show/'.$item->members_fee_id,
 				$text
@@ -1945,7 +1945,7 @@ class callback
 
 	/**
 	 * Callback for locked private field in phone invoices
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -1961,10 +1961,10 @@ class callback
 			echo '<span style="color: red">' . __('no') . '</span>';
 		}
 	}
-	
+
 	/**
 	 * Callback function to print type of phone invoice user item
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -1973,16 +1973,16 @@ class callback
 	{
 		echo Phone_invoice_user_item_Model::get_type($item->type);
 	}
-	
+
 	/**
 	 * Callback for showing state of invoice
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
 	 */
 	public static function phone_invoice_user_state($item, $name)
-	{		
+	{
 		if ($item->locked == 1)
 		{
 			$title = __('Locked by admin');
@@ -1998,23 +1998,23 @@ class callback
 			$title = __('Not filled in');
 			$src = 'media/images/states/publish_x.png';
 		}
-		
+
 		echo Html::image(array
 		(
 			'src'	=> $src,
 			'title'	=> $title
 		));
 	}
-	
+
 	/**
 	 * Callback for showing state of invoice
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
 	 */
 	public static function phone_invoice_user_state2($item, $name)
-	{	
+	{
 			if ($item->filled == 1)
 			{
 				echo Html::image(array
@@ -2035,7 +2035,7 @@ class callback
 
 	/**
 	 * Callback for phone period field
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -2047,7 +2047,7 @@ class callback
 
 	/**
 	 * Callback for phone field in phone invoices
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -2060,7 +2060,7 @@ class callback
 		{
 			$pucontact = new Private_users_contact_Model();
 		}
-		
+
 		if (!mb_eregi("^[0-9]+$", $item->number))
 		{
 			echo $item->number;
@@ -2152,7 +2152,7 @@ class callback
 
 	/**
 	 * Callback for private checkbox field in phone invoices
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -2175,22 +2175,22 @@ class callback
 			}
 		}
 	}
-	
+
 	/**
 	 * Callback function to print mode of port
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function port_mode_field($item, $name)
 	{
 		echo Iface_Model::get_port_mode($item->port_mode);
 	}
-	
+
 	/**
 	 * Callback function to print port VLAN
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
@@ -2199,10 +2199,10 @@ class callback
 	{
 		echo '<span class="help" title="'.$item->port_vlan.'">'.$item->port_vlan_tag_802_1q.'</span>';
 	}
-	
+
 	/**
 	 * Callback function to print count of ports and grouped ports as title
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2221,16 +2221,16 @@ class callback
 
 	/**
 	 * Callback function to print price
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function price ($item, $name)
-	{		
+	{
 		$price = number_format($item->$name, 2, ',', ' ') . ' ';
 		$price = str_replace(' ', '&nbsp;', $price);
-		
+
 		// has currency?
 		if (property_exists($item, 'currency'))
 		{
@@ -2241,13 +2241,13 @@ class callback
 		{
 			$price .= __(Settings::get('currency'));
 		}
-		
+
 		echo $price;
 	}
-	
+
 	/**
 	 * Callback function to print TX and RX rate of device
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2259,9 +2259,9 @@ class callback
 
 	/**
 	 * Callback field for redirection.
-	 * 
+	 *
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function redirect_field($item, $name)
 	{
@@ -2270,7 +2270,7 @@ class callback
 
 	/**
 	 * Callback field for user login.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -2282,10 +2282,10 @@ class callback
 				__('Show')
 		);
 	}
-	
+
 	/**
 	 * Callback function to print registration state
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2301,10 +2301,10 @@ class callback
 			echo '<span style="color: red">'.__('No').'</span>';
 		}
 	}
-	
+
 	/**
-	 * Callback function for request type. 
-	 * 
+	 * Callback function for request type.
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -2316,7 +2316,7 @@ class callback
 
 	/**
 	 * Callback function to print multiple applicants of membership checkbox
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -2327,10 +2327,10 @@ class callback
 			echo form::checkbox('toapprove[]', $item->id, FALSE, 'class="checkbox"');
 		}
 	}
-	
+
 	/**
 	 * Callback function to print state of login log
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -2340,10 +2340,10 @@ class callback
 			. Log_queue_Model::get_type_color($item->type) . '">'
 			. Log_queue_Model::get_type_name($item->type) . '<b>';
 	}
-	
+
 	/**
 	 * Callback function to print state of login log
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
@@ -2357,20 +2357,20 @@ class callback
 		{
 			echo __('Closed');
 		}
-		
+
 		if (isset($item->a_comment) && !empty($item->a_comment))
 		{
 			echo ' <span class="help" title="'.$item->a_comment.'">';
 			echo html::image('media/images/icons/comment.png');
 			echo '</span>';
 		}
-		
+
 		if (isset($item->id) && isset($item->a_comment_add) && $item->a_comment_add)
 		{
-			$url = (isset($item->a_comments_thread_id) && $item->a_comments_thread_id) ? 
+			$url = (isset($item->a_comments_thread_id) && $item->a_comments_thread_id) ?
 						'comments/add/'.$item->a_comments_thread_id :
 						'comments_threads/add/log_queue/'.$item->id;
-			
+
 			echo ' ' . html::anchor($url, html::image('media/images/icons/ico_add.gif'), array
 			(
 				'title' => __('Add comment'),
@@ -2378,10 +2378,10 @@ class callback
 			));
 		}
 	}
-	
+
 	/**
 	 * Callback function to print name of segment's item
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2402,10 +2402,10 @@ class callback
 	{
 		echo Link_Model::get_medium_type($item->medium);
 	}
-	
+
 	/**
 	 * Callback to print segment medium as icon
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
@@ -2422,7 +2422,7 @@ class callback
 					'title' => Link_Model::get_medium_type($item->medium)
 				));
 			break;
-		
+
 			case Link_Model::MEDIUM_CABLE:
 				echo html::image(array
 				(
@@ -2432,13 +2432,13 @@ class callback
 			break;
 		}
 	}
-	
+
 	/**
 	 * Callback function to print SMS receiver
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function sms_receiver_field ($item, $name)
 	{
@@ -2447,20 +2447,20 @@ class callback
 			echo html::anchor(
 				url_lang::base().'users/show/'.$item->receiver_id,
 				$item->receiver_name,
-				array('title' => $item->receiver)
+				array('title' => $item->receiver_number)
 			);
 		}
 		else
-			echo $item->receiver;
-		
+			echo $item->receiver_number;
+
 	}
 
 	/**
 	 * Callback function to print SMS sender
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function sms_sender_field ($item, $name)
 	{
@@ -2469,18 +2469,18 @@ class callback
 			echo html::anchor(
 				url_lang::base().'users/show/'.$item->sender_id,
 				$item->sender_name,
-				array('title' => $item->sender)
+				array('title' => $item->sender_number)
 			);
 		}
 		else
-			echo $item->sender;
+			echo $item->sender_number;
 	}
-	
+
 	/**
 	 * Callback for type of SMS message
 	 *
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function sms_type($item, $name)
 	{
@@ -2508,7 +2508,7 @@ class callback
 	 * Callback for state of SMS message
 	 *
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function sms_state($item, $name)
 	{
@@ -2533,6 +2533,10 @@ class callback
 			{
 				echo '<div style="color:grey;">' . __('Unsent') . '</div>';
 			}
+			elseif ($item->state == Sms_message_Model::SENT_QUEUED)
+			{
+				echo '<div style="color:grey;">' . __('In queue') . '</div>';
+			}
 			elseif ($item->state == Sms_message_Model::SENT_FAILED)
 			{
 				echo '<b style="color:red;">' . __('Failed') . '</b>';
@@ -2551,37 +2555,37 @@ class callback
 	{
 		echo network::size($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to download traffic
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function traffic_download_field($item, $name)
 	{
 		echo network::size($item->$name).' '.html::image(array('src' => url::base().'media/images/icons/download.png'));
 	}
-	
+
 	/**
 	 * Callback function to upload traffic
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function traffic_upload_field($item, $name)
 	{
 		echo html::image(array('src' => url::base().'media/images/icons/upload.png')).' '.network::size($item->$name);
 	}
-	
+
 	/**
 	 * Callback for transfer
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function transfer_link($item, $name)
 	{
@@ -2600,7 +2604,7 @@ class callback
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function transfer_link2($item, $name)
 	{
@@ -2613,19 +2617,19 @@ class callback
 			);
 		}
 	}
-	
+
 	/**
 	 * Callback function to print type
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
 	 * @param type $name
 	 */
 	public static function type_field($item, $name)
-	{	
+	{
 		echo ORM::factory('enum_type')->get_value($item->$name);
 	}
-	
+
 	/**
 	 * Callback to print value of used (e. g. used of ip addresses in subnet)
 	 *
@@ -2658,10 +2662,10 @@ class callback
 	public static function ulogd_traffic_field($item, $name)
 	{
 		echo "<span";
-		
+
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
 			echo " class='red'";
-		
+
 		echo ">";
 		self::traffic_field($item, $name);
 		echo "</span>";
@@ -2678,10 +2682,10 @@ class callback
 	public static function ulogd_order_number_field($item, $name, $args = array())
 	{
 		echo "<span";
-		
+
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
 			echo " class='red'";
-		
+
 		echo ">";
 		self::order_number_field($item, $name, $args);
 		echo "</span>";
@@ -2697,10 +2701,10 @@ class callback
 	public static function ulogd_ip_address_field($item, $name)
 	{
 		echo "<span";
-		
+
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
 			echo " class='red'";
-		
+
 		echo ">";
 		echo $item->ip_address;
 		echo "</span>";
@@ -2717,18 +2721,18 @@ class callback
 	public static function ulogd_member_field($item, $name, $args = array())
 	{
 		echo "<span";
-		
+
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
 			echo " class='red'";
-		
+
 		echo ">";
 		self::member_field($item, $name, $args);
 		echo "</span>";
 	}
-	
+
 	/**
 	 * Callback field for user name of user given by id.
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -2752,10 +2756,10 @@ class callback
 			echo $item->user_id;
 		}
 	}
-	
+
 	/**
 	 * Callback for values of log
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name
@@ -2773,13 +2777,13 @@ class callback
 			}
 		}
 	}
-	
+
 	/**
 	 * Callback function to print VLANS count with preview of names
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function vlans_field ($item, $name)
 	{
@@ -2825,7 +2829,7 @@ class callback
 
 	/**
 	 * Callback function to show vote as image
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2844,7 +2848,7 @@ class callback
 				$img = 'abstain';
 				break;
 		}
-		
+
 		echo html::image(array
 		(
 			'src'	=> 'media/images/states/' . $img . '.png',
@@ -2853,7 +2857,7 @@ class callback
 			'id'	=> 'i' . $item->id
 		));
 	}
-	
+
 	/**
 	 * Callback to print vote state with vote comments as title
 	 *
@@ -2866,31 +2870,31 @@ class callback
 		echo "<span style='color: ".Vote_Model::get_state_color($item->state)."'>";
 		echo Vote_Model::get_state_name($item->state);
 		echo "</span>";
-		
+
 		echo " (";
-		
+
 		if (property_exists($item, 'vote_comments'))
 		{
 			echo "<span title='$item->vote_comments' class='help'>";
 		}
-		
+
 		echo '<span style="color: green">'.$item->agree_count.'</span>';
 		echo '/';
 		echo '<span style="color: red">'.$item->disagree_count.'</span>';
 		echo '/';
 		echo $item->abstain_count;
-			
+
 		if (property_exists($item, 'vote_comments'))
 		{
 			echo "</span>";
 		}
-		
+
 		echo ")";
 	}
-	
+
 	/**
 	 * Callback function to print week
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2899,13 +2903,13 @@ class callback
 	{
 		$start = date::start_of_week($item->week, $item->year);
 		$end = date::end_of_week($item->week, $item->year);
-		
+
 		echo '<span title="'.$start. ' - ' . $end.'">'.$item->week.'.</span>';
 	}
-	
+
 	/**
 	 * Callback field for correct view of whitelisted option of ip address.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param object $item
 	 * @param string $name
@@ -2924,10 +2928,10 @@ class callback
 				echo __('No whitelist');
 		}
 	}
-	
+
 	/**
 	 * Callback function to print mode of wireless interface
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2936,30 +2940,30 @@ class callback
 	{
 		echo Iface_Model::get_wireless_mode($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print frequence of wireless segment
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function wireless_segment_frequence ($item, $name)
 	{
 		$class = $title = '';
-		
+
 		if ($item->channel != '')
 		{
 			$class = 'help';
 			$title = __('Channel %s', $item->channel);
 		}
-		
+
 		echo "<span class='$class' title='$title'>$item->frequence MHz</span>";
 	}
-	
+
 	/**
 	 * Callback function to print norm of wireless segment
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name
@@ -2968,35 +2972,35 @@ class callback
 	{
 		echo Link_Model::get_wireless_norm($item->wireless_norm);
 	}
-	
+
 	/**
 	 * Callback for true false values.
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function work_approved($item, $name)
 	{
 		$bool = $item->$name;
-		
+
 		echo html::image(array
 		(
 			'src' => 'media/images/states/' . ($bool ? 'agree.png' : 'disagree.png')
 		));
 	}
-	
+
 	/**
 	 * Callback for work report rating
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function work_report_rating($item, $name)
 	{
 		$rating = $item->$name;
-		
+
 		if (is_numeric($rating))
 		{
 			echo html::anchor(
@@ -3010,22 +3014,22 @@ class callback
 			echo '<span class="red">' . $rating . '</span>';
 		}
 	}
-	
+
 	/**
 	 * Callback for work report type
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function work_report_type($item, $name)
 	{
 		$type = $item->$name;
-		
+
 		if ($type && preg_match("/^[0-9]{4}-[0-9]{1,2}$/", $type))
 		{
 			$date = explode('-', $type);
-			
+
 			echo '<span title="' . __('Work report per month') . '" class="more">' . __('MWR', '', 3) . '</span> ';
 			echo __('for', '', 1);
 			echo ' <b>' . __(date::$months[intval($date[1])]) . ' ' . $date[0] . '</b>';
@@ -3039,29 +3043,29 @@ class callback
 			echo date('j.n.Y', strtotime($item->date_to));
 		}
 	}
-	
+
 	/**
 	 * Callback for work reports. Displayes votes of a voter on a report.
 	 *
 	 * @author Ondrej Fibich
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function votes_of_voter($item, $name)
 	{
 		static $job_report_model = NULL;
-		
+
 		if (isset($item->user_id, $item->id))
 		{
 			if ($job_report_model == NULL)
 			{
 				$job_report_model = new Job_report_Model();
 			}
-			
+
 			$votes = $job_report_model->get_votes_of_voter_on_work_report(
 					$item->id, Session::instance()->get('user_id')
 			);
-			
+
 			if ($votes->count())
 			{
 				$tvotes = array
@@ -3072,7 +3076,7 @@ class callback
 				);
 				$count_votes = 0;
 				$icon = 'abstain';
-				
+
 				foreach ($votes as $vote)
 				{
 					if ($vote->id)
@@ -3081,7 +3085,7 @@ class callback
 						$tvotes[$vote->vote]++;
 					}
 				}
-				
+
 				if ($count_votes > 0)
 				{
 					$max = max(array
@@ -3090,7 +3094,7 @@ class callback
 						$tvotes[Vote_Model::AGREE],
 						$tvotes[Vote_Model::ABSTAIN]
 					));
-					
+
 					if ($max == $tvotes[Vote_Model::DISAGREE])
 					{
 						$icon = 'disagree';
@@ -3100,25 +3104,25 @@ class callback
 						$icon = 'agree';
 					}
 				}
-			
+
 				echo '<img alt="voted" src="' . url::base() . '/media/images/states/' . $icon . '.png" title="';
-				
+
 				if ($count_votes > 0)
 				{
 					echo __('You have voted in') . ' ' . $count_votes . ' ' . __('of') . ' ' . $votes->count() . "\n";
-					echo __('Your votes') . ': ' . $tvotes[Vote_Model::AGREE] . '/' 
+					echo __('Your votes') . ': ' . $tvotes[Vote_Model::AGREE] . '/'
 						. $tvotes[Vote_Model::DISAGREE] . '/' . $tvotes[Vote_Model::ABSTAIN];
 					echo ' (' . __('Agree') . '/' . __('Disagree') . '/' . __('Abstain') . ')';
 				}
-				
+
 				echo '" />';
 			}
 		}
 	}
-	
+
 	/**
 	 * Replaces {ip_address} tag with device's first IP address
-	 * 
+	 *
 	 * @param string $url_pattern	URL pattern
 	 * @param integer $device_id	Device ID
 	 * @return string
@@ -3129,23 +3133,23 @@ class callback
 		$dm = new Device_Model($device_id);
 		$ip_address_model = new Ip_address_Model();
 		$ips = $ip_address_model->get_ip_addresses_of_device($device_id);
-		
+
 		// replace {ip_address}
 		if ($ips->current() && $ips->current()->ip_address)
 		{
 			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern);
-			
+
 			$sm = new Subnet_Model();
 			$subnet = $sm->get_subnet_of_ip_address($ips->current()->ip_address);
-			
+
 			if ($subnet && $subnet->id)
 			{
 				$gw = $dm->get_gateway_of_subnet($subnet->id);
-				
+
 				if ($gw && $gw->id)
 				{
 					$gw_ip = $ip_address_model->get_ip_addresses_of_device($gw->id);
-					
+
 					if ($gw_ip->current() && $gw_ip->current()->ip_address)
 					{
 						$url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern);
@@ -3153,40 +3157,40 @@ class callback
 				}
 			}
 		}
-		
-		if ($controller->acl_check_view('Devices_Controller', 'login') && 
+
+		if ($controller->acl_check_view('Devices_Controller', 'login') &&
 			$dm->login);
 		{
 			$url_pattern = str_replace('{login}', $dm->login, $url_pattern);
 		}
-		
-		if ($controller->acl_check_view('Devices_Controller', 'password') && 
+
+		if ($controller->acl_check_view('Devices_Controller', 'password') &&
 			$dm->password);
 		{
 			$url_pattern = str_replace('{password}', $dm->password, $url_pattern);
 		}
-		
+
 		return $url_pattern;
 	}
-	
+
 	/**
 	 * Callback for printing device's active links
-	 * 
+	 *
 	 * @param object $item
 	 * @param string $name
 	 */
 	public static function device_active_links($item, $name)
 	{
 		$device_active_links_model = new Device_active_link_Model();
-		
+
 		$active_links = $device_active_links_model->get_device_active_links($item->id);
-		
+
 		$links = array();
-		
+
 		foreach ($active_links AS $al)
 		{
 			$link = '';
-			
+
 			if (($name == 'show_by_user' && $al->show_in_user_grid) ||
 				($name == 'device_grid' && $al->show_in_grid) ||
 				$name == 'device_show'
@@ -3200,7 +3204,7 @@ class callback
 					{
 						// create link using POST method
 						$p = explode('?', $url);
-						
+
 						if (isset($p[0]))
 						{
 							$url = $p[0];
@@ -3210,9 +3214,9 @@ class callback
 						{
 							// create form
 							parse_str($p[1], $qs);
-							
+
 							$link = '<form target="_blank" action="'.$url.'" method="post" enctype="multipart/form-data">';
-						
+
 							foreach ($qs AS $k => $v)
 							{
 								$link .= '<input type="hidden" name="'.$k.'" value="'.$v.'">';
@@ -3226,7 +3230,7 @@ class callback
 						// create link using GET method
 						$link = '<div><a href="'.$url.'" title="'.$al->title.'" target="_blank">'.($al->name? $al->name : $url).'</a></div>';
 					}
-					
+
 					if ($link)
 					{
 						$links[] = $link;
@@ -3234,13 +3238,13 @@ class callback
 				}
 			}
 		}
-		
+
 		echo implode($links);
 	}
-	
+
 	/**
 	 * Callback function to print type of vat rate
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
 	 * @param string $name
@@ -3249,10 +3253,10 @@ class callback
 	{
 		echo Vat_rate_Model::get_vat_rate_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print type of sequence
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
 	 * @param string $name
@@ -3261,22 +3265,22 @@ class callback
 	{
 		echo Sequence_Model::get_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print type of voucher
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param type $item
-	 * @param type $name 
+	 * @param type $name
 	 */
 	public static function voucher_type_field ($item, $name)
 	{
 		echo Voucher_Model::get_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback function to print type of phone group
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
 	 * @param string $name
@@ -3285,13 +3289,13 @@ class callback
 	{
 		echo Phone_group_Model::get_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback field for user name.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function user_field($item, $name)
 	{
@@ -3300,13 +3304,13 @@ class callback
 			echo html::anchor("users/show/$item->user_id", $item->$name);
 		}
 	}
-	
+
 	/**
 	 * Callback field for user contacts.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function user_contact_field($item, $name)
 	{
@@ -3315,13 +3319,13 @@ class callback
 			echo html::anchor("contacts/show_by_user/$item->user_id", $item->$name);
 		}
 	}
-	
+
 	/**
 	 * Callback field for phone group.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function phone_group_field($item, $name)
 	{
@@ -3341,61 +3345,61 @@ class callback
 			echo '<span class="error">' . __('Not assigned') . '</span>';
 		}
 	}
-	
+
 	/**
 	 * Callback field for invoicing period.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function invoicing_period_field($item, $name)
 	{
 		echo Members_fee_Model::get_invoicing_period($item->$name);
 	}
-	
+
 	/**
 	 * Callback field for invoicing type.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function invoicing_type_field($item, $name)
 	{
 		echo Members_fee_Model::get_invoicing_type($item->$name);
 	}
-	
+
 	/**
 	 * Callback field for voip providers.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function voip_provider_field($item, $name)
 	{
 		echo Voip_sip_Model::get_providers_name($item->$name);
 	}
-	
+
 	/**
 	 * Callback field for filesize
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function filesize_field($item, $name)
 	{
 		echo network::size2($item->$name);
 	}
-	
+
 	/**
 	 * Callback field for hash
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	public static function hash_field($item, $name)
 	{

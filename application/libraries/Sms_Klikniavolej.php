@@ -2,64 +2,29 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * SMS driver for gate Klikniavolej.cz
- * 
+ *
  * @see http://www.klikniavolej.cz/
  * @author Roman Sevcik, Ondrej Fibich
  */
 class Sms_Klikniavolej extends Sms
-{	
-	/**
-	 * Last ID
-	 *
-	 * @var integer
-	 */
-    private $last_id = FALSE;
-	
-	/**
-	 * Count of parts of sended SMS
-	 *
-	 * @var integer
-	 */
-    private $parts;
-	
-	/**
-	 * Price of sended SMS
-	 *
-	 * @var double
-	 */
-    private $billed;
-	
+{
 	/**
 	 * Test state of driver?
 	 *
 	 * @var bool
 	 */
     private $test = FALSE;
-	
-	/**
-	 * Error report or FALSE if there is no error.
-	 *
-	 * @var mixed
-	 */
-	private $error = FALSE;
-	
-	/**
-	 * Status of message or FALSE if there is no sended message.
-	 *
-	 * @var mixed
-	 */
-	private $status = FALSE;
 
 	/**
 	 * Construct cannot be called from outside
@@ -75,27 +40,19 @@ class Sms_Klikniavolej extends Sms
 	 */
     public function test_conn()
     {
-		return $this->get_last_id();
+		$this->get_last_id();
     }
 
 	/**
 	 * Try to send SMS messages
 	 *
-	 * @param string $sender	Sender of message
 	 * @param string $recipient	Recipier of message
 	 * @param string $message	Text of message
-	 * @return boolean			FALSE on error TRUE on success 
+	 * @return boolean			FALSE on error TRUE on success
 	 */
-	public function send($sender, $recipient, $message)
+	public function send($recipient, $message)
     {
-		if ($this->get_last_id())
-		{
-			$id = $this->last_id;
-		}
-		else
-		{
-			return false;
-		}
+		$id = $this->get_last_id();
 
 		/*
 		 * This function is based on code of Radek Hulan
@@ -105,15 +62,15 @@ class Sms_Klikniavolej extends Sms
 		(
 			'user'		=> $this->user,
 			'number'	=> $recipient,
-			'sender'	=> $sender,
+			'sender'	=> $this->phone_number,
 			'text'		=> $message,
-			'encoding'	=> 'ascii',
+			'encoding'	=> $this->unicode ? 'unicode' : 'ascii',
 			'test'		=> $this->test ? 1 : 0,
 			'id'		=> ($id + 1),
 			'hash'		=> sha1($this->user . ':' . ($id + 1) . ':' . sha1($this->password)),
 			'flash'		=> 0
 		);
-		
+
 		$data = http_build_query($vars);
 
 		$url = 'http://' . $this->hostname . '/smsgateway.pl';
@@ -131,56 +88,46 @@ class Sms_Klikniavolej extends Sms
 
 		$response = explode(';', $response);
 
-		if ($response[0] == 'OK')
+		if ($response[0] != 'OK')
 		{
-			$this->status = $response[1];
-			$this->parts = $response[2];
-			$this->billed = $response[3];
-			$this->error = FALSE;
-			return true;
+            throw new Exception (self::get_error(@$response[1]));
 		}
-		else
-		{
-			$this->status = FALSE;
-			$this->error = @$response[1];
-			return false;
-		}
+
+        return (object) array
+        (
+            'id' => $id,
+            'sender' => $this->phone_number,
+            'recipient' => $recipient,
+            'parts' => $response[2],
+            'billed' => $response[3],
+            'sent' => TRUE,
+        );
 	}
+
+    public final function get_sent($id)
+    {
+        throw new Exception ('Cannot get info about sent SMS message.');
+    }
 
 	/**
 	 * Try to receive SMS messages.
 	 * This driver cannot receive any SMS messages.
 	 *
-	 * @return boolean		FALSE on error TRUE on success 
+	 * @return boolean		FALSE on error TRUE on success
 	 */
     public final function receive()
     {
-		return FALSE;
-    }
-	
-	/**
-	 * Gets recieved messages after receive
-	 * 
-	 * @return array
-	 */
-	public function get_received_messages()
-	{
 		return array();
-	}
+    }
 
 	/**
 	 * Gets error report
 	 *
 	 * @return mixed	Error report or FALSE on no error
 	 */
-    public function get_error()
+    private static function get_error($error)
 	{
-		if ($this->error === FALSE)
-		{
-			return FALSE;			
-		}
-		
-		switch ($this->error)
+		switch ($error)
 		{
 			case '00':
 				return 'SMS message send';
@@ -208,22 +155,6 @@ class Sms_Klikniavolej extends Sms
 	}
 
 	/**
-	 * Gets state of message
-	 *
-	 * @return mixed	State or FALSE on no error
-	 */
-    public function get_status()
-    {
-		if ($this->status === FALSE)
-		{
-			return FALSE;
-		}
-		
-        return 'SMS zpráva odeslána, počet částí: '.
-				$this->parts.', cena: '.$this->billed.'Kč';
-    }
-
-	/**
 	 * Sets test (no SMS are sended, just states are made)
 	 *
 	 * @param bool $test
@@ -232,7 +163,7 @@ class Sms_Klikniavolej extends Sms
     {
         $this->test = ($test === TRUE);
     }
-	
+
 	/**
 	 * Sets hostname of gate.
 	 * Disable set of hostname.
@@ -247,7 +178,7 @@ class Sms_Klikniavolej extends Sms
 	/**
 	 * Gets last id from server ans set it to property with status.
 	 *
-	 * @return bool		FALSE on error TRUE on success 
+	 * @return bool		FALSE on error TRUE on success
 	 */
     protected function get_last_id()
 	{
@@ -281,17 +212,11 @@ class Sms_Klikniavolej extends Sms
 
 		$response = explode(';', $response);
 
-		if ($response[0] == 'OK')
+		if ($response[0] != 'OK')
 		{
-			$this->status = $response[1];
-			$this->last_id = $response[2];
-			$this->error = FALSE;
-			return true;
+			throw new Exception(self::get_error(@$response[1]));
 		}
-		else
-		{
-			$this->error = @$response[1];
-			return false;
-		}
+
+        return $response[2];
 	}
 }

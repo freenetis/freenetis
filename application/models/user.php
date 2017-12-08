@@ -2,21 +2,21 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * User of member. User is a person.
- * 
+ *
  * @author	Michal Kliment
  * @package Model
- * 
+ *
  * @property integer $id
  * @property integer $member_id
  * @property Member_Model $member
@@ -50,21 +50,21 @@ class User_Model extends ORM
 {
 	/** ID of association user */
 	const ASSOCIATION = 1;
-	
+
 	/** Type of user: First of users of member is main user */
 	const MAIN_USER	= 1;
 	/** Type of user: Not main users of member */
 	const USER		= 2;
-	
+
 	protected $belongs_to = array('member');
-	
+
 	protected $has_many = array
 	(
 		'jobs', 'devices', 'logs', 'sms_messages', 'voip_sips',
 		'users' => 'private_phone_contacts', 'users_keys', 'device_admins',
-		'device_engineers', 'connection_requests', 
+		'device_engineers', 'connection_requests',
 	);
-	
+
 	protected $has_and_belongs_to_many = array
 	(
 		'clouds',
@@ -85,19 +85,19 @@ class User_Model extends ORM
 		'member_name' => 'm.name',
 		'email' => 'c.value'
 	);
-	
+
 	/** User settings constants */
 	const SETTINGS_MONITORING_GROUP_BY = 'monitoring_group_by';
 
 	/**
 	 * Returns all users
-	 * 
+	 *
 	 * !!!!!! SECURITY WARNING !!!!!!
 	 * Be careful when you using this method, param $filter_sql is unprotected
 	 * for SQL injections, security should be made at controller site using
 	 * Filter_form class.
 	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-	 * 
+	 *
 	 * @param numeric $limit_from
 	 * @param numeric $limit_results
 	 * @param string $order_by
@@ -119,13 +119,13 @@ class User_Model extends ORM
 
 		if ($member_id)
 			$where = 'WHERE member_id = '.intval($member_id);
-		
+
 		// order by direction check
 		if (strtolower($order_by_direction) != 'desc')
 		{
 			$order_by_direction = 'asc';
 		}
-		
+
 		if (!array_key_exists($order_by, self::$arr_sql))
 		{
 			$order_by = 'id';
@@ -134,7 +134,7 @@ class User_Model extends ORM
 		{
 			$order_by = self::$arr_sql[$order_by];
 		}
-		
+
 		// optimalization
 		if (empty($having))
 		{
@@ -182,13 +182,13 @@ class User_Model extends ORM
 
 	/**
 	 * Counts all users with respect to filter's values
-	 * 
+	 *
 	 * !!!!!! SECURITY WARNING !!!!!!
 	 * Be careful when you using this method, param $filter_sql is unprotected
 	 * for SQL injections, security should be made at controller site using
 	 * Filter_form class.
 	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $filter_sql
 	 * @param integer $member_id
@@ -204,7 +204,7 @@ class User_Model extends ORM
 
 		if ($member_id)
 			$where = 'WHERE member_id = '.intval($member_id);
-		
+
 		// optimalization
 		if (empty($having))
 		{
@@ -212,7 +212,7 @@ class User_Model extends ORM
 			{
 				return $this->count_all();
 			}
-			
+
 			return $this->db->query("
 				SELECT *
 				FROM users
@@ -249,7 +249,7 @@ class User_Model extends ORM
 			Contact_Model::TYPE_ICQ
 		))->count();
 	}
-	
+
 	/**
 	 * Gets all users of member
 	 *
@@ -269,7 +269,7 @@ class User_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
-		
+
 		if (!$this->has_column($order_by))
 		{
 			$order_by = 'id';
@@ -283,7 +283,7 @@ class User_Model extends ORM
 			LIMIT " . intval($limit_from) . "," . intval($limit_results) . "
 		", $member_id);
 	}
-	
+
 	/**
 	 * Gets all users of members
 	 *
@@ -304,17 +304,17 @@ class User_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
-		
+
 		if (!$this->has_column($order_by))
 		{
 			$order_by = 'id';
 		}
-		
+
 		if (!is_array($member_ids) || !count($member_ids))
 		{
 			return NULL;
 		}
-		
+
 		$list = implode(', ', array_map('intval', $member_ids));
 
 		return $this->db->query("
@@ -325,10 +325,10 @@ class User_Model extends ORM
 			LIMIT " . intval($limit_from) . "," . intval($limit_results) . "
 		");
 	}
-	
+
 	/**
 	 * Counts all users of members
-	 * 
+	 *
 	 * @author David Raska
 	 * @param array $member_ids
 	 * @return integer
@@ -339,7 +339,7 @@ class User_Model extends ORM
 		{
 			return 0;
 		}
-		
+
 		$list = implode(', ', array_map('intval', $member_ids));
 
 		return $this->db->query("
@@ -348,13 +348,13 @@ class User_Model extends ORM
 			WHERE member_id IN ($list)
 		")->count();
 	}
-	
+
 	/**
 	 * Function gets selected users.
-	 * 
+	 *
 	 * @param array $ids
 	 * @param boolean $in_set
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @return Mysql_Result
 	 */
@@ -364,7 +364,7 @@ class User_Model extends ORM
 		// where condition
 		if (empty($ids) && $in_set)
 			return false;
-		
+
 		if (!empty($ids))
 			if ($in_set === true)
 				$filter_sql = "WHERE u.id IN (" . implode(',', $ids) . ")";
@@ -373,7 +373,7 @@ class User_Model extends ORM
 
 		// query
 		return $this->db->query("
-			SELECT u.id, member_id, comment, type, birthday, post_title, 
+			SELECT u.id, member_id, comment, type, birthday, post_title,
 				pre_title, surname, middle_name, name, email, phone, street,
 				street_number, town, zip_code, country_name
 				FROM users u
@@ -395,22 +395,22 @@ class User_Model extends ORM
 							ON s.id = ap.street_id
 					) ap ON ap.id = m.address_point_id
 				) m ON m.id = u.member_id
-				LEFT JOIN 
+				LEFT JOIN
 				(
 					SELECT user_id, GROUP_CONCAT(value SEPARATOR ';') AS email
-					FROM users_contacts uc 
+					FROM users_contacts uc
 					LEFT JOIN contacts c ON uc.contact_id = c.id
 					WHERE c.type = ?
 					GROUP BY user_id
-				) ce ON u.id = ce.user_id 
-				LEFT JOIN 
+				) ce ON u.id = ce.user_id
+				LEFT JOIN
 				(
 					SELECT user_id, GROUP_CONCAT(value SEPARATOR ';') AS phone
-					FROM users_contacts uc 
+					FROM users_contacts uc
 					LEFT JOIN contacts c ON uc.contact_id = c.id
 					WHERE c.type = ?
 					GROUP BY user_id
-				) cp ON u.id = cp.user_id 
+				) cp ON u.id = cp.user_id
 				$filter_sql
 		", array(
 					Contact_Model::TYPE_EMAIL,
@@ -432,33 +432,33 @@ class User_Model extends ORM
 			'login' => $username,
 			'password' => sha1($password)
 		))->get();
-		
+
 		if ($query->count())
 		{
 			return $query->current()->id;
 		}
-		
+
 		// see Settings for exclamation
-		if (Settings::get('pasword_check_for_md5')) 
+		if (Settings::get('pasword_check_for_md5'))
 		{
 			$query = $this->db->from('users')->select('id')->where(array
 			(
 				'login' => $username,
 				'password' => md5($password)
 			))->get();
-			
+
 			if ($query->count())
 			{
 				return $query->current()->id;
 			}
 		}
-		
+
 		return 0;
 	}
 
 	/**
 	 * Counts all users belong to member
-	 * 
+	 *
 	 * @param numeric $member_id
 	 * @return numeric
 	 */
@@ -503,7 +503,7 @@ class User_Model extends ORM
 		$where = '';
 		if ($user_id && is_numeric($user_id))
 			$where = "AND uc.user_id = ".intval($user_id);
-		
+
 		return $this->db->query("
 			SELECT COUNT(id) AS count
 			FROM users_contacts uc
@@ -553,7 +553,7 @@ class User_Model extends ORM
 				GROUP BY CONCAT(surname,' ',name,' - ',login)
 		", "$query%");
 	}
-	
+
 	/**
 	 * Gets all user names
 	 *
@@ -565,9 +565,9 @@ class User_Model extends ORM
 				SELECT id, CONCAT(name,' ',surname) as username
 				FROM users
 				GROUP BY CONCAT(name,' ',surname)
-		");		
+		");
 	}
-	
+
 	/**
 	 * Gets user's usernames
 	 *
@@ -593,11 +593,11 @@ class User_Model extends ORM
 	{
 		return $this->db->query("
 				SELECT id, CONCAT(name,' ',surname) AS username
-				FROM users  
+				FROM users
 				WHERE id=?
 		", $user_id);
 	}
-	
+
 	/**
 	 * Gets user's usernames whose name contains given str
 	 *
@@ -611,19 +611,19 @@ class User_Model extends ORM
 				FROM users
 				WHERE CONCAT(name,' ',surname) LIKE ?
 					GROUP BY CONCAT(name,' ',surname)
-		", "$query%");
+		", "%$query%");
 	}
-	
+
 	/**
 	 * Function searches for items dependent on given user. Used for deleting user.
-	 * 
+	 *
 	 * @param integer $user_id
 	 * @return unknown_type
 	 */
 	public function count_dependent_items($user_id)
 	{
 		$user_id = intval($user_id);
-		
+
 		return $this->db->query("
 				SELECT COUNT(*) AS total FROM
 				(
@@ -653,39 +653,39 @@ class User_Model extends ORM
 				) di
 		")->current()->total;
 	}
-	
+
 	/**
 	 * Function searches for items dependent on given user and delete them.
-	 * 
+	 *
 	 * @param integer $user_id
 	 */
 	public function delete_depends_items($user_id)
-	{		
+	{
 		$this->db->query("
 				DELETE FROM devices
 				WHERE user_id = ?
 		", $user_id);
-		
+
 		$this->db->query("
 				DELETE FROM jobs
 				WHERE user_id = ?
 		", $user_id);
-		
+
 		$this->db->query("
 				DELETE FROM device_admins
 				WHERE user_id = ?
 		", $user_id);
-		
+
 		$this->db->query("
 				DELETE FROM device_engineers
 				WHERE user_id = ?
 		", $user_id);
-		
+
 		$this->db->query("
 				DELETE FROM users_contacts
 				WHERE user_id = ?
 		", $user_id);
-		
+
 		$this->db->query("
 				DELETE FROM phone_invoice_users
 				WHERE user_id = ?
@@ -694,7 +694,7 @@ class User_Model extends ORM
 
 	/**
 	 * Selects all users emails
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param integer $user_id
 	 * @return unknown_type Mysql result
@@ -707,6 +707,32 @@ class User_Model extends ORM
 				LEFT JOIN contacts c ON c.id = u.contact_id
 				WHERE u.user_id = ? AND c.type = ?
 		", array($user_id, Contact_Model::TYPE_EMAIL));
+	}
+
+	/**
+	 * Returns user by phone number
+	 *
+	 * @author Michal Kliment
+	 * @param string $number
+	 * @return MySQL_Result object
+	 */
+	public function get_user_by_phone_number($number)
+	{
+		return $this->db->query("
+			SELECT u.*
+			FROM users u
+			JOIN users_contacts uc ON uc.user_id = u.id
+			JOIN contacts c ON uc.contact_id = c.id AND c.type = ?
+			LEFT JOIN
+			(
+				SELECT cc.contact_id, c.country_code
+				FROM countries c
+				JOIN contacts_countries cc ON cc.country_id = c.id
+			) cc ON cc.contact_id = c.id
+			WHERE c.value LIKE ?
+				OR IFNULL(CONCAT(cc.country_code, c.value), c.value) LIKE ?
+			GROUP BY u.id
+		", array(Contact_Model::TYPE_PHONE, $number, $number))->current();
 	}
 
 	/**
@@ -745,10 +771,10 @@ class User_Model extends ORM
 				WHERE gam.aro_id = ?
 		", $user_id);
 	}
-	
+
 	/**
 	 * Checks if user is in ARO group
-	 * 
+	 *
 	 * @param int $user_id	User ID
 	 * @param int $aro_group	ARO Group
 	 * @return int
@@ -763,29 +789,29 @@ class User_Model extends ORM
 					gam.aro_id = ?
 		", $aro_group, $user_id)->count();
 	}
-	
+
 	/**
 	 * Gets array of users for selectbox
-	 * 
+	 *
 	 * @return array[string]
 	 */
 	public static function select_list_grouped($optgroup = TRUE)
 	{
 		$list = array();
-		
+
 		$assoc_user = ORM::factory('user', self::ASSOCIATION);
-		
+
 		if ($optgroup)
 			$list[__('Association')][$assoc_user->id] = $assoc_user->member->name;
 		else
 			$list[$assoc_user->id] = $assoc_user->member->name;
-		
+
 		$concat = "CONCAT(
 				COALESCE(surname, ''), ' ',
 				COALESCE(name, ''), ' - ',
 				COALESCE(login, '')
 		)";
-		
+
 		if ($optgroup)
 		{
 			$list[__('Users')] = $assoc_user->where('id !=', self::ASSOCIATION)
@@ -796,14 +822,14 @@ class User_Model extends ORM
 			$list += $assoc_user->where('id !=', self::ASSOCIATION)
 					->select_list('id', $concat);
 		}
-		
+
 		return $list;
 	}
-	
-	
+
+
 	/**
 	 * Function gets all records, which are in given aro group by id of group
-	 * 
+	 *
 	 * @param integer $id
 	 * @param string $name
 	 * @return unknown_type
@@ -811,14 +837,14 @@ class User_Model extends ORM
     public function get_all_by_aro_group_id($id, $name = NULL)
     {
 		$like = '';
-		
+
 		// search?
         if (!empty($name))
 		{
 			$name = $this->db->escape("%$name%");
 			$like = "(name LIKE $name OR surname LIKE $name OR login LIKE $name) AND ";
 		}
-		
+
 		// query
 		return $this->db->query("
 				SELECT u.id, CONCAT(
@@ -838,7 +864,7 @@ class User_Model extends ORM
 
 	/**
 	 * Function gets all records, which are not in given aro group by id of group
-	 * 
+	 *
 	 * @param integer $id
 	 * @param string $name
 	 * @return unknown_type
@@ -846,14 +872,14 @@ class User_Model extends ORM
     public function get_all_not_in_by_aro_group_id($id, $name = NULL)
     {
 		$like = '';
-		
+
 		// search?
         if (!empty($name))
 		{
 			$name = $this->db->escape("%$name%");
 			$like = "(name LIKE $name OR surname LIKE $name OR login LIKE $name) AND ";
 		}
-		
+
 		// query
 		return $this->db->query("
 				SELECT u.id, CONCAT(
@@ -869,11 +895,11 @@ class User_Model extends ORM
 					GROUP BY aro_id
 				) ORDER BY name
 		", $id);
-    }	
+    }
 
 	/**
 	 * Function gets all records, which are in given aro device_admins group by id of group
-	 * 
+	 *
 	 * @param integer $id
 	 * @param string $name
 	 * @return unknown_type
@@ -881,14 +907,14 @@ class User_Model extends ORM
     public function get_all_from_device_admins_by_aro_group_id($id, $name = NULL)
     {
 		$like = '';
-		
+
 		// search?
         if (!empty($name))
 		{
 			$name = $this->db->escape("%$name%");
 			$like = "(name LIKE $name OR surname LIKE $name OR login LIKE $name) AND ";
 		}
-		
+
 		// query
 		return $this->db->query("
 				SELECT u.id, CONCAT(
@@ -908,7 +934,7 @@ class User_Model extends ORM
 
     /**
 	 * Function gets all records, which are not in given aro device_admins group by id of group
-	 * 
+	 *
 	 * @param integer $id
 	 * @param string $name
 	 * @return unknown_type
@@ -916,14 +942,14 @@ class User_Model extends ORM
     public function get_all_not_in_from_device_admins_by_aro_group_id($id, $name = NULL)
     {
 		$like = '';
-		
+
 		// search?
         if (!empty($name))
 		{
 			$name = $this->db->escape("%$name%");
 			$like = "(name LIKE $name OR surname LIKE $name OR login LIKE $name) AND ";
 		}
-		
+
 		// query
 		return $this->db->query("
 				SELECT u.id, CONCAT(
@@ -940,7 +966,7 @@ class User_Model extends ORM
 				) ORDER BY name
 		", $id);
     }
-	
+
 	public function get_users_not_in_engineer_of($device_id)
 	{
 		return $this->db->query("
@@ -957,7 +983,7 @@ class User_Model extends ORM
 				) ORDER BY name
 		", $device_id);
 	}
-	
+
 	/**
 	 * Gets full name of user
 	 *
@@ -967,15 +993,15 @@ class User_Model extends ORM
 	{
 		if (!$this->id)
 			return NULL;
-			
+
 		return
-			(empty($this->pre_title) ? '' : $this->pre_title . ' ') . 
-			$this->name . ' ' . 
-			(empty($this->middle_name) ? '' : $this->middle_name . ' ') . 
+			(empty($this->pre_title) ? '' : $this->pre_title . ' ') .
+			$this->name . ' ' .
+			(empty($this->middle_name) ? '' : $this->middle_name . ' ') .
 			$this->surname .
 			(empty($this->post_title) ? '' : ', ' . $this->post_title);
 	}
-	
+
 	/**
 	 * Gets full name of user with his login
 	 *
@@ -985,22 +1011,22 @@ class User_Model extends ORM
 	{
 		if (!$this->id)
 			return NULL;
-			
+
 		return $this->get_full_name() . ' - ' . $this->login;
 	}
-	
+
 	public function get_all_users_by_gps ($gpsx, $gpsy, $user_id = NULL)
 	{
 		$where = '';
 		if ($user_id)
 			$where = 'AND u.id <> '.intval($user_id);
-		
+
 		if (gps::is_valid_degrees_coordinate($gpsx))
 			$gpsx = gps::degrees2real ($gpsx);
-		
+
 		if (gps::is_valid_degrees_coordinate($gpsy))
 			$gpsy = gps::degrees2real ($gpsy);
-		
+
 		if (is_numeric($gpsx) && is_numeric($gpsy))
 		{
 			return $this->db->query("
@@ -1015,31 +1041,31 @@ class User_Model extends ORM
 		}
 		else
 		{
-			
+
 		}
 	}
-	
+
 	public function get_name_with_login ($user_id = NULL)
 	{
 		if (!$user_id)
 			$user_id = $this->id;
-		
+
 		$result = $this->db->query("
 			SELECT
 			CONCAT(u.surname,' ',u.name,' - ',u.login) AS name
 			FROM users u
 			WHERE id = ?
 		", $user_id);
-		
+
 		if ($result && $result->current())
 			return $result->current()->name;
 		else
 			return '';
 	}
-	
+
 	/**
 	 * Gets full name of user
-	 * 
+	 *
 	 * @return string
 	 */
 	public function __toString()
@@ -1049,23 +1075,23 @@ class User_Model extends ORM
 
 	/**
 	 * Get user settings
-	 * 
+	 *
 	 * @param string $key	Key
 	 * @return mixed		Value
 	 */
 	public function get_user_setting($key, $default = NULL)
 	{
 		$json_settings = $this->settings;
-		
+
 		// return empty value on no settings
 		if (empty($json_settings))
 		{
 			return $default;
 		}
-		
+
 		// decode json
 		$settings = json_decode($json_settings, TRUE);
-		
+
 		// return empty value on no settings
 		if (empty($settings))
 		{
@@ -1082,10 +1108,10 @@ class User_Model extends ORM
 			return $defaut;
 		}
 	}
-	
+
 	/**
 	 * Sets user settings
-	 * 
+	 *
 	 * @param string $key	Key
 	 * @param mixed $value	Value
 	 */
@@ -1105,6 +1131,6 @@ class User_Model extends ORM
 		$this->settings = $json_settings;
 
 		// save
-		$this->save_throwable();	
+		$this->save_throwable();
 	}
 }

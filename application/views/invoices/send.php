@@ -1,52 +1,110 @@
 <?php echo status::render() ?>
 
-<h2><?php echo $headline ?> (<?php echo $current.' '.__('from2').' '.$total;?>)</h2>
+<h2><?php echo $headline ?></h2>
 <br />
 
 <?php echo form::open() ?>
-<?php echo form::hidden('invoice_id', $invoice_id) ?>
-<?php echo form::hidden('total', $total); ?>
 
-<?php
-$i = 0;
-foreach ($ids as $id)
-{
-	echo form::hidden('ids['.$i++.']', $id);
-}
-?>
+<?php foreach ($invoices_data as $invoice_id => $invoice_data): ?>
 
-<h3>
-	<?php echo __('Invoice no') . ' ' . $invoice_data['invoice_nr'] ?>
-</h3>
+	<h3>
+		<?php echo __('Invoice no') . ' ' . $invoice_data['invoice_nr'] ?>
+		<?php echo html::anchor(
+			'invoices/show/' . $invoice_id,
+			html::image(array
+			(
+				'src' => 'media/images/icons/grid_action/show.png',
+				'title' => __('Show invoice')
+			)),
+			array
+			(
+				'target' => '_blank',
+				'title' => __('Show invoice'),
+				'class' => 'popup_link'
+			)
+		) ?>
+	</h3>
 
-<table cellspacing="0" class="form" id="form_table">
+	<table cellspacing="0" class="form" id="form_table">
 
-<?php foreach ($invoice_data['groups'] as $group): ?>
-	
-<tr class="group_title">
-	<th colspan="2" class="group"><?php echo $group['label'] ?></th>
-</tr>
+		<tr class="group_title">
+			<th colspan="2" class="group"><?php echo __('E-mails') ?></th>
+		</tr>
 
-<?php foreach ($group['items'] as $i => $item): ?>
+		<?php foreach ($invoice_data['emails'] as $i => $email): ?>
+		<tr>
+			<th><?php echo form::checkbox(array
+			(
+				'name' => 'invoices['.$invoice_id.'][emails]['.$i.'][checked]',
+				'value' => 1,
+				'checked' => $email['checked']
+			)) ?></th>
+			<td><?php echo form::input(array
+			(
+				'name' => 'invoices['.$invoice_id.'][emails]['.$i.'][value]',
+				'value' => $email['value']
+			)) ?></td>
+		</tr>
+		<?php endforeach ?>
 
-<tr>
-	<th><?php echo form::checkbox(array
-	(
-		'name' => 'data['.$group['name'].']['.$i.'][active]',
-		'value' => 1,
-		'checked' => $item['active']
-	)) ?></th>
-	<td><?php echo form::input(array
-	(
-		'name' => 'data['.$group['name'].']['.$i.'][value]',
-		'value' => $item['value']
-	)) ?></td>
-</tr>
+		<tr>
+			<th><?php echo form::checkbox(array
+			(
+				'name' => 'invoices['.$invoice_id.'][emails]['.count($invoice_data['emails']).'][checked]',
+				'value' => 1,
+				'checked' => FALSE
+			)) ?></th>
+			<td><?php echo form::input(array
+			(
+				'name' => 'invoices['.$invoice_id.'][emails]['.count($invoice_data['emails']).'][value]',
+				'value' => ''
+			)) ?></td>
+		</tr>
+
+		<?php if (module::e('sms')): ?>
+
+		<tr class="group_title">
+			<th colspan="2" class="group"><?php echo __('SMS') ?></th>
+		</tr>
+
+		<?php foreach ($invoice_data['phones'] as $i => $phone): ?>
+		<tr>
+			<th><?php echo form::checkbox(array
+			(
+				'name' => 'invoices['.$invoice_id.'][phones]['.$i.'][checked]',
+				'value' => 1,
+				'checked' => $phone['checked']
+			)) ?></th>
+			<td><?php echo form::input(array
+			(
+				'name' => 'invoices['.$invoice_id.'][phones]['.$i.'][value]',
+				'value' => $phone['value']
+			)) ?></td>
+		</tr>
+		<?php endforeach ?>
+
+		<tr>
+			<th><?php echo form::checkbox(array
+			(
+				'name' => 'invoices['.$invoice_id.'][phones]['.count($invoice_data['phones']).'][checked]',
+				'value' => 1,
+				'checked' => FALSE
+			)) ?></th>
+			<td><?php echo form::input(array
+			(
+				'name' => 'invoices['.$invoice_id.'][phones]['.count($invoice_data['phones']).'][value]',
+				'value' => ''
+			)) ?></td>
+		</tr>
+
+		<?php endif ?>
+
+	</table>
+
+	<br />
 
 <?php endforeach ?>
-<?php endforeach ?>
 
-</table>
 <br /><br />
 
 <?php echo form::button(array
@@ -54,40 +112,13 @@ foreach ($ids as $id)
 	'type' => 'submit',
 	'class' => 'submit',
 	'id'    => 'send',
-	'value' => ((!empty($ids) && $ids[0] == -1) || empty($ids) ? __('Send') : __('Send and show next invoice'))
+	'value' => __('Send')
 )) ?>
 
 <?php echo form::close() ?>
 
 <br />
 
-<?php echo form::open() ?>
-<?php echo form::hidden('total', $total); ?>
+<?php echo $pagination ?>
 
-<?php
-$i = 0;
-foreach ($ids as $id)
-{
-	echo form::hidden('ids['.$i++.']', $id);
-}
-
-echo form::hidden('skip', $invoice_id);
-
-echo form::button(array
-(
-	'type' => 'submit',
-	'class' => 'submit',
-	'id'    => 'skip',
-	'value' => ((!empty($ids) && $ids[0] == -1) || empty($ids) ? __('Not send') : __('Not send and show next invoice'))
-)) ?>
-
-
-<br /><br />
-
-<?php echo form::close() ?>
-
-<div id="invoice_detail">
-
-</div>
-
-<br /><br />
+<?php echo $selector ?>

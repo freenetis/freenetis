@@ -2,13 +2,13 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 $lang = array
@@ -353,7 +353,7 @@ $lang = array
 	'approve selected applicants' => 'Schválit vybrané zájemce',
 	'approved' => 'Schváleno',
 	'approved by' => 'Schválil(a)',
-	'approved phone operators and prefixes' => 'Povolení telefonní operátoři a předčíslí', 
+	'approved phone operators and prefixes' => 'Povolení telefonní operátoři a předčíslí',
 	'approved requests' => 'Schválené požadavky',
 	'approved work reports' => 'Schválené prácovní výkazy',
 	'approved works' => 'Schválené práce',
@@ -566,6 +566,7 @@ $lang = array
 	'basic data' => 'Základní údaje',
 	'basic information' => 'Základní informace',
 	'basic' => 'Základní',
+	'billed' => 'Účtováno',
 	'billing settings' => 'Nastavení Billingu',
 	'billing period from' => 'Zaúčtováno od',
 	'billing period to' => 'Zaúčtováno do',
@@ -704,7 +705,7 @@ $lang = array
 	'company' => 'Firma',
 	'company id' => 'Identifikátor firmy',
 	'company phone numbers' => 'Firemní telefonní čísla',
-	'concept of report has been sended for approval' => 'Koncept výkazu byl zaslán na hlasování o schválení.', 
+	'concept of report has been sended for approval' => 'Koncept výkazu byl zaslán na hlasování o schválení.',
 	'configuration files' => 'Konfigurační soubory',
 	'confirm' => 'Potvrdit',
 	'confirm password' => 'Heslo znovu',
@@ -770,6 +771,7 @@ $lang = array
 	'count of allowed subnets' => 'Počet povolených podsítí',
 	'count of allowed subnets has been successfully updated' => 'Počet povolených podsítí byl úspěšně aktualizován.',
 	'count of members' => 'Počet členů',
+	'count of parts' => 'Počet částí',
 	'count of works' => 'Počet prací',
 	'counter' => 'Počítadlo',
 	'counteraccount' => 'Protiúčet',
@@ -1023,7 +1025,7 @@ $lang = array
 	'dhcp server maximal timeout' => 'Maximální doba neaktivity DHCP serveru',
 	'dhcp servers' => 'DHCP servery',
 	'direction' => 'Směr',
-	'directional' => 'směrová',	
+	'directional' => 'směrová',
 	'directory' => 'adresář',
 	'directory %s exist and is writeable' => 'Složka %s existuje a je zapisovatelná',
 	'directory "static" is not writable, change access rights' => 'Adresář "static" není zapisovatelný, změňte přístupová práva.',
@@ -1403,7 +1405,7 @@ $lang = array
 	'error - cant add country to contact' => 'Chyba - nelze přidat relaci mezi zemí a kontaktem.',
 	'error - cant add new account' => 'Chyba - nelze vytvořit účet.',
 	'error - cant add new member' => 'Chyba - nelze vytvořit člena.',
-	'error - cant add new SMS message.' => 'Chyba - nelze přidat novou SMS zprávu.',
+	'error - cant add new sms message to send' => 'Chyba - nelze přidat novou SMS zprávu k odeslání.',
 	'error - cant add new template' => 'Chyba - nelze přidat novou šablonu.',
 	'error - cant add new transfer' => 'Chyba -nelze přidat nový převod.',
 	'error - cant add new user' => 'Chyba - nelze vytvořit uživatele.',
@@ -1479,6 +1481,7 @@ $lang = array
 	'error during automatic import of bank statements' => 'Chyba během automatického importu bankovních výpisů',
 	'error during parsing of statement file %s caused by: %s' => 'Chyba během parsování souboru s výpisem %s způsobená: %s',
 	'error during storing of parsed file %s import caused by: %s' => 'Chyba během ukládání zparsovaného souboru %s způsobená: %s',
+	'error message' => 'Chybová hláška',
 	'error: parameter ID is required!' => 'Chyba: parametr ID je povinný!',
 	'etc' => 'apod',
 	'ethernet' => 'Ethernetové',
@@ -1754,6 +1757,7 @@ $lang = array
 	'in normal' => 'v normálu',
 	'in hours' => 'V hodinách',
 	'in one item' => 'do jedné položky',
+	'in queue' => 'Ve frontě',
 	'in this link an interface in mode ap already exists' => 'V tomto linku již existuje rozhraní v módu AP.',
 	'inactive' => 'Neaktivní',
 	'inbound' => 'Příchozí',
@@ -1943,6 +1947,7 @@ $lang = array
 	'june' => 'Červen',
 	'july' => 'Červenec',
 	'keep' => 'Ponechat',
+	'keep unicode characters' => 'Zachovat unicode znaky',
 	'key' => 'Klíč',
 	'key has been successfully added' => 'Klíč byl úspěšně přidán.',
 	'key has been successfully deleted' => 'Klíč byl úspěšně smazán.',
@@ -2103,6 +2108,8 @@ $lang = array
 	'march' => 'Březen',
 	'mark all' => 'Označit vše',
 	'mark all messages as read' => 'Označit všechny zprávy jako přečtené',
+	'mark as read' => 'Označit jako přečtené',
+	'mark as unread' => 'Označit jako nepřečtené',
 	'mark selected messages as read' => 'Označit všechny vybrané zprávy jako přečtené',
 	'mark selected messages as unread' => 'Označit všechny vybrané zprávy jako nepřečtené',
 	'mark this invoice as filled in' => 'Označ tuto fakturu jako vyplněnou',
@@ -2255,6 +2262,8 @@ $lang = array
 	'name of interface' => 'Název rozhraní',
 	'name of the association' => 'Název sdružení',
 	'name of organization' => 'Název organizace',
+	'name of receiver' => 'Jméno příjemce',
+	'name of sender' => 'Jméno odesílatele',
 	'names' => 'Jména',
 	'native' => 'Nativní',
 	'near number %s wasnt found data for testing in group %s' => 'U čísla %s nebyly nalezena data pro kontrolu služeb ve skupině %s',
@@ -2870,6 +2879,7 @@ $lang = array
 	'send e-mail notification after expiration' => 'Poslat zprávu na e-mail po vypršení přesměrování',
 	'essaoney to other account' => 'Poslat peníze na jiný účet',
 	'send message' => 'Odeslat zprávu',
+	'send selected sms messages' => 'Odeslat vybrané SMS zprávy',
 	'send sms' => 'Pošli SMS',
 	'send sms message' => 'Odeslat SMS zprávu',
 	'send to e-mail address' => 'Odesílat na e-mailovou adresu',
@@ -3043,10 +3053,12 @@ $lang = array
 	'sms message send' => 'SMS zpráva odeslána',
 	'sms message "%s" has been sent for %d phone numbers' => 'SMS zpráva "%s" byla odeslána pro %d telefonních čísel.',
 	'sms message has been sent for %d phone numbers' => 'SMS zpráva byla odeslána pro %d telefonních čísel',
+	'sms message has not been sent for %d phone numbers' => 'SMS zpráva nebyla odeslána pro %d telefonních čísel',
 	'sms messages' => 'SMS zprávy',
 	'sms messages enabled' => 'SMS zprávy povoleny',
 	'sms messages has been successfully received, new messages count: %d' => 'SMS zprávy byly úspěšně přijaty, nových zpráv: %d.',
-	'sms message has been successfully added' => 'SMS zpráva byla úspěšně přidána.',
+	'sms message has been successfully added to queue' => 'SMS zpráva byla úspěšně přidána do fronty.',
+	'sms message has been successfully added to send' => 'SMS zpráva byla úspěšně přidána k odeslání.',
 	'sms message has been successfully sent' => 'SMS zpráva byla úspěšně odeslána.',
 	'sms paid - not delivered' => 'SMS placena nedoručená',
 	'sms settings' => 'SMS nastavení',
@@ -3607,6 +3619,7 @@ $lang = array
 	'works of report' => 'Práce ve výkazu',
 	'write email' => 'Napsat e-mail',
 	'write new message' => 'Napsat novou zprávu',
+	'write new sms message' => 'Napsat novou SMS zprávu',
 	'written is' => 'Napsáno je',
 	'wrong or missing arguments' => 'Chybné, nebo chybějící argumenty',
 	'wrong call length' => 'Chybné trvání hovoru',

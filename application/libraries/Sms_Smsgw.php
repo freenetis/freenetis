@@ -1,0 +1,199 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ *
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ *
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ *
+ */
+
+/**
+ * SMS driver for SMS GW
+ *
+ * @see https://gitlab.slavicin.unart.cz/unart/smsgw
+ * @author Michal Kliment
+ */
+class Sms_Smsgw extends Sms
+{
+    const METHOD_GET = 1;
+    const METHOD_POST = 2;
+
+    private $curl;
+
+    /**
+     * Initializes CURL
+     *
+     * @author Michal Kliment
+     */
+    public function __construct()
+    {
+        $this->curl = new Curl_HTTP_Client();
+    }
+
+	/**
+	 * Test if connection to server is OK
+	 *
+	 * @author Michal Kliment
+	 * @return bool
+	 */
+	public function test_conn()
+    {
+        $this->curl->set_credentials($this->user, $this->password);
+
+        $this->curl->set_headers(array('Content-Type: application/json'));
+
+        if ($this->curl->fetch_url('http://'.$this->hostname.'inbox') === FALSE)
+            throw new Exception ('Cannot connect to SMS GW');
+    }
+
+	/**
+	 * Try to send SMS messages
+	 *
+	 * @author Michal Kliment
+	 * @param string $recipient	Recipier of message
+	 * @param string $message	Text of message
+	 * @return boolean			FALSE on error TRUE on success
+	 */
+	public function send($recipient, $message)
+    {
+        $data = array
+        (
+            'sender' => $this->phone_number,
+            'recipient' => $recipient,
+        	'text' => $message,
+            'coding' => $this->unicode ? 1 : 0
+        );
+
+        $result = $this->request(self::METHOD_POST, 'outbox', $data, TRUE);
+
+        if (!preg_match(
+            '/^.*Location: [\D\/]+(?P<id>[\d]+).*$/m',
+            $result,
+            $matches
+        ))
+        {
+            throw new Exception('Cannot find ID of message.');
+        }
+
+        return $this->get_sent($matches['id']);
+    }
+
+    /**
+	 * Returns info about sent messages
+	 *
+	 * @author Michal Kliment
+	 * @var integer Driver ID of message
+	 * @return object Info about message
+	 */
+    public function get_sent($id)
+    {
+        $result = $this->request(self::METHOD_GET, 'outbox/' . $id);
+
+        $message = json_decode($result);
+
+        if ($message === NULL)
+        {
+            throw new Exception ('Cannot find message.');
+        }
+
+        return (object) array
+        (
+            'id' => $message->id,
+            'sender' => str_replace('+', '', $message->sender),
+            'recipient' => str_replace('+', '', $message->recipient),
+            'parts' => $message->parts,
+            'billed' => NULL,
+            'sent' => $message->state,
+        );
+    }
+
+	/**
+	 * Try to receive SMS messages
+	 *
+	 * @author Michal Kliment
+	 * @return boolean		FALSE on error TRUE on success
+	 */
+	public function receive()
+    {
+        $this->test_conn();
+
+        $result = $this->request(self::METHOD_GET, 'inbox', array
+        (
+            'state' => 0
+        ));
+
+        $data = json_decode($result);
+
+        $messages = array();
+
+        if ($data && is_array($data))
+        {
+            foreach ($data as $message)
+            {
+                $messages[] = (object) array
+                (
+                    'id' => $message->id,
+                    'sender' => str_replace('+', '', $message->sender),
+                    'recipient' => str_replace('+', '', $message->recipient),
+                    'date' => $message->datetime,
+                    'text' => $message->text,
+                    'parts' => $message->parts,
+                );
+
+                $this->request(self::METHOD_GET, 'inbox/read/' . $message->id);
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
+     * Creates HTTP request over CURL
+     *
+     * @author Michal Kliment
+     * @param  integer $method HTTP method (GET, POST, DELETE, PUT)
+     * @param  string $uri    URI of API endpoint
+     * @param  array  $data   Data to send to API
+     * @return mixed         Response data from API
+     */
+    protected function request($method, $uri, $data = array(), $include_response_headers = FALSE)
+    {
+        $this->test_conn();
+
+        $this->curl->include_response_headers($include_response_headers);
+
+        switch ($method)
+        {
+            case self::METHOD_GET:
+                $result = $this->curl->fetch_url(
+                    'http://' . $this->hostname . $uri
+                        . '?' . http_build_query($data)
+                );
+                break;
+
+            case self::METHOD_POST:
+                $result = $this->curl->send_post_data(
+                    'http://' . $this->hostname . $uri,
+                    json_encode($data)
+                );
+                break;
+
+            default:
+                throw new Exception('Invalid method');
+                break;
+        }
+
+        if ($result === FALSE)
+        {
+            throw new Exception($this->curl->get_error_msg());
+        }
+
+        return $result;
+    }
+}
+
+?>

@@ -23,12 +23,26 @@
 		<td><?php echo $sms_message->send_date ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Number of the sender') ?></th>
-		<td><?php echo $sms_message->sender ?></td>
+		<th><?php echo __('Sender') ?></th>
+		<td><?php if ($sms_message->sender_id): ?>
+		<?php echo html::anchor(
+			'users/show/' . $sms_message->sender_id,
+			$sms_message->sender->name.' '.$sms_message->sender->surname
+		) ?> (<?php echo $sms_message->sender_number ?>)
+		<?php else: ?>
+		<?php echo $sms_message->sender_number ?>
+		<?php endif ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Number of the recipient') ?></th>
-		<td><?php echo $receiver ?></td>
+		<th><?php echo __('Receiver') ?></th>
+		<td><?php if ($sms_message->receiver_id): ?>
+		<?php echo html::anchor(
+			'users/show/' . $sms_message->receiver_id,
+			$sms_message->receiver->name.' '.$sms_message->receiver->surname
+		) ?> (<?php echo $sms_message->receiver_number ?>)
+		<?php else: ?>
+		<?php echo $sms_message->receiver_number ?>
+		<?php endif ?></td>
 	</tr>
 </table>
 
@@ -44,18 +58,30 @@
 		<th><?php echo __('State') ?></th>
 		<td><?php callback::sms_state($sms_message, null) ?></td>
 	</tr>
+	<?php if ($sms_message->state == Sms_message_Model::SENT_FAILED): ?>
+	<tr>
+		<th><?php echo __('Error message') ?></th>
+		<td><?php echo __($sms_message->error_message) ?></td>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Gateway') ?></th>
 		<td><?php echo Sms::get_driver_name($sms_message->driver) ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Information') ?></th>
-		<td><?php echo ($sms_message->state == Sms_message_Model::SENT_FAILED) ? __($sms_message->message) : $sms_message->message ?></td>
-	</tr>
-	<tr>
 		<th><?php echo __('Answer') ?></th>
 		<td><?php echo $answer ?></td>
 	</tr>
+	<?php if($sms_message->state == Sms_message_Model::SENT_OK): ?>
+	<tr>
+		<th><?php echo __('Count of parts') ?></th>
+		<td><?php echo $sms_message->parts ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Billed') ?></th>
+		<td><?php echo $sms_message->billed ?> <?php echo Settings::get('currency') ?></td>
+	</tr>
+	<?php endif ?>
 </table>
 
 <br />
@@ -69,4 +95,3 @@
 		<td><?php echo $sms_message->text ?></td>
 	</tr>
 </table>
-

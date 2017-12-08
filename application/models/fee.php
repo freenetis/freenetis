@@ -2,20 +2,20 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Defines fees
- * 
+ *
  * @package Model
- * 
+ *
  * @property integer $id
  * @property boolean $readonly
  * @property integer $type_id
@@ -50,7 +50,7 @@ class Fee_Model extends ORM
 		'default_speed_class' => 'speed_class',
 		'type' => 'enum_type',
 	);
-	
+
 	protected $has_many = array
 	(
 		'members_fees'
@@ -109,7 +109,7 @@ class Fee_Model extends ORM
 			return $cto_connection_type;
 		}
 	}
-	
+
 	/**
 	 * Returns array with translated CTO connection types
 	 *
@@ -120,10 +120,10 @@ class Fee_Model extends ORM
 	{
 		return array_map('__', self::$cto_connection_types);
 	}
-	
+
 	/**
 	 * Prints object as string
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @return string
 	 */
@@ -132,13 +132,13 @@ class Fee_Model extends ORM
 		$text = $this->get_name()
 			. " (". $this->default_amount ." "
 			. Settings::get('currency') . ")";
-		
+
 		return $text;
 	}
-	
+
 	/**
 	 * Return name of fee
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @return string
 	 */
@@ -158,13 +158,13 @@ class Fee_Model extends ORM
 		{
 			$name = $this->name;
 		}
-		
+
 		return $name;
 	}
-	
+
 	/**
 	 * Returns all fees with translated type names
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $limit_from
 	 * @param integer $limit_results
@@ -179,22 +179,22 @@ class Fee_Model extends ORM
 		$order = '';
 		$limit = '';
 		$where = '';
-		
+
 		if (!is_null($order_by) && !is_null($order_by_direction))
 		{
 			$order = "ORDER BY " . $this->db->escape_column($order_by) . " " . $order_by_direction;
 		}
-		
+
 		if (!is_null($limit_from) && !is_null($limit_results))
 		{
 			$limit = "LIMIT " . intval($limit_from) . ", " . intval($limit_results);
 		}
-		
+
 		if ($filter_sql != '')
 		{
 			$where = "WHERE " . $filter_sql;
 		}
-		
+
 		return $this->db->query("
 				SELECT *
 				FROM
@@ -229,10 +229,10 @@ class Fee_Model extends ORM
 				$limit
 		", Config::get('lang'));
 	}
-	
+
 	/**
 	 * Counts all fees
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $filter_sql
 	 * @return type
@@ -245,7 +245,7 @@ class Fee_Model extends ORM
 
 	/**
 	 * Funkce vrací poplatek typu $type, který byl platný k datu $datetime
-	 * 
+	 *
 	 * @author Tomas Dulik
 	 * @param $datetime datum a čas, SQL typ DATETIME
 	 * @param $type - textový typ z tabulky enum_types, např. "transfer fee"
@@ -349,17 +349,17 @@ class Fee_Model extends ORM
 
 		if ($fee && $fee->id)
 		{
-			return $fee->fee;
+			return $fee->default_amount;
 		}
 
 		$default_fee = $this->get_default_fee_by_date_type($date, 'regular member fee');
 
 		if ($default_fee && $default_fee->id)
-			return $default_fee->fee;
+			return $default_fee->default_amount;
 
 		return 0;
 	}
-	
+
 	/**
 	 * Returns regular member fee name of member in date
 	 *
@@ -379,13 +379,13 @@ class Fee_Model extends ORM
 
 		return NULL;
 	}
-	
+
 	/**
 	 * Gets transfer fee by date
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $date
-	 * @return integer 
+	 * @return integer
 	 */
 	public function get_transfer_fee_by_date($date)
 	{
@@ -470,10 +470,10 @@ class Fee_Model extends ORM
 	{
 		return $this->_get_date_fee($type, 'from', 'ASC');
 	}
-	
+
 	/**
 	 * Returns select list without membership interrupt
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $type_id
 	 * @return string
@@ -481,7 +481,7 @@ class Fee_Model extends ORM
 	public function select_list_without_membership_interrupt($type_id = NULL)
 	{
 		$list = array();
-		
+
 		if ($type_id)
 		{
 			$fees = $this->orderby('name')
@@ -494,15 +494,15 @@ class Fee_Model extends ORM
 			$fees = $this->orderby('name')
 				->find_all();
 		}
-		
+
 		foreach ($fees as $fee)
 		{
 			if ($fee->special_type_id === self::MEMBERSHIP_INTERRUPT)
 				continue;
-			
+
 			$list[$fee->id] = $fee;
 		}
-		
+
 		return $list;
 	}
 

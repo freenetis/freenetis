@@ -2,18 +2,18 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Controller performs installation of FreenetIS
- * 
+ *
  * @package Controller
  */
 class Installation_Controller extends Controller
@@ -288,135 +288,135 @@ class Installation_Controller extends Controller
 				break;
 		}
 
-		// form	
+		// form
 		$form = new Forge('installation');
-		
+
 		// login
-		
+
 		$form->group('Login data');
-		
+
 		$form->input('login')
 				->label('Username')
 				->rules('required|length[3,50]')
 				->value('admin')
 				->help(help::hint('login_name'))
 				->callback(array($this, 'valid_username'));
-		
+
 		$pass_min_len = Settings::get('security_password_length');
-		
+
 		$form->password('password')
 				->rules('required|length['.$pass_min_len.',50]')
 				->class('main_password')
 				->title(url_lang::lang('help.password'));
-		
+
 		$form->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
 				->matches($form->password);
-		
+
 		// association
-		
+
 		$form->group('Association information');
-		
+
 		$form->input('name')
 				->label('Name of the association')
 				->rules('required|length[3,30]');
-		
+
 		$form->date('foundation')
 				->label('Date of foundation')
 				->years(date('Y')-100, date('Y'))
 				->rules('required');
-		
+
 		$form->input('street')
 				->rules('required|length[1,200]');
-		
+
 		$form->input('street_number')
 				->rules('length[1,50]');
-		
+
 		$form->input('town')
 				->rules('required|length[1,200]');
-		
+
 		$form->input('quarter')
 				->rules('length[1,50]');
-		
+
 		$form->input('zip_code')
 				->rules('required|length[5,10]');
-		
+
 		$form->input('phone')
 				->rules('required|length[9,9]|valid_phone');
-		
+
 		$form->input('email')
 				->rules('required|valid_email|length[3,50]');
-		
+
 		// bank account
-		
+
 		$form->group(
 				__('The first bank account information') . ' ' .
 				help::hint('bank_accounts_of_association')
 		);
-		
+
 		$form->input('account_name')
 				->rules('required|length[3,50]');
-		
+
 		$form->input('account_nr')
 				->label('Account number')
 				->rules('required|length[3,50]|valid_numeric');
-		
+
 		$form->input('bank_nr')
 				->label('Bank code')
 				->rules('required|length[3,10]|valid_numeric');
-		
+
 		$form->input('IBAN');
-		
+
 		$form->input('SWIFT');
-		
+
 		// fees
-		
+
 		$form->group('Fees');
-		
+
 		$form->input('deduct_day')
 				->rules('valid_numeric')
 				->help(help::hint('deduct_day'))
 				->rules('required')
 				->value(15);
-		
+
 		$form->input('entrance_fee')
 				->rules('valid_numeric')
 				->help(help::hint('entrance_fee'));
-		
+
 		$form->input('regular_member_fee')
 				->label('Monthly member fee')
 				->rules('valid_numeric');
-		
+
 		$form->input('transfer_fee')
 				->rules('valid_numeric');
-		
+
 		$form->input('penalty')
 				->rules('valid_numeric');
-		
+
 		// system
-		
+
 		$form->group('System');
-		
+
 		$form->input('title')
 				->label('Page title')
 				->value('Freenetis')
 				->rules('required');
-		
+
 		$form->dropdown('default_country')
 				->label('Country')
 				->rules('required')
 				->options(self::$COUNTRIES)
 				->selected($country_id)
 				->style('width:200px');
-		
+
 		$form->input('currency')
 				->rules('required')
 				->value($currency);
-		
+
 		// submit button
-		
+
 		$form->submit('Install');
-		
+
 		// valid post?
 		if ($form->validate())
 		{
@@ -456,7 +456,7 @@ class Installation_Controller extends Controller
 					try
 					{
 						$town_model->transaction_start();
-						
+
 						// set deduct day
 						Settings::set('deduct_day', max(1, min(31, $form_data['deduct_day'])));
 
@@ -545,7 +545,7 @@ class Installation_Controller extends Controller
 						$bank_account->bank_nr = $form_data['bank_nr'];
 						$bank_account->IBAN = $form_data['IBAN'];
 						$bank_account->SWIFT = $form_data['SWIFT'];
-						$bank_account->save_throwable();	
+						$bank_account->save_throwable();
 
 						// these three double-entry accounts are related to one bank account through relation table
 						// double-entry bank account
@@ -623,7 +623,7 @@ class Installation_Controller extends Controller
 						$customers_account->account_attribute_id = Account_attribute_Model::VAT;
 						$customers_account->comment = __('Value added tax');
 						$customers_account->save_throwable();
-						
+
 						// double-entry account of received member fees
 						$fees_account = new Account_Model();
 						$fees_account->member_id = $member->id;
@@ -638,9 +638,7 @@ class Installation_Controller extends Controller
 
 						// entrance fee
 						$entrance_fee = new Fee_Model();
-						$entrance_fee->fee = $form_data['entrance_fee'];
-						$entrance_fee->from = $from;
-						$entrance_fee->to = $to;
+						$entrance_fee->default_amount = $form_data['entrance_fee'];
 						$entrance_fee->type_id = $enum_type->get_type_id('entrance fee');
 						$entrance_fee->save_throwable();
 
@@ -655,9 +653,7 @@ class Installation_Controller extends Controller
 
 						// regular member fee
 						$regular_member_fee = new Fee_Model();
-						$regular_member_fee->fee = $form_data['regular_member_fee'];
-						$regular_member_fee->from = $from;
-						$regular_member_fee->to = $to;
+						$regular_member_fee->default_amount = $form_data['regular_member_fee'];
 						$regular_member_fee->type_id = $enum_type->get_type_id('regular member fee');
 						$regular_member_fee->save_throwable();
 
@@ -672,9 +668,7 @@ class Installation_Controller extends Controller
 
 						// transfer fee
 						$transfer_fee = new Fee_Model();
-						$transfer_fee->fee = $form_data['transfer_fee'];
-						$transfer_fee->from = $from;
-						$transfer_fee->to = $to;
+						$transfer_fee->default_amount = $form_data['transfer_fee'];
 						$transfer_fee->type_id = $enum_type->get_type_id('transfer fee');
 						$transfer_fee->save_throwable();
 
@@ -689,9 +683,7 @@ class Installation_Controller extends Controller
 
 						// penalty
 						$penalty = new Fee_Model();
-						$penalty->fee = $form_data['penalty'];
-						$penalty->from = $from;
-						$penalty->to = $to;
+						$penalty->default_amount = $form_data['penalty'];
 						$penalty->type_id = $enum_type->get_type_id('penalty');
 						$penalty->save_throwable();
 
@@ -703,7 +695,7 @@ class Installation_Controller extends Controller
 						$default_penalty->deactivation_date = $to;
 						$default_penalty->priority = 1;
 						$default_penalty->save_throwable();
-						
+
 						// permament whitelist
 						$members_whitelist = new Members_whitelist_Model();
 						$members_whitelist->member_id = $member->id;
@@ -731,9 +723,7 @@ class Installation_Controller extends Controller
 						{
 							$fee_model->clear();
 							$fee_model->readonly = 1;
-							$fee_model->fee = 0;
-							$fee_model->from = $from;
-							$fee_model->to = $to;
+							$fee_model->default_amount = 0;
 							$fee_model->type_id = $enum_type->get_type_id('regular member fee');
 							$fee_model->name = $name;
 							$fee_model->special_type_id = $id;
@@ -786,7 +776,7 @@ class Installation_Controller extends Controller
 
 	/**
 	 * Function checks validity of username.
-	 * 
+	 *
 	 * @param object $input
 	 */
 	public static function valid_username($input = NULL)
@@ -796,9 +786,9 @@ class Installation_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
+
 		$username_regex = Settings::get('username_regex');
-		
+
 		if (preg_match($username_regex, $input->value) == 0)
 		{
 			$input->add_error(
@@ -809,5 +799,5 @@ class Installation_Controller extends Controller
 			);
 		}
 	}
-	
+
 }

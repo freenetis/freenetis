@@ -2,37 +2,38 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Abstract class for SMS drivers.
- * 
+ *
  * @author Roman Sevcik, Ondrej Fibich
  */
 abstract class Sms
 {
 	// prefix for drivers classes
 	const DRIVER_CLASS_PREFIX = 'Sms_';
-	
+
 	// state of driver (these are used in database table config)
 	const DRIVER_INACTIVE = 1;
 	const DRIVER_ACTIVE = 2;
-	
+
 	// ids of drivers (these are used in database table sms_messages)
 	const SOUNDWINV100 = 2;
 	const KLIKNIAVOLEJ = 3;
-	
+	const SMSGW = 4;
+
 	/**
 	 * Array of availables drivers for factory method.
 	 * Keys:
-	 * 
+	 *
 	 *	id					ID used in databse
 	 *  name				Name
 	 *  description			Another info about driver for user
@@ -63,36 +64,59 @@ abstract class Sms
 			'help'				=> 'sms_driver_klikniavolej',
 			'test_mode_enabled'	=> TRUE,
 		),
+		'SMSGW' => array
+		(
+			'id'				=> self::SMSGW,
+			'name'				=> 'SMS GW',
+			'class'				=> 'Smsgw',
+			'description'		=> 'SMS',
+			'help'				=> 'sms_driver_smsgw',
+			'test_mode_enabled'	=> FALSE,
+		),
 	);
-	
+
 	/**
 	 * ID of loaded driver (loaded automaticly in factory method)
 	 *
 	 * @var integer
 	 */
 	private $driver = FALSE;
-	
+
 	/**
 	 * Hostname of gate
 	 *
 	 * @var string
 	 */
 	protected $hostname;
-	
+
 	/**
 	 * User for connecting to the gate
 	 *
 	 * @var string
 	 */
 	protected $user;
-	
+
 	/**
 	 * Password for connecting to the gate
 	 *
 	 * @var string
 	 */
 	protected $password;
-	
+
+	/**
+	 * Phone number for the gate
+	 *
+	 * @var string
+	 */
+	protected $phone_number;
+
+	/**
+	 * Unicode at he gate
+	 *
+	 * @var string
+	 */
+	protected $unicode = FALSE;
+
 	/**
 	 * Factory for SMS drivers
 	 *
@@ -102,26 +126,26 @@ abstract class Sms
 	public static function factory($driver)
 	{
 		$selected_driver = self::_get_driver_index($driver);
-		
+
 		if ($selected_driver)
 		{
 			$driver = self::$DRIVERS[$selected_driver];
 			$class_name = self::DRIVER_CLASS_PREFIX . $driver['class'];
-			
+
 			if (Kohana::auto_load($class_name))
 			{
 				/* @var $sms_driver_instance Sms */
 				$sms_driver_instance = new $class_name;
 				$sms_driver_instance->driver = $driver['id'];
 				$sms_driver_instance->hostname = @$driver['hostname'];
-				
+
 				return $sms_driver_instance;
 			}
 		}
-			
+
 		return NULL;
 	}
-	
+
 	/**
 	 * Gets index of driver
 	 *
@@ -144,10 +168,10 @@ abstract class Sms
 				}
 			}
 		}
-		
+
 		return FALSE;
 	}
-	
+
 	/**
 	 * Gets name of driver
 	 *
@@ -158,25 +182,25 @@ abstract class Sms
 	public static function get_driver_name($driver, $with_help = FALSE)
 	{
 		$selected_driver = self::_get_driver_index($driver);
-		
+
 		if ($selected_driver)
 		{
 			$d = self::$DRIVERS[$selected_driver];
-			
+
 			$name = $d['description'] . ' ' . __('Gateway') . ' ' . $d['name'];
-			
+
 			// help available?
 			if ($with_help && isset($d['help']))
 			{
 				$name .= ' ' . help::hint($d['help']);
 			}
-			
+
 			return $name;
 		}
-		
+
 		return __('Inactive');
 	}
-	
+
 	/**
 	 * Gets drivers array
 	 *
@@ -186,7 +210,7 @@ abstract class Sms
 	{
 		return self::$DRIVERS;
 	}
-	
+
 	/**
 	 * Gets list of active drivers for selectboxes.
 	 * Key is id of driver and value is name.
@@ -197,20 +221,20 @@ abstract class Sms
 	{
 		$available_drivers = self::get_drivers();
 		$active_drivers = array();
-		
+
 		foreach ($available_drivers as $driver)
 		{
 			$key = $driver['id'];
-			
+
 			if (Settings::get('sms_driver_state' . $key) == Sms::DRIVER_ACTIVE)
 			{
 				$active_drivers[$key] = Sms::get_driver_name($key);
 			}
 		}
-		
+
 		return $active_drivers;
 	}
-	
+
 	/**
 	 * Check if there are any active drivers
 	 *
@@ -220,7 +244,7 @@ abstract class Sms
 	{
 		return count(self::get_active_drivers());
 	}
-	
+
 	/**
 	 * Checks if SMS are enabled on server
 	 *
@@ -237,11 +261,11 @@ abstract class Sms
 	protected function __construct()
 	{
 	}
-	
+
 	/**
 	 * Sets hostname of gate
 	 *
-	 * @param string $hostname 
+	 * @param string $hostname
 	 */
 	public function set_hostname($hostname)
 	{
@@ -251,7 +275,7 @@ abstract class Sms
 	/**
 	 * Sets user to gate
 	 *
-	 * @param string $user 
+	 * @param string $user
 	 */
 	public function set_user($user)
 	{
@@ -261,13 +285,23 @@ abstract class Sms
 	/**
 	 * Sets password to gate
 	 *
-	 * @param string $password 
+	 * @param string $password
 	 */
 	public function set_password($password)
 	{
 		$this->password = $password;
 	}
-	
+
+	/**
+	 * Sets phone number to gate
+	 *
+	 * @param string $password
+	 */
+	public function set_phone_number($phone_number)
+	{
+		$this->phone_number = $phone_number;
+	}
+
 	/**
 	 * Sets test (no SMS are sended, just states are made).
 	 * Do nothing by default.
@@ -279,18 +313,14 @@ abstract class Sms
     }
 
 	/**
-	 * Gets state of message
+	 * Sets unicode
 	 *
-	 * @return mixed	State or FALSE on no error
+	 * @param bool $test
 	 */
-	abstract public function get_status();
-
-	/**
-	 * Gets error report
-	 *
-	 * @return mixed	Error report or FALSE on no error
-	 */
-	abstract public function get_error();
+    public function set_unicode($unicode)
+    {
+        $this->unicode = ($unicode === TRUE);
+    }
 
 	/**
 	 * Test if connection to server is OK
@@ -302,25 +332,24 @@ abstract class Sms
 	/**
 	 * Try to send SMS messages
 	 *
-	 * @param string $sender	Sender of message
 	 * @param string $recipient	Recipier of message
 	 * @param string $message	Text of message
-	 * @return boolean			FALSE on error TRUE on success 
+	 * @return boolean			FALSE on error TRUE on success
 	 */
-	abstract public function send($sender, $recipient, $message);
+	abstract public function send($recipient, $message);
+
+	/**
+	 * Returns info about sent messages
+	 *
+	 * @var integer Driver ID of message
+	 */
+	abstract public function get_sent($id);
 
 	/**
 	 * Try to receive SMS messages
 	 *
-	 * @return boolean		FALSE on error TRUE on success 
+	 * @return boolean		FALSE on error TRUE on success
 	 */
 	abstract public function receive();
-	
-	/**
-	 * Gets recieved messages after receive
-	 * 
-	 * @return array
-	 */
-	abstract public function get_received_messages();
 
 }

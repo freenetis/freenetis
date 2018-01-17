@@ -4,13 +4,13 @@ defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 require_once APPPATH."libraries/dbase/Dbase_Table.php";
@@ -18,7 +18,7 @@ require_once APPPATH."libraries/dbase/Dbase_Column.php";
 
 /**
  * Handles export of data from system tp user in CSV or XLS format.
- * 
+ *
  * @package Controller
  */
 class Export_Controller extends Controller
@@ -27,10 +27,10 @@ class Export_Controller extends Controller
 	/**
 	 * Function exports list of items to csv file.
 	 * Rows are separated by newlines and it columns by semicolon.
-	 * 
+	 *
 	 * @author Jiri Svitak, Ondřej Fibich
 	 * @param string $content	Content of export
-	 * @param string $encoding	By default the result is encoded in utf-8 
+	 * @param string $encoding	By default the result is encoded in utf-8
 	 *							and encoding can change this
 	 * @param mixed $id			ID of item
 	 */
@@ -41,7 +41,7 @@ class Export_Controller extends Controller
 			'utf-8'			=> 'UTF-8',
 			'windows-1250'	=> 'WINDOWS-1250'
 		);
-		
+
 		// display form only if required
 		$form_display = !isset($encodings[$encoding]);
 
@@ -80,7 +80,7 @@ class Export_Controller extends Controller
 
 					$filter_form = new Filter_form('m');
 					$filter_form->autoload();
-					
+
 					$member = new Member_Model();
 
 					try
@@ -91,14 +91,14 @@ class Export_Controller extends Controller
 					{
 						$items = array();
 					}
-					
+
 					$filename = __('Members') . '.csv';
 
 					break;
 
 				// export emails
 				case 'email_queue_sent':
-					
+
 					if (!$this->acl_check_view('Email_queues_Controller', 'email_queue'))
 					{
 						Controller::error(ACCESS);
@@ -106,7 +106,7 @@ class Export_Controller extends Controller
 
 					$filter_form = new Filter_form();
 					$filter_form->autoload();
-					
+
 					$email_queue = new Email_queue_Model();
 
 					try
@@ -169,15 +169,15 @@ class Export_Controller extends Controller
 						$model = ORM::factory($content);
 						$all = $model->find_all();
 						$items = array();
-						
+
 						// header
 						$items[0] = array_keys($model->list_fields());
-						
+
 						foreach ($all as $one)
 						{
 							$items[] = $one->as_array();
 						}
-						
+
 						unset($all);
 					}
 					catch (Exception $e)
@@ -196,11 +196,11 @@ class Export_Controller extends Controller
 			else
 			{
 				/* Generate file */
-				
+
 				// set content header
 				header('Content-type: application/csv');
 				header('Content-Disposition: attachment; filename="' . $filename . '"');
-				
+
 				$is_utf = $encoding == 'utf-8';
 
 				// get headers
@@ -224,13 +224,13 @@ class Export_Controller extends Controller
 				}
 
 				echo "\n";
-				
+
 				// for each data row
 				foreach ($items as $line)
 				{
 					// this foreach writes line
 					foreach ($line as $key => $value)
-					{				
+					{
 						// character encoding
 						if (!$is_utf)
 						{
@@ -253,7 +253,7 @@ class Export_Controller extends Controller
 				die();
 			}
 		}
-		
+
 		$title = __('Export');
 
 		$view = new View('main');
@@ -263,90 +263,109 @@ class Export_Controller extends Controller
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}
-    
+
     /**
 	 * Function exports contacts to vCard file
-	 * 
+	 *
 	 * @author David Raška
 	 */
-	public function vcard($export = NULL)
+	public function vcard($export = NULL, $format = NULL)
 	{
 		if (!$this->acl_check_view('Members_Controller', 'members'))
 		{
 			Controller::error(ACCESS);
 		}
 
-		$form = new Forge();
+		$formats = array
+		(
+			'vcard21' => 'vCard 2.1',
+			'vcard40' => 'vCard 4.0',
+		);
 
-		$form->set_attr('class', 'form nopopup');
-		
-		$form->dropdown('format')
-				->options( array
-				(
-					'vcard21' => 'vCard 2.1',
-					'vcard40' => 'vCard 4.0',
-				))
-				->selected('vcard40');
-
-		if ($export != 'users')
+		if (!$format)
 		{
-			$form->checkbox('main_only')
-				->label('Export only main users')
-				->checked(TRUE);
+			$form = new Forge();
+
+			$form->set_attr('class', 'form nopopup');
+
+			$form->dropdown('format')
+					->options($formats)
+					->selected('vcard40');
+
+			if ($export != 'users')
+			{
+				$form->checkbox('main_only')
+					->label('Export only main users')
+					->checked(TRUE);
+			}
+
+			$form->hidden('export')
+					->value($export);
+
+			$form->submit('Submit');
 		}
-		
-		$form->hidden('export')
-				->value($export);
-		
-		$form->submit('Submit');
-		
-		if ($form->validate())
+		else
 		{
-			$form_data = $form->as_array();
-			
-			$to_export = $form_data['export'];
-			
-			$main_only = isset($form_data['main_only']) && $form_data['main_only'] == '1';
-					
+			if (!array_key_exists($format, $formats))
+				Controller::error(RECORD);
+		}
+
+		if ($format || $form->validate())
+		{
+			if (!$format)
+			{
+				$form_data = $form->as_array();
+
+				$export = $form_data['export'];
+
+				$format = $form_data['format'];
+
+				$main_only = isset($form_data['main_only']) && $form_data['main_only'] == '1';
+			}
+			else
+			{
+				$main_only = 1;
+			}
+
 			$filter_form = new Filter_form();
 			$filter_form->autoload();
 
 			$user_model = new User_Model();
-			
+
 			$items = array();
-			
+
 			try
 			{
-				if ($to_export === 'users')
+				if ($export === 'users')
 				{
 					// export all users
 					$count = $user_model->count_all_users($filter_form->as_sql());
-					
+
 					$items = $user_model->get_all_users(
 						0, $count, 'id', 'ASC', $filter_form->as_sql()
 					);
 				}
-				else if ($to_export === 'members')
+				else if ($export === 'members')
 				{
 					// export main users
 					$member_model = new Member_Model();
-					
+
 					$count = $member_model->count_all_members($filter_form->as_sql());
-					
+
 					$members = $member_model->get_all_members(
 						0, $count, 'id', 'ASC', $filter_form->as_sql()
 					);
-					
+
 					$member_ids = array();
 					foreach ($members as $m)
 					{
 						$member_ids[] = $m->id;
 					}
-					
+
 					if (!empty($member_ids))
 					{
 						$count = $user_model->count_all_users_of_members($member_ids);
-						
+
 						$items = $user_model->get_all_users_of_members($member_ids, 0, $count);
 					}
 				}
@@ -354,16 +373,16 @@ class Export_Controller extends Controller
 				{
 					// export members users
 					$count = $user_model->count_all_users_by_member($export);
-					
+
 					$items = $user_model->get_all_users_of_member($export, 0, $count);
 				}
-				
+
 			}
 			catch (Exception $e)
 			{
 				$items = array();
 				die;
-				
+
 			}
 
 			// empty result?
@@ -374,12 +393,12 @@ class Export_Controller extends Controller
 			else
 			{
 				/* Generate file */
-				
+
 				// set content header
 				header('Content-type: text/vcard; charset=utf-8');
 				header('Content-Disposition: attachment; filename="'.__('Contacts').'.vcf"');
 
-				switch ($form_data['format'])
+				switch ($format)
 				{
 					case 'vcard21':
 						echo self::vcard21($items, $main_only);
@@ -393,7 +412,7 @@ class Export_Controller extends Controller
 				die();
 			}
 		}
-		
+
 		$title = __('Export contacts');
 
 		$view = new View('main');
@@ -403,12 +422,12 @@ class Export_Controller extends Controller
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Function Generates vCard in 4.0 format
-	 * 
+	 *
 	 * @param array $users		Array of all users
-	 * @param bool $main_only	Export only main users	
+	 * @param bool $main_only	Export only main users
 	 */
 	private function vcard40($users = NULL, $main_only = false)
 	{
@@ -423,10 +442,10 @@ class Export_Controller extends Controller
 				continue;
 			}
 
-			$pre_title = empty($user->pre_title) ? '' : "$user->pre_title "; 
+			$pre_title = empty($user->pre_title) ? '' : "$user->pre_title ";
 			$name = empty($user->name) ? '' : "$user->name ";
 			$middle_name = empty($user->middle_name) ? '' : "$user->middle_name ";
-			$post_title = empty($user->post_title) ? '' : " $user->post_title"; 
+			$post_title = empty($user->post_title) ? '' : " $user->post_title";
 
 			/* Begining of vCard */
 			$vCard .=
@@ -478,7 +497,7 @@ class Export_Controller extends Controller
 					$vCard .= "$c->value\n";
 				}
 			}
-			
+
 			$ap = $mm->address_point;
 
 			$street = ($ap->street != NULL ? $ap->street->street." " : "");
@@ -486,19 +505,19 @@ class Export_Controller extends Controller
 			$town = $ap->town->town;
 			$zip = $ap->town->zip_code;
 			$country = $ap->country->country_name;
-			
+
 			$vCard .= "ADR;TYPE=HOME:;;$street;$town;;$zip;$country\n";
 			$vCard .= "END:VCARD\n\n";
 		}
-		
+
 		return $vCard;
 	}
 
 	/**
 	 * Function Generates vCard in 2.1 format
-	 * 
+	 *
 	 * @param array $users		Array of all users
-	 * @param bool $main_only	Export only main users	
+	 * @param bool $main_only	Export only main users
 	 */
 	private function vcard21($users = NULL, $main_only = false)
 	{
@@ -565,7 +584,7 @@ class Export_Controller extends Controller
 					$vCard .= "$c->value\n";
 				}
 			}
-			
+
 			$ap = $mm->address_point;
 
 			$street = ($ap->street != NULL ? $ap->street->street." " : "");
@@ -573,47 +592,131 @@ class Export_Controller extends Controller
 			$town = $ap->town->town;
 			$zip = $ap->town->zip_code;
 			$country = $ap->country->country_name;
-			
+
 			$vCard .= "ADR;HOME:;;$street;$town;;$zip;$country\n";
 			$vCard .= "END:VCARD\n\n";
 		}
-		
+
 		return $vCard;
 	}
-	
+
 	/**
 	 * Function returns organization logo for export
-	 * 
+	 *
 	 * @author David Raska
 	 */
 	public function logo()
 	{
 		$logo = Settings::get('registration_logo');
-		
+
 		if (!empty($logo) && file_exists($logo))
 		{
 			download::force($logo);
 		}
 	}
-	
+
 	/**
 	 * Function returns organization stamp for export
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function stamp()
 	{
 		$logo = Settings::get('registration_stamp');
-		
+
 		if (!empty($logo) && file_exists($logo))
 		{
 			download::force($logo);
 		}
 	}
-	
+
+	/**
+	 * Function exports list of members or single member to XML
+	 *
+	 * @author Michal Kliment
+	 * @param integer $member_id	ID of member to export
+	 */
+	public function member_pxml($member_id = null)
+	{
+		//access rights
+		if (!$this->acl_check_view('Members_Controller', 'members'))
+			Controller::error(ACCESS);
+
+		//export one invoice or filtered selection
+		if(!empty($member_id) && is_numeric($member_id))
+			$filter = 'm.id = ' . $member_id;
+		else
+		{
+			$filter_form = new Filter_form('m');
+			$filter_form->autoload();
+			$filter = $filter_form->as_sql();
+		}
+
+		$member_model = new Member_Model();
+
+		try
+		{
+			$members = $member_model->get_all_members_to_export($filter);
+		}
+		catch (Exception $e)
+		{
+			Controller::error(RECORD);
+		}
+
+		//no invoices selected
+		if ($members->count() == 0)
+		{
+			status::error('Invalid data - no data available');
+			url::redirect('members/show_all/');
+		}
+
+		//organization identifier must be set
+		$association = new Member_Model(Member_Model::ASSOCIATION);
+
+		if (!$association->organization_identifier)
+		{
+			status::error('Error - organization identifier must be set');
+			url::redirect('members/show_all/');
+		}
+
+		if ($members->count() == 1)
+		{
+			$members->rewind();
+			$filename = $members->current()->id;
+		}
+		else
+			$filename = date("Y-m-d_H-i-s");
+
+		//create an array of constants
+		$const = array
+		(
+			'version'		=> '1.0',
+			'encoding'		=> 'utf-8',
+			'id'			=> 'members_xml_' . $filename,
+			'org_id'		=> $association->organization_identifier,
+			'application'	=> Settings::get('title'),
+			'currency'		=> Settings::get('currency'),
+			'addressbook_ver'	=> '2.0',
+			'data_ns'		=> 'http://www.stormware.cz/schema/version_2/data.xsd',
+			'addressbook_ns' => 'http://www.stormware.cz/schema/version_2/addressbook.xsd',
+			'filter_ns' => 'http://www.stormware.cz/schema/version_2/filter.xsd',
+			'type_ns'		=> 'http://www.stormware.cz/schema/version_2/type.xsd'
+		);
+
+		//set header
+		header('Content-type: "text/xml"; charset="utf8"');
+		header('Content-disposition: attachment; filename='
+				. $const['id'] . '.xml');
+
+		$view = new View('export/member_pxml');
+		$view->const = $const;
+		$view->members = $members;
+		$view->render(TRUE);
+	}
+
 	/**
 	 * Function to export invoice in isdoc format
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $invoice_id	id of invoice to export
 	 */
@@ -621,22 +724,22 @@ class Export_Controller extends Controller
 	{
 		if (!$invoice_id)
 			Controller::error(PARAMETER);
-		
+
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice->id)
 			Controller::error (RECORD);
-		
+
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
-		
+
 		//cant export invoice with no items
 		if ($invoice->invoice_items->count() == 0) {
 			status::error('Error - cannot export invoice with no items');
 			url::redirect('invoices/show/' . $invoice_id);
 		}
-	
+
 		//create an array of constants
 		$const = array(
 			'version'		=> '1.0',
@@ -646,10 +749,10 @@ class Export_Controller extends Controller
 			'vat_method'	=> 0,
 			'guid'			=> guid::getGUID()
 		);
-		
+
 		//set header
 		header('Content-type: "text/xml"; charset="utf8"');
-		header('Content-disposition: attachment; filename=inv_isdoc_' 
+		header('Content-disposition: attachment; filename=inv_isdoc_'
 				. $invoice->invoice_nr . '.isdoc');
 
 		$view = new View('export/invoice_isdoc');
@@ -657,10 +760,10 @@ class Export_Controller extends Controller
 		$view->invoice = $invoice;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Function exports list of invoices to XML
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $invoice_id	id of invoice to export
 	 */
@@ -669,7 +772,7 @@ class Export_Controller extends Controller
 		//access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
 			Controller::error(ACCESS);
-		
+
 		//export one invoice or filtered selection
 		if(!empty($invoice_id) && is_numeric($invoice_id))
 			$filter = 'iv.id = ' . $invoice_id;
@@ -688,7 +791,7 @@ class Export_Controller extends Controller
 		}
 		catch (Exception $e)
 		{
-			Controller::error(RECORD);		
+			Controller::error(RECORD);
 		}
 
 		//no invoices selected
@@ -696,22 +799,22 @@ class Export_Controller extends Controller
 			status::error('Invalid data - no data available');
 			url::redirect('invoices/show_all/');
 		}
-		
+
 		//cant export invoice with no items
 		foreach ($invoices as $invoice)
 			if ($invoice->comments_count == 0) {
 				status::error('Error - cannot export invoice with no items');
 				url::redirect('invoices/show/' . $invoice->id);
 			}
-		
+
 		//organization identifier must be set
 		$association = new Member_Model(Member_Model::ASSOCIATION);
-		
+
 		if (!$association->organization_identifier) {
 			status::error('Error - organization identifier must be set');
 			url::redirect('invoices/show_all/');
 		}
-		
+
 		if ($invoices->count() == 1)
 		{
 			$invoices->rewind();
@@ -733,21 +836,21 @@ class Export_Controller extends Controller
 			'invoice_ns'	=> 'http://www.stormware.cz/schema/version_2/invoice.xsd',
 			'type_ns'		=> 'http://www.stormware.cz/schema/version_2/type.xsd'
 		);
-		
+
 		//set header
 		header('Content-type: "text/xml"; charset="utf8"');
-		header('Content-disposition: attachment; filename=' 
+		header('Content-disposition: attachment; filename='
 				. $const['id'] . '.xml');
-		
+
 		$view = new View('export/invoice_pxml');
 		$view->const = $const;
 		$view->invoices = $invoices;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Function to export invoice(s) in dbase format
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $type	issued/received invoices see Invoice_Model
 	 * @param integer $invoice_id	id of invoice to export
@@ -760,11 +863,11 @@ class Export_Controller extends Controller
 
 		//get an array of field names
 		$fields = Invoice_template_Model::$fields;
-		
+
 		//check type parameter
 		if ($type != Invoice_Model::TYPE_ISSUED)
 			$type = Invoice_Model::TYPE_RECEIVED;
-		
+
 		//get invoice/s
 		if (!empty($invoice_id) && is_numeric($invoice_id))
 			$filter = 'iv.id = ' . $invoice_id;
@@ -776,30 +879,30 @@ class Export_Controller extends Controller
 		}
 
 		$invoice_model = new Invoice_Model();
-		
+
 		try
 		{
 			$invoices = $invoice_model->get_all_invoices_export($filter);
 		}
 		catch (Exception $e)
 		{
-			Controller::error(PARAMETER);		
+			Controller::error(PARAMETER);
 		}
 
 		//no invoices selected
-		if ($invoices->count() == 0) 
+		if ($invoices->count() == 0)
 		{
 			status::error('Invalid data - no data available');
 			url::redirect('invoices/show_all/');
 		}
-		
+
 		//cant export invoice with no items
 		foreach ($invoices as $invoice)
 			if ($invoice->comments_count == 0) {
 				status::error('Error - cannot export invoice with no items');
 				url::redirect('invoices/show/' . $invoice->id);
 			}
-			
+
 		if ($invoices->count() == 1)
 		{
 			$invoices->rewind();
@@ -807,7 +910,7 @@ class Export_Controller extends Controller
 		}
 		else
 			$filename = date("dm");
-			
+
 		//create an array of columns
 		$columns = array(
 			array($fields['type'], Dbase_Column::DBFFIELD_TYPE_CHAR, 254),
@@ -846,7 +949,7 @@ class Export_Controller extends Controller
 			array($fields['currency'], Dbase_Column::DBFFIELD_TYPE_CHAR, 254),
 			array($fields['note'], Dbase_Column::DBFFIELD_TYPE_CHAR, 250)
 		);
-		
+
 		$records = array();
 
 		//create an array of records
@@ -854,11 +957,11 @@ class Export_Controller extends Controller
 			if ($invoice->invoice_type == $type)
 			{
 				$inv = new Invoice_Model($invoice->id);
-				
+
 				$record = array();
 
 				$record[$fields['type']] = 'Faktura';
-				
+
 				switch ($invoice->payment_method) {
 					case Invoice_Model::PM_CASH:
 						$record[$fields['payment_method']] = 'hotově';
@@ -888,8 +991,8 @@ class Export_Controller extends Controller
 						$record[$fields['payment_method']] = null;
 						break;
 				}
-				
-				$record[$fields['account_assignment']] = (!empty($invoice->pohoda) ? 
+
+				$record[$fields['account_assignment']] = (!empty($invoice->pohoda) ?
 											$invoice->pohoda : 'Bez');
 				$record[$fields['note']] = $invoice->note;
 				$record[$fields['invoice_nr']] = $invoice->invoice_nr;
@@ -930,7 +1033,7 @@ class Export_Controller extends Controller
 				$record[$fields['price_high_vat']] = $prices[Vat_rate_Model::STANDARD_RATE]['vat'];
 
 				$rounded = Invoice_Model::get_rounded_price($inv->get_total_price_vat(), $invoice->rounding_type);
-				
+
 				$record[$fields['price_sum']] = $rounded;
 				$record[$fields['price_liq']] = $rounded;
 				$record[$fields['rounding_amount']] = round($rounded - $inv->get_total_price_vat(), 2);
@@ -945,9 +1048,9 @@ class Export_Controller extends Controller
 					$record[$fields['company']] = $invoice->partner_company;
 					$record[$fields['name']] = $invoice->partner_name;
 				}
-				
-				$record[$fields['street']] = address::street_join($invoice->partner_street, 
-																	$invoice->partner_street_number);	
+
+				$record[$fields['street']] = address::street_join($invoice->partner_street,
+																	$invoice->partner_street_number);
 				$record[$fields['zip_code']] = $invoice->partner_zip_code;
 				$record[$fields['town']] = $invoice->partner_town;
 				$record[$fields['country']] = $invoice->partner_country_code2;
@@ -963,26 +1066,26 @@ class Export_Controller extends Controller
 			}
 		}
 
-		//all selected invoices have different type than selected 
+		//all selected invoices have different type than selected
 		if (empty($records)) {
 			status::error('Invalid data - no data available');
 			url::redirect('invoices/show_all/');
 		}
-		
+
 		//create dbase table
 		$dbf_table = new Dbase_Table();
 		$dbf_contents = $dbf_table->create_table($columns, $records);
-		
+
 		//set header
 		header('Content-Type: application/dbf');
 		header('Content-Disposition: attachment; filename=idbf' . $filename . '.dbf');
 		header('Content-Description: PHP Generated Data');
 		echo $dbf_contents;
 	}
-	
+
 	/**
 	 * Function to export invoice in eForm format
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $invoice_id	id of invoice to export
 	 */
@@ -991,21 +1094,21 @@ class Export_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
 			Controller::Error(ACCESS);
-		
+
 		if (!$invoice_id)
 			Controller::error(PARAMETER);
-		
+
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice->id)
 			Controller::error (RECORD);
-		
+
 		//cant export invoice with no items
 		if ($invoice->invoice_items->count() == 0) {
 			status::error('Error - cannot export invoice with no items');
 			url::redirect('invoices/show/' . $invoice->id);
 		}
-	
+
 		//create an array of constants
 		$const = array(
 			'version'			=> '1.0',
@@ -1013,7 +1116,7 @@ class Export_Controller extends Controller
 			'eform_version'		=> '1.3',
 			'invoice_version'	=> '1.5',
 		);
-		
+
 		//create an array of encodings
 		$enc = array(
 			'in'	=> 'UTF-8',
@@ -1022,63 +1125,63 @@ class Export_Controller extends Controller
 
 		//set header
 		header('Content-type: "text/xml"; charset="windows-1250"');
-		header('Content-disposition: attachment; filename=inv_eform_' 
+		header('Content-disposition: attachment; filename=inv_eform_'
 											. $invoice->invoice_nr . '.xph');
-		
+
 		$view = new View('export/invoice_eform');
 		$view->const = $const;
 		$view->invoice = $invoice;
 		$view->enc = $enc;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Function returns invoice in html.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param Invoice_Model $invoice
-	 * 
+	 *
 	 * @return string invoice in html
 	 */
 	private static function get_invoice_html($invoice)
 	{
 		$page_width = '18cm';
 		$page_height = '25.5cm';
-		
+
 		// logo
 		$logo_exists = file_exists(Settings::get('registration_logo'));
-		
+
 		$account_nr = null;
 		$bank_code = null;
 
 		if (!empty($invoice->account_nr))
 			@list($account_nr, $bank_code) = explode('/', $invoice->account_nr);
-		
+
 		$payment_method = Invoice_Model::get_payment_method(
 			$invoice->payment_method
 		);
-		
+
 		$date_inv = date('d.m.Y', strtotime($invoice->date_inv));
 		$date_due = date('d.m.Y', strtotime($invoice->date_due));
 		$date_vat = date('d.m.Y', strtotime($invoice->date_vat));
-		
+
 		$total_price_vat = $invoice->get_total_price_vat();
-		
+
 		$total_rounded_price_vat = Invoice_Model::get_rounded_price(
 			$total_price_vat,
 			$invoice->rounding_type
 		);
-		
+
 		$rounding_amount = round(
 			$total_rounded_price_vat - $total_price_vat, 2
 		);
-		
+
 		$user_model = new User_Model();
 		$emails = $user_model->get_user_emails($invoice->issuer_id);
 		$issuer_email = $emails->current() ? $emails->current()->email : '';
-		
+
 		$stamp_exists = file_exists(Settings::get('registration_stamp'));
-		
+
 		$view = new View('export/invoice_html');
 		$view->invoice = $invoice;
 		$view->page_width = $page_width;
@@ -1094,13 +1197,13 @@ class Export_Controller extends Controller
 		$view->rounding_amount = $rounding_amount;
 		$view->issuer_email = $issuer_email;
 		$view->stamp_exists = $stamp_exists;
-		
+
 		return $view->render(FALSE);
 	}
-	
+
 	/**
 	 * Function exports invoice in html
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $invoice_id
 	 */
@@ -1108,22 +1211,22 @@ class Export_Controller extends Controller
 	{
 		if (!$invoice_id)
 			Controller::error(PARAMETER);
-		
+
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice->id)
 			Controller::error (RECORD);
-		
+
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
 
 		echo self::get_invoice_html($invoice);
 	}
-	
+
 	/**
 	 * Function exports invoice in pdf format
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $invoice_id
 	 */
@@ -1131,20 +1234,20 @@ class Export_Controller extends Controller
 	{
 		if (!$invoice_id)
 			Controller::error(PARAMETER);
-		
+
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice->id)
 			Controller::error (RECORD);
-		
+
 		// access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
-		
+
 		$data = self::invoice_pdf_as_string($invoice);
-		
+
 		$filename = url::title(__('Invoice').'-'.$invoice->invoice_nr).'.pdf';
-		
+
 		//set headers
 		header('Content-Disposition: attachment; filename="'.$filename.'"');
 		header('Content-Type: application/pdf');
@@ -1153,37 +1256,37 @@ class Export_Controller extends Controller
 		//send file data
 		echo $data;
 	}
-	
+
 	/**
 	 * Function returns invoice in PDF format as string
-	 * 
+	 *
 	 * @author Jan Dubina
-	 * 
+	 *
 	 * @param Invoice_Model $invoice
 	 * @return string
 	 */
 	public static function invoice_pdf_as_string($invoice)
-	{	
+	{
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
-		
+
 		// get HTML content
 		$html = self::get_invoice_html($invoice);
-		
+
 		// logo image change (cannot load image from export/logo)
 		$html = str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html
 		);
-		
+
 		// stamp image change (cannot load image from export/stamp)
 		$html = str_replace(
 				url_lang::base() . 'export/stamp',
 				Settings::get('registration_stamp'),
 				$html
 		);
-		
+
 		// transform it to PDF
 		$mpdf = new mPDF(
 			'utf-8',	// encoding
@@ -1196,9 +1299,9 @@ class Export_Controller extends Controller
 			0,			// margin header
 			0			// margin footer
 		);
-		
+
 		$mpdf->WriteHTML($html);
-		
+
 		return $mpdf->Output('', 'S');
 	}
 
@@ -1884,20 +1987,20 @@ class Export_Controller extends Controller
 
 	/**
 	 * Function returns voucher in html.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param Voucher_Model $voucher
-	 * 
+	 *
 	 * @return string voucher in html
 	 */
 	private static function get_voucher_html($voucher)
 	{
 		$issuer = new User_Model($voucher->issuer_id);
-		
+
 		$price = Vouchers_Controller::get_total($voucher->id);
-			
+
 		$page_width = '18cm';
-		
+
 		// html head
 		$page = "<!doctype html><html>";
 		$page .= "<head>";
@@ -1924,60 +2027,60 @@ class Export_Controller extends Controller
 		$page .= '<table class="head">';
 		$page .= '<tr><td><b>' . $voucher->assoc_name . '</b></td>';
 		$page .= '<td class="right"><b>';
-		
+
 		if ($voucher->voucher_type == Voucher_Model::TYPE_RECEIPT)
 			$page .= __('Receipt voucher no.');
 		else
 			$page .= __('Issued voucher no.');
-			
+
 		$page .= '&nbsp;' . $voucher->voucher_nr . '</b></td></tr>';
 		$page .= '</table>';
-		
+
 		//main table
 		$page .= '<table class="main">';
 		$page .= '<tr><td>';
-		
+
 		//association info
 		$page .= '<p>' . __('Company') . '</p>';
-		
+
 		//logo
 		$logo = Settings::get('registration_logo');
 		$logo_exists = file_exists($logo);
-		
+
 		if ($logo_exists)
 		{
 			$page .= '<table class="in"><tr><td>' .
 					'<img src="' . url_lang::base() . 'export/logo" alt="logo">' .
 					'</td><td>';
 		}
-		
+
 		$page .= '<b>' . $voucher->assoc_name . '<br>';
 		$page .= $voucher->assoc_street . ' ' .
 				$voucher->assoc_street_number . '<br>';
 		$page .= $voucher->assoc_town .
 					', ' . $voucher->assoc_zip_code . '</b><br><br>';
-		
-		$page .= __('Organization identifier') . ':&nbsp;' . 
+
+		$page .= __('Organization identifier') . ':&nbsp;' .
 					$voucher->assoc_organization_identifier . '<br>';
-		$page .= __('VAT organization identifier') . ':&nbsp;' . 
+		$page .= __('VAT organization identifier') . ':&nbsp;' .
 					$voucher->assoc_vat_organization_identifier . '<br>';
-		
+
 		$page .= __('Phone') . ':&nbsp;' . $voucher->assoc_phone_number . '<br>';
 		$page .= __('E-mail') . ':&nbsp;' . $voucher->assoc_email . '</td>';
-		
+
 		if ($logo_exists)
 		{
 			$page .= '</tr></table></td>';
 		}
-		
+
 		//partner info
 		$page .= '<td class="bold"><p>';
-		
+
 		if ($voucher->voucher_type == Voucher_Model::TYPE_RECEIPT)
 			$page .= __('Received from');
 		else
 			$page .= __('Payed out to');
-				
+
 		$page .= '</p>';
 		$page .= '<b>';
 		$page .= !empty($voucher->partner_company) ? $voucher->partner_company . '<br>' : '';
@@ -1986,10 +2089,10 @@ class Export_Controller extends Controller
 				$voucher->partner_street_number. '<br>';
 		$page .= $voucher->partner_town .
 					', ' . $voucher->partner_zip_code . '</b><br><br>';
-		
-		$page .= __('Organization identifier') . ':&nbsp;' . 
+
+		$page .= __('Organization identifier') . ':&nbsp;' .
 					$voucher->partner_organization_identifier . '<br>';
-		$page .= __('VAT organization identifier') . ':&nbsp;' . 
+		$page .= __('VAT organization identifier') . ':&nbsp;' .
 					$voucher->partner_vat_organization_identifier;
 
 		$page .= '</td></tr>';
@@ -1998,68 +2101,68 @@ class Export_Controller extends Controller
 		$page .= '<tr><td>';
 		$page .= '<table class="in">';
 		$page .= '<tr><td>' . __('Issue date') . ':</td>';
-		$page .= '<td class="right">' . 
+		$page .= '<td class="right">' .
 					date('d.m.Y', strtotime($voucher->date_issued)) . '</td></tr>';
 		$page .= '<tr><td>' . __('Payment date') . ':</td>';
-		$page .= '<td class="right">' . 
+		$page .= '<td class="right">' .
 					date('d.m.Y', strtotime($voucher->date_paid)) . '</td></tr></table>';
 		$page .= '</td>';
-		
+
 		//cash
 		$page .= '<td>';
 		$page .= '<table class="in">';
 		$page .= '<tr><td>' . __('Cash') . ':</td>';
-		$page .= '<td class="right">' . 
+		$page .= '<td class="right">' .
 					$voucher->cash->name . '</td></tr>';
 		$page .= '</table>';
 		$page .= '</td></tr>';
-		
+
 		//text
 		$page .= '<tr><td colspan="2">';
 		$page .= __('Text') . ':&nbsp;' . $voucher->text;
 		$page .= '</td></tr>';
-		
+
 		//issued by
 		$page .= '<tr><td>';
 		$page .= '<table class="in">';
 		$page .= '<tr><td>' . __('Issued by') . ':</td>';
-		$page .= '<td class="right">' . 
+		$page .= '<td class="right">' .
 					$issuer->name . '&nbsp;' . $issuer->surname;
 		$page .= '</td></tr>';
 		$page .= '</table></td>';
-		
+
 		//cash
 		$page .= '<td class="bold">';
 		$page .= '<table class="in">';
-		$page .= '<tr><td>' . __('Total') . 
+		$page .= '<tr><td>' . __('Total') .
 					'&nbsp;' . __(Settings::get('currency')) . ':</td>';
-		$page .= '<td class="right"><b>' . 
+		$page .= '<td class="right"><b>' .
 					money::format($price) .
 					'</b></td></tr>';
 		$page .= '</table></td></tr>';
-		
+
 		//signatures
 		$page .= '<tr><td class="sig">' . __('Signature of cashier') . ':</td>';
-		$page .= '<td class="sig">'; 
-		
+		$page .= '<td class="sig">';
+
 		if ($voucher->voucher_type == Voucher_Model::TYPE_RECEIPT)
 			$page .= __('Signature of payer');
 		else
 			$page .= __('Signature of recipient');
-		
+
 		$page .= ':</td></tr>';
 		$page .= '</table></div>';
-		
+
 		$page .= '<div style="float:left;font-size: 10px">';
 		$page .= __('Generated by') . ' ' . Settings::get('title') . '.' . '</div>';
 		$page .= '</body></html>';
-		
+
 		return $page;
 	}
-	
+
 	/**
 	 * Function exports voucher to html and pops the print dialog window.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $voucher_id
 	 */
@@ -2075,13 +2178,13 @@ class Export_Controller extends Controller
 
 		if (!$this->acl_check_view('Vouchers_Controller', 'vouchers', $voucher->member_id))
 			Controller::Error(ACCESS);
-		
+
 		echo self::get_voucher_html($voucher);
 	}
-	
+
 	/**
 	 * Function exports voucher to pdf
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $voucher_id
 	 */
@@ -2097,30 +2200,30 @@ class Export_Controller extends Controller
 
 		if (!$this->acl_check_view('Vouchers_Controller', 'vouchers', $voucher->member_id))
 			Controller::Error(ACCESS);
-		
+
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
-		
+
 		// get HTML content
 		$html = self::get_voucher_html($voucher);
-		
+
 		// logo image change (cannot load image from export/logo)
 		$html = str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html
 		);
-		
+
 		// transform it to PDF
 		$filename = url::title(__('Voucher').'-'.$voucher->voucher_nr).'.pdf';
 		$mpdf = new mPDF('utf-8', 'A4');
 		$mpdf->WriteHTML($html);
 		$mpdf->Output($filename, 'I');
 	}
-	
+
 	/**
 	 * Function exports vouchers to Pohoda XML
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @param integer $voucher_id
 	 */
@@ -2131,7 +2234,7 @@ class Export_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 		//export one invoice or filtered selection
 		if(!empty($voucher_id))
 			$filter = 'vo.id = ' . $voucher_id;
@@ -2150,7 +2253,7 @@ class Export_Controller extends Controller
 		}
 		catch (Exception $e)
 		{
-			Controller::error(PARAMETER);		
+			Controller::error(PARAMETER);
 		}
 
 		//no vouchers selected
@@ -2160,13 +2263,13 @@ class Export_Controller extends Controller
 		}
 
 		//get filename
-		if ($vouchers->count() == 1) 
+		if ($vouchers->count() == 1)
 			$filename = $vouchers->current()->voucher_nr;
 		else
 			$filename = date('Y-m-d', time());
-		
+
 		$association = new Member_Model(Member_Model::ASSOCIATION);
-		
+
 		//create an array of constants
 		$const = array(
 			'version'		=> '1.0',
@@ -2179,10 +2282,10 @@ class Export_Controller extends Controller
 			'vch_ns'		=> 'http://www.stormware.cz/schema/version_2/voucher.xsd',
 			'type_ns'		=> 'http://www.stormware.cz/schema/version_2/type.xsd'
 		);
-		
+
 		//set header
 		header('Content-type: "text/xml"; charset="utf8"');
-		header('Content-disposition: attachment; filename=' 
+		header('Content-disposition: attachment; filename='
 				. $const['id'] . '.xml');
 
 		$view = new View('export/voucher_pxml');
@@ -2190,7 +2293,7 @@ class Export_Controller extends Controller
 		$view->vouchers = $vouchers;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Returns list of calls in html.
 	 *
@@ -2202,27 +2305,27 @@ class Export_Controller extends Controller
 	 * @param boolean $detail
 	 * @param integer $provider
 	 */
-	private function get_list_of_calls_html($member_id, $user_id, $from, $to, 
+	private function get_list_of_calls_html($member_id, $user_id, $from, $to,
 												$detail, $provider)
 	{
-		try 
+		try
 		{
 			$factory = Voip_Factory::factory(Voip_sip_Model::get_providers_name($provider));
 		}
 		catch (InvalidArgumentException $e)
 		{
 			status::error(__('Error - VoIP not enabled'));
-			url::redirect((empty($member_id) ? 'users/show/' . $user_id : 
+			url::redirect((empty($member_id) ? 'users/show/' . $user_id :
 												'members/show/' . $member_id));
 		}
-		
+
 		if (!$factory->test_conn())
 		{
 			status::error('Connection to voip exchange has failed.');
-			url::redirect((empty($member_id) ? 'users/show/' . $user_id : 
+			url::redirect((empty($member_id) ? 'users/show/' . $user_id :
 												'members/show/' . $member_id));
 		}
-		
+
 		if (!empty($member_id))
 		{
 			$member = new Member_Model($member_id);
@@ -2240,14 +2343,14 @@ class Export_Controller extends Controller
 
 		if ($phone_calls === false)
 		{
-			status::error(__('Failed to retrieve data from web service.') . ' ' . 
+			status::error(__('Failed to retrieve data from web service.') . ' ' .
 							__('Error') . ' - ' . $factory->get_error() );
-			url::redirect((empty($member_id) ? 'users/show/' . $user_id : 
+			url::redirect((empty($member_id) ? 'users/show/' . $user_id :
 												'members/show/' . $member_id));
 		}
-		
+
 		$country_model = new Country_Model();
-		
+
 		if ($detail)
 		{
 			$col_widths = array(18, 14, 14, 25, 17, 12);
@@ -2258,9 +2361,9 @@ class Export_Controller extends Controller
 			$col_widths = array(20, 15, 0, 30, 20, 15);
 			$status = '';
 		}
-		
+
 		$page_width = '18cm';
-		
+
 		// html head
 		$page = '<!doctype html><html>';
 		$page .= '<head>';
@@ -2286,7 +2389,7 @@ class Export_Controller extends Controller
 		// logo
 		$logo = Settings::get('registration_logo');
 		$page .= '<div style="width:' . $page_width . '">';
-		
+
 		if (file_exists($logo))
 		{
 			$page .= '<div style="float:left; width: 50%">'.
@@ -2297,65 +2400,65 @@ class Export_Controller extends Controller
 		{
 			$page .= '<div style="float:left; width: 50%" width=274 height=101></div>';
 		}
-		
+
 		// association
 		$page .= '<div style="float:right; width: 47%">';
 		$page .= '<table class="assoc">';
 		$association = new Member_Model(Member_Model::ASSOCIATION);
-		
+
 		$page .= '<tr><td colspan="2"><b>' . $association->name . '</b></td></tr>';
 		$page .= '<tr><td colspan="2">' . $association->address_point->street->street.'&nbsp;'.
 				$association->address_point->street_number. '</td></tr>';
 		$page .= '<tr><td colspan="2">' . $association->address_point->town->town .
 					',&nbsp;' . $association->address_point->town->zip_code . '</td></tr>';
-		
+
 		if (!empty($association->organization_identifier))
 		{
 			$page .= '<tr><td>' . __('Organization identifier') . ':</td>
 					<td>'.$association->organization_identifier. '</td></tr>';
 		}
-		
+
 		if (!empty($association->vat_organization_identifier))
 		{
 			$page .= '<tr><td>' . __('VAT organization identifier') . ':</td>
 					<td>'.$association->vat_organization_identifier. '></td></tr>';
 		}
-		
+
 		$page .= '</table></div>';
-		
+
 		// main title
 		$page .= '<div style="clear:both;text-align:center;margin-top:50px;
 					margin-bottom:20px;padding:1px;width:' . $page_width . '">';
-		$page .= '<p>' . __('List of calls') . ' - ' . 
+		$page .= '<p>' . __('List of calls') . ' - ' .
 					date::interval_string($from, $to) . "</p>";
 		$page .= '</div>';
-		
+
 		// account information
 		$page .= '<div style="float:left;margin-bottom:30px;width:' . $page_width . '">';
 		$page .= '<table class="member">';
 
 		$page .= '<tr><td colspan="2"><b>' . $member->name . '</b></td></tr>';
-		$page .= '<tr><td colspan="2">' . $member->address_point->street->street . 
+		$page .= '<tr><td colspan="2">' . $member->address_point->street->street .
 					'&nbsp;' . $member->address_point->street_number . '</td></tr>';
 		$page .= '<tr><td colspan="2">' . $member->address_point->town->town .
 					',&nbsp;' . $member->address_point->town->zip_code . '</td></tr>';
-		
+
 		if (!empty($member->organization_identifier))
 		{
 			$page .= '<tr><td>' . __('Organization identifier') . ':</td>
 					<td>'. $member->organization_identifier . '</td></tr>';
 		}
-		
+
 		if (!empty($member->vat_organization_identifier))
 		{
 			$page .= '<tr><td>' . __('VAT organization identifier') . ':</td>
 					<td>'. $member->vat_organization_identifier . '</td></tr>';
 		}
-		
+
 		$page .= '</table></div>';
 
 		// list of calls
-		foreach ($phone_calls as $number => $calls) 
+		foreach ($phone_calls as $number => $calls)
 		{
 			//pretty number
 			$stripped = phone::get_phone_number($number, false);
@@ -2366,20 +2469,20 @@ class Export_Controller extends Controller
 
 			// pretty format of number - for later use
 			$pretty_number = text::phone_number($number_no_cc, $country_code);
-			
+
 			// number
 			$page .= '<div style="text-align: left;margin-top:50px"><b>'
 						. __('Number') . ' - ' . $pretty_number .'</b></div>';
-			
+
 			// calls header
 			$tbl = '<table class="list">';
 			$tbl .= '<tr>';
 			$tbl .= '	<td class="number"><b>'. __('Number') . '</b></td>';
 			$tbl .= '	<td class="type"><b>'. __('Type') . '</b></td>';
-			
+
 			if ($detail)
 				$tbl .= '	<td class="status"><b>'. __('Status') . '</b></td>';
-			
+
 			$tbl .= '	<td class="datetime"><b>'. __('Date and time') . '</b></td>';
 			$tbl .= '	<td class="duration"><b>'. __('Duration') . '</b></td>';
 			$tbl .= '	<td class="price"><b>'. __('Price') . '</b></td>';
@@ -2388,7 +2491,7 @@ class Export_Controller extends Controller
 			// calls
 			$total_price = 0;
 			$total_duration = 0;
-			
+
 			foreach ($calls as $call)
 			{
 				if ($call->realized || $detail)
@@ -2402,47 +2505,47 @@ class Export_Controller extends Controller
 
 					// pretty format of number - for later use
 					$pretty_number = text::phone_number($number_no_cc, $country_code);
-					
+
 					$tbl .= "<tr>";
 					$tbl .= "	<td>". $pretty_number . "</td>";
-					$tbl .= "	<td>". 
-							($call->outgoing == 1 ? __('Outgoing') : __('Incoming')) . 
+					$tbl .= "	<td>".
+							($call->outgoing == 1 ? __('Outgoing') : __('Incoming')) .
 							"</td>";
-					
+
 					if ($detail)
 						$tbl .= "	<td>". __($call->status) . "</td>";
-					
-					$tbl .= "	<td>". 
+
+					$tbl .= "	<td>".
 							date::pretty($call->datetime) . '  ' .
 							date::pretty_time($call->datetime).
 							"</td>";
 					$tbl .= "	<td>". date::seconds_to_time($call->duration) . "</td>";
 					$tbl .= "	<td>". money::format($call->price) . "</td>";
 					$tbl .= "</tr>";
-					
+
 					$total_price += $call->price;
 					$total_duration += $call->duration;
 				}
 			}
-			
+
 			// total
 			$tbl .= "<tr>";
 			$tbl .= '	<td colspan=' . ($detail ? 4 : 3) . '><b>' . __('Total') . '</b></td>';
 			$tbl .= "	<td><b>". date::seconds_to_time($total_duration) . "</b></td>";
-			$tbl .= "	<td><b>". money::format($total_price) . ' ' . 
+			$tbl .= "	<td><b>". money::format($total_price) . ' ' .
 							__(Settings::get('currency')) . "</b></td>";
 			$tbl .= "</tr>";
-			
+
 			$tbl .= "</table>";
-			
+
 			$page .= $tbl;
 		}
-		
+
 		$page .= '</div>';
-		
+
 		return $page;
 	}
-	
+
 	/**
 	 * Function exports list of calls to html
 	 *
@@ -2455,7 +2558,7 @@ class Export_Controller extends Controller
 	 * @param integer $provider	needed only if member has users with VoIP from different
 	 *							providers
 	 */
-	public function list_of_calls_html($member_id, $user_id, $from, $to, 
+	public function list_of_calls_html($member_id, $user_id, $from, $to,
 										$provider = null, $detail = false)
 	{
 		//check if member id or user id is set
@@ -2474,7 +2577,7 @@ class Export_Controller extends Controller
 			//no voip found
 			if (empty($providers))
 				Controller::error (RECORD);
-			
+
 			if (!in_array($provider, $providers))
 			{
 				if (count($providers) == 1)
@@ -2487,39 +2590,39 @@ class Export_Controller extends Controller
 		{
 			if (empty($user_id) || !is_numeric($user_id))
 				Controller::error (PARAMETER);
-			
+
 			$user = new User_Model($user_id);
 
 			// record doesn't exist
 			if (!$user || !$user->id)
 				Controller::error (RECORD);
-			
+
 			if (count($user->voip_sips) == 0)
 				Controller::error (RECORD);
-			
+
 			$voip = $user->voip_sips->current();
 			$provider = $voip->provider;
 		}
 
 		//access rights
 		$ar_member_id = empty($member) ? $user->member_id : $member->id;
-		
-		if (!$this->acl_check_view('VoIP_Controller', 'voip') && 
+
+		if (!$this->acl_check_view('VoIP_Controller', 'voip') &&
 				!$this->acl_check_view('VoIP_Controller', 'voip', $ar_member_id))
 			Controller::error(ACCESS);
-		
+
 		//check dates
 		if (!valid::date_string($from))
 			$from = date ('Y-m-01');
-				
+
 		if (!valid::date_string($to))
 			$to = date ('Y-m-t');
-		
+
 		// get HTML content
-		echo $this->get_list_of_calls_html($member_id, $user_id, $from, 
+		echo $this->get_list_of_calls_html($member_id, $user_id, $from,
 											$to, $detail, $provider);
 	}
-	
+
 	/**
 	 * Function exports list of calls to pdf
 	 *
@@ -2550,7 +2653,7 @@ class Export_Controller extends Controller
 			//no voip found
 			if (empty($providers))
 				Controller::error (RECORD);
-			
+
 			if (!in_array($provider, $providers))
 			{
 				if (count($providers) == 1)
@@ -2563,39 +2666,39 @@ class Export_Controller extends Controller
 		{
 			if (empty($user_id) || !is_numeric($user_id))
 				Controller::error (RECORD);
-			
+
 			$user = new User_Model($user_id);
 
 			// record doesn't exist
 			if (!$user || !$user->id)
 				Controller::error (RECORD);
-			
+
 			if (count($user->voip_sips) == 0)
 				Controller::error (RECORD);
-			
+
 			$voip = $user->voip_sips->current();
 			$provider = $voip->provider;
 		}
 
 		//access rights
 		$ar_member_id = empty($member) ? $user->member_id : $member->id;
-		
-		if (!$this->acl_check_view('VoIP_Controller', 'voip') && 
+
+		if (!$this->acl_check_view('VoIP_Controller', 'voip') &&
 				!$this->acl_check_view('VoIP_Controller', 'voip', $ar_member_id))
 			Controller::error(ACCESS);
-		
+
 		//check dates
 		if (!valid::date_string($from))
 			$from = date ('Y-m-01');
-				
+
 		if (!valid::date_string($to))
 			$to = date ('Y-m-t');
-		
+
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
-		
+
 		// get HTML content
-		$html = $this->get_list_of_calls_html($member_id, $user_id, $from, 
+		$html = $this->get_list_of_calls_html($member_id, $user_id, $from,
 												$to, $detail, $provider);
 
 		// logo image change (cannot load image from export/logo)
@@ -2604,10 +2707,10 @@ class Export_Controller extends Controller
 				Settings::get('registration_logo'),
 				$html
 		);
-		
+
 		//get members or users name
 		$name = empty($member) ? ($user->name . ' ' . $user->surname) : $member->name;
-		
+
 		// transform it to PDF
 		$filename = url::title(__('List of calls').'-'.$name).'.pdf';
 		$mpdf = new mPDF('utf-8', 'A4');

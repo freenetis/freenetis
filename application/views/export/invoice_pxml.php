@@ -1,7 +1,7 @@
 <?php
 echo '<?xml version="' . $const['version'] . '" encoding="' . $const['encoding'] . '"?>';
-echo '<dat:dataPack id="' . $const['id'] . 
-		'" ico="' . $const['org_id'] . 
+echo '<dat:dataPack id="' . $const['id'] .
+		'" ico="' . $const['org_id'] .
 		'" application="' . $const['application'] .
 		'" version="' . $const['invoice_ver'] .
 		'" note="Imported from ' . $const['application'] .
@@ -11,9 +11,9 @@ echo '<dat:dataPack id="' . $const['id'] .
 		'" >';
 ?>
 
-<?php  
-foreach ($invoices as $invoice)	
-{ 
+<?php
+foreach ($invoices as $invoice)
+{
 	$inv = new Invoice_Model($invoice->id);
 	?>
 <dat:dataPackItem <?php echo 'id="DP' . $invoice->invoice_nr . '" version="' . $const['invoice_ver'] . '" '?>>
@@ -44,6 +44,10 @@ foreach ($invoices as $invoice)
 			</inv:classificationVAT>
 			<inv:text><?php echo $invoice->text ?></inv:text>
 			<inv:partnerIdentity>
+				<typ:extId>
+					<typ:ids><?php echo $inv->member_id ?></typ:ids>
+					<typ:exSystemName><?php echo $const['application'] ?></typ:exSystemName>
+				</typ:extId>
 				<typ:address>
 		<?php if ($invoice->invoice_type == Invoice_Model::TYPE_RECEIVED &&
 					empty($invoice->partner_company)) { ?>
@@ -83,7 +87,7 @@ foreach ($invoices as $invoice)
 			<inv:numberOrder><?php echo $invoice->order_nr ?></inv:numberOrder>
 			<inv:dateOrder><?php echo $invoice->date_inv ?></inv:dateOrder>
 	<?php } ?>
-<?php  
+<?php
 	switch ($invoice->payment_method) {
 		case Invoice_Model::PM_CASH:
 			$payment_method = 'cash';
@@ -112,25 +116,25 @@ foreach ($invoices as $invoice)
 				<typ:paymentType><?php echo $payment_method ?></typ:paymentType>
 			</inv:paymentType>
 <?php if (!empty($invoice->account_nr) && $invoice->invoice_type == Invoice_Model::TYPE_ISSUED) {
-			@list($account_nr, $bank_code) = 
+			@list($account_nr, $bank_code) =
 				explode('/', $invoice->account_nr);
 ?>
-		<inv:account>					
+		<inv:account>
 			<typ:accountNo><?php echo $account_nr ?></typ:accountNo>
 			<typ:bankCode><?php echo $bank_code ?></typ:bankCode>
 		</inv:account>
-<?php } 
+<?php }
 		if (!empty($invoice->con_sym)) { ?>
 			<inv:symConst><?php echo str_pad($invoice->con_sym, 4, '0', STR_PAD_LEFT) ?></inv:symConst>
 		<?php }
 		if (!empty($invoice->spec_sym) && $invoice->invoice_type == Invoice_Model::TYPE_RECEIVED) { ?>
 			<inv:symSpec><?php echo $invoice->spec_sym ?></inv:symSpec>
-		<?php } 
+		<?php }
 			if (!empty($invoice->account_nr) && $invoice->invoice_type == Invoice_Model::TYPE_RECEIVED) {
-				@list($account_nr, $bank_code) = 
+				@list($account_nr, $bank_code) =
 					explode('/', $invoice->account_nr);
 		?>
-			<inv:paymentAccount>					
+			<inv:paymentAccount>
 				<typ:accountNo><?php echo $account_nr ?></typ:accountNo>
 				<typ:bankCode><?php echo $bank_code ?></typ:bankCode>
 			</inv:paymentAccount>
@@ -139,19 +143,19 @@ foreach ($invoices as $invoice)
 			<inv:intNote>Import XML z FreenetISu.</inv:intNote>
 		</inv:invoiceHeader>
 		<inv:invoiceDetail>
-<?php 
+<?php
 		$foreign_curr = $invoice->currency != $const['currency'];
-		
+
 		$invoice_item_model = new Invoice_item_Model();
 		$invoice_items = $invoice_item_model->get_items_of_invoice_export($invoice->id);
- 
+
 		foreach ($invoice_items as $item) {
 			$total_vat = money::get_vat($item->price * $item->quantity,
-										$item->vat_included, 
+										$item->vat_included,
 										$item->vat_rate,
 										$invoice->discount);
 			$total_price_vat = money::get_price_with_vat($item->price * $item->quantity,
-															$item->vat_included, 
+															$item->vat_included,
 															$item->vat_rate,
 															$invoice->discount);
 
@@ -193,13 +197,13 @@ foreach ($invoices as $invoice)
 				<typ:ids><?php echo $item->pohoda_contract ?></typ:ids>
 			</inv:contract>
 	<?php } ?>
-			</inv:invoiceItem>	
+			</inv:invoiceItem>
 	<?php } ?>
 		</inv:invoiceDetail>
-		
-		
+
+
 		<inv:invoiceSummary>
-<?php	
+<?php
 		$prices = $inv->get_vat_prices();
 
 		switch ($invoice->rounding_type) {
@@ -229,16 +233,16 @@ foreach ($invoices as $invoice)
 				break;
 			case Invoice_Model::RT_DOWN2TENTH:
 				$rd = 'down2tenth';
-				break;		
+				break;
 			default:
 				$rd = 'none';
 				break;
 		}
 			?>
-	
+
 			<inv:roundingDocument><?php echo $rd ?></inv:roundingDocument>
 
-<?php	
+<?php
 		$total_price_rounded = Invoice_Model::get_rounded_price($inv->get_total_price_vat(), $invoice->rounding_type);
 
 		if ($foreign_curr) {?>

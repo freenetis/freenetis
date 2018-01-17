@@ -2,50 +2,50 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Controller performs symbols actions such as viewing, editing, etc
- * 
+ *
  * @package Controller
  */
 class Symbols_Controller extends Controller
 {
 	/**
 	 * Use for validation
-	 * 
-	 * @var integer 
+	 *
+	 * @var integer
 	 */
 	protected $_type = NULL;
-	
+
 	/**
 	 * Use for validation
-	 * 
-	 * @var integer 
+	 *
+	 * @var integer
 	 */
 	protected $_symbol_id = NULL;
-	
+
 	/**
 	 * Constructor, only test if finance is enabled
 	 */
 	public function __construct()
-	{		
+	{
 		parent::__construct();
-		
+
 		if (!Settings::get('finance_enabled'))
 			Controller::error (ACCESS);
 	}
-	
+
 	/**
 	 * Shows all symbols belong to member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $member_id
 	 */
@@ -54,26 +54,26 @@ class Symbols_Controller extends Controller
 		// bad parameter
 		if (!$member_id)
 			Controller::warning (PARAMETER);
-		
+
 		$member = new Member_Model($member_id);
-		
+
 		// member doesn't exist
 		if (!$member->id)
 			Controller::error (RECORD);
-		
+
 		// access control
 		if (!$this->acl_check_view('Symbols_Controller', 'symbol', $member->id))
 			Controller::error (ACCESS);
-		
+
 		// symbols are not enabled
 		if (!Settings::get('variable_symbols_enabled') &&
 			!Settings::get('specific_symbols_enabled'))
 		{
 			Controller::error (RECORD);
 		}
-		
+
 		$symbol_model = new Symbol_Model();
-		
+
 		if (Settings::get('variable_symbols_enabled'))
 		{
 			/*
@@ -124,7 +124,7 @@ class Symbols_Controller extends Controller
 
 			$variable_symbols_grid->datasource($variable_symbols);
 		}
-		
+
 		if (Settings::get('specific_symbols_enabled'))
 		{
 			/*
@@ -175,9 +175,9 @@ class Symbols_Controller extends Controller
 
 			$specific_symbols_grid->datasource($specific_symbols);
 		}
-		
+
 		$title = __('Administration of symbols');
-		
+
 		$breadcrumbs = breadcrumbs::add()
 			->link(
 				'members/show_all',
@@ -194,7 +194,7 @@ class Symbols_Controller extends Controller
 				)
 			)
 			->text('Symbols');
-		
+
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->title = $title;
@@ -204,10 +204,10 @@ class Symbols_Controller extends Controller
 		$view->content->specific_symbols_grid = isset($specific_symbols_grid) ? $specific_symbols_grid : NULL;
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Adds new symbol
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $member_id
 	 * @param type $type
@@ -217,59 +217,59 @@ class Symbols_Controller extends Controller
 		// bad parameter
 		if (!$member_id || !$type)
 			Controller::warning (PARAMETER);
-		
+
 		$member = new Member_Model($member_id);
-		
+
 		// member doesn't exist
 		if (!$member->id)
 			Controller::error (RECORD);
-		
+
 		switch ($type)
 		{
 			case Symbol_Model::TYPE_VARIABLE:
-				
+
 				// variable symbols are not enabled
 				if (!Settings::get('variable_symbols_enabled'))
 					Controller::error (RECORD);
-				
+
 				$generator_id = Settings::get('variable_symbols_generator_id');
-				
+
 				break;
-			
+
 			case Symbol_Model::TYPE_SPECIFIC:
-				
+
 				// specific symbols are not enabled
 				if (!Settings::get('specific_symbols_enabled'))
 					Controller::error (RECORD);
-				
+
 				$generator_id = Settings::get('specific_symbols_generator_id');
-				
+
 				break;
-			
+
 			default:
-				
+
 				// unknown type of symbol
 				Controller::error (RECORD);
-				
+
 				break;
 		}
-		
+
 		// access control
 		if (!$this->acl_check_new('Symbols_Controller', 'symbol', $member->id))
 			Controller::error (ACCESS);
-		
+
 		// for validation
 		$this->_type = $type;
-		
+
 		$form = new Forge();
-		
+
 		$form->group('Basic data');
-		
+
 		$form->input('symbol')
 			->rules('valid_numeric|length[1,10]')
 			->class('join1')
 			->callback(array($this, 'valid_symbol'));
-		
+
 		if ($generator_id)
 		{
 			$form->checkbox('symbol_generate')
@@ -282,20 +282,20 @@ class Symbols_Controller extends Controller
 		{
 			$form->symbol->rules('required|length[1,10]');
 		}
-		
+
 		$form->submit('Submit');
-		
+
 		// form is validate
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
-			
+
 			$symbol_model = new Symbol_Model();
-			
+
 			try
 			{
 				$symbol_model->transaction_start();
-				
+
 				if ($generator_id && $form_data['symbol_generate'])
 				{
 					$symbol = Variable_Key_Generator::factory($generator_id)
@@ -315,17 +315,17 @@ class Symbols_Controller extends Controller
 				$symbol_model->member_id = $member->id;
 				$symbol_model->symbol = $symbol;
 				$symbol_model->save_throwable();
-				
+
 				$symbol_model->transaction_commit();
 				status::success('Symbol has been successfully added.');
-				
+
 				$this->redirect('symbols/show_by_member/'.$member_id, $symbol_model->id);
 			}
 			catch (Exception $e)
 			{
 				$symbol_model->transaction_rollback();
 				status::error('Error - Cannot add symbol.');
-				
+
 				$this->redirect('symbols/show_by_member/'.$member_id);
 			}
 		}
@@ -377,10 +377,10 @@ class Symbols_Controller extends Controller
 			$view->render(TRUE);
 		}
 	}
-	
+
 	/**
 	 * Edits given symbol
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $symbol_id
 	 */
@@ -389,70 +389,70 @@ class Symbols_Controller extends Controller
 		// bad parameter
 		if (!$symbol_id)
 			Controller::warning (PARAMETER);
-		
+
 		$symbol = new Symbol_Model($symbol_id);
-		
+
 		// symbol doesn't exist
 		if (!$symbol->id)
 			Controller::error (RECORD);
-		
+
 		switch ($symbol->type)
 		{
 			case Symbol_Model::TYPE_VARIABLE:
-				
+
 				// variable symbols are not enabled
 				if (!Settings::get('variable_symbols_enabled'))
 					Controller::error (RECORD);
-				
+
 				break;
-			
+
 			case Symbol_Model::TYPE_SPECIFIC:
-				
+
 				// specific symbols are not enabled
 				if (!Settings::get('specific_symbols_enabled'))
 					Controller::error (RECORD);
-				
+
 				break;
 		}
-		
+
 		// access control
 		if (!$this->acl_check_new('Symbols_Controller', 'symbol', $symbol->member_id))
 			Controller::error (ACCESS);
-		
+
 		// used symbol cannot be updated
 		if ($symbol->is_used())
 			Controller::error (RECORD);
-		
+
 		// for validation
 		$this->_type = $symbol->type;
-		
+
 		// for validation
 		$this->_symbol_id = $symbol->id;
-		
+
 		$form = new Forge();
-		
+
 		$form->group('Basic data');
-		
+
 		$form->input('symbol')
 			->value($symbol->symbol)
 			->rules('required|valid_numeric|length[1,10]')
 			->callback(array($this, 'valid_symbol'));
-		
+
 		$form->submit('Submit');
-		
+
 		// form is validate
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
-			
+
 			try
 			{
 				$symbol->transaction_start();
-				
+
 				$symbol->symbol = $form_data['symbol'];
-				
+
 				$symbol->save_throwable();
-				
+
 				$symbol->transaction_commit();
 				status::success('Symbol has been successfully updated.');
 			}
@@ -461,7 +461,7 @@ class Symbols_Controller extends Controller
 				$symbol->transaction_rollback();
 				status::error('Error - Cannot update symbol.');
 			}
-			
+
 			$this->redirect('symbols/show_by_member/'.$symbol->member_id, $symbol->id);
 		}
 		else
@@ -512,10 +512,10 @@ class Symbols_Controller extends Controller
 			$view->render(TRUE);
 		}
 	}
-	
+
 	/**
 	 * Deletes given symbol
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $symbol_id
 	 */
@@ -524,48 +524,48 @@ class Symbols_Controller extends Controller
 		// bad parameter
 		if (!$symbol_id)
 			Controller::warning (PARAMETER);
-		
+
 		$symbol = new Symbol_Model($symbol_id);
-		
+
 		// symbol doesn't exist
 		if (!$symbol->id)
 			Controller::error (RECORD);
-		
+
 		switch ($symbol->type)
 		{
 			case Symbol_Model::TYPE_VARIABLE:
-				
+
 				// variable symbols are not enabled
 				if (!Settings::get('variable_symbols_enabled'))
 					Controller::error (RECORD);
-				
+
 				break;
-			
+
 			case Symbol_Model::TYPE_SPECIFIC:
-				
+
 				// specific symbols are not enabled
 				if (!Settings::get('specific_symbols_enabled'))
 					Controller::error (RECORD);
-				
+
 				break;
 		}
-		
+
 		// access control
 		if (!$this->acl_check_delete('Symbols_Controller', 'symbol', $symbol->member_id))
 			Controller::error (ACCESS);
-		
+
 		// used symbol canno be deleted
 		if ($symbol->is_used())
 			Controller::error (RECORD);
-		
+
 		$member_id = $symbol->member_id;
-		
+
 		try
 		{
 			$symbol->transaction_start();
-			
+
 			$symbol->delete_throwable();
-			
+
 			$symbol->transaction_commit();
 			status::success('Symbol has been successfully deleted.');
 		}
@@ -574,14 +574,14 @@ class Symbols_Controller extends Controller
 			$symbol->transaction_rollback();
 			status::error('Error - Cannot delete symbol.');
 		}
-		
+
 		$this->redirect('symbols/show_by_member/'.$member_id);
 	}
-	
+
 	/**
 	 * Check validity of symbol
 	 *
-	 * @param object $input 
+	 * @param object $input
 	 */
 	public function valid_symbol($input = NULL)
 	{
@@ -590,10 +590,10 @@ class Symbols_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
+
 		$symbol_id = ORM::factory('symbol')
 			->get_symbol_id(trim($input->value), $this->_type);
-		
+
 		if ($symbol_id && $symbol_id != $this->_symbol_id)
 		{
 			$input->add_error('required', __(

@@ -38,9 +38,9 @@
                 </adb:identity>
 				<adb:phone><?php echo $member->phone ?></adb:phone>
 				<adb:email><?php echo $member->email ?></adb:email>
-<?php if ($member->specific_symbol != ''): ?>
+<?php if ($member->variable_symbol != ''): ?>
                 <adb:number>
-                    <typ:numberRequested><?php echo $member->specific_symbol ?></typ:numberRequested>
+                    <typ:numberRequested><?php echo $member->variable_symbol ?></typ:numberRequested>
                 </adb:number>
 <?php endif ?>
 				<adb:note><?php echo $member->comment ?></adb:note>
@@ -77,9 +77,9 @@
                 </adb:identity>
 				<adb:phone><?php echo $member->phone ?></adb:phone>
 				<adb:email><?php echo $member->email ?></adb:email>
-<?php if ($member->specific_symbol != ''): ?>
+<?php if ($member->variable_symbol != ''): ?>
                 <adb:number>
-                    <typ:numberRequested><?php echo $member->specific_symbol ?></typ:numberRequested>
+                    <typ:numberRequested><?php echo $member->variable_symbol ?></typ:numberRequested>
                 </adb:number>
 <?php endif ?>
 				<adb:note><?php echo $member->comment ?></adb:note>

@@ -341,6 +341,15 @@ class Invoice_Model extends ORM
 			$this->rounding_type
 		);
 
+		$member_variable_symbol = ORM::factory('symbol')
+			->where(array
+			(
+				'member_id' => $this->member_id,
+				'type' => Symbol_Model::TYPE_VARIABLE
+			))
+			->find()
+			->symbol;
+
 		return array_merge(
 			$this->as_array(),
 			array
@@ -368,6 +377,7 @@ class Invoice_Model extends ORM
 				'total_vat' => $this->get_total_vat(),
 				'rounding' => round($total_payment - $total_price_vat, 2),
 				'total_payment' => $total_payment,
+				'member_variable_symbol' => $member_variable_symbol,
 			)
 		);
 	}

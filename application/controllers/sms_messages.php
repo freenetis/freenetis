@@ -241,39 +241,55 @@ class Sms_messages_Controller extends Controller
 	    if (!$sms_message->id)
 			Controller::error(RECORD);
 
+		$links = array();
+
 		// received
 	    if ($sms_message->type == Sms_message_Model::RECEIVED)
 		{
-			$answer_sms = $sms_message->sms_message;
-
-			if ($answer_sms->id == null)
+			if ($sms_message->state == Sms_Message_Model::RECEIVED_UNREAD)
 			{
-				$answer = html::anchor(
-						'sms_messages/write/' . $sms_message->sender . '/' . $sms_message->id,
-						__('Answer to this message')
+				$links[] = html::anchor(
+					'sms_messages/read/'.$sms_message->id,
+					__('Mark as read')
 				);
 			}
 			else
 			{
-				$answer = html::anchor(
-						'sms/show/' . $answer_sms->id,
-						__('Show answer for this message')
+				$links[] = html::anchor(
+					'sms_messages/unread/'.$sms_message->id,
+					__('Mark as unread')
+				);
+			}
+
+			if ($sms_message->sms_message_id)
+			{
+				$links[] = html::anchor(
+					'sms_messages/show/' . $sms_message->sms_message_id,
+					__('Show answer for this message')
+				);
+			}
+			else
+			{
+				$links[] = html::anchor(
+					'sms_messages/write/' . $sms_message->sender_number . '/' . $sms_message->id,
+					__('Answer to this message')
 				);
 			}
 		}
 		// send
 		else if ($sms_message->type == Sms_message_Model::SENT)
 		{
-			if ($sms_message->sms_message_id != null)
+			$links[] = html::anchor(
+				'sms_messages/send/'.$sms_message->id,
+				__('Send')
+			);
+
+			if ($sms_message->sms_message_id)
 			{
-				$answer = html::anchor(
-						'sms/show/' . $sms_message->sms_message_id,
-						__('Show parent for this message')
+				$links[] = html::anchor(
+					'sms_messages/show/' . $sms_message->sms_message_id,
+					__('Show parent for this message')
 				);
-			}
-			else
-			{
-				$answer = ' - ';
 			}
 		}
 
@@ -282,30 +298,12 @@ class Sms_messages_Controller extends Controller
 				->disable_translation()
 				->text($sms_message);
 
-		$links = array();
-
-		if ($sms_message->type == Sms_message_Model::RECEIVED)
-		{
-			$links[] = html::anchor(
-				'sms_messages/read/'.$sms_message->id,
-				'Mark as readed'
-			);
-		}
-		else
-		{
-			$links[] = html::anchor(
-				'sms_messages/send/'.$sms_message->id,
-				__('Send')
-			);
-		}
-
 	    $view = new View('main');
 	    $view->title = __('Show SMS message');
 	    $view->content = new View('sms_message/show');
 		$view->breadcrumbs = $breadcrumbs->html();
 	    $view->content->headline = __('SMS message');
 	    $view->content->sms_message = $sms_message;
-	    $view->content->answer = $answer;
 	    $view->content->user = $sms_message->user;
 		$view->content->links = $links;
 	    $view->render(true);
@@ -346,12 +344,12 @@ class Sms_messages_Controller extends Controller
 
 			$sms_message->transaction_commit();
 
-			status::success('SMS message has been successfully marked as readed.');
+			status::success('SMS message has been successfully marked as read.');
 		}
 		catch (Exception $e)
 		{
 			$sms_message->transaction_rollback();
-			status::error('Error - Cannot mark SMS message as readed.');
+			status::error('Error - Cannot mark SMS message as read.');
 		}
 
 		$this->redirect('show', $sms_message->id);
@@ -438,25 +436,9 @@ class Sms_messages_Controller extends Controller
 			{
 				Controller::error(RECORD);
 			}
-
-			$answer_sms = ORM::factory('sms_message')->where(array
-			(
-				'sms_message_id' => $sms_id
-			))->find();
-
-			if ($answer_sms->id)
-			{
-				url::redirect('sms/show/' . $answer_sms->id);
-			}
 		}
 
 		$form = new Forge();
-
-		//'sms_messages/write/' . $phone . '/' . $sms_id, '', 'POST', array
-		// (
-		// 	'name'	=> 'sms_form',
-		// 	'id'	=> 'sms_form'
-		// )
 
 		$form->group('About SMS');
 

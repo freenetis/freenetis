@@ -68,10 +68,6 @@
 		<th><?php echo __('Gateway') ?></th>
 		<td><?php echo Sms::get_driver_name($sms_message->driver) ?></td>
 	</tr>
-	<tr>
-		<th><?php echo __('Answer') ?></th>
-		<td><?php echo $answer ?></td>
-	</tr>
 	<?php if($sms_message->state == Sms_message_Model::SENT_OK): ?>
 	<tr>
 		<th><?php echo __('Count of parts') ?></th>

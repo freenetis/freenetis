@@ -1198,7 +1198,7 @@ class Export_Controller extends Controller
 		$view->issuer_email = $issuer_email;
 		$view->stamp_exists = $stamp_exists;
 
-		return $view->render(FALSE);
+		return $view;
 	}
 
 	/**
@@ -1221,7 +1221,15 @@ class Export_Controller extends Controller
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
 
-		echo self::get_invoice_html($invoice);
+		$view = self::get_invoice_html($invoice);
+
+		if (Settings::get('qrcode_enabled'))
+			$view->qrcode = url_lang::base() . 'export/invoice_qrcode/'. $invoice->id;
+
+		$view->logo = url_lang::base() . 'export/logo';
+		$view->stamp = url_lang::base() . 'export/stamp';
+
+		echo $view;
 	}
 
 	/**
@@ -1270,22 +1278,43 @@ class Export_Controller extends Controller
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
 
+		// include QR code library
+		require_once(APPPATH.'vendors/phpqrcode/qrlib.php');
+
 		// get HTML content
-		$html = self::get_invoice_html($invoice);
+		$view = self::get_invoice_html($invoice);
 
-		// logo image change (cannot load image from export/logo)
-		$html = str_replace(
-				url_lang::base() . 'export/logo',
-				Settings::get('registration_logo'),
-				$html
-		);
+		if (Settings::get('qrcode_enabled'))
+		{
+			$spayd = money::spayd (
+				$invoice->iban,
+				Invoice_Model::get_rounded_price(
+					$invoice->get_total_price_vat(),
+					$invoice->rounding_type
+				),
+				$invoice->currency,
+				$invoice->var_sym,
+				$invoice->con_sym,
+				$invoice->spec_sym
+			);
 
-		// stamp image change (cannot load image from export/stamp)
-		$html = str_replace(
-				url_lang::base() . 'export/stamp',
-				Settings::get('registration_stamp'),
-				$html
-		);
+			$qrcode = server::base_dir().'/upload/qrcode.png';
+
+			QRcode::png($spayd, $qrcode, QR_ECLEVEL_L, 3.25);
+
+			if (file_exists($qrcode))
+				$view->qrcode = $qrcode;
+		}
+
+		$logo = Settings::get('registration_logo');
+
+		if (file_exists($logo))
+			$view->logo = $logo;
+
+		$stamp = Settings::get('registration_stamp');
+
+		if (file_exists($stamp))
+			$view->stamp = $stamp;
 
 		// transform it to PDF
 		$mpdf = new mPDF(
@@ -1300,9 +1329,47 @@ class Export_Controller extends Controller
 			0			// margin footer
 		);
 
-		$mpdf->WriteHTML($html);
+		$mpdf->WriteHTML($view->render(FALSE));
 
 		return $mpdf->Output('', 'S');
+	}
+
+	/**
+	 * Function exports invoice in QR code
+	 *
+	 * @author Michal Kliment
+	 * @param integer $invoice_id
+	 */
+	public function invoice_qrcode($invoice_id, $size = 4)
+	{
+		// include QR code library
+		require_once(APPPATH.'vendors/phpqrcode/qrlib.php');
+
+		if (!$invoice_id)
+			Controller::error(PARAMETER);
+
+		$invoice = new Invoice_Model($invoice_id);
+
+		if (!$invoice->id)
+			Controller::error (RECORD);
+
+		// access rights
+		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
+			Controller::Error(ACCESS);
+
+		$spayd = money::spayd (
+			$invoice->iban,
+			Invoice_Model::get_rounded_price(
+				$invoice->get_total_price_vat(),
+				$invoice->rounding_type
+			),
+			$invoice->currency,
+			$invoice->var_sym,
+			$invoice->con_sym,
+			$invoice->spec_sym
+		);
+
+		QRcode::png($spayd, FALSE, QR_ECLEVEL_L, $size);
 	}
 
 	/**

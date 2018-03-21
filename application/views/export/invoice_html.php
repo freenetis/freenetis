@@ -34,6 +34,13 @@
 					table.in2 td.text { height:100%; min-height:100%; vertical-align:bottom; }
 					table.note { width:15cm; border: none; }
 					table.note td { font-size: 10px; padding: 0px; border: none; }
+					table.footer { width:17.96cm; border:none; }
+					table.footer td { border:none; padding: 10px; }
+					table.footer td.qrcode { padding: 0; text-align: center; }
+					table.footer td.item { padding: 0 10px; text-align:right; }
+					table.footer td.header { padding-top: 10px; }
+					table.footer td.last {  padding-right: 25px; }
+					table.footer td.signature { padding: 10px; }
 					table.items { width:17.96cm; border:none; }
 					table.items td { border:none; padding: 1px; padding-right: 10px; text-align:right; }
 					table.items td.dname { width:25%; text-align:left; padding:0px 0px 5px 25px; }
@@ -69,7 +76,7 @@
 					</td>
 				</tr>
 			</table>
-		
+
 			<!-- main table -->
 			<table class="main">
 				<tr>
@@ -78,12 +85,12 @@
 							<tr>
 								<td class="contractor">
 									<p><?php echo __('Contractor') ?>:</p>
-									
-									<?php if ($logo_exists): ?>
+
+									<?php if (isset($logo)): ?>
 									<table class="in">
 										<tr>
 											<td>
-												<img src="<?php echo url_lang::base() ?>export/logo" alt="logo">
+												<img src="<?php echo $logo ?>" alt="logo">
 											</td>
 											<td>
 									<?php endif ?>
@@ -102,7 +109,7 @@
 									<?php echo __('Phone') ?>:&nbsp;<?php echo $invoice->assoc_phone_number ?><br>
 									<?php echo __('E-mail') ?>:&nbsp;<?php echo $invoice->assoc_email ?><br>
 
-									<?php if ($logo_exists): ?>
+									<?php if (isset($logo)): ?>
 											</td>
 										</tr>
 									</table>
@@ -181,10 +188,10 @@
 						</table>
 					</td>
 				</tr>
-				
+
 				<tr>
 					<td>
-						<!-- payment type -->		
+						<!-- payment type -->
 						<table class="in">
 							<!-- dates -->
 							<tr>
@@ -212,7 +219,7 @@
 						<br>
 					</td>
 				</tr>
-		
+
 				<!-- items header -->
 				<tr>
 					<td colspan="2" class="nopad">
@@ -274,8 +281,8 @@
 						</table>
 					</td>
 				</tr>
-		
-				<!-- issuer -->		
+
+				<!-- issuer -->
 				<tr>
 					<td colspan="2" class="middle">
 						<table class="in2">
@@ -286,15 +293,15 @@
 									<?php echo $issuer_email ?>
 								</td>
 								<td>
-									<?php if ($stamp_exists): ?>	
-									<img src="<?php echo url_lang::base() ?>export/stamp" alt="stamp">
+									<?php if (isset($stamp)): ?>
+									<img src="<?php echo $stamp ?>" alt="stamp">
 									<?php endif ?>
 								</td>
 							</tr>
 						</table>
 					</td>
 				</tr>
-				
+
 				<?php if ($invoice->note != ""): ?>
 				<tr>
 					<td colspan="2">
@@ -306,41 +313,52 @@
 					</td>
 				</tr>
 				<?php endif ?>
-		
+
 				<!-- recapitulation -->
 				<tr>
 					<td colspan="2" class="nopad">
-						<table class="items">
+						<table class="footer">
 							<tr>
-								<td rowspan="4" class="recap"><?php echo __('Tax recapitulation in') ?> <?php echo __($invoice->currency) ?>:</td>
-								<td><?php echo __('Tax base in') ?> <?php echo __($invoice->currency) ?></td>
-								<td><?php echo __('Rate') ?></td>
-								<td><?php echo __('Tax in') ?> <?php echo __($invoice->currency) ?></td>
-								<td class="right"><?php echo __('Total with tax in') ?> <?php echo __($invoice->currency) ?></td>
+								<td rowspan=5 class="qrcode">
+									<?php if (isset($qrcode)): ?>
+									<img src="<?php echo $qrcode ?>" alt="">
+									<?php endif ?>
+								</td>
+
+								<td rowspan="4" class="header"><?php echo __('Tax recapitulation in') ?> <?php echo __($invoice->currency) ?>:</td>
+								<td class="item header"><?php echo __('Tax base in') ?> <?php echo __($invoice->currency) ?></td>
+								<td class="item header"><?php echo __('Rate') ?></td>
+								<td class="item header"><?php echo __('Tax in') ?> <?php echo __($invoice->currency) ?></td>
+								<td class="item header last"><?php echo __('Total with tax in') ?> <?php echo __($invoice->currency) ?></td>
 							</tr>
 
 							<?php foreach ($invoice->get_vat_prices() as $rate): ?>
 							<tr>
-								<td><?php echo money::format($rate['price']) ?></td>
-								<td><?php echo $rate['vat_rate_perc'] ?>%</td>
-								<td><?php echo money::format($rate['vat']) ?></td>
-								<td class="right"><?php echo money::format($rate['price_vat']) ?></td>
+								<td class="item"><?php echo money::format($rate['price']) ?></td>
+								<td class="item"><?php echo $rate['vat_rate_perc'] ?>%</td>
+								<td class="item"><?php echo money::format($rate['vat']) ?></td>
+								<td class="item last"><?php echo money::format($rate['price_vat']) ?></td>
 							</tr>
 							<?php endforeach ?>
 
-						</table>	
+							<tr>
+								<td colspan="5" >&nbsp;</td>
+							</tr>
+
+							<tr>
+								<td class="qrcode">
+									<?php if (isset($qrcode)) echo __('QR payment') ?>
+								</td>
+								<td colspan="2" class="signature"><?php echo __('Served to') ?>:</td>
+								<td colspan="3" class="signature"><?php echo __('Stamp') ?>:</td>
+							</tr>
+						</table>
 					</td>
 				</tr>
-		
-				<!-- footer -->
-				<tr>
-					<td class="foot"><?php echo __('Served to') ?>:</td>
-					<td class="foot"><?php echo __('Stamp') ?>:</td>
-				</tr>
-			
+
 			</table>
 		</div>
-		
+
 		<div>
 			<?php echo __('Generated by') ?> <?php echo Settings::get('title') ?>
 		</div>

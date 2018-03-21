@@ -65,7 +65,7 @@
 		<th colspan="2">
 			<?php echo  __('Details') ?>
 			<div style="float: right; text-align: right;">
-				<?php echo html::anchor('',	html::image('media/images/icons/downarrow.png'), 
+				<?php echo html::anchor('',	html::image('media/images/icons/downarrow.png'),
 															array('id' => 'invoice_details_button_link')
 						) ?>
 			</div>
@@ -77,9 +77,9 @@
 	</tr>
 	<tr class="invoice_details">
 		<th><?php echo __('Issued by') ?></th>
-		<td><?php 
+		<td><?php
 					if ($this->acl_check_new('Users_Controller', 'users'))
-						echo html::anchor('users/show/' . $invoice->issuer->id, 
+						echo html::anchor('users/show/' . $invoice->issuer->id,
 								$invoice->issuer->name . '&nbsp;' . $invoice->issuer->surname);
 					else
 						echo $invoice->issuer->name . '&nbsp;' . $invoice->issuer->surname;
@@ -101,7 +101,7 @@
 		<th colspan="2">
 			<?php echo  __('Payment information') ?>
 			<div style="float: right; text-align: right;">
-				<?php echo html::anchor('',	html::image('media/images/icons/downarrow.png'), 
+				<?php echo html::anchor('',	html::image('media/images/icons/downarrow.png'),
 															array('id' => 'invoice_payment_info_button_link')
 						) ?>
 			</div>
@@ -117,9 +117,9 @@
 	</tr>
 	<tr class="invoice_payment_info">
 		<th><?php echo __('Rounding') ?></th>
-		<td><?php echo Invoice_Model::get_rounging_type($invoice->rounding_type) ?></td>
+		<td><?php echo Invoice_Model::get_rounding_type($invoice->rounding_type) ?></td>
 	</tr>
-	<?php if($invoice->payment_method == Invoice_Model::PM_TRANSFER || 
+	<?php if($invoice->payment_method == Invoice_Model::PM_TRANSFER ||
 				$invoice->payment_method == Invoice_Model::PM_POSTAL_ORDER) { ?>
 	<tr class="invoice_payment_info">
 		<th><?php echo __('Bank account name') ?></th>
@@ -162,7 +162,7 @@
 	<tr>
 		<th colspan="2"><?php echo  __('Contact information') ?></th>
 	</tr>
-<?php 
+<?php
 	if (!empty($partner) && $this->acl_check_new('Members_Controller', 'members'))
 	{ ?>
 	<tr>
@@ -172,7 +172,7 @@
 <?php
 	}
 ?>
-	<?php 
+	<?php
 	if (!empty($invoice->partner_company))
 	{ ?>
 	<tr>
@@ -182,7 +182,7 @@
 <?php
 	}
 ?>
-<?php 
+<?php
 	if (!empty($invoice->partner_name))
 	{ ?>
 	<tr>
@@ -191,7 +191,7 @@
 	</tr>
 <?php
 	}
-?>	
+?>
 	<tr>
 		<th><?php echo __('Street') ?></th>
 		<td><?php echo ($invoice->partner_street) ?></td>
@@ -248,11 +248,11 @@
 		<th><?php echo Vat_rate_Model::get_vat_rate_type($type) .
 						' - ' . $vat_rate['vat_rate_perc'] . '&nbsp;%' ?></th>
 		<td><?php echo money::format($vat_rate['price']) .
-						'&nbsp;' . __($invoice->currency) ?></td>	
+						'&nbsp;' . __($invoice->currency) ?></td>
 		<td><?php echo money::format($vat_rate['vat']) .
-						'&nbsp;' . __($invoice->currency) ?></td>	
+						'&nbsp;' . __($invoice->currency) ?></td>
 		<td><?php echo money::format($vat_rate['price_vat']) .
-						'&nbsp;' . __($invoice->currency) ?></td>	
+						'&nbsp;' . __($invoice->currency) ?></td>
 	</tr>
 <?php endif ?>
 <?php endforeach ?>
@@ -267,7 +267,7 @@
 	</tr>
 	<tr>
 		<th colspan="3"><?php echo __('Rounding') ?></th>
-		<td><?php echo money::format($rounding_amount) . 
+		<td><?php echo money::format($rounding_amount) .
 						'&nbsp;' . __($invoice->currency) ?></td>
 	</tr>
 	<tr>
@@ -278,7 +278,7 @@
 </table>
 
 <div class="clear"></div>
-	
+
 <br />
 <h3><?php echo __('Invoice items') ?></h3>
 

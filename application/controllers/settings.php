@@ -139,6 +139,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'works_enabled',
 			'dependencies'	=> array('approval')
 		),
+		'qrcode'			=> array
+		(
+			'name'			=> 'qrcode_enabled',
+			'dependencies'	=> array()
+		),
 	);
 
 	/**
@@ -543,6 +548,12 @@ class Settings_Controller extends Controller
 				->label('Vtiger integration')
 				->options(arr::bool())
 				->default(Settings::get('vtiger_integration'));
+
+		// QR code
+		$form_modules['qrcode'] = $this->form->radio('qrcode_enabled')
+				->label('QR codes')
+				->options(arr::bool())
+				->default(Settings::get('qrcode_enabled'));
 
 		// add info about modules dependencies
 		foreach ($form_modules as $module => $item)

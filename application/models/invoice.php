@@ -247,7 +247,7 @@ class Invoice_Model extends ORM
 	 * @param integer|string $type
 	 * @return string
 	 */
-	public static function get_rounging_type ($type)
+	public static function get_rounding_type ($type)
 	{
 		if (isset(self::$rounding_types[$type]))
 			return __(self::$rounding_types[$type]);
@@ -324,6 +324,52 @@ class Invoice_Model extends ORM
 	public function __toString()
 	{
 		return __('Invoice') . ' (' . $this->invoice_nr . ')';
+	}
+
+	/**
+	 * Returns data of invoice, used in sending of invoice
+	 *
+	 * @author Michal Kliment
+	 * @return array Data of invoice
+	 */
+	public function get_data()
+	{
+		$total_price_vat = $this->get_total_price_vat();
+
+		$total_payment = self::get_rounded_price(
+			$total_price_vat,
+			$this->rounding_type
+		);
+
+		return array_merge(
+			$this->as_array(),
+			array
+			(
+				'member_name' => $this->member->name,
+				'account_assignment_name' => $this->account_assignment->name,
+				'order_name' => $this->order->name,
+				'sequence_name' => $this->sequence->name,
+				'partner_country_name' => $this->partner_country->country_name,
+				'assoc_country_name' => $this->assoc_country->country_name,
+				'invoice_type' => self::get_type($this->invoice_type),
+				'rounding_type' => self::get_rounding_type(
+					$this->rounding_type
+				),
+				'status' => self::get_status($this->status),
+				'payment_method' => self::get_payment_method(
+					$this->payment_method
+				),
+				'date_inv' => date::pretty($this->date_inv),
+    			'date_due' => date::pretty($this->date_due),
+    			'date_vat' => date::pretty($this->date_vat),
+				'issuer_name' => $this->issuer->get_full_name(),
+				'total_price' => $this->get_total_price(),
+				'total_price_vat' => $total_price_vat,
+				'total_vat' => $this->get_total_vat(),
+				'rounding' => round($total_payment - $total_price_vat, 2),
+				'total_payment' => $total_payment,
+			)
+		);
 	}
 
 	/**

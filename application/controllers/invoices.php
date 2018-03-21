@@ -3691,12 +3691,14 @@ class Invoices_Controller extends Controller
 						$subject = Settings::get('email_subject_prefix') . ' - ' .
 											__('Tax invoice no') . ' ' . $invoice->invoice_nr;
 
+						$invoice_data = $invoice->get_data();
+
 						foreach ($emails as $email)
 						{
 							$email_queue = Message_Model::send_email(
 								$invoice_notify_message,
 								$email,
-								$invoice->as_array(),
+								$invoice_data,
 								FALSE,
 								$subject,
 								$file
@@ -3710,7 +3712,7 @@ class Invoices_Controller extends Controller
 							Message_Model::send_sms_message(
 								$invoice_notify_message,
 								$phone,
-								$invoice->as_array(),
+								$invoice_data,
 								$user_id
 							);
 						}

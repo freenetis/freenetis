@@ -648,7 +648,7 @@ class Sms_messages_Controller extends Controller
 		$filter_form->add('send_date')
 				->type('date');
 
-		$filter_form->add('sender')
+		$filter_form->add('sender_number')
 				->label('Telephone number of sender')
 				->callback('json/user_phone');
 
@@ -656,7 +656,7 @@ class Sms_messages_Controller extends Controller
 				->label('Name of sender')
 				->callback('json/user_fullname');
 
-		$filter_form->add('receiver')
+		$filter_form->add('receiver_number')
 				->label('Telephone number of receiver')
 				->callback('json/user_phone');
 

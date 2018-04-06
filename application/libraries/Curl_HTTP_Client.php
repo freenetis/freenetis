@@ -152,11 +152,11 @@ class Curl_HTTP_Client
 	 * @param string url
 	 * @param mixed post data (assoc array ie. $foo['post_var_name'] = $value or as string like var=val1&var2=val2)
 	 * @param string ip address to bind (default null)
-	 * @param int timeout in sec for complete curl operation (default 10)
+	 * @param int timeout in sec for complete curl operation (default 60)
 	 * @return string data
 	 * @access public
 	 */
-	function send_post_data($url, $postdata, $ip=null, $timeout=10)
+	function send_post_data($url, $postdata, $ip=null, $timeout=60)
 	{
 		curl_setopt($this->ch, CURLOPT_VERBOSE, true);
 		//set various curl options first
@@ -232,11 +232,11 @@ class Curl_HTTP_Client
 	 * return data returned from url or false if error occured
 	 * @param string url
 	 * @param string ip address to bind (default null)
-	 * @param int timeout in sec for complete curl operation (default 5)
+	 * @param int timeout in sec for complete curl operation (default 60)
 	 * @return string data
 	 * @access public
 	 */
-	function fetch_url($url, $ip=null, $timeout=5)
+	function fetch_url($url, $ip=null, $timeout=60)
 	{
 		// set url to post to
 		curl_setopt($this->ch, CURLOPT_URL,$url);
@@ -286,11 +286,11 @@ class Curl_HTTP_Client
 	 * @param string url
 	 * @param resource value stream resource(ie. fopen)
 	 * @param string ip address to bind (default null)
-	 * @param int timeout in sec for complete curl operation (default 5)
+	 * @param int timeout in sec for complete curl operation (default 60)
 	 * @return boolean true on success false othervise
 	 * @access public
 	 */
-	function fetch_into_file($url, $fp, $ip=null, $timeout=5)
+	function fetch_into_file($url, $fp, $ip=null, $timeout=60)
 	{
 		// set url to post to
 		curl_setopt($this->ch, CURLOPT_URL,$url);
@@ -342,11 +342,11 @@ class Curl_HTTP_Client
 	 * @param array assoc post data array ie. $foo['post_var_name'] = $value
 	 * @param array assoc $file_field_array, contains file_field name = value - path pairs
 	 * @param string ip address to bind (default null)
-	 * @param int timeout in sec for complete curl operation (default 30 sec)
+	 * @param int timeout in sec for complete curl operation (default 60 sec)
 	 * @return string data
 	 * @access public
 	 */
-	function send_multipart_post_data($url, $postdata, $file_field_array=array(), $ip=null, $timeout=30)
+	function send_multipart_post_data($url, $postdata, $file_field_array=array(), $ip=null, $timeout=60)
 	{
 		//set various curl options first
 

@@ -2,18 +2,18 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Email controller. Enables writing and sending emails from system.
- * 
+ *
  * @author  Sevcik Roman
  * @package Controller
  */
@@ -21,17 +21,17 @@ class Email_Controller extends Controller
 {
 	/**
 	 * Constructor, only test if email is enabled
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function __construct()
 	{
 		parent::__construct();
-		
+
 		if (!module::e('email'))
 			Controller::error (ACCESS);
 	}
-	
+
 	/**
 	 * Index
 	 */
@@ -39,12 +39,12 @@ class Email_Controller extends Controller
 	{
 		$this->redirect('send');
 	}
-	
+
 	/**
-	 * Send email to member 
+	 * Send email to member
 	 *
 	 * @author Jan Dubina
-	 * 
+	 *
 	 * @param integer $contact_id
 	 */
 	public function send($contact_id = NULL)
@@ -52,8 +52,8 @@ class Email_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new('Email_queues_Controller', 'email_queue'))
 			Controller::error (ACCESS);
-		
-		// check parameter	
+
+		// check parameter
 		if ($contact_id && is_numeric($contact_id))
 		{
 			$contact = new Contact_Model($contact_id);
@@ -65,48 +65,48 @@ class Email_Controller extends Controller
 
 		// set attachment options
 		$attachment_options = array(
-										1 => __('from file'), 
+										1 => __('from file'),
 										2 => __('from inner file system')
 			);
-		
+
 		// form
 		$form = new Forge();
-		
+
 		$form->input('from')
 				->rules('required')
 				->style('width:631px')
 				->value(Settings::get('email_default_email'));
-		
+
 		$form->input('to')
 				->rules('required|valid_email')
 				->style('width:631px')
 				->value(isset($contact) ? $contact->value : '');
-		
+
 		$form->input('subject')
 				->style('width:631px');
-		
+
 		$form->html_textarea('email_message')
 				->label('Message');
-		
+
 		$form->radio('att-source1')
 				->label('Attachments')
 				->options($attachment_options)
 				->default(1)
 				->class('radio attachment-source');
-		
+
 		$form->submit('Send');
-		
+
 		if ($form->validate())
 		{
-			$form_data = $form->as_array();
+			$form_data = $form->as_array(FALSE);
 			$email = new Email_queue_Model();
 			$file_category_model = new File_category_Model();
 
-			try 
+			try
 			{
 				// insert email into queue
 				$email->transaction_start();
-				
+
 				$email->from = $form_data['from'];
 				$email->to = $form_data['to'];
 				$email->subject = $form_data['subject'];
@@ -114,7 +114,7 @@ class Email_Controller extends Controller
 				$email->state = Email_queue_Model::STATE_NEW;
 
 				$email->save_throwable();
-				
+
 				// save attachments
 				foreach ($_POST as $name => $value)
 				{
@@ -122,7 +122,7 @@ class Email_Controller extends Controller
 					{
 						// strlen('att-source') = 10
 						$input_id = intval(substr($name, 10));
-						
+
 						if (empty($input_id))
 							continue;
 
@@ -130,7 +130,7 @@ class Email_Controller extends Controller
 						if ($value == 1)
 						{
 							$file_input = 'att-file' . $input_id;
-							
+
 							if (!empty($_FILES[$file_input]['name']))
 							{
 								// save the file
@@ -156,29 +156,29 @@ class Email_Controller extends Controller
 						{
 							// get file model
 							$file = new File_Model($_POST['att-inner-file' . $input_id]);
-							
+
 							// link to email queue
 							$email->add($file);
 						}
 					}
 				}
-				
+
 				$email->save_throwable();
-				
+
 				$email->transaction_commit();
-				
+
 				status::success('E-mail was inserted to e-mail queue.');
 				$this->redirect('show', $email->id);
-			} 
-			catch (Exception $e) 
+			}
+			catch (Exception $e)
 			{
 				$email->transaction_rollback();
-				
+
 				status::error('Error - cannot insert e-mail to queue.');
 				$this->redirect('send');
 			}
-		} 
-		else 
+		}
+		else
 		{
 			// breadcrumbs
 			$breadcrumbs = breadcrumbs::add()
@@ -217,25 +217,25 @@ class Email_Controller extends Controller
 		$line = @$_POST['line'];
 		$file = @$_POST['file'];
 		$ename = @$_POST['ename'];
-		
+
 		if (!valid::email($email))
 		{
 			// Redirect
 			status::error('Wrong email filled in!');
 			url::redirect(url::base());
 		}
-		
-		// Use connect() method to load Swiftmailer and connect using the 
+
+		// Use connect() method to load Swiftmailer and connect using the
 		// parameters set in the email config file
 		$swift = email::connect();
 
 		$fn_version = '-';
-		
+
 		if (defined('FREENETIS_VERSION'))
 		{
 			$fn_version = FREENETIS_VERSION;
 		}
-		
+
 		// Build content
 		$subject = __('FreenetIS bug report: ' . (empty($ename) ? $url : $ename));
 		$message_body = nl2br($description);
@@ -252,7 +252,7 @@ class Email_Controller extends Controller
 				'<div>' . htmlspecialchars_decode($trace) . '</div>' .
 				'</body></html>';
 		$attachment = text::cs_utf2ascii($attachment);
-		
+
 		// Build recipient lists
 		$recipients = new Swift_RecipientList;
 		$recipients->addTo(DEVELOPER_EMAIL_ADDRESS);
@@ -270,10 +270,10 @@ class Email_Controller extends Controller
 		status::success('Thank you for your error report');
 		url::redirect(url::base());
 	}
-	
+
 	/**
 	 * This function show message in database
-	 * 
+	 *
 	 * @author Roman Sevcik, David Raska
 	 * @param integer $email_id
 	 */
@@ -284,7 +284,7 @@ class Email_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 	    if (!isset($email_id))
 		{
 			Controller::warning(PARAMETER);
@@ -298,12 +298,12 @@ class Email_Controller extends Controller
 		}
 
 		$email_info = $email->from . ' &rarr; ' . $email->to . ' (' . $email->access_time . ')';
-		
+
 		$breadcrumbs = breadcrumbs::add()
 				->link('email_queues', 'E-mails')
 				->disable_translation()
 				->text($email_info);
-	    
+
 	    $view = new View('main');
 	    $view->title = __('Show e-mail message');
 	    $view->content = new View('email/show');
@@ -312,10 +312,10 @@ class Email_Controller extends Controller
 	    $view->content->email = $email;
 	    $view->render(true);
 	}
-	
+
 	/**
 	 * This function show email without FreenetIS GUI
-	 * 
+	 *
 	 * @author David Raska
 	 */
 	public function preview()
@@ -328,23 +328,23 @@ class Email_Controller extends Controller
 
 		$eq_model = new Email_queue_Model();
 		$email = $eq_model->where('hash', $email_hash)->find_all();
-		
+
 		if (!count($email))
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 		$email = $email->current();
-		
+
 		echo $email->body;
-		
+
 		$email->state = Email_queue_Model::STATE_READ;
 		$email->save();
 	}
-	
+
 	/**
 	 * Return image and marks e-mail as read
-	 * 
+	 *
 	 * @author David Raška
 	 */
 	public function displayed()
@@ -355,7 +355,7 @@ class Email_Controller extends Controller
 		header('Content-Type: image/png');
 		imagepng($im);
 		imagedestroy($im);
-		
+
 		$email_hash = $this->input->get('id');
 		if (!isset($email_hash))
 		{
@@ -364,23 +364,23 @@ class Email_Controller extends Controller
 
 		$eq_model = new Email_queue_Model();
 		$email = $eq_model->where('hash', $email_hash)->find_all();
-		
+
 		if (!count($email))
 		{
 			die;
 		}
-		
+
 		$email = $email->current();
-		
+
 		$email->state = Email_queue_Model::STATE_READ;
 		$email->save();
 	}
-	
+
 	/**
 	 * Callback for state of SMS message
 	 *
 	 * @param object $item
-	 * @param string $name 
+	 * @param string $name
 	 */
 	protected static function state($item, $name)
 	{

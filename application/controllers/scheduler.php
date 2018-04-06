@@ -665,7 +665,8 @@ class Scheduler_Controller extends Controller
 					Sms_message_Model::SENT_UNSENT,
 					Sms_message_Model::SENT_QUEUED
 				))
-				->limit(30)
+				->limit(10)
+				->orderby('send_date', 'desc')
 				->find_all();
 
 			$count = 0;

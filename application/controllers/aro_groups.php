@@ -60,7 +60,7 @@ class Aro_groups_Controller extends Controller
 
 			$count = $model_groups_aro_map->count_rows_by_group_id($group->id);
 
-			if ($group->id == Aro_group_Model::ALL)
+			if ($group->id == Aro_group_Model::ADMINS)
 			{
 				$rows[$i + 1] = '<tr><td style="width:400px">'
 					. $ret . __('' . $group->name)

@@ -63,12 +63,9 @@ class Aro_group_Model extends ORM
 		}
 		
 		return (
-				$aro_group_id != self::ALL &&
-				$aro_group_id != self::REGULAR_MEMBERS &&
-				$aro_group_id != self::REGISTERED_APPLICANTS &&
-				$aro_group_id != self::ENGINEERS &&
+				$aro_group_id != self::TEACHERS &&
 				$aro_group_id != self::ADMINS &&
-				$aro_group_id != self::TELEPHONISTS
+				$aro_group_id != self::STUDENTS
 		);
 	}
 

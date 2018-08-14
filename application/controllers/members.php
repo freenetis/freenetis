@@ -2409,42 +2409,42 @@ class Members_Controller extends Controller
 			->label('Send verify message')
 			->class('join2 checkbox');
 		
-		if (Settings::get('finance_enabled'))
-		{
-			$form->group('Account information');
-
-			$form->input('variable_symbol')
-					->label('Variable symbol')
-					->help(help::hint('variable_symbol'))
-					->rules('length[1,10]')
-					->class('join1')
-					->callback('Variable_Symbols_Controller::valid_var_sym');
-
-			if (Variable_Key_Generator::get_active_driver())
-			{
-				$form->checkbox('variable_symbol_generate')
-						->label('Generate automatically')
-						->checked(TRUE)
-						->class('join2')
-						->style('width:auto;margin-left:5px');
-			}
-			else
-			{
-				$form->variable_symbol->rules('required|length[1,10]');
-			}
-
-			$form->input('entrance_fee')
-					->label('Entrance fee')
-					->help(help::hint('entrance_fee'))
-					->rules('valid_numeric')
-					->value($entrance_fee);
-
-			$form->input('debt_payment_rate')
-					->label('Monthly instalment of entrance')
-					->help(help::hint('entrance_fee_instalment'))
-					->rules('valid_numeric')
-					->value($entrance_fee);
-		}
+//		if (Settings::get('finance_enabled'))
+//		{
+//			$form->group('Account information');
+//
+//			$form->input('variable_symbol')
+//					->label('Variable symbol')
+//					->help(help::hint('variable_symbol'))
+//					->rules('length[1,10]')
+//					->class('join1')
+//					->callback('Variable_Symbols_Controller::valid_var_sym');
+//
+//			if (Variable_Key_Generator::get_active_driver())
+//			{
+//				$form->checkbox('variable_symbol_generate')
+//						->label('Generate automatically')
+//						->checked(TRUE)
+//						->class('join2')
+//						->style('width:auto;margin-left:5px');
+//			}
+//			else
+//			{
+//				$form->variable_symbol->rules('required|length[1,10]');
+//			}
+//
+//			$form->input('entrance_fee')
+//					->label('Entrance fee')
+//					->help(help::hint('entrance_fee'))
+//					->rules('valid_numeric')
+//					->value($entrance_fee);
+//
+//			$form->input('debt_payment_rate')
+//					->label('Monthly instalment of entrance')
+//					->help(help::hint('entrance_fee_instalment'))
+//					->rules('valid_numeric')
+//					->value($entrance_fee);
+//		}
 		
 		$form->group('Additional information');
 		
@@ -2600,7 +2600,7 @@ class Members_Controller extends Controller
 
 					try
 					{
-						//$profiler = new Profiler();
+						$profiler = new Profiler();
 						// let's start safe transaction processing
 						$member->transaction_start();
 
@@ -2903,7 +2903,7 @@ class Members_Controller extends Controller
 						// insert regular member access rights
 						$groups_aro_map = new Groups_aro_map_Model();
 						$groups_aro_map->aro_id = $user->id;
-						$groups_aro_map->group_id = Aro_group_Model::REGULAR_MEMBERS;
+						$groups_aro_map->group_id = Aro_group_Model::STUDENTS;
 						$groups_aro_map->save_throwable();
 
 						$password_message = '';

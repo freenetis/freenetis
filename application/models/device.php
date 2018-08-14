@@ -149,7 +149,7 @@ class Device_Model extends ORM
 			$where
 			GROUP BY device_id
 			ORDER BY $order_by $order_by_direction
-			$limit
+			$limit  
 		", Config::get('lang'));
 	} // end of get_all_devices
 	

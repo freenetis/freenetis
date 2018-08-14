@@ -27,12 +27,9 @@
 class Aro_group_Model extends ORM
 {
 	// ARO groups (must corresponds to database) =>
-	const ALL									= 21;
-	const REGULAR_MEMBERS						= 22;
-	const REGISTERED_APPLICANTS					= 23;
-	const ENGINEERS								= 26;
+	const STUDENTS = 46;
+        const TEACHERS = 45;
 	const ADMINS									= 32;
-	const TELEPHONISTS							= 44;
 	// <= ARO groups
 	
 	/**

@@ -854,69 +854,8 @@ class Controller extends Controller_Core
 				'members/show_all', __('Members'), 'users');
 		}
 
-		// list of former members to delete
-		if ($this->acl_check_delete('Members_Controller', 'members'))
-		{
-			$Xyears = intval(Settings::get('member_former_limit_years'));
-			$date_Xyears_before = date('Y-m-d', strtotime('-' . $Xyears . ' years'));
-			// TODO: add support for building link in Filter_form library
-			$menu->addItem(
-				'members/show_all?on[0]=1&types[0]=type&opers[0]=3&values[0][]=15'
-				. '&tables[type]=m&tables[leaving_date]=m&on[1]=1'
-				. '&types[1]=leaving_date&opers[1]=8&values[1][0]=' . $date_Xyears_before
-				. '&types[2]=type&opers[2]=3&values[2][0]=1',
-				__('Former members (%d years)', array($Xyears)), 'users', array
-				(
-					'count' => $pm->count_of_former_members_to_delete($Xyears),
-					'color' => 'red'
-				));
-		}
-		
-		/**
-		 * @todo Add own AXO
-		 */
-
-		// list of registered applicants
-		if ((Settings::get('self_registration') || $pm->count_of_registered_members() > 0) &&
-		    $this->acl_check_view('Members_Controller', 'members'))
-		{
-			$menu->addItem(
-				'members/applicants', __('Registered applicants'),
-				'users', array
-				(
-					'count' => $pm->count_of_registered_members()
-				));
-		}
-
-		// list of membership interrupts
-		if (Settings::get('membership_interrupt_enabled') &&
-			$this->acl_check_view('Members_Controller', 'membership_interrupts'))
-		{
-			$menu->addItem(
-				'membership_interrupts/show_all',
-				__('Membership interrupts'),
-				'users');
-		}
-
-		// list of membership interrupts
-		if ($this->acl_check_view('Membership_transfers_Controller', 'membership_transfer'))
-		{
-			$menu->addItem(
-				'membership_transfers/show_all',
-				__('Membership transfers'),
-				'users');
-		}
-
-		// list of users
-		if ($this->acl_check_view('Users_Controller', 'users'))
-		{
-			$menu->addItem(
-				'users/show_all', __('Users'),
-				'users');
-		}
-
-		/**************************     FINANCES      *****************/
-
+		/***********************     FINANCES     *************************/
+                
 		$menu->addGroup('transfer', __('Finances'));
 
 		// list of unidentified transfers
@@ -1146,6 +1085,14 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'dns', __('DNS'), 'networks');
+		}
+                
+                //Access logs
+                if (module::e('networks') &&
+			$this->acl_check_view('Access_logs_Controller', 'access_log'))
+		{
+			$menu->addItem(
+				'access_logs', __('Access logs'), 'networks');
 		}
 
 		/*****************     NOTIFICATIONS      *********************/

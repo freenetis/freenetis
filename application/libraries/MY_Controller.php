@@ -1078,6 +1078,14 @@ class Controller extends Controller_Core
 					'color' => 'red'
 				));
 		}
+                
+                //DHCP leases
+                if (module::e('networks') &&
+			$this->acl_check_view('Dhcp_leases_Controller', 'dhcp_leases'))
+		{
+			$menu->addItem(
+				'dhcp_leases', __('Dhcp leases'), 'networks');
+		}
 
 		// dns server
 		if (module::e('networks') &&

@@ -27,9 +27,11 @@
 class Aro_group_Model extends ORM
 {
 	// ARO groups (must corresponds to database) =>
-	const STUDENTS = 46;
+	const ALL = 21;
+        const STUDENTS = 46;
         const TEACHERS = 45;
-	const ADMINS									= 32;
+	const ADMINS = 32;
+        const GUESTS = 47;
 	// <= ARO groups
 	
 	/**
@@ -65,6 +67,8 @@ class Aro_group_Model extends ORM
 		return (
 				$aro_group_id != self::TEACHERS &&
 				$aro_group_id != self::ADMINS &&
+                                $aro_group_id != self::ALL &&
+				$aro_group_id != self::GUESTS &&
 				$aro_group_id != self::STUDENTS
 		);
 	}

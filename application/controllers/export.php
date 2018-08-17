@@ -80,7 +80,7 @@ class Export_Controller extends Controller
 						Controller::error(ACCESS);
 					}
 
-					$filter_form = new Filter_form('m');
+					$filter_form = new Filter_form();
 					$filter_form->autoload();
 					
 					$member = new Member_Model();
@@ -206,26 +206,26 @@ class Export_Controller extends Controller
 				$is_utf = $encoding == 'utf-8';
 
 				// get headers
-				foreach ($items[0] as $key => $value)
-				{
-					// translation of column titles
-					$field = __(utf8::ucfirst(inflector::humanize($key)));
-					// file cannot start with ID, otherwise excel
-					// and openoffice think that the file is invalid
-					if ($field == 'ID')
-					{
-						$field = __('Number');
-					}
-					// character encoding
-					if (!$is_utf)
-					{
-						$field = iconv('utf-8', $encoding, $value);
-					}
-					// output
-					echo '"' . $field . '";';
-				}
+//				foreach ($items[0] as $key => $value)
+//				{
+//					// translation of column titles
+//					//$field = __(utf8::ucfirst(inflector::humanize($key)));
+//					// file cannot start with ID, otherwise excel
+//					// and openoffice think that the file is invalid
+//					if ($field == 'ID')
+//					{
+//						$field = __('Number');
+//					}
+//					// character encoding
+//					if (!$is_utf)
+//					{
+//						$field = iconv('utf-8', $encoding, $value);
+//					}
+//					// output
+//					echo '"' . $field . '",';
+//				}
 
-				echo "\n";
+//				echo "\n";
 				
 				// for each data row
 				foreach ($items as $line)
@@ -246,7 +246,7 @@ class Export_Controller extends Controller
 						// output
 						echo '"';
 						echo $value;
-						echo '";';
+						echo '",';
 					}
 					echo "\n";
 				}

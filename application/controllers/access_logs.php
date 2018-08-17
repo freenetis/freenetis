@@ -32,6 +32,9 @@ Class Access_logs_Controller extends Controller {
                 $filter_form->add('computer_name')
                         ->label('computer_name');
 		
+                $filter_form->add('mac')
+                        ->label('mac address');
+                
                 $filter_form->add('type')
                         ->label('connection type');
                 
@@ -49,7 +52,7 @@ Class Access_logs_Controller extends Controller {
                         ->type("date");
                 
                 $filter_form->add('log_out')
-                        ->label('logout_time')
+                        ->label('last active at')
                         ->type("date");
 	
         
@@ -91,6 +94,9 @@ Class Access_logs_Controller extends Controller {
         $grid->order_field('computer_name')
                         ->label('computer_name');
         
+        $grid->order_field('mac')
+                        ->label('mac address');
+        
         $grid->order_field('type')
                         ->label('connection type');
         
@@ -107,7 +113,7 @@ Class Access_logs_Controller extends Controller {
 				->label('login_time');
         
         $grid->order_field('log_out')
-				->label('logout_time');
+				->label('last active at');
         
         
         $grid->datasource($access_logs);

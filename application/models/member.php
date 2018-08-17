@@ -648,97 +648,112 @@ class Member_Model extends ORM
 			$filter_sql = "WHERE $filter_sql";
 		}
 		// query
-		return $this->db->query("
-				SELECT id, member_name, variable_symbol, street, street_number,
-					town, quarter, login, birthday, entrance_date, leaving_date,
-					type, comment, registration, membership_interrupt,
-					redirect_type_id
-				FROM
-				(
-					SELECT id, name AS member_name, registration,
-						street, street_number, town, quarter,
-						GROUP_CONCAT(DISTINCT variable_symbol) AS variable_symbol,
-						type, entrance_date,
-						IF(leaving_date = '0000-00-00', null, leaving_date) AS leaving_date,
-						birthday, login, comment, membership_interrupt,
-						redirect_type_id
-					FROM
-					(
-						SELECT
-								m.id, m.registration, m.name,
-								s.street, ap.street_number, t.town, t.quarter,
-								vs.variable_symbol,	m.type, m.entrance_date,
-								m.leaving_date,
-								u.birthday, u.login, m.comment, m.membership_interrupt,
-								ms.redirect_type_id
-						FROM 
-						(
-							SELECT m.id,
-								m.name,
-								m.address_point_id,
-								registration,
-								type, entrance_fee,
-								speed_class_id,
-								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
-								m.comment,	m.entrance_date, m.leaving_date,
-								organization_identifier, vat_organization_identifier
-							FROM members m
-							LEFT JOIN
-							(
-								SELECT mi.id, mi.member_id
-								FROM membership_interrupts mi
-								LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
-								WHERE mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
-							) mi ON mi.member_id = m.id
-						) AS m
-						LEFT JOIN address_points ap ON m.address_point_id = ap.id
-						LEFT JOIN streets s ON ap.street_id = s.id
-						LEFT JOIN towns t ON ap.town_id = t.id
-						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
-						LEFT JOIN variable_symbols vs ON vs.account_id = a.id
-						LEFT JOIN users u ON u.member_id = m.id AND u.type = ?
-						LEFT JOIN enum_types e ON m.type = e.id
-						LEFT JOIN devices d ON d.user_id = u.id
-						LEFT JOIN ifaces i ON i.device_id = d.id
-						LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
-						LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-						LEFT JOIN
-						(
-							SELECT m.*, type AS redirect_type_id
-							FROM messages m
-						) ms ON mip.message_id = ms.id
-						LEFT JOIN
-						(
-							SELECT c.id AS cloud,
-							IFNULL(u.member_id, c.member_id) AS member_id
-							FROM
-							(
-								SELECT c.*, i.device_id, ip.member_id
-								FROM clouds c
-								JOIN clouds_subnets cs ON cs.cloud_id = c.id
-								JOIN subnets s ON cs.subnet_id = s.id
-								JOIN ip_addresses ip ON ip.subnet_id = s.id
-								JOIN ifaces i ON ip.iface_id = i.id
-							) c
-							LEFT JOIN devices d ON c.device_id = d.id
-							LEFT JOIN users u ON d.user_id = u.id
-							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
-						) cl ON cl.member_id = m.id
-						LEFT JOIN
-						(
-							SELECT m2.id AS mw_member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
-							FROM members m2
-							LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
-								AND mw.since <= CURDATE() AND mw.until >= CURDATE()
-						) ip ON ip.mw_member_id = m.id
-						$filter_sql
-					) AS q
-					GROUP BY q.id
-					ORDER BY q.id
-				) AS q
-		", array
-		(
-			User_Model::MAIN_USER
+//		return $this->db->query("
+//				SELECT id, member_name, variable_symbol, street, street_number,
+//					town, quarter, login, birthday, entrance_date, leaving_date,
+//					type, comment, registration, membership_interrupt,
+//					redirect_type_id
+//				FROM
+//				(
+//					SELECT id, name AS member_name, registration,
+//						street, street_number, town, quarter,
+//						GROUP_CONCAT(DISTINCT variable_symbol) AS variable_symbol,
+//						type, entrance_date,
+//						IF(leaving_date = '0000-00-00', null, leaving_date) AS leaving_date,
+//						birthday, login, comment, membership_interrupt,
+//						redirect_type_id
+//					FROM
+//					(
+//						SELECT
+//								m.id, m.registration, m.name,
+//								s.street, ap.street_number, t.town, t.quarter,
+//								vs.variable_symbol,	m.type, m.entrance_date,
+//								m.leaving_date,
+//								u.birthday, u.login, m.comment, m.membership_interrupt,
+//								ms.redirect_type_id
+//						FROM 
+//						(
+//							SELECT m.id,
+//								m.name,
+//								m.address_point_id,
+//								registration,
+//								type, entrance_fee,
+//								speed_class_id,
+//								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
+//								m.comment,	m.entrance_date, m.leaving_date,
+//								organization_identifier, vat_organization_identifier
+//							FROM members m
+//							LEFT JOIN
+//							(
+//								SELECT mi.id, mi.member_id
+//								FROM membership_interrupts mi
+//								LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
+//								WHERE mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
+//							) mi ON mi.member_id = m.id
+//						) AS m
+//						LEFT JOIN address_points ap ON m.address_point_id = ap.id
+//						LEFT JOIN streets s ON ap.street_id = s.id
+//						LEFT JOIN towns t ON ap.town_id = t.id
+//						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
+//						LEFT JOIN variable_symbols vs ON vs.account_id = a.id
+//						LEFT JOIN users u ON u.member_id = m.id AND u.type = ?
+//						LEFT JOIN enum_types e ON m.type = e.id
+//						LEFT JOIN devices d ON d.user_id = u.id
+//						LEFT JOIN ifaces i ON i.device_id = d.id
+//						LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
+//						LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
+//						LEFT JOIN
+//						(
+//							SELECT m.*, type AS redirect_type_id
+//							FROM messages m
+//						) ms ON mip.message_id = ms.id
+//						LEFT JOIN
+//						(
+//							SELECT c.id AS cloud,
+//							IFNULL(u.member_id, c.member_id) AS member_id
+//							FROM
+//							(
+//								SELECT c.*, i.device_id, ip.member_id
+//								FROM clouds c
+//								JOIN clouds_subnets cs ON cs.cloud_id = c.id
+//								JOIN subnets s ON cs.subnet_id = s.id
+//								JOIN ip_addresses ip ON ip.subnet_id = s.id
+//								JOIN ifaces i ON ip.iface_id = i.id
+//							) c
+//							LEFT JOIN devices d ON c.device_id = d.id
+//							LEFT JOIN users u ON d.user_id = u.id
+//							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
+//						) cl ON cl.member_id = m.id
+//						LEFT JOIN
+//						(
+//							SELECT m2.id AS mw_member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
+//							FROM members m2
+//							LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
+//								AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+//						) ip ON ip.mw_member_id = m.id
+//						$filter_sql
+//					) AS q
+//					GROUP BY q.id
+//					ORDER BY q.id
+//				) AS q
+//		", array
+//		(
+//			User_Model::MAIN_USER
+//		));
+                
+                return $this->db->query("SELECT 'GivenName' as GivenName, 'Surname' as Surname, 'Name' as Name, 'DisplayName' as DisplayName,
+                                            'SamAccountName' as SamAccountName, 'UserPrincipalName' as UserPrincipalName 
+                                         FROM users
+                                         
+                                         UNION
+                                         
+                                         SELECT u.name as GivenName, u.surname as Surname, CONCAT(u.name, ' ', u.surname) as Name, CONCAT(u.name, ' ', u.surname) as DisplayName, 
+                                            u.login as SamAccountName, CONCAT(u.login, '@gjpslavicin.cz') as UserPrincipalName
+                                         FROM users as u
+                                         LEFT JOIN members as m ON m.id = u.member_id
+                                         $filter_sql",
+                        
+                        array(User_Model::MAIN_USER
 		));
 	}
 	

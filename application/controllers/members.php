@@ -249,25 +249,6 @@ class Members_Controller extends Controller
 		
 		$grid->order_field('quarter');
 
-		if (Settings::get('finance_enabled'))
-		{
-			$grid->order_callback_field('balance')
-					->callback('callback::balance_field');
-		}
-
-		if (Settings::get('redirection_enabled'))
-		{
-			$grid->order_callback_field('redirect')
-					->label('Redirection')
-					->callback('callback::redirect_field');
-		}
-
-		if (module::e('notification'))
-		{
-			$grid->order_callback_field('whitelisted')
-					->label('Whitelist')
-					->callback('callback::whitelisted_field');
-		}
 
 		$actions = $grid->grouped_action_field();
 

@@ -17,24 +17,39 @@
  * 
  * @author Jakub Juračka <jakub.juracka55@gmail.com>
  */
-$upgrade_sql['1.2.0~alpha11'] = array
+$upgrade_sql['1.2.0~alpha12'] = array
 (
-        "CREATE VIEW `access_logs` AS
-        SELECT `member_id`, 'WINDOWS' as `type` , `userName` as `user_name`, `computerName` as `computer_name`, `ipv4`, `ipv6`, `ipv6_2`, `windows_logging`.`logs`.`LogIn` as `log_in`, `LogOut` as `log_out` 
-        FROM `windows_logging`.`logs`
-        JOIN `freenetis`.`users` ON (`freenetis`.`users`.`login` = `windows_logging`.`logs`.`userName`)
+        "CREATE VIEW `dhcp_leases` AS
 
-        UNION
+            SELECT TRIM(TRAILING '.' FROM `l4`.`hostname`) as `hostname`, HEX(`l4`.`hwaddr`) as `mac`, INET_NTOA(`l4`.`address`) as `ipv4`,
+             `l4`.`expire` as `expire_time_ipv4`, `l6`.`address` as `ipv6`, `l6`.`expire` as `expire_time_ipv6`, `l6`.`prefix_len`, `fs`.`name` as `subnet`, `fs`.`id` as `subnet_id`
+            FROM `kea_db`.`lease4` as `l4`
+            JOIN `kea_db`.`lease6` as `l6` ON TRIM(TRAILING '.' FROM `l6`.`hostname`) = TRIM(TRAILING '.' FROM `l4`.`hostname`) OR `l6`.`hwaddr` = `l4`.`hwaddr`  
+            JOIN `freenetis`.`subnets` as `fs` ON `fs`.`id` = `l6`.`subnet_id`
 
-        SELECT `member_id`, 'RADIUS' as `type`, `username` as `user_name`, '' as `computer_name`, `nasipaddress` as `ipv4`,'' AS `ipv6`,'' AS `ipv6_2`, `acctstarttime` as `log_in`, `acctstoptime` as `log_out` 
-        FROM `radius`.`radacct`
-   
-        JOIN `freenetis`.`users` ON (`freenetis`.`users`.`login` = `radius`.`radacct`.`username`)",
+            UNION
+
+            SELECT DISTINCT TRIM(TRAILING '.' FROM `l4`.`hostname`) as `hostname`, HEX(`l4`.`hwaddr`) as `mac`, INET_NTOA(`l4`.`address`) as `ipv4`, `l4`.`expire` as `expire_time_ipv4`,
+             '' as `ipv6`, '' as `expire_time_ipv6`, '' as `prefix_len`, `fs`.`name` as `subnet`, `fs`.`id` as `subnet_id`
+            FROM `kea_db`.`lease4` as `l4` JOIN `freenetis`.`subnets` as `fs` ON `fs`.`id` = `l4`.`subnet_id`
+            WHERE `l4`.`address` NOT IN
+                  ( SELECT TRIM(TRAILING '.' FROM `l4`.`address`) as `address` FROM `kea_db`.`lease4` as `l4`
+                    JOIN `kea_db`.`lease6` as `l6` ON (TRIM(TRAILING '.' FROM `l6`.`hostname`) = TRIM(TRAILING '.' FROM `l4`.`hostname`) OR `l6`.`hwaddr` = `l4`.`hwaddr`) )
+
+            UNION
+
+            SELECT DISTINCT TRIM(TRAILING '.' FROM `l6`.`hostname`) as `hostname`, HEX(`l6`.`hwaddr`) as `mac`, '' as `ipv4`, '' as `expire_time_ipv4`,
+            `l6`.`address` as `ipv6`, `l6`.`expire` as `expire_time_ipv6`, `l6`.`prefix_len`, `fs`.`name` as `subnet`, `fs`.`id` as `subnet_id`
+            FROM `kea_db`.`lease6` as `l6` JOIN `freenetis`.`subnets` as `fs` ON `fs`.`id` = `l6`.`subnet_id`
+            WHERE `l6`.`address`  NOT IN
+                  ( SELECT TRIM(TRAILING '.' FROM `l6`.`address`) as `address`
+                    FROM `kea_db`.`lease6` as `l6`
+                    JOIN `kea_db`.`lease4` as `l4` ON (TRIM(TRAILING '.' FROM `l6`.`hostname`) = TRIM(TRAILING '.' FROM `l4`.`hostname`) OR `l6`.`hwaddr` = `l4`.`hwaddr`) );",
     
 	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		SELECT MAX(`id`)+1, 'Access_logs_Controller', 'access_log', 'Access log' FROM `axo`;",
+		SELECT MAX(`id`)+1, 'Dhcp_leases_Controller', 'dhcp_lease', 'Dhcp lease' FROM `axo`;",
 	
 	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		(38, 'Access_logs_Controller', 'access_log');"
+		(38, 'Dhcp_leases_Controller', 'dhcp_lease');"
 	
 ); // end of $upgrade_sql['1.2.0~alpha9']

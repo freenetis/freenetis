@@ -1081,7 +1081,7 @@ class Controller extends Controller_Core
                 
                 //DHCP leases
                 if (module::e('networks') &&
-			$this->acl_check_view('Dhcp_leases_Controller', 'dhcp_leases'))
+			$this->acl_check_view('Dhcp_leases_Controller', 'dhcp_lease'))
 		{
 			$menu->addItem(
 				'dhcp_leases', __('Dhcp leases'), 'networks');

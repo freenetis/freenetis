@@ -11,7 +11,7 @@ Class Dhcp_leases_Controller extends Controller {
             $order_by_direction = 'DESC', $page_word = 'page', $page = 1, $sql_offset = 0){
         
         // access rights
-        if (!$this->acl_check_view(get_class($this), 'dhcp_leases'))
+        if (!$this->acl_check_view(get_class($this), 'dhcp_lease'))
                 Controller::error(ACCESS);
         
         
@@ -66,7 +66,7 @@ Class Dhcp_leases_Controller extends Controller {
 			'selector_increace'			=> 50,
 			'selector_min' 				=> 50,
 			'selector_max_multiplier'   => 20,
-			'base_url'					=> Config::get('lang'). '/access_logs/show_all/'
+			'base_url'					=> Config::get('lang'). '/dhco_leases/show_all/'
 										. $limit_results.'/'.$order_by.'/'.$order_by_direction,
 			'uri_segment'				=> 'page',
 			'total_items'				=>  $total_dhcp_leases,

@@ -766,4 +766,17 @@ class Web_interface_Controller extends Controller
 		
 		die;
 	}
+        
+        
+        public function web_filter_sync($group = 'students', $type = 'banned',  $name){
+            $web_filter_model = new Web_filter_Model();
+            
+            $data = $web_filter_model->get_sync_data($group, $type);
+
+            foreach($data as $item){
+                echo $item->site, PHP_EOL;
+            }
+        }
+        
+        
 }

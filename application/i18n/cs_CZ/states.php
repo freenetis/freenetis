@@ -27,5 +27,5 @@ $lang = array
     'this record does not exist' => 'Tento záznam neexistuje',
 	'unknown error message' => 'Neznámé chybové hlášení',
 	'unknown warning message' => 'Neznámé varovné hlášení',
-    'item is read only' => 'Položka je pouze pro čtení.',
+    'item is read only' => 'Položka je pouze pro čtení.'
 );

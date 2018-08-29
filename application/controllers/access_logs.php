@@ -28,9 +28,14 @@ Class Access_logs_Controller extends Controller {
                         ->label("id");
                 
 		$filter_form->add('user_name');
+                
+                $filter_form->add('realm');
+                
+                $filter_form->add('realm')
+                        ->label('Realm');
 		
-                $filter_form->add('computer_name')
-                        ->label('computer_name');
+                $filter_form->add('device_name')
+                        ->label('device_name');
 		
                 $filter_form->add('mac')
                         ->label('mac address');
@@ -43,16 +48,13 @@ Class Access_logs_Controller extends Controller {
 		
                 $filter_form->add('ipv6')
                         ->label('ipv6_local_address');
-		
-                $filter_form->add('ipv6_2')
-                        ->label('ipv6_global_address');
-		
+				
                 $filter_form->add('log_in')
                         ->label('login_time')
                         ->type("date");
                 
                 $filter_form->add('log_out')
-                        ->label('last active at')
+                        ->label('logout_time')
                         ->type("date");
 	
         
@@ -90,9 +92,12 @@ Class Access_logs_Controller extends Controller {
         
         $grid->order_field('user_name')
 				->label('login_name');
+        
+        $grid->order_field('realm')
+                        ->label('Realm');
 		
-        $grid->order_field('computer_name')
-                        ->label('computer_name');
+        $grid->order_field('device_name')
+                        ->label('device_name');
         
         $grid->order_field('mac')
                         ->label('mac address');
@@ -105,15 +110,13 @@ Class Access_logs_Controller extends Controller {
         
         $grid->order_field('ipv6')
 				->label('ipv6_local_address');
-        
-        $grid->order_field('ipv6_2')
-				->label('ipv6_global_address');
-        
+          
         $grid->order_field('log_in')
 				->label('login_time');
         
         $grid->order_field('log_out')
-				->label('last active at');
+				->label('logout_time');
+        
         
         
         $grid->datasource($access_logs);

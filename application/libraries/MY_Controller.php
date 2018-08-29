@@ -1102,6 +1102,14 @@ class Controller extends Controller_Core
 			$menu->addItem(
 				'access_logs', __('Access logs'), 'networks');
 		}
+                
+                //Web filtering
+                if (module::e('networks') &&
+			$this->acl_check_view('Web_filters_Controller', 'web_filter'))
+		{
+			$menu->addItem(
+				'web_filters', __('Web filter'), 'networks');
+		}
 
 		/*****************     NOTIFICATIONS      *********************/
 

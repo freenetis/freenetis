@@ -96,7 +96,7 @@ foreach ($result->dhcp_servers as $dhcp_server)
     }
 
     $subnet["option-data"][] = [
-        "name" => "domain-name-servers",
+        "name" => "dns-servers",
         "data" => implode(',', $dns_servers),
     ];
 

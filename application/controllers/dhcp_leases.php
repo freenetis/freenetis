@@ -16,9 +16,7 @@ Class Dhcp_leases_Controller extends Controller {
         
         
         $dhcp_leases_model = new dhcp_lease_Model;
-        $total_dhcp_leases = $dhcp_leases_model->count_all_dhcp_leases();
-        
-        
+
         // headline
         $headline = __('dhcp leases');
         
@@ -28,7 +26,7 @@ Class Dhcp_leases_Controller extends Controller {
                         ->label("subnet");
             
 		$filter_form->add('hostname')
-                        ->label("user");
+                        ->label("device");
                 
 		$filter_form->add('mac');
 		
@@ -49,6 +47,7 @@ Class Dhcp_leases_Controller extends Controller {
                 $filter_form->add('prefix_len')
                         ->label('prefix length');
 	
+        $total_dhcp_leases = $dhcp_leases_model->count_all_dhcp_leases($filter_form->as_sql());
         
         $dhcp_leases = $dhcp_leases_model->get_all_dhcp_leases(array
 		(
@@ -82,7 +81,7 @@ Class Dhcp_leases_Controller extends Controller {
 				->label('subnet');
         
         $grid->order_field('hostname')
-				->label('user');
+				->label('device');
 		
         $grid->order_field('mac')
                         ->label('mac address');

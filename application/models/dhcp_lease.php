@@ -1,8 +1,17 @@
 <?php
 
 class dhcp_lease_Model extends ORM {
-    public function count_all_dhcp_leases(){
-        return $this->db->query("SELECT COUNT(*) FROM dhcp_leases")->count();
+    public function count_all_dhcp_leases($filter_sql = ''){
+ 
+        $conds = array();
+        
+        // filter
+        if ($filter_sql != '')
+                $conds[] = $filter_sql;
+        
+        $where = count($conds) ? 'WHERE '.implode(' AND ', $conds) : '';
+                
+        return $this->db->query("SELECT hostname FROM dhcp_leases $where")->count();
     }
     
     public function get_all_dhcp_leases($params = array()){

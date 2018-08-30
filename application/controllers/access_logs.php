@@ -16,7 +16,6 @@ Class Access_logs_Controller extends Controller {
         
         
         $access_log_model = new Access_log_Model();
-        $total_access_logs = $access_log_model->count_all_access_logs();
         
         
         // headline
@@ -47,7 +46,7 @@ Class Access_logs_Controller extends Controller {
                         ->label('ipv4_address');
 		
                 $filter_form->add('ipv6')
-                        ->label('ipv6_local_address');
+                        ->label('ipv6_address');
 				
                 $filter_form->add('log_in')
                         ->label('login_time')
@@ -57,6 +56,7 @@ Class Access_logs_Controller extends Controller {
                         ->label('logout_time')
                         ->type("date");
 	
+        $total_access_logs = $access_log_model->count_all_access_logs($filter_form->as_sql());
         
         $access_logs = $access_log_model->get_all_access_logs(array
 		(
@@ -109,7 +109,7 @@ Class Access_logs_Controller extends Controller {
 				->label('ipv4_address');
         
         $grid->order_field('ipv6')
-				->label('ipv6_local_address');
+				->label('ipv6_address');
           
         $grid->order_field('log_in')
 				->label('login_time');

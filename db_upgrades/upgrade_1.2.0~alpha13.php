@@ -21,18 +21,18 @@ $upgrade_sql['1.2.0~alpha13'] = array
 (
         "DROP TABLE web_filters;",
     
-        "ALTER TABLE `web_filters`
-          ADD PRIMARY KEY (`id`);",
-    
-        "ALTER TABLE `web_filters`
-          MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;",
-    
         "CREATE TABLE `web_filters` (
           `id` int(11) NOT NULL,
           `site` varchar(200) COLLATE utf8_czech_ci NOT NULL,
           `priority` smallint(4) NOT NULL DEFAULT '10',
           `status` tinyint(2) NOT NULL DEFAULT '0'
         );",
+    
+        "ALTER TABLE `web_filters`
+          ADD PRIMARY KEY (`id`);",
+    
+        "ALTER TABLE `web_filters`
+          MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;",
     
 	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
 		SELECT MAX(`id`)+1, 'Web_filters_Controller', 'web_filter', 'Web filter' FROM `axo`;",
@@ -63,7 +63,7 @@ $upgrade_sql['1.2.0~alpha13'] = array
 
             ( SELECT TRIM(TRAILING '.' FROM `l6`.`address`) as `address`
             FROM `kea_db`.`lease6` as `l6`
-            JOIN `kea_db`.`lease4` as `l4` ON (`l6`.`hwaddr` = `l4`.`hwaddr` OR TRIM(TRAILING '.' FROM `l6`.`hostname`) = TRIM(TRAILING '.' FROM `l4`.`hostname`) ) ))",
+            JOIN `kea_db`.`lease4` as `l4` ON (`l6`.`hwaddr` = `l4`.`hwaddr` OR TRIM(TRAILING '.' FROM `l6`.`hostname`) = TRIM(TRAILING '.' FROM `l4`.`hostname`) ) )",
     
         "CREATE TABLE `access_logs` (
           `id` int(11) NOT NULL,

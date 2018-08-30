@@ -1,8 +1,17 @@
 <?php
 
 class Web_filter_Model extends ORM {
-    public function count_all_sites(){
-        return $this->db->query("SELECT COUNT(*) FROM web_filters")->count();
+    public function count_all_sites($filter_sql = ''){
+        
+        $conds = array();
+        
+        // filter
+        if ($filter_sql != '')
+                $conds[] = $filter_sql;
+        
+        $where = count($conds) ? 'WHERE '.implode(' AND ', $conds) : '';
+        
+        return $this->db->query("SELECT id FROM web_filters $where")->count();
     }
     
     

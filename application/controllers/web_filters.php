@@ -16,7 +16,7 @@ Class Web_filters_Controller extends Controller {
         
         
         $web_filter_model = new Web_filter_Model();
-        $total_sites = $web_filter_model->count_all_sites();
+        
         
         
         // headline
@@ -40,7 +40,8 @@ Class Web_filters_Controller extends Controller {
                         ->values(array('0' => 'Zakázáno', '1' => 'Povoleno'))
                         ->label("status");
 	
-        
+        $total_sites = $web_filter_model->count_all_sites($filter_form->as_sql());
+                
         $sites = $web_filter_model->get_all_sites(array
 		(
 			'offset'					=> $sql_offset,

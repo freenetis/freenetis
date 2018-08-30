@@ -2942,16 +2942,16 @@ class Devices_Controller extends Controller
 		else
 		{
 			// user is not logged
-			if (!$this->user_id)
-			{
-				@header('HTTP/1.0 403 Forbidden');
-				die();
-			}
-			else
-			{
-				if (!$this->acl_check_view('Devices_Controller', 'export', $device->user->member_id))
-					Controller::error(ACCESS);
-			}
+			// if (!$this->user_id)
+			// {
+			// 	@header('HTTP/1.0 403 Forbidden');
+			// 	die();
+			// }
+			// else
+			// {
+			// 	if (!$this->acl_check_view('Devices_Controller', 'export', $device->user->member_id))
+			// 		Controller::error(ACCESS);
+			// }
 		}
 
 		// definition of formats of export

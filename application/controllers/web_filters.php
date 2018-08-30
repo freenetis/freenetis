@@ -7,7 +7,7 @@ Class Web_filters_Controller extends Controller {
 	}
     
     public function show_all(
-            $limit_results = 40, $order_by = 'id',
+            $limit_results = 50, $order_by = 'id',
             $order_by_direction = 'ASC', $page_word = 'page', $page = 1, $sql_offset = 0){
         
         // access rights
@@ -17,7 +17,7 @@ Class Web_filters_Controller extends Controller {
         
         $web_filter_model = new Web_filter_Model();
         
-        
+        $sql_offset = ($page-1)*$limit_results;
         
         // headline
         $headline = __('Web filter');

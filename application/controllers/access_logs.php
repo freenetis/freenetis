@@ -7,7 +7,7 @@ Class Access_logs_Controller extends Controller {
 	}
     
     public function show_all(
-            $limit_results = 40, $order_by = 'log_in',
+            $limit_results = 50, $order_by = 'log_in',
             $order_by_direction = 'DESC', $page_word = 'page', $page = 1, $sql_offset = 0){
         
         // access rights
@@ -17,6 +17,7 @@ Class Access_logs_Controller extends Controller {
         
         $access_log_model = new Access_log_Model();
         
+        $sql_offset = ($page-1)*$limit_results;
         
         // headline
         $headline = __('access logs');

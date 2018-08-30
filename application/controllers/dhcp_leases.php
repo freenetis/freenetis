@@ -7,13 +7,14 @@ Class Dhcp_leases_Controller extends Controller {
 	}
     
     public function show_all(
-            $limit_results = 40, $order_by = 'expire_time_ipv4',
+            $limit_results = 50, $order_by = 'expire_time_ipv4',
             $order_by_direction = 'DESC', $page_word = 'page', $page = 1, $sql_offset = 0){
         
         // access rights
         if (!$this->acl_check_view(get_class($this), 'dhcp_lease'))
                 Controller::error(ACCESS);
         
+        $sql_offset = ($page-1)*$limit_results;
         
         $dhcp_leases_model = new dhcp_lease_Model;
 

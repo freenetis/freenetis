@@ -81,6 +81,11 @@ foreach ($result->dhcp_servers as $dhcp_server)
     }
 
     $subnet["option-data"][] = [
+        "name" => "routers",
+        "data" => $dhcp_server->gateway,
+    ];
+
+    $subnet["option-data"][] = [
         "name" => "domain-name-servers",
         "data" => implode(',', $dhcp_server->dns_servers)
     ];

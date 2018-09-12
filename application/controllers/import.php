@@ -44,8 +44,8 @@ class Import_Controller extends Controller
 	{
 		parent::__construct();
 
-		if (!Settings::get('finance_enabled'))
-			Controller::error(ACCESS);
+//		if (!Settings::get('finance_enabled'))
+//			Controller::error(ACCESS);
 
 		if (!is_writable('upload'))
 		{
@@ -514,5 +514,197 @@ class Import_Controller extends Controller
 			status::warning($m, $e, FALSE);
 		}
 	}
+        
+        
+        public function import_members(){
+                if (!$this->acl_check_view('Members_Controller', 'members'))
+                    {
+                            Controller::error(ACCESS);
+                    }
 
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+		
+		$form->upload('file', TRUE)
+				->label('Vložte soubor [.csv]')
+				->rules('required');
+		
+		$form->submit('Submit');
+		
+		if ($form->validate())
+		{
+                    //Loading data from file 
+			$form_data = $form->as_array();
+                        $file = fopen($form_data['file'], 'r');
+                        $line = fread($file, filesize($form_data['file']));
+                        $line = str_replace("\n", ";", $line);
+                        
+                        $form_data = str_getcsv($line, ';');
+                        $rows_count = intval(count($form_data) / 4);
+                        $member = new Member_Model();
+                        
+                        $added = 0;
+                        $skipped = 0;
+			
+			try
+			{
+                            for($row = 1; $row<$rows_count; $row++){
+                                $first_field = $row * 4;
+                                $user = new User_Model();
+                                $account = new Account_Model();
+                                
+                                //load values
+                                $first_name = $form_data[$first_field+2];
+                                $last_name = $form_data[$first_field+1];
+                                $email = $form_data[$first_field+3];
+                                $login = $this->create_login($first_name, $last_name);
+                                
+                                $first_name = iconv("windows-1250", "utf-8", $first_name);
+                                $last_name = iconv("windows-1250", "utf-8", $last_name);
+                                
+                                if($user->user_exists($first_name, $last_name, $email)){
+                                    $skipped++;
+                                    continue;
+                                }
+                                
+                                // import member
+                                $member->transaction_start();
+                                
+                                $raw_password = security::generate_password(6);
+                                $user_type = 4;
+                                $user->password_is_onetime = 1;
+
+                                $user->name = $first_name;
+                                $user->middle_name = '';
+                                $user->login = $login;
+                                $user->surname = $last_name;
+                                $user->pre_title = '';
+                                $user->post_title = '';
+                                $user->password = sha1($raw_password);
+                                $user->type = User_Model::MAIN_USER;
+                                $user->application_password = security::generate_password();
+
+                                $member->user_id = $this->session->get('user_id');
+
+                                if(strtolower($form_data[$first_field]) === 'student')
+                                    $user_type = 2;
+
+                                $member->name = $first_name . ' ' . $last_name;
+                                $member->type = $user_type;
+                                $member->address_point_id = 1;
+
+                                $account->account_attribute_id = Account_attribute_Model::CREDIT;
+                                $account->name = $first_name . ' ' . $last_name;
+
+                                // saving member
+                                $member->save_throwable();
+
+                                // saving user
+                                $user->member_id = $member->id;
+                                $user->save_throwable();
+
+                                $contact_model = new Contact_Model();
+
+                                // search for contacts
+                                $e_contact_id = $contact_model->find_contact_id(
+                                        Contact_Model::TYPE_EMAIL, $email
+                                );
+
+                                if ($e_contact_id)
+                                {
+                                        $contact_model = ORM::factory('contact', $e_contact_id);
+                                        $contact_model->add($user);
+                                        $contact_model->save_throwable();
+                                } else
+                                { // add whole contact
+                                        $contact_model->type = Contact_Model::TYPE_EMAIL;
+                                        $contact_model->value = $email;
+                                        $contact_model->save_throwable();
+                                        $contact_model->add($user);
+                                        $contact_model->save_throwable();
+                                }
+
+                                $account->member_id = $member->id;
+                                $account->save_throwable();
+                                
+                                $added++;
+                                // insert regular member access rights
+                                $groups_aro_map = new Groups_aro_map_Model();
+                                $groups_aro_map->aro_id = $user->id;
+                                
+                                if($user_type === 2)
+                                    $groups_aro_map->group_id = Aro_group_Model::STUDENTS;
+                                
+                                else if (strtolower($form_data[$first_field]) === 'admin')                             
+                                    $groups_aro_map->group_id = Aro_group_Model::ADMINS;
+                                
+                                else
+                                    $groups_aro_map->group_id = Aro_group_Model::TEACHERS;
+                                
+                                $groups_aro_map->save_throwable();
+
+                                // commit transaction
+                                $member->transaction_commit();
+                                
+                                //Send email with username and onetime password 
+                                $message_model = new Message_Model();
+                                
+                                $info_message = $message_model->
+                                                    where('type', Message_Model::SEND_ONETIME_PASSWORD)->find();
+                                
+                                Message_Model::send_email(
+                                            $info_message,
+                                            $email,
+                                            array('login' => $login, 'password' => $raw_password));
+                                
+                                //Clear variables
+                                $member->clear();
+                                $user->clear();
+                                $account->clear();
+                                
+                                $this->session->set('last_added_member_id', $member->id);
+                            }
+                            
+                            if($added !== 0)
+                                status::success('New users(' . $added . ') successfully added!');
+                            
+                            if($skipped !== 0)
+                                status::warning("Some users(" . $skipped .") weren't added! Accounts already exist!");
+                        
+                            url::redirect('members/show_all');
+			}
+                        
+			catch (Exception $e)
+			{
+				status::error($e->getMessage());
+				
+			}
+		}
+		
+		$title = __('Import users');
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+        }
+        
+
+        public function create_login($first_name, $last_name){
+            $first_name = strtolower(iconv("windows-1250", "us-ascii//TRANSLIT", $first_name));
+            $last_name = strtolower(iconv("windows-1250", "us-ascii//TRANSLIT", $last_name));
+            $number = 1;
+            $login = substr($last_name, 0, 4) . substr($first_name, 0, 2) . '01';
+            $user_model = new User_Model();
+            
+            while($user_model->username_exist($login)){
+                $number++;
+                $login = substr($login, 0, -2) . '0' . $number;
+            }
+            
+            return $login;
+        }
 }

@@ -171,9 +171,10 @@ class Users_Controller extends Controller
 							'title' => __('Export contacts'),
 							'class' => 'popup_link'
 						)
-			);
+			);   
 		}
-
+                
+                        
 		$grid->order_field('id')
 				->label('ID');
 		

@@ -189,6 +189,16 @@ class Members_Controller extends Controller
 							'class' => 'popup_link'
 						)
 			);
+                        
+                        //import contacts
+                        $grid->add_new_button(
+					'import/import_members' . server::query_string(),
+					'Import users', array
+						(
+							'title' => __('Import users'),
+							'class' => 'popup_link'
+						)
+			);
 
 			// csv export of members
 			$grid->add_new_button(

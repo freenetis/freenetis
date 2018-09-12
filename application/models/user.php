@@ -467,7 +467,21 @@ class User_Model extends ORM
 	{
 		return (int) $this->db->where('member_id',$member_id)->count_records('users');
 	}
-
+        
+        
+        /**
+	 * Tests if user exists
+	 *
+	 */
+        public function user_exists($first_name, $last_name, $email){
+            return $this->db->query("SELECT u.id FROM users as u 
+                                     JOIN users_contacts as uc ON uc.user_id = u.id
+                                     JOIN contacts as c ON uc.contact_id = c.id 
+                                     WHERE u.name = ? AND u.surname = ? AND c.type = 20 AND c.value = ?",
+                    array($first_name, $last_name, $email))->count();
+        }
+        
+        
 	/**
 	 * Tests if username exist
 	 *

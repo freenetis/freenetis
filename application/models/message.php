@@ -141,6 +141,11 @@ class Message_Model extends ORM
 	 * content of e-mail for contact verification
 	 */
 	const VERIFY_CONTACT_MESSAGE										= 20;
+        
+        /**
+	 * content of e-mail for sedning username and onetime user password for first login
+	 */
+        const SEND_ONETIME_PASSWORD                                                                                     = 21;
 	
 	// self-cancel constants
 	
@@ -188,7 +193,8 @@ class Message_Model extends ORM
 		self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE	=> 'Membership interrupt begins notification',
 		self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE		=> 'Membership interrupt ends notification',
 		self::FORMER_MEMBER_MESSAGE							=> 'Former member message',
-		self::VERIFY_CONTACT_MESSAGE							=> 'Verify contact message'
+		self::VERIFY_CONTACT_MESSAGE							=> 'Verify contact message',
+                self::SEND_ONETIME_PASSWORD                                             => 'Message with username and onetime password'
 	);
 	
 	/**
@@ -291,7 +297,7 @@ class Message_Model extends ORM
 			$type == self::MONITORING_HOST_UP ||
 			$type == self::CONNECTION_TEST_EXPIRED ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
-			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE
+			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE 
 		);
 	}
 	
@@ -315,7 +321,8 @@ class Message_Model extends ORM
 			$type != self::MONITORING_HOST_UP &&
 			$type != self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE &&
 			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE &&
-			$type != self::VERIFY_CONTACT_MESSAGE
+			$type != self::VERIFY_CONTACT_MESSAGE &&
+                        $type == self::SEND_ONETIME_PASSWORD
 		);
 	}
 	
@@ -344,7 +351,8 @@ class Message_Model extends ORM
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
 			$type == self::FORMER_MEMBER_MESSAGE ||
-			$type == self::VERIFY_CONTACT_MESSAGE
+			$type == self::VERIFY_CONTACT_MESSAGE ||
+                        $type == self::SEND_ONETIME_PASSWORD
 		);
 	}
 	
@@ -398,7 +406,8 @@ class Message_Model extends ORM
 			$type != self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE &&
 			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE &&
 			$type != self::FORMER_MEMBER_MESSAGE &&
-			$type != self::VERIFY_CONTACT_MESSAGE
+			$type != self::VERIFY_CONTACT_MESSAGE &&
+                        $type == self::SEND_ONETIME_PASSWORD
 		);
 	}
 	

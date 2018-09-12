@@ -2341,6 +2341,7 @@ $lang = array
 	'send to e-mail address' => 'Odesílat na e-mailovou adresu',
 	'send to member' => 'Pošli uživateli',
 	'send this concept for approval' => 'Zaslat tento koncept na hlasování o schválení',
+        'send username and onetime user password' => 'Freenetis: Zaslání uživatelského jména a jednorázového hesla',	
 	'sender' => 'Odesílatel',
 	'sender type' => 'Typ odesílatele',
 	'sent' => 'Odeslaná',

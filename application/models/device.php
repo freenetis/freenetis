@@ -2,26 +2,26 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Device is own by user and located at specified address point.
  * Each device has many ifaces.
- * 
+ *
  * @package Model
- * 
+ *
  * @property integer $id
  * @property integer $user_id
  * @property integer $address_point_id
  * @property string $name
- * @property integer $type 	
+ * @property integer $type
  * @property string $trade_name
  * @property integer $operating_system
  * @property integer $PPPoE_logging_in
@@ -40,17 +40,17 @@
  */
 class Device_Model extends ORM
 {
-	
+
 	protected $has_many = array
 	(
 		'ifaces', 'device_admins', 'device_engineers', 'connection_requests', 'device_active_links'
 	);
-	
+
 	protected $belongs_to = array
 	(
 		'address_point', 'user'
 	);
-	
+
 	public $arr_sql = array
 	(
 		'id'          => 'd.id',
@@ -60,59 +60,59 @@ class Device_Model extends ORM
 		'device_type' => 'd.type',
 		'member_id'	  => 'users.member_id',
 	);
-	
+
 	/**
 	 * Gets all devices from database. Database query returns member's device parameters (id, name, type),
 	 * owner of device (user name and surname), MAC addresses of interfaces, names of segments and ip addresses.
-	 * 
+	 *
 	 * @param array $params
 	 * @param integer $user_id
 	 * @return Mysql_Result
 	 */
 	public function get_all_devices($params = array(), $user_id = NULL)
-	{	
+	{
 		// default params
 		$default_params = array
 		(
 			'order_by' => 'id',
 			'order_by_direction' => 'asc'
 		);
-		
+
 		$params = array_merge($default_params, $params);
-		
+
 		$conds = array();
-		
+
 		// filter
 		if (isset($params['filter_sql']) && $params['filter_sql'] != '')
 			$conds[] = $params['filter_sql'];
-		
+
 		// user id
 		if ($user_id)
 			$conds[] = "d.user_id = " . intval($user_id);
-		
+
 		$where = count($conds) ? 'WHERE '.implode(' AND ', $conds) : '';
-	
+
 		// order by check
 		if (array_key_exists($params['order_by'], $this->arr_sql))
 			$order_by = $this->arr_sql[$params['order_by']];
 		else
 			$order_by = $this->db->escape_column($params['order_by']);
-		
+
 		// order by direction check
 		if (strtolower($params['order_by_direction']) != 'desc')
 			$order_by_direction = 'asc';
 		else
 			$order_by_direction = 'desc';
-		
+
 		if (isset($params['limit']) && isset($params['offset']))
 			$limit = "LIMIT " . intval($params['offset']) . ", " . intval($params['limit']);
 		else
 			$limit = "";
-		
+
 		// HACK FOR IMPROVING PERFORMANCE (fixes #362)
 		$select_cloud_iface = '';
 		$join_cloud_iface = '';
-		
+
 		if (isset($params['filter_sql']) && $params['filter_sql'] != '' &&
 			(strpos($params['filter_sql'], '.`cloud` LIKE ') ||
 			strpos($params['filter_sql'], '.`mac` LIKE ')))
@@ -124,7 +124,7 @@ class Device_Model extends ORM
 				LEFT JOIN clouds_subnets cs ON cs.subnet_id = ip.subnet_id
 				LEFT JOIN clouds c ON cs.cloud_id = c.id";
 		}
-		
+
 		// query
 		return $this->db->query("
 			SELECT * FROM
@@ -149,10 +149,10 @@ class Device_Model extends ORM
 			$where
 			GROUP BY device_id
 			ORDER BY $order_by $order_by_direction
-			$limit  
+			$limit
 		", Config::get('lang'));
 	} // end of get_all_devices
-	
+
 	/**
 	 * Count of all devices
 	 * @param array $filter_values
@@ -161,15 +161,15 @@ class Device_Model extends ORM
 	public function count_all_devices($filter_sql = '')
 	{
 		$where = '';
-		
+
 		// filter
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
-		
+
 		// HACK FOR IMPROVING PERFORMANCE (fixes #362)
 		$select_cloud_iface = '';
 		$join_cloud_iface = '';
-		
+
 		if (strpos($filter_sql, '.`cloud` LIKE ') || strpos($filter_sql, '.`mac` LIKE '))
 		{
 			$select_cloud_iface = ', c.id AS cloud, i.mac';
@@ -179,7 +179,7 @@ class Device_Model extends ORM
 				LEFT JOIN clouds_subnets cs ON cs.subnet_id = ip.subnet_id
 				LEFT JOIN clouds c ON cs.cloud_id = c.id";
 		}
-		
+
 		// query
 		return $this->db->query("
 			SELECT COUNT(device_id) AS total FROM
@@ -208,10 +208,10 @@ class Device_Model extends ORM
 			) count
 		", Config::get('lang'))->current()->total;
 	} // end of count_all_devices
-	
+
 	/**
 	 * Gets filtered DHCP servers list
-	 * 
+	 *
 	 * @param array $params
 	 * @return Mysql_Result
 	 */
@@ -223,31 +223,31 @@ class Device_Model extends ORM
 			'order_by'				=> 'access_time',
 			'order_by_direction'	=> 'asc'
 		);
-		
+
 		$params = array_merge($default_params, $params);
 		$where = '';
-		
+
 		// filter
 		if (isset($params['filter_sql']) && $params['filter_sql'] != '')
 			$where = 'WHERE ' . $params['filter_sql'];
-	
+
 		// order by check
 		if (array_key_exists($params['order_by'], $this->arr_sql))
 			$order_by = $this->arr_sql[$params['order_by']];
 		else
 			$order_by = $this->db->escape_column($params['order_by']);
-		
+
 		// order by direction check
 		if (strtolower($params['order_by_direction']) != 'desc')
 			$order_by_direction = 'asc';
 		else
 			$order_by_direction = 'desc';
-		
+
 		if (isset($params['limit']) && isset($params['offset']))
 			$limit = 'LIMIT ' . intval($params['offset']) . ', ' . intval($params['limit']);
 		else
 			$limit = '';
-		
+
 		return $this->db->query("
 			SELECT * FROM (
 				SELECT d.id AS device_id, d.type,
@@ -281,18 +281,18 @@ class Device_Model extends ORM
 
 	/**
 	 * Count filtered DHCP servers
-	 * 
+	 *
 	 * @param array $params
 	 * @return int
 	 */
 	public function count_all_dhcp_servers($filter_sql = '')
 	{
 		$where = '';
-		
+
 		// filter
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
-		
+
 		// query
 		return $this->db->query("
 			SELECT COUNT(device_id) AS c FROM (
@@ -324,7 +324,7 @@ class Device_Model extends ORM
 			) d2
 		", Config::get('lang'))->current()->c;
 	} // end of count_all_dhcp_servers
-	
+
 	/**
 	 * Returns all devices of user
 	 *
@@ -352,14 +352,14 @@ class Device_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
-		
+
 		$limit = '';
-		
+
 		if ($limit_results)
 			$limit = 'LIMIT ' . intval($limit_from) . ', ' . intval($limit_results);
-		
+
 		$display_empty_sql = '';
-		
+
 		if (!$display_empty)
 		{
 			$display_empty_sql = "AND NOT (
@@ -384,10 +384,10 @@ class Device_Model extends ORM
 			$limit
 		", array(Config::get('lang'), $user_id));
 	}
-	
+
 	/**
 	 * Function counts devices of user.
-	 * 
+	 *
 	 * @param integer $user_id
 	 * @return integer
 	 */
@@ -416,13 +416,13 @@ class Device_Model extends ORM
 			WHERE u.member_id = ? AND price IS NOT NULL AND price > 0
 		", array($member_id));
 	}
-	
+
 	/**
 	 * Sums all debt payments of member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $member_id
-	 * @return integer 
+	 * @return integer
 	 */
 	public function sum_debt_payments_of_member($member_id)
 	{
@@ -461,7 +461,7 @@ class Device_Model extends ORM
 
 	/**
 	 * Gets parent of device
-	 * 
+	 *
 	 * @param integer $device_id
 	 * @return Mysql_Result
 	 */
@@ -471,7 +471,7 @@ class Device_Model extends ORM
 			$device_id = $this->id;
 
 		return $this->db->query("
-			SELECT d.* 
+			SELECT d.*
 			FROM
 			(
 				SELECT s.*
@@ -490,7 +490,7 @@ class Device_Model extends ORM
 			WHERE i.device_id <> ?
 		", array($device_id, $device_id))->current();
 	}
-	
+
 	/**
 	 * Select list of user and their devices
 	 *
@@ -504,18 +504,18 @@ class Device_Model extends ORM
 			JOIN users u ON d.user_id = u.id
 			ORDER BY IF(ISNULL(d.name) OR LENGTH(d.name) = 0, 1, 0), d.name
 		");
-		
+
 		$arr_devices = array();
-		
+
 		foreach ($devices as $device)
 		{
 			$arr_devices[$device->id] = "$device->name ($device->user_name)";
 		}
-		
+
 		return $arr_devices;
 	}
-	
-	
+
+
 	/**
 	 * Select list of user and their devices
 	 *
@@ -525,7 +525,7 @@ class Device_Model extends ORM
 	public function select_list_device_with_user($user_id = null)
 	{
 		$where = is_numeric($user_id) ? 'WHERE u.id = ' . intval($user_id) : '';
-		
+
 		$devices = $this->db->query("
 			SELECT d.id, ip.ip_address, u.id as user_id,
 				IF(ISNULL(d.name) OR LENGTH(d.name) = 0, d.id, d.name) AS device_name,
@@ -544,15 +544,15 @@ class Device_Model extends ORM
 				IF(u.id <> ?, INET_ATON(ip.ip_address), d.name),
 				d.name, u.id
 		", User_Model::MAIN_USER, User_Model::MAIN_USER, User_Model::MAIN_USER);
-		
+
 		$arr_devices = array();
-		
+
 		foreach ($devices as $device)
 		{
 			if ($device->user_id == User_Model::MAIN_USER)
 			{
 				$name = $device->device_name;
-				
+
 				if ($device->ip_address)
 				{
 					$name .= ': ' . $device->ip_address;
@@ -561,7 +561,7 @@ class Device_Model extends ORM
 			else
 			{
 				$name = $device->device_name;
-				
+
 				if ($device->ip_address)
 				{
 					if (!empty($name))
@@ -574,13 +574,13 @@ class Device_Model extends ORM
 					}
 				}
 			}
-			
+
 			$arr_devices[$device->user_name][$device->id] = $name;
 		}
-		
+
 		return $arr_devices;
 	}
-	
+
 	/**
 	 * Select list of user and their devices
 	 *
@@ -595,7 +595,7 @@ class Device_Model extends ORM
 		{
 			$where = 'WHERE '.$filter_sql;
 		}
-		
+
 		$devices = $this->db->query("
 			SELECT device_id AS id, ip_address,
 				IF(ISNULL(device_name) OR LENGTH(device_name) = 0, device_id, device_name) AS device_name,
@@ -624,15 +624,15 @@ class Device_Model extends ORM
 				df.device_name, df.user
 		", User_Model::MAIN_USER, User_Model::MAIN_USER, User_Model::MAIN_USER);
 
-		
+
 		$arr_devices = array();
-		
+
 		foreach ($devices as $device)
 		{
 			if ($device->user_id == User_Model::MAIN_USER)
 			{
 				$name = $device->device_name;
-				
+
 				if ($device->ip_address)
 				{
 					$name .= ': ' . $device->ip_address;
@@ -641,7 +641,7 @@ class Device_Model extends ORM
 			else
 			{
 				$name = $device->device_name;
-				
+
 				if ($device->ip_address)
 				{
 					if (!empty($name))
@@ -654,7 +654,7 @@ class Device_Model extends ORM
 					}
 				}
 			}
-			
+
 			if ($json === TRUE)
 			{
 				$arr_devices[$device->user_name][] = array('id' => $device->id, 'name' => $name);
@@ -664,16 +664,16 @@ class Device_Model extends ORM
 				$arr_devices[$device->user_name][$device->id] = $name;
 			}
 		}
-		
+
 		return $arr_devices;
 	}
-	
+
 	/**
 	 * Returns all devices of link
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $segment_id
-	 * @return MySQL_Iterator object 
+	 * @return MySQL_Iterator object
 	 */
 	public function get_all_devices_of_link($link_id)
 	{
@@ -690,13 +690,13 @@ class Device_Model extends ORM
 			GROUP BY d.id
 		", $link_id);
 	}
-	
+
 	/**
 	 * Returns all devices of link
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $device_id
-	 * @return object 
+	 * @return object
 	 */
 	public function get_all_connected_to_device($device_id)
 	{
@@ -734,21 +734,21 @@ class Device_Model extends ORM
 			$device_id
 		))->current();
 	}
-	
+
 	/**
 	 * Returns all devices of member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $member_id
-	 * @return type 
+	 * @return type
 	 */
 	public function get_all_devices_by_member($member_id = NULL)
 	{
 		$member_clause = '';
-		
+
 		if ($member_id)
 			$member_clause = 'AND u.member_id = '.intval($member_id);
-		
+
 		return $this->db->query("
 			SELECT
 				d.id,
@@ -760,24 +760,24 @@ class Device_Model extends ORM
 			ORDER BY name
 		", array(Config::get('lang')));
 	}
-	
+
 	/**
 	 * Returns all devices with service flag in given subnets
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $subnets
-	 * @return boolean 
+	 * @return boolean
 	 */
 	public function get_all_service_devices_of_subnets($subnets = array())
 	{
 		if (!is_array($subnets))
 			$subnets = array($subnets);
-		
+
 		if (!count($subnets))
 			return FALSE;
-		
+
 		$where = "AND ip.subnet_id IN (".implode(", ", $subnets).")";
-		
+
 		return $this->db->query("
 			SELECT d.*
 			FROM devices d
@@ -789,27 +789,27 @@ class Device_Model extends ORM
 			ORDER BY d.name
 		");
 	}
-	
+
 	/**
 	 * Returns all dependent subnets
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $device_id
 	 * @param type $recursive
-	 * @return type 
+	 * @return type
 	 */
 	public function get_all_dependent_subnets($device_id = NULL, $recursive = TRUE)
 	{
 		if (!$device_id)
 			$device_id = $this->id;
-		
+
 		return ORM::factory('subnet')
 				->get_all_dependent_subnets_by_device($device_id, $recursive);
 	}
-	
+
 	/**
 	 * Checks if port number exists on given device
-	 * 
+	 *
 	 * @param integer $port_number
 	 * @param integer $device_id
 	 * @param integer $iface_id			Iface for edit
@@ -821,24 +821,24 @@ class Device_Model extends ORM
 		{
 			$device_id = $this->id;
 		}
-		
+
 		$where = '';
-		
+
 		if (intval($iface_id))
 		{
 			$where = 'AND i.id <> ' . intval($iface_id);
 		}
-		
+
 		return $this->db->query("
 			SELECT COUNT(*) AS total
 			FROM ifaces i
 			WHERE i.device_id = ? AND i.type = ? AND i.number = ? $where
 		", $device_id, Iface_Model::TYPE_PORT, $port_number)->current()->total > 0;
 	}
-	
+
 	/**
 	 * Gets next available port number for new port of device
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param integer $device_id
 	 * @return integer
@@ -849,17 +849,17 @@ class Device_Model extends ORM
 		{
 			$device_id = $this->id;
 		}
-		
+
 		return $this->db->query("
 			SELECT IFNULL(MAX(i.number) + 1, 1) AS pnumber
 			FROM ifaces i
 			WHERE i.device_id = ? AND i.type = ?
 		", $device_id, Iface_Model::TYPE_PORT)->current()->pnumber;
 	}
-	
+
 	/**
 	 * Test whether device has any ports
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $device_id
 	 * @return type
@@ -870,19 +870,19 @@ class Device_Model extends ORM
 		{
 			$device_id = $this->id;
 		}
-		
+
 		$result = $this->db->query("
 			SELECT COUNT(*) AS count
 			FROM ifaces i
 			WHERE i.device_id = ? AND i.type = ?
 		", $device_id, Iface_Model::TYPE_PORT);
-		
+
 		return ($result && $result->current() && $result->current()->count);
 	}
-	
+
 	/**
 	 * Returns full export of device as object
-	 * 
+	 *
 	 * @author Michal Kliment <kliment@freenetis.org>
 	 * @param type $device_id
 	 * @return type
@@ -893,25 +893,25 @@ class Device_Model extends ORM
 			$device = $this;
 		else
 			$device = new Device_Model($device_id);
-		
+
 		// interfaces of device
 		$interfaces = array();
-		
+
 		// IP addresses of device
 		$addresses = array();
 
 		// gateways of device, probably only one
 		$gateways = array();
-		
+
 		// DHCP servers of device
 		$dhcp_servers = array();
-		
+
 		// DHCP servers addresses (for sorting)
 		$dhcp_servers_addresses = array();
-		
+
 		// dns servers
 		$system_dns_servers = arr::trim(explode("\n", Settings::get('dns_servers')));
-		
+
 		if (!count($system_dns_servers))
 		{
 			throw new Exception(
@@ -919,7 +919,7 @@ class Device_Model extends ORM
 				__('Device has not been exported: DNS servers are not set')
 			);
 		}
-		
+
 		// all device's interfaces
 		foreach ($device->ifaces as $iface)
 		{
@@ -933,7 +933,7 @@ class Device_Model extends ORM
 				'link_name'		=> $iface->link->name,
 				'comment'		=> '{link_name}'
 			), 'stdClass', FALSE);
-			
+
 			// only for wireless type of interface
 			if ($iface->type == Iface_Model::TYPE_WIRELESS)
 			{
@@ -948,19 +948,19 @@ class Device_Model extends ORM
 					'polarization'	=> $iface->link->wireless_norm,
 					'bitrate'		=> $iface->link->bitrate
 				), 'stdClass', FALSE);
-				
+
 				// only for mode AP of wireless type of interface
 				if ($iface->wireless_mode == Iface_Model::WIRELESS_MODE_AP)
 				{
 					$interface->wireless->clients = array();
-					
+
 					// find all connected client
 					foreach ($iface->link->ifaces as $link_iface)
 					{
 						// not device itself
 						if ($link_iface->id == $iface->id)
 							continue;
-						
+
 						$interface->wireless->clients[] = arr::to_object(array
 						(
 							'name'			=> $link_iface->name,
@@ -975,17 +975,17 @@ class Device_Model extends ORM
 					}
 				}
 			}
-			
-			// only for VLAN type of interface 
+
+			// only for VLAN type of interface
 			else if ($iface->type == Iface_Model::TYPE_VLAN)
-			{	
+			{
 				if (!$iface->ifaces_vlans->count())
 				{
 					throw new Exception(
 						__('Error').': '.__('Cannot find VLAN of VLAN interface '.$iface->name)
 					);
 				}
-				
+
 				if (!$iface->ifaces_relationships->count())
 				{
 					throw new Exception(
@@ -1000,26 +1000,26 @@ class Device_Model extends ORM
 					'tag_802_1q'		=> $iface->ifaces_vlans->current()->vlan->tag_802_1q
 				), 'stdClass', FALSE);
 			}
-				
+
 			// only for port type of interface
 			else if ($iface->type == Iface_Model::TYPE_PORT)
 			{
 				// default port vlan of port is default VLAN
 				$port_vlan = 1;
-				
+
 				$vlans = array();
-				
+
 				// for all port's vlans
 				foreach ($iface->ifaces_vlans as $iface_vlan)
-				{	
+				{
 					// tagged or untagged
 					$vlans[$iface_vlan->vlan->tag_802_1q] = $iface_vlan->tagged;
-					
+
 					// vlan is port vlan
 					if ($iface_vlan->port_vlan)
 						$port_vlan = $iface_vlan->vlan->tag_802_1q;
 				}
-				
+
 				$interface->port = arr::to_object(array
 				(
 					'mode'		=> $iface->port_mode,
@@ -1027,18 +1027,18 @@ class Device_Model extends ORM
 					'vlans'		=> $vlans
 				), 'stdClass', FALSE);
 			}
-			
+
 			$interface->ip_addresses = array();
 
 			// interface's IP addresses
 			foreach ($iface->ip_addresses as $ip_address)
-			{				
+			{
 				// create CIDR format
 				$cidr = $ip_address->subnet->network_address.'/'.network::netmask2cidr($ip_address->subnet->netmask);
-				
+
 				// find broadcast address
 				$broadcast = long2ip(ip2long($ip_address->subnet->network_address) | ~ip2long($ip_address->subnet->netmask));
-				
+
 				$address = arr::to_object(array
 				(
 					'address'		=> $ip_address->ip_address,
@@ -1059,17 +1059,18 @@ class Device_Model extends ORM
 					{
 						$range_start	= long2ip(ip2long($ip_address->ip_address)+1);
 						$range_end		= long2ip(ip2long($broadcast)-1);
-						
+
 						$dns_servers = $system_dns_servers;
-						
+
 						// DNS server is on
 						if ($ip_address->subnet->dns)
 						{
 							array_unshift($dns_servers, $ip_address->ip_address);
 						}
-						
+
 						$dhcp_server = arr::to_object(array
 						(
+							'id'			=> $ip_address->subnet_id,
 							'name'			=> text::cs_utf2ascii($ip_address->subnet->name),
 							'network'		=> $ip_address->subnet->network_address,
 							'netmask'		=> $ip_address->subnet->netmask,
@@ -1082,7 +1083,7 @@ class Device_Model extends ORM
 							'ranges'		=> array
 							(
 								arr::to_object(array
-								(	
+								(
 									'start'		=> $range_start,
 									'end'		=> $range_end
 								), 'stdClass', FALSE),
@@ -1091,14 +1092,14 @@ class Device_Model extends ORM
 							'hosts'			=> array(),
 							'comment'		=> '{name}'
 						), 'stdClass', FALSE);
-						
+
 						$mac_addresses = array();
-						
+
 						$ip_addresses = array();
-						
+
 						// hosts addresses (for sorting)
 						$hosts_addresses = array();
-						
+
 						// find all hosts in subnets
 						foreach ($ip_address->subnet->ip_addresses as $dhcp_ip_address)
 						{
@@ -1108,7 +1109,7 @@ class Device_Model extends ORM
 							{
 								continue;
 							}
-							
+
 							// for VLAN interface get MAC from parent interface
 							if ($dhcp_ip_address->iface->type == Iface_Model::TYPE_VLAN)
 							{
@@ -1118,12 +1119,12 @@ class Device_Model extends ORM
 										__('Error').': '.__('Cannot find parent interface of VLAN interface '.$dhcp_ip_address->iface)
 									);
 								}
-								
+
 								$mac = $dhcp_ip_address->iface->ifaces_relationships->current()->parent_iface->mac;
 							}
 							else
 								$mac = $dhcp_ip_address->iface->mac;
-							
+
 							$host = arr::to_object(array
 							(
 								'id'			=> $dhcp_ip_address->id,
@@ -1137,7 +1138,7 @@ class Device_Model extends ORM
 								'member_type'	=> $dhcp_ip_address->iface->device->user->member->type,
 								'comment'		=> 'ID {member_id} - {member_name} - {device_name}'
 							), 'stdClass', FALSE);
-							
+
 							// mac is not valid
 							if (!valid::mac_address($host->mac))
 							{
@@ -1160,16 +1161,16 @@ class Device_Model extends ORM
 							else
 							{
 								$mac_addresses[] = $host->mac;
-								
+
 								$ranges = array();
-								
-								
+
+
 								foreach ($dhcp_server->ranges as $i => $range)
 								{
 									// ip address is in range, split range
 									if (ip2long($host->ip_address) >= ip2long($range->start)
 										&& ip2long($host->ip_address) <= ip2long($range->end))
-									{	
+									{
 										if ($range->start != $host->ip_address)
 										{
 											$ranges[] = arr::to_object(array
@@ -1178,7 +1179,7 @@ class Device_Model extends ORM
 												'end'	=> long2ip(ip2long($host->ip_address)-1)
 											));
 										}
-										
+
 										if ($range->end != $host->ip_address)
 										{
 											$ranges[] = arr::to_object(array
@@ -1193,19 +1194,19 @@ class Device_Model extends ORM
 										$ranges[] = $range;
 									}
 								}
-								
+
 								$dhcp_server->ranges = $ranges;
-								
+
 								$dhcp_server->hosts[] = $host;
-								
+
 								$hosts_addresses[] = ip2long($host->ip_address);
 							}
 						}
-						
+
 						array_multisort($hosts_addresses, $dhcp_server->hosts);
-						
+
 						$dhcp_servers[] = $dhcp_server;
-						
+
 						$dhcp_servers_addresses[] = ip2long($dhcp_server->network);
 					}
 				}
@@ -1213,25 +1214,25 @@ class Device_Model extends ORM
 				{
 					// find gateway of subnet
 					$gateway = $ip_address->subnet->get_gateway();
-					
+
 					if ($gateway && $gateway->ip_address)
 					{
 						$gateways[] = $gateway->ip_address;
-						
+
 						$address->gateway = $gateway->ip_address;
 					}
 				}
 
 				$addresses[] = $address;
-				
+
 				$interface->ip_addresses[] = $address;
 			}
-			
+
 			$interfaces[$iface->type][] = $interface;
 		}
-		
+
 		array_multisort($dhcp_servers_addresses, $dhcp_servers);
-		
+
 		// finally return result
 		return arr::to_object(array
 		(
@@ -1244,10 +1245,10 @@ class Device_Model extends ORM
 			'gateways'		=> array_unique($gateways)
 		), 'stdClass', FALSE);
 	}
-	
+
 	/**
 	 * Test if given IP address belongs to device
-	 * 
+	 *
 	 * @author Michal Kliment <kliment@freenetis.org>
 	 * @param type $ip_address
 	 * @param type $device_id
@@ -1257,14 +1258,14 @@ class Device_Model extends ORM
 	{
 		if (!$device_id && $this->id)
 			$device_id = $this->id;
-		
+
 		$result = $this->db->query("
 			SELECT COUNT(*) AS count
 			FROM ip_addresses ip
 			JOIN ifaces i ON ip.iface_id = i.id
 			WHERE ip.ip_address = ? AND i.device_id = ?
 		", array($ip_address, $device_id));
-		
+
 		if ($result && $result->current() && $result->current()->count > 0)
 		{
 			return TRUE;
@@ -1274,10 +1275,10 @@ class Device_Model extends ORM
 			return FALSE;
 		}
 	}
-	
+
 	/**
 	 * Returns service IP address of device
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $device_id ID of device
 	 * @param boolean $only_ip_address Returns only IP adress as string (not whole object)
@@ -1287,7 +1288,7 @@ class Device_Model extends ORM
 	{
 		if (!$device_id && $this->id)
 			$device_id = $this->id;
-		
+
 		$result = $this->db->query("
 			SELECT ip.*, s.id AS subnet_id, s.name AS subnet_name
 			FROM ip_addresses ip
@@ -1296,7 +1297,7 @@ class Device_Model extends ORM
 			WHERE i.device_id = ?
 			ORDER BY service DESC
 		", array($device_id));
-		
+
 		if ($result && $result->current())
 		{
 			if ($only_ip_address)
@@ -1309,10 +1310,10 @@ class Device_Model extends ORM
 			return FALSE;
 		}
 	}
-	
+
 	/**
 	 * Tests whether given device is router (is gateway for at least 1 subnet)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $device_id ID of device
 	 * @return boolean
@@ -1321,14 +1322,14 @@ class Device_Model extends ORM
 	{
 		if (!$device_id && $this->id)
 			$device_id = $this->id;
-		
+
 		$result = $this->db->query("
 			SELECT COUNT(*) AS count
 			FROM ip_addresses ip
 			JOIN ifaces i ON ip.iface_id = i.id
 			WHERE i.device_id = ? AND ip.gateway = 1
 		", array($device_id));
-		
+
 		if ($result && $result->current())
 		{
 			return ($result->current()->count > 0);

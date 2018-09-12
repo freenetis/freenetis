@@ -1077,7 +1077,7 @@ class Message_Model extends ORM
 			throw new Exception('Email not configured properly');
 		}
 		
-		$subject = $message->name;
+		$subject = __($message->name);
 		$text = $message->email_text;
 		
 		foreach ($object as $key => $value)

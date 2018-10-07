@@ -74,8 +74,6 @@ Class Access_logs_Controller extends Controller
         $filter_form->add('realm')
             ->label('Realm');
 
-        $filter_form->add('device_name');
-
         $filter_form->add('mac_address');
 
         $filter_form->add('ipv4_address');
@@ -126,19 +124,16 @@ Class Access_logs_Controller extends Controller
             ->callback('access_log_type');
 
         $grid->order_link_field('member_id')
-				->link('members/show', 'member_name');
+			->link('members/show', 'member_name');
 
         $grid->order_field('username')
-				->label('login_name');
+			->label('login_name');
 
         $grid->order_field('realm')
-                        ->label('Realm');
-
-        $grid->order_field('device_name')
-                        ->label('device_name');
+            ->label('Realm');
 
         $grid->order_field('mac_address')
-                        ->label('mac address');
+            ->label('mac address');
 
         $grid->order_field('ipv4_address');
 

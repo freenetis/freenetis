@@ -2,19 +2,19 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Controller used for communication between Freenetis and other remote devices,
  * for example network gateways, routers, access points etc.
- * 
+ *
  * @author Jiri Svitak
  * @package Controller
  */
@@ -31,17 +31,17 @@ class Web_interface_Controller extends Controller
 	const MEMBERS_QOS_PRIORITY_HIGH		=	0;
 	// QoS protocol
 	const MEMBERS_QOS_PROTOCOL_ALL		=	'all';
-	
+
 	/**
 	 * Preprocesor not useful here.
-	 * 
+	 *
 	 * @return boolean
 	 */
 	protected function is_preprocesor_enabled()
 	{
 		return FALSE;
 	}
-	
+
 	/**
 	 * Index prints about message
 	 */
@@ -53,31 +53,31 @@ class Web_interface_Controller extends Controller
 	/**
 	 * Prints to output all subnets which have enabled redirection.
 	 * Any IP address belonging to these subnet ranges can be redirected.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 */
 	public function redirected_ranges()
 	{
 		// if gateway set uped - anly allow to access this page from it
 		// also if redirection is not enabled
-		if (!module::e('redirection') || 
+		if (!module::e('redirection') ||
 			!network::ip_address_in_ranges(server::remote_addr()))
 		{
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		$ranges = ORM::factory('subnet')->get_redirected_ranges();
-		
+
 		$items = array();
-		
+
 		foreach ($ranges as $range)
 		{
 			$items[] = $range->subnet_range;
 		}
-		
+
 		echo implode("\n", $items)."\n";
-		
+
 		// set state of module (last activation time)
 		Settings::set('redirection_state', date('Y-m-d H:i:s'));
 	}
@@ -87,35 +87,35 @@ class Web_interface_Controller extends Controller
 	 * These are registered IP addresses, which have no redirection set.
 	 * Unknown IP addresses (not present in system) and
 	 * IP addresses with a redirection set are not exported.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 */
 	public function allowed_ip_addresses()
 	{
 		// if gateway set uped - anly allow to access this page from it
 		// also if redirection is not enabled
-		if (!module::e('redirection') || 
+		if (!module::e('redirection') ||
 			!network::ip_address_in_ranges(server::remote_addr()))
 		{
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		$ip_adresses = ORM::factory('ip_address')->get_allowed_ip_addresses();
-		
+
 		$items = array();
-		
+
 		foreach ($ip_adresses as $ip_adress)
 		{
 			$items[] = $ip_adress->ip_address;
 		}
-		
+
 		echo implode("\n", $items)."\n";
-		
+
 		// set state of module (last activation time)
 		Settings::set('redirection_state', date('Y-m-d H:i:s'));
 	}
-	
+
 	/**
 	 * Prints all unallowed ip addresses, otherwise same as previous method
 	 *
@@ -128,7 +128,7 @@ class Web_interface_Controller extends Controller
 	{
 		// if gateway set uped - anly allow to access this page from it
 		// also if redirection is not enabled
-		if (!module::e('redirection') || 
+		if (!module::e('redirection') ||
 			!network::ip_address_in_ranges(server::remote_addr()))
 		{
 			@header('HTTP/1.0 403 Forbidden');
@@ -145,16 +145,16 @@ class Web_interface_Controller extends Controller
 		{
 			$ip_adresses = $ipm->get_unallowed_ip_addresses();
 		}
-		
+
 		$items = array();
-		
+
 		foreach ($ip_adresses as $ip_adress)
 		{
 			$items[] = $ip_adress->ip_address;
 		}
-		
+
 		echo implode("\n", $items)."\n";
-		
+
 		// set state of module (last activation time)
 		Settings::set('redirection_state', date('Y-m-d H:i:s'));
 	}
@@ -162,38 +162,38 @@ class Web_interface_Controller extends Controller
 	/**
 	 * Prints list of IP addresses which are redirected by a message that is self
 	 * canceble.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
     public function self_cancelable_ip_addresses()
     {
 		// if gateway set uped - anly allow to access this page from it
 		// also if redirection is not enabled
-		if (!module::e('redirection') || 
+		if (!module::e('redirection') ||
 			!network::ip_address_in_ranges(server::remote_addr()))
 		{
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
         $ip_adresses = ORM::factory('ip_address')->get_ip_addresses_with_self_cancel();
 
 		$items = array();
-		
+
 		foreach ($ip_adresses as $ip_adress)
 		{
 			$items[] = $ip_adress->ip_address;
 		}
-		
+
 		echo implode("\n", $items)."\n";
-		
+
 		// set state of module (last activation time)
 		Settings::set('redirection_state', date('Y-m-d H:i:s'));
     }
-	
+
 	/**
 	 * Prints all local subnets
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function local_subnets()
@@ -205,22 +205,22 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		$local_subnets = ORM::factory('local_subnet')->get_all_local_subnets();
-		
+
 		$items = array();
-		
+
 		foreach ($local_subnets as $local_subnet)
 		{
 			$items[] = $local_subnet->address;
 		}
-		
+
 		echo implode("\n", $items)."\n";
 	}
 
 	/**
 	 * Function is used for VoIP callback.
-	 * 
+	 *
 	 * @see http://www.voip-info.org/wiki/index.php?page=Asterisk+Manager+API+Action+Originate
 	 * @param integer $user
 	 * @param string $pass
@@ -235,11 +235,11 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		// VoIP is not enabled, quit
 		if (!Settings::get('voip_enabled'))
 		    return;
-	    
+
 		if ($user == null || $pass == null || $number == null)
 		{
 			die('No input data');
@@ -301,7 +301,7 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		// device_id is set
 		if ($device_id && is_numeric($device_id))
 		{
@@ -312,7 +312,7 @@ class Web_interface_Controller extends Controller
 			if ($d->id)
 			{
 				$keys = ORM::factory('users_key')->get_keys_by_device($d->id);
-				
+
 				echo "#\n";
 				echo "# Generated by FreenetIS at " . date("Y-m-d H:i:s") . "\n";
 				echo "#\n";
@@ -321,11 +321,11 @@ class Web_interface_Controller extends Controller
 				{
 					echo "$key->key\n";
 				}
-				
+
 				die();
 			}
 		}
-		
+
 		// not founded
 		@header('HTTP/1.0 404 Not Found');
 		die();
@@ -347,7 +347,7 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		// bad parameter
 		if ($user_id || is_numeric($user_id))
 		{
@@ -359,7 +359,7 @@ class Web_interface_Controller extends Controller
 			{
 				// finds all keys by user
 				$keys = ORM::factory('users_key')->where('user_id', $u->id)->find_all();
-			
+
 				echo "#\n";
 				echo "# Generated by FreenetIS at " . date("Y-m-d H:i:s") . "\n";
 				echo "#\n";
@@ -368,21 +368,21 @@ class Web_interface_Controller extends Controller
 				{
 					echo "$key->key\n";
 				}
-				
+
 				die();
 			}
 		}
-		
+
 		// not founded
 		@header('HTTP/1.0 404 Not Found');
 		die();
 	}
-	
+
 	/**
 	 * Prints members QoS's data in columns
-	 * 
+	 *
 	 * @author Michal Kliment
-	 * @return type 
+	 * @return type
 	 */
 	public function members_qos_ceil_rate()
 	{
@@ -393,50 +393,50 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		// qos is not enabled, we ends
 		if (!Settings::get('qos_enabled'))
 			return;
-	
+
 		// finds total qos speed
 		$total = network::speed_size(Settings::get('qos_total_speed'), "M");
-		
+
 		$members_upload_rate = $total['upload'];
 		$members_download_rate = $total['download'];
-		
+
 		// ulogd is enabled
 		if (Settings::get('ulogd_enabled'))
 		{
 			// finds qos speed for active members
 			$active = network::speed_size(Settings::get('qos_active_speed'), "M");
-		
+
 			$members_upload_rate -= $active['upload'];
 			$members_download_rate -= $active['download'];
 		}
-		
+
 		$i = self::MEMBERS_QOS_MEMBERS;
 		$total_upload_rate = 0;
 		$total_download_rate = 0;
-		
+
 		$data = array();
 		$members_data = array();
-		
+
 		// finds all members with guaranteed speed
 		$members = ORM::factory('member')->get_members_qos_ceil_rate();
-		
+
 		foreach ($members as $member)
 		{
 			$ceil = network::speed($member->u_ceil) . '/'
 					. network::speed($member->d_ceil);
 			$rate = network::speed($member->u_rate) . '/'
 					. network::speed($member->d_rate);
-			
+
 			$qos_ceil = network::speed_size($ceil,"M");
 			$qos_rate = network::speed_size($rate,"M");
-			
+
 			$total_upload_rate += $qos_rate['upload'];
 			$total_download_rate += $qos_rate['download'];
-			
+
 			$members_data[$i] = array
 			(
 				"id"			=> $i,
@@ -449,10 +449,10 @@ class Web_interface_Controller extends Controller
 				"priority"		=> self::MEMBERS_QOS_PRIORITY_NORMAL,
 				"protocol"		=> self::MEMBERS_QOS_PROTOCOL_ALL
 			);
-			
+
 			$i++;
 		}
-		
+
 		// deducts qos rate of member with guaranteed speed from total qos rate
 		if ($members_upload_rate > $total_upload_rate
 			&& $members_download_rate > $total_download_rate)
@@ -460,7 +460,7 @@ class Web_interface_Controller extends Controller
 			$members_upload_rate -= $total_upload_rate;
 			$members_download_rate -= $total_download_rate;
 		}
-		
+
 		// adds line for parent (total qos rate)
 		$data[self::MEMBERS_QOS_PARENT] = array
 		(
@@ -472,7 +472,7 @@ class Web_interface_Controller extends Controller
 			"priority"		=> self::MEMBERS_QOS_PRIORITY_NORMAL,
 			"protocol"		=> self::MEMBERS_QOS_PROTOCOL_ALL
 		);
-		
+
 		// adds line for ordinary members
 		$data[self::MEMBERS_QOS_ORDINARY] = array
 		(
@@ -485,7 +485,7 @@ class Web_interface_Controller extends Controller
 			"priority"		=> self::MEMBERS_QOS_PRIORITY_NORMAL,
 			"protocol"		=> self::MEMBERS_QOS_PROTOCOL_ALL
 		);
-		
+
 		// ulogd is enabled
 		if (Settings::get('ulogd_enabled'))
 		{
@@ -503,7 +503,7 @@ class Web_interface_Controller extends Controller
 				"protocol"		=> self::MEMBERS_QOS_PROTOCOL_ALL
 			);
 		}
-		
+
 		$data[self::MEMBERS_QOS_HIGH_PRIORITY] = array
 		(
 			"id"			=> self::MEMBERS_QOS_HIGH_PRIORITY,
@@ -516,10 +516,10 @@ class Web_interface_Controller extends Controller
 			"protocol"		=> self::MEMBERS_QOS_PROTOCOL_ALL,
 			"ipset"			=> "priority"
 		);
-		
+
 		// adds lines with qos rates of member with guaranteed speed
 		$data = arr::merge($data, $members_data);
-		
+
 		// definition of columns
 		$columns = array
 		(
@@ -533,18 +533,18 @@ class Web_interface_Controller extends Controller
 			"parent",
 			"ipset"
 		);
-		
+
 		echo text::print_in_columns($data, $columns);
-		
+
 		// set state of module (last activation time)
 		Settings::set('qos_state', date('Y-m-d H:i:s'));
 	}
-	
+
 	/**
 	 * Prints ip addresses of members with guaranteed speed
-	 * 
+	 *
 	 * @author Michal Kliment
-	 * @return type 
+	 * @return type
 	 */
 	public function ip_addresses_qos_ceil_rate()
 	{
@@ -555,13 +555,13 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		// qos is not enabled, we ends
 		if (!Settings::get('qos_enabled'))
 			return;
-		
+
 		$data = array();
-		
+
 		if (Settings::get('ulogd_enabled'))
 		{
 			$ips = ORM::factory('member')->get_active_traffic_members_ip_addresses(date('Y-m-d'));
@@ -575,7 +575,7 @@ class Web_interface_Controller extends Controller
 				);
 			}
 		}
-		
+
 		foreach (explode(",", Settings::get('qos_high_priority_ip_addresses'))
 			as $qos_high_priority_ip_address)
 		{
@@ -585,12 +585,12 @@ class Web_interface_Controller extends Controller
 				"ip_address"	=> $qos_high_priority_ip_address
 			);
 		}
-		
+
 		$ip_addresses = ORM::factory('ip_address')->get_ip_addresses_qos_ceil_rate();
-		
+
 		$i = self::MEMBERS_QOS_MEMBERS-1;
 		$member_id = 0;
-		
+
 		foreach ($ip_addresses as $ip_address)
 		{
 			if ($ip_address->member_id != $member_id)
@@ -598,28 +598,28 @@ class Web_interface_Controller extends Controller
 				$i++;
 				$member_id = $ip_address->member_id;
 			}
-			
+
 			$data[] = array
 			(
 				"id"			=> $i,
 				"ip_address"	=> $ip_address->ip_address
 			);
 		}
-		
+
 		// definition of columns
 		$columns = array ("id", "ip_address");
-		
+
 		echo text::print_in_columns($data, $columns);
-		
+
 		// set state of module (last activation time)
 		Settings::set('qos_state', date('Y-m-d H:i:s'));
 	}
-	
+
 	/**
-	 * Prints all IP addresses of hosts to monitored 
-	 * 
+	 * Prints all IP addresses of hosts to monitored
+	 *
 	 * @author Michal Kliment
-	 * @param type $priority 
+	 * @param type $priority
 	 */
 	public function monitoring_hosts($priority = NULL)
 	{
@@ -629,25 +629,25 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		$monitor_host_model = new Monitor_host_Model();
-		
+
 		$hosts = $monitor_host_model->get_all_monitored_hosts($priority);
-		
+
 		foreach ($hosts as $host)
 		{
 			echo $host->ip_address."\n";
 		}
-		
+
 		// set state of module (last activation time)
 		Settings::set('monitoring_state', date('Y-m-d H:i:s'));
 	}
-	
+
 	/**
 	 * Sets states of monitored hosts
-	 * 
+	 *
 	 * @author Michal Kliment
-	 * @return type 
+	 * @return type
 	 */
 	public function monitoring_states()
 	{
@@ -657,17 +657,17 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		$ips	= $this->input->post('ip');
 		$states = $this->input->post('state');
 		$lats	= $this->input->post('lat');
-		
+
 		$monitor_host_model = new Monitor_host_Model();
-		
+
 		if (is_array($ips) && is_array($states) && is_array($lats))
 		{
 			foreach ($ips as $i => $ip)
-			{			
+			{
 				if (isset($states[$i]) && isset($lats[$i]))
 				$monitor_host_model->update_host($ip, Monitor_host_Model::get_state($states[$i]), $lats[$i]);
 			}
@@ -676,12 +676,12 @@ class Web_interface_Controller extends Controller
 			Settings::set('monitoring_state', date('Y-m-d H:i:s'));
 		}
 	}
-	
+
 	/**
 	 * Configuration for Prometheus QoS utility.
 	 * This configuration does not includes handlind of upload values of speed,
 	 * it takes just download.
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @see http://freecode.com/projects/prometheus-qos
 	 */
@@ -694,39 +694,39 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
+
 		$speed_class_model = new Speed_class_Model();
-		
+
 		echo "# Prometheus QoS configuration\n";
 		echo "# generated on " . date('Y-m-d H:i:s') . "\n";
 		echo "# FreenetIS " . Version::get_version() . "\n\n";
 
 		$speed_classes = $speed_class_model->orderby('d_ceil', 'DESC')->find_all();
-		
+
 		foreach ($speed_classes as $speed_class)
 		{
 			echo "\n######## $speed_class->name ################################\n";
-			
+
 			$ips = $speed_class_model->get_ip_addresses_to_class($speed_class->id);
 			$last_member_id = NULL;
 			$last_id = NULL;
-			
+
 			foreach ($ips as $ip)
-			{				
+			{
 				// last two parts of IP address
 				$ip_end = mb_substr($ip->ip_address, mb_strpos(
 								$ip->ip_address, '.',
 								mb_strpos($ip->ip_address, '.') + 1
 				) + 1);
-				
+
 				// first row
 				if ($last_id === NULL)
 				{
 					$last_id = "$ip->user_login.$ip_end";
 				}
-				
+
 				echo "$ip->ip_address\t$ip->user_login.$ip_end\t\t";
-				
+
 				// group same member by comments
 				if ($last_member_id != $ip->member_id)
 				{
@@ -744,16 +744,16 @@ class Web_interface_Controller extends Controller
 			}
 		}
 	}
-	
+
 	/**
 	 * Configuration for DNS synchronzation script
-	 * 
+	 *
 	 * @author David Raška
 	 */
 	public function dns_server_config()
 	{
 		$ip_address = ORM::factory('ip_address')->where(array('ip_address' => server::remote_addr()))->find();
-		
+
 		// only enabled if IP address that requested for this page is from
 		// one of allowed ranges in the FreenetIS
 		if (!network::ip_address_in_ranges(server::remote_addr()) || !$ip_address || !$ip_address->dns)
@@ -761,22 +761,51 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die;
 		}
-		
+
 		echo json_encode(Dns_Controller::generate_config($ip_address));
-		
+
 		die;
 	}
-        
-        
-        public function web_filter_sync($group = 'students', $type = 'banned',  $name){
-            $web_filter_model = new Web_filter_Model();
-            
-            $data = $web_filter_model->get_sync_data($group, $type);
 
-            foreach($data as $item){
-                echo $item->site, PHP_EOL;
+
+        public function web_filter_sync($group_id = NULL)
+		{
+            $web_filter_model = new Web_filter_Model();
+
+            $data = $web_filter_model
+				->where('group_id', $group_id)
+				->orwhere('group_id', NULL)
+				->find_all();
+
+			echo "\$TTL 60
+@            IN    SOA  localhost. root.localhost.  (
+                          2   ; serial
+                          3H  ; refresh
+                          1H  ; retry
+                          1W  ; expiry
+                          1H) ; minimum
+                  IN    NS    localhost.
+
+";
+
+            foreach($data as $item)
+			{
+				echo "$item->site	CNAME	";
+
+				switch ($item->state)
+				{
+					case Web_filter_Model::STATE_PERMITTED:
+						echo "rpz-passthru.";
+						break;
+
+					case Web_filter_Model::STATE_DENIED:
+						echo "*.";
+						break;
+				}
+
+                echo PHP_EOL;
             }
         }
-        
-        
+
+
 }

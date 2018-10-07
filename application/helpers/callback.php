@@ -2705,6 +2705,18 @@ class callback
 	}
 
 	/**
+	 * Callback function to print state of web filter
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function web_filter_state ($item, $name)
+	{
+		echo Web_filter_Model::get_state($item->state);
+	}
+
+	/**
 	 * Callback function to print week
 	 *
 	 * @author Michal Kliment

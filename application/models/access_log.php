@@ -22,7 +22,6 @@
   * @property integer $type
   * @property string $username
   * @property string $realm
-  * @property string $device_name
   * @property string $ipv4_address
   * @property string $ipv6_address
   * @property string $mac_address

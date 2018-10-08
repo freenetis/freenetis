@@ -172,4 +172,34 @@ class Connection_Model extends ORM
             ))
             ->count();
     }
+
+    /**
+     * Add new partition
+     *
+     * @author Michal Kliment
+     * @param string $date
+     */
+    public function add_partition($date = NULL)
+    {
+        try
+        {
+            $date = new Datetime($date);
+
+            $name = 'p' . $date->format('Ymd');
+
+            $tomorrow = $date->modify("+1 day")
+                ->format('Y-m-d');
+
+            $this->db->query("
+                ALTER TABLE connections
+                ADD PARTITION (PARTITION $name VALUES LESS THAN (?));
+            ", $tomorrow);
+
+            return TRUE;
+        }
+        catch (Exception $e)
+        {
+            return FALSE;
+        }
+    }
 }

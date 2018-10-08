@@ -2,19 +2,19 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Controller performs specified actions at specified time.
- * This part of system has to be added to CRON. 
- * 
+ * This part of system has to be added to CRON.
+ *
  * @package Controller
  */
 class Scheduler_Controller extends Controller
@@ -23,7 +23,7 @@ class Scheduler_Controller extends Controller
 	// performed. These constants are not directly written in code because
 	// of avoiding of overlaping of action in order to performance issues
 	// (action should not be started in the same time).
-	
+
 	/** Activation Minute for member fees (long action but triggered only monthly) */
 	const AM_MEMBER_FEES			= '03';
 	/** Activation Minute for entrance fees (take some time but triggered only monthly) */
@@ -42,12 +42,12 @@ class Scheduler_Controller extends Controller
 	const AM_NOTIFICATION		= '10';
     /** Activation Minute for Vtiger synchronization - each hour (long action) */
     const AM_VTIGER_SYNC        = '30';
-	
+
 	/**
 	 * Log scheduler error
 	 *
 	 * @param string $method
-	 * @param Exception $e 
+	 * @param Exception $e
 	 * @param boolean $log_queue Also log to log queue (database)?
 	 */
 	private static function log_error($method, Exception $e, $log_queue = TRUE)
@@ -67,10 +67,10 @@ class Scheduler_Controller extends Controller
 		// log to file
 		Log::add('error', $text);
 	}
-	
+
 	/** Time at calling of the controller */
 	private $t;
-	
+
 	/**
 	 * Set up time
 	 */
@@ -79,7 +79,7 @@ class Scheduler_Controller extends Controller
 		parent::__construct();
 		$this->t = time();
 	}
-	
+
 	/**
 	 * Redirect to index
 	 */
@@ -91,23 +91,23 @@ class Scheduler_Controller extends Controller
 	/**
 	 * This function should be regularly launched by scheduler.
 	 * Scheduler can be bash script run by cron.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 */
 	public function run()
 	{
 		// script needs to be run from its server machine
-		
+
 		if (server::remote_addr() != server::server_addr() &&
 			server::remote_addr() != "127.0.0.1")
 		{
 			echo 'access denied';
 			die();
 		}
-		
+
 		// CRON failure detection (#754)
 		$last_active = intval(Settings::get('cron_last_active'));
-		
+
 		if ($last_active > 0) // not for the first time
 		{
 			if (($this->t - $last_active) > 110) // diff higher than 110 seconds => log failure
@@ -126,15 +126,15 @@ class Scheduler_Controller extends Controller
 						($this->t - $last_active) . ' ' . __('seconds')
 					)
 				);
-				
+
 				Log_queue_Model::ferror(__('CRON failure'), $desc);
 			}
 		}
-		
+
 		Settings::set('cron_last_active', $this->t);
 
 		// daily actions
-		
+
 		if (date('H:i', $this->t) == '00:00')
 		{
 			try
@@ -173,8 +173,10 @@ class Scheduler_Controller extends Controller
 			{
 				self::log_error('action_logs_active', $e);
 			}
+
+			$this->connections_partitions_daily();
 		}
-		
+
 		/* Each day at 5:xx */
 		if (date('H:i', $this->t) == '05:' . self::AM_CONNECTION_TEST)
 		{
@@ -187,7 +189,7 @@ class Scheduler_Controller extends Controller
 				self::log_error('update_applicant_connection_test', $e);
 			}
 		}
-		
+
 		// send emails
 
 		try
@@ -201,7 +203,7 @@ class Scheduler_Controller extends Controller
 		}
 
 		// SMS should be down there because they can take a while
-		
+
 		try
 		{
 			if (Settings::get('sms_enabled') && Sms::enabled())
@@ -219,7 +221,7 @@ class Scheduler_Controller extends Controller
 		}
 
 		// update allowed subnets
-		
+
 		try
 		{
 			if (Settings::get('allowed_subnets_enabled'))
@@ -231,10 +233,10 @@ class Scheduler_Controller extends Controller
 		{
 			self::log_error('update_allowed_subnets', $e);
 		}
-		
+
 		// update local subnets
 		$this->update_local_subnets();
-		
+
 		if (Settings::get('monitoring_enabled'))
 		{
 			// send notification from monitoring
@@ -253,51 +255,51 @@ class Scheduler_Controller extends Controller
 		{
 			self::log_error('update_ulogd', $e);
 		}
-		
+
 		// interuption message activation and notification on interuption
 		// start and end (each day after midnight)
 		$this->update_and_redirect_interrupted_members();
-		
+
 		// former members message activation (each day after midnight)
 		$this->update_and_redirect_former_members();
-		
+
 		// bank statements import
 		$this->bank_statements_import();
-		
+
 		// automatic notification messages activation
 		$this->notification_activation();
-		
+
 		// fee deduction (monthly)
 		if (Settings::get('finance_enabled'))
 		{
 			$this->fee_deduction();
 		}
-		
+
 		//synchronize with vtiger CRM
 		$this->vtiger_sync();
-		
+
 		// set state of module (last activation time)
 		Settings::set('cron_state', date('Y-m-d H:i:s'));
 	}
-	
+
 	/**
 	 * Auto download of statements of bank accounts of association
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 */
 	private function bank_statements_import()
 	{
 		$error_prefix = __('Error during automatic import of bank statements');
-		
+
 		try
 		{
 			// models and data
 			$bank_account_model = new Bank_account_Model();
 			$baad_model = new Bank_accounts_automatical_download_Model();
-			
+
 			// for each bank account of association
 			$accounts = $bank_account_model->get_assoc_bank_accounts();
-			
+
 			// try for each account
 			foreach ($accounts as $account)
 			{
@@ -311,23 +313,23 @@ class Scheduler_Controller extends Controller
 				{
 					continue;
 				}
-				
+
 				// check if enabled
 				if (!$settings->can_download_statements_automatically())
 				{
 					continue;
 				}
-				
+
 				// bank account
 				$bank_account_model->find($account->id);
 				$rules = $baad_model->get_bank_account_settings($account->id);
-				
+
 				// activate flags
 				$activate = $a_email = $a_sms = FALSE;
 				// get all rules that match
 				$filtered_rules = Time_Activity_Rule::filter_rules(
 						$rules, self::AM_BANK_STATEMENTS, $this->t
-				);				
+				);
 				// check all rules if redir/email/sms should be activated now
 				foreach ($filtered_rules as $rule)
 				{
@@ -343,7 +345,7 @@ class Scheduler_Controller extends Controller
 				{
 					continue;
 				}
-				// import 
+				// import
 				try
 				{
                     $association = new Member_Model(Member_Model::ASSOCIATION);
@@ -353,28 +355,28 @@ class Scheduler_Controller extends Controller
 							$bank_account_model, $settings, $user_id,
                             $a_email, $a_sms
 					);
-					
+
 					// inform
 					if ($bs)
 					{
 						$tc = $bs->bank_transfers->count();
 						$aurl = '/bank_transfers/show_by_bank_statement/' . $bs->id;
-						
+
 						$args = array
 						(
 							($tc > 0) ? html::anchor($aurl, $bs->id) : __('empty', array(), 1),
-							$tc, 
+							$tc,
 							$bank_account_model->name . ' - ' .
 							$bank_account_model->account_nr . '/' .
 							$bank_account_model->bank_nr
 						);
-						
+
 						$m = __('Bank statement (%s) with %d transfers for bank account '
 								. '"%s" has been automatically downloaded and imported',
 								$args);
-						
+
 						Log_queue_Model::info($m);
-						
+
 						// if empty => delete
 						if (!$tc)
 						{
@@ -398,16 +400,16 @@ class Scheduler_Controller extends Controller
 			Log_queue_Model::error($error_prefix, $e);
 		}
 	}
-			
+
 	/**
 	 * Auto activation of notification messages
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 */
 	private function notification_activation()
 	{
 		if (module::e('notification'))
-		{		
+		{
 			$error_prefix = __('Error during automatic activation of notification messages');
 
 			try
@@ -432,7 +434,7 @@ class Scheduler_Controller extends Controller
 					// get all rules that match
 					$filtered_rules = Time_Activity_Rule::filter_rules(
 							$rules, self::AM_NOTIFICATION, $this->t
-					);				
+					);
 					// check all rules if redir/email/sms should be activated now
 					foreach ($filtered_rules as $rule)
 					{
@@ -485,23 +487,23 @@ class Scheduler_Controller extends Controller
 			}
 		}
 	}
-	
+
 	/**
 	 * Deduct all fees automatically if enabled
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 */
 	private function fee_deduction()
 	{
 		$day_of_deduct = date::get_deduct_day_to(date('m', $this->t), date('Y', $this->t));
-		
+
 		if (Settings::get('deduct_fees_automatically_enabled') &&
 			intval(date('j', $this->t)) == intval($day_of_deduct))
 		{
 			// preparations
 			$association = new Member_Model(Member_Model::ASSOCIATION);
 			$user_id = $association->get_main_user();
-			
+
 			// members fees (at deduct date 3 minutes after midnight)
 			if (date('H:i', $this->t) == '00:' . self::AM_MEMBER_FEES)
 			{
@@ -523,7 +525,7 @@ class Scheduler_Controller extends Controller
 					Log_queue_Model::error($m, $e);
 				}
 			}
-			
+
 			// entrance fees (at deduct date 5 minutes after midnight)
 			if (date('H:i', $this->t) == '00:' . self::AM_ENTRANCE_FEES)
 			{
@@ -545,7 +547,7 @@ class Scheduler_Controller extends Controller
 					Log_queue_Model::error($m, $e);
 				}
 			}
-			
+
 			// device deduct fees (at deduct date 7 minutes after midnight)
 			if (date('H:i', $this->t) == '00:' . self::AM_DEVICE_FEES)
 			{
@@ -573,7 +575,7 @@ class Scheduler_Controller extends Controller
 	/**
 	 * Manage partitions of log table.
 	 * Add partition for current day and removes 31 days old partition.
-	 * 
+	 *
 	 * @see Logs_Controller
 	 * @author Ondřej Fibich
 	 */
@@ -589,7 +591,7 @@ class Scheduler_Controller extends Controller
 	/**
 	 * Manage partitions of members_traffic_daily table.
 	 * Add partition for current day and removes old partition.
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 */
 	private function members_traffic_partitions_daily()
@@ -604,7 +606,7 @@ class Scheduler_Controller extends Controller
 	/**
 	 * Manage partitions of members_traffic_montly table.
 	 * Add partition for current month and removes old partition.
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 */
 	private function members_traffic_partitions_montly()
@@ -617,9 +619,41 @@ class Scheduler_Controller extends Controller
 	}
 
 	/**
+	 * Adds new partition to table connections
+	 *
+	 * @author Michal Kliment
+	 */
+	private function connections_partitions_daily()
+	{
+		$connection_model = new Connection_Model();
+
+        $date = new Datetime();
+
+		$created = 0;
+
+        for ($i=0; $i<7; $i++)
+        {
+            $created += $connection_model->add_partition($date->format('Y-m-d'));
+
+            $date->modify("+1 day");
+        }
+
+		if ($created)
+		{
+			Log_queue_Model::info(
+				__('There were created %d new partitions for table with connections', array
+				(
+					$created
+				))
+			);
+		}
+
+	}
+
+	/**
 	 * Function sends SMS messages from db queue.
 	 * Sends 30 SMS messages by one call.
-	 * 
+	 *
 	 * @author Ondrej Fibich, Roman Sevcik
 	 */
 	private function send_quened_sms()
@@ -630,13 +664,13 @@ class Scheduler_Controller extends Controller
 			'type'	=> Sms_message_Model::SENT,
 			'state' => Sms_message_Model::SENT_UNSENT
 		))->where('send_date < CURRENT_TIMESTAMP')->limit(30)->find_all();
-		
+
 		// no SMS unsended => bye bye!
 		if (!count($unsent_messages))
 		{
 			return;
 		}
-		
+
 		$sms_drivers = array();
 
 		// send all SMS
@@ -650,7 +684,7 @@ class Scheduler_Controller extends Controller
 				$m->save();
 				continue;
 			}
-			
+
 			// init driver if not initialized before
 			if (!array_key_exists($m->driver, $sms_drivers))
 			{
@@ -676,14 +710,14 @@ class Scheduler_Controller extends Controller
 				$sms->set_user($user);
 				$sms->set_password($password);
 				$sms->set_test($test_mode);
-				
+
 				// save driver
 				$sms_drivers[$m->driver] = $sms;
 			}
-			
+
 			// prepare message
 			$text = htmlspecialchars_decode($m->text);
-			
+
 			// sends SMS
 			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text))
 			{
@@ -703,39 +737,39 @@ class Scheduler_Controller extends Controller
 
 	/**
 	 * Function receive SMS messages from GSM gw.
-	 * 
+	 *
 	 * @author Ondrej Fibich, Roman Sevcik
 	 */
 	private function receive_sms()
 	{
 		$active_drivers = Sms::get_active_drivers();
-		
+
 		// for each active driver
 		foreach ($active_drivers as $key => $driver)
 		{
 			// create driver
 			$sms = Sms::factory($key);
-			
+
 			if (!$sms)
 			{
 				continue;
 			}
-			
+
 			// sets vars to driver
 			$sms->set_hostname(Settings::get('sms_hostname' . $key));
 			$sms->set_user(Settings::get('sms_user' . $key));
 			$sms->set_password(Settings::get('sms_password' . $key));
-			
+
 			// receive
 			if ($sms->receive())
 			{
 				// get messages
 				$messages = $sms->get_received_messages();
-				
+
 				foreach ($messages as $message)
 				{
 					$recipient = Settings::get('sms_sim_card_number' . $key);
-					
+
 					if ($recipient == null || $recipient == '')
 					{
 						$recipient = Settings::get('sms_sender_number');
@@ -760,7 +794,7 @@ class Scheduler_Controller extends Controller
 
 	/**
 	 * Update ulogd
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	private function update_ulogd()
@@ -772,7 +806,7 @@ class Scheduler_Controller extends Controller
 			) < time())
 		{
 			$members_traffic_model = new Members_traffic_Model();
-			
+
 			// finding of count of active members
 			$ulogd_active_count = Settings::get('ulogd_active_count');
 
@@ -781,13 +815,13 @@ class Scheduler_Controller extends Controller
 			{
 				// finds total members to ulogd
 				$total = ORM::factory('member')->count_all_members_to_ulogd();
-				
+
 				// calculates count of active members from percents
 				$ulogd_active_count = (int) round(
 						((int) substr($ulogd_active_count, 0, -1)) / 100 * $total
 				);
 			}
-			
+
 			// finding of avarage
 			$avg = $members_traffic_model->avg_daily_traffics(
 					date('Y-m-d', $this->t), Settings::get('ulogd_active_type')
@@ -819,14 +853,14 @@ class Scheduler_Controller extends Controller
 				if ($avg < $min)
 					$avg = $min;
 			}
-			
+
 			// updates active members
 			$members_traffic_model->update_active_members(
 					$avg, $ulogd_active_count,
 					Settings::get('ulogd_active_type'),
 					date('Y-m-d', $this->t)
 			);
-		
+
 			// updates variable
 			Settings::set('ulogd_update_last', time());
 		}
@@ -866,7 +900,7 @@ class Scheduler_Controller extends Controller
 		if (date('H:i', $this->t) == '00:' . self::AM_FORMER_MEMBER)
 		{
 			$member_model = new Member_Model();
-			
+
 			try
 			{
 				// get message
@@ -932,7 +966,7 @@ class Scheduler_Controller extends Controller
 			module::e('notification'))
 		{
 			$m_model = new Member_Model();
-			
+
 			try
 			{
 				// get messages
@@ -980,7 +1014,7 @@ class Scheduler_Controller extends Controller
 
 	/**
 	 * If  self member registration is enabled then this rutine denies test
-	 * connections of applicants after count of days stored in settings property 
+	 * connections of applicants after count of days stored in settings property
 	 * 'applicant_connection_test_duration'. Connections will not be denyed
 	 * if the applicant became member or submit member registration.
 	 *
@@ -995,39 +1029,39 @@ class Scheduler_Controller extends Controller
 					->activate_test_connection_end_message(User_Model::ASSOCIATION);
 		}
 	}
-	
+
 	/**
 	 * Sent e-mails from queue
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	private function send_quened_emails()
 	{
 		$email_queue_model = new Email_queue_Model();
-		
+
 		$email_queue = $email_queue_model->get_current_queue();
-		
+
 		if (!count($email_queue))
 			return; // do not connect to SMTP server for no reason (fixes #336)
-		
+
 		$swift = email::connect();
-		
+
 		foreach ($email_queue as $email)
 		{
 			// Build recipient lists
 			$recipients = new Swift_RecipientList;
 			$recipients->addTo($email->to);
-			
+
 			// E-mail hash
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
-			
+
 			// Build the HTML message
 			$html_message = email::create_preview_link($hash) . $email->body;
 			$message = new Swift_Message($email->subject, $html_message, 'text/html');
-			
+
 			// Send
-			if (Config::get('unit_tester') || 
+			if (Config::get('unit_tester') ||
 				$swift->send($message, $recipients, $email->from))
 			{
 				$email->state = Email_queue_Model::STATE_OK;
@@ -1036,19 +1070,19 @@ class Scheduler_Controller extends Controller
 			{
 				$email->state = Email_queue_Model::STATE_FAIL;
 			}
-				
+
 			$email_queue->access_time = date('Y-m-d H:i:s');
 			$email->save();
 		}
-		
+
 		$swift->disconnect();
 	}
-	
+
 	/**
 	 * Updates local subnets from web
-	 * 
+	 *
 	 * @author Michal Kliment
-	 * @return type 
+	 * @return type
 	 */
 	private function update_local_subnets()
 	{
@@ -1099,7 +1133,7 @@ class Scheduler_Controller extends Controller
 			// no subnets
 			if (!count($subnets))
 				return;
-			
+
 			// do it in transaction
 			try
 			{
@@ -1118,15 +1152,15 @@ class Scheduler_Controller extends Controller
 				$local_subnet_model->transaction_rollback();
 				self::log_error('update_local_subnets', $e);
 			}
-			
+
 			// updates variable
 			Settings::set('local_subnets_update_last', time());
 		}
 	}
-	
+
 	/**
 	 * Send notification of down hosts or hosts which returned from down state
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	private function monitoring_notification()
@@ -1193,7 +1227,7 @@ class Scheduler_Controller extends Controller
 	/**
 	 * Synchronize members and users to vtiger CRM.
 	 * Runs every 30 minutes if Vtiger integration is enabled in settings.
-	 * 
+	 *
 	 * @author Jan Dubina
 	 */
 	private function vtiger_sync()
@@ -1201,11 +1235,11 @@ class Scheduler_Controller extends Controller
 		if (Settings::get('vtiger_integration') &&
             date('i', $this->t) == self::AM_VTIGER_SYNC)
 		{
-			try 
+			try
 			{
 				Members_Controller::vtiger_sync();
-			} 
-			catch (Exception $e) 
+			}
+			catch (Exception $e)
 			{
 				self::log_error('vtiger_synchronization', $e);
 			}

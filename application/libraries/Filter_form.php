@@ -2,18 +2,18 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * This is library for filter form
- * 
+ *
  * @author Michal Kliment
  * @version 1.0
  */
@@ -66,40 +66,40 @@ class Filter_form
 	 * @var integer
 	 */
 	protected $default_count = 0;
-	
+
 	/**
 	 *Array with states (on/off) of filters
 	 * @var array
 	 */
 	protected $states = array();
-	
+
 	/**
 	 * Default query for filter form
 	 * @var integer
 	 */
 	protected $default_query_id = NULL;
-	
+
 	/**
 	 * Base URL of filter form
-	 * 
-	 * @var string 
+	 *
+	 * @var string
 	 */
 	protected $base_url = NULL;
-	
+
 	/**
 	 * State of possibility of add new query
-	 * 
+	 *
 	 * @var boolean
 	 */
 	protected $can_add = FALSE;
-	
+
 	/**
 	 * Indicates whether the filter form configuration was loaded from database.
 	 *
 	 * @var boolean
 	 */
 	protected $loaded_from_saved_query = FALSE;
-	
+
 	/**
 	 * Indicates whether the filter form configuration that was loaded from
 	 * database is default.
@@ -272,6 +272,15 @@ class Filter_form
 			self::OPER_GREATER,
 			self::OPER_GREATER_OR_EQUAL
 		),
+		'datetime' => array
+		(
+			self::OPER_EQUAL,
+			self::OPER_EQUAL_NOT,
+			self::OPER_SMALLER,
+			self::OPER_SMALLER_OR_EQUAL,
+			self::OPER_GREATER,
+			self::OPER_GREATER_OR_EQUAL
+		),
 		'select_number' => array
 		(
 			self::OPER_IS,
@@ -292,7 +301,7 @@ class Filter_form
 			self::OPER_NETWORK_IS_IN,
 			self::OPER_NETWORK_IS_NOT_IN
 		)
-	);	
+	);
 
 	/**
 	 * Array with definition of minlengths of types
@@ -305,6 +314,7 @@ class Filter_form
 		'text' => 1,
 		'bit' => 0,
 		'date' => 1,
+		'datetime' => 1,
 		'select_number' => 0,
 		'network_address' => 1
 	);
@@ -321,10 +331,11 @@ class Filter_form
 		'bit' => 'key',
 		'number' => 'value',
 		'date' => 'value',
+		'datetime' => 'value',
 		'select_number' => 'key',
 		'network_address' => 'value'
 	);
-	
+
 	/**
 	 * Boolean value whether it is first load of filters (#442)
 	 * @var boolean
@@ -340,7 +351,7 @@ class Filter_form
 	public function  __construct($table = '', $base_url = '')
 	{
 		$this->table = $table;
-		
+
 		$this->base_url = ($base_url != '') ? $base_url : url_lang::current(2);
 
 		$this->template = new View ($this->template);
@@ -348,10 +359,10 @@ class Filter_form
 		$this->types = array();
 		$this->operations = array();
 		$this->values = array();
-		
+
 		// create query model
 		$this->query_model = new Filter_query_Model();
-		
+
 		// loads all queries belongs to current url
 		$this->queries = $this->query_model->get_all_queries_by_url($this->base_url);
 		foreach ($this->queries as $query)
@@ -360,16 +371,16 @@ class Filter_form
 			if ($query->default)
 				$this->default_query_id = $query->id;
 		}
-		
+
 		$query = Input::instance()->get('query');
-		
+
 		// load query from database (because of #895 can be from different URL)
 		if ($query && is_numeric($query))
 		{
 			$loaded_query = new Filter_query_Model($query);
-			
+
 			if ($loaded_query && $loaded_query->id) {
-				
+
 				$data = json_decode($loaded_query->values, TRUE);
 
 				$on = @$data["on"];
@@ -379,14 +390,14 @@ class Filter_form
 				$tables = @$data["tables"];
 
 				$this->loaded_from_saved_query = TRUE;
-				
+
 			}
 			else
 			{
 				$on = $types = $operations = $values = $tables = NULL;
 				status::warning('Invalid saved query');
 			}
-			
+
 			$this->first_load = FALSE;
 		}
 		// load query from URL
@@ -397,10 +408,10 @@ class Filter_form
 			$operations = Input::instance()->get('opers');
 			$values = Input::instance()->get('values');
 			$tables = Input::instance()->get('tables');
-			
+
 			$this->can_add = TRUE;
 			$this->loaded_from_saved_query = FALSE;
-			
+
 			$this->first_load = FALSE;
 		}
 
@@ -417,11 +428,11 @@ class Filter_form
 			$operations = @$data["opers"];
 			$values = @$data["values"];
 			$tables = @$data["tables"];
-			
+
 			$this->can_add = FALSE;
 			$this->loaded_from_saved_query = TRUE;
 			$this->loaded_from_default_saved_query = TRUE;
-			
+
 			$this->first_load = TRUE;
 		}
 
@@ -429,12 +440,12 @@ class Filter_form
 		if (count($values))
 		{
 			$this->tables = $tables;
-			
+
 			$offset = 0;
 			for ($i=0;$i<=max(array_keys($values));$i++)
 			{
 				if (isset($on[$i]) && is_array($values[$i]))
-				{	
+				{
 					$this->states[$i-$offset] = $on[$i];
 					$this->values[$i-$offset] = array_map("trim", $values[$i]);
 					$this->types[$i-$offset] = $types[$i];
@@ -447,7 +458,7 @@ class Filter_form
 		else
 		{
 			$this->can_add = FALSE;
-			
+
 			$this->first_load = TRUE;
 		}
 	}
@@ -459,14 +470,14 @@ class Filter_form
 	 * @return int
 	 */
 	public function autoload()
-	{	
+	{
 		$loaded = 0;
 		foreach ($this->types as $i => $type)
 		{
 			$loaded++;
 
 			$filter = new Filter($type, isset($this->tables[$type]) ? $this->tables[$type] : '');
-			
+
 			if (isset($this->keys[$filter->name]))
 			{
 				$this->values[$i] = $this->keys[$filter->name][array_search($this->values[$i], $this->vals[$filter->name])];
@@ -494,11 +505,11 @@ class Filter_form
 		{
 			$name .= '/'.$table;
 		}
-		
+
 		$filter = new Filter($name, $table);
-		
+
 		$this->filters[$name] = $filter;
-		
+
 		return $filter;
 	}
 
@@ -538,8 +549,8 @@ class Filter_form
 	{
 		// load default filter's values
 		$this->load_default();
-		
-		$types = $this->types;		
+
+		$types = $this->types;
 		$type_options = array();
 		$states = $this->states;
 		$operations = $this->operations;
@@ -548,20 +559,20 @@ class Filter_form
 		$tables = $this->tables;
 		$default = $this->default;
 		$keys = array();
-		
+
 		$js_data = array();
-		
+
 		// iterate all filters
 		foreach ($this->filters as $filter)
-		{			
+		{
 			$type_options[$filter->name] = $filter->label;
-			
+
 			$tables[$filter->name] = $filter->table;
-		
+
 			// save data for javascript
-			
+
 			$js_data[$filter->name]["returns"] = $this->returns[$filter->type];
-			
+
 			if ($filter->values)
 			{
 				foreach ($filter->values as $key => $value)
@@ -569,27 +580,27 @@ class Filter_form
 			}
 			else
 				$js_data[$filter->name]["values"] = '';
-			
+
 			foreach ($this->operation_types[$filter->type] as $operation_type)
 				$js_data[$filter->name]["operations"][$operation_type] = __($this->opers[$operation_type]['name']);
-			
+
 			$js_data[$filter->name]["callback"] = $filter->callback;
-			
+
 			$js_data[$filter->name]["classes"] = (is_array($filter->class)) ? $filter->class : array('all' => $filter->class);
-			
+
 			$js_data[$filter->name]["css_classes"] = $filter->css_class;
 		}
-		
+
 		foreach ($this->opers as $i => $operation)
 			$operation_options[$i] = __($operation['name']);
-		
+
 		// add one extra empty filter
 		$types[]		= NULL;
 		$states[]		= 0;
 		$operations[]	= NULL;
 		$values[]		= NULL;
 		$default[]		= NULL;
-		
+
 		$this->template->base_url = $this->base_url;
 		$this->template->types = $types;
 		$this->template->type_options = $type_options;
@@ -601,13 +612,13 @@ class Filter_form
 		$this->template->default = $default;
 		$this->template->keys = $keys;
 		$this->template->classes = $filter->css_class;
-		
+
 		$this->template->js_data = $js_data;
-		
+
 		$this->template->queries = $this->queries;
-		
+
 		$this->template->can_add = $this->can_add;
-		
+
 		return $this->template->render();
 	}
 
@@ -622,54 +633,54 @@ class Filter_form
 	{
 		// loads default filter's values
 		$this->load_default();
-		
+
 		$offset = 0;
-		
+
 		$queries = array();
-		
+
 		foreach ($this->types as $i => $type)
 		{
 			if (is_array($approved_keys) && !in_array($type, $approved_keys))
 			{ // not allowed => continue
 				continue;
 			}
-			
+
 			if (!array_key_exists($type, $this->filters))
 			{
 				throw new InvalidArgumentException('Invalid option: ' . $type);
 			}
-			
+
 			$filter = $this->filters[$type];
-			
+
 			$sub_queries = array();
-			
+
 			$values = array();
 			if ($this->returns[$filter->type] == 'key')
 			{
 				foreach ($this->values[$i] as $value)
 				{
 					$values[] = $value;
-					
+
 					if (isset($filter->values[$value]))
 						$values[] = $filter->values[$value];
 				}
 			}
 			else
 				$values = $this->values[$i];
-					
+
 			$notquery = false;
-			
+
 			foreach ($values as $value)
 			{
 				if (!isset($this->opers[$this->operations[$i]]))
 					continue;
-				
+
 				$sql = $this->opers[$this->operations[$i]]['sql'];
 
 				if (strpos($this->opers[$this->operations[$i]]['name'], 'not'))
 						$notquery = true;
-				
-				if (isset($this->opers[$this->operations[$i]]['pattern']))						
+
+				if (isset($this->opers[$this->operations[$i]]['pattern']))
 				{
 					if (!preg_match(
 							$this->opers[$this->operations[$i]]['pattern'],
@@ -685,11 +696,11 @@ class Filter_form
 
 				$table_pom = mb_strlen($filter->table) ? $filter->table . '.' : '';
 				$name_pom = (strpos($filter->name, '/') == FALSE ? $filter->name : substr($filter->name, 0, strpos($filter->name, '/')));
-				
+
 				$column = Database::instance()->escape_column(Database::instance()->escape_str($table_pom . $name_pom));
 
 				if (isset($this->opers[$this->operations[$i]]['function']))
-					$query = $this->opers[$this->operations[$i]]['function']. "($column)";	
+					$query = $this->opers[$this->operations[$i]]['function']. "($column)";
 				else
 					$query = $column;
 
@@ -697,15 +708,15 @@ class Filter_form
 
 				$sub_queries[] = $query;
 			}
-			
+
 			if ($notquery)
 				$operator = 'AND';
 			else
 				$operator = 'OR';
-			
+
 			$queries[] = "(".implode(" $operator ", $sub_queries).")";
 		}
-		
+
 		return implode(" AND ", $queries);
 	}
 
@@ -741,10 +752,10 @@ class Filter_form
 
 		return $data;
 	}
-	
+
 	/**
 	 * Evaluate given item object against filter form
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @return boolean
@@ -753,16 +764,16 @@ class Filter_form
 	{
 		if (!is_object($item))
 			return FALSE;
-		
+
 		$cond = TRUE;
-		
+
 		$filter_conds = $this->as_array();
-		
+
 		// iterate over all filter's conds
 		foreach ($filter_conds as $filter)
-		{			
+		{
 			$key = $filter['key'];
-			
+
 			// filter key doesn't exist in item object
 			if (!property_exists($item, $key))
 			{
@@ -894,44 +905,44 @@ class Filter_form
 					break;
 			}
 		}
-		
+
 		return $cond;
 	}
-	
+
 	/**
 	 * Indicates whether the filter form configuration was loaded from database.
-	 * 
+	 *
 	 * @return boolean
 	 */
 	public function is_loaded_from_saved_query()
 	{
 		return $this->loaded_from_saved_query;
 	}
-	
+
 	/**
-	 * Indicates whether the filter form configuration that was loaded from 
+	 * Indicates whether the filter form configuration that was loaded from
 	 * database is default.
-	 * 
+	 *
 	 * @return boolean
 	 */
 	public function is_loaded_from_default_saved_query()
 	{
 		return $this->loaded_from_default_saved_query;
 	}
-	
+
 	/**
 	 * Indicates whether it is first load
-	 * 
+	 *
 	 * @return boolean
 	 */
 	public function is_first_load()
 	{
 		return $this->first_load;
 	}
-	
+
 	/**
 	 * Returns base URL of the filter form.
-	 * 
+	 *
 	 * @return string URL
 	 */
 	public function get_base_url()

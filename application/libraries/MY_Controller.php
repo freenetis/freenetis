@@ -855,7 +855,7 @@ class Controller extends Controller_Core
 		}
 
 		/***********************     FINANCES     *************************/
-                
+
 		$menu->addGroup('transfer', __('Finances'));
 
 		// list of unidentified transfers
@@ -1078,7 +1078,7 @@ class Controller extends Controller_Core
 					'color' => 'red'
 				));
 		}
-                
+
                 //DHCP leases
                 if (module::e('networks') &&
 			$this->acl_check_view('Dhcp_leases_Controller', 'dhcp_lease'))
@@ -1094,15 +1094,23 @@ class Controller extends Controller_Core
 			$menu->addItem(
 				'dns', __('DNS'), 'networks');
 		}
-                
-                //Access logs
-                if (module::e('networks') &&
+
+        // access logs
+        if (module::e('networks') &&
 			$this->acl_check_view('Access_logs_Controller', 'access_log'))
 		{
 			$menu->addItem(
 				'access_logs', __('Access logs'), 'networks');
 		}
-                
+
+		// connections
+        if (module::e('networks') &&
+			$this->acl_check_view('Connections_Controller', 'connection'))
+		{
+			$menu->addItem(
+				'connections', __('Logging of connections'), 'networks');
+		}
+
                 //Web filtering
                 if (module::e('networks') &&
 			$this->acl_check_view('Web_filters_Controller', 'web_filter'))

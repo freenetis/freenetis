@@ -14,6 +14,7 @@
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>
 <?php echo html::stylesheet('media/css/jquery.jstree.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
+<?php echo html::stylesheet('media/css/jquery.datetimepicker.min.css') ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.ui.datepicker-cs', FALSE) ?>
@@ -31,6 +32,7 @@
 <?php echo html::script('media/js/jquery.timer', FALSE) ?>
 <?php echo html::script('media/js/jquery.autoresize', FALSE) ?>
 <?php echo html::script('media/js/jquery.jstree.js', FALSE) ?>
+<?php echo html::script('media/js/jquery.datetimepicker.full.min.js', FALSE) ?>
 <?php echo html::script('media/js/messages_cs', FALSE) ?>
 <?php echo html::script('media/js/php.min', FALSE) ?>
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
@@ -64,7 +66,7 @@
 		remove_script_host :				0
 	}
 	tinyMCE.init(advancedTinyMCE);
-	
+
 	/* simple editor */
 	tinyMCE.init({
 		// General options
@@ -92,7 +94,7 @@
 <script type="text/javascript" src="<?php echo url_lang::base() .'js/' . url_lang::current() .  server::query_string() ?>"></script>
 </head>
 <body>
-<?php if (!$this->popup): ?>	 
+<?php if (!$this->popup): ?>
 <div id="main">
 	<?php if (!isset($loading_hide)): ?>
 	<div id="loading-overlay"></div>
@@ -105,21 +107,21 @@
 		<div class="status">
 			<span class="logged_user"><?php echo $this->user_id ? __('Logged user') : __('Unlogged user') ?></span>&nbsp;
 			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo Config::get('lang') ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
-			
+
 			<?php
-			
+
 			if ($this->user_id)
 			{
-				
+
 				$caption = __('Mail inbox');
 				$src = 'media/images/layout/inbox.png';
-				
+
 				if ($this->unread_user_mails)
 				{
 					$caption .= ' ('.$this->unread_user_mails.')';
 					$src = 'media/images/layout/inbox_warning.png';
 				}
-				
+
 				echo html::anchor('mail/inbox', html::image(array
 					(
 						'src'	=> $src,
@@ -134,20 +136,20 @@
 
 			?>
 			<span class="cellphone_hide"><a class="action_field_icon" href="javascript: window.print();"><img src="<?php echo url::base() ?>media/images/layout/print.png" alt="print icon" /></a></span>
-			
+
 			<?php
-			
+
 			if (isset($this->is_favourite) && $this->user_id)
 			{
 				$caption = __('Add to favourites');
 				$src = 'media/images/layout/fav_empty.png';
-				
+
 				if ($this->is_favourite)
 				{
 					$caption = __('Edit favourites');
 					$src = 'media/images/layout/fav.png';
 				}
-				
+
 				// add to favourites page canot be added to favourites
 				if (url_lang::current() != 'user_favourite_pages/toggle')
 				{
@@ -164,7 +166,7 @@
 				}
 			}
 			?>
-			
+
 			<?php
 			if ($this->axo_doc_access)
 			{
@@ -176,9 +178,9 @@
 					'class' => 'action_field_icon'
 				))."</a>";
 			}
-			
+
 			?>
-			
+
 			<table>
 				<tr>
 					<td class="orange cellphone_hide"><?php echo $this->user_id ? __('Name').':' : '' ?></td>
@@ -194,7 +196,7 @@
 		<div class="logout">
 			<div><?php echo $this->user_id ? html::anchor('login/logout/', __('Logout')) : html::anchor('login', __('Login')) ?></div>
 		</div>
-		
+
 	</div>
 
 	<div id="middle">
@@ -214,7 +216,7 @@
 					{
 						echo $this->build_menu();
 					}
-					catch (Exception $e) 
+					catch (Exception $e)
 					{
 						Log::add_exception($e);
 					}
@@ -267,7 +269,7 @@
 	</form>
 </div>
  */ ?>
-	
+
 <?php else: ?>
     <?php if (!$this->dialog): ?>
 	<div id="content" class="popup">
@@ -279,6 +281,6 @@
 	<?php echo $content ?>
     <?php endif ?>
 <?php endif ?>
-	
+
 </body>
 </html>

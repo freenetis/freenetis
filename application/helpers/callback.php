@@ -2138,6 +2138,18 @@ class callback
 	}
 
 	/**
+	 * Callback function to print protocol
+	 *
+	 * @author Michal Kliment
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function protocol_field ($item, $name)
+	{
+		echo network::protocol($item->protocol);
+	}
+
+	/**
 	 * Callback function to print TX and RX rate of device
 	 *
 	 * @author Michal Kliment

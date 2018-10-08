@@ -140,4 +140,76 @@ class Access_log_Model extends ORM
         return $this->get_all_access_logs(array('filter_sql' => $filter_sql))
             ->count();
     }
+
+    /**
+     * Returns all logs with accesses to network by given member
+     *
+     * @author Jakub Juracka, Michal Kliment
+     * @param integer $member_id
+     * @param  array  $params Parameters
+     * @return Mysql_Result        Logs with accesses to network
+     */
+    public function get_all_access_logs_by_member($member_id, $params = array())
+    {
+        // merge params with default values
+        $params = array_merge(array
+        (
+                'order_by' => 'start_datetime',
+                'order_by_direction' => 'desc'
+        ), $params);
+
+        $conds = array();
+
+        // filter
+        if (isset($params['filter_sql']) && $params['filter_sql'] != '')
+                $conds[] = $params['filter_sql'];
+
+        $where = count($conds) ? 'WHERE ' . implode(' AND ', $conds) : '';
+
+        $order_by = $this->db->escape_column($params['order_by']);
+
+
+        // order by direction check
+        if (strtolower($params['order_by_direction']) != 'desc')
+                $order_by_direction = 'asc';
+        else
+                $order_by_direction = 'desc';
+
+
+        //Limit check
+        if (isset($params['limit']) && isset($params['offset']))
+                $limit = "LIMIT " . intval($params['offset']) . ", " . intval($params['limit']);
+        else
+                $limit = "";
+
+        return $this->db->query("
+            SELECT *
+            FROM
+            (
+                SELECT
+                    al.*
+                FROM access_logs al
+                WHERE al.member_id = ?
+            ) al
+            $where
+            ORDER BY $order_by $order_by_direction $limit
+        ", $member_id);
+    }
+
+    /**
+     * Counts all logs with accesses to network
+     *
+     * @author Jakub Juracka, Michal Kliment
+     * @param  string $filter_sql SQL string from filter to where condition
+     * @return integer             Count of logs with accesses to network
+     */
+    public function count_all_access_logs_by_member($member_id, $filter_sql = '')
+    {
+
+        return $this->get_all_access_logs_by_member(
+                $member_id,
+                array('filter_sql' => $filter_sql)
+            )
+            ->count();
+    }
 }

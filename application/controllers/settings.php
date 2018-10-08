@@ -2190,10 +2190,10 @@ class Settings_Controller extends Controller
 		}
 		else
 		{
-			$this->form->input('ulogd_bytes_min')
-					->label(__('Minimal bytes to logging'))
+			$this->form->input('ulogd_traffic_min')
+					->label(__('Minimal traffic to logging'))
 					->rules('valid_numeric')
-					->value(Settings::get('ulogd_bytes_min'));
+					->value(Settings::get('ulogd_traffic_min'));
 
 			$this->form->input('ulogd_update_interval')
 					->label(__('Interval of update') . ': ' .

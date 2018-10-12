@@ -2,20 +2,20 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
- * Member model. 
- * 
+ * Member model.
+ *
  * @package Model
- * 
+ *
  * @property integer $id
  * @property integer $user_id
  * @property boolean $registration
@@ -76,13 +76,13 @@ class Member_Model extends ORM
 	const TYPE_FEE_FREE = 6;
 	/** Type of member: former */
 	const TYPE_FORMER = 15;
-	
+
 	/** Association member ID */
 	const ASSOCIATION = 1;
-	
+
 	/**
 	 * Types of member
-	 * 
+	 *
 	 * @var array
 	 */
 	private static $types = array
@@ -95,26 +95,26 @@ class Member_Model extends ORM
 		self::TYPE_FEE_FREE		=> 'Fee-free regular member',
 		self::TYPE_FORMER		=> 'Former member'
 	);
-	
+
 	protected $has_one = array
 	(
 		'allowed_subnets_count', 'members_traffic', 'members_domicile'
 	);
-	
+
 	protected $has_many = array
 	(
 		'allowed_subnets', 'invoices', 'users', 'accounts',
 		'transfers', 'bank_accounts', 'membership_interrupts',
 		'connection_requests', 'members_whitelists'
 	);
-	
+
 	protected $belongs_to = array('address_point', 'user', 'speed_class');
-	
+
 	/**
 	 * Returns type in string from integer
-	 * 
+	 *
 	 * @param integer|string $type
-	 * @return string 
+	 * @return string
 	 */
 	public static function get_type ($type)
 	{
@@ -123,7 +123,7 @@ class Member_Model extends ORM
 		else
 			return $type;
 	}
-	
+
 	/**
 	 * Gets joined values of member for members fees
 	 *
@@ -136,7 +136,7 @@ class Member_Model extends ORM
 		{
 			$member_id = $this->id;
 		}
-		
+
 		return $this->select(
 					'members.id, members.name as member_name, users.name as name,' .
 					'users.surname as surname, members.entrance_date,' .
@@ -148,7 +148,7 @@ class Member_Model extends ORM
 				))->where('members.id', $member_id)
 				->find();
 	}
-	
+
 	/**
 	 * Gets joined values of members for members fees
 	 *
@@ -161,7 +161,7 @@ class Member_Model extends ORM
 		{
 			$member_id = $this->id;
 		}
-		
+
 		return $this->select(
 					'members.id, members.name as member_name, users.name as name,' .
 					'users.surname as surname, members.entrance_date, ' .
@@ -173,7 +173,7 @@ class Member_Model extends ORM
 				))->orderby('surname')
 				->find_all();
 	}
-	
+
 	/**
 	 * Returns IP addresses of the most traffic-active members
 	 *
@@ -197,13 +197,13 @@ class Member_Model extends ORM
 
 	/**
 	 * Function gets list of all members from database.
-	 * 
+	 *
 	 * !!!!!! SECURITY WARNING !!!!!!
 	 * Be careful when you using this method, param $filter_sql is unprotected
 	 * for SQL injections, security should be made at controller site using
 	 * Filter_form class.
 	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-	 * 
+	 *
 	 * @param $limit_from starting row
 	 * @param $limit_results number of rows
 	 * @param $order_by sorting column
@@ -218,10 +218,10 @@ class Member_Model extends ORM
 
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
-		
+
 		$join_cloud = '';
 		$select_cloud = '';
-		
+
 		//HACK FOR IMPROVING PERFORMANCE
 		if (strpos($filter_sql, '`cl`.`cloud` LIKE '))
 		{
@@ -274,7 +274,7 @@ class Member_Model extends ORM
 						redirect_type_id, redirect_type_text, whitelisted,
 						m.notification_by_redirection, m.notification_by_email,
 						m.notification_by_sms, interrupt $select_cloud
-					FROM 
+					FROM
 					(
 						SELECT m.id,
 							m.name,
@@ -379,10 +379,10 @@ class Member_Model extends ORM
 			__('User message')
 		));
 	}
-	
+
 	/**
 	 * Function gets list of registered applicans.
-	 * 
+	 *
 	 * @param $limit_from starting row
 	 * @param $limit_results number of rows
 	 * @param $order_by sorting column
@@ -403,7 +403,7 @@ class Member_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
-		
+
 		// query
 		return $this->db->query("
 				SELECT id, id AS member_id, registration, name, street, street_number,
@@ -444,13 +444,13 @@ class Member_Model extends ORM
 
 	/**
 	 * Function counts all members.
-	 * 
+	 *
 	 * !!!!!! SECURITY WARNING !!!!!!
 	 * Be careful when you using this method, param $filter_sql is unprotected
 	 * for SQL injections, security should be made at controller site using
 	 * Filter_form class.
 	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-	 * 
+	 *
 	 * @param string $filter_values
 	 * @return integer
 	 */
@@ -465,9 +465,9 @@ class Member_Model extends ORM
 		{
 			return $this->count_all();
 		}
-		
+
 		$join_cloud = '';
-		
+
 		//HACK FOR IMPROVING PERFORMANCE
 		if (strpos($filter_sql, '`cl`.`cloud` LIKE '))
 		{
@@ -497,7 +497,7 @@ class Member_Model extends ORM
 					(
 						SELECT
 							m.id
-						FROM 
+						FROM
 						(
 							SELECT m.id,
 								m.name,
@@ -526,7 +526,7 @@ class Member_Model extends ORM
 						LEFT JOIN streets s ON ap.street_id = s.id
 						LEFT JOIN towns t ON ap.town_id = t.id
 						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
-						LEFT JOIN variable_symbols vs ON vs.account_id = a.id 
+						LEFT JOIN variable_symbols vs ON vs.account_id = a.id
 						LEFT JOIN comments_threads ct ON a.comments_thread_id = ct.id
 						LEFT JOIN comments c ON ct.id = c.comments_thread_id
 						LEFT JOIN users cu ON c.user_id = cu.id
@@ -579,10 +579,10 @@ class Member_Model extends ORM
 			__('User message')
 		))->current()->total;
 	}
-	
+
 	/**
 	 * Function gets count of registered applicans.
-	 * 
+	 *
 	 * @param string $filter_sql used for filtering
 	 * @return integer
 	 */
@@ -592,7 +592,7 @@ class Member_Model extends ORM
 
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
-		
+
 		// query
 		return $this->db->query("
 				SELECT COUNT(id) AS total
@@ -625,18 +625,18 @@ class Member_Model extends ORM
 				) q2
 		", self::TYPE_APPLICANT)->current()->total;
 	}
-	
+
 	/**
 	 * Function gets all members to export.
-	 * 
+	 *
 	 * !!!!!! SECURITY WARNING !!!!!!
 	 * Be careful when you using this method, param $filter_sql is unprotected
 	 * for SQL injections, security should be made at controller site using
 	 * Filter_form class.
 	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-	 * 
+	 *
 	 * @param string $filter_values
-	 * 
+	 *
 	 * @author Jiri Svitak, Ondřej Fibich
 	 * @return Mysql_Result
 	 */
@@ -647,122 +647,118 @@ class Member_Model extends ORM
 		{
 			$filter_sql = "WHERE $filter_sql";
 		}
-		// query
-//		return $this->db->query("
-//				SELECT id, member_name, variable_symbol, street, street_number,
-//					town, quarter, login, birthday, entrance_date, leaving_date,
-//					type, comment, registration, membership_interrupt,
-//					redirect_type_id
-//				FROM
-//				(
-//					SELECT id, name AS member_name, registration,
-//						street, street_number, town, quarter,
-//						GROUP_CONCAT(DISTINCT variable_symbol) AS variable_symbol,
-//						type, entrance_date,
-//						IF(leaving_date = '0000-00-00', null, leaving_date) AS leaving_date,
-//						birthday, login, comment, membership_interrupt,
-//						redirect_type_id
-//					FROM
-//					(
-//						SELECT
-//								m.id, m.registration, m.name,
-//								s.street, ap.street_number, t.town, t.quarter,
-//								vs.variable_symbol,	m.type, m.entrance_date,
-//								m.leaving_date,
-//								u.birthday, u.login, m.comment, m.membership_interrupt,
-//								ms.redirect_type_id
-//						FROM 
-//						(
-//							SELECT m.id,
-//								m.name,
-//								m.address_point_id,
-//								registration,
-//								type, entrance_fee,
-//								speed_class_id,
-//								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
-//								m.comment,	m.entrance_date, m.leaving_date,
-//								organization_identifier, vat_organization_identifier
-//							FROM members m
-//							LEFT JOIN
-//							(
-//								SELECT mi.id, mi.member_id
-//								FROM membership_interrupts mi
-//								LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
-//								WHERE mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
-//							) mi ON mi.member_id = m.id
-//						) AS m
-//						LEFT JOIN address_points ap ON m.address_point_id = ap.id
-//						LEFT JOIN streets s ON ap.street_id = s.id
-//						LEFT JOIN towns t ON ap.town_id = t.id
-//						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
-//						LEFT JOIN variable_symbols vs ON vs.account_id = a.id
-//						LEFT JOIN users u ON u.member_id = m.id AND u.type = ?
-//						LEFT JOIN enum_types e ON m.type = e.id
-//						LEFT JOIN devices d ON d.user_id = u.id
-//						LEFT JOIN ifaces i ON i.device_id = d.id
-//						LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
-//						LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-//						LEFT JOIN
-//						(
-//							SELECT m.*, type AS redirect_type_id
-//							FROM messages m
-//						) ms ON mip.message_id = ms.id
-//						LEFT JOIN
-//						(
-//							SELECT c.id AS cloud,
-//							IFNULL(u.member_id, c.member_id) AS member_id
-//							FROM
-//							(
-//								SELECT c.*, i.device_id, ip.member_id
-//								FROM clouds c
-//								JOIN clouds_subnets cs ON cs.cloud_id = c.id
-//								JOIN subnets s ON cs.subnet_id = s.id
-//								JOIN ip_addresses ip ON ip.subnet_id = s.id
-//								JOIN ifaces i ON ip.iface_id = i.id
-//							) c
-//							LEFT JOIN devices d ON c.device_id = d.id
-//							LEFT JOIN users u ON d.user_id = u.id
-//							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
-//						) cl ON cl.member_id = m.id
-//						LEFT JOIN
-//						(
-//							SELECT m2.id AS mw_member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
-//							FROM members m2
-//							LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
-//								AND mw.since <= CURDATE() AND mw.until >= CURDATE()
-//						) ip ON ip.mw_member_id = m.id
-//						$filter_sql
-//					) AS q
-//					GROUP BY q.id
-//					ORDER BY q.id
-//				) AS q
-//		", array
-//		(
-//			User_Model::MAIN_USER
-//		));
-                
-                return $this->db->query("SELECT 'GivenName' as GivenName, 'Surname' as Surname, 'Name' as Name, 'DisplayName' as DisplayName,
-                                            'SamAccountName' as SamAccountName, 'UserPrincipalName' as UserPrincipalName 
-                                         FROM users
-                                         
-                                         UNION
-                                         
-                                         SELECT u.name as GivenName, u.surname as Surname, CONCAT(u.name, ' ', u.surname) as Name, CONCAT(u.name, ' ', u.surname) as DisplayName, 
-                                            u.login as SamAccountName, CONCAT(u.login, '@gjpslavicin.cz') as UserPrincipalName
-                                         FROM users as u
-                                         LEFT JOIN members as m ON m.id = u.member_id
-                                         $filter_sql",
-                        
-                        array(User_Model::MAIN_USER
+		//query
+		return $this->db->query("
+				SELECT 'id', 'name', 'firstname', 'lastname',
+					'login', 'application_password', 'email',
+					'street', 'street_number', 'town', 'quarter', 'zip_code',
+					'birthday', 'comment'
+				UNION
+				SELECT id, name, firstname, lastname,
+					login, application_password, email,
+					street, street_number, town, quarter, zip_code,
+					birthday, comment
+				FROM
+				(
+					SELECT id, name, registration,
+						street, street_number, town, quarter, zip_code,
+						GROUP_CONCAT(DISTINCT variable_symbol) AS variable_symbol,
+						type, entrance_date,
+						IF(leaving_date = '0000-00-00', null, leaving_date) AS leaving_date,
+						birthday, login, comment, membership_interrupt,
+						redirect_type_id, firstname, lastname, application_password,
+						email
+					FROM
+					(
+						SELECT
+							m.id, m.registration, m.name,
+							s.street, ap.street_number, t.town, t.quarter, zip_code,
+							vs.variable_symbol,	m.type, m.entrance_date,
+							m.leaving_date,
+							u.birthday, u.login, m.comment, m.membership_interrupt,
+							ms.redirect_type_id, u.name AS firstname,
+							u.surname AS lastname, u.application_password,
+							ce.value AS email
+						FROM
+						(
+							SELECT m.id,
+								m.name,
+								m.address_point_id,
+								registration,
+								type, entrance_fee,
+								speed_class_id,
+								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
+								m.comment,	m.entrance_date, m.leaving_date,
+								organization_identifier, vat_organization_identifier
+							FROM members m
+							LEFT JOIN
+							(
+								SELECT mi.id, mi.member_id
+								FROM membership_interrupts mi
+								LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
+								WHERE mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
+							) mi ON mi.member_id = m.id
+						) AS m
+						LEFT JOIN address_points ap ON m.address_point_id = ap.id
+						LEFT JOIN streets s ON ap.street_id = s.id
+						LEFT JOIN towns t ON ap.town_id = t.id
+						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
+						LEFT JOIN variable_symbols vs ON vs.account_id = a.id
+						LEFT JOIN users u ON u.member_id = m.id AND u.type = ?
+						LEFT JOIN users_contacts uc ON uc.user_id = u.id
+						LEFT JOIN contacts ce ON uc.contact_id = ce.id AND ce.type = ?
+						LEFT JOIN enum_types e ON m.type = e.id
+						LEFT JOIN devices d ON d.user_id = u.id
+						LEFT JOIN ifaces i ON i.device_id = d.id
+						LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
+						LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
+						LEFT JOIN
+						(
+							SELECT m.*, type AS redirect_type_id
+							FROM messages m
+						) ms ON mip.message_id = ms.id
+						LEFT JOIN
+						(
+							SELECT c.id AS cloud,
+							IFNULL(u.member_id, c.member_id) AS member_id
+							FROM
+							(
+								SELECT c.*, i.device_id, ip.member_id
+								FROM clouds c
+								JOIN clouds_subnets cs ON cs.cloud_id = c.id
+								JOIN subnets s ON cs.subnet_id = s.id
+								JOIN ip_addresses ip ON ip.subnet_id = s.id
+								JOIN ifaces i ON ip.iface_id = i.id
+							) c
+							LEFT JOIN devices d ON c.device_id = d.id
+							LEFT JOIN users u ON d.user_id = u.id
+							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
+						) cl ON cl.member_id = m.id
+						LEFT JOIN
+						(
+							SELECT m2.id AS mw_member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
+							FROM members m2
+							LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
+								AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+						) ip ON ip.mw_member_id = m.id
+						$filter_sql
+					) AS q
+					GROUP BY q.id
+					ORDER BY q.id
+				) AS q
+		", array
+		(
+			User_Model::MAIN_USER,
+			Contact_Model::TYPE_EMAIL,
 		));
 	}
-	
+
 	/**
 	 * Function gets selected members.
-	 * 
+	 *
 	 * @param array $ids
 	 * @param boolean $in_set
-	 * 
+	 *
 	 * @author Jan Dubina
 	 * @return Mysql_Result
 	 */
@@ -777,7 +773,7 @@ class Member_Model extends ORM
 					$filter_sql = "WHERE m.id IN (" . implode(',', $ids) . ")";
 				else
 					$filter_sql = "WHERE m.id NOT IN (" . implode(',', $ids) . ")";
-				
+
 			// query
 			return $this->db->query("
 				SELECT m.id, name, type, organization_identifier, vat_organization_identifier,
@@ -800,28 +796,28 @@ class Member_Model extends ORM
 					LEFT JOIN
 					(
 						SELECT member_id, GROUP_CONCAT(email SEPARATOR ';') AS email
-						FROM users u 
-						RIGHT JOIN 
+						FROM users u
+						RIGHT JOIN
 						(
 							SELECT user_id, value AS email
-							FROM users_contacts uc 
+							FROM users_contacts uc
 							LEFT JOIN contacts c ON uc.contact_id = c.id
 							WHERE c.type = ?
-						) c ON u.id = c.user_id 
+						) c ON u.id = c.user_id
 						WHERE type = ?
 						GROUP BY member_id
 					) ce ON ce.member_id = m.id
 					LEFT JOIN
 					(
 						SELECT member_id, GROUP_CONCAT(phone SEPARATOR ';') AS phone
-						FROM users u 
-						RIGHT JOIN 
+						FROM users u
+						RIGHT JOIN
 						(
 							SELECT user_id, value AS phone
-							FROM users_contacts uc 
+							FROM users_contacts uc
 							LEFT JOIN contacts c ON uc.contact_id = c.id
 							WHERE c.type = ?
-						) c ON u.id = c.user_id 
+						) c ON u.id = c.user_id
 						WHERE type = ?
 						GROUP BY member_id
 					) cp ON cp.member_id = m.id
@@ -837,7 +833,7 @@ class Member_Model extends ORM
 						FROM accounts a
 						LEFT JOIN variable_symbols vs
 						ON vs.account_id = a.id
-						GROUP BY member_id 
+						GROUP BY member_id
 					) v ON v.member_id = m.id
 					$filter_sql
 			", array(
@@ -848,19 +844,19 @@ class Member_Model extends ORM
 			));
 		}
 	}
-	
+
 	/**
 	 * Returns all members sccording to the type of message.
 	 * This method does not handle whitelists. (members with witelists are
 	 * returned anyway and they must be filtered after).
-	 * 
+	 *
 	 * THIS IS ONE OF THE MOST IMPORTANT SQL QUERY IN THE WHOLE SYSTEM
 	 * PLEASE BE VERY CAREFUL WITH EDITING OF IT.
-	 * 
+	 *
 	 * @author Michal Kliment, Ondrej Fibich
 	 * @param string $order_by
 	 * @param string $order_by_direction
-	 * @return MySQL Result 
+	 * @return MySQL Result
 	 */
 	public function get_members_to_messages($type)
 	{
@@ -870,20 +866,20 @@ class Member_Model extends ORM
 				$where = "AND mi.id IS NOT NULL";
 				$order_by = 'whitelisted ASC, interrupt DESC';
 				break;
-			
+
 			case Message_Model::DEBTOR_MESSAGE:
 				// without interrupted members, former members, applicants
-				$where = "AND mi.id IS NULL " 
+				$where = "AND mi.id IS NULL "
 						. " AND m.type <> " . intval(Member_Model::TYPE_APPLICANT)
 						. " AND m.type <> " . Member_Model::TYPE_FORMER
 						. " AND a.balance < ".intval(Settings::get('debtor_boundary'))
 						." AND DATEDIFF(CURDATE(), m.entrance_date) >= ".intval(Settings::get('initial_debtor_immunity'));
 				$order_by = "whitelisted ASC, balance ASC, m.name ASC";
 				break;
-			
+
 			case Message_Model::PAYMENT_NOTICE_MESSAGE:
 				// without interrupted members, former members, applicants, debtors
-				$where = "AND mi.id IS NULL " 
+				$where = "AND mi.id IS NULL "
 						. " AND m.type <> " . intval(Member_Model::TYPE_APPLICANT)
 						. " AND m.type <> " . Member_Model::TYPE_FORMER
 						. " AND a.balance < ".intval(Settings::get('payment_notice_boundary'))."
@@ -896,21 +892,21 @@ class Member_Model extends ORM
 							)";
 				$order_by = "whitelisted ASC, balance ASC, m.id ASC";
 				break;
-			
+
 			case Message_Model::USER_MESSAGE:
 				// no former or interrupted members for user message
 				$where = "AND mi.id IS NULL "
 						. " AND m.type <> " . Member_Model::TYPE_FORMER;
 				$order_by = 'm.id';
 				break;
-			
+
 			default:
 				throw new InvalidArgumentException('Unexceptable mesage type: ' . $type);
 		}
-		
+
 		return $this->db->query("
 			SELECT
-				m.*, m.id AS member_id, m.name AS member_name, 
+				m.*, m.id AS member_id, m.name AS member_name,
 				a.id AS aid, a.balance, a.comments_thread_id AS a_comments_thread_id,
 				a_comment, w.whitelisted,
 				IFNULL(mi.id, 0) AS interrupt,
@@ -954,7 +950,7 @@ class Member_Model extends ORM
 
 	/**
 	 * Function gets all members who have at least one ip address in given subnet.
-	 * 
+	 *
 	 * @author Jiri Svitak
 	 * @param integer $subnet_id
 	 * @param string $order_by
@@ -964,7 +960,7 @@ class Member_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT
-				m.*, m.id AS member_id, m.name AS member_name, 
+				m.*, m.id AS member_id, m.name AS member_name,
 				a.id AS aid, a.balance, a.comments_thread_id AS a_comments_thread_id,
 				a_comment, als.enabled AS allowed, w.whitelisted,
 				IF(mf.id IS NOT NULL, 1,0) AS interrupt,
@@ -1010,10 +1006,10 @@ class Member_Model extends ORM
 			ORDER BY $order_by
 		", $subnet_id, Account_attribute_Model::CREDIT, $subnet_id);
 	}
-	
+
 	/**
 	 * Gets all members  of cloud
-	 * 
+	 *
 	 * @param integer $cloud_id
 	 * @param string $order_by
 	 * @return Mysql_Result
@@ -1022,7 +1018,7 @@ class Member_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT
-				m.*, m.id AS member_id, m.name AS member_name, 
+				m.*, m.id AS member_id, m.name AS member_name,
 				a.id AS aid, a.balance, a.comments_thread_id AS a_comments_thread_id,
 				a_comment, als.enabled AS allowed, w.whitelisted,
 				IF(mf.id IS NOT NULL, 1,0) AS interrupt,
@@ -1069,13 +1065,13 @@ class Member_Model extends ORM
 			ORDER BY $order_by
 		", $cloud_id, Account_attribute_Model::CREDIT, $cloud_id);
 	}
-	
+
 	/**
 	 * This function can be used for checking the validity of payment variable symbols
 	 * and finding the related member.
 	 * If the variable symbol was generated from member id using crc16 function,
 	 * then it is easy to check if the variable symbol is OK and extract the member id from it.
-	 * 
+	 *
 	 * @author Tomas Dulik
 	 * @param $vs - string containing variable symbol (concatenation of member id and its crc16)
 	 * @return object containing the member
@@ -1087,7 +1083,7 @@ class Member_Model extends ORM
 			$member_id = (int) substr($vs, 0, $vs_len - 5);
 			$crc = variable_symbol::crc16($member_id);
 			$vs_crc = (int) substr($vs, $vs_len - 5, 5);
-			
+
 			if ($crc == $vs_crc)
 				$member = $this->find($member_id);
 		}
@@ -1098,7 +1094,7 @@ class Member_Model extends ORM
 	 * This function is used in the Accounts_controller - e.g. in the function
 	 * "store_transfer_ebanka" for finding the member who made a bank transaction where variable symbol = his phone number
 	 * Similar function with different purpose can be found in get_member_by_phone
-	 * 
+	 *
 	 * @param string $phone string containing a phone number
 	 * @return Mysql_Result first member_id of a member with given phone number
 	 */
@@ -1111,13 +1107,13 @@ class Member_Model extends ORM
 			JOIN contacts c ON users_contacts.contact_id = c.id
 			WHERE c.type = ? AND c.value = ?
 		", array(Contact_Model::TYPE_PHONE, $phone));
-		
+
 		return ($result && $result->count()) ? $result->current()->id : false;
 	}
 
 	/**
 	 * Find member by phone
-	 * 
+	 *
 	 * @author Tomas Dulik, Ondřej Fibich
 	 * @return Mysql_Result
 	 */
@@ -1130,7 +1126,7 @@ class Member_Model extends ORM
 			JOIN contacts c ON users_contacts.contact_id = c.id
 			WHERE c.type = ? AND c.value = ?
 		", array(Contact_Model::TYPE_PHONE, $phone));
-		
+
 		return ($result && $result->count()) ? $result->current() : FALSE;
 	}
 
@@ -1179,30 +1175,30 @@ class Member_Model extends ORM
 				ORDER BY name
 		", User_Model::MAIN_USER);
 	}
-	
+
 	/**
 	 * Gets array of members for selectbox
-	 * 
+	 *
 	 * @return array[string]
 	 */
 	public function select_list_grouped($optgroup = TRUE)
 	{
 		$list = array();
-		
+
 		$assoc = ORM::factory('member', self::ASSOCIATION);
-		
+
 		if ($optgroup)
 			$list[__('Association')][self::ASSOCIATION] = $assoc->name . ' (ID '.self::ASSOCIATION.')';
 		else
 			$list[self::ASSOCIATION] = $assoc->name . ' (ID '.self::ASSOCIATION.')';
-		
+
 		$concat = "CONCAT(
 					IF(
 						CONCAT(users.name,' ',users.surname) = members.name,
 						CONCAT(users.surname,' ',users.name),
 						members.name
 					), ' (ID ',members.id,')')";
-		
+
 		if ($optgroup)
 		{
 			$list[__('Members')] = $assoc
@@ -1217,7 +1213,7 @@ class Member_Model extends ORM
 				->where('members.id !=', self::ASSOCIATION)
 				->select_list('member_id', $concat, array('surname' => 'ASC', 'users.name' => 'ASC'));
 		}
-		
+
 		return $list;
 	}
 
@@ -1237,7 +1233,7 @@ class Member_Model extends ORM
 					WHERE account_attribute_id = ? AND member_id = ?
 			", array($account_attribute_id, $this->id))->current();
 		}
-		
+
 		return false;
 	}
 
@@ -1268,7 +1264,7 @@ class Member_Model extends ORM
 					WHERE u.member_id = ? AND u.type = ?
 			", array($this->id, User_Model::MAIN_USER))->current()->login;
 		}
-		
+
 		return false;
 	}
 
@@ -1284,21 +1280,21 @@ class Member_Model extends ORM
 		{
 			$member_id = $this->id;
 		}
-		
+
 		$result = $this->db->query("
 				SELECT u.id
 				FROM users u
 				WHERE u.member_id = ? AND u.type = ?
 		", array($member_id, User_Model::MAIN_USER));
-		
+
 		if ($result->count())
 		{
 			return $result->current()->id;
 		}
-		
+
 		return NULL;
 	}
-	
+
 	/**
 	 * Gets all entrance and leaving dates
 	 *
@@ -1310,7 +1306,7 @@ class Member_Model extends ORM
 		$where = '';
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
-		
+
 		return $this->db->query("
 			SELECT date AS date, SUM(increase) AS increase, SUM(decrease) AS decrease
 			FROM
@@ -1334,11 +1330,11 @@ class Member_Model extends ORM
 			ORDER BY date
 		");
 	}
-	
+
 	/**
 	 * Deletes members accounts
 	 *
-	 * @param integer $member_id 
+	 * @param integer $member_id
 	 */
 	public function delete_accounts($member_id)
 	{
@@ -1346,10 +1342,10 @@ class Member_Model extends ORM
 				DELETE FROM accounts WHERE member_id = ?
 		", $member_id);
 	}
-	
+
 	/**
 	 * Deletes all devices and IP addresses of the given member or members
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 * @param integer|array $member_id	Member ID or multiple IDs
 	 */
@@ -1359,7 +1355,7 @@ class Member_Model extends ORM
 		{
 			$member_id = array($member_id);
 		}
-		
+
 		if (count($member_id) > 0)
 		{
 			$mids = implode(',', array_map('intval', $member_id));
@@ -1382,71 +1378,71 @@ class Member_Model extends ORM
 			");
 		}
 	}
-	
+
 	/**
 	 * Returns balance of current member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $member_id
-	 * @return integer 
+	 * @return integer
 	 */
 	public function get_balance ($member_id = NULL)
 	{
 		if (!$member_id || !is_numeric($member_id))
 			$member_id = $this->id;
-		
+
 		$account = ORM::factory('account')->where(array
 		(
 			'account_attribute_id' => Account_attribute_Model::CREDIT,
 			'member_id' => $member_id
 		))->find();
-		
+
 		if ($account && $account->id)
 			return $account->balance;
 		else
 			return 0;
 	}
-	
+
 	/**
 	 * Checks whether current member has membership interrupt in given date
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $date
 	 * @param integer $member_id
-	 * @return bool 
+	 * @return bool
 	 */
 	public function has_membership_interrupt ($date = NULL, $member_id = NULL)
 	{
 		if (!$date)
 			$date = date('Y-m-d');
-		
+
 		if (!$member_id || !is_numeric($member_id))
 			$member_id = $this->id;
-		
+
 		return ORM::factory('membership_interrupt')
 			->has_member_interrupt_in_date($member_id, $date);
 	}
 
 	/**
 	 * Has member activates a whitelist?
-	 * 
+	 *
 	 * @param integer $member_id [optional]
 	 */
 	public function has_whitelist($member_id = NULL)
 	{
 		if ($member_id === NULL)
 			$member_id = $this->id;
-		
+
 		$mw = new Members_whitelist_Model();
 		return $mw->is_whitelisted_now($member_id);
 	}
-	
+
 	/**
 	 * Reactivates (rechecks) system messages for current member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $member_id
-	 * @return bool 
+	 * @return bool
 	 */
 	public function reactivate_messages ($member_id = NULL)
 	{
@@ -1456,38 +1452,38 @@ class Member_Model extends ORM
 			$member = $this;
 		else
 			return false;
-		
+
 		// balance of member
 		$balance = $member->get_balance();
-		
+
 		// has membership interrupt in current date ?
 		$has_membership_interrupt = $member->has_membership_interrupt();
-		
+
 		// has member any active whitelist?
 		$is_whitelisted = $member->has_whitelist();
-		
+
 		// finds all ip addresses of member
 		$ip_addresses = ORM::factory('ip_address')
 				->get_ip_addresses_of_member($member->id);
-		
+
 		$messages_ip_addresses_model = new Messages_ip_addresses_Model();
 		$message_model = new Message_Model();
-		
+
 		// finds ids for system messages
-		
+
 		if (Settings::get('finance_enabled'))
 		{
 			$debtor_message_id = $message_model
 				->get_message_id_by_type(
 						Message_Model::DEBTOR_MESSAGE
 				);
-		
+
 			$payment_notice_message_id = $message_model
 				->get_message_id_by_type(
 						Message_Model::PAYMENT_NOTICE_MESSAGE
 				);
 		}
-		
+
 		if (Settings::get('membership_interrupt_enabled'))
 		{
 			$interrupt_membership_message_id = $message_model
@@ -1495,24 +1491,24 @@ class Member_Model extends ORM
 						Message_Model::INTERRUPTED_MEMBERSHIP_MESSAGE
 				);
 		}
-		
+
 		$connection_test_expired_id = $message_model
 				->get_message_id_by_type(
 						Message_Model::CONNECTION_TEST_EXPIRED
 				);
-		
+
 		$former_member_message_id = $message_model
 				->get_message_id_by_type(
 						Message_Model::FORMER_MEMBER_MESSAGE
 				);
-		
+
 		// deletes all redirections of member
 		foreach ($ip_addresses as $ip_address)
 		{
 			// deletes all system redirections of member
 			$messages_ip_addresses_model
 				->delete_all_system_redirections_of_ip_address($ip_address->id);
-			
+
 			// former member?
 			if ($member->type == Member_Model::TYPE_FORMER)
 			{
@@ -1520,10 +1516,10 @@ class Member_Model extends ORM
 					->add_redirection_to_ip_address(
 							$former_member_message_id, $ip_address->id, ''
 					);
-				
+
 				continue; // nothing more required
 			}
-			
+
 			// member has membership interrupt
 			if (Settings::get('membership_interrupt_enabled') &&
 				$has_membership_interrupt)
@@ -1532,20 +1528,20 @@ class Member_Model extends ORM
 					->add_redirection_to_ip_address(
 							$interrupt_membership_message_id, $ip_address->id, ''
 					);
-				
+
 				continue; // nothing more required
 			}
-			
+
 			// only delete all if whitelisted or member is applicant
 			if ($is_whitelisted)
 				continue;
-			
+
 			// applicant test connection
 			if ($member->type == Member_Model::TYPE_APPLICANT)
 			{
 				$actd = Settings::get('applicant_connection_test_duration');
 				$acf = $member->applicant_connected_from;
-				
+
 				if (!$member->registration && $actd &&
 					!empty($acf) && $acf != '0000-00-00' &&
 					((time() - strtotime($acf)) / 86400 > $actd))
@@ -1555,15 +1551,15 @@ class Member_Model extends ORM
 								$connection_test_expired_id, $ip_address->id, ''
 						);
 				}
-				
+
 				continue; // no other messages for applicants
 			}
-			
+
 			// variables
 			$idi = Settings::get('initial_debtor_immunity');
 			$ii = Settings::get('initial_immunity');
 			$ed_diff = (time() - strtotime($member->entrance_date)) / 86400;
-			
+
 			// member is debtor
 			if (Settings::get('finance_enabled') && !$has_membership_interrupt &&
 				$balance < Settings::get('debtor_boundary') &&
@@ -1574,7 +1570,7 @@ class Member_Model extends ORM
 							$debtor_message_id, $ip_address->id, ''
 					);
 			}
-			
+
 			// member is almost debtor
 			if (Settings::get('finance_enabled') && !$has_membership_interrupt &&
 				$balance < Settings::get('payment_notice_boundary') && (
@@ -1588,16 +1584,16 @@ class Member_Model extends ORM
 					);
 			}
 		}
-		
+
 		return true;
 	}
-	
+
 	/**
 	 * Updates state of members registrations
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param array $ids
-	 * @param array $registrations 
+	 * @param array $registrations
 	 */
 	public function update_member_registrations ($ids = array(), $registrations = array())
 	{
@@ -1608,11 +1604,11 @@ class Member_Model extends ORM
 			",array(isset($registrations[$id]), $id));
 		}
 	}
-	
+
 	/**
 	 * Adds today former members (members that have set leaving date that is less
 	 * or equal than today and their type is not former).
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 */
 	public function add_today_former_members()
@@ -1623,10 +1619,10 @@ class Member_Model extends ORM
 				AND leaving_date <> '0000-00-00'
 		", self::TYPE_FORMER, self::TYPE_FORMER, date('Y-m-d'));
 	}
-	
+
 	/**
 	 * Returns members with set-up qos ceil or rate
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @return MySQL Result
 	 */
@@ -1639,10 +1635,10 @@ class Member_Model extends ORM
 			ORDER BY m.id
 		");
 	}
-	
+
 	/**
 	 * Returns today former members (for auto notification)
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 * @return Database_Result
 	 */
@@ -1662,10 +1658,10 @@ class Member_Model extends ORM
 			GROUP BY m.id
 		", date('Y-m-d'));
 	}
-	
+
 	/**
 	 * Returns all former members (for auto redirection)
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 * @return Database_Result
 	 */
@@ -1685,10 +1681,10 @@ class Member_Model extends ORM
 			GROUP BY m.id
 		", self::TYPE_FORMER);
 	}
-	
+
 	/**
 	 * Returns all interrupted members (for auto redirection)
-	 * 
+	 *
 	 * @author Ondrej Fibich
 	 * @param string $date Date in format Y-m-d [optional]
 	 * @param integer $operation Operation [optional]
@@ -1703,9 +1699,9 @@ class Member_Model extends ORM
 		{
 			$date = date('Y-m-d');
 		}
-		
+
 		$op = '';
-		
+
 		// select op
 		switch ($operation)
 		{
@@ -1719,7 +1715,7 @@ class Member_Model extends ORM
 				$op = "BETWEEN mf.activation_date AND mf.deactivation_date";
 				break;
 		}
-		
+
 		return $this->db->query("
 			SELECT mi.member_id, w.whitelisted
 			FROM membership_interrupts mi
@@ -1735,10 +1731,10 @@ class Member_Model extends ORM
 			GROUP BY mi.member_id
 		", $date);
 	}
-	
+
 	/**
 	 * Returns all former members without debt (used to membership transfer)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @return Database_Result
 	 */
@@ -1751,10 +1747,10 @@ class Member_Model extends ORM
 			WHERE m.type = ? AND a.balance >= 0
 		", self::TYPE_FORMER);
 	}
-	
+
 	/**
 	 * Return credit account of member
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $member_id
 	 * @return type
@@ -1763,9 +1759,9 @@ class Member_Model extends ORM
 	{
 		if (!$member_id && $this)
 			$member_id = $this->id;
-		
+
 		$account_model = new Account_Model();
-		
+
 		return $account_model->get_account_by_account_attribute_and_member(
 			Account_attribute_Model::CREDIT, $member_id
 		);

@@ -47,6 +47,7 @@ class Street_Model extends ORM
 			WHERE town_id = ? AND LOWER(street) = ?
 		", $town_id, strtolower($street));
 		
+                
 		if (count($streets) == 0)
 		{
 			$this->clear();
@@ -55,9 +56,9 @@ class Street_Model extends ORM
 			$this->save();
 			return $this;
 		}
-		else if (count($streets) == 1)
+		else if (count($streets) > 0)
 		{
-			return $streets->current();
+			return $streets[0];
 		}
 		else
 		{

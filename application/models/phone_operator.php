@@ -53,13 +53,14 @@ class Phone_operator_Model extends ORM
 		
 		// trim number
 		$number = trim($phone_number);
-		
+
+                
 		// valid number?
 		if (empty($number) || !is_numeric($number))
 		{
 			return FALSE;
 		}
-		
+
 		// find country
 		if (($country = $country_m->find_phone_country($number)) == FALSE)
 		{

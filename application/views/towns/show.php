@@ -24,6 +24,10 @@ if ($this->acl_check_edit('Address_points_Controller', 'town'))
 		<td><?php echo $town->zip_code ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('post office') ?></th>
+		<td><?php echo $town->post_office ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Count of address points') ?></th>
 		<td><?php echo $count_address_points ?></td>
 	</tr>

@@ -58,6 +58,12 @@
 		<th><?php echo __('State') ?></th>
 		<td><?php callback::sms_state($sms_message, null) ?></td>
 	</tr>
+        <?php if ($sms_message->state == Sms_message_Model::SENT_DELIVERED): ?>
+	<tr>
+		<th><?php echo __('Delivery date') ?></th>
+		<td><?= $sms_message->delivered_date ?></td>
+	</tr>
+        <?php endif ?>
 	<?php if ($sms_message->state == Sms_message_Model::SENT_FAILED): ?>
 	<tr>
 		<th><?php echo __('Error message') ?></th>

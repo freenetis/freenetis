@@ -291,3 +291,9 @@
 <?php echo form::close() ?>
 <br />
 <?php echo $grid ?>
+
+<div class="clear"></div>
+<br /><br />
+<h3><?= __('Invoice notifications') ?></h3><br />
+
+<?= $notifications_grid ?>

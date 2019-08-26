@@ -174,9 +174,9 @@
 								<td class="customer">
 									<p><?php echo __('Customer') ?>:</p>
 									<b>
-										<?php echo $invoice->partner_company ?><br>
-										<?php echo $invoice->partner_name ?><br>
-										<?php echo $invoice->partner_street ?> <?php echo $invoice->partner_street_number ?><br>
+										<?php echo trim($invoice->partner_company) ?><br>
+										<?php echo trim($invoice->partner_name) ?><br>
+										<?= $invoice->partner_street?> <?php echo $invoice->partner_street_number ?><br>
 										<?php echo $invoice->partner_town ?>, <?php echo $invoice->partner_zip_code ?>
 									</b>
 									<br>

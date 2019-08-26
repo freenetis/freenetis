@@ -245,6 +245,44 @@ class callback
 		}
 	}
 
+        
+        
+        /**
+	 * Callback for debt.
+	 *
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function debt_field($item, $name)
+	{
+                
+                $debt = $item->$name;
+
+		$debt = number_format($debt, 2, ',', ' ') . ' ';
+		$debt = str_replace(' ', '&nbsp;', $debt);
+
+		// has currency?
+		if (property_exists($item, 'currency'))
+		{
+			$debt .= __($item->currency);
+		}
+		// default currency
+		else
+		{
+			$debt .= __(Settings::get('currency'));
+		}
+                
+                if ($debt == 0)
+			echo '<span style="color: green">' .
+					$debt . '</span>';
+                else
+                        echo '<span style="color: red">' .
+					$debt . '</span>';
+
+	}
+        
+        
 	/**
 	 * Prints value only if it is not empty, else prints dash (or given string)
 	 *
@@ -1258,11 +1296,11 @@ class callback
 	 */
 	public static function invoice_status_field ($item, $name)
 	{
-		if ($item->$name == Invoice_Model::STATUS_PAID)
+		if ($item->$name == Invoice_Model::STATUS_SENT)
 			echo '<span style="color: green">' .
 					Invoice_Model::get_status($item->$name) . '</span>';
 		else
-			echo '<span style="color: red">' .
+			echo '<span style="color: blue">' .
 					Invoice_Model::get_status($item->$name) . '</span>';
 
 	}
@@ -2527,7 +2565,7 @@ class callback
 		{
 			if ($item->state == Sms_message_Model::SENT_OK)
 			{
-				echo '<div style="color:green;">' . __('Sent') . '</div>';
+				echo '<div style="color:blue;">' . __('Sent') . '</div>';
 			}
 			elseif ($item->state == Sms_message_Model::SENT_UNSENT)
 			{
@@ -2540,6 +2578,10 @@ class callback
 			elseif ($item->state == Sms_message_Model::SENT_FAILED)
 			{
 				echo '<b style="color:red;">' . __('Failed') . '</b>';
+			}
+			elseif ($item->state == Sms_message_Model::SENT_DELIVERED)
+			{
+				echo '<b style="color:green;">' . __('Delivered') . '</b>';
 			}
 		}
 	}

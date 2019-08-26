@@ -769,10 +769,11 @@ class Export_Controller extends Controller
 	 */
 	public function invoice_pxml($invoice_id = null)
 	{
+            
 		//access rights
 		if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
 			Controller::error(ACCESS);
-
+                
 		//export one invoice or filtered selection
 		if(!empty($invoice_id) && is_numeric($invoice_id))
 			$filter = 'iv.id = ' . $invoice_id;
@@ -788,12 +789,15 @@ class Export_Controller extends Controller
 		try
 		{
 			$invoices = $invoice_model->get_all_invoices_export($filter);
+                        
 		}
 		catch (Exception $e)
 		{
 			Controller::error(RECORD);
 		}
 
+                
+                
 		//no invoices selected
 		if ($invoices->count() == 0) {
 			status::error('Invalid data - no data available');
@@ -1274,16 +1278,16 @@ class Export_Controller extends Controller
 	 * @return string
 	 */
 	public static function invoice_pdf_as_string($invoice)
-	{
+	{   
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
 
 		// include QR code library
 		require_once(APPPATH.'vendors/phpqrcode/qrlib.php');
-
+                
 		// get HTML content
 		$view = self::get_invoice_html($invoice);
-
+                
 		if (Settings::get('qrcode_enabled'))
 		{
 			$spayd = money::spayd (

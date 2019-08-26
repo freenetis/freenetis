@@ -47,6 +47,12 @@ else
 			<td><?php echo $address_point->street_number ?></td>
 		</tr>
 	<?php endif; ?>
+	<?php if (!empty($address_point->dwelling_count)): ?>
+		<tr>
+			<th><?php echo __('Dwelling count') ?></th>
+			<td><?php echo $address_point->dwelling_count ?></td>
+		</tr>
+	<?php endif; ?>
 	<?php if (!empty($gps)): ?>
 		<tr>
 			<th><?php echo __('GPS') ?></th>

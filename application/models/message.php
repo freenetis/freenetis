@@ -145,10 +145,11 @@ class Message_Model extends ORM
 	/**
 	 * notification messages for not paying invoices
 	 */
-	const NOT_PAID_1_MESSAGE											= 21;
-	const NOT_PAID_2_MESSAGE											= 22;
-	const NOT_PAID_3_MESSAGE											= 23;
-	const NOT_PAID_4_MESSAGE											= 24;
+	const NOT_PAID_1_MESSAGE											= 25;
+	const NOT_PAID_2_MESSAGE											= 26;
+	const NOT_PAID_3_MESSAGE											= 27;
+	const NOT_PAID_4_MESSAGE											= 28;
+	const NOT_PAID_5_MESSAGE											= 29;
 
 	// self-cancel constants
 
@@ -1261,6 +1262,7 @@ class Message_Model extends ORM
 	public static function send_sms_message(
 			Message_Model $message, $receiver_number, $object = NULL, $user_id = NULL)
 	{
+            
 		// param check
 		if (!$message->id)
 		{
@@ -1273,19 +1275,17 @@ class Message_Model extends ORM
 			throw new Exception('SMS are not enabled');
 		}
 
-		// preparations
+                // preparations
 		$datetime = date('Y-m-d H:i:s');
 		$user_id = (intval($user_id)) ? intval($user_id) : 'NULL';
 
 		// if SMS enabled, is any active SMS driver
 		// SMS sender number is set and SMS default driver is set
 		if (!Sms::enabled() ||
-			!Sms::has_active_driver() ||
-			!Settings::get('sms_driver'))
+			!Sms::has_active_driver())
 		{
-			return FALSE;
+       			return false;
 		}
-
 		// text of message
 		$text = $message->sms_text;
 
@@ -1295,8 +1295,7 @@ class Message_Model extends ORM
 		}
 
 		// if empty message or invalid number for sending SMS do not send
-		if (empty($text) ||
-			!Phone_operator_Model::is_sms_enabled_for($receiver_number))
+		if (empty($text))
 		{
 			return FALSE;
 		}
@@ -1311,7 +1310,7 @@ class Message_Model extends ORM
 
 			$receiver = ORM::factory('user')
 				->get_user_by_phone_number($receiver_number);
-
+                        
 			$sms->receiver_id = $receiver ? $receiver->id : NULL;
 			$sms->user_id = $user_id;
 			$sms->sms_message_id = NULL;
@@ -1322,7 +1321,7 @@ class Message_Model extends ORM
 			$sms->driver = Settings::get('sms_driver');
 			$sms->type = Sms_message_Model::SENT;
 			$sms->state = Sms_message_Model::SENT_UNSENT;
-			$sms->save_throwable();
+                        $sms->save_throwable();
 
 			$sms->transaction_commit();
 		}

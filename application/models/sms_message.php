@@ -57,6 +57,8 @@ class Sms_message_Model extends ORM
 	const SENT_FAILED = 5;
 	/** State of sended SMS: SMS is queued */
 	const SENT_QUEUED = 6;
+	/** State of sended SMS: SMS was delivered */
+	const SENT_DELIVERED = 7;
 
 	protected $belongs_to = array
 	(
@@ -91,10 +93,11 @@ class Sms_message_Model extends ORM
 		),
 		self::SENT => array
 		(
+                        self::SENT_DELIVERED		=> 'Delivered',
 			self::SENT_OK			=> 'Sent',
 			self::SENT_UNSENT		=> 'Unsent',
 			self::SENT_QUEUED		=> 'In queue',
-			self::SENT_FAILED		=> 'Failed',
+			self::SENT_FAILED		=> 'Failed'
 		),
 	);
 
@@ -218,6 +221,20 @@ class Sms_message_Model extends ORM
 			->get_all_sms_messages(NULL, NULL, NULL, NULL, $filter_sql)
 			->count();
 	}
+        
+        
+        /**
+	 * Returns messages for checking report status
+	 *
+	 * @author Jakub Juračka
+	 */
+	public function get_sms_for_reportcheck()
+	{
+		return $this->db->query('SELECT * FROM sms_messages'
+                                        . ' WHERE type = ? AND state = ? AND DATEDIFF(CURRENT_TIMESTAMP(), `send_date`) < ?'
+                                        . ' LIMIT 10', array(Sms_message_Model::SENT, Sms_message_Model::SENT_OK, 2));
+	}
+        
 
 	/**
 	 * Gets all unread SMS messages

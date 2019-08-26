@@ -1849,8 +1849,9 @@ class ORM_Core {
 	{
 		return array_key_exists($property, $this->object);
 	}
-	
-	/**
+        
+        
+        /**
 	 * Check if column is in table
 	 * 
 	 * @author Ondřej Fibich

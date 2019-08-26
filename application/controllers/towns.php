@@ -57,7 +57,7 @@ class Towns_Controller extends Controller
 			$limit_results = (int) $this->input->post('record_per_page');
 
 		// parameters control
-		$allowed_order_type = array('id', 'town', 'quarter', 'zip_code');
+		$allowed_order_type = array('id', 'town_code', 'town', 'quarter', 'zip_code', 'post_office');
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'id';
@@ -101,6 +101,9 @@ class Towns_Controller extends Controller
 		$grid->order_field('id')
 				->label('ID');
 		
+		$grid->order_field('town_code')
+				->label(__('Town code'));
+                
 		$grid->order_field('town')
 				->label(__('Town'));
 		
@@ -109,6 +112,9 @@ class Towns_Controller extends Controller
 		
 		$grid->order_field('zip_code')
 				->label(__('zip code'));
+                
+		$grid->order_field('post_office')
+				->label(__('post office'));
 		
 		$actions = $grid->grouped_action_field();
 
@@ -316,11 +322,15 @@ class Towns_Controller extends Controller
 		// creates new form
 		$form = new Forge('towns/edit/' . $town_id);
 
+		$form->input('town_code')
+				->label(__('Town code') . ':')
+				->rules('length[1,50]|valid_numeric')
+				->value($town->town_code);
+                
 		$form->input('town')
 				->label(__('Town') . ':')
 				->rules('required|length[1,50]')
-				->value($town->town)
-				->callback(array($this, 'check_town'));
+				->value($town->town);
 		
 		$form->input('quarter')
 				->label(__('Quarter') . ':')
@@ -331,6 +341,10 @@ class Towns_Controller extends Controller
 				->label(__('Zip code') . ':')
 				->rules('required|length[5,5]|valid_numeric')
 				->value($town->zip_code);
+                
+		$form->input('post_office')
+				->label(__('post office') . ':')
+				->value($town->post_office);
 
 		$form->submit('Edit');
 
@@ -341,8 +355,10 @@ class Towns_Controller extends Controller
 
 			$town = new Town_Model($town_id);
 			$town->town = $form_data["town"];
+			$town->town_code = $form_data["town_code"];
 			$town->quarter = $form_data["quarter"];
 			$town->zip_code = $form_data["zip_code"];
+			$town->post_office = $form_data["post_office"];
 
 			// success
 			if ($town->save())

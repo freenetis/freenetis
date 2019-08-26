@@ -135,7 +135,7 @@ class Town_Model extends ORM
 		}
 		// query
 		return $this->db->query("
-				SELECT t.id, t.town, t.quarter, t.zip_code
+				SELECT t.id, t.town_code, t.town, t.quarter, t.zip_code, t.post_office
 				FROM towns t
 				ORDER BY $order_by $order_by_direction
 				LIMIT ".intval($limit_from).", ".intval($limit_results)."

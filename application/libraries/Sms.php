@@ -50,28 +50,28 @@ abstract class Sms
 			'id'				=> self::SOUNDWINV100,
 			'name'				=> 'Soundwin V100',
 			'class'				=> 'Soudvinv100',
-			'description'		=> 'GMS',
+			'description'                   => 'GMS',
 			'help'				=> 'sms_driver_soudvinv100',
-			'test_mode_enabled'	=> FALSE,
+			'test_mode_enabled'             => FALSE,
 		),
 		'KLIKNIAVOLEJ' => array
 		(
 			'id'				=> self::KLIKNIAVOLEJ,
 			'name'				=> 'KlikniaVolej.cz',
 			'class'				=> 'Klikniavolej',
-			'description'		=> 'SMS',
+			'description'                   => 'SMS',
 			'hostname'			=> 'kavremote.mobil.cz:80',
 			'help'				=> 'sms_driver_klikniavolej',
-			'test_mode_enabled'	=> TRUE,
+			'test_mode_enabled'             => TRUE,
 		),
 		'SMSGW' => array
 		(
 			'id'				=> self::SMSGW,
 			'name'				=> 'SMS GW',
 			'class'				=> 'Smsgw',
-			'description'		=> 'SMS',
+			'description'                   => 'SMS',
 			'help'				=> 'sms_driver_smsgw',
-			'test_mode_enabled'	=> FALSE,
+			'test_mode_enabled'             => FALSE,
 		),
 	);
 
@@ -351,5 +351,11 @@ abstract class Sms
 	 * @return boolean		FALSE on error TRUE on success
 	 */
 	abstract public function receive();
-
+        
+        /**
+	 * Checking SMS delivery
+	 *
+         * @var integer $message_id
+	 */
+        abstract public function check_delivery($message_id);
 }

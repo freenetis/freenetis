@@ -1828,6 +1828,7 @@ class Notifications_Controller extends Controller
 
 		if (!isset($_POST) || !isset($_POST['ids']))
 		{
+                        
 			$filter_form = Invoices_Controller::create_filter_form();
 
 			$total_invoices = $invoice_model->count_all_invoices(
@@ -1862,6 +1863,9 @@ class Notifications_Controller extends Controller
 
 			$grid->Field('date_due')
 				->label('Due date');
+                        
+			$grid->Field('date_pay')
+				->label('Date of payment');
 
 			$grid->callback_field('price')
 				->callback('callback::money');
@@ -1869,6 +1873,11 @@ class Notifications_Controller extends Controller
 			$grid->callback_field('price_vat')
 				->label('price vat')
 				->callback('callback::money', 'round');
+                        
+                        $grid->callback_field('debt')
+                                ->label('debt')
+                                ->class('center')
+                                ->callback("debt_field");
 
 			$grid->Field('notification_count')
 				->label('Not paid notifications');

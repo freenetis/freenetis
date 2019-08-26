@@ -15,7 +15,7 @@
  * SMS driver for SMS GW
  *
  * @see https://gitlab.slavicin.unart.cz/unart/smsgw
- * @author Michal Kliment
+ * @authors Michal Kliment, Jakub Juračka
  */
 class Sms_Smsgw extends Sms
 {
@@ -41,14 +41,14 @@ class Sms_Smsgw extends Sms
 	 * @return bool
 	 */
 	public function test_conn()
-    {
-        $this->curl->set_credentials($this->user, $this->password);
+        {
+            $this->curl->set_credentials($this->user, $this->password);
 
-        $this->curl->set_headers(array('Content-Type: application/json'));
+            $this->curl->set_headers(array('Content-Type: application/json'));
 
-        if ($this->curl->fetch_url('http://'.$this->hostname.'inbox') === FALSE)
-            throw new Exception ('Cannot connect to SMS GW');
-    }
+            if ($this->curl->fetch_url('http://'.$this->hostname.'test') === FALSE)
+                throw new Exception ('Cannot connect to SMS GW');
+        }
 
 	/**
 	 * Try to send SMS messages
@@ -59,28 +59,64 @@ class Sms_Smsgw extends Sms
 	 * @return boolean			FALSE on error TRUE on success
 	 */
 	public function send($recipient, $message)
-    {
-        $data = array
-        (
-            'sender' => $this->phone_number,
-            'recipient' => $recipient,
-        	'text' => $message,
-            'coding' => $this->unicode ? 1 : 0
-        );
-
-        $result = $this->request(self::METHOD_POST, 'outbox', $data, TRUE);
-
-        if (!preg_match(
-            '/^.*Location: [\D\/]+(?P<id>[\d]+).*$/m',
-            $result,
-            $matches
-        ))
         {
-            throw new Exception('Cannot find ID of message.');
-        }
+                $data = array
+                (
+                    'sender' => $this->phone_number,
+                    'number' => $recipient,
+                    'text' => $message,
+                    'coding' => $this->unicode ? 1 : 0
+                );
 
-        return $this->get_sent($matches['id']);
-    }
+                $result = $this->request(self::METHOD_POST, 'outbox', $data);
+
+                $message = json_decode($result);
+
+                return (object) array
+                (
+                    'id' => $message->id,
+                    'sender' => '770111465',
+                    'status' => $message->status,
+                    'recipient' => str_replace('+', '', $message->number),
+                    'parts' => 1,
+                    'billed' => NULL,
+                    'sent' => $message->sent
+                );
+        }
+        
+        /**
+	 * Checking delivery status
+	 *
+	 * 
+	 * @param int $message_id
+         *           
+         * @author Jakub Juračka
+	 */
+        public function check_delivery($message_id)
+        {
+                $result = $this->request(self::METHOD_GET, 'outbox/' . $message_id);
+                
+                $message = json_decode($result);
+                
+                if($message === NULL)
+                {
+                    return (object) array
+                    (
+                        'id' => $message_id,
+                        'status' => 0
+                    );
+                }
+                
+                return (object) array
+                (
+                    'id' => $message[0]->id,
+                    'status' => $message[0]->status
+                );
+        }
+    
+    
+    
+    
 
     /**
 	 * Returns info about sent messages
@@ -119,12 +155,10 @@ class Sms_Smsgw extends Sms
 	 */
 	public function receive()
     {
+            
         $this->test_conn();
 
-        $result = $this->request(self::METHOD_GET, 'inbox', array
-        (
-            'state' => 0
-        ));
+        $result = $this->request(self::METHOD_GET, 'inbox');
 
         $data = json_decode($result);
 
@@ -136,15 +170,12 @@ class Sms_Smsgw extends Sms
             {
                 $messages[] = (object) array
                 (
-                    'id' => $message->id,
                     'sender' => str_replace('+', '', $message->sender),
                     'recipient' => str_replace('+', '', $message->recipient),
                     'date' => $message->datetime,
                     'text' => $message->text,
                     'parts' => $message->parts,
                 );
-
-                $this->request(self::METHOD_GET, 'inbox/read/' . $message->id);
             }
         }
 

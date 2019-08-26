@@ -195,7 +195,9 @@ class View {
 	 * @return  void      if print is TRUE
 	 */
 	public function render($print = FALSE, $renderer = FALSE)
-	{
+	{   
+                //throw new Exception(array($print? 1 : 0));
+            
 		if (is_string($this->kohana_filetype))
 		{
 			// Merge global and local data, local overrides global with the same name
@@ -209,7 +211,6 @@ class View {
 				// Pass the output through the user defined renderer
 				$output = call_user_func($renderer, $output);
 			}
-
 			if ($print == TRUE)
 			{
 				// Display the output

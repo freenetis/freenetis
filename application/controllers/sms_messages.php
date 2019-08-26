@@ -71,7 +71,7 @@ class Sms_messages_Controller extends Controller
 	    $allowed_order_type = array
 		(
 			'id', 'sender_id', 'receiver_id', 'send_date', 'text', 'type',
-			'state', 'parts', 'billed'
+			'state'
 		);
 
 	    if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -163,6 +163,10 @@ class Sms_messages_Controller extends Controller
 
 	    $grid->order_callback_field('send_date')
 				->callback('callback::datetime');
+            
+	    $grid->order_callback_field('delivered_date')
+                                ->label("delivery date")
+				->callback('callback::datetime');
 
 	    $grid->order_callback_field('text')
 				->callback('callback::limited_text');
@@ -174,13 +178,6 @@ class Sms_messages_Controller extends Controller
 	    $grid->order_callback_field('state')
 				->callback('callback::sms_state');
 
-		$grid->order_field('parts')
-				->label('Count of parts')
-				->class('center');
-
-		$grid->order_callback_field('billed')
-				->callback('money')
-				->class('center');
 
 		$actions = $grid->grouped_action_field();
 

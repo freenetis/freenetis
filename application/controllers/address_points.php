@@ -108,6 +108,9 @@ class Address_points_Controller extends Controller
 		
 		$filter_form->add('items_count')
 			->type('number');
+                
+		$filter_form->add('dwelling_count')
+			->type('number');
 		
 
 		$address_point_model = new Address_point_Model();
@@ -152,6 +155,9 @@ class Address_points_Controller extends Controller
 				'address_points/autocomplete_gps',
 				__('Automatically fill in GPS coordinates')
 		);
+                
+                $grid->add_new_button('address_points/update_address_points', __('Update address points'));
+                
 		
 		/*$grid->add_new_button(
 				'address_points/import',
@@ -184,7 +190,9 @@ class Address_points_Controller extends Controller
 		
 		$grid->order_callback_field('items_count')
 				->callback('callback::items_count_field');
-
+                
+		$grid->order_callback_field('dwelling_count');
+                
 		$actions = $grid->grouped_action_field();
 		
 		if ($this->acl_check_view(get_class($this), 'address_point'))
@@ -350,10 +358,267 @@ class Address_points_Controller extends Controller
 		$view->content->gps = $gps;
 		$view->content->gpsx = !empty($gps) ? $gps_result->gpsx : '';
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
-        $view->content->lang = Config::get('lang');
+                $view->content->lang = Config::get('lang');
 		$view->render(TRUE);
 	}
 
+        
+        
+        /**
+	 * Importer for adding and updating address points
+	 * 
+	 * @author Jakub Juračka
+	 */
+        public function update_address_points()
+        {
+            $formats = array
+                (
+                    'csv' => array
+                    (
+                        'name'                      => 'CSV format',
+                        'encoding'                  => 'WINDOWS-1250',
+                        'adm_code'                  => 'Kód ADM',
+                        'so_type'                   => 'Typ SO',
+                        'city_code'                 => 'Kód obce',
+                        'city_name'                 => 'Název obce',
+                        'city_part_code'            => 'Kód části obce',
+                        'city_part_name'            => 'Název části obce',
+                        'street_name'               => 'Název ulice',
+                        'street_number'             => 'Číslo domovní',
+                        'post_code'                 => 'PSČ',
+                        'geo_Y'                     => 'Souřadnice Y',
+                        'geo_X'                     => 'Souřadnice X' 
+                    )
+                );
+                $format = $formats['csv'];
+                        
+                $address_point_model = new Address_point_Model();
+
+                try
+                {
+                        $folder = 'temp_files/';
+
+                        $towns_codes = $address_point_model->get_town_codes();
+                        $town_code_dates = array();
+
+                        //Getting ZIPs and unziping data
+                        foreach($towns_codes as $town_code)
+                        {
+                                $url = 'http://vdp.cuzk.cz/vymenny_format/csv/'; //20190731_OB_585751_ADR.csv.zip
+                                $suffix = '.csv.zip';
+
+                                $month_minus = -1;
+                                $date = date('Ymt', strtotime($month_minus . " month"));
+
+
+                                $file_url = $url . $date . '_OB_' . $town_code->town_code . '_ADR' . $suffix;
+
+                                //Find last updated file
+                                while(!$handle = @fopen($file_url, 'r') || $month_minus > -3)
+                                {
+                                        $month_minus--;
+                                        $date = date('Ymt', strtotime($month_minus . " month"));
+                                }
+
+                                if($month_minus < -2)
+                                        continue;
+
+                                $town_code_dates[$town_code->town_code] = $date;
+
+                                //Creating temporary .zip file
+                                $file = fopen('temp_files/temp_zip.zip', 'w+'); 
+
+                                flock($file, LOCK_EX);
+
+                                fwrite($file, file_get_contents($file_url));
+                                $zip_model = new ZipArchive();
+                                $content = $zip_model->open('temp_files/temp_zip.zip');
+
+                                if($content == TRUE)
+                                {
+                                    $zip_model->extractTo('temp_files/');
+                                    $zip_model->close();
+                                }
+
+                                fclose($file);
+                                unlink('temp_files/temp_zip.zip');
+                        }
+
+
+                        $address_point_model->transaction_start();
+
+                        //Delete old ADMs - used for recognizing old APs
+                        $address_point_model->delete_old_adms();
+
+                        //Processing data
+                        foreach($towns_codes as $town_code)
+                        {
+                                //Load file content a proccess data
+                                $file_name = $folder . $town_code_dates[$town_code->town_code] . '_OB_' . $town_code->town_code . '_ADR.csv' ;
+                                $data = explode("\n", iconv($format['encoding'], 'UTF-8', file_get_contents($file_name)));
+
+                                $columns = explode(";", array_shift($data));
+
+                                $columns = array_map(
+                                        "trim",
+                                        $columns,
+                                        array_fill(0, count($columns), '"')
+                                );
+
+                                $indexes = array
+                                        (
+                                            'adm_code'          => arr::search($format['adm_code'], $columns),
+                                            'so_type'          => arr::search($format['so_type'], $columns),
+                                            'city_code'         => arr::search($format['city_code'], $columns),
+                                            'city_name'         => arr::search($format['city_name'], $columns),
+                                            'city_part_code'    => arr::search($format['city_part_code'], $columns),
+                                            'city_part_name'    => arr::search($format['city_part_name'], $columns),
+                                            'street_name'       => arr::search($format['street_name'], $columns),
+                                            'street_number'     => arr::search($format['street_number'], $columns),
+                                            'post_code'         => arr::search($format['post_code'], $columns),
+                                            'geo_Y'             => arr::search($format['geo_Y'], $columns),
+                                            'geo_X'             => arr::search($format['geo_X'], $columns)
+                                        );
+
+
+                                //Check indexes validity
+                                foreach ($indexes as $key => $index)
+                                        if ($index == -1)
+                                                throw new Exception ('Invalid column name %s', array($key));
+
+
+                                $towns_all = ORM::factory('town')->find_all();
+                                //Works olny for czech republic
+                                $country_id = ORM::factory('country')->where('country_code', '420')->find()->id;
+
+                                $street_model = new Street_Model();
+
+                                //Proccess rows
+                                foreach ($data as $line)
+                                {   
+
+                                        $values = explode(";", $line);
+
+                                        if(!isset($values[$indexes['city_name']]))
+                                            continue;
+
+                                        //Get data
+                                        $adm = trim($values[$indexes['adm_code']], '"');
+                                        $so = trim($values[$indexes['so_type']], '"');
+                                        $city_code = trim($values[$indexes['city_code']], '"');
+                                        $city_name = trim($values[$indexes['city_name']], '"');
+                                        $city_part_code = trim($values[$indexes['city_part_code']], '"');
+                                        $city_part_name = trim($values[$indexes['city_part_name']], '"');
+                                        $street_name = trim($values[$indexes['street_name']], '"');
+                                        $street_number = trim($values[$indexes['street_number']], '"');
+                                        $zip_code = trim($values[$indexes['post_code']], '"');
+                                        $geo_Y = trim($values[$indexes['geo_Y']], '"');
+                                        $geo_X = trim($values[$indexes['geo_X']], '"');
+
+                                        //Proccess GEO data
+                                        $gpsx = doubleval($geo_X);
+                                        $gpsy = doubleval($geo_Y);
+
+                                        $coordinates = $address_point_model->convert_coordinates_JTSK_TO_WGS84($gpsx, $gpsy);
+
+
+                                        $town = ORM::factory('town')->where(array
+                                                (
+                                                    'town' => $city_name,
+                                                    'quarter' => $city_part_name
+                                                ))
+                                                ->find();
+
+                                        if(!$town->id)
+                                                continue;
+
+                                        if($street_name != '')
+                                        {
+                                                $street = $street_model->get_street($street_name, $town->id);
+
+                                                if(!$street->id)
+                                                {
+                                                        $street = new Street_Model();
+                                                        $street->town_id = $town->id;
+                                                        $street->street = $street_name;
+
+                                                        $street->save_throwable();
+                                                }
+                                        }
+
+                                        $street = $street_name == '' ? NULL : $street->id;
+
+                                        //try to find by GPS coords
+                                        if($so != 'č.p.')
+                                        {
+                                                $address_point = $address_point_model->get_address_point_by_gps(
+                                                            $coordinates['x'], 
+                                                            $coordinates['y']);
+                                        }
+
+                                        else
+                                        {
+                                                $address_point = $address_point_model->get_address_point(
+                                                                    $country_id, 
+                                                                    $town->id, 
+                                                                    $street, 
+                                                                    $street_number);
+                                        }    
+
+                                        //Found? Then update data.
+                                        if($address_point->id)
+                                        {
+                                                $address_point_model->update_data(
+                                                            $address_point->id, 
+                                                            $coordinates['x'], 
+                                                            $coordinates['y'], 
+                                                            $adm);
+                                        }
+
+                                        //else add new record
+                                        elseif($so == 'č.p.')
+                                        {
+                                                $address_point = new Address_point_Model();
+
+                                                $address_point->country_id = $country_id;
+                                                $address_point->town_id = $town->id;
+                                                $address_point->street_id = $street;                                                
+                                                $address_point->street_number = $street_number;
+                                                $address_point->adm_code = $adm;
+
+                                                $address_point->save_throwable();
+
+                                                $address_point_model->update_gps_coordinates(
+                                                            $address_point->id, 
+                                                            $coordinates['x'], 
+                                                            $coordinates['y']);
+                                        }
+                                }
+                                unlink($file_name);
+                        }
+
+                        $address_point_model->transaction_commit();
+                        status::success('Address points has been successfully updated.');
+                }
+                catch (Exception $e)
+                {
+                        $address_point_model->transaction_rollback();
+                        status::error('Something went wrong while uploading.', $e);
+                }
+
+                $this->redirect('show_all');
+        }
+        
+        
+        public function rewrite_table()
+        {   
+                //Get all quarters
+                $addres_point_model = new Address_point_Model();
+                $addres_point_model->rewrite_table();
+        }
+        
+        
+        
 	/**
 	 * Function allow to add address point.
 	 * 
@@ -551,32 +816,39 @@ class Address_points_Controller extends Controller
 		$form->input('name')
 				->label(__('Name').': '.help::hint('address_point_name'))
 				->value($ap->name);
+                
+		$form->input('adm_code')
+				->label(__('ADM code').': ')
+                                ->rules('valid_numeric')
+				->value($ap->adm_code);
 
 		$form->dropdown('country_id')
 				->label('Country')
 				->options($arr_countries)
 				->selected($ap->country_id)
-				->disabled('disabled')
 				->style('width:200px');
 		
 		$form->dropdown('street_id')
 				->label('Street')
 				->options($arr_streets)
 				->selected($ap->street_id)
-				->disabled('disabled')
 				->style('width:200px');
 		
 		$form->input('street_number')
 				->label('Street number')
 				->value($ap->street_number)
-				->disabled('disabled')
 				->style('width:200px');
 		
 		$form->dropdown('town_id')
 				->label('Town')
 				->options($arr_towns)
 				->selected($ap->town_id)
-				->disabled('disabled')
+				->style('width:200px');
+                
+		$form->input('dwelling_count')
+				->label('Dwelling count')
+                                ->value($ap->dwelling_count)
+                                ->rules('required|valid_numeric')
 				->style('width:200px');
 		
 		$form->input('gpsx')
@@ -623,9 +895,15 @@ class Address_points_Controller extends Controller
 			}
 			
 			$ap->name = $form_data['name'];
-
+                        $ap->adm_code = $form_data['adm_code'];
+                        $ap->country_id = $form_data['country_id'];
+                        $ap->street_id = $form_data['street_id'];
+                        $ap->street_number = $form_data['street_number'];
+                        $ap->town_id = $form_data['town_id'];
+                        $ap->dwelling_count = $form_data['dwelling_count'];
+                        
 			// success
-			if ($issaved && $ap->save())
+			if ($issaved && $ap->save_throwable())
 			{
 				status::success('Address point has been successfully updated.');
 			}

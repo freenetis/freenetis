@@ -251,6 +251,12 @@ class Settings
 		'self_registration_enable_approval_without_registration' => 1,
 		'self_registration_enable_additional_payment' => 1,
 		
+                //Time for autosending invoices
+                'invoices_send_time' => '05:00',
+            
+                //Sending sms FROM - TO
+                'sms_send_start_time'   => '08:00',
+                'sms_send_end_time'     => '19:00',
 		// theme color
 		'theme_color'						=> 'orange',
 		
@@ -312,6 +318,16 @@ class Settings
 		
 		// text for invoice item with compensation
 		'invoicing_compensation_text' => 'compensation',
+            
+                // 
+                'invoice_notification_minimial_debt' => 0,
+            
+                'invoice_notification_first_reminder_days' => 0,
+                'invoice_notification_second_reminder_days' => 6,
+                'invoice_notification_third_reminder_days' => 13,
+                'invoice_notification_fourth_reminder_days' => 20,
+                'invoice_notification_last_reminder_days' => 27,
+                'invoice_notification_limit_days' => 60
 	);
 	
 	/**

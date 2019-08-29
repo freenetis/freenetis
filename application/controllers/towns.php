@@ -2,13 +2,13 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
@@ -36,7 +36,7 @@ class Towns_Controller extends Controller
 
 	/**
 	 * Function shows list of all towns.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $limit_results
 	 * @param string $order_by
@@ -58,16 +58,16 @@ class Towns_Controller extends Controller
 
 		// parameters control
 		$allowed_order_type = array('id', 'town_code', 'town', 'quarter', 'zip_code', 'post_office');
-		
+
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'id';
-		
+
 		if (strtolower($order_by_direction) != 'desc')
 			$order_by_direction = 'asc';
 
 		$town_model = new Town_Model();
 		$total_towns = $town_model->count_all();
-		
+
 		if (($sql_offset = ($page - 1) * $limit_results) > $total_towns)
 			$sql_offset = 0;
 
@@ -100,22 +100,22 @@ class Towns_Controller extends Controller
 
 		$grid->order_field('id')
 				->label('ID');
-		
+
 		$grid->order_field('town_code')
 				->label(__('Town code'));
-                
+
 		$grid->order_field('town')
 				->label(__('Town'));
-		
+
 		$grid->order_field('quarter')
 				->label(__('Quarter'));
-		
+
 		$grid->order_field('zip_code')
 				->label(__('zip code'));
-                
+
 		$grid->order_field('post_office')
 				->label(__('post office'));
-		
+
 		$actions = $grid->grouped_action_field();
 
 		if ($this->acl_check_view('Address_points_Controller', 'town'))
@@ -124,14 +124,14 @@ class Towns_Controller extends Controller
 					->icon_action('show')
 					->url('towns/show');
 		}
-		
+
 		if ($this->acl_check_edit('Address_points_Controller', 'town'))
 		{
 			$actions->add_action()
 					->icon_action('edit')
 					->url('towns/edit');
 		}
-		
+
 		if ($this->acl_check_delete('Address_points_Controller', 'town'))
 		{
 			$actions->add_action()
@@ -159,7 +159,7 @@ class Towns_Controller extends Controller
 
 	/**
 	 * Function shows town.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $town_id id of town to show
 	 */
@@ -178,33 +178,33 @@ class Towns_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Address_points_Controller', 'town'))
 			Controller::error(ACCESS);
-		
+
 		$grid_streets = new Grid('towns/show/' . $town_id, null, array
 		(
 			'separator'		   		=> '<br /><br />',
 			'use_paginator'	   		=> false,
 			'use_selector'	   		=> false,
 		));
-		
+
 		$grid_streets->field('id');
-		
+
 		$grid_streets->field('street');
-		
+
 		$actions = $grid_streets->grouped_action_field();
-		
+
 		$actions->add_action()
 				->icon_action('show')
 				->url('streets/show');
-		
+
 		$actions->add_action()
 				->icon_action('edit')
 				->url('streets/edit');
-		
+
 		$actions->add_action()
 				->icon_action('delete')
 				->url('streets/delete')
 				->class('delete_link');
-		
+
 		$grid_streets->datasource($town->streets);
 
 		// breadcrumbs navigation
@@ -226,7 +226,7 @@ class Towns_Controller extends Controller
 
 	/**
 	 * Function adds new town.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function add()
@@ -242,14 +242,22 @@ class Towns_Controller extends Controller
 				->label(__('Town') . ':')
 				->rules('required|length[1,50]')
 				->callback(array($this, 'check_town'));
-		
+
 		$form->input('quarter')
 				->label(__('Quarter') . ':')
 				->rules('length[1,50]');
-		
+
 		$form->input('zip_code')
 				->label(__('Zip code') . ':')
 				->rules('required|length[5,5]|valid_numeric');
+
+		$form->input('post_office')
+				->label('Post office')
+				->rules('required');
+
+		$form->input('town_code')
+				->label('Town code')
+				->rules('length[1,50]|valid_numeric');
 
 		$form->submit('Add');
 
@@ -259,20 +267,31 @@ class Towns_Controller extends Controller
 			$form_data = $form->as_array();
 
 			$town = new Town_Model();
-			$town->town = $form_data["town"];
-			$town->quarter = $form_data["quarter"];
-			$town->zip_code = $form_data["zip_code"];
 
-			// success
-			if ($town->save())
+			try
 			{
-				status::success('Town has been successfully added.');
+					$town->transaction_start();
+
+					$town->town = $form_data["town"];
+					$town->quarter = $form_data["quarter"];
+					$town->zip_code = $form_data["zip_code"];
+					$town->post_office = $form_data["post_office"];
+					$town->town_code = $form_data["town_code"];
+
+					$town->save_throwable();
+
+					$town->transaction_commit();
+					status::success('Town has been successfully added.');
+
+					$this->redirect('show', $town->id);
 			}
-			else
+			catch (Exception $e)
 			{
-				$town = NULL;
+					$town->transaction_rollback();
+					status::error('Error - cannot add town.');
+
+					$this->redirect('show_all');
 			}
-			$this->redirect('show_all', $town->id);
 		}
 		else
 		{
@@ -296,7 +315,7 @@ class Towns_Controller extends Controller
 
 	/**
 	 * Function edits town.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $town_id id of town to edit
 	 */
@@ -320,31 +339,32 @@ class Towns_Controller extends Controller
 		$this->town_id = $town_id;
 
 		// creates new form
-		$form = new Forge('towns/edit/' . $town_id);
+		$form = new Forge();
 
-		$form->input('town_code')
-				->label(__('Town code') . ':')
-				->rules('length[1,50]|valid_numeric')
-				->value($town->town_code);
-                
 		$form->input('town')
 				->label(__('Town') . ':')
 				->rules('required|length[1,50]')
 				->value($town->town);
-		
+
 		$form->input('quarter')
 				->label(__('Quarter') . ':')
 				->rules('length[1,50]')
 				->value($town->quarter);
-		
+
 		$form->input('zip_code')
 				->label(__('Zip code') . ':')
 				->rules('required|length[5,5]|valid_numeric')
 				->value($town->zip_code);
-                
+
 		$form->input('post_office')
-				->label(__('post office') . ':')
-				->value($town->post_office);
+				->label('Post office')
+				->value($town->post_office)
+				->rules('required');
+
+		$form->input('town_code')
+				->label('Town code')
+				->rules('length[1,50]|valid_numeric')
+				->value($town->town_code);
 
 		$form->submit('Edit');
 
@@ -353,25 +373,34 @@ class Towns_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 
-			$town = new Town_Model($town_id);
-			$town->town = $form_data["town"];
-			$town->town_code = $form_data["town_code"];
-			$town->quarter = $form_data["quarter"];
-			$town->zip_code = $form_data["zip_code"];
-			$town->post_office = $form_data["post_office"];
-
-			// success
-			if ($town->save())
+			try
 			{
-				status::success('Town has been successfully updated.');
+					$town->transaction_start();
+
+					$town->town = $form_data["town"];
+					$town->quarter = $form_data["quarter"];
+					$town->zip_code = $form_data["zip_code"];
+					$town->post_office = $form_data["post_office"];
+					$town->town_code = $form_data["town_code"];
+
+					$town->save_throwable();
+
+					$town->transaction_commit();
+					status::success('Town has been successfully updated.');
 			}
-			url::redirect('towns/show_all');
+			catch (Exception $e)
+			{
+					$town->transaction_rollback();
+					status::error('Error - cannot update town.');
+			}
+
+			$this->redirect('show', $town->id);
 		}
 
 		$name = $town->town;
 		$name .= ( $town->quarter != '') ? ' - ' . $town->quarter : '';
 		$name .= ', ' . $town->zip_code;
-		
+
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('towns/show_all', 'Towns',
@@ -393,7 +422,7 @@ class Towns_Controller extends Controller
 
 	/**
 	 * Function deletes town.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $town_id id of town to delete
 	 */
@@ -436,7 +465,7 @@ class Towns_Controller extends Controller
 
 	/**
 	 * Function checks if town already exist.
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $input
 	 */
@@ -447,16 +476,16 @@ class Towns_Controller extends Controller
 		{
 			self::error(PAGE);
 		}
-		
+
 		$town = $this->input->post('town');
-		
+
 		if (($quarter = $this->input->post('quarter')) == '')
 			$quarter = NULL;
-		
+
 		$zip_code = $this->input->post('zip_code');
 
 		$town_model = new Town_Model();
-		
+
 		$towns_count = $town_model->where(array
 		(
 			'town' => $town,

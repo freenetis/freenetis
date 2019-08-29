@@ -2,13 +2,13 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
@@ -16,7 +16,7 @@
  *
  * @author Ondřej Fibich
  * @package Model
- * 
+ *
  * @property integer $id
  * @property integer $contact_id
  * @property Contact_Model $contact
@@ -41,7 +41,7 @@ class Phone_invoice_user_Model extends ORM
 		'transfer',
 		'invoice',
 	);
-	
+
 	protected $has_many = array
 	(
 		'phone_invoice_user_items',
@@ -51,37 +51,37 @@ class Phone_invoice_user_Model extends ORM
 	(
 		'invoice_items'
 	);
-	
+
 	public function __toString()
 	{
 		if ($this->contact_id)
 		{
 			$str = $this->contact->value;
-			
+
 			$user = $this->contact->users->current();
-			
-			if ($user->id)
+
+			if ($user && $user->id)
 				$str .= ' (' . $user->surname . ' ' . $user->name . ')';
 		}
 		else
 			$str = __('Unassigned pays');
-		
+
 		return $str;
 	}
-	
+
 	public function is_editable()
 	{
 		return (!$this->locked && $this->contact_id);
 	}
-	
+
 	public function is_unlockable()
 	{
 		return (count($this->invoice_items) == 0);
 	}
-	
+
 	/**
 	 * Returns all items in given interval to invoicing
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param date $start_date
 	 * @param date $end_date
@@ -91,10 +91,10 @@ class Phone_invoice_user_Model extends ORM
 	public function get_all_items_to_invoicing($start_date, $end_date, $members_fee_id = NULL)
 	{
 		$where = "";
-		
+
 		if ($members_fee_id)
 			$where .= " AND mf.id = " . intval($members_fee_id);
-		
+
 		return $this->db->query("
 			SELECT piu.*
 			FROM phone_invoice_users piu
@@ -112,7 +112,7 @@ class Phone_invoice_user_Model extends ORM
 			$end_date
 		));
 	}
-	
+
 	public function get_items_sums($private = TRUE)
 	{
 		return $this->db->query("
@@ -128,9 +128,9 @@ class Phone_invoice_user_Model extends ORM
 			ORDER BY type
 		", array($this->id, $private));
 	}
-	
+
 	public function get_total_prices($private = TRUE)
-	{	
+	{
 		return $this->db->query("
 			SELECT
 				vr.id AS vat_rate_id,
@@ -146,7 +146,7 @@ class Phone_invoice_user_Model extends ORM
 			ORDER BY vr.vat_rate DESC
 		", array($this->id, $private));
 	}
-	
+
 	public function get_all_phone_invoice_users_by_phone_invoice (
 		$phone_invoice_id,
 		$limit_from = NULL,
@@ -157,15 +157,15 @@ class Phone_invoice_user_Model extends ORM
 	)
 	{
 		$where = $filter_sql != '' ? 'WHERE ' . $filter_sql : '';
-		
+
 		$limit = '';
 		if (!is_null($limit_from) && !is_null($limit_results))
 			$limit = 'LIMIT ' . $limit_from . ', ' . $limit_results;
-		
+
 		$order = '';
 		if (!is_null($order_by) && !is_null($order_by_direction))
 			$order = 'ORDER BY ' . $order_by . ' ' . $order_by_direction;
-		
+
 		return $this->db->query("
 			SELECT *
 			FROM
@@ -200,7 +200,7 @@ class Phone_invoice_user_Model extends ORM
 			$limit
 		", array($phone_invoice_id));
 	}
-	
+
 	public function count_all_phone_invoice_users_by_phone_invoice (
 		$phone_invoice_id,
 		$filter_sql = ''
@@ -212,16 +212,16 @@ class Phone_invoice_user_Model extends ORM
 				NULL,
 				NULL,
 				NULL,
-				NULL,	
+				NULL,
 				$filter_sql
 			)
 			->count();
 	}
-	
+
 	public function get_all_phone_groups_of_phone_invoice($phone_invoice_id, $type = NULL, $filter_sql = '')
 	{
 		$type_where = !is_null($type) ? 'AND pg.type = '.intval($type) : '';
-		
+
 		return $this->db->query("
 			SELECT
 				pg.*,
@@ -250,7 +250,7 @@ class Phone_invoice_user_Model extends ORM
 			ORDER BY IF(mf.id IS NOT NULL, 1, 0), m.order_number
 		", $phone_invoice_id);
 	}
-	
+
 	public function get_items_to_invoicing($members_fee_id, $start_date, $end_date)
 	{
 		return $this->db->query("
@@ -281,7 +281,7 @@ class Phone_invoice_user_Model extends ORM
 				(
 					SELECT phone_invoice_user_id
 					FROM invoice_items_phone_invoice_users
-				) 
+				)
 			GROUP BY piu.id, piui.vat_rate_id
 			ORDER BY number, vat_rate_type DESC
 		", array
@@ -292,22 +292,22 @@ class Phone_invoice_user_Model extends ORM
 			$end_date
 		));
 	}
-	
+
 	public function select_phone_invoice_list($phone_invoice_id)
 	{
 		$list = array();
-		
+
 		$phone_invoice_users = $this
 			->where('phone_invoice_id', $phone_invoice_id)
 			->join('contacts', 'contact_id', 'contacts.id', 'LEFT')
 			->orderby('contacts.value')
 			->find_all();
-		
+
 		foreach ($phone_invoice_users as $phone_invoice_user)
 		{
 			$list[$phone_invoice_user->id] = (string) $phone_invoice_user;
 		}
-		
+
 		return $list;
 	}
 }

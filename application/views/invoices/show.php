@@ -275,6 +275,13 @@
 		<td><b><?php echo money::format($rounded_price) . '&nbsp;' .
 						__($invoice->currency) ?></b></td>
 	</tr>
+	<?php if ($invoice->debt): ?>
+	<tr>
+		<th colspan="3"><?php echo __('Debt') ?></th>
+		<td><b class="red"><?php echo money::format($invoice->debt) . '&nbsp;' .
+						__($invoice->currency) ?></b></td>
+	</tr>
+	<?php endif ?>
 </table>
 
 <div class="clear"></div>

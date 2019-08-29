@@ -201,7 +201,8 @@ class Message_Model extends ORM
 		self::NOT_PAID_1_MESSAGE							=> '1. not paid invoice notification',
 		self::NOT_PAID_2_MESSAGE							=> '2. not paid invoice notification',
 		self::NOT_PAID_3_MESSAGE							=> '3. not paid invoice notification',
-		self::NOT_PAID_4_MESSAGE							=> '4. not paid invoice notification'
+		self::NOT_PAID_4_MESSAGE							=> '4. not paid invoice notification',
+		self::NOT_PAID_5_MESSAGE							=> 'Last not paid invoice notification'
 	);
 
 	/**
@@ -362,7 +363,8 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_1_MESSAGE ||
 			$type == self::NOT_PAID_2_MESSAGE ||
 			$type == self::NOT_PAID_3_MESSAGE ||
-			$type == self::NOT_PAID_4_MESSAGE
+			$type == self::NOT_PAID_4_MESSAGE ||
+			$type == self::NOT_PAID_5_MESSAGE
 		);
 	}
 
@@ -389,7 +391,8 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_1_MESSAGE ||
 			$type == self::NOT_PAID_2_MESSAGE ||
 			$type == self::NOT_PAID_3_MESSAGE ||
-			$type == self::NOT_PAID_4_MESSAGE
+			$type == self::NOT_PAID_4_MESSAGE ||
+			$type == self::NOT_PAID_5_MESSAGE
 		);
 	}
 
@@ -1262,7 +1265,7 @@ class Message_Model extends ORM
 	public static function send_sms_message(
 			Message_Model $message, $receiver_number, $object = NULL, $user_id = NULL)
 	{
-            
+
 		// param check
 		if (!$message->id)
 		{
@@ -1310,7 +1313,7 @@ class Message_Model extends ORM
 
 			$receiver = ORM::factory('user')
 				->get_user_by_phone_number($receiver_number);
-                        
+
 			$sms->receiver_id = $receiver ? $receiver->id : NULL;
 			$sms->user_id = $user_id;
 			$sms->sms_message_id = NULL;

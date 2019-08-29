@@ -53,6 +53,12 @@ else
 			<td><?php echo $address_point->dwelling_count ?></td>
 		</tr>
 	<?php endif; ?>
+	<?php if (!empty($address_point->cto_connection_type)): ?>
+		<tr>
+			<th><?php echo __('Connection type according to CTO') ?></th>
+			<td><?php echo Fee_Model::get_cto_connection_type($address_point->cto_connection_type) ?></td>
+		</tr>
+	<?php endif; ?>
 	<?php if (!empty($gps)): ?>
 		<tr>
 			<th><?php echo __('GPS') ?></th>

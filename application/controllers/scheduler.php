@@ -980,21 +980,23 @@ class Scheduler_Controller extends Controller
 		                    $user_id = $invoice->issuer_id;
 
 												$emails = array();
+												$phones = array();
 
-												foreach ((explode(";", $invoice->partner_email) as $email)
+												$partner_emails = (explode(";", $invoice->partner_email);
+												$partner_phones = explode(";", $invoice->partner_phone_number);
+
+												foreach ($partner_emails as $partner_email)
 												{
-														if (valid::email($email))
-																$emails[] = $email;
+														if (valid::email($partner_email))
+																$emails[] = $partner_email;
 												}
 
 		                    if(!count($emails))
 		                        continue;
 
-												$phones = array();
-
-												foreach (explode(";", $invoice->partner_phone_number) as $phone)
+												foreach ($partner_phones as $partner_phone)
 												{
-														$phones[] = $default_country_code . $phone;
+														$phones[] = $default_country_code . $partner_phone;
 												}
 
 		                    $invoice_model->transaction_start();

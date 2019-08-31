@@ -194,19 +194,19 @@ class Scheduler_Controller extends Controller
 				self::log_error('update_applicant_connection_test', $e);
 			}
 		}
-                
+
                 /* Send new invoices every day at 6:00 */
                 if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
                 {
                         try
                         {
                                 $this->send_invoices();
-                        } 
+                        }
                         catch (Exception $ex) {
                                 self::log_error('send_invoices', $ex);
                         }
                 }
-                
+
 
 		// send emails
 
@@ -219,7 +219,7 @@ class Scheduler_Controller extends Controller
 		{
 			self::log_error('send_quened_emails', $e);
 		}
-                
+
 		// SMS should not be send at night
                 if(date("H:i", $this->t) > Settings::get('sms_send_start_time') &&
                         date("H:i", $this->t) < Settings::get('sms_send_end_time'))
@@ -244,7 +244,7 @@ class Scheduler_Controller extends Controller
                                 self::log_error('send_quened_sms|receive_sms', $e);
                         }
                 }
-                
+
 		// update allowed subnets
 
 		try
@@ -654,8 +654,8 @@ class Scheduler_Controller extends Controller
 		// add partition for today
 		$model_members_traffic_montly->add_monthly_partition();
 	}
-        
-        
+
+
         /**
 	 * Function checks all sms with status != delivered
          * and check delivery info on GW
@@ -666,20 +666,20 @@ class Scheduler_Controller extends Controller
         {
             $sms_message_model = new Sms_message_Model();
             $drivers = array();
-            
+
             try
             {
                     $sms_message_model->transaction_start();
-                    
+
                     //Get all sent sms with status != delivered
                     $sms_sent = $sms_message_model->get_sms_for_reportcheck();
-                    
-                    
+
+
                     foreach($sms_sent as $sms_message)
                     {
                             $sms_message = new Sms_message_Model($sms_message->id);
-                        
-                            try 
+
+                            try
                             {
                                     if (!array_key_exists($sms_message->driver, $drivers))
                                     {
@@ -725,12 +725,12 @@ class Scheduler_Controller extends Controller
                                     {
                                             $driver = $drivers[$sms_message->driver];
                                     }
-                                   
-                                    //Checking sms delivery 
+
+                                    //Checking sms delivery
                                     $driver_message = $driver->check_delivery(
 							$sms_message->driver_message_id
                                                     );
-                                    
+
                                     //If delivered then change state
                                     if($driver_message->status)
                                     {
@@ -740,23 +740,23 @@ class Scheduler_Controller extends Controller
                                     }
                                     else
                                         continue;
-                                    
-                                    
+
+
                             }
 
-                            catch (Exception $ex) 
+                            catch (Exception $ex)
                             {
                                     self::log_error('Cannot check sms delivery statuses.', $ex, FALSE);
                             }
                     }
-                    
+
                     Log_queue_Model::info(
 					__('Checking delivery statuses was successful.')
 				);
-                    
+
                     $sms_message_model->transaction_commit();
             }
-//                
+//
             catch(Exception $ex)
             {
                 $sms_message_model->transaction_rollback();
@@ -764,8 +764,8 @@ class Scheduler_Controller extends Controller
                 Log_queue_Model::error('Cannot check sms delivery statuses.', $ex);
             }
         }
-        
-        
+
+
 	/**
 	 * Function sends SMS messages from db queue.
 	 * Sends 30 SMS messages by one call.
@@ -889,9 +889,9 @@ class Scheduler_Controller extends Controller
                                                 }
                                                 else
                                                         $sms_message->state =  Sms_message_Model::SENT_OK;
-                                                
+
                                                 $sms_message->driver_message_id = $driver_message->id;
-                                                
+
 						$count++;
 					}
 					else
@@ -961,118 +961,136 @@ class Scheduler_Controller extends Controller
                 $invoice_model = new Invoice_Model();
 
                 $invoices = $invoice_model->where(
-                                    'status', Invoice_Model::STATUS_CREATED
-                                    )
-                                    ->find_all();
-                
+		                'status', Invoice_Model::STATUS_CREATED
+		                )
+		                ->find_all();
+
+								$default_country = new Country_Model(
+										Settings::get('default_country')
+								);
+
+								$default_country_code = $default_country->country_code;
+
                 try
                 {
-                        foreach($invoices as $invoice)
-                        {
-                                $invoice = new Invoice_Model($invoice->id);
-                                
-                                $user_id = $invoice->issuer_id;
-                                
-                                $emails = explode(";", $invoice->partner_email);
-                                $phones = explode(";", $invoice->partner_phone_number);
+		                foreach($invoices as $invoice)
+		                {
+		                    $invoice = new Invoice_Model($invoice->id);
 
-                                if(!count($emails))
-                                    continue;
+		                    $user_id = $invoice->issuer_id;
 
-                                $invoice_model->transaction_start();
+												$emails = array();
 
-                                $invoice_notify_message = ORM::factory('message')
-                                                            ->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
-                                                            ->find();
-                                
-                                
-                                $data = Export_Controller::invoice_pdf_as_string($invoice);
-                                $file_category_id = ORM::factory('file_category')
-                                            ->get_email_attachments_category_id();
+												foreach ((explode(";", $invoice->partner_email) as $email)
+												{
+														if (valid::email($email))
+																$emails[] = $email;
+												}
 
-                                // create file attachment
-                                $file = new File_Model();
-                                $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
-                                $file->mime = upload::get_mime('pdf');
-                                $file->size = strlen($data);
-                                $file->hash = sha1($data, true);
-                                $file->data = $data;
-                                $file->created = date("Y-m-d H:i:s");
-                                $file->creator_id = $user_id;
-                                $file->file_category_id = $file_category_id;
-                                $file->save_throwable();
+		                    if(!count($emails))
+		                        continue;
 
-                                $subject = Settings::get('email_subject_prefix') . ' - ' .
-                                                                        __('Tax invoice no') . ' ' . $invoice->invoice_nr;
+												$phones = array();
 
-                                $invoice_data = $invoice->get_data();
+												foreach (explode(";", $invoice->partner_phone_number) as $phone)
+												{
+														$phones[] = $default_country_code . $phone;
+												}
 
-                                foreach ($emails as $email)
-                                {
-                                        $email_queue = Message_Model::send_email(
-                                                $invoice_notify_message,
-                                                $email,
-                                                $invoice_data,
-                                                FALSE,
-                                                $subject,
-                                                $file
-                                        );
+		                    $invoice_model->transaction_start();
 
-                                        $invoice->add($email_queue);
-                                }
+		                    $invoice_notify_message = ORM::factory('message')
+		                        ->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
+		                        ->find();
 
 
-                                if(module::e('sms') && Settings::get('sms_enabled') && Sms::enabled())
-                                { 
-                                        foreach ($phones as $phone)
-                                                Message_Model::send_sms_message(
-                                                        $invoice_notify_message,
-                                                        $phone,
-                                                        $invoice_data,
-                                                        $user_id
-                                        );
-                                }
-                                
-                                $sms_message = $invoice_notify_message->sms_text;
-                                $email_message = $invoice_notify_message->email_text;
+		                    $data = Export_Controller::invoice_pdf_as_string($invoice);
+		                    $file_category_id = ORM::factory('file_category')
+														->get_email_attachments_category_id();
 
-                                //Process messages
-                                foreach ($invoice_data as $key => $value)
-                                {
-                                        $sms_message = str_replace('{'.$key.'}', $value, $sms_message);
-                                        $email_message = str_replace('{'.$key.'}', $value, $email_message);
-                                }
+		                    // create file attachment
+		                    $file = new File_Model();
+		                    $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+		                    $file->mime = upload::get_mime('pdf');
+		                    $file->size = strlen($data);
+		                    $file->hash = sha1($data, true);
+		                    $file->data = $data;
+		                    $file->created = date("Y-m-d H:i:s");
+		                    $file->creator_id = $user_id;
+		                    $file->file_category_id = $file_category_id;
+		                    $file->save_throwable();
+
+		                    $subject = Settings::get('email_subject_prefix') . ' - ' .
+		                                                            __('Tax invoice no') . ' ' . $invoice->invoice_nr;
+
+		                    $invoice_data = $invoice->get_data();
+
+		                    foreach ($emails as $email)
+		                    {
+		                            $email_queue = Message_Model::send_email(
+		                                    $invoice_notify_message,
+		                                    $email,
+		                                    $invoice_data,
+		                                    FALSE,
+		                                    $subject,
+		                                    $file
+		                            );
+
+		                            $invoice->add($email_queue);
+		                    }
 
 
-                                // change invoice status
-                                $invoice->status = Invoice_Model::STATUS_SENT;
+		                    if(module::e('sms') && Settings::get('sms_enabled') && Sms::enabled())
+		                    {
+		                            foreach ($phones as $phone)
+		                                    Message_Model::send_sms_message(
+		                                            $invoice_notify_message,
+		                                            $phone,
+		                                            $invoice_data,
+		                                            $user_id
+		                            );
+		                    }
 
-                                //Save message info
-                                $invoice_msg = new Invoices_message_Model();
-                                $invoice_msg->file_id = $file->id;
-                                $invoice_msg->date = date("Y-m-d H:i:s");
-                                $invoice_msg->phones = implode(';', $phones);
-                                $invoice_msg->emails = implode(';', $emails);
-                                $invoice_msg->user_id = $user_id;
-                                $invoice_msg->type = $invoice_notify_message->type;
-                                $invoice_msg->invoice_id = $invoice->id;
-                                $invoice_msg->email_text = $email_message;
-                                $invoice_msg->sms_text = $sms_message;
-                                
-                                $invoice->save_throwable();
-                                $invoice_msg->save_throwable();
-                                
+		                    $sms_message = $invoice_notify_message->sms_text;
+		                    $email_message = $invoice_notify_message->email_text;
 
-                                $invoice_model->transaction_commit();
-                        }
+		                    //Process messages
+		                    foreach ($invoice_data as $key => $value)
+		                    {
+		                            $sms_message = str_replace('{'.$key.'}', $value, $sms_message);
+		                            $email_message = str_replace('{'.$key.'}', $value, $email_message);
+		                    }
+
+
+		                    // change invoice status
+		                    $invoice->status = Invoice_Model::STATUS_SENT;
+
+		                    //Save message info
+		                    $invoice_msg = new Invoices_message_Model();
+		                    $invoice_msg->file_id = $file->id;
+		                    $invoice_msg->date = date("Y-m-d H:i:s");
+		                    $invoice_msg->phones = implode(';', $phones);
+		                    $invoice_msg->emails = implode(';', $emails);
+		                    $invoice_msg->user_id = $user_id;
+		                    $invoice_msg->type = $invoice_notify_message->type;
+		                    $invoice_msg->invoice_id = $invoice->id;
+		                    $invoice_msg->email_text = $email_message;
+		                    $invoice_msg->sms_text = $sms_message;
+
+		                    $invoice->save_throwable();
+		                    $invoice_msg->save_throwable();
+
+
+		                    $invoice_model->transaction_commit();
+		                }
                 }
                 catch(Exception $e)
                 {
                     throw new Exception($e);
                 }
         }
-        
-        
+
+
 	/**
 	 * Function receive SMS messages from GSM gw.
 	 *
@@ -1121,7 +1139,7 @@ class Scheduler_Controller extends Controller
 				$driver->set_phone_number(
 					Settings::get('sms_phone_number' . $key)
 				);
-                                
+
 				$driver_messages = $driver->receive();
 
 				foreach ($driver_messages as $driver_message)

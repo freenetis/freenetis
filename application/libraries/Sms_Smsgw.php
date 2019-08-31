@@ -83,22 +83,22 @@ class Sms_Smsgw extends Sms
                     'sent' => $message->sent
                 );
         }
-        
+
         /**
 	 * Checking delivery status
 	 *
-	 * 
+	 *
 	 * @param int $message_id
-         *           
+         *
          * @author Jakub Juračka
 	 */
         public function check_delivery($message_id)
         {
                 $result = $this->request(self::METHOD_GET, 'outbox/' . $message_id);
-                
+
                 $message = json_decode($result);
-                
-                if($message === NULL)
+
+                if($message === NULL || !count($message))
                 {
                     return (object) array
                     (
@@ -106,17 +106,17 @@ class Sms_Smsgw extends Sms
                         'status' => 0
                     );
                 }
-                
+
                 return (object) array
                 (
                     'id' => $message[0]->id,
                     'status' => $message[0]->status
                 );
         }
-    
-    
-    
-    
+
+
+
+
 
     /**
 	 * Returns info about sent messages
@@ -155,7 +155,7 @@ class Sms_Smsgw extends Sms
 	 */
 	public function receive()
     {
-            
+
         $this->test_conn();
 
         $result = $this->request(self::METHOD_GET, 'inbox');

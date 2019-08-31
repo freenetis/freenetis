@@ -982,7 +982,7 @@ class Scheduler_Controller extends Controller
 												$emails = array();
 												$phones = array();
 
-												$partner_emails = (explode(";", $invoice->partner_email);
+												$partner_emails = explode(";", $invoice->partner_email);
 												$partner_phones = explode(";", $invoice->partner_phone_number);
 
 												foreach ($partner_emails as $partner_email)

@@ -195,18 +195,18 @@ class Scheduler_Controller extends Controller
 			}
 		}
 
-                /* Send new invoices every day at 6:00 */
-                if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
-                {
-                        try
-                        {
-                                $this->send_invoices();
-                        }
-                        catch (Exception $ex) {
-                                self::log_error('send_invoices', $ex);
-                        }
-                }
-
+    /* Send new invoices every day at 6:00 */
+		/* Temporary disabled */
+    // if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
+    // {
+    //         try
+    //         {
+    //                 $this->send_invoices();
+    //         }
+    //         catch (Exception $ex) {
+    //                 self::log_error('send_invoices', $ex);
+    //         }
+    // }
 
 		// send emails
 

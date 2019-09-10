@@ -23,7 +23,6 @@ class Sms_Smsgw extends Sms
     const METHOD_POST = 2;    
     
     private $curl;
-
     
     
     /**
@@ -72,13 +71,11 @@ class Sms_Smsgw extends Sms
 
             $result = $this->request(self::METHOD_POST, 'send', $data);
 
-
             $message = json_decode($result);
-
 
             return (object) array
             (
-                'sender' => '770111465',
+                'sender' => $this->phone_number,
                 'sent' => $message->sent,
                 'recipient' => str_replace('+', '', $message->number),
                 'parts' => 1,
@@ -97,14 +94,13 @@ class Sms_Smsgw extends Sms
     public function check_delivery($message_id)
     {
             $result = $this->request(self::METHOD_GET, 'outbox/' . $message_id);
-            print($result);
+            
             $message = json_decode($result);
 
             if($message === NULL)
             {
                 return (object) array
                 (
-<<<<<<< HEAD
                     'id' => $message_id,
                     'status' => 0
                 );
@@ -116,50 +112,6 @@ class Sms_Smsgw extends Sms
                 'status' => $message[0]->status
             );
     }
-=======
-                    'id' => $message->id,
-                    'sender' => '770111465',
-                    'status' => $message->status,
-                    'recipient' => str_replace('+', '', $message->number),
-                    'parts' => 1,
-                    'billed' => NULL,
-                    'sent' => $message->sent
-                );
-        }
-
-        /**
-	 * Checking delivery status
-	 *
-	 *
-	 * @param int $message_id
-         *
-         * @author Jakub Juračka
-	 */
-        public function check_delivery($message_id)
-        {
-                $result = $this->request(self::METHOD_GET, 'outbox/' . $message_id);
-
-                $message = json_decode($result);
-
-                if($message === NULL || !count($message))
-                {
-                    return (object) array
-                    (
-                        'id' => $message_id,
-                        'status' => 0
-                    );
-                }
-
-                return (object) array
-                (
-                    'id' => $message[0]->id,
-                    'status' => $message[0]->status
-                );
-        }
->>>>>>> 4f771d8efcf16cfb33d8bdaf492eb07844fc8d0d
-
-
-
 
 
     /**
@@ -201,7 +153,7 @@ class Sms_Smsgw extends Sms
      */
     public function receive()
     {
-
+            
         $this->test_conn();
 
         $result = $this->request(self::METHOD_GET, 'inbox');
@@ -276,6 +228,7 @@ class Sms_Smsgw extends Sms
         return $result;
     }
     
+    
     /**
      * Delete messages from server by ids
      *
@@ -290,7 +243,7 @@ class Sms_Smsgw extends Sms
             'type'  => $type
         );
         
-        $result = $this->request(self::METHOD_POST, 'delete', $data);
+        return $this->request(self::METHOD_POST, 'delete', $data);
     }
 }
 

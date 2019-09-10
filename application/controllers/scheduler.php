@@ -1024,13 +1024,13 @@ class Scheduler_Controller extends Controller
 		$user_model = new User_Model();
 
 		$users = array();
-
+                                
 		try
 		{
 			$sms_message->transaction_start();
 
 			$active_drivers = Sms::get_active_drivers();
-
+                        
 			// for each active driver
 			foreach ($active_drivers as $key => $driver)
 			{
@@ -1163,20 +1163,20 @@ class Scheduler_Controller extends Controller
                                                 $indexes[] = $driver_message->index;
                                         }
 				}
-			}
-
-			if (count($indexes))
-			{
-				Log_queue_Model::info(
-					__('%d sms message has been recieved.', array
-					(
-						count($indexes)
-					))
-				);
                                 
-                                //Delete recieved SMS from server inbox
-                                $driver->delete_messages($indexes);
-		 	}
+                                if (count($indexes))
+                                {
+                                        Log_queue_Model::info(
+                                                __('%d sms message has been recieved.', array
+                                                (
+                                                        count($indexes)
+                                                ))
+                                        );
+
+                                        //Delete recieved SMS from server inbox
+                                        $driver->delete_messages($indexes);
+                                }
+			}
 
 			$sms_message->transaction_commit();
 		}

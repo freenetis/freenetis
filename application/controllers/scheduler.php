@@ -200,7 +200,7 @@ class Scheduler_Controller extends Controller
                 {
                         try
                         {
-                                $this->send_invoices();
+                                //$this->send_invoices();
                         } 
                         catch (Exception $ex) {
                                 self::log_error('send_invoices', $ex);
@@ -231,16 +231,13 @@ class Scheduler_Controller extends Controller
                                         // send  SMS
                                         $this->send_sms_messages();
 
-                                        //Check new SMS reports
-                                        $this->check_sms_reports();
-
-                                        // receive SMS
+                                        // receive SMS and reports
                                         $this->receive_sms_messages();
                                 }
                         }
                         catch (Exception $e)
                         {
-                                throw new Exception(array($e->getMessage()));
+                                throw new Exception($e->getMessage());
                                 self::log_error('send_quened_sms|receive_sms', $e);
                         }
                 }
@@ -656,116 +653,6 @@ class Scheduler_Controller extends Controller
 	}
         
         
-        /**
-	 * Function checks all sms with status != delivered
-         * and check delivery info on GW
-	 *
-	 * @author Jakub Juračka
-	 */
-        private function check_sms_reports()
-        {
-            $sms_message_model = new Sms_message_Model();
-            $drivers = array();
-            
-            try
-            {
-                    $sms_message_model->transaction_start();
-                    
-                    //Get all sent sms with status != delivered
-                    $sms_sent = $sms_message_model->get_sms_for_reportcheck();
-                    
-                    
-                    foreach($sms_sent as $sms_message)
-                    {
-                            $sms_message = new Sms_message_Model($sms_message->id);
-                        
-                            try 
-                            {
-                                    if (!array_key_exists($sms_message->driver, $drivers))
-                                    {
-                                            $driver = Sms::factory($sms_message->driver);
-
-                                            // driver is not OK
-                                            if (!$driver)
-                                                    throw new Exception('Invalid driver');
-
-                                            // set hostname
-                                            $driver->set_hostname(
-                                                    Settings::get('sms_hostname' . $sms_message->driver)
-                                            );
-
-                                            // set user
-                                            $driver->set_user(
-                                                    Settings::get('sms_user' . $sms_message->driver)
-                                            );
-
-                                            // set password
-                                            $driver->set_password(
-                                                    Settings::get('sms_password' . $sms_message->driver)
-                                            );
-
-                                            // set password
-                                            $driver->set_phone_number(
-                                                    Settings::get('sms_phone_number' . $sms_message->driver)
-                                            );
-
-                                            // set encoding
-                                            $driver->set_unicode(
-                                                    (Settings::get('sms_unicode' . $sms_message->driver) == 1)
-                                            );
-
-                                            // set test mode
-                                            $driver->set_test(
-                                                    (Settings::get('sms_test_mode' . $sms_message->driver) == 1)
-                                            );
-
-                                            $drivers[$sms_message->driver] = $driver;
-                                    }
-                                    else
-                                    {
-                                            $driver = $drivers[$sms_message->driver];
-                                    }
-                                   
-                                    //Checking sms delivery 
-                                    $driver_message = $driver->check_delivery(
-							$sms_message->driver_message_id
-                                                    );
-                                    
-                                    //If delivered then change state
-                                    if($driver_message->status)
-                                    {
-                                            $sms_message->state = Sms_message_Model::SENT_DELIVERED;
-                                            $sms_message->delivered_date = date('Y-m-d H:i:s');
-                                            $sms_message->save_throwable();
-                                    }
-                                    else
-                                        continue;
-                                    
-                                    
-                            }
-
-                            catch (Exception $ex) 
-                            {
-                                    self::log_error('Cannot check sms delivery statuses.', $ex, FALSE);
-                            }
-                    }
-                    
-                    Log_queue_Model::info(
-					__('Checking delivery statuses was successful.')
-				);
-                    
-                    $sms_message_model->transaction_commit();
-            }
-//                
-            catch(Exception $ex)
-            {
-                $sms_message_model->transaction_rollback();
-                self::log_error('Cannot check sms delivery statuses.', $ex, FALSE);
-                Log_queue_Model::error('Cannot check sms delivery statuses.', $ex);
-            }
-        }
-        
-        
 	/**
 	 * Function sends SMS messages from db queue.
 	 * Sends 30 SMS messages by one call.
@@ -864,40 +751,24 @@ class Scheduler_Controller extends Controller
 						$driver = $drivers[$sms_message->driver];
 					}
 
-					if ($sms_message->state == Sms_message_Model::SENT_UNSENT)
-					{
-						// sends new SMS
-						$driver_message = $driver->send(
-							$sms_message->receiver_number,
-							$sms_message->text
-						);
-					}
-					elseif ($sms_message->state == Sms_message_Model::SENT_QUEUED)
-					{
-						// gets SMS info
-						$driver_message = $driver->get_sent(
-							$sms_message->driver_message_id
-						);
-					}
+                                        // sends new SMS
+                                        $driver_message = $driver->send(
+                                                $sms_message->receiver_number,
+                                                $sms_message->text
+                                        );
 
 					if ($driver_message->sent)
 					{
-                                                if($driver_message->status)
-                                                {
-                                                        $sms_message->state = Sms_message_Model::SENT_DELIVERED;
-                                                        $sms_message->delivered_date = date('Y-m-d H:i:s');
-                                                }
-                                                else
-                                                        $sms_message->state =  Sms_message_Model::SENT_OK;
+                                                $sms_message->state =  Sms_message_Model::SENT_OK;
                                                 
-                                                $sms_message->driver_message_id = $driver_message->id;
+                                                $sms_message->driver_message_id = NULL;
                                                 
 						$count++;
 					}
 					else
 					{
 						$sms_message->state =  Sms_message_Model::SENT_QUEUED;
-						$sms_message->driver_message_id = $driver_message->id;
+						$sms_message->driver_message_id = NULL;
 					}
 
 					if (!array_key_exists($driver_message->sender, $users))
@@ -965,6 +836,14 @@ class Scheduler_Controller extends Controller
                                     )
                                     ->find_all();
                 
+                $default_country = new Country_Model(Settings::get('default_country'));
+
+		$default_country_code = $default_country->id ?
+			$default_country->country_code : '';
+                
+                $total_sent_invoices = 0;
+                $total_unsent_invoices = 0;
+                
                 try
                 {
                         foreach($invoices as $invoice)
@@ -975,10 +854,29 @@ class Scheduler_Controller extends Controller
                                 
                                 $emails = explode(";", $invoice->partner_email);
                                 $phones = explode(";", $invoice->partner_phone_number);
+                                
+                                //Deleting empty email addresses
+                                foreach($emails as $key => $em)
+                                        if(trim($em) == '')
+                                                unset($emails[$key]);
+                                        
+                                 //Deleting empty phones
+                                foreach($phones as $key => $phone)
+                                        if(trim($phone) == '')
+                                                unset($phones[$key]);
+                                        
 
                                 if(!count($emails))
-                                    continue;
-
+                                {
+                                        $total_unsent_invoices++;
+                                        continue;
+                                }
+                                
+                                for($i = 0; $i < count($phones); $i++)
+                                {
+                                        $phones[$i] = $default_country_code . $phones[$i];
+                                }
+                                
                                 $invoice_model->transaction_start();
 
                                 $invoice_notify_message = ORM::factory('message')
@@ -1062,10 +960,52 @@ class Scheduler_Controller extends Controller
                                 $invoice->save_throwable();
                                 $invoice_msg->save_throwable();
                                 
+                                $total_sent_invoices++;
 
                                 $invoice_model->transaction_commit();
                         }
-                }
+                        
+                        if(Settings::get('notification_invoicing') &&
+                                ($total_sent_invoices != 0 || $total_unsent_invoices != 0))
+                        {
+                                $inv_nums = array
+                                        (
+                                            'sent_invoices' => $total_sent_invoices,
+                                            'unsent_invoices' => $total_unsent_invoices
+                                        );
+                            
+                                //Send notifications email for admins with autosend status
+                                $admin_notify_msg = ORM::factory('message')
+                                        ->where('type', Message_Model::INVOICE_NOTIF_ADMINS)
+                                        ->find();
+
+                                $agm = new Aro_group_Model();
+                                $aros = $agm->get_aros(Settings::get('notification_invoicing_group'));
+
+                                $subject = Settings::get('email_subject_prefix') . ' - ' .
+                                                                                __('Outgoing invoices notification');
+                                
+                                $email_message = $admin_notify_msg->email_text;
+                                
+                                //Process message
+                                foreach ($inv_nums as $key => $value)
+                                {
+                                        $email_message = str_replace('{'.$key.'}', $value, $email_message);
+                                }
+                                
+                                foreach ($aros as $aro)
+                                {
+                                        Mail_message_Model::create(
+                                                User_Model::ASSOCIATION, 
+                                                $aro->id,
+                                                $subject,
+                                                $email_message
+                                        );
+                                }
+                        }
+                        
+                }                
+                
                 catch(Exception $e)
                 {
                     throw new Exception($e);
@@ -1084,7 +1024,6 @@ class Scheduler_Controller extends Controller
 		$user_model = new User_Model();
 
 		$users = array();
-		$count = 0;
 
 		try
 		{
@@ -1123,9 +1062,10 @@ class Scheduler_Controller extends Controller
 				);
                                 
 				$driver_messages = $driver->receive();
+                                $indexes = array();
 
 				foreach ($driver_messages as $driver_message)
-				{
+				{   
 					$phone_numbers = array
 					(
 						$driver_message->sender,
@@ -1144,39 +1084,98 @@ class Scheduler_Controller extends Controller
 						}
 					}
 
-					// save message to database
-					$sms_message->clear();
+                                        if($driver_message->type == Sms::SMS_TYPE_NEW ||
+                                                $driver_message->type == Sms::SMS_TYPE_NEW_COMPOSED)
+                                        {
+                                                // save message to database
+                                                $new_message = new Sms_message_Model();
+                                                
+                                                $new_message->sender_number = $driver_message->sender;
+                                                $new_message->receiver_number = $driver_message->recipient;
 
-					$sms_message->sender_number = $driver_message->sender;
-					$sms_message->receiver_number = $driver_message->recipient;
+                                                $new_message->sender_id = $users[$driver_message->sender];
+                                                $new_message->receiver_id = $users[$driver_message->recipient];
 
-					$sms_message->sender_id = $users[$driver_message->sender];
-					$sms_message->receiver_id = $users[$driver_message->recipient];
-
-					$sms_message->user_id = 1;
-					$sms_message->stamp = date('Y-m-d H:i:s');
-					$sms_message->send_date = $driver_message->date;
-					$sms_message->delivered_date = $driver_message->date;
-					$sms_message->text = $driver_message->text;
-					$sms_message->driver = $key;
-					//$sms_message->driver_message_id = $driver_message->id;
-					$sms_message->parts = $driver_message->parts;
-					$sms_message->type = Sms_message_Model::RECEIVED;
-					$sms_message->state = Sms_message_Model::RECEIVED_UNREAD;
-					$sms_message->save_throwable();
-
-					$count++;
+                                                $new_message->user_id = 1;
+                                                $new_message->stamp = date('Y-m-d H:i:s');
+                                                $new_message->send_date = $driver_message->date;
+                                                $new_message->delivered_date = $driver_message->date;
+                                                $new_message->text = $driver_message->text;
+                                                $new_message->driver = $key;
+                                                $new_message->parts = $driver_message->parts;
+                                                $new_message->type = Sms_message_Model::RECEIVED;
+                                                $new_message->state = Sms_message_Model::RECEIVED_UNREAD;
+                                                
+                                                $new_message->save_throwable();
+                                                
+                                                $indexes[] = $driver_message->index;
+                                        }
+                                        
+                                        else if($driver_message->type == Sms::SMS_TYPE_DELIVERED)
+                                        {
+                                                //Label message as deivered
+                                                $sms_message = ORM::factory('sms_message')->where(array
+                                                        (
+                                                                'receiver_number'   => $driver_message->sender,
+                                                                'type'              => Sms_message_Model::SENT,
+                                                                'state'             => Sms_message_Model::SENT_OK
+                                                        ))
+                                                        ->limit(1)
+                                                        ->orderby('id', 'DESC')
+                                                        ->find();
+                                                
+                                                if(!$sms_message->id)
+                                                {
+                                                    $indexes[] = $driver_message->index;
+                                                    continue; 
+                                                }
+                                                
+                                                $sms_message->state = Sms_message_Model::SENT_DELIVERED;
+                                                $sms_message->delivered_date = $driver_message->date;
+                                                $sms_message->save_throwable();
+                                                
+                                                $indexes[] = $driver_message->index;
+                                        }
+                                        
+                                        else if($driver_message->type == Sms::SMS_TYPE_ERR)
+                                        {
+                                            //Label message as not sent
+                                                $sms_message = ORM::factory('sms_message')->where(array
+                                                        (
+                                                                'receiver_number'   => $driver_message->sender,
+                                                                'type'              => Sms_message_Model::SENT,
+                                                                'state'             => Sms_message_Model::SENT_OK
+                                                        ))
+                                                        ->limit(1)
+                                                        ->orderby('id', 'DESC')
+                                                        ->find();
+                                                
+                                                if(!$sms_message->id)
+                                                {
+                                                    $indexes[] = $driver_message->index;
+                                                    continue; 
+                                                }
+                                                
+                                                $sms_message->state = Sms_message_Model::SENT_FAILED;
+                                                $sms_message->error_message = 'SMS message was not send. Please check reciever phone number.';
+                                                $sms_message->save_throwable();
+                                                
+                                                $indexes[] = $driver_message->index;
+                                        }
 				}
 			}
 
-			if ($count)
+			if (count($indexes))
 			{
 				Log_queue_Model::info(
 					__('%d sms message has been recieved.', array
 					(
-						$count
+						count($indexes)
 					))
 				);
+                                
+                                //Delete recieved SMS from server inbox
+                                $driver->delete_messages($indexes);
 		 	}
 
 			$sms_message->transaction_commit();

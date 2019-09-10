@@ -35,6 +35,21 @@ class Preprocessor_Model extends Model
 		", $member_id)->current()->count > 0;
 	}
 	
+        /**
+	 * Get number of unread sms messages
+	 * 
+	 * @return int				
+	 */
+        public function count_all_unread_sms()
+        {
+                return $this->db->query("
+                        SELECT COUNT(id) as count 
+                        FROM sms_messages 
+                        WHERE type = ? AND state = ?
+                ", array(Sms_message_Model::RECEIVED, Sms_message_Model::RECEIVED_UNREAD))->current()->count;
+        }
+        
+        
 	/**
 	 * Check if given user has any phone invoice
 	 * 

@@ -100,6 +100,8 @@ class Controller extends Controller_Core
 	/** @var integer */
 	public $count_of_unclosed_logged_errors = 0;
 	/** @var integer */
+	public $count_of_unread_sms = 0;
+	/** @var integer */
 	public $devices_down_count = 0;
 	/** @var Database_Result */
 	public $user_favourites_pages = NULL;
@@ -668,7 +670,10 @@ class Controller extends Controller_Core
 
 		// count of unread mail messages of user
 		$this->unread_user_mails = $pm->count_all_unread_inbox_messages_by_user_id($this->user_id);
-
+                                
+                //Count of unread sms messages
+                $this->count_of_unread_sms = $pm->count_all_unread_sms();
+                
 		// is this page favourite
 		$this->is_favourite = $pm->is_users_favourite($this->user_id, url_lang::current());
 
@@ -1366,7 +1371,12 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'sms_messages/show_all', __('SMS messages'),
-				'administration');
+				'administration',
+                                array
+				(
+					'count' => $this->count_of_unread_sms,
+					'color' => 'blue'
+                                ));
 		}
 		
 		// list of e-mails

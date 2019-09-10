@@ -150,7 +150,14 @@ class Message_Model extends ORM
 	const NOT_PAID_3_MESSAGE											= 27;
 	const NOT_PAID_4_MESSAGE											= 28;
 	const NOT_PAID_5_MESSAGE											= 29;
-
+        
+        /*
+         * Notifications message for admins about
+         * total number of sent/unsent invoices
+         */
+        const INVOICE_NOTIF_ADMINS                                                                                  = 30;
+        
+        
 	// self-cancel constants
 
 	/**
@@ -202,7 +209,8 @@ class Message_Model extends ORM
 		self::NOT_PAID_2_MESSAGE							=> '2. not paid invoice notification',
 		self::NOT_PAID_3_MESSAGE							=> '3. not paid invoice notification',
 		self::NOT_PAID_4_MESSAGE							=> '4. not paid invoice notification',
-		self::NOT_PAID_5_MESSAGE							=> 'Last not paid invoice notification'
+		self::NOT_PAID_5_MESSAGE							=> 'Last not paid invoice notification',
+                self::INVOICE_NOTIF_ADMINS                                                      => 'Autosent invoices notification message'
 	);
 
 	/**
@@ -364,7 +372,8 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_2_MESSAGE ||
 			$type == self::NOT_PAID_3_MESSAGE ||
 			$type == self::NOT_PAID_4_MESSAGE ||
-			$type == self::NOT_PAID_5_MESSAGE
+			$type == self::NOT_PAID_5_MESSAGE ||
+                        $type == self::INVOICE_NOTIF_ADMINS
 		);
 	}
 

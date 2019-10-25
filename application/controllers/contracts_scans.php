@@ -79,7 +79,7 @@ class Contracts_scans_Controller extends Controller
                                 
                                 $suffix = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
                                 
-                                $file_path = '/var/www/html/' . $directory . $filename;
+                                $file_path = DOCROOT . $directory . $filename;
                                 
                                 if (!(file_exists($file_path) 
                                         && rename($file_path, $file_path . "." . $suffix)))

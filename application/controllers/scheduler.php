@@ -892,7 +892,7 @@ class Scheduler_Controller extends Controller
                                 
                                 if (File_Model::check_path($invoice->member->id, 'invoices'))
                                 {
-                                        $directory = '/var/www/html/media/upload/members/'.$invoice->member->id.'/invoices/';
+                                        $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
                                 }
                                 else
                                 {

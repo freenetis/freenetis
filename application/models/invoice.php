@@ -1152,13 +1152,14 @@ class Invoice_Model extends ORM
                                 $directory = '';
                                 if (File_Model::check_path($invoice->member->id, 'invoices'))
                                 {
-                                        $directory = '/var/www/html/media/upload/members/'.$invoice->member->id.'/invoices/';
+                                        $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
                                 }
                                 else
                                 {
                                         status::error('permission denied');
                                         throw new Exception('Permission denied');
                                 }
+                                
                                 $file_data = $file->data;
                        
                                 $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';

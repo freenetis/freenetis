@@ -2405,6 +2405,9 @@ class Members_Controller extends Controller
                                 
                                 $import_data = $loaded_data;
                                 
+                                if(json_encode($import_data) == 'null' || empty(json_encode($import_data)))
+                                        throw new Exception('No data recieved from remote server.');
+                                
                                 // Get address point 
                                 $country = ORM::factory('country')->where('country_name', $import_data->address_point->country)
                                             ->find();
@@ -2466,11 +2469,11 @@ class Members_Controller extends Controller
                                         $import_data->phones[0] = substr($import_data->phones[0], strlen($country->country_code));
                                 }
                                 
-                                
                         } 
                         catch (Exception $ex) 
                         {
                                 status::warning($ex->getMessage());
+                                $this->redirect('members/add');
                         }
                 }
 

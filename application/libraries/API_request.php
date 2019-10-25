@@ -113,7 +113,7 @@ class API_request
             
                 $this->curl->include_response_headers($include_response_header);
             
-                $url = 'http://' . rtrim($this->remote_address, '/') . '/' . ltrim($uri, '/');
+                $url = rtrim($this->remote_address, '/') . '/' . ltrim($uri, '/');
                 
                 switch($method)
                 {

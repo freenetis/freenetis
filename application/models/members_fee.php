@@ -297,6 +297,32 @@ class Members_fee_Model extends ORM
 				ORDER BY fee_type_id, mf.activation_date, mf.priority
 		", $member_id);
 	}
+        
+        /**
+	 * Return active fee detail for contract export
+	 *
+	 * @author Jakub Juračka
+	 * @param numeric $member_id
+	 * @param numeric $contract_id
+	 * @return Database_Result object
+	 */
+        public function get_active_fee_to_contract($member_id, $contract_id)
+        {            
+                return $this->db->query('
+                        SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.u_rate as upload_min, sc.d_rate as download_min, 
+                        f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
+                        FROM members_fees mf 
+                        JOIN fees f ON mf.fee_id = f.id 
+                        JOIN speed_classes sc ON sc.id = mf.speed_class_id
+                        JOIN contracts as c ON c.id = mf.contract_id
+                        
+                        WHERE mf.member_id = ? AND mf.contract_id = ? 
+                            AND (mf.deactivation_date >= CURDATE() OR mf.deactivation_date IS NULL) AND f.type_id = 82
+                        ORDER BY mf.activation_date DESC 
+                        LIMIT 1
+                        ', array($member_id, $contract_id))
+                        ->current();
+        }
 
 	/**
 	 * Return active fee for current date by member and fee type

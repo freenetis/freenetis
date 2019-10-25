@@ -159,5 +159,34 @@ class Town_Model extends ORM
 		
 		return $this->select_list('id', $concat);
 	}
+        
+        
+        /*
+         * Gets list of towns to applicant form select box
+         * 
+         * @return array[string]
+         */
+        public function select_list_applicant_form()
+        {
+                $data = $this->db->query('SELECT * FROM ('
+                                . 'SELECT t.id, CONCAT(t.town, " - ", t.quarter, ", ", t.zip_code) as addr '
+                                . 'FROM address_points ap '
+                                . 'JOIN countries c ON (ap.country_id = c.id) '
+                                . 'JOIN towns t ON ap.town_id = t.id '
+                                . 'WHERE c.country_code = ? '
+                                . 'UNION '
+                                . 'SELECT t.id, CONCAT(t.town, " - ", t.quarter, ", ", t.zip_code) as addr '
+                                . 'FROM towns t '
+                                . 'WHERE t.town_code IS NOT NULL) tab '
+                                . 'ORDER BY tab.addr '
+                                , array(421));
+                
+                $result = array();
+                
+                foreach($data as $row)
+                    $result[$row->id] = $row->addr;
+                
+                return $result + $this->where('town_code IS NOT ', NULL)->select_list('id', 'CONCAT(town, " - ", quarter, ", ", zip_code)');
+        }
 	
 }

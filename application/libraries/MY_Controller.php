@@ -78,7 +78,7 @@ class Controller extends Controller_Core
 		'json/get_streets_by_town',
 		'json/get_address',
 		'address_points/get_gps_by_address',
-		'address_points/get_gps_by_address_string',
+		'address_points/get_gps_by_address_string'
 	);
 	
 	/** @var unknown_type */
@@ -144,6 +144,8 @@ class Controller extends Controller_Core
 			if (!in_array(url_lang::current(), self::$login_not_required) &&
 				url_lang::current(1) != 'web_interface' &&
 				url_lang::current(2) != 'devices/export' &&
+                                url_lang::current(2) != 'members/applicant_form' &&
+                                url_lang::current(2) != 'export/contract_html' &&
 				!$this->user_id)
 			{
 				// Not logged in - redirect to login page

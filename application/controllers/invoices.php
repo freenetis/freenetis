@@ -2775,7 +2775,7 @@ class Invoices_Controller extends Controller
         }
 
         /**
-        * Function notify users
+        * Function for notify users
         * with unpaid invoices.
         *
         * @author Jakub Juračka
@@ -2802,6 +2802,8 @@ class Invoices_Controller extends Controller
                     $default_country->country_code : '';
 
                 $member_info = array();
+                
+                $total_sent = 0;
 
                 $total_notif = array
                 (
@@ -2810,35 +2812,40 @@ class Invoices_Controller extends Controller
                             'overdue_start' => Settings::get('invoice_notification_first_reminder_days') + 1,
                             'overdue_end' => Settings::get('invoice_notification_second_reminder_days'),
                             'total' => 0,
-                            'sent' => 0
+                            'sent' => 0,
+                            'id_members' => array()
                     ),
                     Message_Model::NOT_PAID_2_MESSAGE => array
                     (
                             'overdue_start' => Settings::get('invoice_notification_second_reminder_days') + 1,
                             'overdue_end' => Settings::get('invoice_notification_third_reminder_days'),
                             'total' => 0,
-                            'sent' => 0
+                            'sent' => 0,
+                            'id_members' => array()
                     ),
                     Message_Model::NOT_PAID_3_MESSAGE => array
                     (
                             'overdue_start' => Settings::get('invoice_notification_third_reminder_days') + 1,
                             'overdue_end' => Settings::get('invoice_notification_fourth_reminder_days'),
                             'total' => 0,
-                            'sent' => 0
+                            'sent' => 0,
+                            'id_members' => array()
                     ),
                     Message_Model::NOT_PAID_4_MESSAGE => array
                     (
                             'overdue_start' => Settings::get('invoice_notification_fourth_reminder_days') + 1,
                             'overdue_end' => Settings::get('invoice_notification_last_reminder_days'),
                             'total' => 0,
-                            'sent' => 0
+                            'sent' => 0,
+                            'id_members' => array()
                     ),
                     Message_Model::NOT_PAID_5_MESSAGE => array
                     (
                             'overdue_start' => Settings::get('invoice_notification_last_reminder_days') + 1,
                             'overdue_end' => Settings::get('invoice_notification_limit_days'),
                             'total' => 0,
-                            'sent' => 0
+                            'sent' => 0,
+                            'id_members' => array()
                     )
                 );
 
@@ -2908,6 +2915,7 @@ class Invoices_Controller extends Controller
                                         continue;
 
                                 $total_notif[$message->type]['total']++;
+                                $total_notif[$message->type]['member_ids'][] = $invoice->member_id;
 
                                 // Check if message was sent yet
                                 $invoice_last_message = $invoice_message
@@ -2996,10 +3004,38 @@ class Invoices_Controller extends Controller
 
                                 // Creating and saving invoice file
                                 $file_data = Export_Controller::invoice_pdf_as_string($invoice);
+                                if($file_data == NULL){
+                                        status::error(__('Problem with making file.'));
+                                        throw new Exception('Problem with making file.');
+                                }
 
                                 $file_category_id = ORM::factory('file_category')
                                     ->get_email_attachments_category_id();
-
+                                
+                                $directory = '';
+                                
+                                if (File_Model::check_path($invoice->member->id, 'invoices'))
+                                {
+                                        $directory = '/var/www/html/media/upload/members/'.$invoice->member->id.'/invoices/';
+                                }
+                                else
+                                {
+                                        status::error('permission denied');
+                                        throw new Exception('Error - permission denied or other error');
+                                }
+                                
+                                $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+                                                
+                                $new_file = fopen($directory.$file_name, 'wb');
+                                fwrite($new_file, $file_data);
+                                fclose($new_file); 
+                                
+                                if(!file_exists($directory.$file_name))
+                                {
+                                        status::Error('file was not created');
+                                        throw new Exception();
+                                }
+                                
                                 // create file attachment
                                 $file = new File_Model();
 
@@ -3007,10 +3043,11 @@ class Invoices_Controller extends Controller
                                 $file->mime = upload::get_mime('pdf');
                                 $file->size = strlen($file_data);
                                 $file->hash = sha1($file_data, true);
-                                $file->data = $file_data;
+                                $file->data = NULL;
+                                $file->path = $directory . $file_name;
                                 $file->created = date("Y-m-d H:i:s");
                                 $file->creator_id = $user_id;
-                                $file->file_category_id = $file_category_id;
+                                $file->file_category_id = NULL;
 
                                 $file->save_throwable();
 
@@ -3026,7 +3063,7 @@ class Invoices_Controller extends Controller
                                         );
                                 }
 
-                                foreach($phones as $phone)
+                                foreach($phones as $phone) 
                                 {
                                         Message_Model::send_sms_message(
                                                 $message,
@@ -3060,7 +3097,9 @@ class Invoices_Controller extends Controller
 
                                 $unpaid_invoices_nrs[] = $invoice->invoice_nr;
                                 $total_notif[$message->type]['sent']++;
-
+                                $total_notif[$message->type]['id_members'][] = $invoice->member_id;;
+                                
+                                $total_sent++;
                         }
 
                         $invoice_model->update_statuses(Invoice_Model::STATUS_SENT, $new_invoice_nrs);
@@ -3082,6 +3121,64 @@ class Invoices_Controller extends Controller
                                                     $notif['sent']
                                                 )
                                 );
+                        }
+                        
+                        //Send message to invoice notification group with detail
+                        
+                        if(Settings::get('notification_nopaid_notif') && $total_sent)
+                        {
+                                $message_data = array
+                                        (
+                                            'total_count'   => $total_sent,
+                                            'count_g1'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['sent'],
+                                            'g1_start'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['overdue_start'],
+                                            'g1_end'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['overdue_end'],
+                                            'g1_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['id_members']),
+                                            'count_g2'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['sent'],
+                                            'g2_start'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['overdue_start'],
+                                            'g2_end'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['overdue_end'],
+                                            'g2_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['id_members']),
+                                            'count_g3'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['sent'],
+                                            'g3_start'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['overdue_start'],
+                                            'g3_end'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['overdue_end'],
+                                            'g3_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['id_members']),
+                                            'count_g4'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['sent'],
+                                            'g4_start'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['overdue_start'],
+                                            'g4_end'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['overdue_end'],
+                                            'g4_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['id_members']),
+                                            'count_g5'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['sent'],
+                                            'g5_start'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_start'],
+                                            'g5_end'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_end'],
+                                            'g5_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['id_members'])
+                                        );
+                            
+                                $message = $message_model->get_message_by_type(
+                                            Message_Model::NOT_PAID_INVOICE_NOTIF_ADMINS
+                                        );
+                                
+                                $agm = new Aro_group_Model();
+                                $aros = $agm->get_aros(Settings::get('notification_nopaid_group'));
+
+                                $subject = Settings::get('email_subject_prefix') . ' - ' .
+                                                                                __('Outgoing notification for not paid invoices');
+                                
+                                $email_message = $message->email_text;
+                                
+                                //Process message
+                                foreach ($message_data as $key => $value)
+                                {
+                                        $email_message = str_replace('{'.$key.'}', $value, $email_message);
+                                }
+                                
+                                foreach ($aros as $aro)
+                                {
+                                        Mail_message_Model::create(
+                                                User_Model::ASSOCIATION, 
+                                                $aro->id,
+                                                $subject,
+                                                $email_message
+                                        );
+                                }
                         }
 
                         status::success($text);
@@ -4073,21 +4170,51 @@ class Invoices_Controller extends Controller
                                                         throw new Exception('Message for invoice notification not found.');
                                                 }
 
-                                                $data = Export_Controller::invoice_pdf_as_string($invoice);
-                                                $file_category_id = ORM::factory('file_category')
-                                                            ->get_email_attachments_category_id();
-
+                                                $file_data = Export_Controller::invoice_pdf_as_string($invoice);
+                                                
+                                                if($file_data == NULL){
+                                                        status::error(__('Problem with making file.'));
+                                                        throw new Exception('Problem with making file.');
+                                                }
+                                                
+                                                $directory = '';
+                                                
+                                                if (File_Model::check_path($invoice->member->id, 'invoices'))
+                                                {
+                                                        $directory = '/var/www/html/media/upload/members/'.$invoice->member->id.'/invoices/';
+                                                }
+                                                else
+                                                {
+                                                        status::error('permission denied');
+                                                        throw new Exception('Error - permission denied or other error');
+                                                }
+                                                
+                                                $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+                                                
+                                                $new_file = fopen($directory.$file_name, 'wb');
+                                                
+                                                fwrite($new_file, $file_data);
+                                                
+                                                fclose($new_file);       
+                                                
+                                                if(!file_exists($directory.$file_name))
+                                                {
+                                                        status::Error('file was not created');
+                                                        throw new Exception();
+                                                }
+                                                
                                                 // create file attachment
                                                 $file = new File_Model();
 
                                                 $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
                                                 $file->mime = upload::get_mime('pdf');
-                                                $file->size = strlen($data);
-                                                $file->hash = sha1($data, true);
-                                                $file->data = $data;
+                                                $file->size = strlen($file_data);
+                                                $file->hash = sha1($file_data, true);
+                                                $file->data = NULL;
+                                                $file->path = $directory.$file_name;
                                                 $file->created = date("Y-m-d H:i:s");
                                                 $file->creator_id = $user_id;
-                                                $file->file_category_id = $file_category_id;
+                                                $file->file_category_id = NULL;
                                                 $file->save_throwable();
 
                                                 $subject = Settings::get('email_subject_prefix') . ' - ' .
@@ -4231,9 +4358,6 @@ class Invoices_Controller extends Controller
 					throw new Exception('Message for invoice notification not found.');
 				}
 
-				$file_category_id = ORM::factory('file_category')
-					->get_email_attachments_category_id();
-
 				$sent = 0;
 				$unsent = 0;
 
@@ -4270,6 +4394,35 @@ class Invoices_Controller extends Controller
 
                                         //Create file
                                         $data = Export_Controller::invoice_pdf_as_string($invoice);
+                                        
+                                        if($data == NULL)
+                                        {
+                                                status::error(__('Problem with making file.'));
+                                                throw new Exception('Problem with making file.');
+                                        }
+                                        
+                                        
+                                        $directory = '';
+                                        if (File_Model::check_path($invoice->member->id, 'invoices'))
+                                        {
+                                                $directory = '/var/www/html/media/upload/members/'.$invoice->member->id.'/invoices/';
+                                        }
+                                        else
+                                        {
+                                                status::error('permission denied');
+                                                throw new Exception();
+                                        }
+                                        
+                                        $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+                                        $new_file = fopen($directory.$file_name, 'wb');
+                                        fwrite($new_file, $file_data);
+                                        fclose($new_file);
+                                        
+                                        if(!file_exists($directory.$file_name))
+                                        {
+                                                status::Error('file was not created');
+                                                throw new Exception();
+                                        }
 
                                         $file = new File_Model();
 
@@ -4277,10 +4430,11 @@ class Invoices_Controller extends Controller
                                         $file->mime = upload::get_mime('pdf');
                                         $file->size = strlen($data);
                                         $file->hash = sha1($data, true);
-                                        $file->data = $data;
+                                        $file->data = NULL;
+                                        $file->path = $directory.$file_name;
                                         $file->created = date("Y-m-d H:i:s");
                                         $file->creator_id = $user_id;
-                                        $file->file_category_id = $file_category_id;
+                                        $file->file_category_id = NULL;
                                         $file->save_throwable();
 
 
@@ -4499,4 +4653,9 @@ class Invoices_Controller extends Controller
                 else
                         $this->redirect('invoices/show_all');
 	}
+        
+        public function resave_invoices()
+        {
+                Invoice_Model::export_all_invoices_to_file();
+        }
 }

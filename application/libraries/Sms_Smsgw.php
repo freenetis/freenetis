@@ -47,7 +47,7 @@ class Sms_Smsgw extends Sms
 
         $this->curl->set_headers(array('Content-Type: application/json'));
 
-        if ($this->curl->fetch_url('http://'.$this->hostname.'test') === FALSE)
+        if ($this->curl->fetch_url('http://' . rtrim($this->hostname, "/") . '/test') === FALSE)
             throw new Exception ('Cannot connect to SMS GW');
     }
 
@@ -149,7 +149,7 @@ class Sms_Smsgw extends Sms
      * Try to receive SMS messages
      *
      * @author Michal Kliment
-     * @return boolean		FALSE on error TRUE on success
+     * @return array
      */
     public function receive()
     {
@@ -157,7 +157,7 @@ class Sms_Smsgw extends Sms
         $this->test_conn();
 
         $result = $this->request(self::METHOD_GET, 'inbox');
-
+        
         $data = json_decode($result);
 
         $messages = array();

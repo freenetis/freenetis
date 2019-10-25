@@ -186,7 +186,7 @@ class Settings
 		// networks is enabled by default
 		'networks_enabled'					=> TRUE,
 		
-		// notificatuion is enabled by default
+		// notification is enabled by default
 		'notification_enabled'				=> TRUE,
 		
 		// password check also for MD5 algorithm (not only fo SHA1)

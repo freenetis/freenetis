@@ -427,6 +427,10 @@
 		<th><?php echo  __('Birthday') ?></th>
 		<td><?php echo  $user->birthday ?></td>
 	</tr>
+	<tr>
+		<th><?php echo  __('Birth certificate number') ?></th>
+		<td><?php echo  $member->birth_certificate_number ?></td>
+	</tr>
 	<?php if ($this->acl_check_view('Users_Controller', 'application_password', $member->id)) { ?>
 	<tr>
 		<th><?php echo  __('Application password').'&nbsp;'.help::hint('application_password') ?></th>

@@ -283,6 +283,44 @@ class User_Model extends ORM
 			LIMIT " . intval($limit_from) . "," . intval($limit_results) . "
 		", $member_id);
 	}
+        
+        
+        /*
+         * Returns birthday in YYYY-MM-DD format
+         * from birthday certificate number
+         * 
+         * @param string $birth_certificate
+         */
+        public function get_birthday_from_certificate($birth_certificate)
+        {
+                $temp = substr($birth_certificate, 0, 6);
+                $Y = substr($temp, 0, 2);
+                $m = substr($temp, 2, 2);
+                $d = substr($temp, 4, 2);
+                
+                $m = intval($m) > 50 ? strval(intval($m) - 50) : $m;
+                $m = strlen($m) == 1 ? '0' . $m : $m;
+                
+                $Y = intval($Y) > 10 ? '19' . $Y : '20' . $Y; 
+                
+                return $Y . '-' . $m . '-' . $d;
+        }
+        
+        /*
+         * Remove contact <-> user relation
+         * 
+         * 
+         * @param string $user_id
+         * @param string $contact_id
+         */
+        public function remove_contact($user_id, $contact_id)
+        {
+                return $this->db->delete('users_contacts', array
+                        (
+                            'user_id'       => $user_id,
+                            'contact_id'    => $contact_id
+                        ));
+        }
 
 	/**
 	 * Gets all users of members

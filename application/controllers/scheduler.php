@@ -42,14 +42,14 @@ class Scheduler_Controller extends Controller
 	const AM_FINANCE_AUTOMATIC_ACTIONS = '09';
 	/** Activation Minute for notification (long action) */
 	const AM_NOTIFICATION		= '10';
-    /** Activation Minute for Vtiger synchronization - each hour (long action) */
-    const AM_VTIGER_SYNC        = '30';
-	/** Activation Minute for VoIP invoicing - monthly action */
-    const AM_VOIP_INVOICING     = '50';
-	/** Activation Minute for members fees invoicing - monthly action */
-    const AM_MEMBERS_FEES_INVOICING		= '55';
-	/** Activation Minute for members fees expiraton check - monthly action */
-    const AM_MEMBERS_FEES_EXPIRATION	= '59';
+        /** Activation Minute for Vtiger synchronization - each hour (long action) */
+        const AM_VTIGER_SYNC        = '30';
+            /** Activation Minute for VoIP invoicing - monthly action */
+        const AM_VOIP_INVOICING     = '50';
+            /** Activation Minute for members fees invoicing - monthly action */
+        const AM_MEMBERS_FEES_INVOICING		= '55';
+            /** Activation Minute for members fees expiraton check - monthly action */
+        const AM_MEMBERS_FEES_EXPIRATION	= '59';
 
 	/**
 	 * Log scheduler error
@@ -885,19 +885,43 @@ class Scheduler_Controller extends Controller
                                 
                                 
                                 $data = Export_Controller::invoice_pdf_as_string($invoice);
-                                $file_category_id = ORM::factory('file_category')
-                                            ->get_email_attachments_category_id();
-
+                                
                                 // create file attachment
+                                
+                                $directory = '';
+                                
+                                if (File_Model::check_path($invoice->member->id, 'invoices'))
+                                {
+                                        $directory = '/var/www/html/media/upload/members/'.$invoice->member->id.'/invoices/';
+                                }
+                                else
+                                {
+                                        status::error('Permission denied');
+                                        throw new Exception('Permission denied or other error');
+                                }
+                                
+                                $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+             
+                                $new_file = fopen($directory.$file_name, 'wb');
+                                fwrite($new_file, $data);
+                                fclose($new_file); 
+                                
+                                if(!file_exists($directory.$file_name))
+                                {
+                                        status::Error('file was not created');
+                                        throw new Exception();
+                                }
+                                
                                 $file = new File_Model();
                                 $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
                                 $file->mime = upload::get_mime('pdf');
                                 $file->size = strlen($data);
                                 $file->hash = sha1($data, true);
-                                $file->data = $data;
+                                $file->data = NULL;
+                                $file->path = $directory.$file_name;
                                 $file->created = date("Y-m-d H:i:s");
                                 $file->creator_id = $user_id;
-                                $file->file_category_id = $file_category_id;
+                                $file->file_category_id = NULL;
                                 $file->save_throwable();
 
                                 $subject = Settings::get('email_subject_prefix') . ' - ' .
@@ -1087,6 +1111,14 @@ class Scheduler_Controller extends Controller
                                         if($driver_message->type == Sms::SMS_TYPE_NEW ||
                                                 $driver_message->type == Sms::SMS_TYPE_NEW_COMPOSED)
                                         {
+                                                //Dont save MMS notifications
+                                                if($driver_message->text == NULL || 
+                                                        $driver_message->text == "")
+                                                {
+                                                    $indexes[] = $driver_message->index;
+                                                    continue;
+                                                }
+                                                
                                                 // save message to database
                                                 $new_message = new Sms_message_Model();
                                                 

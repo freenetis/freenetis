@@ -180,6 +180,142 @@ class Address_point_Model extends ORM
         }
         
         
+        /* Finds address_point
+         *
+         * @Author Jakub Juračka 
+         */
+        
+        public function find_address_point($town, $quarter, $zip_code, $street, $street_num, $country_iso = "CZE")
+        {
+                $country_iso = trim($country_iso) == '' ? 'CZE' : trim($country_iso);
+                $country = ORM::factory('country')->where('country_iso', strtoupper($country_iso))
+                        ->find();
+                
+                if(!$country)
+                        throw new Exception('Bad country ISO.');
+                
+                if(!$country->enabled)
+                        throw new Exception('Country ' . $country->country_name . ' is not enabled.');
+                                
+                if(trim($quarter) == '')
+                {
+                        $town_model = ORM::factory('town')->where(array
+                                (
+                                    'town' => $town,
+                                    'quarter' => $street)
+                                )
+                                ->find();
+                        
+                        if($town_model)
+                                $street = '';
+                        
+                        else
+                                $town_model = ORM::factory('town')->where(array
+                                        (
+                                            'town' => $town,
+                                            'quarter' => $town)
+                                        )
+                                        ->find();
+                }
+                else
+                      $town_model = ORM::factory('town')->where(array
+                                (
+                                    'town' => $town,
+                                    'quarter' => $quarter)
+                                )
+                                ->find();  
+                
+                if(!$town_model->id)
+                {
+                        $town_model->clear();
+                        $town_model->town = $town;
+                        $town_model->quarter = $quarter != '' ? $quarter : $town;
+                        $town_model->zip_code = $zip_code;
+                        $town_model->post_office = $town;
+                        
+                        $town_model->save_throwable();
+                        
+                        //Save street
+                        
+                        $street_model = new Street_Model();
+                        $street_model->town_id = $town_model->id;
+                        $street_model->street = $street;
+                        
+                        $street_model->save_throwable();
+                        
+                        //Save address point
+                        
+                        $address_point = new Address_point_Model();
+                        $address_point->country_id = $country->id;
+                        $address_point->town_id = $town_model->id;
+                        $address_point->street_id = $street_model->id;
+                        $address_point->street_number = $street_num;
+                        
+                        $address_point->save_throwable();
+                        
+                        return $address_point->id;
+                }
+                
+                $street_model = ORM::factory('street')->where(array
+                        (
+                            'town_id' => $town_model->id,
+                            'street'    => $street
+                        ))
+                        ->find();
+                        
+                if(!$street_model->id && $street != '')
+                {
+                        $street_model->clear();
+                        $street_model->town_id = $town_model->id;
+                        $street_model->street = $street;
+
+                        $street_model->save_throwable();
+
+                        //Save address point
+
+                        $address_point = new Address_point_Model();
+                        $address_point->country_id = $country->id;
+                        $address_point->town_id = $town_model->id;
+                        $address_point->street_id = $street_model->id;
+                        $address_point->street_number = $street_num;
+
+                        $address_point->save_throwable();
+
+                        return $address_point->id;
+                }
+                
+                if($street == '')
+                        $street_id = NULL;
+                else
+                        $street_id = $street_model->id;
+                
+                $address_point = ORM::factory('address_point')->where(array
+                        (
+                            'country_id'    => $country->id,
+                            'town_id'       => $town_model->id,
+                            'street_id'     => $street_id,
+                            'street_number' => $street_num
+                        ))
+                        ->find();
+                                
+                if(!$address_point->id)
+                {
+                        //Save address point
+
+                        $address_point = new Address_point_Model();
+                        $address_point->country_id = $country->id;
+                        $address_point->town_id = $town_model->id;
+                        $address_point->street_id = $street_id;
+                        $address_point->street_number = $street_num;
+
+                        $address_point->save_throwable();
+                }
+                
+                return $address_point->id;
+        }
+        
+        
+        
         /* Returns APs for given gps coordinates
          * 
          * @Author Jakub Juračka 

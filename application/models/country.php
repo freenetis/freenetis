@@ -46,7 +46,7 @@ class Country_Model extends ORM
 		return $this->where(array
 		(
 			'country_code IS NOT'	=> NULL,
-			'country_code !='		=> '',
+                'country_code !='		=> '',
 			'enabled'				=> 1
 		))->select_list('id', $concat, 'country_code');
 	}

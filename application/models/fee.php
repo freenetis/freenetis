@@ -69,6 +69,13 @@ class Fee_Model extends ORM
 	const CTO_SAT = 11;
 	const CTO_PLC = 12;
 	const CTO_OTHER = 13;
+        
+        /* Main tarifs constants */
+        const MINIWIFI = 5;
+        const MINIOPT = 6;
+        const OPT30 = 7;
+        const WIFI16 = 8;
+        
 
 	/**
 	 * Czech telecommunication office connection types

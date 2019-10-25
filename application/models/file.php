@@ -24,6 +24,7 @@
  * @property integer $size
  * @property string $hash
  * @property string $data
+ * @property string $path 
  * @property datetime $created
  * @property integer $creator_id
  * @property User_Model $creator
@@ -262,5 +263,58 @@ class File_Model extends ORM
 				WHERE fc.type = ?
 			", File_category_Model::FILE);
 	}
-}
+        
+        public function get_all_files_for_export()
+	{
+		// query
+//		return $this->db->query("
+//				SELECT *					
+//				FROM files f
+//                                WHERE data IS NOT NULL");
+                return $this->where('data IS NOT NULL')->find_all();
+	}
+        
+        /**
+	 * Returns True if path is created or false if there is a problem
+	 * 
+	 * @author Filip Miskarik
+         * 
+         * @param int $member_id
+         * @param string $file_type
+	 *
+	 * @return bool
+	 */
+
+        public static function check_path($member_id, $file_type)
+        {
+                if(is_dir('media/upload/members/'.$member_id.'/'.$file_type))
+                {
+                        return true;
+                }
+                else if( ! is_dir('media/upload/members/'))
+                {
+                         mkdir('media/upload/members/', 0777);
+                         mkdir('media/upload/members/'.$member_id.'/', 0777);
+                         mkdir('media/upload/members/'.$member_id.'/'.$file_type, 0777);
+                         return true;
+                }
+                
+                else if( ! is_dir('media/upload/members/'.$member_id.'/'))
+                {
+                        mkdir('media/upload/members/'.$member_id.'/', 0777);
+                        mkdir('media/upload/members/'.$member_id.'/'.$file_type, 0777);
+                        return true;
+                }
+                
+                else if( ! is_dir('media/upload/members/'.$member_id.'/'.$file_type))
+                {
+                        mkdir('media/upload/members/'.$member_id.'/'.$file_type, 0777);
+                        return true;
+                }
+                else
+                {
+                    return false;
+                }
+        }
+}    
 ?>

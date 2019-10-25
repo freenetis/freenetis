@@ -178,8 +178,16 @@ class Files_Controller extends Controller
 			Controller::Error(ACCESS);
 		
 		//get file data
-		$data = $file->get_data();
-		
+                if(file_exists($file->path))
+                {
+                        $data = file_get_contents($file->path);
+                }
+                else{
+                    
+                    status::error('file not exists.');
+                    url::redirect('files/show_all');
+                }
+                
 		//set headers
 		header('Content-Disposition: attachment; filename="' . $file->name . '"');
 		header('Content-Type: ' . $file->mime);
@@ -617,6 +625,7 @@ class Files_Controller extends Controller
 			// delete file category
 			$file->transaction_start();
 			$file->delete_throwable();
+                        @unlink($file->path);
 			$file->transaction_commit();
 
 			status::success('File has been successfully deleted.');

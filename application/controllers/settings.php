@@ -255,6 +255,9 @@ class Settings_Controller extends Controller
 
 		if ($this->acl_check_edit('Settings_Controller', 'logging_settings'))
 			$this->sections['logging'] 		= __('Logging');
+                
+		if ($this->acl_check_edit('Settings_Controller', 'api_settings'))
+			$this->sections['api'] 		= __('API');
 
 		if (count($this->sections) <= 1)
 			$this->sections = NULL;
@@ -293,10 +296,83 @@ class Settings_Controller extends Controller
 			$this->vtiger();
 		else if ($this->acl_check_edit('Settings_Controller', 'logging_settings'))
 			$this->logging();
+		else if ($this->acl_check_edit('Settings_Controller', 'api_settings'))
+			$this->api();
 		else
 			Controller::error(ACCESS);
 	}
+        
+        /**
+	 * Function for defining basic API settings
+	 *
+	 */
+        public function api()
+        {
+		// access control
+		if (!$this->acl_check_edit('Settings_Controller', 'api_settings'))
+		{
+			Controller::error(ACCESS);
+		}
 
+		// creating of new forge
+		$this->form = new Forge('settings/api');
+
+		$this->form->group('API client');
+
+		$this->form->input('api_remote_server_address')
+				->label('Remote server address')
+				->value(Settings::get('api_remote_server_address'));
+
+		$this->form->input('api_remote_server_login')
+				->label('username')
+				->value(Settings::get('api_remote_server_login'));
+                
+		$this->form->input('api_remote_server_token')
+				->label('password')
+				->value(Settings::get('api_remote_server_token'));
+                
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+
+			$issaved = true;
+
+			foreach ($form_data as $name => $value)
+			{
+				$issaved = $issaved && Settings::set($name, $value);
+			}
+
+			if ($issaved)
+			// if all action were succesfull
+			{
+				status::success('API client settings have been successfully updated.');
+			}
+			else
+			// if not
+			{
+				status::error('API client settings havent been successfully updated.');
+			}
+
+			url::redirect('settings/api');
+		}
+
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('API');
+		$view->content = new View('settings/main');
+		$view->content->current = 'api';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('API');
+
+		if (!empty($message))
+			$view->content->message = $message;
+
+		$view->render(TRUE);
+        }
+        
+        
 	/**
 	 * info() displays various system information
 	 *

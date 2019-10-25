@@ -87,6 +87,21 @@ class security {
             return $password;
 
         }
+        
+        /**
+         * @author Jakub Juračka
+         * Generate member access hash
+         * @param numeric $num
+         * @return access hash
+         */
+        public static function generate_member_access_hash($num)
+        {
+                $salt = '1sV@%6*pq';
+                $prime = 7561;
+                
+                return sha1(strval($num * $prime) . $salt);
+        }
+        
 
         /**
          * @author Michal Kliment

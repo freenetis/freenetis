@@ -1103,27 +1103,41 @@ class Contracts_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
-
+                
+                
+                $form_contracts = array
+                (
+                        Contract_Model::TYPE_MINIWIFI   => 'MINIWIFI',
+                        Contract_Model::TYPE_MINIOPT    => 'MINIOPT',
+                        Contract_Model::TYPE_WIFI       => 'WIFI',
+                        Contract_Model::TYPE_OPT        => 'OPT',
+                );
+                
+                
+                
 		$form = new Forge();
 
 		$form->dropdown('type')
 			->options(array
 			(
-				'html' => __("HTML contract"),
-				'pdf'   => __("PDF contract")
-			))->rules('required');
+				'html' => __("HTML/PDF contract"),
+			))
+                        ->rules('required');
 
-		$form->dropdown('template_id')
+		$form->dropdown('template')
 			->label('Contract template')
-			->options(ORM::factory('contract_template')->orderby('id')->select_list())->rules('required');
+			->options($form_contracts)
+                        ->rules('required');
+                
+                $form->submit('Do export');
 
-		$form->submit('Do export');
-
+                
+                
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
 
-			$this->redirect('export/contract_'.$form_data['type'].'/'.$form_data['template_id'].'/'.$contract_id);
+			$this->redirect('export/contract_' . $form_data['type'] . '/' . Contract_Model::$templates[$form_data['template']] . '/' . $contract_id);
 		}
 
 		$title = __("Export");

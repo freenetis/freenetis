@@ -18,6 +18,7 @@
  *
  * @property integer $id
  * @property integer $sequence_id
+ * @property integer $import_id
  * @property Sequence_Model $sequence
  * @property string $order_number
  * @property integer $user_id
@@ -45,6 +46,7 @@
  * @property integer $voip_billing_limit
  * @property integer $voip_billing_type
  * @property string $comment
+ * @property string $remote_access_hash
  * @property User_Model $user
  * @property Address_point_Model $address_point
  * @property Allowed_subnets_count_Model $allowed_subnets_count
@@ -84,6 +86,8 @@ class Member_Model extends ORM
 	const TYPE_FEE_FREE = 6;
 	/** Type of member: former */
 	const TYPE_FORMER = 15;
+	/** Type of member: waiting for membership */
+	const TYPE_WAITING = 87;
 
 	/** Association member ID */
 	const ASSOCIATION = 1;
@@ -95,13 +99,14 @@ class Member_Model extends ORM
 	 */
 	private static $types = array
 	(
-		self::TYPE_APPLICANT	=> 'Applicant',
+		self::TYPE_APPLICANT            => 'Applicant',
 		self::TYPE_REGULAR		=> 'Regular member',
 		self::TYPE_HONORARY		=> 'Honorary member',
-		self::TYPE_SYMPATHIZING	=> 'Sympathizing member',
+		self::TYPE_SYMPATHIZING     	=> 'Sympathizing member',
 		self::TYPE_NON			=> 'Non-member',
 		self::TYPE_FEE_FREE		=> 'Fee-free regular member',
-		self::TYPE_FORMER		=> 'Former member'
+		self::TYPE_FORMER		=> 'Former member',
+		self::TYPE_WAITING		=> 'Waiting for membership'
 	);
 
 	protected $has_one = array
@@ -148,7 +153,103 @@ class Member_Model extends ORM
 		else
 			return $type;
 	}
-
+        
+        
+        /**
+	 * Removes all contracts with given member_id
+	 *
+	 * @param integer $member_id
+	 * @return array
+	 */
+        public function remove_all_contracts($member_id)
+        {
+                $this->db->query('DELETE FROM `contracts` WHERE `member_id` = ?', array($member_id));
+        }
+        
+        
+        /**
+	 * Returns data to applicant form
+	 *
+	 * @param integer $member_id
+	 * @return array
+	 */
+        public function get_applicant_form_data($member_id)
+        {
+                $data['member'] = $this->db->query(''
+                        . 'SELECT m.id, m.import_id, m.remote_access_hash, m.name comp_name, m.birth_certificate_number, m.organization_identifier, m.vat_organization_identifier, us.birthday, us.name, us.surname, '
+                        . ' ap.street_number, ap.country_id, ap.town_id, ap.street_id, mf.fee_id as tarif, '
+                        . ' t.town, s.street, t.zip_code, t.quarter, t.post_office, '
+                        . ' c_d.id country_id_dom, t_d.town town_dom, t_d.quarter quarter_dom, s_d.street street_dom, ap_d.street_number street_number_dom, '
+                        . ' t_d.zip_code zip_code_dom, t_d.post_office post_office_dom '
+                        . ' FROM members m '
+                        . ' LEFT JOIN address_points ap ON (ap.id = m.address_point_id) '
+                        . ' LEFT JOIN towns t ON (t.id = ap.town_id) '
+                        . ' LEFT JOIN streets s ON (s.id = ap.street_id) '
+                        . ' LEFT JOIN countries c ON (c.id = ap.country_id) '
+                        . ' LEFT JOIN members_domiciles md ON (md.member_id = m.id) '
+                        . ' LEFT JOIN address_points ap_d ON (ap_d.id = md.address_point_id) '
+                        . ' LEFT JOIN countries c_d ON (c_d.id = ap_d.country_id) '
+                        . ' LEFT JOIN towns t_d ON (t_d.id = ap_d.town_id) '
+                        . ' LEFT JOIN streets s_d ON (s_d.id = ap_d.street_id) '
+                        . ' LEFT JOIN (SELECT u.name, u.surname, u.birthday, u.member_id FROM users u GROUP BY u.member_id) us ON (us.member_id = m.id) '
+                        . ' LEFT JOIN (SELECT member_id, fee_id FROM members_fees WHERE activation_date = "0000-00-00" GROUP BY member_id) mf ON mf.member_id = m.id '
+                        . ' WHERE m.id = ?', 
+                        array($member_id))->current();
+                
+                $tarifs = array
+                        (
+                            'opt30' => ORM::factory('fee')->where('special_type_id',Fee_Model::OPT30)->find(),
+                            'miniopt' => ORM::factory('fee')->where('special_type_id',Fee_Model::MINIOPT)->find(),
+                            'wifi16' => ORM::factory('fee')->where('special_type_id',Fee_Model::WIFI16)->find(),
+                            'miniwifi' => ORM::factory('fee')->where('special_type_id',Fee_Model::MINIWIFI)->find()
+                        );
+                
+                $data['tarifs'] = array();
+                
+                $vat = ORM::factory('vat_rate')->where(array
+                        (
+                            'type'  => 3,
+                            'valid_to >' => date('Y-m-d')
+                        ))->
+                        find();
+                
+                foreach($tarifs as $key => $tarif){
+                        $speed_class = new Speed_class_Model($tarif->default_speed_class_id);
+                    
+                        $data['tarifs'][$key] = array(
+                                'name'  => rtrim($tarif->name, "- přechod"),
+                                'id'    => $tarif->id,
+                                'amount'    => $tarif->default_amount,
+                                'amount_vat'    => ceil($tarif->default_amount + ($tarif->default_amount * $vat->vat_rate)),
+                                'max_speed_down' => intval($speed_class->d_ceil / 1048576),
+                                'max_speed_up' => intval($speed_class->u_ceil / 1048576),
+                                'normal_speed_down' => intval($speed_class->d_ceil / 1048576) * 0.5,
+                                'normal_speed_up' => intval($speed_class->u_ceil / 1048576) * 0.5,
+                                'min_speed_down' => intval($speed_class->d_rate / 102400) / 10,
+                                'min_speed_up' => intval($speed_class->u_rate / 102400) / 10,
+                        );
+                        
+                }
+                
+                $data['tarif_groups'] = array
+                (
+                        'wifi'  => array(Fee_Model::WIFI16, Fee_Model::MINIWIFI),
+                        'opt'   => array(Fee_Model::OPT30, Fee_Model::MINIOPT),
+                        'mini'  => array(Fee_Model::MINIWIFI, Fee_Model::MINIOPT)
+                );
+                
+                $data['tarif_templates'] = array
+                (
+                        Fee_Model::MINIOPT  => Contract_Model::$templates[Contract_Model::TYPE_MINIOPT],
+                        Fee_Model::MINIWIFI => Contract_Model::$templates[Contract_Model::TYPE_MINIWIFI],
+                        Fee_Model::OPT30    => Contract_Model::$templates[Contract_Model::TYPE_OPT],
+                        Fee_Model::WIFI16   => Contract_Model::$templates[Contract_Model::TYPE_WIFI],
+                );
+                
+                return $data;
+        }
+        
+        
 	/**
 	 * String representation of member object
 	 *

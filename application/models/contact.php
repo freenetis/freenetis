@@ -30,7 +30,7 @@
 class Contact_Model extends ORM
 {
 	// type column constants from enum_types id
-    const TYPE_ICQ = 18;
+        const TYPE_ICQ = 18;
 	const TYPE_JABBER = 19;
 	const TYPE_EMAIL = 20;
 	const TYPE_PHONE = 21;
@@ -70,6 +70,26 @@ class Contact_Model extends ORM
 		", $this->id, $user_id)->current()->count;
 	}
 
+        
+        /**
+	 * Adding country <-> contact relation
+	 *
+	 * @param integer $country_id
+	 * @param integer $contact_id
+         * 
+	 * @return boolean
+	 */
+        public function add_country($country_id, $contact_id)
+        {
+                return $this->db->insert('contacts_countries', array
+                        (
+                            'contact_id'    => $contact_id,
+                            'country_id'    => $country_id
+                        ));
+        }
+        
+        
+        
 	/**
 	 * Check if the given user own this contact and also whether the contact
 	 * is an e-mail address with set up redirection from the inner mail.
@@ -109,6 +129,111 @@ class Contact_Model extends ORM
 		}
 	}
 
+        /**
+	 * Delete old emails and phones and add new
+	 *
+	 * @param integer $user_id
+	 * @param array $emails
+	 */
+        public function update_contacts($user_id, $emails, $phones)
+        {
+                //Delete old emails and phones
+                $this->db->query('DELETE FROM users_contacts WHERE user_id = ?', 
+                        array($user_id));
+                
+                $user = new User_Model($user_id);
+                
+                $contact_model = new Contact_Model();
+                
+                //Add new
+                foreach($emails as $email)
+                {
+                        if(trim($email) == '')
+                                continue;
+                    
+                        $contact_model->clear();
+                        
+                        // search for contacts
+			$contact_id = $contact_model->find_contact_id(
+                                    Contact_Model::TYPE_EMAIL, $email
+                                );
+                        
+                        if ($contact_id)
+                        {
+                                $contact_model = new Contact_Model($contact_id);
+                                $contact_model->add($user);
+                                $contact_model->save_throwable();
+                        }
+                        else
+                        { // add whole contact
+                                $contact_model->type = Contact_Model::TYPE_EMAIL;
+                                $contact_model->value = $email;
+                                $contact_model->save_throwable();
+
+                                $contact_model->add($user);
+
+                                $contact_model->save_throwable();
+                        }
+                }
+                
+                foreach($phones as $phone)
+                {
+                        $phone = trim($phone);
+                    
+                        if($phone == '')
+                                continue;
+                        
+                        $countries = ORM::factory('country')->where('enabled', 1)->find_all();
+                        $active_country = NULL;
+                        
+                        
+                        //Set country id
+                        foreach($countries as $c)
+                        {
+                                $len = strlen($c->country_code);
+                                if(substr($phone, 0, $len) == $c->country_code || 
+                                        substr($phone, 0, $len+1) == '+' . $c->country_code)
+                                {
+                                        $active_country = $c;
+                                        $phone = ltrim(ltrim($phone, '+'), $c->country_code);
+                                        break;
+                                }
+                        }
+                        
+                        if(!$active_country)
+                        {
+                                $active_country = new Country_Model(Settings::get('default_country'));
+                        }
+                    
+                        $contact_model->clear();
+                        
+                        // search for contacts
+			$contact_id = $contact_model->find_contact_id(
+                                    Contact_Model::TYPE_PHONE, $phone
+                                );
+                        
+                        if ($contact_id)
+                        {
+                                $contact_model = new Contact_Model($contact_id);
+                                $contact_model->add($user);
+                                $contact_model->save_throwable();
+                        }
+                        else
+                        { // add whole contact
+                                $contact_model->type = Contact_Model::TYPE_PHONE;
+                                $contact_model->value = $phone;
+                                $contact_model->save_throwable();
+
+                                $contact_model->add($user);
+                                $contact_model->add($active_country);
+
+                                $contact_model->save_throwable();
+                        }
+                }
+                
+                return;
+        }     
+        
 	/**
 	 * Search for relation between users and countacts (users_contacts)
 	 *
@@ -176,7 +301,8 @@ class Contact_Model extends ORM
 	}
 
 	/**
-	 * Returns all users contacts (id is from table contacts)
+	 * Returns all user's contacts
+         * 
 	 *
 	 * @param int $user_id
 	 * @param int $type     Contacts type
@@ -186,12 +312,12 @@ class Contact_Model extends ORM
 	{
 		return $this->db->query("
 				SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
-					CONCAT(n.country_code, c.value)) AS value, u.user_id
-				FROM contacts c
-				LEFT JOIN users_contacts u ON u.contact_id = c.id
-				LEFT JOIN contacts_countries o ON o.contact_id = c.id
-				LEFT JOIN countries n ON n.id = o.country_id
-				WHERE u.user_id = ?" . ($type ? " AND c.type = ?" : "") . "
+					CONCAT(n.country_code, c.value)) AS value, u.user_id 
+				FROM contacts c 
+				LEFT JOIN users_contacts u ON u.contact_id = c.id 
+				LEFT JOIN contacts_countries o ON o.contact_id = c.id 
+				LEFT JOIN countries n ON n.id = o.country_id 
+				WHERE u.user_id = ?" . ($type ? " AND c.type = ?" : "") . " 
 				ORDER BY c.type, c.value
 		", $user_id, $type);
 	}

@@ -381,10 +381,11 @@ class Contacts_Controller extends Controller
 
 		$enum_type_model = new Enum_type_Model();
 		$country_code = NULL;
-
+                
 		if ($contact_model->type == Contact_Model::TYPE_PHONE)
 		{
 			$country_code = $contact_model->get_phone_prefix();
+                        $country = $country_model->where('country_code', $country_code)->find();
 		}
 
 		$form = new Forge();
@@ -403,8 +404,9 @@ class Contacts_Controller extends Controller
 		$form->input('value')
 				->rules($rules)
 				->value($contact_model->value)
-				->callback(array($this, 'valid_value'));
-		
+				->callback(array($this, 'valid_value'))
+                                ->style('width:200px'); 
+                    
 		// inner mail redirection option
 		if (Settings::get('email_enabled') &&
 			$contact_model->type == Contact_Model::TYPE_EMAIL)
@@ -416,34 +418,76 @@ class Contacts_Controller extends Controller
 
 		$form->submit('Update');
 
-		if ($form->validate())
+                if ($form->validate())
 		{
+                            $contact_id = $contact_model->find_contact_id(
+                            $this->_type ,$form->value->value 
+                            );
 			try
 			{
-				$contact_model->transaction_start();
-				$form_data = $form->as_array();
-				// contact
-				$contact_model->value = $form_data['value'];
-				$contact_model->save_throwable();
-				// mail redirection
-				if (Settings::get('email_enabled') &&
-					$contact_model->type == Contact_Model::TYPE_EMAIL)
-				{
-					$redirect = $form_data['mail_redirection'] ? 1 : 0;
-					$contact_model->set_user_redirected_email($user_id, $redirect);
-				}
-				// ok
-				$contact_model->transaction_commit();
-				status::success('Additional contacts have been successfully updated');
-				$this->redirect('contacts/show_by_user/', $user_id);
-			}
+                                $contact_model->remove($user);
+                                $contact_model->save_throwable();
+                                $contact_model->transaction_start();
+                                if (!$contact_id) 
+                                {
+                                        $form_data = $form->as_array();
+
+                                        // contact
+                                        $contact_model->clear();
+
+                                        $contact_model->value = $form_data['value'];
+                                        $contact_model->type = $this->_type;
+
+                                        $contact_model->save_throwable();
+
+                                        $contact_model->add($user);
+
+                                        $contact_model->save_throwable(); 
+
+                                        if ($contact_model->type == Contact_Model::TYPE_PHONE)
+                                        {
+                                                $contact_model->add_country($country->id, $contact_model->id);
+                                        }
+
+                                                // mail redirection
+                                        if (Settings::get('email_enabled') &&
+                                                $contact_model->type == Contact_Model::TYPE_EMAIL)
+                                        {  
+                                                $redirect = $form_data['mail_redirection'] ? 1 : 0;
+                                                $contact_model->set_user_redirected_email($user_id, $redirect);
+
+                                        }
+
+                                        $contact_model->save_throwable();
+                                }
+                                else 
+                                {
+                                        $form_data = $form->as_array();
+                                        $contact_model = new Contact_Model($contact_id);
+                                        $contact_model->add($user);
+                                        $contact_model->save_throwable();
+                                        if (Settings::get('email_enabled') &&
+                                                $contact_model->type == Contact_Model::TYPE_EMAIL)
+                                        {  
+                                                $redirect = $form_data['mail_redirection'] ? 1 : 0;
+                                                $contact_model->set_user_redirected_email($user_id, $redirect);
+
+                                        }
+                                }
+                                $contact_model->transaction_commit();
+                                status::success('Additional contacts have been successfully updated');
+                                $this->redirect('contacts/show_by_user/', $user_id);
+
+                        }
 			catch (Exception $ex)
 			{
 				$contact_model->transaction_rollback();
 				status::error('Error - cant update additional contacts', $ex);
 				Log::add_exception($ex);
+                                
 			}
 		}
+
 		else
 		{
 			// breadcrumbs navigation
@@ -595,25 +639,6 @@ class Contacts_Controller extends Controller
 				&& !valid::phone(trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong phone number'));
-		}
-		else
-		{
-			$contact_model = new Contact_Model();
-			
-			// search for contacts
-			$duplicip_contacts = $contact_model->find_contacts($type, trim($input->value));
-			
-			foreach ($duplicip_contacts as $c)
-			{
-				if ($c->id && ($c->id != $this->_contact_id))
-				{
-					if ($contact_model->count_all_users_contacts_relation($c->id) > 0)
-					{
-						$input->add_error('required', __('Contact is already in database'));
-						break;
-					}
-				}
-			}
 		}
 	}
 }

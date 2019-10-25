@@ -47,45 +47,63 @@ class Contracts_scans_Controller extends Controller
 		
 		$form->group('Basic data');
 		
-		$form->input('name')
-			->label('name')
-			->rules('length[3,255]');
-		
+		$filename = $contract_id."_".utf8::transliterate_to_ascii(str_replace(' ', '_', $contract->member->name)).date("Y-m-d_H-i-s");
+                
+                $directory = '';
+
+                if (File_Model::check_path($contract->member->id, 'contracts_scan'))
+                {
+                        $directory = 'media/upload/members/'.$contract->member->id.'/contracts_scan/';
+                }
+                else 
+                {
+                        status::error('permission denied');
+                        throw new Exception('Error - permission denied or other error');
+                }
+                
 		$form->upload('file')
-			->rules('required');
-		
+			->rules('required')
+                        ->directory($directory)
+                        ->new_name($filename);
+                
 		$form->submit('Upload');
 		
 		// form is validate
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
-			
+                        
 			try
 			{
 				$contract->transaction_start();
-				
-				// create new file
-				$file = new File_Model();
+                                
+                                $suffix = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+                                
+                                $file_path = '/var/www/html/' . $directory . $filename;
+                                
+                                if (!(file_exists($file_path) 
+                                        && rename($file_path, $file_path . "." . $suffix)))
+                                {
+                                        throw new Exception('Error with saving file.');
+                                }
 
-				if (empty($form_data['name']))
-					$file->name = $_FILES['file']['name'];
-				else 				
-					$file->name = $form_data['name'];
+				$file = new File_Model();
 				
 				$file->mime = $_FILES['file']['type'];
+                                $file->path = $file_path. "." . $suffix;
+                                if($file->mime != 'application/pdf' && $file->mime != 'image/jpeg' && $file->mime != 'image/png')
+                                {
+                                    @unlink($file->path);
+                                    status::error('error with saving file unsupported file type');
+                                    throw new Exception();
+                                }
+				$file->name = $filename.'.'.ltrim(strstr($file->mime, '/'), '/');
 				$file->size = $_FILES['file']['size'];
-				$file->hash = sha1_file($form_data['file'], true);
-				$file->data = file_get_contents($form_data['file']);
+				$file->hash = sha1_file($file_path. "." . $suffix, true);
 				$file->created = date("Y-m-d H:i:s");
 				$file->creator_id = $_SESSION['user_id'];
-				$file->file_category_id = ORM::factory('file_category')
-					->get_contract_scans_category_id();
-				
-				$file->save_throwable();
-				
-				// delete temporary file
-				unlink($form->file->value);
+
+				$file->save_throwable();			
 				
 				$contract->add($file);
 				
@@ -94,11 +112,12 @@ class Contracts_scans_Controller extends Controller
 				$contract->transaction_commit();
 				
 				status::success('Scan has been successfully added.');
+
 			} 
 			catch (Exception $e) 
 			{
 				$contract->transaction_rollback();
-				status::error('Error - cannot add scan.');
+				status::error($e->getMessage());
 			}
 			
 			url::redirect('contracts/show/'.$contract->id);
@@ -129,10 +148,19 @@ class Contracts_scans_Controller extends Controller
 			}
 			else
 			{
+                                $text = __('Add new scan to amendment');
+                                $parent_contract = new Contract_Model($contract->contract_id);
+                                $breadcrumbs->enable_translation()
+                                    ->link('contracts/show/'.$contract->contract_id, $parent_contract,
+                                            $this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+                                    ->enable_translation()
+                                    ->text('Amendments')
+                                    ->disable_translation()
+                                    ->text($text);
 				$title = __('Add new scan to amendment');
 			}
 
-			$breadcrumbs->text('Add new scan');
+//			$breadcrumbs->text('Add new scan');
 
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs;
@@ -175,6 +203,8 @@ class Contracts_scans_Controller extends Controller
 			$contract->remove($file);
 			
 			$contract->save_throwable();
+                        
+                        @unlink($file->path);
 			
 			$file->delete_throwable();
 			

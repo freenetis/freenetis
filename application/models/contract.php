@@ -28,6 +28,7 @@
  * @property date $end_date
  * @property integer $duration
  * @property boolean $auto_switch_to_indefinite
+ * @property string $remote_access_hash
  * @property ORM_Iterator $files
  */
 class Contract_Model extends ORM
@@ -50,7 +51,28 @@ class Contract_Model extends ORM
 	(
 		'contracts_scans' => 'files'
 	);
+        
+        /*
+         * Contract types
+         */
+        const TYPE_MINIWIFI = 1;
+        const TYPE_MINIOPT = 2;
+        const TYPE_WIFI = 3;
+        const TYPE_OPT = 4;
 	
+        /*
+         * Array with contract views for export
+         * 
+         * $var array
+         */
+        public static $templates = array
+        (
+                self::TYPE_MINIWIFI     =>  'contract_html_miniwifi',  
+                self::TYPE_MINIOPT      =>  'contract_html_miniopt',
+                self::TYPE_WIFI         =>  'contract_html_wifi',
+                self::TYPE_OPT          =>  'contract_html_opt'
+        );
+        
 	/**
 	 * Array with all types
 	 * 

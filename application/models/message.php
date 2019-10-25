@@ -152,10 +152,22 @@ class Message_Model extends ORM
 	const NOT_PAID_5_MESSAGE											= 29;
         
         /*
+         * notification message with applicant form
+         */
+        const APPLICANT_FORM_MESSAGE                                                                                    = 31;
+        
+        /*
          * Notifications message for admins about
          * total number of sent/unsent invoices
          */
         const INVOICE_NOTIF_ADMINS                                                                                  = 30;
+        
+        /*
+         * Notifications message for admins about
+         * total number of sent notifications
+         * for overdue invoices.
+         */
+        const NOT_PAID_INVOICE_NOTIF_ADMINS                                                                                  = 32;
         
         
 	// self-cancel constants

@@ -1301,6 +1301,8 @@ class Export_Controller extends Controller
 				$invoice->con_sym,
 				$invoice->spec_sym
 			);
+                        
+                        
 
 			$qrcode = server::base_dir().'/upload/qrcode.png';
 
@@ -1761,177 +1763,85 @@ class Export_Controller extends Controller
 
 		return $mpdf->Output('', 'S');
 	}
-
-	/**
-	 * Function returns contract in HTML
-	 *
-	 * @param $template_id
-	 * @param $contract_id
-	 * @return mixed|string
-	 */
-	private static function get_contract_html($template_id, $contract_id)
+        
+        
+        private static function get_contract_html($template_name, $contract_id)
 	{
-		$template = new Contract_template_Model($template_id);
-		$contract = new Contract_Model($contract_id);
+               
+                $data['contract'] = new Contract_Model($contract_id);
+                $data['user'] = new User_Model($data['contract']->member->get_main_user());
+                
+                $domicile_model = new Members_domicile_Model();
+                $domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
+                
+                
+                if($domicile->id)
+                        $data['domicile'] = $data['contract']->member->members_domicile->address_point;
+                else
+                        $data['domicile'] = $data['contract']->member->address_point;
+                
+                
+                //Load phones and emails
+                $contact_model = new Contact_Model();
+                
+                $emails = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_EMAIL);
+                $phones = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_PHONE);
+                
+                $data['phones'] = $data['emails'] = "";
+                
+                foreach($emails as $row)
+                        $data['emails'] .= $row->value . ", ";
+                
+                foreach($phones as $row)
+                        $data['phones'] .= $row->value . ", ";
+                        
+                
+                $data['emails'] = rtrim(trim($data['emails']), ',');
+                $data['phones'] = rtrim(trim($data['phones']), ',');
+                
+                // Get active tarif (actually only internet tarifs)
 
-		$main_user = new User_Model($contract->member->get_main_user());
+                $mem_fee_model = new Members_fee_Model();
+                $fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $contract_id);
+                
+                if(!$fee)
+                {
+                        echo __("Active internet tarif not found.");
+                        return;
+                }
+                
+                $data['fee'] = $fee;
+                
+                //Down/up speeds
 
-		$data = array();
-		$data['{stamp}'] = url_lang::base()."export/stamp";
-		$data['{logo}'] = url_lang::base()."export/logo";
-		$data['{contract_no}'] = $contract->number;
-		$data['{name}'] = $contract->member->name;
-		$data['{representative}'] = $main_user->get_full_name();
+                $download_speed = $data['fee']->download_max;
+                $upload_speed = $data['fee']->upload_max;
+                
+                $down_min = $data['fee']->download_min;
+                $up_min = $data['fee']->upload_min;
+                
+                $data['fee_speeds'] = array();
+                $data['fee_speeds']['max_up'] = intval($upload_speed / 1048576); 
+                $data['fee_speeds']['max_down'] = intval($download_speed / 1048576); 
+                
+                $data['fee_speeds']['normal_up'] = $data['fee_speeds']['max_up'] * 0.5; 
+                $data['fee_speeds']['normal_down'] = $data['fee_speeds']['max_down'] * 0.5; 
+                
+                $data['fee_speeds']['min_up'] = intval($up_min / 102400) / 10; 
+                $data['fee_speeds']['min_down'] = intval($down_min / 102400) / 10; 
+                
+                ///////////////
 
-		$mdm = new Members_domicile_Model();
-		$domicile = $mdm->where('member_id', $contract->member_id)->find_all()->current();
-		if ($domicile)
-		{
-			$data['{connecting_place}'] =
-				($contract->member->address_point->street->street ? $contract->member->address_point->street->street.' ':'').
-				$contract->member->address_point->street_number."<br>".
-				$contract->member->address_point->town->zip_code." ".
-				$contract->member->address_point->town->town;
+                $view = new View($template_name);
+                $view->form_data = $data;
+                
+                $view->page_width = '210mm';
+                $view->page_height = '297mm';
 
-			$data['{place}'] =
-				($contract->member->members_domicile->address_point->street->street ? $contract->member->members_domicile->address_point->street->street.' ':'').
-				$contract->member->members_domicile->address_point->street_number."<br>".
-				$contract->member->members_domicile->address_point->town->zip_code." ".
-				$contract->member->members_domicile->address_point->town->town;
-		}
-		else
-		{
-			$data['{connecting_place}'] = $data['{place}'] =
-				($contract->member->address_point->street->street ? $contract->member->address_point->street->street.' ':'').
-				$contract->member->address_point->street_number."<br>".
-				$contract->member->address_point->town->zip_code." ".
-				$contract->member->address_point->town->town;
-		}
-
-		$data['{organization_identifier}'] = $contract->member->organization_identifier;
-		$data['{vat_organization_identifier}'] = $contract->member->vat_organization_identifier;
-		$data['{identity_card_number}'] = $contract->member->identity_card_number;
-		$data['{birth_certificate_number}'] = $contract->member->birth_certificate_number;
-
-		foreach ($main_user->contacts AS $c)
-		{
-			if ($c->type == Contact_Model::TYPE_EMAIL && empty($data['{email}']))
-			{
-				$data['{email}'] = $c->value;
-			}
-			if ($c->type == Contact_Model::TYPE_PHONE && empty($data['{phone}']))
-			{
-				$data['{phone}'] = $c->value;
-			}
-		}
-
-		// Internet member fee
-		$mfm = new Members_fee_Model();
-		$mf = $mfm->join('fees', 'fees.id', 'members_fees.fee_id')->where(array
-		(
-			'contract_id' => $contract_id,
-			'speed_class_id IS NOT' => NULL
-		))->orderby('id', 'DESC')->find_all()->current();
-
-		if ($mf)
-		{
-			$data['{internet_fee_name}'] = $mf->fee->name;
-			$ceil = '';
-			if ($mf->speed_class_id)
-			{
-				$ceil = network::speed($mf->speed_class->d_ceil);
-
-				if ($mf->speed_class->d_ceil != $mf->speed_class->u_ceil)
-				{
-					$ceil = network::speed($mf->speed_class->u_ceil) . '/' . network::speed($mf->speed_class->d_ceil);
-				}
-			}
-
-			$data['{internet_speed}'] = $ceil;
-			$data['{internet_aggregation}'] = ($mf->speed_class_id ? "1:".$mf->speed_class->aggregation : '');
-			$data['{internet_invoicing_period}'] = Members_fee_Model::get_invoicing_period($mf->invoicing_period);
-			$data['{internet_invoicing_type}'] = Members_fee_Model::get_invoicing_type($mf->invoicing_type);
-			$data['{internet_fee}'] = $mf->fee_amount .' '. Settings::get('currency');
-		}
-
-		// VOIP member fee
-		$mf = $mfm->join('fees', 'fees.id', 'members_fees.fee_id')->where(array
-		(
-			'contract_id' => $contract_id,
-			//'speed_class_id IS NOT' => NULL
-		))->orderby('id', 'DESC')->find_all()->current();
-
-		if ($mf)
-		{
-			$data['{voip_fee_name}'] = $mf->fee->name;
-			$data['{voip_invoicing_period}'] = Members_fee_Model::get_invoicing_period($mf->invoicing_period);
-			$data['{voip_invoicing_type}'] = Members_fee_Model::get_invoicing_type($mf->invoicing_type);
-			$data['{voip_fee}'] = $mf->fee_amount .' '. Settings::get('currency');
-
-			$numbers = array();
-			foreach ($contract->member->users AS $user)
-			{
-				foreach ($user->voip_sips AS $vs)
-				{
-					$numbers[] = $vs->name;
-				}
-			}
-			$data['{voip_numbers}'] = implode(', ', $numbers);
-		}
-
-		$data['{comment}'] = $contract->member->comment;
-
-		$data['{instalation_fee}'] = $contract->member->entrance_fee .' '. Settings::get('currency');
-		$data['{start_date}'] = $contract->start_date;
-		if ($contract->contract_id)
-		{
-			$data['{contract_start_date}'] = $contract->contract->start_date;
-		}
-
-		if ($contract->duration)    // definite
-		{
-			$data['{definite}'] = __('definite');
-			$data['{indefinite}'] = '<del>'.__('indefinite').'</del>';
-			$data['{in_definite}'] = __('definite');
-			$data['{months}'] = $contract->duration;
-		}
-		else    // indefinite
-		{
-			$data['{definite}'] = '<del>'.__('definite').'</del>';
-			$data['{indefinite}'] = __('indefinite');
-			$data['{in_definite}'] = __('indefinite');
-			$data['{months}'] = '...';
-		}
-
-		$contr = $template->template;
-
-		// replace keywords with data
-		foreach($data AS $key => $val)
-		{
-			$contr = str_replace($key, $val, $contr);
-		}
-
-		// return final HTML
-		return "<!doctype html>
-			<html>
-			<head>
-				<title></title>
-				<style>
-					* {
-						margin: 0;
-						padding: 0;
-					}
-					li {
-						margin-left: 20px;
-					}
-				</style>
-			</head>
-			<body>
-				$contr
-			</body>
-			</html>";
-	}
-
+                $view->render(TRUE);
+        }     
+        
+        
 	/**
 	 * Returns contract in PDF format for export
 	 *
@@ -1939,7 +1849,7 @@ class Export_Controller extends Controller
 	 * @param $contract_id
 	 * @return string
 	 */
-	private static function get_contract_pdf_as_string($template_id, $contract_id)
+	private static function get_contract_pdf_as_string_old($template_id, $contract_id)
 	{
 		// include pdf library
 		require_once(APPPATH.'vendors/mpdf/mpdf.php');
@@ -1989,61 +1899,69 @@ class Export_Controller extends Controller
 	/**
 	 * Function returns contract in HTML
 	 *
-	 * @param $template_id
+	 * @param $template_view
 	 * @param $contract_id
 	 */
-	public function contract_html($template_id, $contract_id)
+	public function contract_html($template_view, $contract_id)
 	{
-		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
-		{
-			Controller::error(ACCESS);
-		}
+                $template_view = 'contracts/' . $template_view;
+                
+                //Check remote access
+                $contract = ORM::factory('contract')->where('remote_access_hash', $contract_id)->find();
+                
+                if(!$contract->id)
+                {
+                        if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+                        {
+                                Controller::error(ACCESS);
+                        }
 
-		if (!$template_id || !is_numeric($template_id) ||
-			!$contract_id || !is_numeric($contract_id))
-		{
-			Controller::warning(PARAMETER);
-		}
+                        if (!$template_view ||
+                                !$contract_id || !is_numeric($contract_id))
+                        {
+                                Controller::warning(PARAMETER);
+                        }
 
-		$template = new Contract_template_Model($template_id);
-		$contract = new Contract_Model($contract_id);
+                        $contract = new Contract_Model($contract_id);
 
-		if (!$template->id || !$contract->id)
-		{
-			Controller::error(RECORD);
-		}
+                        if (!$contract->id)
+                        {
+                                Controller::error(RECORD);
+                        }
+                }
 
-		echo self::get_contract_html($template_id, $contract_id);
+		self::get_contract_html($template_view, $contract->id);
 	}
 
 	/**
 	 * Function returns contract in PDF
 	 *
-	 * @param $template_id
+	 * @param $template_view
 	 * @param $contract_id
 	 */
-	public function contract_pdf($template_id, $contract_id)
+	public function contract_pdf($template_view, $contract_id)
 	{
+                $template_view = 'contracts/' . $template_view;
+            
 		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
 		{
 			Controller::error(ACCESS);
 		}
 
-		if (!$template_id || !is_numeric($template_id) ||
+		if (!$template_view ||
 			!$contract_id || !is_numeric($contract_id))
 		{
 			Controller::warning(PARAMETER);
 		}
 
-		$template = new Contract_template_Model($template_id);
 		$contract = new Contract_Model($contract_id);
 
-		if (!$template->id || !$contract->id)
+		if (!$contract->id)
 		{
 			Controller::error(RECORD);
 		}
 
-		$data = self::get_contract_pdf_as_string($template_id, $contract_id);
+		$data = self::get_contract_pdf_as_string($template_view, $contract_id);
 
 		$filename = url::title(__('Contract').'-'.$contract->number).'.pdf';
 

@@ -9,3 +9,4 @@ RUN locale-gen
 RUN docker-php-ext-install mysqli zip gd
 
 RUN a2enmod rewrite
+

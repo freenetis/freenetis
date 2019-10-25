@@ -3142,11 +3142,26 @@ class Members_Controller extends Controller
 					// email
 					if (!empty($form_data['email']))
 					{
-						$contact_model->type = Contact_Model::TYPE_EMAIL;
-						$contact_model->value = $form_data['email'];
-						$contact_model->save_throwable();
-						$contact_model->add($user);
-						$contact_model->save_throwable();
+                                                $contact_id = $contact_model->find_contact_id(
+							Contact_Model::TYPE_EMAIL, $form_data['email']
+                                                );
+                                                if ($contact_id)
+                                                {
+                                                        $contact_model = ORM::factory('contact', $contact_id);
+                                                        $contact_model->add($user);
+                                                        $contact_model->save_throwable();
+                                                }
+                                                
+                                                else
+                                                { // add whole contact
+                                                        $contact_model->type = Contact_Model::TYPE_EMAIL;
+                                                        $contact_model->value = $form_data['email'];
+                                                        $contact_model->save_throwable();
+
+                                                        $contact_model->add($user);
+                                                        
+                                                        $contact_model->save_throwable();
+                                                }
 					}
 
 					// saving account
@@ -5506,10 +5521,6 @@ class Members_Controller extends Controller
 		if (!preg_match("/^[0-9]{9,9}$/",$value))
 		{
 			$input->add_error('required', __('Bad phone format.'));
-		}
-		else if ($user_model->phone_exist($value))
-		{
-			$input->add_error('required', __('Phone already exists in database.'));
 		}
 	}
 

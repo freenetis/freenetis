@@ -4363,7 +4363,7 @@ class Invoices_Controller extends Controller
 
 				foreach ($_POST['invoices'] as $id => $data)
 				{
-                                    	$invoice = $invoice_model->where('id', $id)->find();
+                                    	$invoice = new Invoice_Model($id);
                                         $sent_sms = $sent_email = 0;
 
                                         $invoice_message = new Invoices_message_Model();
@@ -4393,9 +4393,9 @@ class Invoices_Controller extends Controller
 					}
 
                                         //Create file
-                                        $data = Export_Controller::invoice_pdf_as_string($invoice);
+                                        $file_data = Export_Controller::invoice_pdf_as_string($invoice);
                                         
-                                        if($data == NULL)
+                                        if($file_data == NULL)
                                         {
                                                 status::error(__('Problem with making file.'));
                                                 throw new Exception('Problem with making file.');
@@ -4403,6 +4403,7 @@ class Invoices_Controller extends Controller
                                         
                                         
                                         $directory = '';
+                                        
                                         if (File_Model::check_path($invoice->member->id, 'invoices'))
                                         {
                                                 $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
@@ -4414,8 +4415,11 @@ class Invoices_Controller extends Controller
                                         }
                                         
                                         $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+                                        
                                         $new_file = fopen($directory.$file_name, 'wb');
+                                        
                                         fwrite($new_file, $file_data);
+                                        
                                         fclose($new_file);
                                         
                                         if(!file_exists($directory.$file_name))
@@ -4428,8 +4432,8 @@ class Invoices_Controller extends Controller
 
                                         $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
                                         $file->mime = upload::get_mime('pdf');
-                                        $file->size = strlen($data);
-                                        $file->hash = sha1($data, true);
+                                        $file->size = strlen($file_data);
+                                        $file->hash = sha1($file_data, true);
                                         $file->data = NULL;
                                         $file->path = $directory.$file_name;
                                         $file->created = date("Y-m-d H:i:s");

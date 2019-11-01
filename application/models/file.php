@@ -165,11 +165,7 @@ class File_Model extends ORM
 		if (empty($file_id))
 			$file_id = $this->id;
 		
-		return $this->db->query("
-							SELECT data
-							FROM files
-							WHERE id = ?
-						", $file_id)->current()->data;
+		return file_get_contents($this->path);
 	}
 	
 	/**

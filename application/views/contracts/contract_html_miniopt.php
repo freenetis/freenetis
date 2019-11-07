@@ -46,7 +46,7 @@
 			</div>
                         <div class="content">
                             <div class="head_under">
-                                Smlouva o poskytování telekomunikačních služeb <b>č. <?=$form_data['contract']->member->import_id  . "/" . date("Y")?></b>
+                                Smlouva o poskytování telekomunikačních služeb <b>č. <?=$form_data['contract']->number?></b>
                                 <input hidden id="member_id" value="<?= $form_data['contract']->member_id ?>">
                             </div>
                             <div class="main_table">

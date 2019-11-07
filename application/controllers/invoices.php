@@ -4236,7 +4236,7 @@ class Invoices_Controller extends Controller
                                                 }
 
 
-                                                if(module::e('sms'))
+                                                if(module::e('sms') && $invoice->member->notification_by_sms)
                                                 {
                                                         foreach ($phones as $phone)
                                                                 Message_Model::send_sms_message(

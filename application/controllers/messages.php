@@ -161,13 +161,6 @@ class Messages_Controller extends Controller
 				->label(__('IW').' '.help::hint('ignore_whitelist'))
 				->callback('callback::boolean');
 		
-		if ($this->acl_check_view('Messages_Controller', 'preview'))
-		{
-			$grid->callback_field('id')
-						->label('Preview')
-						->callback('callback::message_preview_field');
-		}
-		
 		if ($this->acl_check_edit('Messages_Controller', 'activate'))
 		{
 			$grid->callback_field('id')

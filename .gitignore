@@ -6,3 +6,5 @@
 /upload/
 /logs/
 /media/upload/*
+/docker-compose.yml
+

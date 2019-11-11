@@ -1147,7 +1147,7 @@ class Export_Controller extends Controller
 	 *
 	 * @return string invoice in html
 	 */
-	private static function get_invoice_html($invoice)
+	private static function get_invoice_html($invoice, $view_path = NULL)
 	{
 		$page_width = '18cm';
 		$page_height = '25.5cm';
@@ -1185,8 +1185,13 @@ class Export_Controller extends Controller
 		$issuer_email = $emails->current() ? $emails->current()->email : '';
 
 		$stamp_exists = file_exists(Settings::get('registration_stamp'));
-
-		$view = new View('export/invoice_html');
+                
+                if($view_path != NULL){
+                        $view = new View($view_path);
+                }
+                else{
+                        $view = new View('export/invoice_html');
+                }
 		$view->invoice = $invoice;
 		$view->page_width = $page_width;
 		$view->page_height = $page_height;
@@ -1280,13 +1285,19 @@ class Export_Controller extends Controller
 	public static function invoice_pdf_as_string($invoice)
 	{   
 		// include pdf library
-		require_once(APPPATH.'vendors/mpdf/mpdf.php');
+		require_once(APPPATH.'vendors/vendor/autoload.php');
 
 		// include QR code library
 		require_once(APPPATH.'vendors/phpqrcode/qrlib.php');
                 
+//                require_once __DIR__ . '/vendor/autoload.php';
+                
 		// get HTML content
-		$view = self::get_invoice_html($invoice);
+		$view = self::get_invoice_html($invoice, 'export/invoice_pdf');
+                
+                $view_header = new View('export/invoice_html_header');
+                $view_header->invoice = $invoice;
+                
                 
 		if (Settings::get('qrcode_enabled'))
 		{
@@ -1302,8 +1313,6 @@ class Export_Controller extends Controller
 				$invoice->spec_sym
 			);
                         
-                        
-
 			$qrcode = server::base_dir().'/upload/qrcode.png';
 
 			QRcode::png($spayd, $qrcode, QR_ECLEVEL_L, 3.25);
@@ -1323,18 +1332,18 @@ class Export_Controller extends Controller
 			$view->stamp = $stamp;
 
 		// transform it to PDF
-		$mpdf = new mPDF(
-			'utf-8',	// encoding
-			'A4',		// format
-			0,			// font-size
-			'',			// font-family
-			5,			// margin left
-			5,			// margin right
-			6,			// margin top
-			0,			// margin header
-			0			// margin footer
-		);
-
+                $mpdf = new \Mpdf\Mpdf();
+                
+                $mpdf->AddPage('','');
+                
+                $mpdf->SetHTMLHeader($view_header);
+                $mpdf->SetHTMLFooter('
+                <table width="100%">
+                    <tr>
+                        <td width="33%" align="center">{PAGENO}/{nbpg}</td>
+                    </tr>
+                </table>');
+                
 		$mpdf->WriteHTML($view->render(FALSE));
 
 		return $mpdf->Output('', 'S');
@@ -1560,17 +1569,7 @@ class Export_Controller extends Controller
 		$html = self::get_phone_invoice_group_html($phone_invoice_id, $phone_group_id);
 
 		// transform it to PDF
-		$mpdf = new mPDF(
-			'utf-8',	// encoding
-			'A4',		// format
-			0,			// font-size
-			'',			// font-family
-			5,			// margin left
-			5,			// margin right
-			6,			// margin top
-			0,			// margin header
-			0			// margin footer
-		);
+		$mpdf = new \Mpdf\Mpdf();
 
 		$mpdf->WriteHTML($html);
 
@@ -1747,17 +1746,7 @@ class Export_Controller extends Controller
 		$html = self::get_phone_invoice_user_html($phone_invoice_user_id);
 
 		// transform it to PDF
-		$mpdf = new mPDF(
-			'utf-8',	// encoding
-			'A4',		// format
-			0,			// font-size
-			'',			// font-family
-			5,			// margin left
-			5,			// margin right
-			6,			// margin top
-			0,			// margin header
-			0			// margin footer
-		);
+		$mpdf = new \Mpdf\Mpdf();
 
 		$mpdf->WriteHTML($html);
 
@@ -2205,7 +2194,7 @@ class Export_Controller extends Controller
 
 		// transform it to PDF
 		$filename = url::title(__('Voucher').'-'.$voucher->voucher_nr).'.pdf';
-		$mpdf = new mPDF('utf-8', 'A4');
+		$mpdf = new \Mpdf\Mpdf();
 		$mpdf->WriteHTML($html);
 		$mpdf->Output($filename, 'I');
 	}
@@ -2702,7 +2691,7 @@ class Export_Controller extends Controller
 
 		// transform it to PDF
 		$filename = url::title(__('List of calls').'-'.$name).'.pdf';
-		$mpdf = new mPDF('utf-8', 'A4');
+		$mpdf = new \Mpdf\Mpdf();
 		$mpdf->WriteHTML($html_logo_correct);
 		$mpdf->Output($filename, 'I');
 	}

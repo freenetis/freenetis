@@ -1155,7 +1155,8 @@ class Users_Controller extends Controller
 	 */
 	public function show_login_logs($user_id = NULL)
 	{
-		Login_logs_Controller::show_by_user($user_id);
+                $login_logs = new Login_logs_Controller();
+                $login_logs->show_by_user($user_id);
 	}
 	
 	/**

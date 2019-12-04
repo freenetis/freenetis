@@ -137,6 +137,30 @@ class callback
 		echo implode(', ',$pieces);
 	}
 	
+		/**
+		* Callback field for filesize
+		*
+		* @author Jan Dubina
+		* @param object $item
+		* @param string $name
+		*/
+		public static function filesize_field($item, $name)
+		{
+				echo network::size2($item->$name);
+		}
+		
+		/**
+		* Callback field for hash
+		*
+		* @author Jan Dubina
+		* @param object $item
+		* @param string $name
+		*/
+		public static function hash_field($item, $name)
+		{
+				echo bin2hex($item->$name);
+		}
+
 	/**
 	 * Callback for display GPS
 	 * 
@@ -3054,4 +3078,16 @@ class callback
 		
 		echo implode($links);
 	}
+	
+		public static function permission_edit($edit)
+		{
+				if($edit->edit == '1')
+				{
+						echo __('Enabled');
+				}
+				else if ($edit->edit == '0')
+				{
+						echo __('denied');
+				}
+		}
 }

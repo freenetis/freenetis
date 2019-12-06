@@ -37,16 +37,21 @@
                         <div>Informace k formuláři</div>
                     </div>
                     <div class="info">
-                        <p>Vážený člene sdružení,</p>
-                        <p>z důvodu legislativních změn dojde od <b>1.1.2020</b> k omezení přístupu k veřejnému internetu pro členy spolku UnArt Slavičín p.s.. 
-                            Pro přístup k veřejnému internetu i po tomto datu je nutné uzavřít smlouvu se společností <b>UnArtel s.r.o.</b>, kterou vlastní UnArt z.s..
+                        <p>Vážený člene spolku UnArt, z.s.,</p>
+                        <p>velmi si vážíme doby, kterou jste s námi strávil/a a věříme, že s námi zůstanete i nadále. </p>
+                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a> následkem čehož dojde ke dni 1.3.2020 k ukončení vašeho členství ve spolku.  
+                            Proto Vám nyní zasíláme nabídku nového smluvního vztahu, který může lépe odpovídat Vaším potřebám.
                         </p>
-                        <p>Připravili jsme pro Vás dva speciální tarify za zvýhodněnou cenu - <i>viz. formulář níže</i>.
+                        <p>V naší servisní společnosti UnArtel s.r.o. jsme pro Vás připravili dva speciální tarify za zvýhodněnou cenu - <i>viz. formulář níže</i>.
                         </p>
                         <p>
-                            Níže uvedený formulář <b>není</b> závazný a slouží pouze ke kontrole a případnému doplnění osobních informací, ktere budou použity k vygenerování smlouvy o poskytování telekomunikačních služeb.
-                            Po odeslani formuláře bude smlouva dostupná ke stažení na této internetové adrese. Pro nabytí platnosti smlouvy <b>(ke dni 1.1.2020)</b> bude nutné do <b>5.12.2019</b> doručit podepsanou kopii smlouvy na 
-                            adresu společnosti, nebo se dostavit k podpisu smlouvy osobně do kanceláře společnosti <b>Unartel s.r.o.</b>:
+                            Tento formulář <b>není</b> závazný. Slouží ke kontrole a případnému doplnění osobních údajů, které potřebujeme k vygenerování nové smlouvy o poskytování telekomunikačních služeb.
+                            Po odeslani formuláře bude smlouva dostupná ke stažení na této internetové adrese.
+                        </p>
+                        <p>
+                            Pro nabytí platnosti smlouvy je <b>nutné</b> vyplnit formulář a dostavit se k podpisu smlouvy osobně do naší kanceláře do <b>1.3.2020</b>. <label style="color: red">V opačném případě
+                            Vám ukončením členství ve spolku bude omezen přístup k veřejnému internetu.</label>
+                            
                         </p>
 
                         <ul class="address">
@@ -64,9 +69,9 @@
                         </h3>
                         <ul>
                             <li>Z důvodu velkého počtu zakazníků důrazně doporučujeme nenechávat podpis smlouvy na poslední chvíli!</li>
-                            <li>Zvýhodněné tarify budou dostupné pouze do uvedeného data. Od 1.1.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
+                            <li>Zvýhodněné tarify budou dostupné pouze do uvedeného data. Od 1.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
                             Unartel s.r.o..</li>
-                            <li>Dne 31.12.2019 dojde k ukončení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
+                            <li>Dnem nabytí platnosti smlouvy (nejpozději však 1.3.2020) dojde k ukončení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
                             <li>Zbývající kredit (přeplatek) Vám bude po ukončení členství buď zaslán na Vámi uvedené číslo účtu nebo vyplacen v hotovosti v naší kanceláři.</li>
                         </ul>
                     </div>
@@ -386,7 +391,7 @@
                 <?php else: ?>
                 <div class="form-section">
                     <div class="section-name">
-                        <div>Shrnutí údajů na smlouvu č. <?=$form_data['member']->import_id ?>/2019</div>
+                        <div>Shrnutí údajů na smlouvu č. <?=$form_data['contract']->number ?></div>
                     </div>
                     <div class="form-table" style="flex-direction: column;">
                         <div class="form-table">
@@ -505,28 +510,17 @@
                             </form>
                         </div>
                         <div style="margin-top: 20px;">
-                            <h4 style="color: red;">Pokud se rozhodnete smlouvu podepsat doma, bude nutné:</h4>
-                            <ul style="list-style: decimal">
-                                <li>Stáhnout a vytisknout ve dvou kopiích <b>smlouvu</b>, <b>všeobecné podmínky</b> (VOP) a <b>žádost o vrácení kreditu</b> (<i>volitelné *</i>).</li>
-                                <li>Sepnout dokumenty k sobě (ve dvou kopiích).</li>
-                                <li><b>Obě</b> kopie podepsat na určených místech.</li>
-                                <li>Podepsané dokumenty přinést osobně, případně zaslat na adresu společnosti Unartel s.r.o.</li>
-                                <li>Po podepsání smlouvy z naší strany Vám bude jedna kopie vrácena/zaslána na vaši adresu.</li> 
-                            </ul>
-                            <p style="font-size: 13px;">* Žádost o vrácení kreditu <b>nemusíte</b> ke smlouvě přikládat v případě, že budete žádat o vyplacení kreditu v hotovosti. V tom případě bude nutné se dostavit do kanceláře společnosti Unartel s.r.o.</p>
-                            <h4>Důležité:</h4>
-                            <ul>
-                                <li style="color: #009fe3; font-weight: bold;">Pokud nechcete smlouvu podepisovat doma, můžete se dostavit do kanceláře společnosti Unartel s.r.o. a my veškeré dokumenty vytiskneme a nachystáme k podpisu za Vás.</li>
-                            </ul>
+                            <h4 style="color: red;">Pro nabytí platnosti smlouvy je nutné se dostavit k podpisu smlouvy osobně do naší kanceláře do 1.3.2020.</h4>
+                            <h4 style="color: #009fe3">Níže naleznete smluvní dokumenty ke kontrole. Veškeré dokumenty vytiskneme a připravíme k podpisu za Vás u nás v kanceláři.</h4>                            
                         </div>
                         <h3>Dokumenty ke stažení: </h3>
                         <div class="submit" style="margin-top: 20px;">
-                            <form method="get" action="/export/contract_html/<?=$form_data['tarif_templates'][$form_data['member']->tarif]?>/<?= $form_data['member']->remote_access_hash ?>" target="_blank">
+                            <a href="/media/upload/documents/zadost_o_vraceni_kreditu.pdf" target="_blank">
                                 <button type="submit">Žádost o vrácení kreditu</button>
-                            </form>
-                            <form method="get" action="media/upload/vseobecne_obchodni_podminky_unartel.pdf" target="_blank">
+                            </a>
+                            <a href="/media/upload/documents/vseobecne_obchodni_podminky_unartel.pdf" target="_blank">
                                 <button type="submit">Všeobecné podmínky</button>
-                            </form>
+                            </a>
                             <form method="get" action="/export/contract_html/<?=$form_data['tarif_templates'][$form_data['member']->tarif]?>/<?= $form_data['member']->remote_access_hash ?>" target="_blank">
                                 <button type="submit">Smlouva</button>
                             </form>

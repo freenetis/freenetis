@@ -1958,6 +1958,20 @@ class Members_Controller extends Controller
 								)
 						);
 					}
+                                        
+                                        //Open form for membership request
+                                        if ($this->acl_check_edit(get_class($this), 'members'))
+					{
+						$member_links[] = html::anchor(
+								'members/applicant_form/'.$member->remote_access_hash,
+								__('Open applicant form'),
+                                                                array
+								(
+									'title'     => __('Open applicant form'),
+                                                                        'target'    => '_blank'
+								)
+						);
+					}
                                 }
 				else
 				{
@@ -4727,7 +4741,11 @@ class Members_Controller extends Controller
                         
                         if(isset($post_data['type']) && $post_data['type'] == 'change_data') 
                         {
-                                $member->remove_all_contracts($member->id);
+                                $member->remove_all_contracts();
+                                $member->remove_all_variable_symbols();
+                                $member->order_number = NULL;
+                                
+                                $member->save_throwable();
                         }
                         
                         else
@@ -4856,16 +4874,28 @@ class Members_Controller extends Controller
                                                 }
                                                 else
                                                         $address_point_id_dom = $address_point_con->id;
-
-
+                                                
                                                 //Update member data
                                                 $member->address_point_id = $address_point_con->id;
+                                                $member->order_number = $member->sequence->get_sequence_number();
                                                 $member->name = $data['member']->comp_name;
                                                 $member->organization_identifier = $data['member']->organization_identifier;
                                                 $member->vat_organization_identifier = $data['member']->vat_organization_identifier;
                                                 $member->birth_certificate_number = $data['member']->birth_certificate_number;
 
                                                 $member->save_throwable();
+                                                
+                                                // Create Variable symbol
+                                                $var_sym = Variable_Key_Generator::factory(
+									Settings::get('variable_symbols_generator_id')
+								)->generate($member->id);
+
+
+                                                $variable_symbol = new Symbol_Model();
+                                                $variable_symbol->type = Symbol_Model::TYPE_VARIABLE;
+                                                $variable_symbol->member_id = $member->id;
+                                                $variable_symbol->symbol = $var_sym;
+                                                $variable_symbol->save_throwable();
 
                                                 //Update user data
                                                 $user->name = $data['member']->name;
@@ -4907,12 +4937,22 @@ class Members_Controller extends Controller
 
                                                 if($mem_fee->contract_id == NULL)
                                                 {
+                                                        // Make contract start date
+                                                        if(date('m') < 12)
+                                                        {
+                                                            $contract_start_date = date('Y') . '-' . (date('m')+1) . '-' . '01';
+                                                        }
+                                                        else
+                                                        {
+                                                            $contract_start_date = (date('Y')+1) . '-01-01';
+                                                        }
+                                                    
                                                         //Make contract
                                                         $contract = new Contract_Model();
                                                         $contract->member_id = $member->id;
                                                         $contract->type = 1;
-                                                        $contract->number = '';
-                                                        $contract->start_date = '2020-01-01';
+                                                        $contract->number = $member->import_id . "/" . date("Y");
+                                                        $contract->start_date = $contract_start_date;
                                                         $contract->end_date = '2033-12-31';
                                                         $contract->duration = 0;
                                                         $contract->remote_access_hash = $member->remote_access_hash;
@@ -4963,15 +5003,17 @@ class Members_Controller extends Controller
                 $already_filled_in = false;
                 
                 if($fee->id){
+                    
                         $already_filled_in = true;
                         $data['fee'] = $fee;
+                        $data['contract'] = new Contract_Model($fee->contract_id);
                         
                         if(in_array($fee->fee_id, $data['tarif_groups']['mini']))
                                 $data['contract_suffix'] = 'mini';
                         else
                                 $data['contract_suffix'] = 'standard';
                         
-                        $data['success'] = 'Vaše smlouva je připravena.';
+                        $data['success'] = 'Vaše smlouva je připravena k podpisu.';
                 }
                 
                 $view = new View('contracts/applicant_form');
@@ -6913,8 +6955,7 @@ class Members_Controller extends Controller
                                                 $user_data = array_map('trim', $user_data);
                                                 
                                                 //Check transaction validity
-                                                if($mem_data['town'] == '' || $mem_data['quarter'] == '' ||
-                                                        $mem_data['street_num'] == '')
+                                                if($mem_data['town'] == '' || $mem_data['quarter'] == '')
                                                 {
                                                         if($mem_data['town_dom'] != '' && $mem_data['quarter_dom'] != '' &&
                                                                 $mem_data['street_num_dom'] != '')
@@ -6924,7 +6965,12 @@ class Members_Controller extends Controller
                                                                 $mem_data['street_num'] = $mem_data['street_num_dom'];
                                                         }
                                                         else
-                                                            throw new Exception(__("Address on line %s is in the wrong form.", array($total_imported+1)));
+                                                            throw new Exception(__("Address point on line %s has wrong format.", array($total_imported)));
+                                                }
+                                                
+                                                if($mem_data['street_num_dom'] == '')
+                                                {
+                                                    $mem_data['street_num_dom'] = NULL;
                                                 }
                                                 
                                                 $emails = explode('|', $values[$columns_inxs['email']]);
@@ -6952,11 +6998,11 @@ class Members_Controller extends Controller
                                                     $phones[$key] = trim($phone);  
                                                 }
                                                 
-                                                $subnet = strtoupper($values[$columns_inxs['subnet_type']]);
+                                                $subnet = trim(strtoupper($values[$columns_inxs['subnet_type']]));
                                                 
                                                 if(!in_array($subnet, $allowed_subnets))
                                                 {       
-                                                        $err = __('Subnet %s on line %s was not recognized.', array($subnet, $total_imported+1));
+                                                        $err = __('Subnet %s on line %s was not recognized.', array($subnet, $total_imported));
                                                         $err .= '<br/>' . __('Allowed subnets') . ':';
                                                         
                                                         foreach($allowed_subnets as $subnet)
@@ -6982,7 +7028,7 @@ class Members_Controller extends Controller
                                                 
                                                 $member->address_point_id = $address_point_id;
                                                 $member->import_id = $mem_data['import_id'];
-                                                $member->sequence_id = NULL;
+                                                $member->sequence_id = 2;
                                                 $member->order_number = NULL;
                                                 $member->user_id = 1;
                                                 $member->registration = 0;

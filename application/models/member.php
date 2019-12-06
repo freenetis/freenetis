@@ -161,9 +161,31 @@ class Member_Model extends ORM
 	 * @param integer $member_id
 	 * @return array
 	 */
-        public function remove_all_contracts($member_id)
+        public function remove_all_contracts($member_id = NULL)
         {
-                $this->db->query('DELETE FROM `contracts` WHERE `member_id` = ?', array($member_id));
+                if (empty($member_id))
+		{
+			$member_id = $this->id;
+		}
+            
+                return $this->db->query('DELETE FROM `contracts` WHERE `member_id` = ?', array($member_id));
+        }
+        
+        
+        /**
+	 * Removes all variable symbols with given member_id
+	 *
+	 * @param integer $member_id
+	 * @return array
+	 */
+        public function remove_all_variable_symbols($member_id = NULL)
+        {
+                if (empty($member_id))
+		{
+			$member_id = $this->id;
+		}
+            
+                return $this->db->query('DELETE FROM `symbols` WHERE `member_id` = ? AND `type` = ?', array($member_id, Symbol_Model::TYPE_VARIABLE));
         }
         
         
@@ -177,7 +199,7 @@ class Member_Model extends ORM
         {
                 $data['member'] = $this->db->query(''
                         . 'SELECT m.id, m.import_id, m.remote_access_hash, m.name comp_name, m.birth_certificate_number, m.organization_identifier, m.vat_organization_identifier, us.birthday, us.name, us.surname, '
-                        . ' ap.street_number, ap.country_id, ap.town_id, ap.street_id, mf.fee_id as tarif, '
+                        . ' ap.street_number, ap.country_id, ap.town_id, ap.street_id, mf.tarif_id as tarif, '
                         . ' t.town, s.street, t.zip_code, t.quarter, t.post_office, '
                         . ' c_d.id country_id_dom, t_d.town town_dom, t_d.quarter quarter_dom, s_d.street street_dom, ap_d.street_number street_number_dom, '
                         . ' t_d.zip_code zip_code_dom, t_d.post_office post_office_dom '
@@ -192,7 +214,7 @@ class Member_Model extends ORM
                         . ' LEFT JOIN towns t_d ON (t_d.id = ap_d.town_id) '
                         . ' LEFT JOIN streets s_d ON (s_d.id = ap_d.street_id) '
                         . ' LEFT JOIN (SELECT u.name, u.surname, u.birthday, u.member_id FROM users u GROUP BY u.member_id) us ON (us.member_id = m.id) '
-                        . ' LEFT JOIN (SELECT member_id, fee_id FROM members_fees WHERE activation_date = "0000-00-00" GROUP BY member_id) mf ON mf.member_id = m.id '
+                        . ' LEFT JOIN (SELECT member_id, fees.special_type_id as tarif_id FROM members_fees JOIN fees ON fees.id = members_fees.fee_id WHERE activation_date = "0000-00-00" GROUP BY member_id) mf ON mf.member_id = m.id '
                         . ' WHERE m.id = ?', 
                         array($member_id))->current();
                 

@@ -2,27 +2,27 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
 /**
  * Pivot table for connecting users and theirs contacts, also containts
  * whitelisted column for defining whitelist of contact in notification.
- * 
+ *
  * @package Model
  */
 class Users_contacts_Model extends Model
 {
-	
+
 	/**
 	 * Returns all contacts of members by type
-	 * 
+	 *
 	 * @author Michal Kliment, Ondrej Fibich
 	 * @param integer|array $member_id Member ID or array of member IDs
 	 * @param integer $type
@@ -50,10 +50,10 @@ class Users_contacts_Model extends Model
 		{
 			$where = '1 = 2';
 		}
-		
+
 		/* whitelist */
 		$whitelisted = '';
-		
+
 		if (!$ignore_whitelisted)
 		{
 			$whitelisted = " AND m.id NOT IN
@@ -65,10 +65,10 @@ class Users_contacts_Model extends Model
 						AND mw.until >= CURDATE()
 				)";
 		}
-		
+
 		/* member whitelist - member notification settings */
 		$member_whitelisted = '';
-		
+
 		if (!$ignore_member_notif_settings)
 		{
 			switch ($type)
@@ -81,18 +81,18 @@ class Users_contacts_Model extends Model
 					break;
 			}
 		}
-		
+
 		/* former members */
 		$former = '';
-		
+
 		if (!$notify_former_members)
 		{
 			$former = ' AND m.type <> ' . intval(Member_Model::TYPE_FORMER);
 		}
-		
-		/* interrupted members */		
+
+		/* interrupted members */
 		$interrupted = '';
-		
+
 		if (!$notify_interrupted_members)
 		{
 			$interrupted = " AND m.id NOT IN
@@ -105,22 +105,23 @@ class Users_contacts_Model extends Model
 						AND mf.deactivation_date >= CURDATE()
 				) ";
 		}
-		
+
 		/* query */
-		return $this->db->query("
-			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,
+		return$this->db->query("
+			SELECT c.value, IFNULL(a.balance, 0) AS balance, m.id AS member_id,
+			m.name AS member_name,
 				(
 					SELECT GROUP_CONCAT(vs.symbol) AS variable_symbol
 					FROM symbols vs
 					WHERE vs.member_id = m.id AND type = ?
 				) AS variable_symbol, u.login, cou.country_code
 			FROM members m
-			JOIN accounts a ON a.member_id = m.id
 			JOIN users u ON u.member_id = m.id
 			JOIN users_contacts uc ON uc.user_id = u.id
 			JOIN contacts c ON uc.contact_id = c.id AND c.type = ?
 			LEFT JOIN contacts_countries cc ON cc.contact_id = c.id
 			LEFT JOIN countries cou ON cou.id = cc.country_id
+			LEFT JOIN accounts a ON a.member_id = m.id
 			WHERE $where $former $whitelisted $member_whitelisted $interrupted
 			GROUP BY c.id
 		", array(Symbol_Model::TYPE_VARIABLE, $type));
@@ -255,10 +256,10 @@ class Users_contacts_Model extends Model
 			GROUP BY c.id
 		", array(Symbol_Model::TYPE_VARIABLE, $type));
 	}
-	
+
 	/**
 	 * Returns all contacts of users by type
-	 * 
+	 *
 	 * @author Michal Kliment, Ondrej Fibich
 	 * @param integer|array $user_id User ID or array of user IDs
 	 * @param integer $type
@@ -286,10 +287,10 @@ class Users_contacts_Model extends Model
 		{
 			$where = '1 = 2';
 		}
-		
+
 		/* whitelist */
 		$whitelisted = '';
-		
+
 		if (!$ignore_whitelisted)
 		{
 			$whitelisted = " AND m.id NOT IN
@@ -301,10 +302,10 @@ class Users_contacts_Model extends Model
 						AND mw.until >= CURDATE()
 				)";
 		}
-		
+
 		/* member whitelist - member notification settings */
 		$member_whitelisted = '';
-		
+
 		if (!$ignore_member_notif_settings)
 		{
 			switch ($type)
@@ -317,18 +318,18 @@ class Users_contacts_Model extends Model
 					break;
 			}
 		}
-		
+
 		/* former members */
 		$former = '';
-		
+
 		if (!$notify_former_members)
 		{
 			$former = ' AND m.type <> ' . intval(Member_Model::TYPE_FORMER);
 		}
-		
-		/* interrupted members */		
+
+		/* interrupted members */
 		$interrupted = '';
-		
+
 		if (!$notify_interrupted_members)
 		{
 			$interrupted = " AND m.id NOT IN
@@ -341,7 +342,7 @@ class Users_contacts_Model extends Model
 						AND mf.deactivation_date >= CURDATE()
 				) ";
 		}
-		
+
 		/* query */
 		return $this->db->query("
 			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,
@@ -361,10 +362,10 @@ class Users_contacts_Model extends Model
 			GROUP BY c.id
 		", $type);
 	}
-	
+
 	/**
 	 * Returns all contacts by given type
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $type
 	 * @param bool $ignore_whitelisted
@@ -373,7 +374,7 @@ class Users_contacts_Model extends Model
 	public function get_all_contacts_by_type ($type, $ignore_whitelisted = FALSE)
 	{
 		$whitelisted = '';
-		
+
 		if (!$ignore_whitelisted)
 		{
 			$whitelisted = "AND m.id NOT IN
@@ -383,7 +384,7 @@ class Users_contacts_Model extends Model
 					WHERE mw.since <= CURDATE() AND mw.until >= CURDATE()
 				)";
 		}
-		
+
 		return $this->db->query("
 			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,
 				(
@@ -409,11 +410,11 @@ class Users_contacts_Model extends Model
 			GROUP BY c.id
 		", array(Member_Model::TYPE_FORMER, $type));
 	}
-	
+
 	/**
 	 * Finds e-mail boxes of the given user on which the inner user mail may
 	 * be redirected.
-	 * 
+	 *
 	 * @param int $user_id User ID
 	 * @return Mysql_Result Email contacts
 	 */
@@ -425,10 +426,10 @@ class Users_contacts_Model extends Model
 			WHERE uc.user_id = ? AND c.type = ? AND uc.mail_redirection = 1
 		", $user_id, Contact_Model::TYPE_EMAIL);
 	}
-	
+
 	/**
 	 * Gets ID of user who owns given contact.
-	 * 
+	 *
 	 * @param int $contact_id
 	 * @return int|null User ID or null
 	 */
@@ -439,13 +440,13 @@ class Users_contacts_Model extends Model
 				FROM users_contacts
 				WHERE contact_id = ?
 		", $contact_id);
-		
+
 		if ($result && $result->count() == 1)
 		{
 			return $result->current()->user_id;
 		}
-		
+
 		return null;
 	}
-	
+
 }

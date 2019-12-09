@@ -29,10 +29,14 @@
                     body{display: flex; flex-direction: row;}
                     .btn-download button{ margin-left: 150px; background: transparent; padding: 5px 10px; cursor: pointer; border: 2px solid #009fe3; border-radius: 10px; color: #666666; font-size: 25px; margin-top: 1cm;}
                     .btn-download button:focus, .btn-download button:active{border: 2px solid #009900; outline: 0;}
+                    .orderNumber{position: absolute; top: 20px; right: 55px; font-size: 17px;}
 		</STYLE>
 	</head>
 	<body>
-		<div id="contract" class='space-between' style="flex-direction: column; padding: 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
+		<div id="contract" class='space-between' style="position:relative; flex-direction: column; padding: 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
+                    <div class="orderNumber">
+                        <i><b><?= $form_data['contract']->member->order_number ?></b></i>
+                    </div>
                     <div>
                         <div class="head space-between">
                             <div class="logo"><img src="/media/images/unartel_logo.jpg"></div>

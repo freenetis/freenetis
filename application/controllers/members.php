@@ -4975,7 +4975,7 @@ class Members_Controller extends Controller
 
                                                 $address_point->transaction_commit();
 
-                                                //$this->redirect('members/applicant_form/' . $member_hash);
+                                                $this->redirect('members/applicant_form/' . $member_hash);
                                                 
                                         }catch(Exception $ex)
                                         {

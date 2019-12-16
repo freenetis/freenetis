@@ -129,8 +129,8 @@
                             </tr>
                             
                             <tr  class="emails labeled">
-                                <td rowspan='2'>E-mail*</td>
-                                <td><input class="text" name="emails[]" value="<?= isset($form_data['emails'][0]) ? $form_data['emails'][0]->value : NULL ?>" required placeholder="priklad@email.cz" autocomplete="false">
+                                <td rowspan='2'>E-mail</td>
+                                <td><input class="text" name="emails[]" value="<?= isset($form_data['emails'][0]) ? $form_data['emails'][0]->value : NULL ?>" placeholder="priklad@email.cz" autocomplete="false">
                                     <label>Emailová adresa bude využívána společností Unartel s.r.o. k zasílání nových faktur a upozornění spojených s fakturací.</label>
                                 </td>
                             </tr>

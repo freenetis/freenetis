@@ -1119,7 +1119,64 @@ class Members_Controller extends Controller
 		$view->content->link_back = '';
 		$view->render(TRUE);
 	}
+        
+        /**
+	 * Deletes waiting members
+	 *
+	 * @author Jakub Juračka
+	 * @param integer $member_id
+	 */
+        public function delete_waiting_member($member_id = NULL)
+        {
+                // parameter is wrong
+		if (!$member_id || !is_numeric($member_id))
+                {
+			Controller::warning(PARAMETER);
+                }
+                
+		$member = new Member_Model($member_id);
 
+		// member doesn't exist
+		if (!$member->id)
+                {
+			Controller::error(RECORD);
+                }
+                
+                $name = $member->name;
+                
+		// access control
+		if (!$this->acl_check_delete(get_class($this), 'members'))
+                {
+			Controller::error(ACCESS);
+                }
+                
+		// delete is enabled only on waiting members
+		if ($member->type != Member_Model::TYPE_WAITING)
+                {
+			Controller::warning(PARAMETER);
+                }
+
+		// delete user
+		foreach ($member->users as $user)
+		{
+			$user->delete();
+		}
+
+		// delete account
+		$member->delete_accounts($member->id);
+
+		// delete member
+		$member->delete();
+                
+                //Show info bar
+                status::success('Waiting for membership [%s] was deleted.', true, array($name));
+
+		// redirection to registered applicants
+		url::redirect('members/show_all');
+        }
+
+        
+        
 	/**
 	 * Deletes registered applicants
 	 *
@@ -1937,18 +1994,16 @@ class Members_Controller extends Controller
                                 {
                                         // Activation
 					if ($this->acl_check_edit(get_class($this), 'members'))
-					{
+					{   
+                                                // Activation
 						$m = __('Do you want to activate membership of this member');
 						$member_links[] = html::anchor(
 								'members/activate_membership/'.$member->id,
 								__('Activate membership')
 						);
-					}
-                                        
-                                        //Send form for membership request
-                                        if ($this->acl_check_edit(get_class($this), 'members'))
-					{
-						$member_links[] = html::anchor(
+                                                
+                                                //Send form for membership request
+                                                $member_links[] = html::anchor(
 								'members/send_applicant_form/'.$member->id,
 								__('Send applicant form'),
                                                                 array
@@ -1957,12 +2012,9 @@ class Members_Controller extends Controller
 									'class' => 'popup_link'
 								)
 						);
-					}
-                                        
-                                        //Open form for membership request
-                                        if ($this->acl_check_edit(get_class($this), 'members'))
-					{
-						$member_links[] = html::anchor(
+                                                
+                                                //Open form for membership request
+                                                $member_links[] = html::anchor(
 								'members/applicant_form/'.$member->remote_access_hash,
 								__('Open applicant form'),
                                                                 array
@@ -1971,6 +2023,19 @@ class Members_Controller extends Controller
                                                                         'target'    => '_blank'
 								)
 						);
+                                                
+                                                //Delete waiting member
+                                                $member_links[] = html::anchor(
+								'members/delete_waiting_member/'.$member->id,
+								__('Delete waiting member'),
+                                                                array
+								(
+									'title'     => __('Delete waiting member'),
+                                                                        'class'     => 'delete_link'
+								)
+						);
+                                                
+                                                
 					}
                                 }
 				else
@@ -4879,8 +4944,8 @@ class Members_Controller extends Controller
                                                 $member->address_point_id = $address_point_con->id;
                                                 $member->order_number = $member->sequence->get_sequence_number();
                                                 $member->name = $data['member']->comp_name;
-                                                $member->organization_identifier = $data['member']->organization_identifier;
-                                                $member->vat_organization_identifier = $data['member']->vat_organization_identifier;
+                                                $member->organization_identifier = $is_company ? $data['member']->organization_identifier : NULL;
+                                                $member->vat_organization_identifier = $is_company ? $data['member']->vat_organization_identifier : NULL;
                                                 $member->birth_certificate_number = $data['member']->birth_certificate_number;
 
                                                 $member->save_throwable();

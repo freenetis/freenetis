@@ -4527,9 +4527,6 @@ class Members_Controller extends Controller
 		if ($member->type != Member_Model::TYPE_WAITING)
 			Controller::error(ACCESS);
                 
-                //form date_start fee
-                $activate_date = "2020-01-01";
-                
                 try 
                 {
                         $member->transaction_start();
@@ -4554,7 +4551,8 @@ class Members_Controller extends Controller
                         if(!$fee->contract_id)
                                 throw new Exception(__('Contract was not found.'));
 
-                        $fee->activation_date = $activate_date;
+                        
+                        $fee->activation_date = $fee->contract->start_date;
                         $fee->deactivation_date = '2033-12-31';
 
                         $fee->save_throwable();
@@ -4799,6 +4797,15 @@ class Members_Controller extends Controller
                         ->limit(1)
                         ->find();
                 
+                // Make contract start date
+                if(date('m') < 12)
+                {
+                    $data['contract_start_date'] = date('Y') . '-' . (date('m')+1) . '-' . '01';
+                }
+                else
+                {
+                    $data['contract_start_date'] = (date('Y')+1) . '-01-01';
+                }
                 
                 if($_POST)
                 {
@@ -5001,23 +5008,13 @@ class Members_Controller extends Controller
                                                 }
 
                                                 if($mem_fee->contract_id == NULL)
-                                                {
-                                                        // Make contract start date
-                                                        if(date('m') < 12)
-                                                        {
-                                                            $contract_start_date = date('Y') . '-' . (date('m')+1) . '-' . '01';
-                                                        }
-                                                        else
-                                                        {
-                                                            $contract_start_date = (date('Y')+1) . '-01-01';
-                                                        }
-                                                    
+                                                {   
                                                         //Make contract
                                                         $contract = new Contract_Model();
                                                         $contract->member_id = $member->id;
                                                         $contract->type = 1;
                                                         $contract->number = $member->import_id . "/" . date("Y");
-                                                        $contract->start_date = $contract_start_date;
+                                                        $contract->start_date = $post_data['contract_start_date'];
                                                         $contract->end_date = '2033-12-31';
                                                         $contract->duration = 0;
                                                         $contract->remote_access_hash = $member->remote_access_hash;

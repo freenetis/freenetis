@@ -381,6 +381,10 @@
                                     <label>Faktury budou zasílány na výše uvedené emailové adresy.</label>
                                 </td>
                             </tr>
+                            <tr>
+                                <td style="width: 40%;">Počátek platnosti smlouvy* </td>
+                                <td style="width: 60%"><input style="width: 75%; font-size: 15px" type="date" value="<?=$form_data['contract_start_date'] ?>" name="contract_start_date"></td>
+                            </tr>
                         </table>
                     </div>
                     <div class="submit">

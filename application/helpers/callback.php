@@ -3041,4 +3041,44 @@ class callback
 		
 		echo implode($links);
 	}
+	
+	/**
+	 * 
+	 * @param type $contact
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public static function contact_comment_ap($address_point, $contact)
+	{
+		if (isset($contact->comment) && $contact->comment != '')
+		{
+			echo " <span class='help' title='" . $contact->comment . "'>";
+			echo "<img src='" . url::base() . "media/images/icons/comment.png'>";
+			echo "</span>";
+		}
+		echo ' ' . html::anchor('address_points_contacts/add_comment/' . $address_point->id . '/' . $contact->id , html::image('media/images/icons/ico_add.gif'), ['class' => 'popup_link']);
+	}
+	
+	public static function contact_comment_user($user, $contact)
+	{
+		if (isset($contact->comment) && $contact->comment != '')
+		{
+			echo " <span class='help' title='" . $contact->comment . "'>";
+			echo "<img src='" . url::base() . "media/images/icons/comment.png'>";
+			echo "</span>";
+		}
+		echo ' ' . html::anchor('contacts/add_comment_user/' . $user->id . '/' . $contact->id , html::image('media/images/icons/ico_add.gif'), ['class' => 'popup_link']);
+	}
+
+	public static function get_comment_ap($address_point_id, $contact_id)
+	{
+		$address_points_contact_model = new Address_points_contact_Model();
+		return $comment = $address_points_contact_model->get_comment($address_point_id, $contact_id);
+	}
+	
+	public static function get_comment_user($user_id, $contact_id)
+	{
+		$users_contacts_model = new Users_contacts_Model();
+		return $comment = $users_contacts_model->get_comment($user_id, $contact_id);
+	}
 }

@@ -421,19 +421,29 @@
 			}
 	        ?>
 		</td></tr></table></th>
-		<td><?php echo  $contact->value ?></td>
+		<td><?php echo  $contact->value;
+				callback::contact_comment_user($user, $contact);
+		?></td>
 		<?php elseif ($contact->type == Contact_Model::TYPE_EMAIL): ?>
 		<th>
     		<table class="picturebox">
     			<tr>
         			<td><?php echo  __('E-mail') ?></td>
-        			<td><?php if (Settings::get('email_enabled')):
-						echo  form::open(url_lang::base().'email') ;
-						echo  form::hidden('email_member_id', $member->id );
-						echo  form::hidden('address', $contact->value );
-						echo  form::imagebutton('submit', url::base().'media/images/icons/write_email.png', array('title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;'));
-						echo  form::close();
-					endif ?></td>
+        			<td>
+						<?php 
+							echo html::anchor('email/send/' . $user->id . '/' . $contact->id,
+									html::image(
+										array(	
+											'src'	=> 'media/images/icons/write_email.png',
+											'alt'	=> __('Write email'),
+											'title'	=> __('Write email')),
+										array(
+											'title' => __('Write email'),
+											'class' => 'popup_link action_field_icon'
+										)	
+									));
+						?>
+					</td>
 				</tr>
 			</table>
 		</th>
@@ -443,10 +453,15 @@
 				<span class="more notverified" title="<?php echo __('Contact not verified')?>"><?php echo $contact->value ?></span>
 				<?php echo html::anchor('contacts/verify/'.$contact->id, html::image(array('src' => 'media/images/icons/grid_action/approve.png'), array('alt' => __('Verify contact'), 'title' => __('Verify contact'))), array('title' => __('Verify contact'), 'class' => 'popup_link action_field_icon')); ?>
 			<?php endif;?>
+				<?php 
+					callback::contact_comment_user($user, $contact);
+				?>
 		</td>
 		<?php else: ?>
 		<th><?php echo  $contact_types[$i] ?></th>
-		<td><?php echo  $contact->value ?></td>
+		<td><?php echo  $contact->value;
+				callback::contact_comment_user($user, $contact);
+		?></td>
 		<?php endif; ?>
 	</tr>
 	<?php endforeach; ?>

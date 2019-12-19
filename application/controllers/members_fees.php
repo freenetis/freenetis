@@ -468,6 +468,8 @@ class Members_fees_Controller extends Controller
 			}
 			catch (Exception $e)
 			{
+				echo $e;
+				die;
 				$members_fee->transaction_rollback();
 				Log::add_exception($e);
 				status::success('Error - Cannot add tariff.');

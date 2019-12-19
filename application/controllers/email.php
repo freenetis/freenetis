@@ -63,55 +63,125 @@ class Email_Controller extends Controller
 		$view->content->email_member_id = $this->input->post('email_member_id');
 		$view->render(TRUE);
 	}
-
+	
 	/**
-	 * Sends email
+	 * Sends email to contact
+	 * 
+	 * @param type $contact_id
+	 * @author Filip Miskarik
 	 */
-	public function send()
-	{
-		if ($this->input->post('email_from') == NULL ||
-			$this->input->post('email_to') == NULL ||
-			$this->input->post('email_member_id') == NULL)
+	public function send($id, $contact_id){
+		if (empty($contact_id) || !is_numeric($contact_id))
 		{
-			Controller::warning(PARAMETER);
+			Controller::error(RECORD);
 		}
-
-		// Use connect() method to load Swiftmailer and connect
-		// using the parameters set in the email config file
-		$swift = email::connect();
-
-		// From, subject and HTML message
-		$from = $this->input->post('email_from');
-		$subject = 'FreenetIS - ' . $this->input->post('subject');
-
-		$message = '<html><body>' . $this->input->post('editor') . '</body></html>';
-		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo($this->input->post('email_to'));
-
-		// Build the HTML message
-		$message = new Swift_Message($subject, $message, "text/html");
-
-		if ($swift->send($message, $recipients, $from))
+		
+		$previous_controller = Path::instance()->previous(4,1);
+		
+		$contact = new Contact_Model($contact_id);
+		
+		$form = new Forge();
+		
+		$form->input('from')
+				->value(Settings::get('email_default_email'));
+		
+		$form->input('to')
+				->value($contact->value);
+		
+		$form->input('subject');
+		
+		$form->html_textarea('body')
+					->label(__('Content of the message for E-mail').':&nbsp;')
+					->rows(5)
+					->cols(100);
+		
+		$form->submit('Send');
+		
+		if ($form->validate())
 		{
-			url::redirect('members/show/' . $this->input->post('email_member_id'));
+			$form_data = $form->as_array();
+			$email_queue = new Email_queue_Model();
+			
+			try
+			{
+				$email_queue->transaction_start();
+				
+				$email_queue->push(
+						$form_data['from'], 
+						$form_data['to'], 
+						$form_data['subject'], 
+						$form_data['body']
+				);
+				
+				$email_queue->transaction_commit();	
+			}
+			catch (Exception $ex)
+			{
+				$email_queue->transaction_rollback();
+				status::error('Error - cannot send email.', $ex);
+				echo $ex;
+				Log::add_exception($ex);
+			}
+			status::success('Email was successfully sent');
+			url::redirect( $previous_controller . '/show/' . $id);
 		}
-		else
+		
+		$breadcrumbs = '';
+		
+		if($previous_controller == 'address_points')
 		{
-			$content = form::open(url_lang::base() . 'email');
-			$content.= form::hidden('email_member_id', $this->input->post('email_member_id'));
-			$content.= form::hidden('address', $this->input->post('email_to'));
-			$content.= form::hidden('email_from', $this->input->post('email_from'));
-			$content.= form::hidden('subject', $this->input->post('subject'));
-			$content.= form::hidden('editor', $this->input->post('editor'));
-			$content.= form::submit('submit', __('Back'), 'class="submit"');
-			$content.= form::close();
-
-			Controller::error(EMAIL, $content);
+			$address_point = new Address_point_Model($id);
+			$breadcrumbs = breadcrumbs::add()
+			->link('address_points/show_all', 'Address points',
+				$this->acl_check_view('Address_points_Controller', 'address_point'))
+			->disable_translation()
+			->link('address_points/show/' . $address_point->id, $address_point->__toString(), $this->acl_check_view('Address_points_Controller', 'address_point'))
+			->enable_translation()
+			->text('Write email');
 		}
-
-		// Disconnect
-		$swift->disconnect();
+		else if($previous_controller == 'members')
+		{
+			$user = new User_Model($id);
+			$breadcrumbs = breadcrumbs::add()
+					->link('members/show_all', 'Members',
+							$this->acl_check_view('Members_Controller','members'))
+					->disable_translation()
+					->link('members/show/' . $user->member->id, 
+							"ID ".$user->member->id." - ".$user->member->name,
+							$this->acl_check_view(
+									'Members_Controller','members',
+									$user->member->id
+							)
+					)->enable_translation()
+					->link('users/show_by_member/' . $user->member_id, 'Users',
+							$this->acl_check_view(
+									'Users_Controller', 'users', $user->member_id
+							)
+					)->disable_translation()
+					->link('users/show/'.$user->id,
+							"$user->name $user->surname ($user->login)",
+							$this->acl_check_view(
+									'Users_Controller','users', $user->member_id
+							)
+					)->enable_translation()
+					->link('contacts/show_by_user/' . $user->id, 
+							'User contacts',
+							$this->acl_check_view(
+									'Users_Controller', 'additional_contacts',
+									$user->member_id
+							)
+					)->disable_translation()
+					->enable_translation()
+					->text('Write email');
+		}
+		
+		$view = new View('main');
+		$view->content = new View('Form');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = __('Write email');
+		$view->content->headline = __('Write email');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	}
 
 	/**

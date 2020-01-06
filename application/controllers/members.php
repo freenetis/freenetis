@@ -5032,6 +5032,7 @@ class Members_Controller extends Controller
                                                 $mem_fee->amount = $fee->default_amount;
                                                 $mem_fee->speed_class_id = $fee->default_speed_class_id;
                                                 $mem_fee->invoicing_period = $post_data['invoicing_period'];
+                                                $mem_fee->invoicing_with_date = 1;
 
                                                 $mem_fee->save_throwable();
 

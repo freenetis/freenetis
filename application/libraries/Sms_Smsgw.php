@@ -57,10 +57,16 @@ class Sms_Smsgw extends Sms
      * @author Michal Kliment
      * @param string $recipient	Recipier of message
      * @param string $message	Text of message
-     * @return boolean			FALSE on error TRUE on success
+     * @return boolean		FALSE on error TRUE on success
      */
     public function send($recipient, $message)
     {
+            // Remove special chars if required
+            if(!$this->unicode)
+            {
+                $message = $this->remove_special_chars($message);
+            }
+            
             $data = array
             (
                 'sender' => $this->phone_number,

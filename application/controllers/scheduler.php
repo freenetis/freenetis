@@ -106,11 +106,11 @@ class Scheduler_Controller extends Controller
 	{
 		// script needs to be run from its server machine
 
-		if (server::remote_addr() != server::server_addr())
-		{
-			echo 'access denied';
-			die();
-		}
+//		if (server::remote_addr() != server::server_addr())
+//		{
+//			echo 'access denied';
+//			die();
+//		}
 
 		// CRON failure detection (#754)
 		$last_active = intval(Settings::get('cron_last_active'));
@@ -767,7 +767,7 @@ class Scheduler_Controller extends Controller
 					}
 					else
 					{
-						$sms_message->state =  Sms_message_Model::SENT_QUEUED;
+						$sms_message->state =  Sms_message_Model::SENT_UNSENT;
 						$sms_message->driver_message_id = NULL;
 					}
 

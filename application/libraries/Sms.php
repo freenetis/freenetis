@@ -36,6 +36,13 @@ abstract class Sms
     const SMS_TYPE_NEW_COMPOSED = 2;
     const SMS_TYPE_DELIVERED = 7;
     const SMS_TYPE_ERR = 8;
+    
+    //Arrays defining special chars transformations for $unicode = FALSE
+    private static $CHAR_TRANSFORM = array
+    (
+            'unicode'       => array('á', 'ä', 'č', 'ď', 'é', 'ě', 'ë', 'í', 'î', 'ľ', 'ň', 'ó', 'ö', 'ř', 'š', 'ŝ', 'ť', 'ú', 'ů', 'ü', 'ý', 'ž'),
+            'transformed'   => array('a', 'a', 'c', 'd', 'e', 'e', 'e', 'i', 'i', 'l', 'n', 'o', 'o', 'r', 's', 's', 't', 'u', 'u', 'u', 'y', 'z')
+    );
 
     /**
      * Array of availables drivers for factory method.
@@ -206,6 +213,33 @@ abstract class Sms
             }
 
             return __('Inactive');
+    }
+    
+    /**
+     * Transform text - transform special chars e.g. ě,š,č,ř,ž...
+     *
+     * @return string
+     */
+    public static function remove_special_chars($text)
+    {
+            if(strlen($text) == 0)
+            {
+                    return $text;
+            }
+            
+            //Lowercase transform
+            $from = self::$CHAR_TRANSFORM['unicode'];
+            $to = self::$CHAR_TRANSFORM['transformed'];
+            
+            $text = str_replace($from, $to, $text);
+            
+            //Uppercase transform
+            $from = array_map('mb_strtoupper', $from);
+            $to = array_map('mb_strtoupper', $to);
+            
+            $text = str_replace($from, $to, $text);
+            
+            return $text;
     }
 
     /**

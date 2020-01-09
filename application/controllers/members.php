@@ -4535,6 +4535,8 @@ class Members_Controller extends Controller
                         $member->leaving_date = '0000-00-00';
                         $member->type = Member_Model::TYPE_REGULAR;
                         $member->locked = 0;
+                        // set entrance date
+                        $member->entrance_date = date('Y-m-d');
 
                         // Activate last user's fee
                         $fee = ORM::factory('members_fee')->where(array
@@ -4733,6 +4735,9 @@ class Members_Controller extends Controller
                 // access
 		if ($member->type != Member_Model::TYPE_WAITING)
 			Controller::error(ACCESS);
+                
+                // save user_id if logged in
+                $user_id = $this->session->get('user_id');
                 
                 $data = $member->get_applicant_form_data($member->id);
                 
@@ -4954,7 +4959,16 @@ class Members_Controller extends Controller
                                                 $member->organization_identifier = $is_company ? $data['member']->organization_identifier : NULL;
                                                 $member->vat_organization_identifier = $is_company ? $data['member']->vat_organization_identifier : NULL;
                                                 $member->birth_certificate_number = $data['member']->birth_certificate_number;
-
+                                                
+                                                // save user who filled form
+                                                if($user_id)
+                                                {
+                                                        $member->user_id = $user_id;
+                                                }
+                                                else{// if not set, save as main user
+                                                        $member->user_id = User_Model::MAIN_USER;
+                                                }
+                                                
                                                 $member->save_throwable();
                                                 
                                                 // Create Variable symbol

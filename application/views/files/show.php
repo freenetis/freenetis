@@ -16,8 +16,8 @@
 if (Files_Controller::file_acl_check_edit($file->id))
 {
 		echo ' | ';
-		echo html::anchor('files/show_permissions/' . $file->id, __('edit permissions laws for file'),
-				array('title' => __('edit permissions laws for file'), 'class' => 'nopopup_link'));
+		echo html::anchor('files/show_permissions/' . $file->id, __('Edit permissions laws for file'),
+				array('title' => __('Edit permissions laws for file'), 'class' => 'nopopup_link'));
 }
 ?>
 
@@ -66,7 +66,7 @@ if (Files_Controller::file_acl_check_edit($file->id))
 	</tr>
 	<tr>
 		<th><?php echo __('Size') ?></th>
-		<td><?php echo network::size($file->size) ?></td>
+		<td><?php echo network::size2($file->size) ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('SHA-1 Hash') ?></th>

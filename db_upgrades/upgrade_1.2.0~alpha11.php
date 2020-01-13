@@ -130,4 +130,18 @@ $upgrade_sql['1.2.0~alpha11'] = array
 	
 	"INSERT INTO file_categories_permissions (file_category_id, aro_group_id, edit) VALUES (1,32,1),(2,32,1),(3,32,1),(4,32,1)",
 	
+	"ALTER TABLE `address_points_files` ADD `file_thumbnail_id` INT(11) NOT NULL AFTER `file_id`;",
+	
+	"INSERT INTO `file_categories` (`id`, `name`, `type`, `file_category_id`, `created`, `creator_id`, `edited`) VALUES (5, 'image thumbnails', '5', NULL, CURRENT_TIMESTAMP, '4466', NULL);",
+
+	"ALTER TABLE `freenetis`.`address_points_files` ADD INDEX `file_thumbnail_id` (`file_thumbnail_id`);",
+	
+	"ALTER TABLE `address_points_files` ADD FOREIGN KEY (`file_thumbnail_id`) REFERENCES `files`(`id`) ON DELETE CASCADE ON UPDATE RESTRICT;",
+	
+	"INSERT INTO `file_categories_permissions` (`id`, `file_category_id`, `aro_group_id`, `edit`) VALUES (NULL, '5', '32', '');",
+	
+	"UPDATE `file_categories_permissions` SET `edit` = '1' WHERE `file_categories_permissions`.`id` = 5;",
+	
+	"ALTER TABLE `address_points_files` CHANGE `file_thumbnail_id` `file_thumbnail_id` INT(11) NULL DEFAULT NULL;",
+	
 ); // end of $upgrade_sql['1.2.0~alpha11']

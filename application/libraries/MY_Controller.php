@@ -870,14 +870,6 @@ class Controller extends Controller_Core
 		(
 			'count' => $this->unread_user_mails
 		));
-		
-		/***********************     FILES     *************************/
-		
-		$menu->addGroup('files', __('Files'));
-		
-		$menu->addItem('files/show_all', __('Files'), 'files');
-			
-		$menu->addItem('file_categories/show_all', __('File Categories'), 'files');
 
 		/***********************     USERS     *************************/
 
@@ -1215,6 +1207,14 @@ class Controller extends Controller_Core
 					'redirection');
 			}
 		}
+		
+		/***********************     FILES     *************************/
+		
+		$menu->addGroup('files', __('Files'));
+		
+		$menu->addItem('files/show_all', __('Files'), 'files');
+			
+		$menu->addItem('file_categories/show_all', __('File Categories'), 'files');
 
 		/****************       ADMINISTRATION       *******************/
 

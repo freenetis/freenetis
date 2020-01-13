@@ -261,26 +261,30 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEV
 <?= __('photos') ?>
 	</div>
 	<div id='photo_table' class="table-content">
+		<?php
+		if(empty($photos)){
+			echo __('there are no items yet');
+		}
+		?>
 		<?php foreach ($photos as $photo) : ?>
 				<?php
-				if (File_categories_Controller::file_cat_acl_check_view(File_category_Model::DEVICE_PHOTOS) || Files_Controller::file_acl_check_view($photo->id))
+				if (File_categories_Controller::file_cat_acl_check_view(File_category_Model::IMAGE_THUMBNAILS) || Files_Controller::file_acl_check_view($photo->id))
 				{
 						?>
-						<div class="table-image" id='<?= $photo->id ?>'>
-							<img class="modal-picture" style="width: 120px;" src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->id ?>" alt="<?= $photo->comment ?>">		
+						<div class="table-image" id='<?= $photo->id ?> ' data-src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->id ?>">
+							<img class="modal-picture" style="width: 120px;" src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->thumbnail_id ?>" alt="<?= $photo->comment ?>">		
 							<?php
 							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
 							{
 									?>
-									<a href="<?= '/address_points/delete_photo/' . $photo->id ?>" class="delete_link">	
+									<a href="<?= '/address_points/delete_photo/' . $photo->id . '/' . $photo->thumbnail_id ?>" class="delete_link">	
 										<img class="delete-button" src="/media/images/icons/delete.png">
 									</a>
-							<?php } ?>
-							<?php
+							<?php }
 							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
 							{
 									?>
-									<a href="<?= '/address_points/edit_photo/' . $photo->id ?>">	
+									<a href="<?= '/address_points/edit_photo/' . $photo->id . '/' . $photo->thumbnail_id . '/' . $address_point->id ?>">	
 										<img class="edit-button popup_link" src="/media/images/icons/gtk_edit.png">
 									</a>
 						<?php } ?>
@@ -305,7 +309,7 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEV
 		var modal_picture = document.getElementById("modal-picture");
 		var modal_caption = document.getElementById("modal-picture-caption");
 		var current_element;
-
+		
 		$(document).keydown(function (e)
 		{
 				if (e.keyCode === 27)
@@ -333,8 +337,11 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEV
 				{
 						lowScreenWidth();
 				}
+				
+				var picture_src = $(this).parent().attr('data-src');
+				
 				modal.style.display = "block";
-				modal_picture.src = this.src;
+				modal_picture.src = picture_src;
 				modal_caption.innerHTML = this.alt;
 				current_element = this.parentElement;
 		});
@@ -348,13 +355,15 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEV
 		{
 				if (current_element.nextElementSibling === null)
 				{
-						modal_picture.src = current_element.parentElement.firstElementChild.children[0].src;
+						var picture_src = current_element.parentElement.firstElementChild.getAttribute('data-src');
+						modal_picture.src = picture_src;
 						modal_caption.innerHTML = current_element.parentElement.firstElementChild.children[0].alt;
 						current_element = current_element.parentElement.firstElementChild;
 				}
 				else
 				{
-						modal_picture.src = current_element.nextElementSibling.children[0].src;
+						var picture_src = current_element.nextElementSibling.getAttribute('data-src');
+						modal_picture.src = picture_src;
 						modal_caption.innerHTML = current_element.nextElementSibling.children[0].alt;
 						current_element = current_element.nextElementSibling;
 				}
@@ -363,13 +372,15 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEV
 		{
 				if (current_element.previousElementSibling === null)
 				{
-						modal_picture.src = current_element.parentElement.lastElementChild.children[0].src;
+						var picture_src = current_element.parentElement.lastElementChild.getAttribute('data-src');
+						modal_picture.src = picture_src;
 						modal_caption.innerHTML = current_element.parentElement.lastElementChild.children[0].alt;
 						current_element = current_element.parentElement.lastElementChild;
 				}
 				else
 				{
-						modal_picture.src = current_element.previousElementSibling.children[0].src;
+						var picture_src = current_element.previousElementSibling.getAttribute('data-src');
+						modal_picture.src = picture_src;
 						modal_caption.innerHTML = current_element.previousElementSibling.children[0].alt;
 						current_element = current_element.previousElementSibling;
 				}

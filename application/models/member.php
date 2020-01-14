@@ -125,6 +125,7 @@ class Member_Model extends ORM
 		'contracts',
 		'invoices',
 		'members_whitelists',
+		'members_messages',
 		'membership_interrupts',
 		'phone_groups',
 		'symbols',
@@ -374,7 +375,7 @@ class Member_Model extends ORM
 	 * @param $limit_results number of rows
 	 * @param $order_by sorting column
 	 * @param $order_by_direction sorting direction
-	 * @param $filter_values used for filtering
+	 * @param $filter_sql used for filtering
 	 * @return Mysql_Result
 	 */
 	public function get_all_members($limit_from = 0, $limit_results = 50,
@@ -384,6 +385,19 @@ class Member_Model extends ORM
 
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
+                
+                // LIMITS
+                $limit = '';
+                
+                if($limit_from !== NULL)
+                {
+                        $limit = 'LIMIT ' . intval($limit_from);
+
+                        if($limit_results !== NULL)
+                        {
+                            $limit .= ", " . intval($limit_results);
+                        }
+                }
 
 		$join_cloud = '';
 		$select_cloud = '';
@@ -419,7 +433,7 @@ class Member_Model extends ORM
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
 					surname, firstname, contract_number, order_number,
-					sequence_id, sequence,
+					sequence_id, sequence, remote_access_hash, applicant_notif_count, 
 					name, street, street_number, town, quarter, variable_symbol, aid, balance,
 					a_comment, a_comments_thread_id, type, entrance_date, leaving_date,
 					redirect_type_id, GROUP_CONCAT(DISTINCT redirect_type SEPARATOR ', ') AS redirect,
@@ -431,11 +445,11 @@ class Member_Model extends ORM
 				(
 					SELECT
 						m.id, m.registration, m.registrations, m.name,
-						u.surname, u.name AS firstname,
+						u.surname, u.name AS firstname, IF(mm.count > 0, mm.count, 0) as applicant_notif_count, 
 						contract_number, order_number, sequence_id, sequence,
 						s.street, ap.street_number, t.town, t.quarter,
 						vs.variable_symbol, a.id AS aid,
-						a.balance, a_comment,
+						a.balance, a_comment, m.remote_access_hash,
 						a.comments_thread_id AS a_comments_thread_id,
 						m.type, m.entrance_date, m.leaving_date,
 						m.applicant_connected_from, redirect_type,
@@ -453,7 +467,7 @@ class Member_Model extends ORM
 							IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 							IF(mi.id IS NOT NULL, 1, 0) AS interrupt,
 							m.organization_identifier, m.vat_organization_identifier,
-							m.comment, m.entrance_date, m.leaving_date,
+							m.comment, m.entrance_date, m.leaving_date, m.remote_access_hash,
 							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
 							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
 							IFNULL(ct.number, '') AS contract_number,
@@ -523,12 +537,19 @@ class Member_Model extends ORM
 						LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
 							AND mw.since <= CURDATE() AND mw.until >= CURDATE()
 					) ip ON ip.member_id = m.id
+                                        LEFT JOIN
+                                        (
+                                                SELECT member_id, COUNT(*) as count 
+                                                FROM members_messages
+                                                WHERE type = ?
+                                                GROUP BY member_id
+                                        ) as mm ON mm.member_id = m.id
 					$join_cloud
 					$where
 				) AS q
 				GROUP BY q.id
-				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
-				LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
+				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction " 
+                                . $limit . "
 		", array
 		(
 			__('Yes'),
@@ -552,7 +573,8 @@ class Member_Model extends ORM
 			__('Unallowed connecting place'),
 			__('Connection test expired'),
 			__('Former member'),
-			__('User message')
+			__('User message'),
+                        Members_message_Model::TYPE_APPLICANT_FORM
 		));
 	}
 

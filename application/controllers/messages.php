@@ -548,7 +548,7 @@ class Messages_Controller extends Controller
 			unset($form_data);
 			
 			// saving message
-			if ($message->save())
+			if ($message->save_throwable())
 			{
 				status::success('Message has been successfully updated.');
 			}

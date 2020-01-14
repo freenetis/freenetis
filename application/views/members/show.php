@@ -516,6 +516,12 @@
 <br />
 <?php endif ?>
 
+<?php if (!empty($notif_grid)) : ?>
+<h3><?php echo __('Applicant form notifications')?></h3>
+<?php echo $notif_grid ?>
+<br />
+<?php endif ?>
+
 <?php if (!empty($redir_grid)): ?>
 <h3><?php echo __('IP addresses')?></h3>
 <?php echo $redir_grid ?>

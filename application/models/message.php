@@ -350,7 +350,8 @@ class Message_Model extends ORM
 			$type != self::MONITORING_HOST_UP &&
 			$type != self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE &&
 			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE &&
-			$type != self::INVOICE_NOTIFY_MESSAGE
+			$type != self::INVOICE_NOTIFY_MESSAGE &&
+                        $type != self::APPLICANT_FORM_MESSAGE
 		);
 	}
 
@@ -385,7 +386,8 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_3_MESSAGE ||
 			$type == self::NOT_PAID_4_MESSAGE ||
 			$type == self::NOT_PAID_5_MESSAGE ||
-                        $type == self::INVOICE_NOTIF_ADMINS
+                        $type == self::INVOICE_NOTIF_ADMINS ||
+                        $type == self::APPLICANT_FORM_MESSAGE
 		);
 	}
 
@@ -413,7 +415,8 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_2_MESSAGE ||
 			$type == self::NOT_PAID_3_MESSAGE ||
 			$type == self::NOT_PAID_4_MESSAGE ||
-			$type == self::NOT_PAID_5_MESSAGE
+			$type == self::NOT_PAID_5_MESSAGE ||
+                        $type == self::APPLICANT_FORM_MESSAGE
 		);
 	}
 

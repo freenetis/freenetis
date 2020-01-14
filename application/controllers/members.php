@@ -66,7 +66,7 @@ class Members_Controller extends Controller
 			'street','redirect',  'street_number', 'town', 'quarter',
 			'ZIP_code', 'entrance_fee', 'debt_payment_rate', 'current_credit',
 			'entrance_date', 'comment', 'balance', 'type_name', 'redirect',
-			'whitelisted'
+			'whitelisted', 'applicant_notif_count'
 		);
 
 		// order by check
@@ -82,7 +82,24 @@ class Members_Controller extends Controller
 
 		// hide grid on its first load (#442)
 		$hide_grid = Settings::get('grid_hide_on_first_load') && $filter_form->is_first_load();
-
+                
+                // If in filter set TYPE = WAITING TYPE member, then show column with applicant form notifications
+                $show_applicant_form_notification_column = FALSE;
+                
+                $filter_array = $filter_form->as_array();
+                
+                foreach($filter_array as $row)
+                {
+                        $key = $row['key'];
+                        $value = $row['value'][0];
+                        
+                        if($key == 'type' && $value == Member_Model::TYPE_WAITING)
+                        {
+                            $show_applicant_form_notification_column = TRUE;
+                            break;
+                        }
+                }
+                
 		if (!$hide_grid)
 		{
 			try
@@ -219,6 +236,16 @@ class Members_Controller extends Controller
 						'Notifications'
 				);
 			}
+                        
+                        $grid->add_new_button(
+                                'members/send_applicant_form/' . $query_string,
+                                __('Send applicant form'),
+                                array
+                                (
+                                        'title' => __('Send applicant form'),
+                                        'class' => 'popup_link'
+                                )
+                        );
 		}
 		// database columns - some are commented out because of lack of space
 
@@ -290,6 +317,12 @@ class Members_Controller extends Controller
 					->label('Whitelist')
 					->callback('callback::whitelisted_field');
 		}
+                
+                if($show_applicant_form_notification_column)
+                {
+                        $grid->order_field('applicant_notif_count')
+                                        ->label('Notification count');
+                }
 
 		$actions = $grid->grouped_action_field();
 
@@ -1624,7 +1657,7 @@ class Members_Controller extends Controller
 		{
 			$users_grid->add_new_button('users/add/'.$member->id, __('Add new user'));
 		}
-
+                
 		$users_grid->field('id')
 				->label('ID');
 
@@ -1679,6 +1712,46 @@ class Members_Controller extends Controller
 		}
 
 		$users_grid->datasource($users);
+                
+                // Create section with logs about notifications
+                $notif_log_grid = NULL;
+                
+                if($is_waiting)
+                {
+                        $member_message_model = new Members_message_Model();
+                        
+                        $notifs = $member_message_model->get_messages_by_member_id($member->id, Members_message_Model::TYPE_APPLICANT_FORM);
+                        
+                        $notif_log_grid = new Grid(url_lang::base().'members', null, array
+                        (
+                                'separator'		   		=> '<br /><br />',
+                                'use_paginator'	   		=> false,
+                                'use_selector'	   		=> false,
+                        ));
+
+                        $notif_log_grid->field('id')
+                                    ->label('ID');
+
+                        $notif_log_grid->callback_field('email_text')
+                                    ->label('Email text')
+                                    ->callback('callback::limited_text');
+
+                        $notif_log_grid->field('emails')
+                                    ->label('Emails');
+
+                        $notif_log_grid->callback_field('sms_text')
+                                    ->label('SMS text')
+                                    ->callback('callback::limited_text');
+
+                        $notif_log_grid->field('phones')
+                                    ->label('Phones');
+
+                        $notif_log_grid->callback_field('create_date')
+                                    ->label('Date and time')
+                                    ->callback('callback::datetime');
+                        
+                        $notif_log_grid->datasource($notifs);
+                }                        
 
 		// membership interrupts
 		if (Settings::get('membership_interrupt_enabled'))
@@ -1994,25 +2067,14 @@ class Members_Controller extends Controller
                                 {
                                         // Activation
 					if ($this->acl_check_edit(get_class($this), 'members'))
-					{   
+					{
                                                 // Activation
-						$m = __('Do you want to activate membership of this member');
-						$member_links[] = html::anchor(
-								'members/activate_membership/'.$member->id,
-								__('Activate membership')
-						);
-                                                
-                                                //Send form for membership request
+                                                $m = __('Do you want to activate membership of this member');
                                                 $member_links[] = html::anchor(
-								'members/send_applicant_form/'.$member->id,
-								__('Send applicant form'),
-                                                                array
-								(
-									'title' => __('Send applicant form'),
-									'class' => 'popup_link'
-								)
-						);
-                                                
+                                                                'members/activate_membership/'.$member->id,
+                                                                __('Activate membership')
+                                                );
+                                            
                                                 //Open form for membership request
                                                 $member_links[] = html::anchor(
 								'members/applicant_form/'.$member->remote_access_hash,
@@ -2177,7 +2239,7 @@ class Members_Controller extends Controller
 
 		// member is not former
 		if (!$is_former)
-		{
+		{   
 			// change password link
 			if ($this->acl_check_edit('Users_Controller', 'password', $member->id) &&
 				!($user->is_user_in_aro_group($user->id, Aro_group_Model::ADMINS) &&
@@ -2228,6 +2290,7 @@ class Members_Controller extends Controller
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
+		$view->content->notif_grid = $notif_log_grid;
 		$view->content->redir_grid = Settings::get('redirection_enabled') ? $redir_grid : '';
 		$view->content->voip_grid = (Settings::get('voip_enabled')) ? $voip_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
@@ -4576,32 +4639,39 @@ class Members_Controller extends Controller
 	 * Form generator for new applicants
 	 *
 	 * @param integer $member_id
+	 * @param integer $limit_results
+	 * @param integer $order_by
+	 * @param integer $order_by_direction
 	 */
-        public function send_applicant_form($member_id = NULL)
+        public function send_applicant_form($limit_results = 40, 
+                $order_by = 'order_number', $order_by_direction = 'DESC', 
+                $page_word = 'page', $page = 1, $regs = 0)
         {
-                // wrong parametr
-		if (!isset($member_id) || !is_numeric($member_id))
-			Controller::warning(PARAMETER);
+                $filter_form = Members_Controller::create_filter_form();
                 
-                $member = new Member_Model($member_id);
+                $member_model = new Member_Model();
                 
-                // wrong id
-		if (!$member->id)
-			Controller::error(RECORD);
+                $total_members = $member_model->count_all_members($filter_form->as_sql());
                 
-                // access
-		if ($member->type != Member_Model::TYPE_WAITING)
-			Controller::error(ACCESS);
+                // limit check
+                if (($sql_offset = ($page - 1) * $limit_results) > $total_members)
+                        $sql_offset = 0;
                 
                 $form = new Forge();
                 
-                $form->dropdown('sent_to')
-                        ->options(array
-                        (
-                            'current'   => __('Current user'),
-                            'all'       => __('All users waiting for membership')
-                        ))
-                        ->rules('required');
+                $form->checkbox('send_email')
+                        ->label('Send email')
+                        ->value('1')
+                        ->checked(TRUE);
+                
+                $form->checkbox('send_sms')
+                        ->label('Send sms')
+                        ->value('1')
+                        ->checked(TRUE);
+                
+                $form->checkbox('send_repeatedly')
+                        ->label('Send repeatedly')
+                        ->value('1');
                 
                 $form->submit('Send');
                 
@@ -4609,9 +4679,12 @@ class Members_Controller extends Controller
                 
                 if($form->validate())
                 {   
-                        $member_model = new Member_Model();
+                        $members = $member_model->get_all_members(
+						NULL, NULL, 'id', 'asc',
+						$filter_form->as_sql()
+				);                        
+                        
                         $contact_model = new Contact_Model();
-                        $user_model = new User_Model();
                         $message_model = new Message_Model();
                         
                         $form_data = $form->as_array(FALSE);
@@ -4619,88 +4692,154 @@ class Members_Controller extends Controller
                         
                         $user_id = $this->session->get('user_id');
                         
+                        $send_email = intval($form_data['send_email']) == 1;
+                        $send_sms = intval($form_data['send_sms']) == 1;
+                        $send_repeatedly = intval($form_data['send_repeatedly']) == 1;
+                        
+                        $sent_count = 0;
+                        $unset_count = 0;
+                        
                         try
                         {
-                                if($form_data['sent_to'] == 'all')
+                                foreach($members as $member)
                                 {
-                                       $total_sent = 0;
-                                       
-                                       $waiting_members = ORM::factory('member')->where('type', Member_Model::TYPE_WAITING)
-                                               ->find_all();
-                                       
-                                       foreach($waiting_members as $member)
-                                       {
-                                                $user = $user_model->get_all_users_of_member($member->id, 0, 1)[0];
-                                           
-                                                $emails_model = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_EMAIL);
-                                                $phones_model = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_PHONE);
-    
-                                                
-                                                
-                                       } 
-                                }
-                                
-                                else
-                                {   
-                                        $user = ORM::factory('user')->where('member_id', $member->id)
-                                                ->limit(1)
-                                                ->orderby('id', 'desc')
-                                                ->find();
+                                    
+                                        $log_message = new Members_message_Model();
+                                        $user = new User_Model($member_model->get_main_user($member->id));
                                         
+                                        // Load contacts
                                         $emails_model = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_EMAIL);
                                         $phones_model = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_PHONE);
                                         
+                                        // Was message already sent?
+                                        $already_sent = $log_message->get_count_by_member_id($member->id) > 0;
+                                        
+                                        // Check input data
+                                        if($member->type != Member_Model::TYPE_WAITING || $member->remote_access_hash === NULL
+                                                || !$user->id || !count($emails_model->as_array())
+                                                || (!$send_repeatedly && $already_sent))
+                                        {
+                                                $unset_count++;
+                                                continue;
+                                        }
+                                        
                                         $emails = '';
-                                        foreach($emails_model as $email)
-                                            if(!empty($email))
-                                                $emails .= $email->value . ';';
-                                        
-                                        
-                                        $message = $message_model->get_message_by_type(Message_Model::APPLICANT_FORM_MESSAGE);
-                                        
-                                        $data = array
-                                                (
-                                                    'remote_address'    => Settings::get("protocol") . '://' . Settings::get("domain") . '/cs/members/applicant_form/' . $member->remote_access_hash,
-                                                    'email'             => rtrim($emails, ';')
-                                                );
-                                        
-                                        
                                         foreach($emails_model as $email)
                                         {
                                                 if(!empty($email))
                                                 {
-                                                        Message_Model::send_email(
-                                                                $message,
-                                                                $email->value,
-                                                                $data,
-                                                                FALSE,
-                                                                __('Applicant form')
-                                                        );
+                                                        $emails .= $email->value . ';';
                                                 }
                                         }
-
+                                        
+                                        $phones = '';
                                         foreach($phones_model as $phone)
                                         {
                                                 if(!empty($phone))
                                                 {
-                                                        Message_Model::send_sms_message(
-                                                                $message,
-                                                                intval($phone->value),
-                                                                $data,
-                                                                $user_id
-                                                        );
+                                                        $phones .= $phone->value . ';';
+                                                }
+                                        }
+
+                                        // Get message
+                                        $message = $message_model->get_message_by_type(Message_Model::APPLICANT_FORM_MESSAGE);
+
+                                        $data = array
+                                        (
+                                                'remote_address'    => Settings::get("protocol") . '://' . Settings::get("domain") . '/cs/members/applicant_form/' . $member->remote_access_hash,
+                                                'email'             => rtrim($emails, ';')
+                                        );
+                                        
+                                        $email_text = $message->email_text;
+                                        $sms_text = $message->sms_text;
+                                        
+                                        // Fill variables in message text
+                                        foreach ($data as $key => $value)
+                                        {
+                                                $email_text = str_replace('{'.$key.'}', $value, $email_text);
+                                                $sms_text = str_replace('{'.$key.'}', $value, $sms_text);
+                                        }
+                                        
+                                        // Save log about sending message
+                                        $log_message->member_id = $member->id;
+                                        $log_message->type = Members_message_Model::TYPE_APPLICANT_FORM;
+
+                                        // Send messages
+                                        if($send_email)
+                                        {  
+                                                $sent_emails = 0;
+                                                
+                                                foreach($emails_model as $email)
+                                                {
+                                                        if(!empty($email))
+                                                        {
+                                                                Message_Model::send_email(
+                                                                        $message,
+                                                                        $email->value,
+                                                                        $data,
+                                                                        FALSE,
+                                                                        __('applicant form subject')
+                                                                );
+                                                                
+                                                                $sent_emails++;
+                                                        }
+                                                }
+                                                
+                                                if($sent_emails > 0)
+                                                {
+                                                        $log_message->email_text = $email_text;
+                                                        $log_message->emails = $emails;
                                                 }
                                         }
                                         
-                                        status::success('Message has been successfully sent.');
+                                        if($send_sms)
+                                        {      
+                                                $sent_sms = 0;
+                                                
+                                                foreach($phones_model as $phone)
+                                                {
+                                                        if(!empty($phone))
+                                                        {
+                                                                Message_Model::send_sms_message(
+                                                                        $message,
+                                                                        intval($phone->value),
+                                                                        $data,
+                                                                        $user_id
+                                                                );
+                                                                
+                                                                $sent_sms++;
+                                                        }
+                                                }
+                                                
+                                                if($sent_sms > 0)
+                                                {
+                                                        $log_message->sms_text = $sms_text;
+                                                        $log_message->phones = $phones;
+                                                }
+                                        }
+                                        
+                                        $log_message->save_throwable();
+                                        $sent_count++;
                                 }
-                            
-                                $member_model->transaction_rollback();
-                            
+                                
+                                $member_model->transaction_commit();
+                                
+                                if($sent_count)
+                                {
+                                        status::success('Messages [%s] has been successfully sent.', TRUE, array($sent_count));
+                                }
+                                
+                                if($unset_count)
+                                {
+                                        status::warning('Messages [%s] were not sent.', TRUE, array($unset_count));
+                                }
+                                
+                                $this->redirect('show_all/');
+                                
                         } catch (Exception $ex) {
                                 status::error($ex->getMessage());
                                 $member_model->transaction_rollback();
-                                $this->redirect('show/' . $member->id);
+                                $this->redirect('show_all/');
                         }
                 }
                 
@@ -4708,7 +4847,7 @@ class Members_Controller extends Controller
                 $view = new View('main');
                 $view->title = __('Send applicant form');
                 $view->content = new View('form');
-                $view->content->headline  = __('Send applicant form');
+                $view->content->headline  = __('Send applicant form') . " - " . __("Total") . ": " . $total_members;
                 $view->content->form  = $form;
                 $view->render(TRUE);
         }
@@ -4738,6 +4877,8 @@ class Members_Controller extends Controller
                 
                 // save user_id if logged in
                 $user_id = $this->session->get('user_id');
+                
+                $is_logged_in = is_numeric($user_id);
                 
                 $data = $member->get_applicant_form_data($member->id);
                 
@@ -4803,15 +4944,27 @@ class Members_Controller extends Controller
                         ->find();
                 
                 // Make contract start date
-                if(date('m') < 12)
+                $month = date('m');
+                $year = date('Y');
+                
+                if(date('d') > 16)
                 {
-                    $data['contract_start_date'] = date('Y') . '-' . (date('m')+1) . '-' . '01';
-                }
-                else
-                {
-                    $data['contract_start_date'] = (date('Y')+1) . '-01-01';
+                    if($month < 12)
+                    {
+                        $month++;
+                    }
+                    else
+                    {
+                        $month = 1;
+                        $year++;
+                    }
                 }
                 
+                $month = $month < 10 ? '0' . strval(intval($month)) : $month;
+                
+                $data['contract_start_date'] = $contract_start_date = $year . '-' . $month . '-' . '01';
+                
+                // proccess post data
                 if($_POST)
                 {
                         $post_data = $_POST;
@@ -4919,7 +5072,7 @@ class Members_Controller extends Controller
 
                                                 //Get birthday
                                                 if(strpos($data['member']->birth_certificate_number, "/") 
-                                                        || (strlen($data['member']->birth_certificate_number) == 10 && strpos($data['member']->birth_certificate_number, '.') === FALSE))
+                                                        || strpos($data['member']->birth_certificate_number, '.') === FALSE)
                                                 {
                                                         $birthday = $user->get_birthday_from_certificate($data['member']->birth_certificate_number);
                                                 }
@@ -5028,7 +5181,7 @@ class Members_Controller extends Controller
                                                         $contract->member_id = $member->id;
                                                         $contract->type = 1;
                                                         $contract->number = $member->import_id . "/" . date("Y");
-                                                        $contract->start_date = $post_data['contract_start_date'];
+                                                        $contract->start_date = isset($post_data['contract_start_date']) && $is_logged_in ? $post_data['contract_start_date'] : $contract_start_date;
                                                         $contract->end_date = '2033-12-31';
                                                         $contract->duration = 0;
                                                         $contract->remote_access_hash = $member->remote_access_hash;
@@ -5095,6 +5248,7 @@ class Members_Controller extends Controller
                 
                 $view = new View('contracts/applicant_form');
                 $view->form_data = $data;
+                $view->is_logged_in = $is_logged_in;
                 $view->already_filled = $already_filled_in;
                 
 		$view->render(TRUE);

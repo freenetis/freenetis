@@ -37,21 +37,19 @@
                         <div>Informace k formuláři</div>
                     </div>
                     <div class="info">
-                        <p>Vážený člene spolku UnArt, z.s.,</p>
+                        <p>Vážený člene spolku UnArt, Slavičín, p.s.,</p>
                         <p>velmi si vážíme doby, kterou jste s námi strávil/a a věříme, že s námi zůstanete i nadále. </p>
-                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a> následkem čehož dojde ke dni 1.3.2020 k ukončení vašeho členství ve spolku.  
-                            Proto Vám nyní zasíláme nabídku nového smluvního vztahu, který může lépe odpovídat Vaším potřebám.
+                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a> následkem čehož dojde k ukončení Vašeho členství ve spolku.  
+                            Proto Vám nyní zasíláme nabídku nového smluvního vztahu, který může lépe odpovídat Vašim potřebám.
                         </p>
                         <p>V naší servisní společnosti UnArtel s.r.o. jsme pro Vás připravili dva speciální tarify za zvýhodněnou cenu - <i>viz. formulář níže</i>.
                         </p>
                         <p>
                             Tento formulář <b>není</b> závazný. Slouží ke kontrole a případnému doplnění osobních údajů, které potřebujeme k vygenerování nové smlouvy o poskytování telekomunikačních služeb.
-                            Po odeslani formuláře bude smlouva dostupná ke stažení na této internetové adrese.
+                            Po odeslaní formuláře bude smlouva dostupná ke stažení na této internetové adrese.
                         </p>
                         <p>
-                            Pro nabytí platnosti smlouvy je <b>nutné</b> vyplnit formulář a dostavit se k podpisu smlouvy osobně do naší kanceláře do <b>1.3.2020</b>. <label style="color: red">V opačném případě
-                            Vám ukončením členství ve spolku bude omezen přístup k veřejnému internetu.</label>
-                            
+                            Pro nabytí platnosti smlouvy je <b>nutné</b> vyplnit formulář a co nejdříve se dostavit k podpisu smlouvy osobně do naší kanceláře.
                         </p>
 
                         <ul class="address">
@@ -72,7 +70,6 @@
                             <li>Zvýhodněné tarify budou dostupné pouze do uvedeného data. Od 1.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
                             Unartel s.r.o..</li>
                             <li>Dnem nabytí platnosti smlouvy (nejpozději však 1.3.2020) dojde k ukončení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
-                            <li>Zbývající kredit (přeplatek) Vám bude po ukončení členství buď zaslán na Vámi uvedené číslo účtu nebo vyplacen v hotovosti v naší kanceláři.</li>
                         </ul>
                     </div>
                 </div>
@@ -129,8 +126,8 @@
                             </tr>
                             
                             <tr  class="emails labeled">
-                                <td rowspan='2'>E-mail</td>
-                                <td><input class="text" name="emails[]" value="<?= isset($form_data['emails'][0]) ? $form_data['emails'][0]->value : NULL ?>" placeholder="priklad@email.cz" autocomplete="false">
+                                <td rowspan='2'>E-mail*</td>
+                                <td><input required class="text" name="emails[]" value="<?= isset($form_data['emails'][0]) ? $form_data['emails'][0]->value : NULL ?>" placeholder="priklad@email.cz" autocomplete="false">
                                     <label>Emailová adresa bude využívána společností Unartel s.r.o. k zasílání nových faktur a upozornění spojených s fakturací.</label>
                                 </td>
                             </tr>
@@ -383,7 +380,11 @@
                             </tr>
                             <tr>
                                 <td style="width: 40%;">Počátek platnosti smlouvy* </td>
+                                <?php if($is_logged_in) : ?>
                                 <td style="width: 60%"><input style="width: 75%; font-size: 15px" type="date" value="<?=$form_data['contract_start_date'] ?>" name="contract_start_date"></td>
+                                <?php else : ?>
+                                <td style="width: 60%"><input disabled style="width: 75%; font-size: 15px" type="date" value="<?=$form_data['contract_start_date'] ?>" name="contract_start_date"></td>
+                                <?php endif ?>
                             </tr>
                         </table>
                     </div>
@@ -514,15 +515,12 @@
                             </form>
                         </div>
                         <div style="margin-top: 20px;">
-                            <h4 style="color: red;">Pro nabytí platnosti smlouvy je nutné se dostavit k podpisu smlouvy osobně do naší kanceláře do 1.3.2020.</h4>
+                            <h4 style="color: red;">Pro nabytí platnosti smlouvy je nutné se co nejdříve dostavit k podpisu smlouvy osobně do naší kanceláře.</h4>
                             <h4 style="color: #009fe3">Níže naleznete smluvní dokumenty ke kontrole. Veškeré dokumenty vytiskneme a připravíme k podpisu za Vás u nás v kanceláři.</h4>                            
                         </div>
                         <h3>Dokumenty ke stažení: </h3>
                         <div class="submit" style="margin-top: 20px;">
-                            <a href="/media/upload/documents/zadost_o_vraceni_kreditu.pdf" target="_blank">
-                                <button type="submit">Žádost o vrácení kreditu</button>
-                            </a>
-                            <a href="/media/upload/documents/vseobecne_obchodni_podminky_unartel.pdf" target="_blank">
+                            <a href="/media/documents/vseobecne_obchodni_podminky_unartel.pdf" target="_blank">
                                 <button type="submit">Všeobecné podmínky</button>
                             </a>
                             <form method="get" action="/export/contract_html/<?=$form_data['tarif_templates'][strval($form_data['member']->tarif)]?>/<?= $form_data['member']->remote_access_hash ?>" target="_blank">

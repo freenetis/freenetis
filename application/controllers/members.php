@@ -298,6 +298,8 @@ class Members_Controller extends Controller
 		$grid->order_field('street_number');
 
 		$grid->order_field('town');
+                
+		$grid->order_field('quarter');
 
 		/**
 		 * @todo Do it better :-(

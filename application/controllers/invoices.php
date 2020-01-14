@@ -3852,7 +3852,8 @@ class Invoices_Controller extends Controller
 			(
 				'invoicing' => TRUE,
 				'invoicing_auto' => TRUE,
-				'activation_date <= ' => $date
+				'activation_date <= ' => $date,
+				'activation_date <> ' => '0000-00-00'
 			))
 			->orderby('members.order_number')
 			->find_all();

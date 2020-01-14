@@ -66,7 +66,7 @@ class Members_Controller extends Controller
 			'street','redirect',  'street_number', 'town', 'quarter',
 			'ZIP_code', 'entrance_fee', 'debt_payment_rate', 'current_credit',
 			'entrance_date', 'comment', 'balance', 'type_name', 'redirect',
-			'whitelisted', 'applicant_notif_count'
+			'whitelisted', 'applicant_notif_count', 'import_id'
 		);
 
 		// order by check

@@ -431,7 +431,7 @@ class Member_Model extends ORM
 		}
 		// query
 		return $this->db->query("
-				SELECT id, id AS member_id, name AS member_name, registration, registrations,
+				SELECT id, import_id, id AS member_id, name AS member_name, registration, registrations,
 					surname, firstname, contract_number, order_number,
 					sequence_id, sequence, remote_access_hash, applicant_notif_count, 
 					name, street, street_number, town, quarter, variable_symbol, aid, balance,
@@ -444,7 +444,7 @@ class Member_Model extends ORM
 				FROM
 				(
 					SELECT
-						m.id, m.registration, m.registrations, m.name,
+						m.id, m.registration, m.registrations, m.name, m.import_id,
 						u.surname, u.name AS firstname, IF(mm.count > 0, mm.count, 0) as applicant_notif_count, 
 						contract_number, order_number, sequence_id, sequence,
 						s.street, ap.street_number, t.town, t.quarter,
@@ -458,7 +458,7 @@ class Member_Model extends ORM
 						m.notification_by_sms, interrupt $select_cloud
 					FROM
 					(
-						SELECT m.id,
+						SELECT m.id, m.import_id,
 							m.name,
 							m.address_point_id,
 							IF(m.registration = 1, ?, ?) AS registration,
@@ -697,7 +697,7 @@ class Member_Model extends ORM
 							m.id
 						FROM
 						(
-							SELECT m.id,
+							SELECT m.id, m.import_id,
 								m.name,
 								m.address_point_id,
 								IF(m.registration = 1, ?, ?) AS registration,

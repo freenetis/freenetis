@@ -127,6 +127,8 @@ class Filter_form
 	const OPER_NETWORK_IS_NOT_IN = 14;
 	const OPER_IS_EMPTY = 15;
 	const OPER_IS_NOT_EMPTY = 16;
+	const OPER_IS_IN = 17;
+	const OPER_IS_NOT_IN = 18;
 
 	/**
 	 * Array with definition of all operations
@@ -219,6 +221,16 @@ class Filter_form
 			'name' => 'is not empty',
 			'sql' => 'NOT LIKE ""',
 			'null' => TRUE
+		),
+		self::OPER_IS_IN => array
+		(
+			'name' => 'is in',
+			'sql' => 'IN ({VALUE})',
+		),
+		self::OPER_IS_NOT_IN => array
+		(
+			'name' => 'is not in',
+			'sql' => 'NOT IN ({VALUE})',
 		)
 	);
 
@@ -291,7 +303,12 @@ class Filter_form
 			self::OPER_CONTAINS_NOT,
 			self::OPER_NETWORK_IS_IN,
 			self::OPER_NETWORK_IS_NOT_IN
-		)
+		),
+                'is_in' => array
+                (
+                        self::OPER_IS_IN,
+                        self::OPER_IS_NOT_IN
+                )
 	);	
 
 	/**
@@ -306,7 +323,8 @@ class Filter_form
 		'bit' => 0,
 		'date' => 1,
 		'select_number' => 0,
-		'network_address' => 1
+		'network_address' => 1,
+                'is_in' => 1
 	);
 
 	/**
@@ -322,7 +340,8 @@ class Filter_form
 		'number' => 'value',
 		'date' => 'value',
 		'select_number' => 'key',
-		'network_address' => 'value'
+		'network_address' => 'value',
+                'is_in' => 'value'
 	);
 	
 	/**

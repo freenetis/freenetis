@@ -1460,6 +1460,11 @@ $(document).ready(function()
 	{
 		return (value == '' || value.match(/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i));
 	}, '<?php echo __('Bad format.') ?>');
+        
+        $.validator.addMethod('is_in', function(value)
+	{
+                return value.match(/^([0-9]+,{0,1})+[0-9]+$/i);
+	}, '<?php echo __('Bad format.') ?>');
 	
 	// set up for password checker
 	$.validator.passwordRating.messages = {
@@ -1503,7 +1508,7 @@ $(document).ready(function()
 	});
 	
 	/* Trigers and other functionality ****************************************/
-	
+        
 	// asking before delete action
 	$('.delete_link').live('click', function(e)
 	{

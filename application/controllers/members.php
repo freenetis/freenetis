@@ -251,6 +251,12 @@ class Members_Controller extends Controller
 
 		$grid->order_field('id')
 				->label('ID');
+                
+                if($show_applicant_form_notification_column)
+                {
+                        $grid->order_field('import_id')
+                                ->label('Import ID');
+                }
 
 		$grid->order_field('sequence');
 
@@ -5968,6 +5974,10 @@ class Members_Controller extends Controller
 
 		$filter_form->add('id')
 				->type('number');
+                
+                $filter_form->add('import_id')
+                                ->label('Import ID')
+                                ->type('is_in');
 
 		$filter_form->add('sequence_id')
 				->label('Sequence')

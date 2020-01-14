@@ -99,7 +99,7 @@ class Email_Controller extends Controller
 		
 		if ($form->validate())
 		{
-			$form_data = $form->as_array();
+			$form_data = $form->as_array(FALSE);
 			$email_queue = new Email_queue_Model();
 			
 			try

@@ -4747,7 +4747,8 @@ class Invoices_Controller extends Controller
 			$members_fees = ORM::factory('members_fee')
 				->get_all_invoicing_member_fees($filter_form->as_sql());
 
-			$total_items = 0;
+			$total_count = 0;
+			$total_amount = 0;
 
 			foreach ($members_fees as $mf)
 			{
@@ -4804,7 +4805,8 @@ class Invoices_Controller extends Controller
 
 						$dates[$invoicing_date]->amount += $amount;
 						$dates[$invoicing_date]->count += 1;
-						$total_items += 1;
+						$total_count += 1;
+						$total_amount += $amount;
 					}
 				}
 			}
@@ -4841,9 +4843,7 @@ class Invoices_Controller extends Controller
 			(
 					'use_paginator'				=> false,
 					'use_selector'				=> false,
-					'total_items'				=> $total_items,
-					'style'						=> 'classic',
-					'filter'					=> $form . '<br />' . $filter_form
+					'style'						=> 'classic'
 			));
 
 			$grid->field('date');
@@ -4868,9 +4868,13 @@ class Invoices_Controller extends Controller
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs;
 			$view->title = $title;
-			$view->content = new View('show_all');
+			$view->content = new View('invoices/prediction');
 			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->content->filter_form = $filter_form;
 			$view->content->table = $grid;
+			$view->content->total_count = $total_count;
+			$view->content->total_amount = $total_amount;
 			$view->render(TRUE);
 		}
 }

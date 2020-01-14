@@ -279,13 +279,13 @@ class date
 
 		// Use date to find the number of days in the given month
 		$days = date('t', mktime(1, 0, 0, $month, 1, $year));
-		
+
 		return $days;
 	}
-	
+
 	/**
 	 * Returns array of months
-	 * 
+	 *
 	 * @param bool $translate	Translate months names
 	 * @return array
 	 */
@@ -437,7 +437,7 @@ class date
     /**
      * Round date to whole months, if count of days is more or equal to 15,
 	 * increments count of months
-     * 
+     *
 	 * @param integer $day
      * @param integer $month
      * @param integer $year
@@ -449,14 +449,14 @@ class date
 		$day = intval($day);
 		$month = intval($month);
 		$year = intval($year);
-		
+
         if ($day > 15)
         {
             $month++;
         }
-		
+
         $day = 1;
-		
+
         if ($month > 12)
         {
             $year++;
@@ -493,11 +493,11 @@ class date
 
     /**
      * Function returns date of new deduct from the given date.
-	 * 
+	 *
      * If given day is before and including deduct day, then deduct day of
 	 * current month is returned.
      * If given day is after deduct day, then deduct day of next month is returned.
-	 * 
+	 *
      * @author Ondrej Fibich
      * @param string $date
      * @return string
@@ -511,27 +511,27 @@ class date
         $year = $parsed_date['year'];
 		// deduct day
 		$deduct_day = date::get_deduct_day_to($month, $year);
-		
+
         if ($day >= $deduct_day)
         {
 			$month++;
 		}
-		
+
         if ($month == 13)
         {
         	$month = 1;
         	$year++;
         }
-		
+
 		$deduct_day2 = date::get_deduct_day_to($month, $year);
-		
+
         // returns boundary date of month
 		return date('Y-m-d', mktime(0, 0, 0, $month, $deduct_day2, $year));
 	}
-	
+
 	/**
-	 * Calculate deduct day of given month. 
-	 * 
+	 * Calculate deduct day of given month.
+	 *
 	 * @author Ondrej Fibich
 	 * @param integer $month
 	 * @param integer $year
@@ -589,7 +589,7 @@ class date
 
 	/**
 	 * Function to return date in pretty format from datetime
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $datetime
 	 * @return string
@@ -669,7 +669,7 @@ class date
 
 	/**
 	 * Function to get time for mail (Google style)
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $datetime
 	 * @return string
@@ -697,7 +697,7 @@ class date
 
 	/**
 	 * Returns diff between 2 datetimes
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $date1
 	 * @param string $date2
@@ -723,7 +723,7 @@ class date
 
 	/**
 	 * Returns interval (in array) between 2 datetimes
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $date1
 	 * @param string $date2
@@ -871,53 +871,53 @@ class date
 
 		return num::null_fill($hours,2).':'.num::null_fill($minutes,2).':'.num::null_fill($seconds,2);
 	}
-	
+
 	/**
 	 * Finds start of week and return it in given format
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $week
 	 * @param type $year
 	 * @param type $format
-	 * @return type 
+	 * @return type
 	 */
 	public static function start_of_week ($week, $year = NULL, $format = 'Y-m-d')
 	{
 		if (!$year)
 			$year = date("Y");
-		
+
 		$ts = strtotime($year."-01-04 + ".($week-1)." weeks");
-		
+
 		while (date('l', $ts) != 'Monday')
-		{ 
-			$ts = strtotime('-1 day', $ts); 
+		{
+			$ts = strtotime('-1 day', $ts);
 		}
-		
-		return date($format, $ts); 
+
+		return date($format, $ts);
 	}
-	
+
 	/**
 	 * Finds end of week and return it in given format
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $week
 	 * @param type $year
 	 * @param type $format
-	 * @return type 
+	 * @return type
 	 */
 	public function end_of_week ($week, $year = NULL, $format = 'Y-m-d')
 	{
 		if (!$year)
 			$year = date("Y");
-		
+
 		$ts = strtotime($year."-01-04 + ".($week-1)." weeks");
-		
+
 		while (date('l', $ts) != 'Sunday')
-		{ 
-			$ts = strtotime('+1 day', $ts); 
+		{
+			$ts = strtotime('+1 day', $ts);
 		}
-		
-		return date($format, $ts); 
+
+		return date($format, $ts);
 	}
 
 	/**
@@ -932,7 +932,7 @@ class date
 		$day = (int) $day;
 		$month = (int) $month;
 		$year = (int) $year;
-		
+
 		$day -= 1;
 		if ($day == 0)
 		{
@@ -965,70 +965,70 @@ class date
 		$timestamp = mktime(0, 0, 0, $month, $day, $year);
 		return date('Y-m-d', $timestamp);
 	}
-	
+
 	/**
 	 * Performs arithmetic on date
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param integer $day
 	 * @param integer $month
 	 * @param integer $year
 	 * @param string $unit
 	 * @param integer $number
-	 * @return type 
+	 * @return type
 	 */
 	public static function arithmetic_arr(&$day, &$month, &$year, $unit, $number)
-	{	
+	{
 		if ($unit != 'day' && $unit != 'month' && $unit != 'year')
 			return;
-		
+
 		$$unit += $number;
-		
+
 		$middle = date::get_deduct_day_to($month, $year);
-		
+
 		$year += floor($month/12);
 		$month = ($month %12 + 12) % 12;
-		
+
 		if ($month == 0)
 		{
 			$month = 12;
 			$year--;
 		}
-		
+
 		while ($day <= 0)
 		{
 			date::arithmetic_arr($middle, $month, $year, 'month', -1);
 			$day += date::days_of_month($month, $year);
 		}
-		
+
 		while ($day > date::days_of_month($month, $year))
 		{
 			$day -= date::days_of_month($month, $year);
 			date::arithmetic_arr($middle, $month, $year, 'month', 1);
 		}
 	}
-	
+
 	/**
 	 * Performs arithmetic on date
 	 * Silimar to arithmetic_arr, but returns string
-	 * 
+	 *
 	 * @param string $date
 	 * @param string $unit
 	 * @param integer $number
-	 * @return type 
+	 * @return type
 	 */
 	public static function arithmetic($date, $unit, $number = 1)
 	{
 		$pd = date_parse($date);
-		
+
 		date::arithmetic_arr($pd['day'], $pd['month'], $pd['year'], $unit, $number);
-		
+
 		return date('Y-m-d', mktime(0, 0, 0, $pd['month'], $pd['day'], $pd['year']));
 	}
 
 	/**
 	 * Converts time in seconds to hh:mm:ss format.
-	 * 
+	 *
 	 * @param integer $seconds
 	 * @return string
 	 */
@@ -1037,13 +1037,13 @@ class date
 		$hours = floor($seconds / 3600);
 		$minutes = floor(($seconds - ($hours*3600)) / 60);
 		$seconds = floor($seconds % 60);
-		
+
 		return sprintf("%02d:%02d:%02d", $hours, $minutes, $seconds);
 	}
-	
+
 	/**
 	 * Return given number of weeks (number, start and end dates) to the end date
-	 * 
+	 *
 	 * @param date $end_date
 	 * @param integer $number_of_weeks
 	 * @return array
@@ -1056,7 +1056,7 @@ class date
 		{
 			$time = strtotime($end_date);
 		}
-			
+
 		$weeks = array();
 		$week = date('W', $time);
 		$year = date('Y', $time);
@@ -1066,28 +1066,28 @@ class date
 		{
 			$obj = new stdClass();
 			$obj->number = $week;
-			
+
 			$dto->setISODate($year, $week);
 			$obj->date_start = $dto->format('Y-m-d');
 			$dto->modify('+6 days');
 			$obj->date_end = $dto->format('Y-m-d');
 			$weeks[] = $obj;
-			
+
 			$week -= 1;
-			
+
 			if ($week == 0)
 			{
 				$week = 52;
 				$year -= 1;
 			}
 		}
-		
+
 		return $weeks;
 	}
-	
+
 	/**
 	 * Return given number of months to the end date
-	 * 
+	 *
 	 * @param date $end_date
 	 * @param integer $number_of_months
 	 * @return array
@@ -1100,7 +1100,7 @@ class date
 		{
 			$time = strtotime($end_date);
 		}
-			
+
 		$months = array();
 		$month = date('n', $time);
 		$year = date('Y', $time);
@@ -1114,22 +1114,22 @@ class date
 			$obj->date_start = date('Y-m-d', mktime(0, 0, 0, $month, 1, $year));
 			$obj->date_end = date('Y-m-t', strtotime($obj->date_start));
 			$months[] = $obj;
-			
+
 			$month -= 1;
-			
+
 			if ($month == 0)
 			{
 				$month = 12;
 				$year -= 1;
 			}
 		}
-		
+
 		return $months;
 	}
-	
+
 	/**
 	 * Returns string describing given interval
-	 * 
+	 *
 	 * @param date $from	Y-m-d format
 	 * @param date $to		Y-m-d format
 	 * @return string
@@ -1141,116 +1141,116 @@ class date
 			//day
 			return self::pretty($from);
 		}
-		
+
 		$from_ts = strtotime($from);
 		$to_ts = strtotime($to);
 		$diff = self::day_diff($to, $from);
 		$year = date('Y', $from_ts);
-		
+
 		if ($diff == 6)
 		{
 			//week
 			$week = date('W', $from_ts);
 			$dto = new DateTime();
 			$dto->setISODate($year, $week);
-			
+
 			if ($dto->format('Y-m-d') === $from)
 			{
 				$dto->modify('+6 days');
-				
+
 				if ($dto->format('Y-m-d') === $to)
-					return __('Week') . ' ' . self::pretty ($from). ' - '. 
+					return __('Week') . ' ' . self::pretty ($from). ' - '.
 							self::pretty ($to) . ' (' . $week . ')';
 			}
-			
+
 			//nothing
 			return self::pretty($from) . ' - ' . self::pretty($to);
 		}
-		
+
 		$month = date('n', $from_ts);
-		
+
 		if (date('Y-m-d', mktime(0, 0, 0, $month, 1, $year)) === $from)
 		{
 			//month
 			if (date('Y-m-t', $to_ts) === $to)
 				return __(self::$months[$month]) . ' ' . $year;
 		}
-		
-		if ($year . '-01-01' === $from && 
+
+		if ($year . '-01-01' === $from &&
 				$year . '-12-31' === $to)
 		{
 			//year
 			return __('Year') . ' ' . $year;
 		}
-		
+
 		return self::pretty($from) . ' - ' . self::pretty($to);
 	}
-	
+
 	/**
 	 * Returns dates for invoicing interval
-	 * 
+	 *
 	 * @param integer $invoicing_type	see Members_fee_Model
 	 * @param integer $invoicing_period	see Members_fee_Model
 	 * @param date $date
 	 * @return string
 	 */
-	public static function invoicing_interval_dates($invoicing_type, $invoicing_period, 
+	public static function invoicing_interval_dates($invoicing_type, $invoicing_period,
 													$date = null)
 	{
 		if (empty($date))
 			$date = date('Y-m-d');
-		
+
 		$month = date('n', strtotime($date));
 		$year = date('Y', strtotime($date));
-		
+
 		if ($invoicing_type == Members_fee_Model::TYPE_FORWARD)
 			$from_month = (ceil($month / $invoicing_period) - 1) * $invoicing_period + 1;
 		else
 			$from_month = (floor(($month - 1) / $invoicing_period) - 1) * $invoicing_period + 1;
-		
+
 		if ($from_month > 12)
 		{
 			$from_month = $from_month - 12;
 			$year++;
 		}
-		
+
 		if ($from_month < 1)
 		{
 			$from_month = $from_month + 12;
 			$year--;
 		}
-		
+
 		$return_arr = array();
-		
-		$d = new DateTime($year . '-' . $from_month . '-1'); 
+
+		$d = new DateTime($year . '-' . $from_month . '-1');
 		$return_arr['from'] = $d->format('Y-m-d');
-		
+
 		$d->modify('+' . ($invoicing_period - 1) . ' month');
 		$return_arr['to'] = $d->format('Y-m-t');
-		
+
 		$return_arr['year'] = $year;
-		
+
 		$return_arr['month'] = $from_month;
-		
+
 		$return_arr['number'] = ($from_month - 1) / $invoicing_period + 1;
-		
+
 		return $return_arr;
 	}
-	
+
 	/**
 	 * Returns string describing interval as range of months
-	 * 
+	 *
 	 * @param integer $invoicing_type	see Members_fee_Model
 	 * @param integer $invoicing_period	see Members_fee_Model
 	 * @param date $date
 	 * @return string
 	 */
-	public static function invoicing_interval_string($invoicing_type, $invoicing_period, 
+	public static function invoicing_interval_string($invoicing_type, $invoicing_period,
 													$date = null)
 	{
 		$dates = self::invoicing_interval_dates($invoicing_type, $invoicing_period, $date);
-		
-		switch ($invoicing_period) 
+
+		switch ($invoicing_period)
 		{
 				case 1:
 					return __(date('F', strtotime($dates['from'])));
@@ -1263,10 +1263,10 @@ class date
 					return __('Year') . ' ' . __(date('Y', strtotime($dates['from'])));
 		}
 	}
-	
+
 	/**
 	 * Appends given days to given date
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param type $date
 	 * @param type $days
@@ -1276,13 +1276,13 @@ class date
 	{
 		$date = DateTime::createFromFormat('Y-m-d', $date);
 		$date->modify("+ $days days");
-		
+
 		return $date->format('Y-m-d');
 	}
-	
+
 	/**
 	 * Returns duration in months between 2 dates
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param string $start_date
 	 * @param string $end_date
@@ -1298,73 +1298,73 @@ class date
 
 		return $diff->format('%Y') * 12 + $diff->format('%m');
 	}
-	
+
 	public static function invoicing_periods (
 		$invoicing_period,
 		$invoicing_type,
 		$activation_date,
 		$deactivation_date,
-		$from_date = NULL,	
+		$from_date = NULL,
 		$to_date = NULL
 	)
 	{
 		$from_time = (int) strtotime($from_date);
 		$activation_time = strtotime($activation_date);
-		
+
 		if (!$from_time || $from_time < $activation_time)
 		{
 			$from_time = $activation_time;
 			$from_date = $activation_date;
 		}
-		
+
 		$to_time = (int) strtotime($to_date);
 		$deactivation_time = strtotime($deactivation_date);
-		
+
 		if (!$to_time || $to_time > $deactivation_time)
 		{
 			$to_time = $deactivation_time;
 			$to_date = $deactivation_date;
 		}
-		
+
 		$start_year = date('Y', $from_time);
 		$start_number = ceil(date('n', $from_time) / $invoicing_period);
-		
+
 		$end_year = date('Y', $to_time);
 		$end_number = ceil(date('n', $to_time) / $invoicing_period);
-		
+
 		$max_number = 12 / $invoicing_period;
-		
+
 		$year = $start_year;
 		$number = $start_number;
-		
+
 		$invoicing_periods = array();
-		
+
 		while (true)
 		{
 			$start_month = ($number - 1) * $invoicing_period + 1;
 			$end_month = $number * $invoicing_period;
-			
+
 			$start_date = date::create(1, $start_month, $year);
-			$end_date = date::create(date::days_of_month($end_month), $end_month, $year);
-			
+			$end_date = date::create(date::days_of_month($end_month, $year), $end_month, $year);
+
 			$start_time = strtotime($start_date);
 			$end_time = strtotime($end_date);
-			
+
 			if ($start_time < $activation_time)
 			{
 				$start_time = $activation_time;
 				$start_date = $activation_date;
 			}
-			
+
 			if ($end_time > $deactivation_time)
 			{
 				$end_time = $deactivation_time;
 				$end_date = $deactivation_date;
 			}
-			
+
 			if ($invoicing_type == Members_fee_Model::TYPE_BACKWARD && $end_time > $to_time)
 				break;
-			
+
 			$invoicing_periods[] = array
 			(
 				'year'		=> $year,
@@ -1372,19 +1372,19 @@ class date
 				'from'		=> $start_date,
 				'to'		=> $end_date
 			);
-			
+
 			if ($year == $end_year && $number == $end_number)
 				break;
-			
+
 			$number++;
-			
+
 			if ($number > $max_number)
 			{
 				$year++;
 				$number = 1;
 			}
 		}
-		
+
 		return $invoicing_periods;
 	}
 } // End date

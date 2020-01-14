@@ -29,7 +29,9 @@ class Email_Controller extends Controller
 		parent::__construct();
 		
 		if (!module::e('email'))
-			Controller::error (ACCESS);
+		{
+			self::error(ACCESS);
+		}
 	}
 	
 	/**
@@ -37,31 +39,7 @@ class Email_Controller extends Controller
 	 */
 	public function index()
 	{
-		if ($this->input->post('address') == NULL ||
-			$this->input->post('email_member_id') == NULL)
-		{
-			Controller::warning(PARAMETER);
-		}
-
-		$te = new TextEditor();
-		$te->setWidth(656);
-		$te->setHeight(480);
-		$te->setFieldName('editor');
-		$te->setContent(
-				($this->input->post('editor') == NULL)
-				? '' : $this->input->post('editor')
-		);
-
-		$view = new View('main');
-		$view->title = __('Write email');
-		$view->content = new View('email/write');
-		$view->content->editorFieldName = $te->getFieldName();
-		$view->content->email_from = Settings::get('email_default_email');
-		$view->content->email_to = $this->input->post('address');
-		$view->content->subject = ($this->input->post('subject') == NULL) ? '' : $this->input->post('subject');
-		$view->content->editor = $te->getHtml();
-		$view->content->email_member_id = $this->input->post('email_member_id');
-		$view->render(TRUE);
+		$this->redirect('send');
 	}
 	
 	/**

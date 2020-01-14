@@ -39,7 +39,7 @@
                     <div class="info">
                         <p>Vážený člene spolku UnArt, Slavičín, p.s.,</p>
                         <p>velmi si vážíme doby, kterou jste s námi strávil/a a věříme, že s námi zůstanete i nadále. </p>
-                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a> následkem čehož dojde k ukončení Vašeho členství ve spolku.  
+                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a>, následkem čehož dojde k ukončení Vašeho členství ve spolku.  
                             Proto Vám nyní zasíláme nabídku nového smluvního vztahu, který může lépe odpovídat Vašim potřebám.
                         </p>
                         <p>V naší servisní společnosti UnArtel s.r.o. jsme pro Vás připravili dva speciální tarify za zvýhodněnou cenu - <i>viz. formulář níže</i>.
@@ -66,9 +66,9 @@
                             <b style="color: red;">Upozornění:</b>
                         </h3>
                         <ul>
-                            <li>Z důvodu velkého počtu zakazníků důrazně doporučujeme nenechávat podpis smlouvy na poslední chvíli!</li>
-                            <li>Zvýhodněné tarify budou dostupné pouze do uvedeného data. Od 1.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
+                            <li>Zvýhodněné tarify budou dostupné pouze do 29.2.2020. Od 1.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
                             Unartel s.r.o..</li>
+                            <li>Z důvodu velkého počtu zakazníků důrazně doporučujeme nenechávat podpis smlouvy na poslední chvíli!</li>
                             <li>Dnem nabytí platnosti smlouvy (nejpozději však 1.3.2020) dojde k ukončení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
                         </ul>
                     </div>
@@ -115,13 +115,13 @@
                             <tr  class="phones labeled">
                                 <td rowspan="2">Telefon*</td>
                                 <td><input class="text" name="phones[]" value="<?= isset($form_data['phones'][0]) ? '+' . $form_data['phones'][0]->value : '' ?>" required placeholder="+420xxxxxxxxx" autocomplete="false">
-                                    <label>Telefonní číslo bude využíváno společností Unartel s.r.o. pouze k upozorňování spojené s fakturací. Nebude užíváno k zasílání reklamních sdělení.</label>
+                                    <label>Telefonní číslo bude využíváno společností Unartel s.r.o. k zasílání upozornění spojených s fakturací.</label>
                                 </td>
                             </tr>
                             <tr  class="phones labeled">
                                 <td hidden></td>
                                 <td><input class="text" name="phones[]" value="<?= isset($form_data['phones'][1]) ? '+' . $form_data['phones'][1]->value : '' ?>" placeholder="+420xxxxxxxxx (volitelné)" autocomplete="false">
-                                    <label>Telefonní číslo bude využíváno společností Unartel s.r.o. pouze k upozorňování spojené s fakturací. Nebude užíváno k zasílání reklamních sdělení.</label>
+                                    <label>Telefonní číslo bude využíváno společností Unartel s.r.o. k zasílání upozornění spojených s fakturací.</label>
                                 </td>
                             </tr>
                             

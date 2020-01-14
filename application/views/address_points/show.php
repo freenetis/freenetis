@@ -78,9 +78,19 @@ echo html::anchor('address_points_contacts/add/' . $address_point->id, __('Add c
 <table class="extended" cellspacing="0" style="float:left; width:360px;">
 	<tr>
 		<th colspan="2"><?php echo  __('Contact information') ?></th>
-		<th></th>
+		<?php if(count($contacts) != 0) echo '<th></th>' ?>
 	</tr>
-
+	<?php
+	if(count($contacts) == 0)
+	{?>
+	<tr>
+		<td>
+			<?php 
+				echo __('there are no items yet');
+			?>
+		</td>
+	</tr>
+	<?php }?>
 	<?php foreach ($contacts as $i => $contact):?>
 	<tr>
 		<?php if ($contact->type == Contact_Model::TYPE_PHONE): ?>

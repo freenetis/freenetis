@@ -159,6 +159,8 @@ class Invoices_Controller extends Controller
 			);
 		}
 
+		$grid->add_new_button('invoices/prediction', __('Prediction'));
+
 		$grid->order_field('id');
 
 		$grid->order_callback_field('partner_name')
@@ -2802,7 +2804,7 @@ class Invoices_Controller extends Controller
                     $default_country->country_code : '';
 
                 $member_info = array();
-                
+
                 $total_sent = 0;
 
                 $total_notif = array
@@ -2981,10 +2983,10 @@ class Invoices_Controller extends Controller
                                                 unset($invoice_phones[$i]);
                                                 continue;
                                         }
-                                        
+
                                         $invoice_phones[$i] = $default_country_code . $invoice_phones[$i];
                                 }
-                                
+
                                 //Deleting empty emails
                                 for($i = 0; $i < count($invoice_emails); $i++)
                                 {
@@ -3011,9 +3013,9 @@ class Invoices_Controller extends Controller
 
                                 $file_category_id = ORM::factory('file_category')
                                     ->get_email_attachments_category_id();
-                                
+
                                 $directory = '';
-                                
+
                                 if (File_Model::check_path($invoice->member->id, 'invoices'))
                                 {
                                         $directory = DOCROOT . 'media/upload/members/' . $invoice->member->id.'/invoices/';
@@ -3023,19 +3025,19 @@ class Invoices_Controller extends Controller
                                         status::error('permission denied');
                                         throw new Exception('Error - permission denied or other error');
                                 }
-                                
+
                                 $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
-                                                
+
                                 $new_file = fopen($directory.$file_name, 'wb');
                                 fwrite($new_file, $file_data);
-                                fclose($new_file); 
-                                
+                                fclose($new_file);
+
                                 if(!file_exists($directory.$file_name))
                                 {
                                         status::Error('file was not created');
                                         throw new Exception();
                                 }
-                                
+
                                 // create file attachment
                                 $file = new File_Model();
 
@@ -3063,7 +3065,7 @@ class Invoices_Controller extends Controller
                                         );
                                 }
 
-                                foreach($phones as $phone) 
+                                foreach($phones as $phone)
                                 {
                                         Message_Model::send_sms_message(
                                                 $message,
@@ -3098,7 +3100,7 @@ class Invoices_Controller extends Controller
                                 $unpaid_invoices_nrs[] = $invoice->invoice_nr;
                                 $total_notif[$message->type]['sent']++;
                                 $total_notif[$message->type]['id_members'][] = $invoice->member_id;;
-                                
+
                                 $total_sent++;
                         }
 
@@ -3122,9 +3124,9 @@ class Invoices_Controller extends Controller
                                                 )
                                 );
                         }
-                        
+
                         //Send message to invoice notification group with detail
-                        
+
                         if(Settings::get('notification_nopaid_notif') && $total_sent)
                         {
                                 $message_data = array
@@ -3151,29 +3153,29 @@ class Invoices_Controller extends Controller
                                             'g5_end'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_end'],
                                             'g5_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['id_members'])
                                         );
-                            
+
                                 $message = $message_model->get_message_by_type(
                                             Message_Model::NOT_PAID_INVOICE_NOTIF_ADMINS
                                         );
-                                
+
                                 $agm = new Aro_group_Model();
                                 $aros = $agm->get_aros(Settings::get('notification_nopaid_group'));
 
                                 $subject = Settings::get('email_subject_prefix') . ' - ' .
                                                                                 __('Outgoing notification for not paid invoices');
-                                
+
                                 $email_message = $message->email_text;
-                                
+
                                 //Process message
                                 foreach ($message_data as $key => $value)
                                 {
                                         $email_message = str_replace('{'.$key.'}', $value, $email_message);
                                 }
-                                
+
                                 foreach ($aros as $aro)
                                 {
                                         Mail_message_Model::create(
-                                                User_Model::ASSOCIATION, 
+                                                User_Model::ASSOCIATION,
                                                 $aro->id,
                                                 $subject,
                                                 $email_message
@@ -3193,7 +3195,7 @@ class Invoices_Controller extends Controller
                 $this->redirect('show_all');
         }
 
-        
+
         /**
 	 * Function to export invoice
 	 *
@@ -4109,12 +4111,12 @@ class Invoices_Controller extends Controller
                                 $invoice_emails = array_map(
                                         'trim', explode(';', $invoice->partner_email)
                                 );
-                                
+
                                 //Deleting empty email addresses
                                 foreach($invoice_emails as $key => $em)
                                         if(trim($em) == '')
                                                 unset($invoice_emails[$key]);
-                                
+
 
                                 $emails = array_unique(
                                         array_merge(
@@ -4128,7 +4130,7 @@ class Invoices_Controller extends Controller
                                 $partner_phone_numbers = explode(
                                                 ';', $invoice->partner_phone_number
                                         );
-                                
+
                                 //Adding country code and deleting empty phones
                                 foreach ($partner_phone_numbers as $key => $partner_phone_number)
                                 {
@@ -4137,7 +4139,7 @@ class Invoices_Controller extends Controller
                                                 unset($partner_phone_numbers[$key]);
                                                 continue;
                                         }
-                                    
+
                                         $invoice_phones[] = $default_country_code
                                                     . trim($partner_phone_number);
                                 }
@@ -4171,14 +4173,14 @@ class Invoices_Controller extends Controller
                                                 }
 
                                                 $file_data = Export_Controller::invoice_pdf_as_string($invoice);
-                                                
+
                                                 if($file_data == NULL){
                                                         status::error(__('Problem with making file.'));
                                                         throw new Exception('Problem with making file.');
                                                 }
-                                                
+
                                                 $directory = '';
-                                                
+
                                                 if (File_Model::check_path($invoice->member->id, 'invoices'))
                                                 {
                                                         $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
@@ -4188,21 +4190,21 @@ class Invoices_Controller extends Controller
                                                         status::error('permission denied');
                                                         throw new Exception('Error - permission denied or other error');
                                                 }
-                                                
+
                                                 $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
-                                                
+
                                                 $new_file = fopen($directory.$file_name, 'wb');
-                                                
+
                                                 fwrite($new_file, $file_data);
-                                                
-                                                fclose($new_file);       
-                                                
+
+                                                fclose($new_file);
+
                                                 if(!file_exists($directory.$file_name))
                                                 {
                                                         status::Error('file was not created');
                                                         throw new Exception();
                                                 }
-                                                
+
                                                 // create file attachment
                                                 $file = new File_Model();
 
@@ -4394,16 +4396,16 @@ class Invoices_Controller extends Controller
 
                                         //Create file
                                         $file_data = Export_Controller::invoice_pdf_as_string($invoice);
-                                        
+
                                         if($file_data == NULL)
                                         {
                                                 status::error(__('Problem with making file.'));
                                                 throw new Exception('Problem with making file.');
                                         }
-                                        
-                                        
+
+
                                         $directory = '';
-                                        
+
                                         if (File_Model::check_path($invoice->member->id, 'invoices'))
                                         {
                                                 $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
@@ -4413,15 +4415,15 @@ class Invoices_Controller extends Controller
                                                 status::error('permission denied');
                                                 throw new Exception();
                                         }
-                                        
+
                                         $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
-                                        
+
                                         $new_file = fopen($directory.$file_name, 'wb');
-                                        
+
                                         fwrite($new_file, $file_data);
-                                        
+
                                         fclose($new_file);
-                                        
+
                                         if(!file_exists($directory.$file_name))
                                         {
                                                 status::Error('file was not created');
@@ -4657,9 +4659,217 @@ class Invoices_Controller extends Controller
                 else
                         $this->redirect('invoices/show_all');
 	}
-        
+
         public function resave_invoices()
         {
                 Invoice_Model::export_all_invoices_to_file();
         }
+
+
+		/**
+		 * Prediction of generating of invoices
+		 *
+		 * @author Michal Kliment
+		 * @param date $start_date
+		 * @param date $end_date
+		 */
+		public function prediction($start_date = NULL, $end_date = NULL)
+		{
+			// access rights
+			if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
+				Controller::Error(ACCESS);
+
+			if (!$start_date)
+				$start_date = date('Y-m-d');
+
+			if (!$end_date)
+				$end_date = substr($start_date, 0, 4).'-12-31';
+
+			$start_time = strtotime($start_date);
+			$end_time = strtotime($end_date);
+
+			$dates = array();
+			for($time = $start_time; $time <= $end_time; $time += 86400)
+			{
+				$date = date('Y-m-d', $time);
+
+				$dates[$date] = (object) array
+				(
+					'date' => $date,
+					'amount' => 0,
+					'count' => 0
+				);
+			}
+
+			$sequences = ORM::factory('sequence')
+				->get_active_sequences(Sequence_Model::TYPE_MEMBER);
+
+			$arr_sequences = array();
+			foreach ($sequences as $sequence)
+			{
+				$arr_sequences[$sequence->id] = $sequence->name;
+			}
+
+			$filter_form = new Filter_form();
+
+			$filter_form->add('sequence_id')
+				->label('Sequence')
+				->type('select')
+				->values($arr_sequences);
+
+			$filter_form->add('organization_identifier');
+
+			$filter_form->add('town_id')
+				->label('Town')
+				->type('select')
+				->values(ORM::factory('town')->select_list_with_quater());
+
+			$filter_form->add('activation_date')
+				->type('date');
+
+			$filter_form->add('deactivation_date')
+				->type('date');
+
+			$filter_form->add('cto_connection_type')
+				->label('Connection type according to CTO')
+				->type('select')
+				->values(Fee_Model::get_cto_connection_types());
+
+			$filter_form->add('max_speed')
+				->label('Maximal speed in Mb')
+				->type('number');
+
+			$filter_form->add('min_speed')
+				->label('Minimal speed in Mb')
+				->type('number');
+
+			$members_fees = ORM::factory('members_fee')
+				->get_all_invoicing_member_fees($filter_form->as_sql());
+
+			$total_items = 0;
+
+			foreach ($members_fees as $mf)
+			{
+				$members_fee = new Members_fee_Model($mf->id);
+
+				$activation_time = max(strtotime($members_fee->activation_date), 0);
+				$deactivation_time = strtotime($members_fee->deactivation_date);
+
+				if (
+					$members_fee->invoicing &&
+					$activation_time < $end_time &&
+					$deactivation_time > $start_time
+				)
+				{
+					$invoicing_periods = date::invoicing_periods(
+						$members_fee->invoicing_period,
+						$members_fee->invoicing_type,
+						$members_fee->activation_date,
+						$members_fee->deactivation_date,
+						$start_date,
+						$end_date
+					);
+
+					foreach ($invoicing_periods as $invoicing_period)
+					{
+						if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
+						{
+							$invoicing_date = $invoicing_period['from'];
+						}
+						else
+						{
+							$invoicing_date = $invoicing_period['to'];
+						}
+
+						if (!array_key_exists($invoicing_date, $dates))
+							continue;
+
+						$months = $members_fee->get_invoicing_period_months(
+							$invoicing_period['year'],
+							$invoicing_period['number']
+						);
+
+						$amount = 0;
+
+						foreach ($months as $month => $month_data)
+						{
+							$amount += round(
+								$month_data['days_count'] /
+								date::days_of_month($month, $invoicing_period['year']) *
+								$members_fee->amount, 2
+							);
+
+						}
+
+						$dates[$invoicing_date]->amount += $amount;
+						$dates[$invoicing_date]->count += 1;
+						$total_items += 1;
+					}
+				}
+			}
+
+			$form = new Forge();
+
+			$form->group('Date limit');
+
+			$form->date('start_date')
+				->value($start_time)
+				->label('Start date')
+				->rules('required');
+
+			$form->date('end_date')
+				->value($end_time)
+				->label('End date')
+				->rules('required');
+
+			$form->submit('Submit');
+
+			if ($form->validate())
+			{
+				$form_data = $form->as_array();
+
+				url::redirect(
+					'invoices/prediction/' .
+					date('Y-m-d', $form_data['start_date']) . '/' .
+					date('Y-m-d', $form_data['end_date'])
+				);
+			}
+
+			// create grid
+			$grid = new Grid('invoices', '', array
+			(
+					'use_paginator'				=> false,
+					'use_selector'				=> false,
+					'total_items'				=> $total_items,
+					'style'						=> 'classic',
+					'filter'					=> $form . '<br />' . $filter_form
+			));
+
+			$grid->field('date');
+
+			$grid->callback_field('amount')
+				->callback('money');
+
+			$grid->field('count')
+				->label('Count of invoices');
+
+			$grid->datasource($dates);
+
+			$breadcrumbs = breadcrumbs::add()
+				->link(
+					'invoices/show_all',
+					'Invoices',
+					$this->acl_check_view('Invoices_Controller', 'invoices')
+				)
+				->text('Prediction');
+
+			$title = __('Prediction of generating of invoices');
+			$view = new View('main');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = $title;
+			$view->content = new View('show_all');
+			$view->content->headline = $title;
+			$view->content->table = $grid;
+			$view->render(TRUE);
+		}
 }

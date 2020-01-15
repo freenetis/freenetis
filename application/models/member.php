@@ -431,150 +431,151 @@ class Member_Model extends ORM
 		}
 		// query
 		return $this->db->query("
-				SELECT id, import_id, id AS member_id, name AS member_name, registration, registrations,
-					surname, firstname, contract_number, order_number,
-					sequence_id, sequence, remote_access_hash, applicant_notif_count, 
-					name, street, street_number, town, quarter, variable_symbol, aid, balance,
-					a_comment, a_comments_thread_id, type, entrance_date, leaving_date,
-					redirect_type_id, GROUP_CONCAT(DISTINCT redirect_type SEPARATOR ', ') AS redirect,
-					GROUP_CONCAT(DISTINCT redirect_type_text SEPARATOR ', \n') AS redirect_text,
-					notification_by_redirection, notification_by_email, notification_by_sms,
-					applicant_connected_from, whitelisted, interrupt, 1 AS redirection,
-					1 AS email, 1 AS sms $select_cloud
-				FROM
-				(
-					SELECT
-						m.id, m.registration, m.registrations, m.name, m.import_id,
-						u.surname, u.name AS firstname, IF(mm.count > 0, mm.count, 0) as applicant_notif_count, 
-						contract_number, order_number, sequence_id, sequence,
-						s.street, ap.street_number, t.town, t.quarter,
-						vs.variable_symbol, a.id AS aid,
-						a.balance, a_comment, m.remote_access_hash,
-						a.comments_thread_id AS a_comments_thread_id,
-						m.type, m.entrance_date, m.leaving_date,
-						m.applicant_connected_from, redirect_type,
-						redirect_type_id, redirect_type_text, whitelisted,
-						m.notification_by_redirection, m.notification_by_email,
-						m.notification_by_sms, interrupt $select_cloud
-					FROM
-					(
-						SELECT m.id, m.import_id,
-							m.name,
-							m.address_point_id,
-							IF(m.registration = 1, ?, ?) AS registration,
-							m.registration AS registrations,
-							m.type,
-							IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
-							IF(mi.id IS NOT NULL, 1, 0) AS interrupt,
-							m.organization_identifier, m.vat_organization_identifier,
-							m.comment, m.entrance_date, m.leaving_date, m.remote_access_hash,
-							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
-							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
-							IFNULL(ct.number, '') AS contract_number,
-							order_number, sequence_id, s.name AS sequence
-						FROM members m
-						LEFT JOIN enum_types e ON m.type = e.id
-						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
-						LEFT JOIN
-						(
-							SELECT mi.id, mi.member_id
-							FROM membership_interrupts mi
-							LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
-							WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
-						) mi ON mi.member_id = m.id
-						LEFT JOIN contracts ct ON ct.member_id = m.id
-						LEFT JOIN sequences s ON m.sequence_id = s.id
-					) AS m
-					LEFT JOIN users u ON u.member_id = m.id
-					LEFT JOIN address_points ap ON m.address_point_id = ap.id
-					LEFT JOIN streets s ON ap.street_id = s.id
-					LEFT JOIN towns t ON ap.town_id = t.id
-					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> ?
-					LEFT JOIN
-					(
-						SELECT symbol AS variable_symbol, member_id
-						FROM symbols vs
-						WHERE type = ?
-					) vs ON vs.member_id = m.id
-					LEFT JOIN
-					(
-						SELECT
-						comments_thread_id,
-						GROUP_CONCAT(
-							CONCAT(
-								u.surname,' ',u.name,
-								' (',SUBSTRING(c.datetime,1,10),'):\n',c.text)
-							ORDER BY c.datetime DESC
-							SEPARATOR '\n\n') AS a_comment
-						FROM comments c
-						JOIN users u ON c.user_id = u.id
-						GROUP BY comments_thread_id
-					) c ON c.comments_thread_id = a.comments_thread_id
-					LEFT JOIN enum_types e ON m.type = e.id
-					LEFT JOIN translations f ON e.value = f.original_term AND lang = ?
-					LEFT JOIN
-					(
-						SELECT DISTINCT
-							ms.type AS redirect_type_id,
-							IF(ms.type = 4, ?,IF(ms.type = 5, ?, IF(ms.type = 6, ?, IF(ms.type = 7, ?, IF(ms.type = 16, ?, IF(ms.type = 19, ?, ?)))))) AS redirect_type,
-							IF(ms.type = 4, ?,IF(ms.type = 5, ?, IF(ms.type = 6, ?, IF(ms.type = 7, ?, IF(ms.type = 16, ?, IF(ms.type = 19, ?, ?)))))) AS redirect_type_text,
-							IFNULL(u.member_id,ms.member_id) AS member_id
-						FROM
-						(
-							SELECT ms.*, i.device_id, ip.member_id
-							FROM messages ms
-							LEFT JOIN messages_ip_addresses mip ON mip.message_id = ms.id
-							LEFT JOIN ip_addresses ip ON mip.ip_address_id = ip.id
-							LEFT JOIN ifaces i ON ip.iface_id = i.id
-						) ms
-						LEFT JOIN devices d ON ms.device_id = d.id
-						LEFT JOIN users u ON d.user_id = u.id
-					) ms ON ms.member_id = m.id
-					LEFT JOIN
-					(
-						SELECT m2.id AS member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
-						FROM members m2
-						LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
-							AND mw.since <= CURDATE() AND mw.until >= CURDATE()
-					) ip ON ip.member_id = m.id
-                                        LEFT JOIN
-                                        (
-                                                SELECT member_id, COUNT(*) as count 
-                                                FROM members_messages
-                                                WHERE type = ?
-                                                GROUP BY member_id
-                                        ) as mm ON mm.member_id = m.id
-					$join_cloud
-					$where
-				) AS q
-				GROUP BY q.id
-				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction " 
-                                . $limit . "
+	        SELECT id, import_id, id AS member_id, name AS member_name, registration, registrations,
+	            surname, firstname, contract_number, order_number,
+	            sequence_id, sequence, remote_access_hash, applicant_notif_count,
+	            name, street, street_number, town, quarter, variable_symbol, aid, balance,
+	            a_comment, a_comments_thread_id, type, entrance_date, leaving_date,
+	            redirect_type_id, GROUP_CONCAT(DISTINCT redirect_type SEPARATOR ', ') AS redirect,
+	            GROUP_CONCAT(DISTINCT redirect_type_text SEPARATOR ', \n') AS redirect_text,
+	            notification_by_redirection, notification_by_email, notification_by_sms,
+	            applicant_connected_from, whitelisted, interrupt, 1 AS redirection,
+	            1 AS email, 1 AS sms $select_cloud
+	        FROM
+	        (
+	            SELECT
+	                m.id, m.registration, m.registrations, m.name, m.import_id,
+	                u.surname, u.name AS firstname, applicant_notif_count,
+	                contract_number, order_number, sequence_id, sequence,
+	                s.street, ap.street_number, t.town, t.quarter,
+	                vs.variable_symbol, a.id AS aid,
+	                a.balance, a_comment, m.remote_access_hash,
+	                a.comments_thread_id AS a_comments_thread_id,
+	                m.type, m.entrance_date, m.leaving_date,
+	                m.applicant_connected_from, redirect_type,
+	                redirect_type_id, redirect_type_text, whitelisted,
+	                m.notification_by_redirection, m.notification_by_email,
+	                m.notification_by_sms, interrupt $select_cloud
+	            FROM
+	            (
+	                SELECT m.id, m.import_id,
+	                    m.name,
+	                    m.address_point_id,
+	                    IF(m.registration = 1, ?, ?) AS registration,
+	                    m.registration AS registrations,
+	                    m.type,
+	                    IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
+	                    IF(mi.id IS NOT NULL, 1, 0) AS interrupt,
+	                    m.organization_identifier, m.vat_organization_identifier,
+	                    m.comment, m.entrance_date, m.leaving_date, m.remote_access_hash,
+	                    m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
+	                    m.notification_by_email, m.notification_by_sms, applicant_connected_from,
+	                    IFNULL(ct.number, '') AS contract_number,
+	                    order_number, sequence_id, s.name AS sequence,
+	                    IF(mm.count > 0, mm.count, 0) as applicant_notif_count
+	                FROM members m
+	                LEFT JOIN enum_types e ON m.type = e.id
+	                LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
+	                LEFT JOIN
+	                (
+	                    SELECT mi.id, mi.member_id
+	                    FROM membership_interrupts mi
+	                    LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
+	                    WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
+	                ) mi ON mi.member_id = m.id
+	                LEFT JOIN contracts ct ON ct.member_id = m.id
+	                LEFT JOIN sequences s ON m.sequence_id = s.id
+	                LEFT JOIN
+	                (
+	                        SELECT member_id, COUNT(*) as count
+	                        FROM members_messages
+	                        WHERE type = ?
+	                        GROUP BY member_id
+	                ) as mm ON mm.member_id = m.id
+	            ) AS m
+	            LEFT JOIN users u ON u.member_id = m.id
+	            LEFT JOIN address_points ap ON m.address_point_id = ap.id
+	            LEFT JOIN streets s ON ap.street_id = s.id
+	            LEFT JOIN towns t ON ap.town_id = t.id
+	            LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> ?
+	            LEFT JOIN
+	            (
+	                SELECT symbol AS variable_symbol, member_id
+	                FROM symbols vs
+	                WHERE type = ?
+	            ) vs ON vs.member_id = m.id
+	            LEFT JOIN
+	            (
+	                SELECT
+	                comments_thread_id,
+	                GROUP_CONCAT(
+	                    CONCAT(
+	                        u.surname,' ',u.name,
+	                        ' (',SUBSTRING(c.datetime,1,10),'):\n',c.text)
+	                    ORDER BY c.datetime DESC
+	                    SEPARATOR '\n\n') AS a_comment
+	                FROM comments c
+	                JOIN users u ON c.user_id = u.id
+	                GROUP BY comments_thread_id
+	            ) c ON c.comments_thread_id = a.comments_thread_id
+	            LEFT JOIN enum_types e ON m.type = e.id
+	            LEFT JOIN translations f ON e.value = f.original_term AND lang = ?
+	            LEFT JOIN
+	            (
+	                SELECT DISTINCT
+	                    ms.type AS redirect_type_id,
+	                    IF(ms.type = 4, ?,IF(ms.type = 5, ?, IF(ms.type = 6, ?, IF(ms.type = 7, ?, IF(ms.type = 16, ?, IF(ms.type = 19, ?, ?)))))) AS redirect_type,
+	                    IF(ms.type = 4, ?,IF(ms.type = 5, ?, IF(ms.type = 6, ?, IF(ms.type = 7, ?, IF(ms.type = 16, ?, IF(ms.type = 19, ?, ?)))))) AS redirect_type_text,
+	                    IFNULL(u.member_id,ms.member_id) AS member_id
+	                FROM
+	                (
+	                    SELECT ms.*, i.device_id, ip.member_id
+	                    FROM messages ms
+	                    LEFT JOIN messages_ip_addresses mip ON mip.message_id = ms.id
+	                    LEFT JOIN ip_addresses ip ON mip.ip_address_id = ip.id
+	                    LEFT JOIN ifaces i ON ip.iface_id = i.id
+	                ) ms
+	                LEFT JOIN devices d ON ms.device_id = d.id
+	                LEFT JOIN users u ON d.user_id = u.id
+	            ) ms ON ms.member_id = m.id
+	            LEFT JOIN
+	            (
+	                SELECT m2.id AS member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
+	                FROM members m2
+	                LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
+	                    AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+	            ) ip ON ip.member_id = m.id
+	            $join_cloud
+	            $where
+	        ) AS q
+	        GROUP BY q.id
+	        ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction "
+	                        . $limit . "
 		", array
 		(
-			__('Yes'),
-			__('No'),
-			Config::get('lang'),
-			self::ASSOCIATION,
-			Symbol_Model::TYPE_VARIABLE,
-			Config::get('lang'),
-			// redir shortcuts
-			__('IM'),
-			__('DB'),
-			__('PN'),
-			__('UCP'),
-			__('CE'),
-			__('FM'),
-			__('UM'),
-			// redir texts
-			__('Membership interrupt'),
-			__('Debtor'),
-			__('Payment notice'),
-			__('Unallowed connecting place'),
-			__('Connection test expired'),
-			__('Former member'),
-			__('User message'),
-                        Members_message_Model::TYPE_APPLICANT_FORM
+		    __('Yes'),
+		    __('No'),
+		    Config::get('lang'),
+		    Members_message_Model::TYPE_APPLICANT_FORM,
+		    self::ASSOCIATION,
+		    Symbol_Model::TYPE_VARIABLE,
+		    Config::get('lang'),
+		    // redir shortcuts
+		    __('IM'),
+		    __('DB'),
+		    __('PN'),
+		    __('UCP'),
+		    __('CE'),
+		    __('FM'),
+		    __('UM'),
+		    // redir texts
+		    __('Membership interrupt'),
+		    __('Debtor'),
+		    __('Payment notice'),
+		    __('Unallowed connecting place'),
+		    __('Connection test expired'),
+		    __('Former member'),
+		    __('User message')
 		));
 	}
 
@@ -707,7 +708,8 @@ class Member_Model extends ORM
 								m.comment, m.entrance_date, m.leaving_date,
 								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
 								IFNULL(ct.number, '') AS contract_number,
-								order_number, sequence_id
+								order_number, sequence_id,
+								IF(mm.count > 0, mm.count, 0) as applicant_notif_count
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -719,6 +721,13 @@ class Member_Model extends ORM
 								WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 							) mi ON mi.member_id = m.id
 							LEFT JOIN contracts ct ON ct.member_id = m.id
+							LEFT JOIN
+							(
+									SELECT member_id, COUNT(*) as count
+									FROM members_messages
+									WHERE type = ?
+									GROUP BY member_id
+							) as mm ON mm.member_id = m.id
 						) AS m
 						LEFT JOIN users u ON u.member_id = m.id
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
@@ -772,6 +781,7 @@ class Member_Model extends ORM
 			__('Yes'),
 			__('No'),
 			Config::get('lang'),
+			Members_message_Model::TYPE_APPLICANT_FORM,
 			Member_Model::ASSOCIATION,
 			Symbol_Model::TYPE_VARIABLE,
 			Config::get('lang'),

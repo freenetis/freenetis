@@ -326,11 +326,12 @@ class Members_Controller extends Controller
 					->callback('callback::whitelisted_field');
 		}
                 
-                if($show_applicant_form_notification_column)
-                {
-                        $grid->order_field('applicant_notif_count')
-                                        ->label('Notification count');
-                }
+        if($show_applicant_form_notification_column)
+        {
+            $grid->order_field('applicant_notif_count')
+                    ->label('Notification count')
+					->class('center');
+        }
 
 		$actions = $grid->grouped_action_field();
 
@@ -6127,6 +6128,10 @@ class Members_Controller extends Controller
 				->label('Login name')
 				->table('u')
 				->callback('json/user_login');
+				
+		$filter_form->add('applicant_notif_count')
+			->type('number')
+			->label('Notification count');
 
 		return $filter_form;
 	}

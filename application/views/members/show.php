@@ -38,6 +38,10 @@
 		<th><?php echo __('Member name') ?></th>
 		<td><?php echo $member->name ?></td>
 	</tr>
+	<tr>
+		<th><?php echo  __('Birth certificate number') ?></th>
+		<td><?php echo  $member->birth_certificate_number ?></td>
+	</tr>
 	<?php if (isset($variable_symbols)): ?>
 	<tr>
 		<th><?php echo __('Variable symbols').'&nbsp;'.help::hint('variable_symbol') ?></th>
@@ -426,10 +430,6 @@
 	<tr>
 		<th><?php echo  __('Birthday') ?></th>
 		<td><?php echo  $user->birthday ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Birth certificate number') ?></th>
-		<td><?php echo  $member->birth_certificate_number ?></td>
 	</tr>
 	<?php if ($this->acl_check_view('Users_Controller', 'application_password', $member->id)) { ?>
 	<tr>

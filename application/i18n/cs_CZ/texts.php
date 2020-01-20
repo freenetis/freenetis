@@ -2375,6 +2375,7 @@ $lang = array
 	'normal' => 'normální',
         'no contract was found' => 'Nebyla nalezena žádná smlouva.',
         'no fee to activate'    => "Nebyl nalezen žádný tarif",
+        'no order number found - please, fill whole applicant form' => 'Nebylo nalezeno pořadové číslo. Vyplňte formulář čekatele na členství.',
 	'not accepted' => 'Nepřijato',
 	'not assigned' => 'Nepřiřazeno',
 	'not connected' => 'Nepřipojeno',

@@ -55,6 +55,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		
 		$("#invoicing_auto").parent().parent().parent().toggle(isInvoicingOn);
 		$("#invoicing_period").parent().parent().toggle(isInvoicingOn);
+		$("#due_days").parent().parent().toggle(isInvoicingOn);
 		$("#invoicing_type").parent().parent().toggle(isInvoicingOn);
 		$('#account_assignment_id').parent().parent().toggle(isInvoicingOn);
 		$('#order_id').parent().parent().toggle(isInvoicingOn);
@@ -69,6 +70,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("#invoicing_type").toggleClass("required", isInvoicingOn);
 		$("th.invoicing_type").toggleClass("label_required", isInvoicingOn);
 		$("#invoicing_type").parent().parent().toggle(isInvoicingOn);
+		
+		$("#due_days").toggleClass("required", isInvoicingOn);
+		$("th.due_days").toggleClass("label_required", isInvoicingOn);
+		$("#due_days").parent().parent().toggle(isInvoicingOn);
 	});
 	
 	$("#fee_type_id, #fee_id, #contract_id, #invoicing").trigger("change");

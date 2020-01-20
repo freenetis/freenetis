@@ -301,6 +301,8 @@ class Members_fees_Controller extends Controller
 					->callback('callback::invoicing_period_field')
 					->class('center');
 			
+			$members_fees_grids[$fee_type_id]->field('due_days');
+			
 			$members_fees_grids[$fee_type_id]->callback_field('invoicing_type')
 					->label(__('Invoicing type'))
 					->callback('callback::invoicing_type_field')
@@ -658,6 +660,11 @@ class Members_fees_Controller extends Controller
 				->options($invoicing_periods)
 				->callback(array($this, 'valid_invoicing_period'));
 
+			$invoicing_group->input('due_days')
+					->label('Due days')
+					->value(Settings::get('automatic_invoicing_due_days'))
+					->callback(array($this, 'valid_due_days'));
+
 			$invoicing_group->dropdown('invoicing_type')
 				->options($invoicing_types)
 				->callback(array($this, 'valid_invoicing_type'));
@@ -727,6 +734,7 @@ class Members_fees_Controller extends Controller
 						$members_fee->invoicing_with_date = (int) $form_data["invoicing_with_date"];
 						$members_fee->account_assignment_id = $form_data["account_assignment_id"];
 						$members_fee->order_id = $form_data["order_id"];
+						$members_fee->due_days = $form_data["due_days"];
 						
 						if ($form_data["fee_type_id"] == Settings::get('fee_type_vpn'))
 						{
@@ -965,6 +973,11 @@ class Members_fees_Controller extends Controller
 			->selected($members_fee->invoicing_period)
 			->callback(array($this, 'valid_invoicing_period'));
 		
+		$invoicing_group->input('due_days')
+				->label('Due days')
+				->value($members_fee->due_days)
+				->callback(array($this, 'valid_due_days'));
+		
 		$invoicing_group->dropdown('invoicing_type')
 			->options($invoicing_types)
 			->selected($members_fee->invoicing_type)
@@ -1044,6 +1057,7 @@ class Members_fees_Controller extends Controller
 					$members_fee->invoicing_with_date = $form_data["invoicing_with_date"];
 					$members_fee->account_assignment_id = $form_data["account_assignment_id"];
 					$members_fee->order_id = $form_data["order_id"];
+					$members_fee->due_days = $form_data["due_days"];
 					
 					if ($form_data["fee_type_id"] == Settings::get('fee_type_vpn'))
 					{
@@ -1384,6 +1398,24 @@ class Members_fees_Controller extends Controller
 		$invoicing_period = (int) $input->value;
 		
 		if ($invoicing && !$invoicing_period)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+	
+	public function valid_due_days ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$invoicing = (int) $this->input->post('invoicing');
+		
+		$due_days = (int) $input->value;
+		
+		if ($invoicing && !$due_days)
 		{
 			$input->add_error('required', __('This field is required.'));
 		}
@@ -1841,10 +1873,10 @@ class Members_fees_Controller extends Controller
 			Controller::error (ACCESS);
 		
 		$date_inv = date('Y-m-d');
-		
+
 		$date_due = date::append_days(
 			$date_inv,
-			Settings::get('invoice_due_days')
+			$members_fee->due_days
 		);
 		
 		$sequences = array

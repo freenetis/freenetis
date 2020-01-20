@@ -1123,6 +1123,7 @@ $lang = array
 	'duration' => 'Trvání',
 	'during sending an error appear' => 'Při odesílání zprávy se vyskytla chyba',
 	'due date' => 'Datum splatnosti',
+	'due days' => 'Počet dní splatnosti',
 	'due days for automatic invoicing' => 'Počet splatných dnů pro automatickou fakturaci',
 	'duplex' => 'Duplexní',
 	'duplicate transaction codes' => 'Duplikující se transakční kódy',

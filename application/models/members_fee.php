@@ -44,6 +44,7 @@
  * @property integer $invoicing_with_date
  * @property integer $invoicing_with_number
  * @property string $comment
+ * @property integer $due_days
  * @property ORM_Iterator $membership_interrupts
  */
 class Members_fee_Model extends ORM
@@ -342,7 +343,8 @@ class Members_fee_Model extends ORM
 					f.name AS fee_name, mf.amount AS fee_fee, 1 AS status,
 					f.special_type_id,
 					sc.name AS speed_class,
-					pg.name AS phone_group
+					pg.name AS phone_group,
+					mf.due_days
 				FROM members_fees mf
 				LEFT JOIN fees f ON mf.fee_id = f.id
 				LEFT JOIN enum_types et ON f.type_id = et.id

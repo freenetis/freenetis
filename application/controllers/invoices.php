@@ -3928,7 +3928,7 @@ class Invoices_Controller extends Controller
 
 		$date_due = date::append_days(
 			$date_inv,
-			Settings::get('automatic_invoicing_due_days')
+			$members_fee->due_days
 		);
 
 		$date_vat = $date;

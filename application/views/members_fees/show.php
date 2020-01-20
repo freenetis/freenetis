@@ -84,6 +84,10 @@ echo implode(' | ', $links);
 		<td><?php echo Members_fee_Model::get_invoicing_period($members_fee->invoicing_period) ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Due days') ?></th>
+		<td><?php echo Members_fee_Model::get_invoicing_period($members_fee->due_days) ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Invoicing type') ?></th>
 		<td><?php echo Members_fee_Model::get_invoicing_type($members_fee->invoicing_type) ?></td>
 	</tr>

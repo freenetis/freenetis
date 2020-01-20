@@ -3,7 +3,7 @@ services:
   php:
     build: .
     ports:
-      - "8080:80"
+      - "9090:80"
     volumes:
       - .:/var/www/html
     restart: always
@@ -20,6 +20,6 @@ services:
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     ports:
-      - "8081:80"
+      - "9091:80"
     environment:
       PMA_HOST: database

@@ -4602,6 +4602,12 @@ class Members_Controller extends Controller
                 try 
                 {
                         $member->transaction_start();
+                        
+                        // Check if member has order number
+                        if (!$member->order_number || $member->order_number == '')
+                        {
+                                throw new Exception(__('No order number found - please, fill whole applicant form.'));
+                        }
 
                         // set member to regular member
                         $member->leaving_date = '0000-00-00';
@@ -4952,7 +4958,7 @@ class Members_Controller extends Controller
                         ->limit(1)
                         ->find();
                 
-                // Make contract start date
+                // Make contract default start date
                 $month = date('m');
                 $year = date('Y');
                 
@@ -4980,8 +4986,6 @@ class Members_Controller extends Controller
                         
                         if(isset($post_data['type']) && $post_data['type'] == 'change_data') 
                         {
-                                $member->remove_all_contracts();
-                                $member->remove_all_variable_symbols();
                                 $member->order_number = NULL;
                                 
                                 $member->save_throwable();
@@ -5073,6 +5077,9 @@ class Members_Controller extends Controller
                                         {
                                                 $address_point->transaction_start();
 
+                                                $member->remove_all_contracts();
+                                                $member->remove_all_variable_symbols();
+                                                
                                                 $data['member']->comp_name = $data['member']->comp_name == '' ?
                                                                     $data['member']->name . ' ' . $data['member']->surname : $data['member']->comp_name;
 
@@ -5239,12 +5246,20 @@ class Members_Controller extends Controller
                         ->limit(1)
                         ->find();
                 
+                if($fee->id)
+                {
+                        $data['fee'] = $fee;
+                }
+                else
+                {
+                        $data['fee'] = (object)array();
+                }
+                
                 $already_filled_in = false;
                 
-                if($fee->id){
+                if($member->order_number && $member->order_number != ''){
                     
                         $already_filled_in = true;
-                        $data['fee'] = $fee;
                         $data['contract'] = new Contract_Model($fee->contract_id);
                         
                         if(in_array($fee->fee_id, $data['tarif_groups']['mini']))

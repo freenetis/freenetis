@@ -108,9 +108,9 @@
                                 <td><input class="text" name="surname" value="<?= $form_data['member']->surname ?>" required></td>
                             </tr>
                             <tr class="per_row">
-                                <td>Rodné číslo nebo<br/> datum narození*</td>
+                                <td>Rodné číslo*</td>
                                 <td><input class="text" name="birth_certificate_number" value="<?= isset($form_data['member']->birth_certificate_number) && $form_data['member']->birth_certificate_number != '' ? 
-                                        $form_data['member']->birth_certificate_number : $form_data['member']->birthday?>" placeholder="xxxxxx/xxxx"></td>
+                                        $form_data['member']->birth_certificate_number : '' ?>" placeholder="xxxxxx/xxxx"></td>
                             </tr>
                             <tr  class="phones labeled">
                                 <td rowspan="2">Telefon*</td>
@@ -289,8 +289,10 @@
                             </tr>
                             <tr>
                                 <td style="text-align: right; font-style: italic;"><b>Zvolte variantu:</b></td>
-                                <td><div class="container"><input type="radio" name="tarif_type" value="<?= $form_data['tarifs']['miniwifi']['id'] ?>"><span class="checkmark"></span></div></td>
-                                <td><div class="container"><input checked type="radio" name="tarif_type" value="<?= $form_data['tarifs']['wifi16']['id'] ?>"><span class="checkmark"></span></div></td>
+                                <td><div class="container"><input <?= isset($form_data['fee']->fee_id) && $form_data['fee']->fee_id == $form_data['tarifs']['miniwifi']['id'] ? 'checked' : '' ?> 
+                                                                type="radio" name="tarif_type" value="<?= $form_data['tarifs']['miniwifi']['id'] ?>"><span class="checkmark"></span></div></td>
+                                <td><div class="container"><input <?= (isset($form_data['fee']->fee_id) && $form_data['fee']->fee_id == $form_data['tarifs']['wifi16']['id']) || !isset($form_data['fee']->fee_id) ? 'checked' : '' ?>
+                                                                  type="radio" name="tarif_type" value="<?= $form_data['tarifs']['wifi16']['id'] ?>"><span class="checkmark"></span></div></td>
                             </tr>
                         </table>
                     </div>
@@ -344,8 +346,10 @@
                             </tr>
                             <tr>
                                 <td style="text-align: right; font-style: italic;"><b>Zvolte variantu:</b></td>
-                                <td><div class="container"><input type="radio" name="tarif_type" value="<?= $form_data['tarifs']['miniopt']['id'] ?>"><span class="checkmark"></span></div></td>
-                                <td><div class="container"><input checked type="radio" name="tarif_type" value="<?= $form_data['tarifs']['opt30']['id'] ?>"><span class="checkmark"></span></div></td>
+                                <td><div class="container"><input <?= isset($form_data['fee']->fee_id) && $form_data['fee']->fee_id == $form_data['tarifs']['miniopt']['id'] ? 'checked' : '' ?>
+                                            type="radio" name="tarif_type" value="<?= $form_data['tarifs']['miniopt']['id'] ?>"><span class="checkmark"></span></div></td>
+                                <td><div class="container"><input <?= (isset($form_data['fee']->fee_id) && $form_data['fee']->fee_id == $form_data['tarifs']['opt30']['id']) || !isset($form_data['fee']->fee_id) ? 'checked' : '' ?>
+                                                                  type="radio" name="tarif_type" value="<?= $form_data['tarifs']['opt30']['id'] ?>"><span class="checkmark"></span></div></td>
                             </tr>
                         </table>
                     </div>
@@ -370,10 +374,10 @@
                                 <td style="width: 40%;">Budu chtít zasílat faktury*</td>
                                 <td class="select" style="width: 60%;">
                                     <select name="invoicing_period">
-                                        <option value="1">Jednou za kalendářní měsíc</option>
-                                        <option value="3">Jednou za kalendářní čtvrtletí</option>
-                                        <option value="6">Jednou za kalendářní pololetí</option>
-                                        <option value="12">Jednou za kalendářní rok</option>
+                                        <option value="1" <?= isset($form_data['fee']->invoicing_period) && $form_data['fee']->invoicing_period == 1 ? 'selected' : '' ?>>Jednou za kalendářní měsíc</option>
+                                        <option value="3" <?= isset($form_data['fee']->invoicing_period) && $form_data['fee']->invoicing_period == 3 ? 'selected' : '' ?>>Jednou za kalendářní čtvrtletí</option>
+                                        <option value="6" <?= isset($form_data['fee']->invoicing_period) && $form_data['fee']->invoicing_period == 6 ? 'selected' : '' ?>>Jednou za kalendářní pololetí</option>
+                                        <option value="12"<?= isset($form_data['fee']->invoicing_period) && $form_data['fee']->invoicing_period == 12 ? 'selected' : '' ?>>Jednou za kalendářní rok</option>
                                     </select>
                                     <label>Faktury budou zasílány na výše uvedené emailové adresy.</label>
                                 </td>

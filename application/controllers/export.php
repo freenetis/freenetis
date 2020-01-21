@@ -1803,21 +1803,25 @@ class Export_Controller extends Controller
                 
                 //Down/up speeds
 
-                $download_speed = $data['fee']->download_max;
-                $upload_speed = $data['fee']->upload_max;
+                $download_max = $data['fee']->download_max;
+                $upload_max = $data['fee']->upload_max;
+				
+				$download_normal = $data['fee']->download_normal;
+                $upload_normal = $data['fee']->upload_normal;
                 
                 $down_min = $data['fee']->download_min;
                 $up_min = $data['fee']->upload_min;
                 
                 $data['fee_speeds'] = array();
-                $data['fee_speeds']['max_up'] = intval($upload_speed / 1048576); 
-                $data['fee_speeds']['max_down'] = intval($download_speed / 1048576); 
+				
+                $data['fee_speeds']['max_up'] = intval($upload_max); 
+                $data['fee_speeds']['max_down'] = intval($download_max); 
                 
-                $data['fee_speeds']['normal_up'] = $data['fee_speeds']['max_up'] * 0.5; 
-                $data['fee_speeds']['normal_down'] = $data['fee_speeds']['max_down'] * 0.5; 
+                $data['fee_speeds']['normal_up'] = intval($upload_normal); 
+                $data['fee_speeds']['normal_down'] = intval($download_normal); 
                 
-                $data['fee_speeds']['min_up'] = intval($up_min / 102400) / 10; 
-                $data['fee_speeds']['min_down'] = intval($down_min / 102400) / 10; 
+                $data['fee_speeds']['min_up'] = intval($up_min); 
+                $data['fee_speeds']['min_down'] = intval($down_min); 
                 
                 ///////////////
 

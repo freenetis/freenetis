@@ -619,12 +619,30 @@ class callback
 	{
 		if ($item->d_ceil != $item->u_ceil)
 		{
-			echo network::speed($item->u_ceil) . '/';
-			echo network::speed($item->d_ceil);
+			echo network::speed($item->d_ceil) . '/';
+			echo network::speed($item->u_ceil);
 		}
 		else
 		{
 			echo network::speed($item->d_ceil);
+		}
+	}
+	/**
+	 * Callback function to print rate of speed class
+	 *
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function speed_class_normal_speed_field ($item, $name)
+	{
+		if ($item->d_normal != $item->u_normal)
+		{
+			echo network::speed($item->d_normal) . '/';
+			echo network::speed($item->u_normal);
+		}
+		else
+		{
+			echo network::speed($item->d_normal);
 		}
 	}
 
@@ -638,8 +656,8 @@ class callback
 	{
 		if ($item->d_rate != $item->u_rate)
 		{
-			echo network::speed($item->u_rate) . '/';
-			echo network::speed($item->d_rate);
+			echo network::speed($item->d_rate) . '/';
+			echo network::speed($item->u_rate);
 		}
 		else
 		{

@@ -181,6 +181,53 @@ class network
 
 		return ($speed) ? $speed . $unit : '0' . $unit;
 	}
+	
+	/**
+	 * Formats speed
+	 *
+	 * @author Michal Kliment, Filip Miskarik
+	 * @param integer $speed In B/s
+	 * @param integer $delimiter
+	 * @return string
+	 */
+	public static function speed_int($speed, $delimiter = 1024)
+	{
+		// default unit is nothing
+		$unit = '';
+		
+		if ($speed >= $delimiter && is_int($speed / $delimiter))
+		{
+			$unit = 'k';
+			$speed = $speed / $delimiter;
+
+			// size is too big
+			if ($speed >= $delimiter && is_int($speed / $delimiter))
+			{
+				// transforms to Mega
+				$unit = 'M';
+				$speed = $speed / $delimiter;
+
+				// size is still too big
+				if ($speed >= $delimiter && is_int($speed / $delimiter))
+				{
+					// transforms to Giga
+					$unit = 'G';
+					$speed = $speed / $delimiter;
+
+					// size is still too big
+					if ($speed >= $delimiter && is_int($speed / $delimiter))
+					{
+						// transforms to Giga
+						$unit = 'T';
+						$speed = $speed / $delimiter;
+					}
+				}
+			}
+		}
+		$speed = round($speed, 2);
+
+		return ($speed) ? $speed . $unit : '0' . $unit;
+	}
 
 	/**
 	 * Checks whether ip address belongs to default address ranges

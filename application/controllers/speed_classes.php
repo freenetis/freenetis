@@ -68,17 +68,19 @@ class Speed_classes_Controller extends Controller
 		$grid->field('name');
 		
 		$grid->callback_field('ceil')
-				->label('QoS ceil')
+				->label('Maximal speed')
 				->help(help::hint('qos_ceil'))
 				->callback('callback::speed_class_ceil_field');
 		
+		$grid->callback_field('normal_speed')
+				->label('Normal speed')
+				->help(help::hint('qos_normal'))
+				->callback('callback::speed_class_normal_speed_field');
+		
 		$grid->callback_field('rate')
-				->label('QoS rate')
+				->label('Minimal speed')
 				->help(help::hint('qos_rate'))
 				->callback('callback::speed_class_rate_field');
-
-		$grid->callback_field('aggregation')
-				->callback('callback::aggregation');
 		
 		$grid->callback_field('members_count')
 				->callback('callback::count_field', 'members_names')
@@ -222,19 +224,20 @@ class Speed_classes_Controller extends Controller
 		$form->input('name')
 				->rules('required');
 		
-		$form->input('qos_ceil')
-				->label('QoS ceil')
+		$form->input('ceil')
+				->label('Maximal speed')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size');
 		
-		$form->input('qos_rate')
-				->label('QoS rate')
+		$form->input('normal_speed')
+				->label('Normal speed')
+				->help(help::hint('qos_normal'))
+				->rules('required|valid_speed_size');
+		
+		$form->input('rate')
+				->label('Minimal speed')
 				->help(help::hint('qos_rate'))
 				->rules('required|valid_speed_size');
-
-		$form->input('aggregation')
-				->rules('required|valid_aggregation')
-				->value('1:10');
 		
 		$form->submit('Add');
 		
@@ -246,32 +249,39 @@ class Speed_classes_Controller extends Controller
 			$speed_class = new Speed_class_Model();
 			
 			// parse ceil and rate
-			$d_ceil = $u_ceil = $form_data['qos_ceil'];
-			$d_rate = $u_rate = $form_data['qos_rate'];
+			$d_ceil = $u_ceil = $form_data['ceil'];
+			$d_normal = $u_normal = $form_data['normal_speed'];
+			$d_rate = $u_rate = $form_data['rate'];
 
-			if (strpos($form_data['qos_ceil'], '/'))
+			if (strpos($form_data['ceil'], '/'))
 			{
-				$u_ceil = substr($u_ceil, 0, strpos($u_ceil, '/'));
-				$d_ceil = substr($d_ceil, strpos($d_ceil, '/') + 1);
+				$d_ceil = substr($d_ceil, 0, strpos($d_ceil, '/'));
+				$u_ceil = substr($u_ceil, strpos($u_ceil, '/') + 1);
 			}
-
-			if (strpos($form_data['qos_rate'], '/'))
+			
+			if (strpos($form_data['normal_speed'], '/'))
 			{
-				$u_rate = substr($u_rate, 0, strpos($u_rate, '/'));
-				$d_rate = substr($d_rate, strpos($d_rate, '/') + 1);
+				$d_normal = substr($d_normal, 0, strpos($d_normal, '/'));
+				$u_normal = substr($u_normal, strpos($u_normal, '/') + 1);
+			}
+			
+			if (strpos($form_data['rate'], '/'))
+			{
+				$d_rate = substr($d_rate, 0, strpos($d_rate, '/'));
+				$u_rate = substr($u_rate, strpos($u_rate, '/') + 1);
 			}
 
 			try
 			{
-				preg_match ("/^1:([0-9]+)$/i", $form_data['aggregation'], $out);
 				$speed_class->transaction_start();
 				
 				$speed_class->name = $form_data['name'];
 				$speed_class->d_ceil = network::str2bytes($d_ceil);
 				$speed_class->u_ceil = network::str2bytes($u_ceil);
+				$speed_class->d_normal = network::str2bytes($d_normal);
+				$speed_class->u_normal = network::str2bytes($u_normal);
 				$speed_class->d_rate = network::str2bytes($d_rate);
 				$speed_class->u_rate = network::str2bytes($u_rate);
-				$speed_class->aggregation = $out[1];
 				$speed_class->save_throwable();
 				
 				$speed_class->transaction_commit();
@@ -329,19 +339,24 @@ class Speed_classes_Controller extends Controller
 		if (!$speed_class->id)
 			Controller::error(RECORD);
 		
-		$ceil = network::speed($speed_class->d_ceil);
-		$rate = network::speed($speed_class->d_rate);
+		$ceil = network::speed_int($speed_class->d_ceil);
+		$normal = network::speed_int($speed_class->d_normal);
+		$rate = network::speed_int($speed_class->d_rate);
 		
 		if ($speed_class->d_ceil != $speed_class->u_ceil)
 		{
-			$ceil = network::speed($speed_class->u_ceil) . '/' . network::speed($speed_class->d_ceil);
+			$ceil = network::speed_int($speed_class->d_ceil) . '/' . network::speed_int($speed_class->u_ceil);
+		}
+		
+		if ($speed_class->d_normal != $speed_class->u_normal)
+		{
+			$normal = network::speed_int($speed_class->d_normal) . '/' . network::speed_int($speed_class->u_normal);
 		}
 		
 		if ($speed_class->d_rate != $speed_class->u_rate)
 		{
-			$rate = network::speed($speed_class->u_rate) . '/' . network::speed($speed_class->d_rate);
+			$rate = network::speed_int($speed_class->d_rate) . '/' . network::speed_int($speed_class->u_rate);
 		}
-		
 		// form
 		$form = new Forge();
 
@@ -351,22 +366,24 @@ class Speed_classes_Controller extends Controller
 				->rules('required')
 				->value($speed_class->name);
 		
-		$form->input('qos_ceil')
-				->label('QoS ceil')
+		$form->input('ceil')
+				->label('Maximal speed')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
 				->value($ceil);
 		
-		$form->input('qos_rate')
-				->label('QoS rate')
+		$form->input('normal_speed')
+				->label('Normal speed')
+				->help(help::hint('qos_normal'))
+				->rules('required|valid_speed_size')
+				->value($normal);
+		
+		$form->input('rate')
+				->label('Minimal speed')
 				->help(help::hint('qos_rate'))
 				->rules('required|valid_speed_size')
 				->value($rate);
 
-		$form->input('aggregation')
-				->rules('required|valid_aggregation')
-				->value('1:'.$speed_class->aggregation);
-		
 		$form->submit('Update');
 		
 		// posted
@@ -375,33 +392,42 @@ class Speed_classes_Controller extends Controller
 			$form_data = $form->as_array();
 			
 			// parse ceil and rate
-			$d_ceil = $u_ceil = $form_data['qos_ceil'];
-			$d_rate = $u_rate = $form_data['qos_rate'];
+			$d_ceil = $u_ceil = $form_data['ceil'];
+			$d_normal = $u_normal = $form_data['normal_speed'];
+			$d_rate = $u_rate = $form_data['rate'];
 
-			if (strpos($form_data['qos_ceil'], '/'))
+			if (strpos($form_data['ceil'], '/'))
 			{
-				$u_ceil = substr($u_ceil, 0, strpos($u_ceil, '/'));
-				$d_ceil = substr($d_ceil, strpos($d_ceil, '/') + 1);
-			}
-
-			if (strpos($form_data['qos_rate'], '/'))
-			{
-				$u_rate = substr($u_rate, 0, strpos($u_rate, '/'));
-				$d_rate = substr($d_rate, strpos($d_rate, '/') + 1);
+				$d_ceil = substr($d_ceil, 0, strpos($d_ceil, '/'));
+				$u_ceil = substr($u_ceil, strpos($u_ceil, '/') + 1);
 			}
 			
+			if (strpos($form_data['normal_speed'], '/'))
+			{
+				$d_normal = substr($d_normal, 0, strpos($d_normal, '/'));
+				$u_normal = substr($u_normal, strpos($u_normal, '/') + 1);
+			}
+
+			
+			if (strpos($form_data['rate'], '/'))
+			{
+				$d_rate = substr($d_rate, 0, strpos($d_rate, '/'));
+				$u_rate = substr($u_rate, strpos($u_rate, '/') + 1);
+			}
+
 			try
 			{
-				preg_match ("/^1:([0-9]+)$/i", $form_data['aggregation'], $out);
 				$speed_class->transaction_start();
 				
 				$speed_class->name = $form_data['name'];
 				$speed_class->d_ceil = network::str2bytes($d_ceil);
 				$speed_class->u_ceil = network::str2bytes($u_ceil);
+				$speed_class->d_normal = network::str2bytes($d_normal);
+				$speed_class->u_normal = network::str2bytes($u_normal);
 				$speed_class->d_rate = network::str2bytes($d_rate);
 				$speed_class->u_rate = network::str2bytes($u_rate);
-				$speed_class->aggregation = $out[1];
 				$speed_class->save_throwable();
+
 				
 				$speed_class->transaction_commit();
 				status::success('Speed class has been successfully updated.');

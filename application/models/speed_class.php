@@ -20,10 +20,11 @@
  * @property integer $id
  * @property string $name
  * @property integer $d_ceil
+ * @property integer $d_normal
  * @property integer $d_rate
  * @property integer $u_ceil
+ * @property integer $u_normal
  * @property integer $u_rate
- * @property integer $aggregation
  * @property boolean $regular_member_default
  * @property boolean $applicant_default
  * @property Member_Model $member
@@ -45,28 +46,28 @@ class Speed_class_Model extends ORM
 	public function __toString()
 	{
 		$text = $this->name. ' (' . __('max') . ' ';
-
-		if ($this->d_ceil != $this->u_ceil)
+		
+		if($this->d_ceil == $this->u_ceil)
 		{
 			$text .= network::speed($this->u_ceil);
 		}
 		else
 		{
-			$text .= network::speed($this->d_ceil);
+			$text .= network::speed($this->d_ceil) . "/" . network::speed($this->u_ceil);
 		}
 		
-		$text .= '/' . network::speed($this->d_ceil). ', ' . __('min') . ' ';
+		$text .= ", " . __('min') . ' ';
 		
-		if ($this->d_rate != $this->u_rate)
+		if($this->d_rate == $this->u_rate)
 		{
 			$text .= network::speed($this->u_rate);
 		}
 		else
 		{
-			$text .= network::speed($this->d_rate);
+			$text .= network::speed($this->d_rate) . "/" . network::speed($this->u_rate);
 		}
-		
-		$text .= '/' . network::speed($this->d_rate) . ', ' . __('aggregation') . ' 1:' .$this->aggregation . ')';
+
+		$text .=  ')';
 		
 		return $text;
 	}

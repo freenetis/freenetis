@@ -367,7 +367,8 @@ class Members_fee_Model extends ORM
         public function get_active_fee_to_contract($member_id, $contract_id)
         {
                 return $this->db->query('
-                        SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.u_rate as upload_min, sc.d_rate as download_min,
+                        SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.d_normal as download_normal,
+						sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
                         f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
                         FROM members_fees mf
                         JOIN fees f ON mf.fee_id = f.id

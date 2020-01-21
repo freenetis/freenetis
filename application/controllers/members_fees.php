@@ -954,6 +954,7 @@ class Members_fees_Controller extends Controller
 		$form->dropdown('contract_id')
 			->label('Contracts')
 			->options($contracts)
+			->selected($members_fee->contract_id)
 			->add_button('contracts', 'add', "0/" . $members_fee->member_id);
 		
 		$form->textarea('comment');

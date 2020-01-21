@@ -244,12 +244,12 @@ class Member_Model extends ORM
                                 'id'    => $tarif->id,
                                 'amount'    => $tarif->default_amount,
                                 'amount_vat'    => ceil($tarif->default_amount + ($tarif->default_amount * $vat->vat_rate)),
-                                'max_speed_down' => intval($speed_class->d_ceil / 1048576),
-                                'max_speed_up' => intval($speed_class->u_ceil / 1048576),
-                                'normal_speed_down' => intval($speed_class->d_ceil / 1048576) * 0.5,
-                                'normal_speed_up' => intval($speed_class->u_ceil / 1048576) * 0.5,
-                                'min_speed_down' => intval($speed_class->d_rate / 102400) / 10,
-                                'min_speed_up' => intval($speed_class->u_rate / 102400) / 10,
+                                'max_speed_down' => network::speed_int($speed_class->d_ceil),
+                                'max_speed_up' => network::speed_int($speed_class->u_ceil),
+                                'normal_speed_down' => network::speed_int($speed_class->d_normal),
+                                'normal_speed_up' => network::speed_int($speed_class->u_normal),
+                                'min_speed_down' => network::speed_int($speed_class->d_rate),
+                                'min_speed_up' => network::speed_int($speed_class->u_rate),
                         );
                         
                 }

@@ -455,11 +455,12 @@ class Members_fees_Controller extends Controller
 				->link('members_fees/show_by_member/' . $members_fee->member_id, 'Tariffs',
 						$this->acl_check_view('Members_Controller', 'fees', $members_fee->member_id))
 				->text($members_fee);
-		
+
 		// print invocing months only for tariff with invoicing
-		if ($members_fee->invoicing)
+		if ($members_fee->invoicing && ($members_fee->activation_date != '0000-00-00'))
 		{
 			$invoicing_periods = $members_fee->get_all_invoicing_periods();
+			
 
 			$grid = new Grid(NULL, '', array
 			(

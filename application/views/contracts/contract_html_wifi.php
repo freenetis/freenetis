@@ -162,7 +162,7 @@
                                             <td><?= rtrim($form_data['fee']->tarif, '- přechod') ?></td>
                                             <td><?php echo network::speed_int($form_data['fee_speeds']['min_down']) . "bps" . "/" . network::speed_int($form_data['fee_speeds']['min_up']) . "bps"; ?></td>
 											<td><?php echo network::speed_int($form_data['fee_speeds']['normal_down']) . "bps" . "/" . network::speed_int($form_data['fee_speeds']['normal_up']) . "bps"; ?></td>
-											<td><?php echo network::speed_int($form_data['fee_speeds']['max_down']) . "bps" . "/" . network::speed_int($form_data['fee_speeds']['max_down']) . "bps"; ?></td>
+											<td><?php echo network::speed_int($form_data['fee_speeds']['max_down']) . "bps" . "/" . network::speed_int($form_data['fee_speeds']['max_up']) . "bps"; ?></td>
                                             <td><?= $form_data['fee']->amount ?>,- Kč</td>
                                             <td><?= ceil($form_data['fee']->amount * 1.21) ?>,- Kč</td>
                                         </tr>

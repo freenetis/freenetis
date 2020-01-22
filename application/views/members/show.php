@@ -92,7 +92,7 @@
 		<th><?php echo  __('Leaving date') ?></th>
 		<td><?php echo  $member->leaving_date;
 		if($member->type != Member_Model::TYPE_FORMER)
-			echo html::anchor(url_lang::base().'members/restore_membership/'.$member->id, html::image(array('src' => url::base().'media/images/icons/grid_action/delete.png', 'width' => 16, 'height' => 16)), array('title' => __('Restore membership'), 'class' => 'action-icon popup_link'));
+			echo html::anchor(url_lang::base().'members/restore_membership/'.$member->id, html::image(array('src' => url::base().'media/images/icons/grid_action/delete.png')), array('title' => __('Restore membership'), 'class' => 'action-icon popup_link'));
 		?>
 		</td>
 	</tr>

@@ -651,6 +651,9 @@ class Contracts_Controller extends Controller
 
 			$form->hidden('contract_id')
 				->value($original_contract_id);
+			
+			$form->textarea('comment')
+				->rules('length[0,140]');
 
 			$form->date('start_date')
 				->label('Start date')
@@ -689,6 +692,7 @@ class Contracts_Controller extends Controller
 
 					$contract->member_id = $member_id ? $member_id : $form_data['member_id'];
 					$contract->type = $type;
+					$contract->comment = $form_data['comment'];
 
 					$contract->start_date = date('Y-m-d', $form_data['start_date']);
 					$contract->end_date = date('Y-m-d', $form_data['end_date']);
@@ -849,6 +853,10 @@ class Contracts_Controller extends Controller
 		
 		$form->input('number')
 			->value($contract->number);
+		
+		$form->textarea('comment')
+			->value($contract->comment)
+			->rules('length[0,140]');
 
 		$form->hidden('contract_id')
 			->value($contract->contract_id);
@@ -889,6 +897,7 @@ class Contracts_Controller extends Controller
 				$contract->transaction_start();
 				
 				$contract->number = $form_data['number'];
+				$contract->comment = $form_data['comment'];
 
 				if (!$contract->has_any_amendments())
 				{
@@ -1105,13 +1114,13 @@ class Contracts_Controller extends Controller
 			Controller::error(ACCESS);
                 
                 
-                $form_contracts = array
-                (
-                        Contract_Model::TYPE_MINIWIFI   => 'MINIWIFI',
-                        Contract_Model::TYPE_MINIOPT    => 'MINIOPT',
-                        Contract_Model::TYPE_WIFI       => 'WIFI',
-                        Contract_Model::TYPE_OPT        => 'OPT',
-                );
+		$form_contracts = array
+		(
+				Contract_Model::TYPE_MINIWIFI   => 'MINIWIFI',
+				Contract_Model::TYPE_MINIOPT    => 'MINIOPT',
+				Contract_Model::TYPE_WIFI       => 'WIFI',
+				Contract_Model::TYPE_OPT        => 'OPT',
+		);
                 
                 
                 

@@ -29,6 +29,7 @@
  * @property integer $duration
  * @property boolean $auto_switch_to_indefinite
  * @property string $remote_access_hash
+ * @property string $comment
  * @property ORM_Iterator $files
  */
 class Contract_Model extends ORM

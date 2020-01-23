@@ -136,7 +136,9 @@
                                             <td>Web</td>
                                             <td>www.unartel.cz</td>
                                             <td>Poznámka</td>
-                                            <td class='small-text'></td>
+                                            <td class='small-text'>
+												<?= $form_data['contract']->comment ?>
+											</td>
                                         </tr>
                                     </tbody>
                                 </table>

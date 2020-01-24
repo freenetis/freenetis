@@ -870,7 +870,7 @@ class Member_Model extends ORM
 					login, birthday, entrance_date, leaving_date, type, comment,
 					registration, membership_interrupt, redirect_type_id,
 					organization_identifier,vat_organization_identifier,
-					phone, email
+					phone, email, applicant_notif_count AS notification_count
 				FROM
 				(
 					SELECT id, name AS member_name, registration,
@@ -885,7 +885,8 @@ class Member_Model extends ORM
 						organization_identifier,
 						vat_organization_identifier,
 						phone,
-						GROUP_CONCAT(DISTINCT email SEPARATOR '; ') AS email
+						GROUP_CONCAT(DISTINCT email SEPARATOR '; ') AS email,
+						applicant_notif_count
 					FROM
 					(
 						SELECT
@@ -903,7 +904,8 @@ class Member_Model extends ORM
 								ms.redirect_type_id,
 								organization_identifier,
 								vat_organization_identifier,
-								p.value AS phone, e.value AS email
+								p.value AS phone, e.value AS email,
+								applicant_notif_count
 						FROM
 						(
 							SELECT
@@ -912,7 +914,8 @@ class Member_Model extends ORM
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.comment,	m.entrance_date, m.leaving_date,
 								organization_identifier,
-								vat_organization_identifier
+								vat_organization_identifier,
+								IF(mm.count > 0, mm.count, 0) as applicant_notif_count
 							FROM members m
 							LEFT JOIN
 							(
@@ -921,6 +924,13 @@ class Member_Model extends ORM
 								LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
 								WHERE mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 							) mi ON mi.member_id = m.id
+							LEFT JOIN
+							(
+									SELECT member_id, COUNT(*) as count
+									FROM members_messages
+									WHERE type = ?
+									GROUP BY member_id
+							) as mm ON mm.member_id = m.id
 						) AS m
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
 						LEFT JOIN streets s ON ap.street_id = s.id

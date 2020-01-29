@@ -518,6 +518,23 @@ class Js_Controller extends Controller
 	{
 		$this->views['sms_send'] = View::factory('js/__pieces/sms_message_counter');
 	}
+        
+        private function _js_ticket_system_add()
+        {
+                $this->address_point_streets();
+                $this->ticket_form();
+        }
+        
+        private function _js_ticket_system_change_ticket_state()
+        {
+                $this->ticket_form();
+        }
+        
+        private function _js_ticket_system_edit()
+        {
+                $this->address_point_streets();
+                $this->ticket_form();
+        }
 
 	private function _js_transfers_payment_calculator($account_id = NULL)
 	{
@@ -663,6 +680,17 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_invoice'] =
 				View::factory('js/__pieces/invoice')->render();
+	}
+        
+        /**
+	 * Adds javascript for adding or editing tickets.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function ticket_form() 
+	{
+		$this->views['__pieces_ticket'] =
+				View::factory('js/__pieces/ticket')->render();
 	}
 	
 	/**

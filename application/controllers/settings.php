@@ -104,6 +104,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'sms_enabled',
 			'dependencies'	=> array()
 		),
+		'ticket_system'		=> array
+		(
+			'name'			=> 'ticket_system_enabled',
+			'dependencies'	=> array()
+		),
 		'api'					=> array
 		(
 			'name'			=> 'api_enabled',
@@ -449,6 +454,12 @@ class Settings_Controller extends Controller
 				->label('Membership interrupt')
 				->options(arr::bool())
 				->default(Settings::get('membership_interrupt_enabled'));
+		
+		// ticket system		
+		$form_modules['ticket_system'] = $this->form->radio('ticket_system_enabled')
+				->label('Ticket system')
+				->options(arr::bool())
+				->default(Settings::get('ticket_system_enabled'));
 		
 		// finance
 		$form_modules['finance'] = $this->form->radio('finance_enabled')

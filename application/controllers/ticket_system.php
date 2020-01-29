@@ -1,0 +1,1681 @@
+<?php
+
+defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ * 
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ * 
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ * 
+ */
+
+/**
+ * 
+ * 
+ * @package Controller
+ */
+class Ticket_system_Controller extends Controller
+{
+	/**
+	 * Function shows list of all tickets.
+	 * 
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param integer $page_word
+	 * @param integer $page
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function show_all(
+			$limit_results = 25, $order_by = 'create_date',
+			$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
+	{
+		// access rights check
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$ticket_model = new Ticket_Model();
+
+		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
+
+		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+
+		// Filter form
+		$filter_form = new Filter_form('t');
+
+		$filter_form->add('type_id')
+				->label('Type')
+				->type('select')
+				->values(ORM::factory('Enum_type')
+						->get_values(Enum_type_model::TICKET_TYPE_ID));
+
+		$filter_form->add('status')
+				->type('select')
+				->values($all_states);
+
+		$filter_form->add('priority')
+				->type('select')
+				->values($all_priorities);
+
+		$filter_form->add('id')
+				->type('number');
+
+		$filter_form->add('comment')
+				->type('text');
+
+		$filter_form->add('member_name')
+				->label('Member')
+				->callback('json/member_name');
+
+		$filter_form->add('address_point')
+				->label('Address point');
+
+		$filter_form->add('filter_create_date')
+				->type('date')
+				->label('Created');
+
+		$filter_form->add('filter_planned_date')
+				->type('date')
+				->label('Planned for');
+
+		$filter_form->add('upper_limit_date')
+				->type('date')
+				->label('Finish by');
+
+		$filter_form->add('filter_done_date')
+				->type('date')
+				->label('Done');
+		
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+		{
+			$limit_results = (int) $this->input->post('record_per_page');
+		}
+		
+		$total_tickets = $ticket_model->count_all_tickets($filter_form->as_sql());
+		
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_tickets)
+		{
+			$sql_offset = 0;
+		}
+		
+		// Get data
+		$data = $ticket_model->get_all_tickets($sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql());
+
+		// path to form
+		$path = Config::get('lang') . '/ticket_system/show_all/' . $limit_results . '/'
+				. $order_by . '/' . $order_by_direction . '/' . $page_word . '/'
+				. $page;
+
+		// create grid to view all tickets
+		$grid = new Grid('ticket_system', null, array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 25,
+			'selector_min'				=> 25,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> $path,
+			'uri_segment'				=> 'page',
+			'total_items'				=> isset($total_tickets) ? $total_tickets : 0,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'filter'					=> $filter_form
+		));
+
+		if ($this->acl_check_new(get_class($this), 'ticket'))
+		{
+			$grid->add_new_button('ticket_system/add', 'Add new ticket', array
+			(
+				'title' => __('Add new ticket'),
+			));
+		}
+
+		$grid->order_field('id')
+				->label('ID');
+
+		$grid->order_callback_field('type_id')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+		$grid->order_callback_field('status')
+				->label('Status')
+				->callback('callback::ticket_status_field');
+
+		$grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+
+		$grid->order_callback_field('priority')
+				->label('Priority')
+				->callback('callback::ticket_priority_field');
+
+		$grid->order_callback_field('name')
+				->label('Member')
+				->callback('callback::ticket_member_field');
+
+		$grid->order_field('address_point')
+				->label('Address point');
+
+		$grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+
+		$grid->order_callback_field('planned_date')
+				->label('Planned for')
+				->callback('callback::datetime');
+
+		$grid->order_callback_field('upper_limit_date')
+				->label('Finish by')
+				->callback('callback::ticket_upper_limit_datetime');
+
+		$grid->order_callback_field('done_date')
+				->label('Done')
+				->callback('callback::datetime');
+
+
+		// action fields
+		$actions = $grid->grouped_action_field();
+
+		$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'));
+
+		if ($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+			$actions->add_action('id')
+					->icon_action('new')
+					->url('ticket_system/add_comment')
+					->label('Add comment')
+					->class("popup_link");
+
+			$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+		}
+
+
+		$grid->datasource($data);
+
+		$headline = __('List of all tickets');
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = __('Tickets');
+		$view->content = new View('show_all');
+		$view->content->table = $grid;
+		$view->content->headline = $headline;
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Function shows list of all tickets by member_id.
+	 * 
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param integer $page_word
+	 * @param integer $page
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function show_by_member($member_id,
+			$limit_results = 25, $order_by = 'create_date',
+			$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
+	{
+		// access rights check
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$member = new Member_Model($member_id);
+		
+		if(!$member->id)
+		{
+			Controller::error(RECORD);
+		}
+		
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+		{
+			$limit_results = (int) $this->input->post('record_per_page');
+		}
+		
+		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
+
+		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+		
+		// Filter form
+		$filter_form = new Filter_form('t');
+
+		$filter_form->add('type_id')
+				->label('Type')
+				->type('select')
+				->values(ORM::factory('Enum_type')
+						->get_values(Enum_type_model::TICKET_TYPE_ID));
+
+		$filter_form->add('status')
+				->type('select')
+				->values($all_states);
+
+		$filter_form->add('priority')
+				->type('select')
+				->values($all_priorities);
+
+		$filter_form->add('id')
+				->type('number');
+
+		$filter_form->add('comment')
+				->type('text');
+
+		$filter_form->add('address_point')
+				->label('Address point');
+
+		$filter_form->add('filter_create_date')
+				->type('date')
+				->label('Created');
+		
+		$filter_form->add('filter_planned_date')
+				->type('date')
+				->label('Planned for');
+
+		$filter_form->add('upper_limit_date')
+				->type('date')
+				->label('Finish by');
+
+		$filter_form->add('filter_done_date')
+				->type('date')
+				->label('Done');
+		
+		$ticket_model = new Ticket_Model();
+		
+		$total_tickets = $ticket_model->count_all_member_tickets($member->id, $filter_form->as_sql());
+		
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_tickets)
+		{
+			$sql_offset = 0;
+		}
+		
+		// Get data
+		$data = $ticket_model->get_all_member_tickets($member->id, $sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql());
+				
+		$grid = new Grid('ticket', NULL, array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 25,
+			'selector_min'				=> 25,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> Config::get('lang') . '/ticket_system/show_by_member/'
+										. $member_id . '/' . $limit_results . '/'
+										. $order_by . '/' . $order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> isset($total_tickets) ? $total_tickets : 0,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'variables'					=> $member_id . '/',
+			'url_array_ofset'			=> 1,
+			'query_string'				=> $this->input->get(),
+			'filter'					=> $filter_form
+		));
+		
+		if ($this->acl_check_new(get_class($this), 'ticket'))
+		{
+			$grid->add_new_button('ticket_system/add/' . $member_id, 'Add new ticket', array
+			(
+				'title' => __('Add new ticket'),
+				'class'	=> 'popup_link'
+			));
+		}
+
+		$grid->order_field('id')
+				->label('ID');
+
+		$grid->order_callback_field('type_id')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+		$grid->order_callback_field('status')
+				->label('Status')
+				->callback('callback::ticket_status_field');
+
+		$grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+
+		$grid->order_callback_field('priority')
+				->label('Priority')
+				->callback('callback::ticket_priority_field');
+
+		$grid->order_callback_field('member_name')
+				->label('Member')
+				->callback('callback::ticket_member_field');
+
+		$grid->order_field('address_point')
+				->label('Address point');
+
+		$grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+
+		$grid->order_callback_field('planned_date')
+				->label('Planned for')
+				->callback('callback::datetime');
+
+		$grid->order_callback_field('upper_limit_date')
+				->label('Finish by')
+				->callback('callback::ticket_upper_limit_datetime');
+
+		$grid->order_callback_field('done_date')
+				->label('Done')
+				->callback('callback::datetime');
+
+
+		// action fields
+		$actions = $grid->grouped_action_field();
+
+		$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'));
+
+		if ($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+			$actions->add_action('id')
+					->icon_action('new')
+					->url('ticket_system/add_comment')
+					->label('Add comment')
+					->class("popup_link");
+
+			$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+		}
+
+
+		$grid->datasource($data);
+
+		$headline = __('List of all tickets of member %s', array($member->name));
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = __('Tickets');
+		$view->content = new View('show_all');
+		$view->content->table = $grid;
+		$view->content->headline = $headline;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for adding comment to the ticket
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function add_comment($ticket_id)
+	{
+		// access rights
+		if (!$this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if (!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// get previous page for redirection
+		$prev = Path::instance()->uri(TRUE)->previous(0, 2);
+		$redirect_to = NULL;
+
+		if ($prev == 'ticket_system/show')
+		{
+			$redirect_to = 'ticket_system/show/' . $ticket_id;
+		}
+		else if ($prev == 'ticket_system/show_all')
+		{
+			$redirect_to = 'show_all';
+		}
+
+		// Get last 3 comments
+		$comments = $ticket->get_comments(NULL, 3);
+
+		// Make grid for comments
+		$grid = new Grid('ticket_system', null, array
+		(
+			'separator' => '<br /><br />',
+			'use_paginator' => false,
+			'use_selector' => false
+		));
+
+		$grid->field('id')
+				->label('ID');
+
+		$grid->field('comment')
+				->label('comment');
+
+		$grid->field('user_name')
+				->label('Added by');
+
+		$grid->field('create_date')
+				->label('Created');
+
+		$grid->datasource($comments);
+
+		// Form for adding new comment
+		$this->form = new Forge('ticket_system/add_comment/' . $ticket_id);
+
+		$this->form->textarea('comment')
+				->label('Comment');
+
+		$this->form->submit('Add');
+
+
+		//Save comment
+		if ($this->form->validate())
+		{
+			$data = $this->form->as_array();
+			$comment = $data['comment'];
+			$user_id = $this->session->get('user_id');
+
+			$ticket_comment = new Tickets_comment_Model();
+
+			try
+			{
+				$ticket_comment->transaction_start();
+
+				//save data
+				$ticket_comment->ticket_id = $ticket->id;
+				$ticket_comment->user_id = $user_id;
+				$ticket_comment->comment = $comment;
+
+				$ticket_comment->save_throwable();
+
+				$ticket_comment->transaction_commit();
+
+				status::success('New comment was successfully added.');
+
+				if ($redirect_to)
+				{
+					$this->redirect($redirect_to);
+				}
+			}
+			catch (Exception $ex)
+			{
+				$ticket_comment->transaction_rollback();
+				status::error('Error during saving comment.', $ex, TRUE);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Add comment');
+		$view->content = new View('ticket_system/comments');
+		$view->content->headline = __('Add comment');
+		$view->content->grid = $grid;
+		$view->content->form = $this->form->html();
+		$view->content->ticket = $ticket;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for changing ticket state.
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function change_ticket_state($ticket_id)
+	{
+		// access rights
+		if (!$this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if (!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		//Get ticket states
+		$states = array
+		(
+			0 => '--- ' . __('Choose state') . ' ---'
+		) + array_map('__', Ticket_Model::get_all_ticket_states());
+
+		//Get ticket priorities
+		$priorities = array_map('__', $ticket->get_all_ticket_priorities());
+
+		// Make form
+		$form = new Forge('ticket_system/change_ticket_state/' . $ticket_id);
+
+		$form->group('')
+				->label(__('Set state'));
+
+		$form->dropdown('state')
+				->label('State')
+				->options($states)
+				->selected($ticket->status)
+				->rules('required');
+
+		// Load planned date
+		$planned_date = self::check_datetime($ticket->planned_date);
+
+		// Load done date
+		$done_date = self::check_datetime($ticket->done_date);
+
+		// Load upper limit date
+		$upper_limit = $ticket->upper_limit_date;
+
+		if ($upper_limit == '' || $upper_limit == NULL)
+		{
+			//Default upper limit +14 days from now
+			$default_upper_limit = strtotime(date('Y/m/d'));
+			$default_upper_limit = strtotime('+14 days', $default_upper_limit);
+			$default_upper_limit = date('Y-m-d', $default_upper_limit);
+
+			$upper_limit = $default_upper_limit;
+		}
+		else
+		{
+			$upper_limit = strtotime($upper_limit);
+		}
+
+		$form->datetime('planned_date')
+				->label('Planned for')				
+				->value($planned_date);
+
+		$form->datetime('done_date')
+				->label('Date of completion')
+				->value($done_date);
+
+		$form->input('duration')
+				->label(__('Duration of work') . ' [h]')
+				->rules('valid_numeric')
+				->value($ticket->duration);
+
+		$form->date('upper_limit_date')
+				->label('Finish by')
+				->years(date('Y'))
+				->months(date('m'))
+				->days(date('d'))
+				->value($upper_limit);
+
+		$form->dropdown('priority')
+				->label('Priority')
+				->options($priorities)
+				->selected($ticket->priority);
+
+		$form->submit('Change');
+
+		//if form is validated
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$state = $form_data['state'];
+
+			// Get planned datetime
+			$planned_date = date("Y-m-d H:i:s", $form_data['planned_date']);
+
+			// Get upper limit date
+			$upper_limit_date = date("Y-m-d", $form_data['upper_limit_date']);
+
+			// Get datetime of done work
+			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
+
+			try
+			{
+				$ticket->transaction_start();
+
+				// Save dates by state
+				if ($state == Ticket_Model::STATUS_NEW)
+				{
+					$ticket->planned_date = NULL;
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_PLANNED)
+				{
+					$ticket->planned_date = $planned_date;
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_IN_PROGRESS)
+				{
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_DONE)
+				{
+					$ticket->done_date = $done_date;
+				}
+				else
+				{
+					throw new Exception("Wrong ticket state.");
+				}
+
+				// Save another data
+				$ticket->status = $form_data['state'];
+				$ticket->priority = $form_data['priority'];
+				$ticket->duration = $form_data['duration'];
+
+				// Get changes and save them
+				$ticket_changes = $ticket->get_ticket_changes();
+				
+				if(count($ticket_changes))
+				{
+					$ticket_changes_model = new Tickets_change_Model();
+					$ticket_changes_model->ticket_id = $ticket->id;
+					$ticket_changes_model->user_id = $this->session->get('user_id');
+
+					$ticket_changes_model->save_throwable();
+
+					// Save changes detail
+					foreach($ticket_changes as $attr => $values)
+					{
+						$ticket_change_detail = new Tickets_changes_detail_Model();
+
+						$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+						$ticket_change_detail->attribute = $attr;
+						$ticket_change_detail->old_value = $values['old'];
+						$ticket_change_detail->new_value = $values['new'];
+
+						$ticket_change_detail->save_throwable();
+					}
+				}
+				
+				$ticket->save_throwable();
+
+				$ticket->transaction_commit();
+
+				status::success('Ticket was successfully edited.');
+				$this->redirect('show_all');
+			}
+			catch (Exception $ex)
+			{
+				$ticket->transaction_rollback();
+				status::error('Error during editing the ticket.', $ex);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Change ticket state');
+		$view->content = new View('form');
+		$view->content->headline = __('Change ticket state');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Adds new ticket
+	 * 
+	 * @param $member_id   Not required, but can be used for autofill 
+	 * @author Jakub Juračka
+	 */
+	public function add($member_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_new(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		// Get members to dropdown
+		$arr_members = array
+		(
+			0 => '--- ' . __('Non-member') . ' ---'
+		) + ORM::factory('member')->select_list('id', 'name');
+
+		// towns with zip code and quarter
+		$arr_towns = array
+		(
+			NULL => '--- ' . __('Select town') . ' ---'
+		) + ORM::factory('town')->select_list_with_quater();
+
+		// countries
+		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
+
+		// streets
+		$arr_streets = array
+		(
+			NULL => '--- ' . __('Without street') . ' ---'
+		) + ORM::factory('street')->select_list('id', 'street');
+
+		$states = array
+		(
+			0 => '--- ' . __('Choose state') . ' ---'
+		) + array_map('__', Ticket_Model::get_all_ticket_states());
+
+		// Get priorities
+		$priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+
+		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
+
+		/* Get users
+		 * For speed improvment are loaded only users
+		 * with access rights
+		 */
+		$user_model = new User_Model();
+		$users = $user_model->select_list_to_ticket();
+
+		// Get enum types
+		$enum_type_model = new Enum_type_Model();
+		
+		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+		asort($types);
+
+		$this->form = new Forge('ticket_system/add');
+
+		$this->form->group('')
+				->label(__('Basic'));
+
+		$this->form->dropdown('type_id')
+				->label('Ticket type')
+				->options($types);
+
+		$this->form->textarea('comment')
+				->label('Comment');
+
+		$this->form->group('')
+				->label(__('Contact info'));
+
+		$this->form->dropdown('member_id')
+				->label('Member')
+				->options($arr_members)
+				->selected($member_id)
+				->style('width:200px');
+
+		$this->form->input('name')
+				->label('Name and surname');
+
+		if (!$address_point_server_active)
+		{
+			$this->form->dropdown('town_id')
+					->label('Town')
+					->rules('required')
+					->options($arr_towns)
+					->style('width:200px')
+					->add_button('towns');
+
+			$this->form->dropdown('street_id')
+					->label('Street')
+					->options($arr_streets)
+					->style('width:200px')
+					->add_button('streets');
+
+			$this->form->input('street_number')
+					->rules('length[1,50]');
+
+			$this->form->dropdown('country_id')
+					->label('Country')
+					->rules('required')
+					->options($arr_countries)
+					->style('width:200px')
+					->selected(Settings::get('default_country'));
+		}
+		else
+		{
+			$this->form->dropdown('country_id')
+					->label('Country')
+					->rules('required')
+					->options($arr_countries)
+					->style('width:200px')
+					->selected(Settings::get('default_country'));
+
+			$this->form->input('town')
+					->label('Town')
+					->rules('required')
+					->style('width:200px');
+
+			$this->form->input('district')
+					->label('District')
+					->rules('required')
+					->style('width:200px');
+
+			$this->form->input('street')
+					->label('Street');
+
+			$this->form->input('zip_code')
+					->label('Zip code')
+					->rules('required');
+		}
+
+
+		$this->form->input('phone')
+				->label('phone');
+
+		$this->form->input('email')
+				->label('email');
+
+
+		$this->form->group('')
+				->label(__('State info'));
+
+		$this->form->dropdown('state')
+				->label('State')
+				->options($states)
+				->rules('required');
+
+		//Rounding for default value of Planned date
+		$minutes = intval(date('i')) < 30;
+
+		$hours = $minutes ? date('H') : date('H', strtotime('+1 hour'));
+		$minutes = $minutes ? '30' : '00';
+
+		$this->form->datetime('planned_date')
+				->label('Planned for')
+				->years(date('Y'))
+				->months(date('m'))
+				->days(date('d'))
+				->value(date('Y-m-d ' . $hours . ':' . $minutes))
+				->disable_button('Not planned');
+
+		$this->form->datetime('done_date')
+				->label('Date of completion')
+				->years(date('Y'))
+				->months(date('m'))
+				->days(date('d'))
+				->value(date('Y-m-d H:i'))
+				->disable_button('Not planned');
+
+		$this->form->input('duration')
+				->label(__('Duration of work') . ' [h]')
+				->rules('valid_numeric');
+
+		//Default upper limit +14 days from now
+		$default_upper_limit = strtotime(date('Y/m/d'));
+		$default_upper_limit = strtotime('+14 days', $default_upper_limit);
+		$default_upper_limit = date('Y-m-d', $default_upper_limit);
+
+		$this->form->date('upper_limit_date')
+				->label('Finish by')
+				->years(date("Y"))
+				->months(date("m"))
+				->days(date("d"))
+				->value($default_upper_limit);
+
+		$this->form->dropdown('priority')
+				->label('Priority')
+				->options($priorities);
+
+		$this->form->group('')
+				->label(__('Assigned technicians'));
+
+		$this->form->dropdown('assigned_users[]')
+				->label('Users')
+				->options($users)
+				->multiple('multiple')
+				->size(12);
+
+		$this->form->submit('Add');
+
+		//if form is validated
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array();
+			
+			$match = array();
+
+			$state = $form_data['state'];
+
+			// Get planned datetime
+			$planned_date = date("Y-m-d H:i", $form_data['planned_date']);
+
+			// Get upper limit date
+			$upper_limit_date = date('Y-m-d', $form_data['upper_limit_date']);
+
+			// Get datetime of done work
+			$done_date = date('Y-m-d H:i', $form_data['done_date']);
+
+			// validate address
+			if ($address_point_server_active &&
+					(
+						!Address_points_Controller::is_address_point_valid(
+								$form_data['country_id'],
+								$form_data['town'],
+								$form_data['district'],
+								$form_data['street'],
+								$form_data['zip_code']
+					) ||
+					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
+					))
+			{
+				$this->form->street->add_error('required', __('Invalid address point.'));
+			}
+
+			// street
+			if ($address_point_server_active)
+			{
+				$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+
+				$number = $match[0];
+			}
+
+			// Make new ticket
+			$ticket = new Ticket_Model();
+
+			try
+			{
+				$ticket->transaction_start();
+
+				$address_point_model = new Address_point_Model();
+
+				if ($address_point_server_active)
+				{
+					$t = new Town_Model();
+					$s = new Street_Model();
+					$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
+					$s_id = $s->get_street($street, $t_id)->id;
+
+					$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
+				}
+				else
+				{
+					$address_point = $address_point_model->get_address_point(
+							$form_data['country_id'], $form_data['town_id'],
+							$form_data['street_id'], $form_data['street_number']
+					);
+				}
+
+				// add address point if there is no such
+				if (!$address_point->id)
+				{
+					$address_point->save_throwable();
+				}
+
+				// Save dates by state
+				if ($state == Ticket_Model::STATUS_NEW)
+				{
+					$ticket->planned_date = NULL;
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_PLANNED)
+				{
+					$ticket->planned_date = $planned_date;
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_IN_PROGRESS)
+				{
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_DONE)
+				{
+					$ticket->done_date = $done_date;
+				}
+				else
+				{
+					throw new Exception("Wrong ticket state.");
+				}
+
+				$ticket->user_id = $this->session->get('user_id');
+				$ticket->address_point_id = $address_point->id;
+				$ticket->comment = $form_data['comment'];
+				$ticket->type_id = $form_data['type_id'];
+				$ticket->member_id = $form_data['member_id'] == 0 ? NULL : $form_data['member_id'];
+				$ticket->status = $form_data['state'];
+				$ticket->priority = $form_data['priority'];
+				$ticket->duration = $form_data['duration'];
+				$ticket->name = $form_data['name'];
+				$ticket->phone = $form_data['phone'];
+				$ticket->email = $form_data['email'];
+
+				$ticket->save_throwable();
+
+				// Save assigned technicians
+				$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
+				
+				foreach ($techs as $user_id)
+				{
+					$user = new User_Model($user_id);
+					$ticket->add($user);
+				}
+
+				$ticket->save_throwable();
+
+				$ticket->transaction_commit();
+
+				status::success('New ticket was successfully added.');
+				$this->redirect('show_all');
+			}
+			catch (Exception $ex)
+			{
+				$ticket->transaction_rollback();
+				status::error('Error during adding new ticket.', $ex);
+			}
+		}
+
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('ticket_system/show_all', 'Tickets',
+						$this->acl_check_view('Accounts_Controller', 'invoices'))
+				->text('Add new ticket');
+
+		$view = new View('main');
+		$view->title = __('Add new ticket');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Add new ticket');
+		$view->content->form = $this->form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Edit ticket
+	 * 
+	 * @param integet $ticket_id 
+	 * @author Jakub Juračka
+	 */
+	public function edit($ticket_id)
+	{
+		// access rights
+		if (!$this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if (!$ticket->id || !$ticket_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		// Get members to dropdown
+		$arr_members = array
+		(
+			0 => '--- ' . __('Non-member') . ' ---'
+		) + ORM::factory('member')->select_list('id', 'name');
+
+		// towns with zip code and quarter
+		$arr_towns = array
+		(
+			NULL => '--- ' . __('Select town') . ' ---'
+		) + ORM::factory('town')->select_list_with_quater();
+
+		// countries
+		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
+
+		// streets
+		$arr_streets = array
+		(
+			NULL => '--- ' . __('Without street') . ' ---'
+		) + ORM::factory('street')->select_list('id', 'street');
+
+		$states = array
+		(
+			0 => '--- ' . __('Choose state') . ' ---'
+		) + array_map('__', Ticket_Model::get_all_ticket_states());
+
+		//Get assigned users
+		$assigned_users = array();
+		$temp_au = $ticket->get_assigned_users();
+
+		foreach ($temp_au as $record)
+		{
+			$assigned_users[] = $record->user_id;
+		}
+
+		// Get priorities
+		$priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+
+		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
+
+		// Get enum types
+		$enum_type_model = new Enum_type_Model();
+
+		/* Get users
+		 * For speed improvment are loaded only ...
+		 */
+		$user_model = new User_Model();
+		$users = $user_model->select_list_to_ticket();
+
+		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+		asort($types);
+
+		$form = new Forge('ticket_system/edit/' . $ticket_id);
+
+		$form->group('')
+				->label(__('Basic'));
+
+		$form->dropdown('type_id')
+				->label('Ticket type')
+				->options($types)
+				->selected($ticket->type_id);
+
+		$form->textarea('comment')
+				->label('Comment')
+				->value($ticket->comment);
+
+		$form->group('')
+				->label(__('Contact info'));
+
+		$form->dropdown('member_id')
+				->label('Member')
+				->options($arr_members)
+				->style('width:200px')
+				->selected($ticket->member_id);
+
+		$form->input('name')
+				->label('Name and surname')
+				->value($ticket->name);
+
+		if (!$address_point_server_active)
+		{
+			$form->dropdown('town_id')
+					->label('Town')
+					->rules('required')
+					->options($arr_towns)
+					->style('width:200px')
+					->add_button('towns')
+					->selected($ticket->address_point->town_id);
+
+			$form->dropdown('street_id')
+					->label('Street')
+					->options($arr_streets)
+					->style('width:200px')
+					->add_button('streets')
+					->selected($ticket->address_point->street_id);
+
+			$form->input('street_number')
+					->rules('length[1,50]')
+					->value($ticket->address_point->street_number);
+
+			$form->dropdown('country_id')
+					->label('Country')
+					->rules('required')
+					->options($arr_countries)
+					->style('width:200px')
+					->selected($ticket->address_point->country_id);
+		}
+		else
+		{
+			$form->dropdown('country_id')
+					->label('Country')
+					->rules('required')
+					->options($arr_countries)
+					->style('width:200px')
+					->selected($ticket->address_point->country_id);
+
+			$form->input('town')
+					->label('Town')
+					->rules('required')
+					->style('width:200px')
+					->value($ticket->address_point->town->town);
+
+			$form->input('district')
+					->label('District')
+					->rules('required')
+					->style('width:200px')
+					->value($ticket->address_point->town->quarter);
+
+			$form->input('street')
+					->label('Street')
+					->value($ticket->address_point->street->street);
+
+			$form->input('zip_code')
+					->label('Zip code')
+					->rules('required')
+					->value($ticket->address_point->town->zip_code);
+		}
+
+
+		$form->input('phone')
+				->label('phone')
+				->value($ticket->phone);
+
+		$form->input('email')
+				->label('email')
+				->value($ticket->email);
+
+
+		$form->group('')
+				->label(__('State info'));
+
+		$form->dropdown('state')
+				->label('State')
+				->options($states)
+				->rules('required')
+				->selected($ticket->status);
+
+		// Load planned date
+		$planned_date = self::check_datetime($ticket->planned_date);
+
+		// Load done date
+		$done_date = self::check_datetime($ticket->done_date);
+
+		// Load upper limit date
+		$upper_limit = strtotime($ticket->upper_limit_date);
+
+		if ($upper_limit < strtotime(date('Y/m/d')) || $ticket->upper_limit_date == '' || $ticket->upper_limit_date == NULL)
+		{
+			//Default upper limit +14 days from now
+			$default_upper_limit = strtotime(date('Y/m/d'));
+			$default_upper_limit = strtotime('+14 days', $default_upper_limit);
+
+			$upper_limit = $default_upper_limit;
+		}
+
+		$form->datetime('planned_date')
+				->label('Planned for')
+				->value($planned_date);
+
+		$form->datetime('done_date')
+				->label('Date of completion')
+				->value($done_date);
+
+		$form->input('duration')
+				->label(__('Duration of work') . ' [h]')
+				->rules('valid_numeric')
+				->value($ticket->duration);
+
+		$form->date('upper_limit_date')
+				->label('Finish by')
+				->years(date("Y"))
+				->months(date("m"))
+				->days(date("d"))
+				->value($upper_limit);
+
+		$form->dropdown('priority')
+				->label('Priority')
+				->options($priorities)
+				->selected($ticket->priority);
+
+		$form->group('')
+				->label(__('Assigned technicians'));
+
+		$form->dropdown('assigned_users[]')
+				->label('Users')
+				->options($users)
+				->selected($assigned_users)
+				->multiple('multiple')
+				->size(12);
+
+		$form->submit('Edit');
+
+		//if form is validated
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$match = array();
+
+			$state = $form_data['state'];
+			
+			// Get planned datetime
+			$planned_date = date("Y-m-d H:i:s", $form_data['planned_date']);
+
+			// Get upper limit date
+			$upper_limit_date = date("Y-m-d", $form_data['upper_limit_date']);
+
+			// Get datetime of done work
+			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
+			
+			// validate address
+			if ($address_point_server_active &&
+					(
+					!Address_points_Controller::is_address_point_valid(
+							$form_data['country_id'],
+							$form_data['town'],
+							$form_data['district'],
+							$form_data['street'],
+							$form_data['zip_code']
+					) ||
+					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
+					))
+			{
+				$form->street->add_error('required', __('Invalid address point.'));
+			}
+
+			// street
+			if ($address_point_server_active)
+			{
+				$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+
+				$number = $match[0];
+			}
+
+			try
+			{
+				$ticket->transaction_start();
+
+				$address_point_model = new Address_point_Model();
+
+				if ($address_point_server_active)
+				{
+					$t = new Town_Model();
+					$s = new Street_Model();
+					$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
+					$s_id = $s->get_street($street, $t_id)->id;
+
+					$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
+				}
+				else
+				{
+					$address_point = $address_point_model->get_address_point(
+							$form_data['country_id'], $form_data['town_id'],
+							$form_data['street_id'], $form_data['street_number']
+					);
+				}
+
+				// add address point if there is no such
+				if (!$address_point->id)
+				{
+					$address_point->save_throwable();
+				}
+				
+				// Save dates by state
+				if ($state == Ticket_Model::STATUS_NEW)
+				{
+					$ticket->planned_date = NULL;
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_PLANNED)
+				{
+					$ticket->planned_date = $planned_date;
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_IN_PROGRESS)
+				{
+					$ticket->done_date = NULL;
+					$ticket->upper_limit_date = $upper_limit_date;
+				}
+				else if ($state == Ticket_Model::STATUS_DONE)
+				{
+					$ticket->done_date = $done_date;
+				}
+				else
+				{
+					throw new Exception("Wrong ticket state.");
+				}
+
+				$ticket->address_point_id = $address_point->id;
+				$ticket->comment = $form_data['comment'];
+				$ticket->type_id = $form_data['type_id'];
+				$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
+				$ticket->name = $form_data['name'];
+				$ticket->status = $form_data['state'];
+				$ticket->priority = $form_data['priority'];
+				$ticket->duration = $form_data['duration'];
+				$ticket->phone = $form_data['phone'];
+				$ticket->email = $form_data['email'];
+
+				// Get changes and save
+				$ticket_changes = $ticket->get_ticket_changes();
+				
+				if(count($ticket_changes))
+				{
+					$ticket_changes_model = new Tickets_change_Model();
+					$ticket_changes_model->ticket_id = $ticket->id;
+					$ticket_changes_model->user_id = $this->session->get('user_id');
+
+					$ticket_changes_model->save_throwable();
+
+					// Save changes detail
+					foreach($ticket_changes as $attr => $values)
+					{
+						$ticket_change_detail = new Tickets_changes_detail_Model();
+
+						$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+						$ticket_change_detail->attribute = $attr;
+						$ticket_change_detail->old_value = $values['old'];
+						$ticket_change_detail->new_value = $values['new'];
+
+						$ticket_change_detail->save_throwable();
+					}
+				}
+				
+				$ticket->save_throwable();
+
+				// Delete old and save new assigned technicians
+				$ticket->delete_assigned_technicians();
+
+				$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
+
+				foreach ($techs as $user_id)
+				{
+					$user = new User_Model($user_id);
+					$ticket->add($user);
+				}
+
+				$ticket->save_throwable();
+
+				$ticket->transaction_commit();
+
+				status::success('Ticket was successfully edited.');
+				
+				$this->redirect('ticket_system/show/', $ticket->id);
+			}
+			catch (Exception $ex)
+			{
+				$ticket->transaction_rollback();
+				status::error('Error during editing the ticket.', $ex);
+			}
+		}
+
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('ticket_system/show_all', 'Tickets',
+						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->text(__('Edit ticket') . " ($ticket->id)");
+
+		$view = new View('main');
+		$view->title = __('Edit ticket');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Edit ticket');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Helper for checking datetime validity
+	 * 
+	 * @param string $datetime
+	 * @return timestamp
+	 */
+	private static function check_datetime($datetime)
+	{
+		if ($datetime == '' || $datetime == NULL)
+		{
+			return strtotime('now');
+		}
+		else
+		{
+			return strtotime($datetime);
+		}
+	}
+
+	/**
+	 * Shows ticket detail
+	 * 
+	 * @param integer $id
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param integer $page
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function show($id, $limit_results = 10, $order_by = 'create_date',
+			$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
+	{
+		// access rights
+		if (!$this->acl_check_view(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+		
+		$ticket = new Ticket_Model($id);
+
+		if (!$id || !$ticket->id)
+		{
+			Controller::Error(RECORD);
+		}
+
+		$comment_model = new Tickets_comment_Model();
+		
+		$total = $comment_model->count_comments_changes_by_ticket($ticket->id);
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total)
+		{
+			$sql_offset = 0;
+		}
+		
+		// Get comments and ticket changes
+		$comments_changes = $comment_model->get_comments_changes_by_ticket(
+				$ticket->id, $sql_offset, $limit_results,
+				$order_by, $order_by_direction);
+		
+
+		// Address point to string
+		$ap = $ticket->address_point;
+		$address = $ap->street->street ? $ap->street->street : $ap->town->quarter;
+		$address .= ' ' . $ap->street_number . ', ';
+		$address .= $ap->town->town . ', ' . $ap->town->zip_code;
+
+		// Get enum priority
+		$priority = __($ticket->get_ticket_priority());
+
+		// Get assigned technicians
+		$assigned_technicians = $ticket->get_assigned_users();
+
+		$assigned_techs = new Grid('ticket_system', null, array
+		(
+			'separator' => '<br /><br />',
+			'use_paginator' => false,
+			'use_selector' => false
+		));
+
+		$assigned_techs->field('id')
+				->label('ID');
+
+		$assigned_techs->field('fullname')
+				->label('Name');
+
+		$assigned_techs->datasource($assigned_technicians);
+
+		// Check gps
+		if ($ticket->address_point->gps != NULL)
+		{
+			$gps_result = RM::factory('address_point')->get_gps_coordinates(
+					$ticket->address_point->id
+			);
+
+			if (!empty($gps_result))
+			{
+				$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+			}
+		}
+
+		// Comments and changes grid
+		$comments_grid = new Grid('ticket_system/show', null, array
+		(
+			'use_paginator' => true,
+			'use_selector' => false,
+			'current' => $limit_results,
+			'base_url' => Config::get('lang') . '/ticket_system/show/' . $ticket->id . '/'
+						. $limit_results . '/' . $order_by . '/' . $order_by_direction,
+			'uri_segment' => 'page',
+			'total_items' => $total,
+			'items_per_page' => $limit_results,
+			'style' => 'classic',
+			'order_by' => $order_by,
+			'order_by_direction' => $order_by_direction,
+			'limit_results' => $limit_results,
+			'variables' => $ticket->id . '/',
+			'url_array_ofset' => 1
+		));
+
+		$comments_grid->field('id')
+				->label('ID');
+		
+		$comments_grid->field('type')
+				->label('Type');
+		
+		$comments_grid->callback_field('user_id')
+				->label('Added by')
+				->callback('callback::user_field');
+
+		$comments_grid->field('comment')
+				->label('Value');
+
+		$comments_grid->callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+
+		$comments_grid->datasource($comments_changes);
+
+
+		// query for GMaps
+		if (empty($gps))
+		{
+			$map_query = $address;
+		}
+		else
+		{
+			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
+		}
+
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('ticket_system/show_all', 'Tickets',
+						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->text(__('Ticket') . " $ticket->id");
+
+		$view = new View('main');
+		$view->title = __('Show ticket');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('ticket_system/show');
+		$view->content->headline = __('Show ticket');
+		$view->content->ticket = $ticket;
+		$view->content->priority = $priority;
+		$view->content->comments = $comments_grid;
+		$view->content->assigned_technicians = $assigned_techs;
+		$view->content->map_query = $map_query;
+		$view->render(TRUE);
+	}
+}

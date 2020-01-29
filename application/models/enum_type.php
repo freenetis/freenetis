@@ -33,6 +33,7 @@ class Enum_type_Model extends ORM
 	const USER_TYPE_ID				= 3;
 	const CONTACT_TYPE_ID			= 4;
 	const FEE_TYPE_ID				= 6;
+        
 	// types for devices
 	const MODE_TYPE_ID				= 8;
 	const NORM_TYPE_ID				= 9;
@@ -45,7 +46,10 @@ class Enum_type_Model extends ORM
 	const REDIRECT_DESTINATION_ID	= 14;
 	const REDIRECT_ACTION_ID			= 15;
 	// types for bacup
-	const BACUP_ID					= 16;
+	const BACUP_ID                                  = 16;
+        
+        // type for ticket
+	const TICKET_TYPE_ID                                  = 20;
 	/* <== enum types names */
 	
 	const READ_ONLY					= 1;
@@ -105,6 +109,7 @@ class Enum_type_Model extends ORM
 		
 		$type = $this->where('id', $type_id)->find();
 		$translation_model = new Translation_Model();
+		
 		return $translation_model->get_translation($type->value);
 	}
 	

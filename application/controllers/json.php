@@ -1205,6 +1205,70 @@ class Json_Controller extends Controller
 		
 		echo json_encode($arr_members);
 	}
+        
+        
+        /**
+	 * Returns member detail by ID
+	 * 
+         * @param integer $id
+         * 
+	 * @author Jakub Juračka
+	 */
+	public function get_member_detail()
+	{
+                $id = (int) $this->input->get('id');
+            
+		if(!$id)
+                {
+                        echo json_encode(array());
+                        return;
+                }
+                
+                $member = new Member_Model($id);
+                
+                if(!$member->id)
+                {
+                        echo json_encode(array());
+                        return;
+                }
+                
+                $us_cont_model = new Users_contacts_Model();
+                
+                $phones = $emails = array();
+                
+                $phones_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE);
+                $emails_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE);
+                
+                foreach($phones_db as $phone)
+                {
+                        $phones[] = $phone->value;
+                }
+                
+                foreach($emails_db as $email)
+                {
+                        $emails[] = $email->value;
+                }
+                
+                $phones = array_unique($phones);
+                $emails = array_unique($emails);
+                
+                $data = array
+                (
+                        'id'            => $member->id,
+                        'name'          => $member->name,
+                        'street_id'     => $member->address_point->street_id,
+                        'street'        => $member->address_point->street->street,
+                        'street_number' => $member->address_point->street_number,
+                        'town_id'       => $member->address_point->town_id,
+                        'town'          => $member->address_point->town->town,
+                        'quarter'       => $member->address_point->town->quarter,
+                        'zip_code'      => $member->address_point->town->zip_code,
+                        'phones'        => $phones,
+                        'emails'        => $emails
+                );
+                
+                echo json_encode($data);
+	}
 	
 	/**
 	 * Returns all devices of member in JSON format

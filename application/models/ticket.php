@@ -1,0 +1,591 @@
+<?php
+
+defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ * 
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ * 
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ * 
+ */
+
+/**
+ * Ticket model. 
+ * 
+ * @author Jakub Juračka
+ * 
+ * @package Model
+ * 
+ * @property integer $id
+ * @property integer $user_id
+ * @property integer $member_id
+ * @property integer $address_point_id
+ * @property integer $type_id
+ * @property string $name
+ * @property string $email
+ * @property string $phone
+ * @property text $comment
+ * @property float $duration
+ * @property integer $status
+ * @property integer $priority
+ * @property datetime $planned_date
+ * @property datetime $done_date
+ * @property datetime $upper_limit_date
+ * @property datetime $create_date
+ * @property Address_point_Model $address_point
+ * @property Member_Model $member
+ * @property User_Model $user
+ */
+class Ticket_Model extends ORM
+{
+
+	/** Ticket status: NEW */
+	const STATUS_NEW = 1;
+
+	/** Ticket status: ESTIMATED */
+	const STATUS_PLANNED = 2;
+
+	/** Ticket status: IN PROGRESS */
+	const STATUS_IN_PROGRESS = 3;
+	
+	/** Ticket status: DONE */
+	const STATUS_DONE = 4;
+
+	
+	
+	/** Ticket priority low */
+	const PRIORITY_LOW = 1;
+
+	/** Ticket priority medium */
+	const PRIORITY_MEDIUM = 2;
+
+	/** Ticket priority high */
+	const PRIORITY_HIGH = 3;
+
+	
+	
+	private static $enum_states = array
+	(
+		self::STATUS_NEW => 'New',
+		self::STATUS_PLANNED => 'Planned',
+		self::STATUS_IN_PROGRESS => 'In progress',
+		self::STATUS_DONE => 'Done'
+	);
+	
+	private static $enum_priorities = array
+	(
+		self::PRIORITY_LOW => 'Low',
+		self::PRIORITY_MEDIUM => 'Medium priority',
+		self::PRIORITY_HIGH => 'High'
+	);
+	
+	private static $enum_attributes = array
+	(
+		'member_id'			=> 'Member',
+		'address_point_id'	=> 'Address point',
+		'type_id'			=> 'Type',
+		'name'				=> 'Name',
+		'phone'				=> 'Phone',
+		'email'				=> 'Email',
+		'comment'			=> 'Comment',
+		'duration'			=> 'Duration',
+		'status'			=> 'Status',
+		'priority'			=> 'Priority',
+		'planned_date'		=> 'Planned',
+		'done_date'			=> 'Date of completion',
+		'upper_limit_date'	=> 'Finish by',
+		'create_date'		=> 'Created'
+	);
+	
+	private static $attributes_callbacks = array
+	(
+		'type_id' => 'self::get_ticket_type',
+		'status' => 'self::get_ticket_state',
+		'priority' => 'self::get_ticket_priority',
+		'member_id'	=> 'self::callback_member',
+		'address_point_id'	=> 'self::callback_address_point'
+	);
+	
+	protected $has_many = array
+	(
+		'users'
+	);
+	
+	protected $belongs_to = array
+	(
+		'user', 
+		'address_point', 
+		'member'
+	);
+	
+	protected $has_and_belongs_to_many = array
+	(
+		'tickets_users' => 'users'
+	);
+
+	
+	/**
+	 * Function gets list of all tickets from database.
+	 * 
+	 * !!!!!! SECURITY WARNING !!!!!!
+	 * Be careful when you using this method, param $filter_sql is unprotected
+	 * for SQL injections, security should be made at controller site using
+	 * Filter_form class.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * 
+	 * @param integer $sql_offset starting row
+	 * @param integer $limit_results number of rows
+	 * @param string $order_by sorting column
+	 * @param string $order_by_direction sorting direction
+	 * @param string $filter_sql 
+	 * @return Mysql_Result
+	 */
+	public function get_all_tickets($sql_offset = 0, $limit_results = 50,
+			$order_by = 'id', $order_by_direction = 'asc', $filter_sql = '')
+	{
+		$where = '';
+		
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+
+		return $this->db->query("
+			SELECT t.*
+			FROM
+				(
+				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
+					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				LEFT JOIN address_points ap ON t.address_point_id = ap.id
+				LEFT JOIN towns tn ON tn.id = ap.town_id
+				LEFT JOIN streets s ON s.id = ap.street_id
+				LEFT JOIN users u ON u.id = t.user_id
+				) as t
+			$where
+			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date ASC, upper_limit_date ASC
+			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
+			);
+	}
+	
+	/**
+	 * Returns all tickets assigned to the member
+	 * 
+	 * @param integer $member_id
+	 * @param integer $sql_offset
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @return Mysql_Result
+	 */
+	public function get_all_member_tickets($member_id, $sql_offset = 0, $limit_results = 25,
+			$order_by = 'id', $order_by_direction = 'asc', $filter_sql = '')
+	{
+		$where = '';
+		
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql AND t.member_id = ?";
+		}
+		else
+		{
+			$where = "WHERE t.member_id = ?";
+		}
+		
+		return $this->db->query("
+			SELECT t.*
+			FROM
+				(
+				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, DATE(t.create_date) as filter_create_date,
+					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date, t.name as member_name,
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				LEFT JOIN address_points ap ON t.address_point_id = ap.id
+				LEFT JOIN towns tn ON tn.id = ap.town_id
+				LEFT JOIN streets s ON s.id = ap.street_id
+				LEFT JOIN users u ON u.id = t.user_id
+				) as t
+			$where
+			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
+			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
+			, array($member_id));
+	}
+
+	
+	/**
+	 * Function for counting all tickets
+	 * 
+	 * @param integer $member_id
+	 * 
+	 * @return integer
+	 */
+	public function count_all_member_tickets($member_id, $filter_sql = '')
+	{
+		$where = '';
+		
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql AND t.member_id = ?";
+		}
+		else
+		{
+			$where = "WHERE member_id = ?";
+		}
+		
+		return $this->db->query("
+			SELECT COUNT(*) count
+				FROM
+					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
+						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
+					FROM tickets t
+					LEFT JOIN members m ON m.id = t.member_id
+					LEFT JOIN address_points ap ON t.address_point_id = ap.id
+					LEFT JOIN towns tn ON tn.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					) as t
+			$where
+			", array($member_id))->current()->count;
+	}
+	
+	
+	/**
+	 * Function for counting all tickets
+	 * 
+	 * @param string $filter_sql 
+	 * 
+	 * @return integer
+	 */
+	public function count_all_tickets($filter_sql = '')
+	{
+		$where = '';
+
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+
+		return $this->db->query("
+				SELECT COUNT(*) count
+				FROM
+					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
+						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
+					FROM tickets t
+					LEFT JOIN members m ON m.id = t.member_id
+					LEFT JOIN address_points ap ON t.address_point_id = ap.id
+					LEFT JOIN towns tn ON tn.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					) as t
+				$where
+				")->current()->count;
+	}
+	
+	
+	/**
+	 * Returns all tickets assigned to the member
+	 * 
+	 * @param integer $limit 
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function get_tickets_by_member($member_id, $limit = NULL)
+	{
+		if($limit)
+		{
+			$limit = intval($limit);
+		}
+		
+		return $this->where('member_id', $member_id)->orderby('create_date', "DESC")->find_all($limit);
+	}
+
+	/**
+	 * Gets users (technicians) assigned to the ticket
+	 * 
+	 * @param integer $ticket_id
+	 * @return Mysql_Result
+	 */
+	public function get_assigned_users($ticket_id = null)
+	{
+		if ($ticket_id == NULL && !$this->id)
+		{
+			return NULL;
+		}
+
+		if ($ticket_id == NULL)
+		{
+			$ticket_id = $this->id;
+		}
+
+		return $this->db->query('
+				SELECT tu.user_id, u.*, CONCAT(u.name, " ", u.surname) as fullname
+				FROM tickets_users tu
+				JOIN users u ON u.id = tu.user_id
+				WHERE ticket_id = ?
+				', array($ticket_id));
+	}
+	
+	/**
+	 * Returns all enum attributes
+	 * 
+	 * @return array
+	 */
+	public static function get_enum_attributes()
+	{
+		return self::$enum_attributes;
+	}
+
+	/**
+	 * Gets comments assigned to the ticket
+	 * 
+	 * @param type $ticket_id
+	 * @param type $limit
+	 * @param type $order_by
+	 * @param string $order_direction
+	 * @return Mysql_Result
+	 */
+	public function get_comments($ticket_id = NULL, $limit = 0, $order_by = 'create_date', $order_direction = 'DESC')
+	{
+		if ($ticket_id == NULL && !$this->id)
+		{
+			return NULL;
+		}
+
+		if ($ticket_id == NULL)
+		{
+			$ticket_id = $this->id;
+		}
+
+		$limit_sql = '';
+
+		if ($limit)
+		{
+			$limit_sql = 'LIMIT ' . $limit;
+		}
+
+		if ($order_direction !== 'ASC')
+		{
+			$order_direction = 'DESC';
+		}
+
+		return $this->db->query("
+				SELECT tu.*, CONCAT(u.name, ' ', u.surname) as user_name
+				FROM tickets_comments tu
+				JOIN users u ON u.id = tu.user_id
+				WHERE tu.ticket_id = ?
+				ORDER BY $order_by $order_direction
+				$limit_sql
+				", array($ticket_id));
+	}
+
+	/**
+	 * Deletes all assigned technicians
+	 * 
+	 * @param integer $ticket_id
+	 * @return boolean
+	 */
+	public function delete_assigned_technicians($ticket_id = NULL)
+	{
+		if ($ticket_id == NULL && !$this->id)
+		{
+			return FALSE;
+		}
+
+		if ($ticket_id == NULL)
+		{
+			$ticket_id = $this->id;
+		}
+
+		$this->db->query('
+				DELETE FROM tickets_users
+				WHERE ticket_id = ?
+				', array($ticket_id));
+
+		return TRUE;
+	}
+
+	/**
+	 * Returns ticket state
+	 * 
+	 * @param integer $state_id
+	 * @return string
+	 */
+	public static function get_ticket_state($state_id = null)
+	{
+		if ($state_id == null && !$this->status)
+		{
+			return null;
+		}
+
+		if ($state_id == null)
+		{
+			return self::$enum_states[$this->status];
+		}
+
+		return self::$enum_states[$state_id];
+	}
+
+	/**
+	 * Returns all ticket states
+	 * 
+	 * @return array
+	 */
+	public static function get_all_ticket_states()
+	{
+		return self::$enum_states;
+	}
+
+	/**
+	 * Returns ticket priority
+	 * 
+	 * @param integer $id
+	 * 
+	 * @return string
+	 */
+	public function get_ticket_priority($id = null)
+	{
+		if ($id == null && !$this->priority)
+		{
+			return null;
+		}
+
+		if ($id == null)
+		{
+			return self::$enum_priorities[$this->priority];
+		}
+
+		return self::$enum_priorities[$id];
+	}
+
+	/**
+	 * Returns all ticket priorities
+	 * 
+	 * @return array
+	 */
+	public static function get_all_ticket_priorities()
+	{
+		return self::$enum_priorities;
+	}
+	
+	
+	/**
+	 * Gets ticket changes comparing old x new values
+	 * and adding different values to array
+	 * 
+	 * @return array
+	 */
+	public function get_ticket_changes()
+	{
+		if(!$this->id)
+		{
+			return array();
+		}
+		
+		$old = new Ticket_Model($this->id);
+		
+		$changes = array();
+		
+		foreach($this->table_columns as $key => $value)
+		{	
+			if($this->$key !== $old->$key)
+			{
+				$changes[$key] = array
+				(
+					'old' => $old->$key,
+					'new' => $this->$key
+				);
+			}
+		}
+		
+		return $changes;
+	}
+	
+	/**
+	 * Returns enum ticket type
+	 * 
+	 * @param integer $type_id
+	 * @return string
+	 */
+	public static function get_ticket_type($type_id)
+	{
+		$enum = new Enum_type_Model();
+		
+		return $enum->get_value($type_id);
+	}
+	
+	/**
+	 * Callback for creating anchor from member_id
+	 * Used during creating ticket comment from ticket changes
+	 * 
+	 * @param integer $member_id
+	 * @return HTML anchor
+	 */
+	private static function callback_member($member_id)
+	{
+		$member = new Member_Model($member_id);
+		
+		if(!$member->id)
+		{
+			return $member_id;
+		}
+		
+		return html::anchor('members/show/' . $member->id, $member->name, array('target' => '_blank'));
+	}
+	
+	/**
+	 * Callback for creating anchor from address_point_id
+	 * Used during creating ticket comment from ticket changes
+	 * 
+	 * @param integer $ap_id
+	 * @return HTML anchor
+	 */
+	private static function callback_address_point($ap_id)
+	{
+		$ap = new Address_point_Model($ap_id);
+		
+		if(!$ap->id)
+		{
+			return $ap;
+		}
+		
+		$ap_shortcut = $ap->street->street != '' ? $ap->street->street : $ap->town->quarter;
+		$ap_shortcut .= ' ' . $ap->street_number . ', ' . $ap->town->town;
+		
+		return html::anchor('address_points/show/' . $ap->id, $ap_shortcut, array('class' => 'popup_link'));
+	}
+	
+	/** 
+	 * 
+	 * @param string $attr
+	 * @param $value
+	 * @return string
+	 */
+	public static function call_attribute_callback($attr, $value)
+	{
+		if(!array_key_exists($attr, self::$attributes_callbacks))
+		{
+			return $value;
+		}
+		
+		$result = call_user_func(self::$attributes_callbacks[$attr], $value);
+		
+		//Translate if $result DOESNT contain HTML entities
+		if($result == strip_tags($result))
+		{
+			return __($result);
+		}
+		
+		return $result;
+	}
+}

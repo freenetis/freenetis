@@ -943,7 +943,25 @@ class Controller extends Controller_Core
 				'users/show_all', __('Users'),
 				'users');
 		}
+                
+		/**************************     TICKET SYSTEM      *****************/
 
+		if(Settings::get('ticket_system_enabled') &&
+				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			$menu->addGroup('ticket', __('Ticket system'));
+
+			// List of all tickets
+			$menu->addItem(
+				'ticket_system/show_all/',
+				__('Tickets'), 'ticket',
+				array
+				(
+					'count' => $pm->count_unfinished_tickets(),
+					'color' => 'red'
+				));
+		}
+		
 		/**************************     FINANCES      *****************/
 
 		$menu->addGroup('transfer', __('Finances'));

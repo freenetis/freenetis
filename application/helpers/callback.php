@@ -2355,6 +2355,144 @@ class callback
 		else
 			echo $item->sender;
 	}
+        
+        /**
+	 * Callback field for member name. Leaves blank name if needed.
+	 * 
+	 * @author Jiri Svitak
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function ticket_member_field($item, $name)
+	{
+		if ($item->member_id)
+		{
+			echo html::anchor("members/show/$item->member_id", $item->$name);
+		}
+		else
+		{
+			echo $item->$name;
+		}
+	}
+        
+        
+        /**
+	 * Callback function to print priority of ticket
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name 
+	 */
+	public static function ticket_priority_field ($item, $name)
+	{
+		$id_priority = $item->$name;
+
+		$ticket_model = new Ticket_Model();
+
+		$priority = $ticket_model->get_ticket_priority($id_priority);
+
+		if($id_priority == Ticket_Model::PRIORITY_HIGH)
+		{
+				echo '<span style="color: #f00;">' . __($priority) . '</span>';
+		}
+		elseif($id_priority == Ticket_Model::PRIORITY_MEDIUM)
+		{
+				echo '<span style="color: #c9bc00;">' . __($priority) . '</span>';
+		}
+		else
+		{
+				echo '<span>' . __($priority) . '</span>';
+		}
+	}
+        
+        /**
+	 * Callback function to print status of ticket
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name 
+	 */
+	public static function ticket_status_field ($item, $name)
+	{
+                $id_state = $item->$name;
+                
+                $ticket_model = new Ticket_Model();
+
+                $state = $ticket_model->get_ticket_state($id_state);
+
+                switch($id_state)
+                {
+                    case Ticket_Model::STATUS_NEW:
+                        echo '<span style="color: #000">' . __($state) . '</span>';
+                        break;
+
+                    case Ticket_Model::STATUS_PLANNED:
+                        echo '<span style="color: #005cf0">' . __($state) . '</span>';
+                        break;
+
+                    case Ticket_Model::STATUS_IN_PROGRESS:
+                        echo '<span style="color: #f00">' . __($state) . '</span>';
+                        break;
+					
+                    case Ticket_Model::STATUS_DONE:
+                        echo '<span style="color: #009c29">' . __($state) . '</span>';
+                        break;
+
+                    default:
+                        echo($id_state);
+                        break;
+                }
+	}
+        
+    /**
+	 * Callback function to print type of ticket
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name 
+	 */
+	public static function ticket_type_field ($item, $name)
+	{
+		$enum_model = new Enum_type_Model();
+		echo $enum_model->get_value($item->$name);
+	}
+        
+    /**
+	 * Callback function to show colored datetime in human format
+	 * 
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function ticket_upper_limit_datetime($item, $name)
+	{
+		if($item->status == Ticket_Model::STATUS_DONE)
+		{
+			echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
+			return;
+		}
+	
+		$secToDaysMultiply = 60*60*24;
+
+		$current = strtotime("now");
+		$datetime = strtotime($item->$name);
+		$diff = $datetime - $current;
+		
+		$days = (int) ($diff / $secToDaysMultiply);
+
+		if($days < 3)
+		{
+			echo '<span style="color: #f00">' . date::pretty($item->$name).' '.date::pretty_time($item->$name) . '</span>';
+		}
+		elseif($days >= 0 && $days <= 7)
+		{
+			echo '<span style="color: #c9bc00">' . date::pretty($item->$name).' '.date::pretty_time($item->$name) . '</span>';
+		}
+		else
+		{
+			echo '<span style="color: #009c29">' . date::pretty($item->$name).' '.date::pretty_time($item->$name) . '</span>';
+		}
+	}
 
 	/**
 	 * Callback for traffic field

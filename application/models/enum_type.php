@@ -45,11 +45,11 @@ class Enum_type_Model extends ORM
 	const REDIRECT_DURATION_ID		= 13;
 	const REDIRECT_DESTINATION_ID	= 14;
 	const REDIRECT_ACTION_ID			= 15;
-	// types for bacup
+	// types for backup
 	const BACUP_ID                                  = 16;
         
-        // type for ticket
-	const TICKET_TYPE_ID                                  = 20;
+	// type for ticket
+	const TICKET_TYPE_ID                                  = 17;
 	/* <== enum types names */
 	
 	const READ_ONLY					= 1;

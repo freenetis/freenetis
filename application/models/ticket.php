@@ -24,13 +24,13 @@ defined('SYSPATH') or die('No direct script access.');
  * @property integer $user_id
  * @property integer $member_id
  * @property integer $address_point_id
- * @property integer $type_id
+ * @property integer $type
  * @property string $name
  * @property string $email
  * @property string $phone
  * @property text $comment
  * @property float $duration
- * @property integer $status
+ * @property integer $state
  * @property integer $priority
  * @property datetime $planned_date
  * @property datetime $done_date
@@ -43,17 +43,17 @@ defined('SYSPATH') or die('No direct script access.');
 class Ticket_Model extends ORM
 {
 
-	/** Ticket status: NEW */
-	const STATUS_NEW = 1;
+	/** Ticket state: NEW */
+	const STATE_NEW = 1;
 
-	/** Ticket status: ESTIMATED */
-	const STATUS_PLANNED = 2;
+	/** Ticket state: ESTIMATED */
+	const STATE_PLANNED = 2;
 
-	/** Ticket status: IN PROGRESS */
-	const STATUS_IN_PROGRESS = 3;
+	/** Ticket state: IN PROGRESS */
+	const STATE_IN_PROGRESS = 3;
 	
-	/** Ticket status: DONE */
-	const STATUS_DONE = 4;
+	/** Ticket state: DONE */
+	const STATE_DONE = 4;
 
 	
 	
@@ -70,10 +70,10 @@ class Ticket_Model extends ORM
 	
 	private static $enum_states = array
 	(
-		self::STATUS_NEW => 'New',
-		self::STATUS_PLANNED => 'Planned',
-		self::STATUS_IN_PROGRESS => 'In progress',
-		self::STATUS_DONE => 'Done'
+		self::STATE_NEW => 'New',
+		self::STATE_PLANNED => 'Planned',
+		self::STATE_IN_PROGRESS => 'In progress',
+		self::STATE_DONE => 'Done'
 	);
 	
 	private static $enum_priorities = array
@@ -93,7 +93,7 @@ class Ticket_Model extends ORM
 		'email'				=> 'Email',
 		'comment'			=> 'Comment',
 		'duration'			=> 'Duration',
-		'status'			=> 'Status',
+		'state'				=> 'State',
 		'priority'			=> 'Priority',
 		'planned_date'		=> 'Planned',
 		'done_date'			=> 'Date of completion',
@@ -104,7 +104,7 @@ class Ticket_Model extends ORM
 	private static $attributes_callbacks = array
 	(
 		'type_id' => 'self::get_ticket_type',
-		'status' => 'self::get_ticket_state',
+		'state' => 'self::get_ticket_state',
 		'priority' => 'self::get_ticket_priority',
 		'member_id'	=> 'self::callback_member',
 		'address_point_id'	=> 'self::callback_address_point'
@@ -329,7 +329,7 @@ class Ticket_Model extends ORM
 		}
 
 		return $this->db->query('
-				SELECT tu.user_id, u.*, CONCAT(u.name, " ", u.surname) as fullname
+				SELECT tu.user_id, CONCAT(u.name, " ", u.surname) as name
 				FROM tickets_users tu
 				JOIN users u ON u.id = tu.user_id
 				WHERE ticket_id = ?
@@ -374,7 +374,7 @@ class Ticket_Model extends ORM
 			$limit_sql = 'LIMIT ' . $limit;
 		}
 
-		if ($order_direction !== 'ASC')
+		if (strtolower($order_direction) !== 'asc')
 		{
 			$order_direction = 'DESC';
 		}
@@ -423,14 +423,14 @@ class Ticket_Model extends ORM
 	 */
 	public static function get_ticket_state($state_id = null)
 	{
-		if ($state_id == null && !$this->status)
+		if ($state_id == null && !$this->state)
 		{
 			return null;
 		}
 
 		if ($state_id == null)
 		{
-			return self::$enum_states[$this->status];
+			return self::$enum_states[$this->state];
 		}
 
 		return self::$enum_states[$state_id];

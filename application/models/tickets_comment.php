@@ -12,8 +12,7 @@
  */
 
 /**
- * Ticket messages model.
- * Contains function for autocommenting - used for logging changes at ticket 
+ * Ticket comment model.
  * 
  * @package Model
  * 

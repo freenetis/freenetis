@@ -45,10 +45,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
         
 	$('#state').change(function (){
 			var id = $(this).val();
-			var STATUS_NEW = <?= Ticket_Model::STATUS_NEW?>;
-			var STATUS_PLANNED = <?= Ticket_Model::STATUS_PLANNED?>;
-			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATUS_IN_PROGRESS?>;
-			var STATUS_DONE = <?= Ticket_Model::STATUS_DONE?>;
+			var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
+			var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
+			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
+			var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
 
 			if(id == 0)
 			{

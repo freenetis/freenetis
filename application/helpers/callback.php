@@ -2406,13 +2406,13 @@ class callback
 	}
         
         /**
-	 * Callback function to print status of ticket
+	 * Callback function to print state of ticket
 	 * 
 	 * @author Jakub Juračka
 	 * @param type $item
 	 * @param type $name 
 	 */
-	public static function ticket_status_field ($item, $name)
+	public static function ticket_state_field ($item, $name)
 	{
                 $id_state = $item->$name;
                 
@@ -2422,19 +2422,19 @@ class callback
 
                 switch($id_state)
                 {
-                    case Ticket_Model::STATUS_NEW:
+                    case Ticket_Model::STATE_NEW:
                         echo '<span style="color: #000">' . __($state) . '</span>';
                         break;
 
-                    case Ticket_Model::STATUS_PLANNED:
+                    case Ticket_Model::STATE_PLANNED:
                         echo '<span style="color: #005cf0">' . __($state) . '</span>';
                         break;
 
-                    case Ticket_Model::STATUS_IN_PROGRESS:
+                    case Ticket_Model::STATE_IN_PROGRESS:
                         echo '<span style="color: #f00">' . __($state) . '</span>';
                         break;
 					
-                    case Ticket_Model::STATUS_DONE:
+                    case Ticket_Model::STATE_DONE:
                         echo '<span style="color: #009c29">' . __($state) . '</span>';
                         break;
 
@@ -2466,7 +2466,7 @@ class callback
 	 */
 	public static function ticket_upper_limit_datetime($item, $name)
 	{
-		if($item->status == Ticket_Model::STATUS_DONE)
+		if($item->state == Ticket_Model::STATE_DONE)
 		{
 			echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
 			return;

@@ -13,19 +13,19 @@
 	</tr>
         <tr>
 		<th><?php echo __('State') ?></th>
-                <td><?php echo callback::ticket_status_field($ticket, 'status') ?></td>
+                <td><?php echo callback::ticket_state_field($ticket, 'state') ?></td>
 	</tr>
-        <tr>
+	<tr>
 		<th><?php echo __('Priority') ?></th>
-                <?php if($ticket->priority === Ticket_Model::PRIORITY_HIGH) : ?>
-                <td><b style="color: red;"><?php echo $priority ?></b></td>
-                <?php else : ?>
-                <td><b><?php echo $priority ?></b></td>
-                <?php endif ?>
+		<?php if($ticket->priority === Ticket_Model::PRIORITY_HIGH) : ?>
+		<td><b style="color: red;"><?php echo $priority ?></b></td>
+		<?php else : ?>
+		<td><b><?php echo $priority ?></b></td>
+		<?php endif ?>
 	</tr>
-        <tr>
+	<tr>
 		<th><?php echo __('Type') ?></th>
-                <td><b><?php echo callback::ticket_type_field($ticket, 'type_id') ?></b></td>
+                <td><b><?php echo callback::ticket_type_field($ticket, 'type') ?></b></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Comment') ?></th>
@@ -43,7 +43,7 @@
 		<th><?php echo __('Created') ?></th>
 		<td><?php echo callback::datetime($ticket, 'create_date') ?></td>
 	</tr>
-	<?php if($ticket->status === Ticket_Model::STATUS_DONE) : ?>
+	<?php if($ticket->state === Ticket_Model::STATE_DONE) : ?>
 	<tr>
 		<th><?php echo __('Planned for');?></th>
 		<td><?php echo callback::datetime($ticket, 'planned_date') ?></td>
@@ -53,14 +53,14 @@
 		<td><?php echo callback::datetime($ticket, 'done_date') ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if($ticket->status === Ticket_Model::STATUS_PLANNED
-			|| $ticket->status === Ticket_Model::STATUS_IN_PROGRESS) : ?>
+	<?php if($ticket->state === Ticket_Model::STATE_PLANNED
+			|| $ticket->state === Ticket_Model::STATE_IN_PROGRESS) : ?>
 	<tr>
 		<th><?php echo __('Planned for');?></th>
 		<td><?php echo callback::datetime($ticket, 'planned_date') ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if($ticket->status !== Ticket_Model::STATUS_DONE) : ?>
+	<?php if($ticket->state !== Ticket_Model::STATE_DONE) : ?>
 	<tr>
 		<th><?php echo __('Finish by') ?></th>
 		<td><?php echo callback::datetime($ticket, 'upper_limit_date') ?></td>

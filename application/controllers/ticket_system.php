@@ -20,6 +20,18 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class Ticket_system_Controller extends Controller
 {
+	public function __construct()
+	{
+		parent::__construct();
+		
+		//Check access
+		if(!Settings::get('ticket_system_enabled'))
+		{
+			status::error(ACCESS);
+		}
+	}
+	
+	
 	/**
 	 * Function shows list of all tickets.
 	 * 
@@ -50,13 +62,13 @@ class Ticket_system_Controller extends Controller
 		// Filter form
 		$filter_form = new Filter_form('t');
 
-		$filter_form->add('type_id')
+		$filter_form->add('type')
 				->label('Type')
 				->type('select')
 				->values(ORM::factory('Enum_type')
 						->get_values(Enum_type_model::TICKET_TYPE_ID));
 
-		$filter_form->add('status')
+		$filter_form->add('state')
 				->type('select')
 				->values($all_states);
 
@@ -145,13 +157,13 @@ class Ticket_system_Controller extends Controller
 		$grid->order_field('id')
 				->label('ID');
 
-		$grid->order_callback_field('type_id')
+		$grid->order_callback_field('type')
 				->label('Type')
 				->callback('callback::ticket_type_field');
 
-		$grid->order_callback_field('status')
+		$grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_status_field');
+				->callback('callback::ticket_state_field');
 
 		$grid->order_callback_field('comment')
 				->label('Comment')
@@ -268,13 +280,14 @@ class Ticket_system_Controller extends Controller
 		// Filter form
 		$filter_form = new Filter_form('t');
 
-		$filter_form->add('type_id')
+		$filter_form->add('type')
 				->label('Type')
 				->type('select')
 				->values(ORM::factory('Enum_type')
 						->get_values(Enum_type_model::TICKET_TYPE_ID));
 
-		$filter_form->add('status')
+		$filter_form->add('state')
+				->label("Status")
 				->type('select')
 				->values($all_states);
 
@@ -355,13 +368,13 @@ class Ticket_system_Controller extends Controller
 		$grid->order_field('id')
 				->label('ID');
 
-		$grid->order_callback_field('type_id')
+		$grid->order_callback_field('type')
 				->label('Type')
 				->callback('callback::ticket_type_field');
 
-		$grid->order_callback_field('status')
+		$grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_status_field');
+				->callback('callback::ticket_state_field');
 
 		$grid->order_callback_field('comment')
 				->label('Comment')
@@ -592,7 +605,7 @@ class Ticket_system_Controller extends Controller
 		$form->dropdown('state')
 				->label('State')
 				->options($states)
-				->selected($ticket->status)
+				->selected($ticket->state)
 				->rules('required');
 
 		// Load planned date
@@ -666,24 +679,24 @@ class Ticket_system_Controller extends Controller
 				$ticket->transaction_start();
 
 				// Save dates by state
-				if ($state == Ticket_Model::STATUS_NEW)
+				if ($state == Ticket_Model::STATE_NEW)
 				{
 					$ticket->planned_date = NULL;
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_PLANNED)
+				else if ($state == Ticket_Model::STATE_PLANNED)
 				{
 					$ticket->planned_date = $planned_date;
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_IN_PROGRESS)
+				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
 				{
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_DONE)
+				else if ($state == Ticket_Model::STATE_DONE)
 				{
 					$ticket->done_date = $done_date;
 				}
@@ -693,7 +706,7 @@ class Ticket_system_Controller extends Controller
 				}
 
 				// Save another data
-				$ticket->status = $form_data['state'];
+				$ticket->state = $form_data['state'];
 				$ticket->priority = $form_data['priority'];
 				$ticket->duration = $form_data['duration'];
 
@@ -807,7 +820,7 @@ class Ticket_system_Controller extends Controller
 		$this->form->group('')
 				->label(__('Basic'));
 
-		$this->form->dropdown('type_id')
+		$this->form->dropdown('type')
 				->label('Ticket type')
 				->options($types);
 
@@ -1022,24 +1035,24 @@ class Ticket_system_Controller extends Controller
 				}
 
 				// Save dates by state
-				if ($state == Ticket_Model::STATUS_NEW)
+				if ($state == Ticket_Model::STATE_NEW)
 				{
 					$ticket->planned_date = NULL;
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_PLANNED)
+				else if ($state == Ticket_Model::STATE_PLANNED)
 				{
 					$ticket->planned_date = $planned_date;
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_IN_PROGRESS)
+				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
 				{
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_DONE)
+				else if ($state == Ticket_Model::STATE_DONE)
 				{
 					$ticket->done_date = $done_date;
 				}
@@ -1051,9 +1064,9 @@ class Ticket_system_Controller extends Controller
 				$ticket->user_id = $this->session->get('user_id');
 				$ticket->address_point_id = $address_point->id;
 				$ticket->comment = $form_data['comment'];
-				$ticket->type_id = $form_data['type_id'];
+				$ticket->type = $form_data['type'];
 				$ticket->member_id = $form_data['member_id'] == 0 ? NULL : $form_data['member_id'];
-				$ticket->status = $form_data['state'];
+				$ticket->state = $form_data['state'];
 				$ticket->priority = $form_data['priority'];
 				$ticket->duration = $form_data['duration'];
 				$ticket->name = $form_data['name'];
@@ -1178,10 +1191,10 @@ class Ticket_system_Controller extends Controller
 		$form->group('')
 				->label(__('Basic'));
 
-		$form->dropdown('type_id')
+		$form->dropdown('type')
 				->label('Ticket type')
 				->options($types)
-				->selected($ticket->type_id);
+				->selected($ticket->type);
 
 		$form->textarea('comment')
 				->label('Comment')
@@ -1276,7 +1289,7 @@ class Ticket_system_Controller extends Controller
 				->label('State')
 				->options($states)
 				->rules('required')
-				->selected($ticket->status);
+				->selected($ticket->state);
 
 		// Load planned date
 		$planned_date = self::check_datetime($ticket->planned_date);
@@ -1405,24 +1418,24 @@ class Ticket_system_Controller extends Controller
 				}
 				
 				// Save dates by state
-				if ($state == Ticket_Model::STATUS_NEW)
+				if ($state == Ticket_Model::STATE_NEW)
 				{
 					$ticket->planned_date = NULL;
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_PLANNED)
+				else if ($state == Ticket_Model::STATE_PLANNED)
 				{
 					$ticket->planned_date = $planned_date;
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_IN_PROGRESS)
+				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
 				{
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATUS_DONE)
+				else if ($state == Ticket_Model::STATE_DONE)
 				{
 					$ticket->done_date = $done_date;
 				}
@@ -1433,10 +1446,10 @@ class Ticket_system_Controller extends Controller
 
 				$ticket->address_point_id = $address_point->id;
 				$ticket->comment = $form_data['comment'];
-				$ticket->type_id = $form_data['type_id'];
+				$ticket->type = $form_data['type'];
 				$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
 				$ticket->name = $form_data['name'];
-				$ticket->status = $form_data['state'];
+				$ticket->state = $form_data['state'];
 				$ticket->priority = $form_data['priority'];
 				$ticket->duration = $form_data['duration'];
 				$ticket->phone = $form_data['phone'];
@@ -1582,20 +1595,19 @@ class Ticket_system_Controller extends Controller
 
 		// Get assigned technicians
 		$assigned_technicians = $ticket->get_assigned_users();
-
-		$assigned_techs = new Grid('ticket_system', null, array
+		
+		$assigned_techs = new Grid('ticket_system/show', null, array
 		(
-			'separator' => '<br /><br />',
-			'use_paginator' => false,
-			'use_selector' => false
+			'use_paginator'	   			=> false,
+			'use_selector'	   			=> false,
+			'total_items'				=> count($assigned_technicians)
 		));
-
-		$assigned_techs->field('id')
+		
+		$assigned_techs->field('user_id')
 				->label('ID');
-
-		$assigned_techs->field('fullname')
-				->label('Name');
-
+		
+		$assigned_techs->field('name');
+		
 		$assigned_techs->datasource($assigned_technicians);
 
 		// Check gps

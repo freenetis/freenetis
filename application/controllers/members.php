@@ -1269,7 +1269,8 @@ class Members_Controller extends Controller
 			) . ')</small>';
 		}
 		
-		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket');
+		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
+				&& Settings::get('ticket_system_enabled');
 		
 		// Make member tickets grid
 		if ($show_tickets_grid)
@@ -1281,7 +1282,7 @@ class Members_Controller extends Controller
 			
 			$tickets_total = $ticket_model->count_all_member_tickets($member->id);
 			
-			$tickets_grid = new Grid('members', null, array
+			$tickets_grid = new Grid('members', NULL, array
 			(
 				'separator'		   		=> '<br /><br />',
 				'use_paginator'	   		=> false,
@@ -1319,7 +1320,7 @@ class Members_Controller extends Controller
 				->label('Created')
 				->callback('callback::datetime');
 			
-			$tickets_grid->order_callback_field('type_id')
+			$tickets_grid->order_callback_field('type')
 				->label('Type')
 				->callback('callback::ticket_type_field');
 			
@@ -1327,9 +1328,9 @@ class Members_Controller extends Controller
 				->label('Comment')
 				->callback('callback::limited_text');
 			
-			$tickets_grid->order_callback_field('status')
+			$tickets_grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_status_field');
+				->callback('callback::ticket_state_field');
 			
 			$tickets_grid->order_callback_field('priority')
 				->label('Priority')

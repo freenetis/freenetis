@@ -957,7 +957,7 @@ class Controller extends Controller_Core
 				__('Tickets'), 'ticket',
 				array
 				(
-					'count' => $pm->count_unfinished_tickets(),
+					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
 		}

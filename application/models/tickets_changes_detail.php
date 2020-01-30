@@ -12,7 +12,7 @@
  */
 
 /**
- * Ticket changes details model.
+ * Model for working with details of ticket changes.
  * 
  * @package Model
  * 

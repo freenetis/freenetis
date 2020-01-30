@@ -404,6 +404,7 @@ class Preprocessor_Model extends Model
 	/**
 	 * Counts all unfinished tickets
 	 * 
+	 * @author Jakub Juračka
 	 * @return integer
 	 */
 	public function count_unfinished_tickets()
@@ -411,8 +412,8 @@ class Preprocessor_Model extends Model
 		return $this->db->query("
 			SELECT COUNT(*) as count
 			FROM tickets
-			WHERE status != ?
-			", Ticket_Model::STATUS_DONE)->current()->count;
+			WHERE state != ?
+			", Ticket_Model::STATE_DONE)->current()->count;
 	}
 	
 	/**

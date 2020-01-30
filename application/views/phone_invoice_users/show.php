@@ -7,7 +7,7 @@
 <?php if (count($private_total_prices)): ?>
 
 <h3><?php echo __('Private items') ?></h3>
-
+<br>
 <table class="extended">
 <tr>
 	<th><?php echo __('VAT rate') ?></th>
@@ -32,7 +32,6 @@
 </table>
 
 <?php foreach ($private_sums as $sum): ?>
-<?php //debug::printr($sum) ?>
 <?php endforeach ?>
 
 <?php endif ?>
@@ -40,7 +39,7 @@
 <?php if (count($company_total_prices)): ?>
 
 <h3><?php echo __('Company items') ?></h3>
-
+<br>
 <table class="extended">
 <tr>
 	<th><?php echo __('VAT rate') ?></th>
@@ -64,3 +63,6 @@
 </tr>
 </table>
 <?php endif ?>
+
+<br>
+<?php echo $table ?>

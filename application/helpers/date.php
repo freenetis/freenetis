@@ -1370,7 +1370,8 @@ class date
 				'year'		=> $year,
 				'number'	=> $number,
 				'from'		=> $start_date,
-				'to'		=> $end_date
+				'to'		=> $end_date,
+				'vat'		=> ($invoicing_type == Members_fee_Model::TYPE_FORWARD) ? $start_date : $end_date
 			);
 
 			if ($year == $end_year && $number == $end_number)

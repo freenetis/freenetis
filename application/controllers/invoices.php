@@ -3744,46 +3744,61 @@ class Invoices_Controller extends Controller
 
 			if (!$bank_account->id)
 				throw new Exception('Error - cannot find bank account');
-
-			$invoice->text = $text;
-
-			$invoice->note = $note;
-
-			foreach ($member_data as $key => $value)
+				
+			// try to find existing unsent generated invoice
+			$invoice->where(array
+			(
+				'member_id' => $member->id,
+				'sequence_id' => $sequence_id,
+				'date_vat' => $date_vat,
+				'invoice_type' => Invoice_Model::TYPE_ISSUED,
+				'automatically_generated' => TRUE,
+				'status' => Invoice_Model::STATUS_CREATED
+			))->find();
+			
+			if (!$invoice->id)
 			{
-				$invoice->$key = $value;
+				$invoice->clear();
+				
+				$invoice->text = $text;
+				$invoice->note = $note;
+
+				foreach ($member_data as $key => $value)
+				{
+					$invoice->$key = $value;
+				}
+
+				//set invoice info
+				$invoice->sequence_id = $sequence->id;
+				$invoice->invoice_nr = $invoice_nr;
+				$invoice->invoice_type = Invoice_Model::TYPE_ISSUED;
+				$invoice->automatically_generated = TRUE;
+				$invoice->status = Invoice_Model::STATUS_CREATED;
+				$invoice->payment_method = Invoice_Model::PM_TRANSFER;
+				$invoice->bank = $bank_account->name;
+				$invoice->swift = $bank_account->SWIFT;
+				$invoice->iban = $bank_account->IBAN;
+				$invoice->account_nr = $bank_account->account_nr . '/' . $bank_account->bank_nr;
+				$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
+				$invoice->rounding_type = Settings::get('default_rounding');
+
+				$invoice->vat = TRUE;
+				$invoice->currency = Settings::get('currency');
+
+				$invoice->date_inv = $date_inv;
+				$invoice->date_vat = $date_vat;
+				$invoice->date_due = $date_due;
+
+				if ($account_assignment_id)
+					$invoice->account_assignment_id = $account_assignment_id;
+
+				if ($order_id)
+					$invoice->order_id = $order_id;
+
 			}
-
-			//set invoice info
-			$invoice->sequence_id = $sequence->id;
-			$invoice->invoice_nr = $invoice_nr;
-			$invoice->invoice_type = Invoice_Model::TYPE_ISSUED;
-			$invoice->automatically_generated = TRUE;
-			$invoice->status = Invoice_Model::STATUS_CREATED;
-			$invoice->payment_method = Invoice_Model::PM_TRANSFER;
-			$invoice->bank = $bank_account->name;
-			$invoice->swift = $bank_account->SWIFT;
-			$invoice->iban = $bank_account->IBAN;
-			$invoice->account_nr = $bank_account->account_nr . '/' . $bank_account->bank_nr;
-			$invoice->var_sym = Sequence_Model::get_variable_symbol_from_number($invoice_nr);
-			$invoice->rounding_type = Settings::get('default_rounding');
-
-			$invoice->vat = TRUE;
-			$invoice->currency = Settings::get('currency');
+			
 			$invoice->issuer_id = $user->id;
-
-			$invoice->date_inv = $date_inv;
-
-			$invoice->date_vat = $date_vat;
-
-			$invoice->date_due = $date_due;
-
-			if ($account_assignment_id)
-				$invoice->account_assignment_id = $account_assignment_id;
-
-			if ($order_id)
-				$invoice->order_id = $order_id;
-
+			
 			$invoice->save_throwable();
 
 			$invoice_item = new Invoice_item_Model();
@@ -3859,6 +3874,15 @@ class Invoices_Controller extends Controller
 			->find_all();
 
 		$data = array();
+		
+		$date_inv = $date;
+
+		$date_due = date::append_days(
+			$date_inv,
+			$members_fee->due_days
+		);
+
+		$date_vat = $date;
 
 		foreach ($members_fees as $members_fee)
 		{
@@ -3874,6 +3898,7 @@ class Invoices_Controller extends Controller
 
 			foreach ($invoicing_periods as $invoicing_period)
 			{
+				
 				// get all items of tariff to invoicing
 				$items = Members_fees_Controller::get_items_to_invoicing(
 					$members_fee,
@@ -3921,17 +3946,10 @@ class Invoices_Controller extends Controller
 						'items' => $items
 					);
 				}
+				
+				$date_vat = $invoicing_period['vat'];
 			}
 		}
-
-		$date_inv = $date;
-
-		$date_due = date::append_days(
-			$date_inv,
-			$members_fee->due_days
-		);
-
-		$date_vat = $date;
 
 		$generated_invoices_count = 0;
 		foreach ($data as $member_id => $member_data)

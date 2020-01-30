@@ -315,7 +315,16 @@ class Members_fees_Controller extends Controller
 					->label(__('Speed class'));
 			}
 			
-			if ($fee_type_id == Settings::get('fee_type_vpn'))
+			if (
+				in_array(
+					$fee_type_id,
+					array
+					(
+						Settings::get('fee_type_vpn'),
+						Settings::get('fee_type_voip')
+					)
+				)
+			)
 			{
 				$members_fees_grids[$fee_type_id]->link_field('phone_group_id')
 					->link('phone_groups/show', 'phone_group')
@@ -708,6 +717,15 @@ class Members_fees_Controller extends Controller
 				$form_data = $form->as_array();
 				
 				$members_fee = new Members_fee_Model();
+				
+				$has_phone_group = in_array(
+					$form_data["fee_type_id"],
+					array
+					(
+						Settings::get('fee_type_vpn'),
+						Settings::get('fee_type_voip')
+					)
+				);
 			
 				try
 				{
@@ -728,7 +746,7 @@ class Members_fees_Controller extends Controller
 						$members_fee->speed_class_id = $form_data["speed_class_id"];
 					}
 
-					if ($form_data["fee_type_id"] == Settings::get('fee_type_vpn'))
+					if ($has_phone_group)
 					{
 						$members_fee->phone_group_id = $form_data["phone_group_id"];
 					}
@@ -746,7 +764,7 @@ class Members_fees_Controller extends Controller
 						$members_fee->order_id = $form_data["order_id"];
 						$members_fee->due_days = $form_data["due_days"];
 						
-						if ($form_data["fee_type_id"] == Settings::get('fee_type_vpn'))
+						if ($has_phone_group)
 						{
 							$members_fee->invoicing_with_number = (int) $form_data["invoicing_with_number"];
 						}
@@ -975,7 +993,8 @@ class Members_fees_Controller extends Controller
 			->selected($members_fee->contract_id)
 			->add_button('contracts', 'add', "0/" . $members_fee->member_id);
 		
-		$form->textarea('comment');
+		$form->textarea('comment')
+			->value($members_fee->comment);
 		
 		$invoicing_group = $form->group('Invoicing');
 		
@@ -1036,6 +1055,15 @@ class Members_fees_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			
+			$has_phone_group = in_array(
+				$form_data["fee_type_id"],
+				array
+				(
+					Settings::get('fee_type_vpn'),
+					Settings::get('fee_type_voip')
+				)
+			);
+			
 			try
 			{
 				$members_fee->transaction_start();
@@ -1058,7 +1086,7 @@ class Members_fees_Controller extends Controller
 					$members_fee->speed_class_id = NULL;
 				}
 
-				if ($form_data["fee_type_id"] == Settings::get('fee_type_vpn'))
+				if ($has_phone_group)
 				{
 					$members_fee->phone_group_id = $form_data["phone_group_id"];
 				}
@@ -1080,7 +1108,7 @@ class Members_fees_Controller extends Controller
 					$members_fee->order_id = $form_data["order_id"];
 					$members_fee->due_days = $form_data["due_days"];
 					
-					if ($form_data["fee_type_id"] == Settings::get('fee_type_vpn'))
+					if ($has_phone_group)
 					{
 						$members_fee->invoicing_with_number = (int) $form_data["invoicing_with_number"];
 					}
@@ -1400,7 +1428,16 @@ class Members_fees_Controller extends Controller
 		
 		$fee_type_id = (int) $this->input->post('fee_type_id');
 		
-		if ($fee_type_id == Settings::get('fee_type_vpn') && !$phone_group_id)
+		if (
+			in_array(
+				$fee_type_id,
+				array
+				(
+					Settings::get('fee_type_vpn'),
+					Settings::get('fee_type_voip')
+				)
+			) && !$phone_group_id
+		)
 		{
 			$input->add_error('required', __('This field is required.'));
 		}
@@ -1463,7 +1500,16 @@ class Members_fees_Controller extends Controller
 
 			$fee_type_id = (int) $this->input->post('fee_type_id');
 
-			if ($fee_type_id == Settings::get('fee_type_vpn') && $invoicing_type == Members_fee_Model::TYPE_FORWARD)
+			if (
+				in_array(
+					$fee_type_id,
+					array
+					(
+						Settings::get('fee_type_vpn'),
+						Settings::get('fee_type_voip')
+					)
+				) && $invoicing_type == Members_fee_Model::TYPE_FORWARD
+			)
 			{
 				$input->add_error('required', __('Forward invoicing is not possible with this fee type.'));
 			}
@@ -1754,11 +1800,18 @@ class Members_fees_Controller extends Controller
 					return FALSE;
 
 				foreach ($phone_invoice_users as $phone_invoice_user)
-				{	
-					if ($phone_invoice_user->vat_rate_type != Vat_rate_Model::ZERO_RATE)
-						$name = Settings::get('vpn_invoicing_telecommunication_services_text');
-					else
-						$name = Settings::get('vpn_invoicing_thirdparty_services_text');
+				{
+					if ($members_fee->fee->type == Settings::get('fee_type_vpn'))
+					{
+						if ($phone_invoice_user->vat_rate_type != Vat_rate_Model::ZERO_RATE)
+							$name = Settings::get('vpn_invoicing_telecommunication_services_text');
+						else
+							$name = Settings::get('vpn_invoicing_thirdparty_services_text');
+					}
+					elseif ($members_fee->fee->type == Settings::get('fee_type_voip'))
+					{
+						$name = Settings::get('voip_invoicing_text');
+					}
 
 					if ($members_fee->invoicing_with_number)
 						$name .= ' ' .$phone_invoice_user->number;

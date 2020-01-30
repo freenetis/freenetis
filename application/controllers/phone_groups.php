@@ -831,10 +831,6 @@ class Phone_groups_Controller extends Controller
 		//get phone numbers
 		$phone_group_model = new Phone_group_Model();
 		$numbers = $phone_group_model->get_all_phone_numbers_without_group();
-		$arr_numbers = array(0 => '---');
-		
-		foreach($numbers as $number)
-			$arr_numbers[$number->id] =  $number->number;
 
 		//get default country
 		$def_country = new Country_Model(Settings::get('default_country'));
@@ -844,13 +840,7 @@ class Phone_groups_Controller extends Controller
 
 		$this->form->group('Phone number');
 		
-		$this->form->dropdown('number_select')
-				->label('Select')
-				->options($arr_numbers)
-				->style('width:200px');
-		
 		$this->form->input('number_input')
-				->label('or enter manually')
 				->rules('length[3,20]')
 				->value($def_country->country_code)
 				->callback(array($this, 'valid_phone_number'));
@@ -865,8 +855,8 @@ class Phone_groups_Controller extends Controller
 
 			$phone_group->transaction_start();
 
-			/*try
-			{*/
+			try
+			{
 				if (!empty($form_data['number_select']))
 				{
 					$phone_group->add(new Contact_Model($form_data['number_select']));
@@ -899,7 +889,6 @@ class Phone_groups_Controller extends Controller
 
 					if (!$found)
 					{
-						$mainuser = new User_Model($phone_group->member->get_main_user());
 						$country_model = new Country_Model();
 						$country = ORM::factory('country', $country_model->find_phone_country_id($phone_number_cc));
 
@@ -908,7 +897,6 @@ class Phone_groups_Controller extends Controller
 						$contact->value = $phone_number;
 						$contact->save_throwable();
 
-						$contact->add($mainuser);
 						$contact->add($country);
 
 						$contact->save_throwable();
@@ -917,7 +905,6 @@ class Phone_groups_Controller extends Controller
 					$piu = new Phone_invoice_user_Model();
 					$users = $piu->where(array
 						(
-							'phone_number' => $phone_number_cc,
 							'contact_id' => null
 						)
 					)->find_all();
@@ -941,14 +928,14 @@ class Phone_groups_Controller extends Controller
 				$phone_group->transaction_commit();
 
 				status::success('Phone number has been successfully added');
-			/*}
+			}
 			catch (Exception $e)
 			{
 				$phone_group->transaction_rollback();
 				status::error('Error - cannot add phone number.');
 			}
 
-			$this->redirect('phone_groups/show/' . $phone_group->id);*/
+			$this->redirect('phone_groups/show/' . $phone_group->id);
 		}
 		else
 		{
@@ -996,7 +983,18 @@ class Phone_groups_Controller extends Controller
 		$phone_group_id = $contact->phone_groups->current()->id;
 		
 		$phone_group = new Phone_group_Model($phone_group_id);
-		$phone_group->remove($contact);
+		if ($contact->count_all_relation() == 1)
+		{ // delte whole contact
+			$contact->delete();
+		}
+		else
+		{ // delete just relation
+			$phone_group->remove($contact);
+			$contact->save();
+		}
+
+		status::success('Contact has been deleted');
+//		$phone_group->remove($contact);
 		
 		if ($phone_group->save())
 			status::success('Phone number has been successfully removed from group.');

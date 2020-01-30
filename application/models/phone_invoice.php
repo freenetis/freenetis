@@ -29,10 +29,24 @@
  */
 class Phone_invoice_Model extends ORM
 {
-    protected $has_many = array
+	const TYPE_VODAFONE = 1;
+	const TYPE_VOIPEX = 2;
+	
+	protected $has_many = array
 	(
 		'phone_invoice_users'
 	);
+	
+	private static $invoice_types = array
+	(
+		self::TYPE_VODAFONE => 'Vodafone',
+		self::TYPE_VOIPEX => 'VoIPEX',
+	);
+	
+	public static function get_invoice_types()
+	{
+		return array_map('__', self::$invoice_types);
+	}
 	
 	/**
 	 * Prints object as string
@@ -252,6 +266,7 @@ class Phone_invoice_Model extends ORM
 						pi.variable_symbol,
 						pi.specific_symbol,
 						pi.locked,
+						pi.type,
 						SUM(IFNULL(piui.price,0)) AS price,
 						SUM(IFNULL(piui.price,0) * vr.vat_rate) AS vat,
 						SUM(IFNULL(piui.price,0) * (1 + vr.vat_rate)) AS price_vat
@@ -329,5 +344,23 @@ class Phone_invoice_Model extends ORM
 			GROUP BY vr.id
 			ORDER BY vr.vat_rate_perc DESC
 		", $phone_invoice_id);
+	}
+	
+	public function check_exists_invoice($date_from, $date_to, $type)
+	{
+		return $this->db->query
+		("
+			SELECT billing_period_from, billing_period_to
+			FROM phone_invoices
+			WHERE billing_period_from = '$date_from' && billing_period_to = '$date_to' && type = $type
+		")->count();
+	}
+	
+	public static function get_invoice_type ($type)
+	{
+		if (isset(self::$invoice_types[$type]))
+			return __(self::$invoice_types[$type]);
+		else
+			return $type;
 	}
 }

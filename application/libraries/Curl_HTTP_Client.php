@@ -76,7 +76,7 @@ class Curl_HTTP_Client
 		// use gzip if possible
 		curl_setopt($this->ch,CURLOPT_ENCODING , 'gzip, deflate');
 
-		// do not veryfy ssl
+		// do not verify ssl
 		// this is important for windows
 		// as well for being able to access pages with non valid cert
 		curl_setopt($this->ch, CURLOPT_SSL_VERIFYPEER, 0);
@@ -203,7 +203,7 @@ class Curl_HTTP_Client
 		{
 			$post_string = $postdata;
 		}
-
+		
 		// set post string
 		curl_setopt($this->ch, CURLOPT_POSTFIELDS, $post_string);
 

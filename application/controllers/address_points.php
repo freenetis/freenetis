@@ -55,7 +55,7 @@ class Address_points_Controller extends Controller
 		$allowed_order_type = array
 		(
 			'id', 'name', 'street', 'street_number', 'town', 'quarter',
-			'zip_code', 'gps', 'items_count'
+			'zip_code', 'gps', 'items_count', 'dwelling_count'
 		);
 
 		// order by check

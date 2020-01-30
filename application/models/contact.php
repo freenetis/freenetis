@@ -277,9 +277,14 @@ class Contact_Model extends ORM
 						SELECT COUNT(contact_id)
 						FROM private_users_contacts
 						WHERE contact_id = ?
+					) +
+					(
+						SELECT COUNT(contact_id)
+						FROM phone_groups_contacts
+						WHERE contact_id = ?
 					)
 				) AS count
-		", $this->id, $this->id)->current()->count;
+		", $this->id, $this->id, $this->id)->current()->count;
 	}
 
 	/**

@@ -37,9 +37,9 @@
                         <div>Informace k formuláři</div>
                     </div>
                     <div class="info">
-                        <p>Vážený člene spolku UnArt, Slavičín, p.s.,</p>
+                        <p>Vážený člene spolku UnArt Slavičín, p.s.,</p>
                         <p>velmi si vážíme doby, kterou jste s námi strávil/a a věříme, že s námi zůstanete i nadále. </p>
-                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a>, následkem čehož dojde k ukončení Vašeho členství ve spolku.  
+                        <p>Z důvodu legislativních změn se s platností od <b>1.1.2020</b> mění <a href="http://web.unart.cz/dokumenty/stanovy-sdruzeni-spolku/" target="_blank">Stanovy našeho spolku</a>, následkem čehož dojde k přerušení Vašeho členství ve spolku.  
                             Proto Vám nyní zasíláme nabídku nového smluvního vztahu, který může lépe odpovídat Vašim potřebám.
                         </p>
                         <p>V naší servisní společnosti UnArtel s.r.o. jsme pro Vás připravili dva speciální tarify za zvýhodněnou cenu - <i>viz. formulář níže</i>.
@@ -69,7 +69,7 @@
                             <li>Zvýhodněné tarify budou dostupné pouze do 29.2.2020. Od 1.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
                             Unartel s.r.o..</li>
                             <li>Z důvodu velkého počtu zakazníků důrazně doporučujeme nenechávat podpis smlouvy na poslední chvíli!</li>
-                            <li>Dnem nabytí platnosti smlouvy (nejpozději však 1.3.2020) dojde k ukončení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
+                            <li>Dnem nabytí platnosti smlouvy (nejpozději však 1.3.2020) dojde k přerušení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
                         </ul>
                     </div>
                 </div>
@@ -519,7 +519,9 @@
                             </form>
                         </div>
                         <div style="margin-top: 20px;">
-                            <h4 style="color: red;">Pro nabytí platnosti smlouvy je nutné se co nejdříve dostavit k podpisu smlouvy osobně do naší kanceláře.</h4>
+                            <h4 style="color: red;">Pro nabytí platnosti smlouvy je nutné se co nejdříve dostavit k podpisu smlouvy osobně do naší kanceláře. 
+							Vezměte si s sebou občanský průkaz a případně i číslo bankovního účtu.
+							</h4>
                             <h4 style="color: #009fe3">Níže naleznete smluvní dokumenty ke kontrole. Veškeré dokumenty vytiskneme a připravíme k podpisu za Vás u nás v kanceláři.</h4>                            
                         </div>
                         <h3>Dokumenty ke stažení: </h3>
@@ -527,7 +529,7 @@
                             <a href="/media/documents/vseobecne_obchodni_podminky_unartel.pdf" target="_blank">
                                 <button type="submit">Všeobecné podmínky</button>
                             </a>
-                            <form method="get" action="/export/contract_html/<?=$form_data['tarif_templates'][strval($form_data['member']->tarif)]?>/<?= $form_data['member']->remote_access_hash ?>" target="_blank">
+                            <form method="get" action="/export/contract_html/" target="_blank">
                                 <button type="submit">Smlouva</button>
                             </form>
                         </div>

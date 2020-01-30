@@ -1288,6 +1288,14 @@ class Controller extends Controller_Core
 				'dns', __('DNS'), 'networks');
 		}
 		
+		// CTU
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Cto_Controller', 'cto'))
+		{
+			$menu->addItem(
+				'cto/show_all', __('CTO'), 'networks');
+		}
+		
 		/*****************     NOTIFICATIONS      *********************/
 		
 		if (module::e('notification'))

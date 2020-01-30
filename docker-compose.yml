@@ -3,15 +3,13 @@ services:
   php:
     build: .
     ports:
-      - "9090:80"
+      - "9095:80"
     volumes:
       - .:/var/www/html
-    restart: always
   database:
     image: mariadb:10.1
     ports:
       - "3306:3306"
-    restart: always
     environment:
       MYSQL_ROOT_PASSWORD: 1234
       MYSQL_DATABASE: freenetis

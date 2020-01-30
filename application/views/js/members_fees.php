@@ -28,7 +28,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});
 		
 		var isInternet = (type == <?php echo Settings::get('fee_type_internet') ?>);
-		var isVPN = (type == <?php echo Settings::get('fee_type_vpn') ?>);
+		var hasPhoneGroup = (
+				type == <?php echo Settings::get('fee_type_vpn') ?> ||
+				type == <?php echo Settings::get('fee_type_voip') ?>
+		);
 		
 		var isInvoicingOn = $("#invoicing").is(":checked");
 		
@@ -36,11 +39,11 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("th.speed_class_id").toggleClass("label_required", isInternet);
 		$("#speed_class_id").parent().parent().toggle(isInternet);
 		
-		$("#phone_group_id").toggleClass("required", isVPN);
-		$("th.phone_group_id").toggleClass("label_required", isVPN);
-		$("#phone_group_id").parent().parent().toggle(isVPN);
+		$("#phone_group_id").toggleClass("required", hasPhoneGroup);
+		$("th.phone_group_id").toggleClass("label_required", hasPhoneGroup);
+		$("#phone_group_id").parent().parent().toggle(hasPhoneGroup);
 		
-		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && isVPN);
+		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
 		
 		var fee_add_popup_link = $("#fee_id").next();
 		
@@ -51,7 +54,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	$("#invoicing").live("change", function (){
 		var isInvoicingOn = $(this).is(":checked");
 		
-		var isVPN = ($("#fee_type_id").val() == <?php echo Settings::get('fee_type_vpn') ?>);
+		var hasPhoneGroup = (
+			$("#fee_type_id").val() == <?php echo Settings::get('fee_type_vpn') ?> ||
+			$("#fee_type_id").val() == <?php echo Settings::get('fee_type_voip') ?>
+		);
 		
 		$("#invoicing_auto").parent().parent().parent().toggle(isInvoicingOn);
 		$("#invoicing_period").parent().parent().toggle(isInvoicingOn);
@@ -61,7 +67,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$('#order_id').parent().parent().toggle(isInvoicingOn);
 		$('#invoicing_grouped').parent().parent().parent().toggle(isInvoicingOn);
 		$('#invoicing_with_date').parent().parent().parent().toggle(isInvoicingOn);
-		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && isVPN);
+		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
 		
 		$("#invoicing_period").toggleClass("required", isInvoicingOn);
 		$("th.invoicing_period").toggleClass("label_required", isInvoicingOn);

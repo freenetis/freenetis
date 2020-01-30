@@ -1285,18 +1285,45 @@ class Settings_Controller extends Controller
 				->value(Settings::get('automatic_invoicing_minimum_price'))
 				->rules('valid_numeric')
 				->label('Minimal price for automatic invoicing');
+				
+		$enum_type_model = new Enum_type_Model();
 
 		$this->form->group(__('Invoicing').' - '.__('Internet'));
+		
+		$this->form->dropdown('fee_type_internet')
+			->options(array
+			(
+					NULL => '----- ' . __('Select type') . '-----'
+			) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+			->selected(Settings::get('fee_type_internet'))
+			->label('Fee type for invoicing of internet');
 
 		// VoIP
 		$this->form->group(__('Invoicing').' - '.__('VoIP'));
-
-		$this->form->checkbox('invoicing_voip_automatically_enabled')
-				->checked(Settings::get('invoicing_voip_automatically_enabled'))
-				->label('Invoice VoIP automatically');
+		
+		$this->form->dropdown('fee_type_voip')
+			->options(array
+			(
+					NULL => '----- ' . __('Select type') . '-----'
+			) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+			->selected(Settings::get('fee_type_voip'))
+			->label('Fee type for invoicing of VoIP');
+				
+		$this->form->input('voip_invoicing_text')
+				->value(Settings::get('voip_invoicing_text'))
+				->label('Text for invoice item');
 
 		// VPN
 		$this->form->group(__('Invoicing').' - '.__('VPN'));
+		
+		$this->form->dropdown('fee_type_vpn')
+			->options(array
+			(
+					NULL => '----- ' . __('Select type') . '-----'
+			) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+			->selected(Settings::get('fee_type_vpn'))
+			->label('Fee type for invoicing of VPN');
+	
 
 		$this->form->checkbox('vpn_invoicing_enabled')
 				->checked(Settings::get('vpn_invoicing_enabled'))

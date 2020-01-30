@@ -31,6 +31,18 @@ echo implode(' | ', $links);
 		<td><?php echo $members_fee->amount ?> <?php echo Settings::get('currency') ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Minimal invoice amount') ?></th>
+		<td><?php echo $members_fee->minimal_invoice_amount ?> <?php echo Settings::get('currency') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Minimal fulfilment amount') ?></th>
+		<td><?php echo $members_fee->minimal_fulfilment_amount ?> <?php echo Settings::get('currency') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Amount') ?></th>
+		<td><?php echo $members_fee->amount ?> <?php echo Settings::get('currency') ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Activation date') ?></th>
 		<td><?php echo $members_fee->activation_date ?></td>
 	</tr>

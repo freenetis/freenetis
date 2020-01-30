@@ -1903,179 +1903,6 @@ class Settings_Controller extends Controller
 	}
 
 	/**
-	 * VOIP settings
-	 */
-	public function voip()
-	{
-		// access control
-		if (!module::e('voip') ||
-			!$this->acl_check_edit(get_class($this), 'voip_settings'))
-			Controller::error(ACCESS);
-
-		// creating of new forge
-		$this->form = new Forge('settings/voip');
-
-		$providers = Voip_sip_Model::get_providers();
-		$settings_arr = array();
-		$fields_arr = array();
-
-		$state_options = array
-		(
-			Voip_Factory::DRIVER_INACTIVE	=> __('Inactive'),
-			Voip_Factory::DRIVER_ACTIVE		=> __('Active')
-		);
-
-		foreach ($providers as $provider)
-		{
-			$settings = Voip_Settings::factory($provider);
-
-			$settings->load_data(Settings::get('voip_settings_' . strtolower($provider)));
-			$fields = $settings->get_fields();
-			$fields_arr[$provider] = array();
-
-			$this->form->group(__('VoIP settings') . ' - ' . $provider);
-
-			$this->form->dropdown('sms_driver_state' . strtolower($provider))
-				->label('State')
-				->options($state_options)
-				->selected(Settings::get('voip_settings_' . strtolower($provider) . '_state'));
-
-			foreach($fields as $id => $field)
-			{
-				$input_name = strtolower($provider) . '_' . $id;
-
-				if ($field['type'] == Voip_Settings::TYPE_INPUT)
-				{
-					$input = $this->form->input($input_name)
-								->label($field['name'])
-								->rules($field['rules'])
-								->value($settings->$id);
-
-					if (isset($field['help']))
-						$input->help(help::hint($field['help']));
-
-					if (isset($field['callback']))
-						$input->callback($field['callback']);
-				}
-				elseif ($field['type'] == Voip_Settings::TYPE_DROPDOWN)
-				{
-					$input = $this->form->dropdown($input_name)
-									->label($field['name'])
-									->options($field['options'])
-									->selected($settings->$id);
-				}
-
-				$fields_arr[$provider][$id] = $input_name;
-			}
-
-			$settings_arr[$provider] = $settings;
-		}
-
-		$this->form->group(__('Phone numbers for price calculation') . '&nbsp;' .
-							help::hint('voip_price_calc'));
-
-		$this->form->input('voip_tariff_fixed')
-				->label('Fixed line number')
-				->rules('valid_numeric')
-				->value(Settings::get('voip_tariff_fixed'));
-
-		$this->form->input('voip_tariff_cellphone')
-				->label('Cellphone number')
-				->rules('valid_numeric')
-				->value(Settings::get('voip_tariff_cellphone'));
-
-		foreach ($providers as $provider)
-		{
-			$this->form->input('voip_tariff_' . strtolower($provider))
-					->label(__('VoIP number') . ' - ' . $provider)
-					->rules('valid_numeric')
-					->value(Settings::get('voip_tariff_' . strtolower($provider)));
-		}
-
-
-		$this->form->submit('Save');
-
-		// form validate
-		if ($this->form->validate())
-		{
-			$form_data = $this->form->as_array(FALSE);
-			$issaved = true;
-
-			foreach ($fields_arr as $provider => $fields2)
-			{
-				foreach ($fields2 as $settings_name => $input_name)
-				{
-					$settings_arr[$provider]->$settings_name = $form_data[$input_name];
-					unset($form_data[$input_name]);
-				}
-			}
-
-			foreach ($form_data as $name => $value)
-			{
-				$issaved = $issaved && Settings::set($name, $value);
-			}
-
-			foreach ($settings_arr as $provider => $settings)
-			{
-				$issaved = $issaved &&
-							Settings::set('voip_settings_' . strtolower($provider),
-											$settings->get_data());
-			}
-
-			$voip_sip = new Voip_sip_Model();
-
-			// Check pre requirements of VoIP
-			if (!$voip_sip->check_pre_requirements())
-			{
-				// Make pre requirements
-				try
-				{
-					// creates helper functions
-					$voip_sip->create_functions();
-					// create views
-					$voip_sip->create_views();
-				}
-				catch (Exception $e)
-				{
-					status::error(__(
-						'Cannot enable VoIP driver, allow `%s` rights for MySQL user',
-						array('CREATE ROUTINE')
-				) . '.',NULL,  FALSE);
-				}
-			}
-
-			if ($issaved)
-			{
-				status::success('System variables have been successfully updated.');
-			}
-			else
-			{
-				status::success('System variables havent been successfully updated.');
-			}
-
-			url::redirect('settings/voip');
-		}
-
-		// description
-		$description = html::anchor('voip/show_connection_test',
-									__('Test connection'),
-									array(
-											'title' => __('Test connection'),
-											'class' => 'popup_link'
-									));
-
-		// create view for this template
-		$view = new View('main');
-		$view->title = __('Settings') . ' - ' . __('VoIP');
-		$view->content = new View('settings/main');
-		$view->content->current = 'voip';
-		$view->content->content = $this->form->html();
-		$view->content->headline = __('VoIP');
-		$view->content->description = $description;
-		$view->render(TRUE);
-	}
-
-	/**
 	 * SMS settings
 	 */
 	public function sms()
@@ -3237,4 +3064,75 @@ class Settings_Controller extends Controller
 			}
 		}
 	}
+	
+	/**
+	 * Form for set up voipex rest api
+	 * 
+	 * @author Filip Miskarik 
+	 */
+	public function voip()
+        {
+		// access control
+		if (!$this->acl_check_edit('Settings_Controller', 'voip_settings'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// creating of new forge
+		$this->form = new Forge('settings/voip');
+
+		$this->form->group('VoIPEX API client');
+
+		$this->form->input('voipex_api_remote_server_address')
+				->label('Remote server address')
+				->value(Settings::get('voipex_api_remote_server_address'));
+
+		$this->form->input('voipex_api_remote_server_login')
+				->label('username')
+				->value(Settings::get('voipex_api_remote_server_login'));
+                
+		$this->form->input('voipex_api_remote_server_password')
+				->label('password')
+				->value(Settings::get('voipex_api_remote_server_password'));
+                
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+
+			$issaved = true;
+
+			foreach ($form_data as $name => $value)
+			{
+				$issaved = $issaved && Settings::set($name, $value);
+			}
+
+			if ($issaved)
+			// if all action were succesfull
+			{
+				status::success('VoIPEX API client settings have been successfully updated.');
+			}
+			else
+			// if not
+			{
+				status::error('VoIPEX API client settings havent been successfully updated.');
+			}
+
+			url::redirect('settings/voip');
+		}
+
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('VoIP');
+		$view->content = new View('settings/main');
+		$view->content->current = 'voip';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('VoIP');
+
+		if (!empty($message))
+			$view->content->message = $message;
+
+		$view->render(TRUE);
+        }
 }

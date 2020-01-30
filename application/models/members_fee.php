@@ -43,6 +43,8 @@
  * @property integer $invoicing_grouped
  * @property integer $invoicing_with_date
  * @property integer $invoicing_with_number
+ * @property integer $minimal_invoice_amount
+ * @property integer $minimal_fulfilment_amount 
  * @property string $comment
  * @property integer $due_days
  * @property ORM_Iterator $membership_interrupts

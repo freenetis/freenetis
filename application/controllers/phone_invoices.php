@@ -82,6 +82,7 @@ class Phone_invoices_Controller extends Controller
 			'price',
 			'vat',
 			'price_vat',
+			'type'
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -122,6 +123,12 @@ class Phone_invoices_Controller extends Controller
 		
 		$filter_form->add('price_vat')
 			->type('number');
+
+		
+		$filter_form->add('type')
+			->type('select')
+			->values(Phone_invoice_Model::get_invoice_types());
+				
 		
 		$filter_sql = $filter_form->as_sql();
 		
@@ -184,6 +191,9 @@ class Phone_invoices_Controller extends Controller
 		
 		$grid->order_field('id')
 			->label('ID');
+		
+		$grid->order_callback_field('type')
+			->callback('phone_invoice_type');
 		
 		$grid->order_field('date_of_issuance')
 			->label(__('Date of issue'));
@@ -596,6 +606,7 @@ class Phone_invoices_Controller extends Controller
 				$phone_invoice->billing_period_to = $data->billing_period_to->format('Y-m-d');
 				$phone_invoice->variable_symbol = $data->variable_symbol;
 				$phone_invoice->specific_symbol = $data->specific_symbol;
+				$phone_invoice->type = Phone_invoice_Model::TYPE_VODAFONE;
 				
 				if (!$phone_invoice->is_unique())
 				{
@@ -1950,6 +1961,121 @@ class Phone_invoices_Controller extends Controller
 		}
 		
 		return NULL;
+	}
+	
+	/**
+	 * Function for import calls and for create invoice of calls from 
+	 * VoIPEX rest API
+	 * 
+	 * @return type
+	 * @author Filip Miskarik
+	 */
+	public static function import_voipex()
+	{
+		$api = new API_request(Settings::get('voipex_api_remote_server_address') . "/v1/token");
+		
+		$contact_model = new Contact_Model();
+		$country = new Country_Model(Settings::get('country'));
+		
+		$post_data = array(
+			"username" => Settings::get('voipex_api_remote_server_login'),
+			"password" => Settings::get('voipex_api_remote_server_password')
+		);
+		
+		$month_start = new DateTime("first day of last month");
+		$month_end = new DateTime("last day of last month");
+		
+		$date_from = $month_start->format('Y-m-d');
+		$date_to = $month_end->format('Y-m-d');
+		
+		$phone_invoice = new Phone_invoice_Model();
+		
+		if($phone_invoice->check_exists_invoice($date_from, $date_to, Phone_invoice_Model::TYPE_VOIPEX) )
+		{
+			return 0;
+		}
+		
+		$data = $api->send_request("", API_request::METHOD_POST, FALSE, $post_data);
+		
+		$calls_api = new API_request(Settings::get('voipex_api_remote_server_address') . 
+				"/v1/calls?dateFrom=" . $date_from . "&dateTo=" . $date_to . 
+				"&typHistory=7&showCustomerId=true&showFlags=true&showVAT=true&showUnit=true");
+		$calls_api->set_authorization_header($data->accessToken);
+		$calls = $calls_api->send_request();
+		
+		$phone_invoice->transaction_start();
+		
+		$phone_invoice->billing_period_from = $date_from;
+		$phone_invoice->billing_period_to = $date_to;
+		$phone_invoice->date_of_issuance = date('Y-m-d');
+		$phone_invoice->type = Phone_invoice_Model::TYPE_VOIPEX;
+		$phone_invoice->locked = TRUE;
+		$phone_invoice->save_throwable();		
+		
+		$numbers = array();
+		
+		foreach($calls as $call)
+		{
+			$phone_number = explode(" ", $call->cislo_int)[0];
+			$number = $call->cislo_ext;
+			
+			if(!array_key_exists($phone_number, $numbers))
+			{
+				$contact_id = $contact_model->find_contact_id(
+					Contact_Model::TYPE_PHONE,
+					$phone_number,
+					$country->id
+				);
+				$contact = new Contact_Model($contact_id);
+					
+				// phone number is not in contacts and is not empty
+				if (!$contact->id)
+				{
+					// create new
+					$contact->clear();
+					$contact->type = Contact_Model::TYPE_PHONE;
+					$contact->value = $phone_number;
+					$contact->save_throwable();
+
+					// add country to contact
+					if ($country->id)
+					{
+						$contact->add($country);
+						$contact->save_throwable();
+					}
+				}
+				
+				$phone_group = $contact->phone_groups->current();
+				
+				$phone_invoice_user = new Phone_invoice_user_Model();
+
+				$phone_invoice_user->phone_invoice_id = $phone_invoice->id;
+				$phone_invoice_user->contact_id = $contact->id;
+				$phone_invoice_user->phone_group_id = $phone_group ? $phone_group->id : NULL;
+				$phone_invoice_user->locked = TRUE;
+
+				$phone_invoice_user->save_throwable();
+				
+				$numbers[$phone_number] = $phone_invoice_user->id;
+			}
+			
+			$phone_invoice_user_item_model = new Phone_invoice_user_item_Model();
+
+			$phone_invoice_user_item_model->phone_invoice_user_id = $numbers[$phone_number];
+			$phone_invoice_user_item_model->vat_rate_id = Vat_rate_Model::STANDARD_RATE;
+			$phone_invoice_user_item_model->type = Phone_invoice_user_item_Model::TYPE_CALL;
+			$phone_invoice_user_item_model->datetime = $call->datetime;
+			$phone_invoice_user_item_model->description = $call->destinace;
+			$phone_invoice_user_item_model->price = $call->cena;
+			$phone_invoice_user_item_model->length = $call->delka;
+			$phone_invoice_user_item_model->number = $number;
+
+			$phone_invoice_user_item_model->save_throwable();
+
+		}
+		$phone_invoice->transaction_commit();
+		
+		return count($numbers);
 	}
 }
 

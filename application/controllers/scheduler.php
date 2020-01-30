@@ -45,7 +45,7 @@ class Scheduler_Controller extends Controller
         /** Activation Minute for Vtiger synchronization - each hour (long action) */
         const AM_VTIGER_SYNC        = '30';
             /** Activation Minute for VoIP invoicing - monthly action */
-        const AM_VOIP_INVOICING     = '50';
+        const AM_VOIP_INVOICING     = '40';
             /** Activation Minute for members fees invoicing - monthly action */
         const AM_MEMBERS_FEES_INVOICING		= '55';
             /** Activation Minute for members fees expiraton check - monthly action */
@@ -309,7 +309,7 @@ class Scheduler_Controller extends Controller
 			$this->invoice_member_fees();
 
 			// invoice voip (monthly)
-			$this->invoice_voip();
+			$this->import_voipex();
 		}
 
 		//synchronize with vtiger CRM
@@ -1794,15 +1794,15 @@ class Scheduler_Controller extends Controller
 	 *
 	 * @author Jan Dubina
 	 */
-	private function invoice_voip()
+	private function import_voipex()
 	{
-		if (Settings::get('invoicing_voip_automatically_enabled') &&
+		if (true || Settings::get('invoicing_voip_automatically_enabled') &&
 			intval(date('j', $this->t)) == 1 &&
 			date('H:i', $this->t) == '00:' . self::AM_VOIP_INVOICING)
 		{
 			try
 			{
-				VoIP_Controller::invoice_voip();
+				Phone_invoices_Controller::import_voipex();
 			}
 			catch (Exception $e)
 			{

@@ -15,8 +15,4 @@
  * The current version of FreenetIS.
  * This value must be changed by developers in a new release of FreenetIS.
  */
-<<<<<<< HEAD
 define('FREENETIS_VERSION', '1.2.0~alpha43');
-=======
-define('FREENETIS_VERSION', '1.2.0~alpha42');
->>>>>>> c239a29acfe7d6da148eeaee955f0285e5e4d429

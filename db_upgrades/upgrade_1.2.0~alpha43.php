@@ -16,7 +16,8 @@
  *
  * @author Jakub Juračka
  */
-$upgrade_sql['1.2.0~alpha41'] = array
+$upgrade_sql['1.2.0~alpha43'] = array
 (
-    "ALTER TABLE `contracts` ADD `comment` VARCHAR(150) NULL DEFAULT NULL AFTER `remote_access_hash`;"
-); // end of $upgrade_sql['1.2.0~alpha41']
+    "INSERT INTO `axo` (SELECT MAX(id)+1, 'Cto_Controller', 'cto', 'CTO' FROM axo)",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'Cto_Controller', 'cto');",
+); // end of $upgrade_sql['1.2.0~alpha43']

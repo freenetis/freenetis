@@ -158,6 +158,19 @@ class callback
 	}
 
 	/**
+	 * Callback for showing CTO connection type
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function cto_connection_type($item, $name)
+	{
+		echo Fee_Model::get_cto_connection_type($item->$name);
+	}
+	
+	
+	/**
 	 * Callback for limited text, text over 50 character is stripped and added to title.
 	 *
 	 * @author Ondrej Fibich

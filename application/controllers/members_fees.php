@@ -615,6 +615,13 @@ class Members_fees_Controller extends Controller
 
 			$form->input('amount')
 				->rules('valid_numeric');
+			
+			$form->input('minimal_invoice_amount')
+				->rules('valid_numeric')
+				->value(Settings::get('automatic_invoicing_minimum_price'));
+			
+			$form->input('minimal_fulfilment_amount')
+				->rules('valid_numeric');
 
 			$form->date('activation_date')
 				->label('Activation date')
@@ -713,6 +720,8 @@ class Members_fees_Controller extends Controller
 					$members_fee->deactivation_date = date("Y-m-d", $form_data["deactivation_date"]);
 					$members_fee->amount = $form_data["amount"];
 					$members_fee->comment = $form_data["comment"];
+					$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
+					$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
 					if ($form_data["fee_type_id"] == Settings::get('fee_type_internet'))
 					{
@@ -926,6 +935,14 @@ class Members_fees_Controller extends Controller
 			->rules('valid_numeric')
 			->value($members_fee->amount);
 		
+		$form->input('minimal_invoice_amount')
+			->rules('valid_numeric')
+			->value($members_fee->minimal_invoice_amount);
+			
+		$form->input('minimal_fulfilment_amount')
+			->rules('valid_numeric')
+			->value($members_fee->minimal_fulfilment_amount);
+		
 		$form->date('activation_date')
 			->label('Activation date')
 			->rules('required')
@@ -1029,6 +1046,8 @@ class Members_fees_Controller extends Controller
 				$members_fee->deactivation_date = date("Y-m-d", $form_data["deactivation_date"]);
 				$members_fee->amount = $form_data["amount"];
 				$members_fee->comment = $form_data["comment"];
+				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
+				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
 				if ($form_data["fee_type_id"] == Settings::get('fee_type_internet'))
 				{
@@ -1200,7 +1219,7 @@ class Members_fees_Controller extends Controller
 		if (Path::instance()->uri(TRUE)->previous(0, 1) == 'phone_groups')
 			$this->redirect('phone_groups/show', $phone_group_id);
 		else
-			$this->redirect('show', $member_id);
+			$this->redirect('show_by_member', $member_id);
 	}
 	
 	/**

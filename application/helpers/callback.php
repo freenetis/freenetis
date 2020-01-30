@@ -3485,4 +3485,9 @@ class callback
 			echo '<span style="color: red">'.__('noneii').'</span>';
 		}
 	}
+	
+	public static function phone_invoice_type($item, $name)
+	{
+		echo Phone_invoice_Model::get_invoice_type($item->$name);
+	}
 }

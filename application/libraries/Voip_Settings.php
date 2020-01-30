@@ -96,7 +96,9 @@ abstract class Voip_Settings
 		if (!empty($json))
 		{
 			$data = json_decode($json, TRUE);
-
+			debug::printr($json);
+			debug::printr($data);
+			die;
 			if (!$data)
 			{
 				$m = 'Wrong data settings in the database: ' . $json;

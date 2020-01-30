@@ -2509,124 +2509,132 @@ class Members_Controller extends Controller
 
 	/**
 	 * Function adds new member to database.
-         * 
-         * @param $import_id - member_id for importing data from another freenetis
-         * 
+	 * 
+	 * @param $import_id - member_id for importing data from another freenetis
+	 * 
 	 * Creates user of type member assigned to this member.
-         * 
-         * Added import from another Freenetis using REST API 
+	 * 
+	 * Added import from another Freenetis using REST API 
 	 */
 	public function add($import_id = NULL)
 	{
 		// access rights
 		if (!$this->acl_check_new(get_class($this),'members'))
+		{
 			Controller::error(ACCESS);
-                
-                // data structure
-                $import_data = (object) array
-                (
-                        'member'            => new Member_Model(),
-                        'user'              => new User_Model(),
-                        'address_point'     => new Address_point_Model(),
-                        'address_point_dom' => new Address_point_Model(),
-                        'emails'            => array(),
-                        'phones'            => array()
-                );
-                
-                // Load data from remote server
-                if($import_id)
-                {
-                        $is_imported = ORM::factory('member')->where('import_id', $import_id)->find();
-                    
-                        if($is_imported->id)
-                        {
-                                status::error(__('Member(ID:%s) with [import_id = %s] is already in DB.', array($is_imported->id, $import_id)));
-                                $this->redirect('members/add');
-                        }
-                        
-                        $endpoint_uri = '/export/member/' . $import_id;
-                        
-                        try
-                        {
-                                $api = new API_request();
-                        
-                                $loaded_data = $api->send_request($endpoint_uri);
-                                
-                                $address_point_model = new Address_point_Model();
-                                
-                                $import_data = $loaded_data;
-                                
-                                if(json_encode($import_data) == 'null' || empty(json_encode($import_data)))
-                                        throw new Exception('No data recieved from remote server.');
-                                
-                                // Get address point 
-                                $country = ORM::factory('country')->where('country_name', $import_data->address_point->country)
-                                            ->find();
-                                
-                                if($country->id)
-                                {
-                                        $address_point_id = $address_point_model->find_address_point(
-                                                $import_data->address_point->town, 
-                                                $import_data->address_point->quarter, 
-                                                $import_data->address_point->zip_code, 
-                                                $import_data->address_point->street, 
-                                                $import_data->address_point->street_number,
-                                                $country->country_iso);
-                                
-                                        $ap = new Address_point_Model($address_point_id);
-                                        
-                                        $import_data->address_point->town = $ap->town_id;
-                                        $import_data->address_point->country = $ap->country_id;
-                                        $import_data->address_point->street = $ap->street_id;
-                                        $import_data->address_point->street_number = $ap->street_number;
-                                        
-                                }
-                                else
-                                {
-                                        $import_data->address_point = new Address_point_Model();
-                                }
-                                
-                                // Get domicile address point
-                                $country = ORM::factory('country')->where('country_name', $import_data->address_point_dom->country)
-                                            ->find();
-                                
-                                if($country->id)
-                                {
-                                        $address_point_id = $address_point_model->find_address_point(
-                                                $import_data->address_point_dom->town, 
-                                                $import_data->address_point_dom->quarter, 
-                                                $import_data->address_point_dom->zip_code, 
-                                                $import_data->address_point_dom->street, 
-                                                $import_data->address_point_dom->street_number,
-                                                $country->country_iso);
-                                        
-                                        $ap =  new Address_point_Model($address_point_id);
-                                        
-                                        $import_data->address_point_dom->town = $ap->town_id;
-                                        $import_data->address_point_dom->country = $ap->country_id;
-                                        $import_data->address_point_dom->street = $ap->street_id;
-                                        $import_data->address_point_dom->street_number = $ap->street_number;
-                                }
-                                else
-                                {
-                                        $import_data->address_point_dom = new Address_point_Model();
-                                }
-                                
-                                // Remove default country code from number
-                                $country = new Country_Model(Settings::get('default_country'));
-                                
-                                if(isset($import_data->phones[0]) && substr($import_data->phones[0], 0, strlen($country->country_code)) == $country->country_code)
-                                {
-                                        $import_data->phones[0] = substr($import_data->phones[0], strlen($country->country_code));
-                                }
-                                
-                        } 
-                        catch (Exception $ex) 
-                        {
-                                status::warning($ex->getMessage());
-                                $this->redirect('members/add');
-                        }
-                }
+		}       
+		
+		// data structure
+		$import_data = (object) array
+		(
+			'member'            => new Member_Model(),
+			'user'              => new User_Model(),
+			'address_point'     => new Address_point_Model(),
+			'address_point_dom' => new Address_point_Model(),
+			'emails'            => array(),
+			'phones'            => array()
+		);
+
+		// Load data from remote server
+		if($import_id)
+		{
+			$is_imported = ORM::factory('member')->where('import_id', $import_id)->find();
+
+			if($is_imported->id)
+			{
+					status::error(__('Member(ID:%s) with [import_id = %s] is already in DB.', array($is_imported->id, $import_id)));
+					$this->redirect('members/add');
+			}
+
+			$endpoint_uri = '/export/member/' . $import_id;
+
+			try
+			{
+				$api = new API_request();
+
+				$loaded_data = $api->send_request($endpoint_uri);
+
+				$address_point_model = new Address_point_Model();
+
+				$import_data = $loaded_data;
+
+				if(json_encode($import_data) == 'null' || empty(json_encode($import_data)))
+						throw new Exception('No data recieved from remote server.');
+
+				// Get address point 
+				if(isset($import_data->address_point->country))
+				{
+					$country = ORM::factory('country')->where('country_name', $import_data->address_point->country)
+								->find();
+
+					if($country->id)
+					{
+						$address_point_id = $address_point_model->find_address_point(
+								$import_data->address_point->town, 
+								$import_data->address_point->quarter, 
+								$import_data->address_point->zip_code, 
+								$import_data->address_point->street, 
+								$import_data->address_point->street_number,
+								$country->country_iso);
+
+						$ap = new Address_point_Model($address_point_id);
+
+						$import_data->address_point->town = $ap->town_id;
+						$import_data->address_point->country = $ap->country_id;
+						$import_data->address_point->street = $ap->street_id;
+						$import_data->address_point->street_number = $ap->street_number;
+
+					}
+				}
+				else
+				{
+					$import_data->address_point = new Address_point_Model();
+				}	
+
+				// Get domicile address point
+				if(isset($import_data->address_point_dom->country))
+				{
+					$country = ORM::factory('country')->where('country_name', $import_data->address_point_dom->country)
+								->find();
+
+					if($country->id)
+					{
+						$address_point_id = $address_point_model->find_address_point(
+								$import_data->address_point_dom->town, 
+								$import_data->address_point_dom->quarter, 
+								$import_data->address_point_dom->zip_code, 
+								$import_data->address_point_dom->street, 
+								$import_data->address_point_dom->street_number,
+								$country->country_iso);
+
+						$ap =  new Address_point_Model($address_point_id);
+
+						$import_data->address_point_dom->town = $ap->town_id;
+						$import_data->address_point_dom->country = $ap->country_id;
+						$import_data->address_point_dom->street = $ap->street_id;
+						$import_data->address_point_dom->street_number = $ap->street_number;
+					}
+				}
+				else
+				{
+					$import_data->address_point_dom = new Address_point_Model();
+				}
+
+				// Remove default country code from number
+				$country = new Country_Model(Settings::get('default_country'));
+
+				if(isset($import_data->phones[0]) && substr($import_data->phones[0], 0, strlen($country->country_code)) == $country->country_code)
+				{
+					$import_data->phones[0] = substr($import_data->phones[0], strlen($country->country_code));
+				}
+
+			} 
+			catch (Exception $ex) 
+			{
+					status::warning($ex->getMessage());
+					$this->redirect('members/add');
+			}
+		}
 
 		$enum_types = new Enum_type_Model();
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
@@ -2667,7 +2675,7 @@ class Members_Controller extends Controller
 		$country_model = new Country_Model();
 		$phone_prefixes = $country_model->select_country_code_list();                
                 
-                $this->_member_id = NULL;
+		$this->_member_id = NULL;
                 
 		// form
 		$form = new Forge();
@@ -2697,29 +2705,29 @@ class Members_Controller extends Controller
                 
 		$form->input('import_id')
 				->label('Import id')
-                                ->value($import_id);
+				->value($import_id);
                 
 		$form->input('title1')
 				->label('Pre title')
 				->rules('length[3,40]')
-                                ->value($import_data->user->pre_title);
+				->value($import_data->user->pre_title);
 
 		$form->input('name')
 				->rules('required|length[1,30]')
-                                ->value($import_data->user->name);
+				->value($import_data->user->name);
 
 		$form->input('middle_name')
 				->rules('length[1,30]')
-                                ->value($import_data->user->middle_name);
+				->value($import_data->user->middle_name);
 
 		$form->input('surname')
 				->rules('required|length[1,60]')
-                                ->value($import_data->user->surname);
+				->value($import_data->user->surname);
 
 		$form->input('title2')
 				->label('Post title')
 				->rules('length[1,30]')
-                                ->value($import_data->user->pre_title);
+				->value($import_data->user->pre_title);
 
 		$form->dropdown('type')
 				->options($types)
@@ -2731,14 +2739,14 @@ class Members_Controller extends Controller
 				->label('Name of organization')
 				->help(help::hint('member_name'))
 				->rules('length[1,100]')
-                                ->value($import_data->member->name);
+				->value($import_data->member->name);
 
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'organization_id'))
 		{
 			$form->input('organization_identifier')
 					->rules('length[3,20]')
-                                        ->value($import_data->member->organization_identifier);
+					->value($import_data->member->organization_identifier);
 		}
 
 		// access control
@@ -2746,7 +2754,7 @@ class Members_Controller extends Controller
 		{
 			$form->input('vat_organization_identifier')
 					->rules('length[3,30]')
-                                        ->value($import_data->member->vat_organization_identifier);
+					->value($import_data->member->vat_organization_identifier);
 		}
 
 		$form->input('identity_card_number');

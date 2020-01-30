@@ -61,7 +61,7 @@ class API_request
 		$this->curl = new Curl_HTTP_Client();
 
 		$this->curl->set_credentials($this->user, $this->token);
-//		$this->curl->set_headers(array('content-type: application/json; charset=utf-8'));
+//		$this->curl->set_headers(array('Content-Type: application/json'));
 	}
 
 
@@ -122,12 +122,10 @@ class API_request
 
 		$url = rtrim($url, '/');
 		
-		$ip = NULL;
-
 		switch($method)
 		{
 			case self::METHOD_GET:
-				$result = $this->curl->fetch_url($url, $ip, $timeout);
+				$result = $this->curl->fetch_url($url, NULL, $timeout);
 				break;
 
 			case self::METHOD_POST:

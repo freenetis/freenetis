@@ -529,7 +529,7 @@
                             <a href="/media/documents/vseobecne_obchodni_podminky_unartel.pdf" target="_blank">
                                 <button type="submit">Všeobecné podmínky</button>
                             </a>
-                            <form method="get" action="/export/contract_html/" target="_blank">
+                            <form method="get" action="/export/contract_html/<?=$form_data['tarif_templates'][strval($form_data['member']->tarif)]?>/<?= $form_data['member']->remote_access_hash ?>" target="_blank">
                                 <button type="submit">Smlouva</button>
                             </form>
                         </div>

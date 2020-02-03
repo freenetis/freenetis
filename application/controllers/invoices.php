@@ -4620,8 +4620,54 @@ class Invoices_Controller extends Controller
 	}
 
         public function resave_invoices()
-        {
-                Invoice_Model::export_all_invoices_to_file();
+        {		
+			$file_model = new File_Model();
+				
+			try
+			{
+				$file_model->transaction_start();
+				
+				$files = $file_model->get_all_files_for_export();
+				
+				foreach ($files as $file_data)
+				{
+					$file = $file_model
+						->where('id', $file_data->id)
+						->find();
+					
+					if (File_Model::check_path($file_data->member_id, 'invoices'))
+					{
+							$directory = DOCROOT . 'media/upload/members/'.$file_data->member_id.'/invoices/';
+					}
+					else
+					{
+							status::error('permission denied');
+							throw new Exception('Permission denied');
+					}
+		  
+					$new_file = fopen($directory . $file_data->file_name, 'wb');
+								   
+					fwrite($new_file, $file->data);
+					fclose($new_file);
+					
+					if(file_exists($directory . $file_data->file_name))
+					{
+							$file->path = $directory . $file_data->file_name;
+							$file->data = NULL;
+							
+							echo 'Success on file '.$file->path.'</br>';
+					}
+					
+					$file->save_throwable();
+				}
+				
+				$file_model->transaction_commit();
+			}
+			catch (Exception $e)
+			{
+				$file_model->transaction_rollback();
+				debug::printr($e->getMessage());
+				}
         }
 
 

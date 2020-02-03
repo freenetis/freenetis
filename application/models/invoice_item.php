@@ -51,6 +51,11 @@ class Invoice_item_Model extends ORM
 	 */
 	const TYPE_PHONE_INVOICE = 2;
 	
+	/**
+	 * Type for invoicing of minimal fulfilment
+	 */
+	const TYPE_MINIMAL_FULFILMENT = 3;
+	
     protected $belongs_to = array
 	(
 		'account_assignment',
@@ -83,8 +88,19 @@ class Invoice_item_Model extends ORM
 	 * @param integer $invoice_id
 	 * @return Mysql_Result
 	 */
-	public function get_items_of_invoice($invoice_id)
+	public function get_items_of_invoice(
+		$invoice_id,
+		$order_by = NULL,
+		$order_by_direction = NULL
+	)
 	{
+		$order = "";
+		
+		if ($order_by && $order_by_direction)
+		{
+			$order = "ORDER BY $order_by $order_by_direction";
+		}
+		
 		return $this->db->query("
 				SELECT id, invoice_id, name, code, quantity, vat_rate_perc,
 					author_fee, contractual_increase, service,
@@ -120,6 +136,7 @@ class Invoice_item_Model extends ORM
 					ON iv.id = it.invoice_id
 					WHERE invoice_id = ?
 				) ii
+				$order
 		", $invoice_id);
 	}
 	

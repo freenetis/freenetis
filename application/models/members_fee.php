@@ -718,4 +718,23 @@ class Members_fee_Model extends ORM
 			$fee_type_id
 		))->current()->deactivation_date;
 	}
+	
+	/**
+	* Returns VAT date for given year and period
+	*
+	* @author Michal Kliment
+	*/
+	public function get_vat_date($year, $invoicing_period_number)
+	{
+		$times = $this->get_invoicing_period_interval_times(
+			$year,
+			$invoicing_period_number
+		);
+		
+		$time = (
+			$this->invoicing_type == self::TYPE_FORWARD
+		) ? $times['start_time'] : $times['end_time'];
+		
+		return date('Y-m-d', $time);
+	}
 }

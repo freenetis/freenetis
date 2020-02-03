@@ -218,9 +218,26 @@ class Phone_invoice_user_Model extends ORM
 			->count();
 	}
 
-	public function get_all_phone_groups_of_phone_invoice($phone_invoice_id, $type = NULL, $filter_sql = '')
+	/**
+	* Returns all phone groups which are located on given phone invoice
+	* 
+	* @author Michal Kliment
+	*/
+	public function get_all_phone_groups_of_phone_invoice(
+		$phone_invoice_id,
+		$type = NULL,
+		$order_by = NULL,
+		$order_by_direction = NULL
+	)
 	{
 		$type_where = !is_null($type) ? 'AND pg.type = '.intval($type) : '';
+		
+		$order = "";
+		
+		if ($order_by and $order_by_direction)
+		{
+			$order = "ORDER BY $order_by $order_by_direction";
+		}
 
 		return $this->db->query("
 			SELECT
@@ -247,10 +264,15 @@ class Phone_invoice_user_Model extends ORM
 			LEFT JOIN invoice_items ii ON iiiu.invoice_item_id = ii.id
 			WHERE piu.phone_invoice_id = ? $type_where
 			GROUP BY pg.id
-			ORDER BY IF(mf.id IS NOT NULL, 1, 0), m.order_number
+			$order
 		", $phone_invoice_id);
 	}
 
+	/**
+	* Returns all phone invoice users to invocing
+	*
+	* @author Michal Kliment
+	*/
 	public function get_items_to_invoicing($members_fee_id, $start_date, $end_date)
 	{
 		return $this->db->query("

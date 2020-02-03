@@ -1258,6 +1258,14 @@ class Settings_Controller extends Controller
 				->label(__('Information text on invoice'))
 				->value(Settings::get('invoice_info_text'))
 				->style('width: 630px; height: 200px;');
+				
+		$this->form->input('invoicing_compensation_text')
+				->value(Settings::get('invoicing_compensation_text'))
+				->label('Text for invoice item with compensation');
+				
+		$this->form->input('invoice_minimal_fulfilment_debt_text')
+				->value(Settings::get('invoice_minimal_fulfilment_debt_text'))
+				->label('Text for invoice item with minimal fulfilment debt');
 
 		$automatic_invoicing_group = $this->form->group('Automatic invoicing');
 

@@ -1710,6 +1710,9 @@ class Members_fees_Controller extends Controller
 	{
 		if (!$members_fee->invoicing)
 			return FALSE;
+			
+		static $fees = array();
+		static $standard_vat_rates = array();
 		
 		$items = array();
 		
@@ -1717,8 +1720,17 @@ class Members_fees_Controller extends Controller
 		$phone_invoice_user_model = new Phone_invoice_user_Model();
 		$vat_rate_model = new Vat_rate_Model();
 		
-		$fee_name = $members_fee->fee->name;
-		$fee_type_id = $members_fee->fee->type_id;
+		if (!array_key_exists($members_fee->fee_id, $fees))
+		{
+			$fees[$members_fee->fee_id] = array
+			(
+				'name' => $members_fee->fee->name,
+				'type_id' => $members_fee->fee->type_id
+			);
+		}
+		
+		$fee_name = $fees[$members_fee->fee_id]['name'];
+		$fee_type_id = $fees[$members_fee->fee_id]['type_id'];
 		
 		$invoicing_period_months = $members_fee->get_invoicing_period_months(
 			$year,
@@ -1728,7 +1740,8 @@ class Members_fees_Controller extends Controller
 		$data = array
 		(
 			Invoice_item_Model::TYPE_MEMBERS_FEE => array(),
-			Invoice_item_Model::TYPE_PHONE_INVOICE => array()
+			Invoice_item_Model::TYPE_PHONE_INVOICE => array(),
+			Invoice_item_Model::TYPE_MINIMAL_FULFILMENT => array()
 		);
 		
 		foreach ($invoicing_period_months as $month => $month_data)
@@ -1737,11 +1750,21 @@ class Members_fees_Controller extends Controller
 			{
 				if (!array_key_exists(Vat_rate_Model::STANDARD_RATE, $data[$type]))
 					$data[$type][Vat_rate_Model::STANDARD_RATE] = array();
-			
+		
 				if (!array_key_exists(Vat_rate_Model::ZERO_RATE, $data[$type]))
 					$data[$type][Vat_rate_Model::ZERO_RATE] = array();
 			}
 			
+			if (!array_key_exists($month_data['start_date'], $standard_vat_rates))
+			{
+				$standard_vat_rates[$month_data['start_date']] = $vat_rate_model->get_active_vat_rate_id(
+					Vat_rate_Model::STANDARD_RATE,
+					$month_data['start_date']
+				);
+			}
+		
+			$standard_vat_rate_id = $standard_vat_rates[$month_data['start_date']];
+		
 			$price = round(
 				$month_data['days_count'] /
 				date::days_of_month($month, $year) *
@@ -1763,10 +1786,10 @@ class Members_fees_Controller extends Controller
 					$name = Settings::get('invoicing_compensation_text');
 				else
 					$name = $fee_name;
-				
+		
 				if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_MEMBERS_FEE][Vat_rate_Model::STANDARD_RATE]))
 					$data[Invoice_item_Model::TYPE_MEMBERS_FEE][Vat_rate_Model::STANDARD_RATE][$name] = array();
-				
+		
 				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][Vat_rate_Model::STANDARD_RATE][$name][] = arr::to_object(array
 				(
 					'account_assignment_id' => $members_fee->account_assignment_id,
@@ -1779,26 +1802,22 @@ class Members_fees_Controller extends Controller
 					'quantity' => 1,
 					'service' => TRUE,
 					'price' => $price,
-					'vat_rate_id' => $vat_rate_model->get_active_vat_rate_id(
-						Vat_rate_Model::STANDARD_RATE,
-						$month_data['start_date']
-					),
+					'vat_rate_id' => $standard_vat_rate_id,
 					'months' => array($month),
 					'phone_invoice_users' => array()
 				), 'stdClass', FALSE);
 			}
-			
+		
 			if ($members_fee->phone_group_id)
 			{
+				$price = 0;
+				
 				$phone_invoice_users = $phone_invoice_user_model->get_items_to_invoicing(
 					$members_fee->id,
 					$month_data['start_date'],
 					$month_data['end_date']
 				);
-
-				if (!count($phone_invoice_users))
-					return FALSE;
-
+		
 				foreach ($phone_invoice_users as $phone_invoice_user)
 				{
 					if ($members_fee->fee->type == Settings::get('fee_type_vpn'))
@@ -1812,13 +1831,13 @@ class Members_fees_Controller extends Controller
 					{
 						$name = Settings::get('voip_invoicing_text');
 					}
-
+		
 					if ($members_fee->invoicing_with_number)
 						$name .= ' ' .$phone_invoice_user->number;
-
+		
 					if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type]))
 						$data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type][$name] = array();
-
+		
 					$data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type][$name][] = arr::to_object(array
 					(
 						'account_assignment_id' => $members_fee->account_assignment_id,
@@ -1834,6 +1853,32 @@ class Members_fees_Controller extends Controller
 						'vat_rate_id' => $phone_invoice_user->vat_rate_id,
 						'months' => array($month),
 						'phone_invoice_users' => array($phone_invoice_user->id)
+					), 'stdClass', FALSE);
+		
+					$price += $phone_invoice_user->price;
+				}
+		
+				$minimal_fulfilment_debt = ($members_fee->minimal_fulfilment_amount - $price);
+				
+				if ($minimal_fulfilment_debt > 0)
+				{
+					$name = Settings::get('invoice_minimal_fulfilment_debt_text');
+					
+					$data[Invoice_item_Model::TYPE_MINIMAL_FULFILMENT][Vat_rate_Model::STANDARD_RATE][$name][] = arr::to_object(array
+					(
+						'account_assignment_id' => $members_fee->account_assignment_id,
+						'order_id' => $members_fee->order_id,
+						'fee_type_id' => $fee_type_id,
+						'type' => Invoice_item_Model::TYPE_MINIMAL_FULFILMENT,
+						'start_date' => $month_data['start_date'],
+						'end_date' => $month_data['end_date'],
+						'name' => $name,
+						'quantity' => 1,
+						'service' => TRUE,
+						'price' => $minimal_fulfilment_debt,
+						'vat_rate_id' => $standard_vat_rate_id,
+						'months' => array($month),
+						'phone_invoice_users' => array()
 					), 'stdClass', FALSE);
 				}
 			}
@@ -1853,7 +1898,7 @@ class Members_fees_Controller extends Controller
 						while (count($data))
 						{
 							$item = array_shift($data);
-
+		
 							foreach ($data as $i => $another_item)
 							{
 								if ($item->end_date == $another_item->end_date ||
@@ -1861,27 +1906,27 @@ class Members_fees_Controller extends Controller
 								{
 									$item->end_date = $another_item->end_date;
 									$item->price += $another_item->price;
-
+		
 									$item->months = array_unique(
 										array_merge(
 											$item->months,
 											$another_item->months
 										)
 									);
-
+		
 									$item->phone_invoice_users = array_unique(
 										array_merge(
 											$item->phone_invoice_users,
 											$another_item->phone_invoice_users
 										)
 									);
-
+		
 									unset($data[$i]);
 								}
 							}
-
+		
 							$total_price += $item->price;
-
+		
 							$items[] = $item;
 						}
 					}
@@ -1890,7 +1935,7 @@ class Members_fees_Controller extends Controller
 						foreach ($data as $item)
 						{
 							$total_price += $item->price;
-							
+		
 							$items[] = $item;
 						}
 					}
@@ -1898,7 +1943,7 @@ class Members_fees_Controller extends Controller
 			}
 		}
 		
-		if ($total_price <= 0)
+		if ($total_price <= $members_fee->minimal_invoice_amount)
 			return FALSE;
 		
 		foreach ($items as $i => $item)
@@ -1907,15 +1952,15 @@ class Members_fees_Controller extends Controller
 			if ($members_fee->invoicing_with_date)
 			{
 				$item->name .= " (" .$year . "/" . min($item->months);
-				
+		
 				if (count($item->months) > 1)
 					$item->name .= "-" . max($item->months);
-				
+		
 				$item->name .= ")";
 			}
-			
+		
 			unset ($item->months);
-			
+		
 			$items[$i] = $item;
 		}
 		
@@ -2025,6 +2070,14 @@ class Members_fees_Controller extends Controller
 			->rules('required');
 		
 		$form->date('date_vat')
+			->value(
+				strtotime(
+					$members_fee->get_vat_date(
+						$year,
+						$invoicing_period_number
+					)
+				)
+			)
 			->label('Date vat')
 			->rules('required');
 		

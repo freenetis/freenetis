@@ -18,6 +18,6 @@ services:
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
     ports:
-      - "9091:80"
+      - "9096:80"
     environment:
       PMA_HOST: database

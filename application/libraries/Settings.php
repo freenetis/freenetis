@@ -318,16 +318,20 @@ class Settings
 		
 		// text for invoice item with compensation
 		'invoicing_compensation_text' => 'compensation',
+		
+		// text for invoice item with minimal fulfilment debt
+		'invoice_minimal_fulfilment_debt_text' => 'minimal fulfilment debt',
             
-                // 
-                'invoice_notification_minimial_debt' => 0,
-            
-                'invoice_notification_first_reminder_days' => 0,
-                'invoice_notification_second_reminder_days' => 6,
-                'invoice_notification_third_reminder_days' => 13,
-                'invoice_notification_fourth_reminder_days' => 20,
-                'invoice_notification_last_reminder_days' => 27,
-                'invoice_notification_limit_days' => 60
+        // 
+        'invoice_notification_minimial_debt' => 0,
+    
+        'invoice_notification_first_reminder_days' => 0,
+        'invoice_notification_second_reminder_days' => 6,
+        'invoice_notification_third_reminder_days' => 13,
+        'invoice_notification_fourth_reminder_days' => 20,
+        'invoice_notification_last_reminder_days' => 27,
+        'invoice_notification_limit_days' => 60
+	
 	);
 	
 	/**

@@ -444,7 +444,7 @@ class Invoices_Controller extends Controller
 	 * @author Michal Kliment
 	 * @param integer $invoice_id	id of inoice to show
 	 */
-	public function show($invoice_id = NULL)
+	public function show($invoice_id = NULL, $order_by = 'id', $order_by_direction = 'ASC')
 	{
 		$invoice = new Invoice_Model($invoice_id);
 
@@ -461,19 +461,60 @@ class Invoices_Controller extends Controller
 
 		$invoice_item_model = new Invoice_item_Model();
                 $invoice_message_model = new Invoices_message_Model();
+				
+		$allowed_order_by = array
+		(
+			'id',
+			'name',
+			'code',
+			'vat_rate_perc',
+			'price',
+			'vat_included',
+			'quantity',
+			'total_price',
+			'total_vat',
+			'total_price_vat'
+		);
+		
+		if (!in_array($order_by, $allowed_order_by))
+		{
+			$order_by = 'id';
+		}
 
-		$invoice_items = $invoice_item_model->get_items_of_invoice($invoice_id);
-    $invoice_messages = $invoice_message_model->get_list_by_invoice_id($invoice_id);
+		$invoice_items = $invoice_item_model->get_items_of_invoice(
+			$invoice_id,
+			$order_by,
+			$order_by_direction
+		);
+    	
+		$invoice_messages = $invoice_message_model->get_list_by_invoice_id($invoice_id);
 
 		// create grid
 		$grid = new Grid('invoice_items', NULL, array
 		(
-			'use_paginator'	=> false,
-			'use_selector'	=> false
+			'use_paginator'				=> FALSE,
+			'use_selector'				=> FALSE,
+			'current'					=> count($invoice_items),
+			'selector_increace'			=> 50,
+			'selector_min' 				=> 50,
+			'selector_max_multiplier'   => 25,
+			'base_url'					=> Config::get('lang')
+				. "/invoices/show/"
+				. $invoice->id . "/"
+				. $order_by . "/"
+				. $order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> count($invoice_items),
+			'style'		  				=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'variables'					=> $invoice->id . '/',
+			'url_array_ofset'			=> 1
 		));
 
 
-		$grid->order_field('id');
+		$grid->order_field('id')
+			->label('ID');
 
 		$grid->order_field('name');
 
@@ -3330,106 +3371,6 @@ class Invoices_Controller extends Controller
 	}
 
 	/**
-	 * Worker method for generate invoice and invoice items for given members fee, year and invoicing period number
-	 *
-	 * @author Michal Kliment
-	 * @param Members_fee_Model $members_fee
-	 * @param type $year
-	 * @param type $invoicing_period_number
-	 * @return integer Number of generated invoice items
-	 * @throws Exception
-	 */
-	public static function worker_generate_members_fee(Members_fee_Model $members_fee, $year, $invoicing_period_number, $date_inv)
-	{
-		$invoice_model = new Invoice_Model();
-
-		try
-		{
-			// first find all motnhs to invoicing in given invoicing period
-			$months = Members_fees_Controller::get_months_to_invoice(
-				$members_fee,
-				$year,
-				$invoicing_period_number
-			);
-
-			// find start and end month of invoicing period
-			$start_month = ($invoicing_period_number - 1) * $members_fee->invoicing_period + 1;
-			$end_month = ($invoicing_period_number * $members_fee->invoicing_period);
-
-			// find start and end date of invoicing period
-			$from_date = date::create(1, $start_month, $year);
-			$to_date = date::create(date::days_of_month($end_month), $end_month, $year);
-
-			// get autogen invoice
-			$invoice = Invoices_Controller::get_autogen_invoice_for_member(
-				$members_fee->member,
-				$from_date,
-				$to_date,
-				$date_inv
-			);
-
-			$invoice_model->transaction_start();
-
-			// account assignment  of invoice is not set
-			if (!$invoice->account_assignment_id)
-			{
-				// use account assignment of member
-				$invoice->account_assignment_id = $members_fee->account_assignment_id;
-
-				$invoice->save_throwable();
-			}
-
-			$invoice_item = new Invoice_item_Model();
-
-			foreach ($invoice->invoice_items as $invoice_item)
-			{
-				if ($invoice_item->members_fee_id == $members_fee->id)
-				{
-					$invoice_item->delete_throwable();
-				}
-			}
-
-			$vat_rate_model = new Vat_rate_Model();
-
-			foreach ($items as $item)
-			{
-				$invoice_item->clear();
-
-				$invoice_item->invoice_id = $invoice->id;
-				$invoice_item->members_fee_id = $members_fee->id;
-				$invoice_item->account_assignment_id = $members_fee->account_assignment_id;
-				$invoice_item->order_id = $members_fee->order_id;
-				$invoice_item->start_date = $item['start_date'];
-				$invoice_item->end_date = $item['end_date'];
-				$invoice_item->name = $item['name'];
-				$invoice_item->quantity = 1;
-				$invoice_item->service = TRUE;
-				$invoice_item->price = $item['amount'];
-				$invoice_item->vat_included = 0;
-				$invoice_item->vat_rate_id = $vat_rate_model->get_active_vat_rate_id(
-					Vat_rate_Model::STANDARD_RATE,
-					$date_inv
-				);
-
-				$invoice_item->save_throwable();
-
-				Transfer_Model::update_transfers_for_invoice_item($invoice_item);
-			}
-
-			Transfer_Model::update_rounding_transfer_for_invoice($invoice);
-
-			$invoice_model->transaction_commit();
-
-			return count($items);
-		}
-		catch (Exception $e)
-		{
-			$invoice_model->transaction_rollback();
-			throw $e;
-		}
-	}
-
-	/**
 	 * Static function for creating filter form
 	 * due to this filter is used in multiple controllers
 	 *
@@ -3693,6 +3634,11 @@ class Invoices_Controller extends Controller
 		return false;
 	}
 
+	/**
+	* Worker for generate invoice for given member and items
+	*
+	* @author Michal Kliment
+	*/
 	public static function worker_generate_invoice(
 		Member_Model $member,
 		array $items,
@@ -3789,15 +3735,15 @@ class Invoices_Controller extends Controller
 				$invoice->date_vat = $date_vat;
 				$invoice->date_due = $date_due;
 
-				if ($account_assignment_id)
-					$invoice->account_assignment_id = $account_assignment_id;
-
-				if ($order_id)
-					$invoice->order_id = $order_id;
-
 			}
 			
 			$invoice->issuer_id = $user->id;
+			
+			if ($account_assignment_id)
+				$invoice->account_assignment_id = $account_assignment_id;
+
+			if ($order_id)
+				$invoice->order_id = $order_id;
 			
 			$invoice->save_throwable();
 
@@ -3856,13 +3802,13 @@ class Invoices_Controller extends Controller
 	 * @param type $date
 	 * @return int
 	 */
-	public static function worker_invoicing_members_fees($date)
+	public function worker_invoicing_members_fees($date)
 	{
 		$members_fee_model = new Members_fee_Model();
 
 		// find all tariffs to automatic invoicing
 		$members_fees = $members_fee_model
-			->join('members', 'member_id', 'members.id', 'LEFT')
+			->join('members', 'member_id', 'members.id')
 			->where(array
 			(
 				'invoicing' => TRUE,
@@ -3876,13 +3822,6 @@ class Invoices_Controller extends Controller
 		$data = array();
 		
 		$date_inv = $date;
-
-		$date_due = date::append_days(
-			$date_inv,
-			$members_fee->due_days
-		);
-
-		$date_vat = $date;
 
 		foreach ($members_fees as $members_fee)
 		{
@@ -3898,24 +3837,24 @@ class Invoices_Controller extends Controller
 
 			foreach ($invoicing_periods as $invoicing_period)
 			{
-				
+			
 				// get all items of tariff to invoicing
 				$items = Members_fees_Controller::get_items_to_invoicing(
 					$members_fee,
 					$invoicing_period['year'],
 					$invoicing_period['number']
 				);
-
+			
 				if ($items === FALSE)
 					continue;
-
+				
 				$interval_times = $members_fee->get_invoicing_period_interval_times(
 					$invoicing_period['year'],
 					$invoicing_period['number']
 				);
-
+				
 				$note = "";
-
+				
 				if ($members_fee->contract->id &&
 					$members_fee->contract->auto_switch_to_indefinite &&
 					$members_fee->contract->is_ending_in_interval(
@@ -3928,11 +3867,11 @@ class Invoices_Controller extends Controller
 						Settings::get('invoice_warning_contract_end_text')
 					);
 				}
-
+				
 				if (array_key_exists($members_fee->member_id, $data))
 				{
 					$data[$members_fee->member_id]['note'] .= $note;
-
+				
 					$data[$members_fee->member_id]['items'] = array_merge(
 						$data[$members_fee->member_id]['items'],
 						$items
@@ -3943,26 +3882,25 @@ class Invoices_Controller extends Controller
 					$data[$members_fee->member_id] = array
 					(
 						'note'	=> $note,
-						'items' => $items
+						'items' => $items,
+						'date_due' => date::append_days(
+							$date_inv,
+							$members_fee->due_days
+						)
 					);
 				}
 				
-				$date_vat = $invoicing_period['vat'];
+				$data[$members_fee->member_id]['date_vat'] = $members_fee
+					->get_vat_date(
+						$invoicing_period['year'],
+						$invoicing_period['number']
+					);
 			}
 		}
 
 		$generated_invoices_count = 0;
 		foreach ($data as $member_id => $member_data)
 		{
-			$total_price = 0;
-
-			foreach ($member_data['items'] as $item)
-				$total_price += $item->price;
-
-			// total price is greater than minimal price
-			if ($total_price < Settings::get('automatic_invoicing_minimum_price'))
-				continue;
-
 			try
 			{
 				self::worker_generate_invoice(
@@ -3971,8 +3909,8 @@ class Invoices_Controller extends Controller
 					Settings::get('automatic_invoicing_sequence'),
 					Settings::get('automatic_invoicing_issuer'),
 					$date_inv,
-					$date_due,
-					$date_vat,
+					$member_data['date_due'],
+					$member_data['date_vat'],
 					Settings::get('invoice_text'),
 					$member_data['note']
 				);
@@ -3983,8 +3921,10 @@ class Invoices_Controller extends Controller
 			{
 			}
 		}
+		
+		echo $generated_invoices_count;
 
-		return $generated_invoices_count;
+		// return $generated_invoices_count;
 	}
 
 
@@ -4680,8 +4620,54 @@ class Invoices_Controller extends Controller
 	}
 
         public function resave_invoices()
-        {
-                Invoice_Model::export_all_invoices_to_file();
+        {		
+			$file_model = new File_Model();
+				
+			try
+			{
+				$file_model->transaction_start();
+				
+				$files = $file_model->get_all_files_for_export();
+				
+				foreach ($files as $file_data)
+				{
+					$file = $file_model
+						->where('id', $file_data->id)
+						->find();
+					
+					if (File_Model::check_path($file_data->member_id, 'invoices'))
+					{
+							$directory = DOCROOT . 'media/upload/members/'.$file_data->member_id.'/invoices/';
+					}
+					else
+					{
+							status::error('permission denied');
+							throw new Exception('Permission denied');
+					}
+		  
+					$new_file = fopen($directory . $file_data->file_name, 'wb');
+								   
+					fwrite($new_file, $file->data);
+					fclose($new_file);
+					
+					if(file_exists($directory . $file_data->file_name))
+					{
+							$file->path = $directory . $file_data->file_name;
+							$file->data = NULL;
+							
+							echo 'Success on file '.$file->path.'</br>';
+					}
+					
+					$file->save_throwable();
+				}
+				
+				$file_model->transaction_commit();
+			}
+			catch (Exception $e)
+			{
+				$file_model->transaction_rollback();
+				debug::printr($e->getMessage());
+				}
         }
 
 

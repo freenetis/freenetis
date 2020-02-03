@@ -1794,15 +1794,18 @@ class Scheduler_Controller extends Controller
 	 *
 	 * @author Jan Dubina
 	 */
-	private function import_voipex()
-	{
+	public function import_voipex()
+	{	
 		if (Settings::get('invoicing_voip_automatically_enabled') &&
-			intval(date('j', $this->t)) == 1 &&
 			date('H:i', $this->t) == '00:' . self::AM_VOIP_INVOICING)
 		{
+			$date = new Datetime('last day of previous month');
+			
 			try
 			{
-				Phone_invoices_Controller::import_voipex();
+				Phone_invoices_Controller::import_voipex(
+					$date->format('Y-m-d')
+				);
 			}
 			catch (Exception $e)
 			{

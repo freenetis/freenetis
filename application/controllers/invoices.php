@@ -3802,7 +3802,7 @@ class Invoices_Controller extends Controller
 	 * @param type $date
 	 * @return int
 	 */
-	public function worker_invoicing_members_fees($date)
+	public static function worker_invoicing_members_fees($date)
 	{
 		$members_fee_model = new Members_fee_Model();
 

@@ -868,9 +868,11 @@ class Member_Model extends ORM
 				SELECT id, member_name, variable_symbol, specific_symbol,
 					street, street_number, zip_code, town, quarter, country_name,
 					login, birthday, entrance_date, leaving_date, type, comment,
-					registration, membership_interrupt, redirect_type_id,
+					registration, membership_interrupt,
 					organization_identifier,vat_organization_identifier,
-					phone, email, applicant_notif_count AS notification_count
+					phone, email, applicant_notif_count AS notification_count,
+					import_id, sequence_id, order_number, contract_number,
+					variable_symbol, whitelisted, speed_class_id
 				FROM
 				(
 					SELECT id, name AS member_name, registration,
@@ -881,12 +883,13 @@ class Member_Model extends ORM
 						type, entrance_date,
 						IF(leaving_date = '0000-00-00', null, leaving_date) AS leaving_date,
 						birthday, login, comment, membership_interrupt,
-						redirect_type_id,
 						organization_identifier,
 						vat_organization_identifier,
 						phone,
 						GROUP_CONCAT(DISTINCT email SEPARATOR '; ') AS email,
-						applicant_notif_count
+						applicant_notif_count,
+						import_id, sequence_id, order_number, contract_number,
+						whitelisted, speed_class_id
 					FROM
 					(
 						SELECT
@@ -897,25 +900,29 @@ class Member_Model extends ORM
 								IFNULL (dt.post_office, t.post_office) AS town,
 								IFNULL (dt.quarter, t.quarter) AS quarter,
 								IFNULL (dc.country_name, c.country_name) AS country_name,
-								vs.symbol AS variable_symbol,
+								vs.variable_symbol,
 								ss.symbol AS specific_symbol, m.type,
 								m.entrance_date, m.leaving_date, u.birthday,
 								u.login, m.comment, m.membership_interrupt,
-								ms.redirect_type_id,
 								organization_identifier,
 								vat_organization_identifier,
 								p.value AS phone, e.value AS email,
-								applicant_notif_count
+								applicant_notif_count,
+								import_id, sequence_id, order_number,
+								contract_number, whitelisted, speed_class_id
 						FROM
 						(
 							SELECT
 								m.id, m.name, m.address_point_id, registration,
-								type, entrance_fee,
+								m.type, entrance_fee,
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.comment,	m.entrance_date, m.leaving_date,
 								organization_identifier,
 								vat_organization_identifier,
-								IF(mm.count > 0, mm.count, 0) as applicant_notif_count
+								IF(mm.count > 0, mm.count, 0) as applicant_notif_count,
+								import_id, sequence_id, order_number,
+								IFNULL(c.number, '') AS contract_number,
+								speed_class_id
 							FROM members m
 							LEFT JOIN
 							(
@@ -931,6 +938,7 @@ class Member_Model extends ORM
 									WHERE type = ?
 									GROUP BY member_id
 							) as mm ON mm.member_id = m.id
+							LEFT JOIN contracts c ON c.member_id = m.id
 						) AS m
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
 						LEFT JOIN streets s ON ap.street_id = s.id
@@ -944,7 +952,7 @@ class Member_Model extends ORM
 						LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
 						LEFT JOIN
 						(
-							SELECT member_id, symbol
+							SELECT member_id, symbol AS variable_symbol
 							FROM symbols
 							WHERE type = ?
 							GROUP BY member_id
@@ -974,13 +982,6 @@ class Member_Model extends ORM
 						LEFT JOIN enum_types et ON m.type = et.id
 						LEFT JOIN devices d ON d.user_id = u.id
 						LEFT JOIN ifaces i ON i.device_id = d.id
-						LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
-						LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-						LEFT JOIN
-						(
-							SELECT m.*, type AS redirect_type_id
-							FROM messages m
-						) ms ON mip.message_id = ms.id
 						LEFT JOIN
 						(
 							SELECT c.id AS cloud,
@@ -998,6 +999,13 @@ class Member_Model extends ORM
 							LEFT JOIN users u ON d.user_id = u.id
 							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
 						) cl ON cl.member_id = m.id
+						LEFT JOIN
+						(
+							SELECT
+								member_id,
+								(2 - permanent) AS whitelisted
+							FROM members_whitelists
+						) ip ON ip.member_id = m.id
 						$filter_sql
 					) AS q
 					GROUP BY q.id
@@ -1005,6 +1013,7 @@ class Member_Model extends ORM
 				) AS q
 		", array
 		(
+			Message_Model::APPLICANT_FORM_MESSAGE,
 			Symbol_Model::TYPE_VARIABLE,
 			Symbol_Model::TYPE_SPECIFIC,
 			User_Model::MAIN_USER,

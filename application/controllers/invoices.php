@@ -3232,7 +3232,7 @@ class Invoices_Controller extends Controller
 
 		$form->dropdown('type')
 				->options($types)->rules('required');
-
+		
 		$form->submit('Do export');
 
 		if ($form->validate())
@@ -3246,7 +3246,7 @@ class Invoices_Controller extends Controller
 				status::error('Error - bad template');
 				url::redirect('invoices/show_all/');
 			}
-
+			
 			url::redirect('export/' . $invoice_template->export_method . '/' . $invoice_id);
 		}
 

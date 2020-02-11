@@ -1240,7 +1240,180 @@ class Export_Controller extends Controller
 
 		echo $view;
 	}
+	
+//	public function detailed_listing_html($phone_group_id)
+//	{
+//		if(!$phone_group_id)
+//		{
+//			Controller::error(PARAMETER);
+//		}
+//
+//		$phone_group = new Phone_group_Model($phone_group_id);
+//
+//		if(!$phone_group->id)
+//		{
+//			Controller::error(RECORD);
+//		}
+//		$view = self::get_detailed_listing_html($phone_group);
+//		
+//		$view->logo = url_lang::base() . 'export/logo';
+//		$view->stamp = url_lang::base() . 'export/stamp';
+//		
+//		echo $view;
+//	}
+	
+	public function get_detailed_listing_pdf($invoice, $view_path = NULL)
+	{
+		$page_width = '18cm';
+		$page_height = '25.5cm';
+		
+		$logo_exists = file_exists(Settings::get('registration_logo'));
 
+		$account_nr = null;
+		$bank_code = null;
+
+		if (!empty($invoice->account_nr))
+			@list($account_nr, $bank_code) = explode('/', $invoice->account_nr);
+
+		$payment_method = Invoice_Model::get_payment_method(
+			$invoice->payment_method
+		);
+
+		$date_inv = date('d.m.Y', strtotime($invoice->date_inv));
+		$date_due = date('d.m.Y', strtotime($invoice->date_due));
+		$date_vat = date('d.m.Y', strtotime($invoice->date_vat));
+
+		$total_price_vat = $invoice->get_total_price_vat();
+
+		$total_rounded_price_vat = Invoice_Model::get_rounded_price(
+			$total_price_vat,
+			$invoice->rounding_type
+		);
+
+		$rounding_amount = round(
+			$total_rounded_price_vat - $total_price_vat, 2
+		);
+
+		$user_model = new User_Model();
+		$emails = $user_model->get_user_emails($invoice->issuer_id);
+		$issuer_email = $emails->current() ? $emails->current()->email : '';
+
+		$stamp_exists = file_exists(Settings::get('registration_stamp'));
+                
+		$logo_exist = file_exists(Settings::get('registration_logo'));
+		
+		$phone_invoice_user_item_model = new Phone_invoice_user_item_Model();		
+
+		$phone_invoice_user_model = new Phone_invoice_user_Model();
+
+		$users = $phone_invoice_user_model->get_phone_invoice_users_by_invoice($invoice->id);
+		
+		if($users->count() == 0)
+		{
+			Controller::error(RECORD);
+		}
+
+		if($view_path != NULL)
+		{
+			$view = new View($view_path);
+		}
+		else
+		{
+			$view = new View('export/detailed_listing_pdf');
+		}
+		
+		$items = '';
+		
+		foreach($users as $user)
+		{
+			$items[] = array
+			(
+				'number' => $user->number,
+				'totals' => $phone_invoice_user_item_model->get_totals_of_calls($user->id)->as_array(),
+				'calls' => $phone_invoice_user_item_model->get_all_phone_invoice_user_items_by_phone_invoice_user($user->id, NULL, NULL, 'datetime', 'asc')->as_array()
+			);
+			$view->start_date = $user->start_date;
+			$view->end_date = $user->end_date;
+		}
+		
+		$view->page_width = $page_width;
+		$view->page_height = $page_height;
+		$view->logo_exists = $logo_exist;
+		$view->items = $items;
+		$view->invoice = $invoice;
+		$view->account_nr = $account_nr;
+		$view->bank_code = $bank_code;
+		$view->payment_method = $payment_method;
+		$view->date_inv = $date_inv;
+		$view->date_due = $date_due;
+		$view->date_vat = $date_vat;
+		$view->total_rounded_price_vat = $total_rounded_price_vat;
+		$view->rounding_amount = $rounding_amount;
+		$view->issuer_email = $issuer_email;
+		$view->stamp_exists = $stamp_exists;
+		
+		return $view;
+	}
+
+	public function detailed_listing_pdf($invoice_id)
+	{
+		if (!$invoice_id)
+			Controller::error(PARAMETER);
+
+		$invoice = new Invoice_Model($invoice_id);
+
+		if (!$invoice->id)
+			Controller::error (RECORD);
+
+		// access rights
+//		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $phone_group->member_id))
+//			Controller::Error(ACCESS);
+
+
+		$data = self::detailed_listing_pdf_as_string($invoice);
+
+		$filename = url::title(__('Invoice').'-'.$invoice->id).'.pdf';
+		//set headers
+		header('Content-Disposition: attachment; filename="'.$filename.'"');
+		header('Content-Type: application/pdf');
+		header('Connection: close');
+
+		//send file data
+		echo $data;
+	}
+	
+	public static function detailed_listing_pdf_as_string($invoice)
+	{   
+		echo 'test';
+		// include pdf library
+		require_once(APPPATH.'vendors/vendor/autoload.php');
+
+		// include QR code library
+		require_once(APPPATH.'vendors/phpqrcode/qrlib.php');
+                                
+		// get HTML content
+		$view = self::get_detailed_listing_pdf($invoice, 'export/detailed_listing_pdf');
+		$view_header = new View('export/detailed_listing_header');
+		$view_header->page_height = $view->page_height;
+		$view_header->page_width = $view->page_width;
+		
+		// transform it to PDF
+		$mpdf = new \Mpdf\Mpdf();
+
+		$mpdf->AddPage('','');
+		$mpdf->SetHTMLHeader($view_header);
+		$mpdf->SetHTMLFooter('
+		<table width="100%">
+			<tr>
+				<td width="33%" align="center">{PAGENO}/{nbpg}</td>
+			</tr>
+		</table>');
+
+		$mpdf->WriteHTML($view->render(FALSE));
+		
+		return $mpdf->Output('', 'S');
+	}
+	
 	/**
 	 * Function exports invoice in pdf format
 	 *

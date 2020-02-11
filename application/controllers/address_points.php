@@ -55,7 +55,8 @@ class Address_points_Controller extends Controller
 		$allowed_order_type = array
 		(
 			'id', 'name', 'street', 'street_number', 'town', 'quarter',
-			'zip_code', 'gps', 'items_count', 'dwelling_count'
+			'zip_code', 'gps', 'items_count', 'adm_code', 'dwelling_count'
+
 		);
 
 		// order by check
@@ -73,6 +74,9 @@ class Address_points_Controller extends Controller
 
 		$filter_form->add('name')
 			->callback('json/address_point_name');
+		
+		$filter_form->add('adm_code')
+			->label('ADM code');
 
 		$filter_form->add('country_name')
 			->label('Country')

@@ -69,12 +69,17 @@ class Fee_Model extends ORM
 	const CTO_SAT = 11;
 	const CTO_PLC = 12;
 	const CTO_OTHER = 13;
-        
-        /* Main tarifs constants */
-        const MINIWIFI = 5;
-        const MINIOPT = 6;
-        const OPT30 = 7;
-        const WIFI16 = 8;
+	
+	
+	/** Czech telecommunication Office form data types */
+	const CTO_TYPE_ALL = 1;
+	const CTO_TYPE_NON_BUSINESS = 2;
+
+	/* Main tarifs constants */
+	const MINIWIFI = 5;
+	const MINIOPT = 6;
+	const OPT30 = 7;
+	const WIFI16 = 8;
         
 
 	/**
@@ -97,6 +102,22 @@ class Fee_Model extends ORM
 		self::CTO_PLC => 'CTO_PLC',
 		self::CTO_OTHER => 'CTO_OTHER'
 	);
+	
+	private static $cto_adm_flags = array
+	(
+		self::CTO_ADSL => 's2_xdsl',
+		self::CTO_VDSL => 's2_xdsl',
+		self::CTO_xDSL => 's2_xdsl',
+		self::CTO_WIFI => 's2_wifi',
+		self::CTO_FWA  => 's2_fwa',
+		self::CTO_CABEL => 's2_catv',
+		self::CTO_FTTH => 's2_ftth',
+		self::CTO_FTTB => 's2_fttb',
+		self::CTO_FTTCab => 's2_xdsl',
+		self::CTO_SAT => 's2_other',
+		self::CTO_PLC => 's2_other',
+		self::CTO_OTHER => 's2_other'
+	);
 
 
 	/**
@@ -116,7 +137,7 @@ class Fee_Model extends ORM
 			return $cto_connection_type;
 		}
 	}
-
+	
 	/**
 	 * Returns array with translated CTO connection types
 	 *
@@ -126,6 +147,22 @@ class Fee_Model extends ORM
 	public static function get_cto_connection_types()
 	{
 		return array_map('__', self::$cto_connection_types);
+	}
+	
+	/**
+	 * Returns array with translated CTO connection types
+	 *
+	 * @author David Raška
+	 * @return array
+	 */
+	public static function get_cto_adm_flag($cto_type)
+	{
+		if(!array_key_exists($cto_type, self::$cto_adm_flags))
+		{
+			return NULL;
+		}
+		
+		return self::$cto_adm_flags[$cto_type];
 	}
 
 	/**
@@ -167,6 +204,183 @@ class Fee_Model extends ORM
 		}
 
 		return $name;
+	}
+	
+	/**
+	 * Returns CTO data
+	 * 
+	 * @param string $from datetime
+	 * @param string $to datetime
+	 * @param integer $data_type
+	 * @return array
+	 */
+	public function get_cto_data($from, $to, $data_type = self::CTO_TYPE_ALL)
+	{
+		$cto_types = self::get_cto_connection_types();
+		
+		// Speeds
+		$M2 = network::transfer_unit(2, 'M', 1);
+		$M10 = network::transfer_unit(10, 'M', 1);
+		$M30 = network::transfer_unit(30, 'M', 1);
+		$M100 = network::transfer_unit(100, 'M', 1);
+		$G1 = network::transfer_unit(1, 'G', 1);
+		
+		$result = array();
+		
+		if($data_type === self::CTO_TYPE_ALL)
+		{
+			foreach($cto_types as $type_id => $cto_type)
+			{
+				$result[] = $this->db->query("
+					SELECT SUM(s.d_ceil > 0) as total, SUM(s.d_ceil < ?) as t2, SUM(s.d_ceil = ?) as e2,  
+						SUM(s.d_ceil > ? AND s.d_ceil < ?) as f2t10, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f10t30,
+						SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f100t1000,
+						SUM(s.d_ceil >= ?) as f1000, '" . $type_id . "' as cto_type
+					FROM members_fees mf 
+					JOIN fees f ON (f.id = mf.fee_id)
+					JOIN speed_classes s ON (s.id = mf.speed_class_id)
+					WHERE f.type_id = ? 
+						AND mf.activation_date <= ?
+						AND mf.deactivation_date >= ?
+						AND f.cto_connection_type = ?
+					", array
+					(
+						$M2, $M2, $M2, $M10, $M10, $M30, $M30, $M100,
+						$M100, $G1, $G1,
+						82, 
+						$to, 
+						$from, 
+						$type_id,
+					)
+				)->current();
+			}
+		}
+		
+		elseif($data_type === self::CTO_TYPE_NON_BUSINESS)
+		{
+			foreach($cto_types as $type_id => $cto_type)
+			{
+				$result[] = $this->db->query("
+					SELECT SUM(s.d_ceil < ?) as t30,
+						SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100, SUM(s.d_ceil >= ?) as f100,
+						'" . $type_id . "' as cto_type, SUM(s.d_ceil > 0) as total
+					FROM members_fees mf 
+					JOIN members m ON (mf.member_id = m.id)
+					JOIN fees f ON (f.id = mf.fee_id)
+					JOIN speed_classes s ON (s.id = mf.speed_class_id)
+					WHERE f.type_id = ? 
+						AND mf.activation_date <= ?
+						AND mf.deactivation_date >= ?
+						AND f.cto_connection_type = ?
+						AND (m.organization_identifier = '' OR m.organization_identifier IS NULL) 
+					", array
+					(
+						$M30, $M30, $M100,
+						$M100,
+						82, 
+						$to, 
+						$from, 
+						$type_id,
+					)
+				)->current();
+			}
+		}
+		
+		
+		return $result;
+	}
+	
+	/**
+	 * @autho Jakub Juračka
+	 * 
+	 * @param integer $cto_type
+	 * @param string $from datetime
+	 * @param string $to datetime
+	 * @return Mysql_Result
+	 */
+	public function get_cto_address_point_data($cto_type, $from, $to)
+	{
+		// Speeds
+		$M30 = network::transfer_unit(30, 'M', 1);
+		$M100 = network::transfer_unit(100, 'M', 1);
+		$G1 = network::transfer_unit(1, 'G', 1);
+		
+		return $this->db->query("
+			SELECT tab.id, tab.adm_code, tab.total, 
+				tab.total_connected, speeds.f30t100, speeds.f100, nb.total_nonbusiness, ds.def_speed,
+                total * (ds.def_speed < ?) as disT30, total * (ds.def_speed >= ? AND ds.def_speed < ?) as disF30T100,
+				total * (ds.def_speed >= ? AND ds.def_speed < ?) as disF100T1000, total * (ds.def_speed >= ?) as disF1000
+			FROM
+				(SELECT subtab.id, subtab.adm_code, IF(subtab.total < subtab.total_connected, subtab.total_connected, total) as total, subtab.total_connected
+				FROM
+					(SELECT ap.id, ap.adm_code, ap.dwelling_count as total, 0 as total_connected
+					FROM address_points ap
+					LEFT JOIN members m ON m.address_point_id = ap.id
+					LEFT JOIN members_fees mf ON mf.member_id = m.id
+					WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL AND m.id IS NULL
+
+					UNION
+
+					SELECT ap.id, ap.adm_code, ap.dwelling_count as total, COUNT(adm_code) as total_connected
+					FROM address_points ap
+					LEFT JOIN members m ON m.address_point_id = ap.id
+					LEFT JOIN members_fees mf ON mf.member_id = m.id
+					WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
+						AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+					GROUP BY adm_code  
+					ORDER BY `id` ASC) as subtab) as tab
+
+			LEFT JOIN 
+				(SELECT ap.id, SUM(s.d_ceil > ? AND s.d_ceil < ?) as f30t100,
+					SUM(s.d_ceil >= ?) as f100
+				 FROM address_points ap
+				 JOIN members m ON m.address_point_id = ap.id
+				 JOIN members_fees mf ON mf.member_id = m.id
+				 JOIN fees f ON f.id = mf.fee_id
+				 JOIN speed_classes s ON s.id = mf.speed_class_id
+				 WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
+					AND f.type_id = ? AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+				 GROUP BY adm_code) as speeds on speeds.id = tab.id  
+
+			LEFT JOIN 
+				(SELECT ap.id, ap.adm_code, m.name, COUNT(adm_code) as total_nonbusiness
+						FROM address_points ap
+						JOIN members m ON m.address_point_id = ap.id
+						JOIN members_fees mf ON mf.member_id = m.id
+						WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
+							AND (m.organization_identifier IS NULL OR m.organization_identifier = '')
+							AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+						GROUP BY adm_code  
+				) as nb ON nb.id = tab.id
+
+			LEFT JOIN 
+				 (SELECT ap.id, IF(MAX(s.d_ceil) > default_speed.d_ceil, MAX(s.d_ceil), default_speed.d_ceil) as def_speed
+				  FROM address_points ap
+				 LEFT JOIN members m ON m.address_point_id = ap.id
+				 LEFT JOIN members_fees mf ON mf.member_id = m.id
+				 LEFT JOIN fees f ON f.id = mf.fee_id
+				 LEFT JOIN speed_classes s ON s.id = mf.speed_class_id
+				 LEFT JOIN (SELECT s.d_ceil
+					  FROM fees f
+					  JOIN speed_classes s ON f.default_speed_class_id = s.id
+					  WHERE f.cto_connection_type = ?
+					  LIMIT 1) as default_speed ON ap.id IS NOT NULL
+				 WHERE ap.cto_connection_type = ?
+					 AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+				 GROUP BY ap.id
+				 ) as ds ON ds.id = tab.id
+
+			ORDER BY `nb`.`total_nonbusiness`  DESC
+			", array
+				(
+					$M30, $M30, $M100, $M100, $G1, $G1,
+					$cto_type,
+					$cto_type, $from, $to,
+					$M30, $M100, $M100, $cto_type, 82, $from, $to,
+					$cto_type, $from, $to,
+					$cto_type, $cto_type, $from, $to,
+				));
+		
 	}
 
 	/**

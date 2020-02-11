@@ -215,7 +215,14 @@ class Phone_invoice_users_Controller extends Controller
 	 * @author Michal Kliment
 	 * @param integer $phone_invoice_user_id
 	 */
-	public function show ($phone_invoice_user_id = NULL)
+	public function show (
+		$phone_invoice_user_id = NULL,
+		$limit_results = 50,
+		$order_by = 'datetime',
+		$order_by_direction = 'ASC',
+		$page_word = 'page',
+		$page = 1
+	)
 	{
 		// bad parameter
 		if (!$phone_invoice_user_id)
@@ -254,6 +261,179 @@ class Phone_invoice_users_Controller extends Controller
 		$company_total_prices = $phone_invoice_user->get_total_prices(FALSE);
 		
 		$company_sums = $phone_invoice_user->get_items_sums(FALSE);
+		
+		$filter_form = new Filter_form();
+		
+		$filter_form->add('type')
+			->type('select')
+			->values(Phone_invoice_user_item_Model::get_types());
+		
+		$filter_form->add('number')
+			->label('Counterparty number')
+			->callback(
+				'json/phone_invoice_user_item/'.$phone_invoice_user_id.'/number'
+			);
+		
+		$filter_form->add('price')
+			->type('number')
+			->label('Price out of tax');
+		
+		$filter_form->add('vat')
+			->type('number')
+			->label('Vat');
+		
+		$filter_form->add('price_vat')
+			->type('number')
+			->label('Price vat');
+		
+		$filter_form->add('vat_rate_id')
+			->type('select')
+			->values(ORM::factory('vat_rate')->select_list())
+			->label('Vat rate');
+		
+		$filter_form->add('datetime')
+			->type('date')
+			->label('Date and time');
+		
+		$filter_form->add('description')
+			->callback(
+				'json/phone_invoice_user_item/'
+					. $phone_invoice_user_id . '/description'
+			);
+		
+		$filter_form->add('length');
+		
+		$filter_form->add('transfered')
+			->type('number');
+		
+		$filter_form->add('period')
+			->callback(
+				'json/phone_invoice_user_item/'.$phone_invoice_user_id.'/period'
+			);
+		
+		$filter_form->add('apn')
+			->callback(
+				'json/phone_invoice_user_item/'.$phone_invoice_user_id.'/apn'
+			);
+		
+		$filter_form->add('roaming_zone')
+			->callback(
+				'json/phone_invoice_user_item/'
+					. $phone_invoice_user_id . '/roaming_zone'
+			);
+		
+		$filter_sql = $filter_form->as_sql();
+		
+		$phone_invoice_user_item_model = new Phone_invoice_user_item_Model();
+		
+		$total_phone_invoice_user_items = $phone_invoice_user_item_model
+			->count_all_phone_invoice_user_items_by_phone_invoice_user(
+				$phone_invoice_user->id,
+				$filter_sql
+		);
+		
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_phone_invoice_user_items)
+			$sql_offset = 0;
+		
+		$phone_invoice_user_items = $phone_invoice_user_item_model
+			->get_all_phone_invoice_user_items_by_phone_invoice_user(
+				$phone_invoice_user->id,
+				$sql_offset,
+				$limit_results,
+				$order_by,
+				$order_by_direction,
+				$filter_sql
+		);
+		
+		$grid = new Grid(NULL, __('Detailed list of all items'), array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min' 				=> 50,
+			'selector_max_multiplier'   => 25,
+			'base_url'					=> Config::get('lang')
+				. "/phone_invoice_users/show/"
+				. $phone_invoice_user->id . "/"
+				. $limit_results . "/"
+				. $order_by . "/"
+				. $order_by_direction . "/"
+				. $page_word. "/"
+				. $page,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_phone_invoice_user_items,
+			'items_per_page' 			=> $limit_results,
+			'style'		  				=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'variables'					=> $phone_invoice_user->id . '/',
+			'url_array_ofset'			=> 1,
+			'filter'					=> $filter_form
+		));
+		
+		$grid->order_field('id')
+			->label('ID');
+		
+		$grid->order_callback_field('type')
+			->callback('phone_invoice_user_item_type');
+		
+		$grid->order_field('description');
+		
+		$grid->order_field('number')
+			->label('Counterparty number');
+		
+		$grid->order_field('price')
+			->label('Price out of tax')
+			->callback('money');
+		
+		$grid->order_field('vat')
+			->label('Vat')
+			->callback('money');
+		
+		$grid->order_field('price_vat')
+			->label('Price vat')
+			->callback('money');
+		
+		$grid->order_field('datetime')
+			->label('Date and time');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// access control
+		if ($this->acl_check_view(
+			'Phone_invoice_user_items_Controller',
+			'phone_invoice_user_items',
+			$member_id
+		) || $this->acl_check_view(
+			'Phone_invoice_user_items_Controller',
+			'phone_invoice_user_items',
+			$phone_invoice_user->phone_group->member_id
+		))
+		{
+			$actions->add_action()
+				->icon_action('show')
+				->url('phone_invoice_user_items/show');
+		}
+		
+		// access control
+		if ($this->acl_check_edit(
+			'Phone_invoice_user_items_Controller',
+			'phone_invoice_user_items',
+			$member_id
+		) || $this->acl_check_edit(
+			'Phone_invoice_user_items_Controller',
+			'phone_invoice_user_items',
+			$phone_invoice_user->phone_group->member_id
+		))
+		{
+			$actions->add_conditional_action()
+				->condition('is_not_locked')
+				->icon_action('edit')
+				->url('phone_invoice_user_items/edit');
+		}
+		
+		$grid->datasource($phone_invoice_user_items);
 		
 		$breadcrumbs = breadcrumbs::add()
 			->link(
@@ -313,24 +493,6 @@ class Phone_invoice_users_Controller extends Controller
 			);
 		}
 		
-		// access control
-		if ($this->acl_check_view(
-			'Phone_invoice_user_items_Controller',
-			'phone_invoice_user_items',
-			$member_id
-		) || $this->acl_check_view(
-			'Phone_invoice_user_items_Controller',
-			'phone_invoice_user_items',
-			$phone_invoice_user->phone_group->member_id
-		))
-		{
-			$links[] = html::anchor(
-				'phone_invoice_user_items/show_by_phone_invoice_user/'
-					. $phone_invoice_user_id,
-				__('Detailed list of all items')
-			);
-		}
-		
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $title;
@@ -345,6 +507,7 @@ class Phone_invoice_users_Controller extends Controller
 		$view->content->company_sums = $company_sums;
 		$view->content->currency = __(Settings::get('currency'));
 		$view->content->links = $links;
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 	

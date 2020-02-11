@@ -260,14 +260,23 @@ class File_Model extends ORM
 			", File_category_Model::FILE);
 	}
         
-        public function get_all_files_for_export()
+    public function get_all_files_for_export()
 	{
-		// query
-//		return $this->db->query("
-//				SELECT *					
-//				FROM files f
-//                                WHERE data IS NOT NULL");
-                return $this->where('data IS NOT NULL')->find_all();
+		return $this->db->query("
+			SELECT
+				f.id,
+				CONCAT(
+					i.invoice_nr,
+					'_',
+					REPLACE(REPLACE(f.created, ' ', '_'), ':', '-'),
+					'.pdf'
+				) AS file_name,
+				i.member_id
+			FROM invoices i
+			JOIN email_queues_invoices ei ON ei.invoice_id = i.id
+			JOIN email_queues_attachments ea ON ea.email_queue_id = ei.email_queue_id
+			JOIN files f ON ea.file_id = f.id AND f.data IS NOT NULL
+		");
 	}
         
         /**

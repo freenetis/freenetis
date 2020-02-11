@@ -512,6 +512,7 @@ class Address_point_Model extends ORM
 				SELECT
 						ap.id,
 						ap.name,
+						ap.adm_code,
 						s.street,
 						ap.street_number,
                                                 ap.dwelling_count,

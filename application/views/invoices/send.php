@@ -61,44 +61,6 @@
 			)) ?></td>
 		</tr>
 
-		<?php if (module::e('sms')): ?>
-
-		<tr class="group_title">
-			<th colspan="2" class="group"><?php echo __('SMS') ?></th>
-		</tr>
-
-		<?php foreach ($invoice_data['phones'] as $i => $phone): ?>
-		<tr>
-			<th><?php echo form::checkbox(array
-			(
-				'name' => 'invoices['.$invoice_id.'][phones]['.$i.'][checked]',
-				'value' => 1,
-				'checked' => $phone['checked']
-			)) ?></th>
-			<td><?php echo form::input(array
-			(
-				'name' => 'invoices['.$invoice_id.'][phones]['.$i.'][value]',
-				'value' => $phone['value']
-			)) ?></td>
-		</tr>
-		<?php endforeach ?>
-
-		<tr>
-			<th><?php echo form::checkbox(array
-			(
-				'name' => 'invoices['.$invoice_id.'][phones]['.count($invoice_data['phones']).'][checked]',
-				'value' => 1,
-				'checked' => FALSE
-			)) ?></th>
-			<td><?php echo form::input(array
-			(
-				'name' => 'invoices['.$invoice_id.'][phones]['.count($invoice_data['phones']).'][value]',
-				'value' => ''
-			)) ?></td>
-		</tr>
-
-		<?php endif ?>
-
 	</table>
 
 	<br />

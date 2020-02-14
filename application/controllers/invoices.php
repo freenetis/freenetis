@@ -3930,35 +3930,37 @@ class Invoices_Controller extends Controller
 
 
 
-        /**
+	/**
 	 * Sending invoice statements.
-         * Implemented autosending.
+	 * Implemented autosending.
 	 *
 	 * @author Jakub Juračka
 	 */
-	public function send(
-                        $invoice_id = 0, $limit_results = 100, $order_by = 'date_inv',
-                        $order_by_direction = 'DESC', $page_word = 'page', $page = 1
-                        )
+	public function send($invoice_id = 0, $limit_results = 100, $order_by = 'date_inv',
+			$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
 	{
-
-
 		// e-mail is required
 		if (!module::e('email'))
+		{
 			Controller::error(ACCESS);
-
-                $invoice_model = new Invoice_Model();
+		}
+		
+		$invoice_model = new Invoice_Model();
 
 		// send multiple invoices
 		if (!$invoice_id && !$_POST)
 		{
 			// access rights
 			if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
+			{
 				Controller::error(ACCESS);
-
+			}
+			
 			if (is_numeric($this->input->post('record_per_page')))
+			{
 				$limit_results = (int) $this->input->post('record_per_page');
-
+			}
+			
 			$filter_form = new Filter_form('iv');
 
 			$filter_form->autoload();
@@ -3968,8 +3970,10 @@ class Invoices_Controller extends Controller
 			$total_invoices = $invoice_model->count_all_invoices($filter_sql);
 
 			if (($sql_offset = ($page - 1) * $limit_results) > $total_invoices)
+			{
 				$sql_offset = 0;
-
+			}
+			
 			$invoices = $invoice_model->get_all_invoices(
 				NULL, NULL, NULL,NULL, $filter_sql
 			);
@@ -3988,18 +3992,21 @@ class Invoices_Controller extends Controller
 		{
 			// bad parameter
 			if (!is_numeric($invoice_id))
+			{
 				Controller::warning(PARAMETER);
-
+			}
+			
 			$invoice = new Invoice_Model($invoice_id);
 
 			// record doesn't exist
 			if (!$invoice->id)
+			{
 				Controller::error(RECORD);
-
+			}
+			
 			// access rights
 			if (!$this->acl_check_view(
-				'Invoices_Controller', 'invoices', $invoice->member_id
-			))
+				'Invoices_Controller', 'invoices', $invoice->member_id))
 			{
 				Controller::error(ACCESS);
 			}
@@ -4016,292 +4023,229 @@ class Invoices_Controller extends Controller
 
 		$contacts = array();
 
-                $user_id = $this->session->get('user_id');
+		$user_id = $this->session->get('user_id');
 
 		$default_country = new Country_Model(Settings::get('default_country'));
 
-		$default_country_code = $default_country->id ?
-			$default_country->country_code : '';
+		$default_country_code = $default_country->id ? $default_country->country_code : '';
 
-                if(!$_POST)
-                {
-                        $sent_total = $unsent_total = 0;
+		// Autosending
+		if(!$_POST)
+		{
+			$sent_total = $unsent_total = 0;
 
-                        foreach ($invoices as $invoice)
-                        {
-                                $invoice = new Invoice_Model($invoice->id);
+			foreach ($invoices as $invoice)
+			{
+				$invoice = new Invoice_Model($invoice->id);
 
-                                //Getting info about invoice statement reciever
-                                if (!array_key_exists($invoice->member_id, $contacts))
-                                {
-                                        $contacts[$invoice->member_id] = array
-                                        (
-                                                'emails' => array(),
-                                                'phones' => array()
-                                        );
-
-                                        $emails = $users_contacts_model->get_contacts_by_member_and_type(
-                                                $invoice->member_id, Contact_Model::TYPE_EMAIL, TRUE, TRUE,
-                                                TRUE, TRUE
-                                        );
-
-                                        foreach ($emails as $email)
-                                                $contacts[$invoice->member_id]['emails'][] = $email->value;
-
-                                        if (module::e('sms'))
-                                        {
-                                                $phones = $users_contacts_model->get_contacts_by_member_and_type(
-                                                        $invoice->member_id, Contact_Model::TYPE_PHONE, TRUE, TRUE,
-                                                        TRUE, TRUE
-                                                );
-
-                                                foreach ($phones as $phone)
-                                                {
-                                                        $country_code = $phone->country_code != '' ?
-                                                                $phone->country_code : $default_country_code;
-
-                                                        $contacts[$invoice->member_id]['phones'][] = $country_code . $phone->value;
-                                                }
-                                        }
-                                }
-
-
-                                //Getting email addresses
-                                $invoice_emails = array_map(
-                                        'trim', explode(';', $invoice->partner_email)
-                                );
-
-                                //Deleting empty email addresses
-                                foreach($invoice_emails as $key => $em)
-                                        if(trim($em) == '')
-                                                unset($invoice_emails[$key]);
-
-
-                                $emails = array_unique(
-                                        array_merge(
-                                                $invoice_emails, $contacts[$invoice->member_id]['emails']
-                                        )
-                                );
-
-                                //Getting phone numbers
-                                $invoice_phones = array();
-
-                                $partner_phone_numbers = explode(
-                                                ';', $invoice->partner_phone_number
-                                        );
-
-                                //Adding country code and deleting empty phones
-                                foreach ($partner_phone_numbers as $key => $partner_phone_number)
-                                {
-                                        if(trim($partner_phone_number) == '')
-                                        {
-                                                unset($partner_phone_numbers[$key]);
-                                                continue;
-                                        }
-
-                                        $invoice_phones[] = $default_country_code
-                                                    . trim($partner_phone_number);
-                                }
-
-                                $phones = array_unique(
-                                        array_merge(
-                                                $invoice_phones,
-                                                $contacts[$invoice->member_id]['phones']
-                                        )
-                                );
-
-
-                                //Starting autosending
-                                //Send emails and sms - if success, then stop
-                                $sent_invoice = 0;
-
-                                if(count($emails))
-                                {
-                                        try
-                                        {
-                                                $invoice_message = new Invoices_message_Model();
-                                                $invoice_model->transaction_start();
-
-                                                $invoice_notify_message = ORM::factory('message')
-                                                ->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
-                                                ->find();
-
-                                                if (!$invoice_notify_message->id)
-                                                {
-                                                        throw new Exception('Message for invoice notification not found.');
-                                                }
-
-                                                $file_data = Export_Controller::invoice_pdf_as_string($invoice);
-
-                                                if($file_data == NULL){
-                                                        status::error(__('Problem with making file.'));
-                                                        throw new Exception('Problem with making file.');
-                                                }
-
-                                                $directory = '';
-
-                                                if (File_Model::check_path($invoice->member->id, 'invoices'))
-                                                {
-                                                        $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
-                                                }
-                                                else
-                                                {
-                                                        status::error('permission denied');
-                                                        throw new Exception('Error - permission denied or other error');
-                                                }
-
-                                                $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
-
-                                                $new_file = fopen($directory.$file_name, 'wb');
-
-                                                fwrite($new_file, $file_data);
-
-                                                fclose($new_file);
-
-                                                if(!file_exists($directory.$file_name))
-                                                {
-                                                        status::Error('file was not created');
-                                                        throw new Exception();
-                                                }
-
-                                                // create file attachment
-                                                $file = new File_Model();
-
-                                                $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
-                                                $file->mime = upload::get_mime('pdf');
-                                                $file->size = strlen($file_data);
-                                                $file->hash = sha1($file_data, true);
-                                                $file->data = NULL;
-                                                $file->path = $directory.$file_name;
-                                                $file->created = date("Y-m-d H:i:s");
-                                                $file->creator_id = $user_id;
-                                                $file->file_category_id = NULL;
-                                                $file->save_throwable();
-
-                                                $subject = Settings::get('email_subject_prefix') . ' - ' .
-                                                                                        __('Tax invoice no') . ' ' . $invoice->invoice_nr;
-                                                $invoice_data = $invoice->get_data();
-
-                                                foreach ($emails as $email)
-                                                {
-                                                        $email_queue = Message_Model::send_email(
-                                                                $invoice_notify_message,
-                                                                $email,
-                                                                $invoice_data,
-                                                                FALSE,
-                                                                $subject,
-                                                                $file
-                                                        );
-
-                                                        $invoice->add($email_queue);
-                                                }
-
-
-                                                if(module::e('sms') && $invoice->member->notification_by_sms)
-                                                {
-                                                        foreach ($phones as $phone)
-                                                                Message_Model::send_sms_message(
-                                                                        $invoice_notify_message,
-                                                                        $phone,
-                                                                        $invoice_data,
-                                                                        $user_id
-                                                                );
-                                                }
-
-                                                $sms_message = $invoice_notify_message->sms_text;
-                                                $email_message = $invoice_notify_message->email_text;
-
-                                                //Process messages
-                                                foreach ($invoice_data as $key => $value)
-                                                {
-                                                        $sms_message = str_replace('{'.$key.'}', $value, $sms_message);
-                                                        $email_message = str_replace('{'.$key.'}', $value, $email_message);
-                                                }
-
-                                                // change invoice status
-                                                $invoice->status = Invoice_Model::STATUS_SENT;
-
-                                                //Save message info
-                                                $invoice_message->file_id = $file->id;
-                                                $invoice_message->date = date("Y-m-d H:i:s");
-                                                $invoice_message->phones = implode(';', $phones);
-                                                $invoice_message->emails = implode(';', $emails);
-                                                $invoice_message->user_id = $user_id;
-                                                $invoice_message->type = $invoice_notify_message->type;
-                                                $invoice_message->invoice_id = $invoice->id;
-                                                $invoice_message->email_text = $email_message;
-                                                $invoice_message->sms_text = $sms_message;
-
-                                                $invoice_message->save_throwable();
-                                                $invoice->save_throwable();
-
-                                                $invoice_model->transaction_commit();
-
-                                                $sent_invoice = 1;
-                                                $sent_total++;
-
-                                        }
-
-                                        catch (Exception $ex)
-                                        {
-                                                $invoice_model->transaction_rollback();
-                                                $sent_invoice = 0;
-                                        }
-                                }
-
-
-                                if($sent_invoice)
-                                {
-                                        continue;
-                                }
-
-                                $unsent_total++;
-
-
-                                //Not sent email & sms -> prepare form
-                                $invoices_data[$invoice->id] = array
-                                (
-                                        'invoice_nr' => $invoice->invoice_nr,
-                                        'emails' => array(),
-                                        'phones' => array()
-                                );
-
-
-                                foreach ($emails as $email)
-                                {
-                                        $invoices_data[$invoice->id]['emails'][] = array
-                                        (
-                                                'checked' => in_array($email, $invoice_emails),
-                                                'value' => $email
-                                        );
-                                }
-
-
-                                if (module::e('sms'))
-                                {
-                                        foreach ($phones as $phone)
-                                        {
-                                                $invoices_data[$invoice->id]['phones'][] = array
-                                                (
-                                                        'checked' => in_array($phone, $invoice_phones),
-                                                        'value' => $phone
-                                                );
-                                        }
-                                }
-
-                                if($sent_total)
-                                status::success(
-						'Invoices has been successfully sent (total %s).',
-						TRUE, array($sent_total)
+				//Getting info about invoice statement receiver
+				if (!array_key_exists($invoice->member_id, $contacts))
+				{
+					$contacts[$invoice->member_id] = array
+					(
+						'emails' => array(),
 					);
 
-                                if($unsent_total)
-                                        status::warning(
-                                                'Any invoices (total: %s) was not send.',
-                                                TRUE, array($unsent_total));
+					$emails = $users_contacts_model->get_contacts_by_member_and_type(
+							$invoice->member_id, Contact_Model::TYPE_EMAIL, TRUE, TRUE,
+							TRUE, TRUE
+					);
 
-                        }
-                }
+					foreach ($emails as $email)
+					{
+						$contacts[$invoice->member_id]['emails'][] = $email->value;
+					}
+				}
+
+
+				//Getting email addresses
+				$invoice_emails = array_map(
+						'trim', explode(';', $invoice->partner_email)
+				);
+
+				//Deleting empty email addresses
+				foreach($invoice_emails as $key => $em)
+				{
+					if(trim($em) == '')
+					{
+						unset($invoice_emails[$key]);
+					}
+				}
+
+				$emails = array_unique(array_merge($invoice_emails, $contacts[$invoice->member_id]['emails']));
+
+
+				//Starting autosending
+				//Send emails and sms - if success, then stop
+				$sent_invoice = 0;
+
+				if(count($emails))
+				{
+					try
+					{
+						$invoice_message = new Invoices_message_Model();
+						$invoice_model->transaction_start();
+
+						$invoice_notify_message = ORM::factory('message')
+							->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
+							->find();
+
+						if (!$invoice_notify_message->id)
+						{
+							throw new Exception('Message for invoice notification not found.');
+						}
+
+						$file_data = Export_Controller::invoice_pdf_as_string($invoice);
+
+						if($file_data == NULL)
+						{
+							status::error(__('Problem with making file.'));
+							throw new Exception('Problem with making file.');
+						}
+
+						$directory = '';
+
+						if (File_Model::check_path($invoice->member->id, 'invoices'))
+						{
+							$directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
+						}
+						else
+						{
+							status::error('permission denied');
+							throw new Exception('Error - permission denied or other error');
+						}
+
+						$file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+
+						$new_file = fopen($directory.$file_name, 'wb');
+
+						fwrite($new_file, $file_data);
+
+						fclose($new_file);
+
+						if(!file_exists($directory.$file_name))
+						{
+							status::Error('file was not created');
+							throw new Exception();
+						}
+
+						// create file attachment
+						$file = new File_Model();
+
+						$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+						$file->mime = upload::get_mime('pdf');
+						$file->size = strlen($file_data);
+						$file->hash = sha1($file_data, true);
+						$file->data = NULL;
+						$file->path = $directory.$file_name;
+						$file->created = date("Y-m-d H:i:s");
+						$file->creator_id = $user_id;
+						$file->file_category_id = NULL;
+						$file->save_throwable();
+
+						$subject = Settings::get('email_subject_prefix') . ' - ' .
+																__('Tax invoice no') . ' ' . $invoice->invoice_nr;
+						$invoice_data = $invoice->get_data();
+
+						foreach ($emails as $email)
+						{
+							$email_queue = Message_Model::send_email(
+									$invoice_notify_message,
+									$email,
+									$invoice_data,
+									FALSE,
+									$subject,
+									$file
+							);
+
+							$invoice->add($email_queue);
+						}
+
+						$email_message = $invoice_notify_message->email_text;
+
+						//Process messages
+						foreach ($invoice_data as $key => $value)
+						{
+							$email_message = str_replace('{'.$key.'}', $value, $email_message);
+						}
+
+						// change invoice status
+						$invoice->status = Invoice_Model::STATUS_SENT;
+
+						//Save message info
+						$invoice_message->file_id = $file->id;
+						$invoice_message->date = date("Y-m-d H:i:s");
+						$invoice_message->phones = NULL;
+						$invoice_message->emails = implode(';', $emails);
+						$invoice_message->user_id = $user_id;
+						$invoice_message->type = $invoice_notify_message->type;
+						$invoice_message->invoice_id = $invoice->id;
+						$invoice_message->email_text = $email_message;
+						$invoice_message->sms_text = NULL;
+
+						$invoice_message->save_throwable();
+						$invoice->save_throwable();
+
+						$invoice_model->transaction_commit();
+
+						$sent_invoice = True;
+						$sent_total++;
+
+					}
+
+					catch (Exception $ex)
+					{
+							$invoice_model->transaction_rollback();
+							$sent_invoice = False;
+					}
+				}
+
+
+				if($sent_invoice)
+				{
+					continue;
+				}
+
+				$unsent_total++;
+
+
+				//Not sent email -> prepare form
+				$invoices_data[$invoice->id] = array
+				(
+						'invoice_nr' => $invoice->invoice_nr,
+						'emails' => array()
+				);
+
+
+				foreach ($emails as $email)
+				{
+					$invoices_data[$invoice->id]['emails'][] = array
+					(
+						'checked' => in_array($email, $invoice_emails),
+						'value' => $email
+					);
+				}
+			}
+
+			if ($sent_total) 
+			{
+				status::success(
+					'Invoices has been successfully sent (total %s).',
+					TRUE,
+					array($sent_total)
+				);
+			}
+
+			if ($unsent_total) 
+			{
+				status::warning(
+					'Any invoices (total: %s) was not send.',
+					TRUE,
+					array($unsent_total)
+				);
+			}
+		}
+		
 		// form is submitted
 		if ($_POST && array_key_exists('invoices', $_POST))
 		{
@@ -4324,86 +4268,70 @@ class Invoices_Controller extends Controller
 
 				foreach ($_POST['invoices'] as $id => $data)
 				{
-                                    	$invoice = new Invoice_Model($id);
-                                        $sent_sms = $sent_email = 0;
+					$invoice = new Invoice_Model($id);
 
-                                        $invoice_message = new Invoices_message_Model();
+					$invoice_message = new Invoices_message_Model();
 
 					$emails = array();
-					$phones = array();
 
 					foreach ($data['emails'] as $email)
 					{
 						if (array_key_exists('checked', $email) &&
-							valid::email($email['value']))
+								valid::email($email['value']))
 						{
 							$emails[] = $email['value'];
 						}
 					}
 
-					if (module::e('sms'))
+					//Create file
+					$file_data = Export_Controller::invoice_pdf_as_string($invoice);
+
+					if($file_data == NULL)
 					{
-						foreach ($data['phones'] as $phone)
-						{
-							if (array_key_exists('checked', $phone) &&
-								valid::phone($phone['value']))
-							{
-								$phones[] = $phone['value'];
-							}
-						}
+						status::error(__('Problem with making file.'));
+						throw new Exception('Problem with making file.');
 					}
 
-                                        //Create file
-                                        $file_data = Export_Controller::invoice_pdf_as_string($invoice);
+					$directory = '';
 
-                                        if($file_data == NULL)
-                                        {
-                                                status::error(__('Problem with making file.'));
-                                                throw new Exception('Problem with making file.');
-                                        }
+					if (File_Model::check_path($invoice->member->id, 'invoices'))
+					{
+						$directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
+					}
+					else
+					{
+						status::error('permission denied');
+						throw new Exception();
+					}
 
+					$file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
 
-                                        $directory = '';
+					$new_file = fopen($directory.$file_name, 'wb');
 
-                                        if (File_Model::check_path($invoice->member->id, 'invoices'))
-                                        {
-                                                $directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
-                                        }
-                                        else
-                                        {
-                                                status::error('permission denied');
-                                                throw new Exception();
-                                        }
+					fwrite($new_file, $file_data);
 
-                                        $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+					fclose($new_file);
 
-                                        $new_file = fopen($directory.$file_name, 'wb');
+					if(!file_exists($directory.$file_name))
+					{
+							status::Error('file was not created');
+							throw new Exception();
+					}
 
-                                        fwrite($new_file, $file_data);
+					$file = new File_Model();
 
-                                        fclose($new_file);
+					$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+					$file->mime = upload::get_mime('pdf');
+					$file->size = strlen($file_data);
+					$file->hash = sha1($file_data, true);
+					$file->data = NULL;
+					$file->path = $directory.$file_name;
+					$file->created = date("Y-m-d H:i:s");
+					$file->creator_id = $user_id;
+					$file->file_category_id = NULL;
+					$file->save_throwable();
 
-                                        if(!file_exists($directory.$file_name))
-                                        {
-                                                status::Error('file was not created');
-                                                throw new Exception();
-                                        }
-
-                                        $file = new File_Model();
-
-                                        $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
-                                        $file->mime = upload::get_mime('pdf');
-                                        $file->size = strlen($file_data);
-                                        $file->hash = sha1($file_data, true);
-                                        $file->data = NULL;
-                                        $file->path = $directory.$file_name;
-                                        $file->created = date("Y-m-d H:i:s");
-                                        $file->creator_id = $user_id;
-                                        $file->file_category_id = NULL;
-                                        $file->save_throwable();
-
-
-
+					// Try to send emails
 					if (count($emails))
 					{
 						$subject = Settings::get('email_subject_prefix') . ' - ' .
@@ -4425,72 +4353,36 @@ class Invoices_Controller extends Controller
 							$invoice->add($email_queue);
 						}
 
-                                                $email_text = $invoice_message->sms_text;
+						$email_text = $invoice_message->sms_text;
 
-                                                //Proccess message
-                                                foreach ($invoice_data as $key => $value)
-                                                {
-                                                        $email_text = str_replace('{'.$key.'}', $value, $email_text);
-                                                }
+						//Proccess message
+						foreach ($invoice_data as $key => $value)
+						{
+							$email_text = str_replace('{'.$key.'}', $value, $email_text);
+						}
 
 						//Change invoice status
 						$invoice->status = Invoice_Model::STATUS_SENT;
 
-                                                //Save message info
-                                                $invoice_message->emails = implode(';', $emails);
-                                                $invoice_message->email_text = $invoice_notify_message->email_text;
+						//Save message info
+						$invoice_message->emails = implode(';', $emails);
+						$invoice_message->email_text = $invoice_notify_message->email_text;
 
+						$invoice_message->date = date("Y-m-d H:i:s");
+						$invoice_message->user_id = $user_id;
+						$invoice_message->type = $invoice_notify_message->type;
+						$invoice_message->invoice_id = $invoice->id;
+						$invoice_message->file_id = $file->id;
 
-						$sent_email = 1;
+						$invoice_message->save_throwable();
+						$invoice->save_throwable();
+
+						$sent++;
 					}
-
-					if(count($phones))
+					else
 					{
-						$invoice_data = $invoice->get_data();
-                                                foreach ($phones as $phone)
-						{
-							Message_Model::send_sms_message(
-								$invoice_notify_message,
-								$phone,
-								$invoice_data,
-								$user_id
-							);
-						}
-
-                                                $sms_text = $invoice_message->sms_text;
-
-                                                //Proccess message
-                                                foreach ($invoice_data as $key => $value)
-                                                {
-                                                        $sms_text = str_replace('{'.$key.'}', $value, $sms_text);
-                                                }
-
-                                                $invoice->status = Invoice_Model::STATUS_SENT;
-
-                                                $invoice_message->phones = implode(';', $phones);
-                                                $invoice_message->sms_text = $sms_text;
-
-                                                $sent_sms = 1;
+						$unsent++;
 					}
-
-                                        else
-                                        {
-                                                $unsent++;
-                                        }
-
-                                        if($sent_email || $sent_sms)
-                                        {
-                                                $invoice_message->date = date("Y-m-d H:i:s");
-                                                $invoice_message->user_id = $user_id;
-                                                $invoice_message->type = $invoice_notify_message->type;
-                                                $invoice_message->invoice_id = $invoice->id;
-                                                $invoice_message->file_id = $file->id;
-
-                                                $invoice_message->save_throwable();
-                                                $invoice->save_throwable();
-
-                                                $sent++;
-                                        }
 				}
 
 				$invoice_model->transaction_commit();
@@ -4505,15 +4397,16 @@ class Invoices_Controller extends Controller
 				{
 					status::success(
 						'Invoices has been successfully sent (total %s).',
-						TRUE, array($sent)
-					);
+						TRUE, array($sent));
 
-                                        if($unsent)
-                                                status::warning(
-                                                        '%s invoices was not send.',
-                                                        TRUE, array($unsent));
-
-					url::redirect('invoices/show_all' . $url);
+					if($unsent)
+					{
+						status::warning(
+							'%s invoices was not send.',
+							TRUE, array($unsent));
+					}
+					
+					url::redirect('invoices/show_all');
 				}
 			}
 			catch (Exception $e)
@@ -4530,7 +4423,7 @@ class Invoices_Controller extends Controller
 				{
 					status::error('Error - Cannot send invoices.', $e);
 
-					url::redirect('invoices/send/'.$invoice_id.'/'.$url);
+					url::redirect('invoices/show_all');
 				}
 			}
 		}
@@ -4540,12 +4433,6 @@ class Invoices_Controller extends Controller
 			// send multiple invoices
 			if (!$invoice_id)
 			{
-//				$from = ($sql_offset + 1);
-//				$to = $page * $limit_results;
-//
-//				if ($to > $total_invoices)
-//					$to = $total_invoices;
-
 				$title = __('Send invoices');
 
 				$pagination = new Pagination(array
@@ -4610,275 +4497,280 @@ class Invoices_Controller extends Controller
 			$view->content->invoices_data = $invoices_data;
 			$view->render(TRUE);
 		}
-                elseif($invoice_id)
-                {
-                        status::success('Invoice has been successfully sent.');
-                        url::redirect('invoices/show/' . $invoice_id);
-                }
-                else
-                        $this->redirect('invoices/show_all');
+		elseif($invoice_id)
+		{
+			status::success('Invoice has been successfully sent.');
+			url::redirect('invoices/show/' . $invoice_id);
+		}
+		else
+		{
+			$this->redirect('invoices/show_all');
+		}
 	}
 
-        public function resave_invoices()
-        {		
-			$file_model = new File_Model();
-				
-			try
+	/**
+	 * 
+	 */
+	public function resave_invoices()
+	{		
+		$file_model = new File_Model();
+
+		try
+		{
+			$file_model->transaction_start();
+
+			$files = $file_model->get_all_files_for_export();
+
+			foreach ($files as $file_data)
 			{
-				$file_model->transaction_start();
-				
-				$files = $file_model->get_all_files_for_export();
-				
-				foreach ($files as $file_data)
+				$file = $file_model
+					->where('id', $file_data->id)
+					->find();
+
+				if (File_Model::check_path($file_data->member_id, 'invoices'))
 				{
-					$file = $file_model
-						->where('id', $file_data->id)
-						->find();
-					
-					if (File_Model::check_path($file_data->member_id, 'invoices'))
+						$directory = DOCROOT . 'media/upload/members/'.$file_data->member_id.'/invoices/';
+				}
+				else
+				{
+						status::error('permission denied');
+						throw new Exception('Permission denied');
+				}
+
+				$new_file = fopen($directory . $file_data->file_name, 'wb');
+
+				fwrite($new_file, $file->data);
+				fclose($new_file);
+
+				if(file_exists($directory . $file_data->file_name))
+				{
+						$file->path = $directory . $file_data->file_name;
+						$file->data = NULL;
+
+						echo 'Success on file '.$file->path.'</br>';
+				}
+
+				$file->save_throwable();
+			}
+
+			$file_model->transaction_commit();
+		}
+		catch (Exception $e)
+		{
+			$file_model->transaction_rollback();
+			debug::printr($e->getMessage());
+		}
+	}
+
+
+	/**
+	 * Prediction of generating of invoices
+	 *
+	 * @author Michal Kliment
+	 * @param date $start_date
+	 * @param date $end_date
+	 */
+	public function prediction($start_date = NULL, $end_date = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
+			Controller::Error(ACCESS);
+
+		if (!$start_date)
+			$start_date = date('Y-m-d');
+
+		if (!$end_date)
+			$end_date = substr($start_date, 0, 4).'-12-31';
+
+		$start_time = strtotime($start_date);
+		$end_time = strtotime($end_date);
+
+		$dates = array();
+		for($time = $start_time; $time <= $end_time; $time += 86400)
+		{
+			$date = date('Y-m-d', $time);
+
+			$dates[$date] = (object) array
+			(
+				'date' => $date,
+				'amount' => 0,
+				'count' => 0
+			);
+		}
+
+		$sequences = ORM::factory('sequence')
+			->get_active_sequences(Sequence_Model::TYPE_MEMBER);
+
+		$arr_sequences = array();
+		foreach ($sequences as $sequence)
+		{
+			$arr_sequences[$sequence->id] = $sequence->name;
+		}
+
+		$filter_form = new Filter_form();
+
+		$filter_form->add('sequence_id')
+			->label('Sequence')
+			->type('select')
+			->values($arr_sequences);
+
+		$filter_form->add('organization_identifier');
+
+		$filter_form->add('town_id')
+			->label('Town')
+			->type('select')
+			->values(ORM::factory('town')->select_list_with_quater());
+
+		$filter_form->add('activation_date')
+			->type('date');
+
+		$filter_form->add('deactivation_date')
+			->type('date');
+
+		$filter_form->add('cto_connection_type')
+			->label('Connection type according to CTO')
+			->type('select')
+			->values(Fee_Model::get_cto_connection_types());
+
+		$filter_form->add('max_speed')
+			->label('Maximal speed in Mb')
+			->type('number');
+
+		$filter_form->add('min_speed')
+			->label('Minimal speed in Mb')
+			->type('number');
+
+		$members_fees = ORM::factory('members_fee')
+			->get_all_invoicing_member_fees($filter_form->as_sql());
+
+		$total_count = 0;
+		$total_amount = 0;
+
+		foreach ($members_fees as $mf)
+		{
+			$members_fee = new Members_fee_Model($mf->id);
+
+			$activation_time = max(strtotime($members_fee->activation_date), 0);
+			$deactivation_time = strtotime($members_fee->deactivation_date);
+
+			if (
+				$members_fee->invoicing &&
+				$activation_time < $end_time &&
+				$deactivation_time > $start_time
+			)
+			{
+				$invoicing_periods = date::invoicing_periods(
+					$members_fee->invoicing_period,
+					$members_fee->invoicing_type,
+					$members_fee->activation_date,
+					$members_fee->deactivation_date,
+					$start_date,
+					$end_date
+				);
+
+				foreach ($invoicing_periods as $invoicing_period)
+				{
+					if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
 					{
-							$directory = DOCROOT . 'media/upload/members/'.$file_data->member_id.'/invoices/';
+						$invoicing_date = $invoicing_period['from'];
 					}
 					else
 					{
-							status::error('permission denied');
-							throw new Exception('Permission denied');
+						$invoicing_date = $invoicing_period['to'];
 					}
-		  
-					$new_file = fopen($directory . $file_data->file_name, 'wb');
-								   
-					fwrite($new_file, $file->data);
-					fclose($new_file);
-					
-					if(file_exists($directory . $file_data->file_name))
-					{
-							$file->path = $directory . $file_data->file_name;
-							$file->data = NULL;
-							
-							echo 'Success on file '.$file->path.'</br>';
-					}
-					
-					$file->save_throwable();
-				}
-				
-				$file_model->transaction_commit();
-			}
-			catch (Exception $e)
-			{
-				$file_model->transaction_rollback();
-				debug::printr($e->getMessage());
-				}
-        }
 
+					if (!array_key_exists($invoicing_date, $dates))
+						continue;
 
-		/**
-		 * Prediction of generating of invoices
-		 *
-		 * @author Michal Kliment
-		 * @param date $start_date
-		 * @param date $end_date
-		 */
-		public function prediction($start_date = NULL, $end_date = NULL)
-		{
-			// access rights
-			if (!$this->acl_check_view('Invoices_Controller', 'invoices'))
-				Controller::Error(ACCESS);
-
-			if (!$start_date)
-				$start_date = date('Y-m-d');
-
-			if (!$end_date)
-				$end_date = substr($start_date, 0, 4).'-12-31';
-
-			$start_time = strtotime($start_date);
-			$end_time = strtotime($end_date);
-
-			$dates = array();
-			for($time = $start_time; $time <= $end_time; $time += 86400)
-			{
-				$date = date('Y-m-d', $time);
-
-				$dates[$date] = (object) array
-				(
-					'date' => $date,
-					'amount' => 0,
-					'count' => 0
-				);
-			}
-
-			$sequences = ORM::factory('sequence')
-				->get_active_sequences(Sequence_Model::TYPE_MEMBER);
-
-			$arr_sequences = array();
-			foreach ($sequences as $sequence)
-			{
-				$arr_sequences[$sequence->id] = $sequence->name;
-			}
-
-			$filter_form = new Filter_form();
-
-			$filter_form->add('sequence_id')
-				->label('Sequence')
-				->type('select')
-				->values($arr_sequences);
-
-			$filter_form->add('organization_identifier');
-
-			$filter_form->add('town_id')
-				->label('Town')
-				->type('select')
-				->values(ORM::factory('town')->select_list_with_quater());
-
-			$filter_form->add('activation_date')
-				->type('date');
-
-			$filter_form->add('deactivation_date')
-				->type('date');
-
-			$filter_form->add('cto_connection_type')
-				->label('Connection type according to CTO')
-				->type('select')
-				->values(Fee_Model::get_cto_connection_types());
-
-			$filter_form->add('max_speed')
-				->label('Maximal speed in Mb')
-				->type('number');
-
-			$filter_form->add('min_speed')
-				->label('Minimal speed in Mb')
-				->type('number');
-
-			$members_fees = ORM::factory('members_fee')
-				->get_all_invoicing_member_fees($filter_form->as_sql());
-
-			$total_count = 0;
-			$total_amount = 0;
-
-			foreach ($members_fees as $mf)
-			{
-				$members_fee = new Members_fee_Model($mf->id);
-
-				$activation_time = max(strtotime($members_fee->activation_date), 0);
-				$deactivation_time = strtotime($members_fee->deactivation_date);
-
-				if (
-					$members_fee->invoicing &&
-					$activation_time < $end_time &&
-					$deactivation_time > $start_time
-				)
-				{
-					$invoicing_periods = date::invoicing_periods(
-						$members_fee->invoicing_period,
-						$members_fee->invoicing_type,
-						$members_fee->activation_date,
-						$members_fee->deactivation_date,
-						$start_date,
-						$end_date
+					$months = $members_fee->get_invoicing_period_months(
+						$invoicing_period['year'],
+						$invoicing_period['number']
 					);
 
-					foreach ($invoicing_periods as $invoicing_period)
+					$amount = 0;
+
+					foreach ($months as $month => $month_data)
 					{
-						if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
-						{
-							$invoicing_date = $invoicing_period['from'];
-						}
-						else
-						{
-							$invoicing_date = $invoicing_period['to'];
-						}
-
-						if (!array_key_exists($invoicing_date, $dates))
-							continue;
-
-						$months = $members_fee->get_invoicing_period_months(
-							$invoicing_period['year'],
-							$invoicing_period['number']
+						$amount += round(
+							$month_data['days_count'] /
+							date::days_of_month($month, $invoicing_period['year']) *
+							$members_fee->amount, 2
 						);
 
-						$amount = 0;
-
-						foreach ($months as $month => $month_data)
-						{
-							$amount += round(
-								$month_data['days_count'] /
-								date::days_of_month($month, $invoicing_period['year']) *
-								$members_fee->amount, 2
-							);
-
-						}
-
-						$dates[$invoicing_date]->amount += $amount;
-						$dates[$invoicing_date]->count += 1;
-						$total_count += 1;
-						$total_amount += $amount;
 					}
+
+					$dates[$invoicing_date]->amount += $amount;
+					$dates[$invoicing_date]->count += 1;
+					$total_count += 1;
+					$total_amount += $amount;
 				}
 			}
-
-			$form = new Forge();
-
-			$form->group('Date limit');
-
-			$form->date('start_date')
-				->value($start_time)
-				->label('Start date')
-				->rules('required');
-
-			$form->date('end_date')
-				->value($end_time)
-				->label('End date')
-				->rules('required');
-
-			$form->submit('Submit');
-
-			if ($form->validate())
-			{
-				$form_data = $form->as_array();
-
-				url::redirect(
-					'invoices/prediction/' .
-					date('Y-m-d', $form_data['start_date']) . '/' .
-					date('Y-m-d', $form_data['end_date'])
-				);
-			}
-
-			// create grid
-			$grid = new Grid('invoices', '', array
-			(
-					'use_paginator'				=> false,
-					'use_selector'				=> false,
-					'style'						=> 'classic'
-			));
-
-			$grid->field('date');
-
-			$grid->callback_field('amount')
-				->callback('money');
-
-			$grid->field('count')
-				->label('Count of invoices');
-
-			$grid->datasource($dates);
-
-			$breadcrumbs = breadcrumbs::add()
-				->link(
-					'invoices/show_all',
-					'Invoices',
-					$this->acl_check_view('Invoices_Controller', 'invoices')
-				)
-				->text('Prediction');
-
-			$title = __('Prediction of generating of invoices');
-			$view = new View('main');
-			$view->breadcrumbs = $breadcrumbs;
-			$view->title = $title;
-			$view->content = new View('invoices/prediction');
-			$view->content->headline = $title;
-			$view->content->form = $form;
-			$view->content->filter_form = $filter_form;
-			$view->content->table = $grid;
-			$view->content->total_count = $total_count;
-			$view->content->total_amount = $total_amount;
-			$view->render(TRUE);
 		}
+
+		$form = new Forge();
+
+		$form->group('Date limit');
+
+		$form->date('start_date')
+			->value($start_time)
+			->label('Start date')
+			->rules('required');
+
+		$form->date('end_date')
+			->value($end_time)
+			->label('End date')
+			->rules('required');
+
+		$form->submit('Submit');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			url::redirect(
+				'invoices/prediction/' .
+				date('Y-m-d', $form_data['start_date']) . '/' .
+				date('Y-m-d', $form_data['end_date'])
+			);
+		}
+
+		// create grid
+		$grid = new Grid('invoices', '', array
+		(
+				'use_paginator'				=> false,
+				'use_selector'				=> false,
+				'style'						=> 'classic'
+		));
+
+		$grid->field('date');
+
+		$grid->callback_field('amount')
+			->callback('money');
+
+		$grid->field('count')
+			->label('Count of invoices');
+
+		$grid->datasource($dates);
+
+		$breadcrumbs = breadcrumbs::add()
+			->link(
+				'invoices/show_all',
+				'Invoices',
+				$this->acl_check_view('Invoices_Controller', 'invoices')
+			)
+			->text('Prediction');
+
+		$title = __('Prediction of generating of invoices');
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $title;
+		$view->content = new View('invoices/prediction');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->content->filter_form = $filter_form;
+		$view->content->table = $grid;
+		$view->content->total_count = $total_count;
+		$view->content->total_amount = $total_amount;
+		$view->render(TRUE);
+	}
 }

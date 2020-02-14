@@ -75,11 +75,19 @@ class Fee_Model extends ORM
 	const CTO_TYPE_ALL = 1;
 	const CTO_TYPE_NON_BUSINESS = 2;
 
-	/* Main tarifs constants */
+	/* Main fees constants */
 	const MINIWIFI = 5;
 	const MINIOPT = 6;
 	const OPT30 = 7;
 	const WIFI16 = 8;
+
+	private static $applicant_form_fees = array
+	(
+		self::MINIWIFI,
+		self::MINIOPT,
+		self::WIFI16,
+		self::OPT30
+	);
         
 
 	/**
@@ -119,6 +127,30 @@ class Fee_Model extends ORM
 		self::CTO_OTHER => 's2_other'
 	);
 
+
+	/**
+	 * Returns array with applicant form fees
+	 * 
+	 * @author Jakub Juračka
+	 * @return array
+	 */
+	public function get_applicant_form_fee_ids()
+	{
+		$data = $this->db->query('
+			SELECT id 
+			FROM fees
+			WHERE special_type_id IN ("' . implode('","', self::$applicant_form_fees) . '")
+		');
+
+		$res = array();
+
+		foreach($data as $row)
+		{
+			$res[] = $row->id;
+		}
+
+		return $res;
+	}
 
 	/**
 	 * Returns array with translated CTO connection types
@@ -501,14 +533,14 @@ class Fee_Model extends ORM
 	public function get_all_fees_by_fee_type_id($fee_type_id)
 	{
 		return $this->db->query("
-				SELECT f.id, f.readonly, f.special_type_id, f.fee, f.from, f.to,
+				SELECT f.id, f.readonly, f.special_type_id,
 					IFNULL(translations.translated_term, enum_types.value) as type, f.name
 				FROM fees f
 				LEFT JOIN enum_types on enum_types.id = f.type_id
 				LEFT JOIN translations on translations.original_term = enum_types.value
 					and translations.lang = ?
 				WHERE f.type_id = ?
-				ORDER BY f.readonly DESC, f.special_type_id ASC, f.from ASC
+				ORDER BY f.readonly DESC, f.special_type_id ASC
 		", Config::get('lang'), $fee_type_id);
 	}
 

@@ -72,23 +72,3 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	});
 	
 	$("#fee_type_id").trigger("change");
-	
-	$("#contract_id").live("change", function (){
-		$.getJSON("<?php echo url_lang::base() ?>json/get_contract_by_id/", {'id': $(this).val()}, function(contract) {
-			if (contract.id)
-			{
-				var deactivation_date = "";
-				
-				if (!contract.auto_switch_to_indefinite)
-				{
-					deactivation_date = contract.end_date;
-				}
-				else
-				{
-					deactivation_date = "<?php echo Settings::get('fee_default_date_to') ?>";
-				}
-				
-				$("#deactivation_date").val(deactivation_date);
-			}
-		});
-	});

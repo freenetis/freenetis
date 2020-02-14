@@ -27,10 +27,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$("#fee_id").val(fee_id);
 		});
 		
-		var isInternet = (type == <?php echo Settings::get('fee_type_internet') ?>);
+		var isInternet = (type == <?php echo (int) Settings::get('fee_type_internet') ?>);
 		var hasPhoneGroup = (
-				type == <?php echo Settings::get('fee_type_vpn') ?> ||
-				type == <?php echo Settings::get('fee_type_voip') ?>
+				type == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
+				type == <?php echo (int) Settings::get('fee_type_voip') ?>
 		);
 		
 		var isInvoicingOn = $("#invoicing").is(":checked");
@@ -55,8 +55,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var isInvoicingOn = $(this).is(":checked");
 		
 		var hasPhoneGroup = (
-			$("#fee_type_id").val() == <?php echo Settings::get('fee_type_vpn') ?> ||
-			$("#fee_type_id").val() == <?php echo Settings::get('fee_type_voip') ?>
+			$("#fee_type_id").val() == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
+			$("#fee_type_id").val() == <?php echo (int) Settings::get('fee_type_voip') ?>
 		);
 		
 		$("#invoicing_auto").parent().parent().parent().toggle(isInvoicingOn);

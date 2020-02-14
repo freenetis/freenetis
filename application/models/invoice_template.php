@@ -92,6 +92,7 @@ class Invoice_template_Model extends ORM
 	const TYPE_ED_INV = 4;
 	const TYPE_HTML = 5;
 	const TYPE_PDF = 6;
+	const TYPE_DETAILED_LISTING_PDF = 7;
 	
 	public static $fields = array(
 						'type' => 'TYP',

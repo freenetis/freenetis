@@ -1817,6 +1817,9 @@ class Members_fees_Controller extends Controller
 					$month_data['start_date'],
 					$month_data['end_date']
 				);
+				
+				if (!count($phone_invoice_users))
+					return FALSE;
 		
 				foreach ($phone_invoice_users as $phone_invoice_user)
 				{

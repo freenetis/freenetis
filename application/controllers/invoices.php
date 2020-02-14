@@ -3273,7 +3273,7 @@ class Invoices_Controller extends Controller
 
 		$form->dropdown('type')
 				->options($types)->rules('required');
-
+		
 		$form->submit('Do export');
 
 		if ($form->validate())
@@ -3287,7 +3287,7 @@ class Invoices_Controller extends Controller
 				status::error('Error - bad template');
 				url::redirect('invoices/show_all/');
 			}
-
+			
 			url::redirect('export/' . $invoice_template->export_method . '/' . $invoice_id);
 		}
 
@@ -3802,7 +3802,7 @@ class Invoices_Controller extends Controller
 	 * @param type $date
 	 * @return int
 	 */
-	public function worker_invoicing_members_fees($date)
+	public static function worker_invoicing_members_fees($date)
 	{
 		$members_fee_model = new Members_fee_Model();
 

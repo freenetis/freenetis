@@ -148,7 +148,8 @@ class Phone_invoice_user_item_Model extends ORM
 					IFNULL(period, 0) AS period,
 					IFNULL(apn, '') AS apn,
 					IFNULL(roaming_zone, '') AS roaming_zone,
-					piu.locked
+					piu.locked,
+					vr.vat_rate_perc
 				FROM phone_invoice_user_items piui
 				JOIN phone_invoice_users piu ON piui.phone_invoice_user_id = piu.id
 				LEFT JOIN vat_rates vr ON piui.vat_rate_id = vr.id
@@ -173,5 +174,39 @@ class Phone_invoice_user_item_Model extends ORM
 			NULL,
 			$filter_sql
 		)->count();
+	}
+	
+	public function get_totals_of_calls($user_id)
+	{
+		return $this->db->query("
+		SELECT SEC_TO_TIME( SUM( TIME_TO_SEC( `length` ) ) ) AS total_length, SUM(price) AS total_price, SUM(price_vat) AS total_price_vat
+			FROM
+			(
+				SELECT
+					piui.id,
+					piui.description,
+					IFNULL(piui.number, '') AS number,
+					ROUND(IFNULL(piui.price,0), 2) AS price,
+					ROUND(IFNULL(piui.price,0) * vr.vat_rate, 2) AS vat,
+					ROUND(
+						IFNULL(piui.price,0) * (1 + vr.vat_rate), 2
+					) AS price_vat,
+					IFNULL(length, '') AS length
+				FROM phone_invoice_user_items piui
+				JOIN phone_invoice_users piu ON piui.phone_invoice_user_id = piu.id
+				LEFT JOIN vat_rates vr ON piui.vat_rate_id = vr.id
+				WHERE piui.phone_invoice_user_id = ?
+			) p
+		", $user_id);
+	}
+	public function get_totals_of_sms($user_id)
+	{
+		$type = Phone_invoice_user_item_Model::TYPE_SMS_MESSAGE;
+		
+		return $this->db->query("
+			SELECT *
+			FROM phone_invoice_user_items piui
+			WHERE piui.phone_invoice_user_id = ? AND piui.type = ?
+		", $user_id, $type)->count();
 	}
 }

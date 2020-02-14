@@ -332,4 +332,37 @@ class Phone_invoice_user_Model extends ORM
 
 		return $list;
 	}
+	
+	public function get_phone_invoice_users_by_invoice($invoice_id)
+	{
+		return $this->db->query("
+			SELECT piu.*, IFNULL(c.value, '') AS number, ii.start_date, ii.end_date
+			FROM phone_invoice_users piu
+			JOIN invoice_items_phone_invoice_users iipiu ON iipiu.phone_invoice_user_id = piu.id
+			JOIN invoice_items ii ON iipiu.invoice_item_id = ii.id
+			LEFT JOIN contacts c ON c.id = piu.contact_id
+			WHERE ii.invoice_id = $invoice_id
+		");
+	}
+	
+	public function get_phone_invoice_users_by_phone_group($phone_group_id)
+	{
+		return $this->db->query
+		("
+			SELECT piu.contact_id, c.value AS number, c.id, piu.id
+			FROM phone_invoice_users piu 
+			JOIN contacts c ON c.id = piu.contact_id
+			WHERE piu.phone_group_id = $phone_group_id
+		");
+	}
+	
+	public function get_billing_dates($phone_group_id){
+		return $this->db->query
+		("
+			SELECT pi.billing_period_from, pi.billing_period_to 
+			FROM phone_invoice_users piu
+			JOIN phone_invoices pi ON pi.id = piu.phone_invoice_id
+			WHERE phone_group_id = $phone_group_id
+		")->current();
+	}
 }

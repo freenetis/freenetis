@@ -43,10 +43,9 @@ class Monitoring_Controller extends Controller
 	 * Shows all monitored hosts
 	 * 
 	 * @author Michal Kliment
-	 * @param type $priority
 	 * @param string $group_by 
 	 */
-	public function show_all($priority = 1, $group_by = '')
+	public function show_all($group_by = '')
 	{	
 		// access control
 		if (!$this->acl_check_view('Monitoring_Controller', 'monitoring'))
@@ -68,17 +67,6 @@ class Monitoring_Controller extends Controller
 		$monitor_host_model = new Monitor_host_Model();
 		
 		$form = new Forge();
-		
-		$priorities = arr::from_objects(
-				$monitor_host_model->get_all_priorities(), 'priority'
-		);
-		
-		if (count($priorities))
-		{
-			$form->dropdown('priority')
-				->options($priorities)
-				->selected($priority);
-		}
 		
 		$group_by_options_values = array
 		(
@@ -110,6 +98,7 @@ class Monitoring_Controller extends Controller
 		
 		// update database settings
 		if ($group_by != $group_by_setting)
+		
 		{
 			$user_model->set_user_setting(User_Model::SETTINGS_MONITORING_GROUP_BY, $group_by);
 		}
@@ -120,9 +109,8 @@ class Monitoring_Controller extends Controller
 		
 		$form->submit('Group by');
 		
-		// redirect to this method with new priority or group by option
-		if ($form->validate() && $form->priority
-			&& $form->priority->value && $form->group_by->value)
+		// redirect to this method group by option
+		if ($form->validate() &&  $form->group_by->value)
 		{
 			$this->redirect(
 				'show_all/',
@@ -175,9 +163,7 @@ class Monitoring_Controller extends Controller
 				Filter_form::OPER_NETWORK_IS_NOT_IN => 'cidr',
 			));
 		
-		$hosts = $monitor_host_model->get_all_monitored_hosts(
-					$priority, 'device_name', $filter_form->as_sql()
-		);
+		$hosts = $monitor_host_model->get_all_monitored_hosts('device_name', $filter_form->as_sql());
 			
 		$devices = array();
 		$labels = array();
@@ -230,15 +216,6 @@ class Monitoring_Controller extends Controller
 			$grids[$group]->callback_field('state_changed_date')
 					->callback('callback::datetime_diff', 'short')
 					->label('Uptime / Downtime')
-					->class('center');
-			
-			$grids[$group]->callback_field('latency_avg')
-					->callback('callback::latency_field')
-					->label('Latency')
-					->class('center');
-			
-			$grids[$group]->callback_field('availability')
-					->callback('callback::percent')
 					->class('center');
 			
 			$actions = $grids[$group]->grouped_action_field();
@@ -363,10 +340,6 @@ class Monitoring_Controller extends Controller
 		$form = new Forge();
 
 		$form->set_attr('nopopup');
-		
-		$form->input('priority')
-			->rules('valid_numeric')
-			->value($monitor_host->priority);
 
 		$form->submit('submit');
 
@@ -379,8 +352,6 @@ class Monitoring_Controller extends Controller
 			try
 			{
 				$monitor_host->transaction_start();
-				
-				$monitor_host->priority = $form_data['priority'];
 
 				$monitor_host->save_throwable();
 
@@ -528,12 +499,6 @@ class Monitoring_Controller extends Controller
 			$form->dropdown('action')
 				->options($action_options);
 		}
-		
-		if (!$action || ($action && $action != 'delete'))
-		{
-			$form->input('priority')
-				->rules('valid_numeric');
-		}
 
 		$form->submit('submit');
 
@@ -565,13 +530,13 @@ class Monitoring_Controller extends Controller
 							)
 						);
 						
-						$result = $monitor_host_model->insert_hosts($device_ids, $form_data['priority']);
+					
 						status::success('Monitoring has been successfully activated.');
 						break;
 
 					// edits priority of monitored devices
 					case 'edit':
-						$result = $monitor_host_model->update_hosts($device_ids, $form_data['priority']);
+						
 						status::success('Monitoring has been successfully updated.');
 						break;
 

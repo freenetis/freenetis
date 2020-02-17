@@ -24,14 +24,6 @@
  * @property string $state_changed_date
  * @property string $last_attempt_date
  * @property string $last_notification_date
- * @property float $latency_current
- * @property float $latency_min
- * @property float $latency_max
- * @property float $latency_avg
- * @property integer $polls_total
- * @property integer $polls_failed
- * @property float $availability
- * @property integer $priority 
  */
 class Monitor_host_Model extends ORM
 {
@@ -142,13 +134,9 @@ class Monitor_host_Model extends ORM
 	 * @return type 
 	 */
 	public function get_all_monitored_hosts(
-		$priority = NULL, $order_by = NULL, $filter_sql = '')
+		 $order_by = NULL, $filter_sql = '')
 	{
 		$where = '';
-		
-		// return only hosts with given priority
-		if ($priority)
-			$where = 'WHERE priority = '.intval($priority);
 		
 		// filter
 		if ($filter_sql != '')
@@ -283,20 +271,6 @@ class Monitor_host_Model extends ORM
 	}
 	
 	/**
-	 * Return all priorities
-	 * 
-	 * @author Michal Kliment
-	 */
-	public function get_all_priorities()
-	{
-		return $this->db->query("
-			SELECT priority AS id, priority
-			FROM monitor_hosts
-			GROUP BY priority
-		");
-	}
-	
-	/**
 	 * Update host with data from fping
 	 * 
 	 * @author Michal Kliment
@@ -310,13 +284,11 @@ class Monitor_host_Model extends ORM
 		// host is down
 		if ($state != self::STATE_UP)
 		{
-			$failed = 1;
 			$latency = NULL;
 			$interval = Settings::get('monitoring_notification_down_host_interval');
 		}
 		else
 		{
-			$failed = 0;
 			$interval = Settings::get('monitoring_notification_up_host_interval');
 		}
 		
@@ -328,13 +300,6 @@ class Monitor_host_Model extends ORM
 				last_notification_date = IF(state <> ?, NOW() + INTERVAL ".intval($interval)." MINUTE, last_notification_date),
 				state = ?,
 				last_attempt_date = NOW(),
-				latency_current = ?,
-				latency_min = IF(? IS NOT NULL AND (latency_min IS NULL OR latency_min > ?), ?, latency_min),
-				latency_max = IF(? IS NOT NULL AND (latency_max IS NULL OR latency_max < ?), ?, latency_max),
-				latency_avg = (IFNULL(latency_avg,0) * (polls_total - polls_failed) + ?)/(polls_total + 1 - polls_failed - ?),
-				polls_total = polls_total + 1,
-				polls_failed = polls_failed + ?,
-				availability = ROUND((polls_total + 1 - polls_failed - ?)/(polls_total + 1)*100, 2)
 			WHERE mh.device_id IN
 			(
 				SELECT i.device_id
@@ -348,62 +313,33 @@ class Monitor_host_Model extends ORM
 			$state,
 			$state,
 			$state,
-			$latency,
-			$latency, $latency, $latency, 
-			$latency, $latency, $latency,
-			$latency, $failed,
-			$failed, $failed,
 			$ip_address
 		));
 	}
-	
-	/**
-	 * Adds hosts to monitoring
-	 * 
-	 * @author Michal Kliment
-	 * @param type $ids
-	 * @param type $priority
-	 * @return type 
-	 */
-	public function insert_hosts($ids = array(), $priority = 0)
-	{
-		if (!count($ids))
-			return;
-		
-		$rows = array();
-		foreach ($ids as $id)
-		{
-			$rows[] = '('.$this->db->escape($id).', '.$this->db->escape($priority).', NOW())';
-		}
-		
-		return $this->db->query("
-			INSERT INTO monitor_hosts (device_id, priority, state_changed_date) VALUES
-			".implode(', ',$rows)
-		);
-	}
-	
-	/**
-	 * Updates given hosts by IDs
-	 * 
-	 * @author Michal Kliment <kliment@freenetis.org>
-	 * @param array $ids
-	 * @param integer $priority
-	 * @return MySQL_Result
-	 */
-	public function update_hosts($ids = array(), $priority = 0)
-	{
-		if (!count($ids))
-			return;
-		
-		return $this->db->query("
-			UPDATE monitor_hosts
-			SET priority = ?
-			WHERE device_id IN
-			(
-				".implode(', ', $ids)."
-			)
-		", $priority);
-	}
+//	
+//	/**
+//	 * Adds hosts to monitoring
+//	 * 
+//	 * @author Michal Kliment
+//	 * @param type $ids
+//	 * @return type 
+//	 */
+//	public function insert_hosts($ids = array())
+//	{
+//		if (!count($ids))
+//			return;
+//		
+//		$rows = array();
+//		foreach ($ids as $id)
+//		{
+//			$rows[] = '('.$this->db->escape($id).', '.$this->db->escape($priority).', NOW())';
+//		}
+//		
+//		return $this->db->query("
+//			INSERT INTO monitor_hosts (device_id, state_changed_date) VALUES
+//			".implode(', ',$rows)
+//		);
+//	}
 	
 	/**
 	 * Deletes given hosts by IDS from monitoring
@@ -427,6 +363,18 @@ class Monitor_host_Model extends ORM
 			(
 				".implode(', ', $ids)."
 			)
+		");
+	}
+	
+	public function update_hosts($hosts, $state, $state_change, $update_to_state)
+	{
+		return $this->db->query("
+			UPDATE monitor_hosts mh 
+			SET 
+				mh.state = ?,
+				mh.state_changed = ?, 
+				mh.last_attempt_date = DEFAULT 
+			WHERE mh.id = 2 AND mh.state = ?
 		");
 	}
 }

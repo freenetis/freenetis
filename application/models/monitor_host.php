@@ -203,7 +203,7 @@ class Monitor_host_Model extends ORM
 			) mh
 			$where
 			GROUP BY mh.device_id
-			ORDER BY $order_by
+			ORDER BY $order_by DESC
 		", array(self::STATE_UNKNOWN, self::STATE_UP, __('Offline'), __('Online'), __('Unknown')));
 	}
 	
@@ -216,6 +216,8 @@ class Monitor_host_Model extends ORM
 	 */
 	public function get_all_hosts_by_state($state)
 	{	
+		$minimum_interval = Settings::get('monitoring_notification_minimum_down_host_time');
+		
 		return $this->db->query("
 			SELECT * FROM
 			(
@@ -243,103 +245,35 @@ class Monitor_host_Model extends ORM
 				WHERE state = ? 
 				GROUP BY d.id
 			) h
-			WHERE last_notification_date > NOW()
+			WHERE last_notification_date > NOW() AND state_changed_diff > " . intval($minimum_interval) . "
 			ORDER BY state_changed_diff
 		", array($state));
 	}
 	
 	/**
-	 * Return maximum diff between state changed date and last attempt date
+	 * Adds hosts to monitoring
 	 * 
 	 * @author Michal Kliment
-	 * @param type $state
+	 * @param type $ids
 	 * @return type 
 	 */
-	public function get_max_state_changed_diff($state)
+	public function insert_hosts($ids = array())
 	{
-		return $this->db->query("
-			SELECT
-				MAX(CEIL(
-					(
-						UNIX_TIMESTAMP(last_attempt_date)
-						- UNIX_TIMESTAMP(state_changed_date)
-					)/60
-				)) AS state_changed_diff
-			FROM monitor_hosts mh
-			WHERE state = ?
-		", array($state))->current()->state_changed_diff;
-	}
-	
-	/**
-	 * Update host with data from fping
-	 * 
-	 * @author Michal Kliment
-	 * @param type $ip_address
-	 * @param type $state
-	 * @param null $latency
-	 * @return type 
-	 */
-	public function update_host($ip_address, $state, $latency)
-	{		
-		// host is down
-		if ($state != self::STATE_UP)
-		{
-			$latency = NULL;
-			$interval = Settings::get('monitoring_notification_down_host_interval');
+		if (!count($ids)){
+			return;
 		}
-		else
+		
+		$rows = array();
+		foreach ($ids as $id)
 		{
-			$interval = Settings::get('monitoring_notification_up_host_interval');
+			$rows[] = '('.$this->db->escape($id).', NOW(), NOW())';
 		}
 		
 		return $this->db->query("
-			UPDATE monitor_hosts mh
-			SET
-				state_changed = IF(state <> ?, 1, 0),
-				state_changed_date = IF(state <> ?, NOW(), state_changed_date),
-				last_notification_date = IF(state <> ?, NOW() + INTERVAL ".intval($interval)." MINUTE, last_notification_date),
-				state = ?,
-				last_attempt_date = NOW(),
-			WHERE mh.device_id IN
-			(
-				SELECT i.device_id
-				FROM ip_addresses ip
-				JOIN ifaces i ON ip.iface_id = i.id
-				WHERE ip_address = ?
-			)
-		", array
-		(
-			$state,
-			$state,
-			$state,
-			$state,
-			$ip_address
-		));
+			INSERT INTO monitor_hosts (device_id, state_changed_date, last_notification_date) VALUES
+			".implode(', ',$rows)
+		);
 	}
-//	
-//	/**
-//	 * Adds hosts to monitoring
-//	 * 
-//	 * @author Michal Kliment
-//	 * @param type $ids
-//	 * @return type 
-//	 */
-//	public function insert_hosts($ids = array())
-//	{
-//		if (!count($ids))
-//			return;
-//		
-//		$rows = array();
-//		foreach ($ids as $id)
-//		{
-//			$rows[] = '('.$this->db->escape($id).', '.$this->db->escape($priority).', NOW())';
-//		}
-//		
-//		return $this->db->query("
-//			INSERT INTO monitor_hosts (device_id, state_changed_date) VALUES
-//			".implode(', ',$rows)
-//		);
-//	}
 	
 	/**
 	 * Deletes given hosts by IDS from monitoring
@@ -366,15 +300,58 @@ class Monitor_host_Model extends ORM
 		");
 	}
 	
-	public function update_hosts($hosts, $state, $state_change, $update_to_state)
+	/**
+	 * Function updates host in monitoring_host table
+	 * 
+	 * @param type $host_ips
+	 * @param type $state
+	 * @return type
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function update_hosts($host_ips, $state)
 	{
+		// host is down
+		if ($state != self::STATE_UP)
+		{
+			$interval = Settings::get('monitoring_notification_down_host_interval');
+		}
+		else
+		{
+			$interval = Settings::get('monitoring_notification_up_host_interval');
+		}
+		
 		return $this->db->query("
 			UPDATE monitor_hosts mh 
+				JOIN devices d ON d.id = mh.device_id 
+				JOIN ifaces i ON i.device_id = d.id 
+				JOIN ip_addresses ip ON ip.iface_id = i.id 
 			SET 
-				mh.state = ?,
-				mh.state_changed = ?, 
-				mh.last_attempt_date = DEFAULT 
-			WHERE mh.id = 2 AND mh.state = ?
-		");
+				mh.state = ?, 
+				mh.state_changed = ( mh.state != ? ), 
+				mh.state_changed_date = IF( mh.state != ?, CURRENT_TIMESTAMP, mh.state_changed_date ),
+				mh.last_attempt_date = CURRENT_TIMESTAMP,
+				mh.last_notification_date = IF(state <> ?, NOW() + INTERVAL ".intval($interval)." MINUTE, last_notification_date)
+			WHERE 
+				ip.ip_address IN ('" . implode("','", $host_ips) . "')
+
+		", $state, $state, $state, $state);
+	}
+	
+	/**
+	 * Function selecting host from monitor host table
+	 * 
+	 * @param type $device_id
+	 * @return type
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function get_host($device_id)
+	{
+		return $this->db->query("
+			SELECT *
+			FROM monitor_hosts mh
+			WHERE mh.device_id = ?
+		", array($device_id))->current();
 	}
 }

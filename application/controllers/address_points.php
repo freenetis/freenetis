@@ -441,7 +441,7 @@ class Address_points_Controller extends Controller
 				}
 				else
 				{
-					throw new Exception('Unknown fault');
+					throw new Exception('Unable to create thumbnail');
 				}
 
 				switch ($mime)

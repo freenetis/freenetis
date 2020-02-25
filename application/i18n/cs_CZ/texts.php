@@ -2847,6 +2847,7 @@ $lang = array
 	'turned on' => 'Zapnuto',
 	'turned off' => 'Vypnuto',
 	'ucp' => 'NPM',
+	'unable to create thumbnail' => 'Nelze vytvořit miniaturu fotky',
 	'unconfirmed works' => 'Nepotvrzené práce',
 	'undecided' => 'Nerozhodnuto',
 	'unidentified transfers' => 'Neidentifikované převody',

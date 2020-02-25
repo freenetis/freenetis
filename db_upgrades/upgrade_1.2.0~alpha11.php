@@ -12,23 +12,21 @@
  */
 
 /**
- * Removes columns from monitor_host table, adds indexes on columns in same table
- * 
+ * Delete of voip and voip sips and all uses of these functions
+ *
  * @author Filip Miskarik
  */
 $upgrade_sql['1.2.0~alpha11'] = array
 (
-	"ALTER TABLE `monitor_hosts` CHANGE `last_attempt_date` `last_attempt_date` DATETIME on update CURRENT_TIMESTAMP NOT NULL;",
-	"ALTER TABLE `monitor_hosts` CHANGE `last_attempt_date` `last_attempt_date` DATETIME on update CURRENT_TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;",
-	"ALTER TABLE `monitor_hosts` 
-		DROP `latency_current`, 
-		DROP `latency_min`,
-		DROP `latency_max`, 
-		DROP `latency_avg`, 
-		DROP `polls_total`, 
-		DROP `polls_failed`, 
-		DROP `availability`, 
-		DROP `priority`;",
-	"ALTER TABLE `monitor_hosts` ADD INDEX(`state`);",
-	"ALTER TABLE `monitor_hosts` ADD INDEX(`state_changed`);"
+	/* Drop VoIP tables */
+	"DROP TABLE IF EXISTS voip_sips;",
+	"DROP TABLE IF EXISTS voip_voicemail_users;",
+	/* VoIP config fields */
+	"DELETE FROM config WHERE name LIKE 'voip_%';",
+	/* Drop member table VoIP columns */
+	"ALTER TABLE members DROP voip_billing_limit, DROP voip_billing_type;",
+	/* Delete AXO and all related access rights */
+	"DELETE FROM axo WHERE section_value = 'VoIP_Controller';",
+	"DELETE FROM axo_map WHERE section_value = 'VoIP_Controller';",
+	"DELETE FROM axo_sections WHERE value = 'VoIP_Controller';",
 );

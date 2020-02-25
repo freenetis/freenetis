@@ -13,7 +13,7 @@
 
 
 /**
- * 
+ * Creattion of tables for files, file categories, address points photos relation table, foreign keys between tables.
  * 
  * @author Filip Miskarik
  */

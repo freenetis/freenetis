@@ -16,7 +16,7 @@
  * 
  * @author Filip Miskarik
  */
-$upgrade_sql['1.2.0~alpha11'] = array
+$upgrade_sql['1.2.0~alpha12'] = array
 (
 	"ALTER TABLE `monitor_hosts` CHANGE `last_attempt_date` `last_attempt_date` DATETIME on update CURRENT_TIMESTAMP NOT NULL;",
 	"ALTER TABLE `monitor_hosts` CHANGE `last_attempt_date` `last_attempt_date` DATETIME on update CURRENT_TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;",

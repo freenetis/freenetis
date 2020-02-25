@@ -1,4 +1,4 @@
-<h2><?php echo $title ?></h2>
+	<h2><?php echo $title ?></h2>
 <br />
 
 <?php echo $member_links ?>
@@ -52,7 +52,19 @@
 	<?php if ($this->acl_check_view('Members_Controller', 'leaving_date', $member->id)  &&  $member->leaving_date != '0000-00-00') { ?>
 	<tr>
 		<th><?php echo  __('Leaving date') ?></th>
-		<td><?php echo  $member->leaving_date ?></td>
+		<td>
+		<?php 
+			echo $member->leaving_date;
+			if ($member->type != Member_Model::TYPE_FORMER)
+			{
+				echo html::anchor(url_lang::base().'members/restore_membership/'.$member->id, html::image(array
+				(
+					'src' => url::base().'media/images/icons/grid_action/delete.png',
+					'style' => 'vertical-align:middle'
+				)), array('title' => __('Restore membership'), 'class' => 'action-icon popup_link'));
+			}
+		?>
+		</td>
 	</tr>
 	<?php } ?>
 	<?php if ($this->acl_check_view('Membership_transfers_Controller', 'membership_transfer', $member->id) && $membership_transfer_from_member): ?>
@@ -237,10 +249,15 @@
 		</td>
 	</tr>
 	<?php if ($member->type != Member_Model::TYPE_APPLICANT) { ?>
-	<?php if (isset($expiration_info) && ($entrance_fee_paid == $member->entrance_fee)) { ?>
+	<?php if ($expiration_info && ($entrance_fee_paid == $member->entrance_fee)) { ?>
 	<tr>
 		<th><?php echo __('Payed to').'&nbsp;'.help::hint('payed_to') ?></th>
-		<td><span style="color: <?php echo ($account->balance < 0) ? 'red' : 'green' ?>"><?php if ($expiration_info->shortened): ?>&gt; <?php endif; ?><?php echo $expiration_info->expiration_date ?></span></td>
+		<td><span style="color: <?php echo ($account->balance < 0) ? 'red' : 'green' ?>">
+                        <?php 
+                                if ($expiration_info->shortened): ?>&gt; <?php endif;
+
+                                echo $expiration_info->expiration_date ?>
+                </span></td>
 	</tr>
 	<?php } ?>
 	<?php if (isset($fee)) { ?>
@@ -272,38 +289,6 @@
 	</tr>
 	<?php endif ?>
 	<?php } ?>
-	<?php } ?>
-	<?php if (Settings::get('voip_enabled') && $billing_has_driver && ($billing_account != null))
-	{ ?>
-	<tr>
-		<th colspan="2"><?php echo  __('VoIP information') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo  __('State') ?></th>
-		<td><?php echo ($billing_account->state == 'active') ? '<b style="color:green">'.__('Active').'</b>' : '<b style="color:red">'.__('Inactive').'</b>' ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Current credit') ?></th>
-		<td><?php echo $billing_account->ballance.' '.$billing_account->currency.((!$is_association)? '&nbsp;&nbsp;-&nbsp;&nbsp;'.html::anchor(url_lang::base().'transfers/add_voip/'.$account->id, __('Recharge')):''); ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Limit') ?></th>
-		<td><?php echo $billing_account->limit.' '.$billing_account->currency.'&nbsp;&nbsp;-&nbsp;&nbsp;'.html::anchor(url_lang::base().'voip/change_member_limit/'.$member->id, __('Change')); ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Type') ?></th>
-		<td><?php echo ($billing_account->type == 'prepaid') ? __('Prepaid') : __('Postpaid') ?></td>
-	</tr>
-	<?php }
-	elseif ($count_voip != 0)
-	{ ?>
-	<tr>
-		<th colspan="2"><?php echo  __('VoIP information') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo  __('State') ?></th>
-		<td><?php echo '<b style="color:darkorange" title="'.__('Registration will be activated after midnight.').'">'.__('Waiting for registration').'</b>' ?></td>
-	</tr>
 	<?php } ?>
 	<?php if ($this->acl_check_view('Members_Controller', 'qos_ceil', $member->id) &&
 			$this->acl_check_view('Members_Controller', 'qos_rate', $member->id) &&
@@ -422,13 +407,9 @@
     		<table class="picturebox">
     			<tr>
         			<td><?php echo  __('E-mail') ?></td>
-        			<td><?php if (Settings::get('email_enabled')):
-						echo  form::open(url_lang::base().'email') ;
-						echo  form::hidden('email_member_id', $member->id );
-						echo  form::hidden('address', $contact->value );
-						echo  form::imagebutton('submit', url::base().'media/images/icons/write_email.png', array('title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;'));
-						echo  form::close();
-					endif ?></td>
+					<?php if (Settings::get('email_enabled')): ?>
+					<td><?php echo html::anchor('email/send/'.$contact->id, html::image('media/images/icons/write_email.png', array('title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;'))) ?></td>
+					<?php endif; ?>
 				</tr>
 			</table>
 		</th>
@@ -463,12 +444,6 @@
 <?php if (!empty($redir_grid)): ?>
 <h3><?php echo __('IP addresses')?></h3>
 <?php echo $redir_grid ?>
-<br />
-<?php endif ?>
-
-<?php if (Settings::get('voip_enabled') && !empty($voip_grid)): ?>
-<h3><?php echo __('VoIP')?></h3>
-<?php echo $voip_grid ?>
 <br />
 <?php endif ?>
 

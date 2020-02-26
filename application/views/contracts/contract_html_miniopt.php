@@ -118,7 +118,7 @@
                                         </tr>
                                         <tr>
                                             <td>Telefon</td>
-                                            <td>577 110 963</td>
+                                            <td>571 110 963</td>
                                             <td>Telefon *</td>
                                             <td>
                                                 <?= $form_data['phones'] ?>

@@ -2583,7 +2583,6 @@ class Members_Controller extends Controller
 						$import_data->address_point->country = $ap->country_id;
 						$import_data->address_point->street = $ap->street_id;
 						$import_data->address_point->street_number = $ap->street_number;
-
 					}
 				}
 				else
@@ -2639,6 +2638,47 @@ class Members_Controller extends Controller
 		$enum_types = new Enum_type_Model();
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
+		
+		$fee_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + ORM::factory('enum_type')->get_values(Enum_type_Model::FEE_TYPE_ID);
+		
+		$fees = array
+		(
+			NULL => '----- ' . __('Select fee') . ' -----'
+		) + ORM::factory('fee')->select_list_without_membership_interrupt();
+		
+		$speed_class_model = new Speed_class_Model();
+			
+		$members_default_class = $speed_class_model->get_members_default_class();
+
+		$members_default_class_id = $members_default_class ? $members_default_class->id : NULL;
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select speed class') . ' -----'
+		) + $speed_class_model->select_list();
+
+		$invoicing_periods = array
+		(
+			NULL => '---- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
+
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
 
 		// start entrance date
 		$association = new Member_Model(Member_Model::ASSOCIATION);
@@ -2693,93 +2733,212 @@ class Members_Controller extends Controller
 		) + arr::from_objects($active_sequences);
 
 		$form->dropdown('sequence_id')
-				->options($sequences)
-				->selected(Settings::get('default_member_order_number_sequence'))
-				->label('Sequence')
-				->add_button('sequences', 'add', Sequence_Model::TYPE_MEMBER)
-				->callback(array($this, 'valid_sequence'));
+			->options($sequences)
+			->selected(Settings::get('default_member_order_number_sequence'))
+			->label('Sequence')
+			->add_button('sequences', 'add', Sequence_Model::TYPE_MEMBER)
+			->callback(array($this, 'valid_sequence'));
 
 		$form->input('order_number')
-				->label('Order number2')
-				->callback(array($this, 'valid_order_number'));
+			->label('Order number2')
+			->callback(array($this, 'valid_order_number'));
                 
 		$form->input('import_id')
-				->label('Import id')
-				->value($import_id);
+			->label('Import id')
+			->value($import_id);
                 
 		$form->input('title1')
-				->label('Pre title')
-				->rules('length[3,40]')
-				->value($import_data->user->pre_title);
+			->label('Pre title')
+			->rules('length[3,40]')
+			->value($import_data->user->pre_title);
 
 		$form->input('name')
-				->rules('required|length[1,30]')
-				->value($import_data->user->name);
+			->rules('required|length[1,30]')
+			->value($import_data->user->name);
 
 		$form->input('middle_name')
-				->rules('length[1,30]')
-				->value($import_data->user->middle_name);
+			->rules('length[1,30]')
+			->value($import_data->user->middle_name);
 
 		$form->input('surname')
-				->rules('required|length[1,60]')
-				->value($import_data->user->surname);
+			->rules('required|length[1,60]')
+			->value($import_data->user->surname);
 
 		$form->input('title2')
-				->label('Post title')
-				->rules('length[1,30]')
-				->value($import_data->user->pre_title);
+			->label('Post title')
+			->rules('length[1,30]')
+			->value($import_data->user->pre_title);
 
 		$form->dropdown('type')
-				->options($types)
-				->rules('required')
-				->selected($type_id)
-				->style('width:200px');
-
+			->options($types)
+			->rules('required')
+			->selected($type_id)
+			->style('width:200px');				
+		
 		$form->input('membername')
-				->label('Name of organization')
-				->help(help::hint('member_name'))
-				->rules('length[1,100]')
-				->value($import_data->member->name);
+			->label('Name of organization')
+			->help(help::hint('member_name'))
+			->rules('length[1,100]')
+			->value($import_data->member->name);
 
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'organization_id'))
 		{
 			$form->input('organization_identifier')
-					->rules('length[3,20]')
-					->value($import_data->member->organization_identifier);
+				->rules('length[3,20]')
+				->value($import_data->member->organization_identifier);
 		}
 
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'vat_organization_identifier'))
 		{
 			$form->input('vat_organization_identifier')
-					->rules('length[3,30]')
-					->value($import_data->member->vat_organization_identifier);
+				->rules('length[3,30]')
+				->value($import_data->member->vat_organization_identifier);
 		}
 
 		$form->input('identity_card_number');
 
 		$form->input('birth_certificate_number');
+		
+		// Fee info
+		$fee_activation_date = date('d') < 16 ? strtotime('first day of this month') : strtotime('first day of next month');
+		$fee_deactivation_date = strtotime("2033-12-31");
+
+		$form->group('Tarif');
+		
+		$form->checkbox('add_fee')
+			->label('Add fee')
+			->checked(False);
+		
+		$form->dropdown('fee_type_id')
+			->label('Fee type')
+			->options($fee_types);
+		
+		$form->dropdown('fee_id')
+			->options($fees)
+			->label('Fee')
+			->add_button('fees');
+		
+		$form->input('amount')
+			->rules('valid_numeric');
+			
+		$form->input('minimal_invoice_amount')
+			->rules('valid_numeric')
+			->value(Settings::get('automatic_invoicing_minimum_price'));
+
+		$form->input('minimal_fulfilment_amount')
+			->rules('valid_numeric');
+
+		$form->date('activation_date')
+			->label('Activation date')
+			->value($fee_activation_date)
+			->callback(array($this, 'valid_activation_date'));
+
+		$form->date('deactivation_date')
+			->label('Deactivation date')
+			->value($fee_deactivation_date)
+			->callback(array($this, 'valid_deactivation_date'));
+
+		$form->dropdown('speed_class_id')
+			->label('Speed class')
+			->options($speed_classes)
+			->selected($members_default_class_id)
+			->callback(array($this, 'valid_speed_class'))
+			->add_button('speed_classes');
+		
+		$invoicing_group = $form->group('Invoicing');
+
+		$invoicing_group->checkbox('invoicing')
+			->label('Invoicing');
+
+		$invoicing_group->checkbox('invoicing_auto')
+			->label('Automatic invoicing');
+
+		$invoicing_group->dropdown('invoicing_period')
+			->options($invoicing_periods)
+			->callback(array($this, 'valid_invoicing_period'));
+
+		$invoicing_group->input('due_days')
+			->label('Due days')
+			->value(Settings::get('automatic_invoicing_due_days'))
+			->callback(array($this, 'valid_due_days'));
+
+		$invoicing_group->dropdown('invoicing_type')
+			->options($invoicing_types)
+			->callback(array($this, 'valid_invoicing_type'));
+
+		$invoicing_group->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->label('Account assignment')
+			->add_button('account_assignments');
+
+		$invoicing_group->dropdown('order_id')
+			->options($orders)
+			->label('Order2')
+			->add_button('orders');
+
+		$invoicing_group->checkbox('invoicing_grouped')
+			->label('Grouping items')
+			->help('members_fees_invoicing_grouped');
+
+		$invoicing_group->checkbox('invoicing_with_date')
+			->label('Invoicing with date')
+			->checked(TRUE)
+			->help('members_fees_invoicing_with_date');
+
+		$invoicing_group->checkbox('invoicing_with_number')
+			->label('Invoicing with number')
+			->checked(TRUE)
+			->help('members_fees_invoicing_with_number');
+
+		$invoicing_group->textarea('fee_comment');
+		
+		$contract_group = $form->group('Contract');
+		
+		$contract_group->input('contract_num')
+			->label('Number')
+			->value($import_id != '' ? $import_id . "/" . date('Y') : "");
+		
+		$contract_group->textarea('contract_comment')
+			->rules('length[0,140]')
+			->label('comment');
+		
+		$contract_group->date('start_date')
+			->label('Start date')
+			->callback(array($this, 'valid_start_date'));
+		
+		$contract_group->date('end_date')
+			->label('End date');
+		
+		$contract_group->input('duration')
+			->value(0)
+			->rules('valid_numeric')
+			->class('increase_decrease_buttons');
+		
+		$contract_group->checkbox('auto_switch_to_indefinite')
+			->label('Automatically switch to indefinite period')
+			->help(help::hint('auto_switch_to_indefinite'));
                 
 		$form->group('Login data');
 
 		$form->input('login')
-				->label('Username')
-				->rules('required|length[5,20]')
-				->callback(array($this, 'valid_username'))
-                                ->value($import_data->user->login);
+			->label('Username')
+			->rules('required|length[5,20]')
+			->callback(array($this, 'valid_username'))
+			->value($import_data->user->login);
 
 		$pass_min_len = Settings::get('security_password_length');
 
 		$form->password('password')
-				->label('Password')
-				->help(help::hint('password'))
-				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
+			->label('Password')
+			->help(help::hint('password'))
+			->rules('required|length['.$pass_min_len.',50]')
+			->class('main_password');
 
 		$form->password('confirm_password')
-				->rules('required|length['.$pass_min_len.',50]')
-				->matches($form->password);
+			->rules('required|length['.$pass_min_len.',50]')
+			->matches($form->password);
 
 		$form->group('Address of connecting place');
 
@@ -2789,11 +2948,11 @@ class Members_Controller extends Controller
 		if ($address_point_server_active)
 		{
 			$form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
+				->label('Country')
+				->rules('required')
+				->options($arr_countries)
+				->style('width:200px')
+				->selected(Settings::get('default_country'));
 
 			$form->input('town')
 				->label(__('Town').' - '.__('District'))
@@ -2814,57 +2973,57 @@ class Members_Controller extends Controller
 		else
 		{
 			$form->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->style('width:200px')
-					->add_button('towns')
-                                        ->selected($import_data->address_point->town);
+				->label('Town')
+				->rules('required')
+				->options($arr_towns)
+				->style('width:200px')
+				->add_button('towns')
+				->selected($import_data->address_point->town);
 
 			$form->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->style('width:200px')
-					->style('width:200px')
-					->add_button('streets')
-                                        ->selected($import_data->address_point->street);
+				->label('Street')
+				->options($arr_streets)
+				->style('width:200px')
+				->style('width:200px')
+				->add_button('streets')
+				->selected($import_data->address_point->street);
 
 			$form->input('street_number')
-					->rules('length[1,50]')
-                                        ->value($import_data->address_point->street_number);
+				->rules('length[1,50]')
+				->value($import_data->address_point->street_number);
 
 			$form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected($import_data->address_point->country);
+				->label('Country')
+				->rules('required')
+				->options($arr_countries)
+				->style('width:200px')
+				->selected($import_data->address_point->country);
 		}
 
 		$form->input('gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+			->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+			->rules('gps');
 
 		$form->input('gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+			->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+			->rules('gps');
 
 		$form->group('Address of domicile');
 
 		$form->checkbox('use_domicile')
-				->label(__(
-						'Address of connecting place is different than address of domicile'
-				))
-                                ->checked($import_data->address_point_dom->town != '');
+			->label(__(
+					'Address of connecting place is different than address of domicile'
+			))
+			->checked($import_data->address_point_dom->town != '');
 
 		// If address database application is set show new form
 		if ($address_point_server_active)
 		{
 			$form->dropdown('domicile_country_id')
-					->label('Country')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
+				->label('Country')
+				->options($arr_countries)
+				->style('width:200px')
+				->selected(Settings::get('default_country'));
 
 			$form->input('domicile_town')
 				->label(__('Town').' - '.__('District'))
@@ -2882,62 +3041,62 @@ class Members_Controller extends Controller
 		else
 		{
 			$form->dropdown('domicile_town_id')
-					->label('Town')
-					->options($arr_towns)
-					->style('width:200px')
-					->add_button('towns')
-                                        ->selected($import_data->address_point_dom->town);
+				->label('Town')
+				->options($arr_towns)
+				->style('width:200px')
+				->add_button('towns')
+				->selected($import_data->address_point_dom->town);
 
 			$form->dropdown('domicile_street_id')
-					->label('Street')
-					->options($arr_streets)
-					->style('width:200px')
-					->add_button('streets')
-                                        ->selected($import_data->address_point_dom->street);
+				->label('Street')
+				->options($arr_streets)
+				->style('width:200px')
+				->add_button('streets')
+				->selected($import_data->address_point_dom->street);
 
 			$form->input('domicile_street_number')
-					->label('Street number')
-					->rules('length[1,50]')
-					->callback(array($this, 'valid_docimile_street_number'))
-					->style('width:200px')
-                                        ->value($import_data->address_point_dom->street_number);
+				->label('Street number')
+				->rules('length[1,50]')
+				->callback(array($this, 'valid_docimile_street_number'))
+				->style('width:200px')
+				->value($import_data->address_point_dom->street_number);
 
 			$form->dropdown('domicile_country_id')
-					->label('Country')
-					->options($arr_countries)
-					->selected($import_data->address_point_dom->country)
-					->style('width:200px');
+				->label('Country')
+				->options($arr_countries)
+				->selected($import_data->address_point_dom->country)
+				->style('width:200px');
                 }
 
 		$form->input('domicile_gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+			->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+			->rules('gps');
 
 		$form->input('domicile_gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+			->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+			->rules('gps');
 
 		$form->group('Contact information');
 
 		$form->dropdown('phone_prefix')
-				->label('Phone')
-				->rules('required')
-				->options($phone_prefixes)
-				->selected(Settings::get('default_country'))
-				->class('join1')
-				->style('width:70px');
+			->label('Phone')
+			->rules('required')
+			->options($phone_prefixes)
+			->selected(Settings::get('default_country'))
+			->class('join1')
+			->style('width:70px');
 
 		$form->input('phone')
-				->rules('required|length[9,40]')
-				->callback(array($this, 'valid_phone'))
-				->class('join2')
-				->style('width:180px')
-                                ->value(isset($import_data->phones[0]) ? $import_data->phones[0] : '');
+			->rules('required|length[9,40]')
+			->callback(array($this, 'valid_phone'))
+			->class('join2')
+			->style('width:180px')
+			->value(isset($import_data->phones[0]) ? $import_data->phones[0] : '');
 
 		$form->input('email')
-				->rules('valid_email')
-				->style('width:250px')
-                                ->value(isset($import_data->emails[0]) ? $import_data->emails[0] : '');
+			->rules('valid_email')
+			->style('width:250px')
+			->value(isset($import_data->emails[0]) ? $import_data->emails[0] : '');
 
 		if (Settings::get('finance_enabled'))
 		{
@@ -2946,19 +3105,19 @@ class Members_Controller extends Controller
 			if (Settings::get('variable_symbols_enabled'))
 			{
 				$form->input('variable_symbol')
-						->label('Variable symbol')
-						->help(help::hint('variable_symbol'))
-						->rules('length[1,10]|valid_numeric')
-						->class('join1')
-						->callback(array($this, 'valid_variable_symbol'));
+					->label('Variable symbol')
+					->help(help::hint('variable_symbol'))
+					->rules('length[1,10]|valid_numeric')
+					->class('join1')
+					->callback(array($this, 'valid_variable_symbol'));
 
 				if (Settings::get('variable_symbols_generator_id'))
 				{
 					$form->checkbox('variable_symbol_generate')
-							->label('Generate automatically')
-							->checked(TRUE)
-							->class('join2')
-							->style('width:auto;margin-left:5px');
+						->label('Generate automatically')
+						->checked(TRUE)
+						->class('join2')
+						->style('width:auto;margin-left:5px');
 				}
 				else
 				{
@@ -2969,19 +3128,19 @@ class Members_Controller extends Controller
 			if (Settings::get('specific_symbols_enabled'))
 			{
 				$form->input('specific_symbol')
-						->label('Specific symbol')
-						->help(help::hint('specific_symbol'))
-						->rules('length[1,10]|valid_numeric')
-						->class('join1')
-						->callback(array($this, 'valid_specific_symbol'));
+					->label('Specific symbol')
+					->help(help::hint('specific_symbol'))
+					->rules('length[1,10]|valid_numeric')
+					->class('join1')
+					->callback(array($this, 'valid_specific_symbol'));
 
 				if (Settings::get('specific_symbols_generator_id'))
 				{
 					$form->checkbox('specific_symbol_generate')
-							->label('Generate automatically')
-							->checked(TRUE)
-							->class('join2')
-							->style('width:auto;margin-left:5px');
+						->label('Generate automatically')
+						->checked(TRUE)
+						->class('join2')
+						->style('width:auto;margin-left:5px');
 				}
 				else
 				{
@@ -3018,22 +3177,22 @@ class Members_Controller extends Controller
 				->style('width:200px');*/
 
 		$form->date('birthday')
-				->label('Birthday')
-				->years(date('Y')-100, date('Y'))
-				->rules('required')
-                                ->value(strtotime($import_data->user->birthday));
+			->label('Birthday')
+			->years(date('Y')-100, date('Y'))
+			->rules('required')
+			->value(strtotime($import_data->user->birthday));
                 
 		$form->input('birth_certificate_number')
-				->label('Birth certificate number')
-				->rules('length[0,11]');
+			->label('Birth certificate number')
+			->rules('length[0,11]');
 
 		$form->date('entrance_date')
-				->label('Entrance date')
-				->years($entrace_start_year)
-				->rules('required');
+			->label('Entrance date')
+			->years($entrace_start_year)
+			->rules('required');
 
 		$form->textarea('comment')
-				->rules('length[0,250]');
+			->rules('length[0,250]');
 
 		$form->submit('Add');
 
@@ -3044,6 +3203,10 @@ class Members_Controller extends Controller
 
 			$match = array();
 			$match2 = array();
+			
+			$add_fee = isset($form_data['add_fee']) && $form_data['add_fee'];
+
+			$fee_model = new Fee_Model();
 
 			// validate address
 			if ($address_point_server_active &&
@@ -3053,8 +3216,7 @@ class Members_Controller extends Controller
 						$form_data['town'],
 						$form_data['district'],
 						$form_data['street'],
-						$form_data['zip']
-					) ||
+						$form_data['zip']) ||
 					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
 				))
 			{
@@ -3068,12 +3230,22 @@ class Members_Controller extends Controller
 						$form_data['domicile_town'],
 						$form_data['domicile_district'],
 						$form_data['domicile_street'],
-						$form_data['domicile_zip']
-					) ||
+						$form_data['domicile_zip']) ||
 					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['domicile_street'], $match2)
 					))
 			{
-				$form->domicile_street->add_error('required', __('Invalid address point.'));
+				$form->fee_id->add_error('required', __('Invalid address point.'));
+			}
+			// Waiting for membership must have tarif
+			else if($form_data['type'] == Member_Model::TYPE_WAITING && !$add_fee)
+			{
+				$form->type->add_error('required', __('This type of member must have chosen fee.'));
+			}
+			// Validate fee type
+			else if ($form_data['type'] == Member_Model::TYPE_WAITING && $add_fee &&
+						$form_data['fee_id'] > 0 && !in_array($form_data['fee_id'], $fee_model->get_applicant_form_fee_ids())) 
+			{
+				$form->fee_id->add_error('required', __('Invalid fee for this type of member.'));
 			}
 			else
 			{
@@ -3131,6 +3303,15 @@ class Members_Controller extends Controller
 						$domicile_gpsy = gps::degrees2real($form_data['domicile_gpsy']);
 					}
 				}
+				
+				$has_phone_group = in_array(
+					$form_data["fee_type_id"],
+					array
+					(
+						Settings::get('fee_type_vpn'),
+						Settings::get('fee_type_voip')
+					)
+				);
 
 				$member = new Member_Model();
 
@@ -3142,6 +3323,8 @@ class Members_Controller extends Controller
 
 					$user = new User_Model();
 					$account = new Account_Model();
+					$members_fee = new Members_fee_Model();
+					$contract = new Contract_Model();
 					$address_point_model = new Address_point_Model();
 
 					if ($address_point_server_active)
@@ -3186,9 +3369,9 @@ class Members_Controller extends Controller
 
 					$member->sequence_id = $form_data['sequence_id'];
                                         
-                                        $member->import_id = $form_data['import_id'];
-                                        
-                                        $member->birth_certificate_number = $form_data['birth_certificate_number'];
+					$member->import_id = $form_data['import_id'];
+					
+					$member->birth_certificate_number = $form_data['birth_certificate_number'];
 
 					$member->order_number = $form_data['order_number'];
 
@@ -3264,9 +3447,82 @@ class Members_Controller extends Controller
 					// saving member
 					$member->save_throwable();
 
+					if ($member->type == Member_Model::TYPE_WAITING) 
+					{
+						$member->remote_access_hash = security::generate_member_access_hash($member->id);
+						$members_fee->activation_date = '0000-00-00';
+						$members_fee->deactivation_date = NULL;
+						$member->save_throwable();
+					}
+					else
+					{
+						$members_fee->activation_date = date("Y-m-d", $form_data["activation_date"]);
+						$members_fee->deactivation_date = date("Y-m-d", $form_data["deactivation_date"]);
+					}
+
 					// saving user
 					$user->member_id = $member->id;
 					$user->save_throwable();
+					
+					if($add_fee)
+					{
+						if(isset($form_data['contract_num']) && $form_data['contract_num'] != '')
+						{
+							// Add member contract
+							$contract->member_id = $member->id;
+							$contract->type = Contract_Model::TYPE_CONTRACT;
+							$contract->comment = $form_data['contract_comment'];
+
+							$contract->start_date = date('Y-m-d', $form_data['start_date']);
+							$contract->end_date = date('Y-m-d', $form_data['end_date']);
+							$contract->duration = $form_data['duration'];
+							$contract->number = $form_data['contract_num'];
+							$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+							$contract->remote_access_hash = $member->remote_access_hash;
+
+							$contract->save_throwable();
+						}
+
+						// Add member fee
+						$members_fee->member_id = $member->id;
+						$members_fee->fee_id = $form_data["fee_id"];
+						$members_fee->contract_id = $contract->id ? $contract->id : NULL;
+						$members_fee->amount = $form_data["amount"];
+						$members_fee->comment = $form_data["fee_comment"];
+						$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
+						$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
+
+						if ($form_data["fee_type_id"] == Settings::get('fee_type_internet'))
+						{
+							$members_fee->speed_class_id = $form_data["speed_class_id"];
+						}
+
+						if ($has_phone_group)
+						{
+							$members_fee->phone_group_id = $form_data["phone_group_id"];
+						}
+
+						$members_fee->invoicing = $form_data["invoicing"];
+
+						if ($members_fee->invoicing)
+						{
+							$members_fee->invoicing_auto = $form_data["invoicing_auto"];
+							$members_fee->invoicing_period = $form_data["invoicing_period"];
+							$members_fee->invoicing_type = $form_data["invoicing_type"];
+							$members_fee->invoicing_grouped = (int) $form_data["invoicing_grouped"];
+							$members_fee->invoicing_with_date = (int) $form_data["invoicing_with_date"];
+							$members_fee->account_assignment_id = $form_data["account_assignment_id"];
+							$members_fee->order_id = $form_data["order_id"];
+							$members_fee->due_days = $form_data["due_days"];
+
+							if ($has_phone_group)
+							{
+								$members_fee->invoicing_with_number = (int) $form_data["invoicing_with_number"];
+							}
+						}
+
+						$members_fee->save_throwable();
+					}
 
 					// telephone
 					$contact_model = new Contact_Model();
@@ -3301,26 +3557,25 @@ class Members_Controller extends Controller
 					// email
 					if (!empty($form_data['email']))
 					{
-                                                $contact_id = $contact_model->find_contact_id(
-							Contact_Model::TYPE_EMAIL, $form_data['email']
-                                                );
-                                                if ($contact_id)
-                                                {
-                                                        $contact_model = ORM::factory('contact', $contact_id);
-                                                        $contact_model->add($user);
-                                                        $contact_model->save_throwable();
-                                                }
-                                                
-                                                else
-                                                { // add whole contact
-                                                        $contact_model->type = Contact_Model::TYPE_EMAIL;
-                                                        $contact_model->value = $form_data['email'];
-                                                        $contact_model->save_throwable();
+                        $contact_id = $contact_model->find_contact_id(
+							Contact_Model::TYPE_EMAIL, $form_data['email']);
+						if ($contact_id)
+						{
+							$contact_model = ORM::factory('contact', $contact_id);
+							$contact_model->add($user);
+							$contact_model->save_throwable();
+						}
+						
+						else
+						{ // add whole contact
+							$contact_model->type = Contact_Model::TYPE_EMAIL;
+							$contact_model->value = $form_data['email'];
+							$contact_model->save_throwable();
 
-                                                        $contact_model->add($user);
-                                                        
-                                                        $contact_model->save_throwable();
-                                                }
+							$contact_model->add($user);
+							
+							$contact_model->save_throwable();
+						}
 					}
 
 					// saving account
@@ -3398,8 +3653,8 @@ class Members_Controller extends Controller
 							$t = new Town_Model();
 							$s = new Street_Model();
 							$t_id = $t->get_town($form_data['domicile_zip'],
-												$form_data['domicile_town'],
-												$form_data['domicile_district'])->id;
+										$form_data['domicile_town'],
+										$form_data['domicile_district'])->id;
 							$s_id = $s->get_street($domicile_street, $t_id)->id;
 
 							$address_point = $address_point_model->get_address_point(
@@ -3407,8 +3662,7 @@ class Members_Controller extends Controller
 								$t_id,
 								$s_id,
 								$domicile_number,
-								$domicile_gpsx, $domicile_gpsy
-							);
+								$domicile_gpsx, $domicile_gpsy);
 						}
 						else
 						{
@@ -3417,8 +3671,7 @@ class Members_Controller extends Controller
 									$form_data['domicile_town_id'],
 									$form_data['domicile_street_id'],
 									$form_data['domicile_street_number'],
-									$domicile_gpsx, $domicile_gpsy
-							);
+									$domicile_gpsx, $domicile_gpsy);
 						}
 
 						// add address point if there is no such
@@ -4876,415 +5129,437 @@ class Members_Controller extends Controller
         }
         
         
-        /**
+	/**
 	 * Form generator for new applicants
 	 *
 	 * @param integer $member_hash
 	 */
-        public function applicant_form($member_hash = null)
-        {
-                // wrong parametr
+	public function applicant_form($member_hash = null)
+	{
+		// wrong parametr
 		if (!isset($member_hash))
+		{
 			Controller::warning(PARAMETER);
-                
-                $member = ORM::factory('member')->where('remote_access_hash', $member_hash)
-                        ->find();
-                
-                // wrong id
+		}
+
+		$member = ORM::factory('member')->where('remote_access_hash', $member_hash)
+				->find();
+		
+		// wrong id
 		if (!$member->id)
+		{
 			Controller::error(RECORD);
-                
-                // access
+		}
+
+		// access
 		if ($member->type != Member_Model::TYPE_WAITING)
+		{
 			Controller::error(ACCESS);
-                
-                // save user_id if logged in
-                $user_id = $this->session->get('user_id');
-                
-                $is_logged_in = is_numeric($user_id);
-                
-                $data = $member->get_applicant_form_data($member->id);
-                
-                $required_company = array
-                        (
-                            'organization_identifier' => "IČO",
-                            'comp_name' => "Název firmy",
-                            'name' => "Jméno",
-                            'surname'  => "Přijmení"
-                        );
-                
-                $required_person = array
-                        (
-                            'name' => "Jméno",
-                            'surname' => "Přijmení",
-                            'birth_certificate_number' => "Rodné číslo" 
-                        );
-                
-                $required_dom = array
-                        (
-                            'town_dom', 'street_number_dom', 'zip_code_dom', 'country_id_dom'
-                        );
-                
-                $required_addr = array
-                        (
-                            'town_id', 
-                            'street_number',
-                            'country_id'
-                        );
-                        
-               
-                if($data['member']->organization_identifier == '')
-                        $data['member']->comp_name = '';
-                
-                
-                $data['member']->birthday = date('d.m.Y', strtotime($data['member']->birthday));
-                
-                
-                $arr_countries = ORM::factory('country')
-                        ->where('enabled', 1)
-                        ->select_list('id', 'country_name');
-                
-                $arr_streets = array
+		}
+
+		// save user_id if logged in
+		$user_id = $this->session->get('user_id');
+		
+		$is_logged_in = is_numeric($user_id);
+		
+		$data = $member->get_applicant_form_data($member->id);
+		
+		$required_company = array
+		(
+			'organization_identifier' => "IČO",
+			'comp_name' => "Název firmy",
+			'name' => "Jméno",
+			'surname'  => "Přijmení"
+		);
+		
+		$required_person = array
+		(
+			'name' => "Jméno",
+			'surname' => "Přijmení",
+			'birth_certificate_number' => "Rodné číslo" 
+		);
+		
+		$required_dom = array
+		(
+			'town_dom', 'street_number_dom', 'zip_code_dom', 'country_id_dom'
+		);
+		
+		$required_addr = array
+		(
+			'town_id', 
+			'street_number',
+			'country_id'
+		);
+				
+		
+		if($data['member']->organization_identifier == '')
+		{
+			$data['member']->comp_name = '';
+		}
+		
+		$data['member']->birthday = date('d.m.Y', strtotime($data['member']->birthday));
+		
+		
+		$arr_countries = ORM::factory('country')
+				->where('enabled', 1)
+				->select_list('id', 'country_name');
+		
+		$arr_streets = array
 		(
 			NULL => '--- ' . __('Without street') . ' ---'
 		);
 
-                $arr_streets += ORM::factory('street')->select_list('id', 'street');
-                
-                $arr_towns = array
+		$arr_streets += ORM::factory('street')->select_list('id', 'street');
+		
+		$arr_towns = array
 		(
 			NULL => '--- ' . __('Select town') . ' ---'
 		) + ORM::factory('town')->select_list_applicant_form();
                 
                 
-                $data['countries'] = $arr_countries;
-                $data['streets'] = $arr_streets;
-                $data['towns'] = $arr_towns;
-                
-                $user = ORM::factory('user')->where('member_id', $member->id)
-                        ->orderby('id', 'ASC')
-                        ->limit(1)
-                        ->find();
-                
-                // Make contract default start date
-                $month = date('m');
-                $year = date('Y');
-                
-                if(date('d') > 16)
-                {
-                    if($month < 12)
-                    {
-                        $month++;
-                    }
-                    else
-                    {
-                        $month = 1;
-                        $year++;
-                    }
-                }
-                
-                $month = $month < 10 ? '0' . strval(intval($month)) : $month;
-                
-                $data['contract_start_date'] = $contract_start_date = $year . '-' . $month . '-' . '01';
-                
-                // proccess post data
-                if($_POST)
-                {
-                        $post_data = $_POST;
-                        
-                        if(isset($post_data['type']) && $post_data['type'] == 'change_data') 
-                        {
-                                $member->order_number = NULL;
-                                
-                                $member->save_throwable();
-                        }
-                        
-                        else
-                        {
+		$data['countries'] = $arr_countries;
+		$data['streets'] = $arr_streets;
+		$data['towns'] = $arr_towns;
+		
+		$user = ORM::factory('user')->where('member_id', $member->id)
+				->orderby('id', 'ASC')
+				->limit(1)
+				->find();
+		
+		// Make contract default start date
+		$month = date('m');
+		$year = date('Y');
+		
+		if(date('d') > 16)
+		{
+			if($month < 12)
+			{
+				$month++;
+			}
+			else
+			{
+				$month = 1;
+				$year++;
+			}
+		}
+		
+		$month = $month < 10 ? '0' . strval(intval($month)) : $month;
+		
+		$data['contract_start_date'] = $contract_start_date = $year . '-' . $month . '-' . '01';
+		
+		// proccess post data
+		if($_POST)
+		{
+			$post_data = $_POST;
+			
+			if(isset($post_data['type']) && $post_data['type'] == 'change_data') 
+			{
+				$member->order_number = NULL;
+				
+				$member->save_throwable();
+			}
+			
+			else
+			{
 
-                                $missing_data = array();
+				$missing_data = array();
 
-                                //Check data validity
-                                $is_company = $post_data['info_type'] == 'company';
-                                $is_same_dom_as_conn_addr = isset($post_data['dom_con']);
+				//Check data validity
+				$is_company = $post_data['info_type'] == 'company';
+				$is_same_dom_as_conn_addr = isset($post_data['dom_con']);
 
-                                if($is_company)
-                                {
-                                        foreach($required_company as $param => $text)
-                                        {
-                                                if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
-                                                {
-                                                        $missing_data[] = $text;
-                                                }
-                                        }
-                                }
+				if($is_company)
+				{
+					foreach($required_company as $param => $text)
+					{
+						if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+						{
+							$missing_data[] = $text;
+						}
+					}
+				}
 
-                                else
-                                {
-                                        foreach($required_person as $param => $text)
-                                        {
-                                                if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
-                                                {
-                                                        $missing_data[] = $text;
-                                                }
-                                        }
-                                }
+				else
+				{
+					foreach($required_person as $param => $text)
+					{
+						if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+						{
+							$missing_data[] = $text;
+						}
+					}
+				}
 
-                                if(!$is_same_dom_as_conn_addr)
-                                {
-                                        foreach($required_dom as $param)
-                                        {
-                                                if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
-                                                {
-                                                        $missing_data[] = "Adresa trvalého bydliště";
-                                                }
-                                        }
-                                }
+				if(!$is_same_dom_as_conn_addr)
+				{
+					foreach($required_dom as $param)
+					{
+						if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+						{
+							$missing_data[] = "Adresa trvalého bydliště";
+						}
+					}
+				}
 
-                                foreach($required_addr as $param)
-                                {
-                                        if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
-                                        {
-                                                $missing_data[] = "Adresa přípojného místa";
-                                        }
-                                }
+				foreach($required_addr as $param)
+				{
+					if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+					{
+						$missing_data[] = "Adresa přípojného místa";
+					}
+				}
 
-                                //Update data
-                                foreach($post_data as $key => $value)
-                                            if(property_exists($data['member'], $key))
-                                                    $data['member']->$key = trim($value);
+				//Update data
+				foreach($post_data as $key => $value)
+				{
+					if(property_exists($data['member'], $key))
+					{
+						$data['member']->$key = trim($value);
+					}
+				}
 
-                                $address_point = new Address_point_Model();
+				$address_point = new Address_point_Model();
 
-                                //Get address of connection place
-                                $address_point_con = $address_point->where(array
-                                        (
-                                            'country_id'    => $post_data['country_id'],
-                                            'town_id'       => $post_data['town_id'],
-                                            'street_id'     => $post_data['street_id'] != '' ? $post_data['street_id'] : NULL,
-                                            'street_number' => $post_data['street_number']
-                                        ))
-                                        ->limit(1)
-                                        ->find();
+				//Get address of connection place
+				$address_point_con = $address_point->where(array
+					(
+						'country_id'    => $post_data['country_id'],
+						'town_id'       => $post_data['town_id'],
+						'street_id'     => $post_data['street_id'] != '' ? $post_data['street_id'] : NULL,
+						'street_number' => $post_data['street_number']
+					))
+					->limit(1)
+					->find();
 
-                                if(!$address_point_con->id)
-                                        $missing_data[] = 'Adresa přípojného místa nebyla nalezena';
+				if(!$address_point_con->id)
+				{
+					$missing_data[] = 'Adresa přípojného místa nebyla nalezena';
+				}
 
-                                //Return filled form for next edit
-                                if(count($missing_data))
-                                {
-                                        $data['error'] = "Ve formuláři chybí nějaké informace.<br/><br/> Zkontrolujte následující položky: ";
-                                        foreach($missing_data as $param)
-                                                $data['error'] .= '<br/><b>' . $param . '</b>';
-                                }
+				//Return filled form for next edit
+				if(count($missing_data))
+				{
+					$data['error'] = "Ve formuláři chybí nějaké informace.<br/><br/> Zkontrolujte následující položky: ";
+					foreach($missing_data as $param)
+					{
+						$data['error'] .= '<br/><b>' . $param . '</b>';
+					}
+				}
 
-                                //Valid? Then save to DB
-                                else
-                                {
-                                        try
-                                        {
-                                                $address_point->transaction_start();
+				//Valid? Then save to DB
+				else
+				{
+					try
+					{
+						$member->transaction_start();
 
-                                                $member->remove_all_contracts();
-                                                $member->remove_all_variable_symbols();
-                                                
-                                                $data['member']->comp_name = $data['member']->comp_name == '' ?
-                                                                    $data['member']->name . ' ' . $data['member']->surname : $data['member']->comp_name;
+						$member->remove_all_contracts();
 
-                                                $emails = $post_data['emails'];
-                                                $phones = $post_data['phones'];
+						$member->remove_all_variable_symbols();
+						
+						$data['member']->comp_name = $data['member']->comp_name == '' ?
+						$data['member']->name . ' ' . $data['member']->surname : $data['member']->comp_name;
 
-                                                //Get birthday
-                                                if(strpos($data['member']->birth_certificate_number, "/") 
-                                                        || strpos($data['member']->birth_certificate_number, '.') === FALSE)
-                                                {
-                                                        $birthday = $user->get_birthday_from_certificate($data['member']->birth_certificate_number);
-                                                }
-                                                else
-                                                {
-                                                        $temp = $data['member']->birth_certificate_number;
-                                                        $Y = substr($temp, strrpos($temp, '.')+1);
-                                                        $m = substr($temp, strpos($temp, '.')+1, strrpos($temp, '.') - strpos($temp, '.') -1 );
-                                                        $d = substr($temp, 0, strpos($temp, '.'));
+						$emails = $post_data['emails'];
+						$phones = $post_data['phones'];
 
-                                                        $m = strlen($m) == 1 ? '0' . $m : $m;
-                                                        $d = strlen($d) == 1 ? '0' . $d : $d;
+						//Get birthday
+						if(strpos($data['member']->birth_certificate_number, "/") 
+								|| strpos($data['member']->birth_certificate_number, '.') === FALSE)
+						{
+							$birthday = $user->get_birthday_from_certificate($data['member']->birth_certificate_number);
+						}
+						else
+						{
+							$temp = $data['member']->birth_certificate_number;
+							$Y = substr($temp, strrpos($temp, '.')+1);
+							$m = substr($temp, strpos($temp, '.')+1, strrpos($temp, '.') - strpos($temp, '.') -1 );
+							$d = substr($temp, 0, strpos($temp, '.'));
 
-                                                        $birthday = $Y . '-' . $m . '-' . $d;
+							$m = strlen($m) == 1 ? '0' . $m : $m;
+							$d = strlen($d) == 1 ? '0' . $d : $d;
 
-                                                        $data['member']->birth_certificate_number = '';
-                                                }
-                                                
-                                                //Get address point id of domicile address
-                                                if(!$is_same_dom_as_conn_addr)
-                                                {
-                                                        $address_point_id_dom = $address_point->find_address_point(
-                                                                $data['member']->town_dom, 
-                                                                $data['member']->quarter_dom, 
-                                                                $data['member']->zip_code_dom, 
-                                                                $data['member']->street_dom, 
-                                                                $data['member']->street_number_dom
-                                                        );
-                                                }
-                                                else
-                                                        $address_point_id_dom = $address_point_con->id;
-                                                
-                                                //Update member data
-                                                $member->address_point_id = $address_point_con->id;
-                                                $member->order_number = $member->sequence->get_sequence_number();
-                                                $member->name = $data['member']->comp_name;
-                                                $member->organization_identifier = $is_company ? $data['member']->organization_identifier : NULL;
-                                                $member->vat_organization_identifier = $is_company ? $data['member']->vat_organization_identifier : NULL;
-                                                $member->birth_certificate_number = $data['member']->birth_certificate_number;
-                                                
-                                                // save user who filled form
-                                                if($user_id)
-                                                {
-                                                        $member->user_id = $user_id;
-                                                }
-                                                else{// if not set, save as main user
-                                                        $member->user_id = User_Model::MAIN_USER;
-                                                }
-                                                
-                                                $member->save_throwable();
-                                                
-                                                // Create Variable symbol
-                                                $var_sym = Variable_Key_Generator::factory(
-									Settings::get('variable_symbols_generator_id')
-								)->generate($member->id);
+							$birthday = $Y . '-' . $m . '-' . $d;
 
+							$data['member']->birth_certificate_number = '';
+						}
+						
+						//Get address point id of domicile address
+						if(!$is_same_dom_as_conn_addr)
+						{
+							$address_point_id_dom = $address_point->find_address_point(
+								$data['member']->town_dom, 
+								$data['member']->quarter_dom, 
+								$data['member']->zip_code_dom, 
+								$data['member']->street_dom, 
+								$data['member']->street_number_dom
+							);
+						}
+						else
+						{
+							$address_point_id_dom = $address_point_con->id;
+						}
 
-                                                $variable_symbol = new Symbol_Model();
-                                                $variable_symbol->type = Symbol_Model::TYPE_VARIABLE;
-                                                $variable_symbol->member_id = $member->id;
-                                                $variable_symbol->symbol = $var_sym;
-                                                $variable_symbol->save_throwable();
+						//Update member data
+						$member->address_point_id = $address_point_con->id;
+						$member->order_number = $member->sequence->get_sequence_number();
+						$member->name = $data['member']->comp_name;
+						$member->organization_identifier = $is_company ? $data['member']->organization_identifier : NULL;
+						$member->vat_organization_identifier = $is_company ? $data['member']->vat_organization_identifier : NULL;
+						$member->birth_certificate_number = $data['member']->birth_certificate_number;
+						
+						// save user who filled form
+						if($user_id)
+						{
+							$member->user_id = $user_id;
+						}
+						else
+						{// if not set, save as main user
+							$member->user_id = User_Model::MAIN_USER;
+						}
+						
+						$member->save_throwable();
+						
+						// Create Variable symbol
+						$var_sym = Variable_Key_Generator::factory(
+							Settings::get('variable_symbols_generator_id'))->generate($member->id);
 
-                                                //Update user data
-                                                $user->name = $data['member']->name;
-                                                $user->surname = $data['member']->surname;
-                                                $user->birthday = $birthday;
+						$variable_symbol = new Symbol_Model();
+						$variable_symbol->type = Symbol_Model::TYPE_VARIABLE;
+						$variable_symbol->member_id = $member->id;
+						$variable_symbol->symbol = $var_sym;
+						$variable_symbol->save_throwable();
 
-                                                $user->save_throwable();
+						//Update user data
+						$user->name = $data['member']->name;
+						$user->surname = $data['member']->surname;
+						$user->birthday = $birthday;
 
-                                                //Update domiciles if not same as connection address
-                                                if(!$is_same_dom_as_conn_addr)
-                                                {
-                                                        $dom_addr = ORM::factory('members_domicile')->where('member_id', $member->id)
-                                                                ->find();
+						$user->save_throwable();
 
-                                                        //Not found? Create new
-                                                        if(!$dom_addr->id)
-                                                                $dom_addr = new Members_domicile_Model();
+						//Update domiciles if not same as connection address
+						if(!$is_same_dom_as_conn_addr)
+						{
+							$dom_addr = ORM::factory('members_domicile')->where('member_id', $member->id)
+									->find();
 
-                                                        $dom_addr->member_id = $member->id;
-                                                        $dom_addr->address_point_id = $address_point_id_dom;
+							//Not found? Create new
+							if(!$dom_addr->id)
+									$dom_addr = new Members_domicile_Model();
 
-                                                        $dom_addr->save_throwable();
-                                                }
+							$dom_addr->member_id = $member->id;
+							$dom_addr->address_point_id = $address_point_id_dom;
 
-                                                //Update contacts
-                                                $contact_model = new Contact_Model();
-                                                $contact_model->update_contacts($user->id, $emails, $phones);
+							$dom_addr->save_throwable();
+						}
 
+						//Update contacts
+						$contact_model = new Contact_Model();
+						$contact_model->update_contacts($user->id, $emails, $phones);
 
-                                                $mem_fee = ORM::factory('members_fee')->where('member_id', $member->id)
-                                                        ->limit(1)
-                                                        ->find();
+						$mem_fee = ORM::factory('members_fee')->where('member_id', $member->id)
+								->limit(1)
+								->find();
 
-                                                if(!$mem_fee->id){
-                                                    status::error('Fee was not found.');
-                                                    $address_point->transaction_rollback();
-                                                    return;
-                                                }
+						if(!$mem_fee->id)
+						{
+							echo ($member->id);
+							die();
+							status::error('Fee was not found.');
+							$address_point->transaction_rollback();
+							return;
+						}
 
-                                                if($mem_fee->contract_id == NULL)
-                                                {   
-                                                        //Make contract
-                                                        $contract = new Contract_Model();
-                                                        $contract->member_id = $member->id;
-                                                        $contract->type = 1;
-                                                        $contract->number = $member->import_id . "/" . date("Y");
-                                                        $contract->start_date = isset($post_data['contract_start_date']) && $is_logged_in ? $post_data['contract_start_date'] : $contract_start_date;
-                                                        $contract->end_date = '2033-12-31';
-                                                        $contract->duration = 0;
-                                                        $contract->remote_access_hash = $member->remote_access_hash;
-                                                        $contract->auto_switch_to_indefinite = 1;
+						if($mem_fee->contract_id == NULL)
+						{   
+							//Make contract
+							$contract = new Contract_Model();
+							$contract->member_id = $member->id;
+							$contract->type = 1;
+							$contract->number = $member->import_id . "/" . date("Y");
+							$contract->start_date = isset($post_data['contract_start_date']) && $is_logged_in ? $post_data['contract_start_date'] : $contract_start_date;
+							$contract->end_date = '2033-12-31';
+							$contract->duration = 0;
+							$contract->remote_access_hash = $member->remote_access_hash;
+							$contract->auto_switch_to_indefinite = 1;
 
-                                                        $contract->save_throwable();
+							$contract->save_throwable();
 
-                                                        $mem_fee->contract_id = $contract->id;
-                                                }
-                                                
-                                                //Update fee
-                                                $fee = new Fee_Model($post_data['tarif_type']);
+							$mem_fee->contract_id = $contract->id;
+						}
+						
+						//Update fee
+						$fee = new Fee_Model($post_data['tarif_type']);
 
-                                                $mem_fee->fee_id = $fee->id;
-                                                $mem_fee->amount = $fee->default_amount;
-                                                $mem_fee->speed_class_id = $fee->default_speed_class_id;
-                                                $mem_fee->invoicing_period = $post_data['invoicing_period'];
-                                                $mem_fee->invoicing_with_date = 1;
+						$mem_fee->fee_id = $fee->id;
+						$mem_fee->amount = $fee->default_amount;
+						$mem_fee->speed_class_id = $fee->default_speed_class_id;
+						$mem_fee->invoicing_period = $post_data['invoicing_period'];
+						$mem_fee->invoicing_with_date = 1;
 
-                                                $mem_fee->save_throwable();
+						$mem_fee->save_throwable();
 
-                                                $address_point->transaction_commit();
+						$member->transaction_commit();
 
-                                                $this->redirect('members/applicant_form/' . $member_hash);
-                                                
-                                        }catch(Exception $ex)
-                                        {
-                                                $data['error'] = 'Něco se pokazilo. Zkontrolujte údaje a zkuste to znovu.';
-                                                $address_point->transaction_rollback();
-                                        }
-                                }
-                        }
-                }
-                
-                $contact_model = new Contact_Model();
-                
-                $data['emails'] = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_EMAIL);
-                $data['phones'] = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_PHONE);
-                
-                
-                $fee = ORM::factory('members_fee')->where(array
-                        (
-                            'member_id' => $member->id,
-                            'contract_id IS NOT ' => NULL
-                        ))
-                        ->limit(1)
-                        ->find();
-                
-                if($fee->id)
-                {
-                        $data['fee'] = $fee;
-                }
-                else
-                {
-                        $data['fee'] = (object)array();
-                }
-                
-                $already_filled_in = false;
-                
-                if($member->order_number && $member->order_number != ''){
-                    
-                        $already_filled_in = true;
-                        $data['contract'] = new Contract_Model($fee->contract_id);
-                        
-                        if(in_array($fee->fee_id, $data['tarif_groups']['mini']))
-                                $data['contract_suffix'] = 'mini';
-                        else
-                                $data['contract_suffix'] = 'standard';
-                        
-                        $data['success'] = 'Vaše smlouva je připravena k podpisu.';
-                }
-                
-                $view = new View('contracts/applicant_form');
-                $view->form_data = $data;
-                $view->is_logged_in = $is_logged_in;
-                $view->already_filled = $already_filled_in;
+						$this->redirect('members/applicant_form/' . $member_hash);		
+					}
+					catch(Exception $ex)
+					{
+						$data['error'] = 'Při ukládání dat nastala chyba. Zkontrolujte údaje a zkuste to znovu.';
+						$member->transaction_rollback();
+					}
+				}
+			}
+		}
+		
+		$contact_model = new Contact_Model();
+		
+		$data['emails'] = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_EMAIL);
+		$data['phones'] = $contact_model->find_all_users_contacts($user->id, Contact_Model::TYPE_PHONE);
+		
+		
+		$fee = ORM::factory('members_fee')->where(array
+			(
+				'member_id' => $member->id,
+				'contract_id IS NOT ' => NULL
+			))
+			->limit(1)
+			->find();
+		
+		if($fee->id)
+		{	
+			$data['fee'] = $fee;
+		}
+		else
+		{
+			$data['fee'] = (object)array();
+		}
+		
+		$already_filled_in = false;
+		
+		if($member->order_number && $member->order_number != ''){
+			
+			$already_filled_in = true;
+			$data['contract'] = new Contract_Model($fee->contract_id);
+			
+			if(in_array($fee->fee_id, $data['tarif_groups']['mini']))
+			{
+					$data['contract_suffix'] = 'mini';
+			}
+			else
+			{
+					$data['contract_suffix'] = 'standard';
+			}
+			$data['success'] = 'Vaše smlouva je připravena k podpisu.';
+		}
+		
+		$view = new View('contracts/applicant_form');
+		$view->form_data = $data;
+		$view->is_logged_in = $is_logged_in;
+		$view->already_filled = $already_filled_in;
                 
 		$view->render(TRUE);
-        }
+	}
         
 	/**
 	 * Function restores membership of member.
@@ -5777,6 +6052,130 @@ class Members_Controller extends Controller
 		$mpdf->Output($filename, 'I');
 		return true;
 	}
+	
+	public function valid_activation_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$deactivation_time = strtotime($this->input->post('deactivation_date'));
+		
+		if ($input->value > $deactivation_time)
+		{
+			$input->add_error('required', __('Date of activation cannot be greater than date of deactivation.'));
+		}
+	}
+	
+	public function valid_deactivation_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$activation_time = strtotime($this->input->post('activation_date'));
+		
+		if ($input->value < $activation_time)
+		{
+			$input->add_error('required', __('Date of deactivation cannot be smaller than date of activation.'));
+		}
+	}
+	
+	public function valid_speed_class ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$speed_class_id = (int) $input->value;
+		
+		$fee_type_id = (int) $this->input->post('fee_type_id');
+		
+		if ($fee_type_id == Settings::get('fee_type_internet') && !$speed_class_id)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+	
+	public function valid_invoicing_period ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$invoicing = (int) $this->input->post('invoicing');
+		
+		$invoicing_period = (int) $input->value;
+		
+		if ($invoicing && !$invoicing_period)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+	
+	public function valid_due_days ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$invoicing = (int) $this->input->post('invoicing');
+		
+		$due_days = (int) $input->value;
+		
+		if ($invoicing && !$due_days)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+	
+	public function valid_invoicing_type ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$invoicing = (int) $this->input->post('invoicing');
+		
+		$invoicing_type = (int) $input->value;
+		
+		if ($invoicing)
+		{
+			if (!$invoicing_type)
+			{
+				$input->add_error('required', __('This field is required.'));
+			}
+
+			$fee_type_id = (int) $this->input->post('fee_type_id');
+
+			if (
+				in_array(
+					$fee_type_id,
+					array
+					(
+						Settings::get('fee_type_vpn'),
+						Settings::get('fee_type_voip')
+					)
+				) && $invoicing_type == Members_fee_Model::TYPE_FORWARD
+			)
+			{
+				$input->add_error('required', __('Forward invoicing is not possible with this fee type.'));
+			}
+		}
+	}
+
 
 	/**
 	 * Checks if username already exists.
@@ -5854,6 +6253,35 @@ class Members_Controller extends Controller
 			$input->add_error('required', __(
 					'Member cannot left association before entrance.'
 			));
+		}
+	}
+	
+	/**
+	 * Callback function to validate start date of amendment
+	 *
+	 * @author David Raška
+	 * @param type $input
+	 */
+	public function valid_start_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!isset($_POST['contract_id']) || empty($_POST['contract_id']))
+		{
+			return;
+		}
+
+		$contract_id = intval($_POST['contract_id']);
+
+		$contract = new Contract_Model($contract_id);
+
+		if (strtotime($_POST['start_date']) < strtotime($contract->start_date))
+		{
+			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
 		}
 	}
 
@@ -7076,45 +7504,45 @@ class Members_Controller extends Controller
         }
         
         
-        public function import_file()
+	public function import_file()
 	{
-                $formats_struct = array
-                (
-                    'freenetis' => array
-                        (
-                            'id'                => 'id',
-                            'name'              => 'member_name',
-                            'ico'               => 'ICO',
-                            'dic'               => 'DIC',
-                            'comment'           => 'comment',
-                            'country'           => 'state',
-                            'town'              => 'town',
-                            'quarter'           => 'quarter',
-                            'zip_code'          => 'zip_code',
-                            'street'            => 'street',
-                            'street_num'        => 'street_num',
-                            'email'             => 'email',
-                            'phone'             => 'phone',
-                            'country_dom'       => 'state_dom',     
-                            'town_dom'          => 'town_dom',
-                            'quarter_dom'       => 'quarter_dom',
-                            'zip_code_dom'      => 'zip_code_dom',
-                            'street_dom'        => 'street_dom',
-                            'street_num_dom'    => 'street_num_dom',
-                            'name_user'         => 'u.name',
-                            'surname_user'      => 'u.surname',
-                            'pretitle'          => 'pretitle',
-                            'posttitle'         => 'posttitle',
-                            'birth'             => 'birth',
-                            'login'             => 'login',
-                            'password'          => 'password',
-                            'comment_user'      => 'u.comment',
-                            'app_pass'          => 'app_pass',
-                            'subnet_type'       => 'subnet'
-                        )
-                );
-                
-                $allowed_subnets = array('WIFI', 'OPT');
+		$formats_struct = array
+		(
+			'freenetis' => array
+			(
+				'id'                => 'id',
+				'name'              => 'member_name',
+				'ico'               => 'ICO',
+				'dic'               => 'DIC',
+				'comment'           => 'comment',
+				'country'           => 'state',
+				'town'              => 'town',
+				'quarter'           => 'quarter',
+				'zip_code'          => 'zip_code',
+				'street'            => 'street',
+				'street_num'        => 'street_num',
+				'email'             => 'email',
+				'phone'             => 'phone',
+				'country_dom'       => 'state_dom',     
+				'town_dom'          => 'town_dom',
+				'quarter_dom'       => 'quarter_dom',
+				'zip_code_dom'      => 'zip_code_dom',
+				'street_dom'        => 'street_dom',
+				'street_num_dom'    => 'street_num_dom',
+				'name_user'         => 'u.name',
+				'surname_user'      => 'u.surname',
+				'pretitle'          => 'pretitle',
+				'posttitle'         => 'posttitle',
+				'birth'             => 'birth',
+				'login'             => 'login',
+				'password'          => 'password',
+				'comment_user'      => 'u.comment',
+				'app_pass'          => 'app_pass',
+				'subnet_type'       => 'subnet'
+			)
+		);
+		
+		$allowed_subnets = array('WIFI', 'OPT');
             
 		$form = new Forge();
 
@@ -7131,8 +7559,8 @@ class Members_Controller extends Controller
 			->options($formats)
                         ->rules('required');
                 
-                $form->upload('file')
-                            ->rules('required');
+		$form->upload('file')
+					->rules('required');
 
 		$form->submit('Send');
 
@@ -7144,316 +7572,325 @@ class Members_Controller extends Controller
 			{
 				$columns_template = $formats_struct['freenetis'];
                                 
-                                $member = new Member_Model();
-                                $address_point = new Address_point_Model();
-                                $mem_domicile = new Members_domicile_Model();
-                                $user = new User_Model();
-                                $contact = new Contact_Model();
-                                
-                                $member->transaction_start();
-                                
-                                try
-                                {
-                                        $data = explode(
-                                                "\r\n",
-                                                file_get_contents($form_data['file'])
-                                        );
-                                        
-                                        $columns = explode(";", array_shift($data));
-                                        
-                                        
-                                        
-                                        $columns = array_map(
-                                                            "trim",
-                                                            $columns,
-                                                            array_fill(0, count($columns), '"')
-                                                    );
-                                        
-                                        $columns_inxs = array();
-                                        $total_imported = 0;
-                                        
-                                        foreach($columns_template as $key => $col_name)
-                                        {
-                                                if(($index = array_search($col_name,$columns)) === false)
-                                                        throw new Exception(__('Column "%s" was not found.', array($col_name)));
-                                                
-                                                $columns_inxs[$key] = $index;
-                                        }
-                                                                                
-                                        foreach($data as $row)
-                                        {                                            
-                                                $values = explode(';', $row);
-                                                
-                                                //Empty rows
-                                                if(count($values) < 2)
-                                                        continue;
-                                                
-                                                //Getting data
-                                                $mem_data = array(
-                                                        'import_id' => $values[$columns_inxs['id']],
-                                                        'name'  => $values[$columns_inxs['name']],
-                                                        'ico'  => $values[$columns_inxs['ico']],
-                                                        'dic'  => $values[$columns_inxs['dic']],
-                                                        'comment'  => $values[$columns_inxs['comment']],
-                                                        'country'  => $values[$columns_inxs['country']],
-                                                        'town'  => $values[$columns_inxs['town']],
-                                                        'zip_code'  => $values[$columns_inxs['zip_code']],
-                                                        'quarter'  => $values[$columns_inxs['quarter']],
-                                                        'street'  => $values[$columns_inxs['street']],
-                                                        'street_num'  => $values[$columns_inxs['street_num']],
-                                                        'town_dom'  => $values[$columns_inxs['town_dom']],
-                                                        'country_dom'  => $values[$columns_inxs['country_dom']],
-                                                        'quarter_dom'  => $values[$columns_inxs['quarter_dom']],
-                                                        'zip_code_dom'  => $values[$columns_inxs['zip_code_dom']],
-                                                        'street_dom'  => $values[$columns_inxs['street_dom']],
-                                                        'street_num_dom'  => $values[$columns_inxs['street_num_dom']]
-                                                );
-                                                
-                                                $user_data = array(
-                                                        'name'  => $values[$columns_inxs['name_user']],
-                                                        'surname'  => $values[$columns_inxs['surname_user']],
-                                                        'pretitle'  => $values[$columns_inxs['pretitle']],
-                                                        'posttitle'  => $values[$columns_inxs['posttitle']],
-                                                        'birth'  => $values[$columns_inxs['birth']],
-                                                        'login'  => $values[$columns_inxs['login']],
-                                                        'password'  => $values[$columns_inxs['password']],
-                                                        'comment'  => $values[$columns_inxs['comment_user']],
-                                                        'app_pass'  => $values[$columns_inxs['app_pass']]
-                                                );
-                                                
-                                                $mem_data = array_map('trim', $mem_data);
-                                                $user_data = array_map('trim', $user_data);
-                                                
-                                                //Check transaction validity
-                                                if($mem_data['town'] == '' || $mem_data['quarter'] == '')
-                                                {
-                                                        if($mem_data['town_dom'] != '' && $mem_data['quarter_dom'] != '' &&
-                                                                $mem_data['street_num_dom'] != '')
-                                                        {
-                                                                $mem_data['town'] = $mem_data['town_dom'];
-                                                                $mem_data['quarter'] = $mem_data['quarter_dom'];
-                                                                $mem_data['street_num'] = $mem_data['street_num_dom'];
-                                                        }
-                                                        else
-                                                            throw new Exception(__("Address point on line %s has wrong format.", array($total_imported)));
-                                                }
-                                                
-                                                if($mem_data['street_num_dom'] == '')
-                                                {
-                                                    $mem_data['street_num_dom'] = NULL;
-                                                }
-                                                
-                                                $emails = explode('|', $values[$columns_inxs['email']]);
-                                                $phones = explode('|', $values[$columns_inxs['phone']]);
-                                                
-                                                //Proccess emails
-                                                foreach($emails as $key => $email)
-                                                {
-                                                    if(trim($email) == ''){
-                                                        unset($emails[$key]);
-                                                        continue;
-                                                    }
-                                                    
-                                                    $emails[$key] = trim($email);
-                                                }
-                                                
-                                                //Proccess phones
-                                                foreach($phones as $key => $phone)
-                                                {
-                                                    if(trim($phone) == ''){
-                                                        unset($phones[$key]);
-                                                        continue;
-                                                    }
-                                                    
-                                                    $phones[$key] = trim($phone);  
-                                                }
-                                                
-                                                $subnet = trim(strtoupper($values[$columns_inxs['subnet_type']]));
-                                                
-                                                if(!in_array($subnet, $allowed_subnets))
-                                                {       
-                                                        $err = __('Subnet %s on line %s was not recognized.', array($subnet, $total_imported));
-                                                        $err .= '<br/>' . __('Allowed subnets') . ':';
-                                                        
-                                                        foreach($allowed_subnets as $subnet)
-                                                            $err .= '<br/>' . $subnet;
-                                                        
-                                                        throw new Exception($err);
-                                                }
-                                                
-                                                //----- Save data -----//
-                                                $member->clear();
-                                                $address_point->clear();
-                                                
-                                                //Find or save new member address point
-                                                $address_point_id = $address_point->find_address_point(
-                                                                $mem_data['town'], 
-                                                                $mem_data['quarter'], 
-                                                                $mem_data['zip_code'] , 
-                                                                $mem_data['street'], 
-                                                                $mem_data['street_num'],
-                                                                $mem_data['country']
-                                                        );
-                                                
-                                                
-                                                $member->address_point_id = $address_point_id;
-                                                $member->import_id = $mem_data['import_id'];
-                                                $member->sequence_id = 2;
-                                                $member->order_number = NULL;
-                                                $member->user_id = 1;
-                                                $member->registration = 0;
-                                                $member->name = $mem_data['name'];
-                                                $member->type = Member_Model::TYPE_WAITING;
-                                                $member->organization_identifier = $mem_data['ico'];
-                                                $member->vat_organization_identifier = $mem_data['dic'];
-                                                $member->identity_card_number = '';
-                                                $member->birth_certificate_number = '';
-                                                $member->entrance_date = date('Y-m-d');
-                                                $member->comment = $mem_data['comment'];
-                                                
-                                                $member->save_throwable();
-                                                
-                                                $member->remote_access_hash = security::generate_member_access_hash($member->id);
-                                                
-                                                $member->save_throwable();
-                                                
-                                                //Save domicile address if exists
-                                                if($mem_data['town_dom'] != '' && $mem_data['quarter_dom'] != '' &&
-                                                        $mem_data['street_num_dom'] != '')
-                                                {
-                                                        $address_point_id = $address_point->find_address_point(
-                                                                        $mem_data['town_dom'], 
-                                                                        $mem_data['quarter_dom'], 
-                                                                        $mem_data['zip_code_dom'] , 
-                                                                        $mem_data['street_dom'], 
-                                                                        $mem_data['street_num_dom'],
-                                                                        $mem_data['country_dom']
-                                                                );
-                                                        
-                                                        $mem_domicile->clear();
-                                                        $mem_domicile->address_point_id = $address_point_id;
-                                                        $mem_domicile->member_id = $member->id;
-                                                        
-                                                        $mem_domicile->save_throwable();
-                                                }
-                                                
-                                                //Save user
-                                                
-                                                $user->clear();
-                                                $user->member_id = $member->id;
-                                                $user->login = $user_data['login'];
-                                                $user->password = $user_data['password'];
-                                                $user->name = $user_data['name'];
-                                                $user->middle_name = '';
-                                                $user->surname = $user_data['surname'];
-                                                $user->pre_title = $user_data['pretitle'];
-                                                $user->post_title = $user_data['posttitle'];
-                                                $user->birthday = date("Y-m-d", strtotime($user_data['birth']));
-                                                $user->type = User_Model::MAIN_USER;
-                                                $user->comment = $user_data['comment'];
-                                                $user->application_password = $user_data['app_pass'];
-                                                
-                                                $user->save_throwable();
-                                                
-                                                $contact = new Contact_Model();
-                                                
-                                                //Adding contact informations
-                                                foreach($emails as $email)
-                                                {       
-                                                        $contact->clear();
-                                                        
-                                                        //Exists yet?
-                                                        $e = $contact->where(array
-                                                                (
-                                                                    'value' => $email,
-                                                                    'type'  => Contact_Model::TYPE_EMAIL
-                                                                ))
-                                                                ->find();
-                                                        
-                                                        if(!$e->id)
-                                                        {
-                                                                $contact = new Contact_Model();
-                                                                $contact->type = Contact_Model::TYPE_EMAIL;
-                                                                $contact->value = $email;
-                                                        }                                           
-                                                        
-                                                        $contact->save_throwable();
-                                                        
-                                                        $contact->add($user);
-                                                        
-                                                        $contact->save_throwable();
-                                                }
-                                                
-                                                foreach($phones as $phone)
-                                                {
-                                                        $contact->clear();
-                                                        
-                                                        //Exists yet?
-                                                        $e = $contact->where(array
-                                                                (
-                                                                    'value' => $email,
-                                                                    'type'  => Contact_Model::TYPE_PHONE
-                                                                ))
-                                                                ->find();
-                                                        
-                                                        if(!$e->id)
-                                                        {
-                                                                $contact = new Contact_Model();
-                                                                $contact->type = Contact_Model::TYPE_PHONE;
-                                                                $contact->value = $phone;
-                                                        }
-                                                        
-                                                        $contact->save_throwable();
-                                                        
-                                                        $contact->add($user);
-                                                        
-                                                        $country = new Country_Model(Settings::get('default_country'));
-                                                        $contact->add($country);
-                                                        
-                                                        $contact->save_throwable();
-                                                }
-                                                
-                                                
-                                                //Creating deafult fee
-                                                $member_fee = new Members_fee_Model();
-                                                
-                                                if($subnet == 'WIFI')
-                                                        $fee = ORM::factory('fee')->where('special_type_id', Fee_Model::MINIWIFI)->find();
-                                                
-                                                elseif($subnet == 'OPT')
-                                                        $fee = ORM::factory('fee')->where('special_type_id', Fee_Model::MINIOPT)->find();
-                                                
-                                                if(!$fee->id)
-                                                        throw new Exception(__('Fee for subnet %s was not found.', array($subnet)));
-                                                
-                                                $member_fee->fee_id = $fee->id;
-                                                $member_fee->member_id = $member->id;
-                                                $member_fee->contract_id = NULL;
-                                                $member_fee->account_assignment_id = $fee->default_account_assignment_id;
-                                                $member_fee->order_id = $fee->default_order_id;
-                                                $member_fee->speed_class_id = $fee->default_speed_class_id;
-                                                $member_fee->amount = $fee->default_amount;
-                                                $member_fee->invoicing = 1;
-                                                $member_fee->invoicing_auto = 1;
-                                                $member_fee->invoicing_period = $fee->default_invoicing_period;
-                                                $member_fee->invoicing_type = $fee->default_invoicing_type;
-                                                
-                                                $member_fee->save_throwable();
-                                                
-                                                $total_imported++;
-                                        }
-                                        
-                                        status::success(__('Members (%s) were succesfully imported.', array($total_imported)));
-                                        
-                                        $member->transaction_commit();
-                                        
-                                } catch (Exception $ex) {
-                                        status::error($ex->getMessage());
-                                        $member->transaction_rollback();
-                                }
-                                
-                                $this->redirect('show_all');
-                        }
+				$member = new Member_Model();
+				$address_point = new Address_point_Model();
+				$mem_domicile = new Members_domicile_Model();
+				$user = new User_Model();
+				$contact = new Contact_Model();
+				
+				$member->transaction_start();
+				
+				try
+				{
+					$data = explode(
+							"\r\n",
+							file_get_contents($form_data['file'])
+					);
+					
+					$columns = explode(";", array_shift($data));
+					
+					$columns = array_map(
+									"trim",
+									$columns,
+									array_fill(0, count($columns), '"')
+							);
+					
+					$columns_inxs = array();
+					$total_imported = 0;
+					
+					foreach($columns_template as $key => $col_name)
+					{
+						if(($index = array_search($col_name,$columns)) === false)
+						{
+								throw new Exception(__('Column "%s" was not found.', array($col_name)));
+						}
+
+						$columns_inxs[$key] = $index;
+					}
+															
+					foreach($data as $row)
+					{                                            
+						$values = explode(';', $row);
+						
+						//Empty rows
+						if(count($values) < 2)
+								continue;
+						
+						//Getting data
+						$mem_data = array
+						(
+							'import_id' => $values[$columns_inxs['id']],
+							'name'  => $values[$columns_inxs['name']],
+							'ico'  => $values[$columns_inxs['ico']],
+							'dic'  => $values[$columns_inxs['dic']],
+							'comment'  => $values[$columns_inxs['comment']],
+							'country'  => $values[$columns_inxs['country']],
+							'town'  => $values[$columns_inxs['town']],
+							'zip_code'  => $values[$columns_inxs['zip_code']],
+							'quarter'  => $values[$columns_inxs['quarter']],
+							'street'  => $values[$columns_inxs['street']],
+							'street_num'  => $values[$columns_inxs['street_num']],
+							'town_dom'  => $values[$columns_inxs['town_dom']],
+							'country_dom'  => $values[$columns_inxs['country_dom']],
+							'quarter_dom'  => $values[$columns_inxs['quarter_dom']],
+							'zip_code_dom'  => $values[$columns_inxs['zip_code_dom']],
+							'street_dom'  => $values[$columns_inxs['street_dom']],
+							'street_num_dom'  => $values[$columns_inxs['street_num_dom']]
+						);
+						
+						$user_data = array
+						(
+							'name'  => $values[$columns_inxs['name_user']],
+							'surname'  => $values[$columns_inxs['surname_user']],
+							'pretitle'  => $values[$columns_inxs['pretitle']],
+							'posttitle'  => $values[$columns_inxs['posttitle']],
+							'birth'  => $values[$columns_inxs['birth']],
+							'login'  => $values[$columns_inxs['login']],
+							'password'  => $values[$columns_inxs['password']],
+							'comment'  => $values[$columns_inxs['comment_user']],
+							'app_pass'  => $values[$columns_inxs['app_pass']]
+						);
+						
+						$mem_data = array_map('trim', $mem_data);
+						$user_data = array_map('trim', $user_data);
+						
+						//Check transaction validity
+						if($mem_data['town'] == '' || $mem_data['quarter'] == '')
+						{
+							if($mem_data['town_dom'] != '' && $mem_data['quarter_dom'] != '' &&
+									$mem_data['street_num_dom'] != '')
+							{
+									$mem_data['town'] = $mem_data['town_dom'];
+									$mem_data['quarter'] = $mem_data['quarter_dom'];
+									$mem_data['street_num'] = $mem_data['street_num_dom'];
+							}
+							else
+							{
+								throw new Exception(__("Address point on line %s has wrong format.", array($total_imported)));
+							}
+						}
+						
+						if($mem_data['street_num_dom'] == '')
+						{
+							$mem_data['street_num_dom'] = NULL;
+						}
+						
+						$emails = explode('|', $values[$columns_inxs['email']]);
+						$phones = explode('|', $values[$columns_inxs['phone']]);
+						
+						//Proccess emails
+						foreach($emails as $key => $email)
+						{
+							if(trim($email) == '')
+							{
+								unset($emails[$key]);
+								continue;
+							}
+							
+							$emails[$key] = trim($email);
+						}
+						
+						//Proccess phones
+						foreach($phones as $key => $phone)
+						{
+							if(trim($phone) == ''){
+								unset($phones[$key]);
+								continue;
+							}
+							
+							$phones[$key] = trim($phone);  
+						}
+						
+						$subnet = trim(strtoupper($values[$columns_inxs['subnet_type']]));
+						
+						if(!in_array($subnet, $allowed_subnets))
+						{       
+							$err = __('Subnet %s on line %s was not recognized.', array($subnet, $total_imported));
+							$err .= '<br/>' . __('Allowed subnets') . ':';
+							
+							foreach($allowed_subnets as $subnet)
+								$err .= '<br/>' . $subnet;
+							
+							throw new Exception($err);
+						}
+						
+						//----- Save data -----//
+						$member->clear();
+						$address_point->clear();
+						
+						//Find or save new member address point
+						$address_point_id = $address_point->find_address_point(
+							$mem_data['town'], 
+							$mem_data['quarter'], 
+							$mem_data['zip_code'] , 
+							$mem_data['street'], 
+							$mem_data['street_num'],
+							$mem_data['country']);
+						
+						
+						$member->address_point_id = $address_point_id;
+						$member->import_id = $mem_data['import_id'];
+						$member->sequence_id = 2;
+						$member->order_number = NULL;
+						$member->user_id = 1;
+						$member->registration = 0;
+						$member->name = $mem_data['name'];
+						$member->type = Member_Model::TYPE_WAITING;
+						$member->organization_identifier = $mem_data['ico'];
+						$member->vat_organization_identifier = $mem_data['dic'];
+						$member->identity_card_number = '';
+						$member->birth_certificate_number = '';
+						$member->entrance_date = date('Y-m-d');
+						$member->comment = $mem_data['comment'];
+						
+						$member->save_throwable();
+						
+						$member->remote_access_hash = security::generate_member_access_hash($member->id);
+						
+						$member->save_throwable();
+						
+						//Save domicile address if exists
+						if($mem_data['town_dom'] != '' && $mem_data['quarter_dom'] != '' &&
+								$mem_data['street_num_dom'] != '')
+						{
+							$address_point_id = $address_point->find_address_point(
+											$mem_data['town_dom'], 
+											$mem_data['quarter_dom'], 
+											$mem_data['zip_code_dom'] , 
+											$mem_data['street_dom'], 
+											$mem_data['street_num_dom'],
+											$mem_data['country_dom']
+									);
+							
+							$mem_domicile->clear();
+							$mem_domicile->address_point_id = $address_point_id;
+							$mem_domicile->member_id = $member->id;
+							
+							$mem_domicile->save_throwable();
+						}
+						
+						//Save user
+						
+						$user->clear();
+						$user->member_id = $member->id;
+						$user->login = $user_data['login'];
+						$user->password = $user_data['password'];
+						$user->name = $user_data['name'];
+						$user->middle_name = '';
+						$user->surname = $user_data['surname'];
+						$user->pre_title = $user_data['pretitle'];
+						$user->post_title = $user_data['posttitle'];
+						$user->birthday = date("Y-m-d", strtotime($user_data['birth']));
+						$user->type = User_Model::MAIN_USER;
+						$user->comment = $user_data['comment'];
+						$user->application_password = $user_data['app_pass'];
+						
+						$user->save_throwable();
+						
+						$contact = new Contact_Model();
+						
+						//Adding contact informations
+						foreach($emails as $email)
+						{       
+							$contact->clear();
+							
+							//Exists yet?
+							$e = $contact->where(array
+								(
+									'value' => $email,
+									'type'  => Contact_Model::TYPE_EMAIL
+								))
+								->find();
+							
+							if(!$e->id)
+							{
+								$contact = new Contact_Model();
+								$contact->type = Contact_Model::TYPE_EMAIL;
+								$contact->value = $email;
+							}                                           
+							
+							$contact->save_throwable();
+							
+							$contact->add($user);
+							
+							$contact->save_throwable();
+						}
+						
+						foreach($phones as $phone)
+						{
+							$contact->clear();
+							
+							//Exists yet?
+							$e = $contact->where(array
+								(
+									'value' => $email,
+									'type'  => Contact_Model::TYPE_PHONE
+								))
+								->find();
+							
+							if(!$e->id)
+							{
+								$contact = new Contact_Model();
+								$contact->type = Contact_Model::TYPE_PHONE;
+								$contact->value = $phone;
+							}
+							
+							$contact->save_throwable();
+							
+							$contact->add($user);
+							
+							$country = new Country_Model(Settings::get('default_country'));
+							$contact->add($country);
+							
+							$contact->save_throwable();
+						}
+						
+						
+						//Creating deafult fee
+						$member_fee = new Members_fee_Model();
+						
+						if($subnet == 'WIFI')
+						{
+							$fee = ORM::factory('fee')->where('special_type_id', Fee_Model::MINIWIFI)->find();
+						}
+						elseif($subnet == 'OPT')
+						{
+							$fee = ORM::factory('fee')->where('special_type_id', Fee_Model::MINIOPT)->find();
+						}
+
+						if(!$fee->id)
+						{
+							throw new Exception(__('Fee for subnet %s was not found.', array($subnet)));
+						}
+
+						$member_fee->fee_id = $fee->id;
+						$member_fee->member_id = $member->id;
+						$member_fee->contract_id = NULL;
+						$member_fee->account_assignment_id = $fee->default_account_assignment_id;
+						$member_fee->order_id = $fee->default_order_id;
+						$member_fee->speed_class_id = $fee->default_speed_class_id;
+						$member_fee->amount = $fee->default_amount;
+						$member_fee->invoicing = 1;
+						$member_fee->invoicing_auto = 1;
+						$member_fee->invoicing_period = $fee->default_invoicing_period;
+						$member_fee->invoicing_type = $fee->default_invoicing_type;
+						
+						$member_fee->save_throwable();
+						
+						$total_imported++;
+					}
+						
+					status::success(__('Members (%s) were succesfully imported.', array($total_imported)));
+					
+					$member->transaction_commit();
+									
+				} catch (Exception $ex) {
+					status::error($ex->getMessage());
+					$member->transaction_rollback();
+				}
+					
+				$this->redirect('show_all');
+			}
 		}
 		else
 		{

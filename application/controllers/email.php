@@ -297,7 +297,7 @@ class Email_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		$email_info = $email->from . ' &rarr; ' . $email->to . ' (' . $email->access_time . ')';
+		$email_info = $email->from . ' &rarr; ' . $email->to . ' (' . $email->send_time . ')';
 
 		$breadcrumbs = breadcrumbs::add()
 				->link('email_queues', 'E-mails')
@@ -339,6 +339,7 @@ class Email_Controller extends Controller
 		echo $email->body;
 
 		$email->state = Email_queue_Model::STATE_READ;
+		$email->read_time = date("Y/m/d h/i/s");
 		$email->save();
 	}
 
@@ -373,6 +374,7 @@ class Email_Controller extends Controller
 		$email = $email->current();
 
 		$email->state = Email_queue_Model::STATE_READ;
+		$email->read_time = date("Y/m/d h/i/s");
 		$email->save();
 	}
 

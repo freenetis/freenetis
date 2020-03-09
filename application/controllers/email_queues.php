@@ -52,7 +52,7 @@ class Email_queues_Controller extends Controller
 	 * @param integer $page 
 	 */
 	public function show_all_unsent(
-			$limit_results = 50, $order_by = 'access_time',
+			$limit_results = 50, $order_by = 'send_time',
 			$order_by_direction = 'DESC', $page_word = null, $page = 1)
 	{
 		// access check
@@ -80,7 +80,7 @@ class Email_queues_Controller extends Controller
 		
 		$filter_form->add('subject');
 		
-		$filter_form->add('access_time')
+		$filter_form->add('send_time')
 			->type('date')
 			->label(__('Time'));
 		
@@ -91,12 +91,12 @@ class Email_queues_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'from', 'to', 'subject', 'access_time'
+			'id', 'from', 'to', 'subject', 'send_time'
 		);
 		
 		// order by check
 		if (!in_array(strtolower($order_by), $allowed_order_type))
-			$order_by = 'access_time';
+			$order_by = 'send_time';
 		
 		// order by direction check
 		if (strtolower($order_by_direction) != 'asc')
@@ -173,7 +173,7 @@ class Email_queues_Controller extends Controller
 		$grid->order_callback_field('state')
 				->callback('callback::email_state_field');
 		
-		$grid->order_field('access_time')
+		$grid->order_field('send_time')
 				->label(__('Time'));
 		
 		$grid->order_callback_field('comments_count')
@@ -225,7 +225,7 @@ class Email_queues_Controller extends Controller
 	 * @param integer $page 
 	 */
 	public function show_all_sent(
-			$limit_results = 50, $order_by = 'access_time',
+			$limit_results = 50, $order_by = 'send_time',
 			$order_by_direction = 'DESC', $page_word = null, $page = 1)
 	{
 		// access check
@@ -253,7 +253,7 @@ class Email_queues_Controller extends Controller
 		
 		$filter_form->add('subject');
 		
-		$filter_form->add('access_time')
+		$filter_form->add('send_time')
 			->type('date')
 			->label('Time');
 		
@@ -264,12 +264,12 @@ class Email_queues_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'from', 'to', 'subject', 'access_time'
+			'id', 'from', 'to', 'subject', 'send_time'
 		);
 		
 		// order by check
 		if (!in_array(strtolower($order_by), $allowed_order_type))
-			$order_by = 'access_time';
+			$order_by = 'send_time';
 		
 		// order by direction check
 		if (strtolower($order_by_direction) != 'asc')
@@ -374,7 +374,7 @@ class Email_queues_Controller extends Controller
 		$grid->order_callback_field('subject')
 				->callback('callback::email_subject_field');
 		
-		$grid->order_field('access_time')
+		$grid->order_field('send_time')
 				->label('Time');
 		
 		$grid->order_callback_field('comments_count')
@@ -457,7 +457,7 @@ class Email_queues_Controller extends Controller
 		$grid->callback_field('state')
 				->callback('callback::email_state_field');
 		
-		$grid->field('access_time')
+		$grid->field('send_time')
 				->label(__('Time'));
 		
 		$actions = $grid->grouped_action_field();
@@ -566,7 +566,7 @@ class Email_queues_Controller extends Controller
 		else
 			$email_queue->state = Email_queue_Model::STATE_FAIL;
 		
-		$email_queue->access_time = date('Y-m-d H:i:s');
+		$email_queue->send_time = date('Y-m-d H:i:s');
 		$email_queue->save();
 		
 		$swift->disconnect();

@@ -23,7 +23,8 @@
  * @property string $subject
  * @property string $body
  * @property integer $state
- * @property timestamp $access_time
+ * @property timestamp $send_time
+ * @property timestamp $read_time
  * @property string $hash
  * @property ORM_Iterator $files
  * @property ORM_Iterator $invoices
@@ -68,7 +69,7 @@ class Email_queue_Model	extends ORM
 		return $this
 			->where('state <> ',self::STATE_OK)
 			->where('state <> ',self::STATE_READ)
-			->orderby('access_time')
+			->orderby('send_time')
 			->limit($count,0)
 			->find_all();
 	}
@@ -92,7 +93,7 @@ class Email_queue_Model	extends ORM
 		$args = array(Contact_Model::TYPE_EMAIL, Contact_Model::TYPE_EMAIL, self::STATE_OK, self::STATE_READ);
 		
 		// sql body
-		$body = "SELECT eq.id, eq.from, eq.to, eq.subject, eq.state, eq.access_time,
+		$body = "SELECT eq.id, eq.from, eq.to, eq.subject, eq.state, eq.send_time,
 					fuc.user_id AS from_user_id,
 					CONCAT(fu.name,' ',fu.surname) AS from_user_name,
 					tuc.user_id AS to_user_id,
@@ -162,7 +163,7 @@ class Email_queue_Model	extends ORM
 			$having = "HAVING $filter_sql";
 		
 		return $this->db->query("
-			SELECT eq.id, eq.from, eq.to, eq.subject, eq.state, eq.access_time,
+			SELECT eq.id, eq.from, eq.to, eq.subject, eq.state, eq.send_time,
 				fuc.user_id AS from_user_id,
 				CONCAT(fu.name,' ',fu.surname) AS from_user_name,
 				tuc.user_id AS to_user_id,
@@ -200,7 +201,7 @@ class Email_queue_Model	extends ORM
 			SELECT eq.id,
 				CONCAT(eq.from, ' (', IFNULL(CONCAT(from_user_id, ' - ', from_user_name),'-'), ')') AS sender,
 				CONCAT(eq.to, ' (', IFNULL(CONCAT(to_user_id, ' - ', to_user_name),'-'), ')') AS receiver,
-				eq.access_time AS sended,
+				eq.send_time AS sended,
 				eq.subject,
 				eq.body AS message
 			FROM
@@ -289,7 +290,7 @@ class Email_queue_Model	extends ORM
 			$having = 'HAVING '.$filter_sql;
 		
 		return $this->db->query("
-			SELECT eq.id, eq.from, eq.to, eq.subject, eq.state, eq.access_time,
+			SELECT eq.id, eq.from, eq.to, eq.subject, eq.state, eq.send_time,
 				fuc.user_id,
 				CONCAT(fu.name,' ',fu.surname) AS from_user_name,
 				tuc.user_id,
@@ -344,7 +345,7 @@ class Email_queue_Model	extends ORM
 			$having = 'HAVING '.$filter_sql;
 		
 		return $this->db->query("
-			SELECT  eq.id, eq.from, eq.to, eq.subject, eq.state, eq.access_time,
+			SELECT  eq.id, eq.from, eq.to, eq.subject, eq.state, eq.send_time,
 				fuc.user_id,
 				CONCAT(fu.name,' ',fu.surname) AS from_user_name,
 				tuc.user_id,
@@ -381,7 +382,7 @@ class Email_queue_Model	extends ORM
 			INSERT INTO email_queues
 			SELECT
 				NULL, ?, ?, ?, ?, ?,
-				FROM_UNIXTIME(UNIX_TIMESTAMP(MIN(access_time))-1),
+				FROM_UNIXTIME(UNIX_TIMESTAMP(MIN(send_time))-1),
 				''
 			FROM email_queues
 		", array($from, $to, $subject, $body, self::STATE_NEW));

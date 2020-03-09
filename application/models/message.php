@@ -1125,20 +1125,20 @@ class Message_Model extends ORM
 			if ($push)
 			{
 				$email_queue_top = ORM::factory('email_queue')
-					->orderby('access_time')
+					->orderby('send_time')
 					->limit(0, 1)
 					->find_all()
 					->current();
 
 				if ($email_queue_top)
 				{
-					$email_queue->access_time = date('Y-m-d H:i:s',
-						strtotime($email_queue_top->access_time) - 1
+					$email_queue->send_time = date('Y-m-d H:i:s',
+						strtotime($email_queue_top->send_time) - 1
 					);
 				}
 				else
 				{
-					$email_queue->access_time = time();
+					$email_queue->send_time = time();
 				}
 			}
 

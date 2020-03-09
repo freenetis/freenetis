@@ -1666,7 +1666,7 @@ class Scheduler_Controller extends Controller
 				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 
-			$email_queue->access_time = date('Y-m-d H:i:s');
+			$email_queue->send_time = date('Y-m-d H:i:s');
 			$email->save();
 		}
 

@@ -18,8 +18,12 @@
 		<td><?php echo $this->state($email, null) ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Date and time') ?></th>
-		<td><?php echo $email->access_time ?></td>
+		<th><?php echo __('Date and time of send') ?></th>
+		<td><?php echo $email->send_time ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Date and time of read') ?></th>
+		<td><?php echo $email->read_time ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Subject') ?></th>

@@ -254,18 +254,18 @@
                             </tr>
                             <tr>
                                 <td>Maximální rychlost připojení</td>
-                                <td><?=$form_data['tarifs']['miniwifi']['max_speed_down']?>/<?=$form_data['tarifs']['miniwifi']['max_speed_up']?> Mbps</td>
-                                <td><b><?=$form_data['tarifs']['wifi16']['max_speed_down']?>/<?=$form_data['tarifs']['wifi16']['max_speed_up']?> Mbps</b></td>
+                                <td><?=$form_data['tarifs']['miniwifi']['max_speed_down']?>bps / <?=$form_data['tarifs']['miniwifi']['max_speed_up']?>bps</td>
+                                <td><b><?=$form_data['tarifs']['wifi16']['max_speed_down']?>bps / <?=$form_data['tarifs']['wifi16']['max_speed_up']?>bps</b></td>
                             </tr>
                             <tr>
                                 <td>Běžná rychlost připojení</td>
-                                <td><?=$form_data['tarifs']['miniwifi']['normal_speed_down']?>/<?=$form_data['tarifs']['miniwifi']['normal_speed_up']?> Mbps</td>
-                                <td><b><?=$form_data['tarifs']['wifi16']['normal_speed_down']?>/<?=$form_data['tarifs']['wifi16']['normal_speed_up']?> Mbps</b></td>
+                                <td><?=$form_data['tarifs']['miniwifi']['normal_speed_down']?>bps / <?=$form_data['tarifs']['miniwifi']['normal_speed_up']?>bps</td>
+                                <td><b><?=$form_data['tarifs']['wifi16']['normal_speed_down']?>bps / <?=$form_data['tarifs']['wifi16']['normal_speed_up']?>bps</b></td>
                             </tr>
                             <tr>
                                 <td>Minimální rychlost připojení</td>
-                                <td><?=$form_data['tarifs']['miniwifi']['min_speed_down']?>/<?=$form_data['tarifs']['miniwifi']['min_speed_up']?> Mbps</td>
-                                <td><b><?=$form_data['tarifs']['wifi16']['min_speed_down']?>/<?=$form_data['tarifs']['wifi16']['min_speed_up']?> Mbps</b></td>
+                                <td><?=$form_data['tarifs']['miniwifi']['min_speed_down']?>bps / <?=$form_data['tarifs']['miniwifi']['min_speed_up']?>bps</td>
+                                <td><b><?=$form_data['tarifs']['wifi16']['min_speed_down']?>bps / <?=$form_data['tarifs']['wifi16']['min_speed_up']?>bps</b></td>
                             </tr>
                             <tr>
                                 <td>Dostupnost služby SledovaniTV <sup>(1)</sup></td>
@@ -316,18 +316,18 @@
                             </tr>
                             <tr>
                                 <td>Maximální rychlost připojení</td>
-                                <td><?=$form_data['tarifs']['miniopt']['max_speed_down']?>/<?=$form_data['tarifs']['miniopt']['max_speed_up']?> Mbps</td>
-                                <td><b><?=$form_data['tarifs']['opt30']['max_speed_down']?>/<?=$form_data['tarifs']['opt30']['max_speed_up']?> Mbps</b></td>
+                                <td><?=$form_data['tarifs']['miniopt']['max_speed_down']?>bps / <?=$form_data['tarifs']['miniopt']['max_speed_up']?>bps</td>
+                                <td><b><?=$form_data['tarifs']['opt30']['max_speed_down']?>bps / <?=$form_data['tarifs']['opt30']['max_speed_up']?>bps</b></td>
                             </tr>
                             <tr>
                                 <td>Běžná rychlost připojení</td>
-                                <td><?=$form_data['tarifs']['miniopt']['normal_speed_down']?>/<?=$form_data['tarifs']['miniopt']['normal_speed_up']?> Mbps</td>
-                                <td><b><?=$form_data['tarifs']['opt30']['normal_speed_down']?>/<?=$form_data['tarifs']['opt30']['normal_speed_up']?> Mbps</b></td>
+                                <td><?=$form_data['tarifs']['miniopt']['normal_speed_down']?>bps / <?=$form_data['tarifs']['miniopt']['normal_speed_up']?>bps</td>
+                                <td><b><?=$form_data['tarifs']['opt30']['normal_speed_down']?>bps / <?=$form_data['tarifs']['opt30']['normal_speed_up']?>bps</b></td>
                             </tr>
                             <tr>
                                 <td>Minimální rychlost připojení</td>
-                                <td><?=$form_data['tarifs']['miniopt']['min_speed_down']?>/<?=$form_data['tarifs']['miniopt']['min_speed_up']?> Mbps</td>
-                                <td><b><?=$form_data['tarifs']['opt30']['min_speed_down']?>/<?=$form_data['tarifs']['opt30']['min_speed_up']?> Mbps</b></td>
+                                <td><?=$form_data['tarifs']['miniopt']['min_speed_down']?>bps / <?=$form_data['tarifs']['miniopt']['min_speed_up']?>bps</td>
+                                <td><b><?=$form_data['tarifs']['opt30']['min_speed_down']?>bps / <?=$form_data['tarifs']['opt30']['min_speed_up']?>bps</b></td>
                             </tr>
                             <tr>
                                 <td>Dostupnost služby SledovaniTV <sup>(1)</sup></td>

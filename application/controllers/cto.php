@@ -16,9 +16,9 @@ require_once APPPATH."libraries/dbase/Dbase_Column.php";
 require_once APPPATH."helpers/form.php";
 
 /**
- * Controller performs actions over invoices.
+ * Controller performs actions over CTO.
  *
- * @author Michal Kliment
+ * @author Jakub Juračka
  * @package Controller
  */
 class Cto_Controller extends Controller
@@ -46,7 +46,7 @@ class Cto_Controller extends Controller
 
 
 	/**
-	 * Function for showing informations
+	 * Function for showing information
 	 * for the CTO form 
 	 *
 	 * @author Jakub Juračka
@@ -113,9 +113,9 @@ class Cto_Controller extends Controller
 		// create speed grid
 		$speed_grid = new Grid('invoices', '', array
 		(
-				'use_paginator'				=> false,
-				'use_selector'				=> false,
-				'style'						=> 'classic'
+			'use_paginator'				=> false,
+			'use_selector'				=> false,
+			'style'						=> 'classic'
 		));
 		
 		$speed_grid->callback_field('cto_type')

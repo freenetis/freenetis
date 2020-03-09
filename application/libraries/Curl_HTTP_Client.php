@@ -144,8 +144,6 @@ class Curl_HTTP_Client
 		curl_setopt($this->ch, CURLOPT_PROXY, $proxy);
 	}
 
-
-
 	/**
 	 * Send post data to target URL
 	 * return data returned from url or false if error occured
@@ -153,10 +151,11 @@ class Curl_HTTP_Client
 	 * @param mixed post data (assoc array ie. $foo['post_var_name'] = $value or as string like var=val1&var2=val2)
 	 * @param string ip address to bind (default null)
 	 * @param int timeout in sec for complete curl operation (default 60)
+	 * @param boolean $xml - Is postdata in xml format?
 	 * @return string data
 	 * @access public
 	 */
-	function send_post_data($url, $postdata, $ip=null, $timeout=60)
+	function send_post_data($url, $postdata, $ip=null, $timeout=60, $xml = False)
 	{
 		curl_setopt($this->ch, CURLOPT_VERBOSE, true);
 		//set various curl options first
@@ -165,7 +164,7 @@ class Curl_HTTP_Client
 		curl_setopt($this->ch, CURLOPT_URL,$url);
 
 		// return into a variable rather than displaying it
-		curl_setopt($this->ch, CURLOPT_RETURNTRANSFER,true);
+		curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, true);
 
 		//bind to specific ip address if it is sent trough arguments
 		if($ip)
@@ -206,6 +205,8 @@ class Curl_HTTP_Client
 		
 		// set post string
 		curl_setopt($this->ch, CURLOPT_POSTFIELDS, $post_string);
+
+		curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, 1);
 
 		//and finally send curl request
 		$result = curl_exec($this->ch);

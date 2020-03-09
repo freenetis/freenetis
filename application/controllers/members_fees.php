@@ -1317,7 +1317,7 @@ class Members_fees_Controller extends Controller
 
 	/* ----------- CALLBACK FUNCTIONS --------------------------------------- */
 	
-	public static function valid_fee ($input = NULL)
+	public function valid_fee ($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))

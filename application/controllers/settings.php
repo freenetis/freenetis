@@ -2003,7 +2003,7 @@ class Settings_Controller extends Controller
 			{
 				$this->form->input('sms_hostname' . $key)
 						->label('Hostname')
-						->rules('length[1,50]')
+						->rules('length[1,70]')
 						->value(Settings::get('sms_hostname' . $key));
 			}
 

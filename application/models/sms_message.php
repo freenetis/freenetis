@@ -223,16 +223,17 @@ class Sms_message_Model extends ORM
 	}
         
         
-        /**
-	 * Returns messages for checking report status
+    /**
+	 * Returns messages for checking delivery status
 	 *
 	 * @author Jakub Juračka
 	 */
-	public function get_sms_for_reportcheck()
+	public function get_sms_for_deliverycheck()
 	{
-		return $this->db->query('SELECT * FROM sms_messages'
-                                        . ' WHERE type = ? AND state = ? AND DATEDIFF(CURRENT_TIMESTAMP(), `send_date`) < ?'
-                                        . ' LIMIT 10', array(Sms_message_Model::SENT, Sms_message_Model::SENT_OK, 2));
+		return $this->db->query('
+			SELECT * FROM sms_messages'
+			. ' WHERE type = ? AND state = ? AND DATEDIFF(CURRENT_TIMESTAMP(), `send_date`) < ?'
+			. ' LIMIT 10', array(Sms_message_Model::SENT, Sms_message_Model::SENT_OK, 2));
 	}
         
 

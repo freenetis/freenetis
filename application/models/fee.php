@@ -338,29 +338,30 @@ class Fee_Model extends ORM
 		$G1 = network::transfer_unit(1, 'G', 1);
 		
 		return $this->db->query("
-			SELECT tab.id, tab.adm_code, tab.total, 
+			SELECT tab.id, tab.adm_code, IF(tab.total_connected > tab.total, tab.total_connected, tab.total) as total, 
 				tab.total_connected, speeds.f30t100, speeds.f100, nb.total_nonbusiness, ds.def_speed,
                 total * (ds.def_speed < ?) as disT30, total * (ds.def_speed >= ? AND ds.def_speed < ?) as disF30T100,
 				total * (ds.def_speed >= ? AND ds.def_speed < ?) as disF100T1000, total * (ds.def_speed >= ?) as disF1000
 			FROM
-				(SELECT subtab.id, subtab.adm_code, IF(subtab.total < subtab.total_connected, subtab.total_connected, total) as total, subtab.total_connected
-				FROM
-					(SELECT ap.id, ap.adm_code, ap.dwelling_count as total, 0 as total_connected
-					FROM address_points ap
-					LEFT JOIN members m ON m.address_point_id = ap.id
-					LEFT JOIN members_fees mf ON mf.member_id = m.id
-					WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL AND m.id IS NULL
-
-					UNION
-
-					SELECT ap.id, ap.adm_code, ap.dwelling_count as total, COUNT(adm_code) as total_connected
-					FROM address_points ap
-					LEFT JOIN members m ON m.address_point_id = ap.id
-					LEFT JOIN members_fees mf ON mf.member_id = m.id
-					WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
+				(SELECT ap.id, ap.adm_code, IF(subtab.total IS NULL, 0, subtab.total) as total, 
+					IF(subtab.connected IS NULL, 0, subtab.connected) as total_connected
+				FROM address_points ap 
+				LEFT JOIN 
+				(
+					SELECT tab.*, COUNT(adm_code) as connected
+					FROM (
+						SELECT ap.id, ap.adm_code, dwelling_count as total
+						FROM address_points ap
+						LEFT JOIN members m ON m.address_point_id = ap.id
+						LEFT JOIN members_fees mf ON mf.member_id = m.id
+						LEFT JOIN fees f ON f.id = mf.fee_id
+						WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL 
+						AND f.cto_connection_type = ?
 						AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-					GROUP BY adm_code  
-					ORDER BY `id` ASC) as subtab) as tab
+						GROUP BY m.id
+						) as tab
+					GROUP BY adm_code) as subtab ON subtab.id = ap.id
+				WHERE ap.adm_code IS NOT NULL) as tab
 
 			LEFT JOIN 
 				(SELECT ap.id, SUM(s.d_ceil > ? AND s.d_ceil < ?) as f30t100,
@@ -371,7 +372,8 @@ class Fee_Model extends ORM
 				 JOIN fees f ON f.id = mf.fee_id
 				 JOIN speed_classes s ON s.id = mf.speed_class_id
 				 WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
-					AND f.type_id = ? AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+					AND f.cto_connection_type = ? 
+					AND mf.deactivation_date >= ? AND mf.activation_date <= ?
 				 GROUP BY adm_code) as speeds on speeds.id = tab.id  
 
 			LEFT JOIN 
@@ -379,8 +381,10 @@ class Fee_Model extends ORM
 						FROM address_points ap
 						JOIN members m ON m.address_point_id = ap.id
 						JOIN members_fees mf ON mf.member_id = m.id
+						JOIN fees f ON f.id = mf.fee_id
 						WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
 							AND (m.organization_identifier IS NULL OR m.organization_identifier = '')
+							AND f.cto_connection_type = ?
 							AND mf.deactivation_date >= ? AND mf.activation_date <= ?
 						GROUP BY adm_code  
 				) as nb ON nb.id = tab.id
@@ -402,15 +406,14 @@ class Fee_Model extends ORM
 				 GROUP BY ap.id
 				 ) as ds ON ds.id = tab.id
 
-			ORDER BY `nb`.`total_nonbusiness`  DESC
+			ORDER BY `nb`.`total_nonbusiness` DESC
 			", array
 				(
 					$M30, $M30, $M100, $M100, $G1, $G1,
-					$cto_type,
-					$cto_type, $from, $to,
-					$M30, $M100, $M100, $cto_type, 82, $from, $to,
-					$cto_type, $from, $to,
 					$cto_type, $cto_type, $from, $to,
+					$M30, $M100, $M100, $cto_type, $cto_type, $from, $to,
+					$cto_type, $cto_type, $from, $to,
+					$cto_type, $cto_type, $from, $to
 				));
 		
 	}

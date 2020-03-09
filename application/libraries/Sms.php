@@ -29,9 +29,9 @@ abstract class Sms
     const SOUNDWINV100 = 2;
     const KLIKNIAVOLEJ = 3;
     const SMSGW = 4;
-    const HUAWEIGW = 5;
+    const SMSOPERATOR = 5;
 
-    //Types of recivied sms messges - for SMSGW
+    //Types of recivied sms messages - for SMSGW
     const SMS_TYPE_NEW = 1;
     const SMS_TYPE_NEW_COMPOSED = 2;
     const SMS_TYPE_DELIVERED = 7;
@@ -59,34 +59,43 @@ abstract class Sms
      */
     private static $DRIVERS = array
     (
-            'SOUNDWINV100' => array
-            (
-                    'id'				=> self::SOUNDWINV100,
-                    'name'				=> 'Soundwin V100',
-                    'class'				=> 'Soudvinv100',
-                    'description'                   => 'GMS',
-                    'help'				=> 'sms_driver_soudvinv100',
-                    'test_mode_enabled'             => FALSE,
-            ),
-            'KLIKNIAVOLEJ' => array
-            (
-                    'id'				=> self::KLIKNIAVOLEJ,
-                    'name'				=> 'KlikniaVolej.cz',
-                    'class'				=> 'Klikniavolej',
-                    'description'                   => 'SMS',
-                    'hostname'			=> 'kavremote.mobil.cz:80',
-                    'help'				=> 'sms_driver_klikniavolej',
-                    'test_mode_enabled'             => TRUE,
-            ),
-            'SMSGW' => array
-            (
-                    'id'				=> self::SMSGW,
-                    'name'				=> 'SMS GW',
-                    'class'				=> 'Smsgw',
-                    'description'                   => 'SMS',
-                    'help'				=> 'sms_driver_smsgw',
-                    'test_mode_enabled'             => FALSE,
-            ),
+        'SOUNDWINV100' => array
+        (
+            'id'				=> self::SOUNDWINV100,
+            'name'				=> 'Soundwin V100',
+            'class'				=> 'Soudvinv100',
+            'description'                   => 'GMS',
+            'help'				=> 'sms_driver_soudvinv100',
+            'test_mode_enabled'             => FALSE,
+        ),
+        'KLIKNIAVOLEJ' => array
+        (
+            'id'				=> self::KLIKNIAVOLEJ,
+            'name'				=> 'KlikniaVolej.cz',
+            'class'				=> 'Klikniavolej',
+            'description'                   => 'SMS',
+            'hostname'			=> 'kavremote.mobil.cz:80',
+            'help'				=> 'sms_driver_klikniavolej',
+            'test_mode_enabled'             => TRUE,
+        ),
+        'SMSGW' => array
+        (
+            'id'				=> self::SMSGW,
+            'name'				=> 'SMS GW',
+            'class'				=> 'Smsgw',
+            'description'                   => 'SMS',
+            'help'				=> 'sms_driver_smsgw',
+            'test_mode_enabled'             => FALSE,
+        ),
+        'SMSOPERATOR' => array
+        (
+            'id'				=> self::SMSOPERATOR,
+            'name'				=> 'SMS Operator',
+            'class'				=> 'operator',
+            'description'                   => 'SMS',
+            'help'				=> 'sms_driver_smsoperator',
+            'test_mode_enabled'             => FALSE,
+        ),
     );
 
     /**
@@ -139,23 +148,23 @@ abstract class Sms
      */
     public static function factory($driver)
     {
-            $selected_driver = self::_get_driver_index($driver);
+        $selected_driver = self::_get_driver_index($driver);
 
-            if ($selected_driver)
+        if ($selected_driver)
+        {
+            $driver = self::$DRIVERS[$selected_driver];
+            $class_name = self::DRIVER_CLASS_PREFIX . $driver['class'];
+
+            if (Kohana::auto_load($class_name))
             {
-                    $driver = self::$DRIVERS[$selected_driver];
-                    $class_name = self::DRIVER_CLASS_PREFIX . $driver['class'];
+                /* @var $sms_driver_instance Sms */
+                $sms_driver_instance = new $class_name;
+                $sms_driver_instance->driver = $driver['id'];
+                $sms_driver_instance->hostname = @$driver['hostname'];
 
-                    if (Kohana::auto_load($class_name))
-                    {
-                            /* @var $sms_driver_instance Sms */
-                            $sms_driver_instance = new $class_name;
-                            $sms_driver_instance->driver = $driver['id'];
-                            $sms_driver_instance->hostname = @$driver['hostname'];
-
-                            return $sms_driver_instance;
-                    }
+                return $sms_driver_instance;
             }
+        }
 
             return NULL;
     }
@@ -168,22 +177,22 @@ abstract class Sms
      */
     private static function _get_driver_index($driver)
     {
-            if (array_key_exists($driver, self::$DRIVERS))
+        if (array_key_exists($driver, self::$DRIVERS))
+        {
+            return $driver;
+        }
+        else
+        {
+            foreach (self::$DRIVERS as $key => $available_driver)
             {
-                    return $driver;
+                if ($available_driver['id'] == $driver)
+                {
+                    return $key;
+                }
             }
-            else
-            {
-                    foreach (self::$DRIVERS as $key => $available_driver)
-                    {
-                            if ($available_driver['id'] == $driver)
-                            {
-                                    return $key;
-                            }
-                    }
-            }
+        }
 
-            return FALSE;
+        return FALSE;
     }
 
     /**
@@ -195,24 +204,24 @@ abstract class Sms
      */
     public static function get_driver_name($driver, $with_help = FALSE)
     {
-            $selected_driver = self::_get_driver_index($driver);
+        $selected_driver = self::_get_driver_index($driver);
 
-            if ($selected_driver)
+        if ($selected_driver)
+        {
+            $d = self::$DRIVERS[$selected_driver];
+
+            $name = $d['description'] . ' ' . __('Gateway') . ' ' . $d['name'];
+
+            // help available?
+            if ($with_help && isset($d['help']))
             {
-                    $d = self::$DRIVERS[$selected_driver];
-
-                    $name = $d['description'] . ' ' . __('Gateway') . ' ' . $d['name'];
-
-                    // help available?
-                    if ($with_help && isset($d['help']))
-                    {
-                            $name .= ' ' . help::hint($d['help']);
-                    }
-
-                    return $name;
+                $name .= ' ' . help::hint($d['help']);
             }
 
-            return __('Inactive');
+            return $name;
+        }
+
+        return __('Inactive');
     }
     
     /**
@@ -222,24 +231,24 @@ abstract class Sms
      */
     public static function remove_special_chars($text)
     {
-            if(strlen($text) == 0)
-            {
-                    return $text;
-            }
-            
-            //Lowercase transform
-            $from = self::$CHAR_TRANSFORM['unicode'];
-            $to = self::$CHAR_TRANSFORM['transformed'];
-            
-            $text = str_replace($from, $to, $text);
-            
-            //Uppercase transform
-            $from = array_map('mb_strtoupper', $from);
-            $to = array_map('mb_strtoupper', $to);
-            
-            $text = str_replace($from, $to, $text);
-            
+        if(strlen($text) == 0)
+        {
             return $text;
+        }
+        
+        //Lowercase transform
+        $from = self::$CHAR_TRANSFORM['unicode'];
+        $to = self::$CHAR_TRANSFORM['transformed'];
+        
+        $text = str_replace($from, $to, $text);
+        
+        //Uppercase transform
+        $from = array_map('mb_strtoupper', $from);
+        $to = array_map('mb_strtoupper', $to);
+        
+        $text = str_replace($from, $to, $text);
+        
+        return $text;
     }
 
     /**
@@ -249,7 +258,7 @@ abstract class Sms
      */
     public static function get_drivers()
     {
-            return self::$DRIVERS;
+        return self::$DRIVERS;
     }
 
     /**
@@ -260,20 +269,20 @@ abstract class Sms
      */
     public static function get_active_drivers()
     {
-            $available_drivers = self::get_drivers();
-            $active_drivers = array();
+        $available_drivers = self::get_drivers();
+        $active_drivers = array();
 
-            foreach ($available_drivers as $driver)
+        foreach ($available_drivers as $driver)
+        {
+            $key = $driver['id'];
+
+            if (Settings::get('sms_driver_state' . $key) == Sms::DRIVER_ACTIVE)
             {
-                    $key = $driver['id'];
-
-                    if (Settings::get('sms_driver_state' . $key) == Sms::DRIVER_ACTIVE)
-                    {
-                            $active_drivers[$key] = Sms::get_driver_name($key);
-                    }
+                $active_drivers[$key] = Sms::get_driver_name($key);
             }
+        }
 
-            return $active_drivers;
+        return $active_drivers;
     }
 
     /**
@@ -283,7 +292,7 @@ abstract class Sms
      */
     public static function has_active_driver()
     {
-            return count(self::get_active_drivers());
+        return count(self::get_active_drivers());
     }
 
     /**
@@ -293,7 +302,7 @@ abstract class Sms
      */
     public static function enabled()
     {
-            return function_exists('curl_init');
+        return function_exists('curl_init');
     }
 
     /**
@@ -310,7 +319,7 @@ abstract class Sms
      */
     public function set_hostname($hostname)
     {
-            $this->hostname = $hostname;
+        $this->hostname = $hostname;
     }
 
     /**
@@ -320,7 +329,7 @@ abstract class Sms
      */
     public function set_user($user)
     {
-            $this->user = $user;
+        $this->user = $user;
     }
 
     /**
@@ -330,7 +339,7 @@ abstract class Sms
      */
     public function set_password($password)
     {
-            $this->password = $password;
+        $this->password = $password;
     }
 
     /**
@@ -340,7 +349,7 @@ abstract class Sms
      */
     public function set_phone_number($phone_number)
     {
-            $this->phone_number = $phone_number;
+        $this->phone_number = $phone_number;
     }
 
     /**
@@ -373,11 +382,13 @@ abstract class Sms
     /**
      * Try to send SMS messages
      *
-     * @param string $recipient	Recipier of message
+     * @param integer $sms_id
+     * @param string $recipient	Recipient of message
      * @param string $message	Text of message
-     * @return boolean			FALSE on error TRUE on success
+     * @param string $recipient_name
+     * @return boolean	FALSE on error TRUE on success
      */
-    abstract public function send($recipient, $message);
+    abstract public function send($sms_id, $recipient, $message, $recipient_name = NULL);
 
     /**
      * Returns info about sent messages
@@ -396,14 +407,14 @@ abstract class Sms
     /**
      * Checking SMS delivery
      *
-     * @var integer $message_id
+     * @var array $message_ids
      */
-    abstract public function check_delivery($message_id);
+    abstract public function check_delivery($message_id = array());
 
     /**
      * Deleting messages from remote server
      * 
      * @var array $indexes
      */
-    abstract public function delete_messages($indexes, $type = 'inbox');
+    abstract public function label_as_received($indexes);
 }

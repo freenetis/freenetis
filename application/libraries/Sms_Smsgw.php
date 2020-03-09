@@ -61,32 +61,32 @@ class Sms_Smsgw extends Sms
      */
     public function send($recipient, $message)
     {
-            // Remove special chars if required
-            if(!$this->unicode)
-            {
-                $message = $this->remove_special_chars($message);
-            }
-            
-            $data = array
-            (
-                'sender' => $this->phone_number,
-                'number' => $recipient,
-                'text' => $message,
-                'coding' => $this->unicode ? 1 : 0
-            );
+        // Remove special chars if required
+        if(!$this->unicode)
+        {
+            $message = $this->remove_special_chars($message);
+        }
+        
+        $data = array
+        (
+            'sender' => $this->phone_number,
+            'number' => $recipient,
+            'text' => $message,
+            'coding' => $this->unicode ? 1 : 0
+        );
 
-            $result = $this->request(self::METHOD_POST, 'send', $data);
+        $result = $this->request(self::METHOD_POST, 'send', $data);
 
-            $message = json_decode($result);
+        $message = json_decode($result);
 
-            return (object) array
-            (
-                'sender' => $this->phone_number,
-                'sent' => $message->sent,
-                'recipient' => str_replace('+', '', $message->number),
-                'parts' => 1,
-                'billed' => NULL,
-            );
+        return (object) array
+        (
+            'sender' => $this->phone_number,
+            'sent' => $message->sent,
+            'recipient' => str_replace('+', '', $message->number),
+            'parts' => 1,
+            'billed' => NULL,
+        );
     }
 
     /**
@@ -97,26 +97,38 @@ class Sms_Smsgw extends Sms
      *           
      * @author Jakub Juračka
      */
-    public function check_delivery($message_id)
+    public function check_delivery($message_ids = array())
     {
-            $result = $this->request(self::METHOD_GET, 'outbox/' . $message_id);
-            
-            $message = json_decode($result);
+        // Checking one by one         
+        if(is_array($message_ids) || !$message_ids)
+        {
+            return NULL;
+        }
 
-            if($message === NULL)
-            {
-                return (object) array
-                (
-                    'id' => $message_id,
-                    'status' => 0
-                );
-            }
+        $message_id = $message_ids;
 
+        $result = $this->request(self::METHOD_GET, 'outbox/' . $message_id);
+        
+        $message = json_decode($result);
+
+        if($message === NULL)
+        {
             return (object) array
             (
-                'id' => $message[0]->id,
-                'status' => $message[0]->status
+                'id' => $message_id,
+                'status' => 0,
+                'status_text' => '',
+                'delivery_date' => date('Y-m-d H:i:s')
             );
+        }
+
+        return (object) array
+        (
+            'id' => $message[0]->id,
+            'status' => $message[0]->status,
+            'status_text' => '',
+            'delivery_date' => date('Y-m-d H:i:s')
+        );
     }
 
 
@@ -179,8 +191,7 @@ class Sms_Smsgw extends Sms
                     'date'      => $message->datetime,
                     'text'      => $message->text,
                     'parts'     => 1,
-                    'index'     => $message->index,
-                    'type'      => $message->smstype
+                    'index'     => $message->index
                 );
             }
         }

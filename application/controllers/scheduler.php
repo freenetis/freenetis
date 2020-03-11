@@ -105,11 +105,11 @@ class Scheduler_Controller extends Controller
 	public function run()
 	{
 		// script needs to be run from its server machine
-		// if (server::remote_addr() != server::server_addr())
-		// {
-		// 	echo 'access denied';
-		// 	die();
-		// }
+		if (server::remote_addr() != server::server_addr())
+		{
+			echo 'access denied';
+			die();
+		}
 
 		// CRON failure detection (#754)
 		$last_active = intval(Settings::get('cron_last_active'));
@@ -228,13 +228,13 @@ class Scheduler_Controller extends Controller
 				if (Settings::get('sms_enabled') && Sms::enabled())
 				{
 					// send  SMS
-					$this->send_sms_messages();
+					// $this->send_sms_messages();
 
 					// receive SMS and reports
-					$this->receive_sms_messages();
+					// $this->receive_sms_messages();
 
 					// Check delivery status
-					$this->check_delivery_status();
+					// $this->check_delivery_status();
 				}
 			}
 			catch (Exception $e)

@@ -66,10 +66,10 @@
                             <b style="color: red;">Upozornění:</b>
                         </h3>
                         <ul>
-                            <li>Zvýhodněné tarify budou dostupné pouze do 29.2.2020. Od 1.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
+                            <li>Zvýhodněné tarify budou dostupné pouze do 14.3.2020. Od 15.3.2020 bude možné podepsat smlouvu pouze se <b>standardní cenou</b> dle platného ceníku společnosti
                             Unartel s.r.o..</li>
                             <li>Z důvodu velkého počtu zakazníků důrazně doporučujeme nenechávat podpis smlouvy na poslední chvíli!</li>
-                            <li>Dnem nabytí platnosti smlouvy (nejpozději však 1.3.2020) dojde k přerušení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
+                            <li>Dnem nabytí platnosti smlouvy (nejpozději však 14.3.2020) dojde k přerušení Vašeho členství - k tomuto datu, prosíme, už <b>nezasílejte</b> členské příspěvky a případné trvalé příkazy si zrušte.</li>
                         </ul>
                     </div>
                 </div>

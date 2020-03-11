@@ -263,26 +263,31 @@ class Fee_Model extends ORM
 		{
 			foreach($cto_types as $type_id => $cto_type)
 			{
-				$result[] = $this->db->query("
-					SELECT SUM(s.d_ceil > 0) as total, SUM(s.d_ceil < ?) as t2, SUM(s.d_ceil = ?) as e2,  
+				$result[] = $this->db->query(
+					"SELECT SUM(s.d_ceil > 0) as total, SUM(s.d_ceil < ?) as t2, SUM(s.d_ceil = ?) as e2,
 						SUM(s.d_ceil > ? AND s.d_ceil < ?) as f2t10, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f10t30,
 						SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f100t1000,
 						SUM(s.d_ceil >= ?) as f1000, '" . $type_id . "' as cto_type
-					FROM members_fees mf 
-					JOIN fees f ON (f.id = mf.fee_id)
-					JOIN speed_classes s ON (s.id = mf.speed_class_id)
-					WHERE f.type_id = ? 
-						AND mf.activation_date <= ?
-						AND mf.deactivation_date >= ?
-						AND f.cto_connection_type = ?
+					FROM address_points ap 
+					JOIN 
+					(
+						SELECT DISTINCT s.d_ceil, ap.adm_code, ap.id as address_point_id, m.id
+							FROM address_points ap
+							JOIN members m ON m.address_point_id = ap.id
+							JOIN members_fees mf ON mf.member_id = m.id
+							JOIN fees f ON f.id = mf.fee_id
+							JOIN speed_classes s ON (s.id = mf.speed_class_id)
+							WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+								AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+					) as s ON s.address_point_id = ap.id
+					WHERE ap.adm_code IS NOT NULL  
 					", array
 					(
 						$M2, $M2, $M2, $M10, $M10, $M30, $M30, $M100,
 						$M100, $G1, $G1,
-						82, 
-						$to, 
-						$from, 
 						$type_id,
+						$from, 
+						$to
 					)
 				)->current();
 			}
@@ -292,27 +297,30 @@ class Fee_Model extends ORM
 		{
 			foreach($cto_types as $type_id => $cto_type)
 			{
-				$result[] = $this->db->query("
-					SELECT SUM(s.d_ceil < ?) as t30,
+				$result[] = $this->db->query(
+					"SELECT DISTINCT SUM(s.d_ceil < ?) as t30,
 						SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100, SUM(s.d_ceil >= ?) as f100,
 						'" . $type_id . "' as cto_type, SUM(s.d_ceil > 0) as total
-					FROM members_fees mf 
-					JOIN members m ON (mf.member_id = m.id)
-					JOIN fees f ON (f.id = mf.fee_id)
-					JOIN speed_classes s ON (s.id = mf.speed_class_id)
-					WHERE f.type_id = ? 
-						AND mf.activation_date <= ?
-						AND mf.deactivation_date >= ?
-						AND f.cto_connection_type = ?
-						AND (m.organization_identifier = '' OR m.organization_identifier IS NULL) 
-					", array
+					FROM address_points ap
+					JOIN 
 					(
-						$M30, $M30, $M100,
-						$M100,
-						82, 
-						$to, 
-						$from, 
+						SELECT DISTINCT s.d_ceil, ap.adm_code, ap.id as address_point_id, m.id
+							FROM address_points ap
+							JOIN members m ON m.address_point_id = ap.id
+							JOIN members_fees mf ON mf.member_id = m.id
+							JOIN fees f ON f.id = mf.fee_id
+							JOIN speed_classes s ON (s.id = mf.speed_class_id)
+							WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+								AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+								AND (m.organization_identifier = '' OR m.organization_identifier IS NULL) 
+					) as s ON s.address_point_id = ap.id
+					WHERE ap.adm_code IS NOT NULL  
+					",
+					array(
+						$M30, $M30, $M100, $M100,
 						$type_id,
+						$from,
+						$to
 					)
 				)->current();
 			}
@@ -337,82 +345,76 @@ class Fee_Model extends ORM
 		$M100 = network::transfer_unit(100, 'M', 1);
 		$G1 = network::transfer_unit(1, 'G', 1);
 		
-		return $this->db->query("
-			SELECT tab.id, tab.adm_code, IF(tab.total_connected > tab.total, tab.total_connected, tab.total) as total, 
+		return $this->db->query(
+			"SELECT DISTINCT tab.id, tab.adm_code, IF(tab.total_connected > tab.total, tab.total_connected, tab.total) as total,
 				tab.total_connected, speeds.f30t100, speeds.f100, nb.total_nonbusiness, ds.def_speed,
                 total * (ds.def_speed < ?) as disT30, total * (ds.def_speed >= ? AND ds.def_speed < ?) as disF30T100,
 				total * (ds.def_speed >= ? AND ds.def_speed < ?) as disF100T1000, total * (ds.def_speed >= ?) as disF1000
 			FROM
-				(SELECT ap.id, ap.adm_code, IF(subtab.total IS NULL, 0, subtab.total) as total, 
-					IF(subtab.connected IS NULL, 0, subtab.connected) as total_connected
-				FROM address_points ap 
+				(SELECT a.id, a.adm_code, IF(stab.total IS NULL, 0, stab.total) total, count(stab.id) as total_connected
+				FROM address_points a
 				LEFT JOIN 
-				(
-					SELECT tab.*, COUNT(adm_code) as connected
-					FROM (
-						SELECT ap.id, ap.adm_code, dwelling_count as total
-						FROM address_points ap
-						LEFT JOIN members m ON m.address_point_id = ap.id
-						LEFT JOIN members_fees mf ON mf.member_id = m.id
-						LEFT JOIN fees f ON f.id = mf.fee_id
-						WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL 
-						AND f.cto_connection_type = ?
-						AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-						GROUP BY m.id
-						) as tab
-					GROUP BY adm_code) as subtab ON subtab.id = ap.id
-				WHERE ap.adm_code IS NOT NULL) as tab
+					(SELECT DISTINCT ap.id, ap.dwelling_count as total, m.id as mem_id
+					FROM address_points ap
+					JOIN members m ON m.address_point_id = ap.id
+					JOIN members_fees mf ON mf.member_id = m.id
+					JOIN fees f ON f.id = mf.fee_id
+					WHERE adm_code IS NOT NULL AND f.cto_connection_type = ?
+						AND mf.deactivation_date >= ? AND mf.activation_date <= ?) as stab ON stab.id = a.id
+				WHERE a.adm_code IS NOT NULL
+				GROUP BY id) as tab 
 
 			LEFT JOIN 
-				(SELECT ap.id, SUM(s.d_ceil > ? AND s.d_ceil < ?) as f30t100,
-					SUM(s.d_ceil >= ?) as f100
-				 FROM address_points ap
-				 JOIN members m ON m.address_point_id = ap.id
-				 JOIN members_fees mf ON mf.member_id = m.id
-				 JOIN fees f ON f.id = mf.fee_id
-				 JOIN speed_classes s ON s.id = mf.speed_class_id
-				 WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
+				(SELECT DISTINCT s.id, SUM(s.d_ceil > ? AND s.d_ceil < ?) as f30t100,
+									SUM(s.d_ceil >= ?) as f100
+					FROM 
+					(SELECT DISTINCT ap.id, s.d_ceil, m.id as mem_id
+					FROM address_points ap
+					JOIN members m ON m.address_point_id = ap.id
+					JOIN members_fees mf ON mf.member_id = m.id
+					JOIN fees f ON f.id = mf.fee_id
+					JOIN speed_classes s ON (s.id = mf.speed_class_id)
+						WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+							AND mf.deactivation_date >= ? AND mf.activation_date <= ?) as s 
+				GROUP BY id) as speeds ON speeds.id = tab.id
+
+			LEFT JOIN 
+				(SELECT st.id, COUNT(st.mem_id) as total_nonbusiness
+				FROM
+					(SELECT DISTINCT ap.id, m.id as mem_id
+					FROM address_points ap
+					JOIN members m ON m.address_point_id = ap.id
+					JOIN members_fees mf ON mf.member_id = m.id
+					JOIN fees f ON f.id = mf.fee_id
+					JOIN speed_classes s ON (s.id = mf.speed_class_id)
+					WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+						AND mf.deactivation_date >= ? AND mf.activation_date <= ?
+						AND (m.organization_identifier = '' OR m.organization_identifier IS NULL)) as st
+				GROUP BY st.id) as nb ON nb.id = tab.id
+
+			LEFT JOIN 
+				(SELECT DISTINCT ap.id, IF(s.d_ceil > default_speed.d_ceil, s.d_ceil, default_speed.d_ceil) as def_speed
+				FROM address_points ap
+                JOIN members m ON m.address_point_id = ap.id
+                JOIN members_fees mf ON mf.member_id = m.id
+                JOIN fees f ON f.id = mf.fee_id
+                JOIN speed_classes s ON (s.id = mf.speed_class_id)
+				LEFT JOIN (SELECT s.d_ceil
+					FROM fees f
+					JOIN speed_classes s ON f.default_speed_class_id = s.id
+					WHERE f.cto_connection_type = ?
+					LIMIT 1) as default_speed ON ap.id IS NOT NULL
+				WHERE adm_code IS NOT NULL 
 					AND f.cto_connection_type = ? 
 					AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-				 GROUP BY adm_code) as speeds on speeds.id = tab.id  
-
-			LEFT JOIN 
-				(SELECT ap.id, ap.adm_code, m.name, COUNT(adm_code) as total_nonbusiness
-						FROM address_points ap
-						JOIN members m ON m.address_point_id = ap.id
-						JOIN members_fees mf ON mf.member_id = m.id
-						JOIN fees f ON f.id = mf.fee_id
-						WHERE ap.cto_connection_type = ? AND adm_code IS NOT NULL
-							AND (m.organization_identifier IS NULL OR m.organization_identifier = '')
-							AND f.cto_connection_type = ?
-							AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-						GROUP BY adm_code  
-				) as nb ON nb.id = tab.id
-
-			LEFT JOIN 
-				 (SELECT ap.id, IF(MAX(s.d_ceil) > default_speed.d_ceil, MAX(s.d_ceil), default_speed.d_ceil) as def_speed
-				  FROM address_points ap
-				 LEFT JOIN members m ON m.address_point_id = ap.id
-				 LEFT JOIN members_fees mf ON mf.member_id = m.id
-				 LEFT JOIN fees f ON f.id = mf.fee_id
-				 LEFT JOIN speed_classes s ON s.id = mf.speed_class_id
-				 LEFT JOIN (SELECT s.d_ceil
-					  FROM fees f
-					  JOIN speed_classes s ON f.default_speed_class_id = s.id
-					  WHERE f.cto_connection_type = ?
-					  LIMIT 1) as default_speed ON ap.id IS NOT NULL
-				 WHERE ap.cto_connection_type = ?
-					 AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-				 GROUP BY ap.id
-				 ) as ds ON ds.id = tab.id
-
-			ORDER BY `nb`.`total_nonbusiness` DESC
+				GROUP BY ap.id
+				) as ds ON ds.id = tab.id
 			", array
 				(
 					$M30, $M30, $M100, $M100, $G1, $G1,
-					$cto_type, $cto_type, $from, $to,
-					$M30, $M100, $M100, $cto_type, $cto_type, $from, $to,
-					$cto_type, $cto_type, $from, $to,
+					$cto_type, $from, $to,
+					$M30, $M100, $M100, $cto_type, $from, $to,
+					$cto_type, $from, $to,
 					$cto_type, $cto_type, $from, $to
 				));
 		

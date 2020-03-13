@@ -471,7 +471,7 @@ class Member_Model extends ORM
 	                    m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
 	                    m.notification_by_email, m.notification_by_sms, applicant_connected_from,
 	                    IFNULL(ct.number, '') AS contract_number,
-	                    order_number, sequence_id, s.name AS sequence,
+	                    IFNULL(order_number, '') AS order_number, sequence_id, s.name AS sequence,
 	                    IF(mm.count > 0, mm.count, 0) as applicant_notif_count
 	                FROM members m
 	                LEFT JOIN enum_types e ON m.type = e.id

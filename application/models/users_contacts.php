@@ -270,4 +270,21 @@ class Users_contacts_Model extends Model
 		return null;
 	}
 	
+	
+	public function set_comment_for_contact($user_id, $contact_id, $comment)
+	{
+		return $this->db->query("
+			UPDATE users_contacts 
+			SET comment = ? 
+			WHERE contact_id = ? AND user_id = ?
+			",$comment, $contact_id, $user_id);
+	}
+	
+	public function get_comment($user_id, $contact_id) {
+		return $this->db->query('
+						SELECT comment 
+						FROM users_contacts
+						WHERE user_id = ? AND contact_id = ? 
+						', $user_id, $contact_id)->current()->comment;
+	}
 }

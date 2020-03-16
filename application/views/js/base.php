@@ -13,6 +13,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 // After document load
 $(document).ready(function()
 {
+//	document.getElementById('to').disabled = true;
+//	document.getElementById('from').disabled = true;
 	/* Form additional functionality ******************************************/
 	
 	/**

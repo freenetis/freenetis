@@ -41,101 +41,125 @@ class Email_Controller extends Controller
 	{
 		$this->redirect('send');
 	}
-
+	
 	/**
-	 * Sends email via e-mail queue using an email form. Receiver is prefilled
-	 * from the specified contact.
+	 * Sends email to contact
+	 * 
+	 * @param type $contact_id
+	 * @author Filip Miskarik
 	 */
-	public function send($contact_id = NULL)
-	{
-		// check parameter
-		if ($contact_id && is_numeric($contact_id))
+	public function send($id, $contact_id){
+		if (empty($contact_id) || !is_numeric($contact_id))
 		{
-			$contact = new Contact_Model($contact_id);
-
-			if (!$contact->id || $contact->type != Contact_Model::TYPE_EMAIL)
-			{
-				unset($contact);
-			}
+			Controller::error(RECORD);
 		}
-
-		// form
+		
+		$previous_controller = Path::instance()->previous(4,1);
+		
+		$contact = new Contact_Model($contact_id);
+		
 		$form = new Forge();
-
+		
 		$form->input('from')
-				->rules('required')
-				->style('width:631px')
 				->value(Settings::get('email_default_email'));
-
+		
 		$form->input('to')
-				->rules('required|valid_email')
-				->style('width:631px')
-				->value(isset($contact) ? $contact->value : '');
-
-		$form->input('subject')
-				->style('width:631px');
-
-		$form->html_textarea('email_message')
-				->label('Message');
-
+				->value($contact->value);
+		
+		$form->input('subject');
+		
+		$form->html_textarea('body')
+					->label(__('Content of the message for E-mail').':&nbsp;')
+					->rows(5)
+					->cols(100);
+		
 		$form->submit('Send');
-
+		
 		if ($form->validate())
 		{
 			$form_data = $form->as_array(FALSE);
-			$email = new Email_queue_Model();
-
+			$email_queue = new Email_queue_Model();
+			
 			try
 			{
-				// insert email into queue
-				$email->transaction_start();
-
-				$email->from = $form_data['from'];
-				$email->to = $form_data['to'];
-				$email->subject = $form_data['subject'];
-				$email->body = $form_data['email_message'];
-				$email->state = Email_queue_Model::STATE_NEW;
-
-				$email->save_throwable();
-
-				$email->transaction_commit();
-
-				status::success('E-mail was inserted to e-mail queue.');
-
-				if ($this->acl_check_view('Email_queues_Controller', 'email_queue'))
-				{
-					$this->redirect('show', $email->id);
-				}
-				else
-				{
-					$this->redirect('send');
-				}
+				$email_queue->transaction_start();
+				
+				$email_queue->push(
+						$form_data['from'], 
+						$form_data['to'], 
+						$form_data['subject'], 
+						$form_data['body']
+				);
+				
+				$email_queue->transaction_commit();	
 			}
-			catch (Exception $e)
+			catch (Exception $ex)
 			{
-				$email->transaction_rollback();
-
-				status::error('Error - cannot insert e-mail to queue.', $e);
-				$this->redirect('send');
+				$email_queue->transaction_rollback();
+				status::error('Error - cannot send email.', $ex);
+				echo $ex;
+				Log::add_exception($ex);
 			}
+			status::success('Email was successfully sent');
+			url::redirect( $previous_controller . '/show/' . $id);
 		}
-		else
+		
+		$breadcrumbs = '';
+		
+		if($previous_controller == 'address_points')
 		{
-			// breadcrumbs
+			$address_point = new Address_point_Model($id);
 			$breadcrumbs = breadcrumbs::add()
-				->link('email_queues', 'E-mails',
-						$this->acl_check_view('Email_queues_Controller', 'email_queue'))
-				->text('New e-mail');
-
-			$view = new View('main');
-			$view->title = __('New e-mail');
-			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('form');
-			$view->content->headline = __('New e-mail');
-			$view->content->link_back = '';
-			$view->content->form = $form->html();
-			$view->render(TRUE);
+			->link('address_points/show_all', 'Address points',
+				$this->acl_check_view('Address_points_Controller', 'address_point'))
+			->disable_translation()
+			->link('address_points/show/' . $address_point->id, $address_point->__toString(), $this->acl_check_view('Address_points_Controller', 'address_point'))
+			->enable_translation()
+			->text('Write email');
 		}
+		else if($previous_controller == 'members')
+		{
+			$user = new User_Model($id);
+			$breadcrumbs = breadcrumbs::add()
+					->link('members/show_all', 'Members',
+							$this->acl_check_view('Members_Controller','members'))
+					->disable_translation()
+					->link('members/show/' . $user->member->id, 
+							"ID ".$user->member->id." - ".$user->member->name,
+							$this->acl_check_view(
+									'Members_Controller','members',
+									$user->member->id
+							)
+					)->enable_translation()
+					->link('users/show_by_member/' . $user->member_id, 'Users',
+							$this->acl_check_view(
+									'Users_Controller', 'users', $user->member_id
+							)
+					)->disable_translation()
+					->link('users/show/'.$user->id,
+							"$user->name $user->surname ($user->login)",
+							$this->acl_check_view(
+									'Users_Controller','users', $user->member_id
+							)
+					)->enable_translation()
+					->link('contacts/show_by_user/' . $user->id, 
+							'User contacts',
+							$this->acl_check_view(
+									'Users_Controller', 'additional_contacts',
+									$user->member_id
+							)
+					)->disable_translation()
+					->enable_translation()
+					->text('Write email');
+		}
+		
+		$view = new View('main');
+		$view->content = new View('Form');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = __('Write email');
+		$view->content->headline = __('Write email');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	}
 
 	/**

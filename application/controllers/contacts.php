@@ -1,4 +1,6 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php 
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -18,8 +20,42 @@
  */
 class Contacts_Controller extends Controller
 {
+	
 	private $_type = NULL;
 	private $_contact_id = NULL;
+	
+	public function add_comment_user($user_id, $contact_id) {
+			
+		$user_contact_model = new Users_contacts_Model();
+
+		$form = new Forge();
+		$form->set_attr('class', 'form nopopup');
+
+		$form->textarea('comment')
+			->value(callback::get_comment_user($user_id, $contact_id));
+
+		$form->submit('Save');
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$comment = $form_data['comment'];
+
+			$user_contact_model->set_comment_for_contact($user_id, $contact_id, $comment);
+
+			url::redirect("members/show/" . $user_id);
+
+			status::success('Comment for contact has been successfully added;');
+		}
+
+		$view = new View('main');
+		$view->title = __('add comment to contact');
+		$view->content = new View('form');
+		$view->content->headline = __('add comment to contact');
+		$view->content->form = $form->html();
+		$view->content->link_back = '';
+		$view->render(TRUE);
+	}
 	
 	/**
 	 * Shows contacts of user
@@ -72,7 +108,9 @@ class Contacts_Controller extends Controller
 		$grid_contacts->callback_field('value')
 				->callback('callback::verified_contact')
 				->help(help::hint('verified_contact'));
-
+		
+		$grid_contacts->field('comment');
+		
 		$actions = $grid_contacts->grouped_action_field();
 
 		if ($this->acl_check_edit(
@@ -180,6 +218,7 @@ class Contacts_Controller extends Controller
 		
 		$view->render(TRUE);
 	} // end of additional_contacts function
+
 	
 	/**
 	 * Adds new contact to user
@@ -240,6 +279,8 @@ class Contacts_Controller extends Controller
 				->rules('required')
 				->callback(array($this, 'valid_value'));
 		
+		$form->textarea('comment');
+		
 		if (Settings::get('email_enabled'))
 		{
 			$form->checkbox('mail_redirection')
@@ -265,6 +306,11 @@ class Contacts_Controller extends Controller
 					$contact_model = new Contact_Model($contact_id);
 					$contact_model->add($user);
 					$contact_model->save_throwable();
+					
+					$user_contact_model = new Users_contacts_Model();
+					$comment = $form_values['comment'];
+					$user_contact_model->set_comment_for_contact($user_id, $contact_id, $comment);
+
 				}
 				else
 				{ // add whole contact
@@ -286,8 +332,12 @@ class Contacts_Controller extends Controller
 						$redirect = $form_values['mail_redirection'] ? 1 : 0;
 						$contact_model->set_user_redirected_email($user->id, $redirect);
 					}
-
+					
 					$contact_model->save_throwable();
+					
+					$user_contact_model = new Users_contacts_Model();
+					$comment = $form_values['comment'];
+					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
 				}
 				
 				$country_model->transaction_commit();
@@ -430,6 +480,10 @@ class Contacts_Controller extends Controller
 				->value($contact_model->value)
 				->callback(array($this, 'valid_value'));
 		
+		$form->textarea('comment')
+				->value(callback::get_comment_user($user_id, $contact_id));
+
+		
 		// inner mail redirection option
 		if (Settings::get('email_enabled') &&
 			$contact_model->type == Contact_Model::TYPE_EMAIL)
@@ -443,44 +497,68 @@ class Contacts_Controller extends Controller
 
 		if ($form->validate())
 		{
+			$contact_id = $contact_model->find_contact_id(
+					$this->_type, $form->value->value
+			);
 			try
 			{
-				$contact_model->transaction_start();
-				$form_data = $form->as_array();
-				// contact
-				$changed = false;
-				if ($contact_model->value !== $form_data['value'])
-				{
-					$contact_model->verify = 0;
-					$changed = true;
-				}
-				
-				$contact_model->value = $form_data['value'];
+				$contact_model->remove($user);
 				$contact_model->save_throwable();
-				// mail redirection
-				if (Settings::get('email_enabled') &&
-					$contact_model->type == Contact_Model::TYPE_EMAIL)
+				$contact_model->transaction_start();
+				if (!$contact_id)
 				{
-					$redirect = $form_data['mail_redirection'] ? 1 : 0;
-					$contact_model->set_user_redirected_email($user_id, $redirect);
+					$form_data = $form->as_array();
+
+					// contact
+					$contact_model->clear();
+
+					$contact_model->value = $form_data['value'];
+					$contact_model->type = $this->_type;
+
+					$contact_model->save_throwable();
+
+					$contact_model->add($user);
+
+					$contact_model->save_throwable();
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->add_country($country->id, $contact_model->id);
+					}
+
+					// mail redirection
+					if (Settings::get('email_enabled') &&
+							$contact_model->type == Contact_Model::TYPE_EMAIL)
+					{
+						$redirect = $form_data['mail_redirection'] ? 1 : 0;
+						$contact_model->set_user_redirected_email($user_id, $redirect);
+					}
+					
+					$contact_model->save_throwable();
+					
+					$user_contact_model = new Users_contacts_Model();
+					$comment = $form_data['comment'];
+					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
+
 				}
-				// ok
+				else
+				{
+					$form_data = $form->as_array();
+					$contact_model = new Contact_Model($contact_id);
+					$contact_model->add($user);
+					$contact_model->save_throwable();
+					if (Settings::get('email_enabled') &&
+							$contact_model->type == Contact_Model::TYPE_EMAIL)
+					{
+						$redirect = $form_data['mail_redirection'] ? 1 : 0;
+						$contact_model->set_user_redirected_email($user_id, $redirect);
+					}
+					$contact_model->save_throwable();
+					$user_contact_model = new Users_contacts_Model();
+					$comment = $form_data['comment'];
+					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
+				}
 				$contact_model->transaction_commit();
-				
-				if ($changed && module::e('email'))
-				{
-					try
-					{
-						self::send_verify_message($contact_id);
-						status::success('Verification message have been successfully sent.');
-					}
-					catch (Exception $ex)
-					{
-						status::error('Error - cant send Verification message', $ex);
-						Log::add_exception($ex);
-					}
-				}
-				
 				status::success('Additional contacts have been successfully updated');
 				$this->redirect('contacts/show_by_user/', $user_id);
 			}
@@ -617,6 +695,7 @@ class Contacts_Controller extends Controller
 		
 	} // end of additional_contacts function
 	
+	
 	/**
 	 * Callback function to validate form for adding/editing of contact
 	 * 
@@ -642,37 +721,6 @@ class Contacts_Controller extends Controller
 				&& !valid::phone(trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong phone number'));
-		}
-		else
-		{
-			$contact_model = new Contact_Model();
-
-            // do not search if duplicies enabled (#968)
-            if ($type == Contact_Model::TYPE_EMAIL &&
-                    Settings::get('user_email_duplicities_enabled'))
-            {
-                return;
-            }
-            if ($type == Contact_Model::TYPE_PHONE &&
-                    Settings::get('user_phone_duplicities_enabled'))
-            {
-                return;
-            }
-
-			// search for contacts
-			$duplicip_contacts = $contact_model->find_contacts($type, trim($input->value));
-			
-			foreach ($duplicip_contacts as $c)
-			{
-				if ($c->id && ($c->id != $this->_contact_id))
-				{
-					if ($contact_model->count_all_users_contacts_relation($c->id) > 0)
-					{
-						$input->add_error('required', __('Contact is already in database'));
-						break;
-					}
-				}
-			}
 		}
 	}
 	

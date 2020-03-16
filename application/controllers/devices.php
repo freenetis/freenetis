@@ -2990,11 +2990,11 @@ class Devices_Controller extends Controller
 					// no forced download and no change (#474)
 					if (!$forced && !$subnet_model->is_any_subnet_of_device_expired($device_id))
 					{
-						if (!text::starts_with($format, 'mikrotik'))
+						/*if (!text::starts_with($format, 'mikrotik'))
 						{
 							@header('HTTP/1.0 304 Not Modified');
 						}
-						die();
+						die();*/
 					}
 				}
 			}

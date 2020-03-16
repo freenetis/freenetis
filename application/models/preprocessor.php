@@ -384,6 +384,21 @@ class Preprocessor_Model extends Model
 	}
 	
 	/**
+	 * Counts all unfinished tickets
+	 * 
+	 * @author Jakub Juračka
+	 * @return integer
+	 */
+	public function count_unfinished_tickets()
+	{
+		return $this->db->query("
+			SELECT COUNT(*) as count
+			FROM tickets
+			WHERE state != ?
+			", Ticket_Model::STATE_DONE)->current()->count;
+	}
+	
+	/**
 	 * Counts all disabled and allowed subnets of member
 	 * 
 	 * Copied from Allowed_subnets_Model

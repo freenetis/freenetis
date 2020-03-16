@@ -233,7 +233,7 @@ class Setup_config_Controller extends Controller
 			// test connection to database
 			$database = new Database(array
 			(
-				'type'     => (defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 60000) ? 'mysqli' : 'mysql',
+				'type'     => (defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 60000) ? 'mysqli' : 'mysqli',
 				'host'     => $form_data['db_host'],
 				'user'     => $form_data['db_user'],
 				'pass'     => $form_data['db_password'],

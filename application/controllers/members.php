@@ -1268,7 +1268,101 @@ class Members_Controller extends Controller
 					array('class' => 'popup_link')
 			) . ')</small>';
 		}
+		
+		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
+				&& Settings::get('ticket_system_enabled');
+		
+		// Make member tickets grid
+		if ($show_tickets_grid)
+		{
+			$ticket_model = new Ticket_Model();
+			
+			//Get all member's tickets
+			$tickets = $ticket_model->get_tickets_by_member($member->id, 5);
+			
+			$tickets_total = $ticket_model->count_all_member_tickets($member->id);
+			
+			$tickets_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> $tickets_total	
+			));
+			
+			$tickets_grid->add_new_button(
+						'ticket_system/show_by_member/'. $member_id,
+						__('Show all tickets'),
+						array
+						(
+							'title' => __('Show all tickets'),
+							'target'	=> '_blank'
+						)
+				);
 
+			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
+			{
+				$tickets_grid->add_new_button(
+						'ticket_system/add/'. $member_id,
+						__('Add new ticket'),
+						array
+						(
+							'title' => __('Add new ticket'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$tickets_grid->order_field('id')
+					->label('ID');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+			
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+			
+			$tickets_grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+			
+			$tickets_grid->order_callback_field('state')
+				->label('Status')
+				->callback('callback::ticket_state_field');
+			
+			$tickets_grid->order_callback_field('priority')
+				->label('Priority')
+				->callback('callback::ticket_priority_field');
+			
+			// action fields
+			$actions = $tickets_grid->grouped_action_field();
+			
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'))
+				->class("popup_link");
+			
+			if($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+				$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+			}
+			
+			$tickets_grid->datasource($tickets);
+		}
+		
+		
 		// finds credit account of member
 		if (Settings::get('finance_enabled') && !$is_association)
 		{
@@ -2011,7 +2105,7 @@ class Members_Controller extends Controller
 		$view = new View('main');
 		$view->title = $title;
 		$view->breadcrumbs = $breadcrumbs->html();
-		$view->action_logs = action_logs::object_last_modif($member, $member_id);
+		//$view->action_logs = action_logs::object_last_modif($member, $member_id);
 		$view->mapycz_enabled = TRUE; // for popup link to address point
 		$view->content = new View('members/show');
 		$view->content->title = $title;
@@ -2020,6 +2114,7 @@ class Members_Controller extends Controller
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
 		$view->content->redir_grid = Settings::get('redirection_enabled') ? $redir_grid : '';
+		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
 		$view->content->contacts = $contacts;
@@ -2220,7 +2315,6 @@ class Members_Controller extends Controller
 			$form->dropdown('street_id')
 					->label('Street')
 					->options($arr_streets)
-					->style('width:200px')
 					->style('width:200px')
 					->add_button('streets');
 

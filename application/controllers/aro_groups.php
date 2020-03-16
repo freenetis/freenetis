@@ -385,7 +385,7 @@ class Aro_groups_Controller extends Controller
 		
 		$user_model = new User_Model();
 		$users = $user_model->select_list_grouped(FALSE);
-		
+                
 		$sel_aros = array();
 		foreach ($aro_group->get_aros() as $aro)
 			$sel_aros[] = $aro->id;

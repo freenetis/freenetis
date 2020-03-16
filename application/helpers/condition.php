@@ -124,6 +124,18 @@ class condition
 		return ($item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT);
 	}
 	
+        /**
+	 * Check if current row status is DONE
+	 *
+	 * @author Jakub Juračka
+	 * @param object $item	Data row
+	 * @return boolean
+	 */
+	public static function is_not_ticket_status_done($item)
+	{
+		return ($item->status != Ticket_Model::STATUS_DONE);
+	}
+        
 	/**
 	 * Check if current row is default vlan.
 	 *

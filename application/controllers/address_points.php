@@ -383,7 +383,6 @@ class Address_points_Controller extends Controller
 
 		if (File_Model::check_path($address_point_id, 'address_points_photos'))
 		{
-
 			$directory = 'address_points_photos/' . $address_point_id . '/';
 		}
 		else

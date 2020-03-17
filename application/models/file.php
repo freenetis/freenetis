@@ -295,8 +295,10 @@ class File_Model extends ORM
 	public function get_all_files($limit_from = 0, $limit_results = 50, $order_by = 'id', $order_by_direction = 'asc', $user_id, $filter)
 	{
 		// filter
-		$where = '';
-		if ($filter != '' && is_numeric($user_id))
+
+		$where = "WHERE gam.aro_id = " . intval($user_id);
+		
+		if ($filter != '')
 		{
 			$where = "WHERE gam.aro_id = " . intval($user_id) . " AND  $filter";
 		}
@@ -323,10 +325,11 @@ class File_Model extends ORM
 								JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
 								JOIN 	files f ON f.id = fp.file_id
 								JOIN	file_categories fc ON f.file_category_id = fc.id
-								WHERE 	gam.aro_id = ?
+								$where
 							)
 						)
 						f
+						GROUP BY f.id
 						ORDER BY f.$order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
 						", $user_id, $user_id);
 	}

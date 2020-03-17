@@ -1200,7 +1200,7 @@ class File_categories_Controller extends Controller
 
 				$permission_model = new File_categories_permission_Model();
 
-				if ($permission_model->is_permission_given($form_data['name']))
+				if ($permission_model->is_permission_given($form_data['name'], $file_categories_model->id))
 				{
 					status::error('Permission for this group is already given');
 					url::redirect('file_categories/show_permissions/' . $file_category_id);

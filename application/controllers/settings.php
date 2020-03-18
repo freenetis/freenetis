@@ -2237,6 +2237,12 @@ class Settings_Controller extends Controller
 				->value(Settings::get('monitoring_notification_up_host_interval'))
 				->help('monitoring_notification_up_host_interval')
 				->class('number increase_decrease_buttons');
+		
+		$this->form->input('monitoring_notification_minimum_down_host_time')
+				->label('Minimum period of notification from host failure')
+				->value(Settings::get('monitoring_notification_minimum_down_host_time'))
+				->help('monitoring_notification_minimum_down_host_time')
+				->class('number increase_decrease_buttons');
 
 		$this->form->submit('Save');
 

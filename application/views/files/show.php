@@ -47,11 +47,11 @@ if (Files_Controller::file_acl_check_edit($file->id))
 					if ($this->acl_check_view('File_category_Controller', 'file_category'))
 					{
 							echo html::anchor('file_categories/show/' . $file->file_category_id,
-									$file->file_category->name);
+									$file->file_category->get_enum_type());
 					}
 					else
 					{
-							echo $file->file_category->name;
+							echo $file->file_category->get_enum_type();
 					}
 			}
 			else

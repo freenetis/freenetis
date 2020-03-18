@@ -13,6 +13,78 @@ defined('SYSPATH') or die('No direct script access.');
  */
 ?>
 <STYLE type="text/css">
+	.contact-item{
+		text-align: center;
+		line-height: 19px;
+		background: #cccccc;
+	}
+
+	.modal-picture-content {
+		margin: auto;
+		display: block;
+		width: auto;
+		height: auto;
+		max-width: 90%;
+		max-height: 80%;
+		object-fit: contain;
+		background-color: #fff;
+		min-height: 40%;
+		position: relative;
+	}
+
+	#modal-picture-caption {
+		margin: auto;
+		width: 70%;
+		text-align: center;
+		color: #ccc;
+		padding: 10px 0;
+		height: 150px;
+		font-size: 20px;
+		font-weight: bold;
+		transition: 0.3s;
+		word-spacing: 2px;
+		line-height: initial;
+	}
+
+	.modal-picture-content, #modal-picture-caption, .modal-left-arrow { 
+		animation-name: zoom;
+		animation-duration: 0.6s;
+	}
+
+	@keyframes zoom {
+		from {transform:scale(0)} 
+		to {transform:scale(1)}
+	}
+
+	@keyframes arrowrotateleft {
+		from {transform: rotate(90deg)}
+		to {transform: rotate(135deg)}
+	}
+	@keyframes arrowrotateright {
+		from {transform: rotate(0)}
+		to {transform: rotate(-45deg)}
+	}
+
+	.arrows{
+		display: flex;
+		position: absolute;
+		left: 25%;
+		z-index: inherit;
+		top: 3%;
+		width: 50%;
+	}
+
+	.modal-left-arrow {
+		cursor: pointer;
+		border-right: 10px solid; 
+		border-bottom: 10px solid;
+		height: 30px;
+		width: 30px;
+		transform: rotate(135deg);
+		margin: auto;
+		animation-name: arrowrotateleft;
+		animation-duration: 0.6s;
+	}
 	.table-header{
 		background: #F1F1F1 url(/media/images/layout/bg-gray.gif) top left repeat-x; 
 		color: #990000; 
@@ -247,7 +319,7 @@ else
 
 <h3><?php echo __('Device photos on this address') ?></h3>
 <?php
-if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS))
+if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS))
 {
 		?>
 		<?php echo html::anchor('address_points/add_photo/' . $address_point->id, __('Add photo'), array('title' => __('Add photo'), 'class' => 'popup_link')); ?>
@@ -268,20 +340,20 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEV
 		?>
 		<?php foreach ($photos as $photo) : ?>
 				<?php
-				if (File_categories_Controller::file_cat_acl_check_view(File_category_Model::IMAGE_THUMBNAILS) || Files_Controller::file_acl_check_view($photo->id))
+				if (File_categories_Controller::file_cat_acl_check_view(File_category_Model::T_IMAGE_THUMBNAILS) || Files_Controller::file_acl_check_view($photo->id))
 				{
 						?>
 						<div class="table-image" id='<?= $photo->id ?> ' data-src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->id ?>">
 							<img class="modal-picture" style="width: 120px;" src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->thumbnail_id ?>" alt="<?= $photo->comment ?>">		
 							<?php
-							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
+							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
 							{
 									?>
 									<a href="<?= '/address_points/delete_photo/' . $photo->id . '/' . $photo->thumbnail_id ?>" class="delete_link">	
 										<img class="delete-button" src="/media/images/icons/delete.png">
 									</a>
 							<?php }
-							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
+							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
 							{
 									?>
 									<a href="<?= '/address_points/edit_photo/' . $photo->id . '/' . $photo->thumbnail_id . '/' . $address_point->id ?>">	

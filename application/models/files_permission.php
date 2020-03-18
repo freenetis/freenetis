@@ -23,66 +23,70 @@
  * @property integer $id
  * @property integer $file_id
  * @property integer $aro_group_id
- * $property integer $edit
+ * @property integer $edit
+ * 
  */
 class Files_permission_Model extends ORM
 {
 
-		protected
-				$belongs_to = array(
-			'creator' => 'user',
-			'$file_category' => 'file_category'
-		);
+	protected $belongs_to = array
+	(
+		'creator' => 'user',
+		'$file_category' => 'file_category'
+	);
 
-		/**
-		 * Returns file permissions
-		 * 
-		 * @param integer $file_id
-		 * 
-		 * @author Filip Miskarik 
-		 * 
-		 * @return Mysql_Result|boolean
-		 */
-		public function get_permissions($file_id = null) {
-				if (empty($file_id) && empty($this->id))
-				{
-						return false;
-				}
-
-				if (empty($file_id))
-				{
-						$file_id = $this->id;
-				}
-
-				return $this->db->query("
-						SELECT ag.name, fp.aro_group_id, fp.edit, fp.id
-						FROM files_permissions fp
-						JOIN aro_groups ag ON ag.id = fp.aro_group_id
-						WHERE file_id =  ?
-						", $file_id);
+	/**
+	 * Returns file permissions
+	 * 
+	 * @param integer $file_id
+	 * 
+	 * @author Filip Miskarik 
+	 * 
+	 * @return Mysql_Result|boolean
+	 */
+	public function get_permissions($file_id = null) 
+	{
+		if (empty($file_id) && empty($this->id))
+		{
+			return false;
 		}
+
+		if (empty($file_id))
+		{
+			$file_id = $this->id;
+		}
+
+		return $this->db->query("
+			SELECT ag.name, fp.aro_group_id, fp.edit, fp.id
+			FROM files_permissions fp
+			JOIN aro_groups ag ON ag.id = fp.aro_group_id
+			WHERE file_id =  ?
+			", $file_id);
+	}
+	
+	/**
+	 * Function giving true if permission for aro group is given
+	 * 
+	 * @param integer $aro_group_id
+	 * @param integer $file_id
+	 * 
+	 * @return boolean
+	 * @author Filip Miskarik
+	 */
+	public function is_permission_given($aro_group_id, $file_id) 
+	{
+		$perm_count = $this->db->query("
+			SELECT fp.id 
+			FROM files_permissions fp
+			WHERE fp.aro_group_id = ? AND file_id = ?
+			", $aro_group_id, $file_id)->count();
+
+		if (!$perm_count)
+		{
+			return false;
+		}
+
+		return true;
 		
-		/**
-		 * Function giving true if permission for aro group is given
-		 * @param type $aro_group_id
-		 * @return boolean
-		 * @author Filip Miskarik
-		 */
-		public function is_permission_given($aro_group_id) {
-				$perm_count = $this->db->query("
-						SELECT fp.id 
-						FROM files_permissions fp
-						WHERE fp.aro_group_id = ?
-				", $aro_group_id)->count();
-
-				if ($perm_count == 0)
-				{
-						return false;
-				}
-				else
-				{
-						return true;
-				}
-		}
-
+	}
 }

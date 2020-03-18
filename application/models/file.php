@@ -23,6 +23,7 @@ defined('SYSPATH') or die('No direct script access.');
  * @property integer $id
  * @property string $name
  * @property string $comment
+ * @property integer $file_id
  * @property string $mime
  * @property integer $size
  * @property string $hash
@@ -40,21 +41,20 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class File_Model extends ORM
 {
-
-	protected
-			$belongs_to = array(
+	protected $belongs_to = array
+	(
 		'creator' => 'user',
 		'$file_category' => 'file_category'
 	);
-	protected
-			$has_and_belongs_to_many = array
-		(
+
+	protected $has_and_belongs_to_many = array
+	(
 		'files_permissions' => 'aro_groups',
 		'address_points_files' => 'address_points'
 	);
+	
 	// @todo check the name of this variable when ORM modification is finished
-	protected
-			$omitted_columns = array('data');
+	protected $omitted_columns = array('data');
 
 	/**
 	 * Checks if member has permissions for viewing/editing file
@@ -74,45 +74,39 @@ class File_Model extends ORM
 			$where_edit = ' AND edit = 1';
 		}
 
-
 		$file_ids = $this->db->query('
-						SELECT f.id
-						FROM file_categories_permissions fcp
-						JOIN files f ON f.file_category_id = fcp.file_category_id
-						JOIN aro_groups ag ON ag.id = fcp.aro_group_id
-						JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-						JOIN groups_aro_map gam ON gam.group_id = ag2.id
-						WHERE gam.aro_id = ? AND f.id = ? ' . $where_edit . '
-						UNION
-						SELECT fp.file_id
-						FROM files_permissions fp
-						JOIN aro_groups ag ON ag.id = fp.aro_group_id
-						JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-						JOIN groups_aro_map gam ON gam.group_id = ag2.id
-						WHERE gam.aro_id = ? AND fp.file_id = ? ' . $where_edit . '
-						', $user_id, $file_id, $user_id, $file_id)->count();
-
-		// get aro groups with permissions for given file
-		$access = false;
+			SELECT f.id
+			FROM file_categories_permissions fcp
+			JOIN files f ON f.file_category_id = fcp.file_category_id
+			JOIN aro_groups ag ON ag.id = fcp.aro_group_id
+			JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+			JOIN groups_aro_map gam ON gam.group_id = ag2.id
+			WHERE gam.aro_id = ? AND f.id = ? ' . $where_edit . '
+			UNION
+			SELECT fp.file_id
+			FROM files_permissions fp
+			JOIN aro_groups ag ON ag.id = fp.aro_group_id
+			JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+			JOIN groups_aro_map gam ON gam.group_id = ag2.id
+			WHERE gam.aro_id = ? AND fp.file_id = ? ' . $where_edit . '
+			', $user_id, $file_id, $user_id, $file_id)->count();
 
 		if ($file_ids > 0)
 		{
-			$access = TRUE;
+			return TRUE;
 		}
-		else
-		{
-			$access = false;
-		}
-
-		return $access;
+		
+		return False;
 	}
 	
 	/**
 	 * Function counting files to display
+	 * Hides thumbnails!
 	 * 
-	 * @param type $user_id
-	 * @param type $filter
-	 * @return type
+	 * @param integer $user_id
+	 * @param string $filter
+	 * 
+	 * @return integer
 	 * 
 	 * @author Filip Miskarik
 	 */
@@ -123,26 +117,38 @@ class File_Model extends ORM
 		$where = '';
 		if ($filter != '' && is_numeric($user_id))
 		{
-			$where = "WHERE gam.aro_id = " . intval($user_id) . " AND  $filter";
+			$where = "WHERE $filter";
 		}
 
+		$file_cat = new File_category_Model();
+
+		$thumbnail_category = $file_cat->get_category_id($file_cat::T_IMAGE_THUMBNAILS);
+
 		return $this->db->query("
-					   SELECT f.id, f.mime, fc.name AS category_name
-					   FROM file_categories_permissions fcp
-					   JOIN files f ON f.file_category_id = fcp.file_category_id
-					   JOIN aro_groups ag ON ag.id = fcp.aro_group_id
-					   JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-					   JOIN groups_aro_map gam ON gam.group_id = ag2.id
-					   JOIN file_categories fc ON fc.id = f.file_category_id
-					   $where
-					   UNION
-					   SELECT fp.file_id, '' AS name, '' AS mime
-					   FROM files_permissions fp
-					   JOIN aro_groups ag ON ag.id = fp.aro_group_id
-					   JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-					   JOIN groups_aro_map gam ON gam.group_id = ag2.id
-					   WHERE gam.aro_id = $user_id
-					   ")->count();
+			SELECT *
+			FROM
+				(
+				SELECT f.id, f.name, f.size, f.mime, f.hash, f.file_category_id, fc.name AS category_name
+				FROM file_categories_permissions fcp
+				JOIN files f ON f.file_category_id = fcp.file_category_id
+				JOIN aro_groups ag ON ag.id = fcp.aro_group_id
+				JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+				JOIN groups_aro_map gam ON gam.group_id = ag2.id
+				JOIN file_categories fc ON fc.id = f.file_category_id
+				WHERE gam.aro_id = ? AND f.file_category_id != ?
+
+				UNION
+
+				SELECT f.id, f.name, f.size, f.mime, f.hash, f.file_category_id, '' AS category_name
+				FROM files f
+				JOIN files_permissions fp ON fp.file_id = f.id
+				JOIN aro_groups ag ON ag.id = fp.aro_group_id
+				JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+				JOIN groups_aro_map gam ON gam.group_id = ag2.id
+				WHERE gam.aro_id = ? AND f.file_category_id != ?
+				) as f
+			$where
+			GROUP BY id", array($user_id, $thumbnail_category, $user_id, $thumbnail_category))->count();
 	}
 
 	/**
@@ -170,7 +176,7 @@ class File_Model extends ORM
 	 * @param integer $file_id
 	 * @return Mysql_Result|boolean
 	 */
-	public function get_permissions($file_id, $order_by = 'id', $order_by_direction = 'asc')
+	public function get_permissions($file_id = NULL, $order_by = 'id', $order_by_direction = 'asc')
 	{
 		if (empty($file_id) && empty($this->id))
 		{
@@ -199,17 +205,19 @@ class File_Model extends ORM
 	 */
 	public function get_data($file_id = null)
 	{
-		if (empty($file_id) && empty($this->id))
+		if (empty($file_id) && !empty($this->id))
 		{
-			return false;
+			return file_get_contents($this->path);
 		}
 
-		if (empty($file_id))
+		if (!empty($file_id))
 		{
-			$file_id = $this->id;
+			$file = new File_Model($file_id);
+			
+			return $file->path;
 		}
 
-		return file_get_contents($this->path);
+		return false;
 	}
 
 	/**
@@ -268,25 +276,26 @@ class File_Model extends ORM
 	/**
 	 * Deletes all email attachments that are not linked to an email
 	 */
-	public function delete_unused_attachments()
-	{
-		$this->db->query("
-						DELETE files
-						FROM files
-						LEFT JOIN file_categories fc
-						ON fc.id = files.file_category_id
-						LEFT JOIN (
-							SELECT file_id, COUNT(email_queue_id) as emails_count
-							FROM email_queues_attachments
-							GROUP BY file_id
-						) eqa
-						ON eqa.file_id = files.id
-						WHERE fc.type = ? AND emails_count IS NULL
-				", File_category_Model::EMAIL_ATTACHMENT);
-	}
+	// public function delete_unused_attachments()
+	// {
+	// 	$this->db->query("
+	// 					DELETE files
+	// 					FROM files
+	// 					LEFT JOIN file_categories fc
+	// 					ON fc.id = files.file_category_id
+	// 					LEFT JOIN (
+	// 						SELECT file_id, COUNT(email_queue_id) as emails_count
+	// 						FROM email_queues_attachments
+	// 						GROUP BY file_id
+	// 					) eqa
+	// 					ON eqa.file_id = files.id
+	// 					WHERE fc.type = ? AND emails_count IS NULL
+	// 			", File_category_Model::T_EMAIL_ATTACHMENT);
+	// }
 
 	/**
 	 * Returns ORM_Iterator of all files
+	 * Thumbnails are hidden
 	 * 
 	 * @author Jan Dubina
 	 *
@@ -295,43 +304,56 @@ class File_Model extends ORM
 	public function get_all_files($limit_from = 0, $limit_results = 50, $order_by = 'id', $order_by_direction = 'asc', $user_id, $filter)
 	{
 		// filter
+		$where = '';
 
-		$where = "WHERE gam.aro_id = " . intval($user_id);
-		
-		if ($filter != '')
+		if($filter != '')
 		{
-			$where = "WHERE gam.aro_id = " . intval($user_id) . " AND  $filter";
+			$where = "WHERE $filter";
 		}
 
+		$file_cat = new File_category_Model();
+
+		$thumbnail_category = $file_cat->get_category_id($file_cat::T_IMAGE_THUMBNAILS);
+
 		return $this->db->query("
-						SELECT * from
-						(
-							(
-								SELECT 	f.id, f.name, f.size, f.mime, f.hash, f.file_category_id, fc.name AS category_name
-								FROM 	file_categories_permissions fcp
-								JOIN 	files f ON f.file_category_id = fcp.file_category_id
-								JOIN 	aro_groups ag ON ag.id = fcp.aro_group_id
-								JOIN 	aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-								JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
-								JOIN	file_categories fc ON f.file_category_id = fc.id
-								$where
-							)
-							UNION
-							(
-								SELECT  f.id, f.name, f.size, f.mime, f.hash, f.file_category_id, '' AS name
-								FROM 	files_permissions fp
-								JOIN 	aro_groups ag ON ag.id = fp.aro_group_id
-								JOIN 	aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-								JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
-								JOIN 	files f ON f.id = fp.file_id
-								JOIN	file_categories fc ON f.file_category_id = fc.id
-								$where
-							)
-						)
-						f
-						GROUP BY f.id
-						ORDER BY f.$order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
-						", $user_id, $user_id);
+			SELECT f.*, apf.address as file_target
+			FROM
+			(
+				(
+					SELECT 	f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					FROM 	files f
+					JOIN 	file_categories_permissions fcp ON f.file_category_id = fcp.file_category_id
+					JOIN 	aro_groups ag ON ag.id = fcp.aro_group_id
+					JOIN 	aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+					JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
+					JOIN	file_categories fc ON f.file_category_id = fc.id
+					WHERE gam.aro_id = ? AND f.file_category_id != ?
+				)
+				UNION
+				(
+					SELECT  f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					FROM 	files f
+					JOIN 	files_permissions fp ON f.id = fp.file_id	
+					JOIN 	aro_groups ag ON ag.id = fp.aro_group_id
+					JOIN 	aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+					JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
+					JOIN	file_categories fc ON f.file_category_id = fc.id
+					WHERE gam.aro_id = ? AND f.file_category_id != ?
+				)
+			) as f
+			NATURAL JOIN 
+				(
+					SELECT f.id, CONCAT(IF(s.street != '' AND s.street IS NOT NULL, s.street, t.quarter), ' ', ap.street_number, ', ', t.town) as address
+					FROM files f
+					JOIN address_points_files apf ON apf.file_id = f.id
+					JOIN address_points ap ON ap.id = apf.address_point_id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					LEFT JOIN towns t ON t.id = ap.town_id
+				) apf 
+
+			$where
+			ORDER BY f.$order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results)
+			, array($user_id, $thumbnail_category, $user_id, $thumbnail_category));
 	}
 
 	/**
@@ -343,6 +365,23 @@ class File_Model extends ORM
 	 */
 	public static function check_path($id, $file_category, $file_type = NULL)
 	{
+		if(!is_dir(Config::get('files_basepath')))
+		{
+			$folders = array_filter(explode('/', Config::get('files_basepath')));
+			
+			$actual = substr(Config::get('files_basepath'), 0,1) === '/' ? '/' : '';
+
+			foreach($folders as $f)
+			{
+				$actual .= $f . '/';
+
+				if(!is_dir($actual))
+				{
+					mkdir($actual, 0777);
+				}
+			}
+		}
+
 		if ($file_type != NULL)
 		{
 			if (is_dir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type))
@@ -396,25 +435,25 @@ class File_Model extends ORM
 		}
 	}
 
-	/**
-	 * Function deleting record about files permission in database
-	 * 
-	 * @param integer $permission_id
-	 * 
-	 * @author Filip Miskarik
-	 * 
-	 */
-	public function delete_permission($permission_id)
-	{
-		return $this->db->query("
-						SELECT fp.file_id
-						FROM files_permissions fp
-						WHERE fp.id = ?
-						UNION
-						DELETE FROM files_permissions
-						WHERE id = ?
-						", $permission_id, $permission_id);
-	}
+	// /**
+	//  * Function deleting record about files permission in database
+	//  * 
+	//  * @param integer $permission_id
+	//  * 
+	//  * @author Filip Miskarik
+	//  * 
+	//  */
+	// public function delete_permission($permission_id)
+	// {
+	// 	return $this->db->query("
+	// 					SELECT fp.file_id
+	// 					FROM files_permissions fp
+	// 					WHERE fp.id = ?
+	// 					UNION
+	// 					DELETE FROM files_permissions
+	// 					WHERE id = ?
+	// 					", $permission_id, $permission_id);
+	// }
 
 }
 

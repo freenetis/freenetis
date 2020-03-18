@@ -40,28 +40,11 @@ if (File_categories_Controller::file_cat_acl_check_edit($file_category->id))
 	</tr>
 	<tr>
 		<th><?php echo __('Type') ?></th>
-		<td><?php echo $file_category->type ?></td>
+		<td><?php echo $file_category->get_enum_type() ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Create date') ?></th>
 		<td><?php echo $file_category->created ?></td>
 	</tr>
-	<tr>
-		<th><?php echo __('Created by') ?></th>
-		<td><?php
-			if ($this->acl_check_view('Users_Controller', 'users', $file_category->creator->member_id))
-					echo html::anchor('users/show/' . $file_category->creator_id,
-							$file_category->creator->name . ' ' .
-							$file_category->creator->surname);
-			else
-					echo $file_category->creator->name . ' ' . $file_category->creator->surname;
-			?></td>
-	</tr>
-	<?php if (!empty($file_category->edited)): ?>
-			<tr>
-				<th><?php echo __('Edited') ?></th>
-				<td><?php echo $file_category->edited ?></td>
-			</tr>
-	<?php endif; ?>
 </table>
 <div class="clear"></div>

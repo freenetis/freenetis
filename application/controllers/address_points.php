@@ -327,7 +327,8 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
-
+	
+		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
 
 		// check access rights
@@ -387,11 +388,11 @@ class Address_points_Controller extends Controller
 		}
 		else
 		{
-			status::error('permission denied');
-			throw new Exception('Error - permission denied or other error');
+			status::error('Permission denied');
+			$this->redirect('address_points/show/' . $address_point_id);
 		}
 
-		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS))
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS))
 		{
 			Controller::error(ACCESS);
 		}
@@ -482,23 +483,6 @@ class Address_points_Controller extends Controller
 				{
 					throw new Exception('Error with saving file.');
 				}
-				$file = new File_Model();
-				$file->comment = $form_data['comment'];
-				$file->mime = $_FILES['file']['type'];
-				$file->path = $directory . $file_name . $suffix;
-				$file->name = $file_name . $suffix;
-				$file->size = $_FILES['file']['size'];
-				$file->hash = sha1_file($new_file_path, true);
-				$file->created = date("Y-m-d H:i:s");
-				$file->creator_id = $_SESSION['user_id'];
-				$file->file_category_id = File_category_Model::DEVICE_PHOTOS;
-
-				$file->save_throwable();
-				
-				$ap->add($file);	
-
-				$ap->save_throwable();
-				
 				$file_thumbnail = new File_Model();
 				$file_thumbnail->comment = $form_data['comment'];
 				$file_thumbnail->mime = $_FILES['file']['type'];
@@ -508,17 +492,32 @@ class Address_points_Controller extends Controller
 				$file_thumbnail->hash = sha1_file($new_file_thumbnail_path, true);
 				$file_thumbnail->created = date("Y-m-d H:i:s");
 				$file_thumbnail->creator_id = $_SESSION['user_id'];
-				$file_thumbnail->file_category_id = File_category_Model::IMAGE_THUMBNAILS;
+				$file_thumbnail->file_category_id = File_category_Model::T_IMAGE_THUMBNAILS;
 
 				$file_thumbnail->save_throwable();
 
-				$ap->add_thumbnail_id($address_point_id, $file->id, $file_thumbnail->id);
+
+				$file = new File_Model();
+				$file->comment = $form_data['comment'];
+				$file->mime = $_FILES['file']['type'];
+				$file->file_id = $file_thumbnail->id;
+				$file->path = $directory . $file_name . $suffix;
+				$file->name = $file_name . $suffix;
+				$file->size = $_FILES['file']['size'];
+				$file->hash = sha1_file($new_file_path, true);
+				$file->created = date("Y-m-d H:i:s");
+				$file->creator_id = $_SESSION['user_id'];
+				$file->file_category_id = File_category_Model::T_DEVICE_PHOTOS;
+
+				$file->save_throwable();
 				
+				$ap->add($file);	
+
 				$ap->save_throwable();
 				
 				$ap->transaction_commit();
 
-				status::success('photo has been successfully added');
+				status::success('Photo has been successfully added');
 			}
 			catch (Exception $e)
 			{
@@ -576,7 +575,7 @@ class Address_points_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
 		{
 			Controller::error(ACCESS);
 		}
@@ -613,7 +612,6 @@ class Address_points_Controller extends Controller
 				$file->save_throwable();
 
 				$thumbnail->name = $form_data['name'] . '_thumbnail' . $file_suffix;
-				$thumbnail->comment = $form_data['comment'];
 				$thumbnail->save_throwable();
 
 				$file_model->transaction_commit();
@@ -622,11 +620,11 @@ class Address_points_Controller extends Controller
 			}
 			catch (Exception $ex)
 			{
-				echo $ex;
-				return;
+				status::error('Error ocurred during editing photo detail.');
+				$this->redirect('address_points/show' . $ap->id);
 			}
 
-			url::redirect('address_points/show/' . $file->address_points->current()->id);
+			url::redirect('address_points/show/' . $ap->id);
 		}
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -673,7 +671,7 @@ class Address_points_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
 		{
 			Controller::error(ACCESS);
 		}
@@ -704,7 +702,6 @@ class Address_points_Controller extends Controller
 		catch (Exception $e)
 		{
 			$file->transaction_rollback();
-			$thumbnail->transaction_rollback();
 			status::error('Error - Cannot delete photo.');
 		}
 

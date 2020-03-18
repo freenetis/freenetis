@@ -234,17 +234,13 @@ class File_categories_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		// access rights
 		if (!$this->acl_check_view('File_categories_Controller', 'details') &&
 				!self::file_cat_acl_check_view($file_category->id))
 		{
 			Controller::Error(ACCESS);
 		}
 
-		// get number of subcategories and files
-		$subcategories_count = $file_category->count_all_categories();
 		$file_count = $file_category->count_all_files();
-		$file_size = $file_category->get_category_size();
 
 		// links
 		$links = array();
@@ -299,18 +295,16 @@ class File_categories_Controller extends Controller
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('files/show_all', 'File categories')
-				->text($file_category->name);
+				->text($file_category->get_enum_type());
 
 		$view = new View('main');
 		$view->title = __('Show file category');
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('file_categories/show');
 		$view->content->headline = __('Show file category') . ' ' .
-				$file_category->name;
+				strtolower($file_category->get_enum_type());
 		$view->content->file_category = $file_category;
-		$view->content->subcategories_count = $subcategories_count;
 		$view->content->file_count = $file_count;
-		$view->content->file_size = $file_size;
 		$view->content->links = $links;
 		$view->render(TRUE);
 	}
@@ -491,10 +485,10 @@ class File_categories_Controller extends Controller
 
 		$form->group('Basic information');
 
-		$form->dropdown('file_category_id')
-				->label('Parent file category')
-				->options($file_categories)
-				->selected($file_category->file_category_id);
+		// $form->dropdown('file_category_id')
+		// 		->label('Parent file category')
+		// 		->options($file_categories)
+		// 		->selected($file_category->file_category_id);
 
 		$form->input('name')
 				->rules('required|length[3,255]')
@@ -517,7 +511,7 @@ class File_categories_Controller extends Controller
 				$file_category->transaction_start();
 
 				$file_category->name = $form_data['name'];
-				$file_category->file_category_id = $form_data['file_category_id'];
+				// $file_category->file_category_id = $form_data['file_category_id'];
 				$file_category->edited = date("Y-m-d H:i:s");
 
 				$file_category->save_throwable();
@@ -751,10 +745,10 @@ class File_categories_Controller extends Controller
 
 			// render view
 			$view = new View('main');
-			$view->title = __('Edit file category permissions');
+			$view->title = __('Edit file category access rights');
 			$view->breadcrumbs = $breadcrumbs->html();
 			$view->content = new View('file_categories/edit_permissions');
-			$view->content->headline = __('Edit file category permissions') .
+			$view->content->headline = __('Edit file category access rights') .
 					' ' . $file_category->name;
 			$view->content->file_category = $file_category;
 			$view->content->link_back = '';
@@ -999,10 +993,18 @@ class File_categories_Controller extends Controller
 		}
 		$permissions = $file_category->get_permissions($file_category_id, $order_by, $order_by_direction);
 
+		$translated_permissions = array();
+
+		foreach($permissions as $p)
+		{
+			$p->name = __($p->name);
+			$translated_permission[] = $p;
+		}
+
 		$path = Config::get('lang') . '/files/show_permission/' . $file_category_id . '/' . $order_by . '/' . $order_by_direction . '/';
 
 		$grid = new Grid('permissions', '', array
-			(
+		(
 			'base_url' => $path,
 			'order_by' => $order_by,
 			'order_by_direction' => $order_by_direction,
@@ -1033,7 +1035,7 @@ class File_categories_Controller extends Controller
 				->class('delete_link')
 				->url('file_categories/delete_permission');
 
-		$grid->datasource($permissions);
+		$grid->datasource($translated_permission);
 
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
@@ -1042,15 +1044,15 @@ class File_categories_Controller extends Controller
 
 		$breadcrumbs = breadcrumbs::add()
 				->link('file_categories/show_all', 'File categories')
-				->link('file_categories/show/' . $file_category->id, $file_category->name)
-				->text('Show permissions');
+				->link('file_categories/show/' . $file_category->id, $file_category->get_enum_type())
+				->text('Edit permissions');
 
 		// render view
 		$view = new View('main');
 		$view->title = __('edit file category permissions');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('file_categories/show_permissions');
-		$view->content->headline = __('edit file category permissions') . ' ' . $file_category->name;
+		$view->content->headline = __('Edit category permissions') . ' ' . strtolower($file_category->get_enum_type());
 		$view->content->permissions_grid = $grid;
 		$view->content->file_category = $file_category;
 		$view->render(TRUE);
@@ -1079,9 +1081,10 @@ class File_categories_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Enable or disable editing');
+		$form->group('Access rights');
 
 		$form->dropdown('edit')
+				->label('Edit rights')
 				->selected($permission_model->edit)
 				->options(array(
 					'0' => __('Deny'),
@@ -1115,10 +1118,10 @@ class File_categories_Controller extends Controller
 		}
 
 		$view = new View('main');
-		$view->title = __('Edit property edit of permission');
+		$view->title = __('Edit access rights');
 		$view->content = new View('form');
 		$view->content->permission_id = $permission_id;
-		$view->content->headline = __('Editing of edit property of permission');
+		$view->content->headline = __('Edit access rights');
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
@@ -1168,7 +1171,7 @@ class File_categories_Controller extends Controller
 	{
 		$file_categories_model = new File_category_Model($file_category_id);
 
-		$aro_groups = Aro_group_Model::get_groups();
+		$aro_groups = array_map("__", Aro_group_Model::get_groups());
 
 		$permission_model = new File_categories_permission_Model();
 
@@ -1176,12 +1179,14 @@ class File_categories_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Enable or disable editing');
+		$form->group('Access rights');
 
 		$form->dropdown('name')
+				->label("Group")
 				->options($aro_groups);
 
 		$form->dropdown('edit_property')
+				->label('Edit rights')
 				->selected($permission_model->edit)
 				->options(array(
 					'0' => __('deny'),
@@ -1200,7 +1205,7 @@ class File_categories_Controller extends Controller
 
 				$permission_model = new File_categories_permission_Model();
 
-				if ($permission_model->is_permission_given($form_data['name'], $file_categories_model->id))
+				if ($permission_model->is_permission_given($form_data['name']))
 				{
 					status::error('Permission for this group is already given');
 					url::redirect('file_categories/show_permissions/' . $file_category_id);
@@ -1232,10 +1237,10 @@ class File_categories_Controller extends Controller
 				->text('Add permission');
 
 		$view = new View('main');
-		$view->title = __('Add new permission for file');
+		$view->title = __('Add new access rights');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
-		$view->content->headline = __('Add new permission for file');
+		$view->content->headline = __('Add new access rights');
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
@@ -1283,7 +1288,9 @@ class File_categories_Controller extends Controller
 
 		$file_categories_grid->order_field('id');
 
-		$file_categories_grid->order_field('name');
+		$file_categories_grid->order_callback_field('id')
+				->label('Name')
+				->callback('callback::file_category');
 
 		$actions = $file_categories_grid->grouped_action_field();
 

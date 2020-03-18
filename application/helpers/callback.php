@@ -136,30 +136,36 @@ class callback
 		// return result
 		echo implode(', ',$pieces);
 	}
+	/**
+	* Callback field for filesize
+	*
+	* @author Jan Dubina
+	* @param object $item
+	* @param string $name
+	*/
+	public static function filesize_field($item, $name)
+	{
+		echo network::size2($item->$name);
+	}
+
+	public static function file_category($item, $name)
+	{
+		$file_cat_model = new File_category_model();
+
+		echo $file_cat_model->get_enum_type($item->$name);
+	}
 	
-		/**
-		* Callback field for filesize
-		*
-		* @author Jan Dubina
-		* @param object $item
-		* @param string $name
-		*/
-		public static function filesize_field($item, $name)
-		{
-				echo network::size2($item->$name);
-		}
-		
-		/**
-		* Callback field for hash
-		*
-		* @author Jan Dubina
-		* @param object $item
-		* @param string $name
-		*/
-		public static function hash_field($item, $name)
-		{
-				echo bin2hex($item->$name);
-		}
+	/**
+	* Callback field for hash
+	*
+	* @author Jan Dubina
+	* @param object $item
+	* @param string $name
+	*/
+	public static function hash_field($item, $name)
+	{
+		echo bin2hex($item->$name);
+	}
 
 	/**
 	 * Callback for display GPS
@@ -3038,16 +3044,28 @@ class callback
 		
 		echo implode($links);
 	}
+
+	public static function get_comment_ap($address_point_id, $contact_id)
+	{
+		$address_points_contact_model = new Address_points_contact_Model();
+		return $comment = $address_points_contact_model->get_comment($address_point_id, $contact_id);
+	}
 	
-		public static function permission_edit($edit)
+	public static function get_comment_user($user_id, $contact_id)
+	{
+		$users_contacts_model = new Users_contacts_Model();
+		return $comment = $users_contacts_model->get_comment($user_id, $contact_id);
+	}
+
+	public static function permission_edit($edit)
+	{
+		if($edit->edit == '1')
 		{
-				if($edit->edit == '1')
-				{
-						echo __('Enabled');
-				}
-				else if ($edit->edit == '0')
-				{
-						echo __('denied');
-				}
+			echo __('Enabled');
 		}
+		else if ($edit->edit == '0')
+		{
+			echo __('denied');
+		}
+	}
 }

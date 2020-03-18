@@ -33,28 +33,108 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class File_category_Model extends ORM
 {
-
-	protected $belongs_to = array(
+	protected $belongs_to = array
+	(
 		'creator' => 'user',
 		'file_category' => 'file_category'
 	);
-	protected $has_and_belongs_to_many = array(
+
+	protected $has_and_belongs_to_many = array
+	(
 		'file_categories_permissions' => 'aro_groups'
 	);
 
-	/*
-	 * Type constants
-	 */
-
-	// File constant
+	
+	
 	const FILE = 1;
-	// Device photos constant
-	const DEVICE_PHOTOS = 2;
+
+	/** ---- FILE CATEGORIES TYPES ---- */
+
+	// Email attachment category
+	const T_EMAIL_ATTACHMENT = 1;
+	// Device photos category
+	const T_DEVICE_PHOTOS = 2;
 	// Email attachments constant
-	const EMAIL_ATTACHMENT = 3;
+	const T_CONTRACT_SCANS = 3;
 	// Contract scans
-	const CONTRACT_SCANS = 4;
-	const IMAGE_THUMBNAILS = 5;
+	const T_CONTRACT = 4;
+	// Thumbnail category
+	const T_IMAGE_THUMBNAILS = 5;
+
+	private $valid_types = array
+	(
+		self::T_EMAIL_ATTACHMENT,
+		self::T_DEVICE_PHOTOS,
+		self::T_CONTRACT_SCANS, 
+		self::T_CONTRACT,
+		self::T_IMAGE_THUMBNAILS
+	);
+
+	private $enum_types = array
+	(
+		self::T_EMAIL_ATTACHMENT 	=> 'Email attachments',
+		self::T_DEVICE_PHOTOS		=> 'Device photos',
+		self::T_CONTRACT_SCANS		=> 'Contract scans',
+		self::T_CONTRACT			=> 'Contracts',
+		self::T_IMAGE_THUMBNAILS	=> 'Thumbnails'
+	);
+
+
+	/**
+	 * Returns enum type of file category
+	 * 
+	 * @param integer $type_id
+	 * 
+	 * @return string
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function get_enum_type($type_id = NULL)
+	{
+		if(!$type_id && $this)
+		{
+			$type_id = $this->type;
+		}
+
+		if(array_search($type_id, $this->valid_types) === False)
+		{
+			return '';
+		}
+
+		return __($this->enum_types[$type_id]);
+	}
+
+	/**
+	 * Gets all enum types
+	 */
+	public function get_all_enum_types()
+	{
+		return $this->enum_types;
+	}
+
+
+	/**
+	 * Gets file category id for given type
+	 * 
+	 * @param integer $type
+	 * 
+	 * @return null|integer
+	 */
+	public function get_category_id($type)
+	{
+		if(!in_array($type, $this->valid_types))
+		{
+			return NULL;
+		}
+
+		return $this->db->query(
+			'SELECT id 
+			FROM file_categories
+			WHERE type = ?',
+			array($type)
+		)->current()->id;
+	}
+
 
 	/**
 	 * Checks if member has permissions for viewing/editing file category
@@ -120,136 +200,136 @@ class File_category_Model extends ORM
 
 	/**
 	 * Creates functions needed to query hierarchical structure of categories
-	 */
-	private function create_functions()
-	{
-		//get subcategories
-		$this->db->query("DROP FUNCTION IF EXISTS get_subcategories;");
-		$this->db->query("
-			CREATE FUNCTION get_subcategories (cat_id INT) RETURNS TEXT CHARSET utf8
-			DETERMINISTIC
-			BEGIN
-				DECLARE result,queue,queue_children TEXT;
-				DECLARE queue_length,first_id INT;
+	  */
+	// private function create_functions()
+	// {
+	// 	//get subcategories
+	// 	$this->db->query("DROP FUNCTION IF EXISTS get_subcategories;");
+	// 	$this->db->query("
+	// 		CREATE FUNCTION get_subcategories (cat_id INT) RETURNS TEXT CHARSET utf8
+	// 		DETERMINISTIC
+	// 		BEGIN
+	// 			DECLARE result,queue,queue_children TEXT;
+	// 			DECLARE queue_length,first_id INT;
 
-				SET result = '';
-				SET queue = cat_id;
-				SET queue_length = 1;
+	// 			SET result = '';
+	// 			SET queue = cat_id;
+	// 			SET queue_length = 1;
 
-				WHILE queue_length > 0 DO
-					SET first_id = FORMAT(queue,0);
+	// 			WHILE queue_length > 0 DO
+	// 				SET first_id = FORMAT(queue,0);
 					
-					IF queue_length = 1 THEN
-						SET queue = '';
-					ELSE
-						SET queue = SUBSTR(queue, LOCATE(',',queue) + 1);
-					END IF;
+	// 				IF queue_length = 1 THEN
+	// 					SET queue = '';
+	// 				ELSE
+	// 					SET queue = SUBSTR(queue, LOCATE(',',queue) + 1);
+	// 				END IF;
 					
-					SET queue_length = queue_length - 1;
+	// 				SET queue_length = queue_length - 1;
 
-					SELECT IFNULL(fc_ids, '') INTO queue_children
-					FROM (
-							SELECT GROUP_CONCAT(id) AS fc_ids
-							FROM file_categories
-							WHERE file_category_id = first_id AND type = ?
-					) fc;
+	// 				SELECT IFNULL(fc_ids, '') INTO queue_children
+	// 				FROM (
+	// 						SELECT GROUP_CONCAT(id) AS fc_ids
+	// 						FROM file_categories
+	// 						WHERE file_category_id = first_id AND type = ?
+	// 				) fc;
 
-					IF LENGTH(queue_children) <> 0 THEN
-						IF LENGTH(result) = 0 THEN
-							SET result = queue_children;
-						ELSE
-							SET result = CONCAT(result,',',queue_children);
-						END IF;
+	// 				IF LENGTH(queue_children) <> 0 THEN
+	// 					IF LENGTH(result) = 0 THEN
+	// 						SET result = queue_children;
+	// 					ELSE
+	// 						SET result = CONCAT(result,',',queue_children);
+	// 					END IF;
 						
-						IF LENGTH(queue) = 0 THEN
-							SET queue = queue_children;
-						ELSE
-							SET queue = CONCAT(queue,',',queue_children);
-						END IF;
+	// 					IF LENGTH(queue) = 0 THEN
+	// 						SET queue = queue_children;
+	// 					ELSE
+	// 						SET queue = CONCAT(queue,',',queue_children);
+	// 					END IF;
 						
-						SET queue_length = queue_length + LENGTH(queue_children) - 
-											LENGTH(REPLACE(queue_children,',','')) + 1;
-					END IF;
-				END WHILE;
+	// 					SET queue_length = queue_length + LENGTH(queue_children) - 
+	// 										LENGTH(REPLACE(queue_children,',','')) + 1;
+	// 				END IF;
+	// 			END WHILE;
 
-				RETURN result;
-			END
-		", self::FILE);
+	// 			RETURN result;
+	// 		END
+	// 	", self::FILE);
 
-		//get files in category
-		$this->db->query("DROP FUNCTION IF EXISTS get_files_in_category;");
-		$this->db->query("
-			CREATE FUNCTION get_files_in_category (cat_id INT) RETURNS TEXT CHARSET utf8
-			DETERMINISTIC
-			BEGIN
-				DECLARE result,queue,queue_children,files TEXT;
-				DECLARE queue_length,first_id INT;
+	// 	//get files in category
+	// 	$this->db->query("DROP FUNCTION IF EXISTS get_files_in_category;");
+	// 	$this->db->query("
+	// 		CREATE FUNCTION get_files_in_category (cat_id INT) RETURNS TEXT CHARSET utf8
+	// 		DETERMINISTIC
+	// 		BEGIN
+	// 			DECLARE result,queue,queue_children,files TEXT;
+	// 			DECLARE queue_length,first_id INT;
 
-				SET result = '';
-				SET queue = cat_id;
-				SET queue_length = 1;
+	// 			SET result = '';
+	// 			SET queue = cat_id;
+	// 			SET queue_length = 1;
 
-				WHILE queue_length > 0 DO
-					SET first_id = FORMAT(queue,0);
+	// 			WHILE queue_length > 0 DO
+	// 				SET first_id = FORMAT(queue,0);
 					
-					IF queue_length = 1 THEN
-						SET queue = '';
-					ELSE
-						SET queue = SUBSTR(queue, LOCATE(',',queue) + 1);
-					END IF;
+	// 				IF queue_length = 1 THEN
+	// 					SET queue = '';
+	// 				ELSE
+	// 					SET queue = SUBSTR(queue, LOCATE(',',queue) + 1);
+	// 				END IF;
 					
-					SET queue_length = queue_length - 1;
+	// 				SET queue_length = queue_length - 1;
 
-					SELECT IFNULL(fc_ids, '') INTO queue_children
-					FROM (
-							SELECT GROUP_CONCAT(id) AS fc_ids
-							FROM file_categories
-							WHERE file_category_id = first_id AND type = ?
-					) fc;
+	// 				SELECT IFNULL(fc_ids, '') INTO queue_children
+	// 				FROM (
+	// 						SELECT GROUP_CONCAT(id) AS fc_ids
+	// 						FROM file_categories
+	// 						WHERE file_category_id = first_id AND type = ?
+	// 				) fc;
 
-					SELECT IFNULL(f_ids, '') INTO files
-					FROM (
-							SELECT GROUP_CONCAT(id) AS f_ids
-							FROM files
-							WHERE file_category_id = first_id
-					) f;
+	// 				SELECT IFNULL(f_ids, '') INTO files
+	// 				FROM (
+	// 						SELECT GROUP_CONCAT(id) AS f_ids
+	// 						FROM files
+	// 						WHERE file_category_id = first_id
+	// 				) f;
 
-					IF LENGTH(files) <> 0 THEN
-						IF LENGTH(result) = 0 THEN
-							SET result = files;
-						ELSE
-							SET result = CONCAT(result,',',files);
-						END IF;
-					END IF;
+	// 				IF LENGTH(files) <> 0 THEN
+	// 					IF LENGTH(result) = 0 THEN
+	// 						SET result = files;
+	// 					ELSE
+	// 						SET result = CONCAT(result,',',files);
+	// 					END IF;
+	// 				END IF;
 
-					IF LENGTH(queue_children) <> 0 THEN
-						IF LENGTH(queue) = 0 THEN
-							SET queue = queue_children;
-						ELSE
-							SET queue = CONCAT(queue,',',queue_children);
-						END IF;
+	// 				IF LENGTH(queue_children) <> 0 THEN
+	// 					IF LENGTH(queue) = 0 THEN
+	// 						SET queue = queue_children;
+	// 					ELSE
+	// 						SET queue = CONCAT(queue,',',queue_children);
+	// 					END IF;
 						
-						SET queue_length = queue_length + LENGTH(queue_children) - 
-											LENGTH(REPLACE(queue_children,',','')) + 1;
-					END IF;
-				END WHILE;
+	// 					SET queue_length = queue_length + LENGTH(queue_children) - 
+	// 										LENGTH(REPLACE(queue_children,',','')) + 1;
+	// 				END IF;
+	// 			END WHILE;
 
-				RETURN result;
-			END
-		", self::FILE);
-	}
+	// 			RETURN result;
+	// 		END
+	// 	", self::FILE);
+	// }
 
 	/**
 	 * Checks requirements for files and file categories
 	 */
-	private function check_requirements()
-	{
-		if (!$this->function_exists('get_subcategories') ||
-				!$this->function_exists('get_files_in_category'))
-		{
-			$this->create_functions();
-		}
-	}
+	// private function check_requirements()
+	// {
+	// 	if (!$this->function_exists('get_subcategories') ||
+	// 			!$this->function_exists('get_files_in_category'))
+	// 	{
+	// 		$this->create_functions();
+	// 	}
+	// }
 
 	/**
 	 * Returns all subcategories for given file category
@@ -260,7 +340,7 @@ class File_category_Model extends ORM
 	public function get_all_categories($order_by = 'id', $order_by_direction = 'asc')
 	{
 		return $this->db->query("
-				SELECT id, name
+				SELECT id
 				FROM file_categories 
 				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
 				");
@@ -384,21 +464,13 @@ class File_category_Model extends ORM
 	 * 						including email atachments etc.
 	 * @return integer
 	 */
-	public function count_all_categories($file_category_id = NULL, $hidden = false)
+	public function count_all_categories($file_category_id = NULL)
 	{
 		if (empty($file_category_id) && empty($this->id))
 		{
-			$where = '';
-
-			if (!$hidden)
-			{
-				$where = 'WHERE type = ' . self::FILE;
-			}
-
 			return $this->db->query("
 					SELECT COUNT(*) AS total
 					FROM file_categories
-					$where
 				")->current()->total;
 		}
 		else
@@ -433,27 +505,14 @@ class File_category_Model extends ORM
 	 * 						including email atachments etc.
 	 * @return integer
 	 */
-	public function count_all_files($file_category_id = NULL, $hidden = false)
+	public function count_all_files($file_category_id = NULL)
 	{
 		if (empty($file_category_id) && empty($this->id))
 		{
-			if (!$hidden)
-			{
-				return $this->db->query("
-							SELECT COUNT(*) AS total
-							FROM files f
-							LEFT JOIN file_categories fc
-							ON fc.id = f.file_category_id
-							WHERE fc.type = ? OR f.file_category_id IS NULL
-						", self::FILE)->current()->total;
-			}
-			else
-			{
-				return $this->db->query("
-							SELECT COUNT(*) AS total
-							FROM files
-						")->current()->total;
-			}
+			return $this->db->query("
+						SELECT COUNT(*) AS total
+						FROM files
+					")->current()->total;
 		}
 		else
 		{
@@ -462,20 +521,12 @@ class File_category_Model extends ORM
 				$file_category_id = $this->id;
 			}
 
-			$this->check_requirements();
-
-			$file_ids = $this->db->query("
-							SELECT get_files_in_category(?) AS ids
-						", $file_category_id)->current()->ids;
-
-			if (empty($file_ids))
-			{
-				return 0;
-			}
-			else
-			{
-				return substr_count($file_ids, ',') + 1;
-			}
+			return $this->db->query("
+				SELECT COUNT(*) as count
+				FROM files f
+				JOIN file_categories fc ON fc.id = f.file_category_id
+				WHERE fc.id = ? 
+						", $file_category_id)->current()->count;
 		}
 	}
 
@@ -543,7 +594,7 @@ class File_category_Model extends ORM
 	 * @param integer $file_category_id
 	 * @return Mysql_Result|false
 	 */
-	public function get_permissions($file_category_id, $order_by = 'id', $order_by_direction = 'asc')
+	public function get_permissions($file_category_id = NULL, $order_by = 'id', $order_by_direction = 'asc')
 	{
 		if (empty($file_category_id) && empty($this->id))
 		{
@@ -634,49 +685,6 @@ class File_category_Model extends ORM
 
 		return $return_arr;
 	}
-
-	/**
-	 * Returns id of email attachments file category
-	 * 
-	 * @return integer
-	 */
-	public function get_email_attachments_category_id()
-	{
-		return $this->db->query("
-					SELECT id
-					FROM file_categories fc
-					WHERE type = ?
-				", self::EMAIL_ATTACHMENT)->current()->id;
-	}
-
-	/**
-	 * Returns id of device photos file category
-	 * 
-	 * @return integer
-	 */
-	public function get_device_photos_category_id()
-	{
-		return $this->db->query("
-					SELECT id
-					FROM file_categories fc
-					WHERE type = ?
-				", self::DEVICE_PHOTOS)->current()->id;
-	}
-
-	/**
-	 * Returns id of contract scans file category
-	 * 
-	 * @return integer
-	 */
-	public function get_contract_scans_category_id()
-	{
-		return $this->db->query("
-					SELECT id
-					FROM file_categories fc
-					WHERE type = ?
-				", self::CONTRACT_SCANS)->current()->id;
-	}
-
 }
 
 ?>

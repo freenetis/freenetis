@@ -60,21 +60,12 @@ class File_categories_permission_Model extends ORM
 					", $file_id);
 		}
 
-		/**
-		 * Returns file permissions
-		 * 
-		 * @param integer $file_id
-		 * 
-		 * @author Filip Miskarik
-		 * 
-		 * @return Mysql_Result|boolean
-		 */
-		public function is_permission_given($aro_group_id, $file_category_id) {
+		public function is_permission_given($aro_group_id) {
 				$perm_count = $this->db->query("
 						SELECT fcp.id 
 						FROM file_categories_permissions fcp
-						WHERE fcp.aro_group_id = ? AND fcp.file_category_id = ?
-				",$aro_group_id, $file_category_id)->count();
+						WHERE fcp.aro_group_id = ?
+				",$aro_group_id)->count();
 				
 				if($perm_count == 0)
 				{

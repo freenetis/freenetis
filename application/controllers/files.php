@@ -25,16 +25,12 @@ class Files_Controller extends Controller
 	 * inner constants for file permissions
 	 */
 
-	const
-			PERMISSION_NONE = 1;
-	const
-			PERMISSION_VIEW = 2;
-	const
-			PERMISSION_EDIT = 3;
+	const PERMISSION_NONE = 1;
+	const PERMISSION_VIEW = 2;
+	const PERMISSION_EDIT = 3;
 
 	// property used as second argument for validator
-	private
-			$file_id = false;
+	private $file_id = false;
 
 	/**
 	 * Index redirects to files show all
@@ -170,22 +166,38 @@ class Files_Controller extends Controller
 	}
 	
 	/**
+	 * Gets file to view list
 	 * 
 	 * @param type $file_id
 	 * 
 	 */
-	public function get($file_id = NULL)
+	public function get($thumbnail_id)
 	{
-		if (!$file_id || !is_numeric($file_id))
+		if (!$thumbnail_id || !is_numeric($thumbnail_id))
 		{
 			Controller::error(PARAMETER);
 		}
 
-		$file = new File_Model($file_id);
+		$thumbnail = new File_Model($thumbnail_id);
 
-		if (!$file->id)
+		$file = ORM::factory('file')
+			->where('file_id', $thumbnail_id)
+			->find(); 
+
+		if (!$file->id && !$thumbnail->id)
 		{
 			Controller::error(RECORD);
+		}
+
+		if(!$file->id)
+		{
+			$file = $thumbnail;
+		}
+
+		// If not exists thumbnail, use original picture
+		if(!$thumbnail->id)
+		{
+			$thumbnail = $file;
 		}
 
 		// access rights
@@ -195,10 +207,10 @@ class Files_Controller extends Controller
 			Controller::Error(ACCESS);
 		}
 
-		//get file data
-		if (file_exists(Config::get('files_basepath') . $file->path))
+		// get file data
+		if (file_exists(Config::get('files_basepath') . $thumbnail->path))
 		{
-			$data = file_get_contents(Config::get('files_basepath') . $file->path);
+			$data = file_get_contents(Config::get('files_basepath') . $thumbnail->path);
 		}
 		else
 		{
@@ -206,12 +218,12 @@ class Files_Controller extends Controller
 			url::redirect('files/show_all');
 		}
 
-		//set headers
-		header('Content-Type: ' . $file->mime);
-		header('Content-Length: ' . $file->size);
+		// set headers
+		header('Content-Type: ' . $thumbnail->mime);
+		header('Content-Length: ' . $thumbnail->size);
 		header('Connection: close');
 
-		//send file data
+		// send file data
 		echo $data;
 	}
 
@@ -552,27 +564,27 @@ class Files_Controller extends Controller
 		$file_model = new File_Model();
 		$file_category_model = new File_category_Model();
 
+		$user_id = $this->session->get('user_id');
+
+		// File categories
+		$file_categories = array_map('__', $file_category_model->get_all_enum_types());
 		$filter_form = new Filter_form('f');
+
 		$filter_form->add('name')
 				->callback('json/files_name');
+
 		$filter_form->add('file_category_id')
 				->type('select')
-				->values(
-						array_unique(
-								$file_category_model->select_list('id', 'name')
-						)
-				)
+				->values($file_categories)
 				->label('Category name');
 
 		$filter_form->add('mime')
 				->type('select')
-				->values(
-						array_unique(
-								$file_model->select_list('id', 'mime')
-						)
+				->values(array_unique($file_model->select_list('id', 'mime'))
 		);
 
-		$total_files = $file_model->count_all_files($_SESSION['user_id'], $filter_form->as_sql());
+		// Get files count
+		$total_files = $file_model->count_all_files($user_id, $filter_form->as_sql());
 
 		if (is_numeric($this->input->post('record_per_page')))
 		{
@@ -584,12 +596,9 @@ class Files_Controller extends Controller
 			$sql_offset = 0;
 		}
 
-		$files = $file_model->get_all_files($sql_offset, $limit_results, $order_by, $order_by_direction, $_SESSION['user_id'], $filter_form->as_sql());
-
-
 		$allowed_order_type = array
-			(
-			'id', 'size', 'name', 'mime'
+		(
+			'id', 'size', 'name', 'mime', 'type', 'file_target'
 		);
 
 		// order by check
@@ -598,7 +607,8 @@ class Files_Controller extends Controller
 			$order_by = 'id';
 		}
 
-
+		// Get all files, but hide thumbnails
+		$files = $file_model->get_all_files($sql_offset, $limit_results, $order_by, $order_by_direction, $user_id, $filter_form->as_sql());
 
 		$path = Config::get('lang') . '/files/show_all/' . $limit_results . '/'
 				. $order_by . '/' . $order_by_direction . '/' . $page_word . '/'
@@ -606,7 +616,7 @@ class Files_Controller extends Controller
 
 		// create files grid
 		$grid = new Grid('files', '', array
-			(
+		(
 			'current' => $limit_results,
 			'selector_increace' => 40,
 			'selector_min' => 40,
@@ -628,13 +638,18 @@ class Files_Controller extends Controller
 
 		$grid->order_field('mime');
 
-		$grid->order_field('category_name');
+		$grid->order_callback_field('file_category_id')
+				->label('File category')
+				->callback('callback::file_category');
+
+		$grid->order_field('file_target')
+				->label('Assignment');
 
 		$grid->order_callback_field('size')
 				->callback('callback::filesize_field');
 
 		$grid->order_callback_field('hash')
-				->label('sha-1 hash')
+				->label('Hash')
 				->callback('callback::hash_field');
 
 		// actions
@@ -657,7 +672,6 @@ class Files_Controller extends Controller
 					->icon_action('delete')
 					->url('files/delete');
 		}
-
 
 		$grid->datasource($files);
 
@@ -772,6 +786,14 @@ class Files_Controller extends Controller
 
 		$permissions = $file->get_permissions($file_id, $order_by, $order_by_direction);
 
+		$translated_permissions = array();
+
+		foreach($permissions as $p)
+		{
+			$p->name = __($p->name);
+			$translated_permissions[] = $p;
+		}
+
 		if (!Files_Controller::file_acl_check_edit($file_id))
 		{
 			Controller::error(ACCESS);
@@ -800,6 +822,7 @@ class Files_Controller extends Controller
 		$grid->order_field('name');
 
 		$grid->order_callback_field('edit')
+				->label('Edit rights')
 				->callback('callback::permission_edit');
 
 		$actions = $grid->grouped_action_field();
@@ -816,7 +839,7 @@ class Files_Controller extends Controller
 				->class('delete_link')
 				->url('files/delete_permission');
 
-		$grid->datasource($permissions);
+		$grid->datasource($translated_permissions);
 
 		$breadcrumbs = breadcrumbs::add()
 				->link('files/show_all', 'Files')
@@ -843,18 +866,27 @@ class Files_Controller extends Controller
 	public function edit_property_of_permission($permission_id)
 	{
 		$permission_model = new Files_Permission_Model($permission_id);
+
+		// input validity check
+		if(!$permission_model->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
 		$form = new Forge('files/edit_property_of_permission/' . $permission_id . 'noredirect=0');
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Enable or disable editing');
+		$form->group('Access rights');
 
 		$form->dropdown('edit')
 				->selected($permission_model->edit)
-				->options(array(
+				->options(array
+				(
 					'0' => __('deny'),
 					'1' => __('enable')
-		));
+				))
+				->label('Edit rights');
 
 		$form->submit('save');
 
@@ -875,18 +907,17 @@ class Files_Controller extends Controller
 			}
 			catch (Exception $ex)
 			{
-				return;
+				status::error('Error occured during editing permission.');
 			}
-
 
 			url::redirect('files/show_permissions/' . $permission_model->file_id);
 		}
 
 		$view = new View('main');
-		$view->title = __('Edit property edit of permission');
+		$view->title = __('Edit file access rights');
 		$view->content = new View('form');
 		$view->content->permission_id = $permission_id;
-		$view->content->headline = __('Editing of edit property of permission');
+		$view->content->headline = __('Edit file access rights');
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}
@@ -905,18 +936,13 @@ class Files_Controller extends Controller
 		$file_id = $permission_model->file_id;
 		try
 		{
-			$permission_model->transaction_start();
-
 			$permission_model->delete_throwable();
-
-			$permission_model->transaction_commit();
 
 			status::success('Permission has been successfully deleted');
 		}
 		catch (Exception $ex)
 		{
-			$permission_model->transaction_rollback();
-			return;
+			status::error('Cannot delete permission.');
 		}
 
 		url::redirect('files/show_permissions/' . $file_id);
@@ -932,25 +958,34 @@ class Files_Controller extends Controller
 	{
 		$file_model = new File_Model($file_id);
 
-		$aro_groups = Aro_group_Model::get_groups();
+		if(!$file_model->id)
+		{
+			status::error('File doesn\'t exist.');
+			$this->redirect('files/show_all');
+		}
 
+		$aro_groups = array_map("__", Aro_group_Model::get_groups());
 		$permission_model = new Files_Permission_Model();
 
+		// Form
 		$form = new Forge('files/add_permission/' . $file_model->id . 'noredirect=0');
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Enable or disable editing');
+		$form->group('Access rights');
 
 		$form->dropdown('name')
+				->label("Group")
 				->options($aro_groups);
 
 		$form->dropdown('edit-property')
 				->selected($permission_model->edit)
-				->options(array(
+				->options(array
+				(
 					'0' => __('deny'),
 					'1' => __('Enable')
-		));
+				))
+				->label('Edit rights');
 
 		$form->submit('Insert');
 
@@ -964,9 +999,9 @@ class Files_Controller extends Controller
 
 				$permission_model = new Files_Permission_Model();
 
-				if ($permission_model->is_permission_given($form_data['name']))
+				if ($permission_model->is_permission_given($form_data['name'], $file_model->id))
 				{
-					status::error('Permission for this group is already given');
+					status::error('Permission for this group is already given.');
 					url::redirect('files/show_permissions/' . $file_id);
 				}
 
@@ -985,9 +1020,9 @@ class Files_Controller extends Controller
 			catch (Exception $ex)
 			{
 				$file_model->transaction_rollback();
-				echo $ex;
-				return;
+				status::error('Error occured during adding file permission.');
 			}
+
 			url::redirect('files/show_permissions/' . $file_id);
 		}
 
@@ -998,10 +1033,10 @@ class Files_Controller extends Controller
 				->text('Add');
 
 		$view = new View('main');
-		$view->title = __('Add new permission for file');
+		$view->title = __('Add access rights');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
-		$view->content->headline = __('Add new permission for file');
+		$view->content->headline = __('Add access rights');
 		$view->content->form = $form->html();
 		$view->render(TRUE);
 	}

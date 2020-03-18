@@ -24,6 +24,7 @@ $upgrade_sql['1.2.0~alpha12'] = array
 		`id` int(11) NOT NULL,
 		`name` varchar(255) COLLATE utf8_czech_ci NOT NULL,
 		`comment` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+		`file_id` int(11) DEFAULT NULL,
 		`mime` varchar(50) COLLATE utf8_czech_ci NOT NULL,
 		`size` bigint(20) NOT NULL,
 		`hash` binary(20) NOT NULL,
@@ -120,26 +121,20 @@ $upgrade_sql['1.2.0~alpha12'] = array
 	"ALTER TABLE `address_points_files`
 		ADD CONSTRAINT `address_points_files_ibfk_1` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`) ON DELETE CASCADE,
 		ADD CONSTRAINT `address_points_files_ibfk_2` FOREIGN KEY (`file_id`) REFERENCES `files` (`id`) ON DELETE CASCADE;",
-	
-	"INSERT INTO file_categories VALUES	(1, 'email attachments', 1, NULL, '2019-11-13 17:07:33', NULL, NULL),
-														(2, 'device photos', 2, NULL, '2019-11-13 17:14:06', NULL, NULL),
-														(3, 'contracts scan', 3, NULL, '2019-11-13 17:14:31', NULL, '2019-11-26 15:00:36'),
-														(4, 'smlouvy', 4, NULL, '2019-11-13 17:14:54', 146, '2019-12-02 09:39:31')",
+
+	"ALTER TABLE `files` ADD FOREIGN KEY (`file_id`) REFERENCES `files`(`id`) ON DELETE RESTRICT ON UPDATE RESTRICT;",
+
+	"INSERT INTO file_categories VALUES	(1, 'email attachments', 1, NULL, DEFAULT, NULL, NULL),
+														(2, 'device photos', 2, NULL, DEFAULT, NULL, NULL),
+														(3, 'contracts scan', 3, NULL, DEFAULT, NULL, NULL),
+														(4, 'contracts', 4, NULL, DEFAULT, NULL, NULL)",
 	
 	"INSERT INTO file_categories_permissions (file_category_id, aro_group_id, edit) VALUES (1,32,1),(2,32,1),(3,32,1),(4,32,1)",
 	
-	"ALTER TABLE `address_points_files` ADD `file_thumbnail_id` INT(11) NOT NULL AFTER `file_id`;",
-	
-	"INSERT INTO `file_categories` (`id`, `name`, `type`, `file_category_id`, `created`, `creator_id`, `edited`) VALUES (5, 'image thumbnails', '5', NULL, CURRENT_TIMESTAMP, '4466', NULL);",
+	"INSERT INTO `file_categories` (`id`, `name`, `type`, `file_category_id`, `created`, `creator_id`, `edited`) VALUES (5, 'image thumbnails', '5', NULL, CURRENT_TIMESTAMP, NULL, NULL);",
 
-	"ALTER TABLE `freenetis`.`address_points_files` ADD INDEX `file_thumbnail_id` (`file_thumbnail_id`);",
-	
-	"ALTER TABLE `address_points_files` ADD FOREIGN KEY (`file_thumbnail_id`) REFERENCES `files`(`id`) ON DELETE CASCADE ON UPDATE RESTRICT;",
-	
 	"INSERT INTO `file_categories_permissions` (`id`, `file_category_id`, `aro_group_id`, `edit`) VALUES (NULL, '5', '32', '');",
 	
 	"UPDATE `file_categories_permissions` SET `edit` = '1' WHERE `file_categories_permissions`.`id` = 5;",
-	
-	"ALTER TABLE `address_points_files` CHANGE `file_thumbnail_id` `file_thumbnail_id` INT(11) NULL DEFAULT NULL;",
 	
 ); // end of $upgrade_sql['1.2.0~alpha12']

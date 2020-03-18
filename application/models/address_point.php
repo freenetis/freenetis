@@ -34,8 +34,10 @@ class Address_point_Model extends ORM
 	protected $belongs_to = array('town', 'street', 'country', 'files');
 	protected $has_and_belongs_to_many = array
 	(
-		'address_points_files' => 'files'
+		'address_points_files' => 'files',
+		'address_points_contacts'	=> 'contacts',
 	);
+	
 	
 	/**
 	 * @author Ondrej Fibich
@@ -587,7 +589,7 @@ class Address_point_Model extends ORM
 	/**
 	 * 
 	 * @param type $address_points_id
-	 * @return MySQL result
+	 * @return MySQL_result
 	 * 
 	 * @author Filip Miskarik
 	 */
@@ -595,21 +597,10 @@ class Address_point_Model extends ORM
 	{
 		return $this->db->query("
 				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id   
-				FROM address_points ap
-				JOIN address_points_files apf ON apf.address_point_id = ap.id
+				FROM address_points_files apf
 				JOIN files f ON apf.file_id = f.id
-				JOIN files t ON apf.file_thumbnail_id = t.id
+				LEFT JOIN files t ON f.file_id = t.id
 				WHERE apf.address_point_id = ?
 				", $address_points_id);
-	}
-
-	public function add_thumbnail_id($address_point_id, $file_id, $file_thumbnail_id)
-	{
-		return $this->db->query(
-						'
-					UPDATE address_points_files SET file_thumbnail_id = ?
-					WHERE address_point_id = ? AND file_id = ?
-				', $file_thumbnail_id, $address_point_id, $file_id
-		);
 	}
 }

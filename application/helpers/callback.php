@@ -138,6 +138,37 @@ class callback
 	}
 	
 	/**
+	* Callback field for filesize
+	*
+	* @author Jan Dubina
+	* @param object $item
+	* @param string $name
+	*/
+	public static function filesize_field($item, $name)
+	{
+		echo network::size2($item->$name);
+	}
+
+	public static function file_category($item, $name)
+	{
+		$file_cat_model = new File_category_model();
+
+		echo $file_cat_model->get_enum_type($item->$name);
+	}
+	
+	/**
+	* Callback field for hash
+	*
+	* @author Jan Dubina
+	* @param object $item
+	* @param string $name
+	*/
+	public static function hash_field($item, $name)
+	{
+		echo bin2hex($item->$name);
+	}
+
+	/**
 	 * Callback for display GPS
 	 * 
 	 * @author Ondřej Fibich
@@ -3191,5 +3222,17 @@ class callback
 	{
 		$users_contacts_model = new Users_contacts_Model();
 		return $comment = $users_contacts_model->get_comment($user_id, $contact_id);
+	}
+
+	public static function permission_edit($edit)
+	{
+		if($edit->edit == '1')
+		{
+			echo __('Enabled');
+		}
+		else if ($edit->edit == '0')
+		{
+			echo __('denied');
+		}
 	}
 }

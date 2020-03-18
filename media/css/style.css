@@ -394,7 +394,7 @@ a:hover {
 	padding-bottom:10px;
 	padding-left: 15px;
 }
-#menu li.favourites, li.account, #menu li.transfer, #menu li.users, #menu li.approval, #menu li.ticket, #menu li.networks,  #menu li.administration, #menu li.redirection, #menu li.backup, #menu li.help {
+#menu li.favourites, li.account, li.files, #menu li.transfer, #menu li.users, #menu li.approval, #menu li.ticket, #menu li.networks,  #menu li.administration, #menu li.redirection, #menu li.backup, #menu li.help {
 	padding-left:30px;
 	padding-top:10px;
 	list-style-type:none;
@@ -402,7 +402,9 @@ a:hover {
 	border:1px #ebebeb solid;
 	margin-bottom:10px;
 }
-
+#menu li.files{
+	background: #FFFFFF url(../images/menu/files.png) 5px 5px no-repeat;
+}
 #menu li.favourites {
 	background: #FFFFFF url(../images/menu/favourites.png) 5px 5px no-repeat;
 }

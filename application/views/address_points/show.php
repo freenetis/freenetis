@@ -170,7 +170,7 @@ echo html::anchor('address_points_contacts/add/' . $address_point->id, __('Add c
 			?>
 		</td>
 		<?php else: ?>
-		<th><?php echo  $contact_types[$i] ?></th>
+		<th><?php echo  $contact->type_name ?></th>
 		<td><?php echo  $contact->value;
 				callback::contact_comment_ap($address_point, $contact);?></td>
 		<td class="contact-item"> 

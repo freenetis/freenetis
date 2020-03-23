@@ -49,6 +49,11 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
 			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
 			var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
+			
+			// Get planned time
+			var d = new Date();
+			var min = d.getMinutes() > 30;
+			var planned_date = min ? (d.getHours()+1) + ":00" : d.getHours() + ":30";
 
 			if(id == 0)
 			{
@@ -59,9 +64,19 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 					$('.estimated_time').hide();
 					$('.duration').hide();
 			}
-			else if(id == STATUS_NEW || id == STATUS_IN_PROGRESS)
+			else if(id == STATUS_NEW)
 			{
 					$('.planned_date\\[\\]').hide();
+					$('.done_date\\[\\]').hide();
+					$('.upper_limit_date').show();
+					$('.priority').show();
+					$('.duration').show();
+			}
+			else if(id == STATUS_IN_PROGRESS)
+			{
+					$('.planned_date\\[\\]').show();
+					//Change planned time to current
+					$('.planned_date\\[\\]').children()[2].value = date('H:i');
 					$('.done_date\\[\\]').hide();
 					$('.upper_limit_date').show();
 					$('.priority').show();
@@ -70,6 +85,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			else if(id == STATUS_PLANNED)
 			{
 					$('.planned_date\\[\\]').show();
+					//Change planned time to current
+					$('.planned_date\\[\\]').children()[2].value = planned_date;
 					$('.done_date\\[\\]').hide();
 					$('.upper_limit_date').show();
 					$('.priority').show();
@@ -86,6 +103,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			else
 			{
 					$('.planned_date\\[\\]').show();
+					//Change planned time to current
+					$('.planned_date\\[\\]').children()[2].value = planned_date;
 					$('.done_date\\[\\]').show();
 					$('.upper_limit_date').show();
 					$('.priority').show();

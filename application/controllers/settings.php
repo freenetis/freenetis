@@ -252,6 +252,11 @@ class Settings_Controller extends Controller
 		if (self::isModuleEnabled('monitoring') &&
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
 			$this->sections['monitoring'] 	= __('Monitoring');
+		
+		// is ticket system enabled
+		if (self::isModuleEnabled('ticket_system')) #&&
+			#$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
+			$this->sections['ticket_system'] 	= __('Ticket system');
 
 		// is vtiger integration enabled
 		if (self::isModuleEnabled('vtiger') &&
@@ -1953,6 +1958,88 @@ class Settings_Controller extends Controller
 		$view->content->description = $description;
 		$view->content->link_back = $this->links;
 		$view->content->additional_info = $aditional_info;
+		$view->render(TRUE);
+	}
+	/**
+	 * Ticket system settings
+	 */
+	public function ticket_system()
+	{
+		// access control
+//		if (!module::e('ticket_system') || 
+//			!$this->acl_check_edit(get_class($this), 'sms_settings'))
+//		{
+//			Controller::error(ACCESS);
+//		}
+		
+		// enabled SMS?
+//		if (!Sms::enabled())
+//		{
+//			$view = new View('main');
+//			$view->title = __('Settings') . ' - ' . __('SMS');
+//			$view->content = new View('settings/main');
+//			$view->content->current = 'sms';
+//			$view->content->content = new View('sms/not_enabled');
+//			$view->content->headline = __('Error - SMS not enabled');
+//			$view->render(TRUE);
+//			exit;
+//		}
+
+		
+		// creating of new forge
+		$this->form = new Forge('settings/ticket_system');
+
+		$this->form->group('Google API settings');
+		
+		$this->form->input('auth_token')
+				->label('Authorization token');
+		
+		$this->form->input('calendar_id')
+				->label('Calendar ID')
+				->value(Settings::get('google_calendar_id'))
+				->rules('required');
+		
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+			
+			$auth_code = $form_data['auth_token'];
+			
+			try
+			{
+				if(!empty($auth_code))
+				{
+					// Save auth code
+					$google_api = new Google_API(True);
+					$google_api->save_auth_code($auth_code);
+				}
+				else
+				{
+					status::warning('Authorization token was not saved.');
+				}
+				Settings::set('google_calendar_id', $form_data['calendar_id']);
+				
+				status::success('Saved.');
+			} 
+			catch (Exception $ex) 
+			{
+				status::error('Error during saving authorization token.', $ex);
+			}
+			
+			url::redirect('settings/ticket_system');
+		}
+
+		// create view for this template
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('Ticket system');
+		$view->content = new View('settings/main');
+		$view->content->current = 'ticket_system';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('Ticket system');
+		$view->content->link_back = $this->links;
 		$view->render(TRUE);
 	}
 

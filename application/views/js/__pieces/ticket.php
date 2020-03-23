@@ -12,14 +12,14 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	$('#member_id').change(function (){
 		var val = $(this).val();
                 
-                if(val == 0)
-                {       
-                        return;
-                }
-                
-                var param = {id: val};
-                
-                $.getJSON('<?php echo url_lang::base() ?>/json/get_member_detail/', param, function (data)
+		if(val == 0)
+		{       
+				return;
+		}
+		
+		var param = {id: val};
+		
+		$.getJSON('<?php echo url_lang::base() ?>/json/get_member_detail/', param, function (data)
 		{
 			$('#name').val(data.name);
 			$('#town_id').val(data.town_id);

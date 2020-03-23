@@ -7,3 +7,4 @@
 /docker-compose.yml
 /get-docker.sh
 /DockerFile
+/*.sql

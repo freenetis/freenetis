@@ -596,7 +596,9 @@ class Ticket_system_Controller extends Controller
 			{
 				$end = strtotime("+$duration hour", $start);
 			}
-			
+
+			$comment = htmlspecialchars(json_encode($row->comment));
+
 			$events[] = array
 			(
 				'id' => $row->id,
@@ -614,7 +616,7 @@ class Ticket_system_Controller extends Controller
 				'droppable' => true,
 				'backgroundColor'	=> !($row->state == Ticket_Model::STATE_DONE) ? $events_colors[$color_index] : '#7bfa58', // Green if DONE
 				'textColor'	=> '#fff',
-				'description'	=> $row->comment != '' ? $row->comment : __('No comment') . '...',
+				'description'	=> $row->comment != '' ? $comment : __('No comment') . '...',
 				'phone'	=> $row->phone,
 				'extendedProps' => array
 				(
@@ -626,12 +628,14 @@ class Ticket_system_Controller extends Controller
 		// Prepare new events list
 		foreach($data_new as $new_ticket)
 		{
+			$comment = htmlspecialchars($new_ticket->comment);
+
 			$new_events[] = array
 			(
 				'id' => $new_ticket->id,
 				'title' => $new_ticket->name,
 				'type' => Ticket_Model::get_ticket_type($new_ticket->type),
-				'description' => "<i>" . ($new_ticket->comment != '' ? $new_ticket->comment : __('No comment') . '...') . "</i>", 
+				'description' => "<i>" . ($new_ticket->comment != '' ? $comment : __('No comment') . '...') . "</i>", 
 				'state' => '<b>' . __('State') . "</b>: " . __(Ticket_model::get_ticket_state($new_ticket->state)),
 				'priority' => '<b>' . __('Priority') . "</b>: " . __($ticket_model->get_ticket_priority($new_ticket->priority)),
 				'url'	=> url::base() . 'ticket_system/show/' . $new_ticket->id,

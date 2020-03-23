@@ -426,17 +426,9 @@ class Address_points_Controller extends Controller
 		}
 		
 		$contact_model = new Contact_Model();
-		$enum_type_model = new Enum_type_Model();
 
 		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
 		
-		$contact_types = '';
-		
-		foreach ($contacts as $i => $contact)
-		{
-			$contact_types[$i] = $enum_type_model->get_value($contact->type);
-		}
-	
 		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
 
@@ -477,7 +469,6 @@ class Address_points_Controller extends Controller
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
         $view->content->lang = Config::get('lang');
 		$view->content->contacts = $contacts;
-		$view->content->contact_types = $contact_types;
 		$view->render(TRUE);
 	}
 	

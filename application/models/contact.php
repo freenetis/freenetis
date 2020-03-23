@@ -203,9 +203,10 @@ class Contact_Model extends ORM
 	}
 	
 	/**
+	 * Returns contacts of address point with specified ID and optional type
 	 * 
-	 * @param type $ap_id
-	 * @return type
+	 * @param int $ap_id
+	 * @return Mysql_Result
 	 * 
 	 * @author Filip Miskarik
 	 */	
@@ -213,15 +214,19 @@ class Contact_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
-			CONCAT(n.country_code, c.value)) AS value, c.verify,
-			apc.address_point_id, apc.comment
+				CONCAT(n.country_code, c.value)) AS value, c.verify,
+				apc.address_point_id, apc.comment,
+				IFNULL(f.translated_term, e.value) AS type_name
 			FROM contacts c
 			LEFT JOIN address_points_contacts apc ON apc.contact_id = c.id
 			LEFT JOIN contacts_countries o ON o.contact_id = c.id
 			LEFT JOIN countries n ON n.id = o.country_id
-			WHERE apc.address_point_id = $ap_id" . ($type ? " AND c.type = $type" : "") . "
+			LEFT JOIN enum_types e ON c.type = e.id
+			LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
+			WHERE apc.address_point_id = ?"
+				. ($type ? " AND c.type = " . intval($type) : "") . "
 			ORDER BY c.type, c.value
-		");
+		", Config::get('lang'), $ap_id);
 	}
 
 	/**

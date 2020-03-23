@@ -5,3 +5,5 @@
 /tests/config.ini
 /nbproject/private/
 /docker-compose.yml
+/get-docker.sh
+/DockerFile

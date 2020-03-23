@@ -947,6 +947,11 @@ class Controller extends Controller_Core
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
+			
+			// Ticket calendar
+			$menu->addItem(
+				'ticket_system/show_calendar/',
+				__('Calendar'), 'ticket');
 		}
 		
 		/**************************     FINANCES      *****************/

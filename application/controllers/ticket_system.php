@@ -58,6 +58,9 @@ class Ticket_system_Controller extends Controller
 		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
 
 		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+		
+		$user_model = new User_Model();
+		$technicians = $user_model->select_list_to_ticket();
 
 		// Filter form
 		$filter_form = new Filter_form('t');
@@ -85,6 +88,11 @@ class Ticket_system_Controller extends Controller
 		$filter_form->add('member_name')
 				->label('Member')
 				->callback('json/member_name');
+		
+		$filter_form->add('technician_id')
+				->label('Technician')
+				->type('select')
+				->values($technicians);
 
 		$filter_form->add('address_point')
 				->label('Address point');
@@ -127,7 +135,7 @@ class Ticket_system_Controller extends Controller
 		$path = Config::get('lang') . '/ticket_system/show_all/' . $limit_results . '/'
 				. $order_by . '/' . $order_by_direction . '/' . $page_word . '/'
 				. $page;
-
+		
 		// create grid to view all tickets
 		$grid = new Grid('ticket_system', null, array
 		(
@@ -153,6 +161,11 @@ class Ticket_system_Controller extends Controller
 				'title' => __('Add new ticket'),
 			));
 		}
+
+		$grid->add_new_button('ticket_system/show_calendar', 'Show calendar', array
+		(
+			'title' => __('Add new ticket'),
+		));
 
 		$grid->order_field('id')
 				->label('ID');
@@ -450,6 +463,195 @@ class Ticket_system_Controller extends Controller
 		$view->render(TRUE);
 	}
 
+	/**
+	 * Shows planned tickets in calendar form
+	 * using REST API google calendar and sync with it
+	 */
+	public function show_calendar()
+	{
+		// access rights check
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$can_edit = $this->acl_check_edit('Ticket_system_Controller', 'ticket');
+		
+		$ticket_model = new Ticket_Model();
+
+		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
+
+		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+		
+		/* Get users
+		 * (not only) For speed improvement are loaded only users
+		 * with access rights
+		 */
+		$user_model = new User_Model();
+		$technicians = $user_model->select_list_to_ticket();
+
+		// Filter form
+		$filter_form = new Filter_form('t');
+
+		$filter_form->add('type')
+				->label('Type')
+				->type('select')
+				->values(ORM::factory('Enum_type')
+				->get_values(Enum_type_model::TICKET_TYPE_ID));
+
+		$filter_form->add('state')
+				->type('select')
+				->values($all_states);
+
+		$filter_form->add('priority')
+				->type('select')
+				->values($all_priorities);
+
+		$filter_form->add('id')
+				->type('number');
+
+		$filter_form->add('comment')
+				->type('text');
+
+		$filter_form->add('member_name')
+				->label('Member')
+				->callback('json/member_name');
+		
+		$filter_form->add('technician_id')
+				->label('Technician')
+				->type('select')
+				->values($technicians);
+
+		$filter_form->add('address_point')
+				->label('Address point');
+
+		$filter_form->add('filter_create_date')
+				->type('date')
+				->label('Created');
+
+		$filter_form->add('filter_planned_date')
+				->type('date')
+				->label('Planned for');
+
+		$filter_form->add('upper_limit_date')
+				->type('date')
+				->label('Finish by');
+
+		$filter_form->add('filter_done_date')
+				->type('date')
+				->label('Done');
+		
+		// Get data
+		$data = $ticket_model->get_all_tickets(NULL, 0, 'id', 'asc', $filter_form->as_sql())->as_array();
+		// ALL new events
+		$data_new = $ticket_model->get_new_tickets($filter_form->as_sql());
+
+		$enum_type_model = new Enum_type_Model();
+		
+		// Set default events colors - 
+		$events_colors = array
+		(
+			"#ff5a7e", // Red
+			"#589cfa", // Blue
+			"#84c3fa", // Light blue
+			"#fa9958", // Orange
+			"#fce942", // Yellow
+			"#8f52ff", // Purple
+			"#dbdbdb", // Grey
+		);
+		
+		$events = array();
+		$new_events = array();
+		$enum_events = array_keys($enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID));
+		
+		foreach($data as $row)
+		{	
+			// Distinguish event by colors	
+			$color_index = array_keys($enum_events, $row->type)[0] % count($events_colors);
+			
+			$start = $end = '';
+			$duration = !empty($row->duration) && $row->duration != 0 ?
+					intval($row->duration) : 2;
+			
+			if(!empty($row->planned_date))
+			{
+				$start = strtotime($row->planned_date);
+			}
+			else if(!empty($row->done_date))
+			{
+				$start = strtotime("-$duration hour", strtotime($data[0]->done_date));
+			}
+			else
+			{
+				continue;
+			}
+
+			$start = $start - ($start % 900); // Rounding to quarter hours
+			
+			if(!empty($row->done_date))
+			{
+				$end = strtotime($row->done_date);
+			}
+			else
+			{
+				$end = strtotime("+$duration hour", $start);
+			}
+			
+			$events[] = array
+			(
+				'id' => $row->id,
+				'type'	=> Ticket_Model::get_ticket_type($row->type),
+				'state'	=> '<b>' . __('State') . "</b>: " . __(Ticket_Model::get_ticket_state($row->state)),
+				'priority' => '<b>' . __('Priority') . "</b>: " . __($ticket_model->get_ticket_priority($row->priority)),
+				'title'	=> $row->name,
+				'start'	=> date('Y-m-d\TH:i:s', $start),
+				'end'	=> date('Y-m-d\TH:i:s', $end),
+				'editable' => !($row->state == Ticket_Model::STATE_DONE) && $can_edit,
+				'address' => $row->address_point,
+				'startEditable ' => True,
+				'resizableFromStart' => True,
+				'durationEditable'	=> true,
+				'droppable' => true,
+				'backgroundColor'	=> !($row->state == Ticket_Model::STATE_DONE) ? $events_colors[$color_index] : '#7bfa58', // Green if DONE
+				'textColor'	=> '#fff',
+				'description'	=> $row->comment,
+				'phone'	=> $row->phone,
+				'extendedProps' => array
+				(
+					'url'	=> url::base() . 'ticket_system/show/' . $row->id,
+				)
+			);
+		}
+
+		// Prepare new events list
+		foreach($data_new as $new_ticket)
+		{
+			$new_events[] = array
+			(
+				'id' => $new_ticket->id,
+				'title' => $new_ticket->name,
+				'type' => Ticket_Model::get_ticket_type($new_ticket->type),
+				'content' => $new_ticket->comment, 
+				'state' => __(Ticket_model::get_ticket_state($new_ticket->state)),
+				'priority' => __($ticket_model->get_ticket_priority($new_ticket->priority)),
+				'url'	=> url::base() . 'ticket_system/show/' . $new_ticket->id,
+			);
+		}
+
+		$view = new View('main');
+		$view->calendar_enabled = TRUE;
+		$view->title = __('Ticket system ') . __('calendar');
+		$view->breadcrumbs = __('Calendar');
+		$view->content = new View('ticket_system/show_calendar');
+		$view->content->table = NULL;
+		$view->content->headline = __('calendar');
+		$view->content->filter_form = $filter_form;
+		$view->content->events = json_encode($events);
+		$view->content->new_events = $new_events;
+		$view->render(TRUE);
+	}
+	
+	
 	/**
 	 * Function for adding comment to the ticket
 	 * 
@@ -1050,11 +1252,14 @@ class Ticket_system_Controller extends Controller
 				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
 				{
 					$ticket->done_date = NULL;
+					$ticket->planned_date = $planned_date;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
 				else if ($state == Ticket_Model::STATE_DONE)
 				{
 					$ticket->done_date = $done_date;
+					$ticket->upper_limit_date = $done_date;
+					$ticket->planned_date = $done_date;
 				}
 				else
 				{
@@ -1433,11 +1638,13 @@ class Ticket_system_Controller extends Controller
 				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
 				{
 					$ticket->done_date = NULL;
+					$ticket->planned_date = $planned_date;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
 				else if ($state == Ticket_Model::STATE_DONE)
 				{
 					$ticket->done_date = $done_date;
+					$ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
 				}
 				else
 				{

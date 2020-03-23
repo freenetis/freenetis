@@ -293,6 +293,20 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Callback AJAX function for getting URL 
+	 * for authorizing Google API
+	 */
+	public function get_google_auth_url()
+	{
+		$api_handler = new Google_API(TRUE);
+
+		echo json_encode(array
+		(
+			'url' => $api_handler->get_auth_url()
+		));
+	}
+	
+	/**
 	 * Callback AJAX function to filter's whisper for domain names
 	 *
 	 * @author David Raska
@@ -1207,11 +1221,11 @@ class Json_Controller extends Controller
 	}
         
         
-        /**
+	/**
 	 * Returns member detail by ID
 	 * 
-         * @param integer $id
-         * 
+	 * @param integer $id
+	 * 
 	 * @author Jakub Juračka
 	 */
 	public function get_member_detail()
@@ -1266,8 +1280,133 @@ class Json_Controller extends Controller
 			'phones'        => $phones,
 			'emails'        => $emails
 		);
-		
+
 		echo json_encode($data);
+	}
+	
+	/**
+	 * 
+	 * @return bool
+	 */
+	public function set_ticket_datetime()
+	{
+		$start = $this->input->post('start'); 
+		$end = $this->input->post('end'); 
+		$ticket_id = $this->input->post('ticket_id');
+		
+		$ticket = new Ticket_Model($ticket_id);
+
+		if(!$ticket_id || !$ticket->id || ($start && !$end) || ($end && !$start))
+		{
+			echo 'false';
+			return;
+		}
+
+		// Not set START AND END -> set as NEW
+		if($start == 'null' && $end == 'null')
+		{
+			try
+			{
+				$ticket->transaction_start();
+
+				$ticket->planned_date = NULL;
+				$ticket->done_date = NULL;
+				$ticket->state = Ticket_Model::STATE_NEW;
+
+				// Save ticket changes
+				$ticket_changes = $ticket->get_ticket_changes();
+
+				if (count($ticket_changes)) 
+				{
+					$ticket_changes_model = new Tickets_change_Model();
+					$ticket_changes_model->ticket_id = $ticket->id;
+					$ticket_changes_model->user_id = $this->session->get('user_id');
+
+					$ticket_changes_model->save_throwable();
+
+					// Save changes detail
+					foreach ($ticket_changes as $attr => $values)
+					{
+						$ticket_change_detail = new Tickets_changes_detail_Model();
+
+						$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+						$ticket_change_detail->attribute = $attr;
+						$ticket_change_detail->old_value = $values['old'];
+						$ticket_change_detail->new_value = $values['new'];
+
+						$ticket_change_detail->save_throwable();
+					}
+				}
+
+				$ticket->save_throwable();
+
+				$ticket->transaction_commit();
+
+				echo 'true';
+				return;
+			}
+			catch(Exception $ex)
+			{
+				$ticket->transaction_rollback();
+				echo($ex->getMessage());
+				return;
+			}
+		}
+		
+		$start_time = strtotime($start);
+		$end_time	= strtotime($end);
+		
+		
+		if($end_time < $start_time)
+		{
+			echo 'false';
+			return;
+		}
+		
+		try
+		{
+			$ticket->transaction_start();
+			
+			$ticket->planned_date = date('Y-m-d H:i', $start_time);
+			$ticket->done_date = NULL;
+			$ticket->state = $start_time < strtotime('now') ? Ticket_Model::STATE_IN_PROGRESS : Ticket_Model::STATE_PLANNED;
+			$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+
+			// Save ticket changes
+			$ticket_changes = $ticket->get_ticket_changes();
+
+			if (count($ticket_changes)) {
+				$ticket_changes_model = new Tickets_change_Model();
+				$ticket_changes_model->ticket_id = $ticket->id;
+				$ticket_changes_model->user_id = $this->session->get('user_id');
+
+				$ticket_changes_model->save_throwable();
+
+				// Save changes detail
+				foreach ($ticket_changes as $attr => $values) {
+					$ticket_change_detail = new Tickets_changes_detail_Model();
+
+					$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+					$ticket_change_detail->attribute = $attr;
+					$ticket_change_detail->old_value = $values['old'];
+					$ticket_change_detail->new_value = $values['new'];
+
+					$ticket_change_detail->save_throwable();
+				}
+			}
+
+			$ticket->save_throwable();
+			
+			$ticket->transaction_commit();
+		} 
+		catch (Exception $ex) {
+			$ticket->transaction_rollback();
+			echo($ex->getMessage());
+			return;
+		}
+		
+		
+		echo 'true';
 	}
 	
 	/**

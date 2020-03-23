@@ -1249,10 +1249,10 @@ class Json_Controller extends Controller
 		$us_cont_model = new Users_contacts_Model();
 		
 		$phones = $emails = array();
-		
-		$phones_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_PHONE, True, True, True, True);
-		$emails_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_EMAIL, True, True, True, True);
-		
+
+		$phones_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE);
+		$emails_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE);
+
 		foreach($phones_db as $phone)
 		{
 			$phones[] = $phone->value;

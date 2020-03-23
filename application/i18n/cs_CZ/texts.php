@@ -2018,6 +2018,7 @@ $lang = array
 	'no' => 'ne',
 	'no devices' => 'Žádná zařízení',
 	'no changes in last 30 days' => 'Žádné změny v posledních 30 dnech',
+	'no comment' => 'Bez komentáře',
 	'no items found' => 'Nebyly nalezeny žádné položky.',
 	'no redirection' => 'Žádné přesměrování',
 	'no redirection is possible to set for this ip address' => 'Žádné přesměrování není možné nastavit pro tuto IP adresu.',

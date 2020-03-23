@@ -1,6 +1,7 @@
 <h2><?php echo $headline ?></h2>
 <?= $filter_form ?>
 <br class="clear">
+<?php echo html::anchor('ticket_system/add/', __('Add new ticket')) . " | " ?>
 <?php echo html::anchor('ticket_system/show_all/', __('Show table')) ?>
 <br class="clear">
 <br />
@@ -24,7 +25,6 @@
 
 
 <!-- JavaScript -->
-
 
 <script type="text/javascript">
 	var calendarEl = document.getElementById('calendar');
@@ -77,6 +77,15 @@
 		$('#popout_external_' + pop_id).remove();
 	}
 
+	function hide_popouts()
+	{
+		// Hide all visible popouts
+		$('.cal-popout').each(function(index, element) 
+		{
+			$('div[class*="fc-row"]').css('z-index', '1');
+			$(element).remove()
+		})
+	}
 
 	var calendar = new FullCalendar.Calendar(calendarEl, {
 		plugins: ['interaction', 'dayGrid', 'timeGrid', 'list'],
@@ -111,11 +120,8 @@
 				return;
 			}
 
-			// Hide all visible popouts
-			$('.cal-popout').each(function(index, element) {
-				$('div[class*="fc-row"]').css('z-index', '1');
-				$(element).remove()
-			})
+			// Hide visible popouts
+			hide_popouts();
 
 			var data = {
 				title: event.extendedProps.type,
@@ -145,6 +151,8 @@
 			pop.setAttribute("id", "popout_" + event.id);
 		},
 		eventDrop: function(info) {
+			hide_popouts();
+
 			save_changes(info.event).then(function(data) {
 				if (data == false) // If AJAX FALSE
 				{
@@ -152,7 +160,10 @@
 				}
 			});
 		},
-		eventDragStop: function(info) { // Label ticket as NEW if moved to NEW TICKETS list
+		eventDragStop: function(info)  // Label ticket as NEW if moved to NEW TICKETS list
+		{ 
+			hide_popouts();
+
 			var list = $('#external-events');
 			var ofs = list.offset()
 			var jsEvent = info.jsEvent
@@ -173,7 +184,7 @@
 					end: null,
 					title: event.title,
 					type: event.extendedProps.type,
-					content: event.extendedProps.description,
+					description: event.extendedProps.description,
 					state: event.extendedProps.state,
 					priority: event.extendedProps.priority,
 					url: event.extendedProps.url
@@ -216,7 +227,7 @@
 			// Set event params
 			event.setExtendedProp("id", element_data.id);
 			event.setExtendedProp("type", element_data.type);
-			event.setExtendedProp("description", element_data.content);
+			event.setExtendedProp("description", element_data.description);
 			event.setExtendedProp("state", element_data.state);
 			event.setExtendedProp("priority", element_data.priority);
 			event.setExtendedProp("url", element_data.url);
@@ -307,7 +318,8 @@
 	}
 
 	// Popout window
-	function create_popout(data, el_width, el_position, par_width, par_height, par_index) {
+	function create_popout(data, el_width, el_position, par_width, par_height, par_index) 
+	{
 		var pop = document.createElement("div");
 		var title = document.createElement("div");
 		var info = document.createElement("div");
@@ -343,9 +355,18 @@
 		time.innerHTML = start + " - " + end;
 		anchor.innerHTML = "<a target='_blank' href='" + "<?= url::base() . 'ticket_system/show/' ?>" + data.id + "'><?= __('Show ticket') ?></a>"
 
-		$(data.info).each(function(key, obj) {
+		$(data.info).each(function(key, obj) 
+		{
 			var div = document.createElement('div');
-			div.innerHTML = obj;
+
+			if(key == 0)
+			{
+				div.innerHTML = "<a class='popup_link' href='" + "<?= url::base() . 'ticket_system/change_ticket_state/' ?>" + data.id + "?path_qsurl=ticket_system%2Fshow_calendar'>" + obj + "</a>";
+			}
+			else
+			{
+				div.innerHTML = obj;
+			}
 
 			info.appendChild(div);
 		});

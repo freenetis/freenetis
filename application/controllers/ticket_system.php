@@ -465,7 +465,7 @@ class Ticket_system_Controller extends Controller
 
 	/**
 	 * Shows planned tickets in calendar form
-	 * using REST API google calendar and sync with it
+	 *
 	 */
 	public function show_calendar()
 	{
@@ -474,7 +474,7 @@ class Ticket_system_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 		$can_edit = $this->acl_check_edit('Ticket_system_Controller', 'ticket');
 		
 		$ticket_model = new Ticket_Model();
@@ -579,7 +579,7 @@ class Ticket_system_Controller extends Controller
 			}
 			else if(!empty($row->done_date))
 			{
-				$start = strtotime("-$duration hour", strtotime($data[0]->done_date));
+				$start = strtotime("-$duration hour", strtotime($row->done_date));
 			}
 			else
 			{
@@ -614,7 +614,7 @@ class Ticket_system_Controller extends Controller
 				'droppable' => true,
 				'backgroundColor'	=> !($row->state == Ticket_Model::STATE_DONE) ? $events_colors[$color_index] : '#7bfa58', // Green if DONE
 				'textColor'	=> '#fff',
-				'description'	=> $row->comment,
+				'description'	=> $row->comment != '' ? $row->comment : __('No comment') . '...',
 				'phone'	=> $row->phone,
 				'extendedProps' => array
 				(
@@ -631,9 +631,9 @@ class Ticket_system_Controller extends Controller
 				'id' => $new_ticket->id,
 				'title' => $new_ticket->name,
 				'type' => Ticket_Model::get_ticket_type($new_ticket->type),
-				'content' => $new_ticket->comment, 
-				'state' => __(Ticket_model::get_ticket_state($new_ticket->state)),
-				'priority' => __($ticket_model->get_ticket_priority($new_ticket->priority)),
+				'description' => "<i>" . ($new_ticket->comment != '' ? $new_ticket->comment : __('No comment') . '...') . "</i>", 
+				'state' => '<b>' . __('State') . "</b>: " . __(Ticket_model::get_ticket_state($new_ticket->state)),
+				'priority' => '<b>' . __('Priority') . "</b>: " . __($ticket_model->get_ticket_priority($new_ticket->priority)),
 				'url'	=> url::base() . 'ticket_system/show/' . $new_ticket->id,
 			);
 		}
@@ -801,6 +801,8 @@ class Ticket_system_Controller extends Controller
 		// Make form
 		$form = new Forge('ticket_system/change_ticket_state/' . $ticket_id);
 
+		$form->set_attr('class', 'form nopopup');
+
 		$form->group('')
 				->label(__('Set state'));
 
@@ -887,14 +889,9 @@ class Ticket_system_Controller extends Controller
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATE_PLANNED)
+				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_IN_PROGRESS)
 				{
 					$ticket->planned_date = $planned_date;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
-				{
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
@@ -942,13 +939,14 @@ class Ticket_system_Controller extends Controller
 				$ticket->transaction_commit();
 
 				status::success('Ticket was successfully edited.');
-				$this->redirect('show_all');
 			}
 			catch (Exception $ex)
 			{
 				$ticket->transaction_rollback();
 				status::error('Error during editing the ticket.', $ex);
 			}
+
+			$this->redirect(Path::instance()->previous());
 		}
 
 		$view = new View('main');

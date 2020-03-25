@@ -572,14 +572,15 @@ class Ticket_system_Controller extends Controller
 			$start = $end = '';
 			$duration = !empty($row->duration) && $row->duration != 0 ?
 					intval($row->duration) : 2;
+
 			
-			if(!empty($row->planned_date))
-			{
-				$start = strtotime($row->planned_date);
-			}
-			else if(!empty($row->done_date))
+			if(!empty($row->done_date))
 			{
 				$start = strtotime("-$duration hour", strtotime($row->done_date));
+			}
+			else if(!empty($row->planned_date))
+			{
+				$start = strtotime($row->planned_date);
 			}
 			else
 			{
@@ -599,13 +600,22 @@ class Ticket_system_Controller extends Controller
 
 			$comment = htmlspecialchars(json_encode($row->comment));
 
+			if(trim($row->name) != '')
+			{
+				$title = $row->name;
+			}
+			else
+			{
+				$title = Ticket_Model::get_ticket_type($row->type);
+			}
+
 			$events[] = array
 			(
 				'id' => $row->id,
 				'type'	=> Ticket_Model::get_ticket_type($row->type),
 				'state'	=> '<b>' . __('State') . "</b>: " . __(Ticket_Model::get_ticket_state($row->state)),
 				'priority' => '<b>' . __('Priority') . "</b>: " . __($ticket_model->get_ticket_priority($row->priority)),
-				'title'	=> $row->name,
+				'title'	=> $title,
 				'start'	=> date('Y-m-d\TH:i:s', $start),
 				'end'	=> date('Y-m-d\TH:i:s', $end),
 				'editable' => !($row->state == Ticket_Model::STATE_DONE) && $can_edit,
@@ -630,10 +640,20 @@ class Ticket_system_Controller extends Controller
 		{
 			$comment = htmlspecialchars($new_ticket->comment);
 
+			if(trim($new_ticket->name) != '')
+			{
+				$title = $new_ticket->name;
+			}
+			else
+			{
+				$title = Ticket_Model::get_ticket_type($new_ticket->type);
+			}
+			
+
 			$new_events[] = array
 			(
 				'id' => $new_ticket->id,
-				'title' => $new_ticket->name,
+				'title' => $title,
 				'type' => Ticket_Model::get_ticket_type($new_ticket->type),
 				'description' => "<i>" . ($new_ticket->comment != '' ? $comment : __('No comment') . '...') . "</i>", 
 				'state' => '<b>' . __('State') . "</b>: " . __(Ticket_model::get_ticket_state($new_ticket->state)),

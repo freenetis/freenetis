@@ -3286,11 +3286,12 @@ class callback
 		if($monitor_host->state == 1)
 		{
 			echo '<span style="color: green">Online</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
 		}
 		else
 		{
 			echo '<span style="color: red">Offline</span>';
-			echo ' | ' . implode(', ', array_slice($pieces, 0, 3));
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
 		}
 	}
 }

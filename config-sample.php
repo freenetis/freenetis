@@ -12,4 +12,4 @@ $config['protocol'] = 'http';
 
 $config['log_threshold'] = 1;
 
-$config['files_basepath'] = '/var/lib/freenetis/dms/';
+$config['files_basepath'] = '/var/www/html/media/upload/';

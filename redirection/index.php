@@ -20,6 +20,7 @@
 // loading to access database password
 define('SYSPATH', str_replace('\\', '/', realpath('system')).'/');
 require '../config.php';
+require_once '/var/www/html/application/vendors/vendor/autoload.php';
 // connect to database
 $link = mysql_connect($config['db_host'], $config['db_user'], $config['db_password']) or die(mysql_error());
 mysql_query("SET CHARACTER SET utf8", $link) or die(mysql_error());
@@ -234,15 +235,16 @@ $contact_query = "SELECT * FROM messages WHERE type = 1";
 $contact_result = mysql_query($contact_query, $link) or die(mysql_error());
 $contact_array = mysql_fetch_array($contact_result) or die(mysql_error());
 $contact = $contact_array['text'];
-// replace tags in curly brackets to contain particular values associated to visitor
-foreach ($message as $key => $value)
-{	
-	if ($key != 'text')
-	{
-		$content = str_replace('{'.$key.'}', $value, $content);
-		$contact = str_replace('{'.$key.'}', $value, $contact);
-	}
-}
+
+//remove double culry brackets from message
+$loader = new Twig\Loader\ArrayLoader(['index' => $contact]);
+$twig = new Twig\Environment($loader);
+$contact = $twig->render('index', $message);
+
+$loader = new \Twig\Loader\ArrayLoader(['index' => $content]);
+$twig = new Twig\Environment($loader);
+$content = $twig->render('index', $message);
+
 
 $content = str_replace('{request_url}', $redirect_to, $content);
 

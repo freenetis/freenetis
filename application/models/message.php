@@ -26,6 +26,7 @@
  * @property integer $self_cancel
  * @property boolean $ignore_whitelist
  */
+require_once APPPATH.'vendors/vendor/autoload.php';
 class Message_Model extends ORM
 {
 	
@@ -979,6 +980,18 @@ class Message_Model extends ORM
 	public static function send_emails(
 			Message_Model $message, $contacts, $comment = NULL)
 	{
+		$text = $message->email_text;
+
+		$variables = (array) $contacts->current();
+		$variables += ['comment' => $comment];
+
+		$text = htmlspecialchars_decode($text);	
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+
+		$text = $twig->render('index', $variables);
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1005,20 +1018,6 @@ class Message_Model extends ORM
 			// for each contact
 			foreach ($contacts as $contact)
 			{
-				// text of message
-				$text = $message->email_text;
-
-				// replace tags
-				foreach ($contact as $key => $value)
-				{
-					if ($key != 'email_text' && $key != 'country_code')
-					{
-						$text = str_replace('{'.$key.'}', $value, $text);
-					}
-				}
-				// replace comment
-				$text = str_replace('{comment}', $comment, $text);
-
 				// if empty message do not send
 				if (empty($text))
 				{
@@ -1080,7 +1079,7 @@ class Message_Model extends ORM
 	 * @param boolean $push Whether message will be push on top of queue
 	 * @throws Exception
 	 */
-	public static function send_email (Message_Model $message, $email, $object = NULL, $push = FALSE)
+	public static function send_email (Message_Model $message, $email, $object = NULL, $push = FALSE, $variables = NULL)
 	{
 		if (!Settings::get('email_enabled'))
 		{
@@ -1101,13 +1100,13 @@ class Message_Model extends ORM
 		
 		$subject = $message->name;
 		$text = $message->email_text;
-		
-		foreach ($object as $key => $value)
-		{
-			$subject	= str_replace('{'.$key.'}', $value, $subject);
-			$text		= str_replace('{'.$key.'}', $value, $text);
-		}
-		
+		$text = htmlspecialchars_decode($text);	
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+		$text = $twig->render('index', $variables);
+
 		try
 		{
 			$email_queue_model = new Email_queue_Model();
@@ -1185,6 +1184,18 @@ class Message_Model extends ORM
 			return 0;
 		}
 		
+		//replace {{ }} 
+		$variables = (array) $contacts->current();
+		$variables += ['comment' => $comment];
+		
+		$text = $message->email_text;
+		$text = htmlspecialchars_decode($text);	
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+		$text = $twig->render('index', $variables);
+	
 		// continue
 		try
 		{
@@ -1196,22 +1207,9 @@ class Message_Model extends ORM
 			// for each contact
 			foreach ($contacts as $contact)
 			{
-				// text of message
-				$text = $message->sms_text;
-				
 				// number
 				$number = $contact->country_code . $contact->value;
 
-				// replace tags
-				foreach ($contact as $key => $value)
-				{
-					if ($key != 'sms_text' && $key != 'country_code')
-					{
-						$text = str_replace('{'.$key.'}', $value, $text);
-					}
-				}
-				// replace comment
-				$text = str_replace('{comment}', $comment, $text);
 
 				// if empty message or invalid number for sending SMS do not send
 				if (empty($text) || !Phone_operator_Model::is_sms_enabled_for($number))

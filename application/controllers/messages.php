@@ -17,6 +17,7 @@
  * @see Notifications_Controller
  * @package Controller
  */
+require_once APPPATH.'vendors/vendor/autoload.php';
 class Messages_Controller extends Controller
 {
 	/**
@@ -310,6 +311,23 @@ class Messages_Controller extends Controller
 				{
 					$email_text = trim($form_data['email_text']);
 					$message->email_text = empty($email_text) ? NULL : $email_text;
+
+					$text = htmlspecialchars_decode($email_text);	
+
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						$message->save();
+						status::error('Twig syntax error');
+						//PRIDAT Redirect na predchozi stranku
+					}
 				}
 				
 				// sms text
@@ -528,6 +546,23 @@ class Messages_Controller extends Controller
 				Message_Model::has_redirection_content($message->type))
 			{
 				$message->text = $form_data['text'];
+
+				$text = htmlspecialchars_decode($message->text);	
+				
+				try
+				{
+					$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+					$loader = new Twig\Loader\ChainLoader([$array_loader]);
+					$twig = new Twig\Environment($loader);
+					$stream = $twig->tokenize(new Twig\Source($text, ''));
+					$nodes = $twig->parse($stream);
+				}
+				catch(Exception $e)
+				{
+					$message->save();
+					status::error('Twig syntax error');
+					$this->redirect('messages/edit/'. $message_id);
+				}
 			}
 			
 			if (module::e('email') &&
@@ -537,6 +572,23 @@ class Messages_Controller extends Controller
 				$email_text = trim($form_data['email_text']);
 				// set var
 				$message->email_text = empty($email_text) ? NULL : $email_text;
+
+				$text = htmlspecialchars_decode($email_text);	
+				
+				try
+				{
+					$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+					$loader = new Twig\Loader\ChainLoader([$array_loader]);
+					$twig = new Twig\Environment($loader);
+					$stream = $twig->tokenize(new Twig\Source($text, ''));
+					$nodes = $twig->parse($stream);
+				}
+				catch(Exception $e)
+				{
+					$message->save();
+					status::error('Twig syntax error');
+					$this->redirect('messages/edit/'. $message_id);
+				}
 			}
 			
 			if (module::e('sms') &&
@@ -546,6 +598,23 @@ class Messages_Controller extends Controller
 				$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
 				// set var
 				$message->sms_text = empty($sms_text) ? NULL : $sms_text;
+
+				$text = htmlspecialchars_decode($sms_text);	
+				
+				try
+				{
+					$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+					$loader = new Twig\Loader\ChainLoader([$array_loader]);
+					$twig = new Twig\Environment($loader);
+					$stream = $twig->tokenize(new Twig\Source($text, ''));
+					$nodes = $twig->parse($stream);
+				}
+				catch(Exception $e)
+				{
+					$message->save();
+					status::error('Twig syntax error');
+					$this->redirect('messages/edit/'. $message_id);
+				}
 			}
 			
 			unset($form_data);

@@ -926,7 +926,16 @@ class Contacts_Controller extends Controller
 			Message_Model::send_email(
 				$verify_message,
 				$contact_model->value,
-				$data
+				NULL,
+				FALSE,
+				array(
+					'member_name' => $data->member_name,
+					'member_id' => $data->member_id,
+					'variable_symbol' => $data->variable_symbol,
+					'balance' => $data->balance,
+					'contact' => $data->contact,
+					'verify_link' => $data->verify_link
+				)
 			);
 		}
 	}

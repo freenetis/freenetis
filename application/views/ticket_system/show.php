@@ -1,6 +1,11 @@
 <h2><?php echo $headline ?></h2>
-<?php echo html::anchor('ticket_system/edit/' . $ticket->id, __('Edit')) ?>
-<?= "\t" . html::anchor('ticket_system/change_ticket_state/' . $ticket->id, __('Change state'), array('class' => 'popup_link')) ?>
+<?php echo html::anchor('ticket_system/edit/' . $ticket->id, __('Edit')) . ' | ' ?>
+<?= "\t" . html::anchor('ticket_system/change_ticket_state/' . $ticket->id, __('Change state'), array('class' => 'popup_link')) . ' | ' ?>
+<?php if($is_active_watching) : ?>
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn off ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/active.png')?>" title='<?=__('Active') ?>'>
+<?php else : ?>
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive') ?>'>
+<?php endif ?>
 <br /><br />
 
 <table class="extended" cellspacing="0" style="float:left; width:360px; margin-right: 10px;">

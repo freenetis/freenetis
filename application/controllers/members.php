@@ -1303,7 +1303,7 @@ class Members_Controller extends Controller
 			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
 			{
 				$tickets_grid->add_new_button(
-						'ticket_system/add/'. $member_id,
+						'ticket_system/add/'. $member_id . '/' . Ticket_system_Controller::T_MEMBER, 
 						__('Add new ticket'),
 						array
 						(
@@ -1351,6 +1351,12 @@ class Members_Controller extends Controller
 					->icon_action('edit')
 					->url('ticket_system/edit')
 					->label('Edit ticket');
+
+				$actions->add_action('id')
+					->icon_action('new')
+					->url('ticket_system/add_comment')
+					->label('Add comment')
+					->class("popup_link");
 
 				$actions->add_action('id')
 					->icon_action('transfer')

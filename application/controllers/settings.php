@@ -1768,38 +1768,111 @@ class Settings_Controller extends Controller
 	public function ticket_system()
 	{
 		// access control
-//		if (!module::e('ticket_system') || 
-//			!$this->acl_check_edit(get_class($this), 'sms_settings'))
-//		{
-//			Controller::error(ACCESS);
-//		}
+		if (!module::e('ticket_system') || 
+			!$this->acl_check_edit(get_class($this), 'sms_settings'))
+		{
+			Controller::error(ACCESS);
+		}
 		
-		// enabled SMS?
-//		if (!Sms::enabled())
-//		{
-//			$view = new View('main');
-//			$view->title = __('Settings') . ' - ' . __('SMS');
-//			$view->content = new View('settings/main');
-//			$view->content->current = 'sms';
-//			$view->content->content = new View('sms/not_enabled');
-//			$view->content->headline = __('Error - SMS not enabled');
-//			$view->render(TRUE);
-//			exit;
-//		}
+		$ticket_model = new Ticket_Model();
 
+		// Get enum types
+		$enum_type_model = new Enum_type_Model();
+
+		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+		asort($types);
+
+		// Get all aro groups with access to ticket system
+		$aro_groups = $ticket_model->get_all_aros_with_access();
+
+		// Get all ticket watching types
+		$watcher = new Watcher_Model();
+
+		$watching_types = $watcher->get_all_ticket_watching_types();
+
+		// Get selected watching types
+		$selected_watching_types = array();
+
+		if(Settings::get("ticket_watching_comments"))
+		{
+			$selected_watching_types[] = Watcher_Model::TICKET_ADD_COMMENT;
+		}
+
+		if(Settings::get("ticket_watching_edit"))
+		{
+			$selected_watching_types[] = Watcher_Model::TICKET_EDIT;
+		}
+
+		if(Settings::get("ticket_watching_add"))
+		{
+			$selected_watching_types[] = Watcher_Model::TICKET_NEW;
+		}
 		
 		// creating of new forge
 		$this->form = new Forge('settings/ticket_system');
 
-		$this->form->group('Google API settings');
+		/** Prepared for sync with google calendar */
+		// $this->form->group('Google API settings');
 		
-		$this->form->input('auth_token')
-				->label('Authorization token');
+		// $this->form->input('auth_token')
+		// 		->label('Authorization token');
 		
-		$this->form->input('calendar_id')
-				->label('Calendar ID')
-				->value(Settings::get('google_calendar_id'))
-				->rules('required');
+		// $this->form->input('calendar_id')
+		// 		->label('Calendar ID')
+		// 		->value(Settings::get('google_calendar_id'))
+		// 		->rules('required');
+
+		$this->form->group('Default ticket types');
+		
+		$this->form->dropdown('default_member')
+				->label('Default ticket for member')
+				->options($types)
+				->selected(Settings::get('default_ticket_member'));
+		
+		$this->form->dropdown('default_device')
+				->label('Default ticket for device')
+				->options($types)
+				->selected(Settings::get('default_ticket_device'));
+		
+		$this->form->dropdown('default_address_point')
+				->label('Default ticket for address point')
+				->options($types)
+				->selected(Settings::get('default_ticket_address_point'));
+
+				
+		$this->form->group('Tickets watching');
+
+		$this->form->checkbox('ticket_watching')
+				->label('Turn on tickets watching')
+				->value('1')
+				->checked(Settings::get('ticket_watching_enabled'))
+				->help(help::hint('tickets_watching'));
+		
+		$this->form->dropdown('watching_group')
+				->label('Set up group')
+				->options($aro_groups)
+				->selected(Settings::get('ticket_watching_aro_group_id'))
+				->help(help::hint('tickets_watching_group'));
+
+		$this->form->dropdown('watching_types[]')
+				->label('Set up watching')
+				->options($watching_types)
+				->selected($selected_watching_types)
+				->multiple('multiple')
+				->size(10);
+
+		$this->form->group('Notifications');
+
+		$this->form->checkbox('tech_notifications')
+				->label('Turn on notifications for technicians')
+				->value('1')
+				->checked(Settings::get('ticket_notification_technicians'))
+				->help(help::hint('tickets_technicians_notifications'));
+
+		$this->form->checkbox('tech_auto_watcher')
+				->label('Automatically turn on watching ticket to technician')
+				->value('1')
+				->checked(Settings::get('ticket_technicians_autowatch'));
 		
 		$this->form->submit('Save');
 
@@ -1808,29 +1881,193 @@ class Settings_Controller extends Controller
 		{
 			$form_data = $this->form->as_array(FALSE);
 			
-			$auth_code = $form_data['auth_token'];
+			// $auth_code = $form_data['auth_token'];
 			
 			try
 			{
-				if(!empty($auth_code))
+				// if(!empty($auth_code))
+				// {
+				// 	// Save auth code
+				// 	$google_api = new Google_API(True);
+				// 	$google_api->save_auth_code($auth_code);
+				// }
+				// else
+				// {
+				// 	status::warning('Authorization token was not saved.');
+				// }
+				// Settings::set('google_calendar_id', $form_data['calendar_id']);
+
+				// Set default tickets
+				Settings::set('default_ticket_member', $form_data['default_member']);
+				Settings::set('default_ticket_address_point', $form_data['default_address_point']);
+				Settings::set('default_ticket_device', $form_data['default_device']);
+
+				// Set notifications
+				$tech_notif = isset($form_data['tech_notifications']) ? $form_data['tech_notifications'] : FALSE;
+
+				if($tech_notif)
 				{
-					// Save auth code
-					$google_api = new Google_API(True);
-					$google_api->save_auth_code($auth_code);
+					Settings::set('ticket_notification_technicians', "1");
 				}
 				else
 				{
-					status::warning('Authorization token was not saved.');
+					Settings::set('ticket_notification_technicians', "0");
 				}
-				Settings::set('google_calendar_id', $form_data['calendar_id']);
-				
+
+				// Set auto watching
+				$auto_watch_tech = isset($form_data['tech_auto_watcher']) ? $form_data['tech_auto_watcher'] : FALSE;
+
+				if($auto_watch_tech)
+				{
+					Settings::set('ticket_technicians_autowatch', "1");
+				}
+				else
+				{
+					Settings::set('ticket_technicians_autowatch', "0");
+				}
+
+			}
+			catch (Exception $ex) 
+			{
+				status::error('Error ocurred during saving ticket system settings.', $ex);
+			}
+
+			// Set ticket watching
+			try
+			{
+				$set_watching = isset($form_data['ticket_watching']) ? $form_data['ticket_watching'] : False;
+
+				$ticket_model->transaction_start();
+
+				$tickets = $ticket_model->get_all_tickets(0, False);
+				$watcher = new Watcher_Model();
+
+				$old_aro = Settings::get("ticket_watching_aro_group_id");
+
+				if($set_watching)
+				{
+					$aro_group_id = $form_data['watching_group'];
+
+					$aro = new Aro_group_Model($aro_group_id);
+
+					if(!$aro->id)
+					{
+						throw new Exception('Aro group not found.');
+					}
+
+					$watching_types = isset($form_data['watching_types']) ? $form_data['watching_types'] : array();
+
+					if(empty($watching_types))
+					{
+						status::warning(__('Ticket watching was not set up. You must set some watching type.'));
+						$this->redirect('settings/ticket_system');
+					}
+
+					Settings::set('ticket_watching_enabled', "1");
+					Settings::set("ticket_watching_aro_group_id", $aro_group_id);
+
+					if(in_array(Watcher_Model::TICKET_ADD_COMMENT, $watching_types))
+					{
+						// Check if exists message for sending notification emails
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_ADD_COMMENT);
+
+						if(!$message)
+						{
+							Settings::set("ticket_watching_comments", "0");
+							throw new Exception('Cannot set watcher. No message template is defined. Please, contact your administrator.');
+						}
+
+						Settings::set("ticket_watching_comments", "1");
+					}
+					else
+					{
+						Settings::set("ticket_watching_comments", "0");
+					}
+
+					if(in_array(Watcher_Model::TICKET_EDIT, $watching_types))
+					{
+						// Check if exists message for sending notification emails
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
+
+						if(!$message)
+						{
+							Settings::set("ticket_watching_edit", "0");
+							throw new Exception('Cannot set watcher. No message template for ticket editing is defined. Please, contact your administrator.');
+						}
+
+						Settings::set("ticket_watching_edit", "1");
+					}
+					else
+					{
+						Settings::set("ticket_watching_edit", "0");
+					}
+
+					if(in_array(Watcher_Model::TICKET_NEW, $watching_types))
+					{
+						// Check if exists message for sending notification emails
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
+
+						if(!$message)
+						{
+							Settings::set("ticket_watching_add", "0");
+							throw new Exception('Cannot set watcher. No message template for new tickets is defined. Please, contact your administrator.');
+						}
+
+						Settings::set("ticket_watching_add", "1");
+					}
+					else
+					{
+						Settings::set("ticket_watching_add", "0");
+					}
+
+					// Change watchers if group is changed
+					if(intval($old_aro) !== intval($aro_group_id))
+					{
+						// Delete old watchers
+						$watcher->delete_watchers_by_aro($old_aro, Watcher_Model::ARO_GROUP, $watcher::TICKET);
+
+						// Save watcher records
+						foreach($tickets as $ticket)
+						{
+							if($watcher->is_set_watcher($aro_group_id, Watcher_Model::ARO_GROUP, Watcher_Model::TICKET, $ticket->id))
+							{
+								continue;
+							}
+
+							$watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
+						}
+					}
+				}
+				else
+				{
+					if(!empty($form_data['watching_types']) && !Settings::get('ticket_watching_enabled'))
+					{
+						status::warning('Turn on watching tickets before setting it.');
+					}
+
+					// Delete old watchers
+					$watcher->delete_watchers_by_aro($old_aro, Watcher_Model::ARO_GROUP, $watcher::TICKET);
+
+					Settings::set('ticket_watching_enabled', "0");
+					Settings::set("ticket_watching_add", "0");
+					Settings::set("ticket_watching_edit", "0");
+					Settings::set("ticket_watching_comments", "0");
+					Settings::set("ticket_watching_aro_group_id", "0");
+				}
+
+				$ticket_model->transaction_commit();
+
 				status::success('Saved.');
 			} 
 			catch (Exception $ex) 
 			{
-				status::error('Error during saving authorization token.', $ex);
+				$ticket_model->transaction_rollback();
+				status::error('Error during saving ticket watching settings.', $ex);
 			}
-			
+
 			url::redirect('settings/ticket_system');
 		}
 

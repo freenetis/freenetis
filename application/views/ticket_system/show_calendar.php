@@ -56,6 +56,7 @@
 			content: el_data.description,
 			phone: el_data.phone,
 			id: el_data.id,
+			address: el_data.address,
 			info: [
 				el_data.state,
 				el_data.priority
@@ -390,7 +391,7 @@
 		});
 
 		//Set position
-		if (par_index == 0 || par_index == 1) {
+		if (par_index == 0 || par_index == 1 || par_index == 2) {
 			var top_pos = el_position.top + 20;
 			$(pop).css('top', top_pos);
 		} else {
@@ -413,21 +414,25 @@
 	}
 
 	// Popout window
-	function create_external_popout(data, index) {
+	function create_external_popout(data, index) 
+	{
 		var pop = document.createElement("div");
 		var title = document.createElement("div");
 		var info = document.createElement("div");
 		var description = document.createElement("div");
+		var address = document.createElement("div");
 
 		pop.setAttribute('id', 'popout_external_' + data.id);
 
 		pop.classList.add("cal-popout");
 		info.classList.add("po-info");
 		title.classList.add("po-title");
+		address.classList.add("po-address");
 		description.classList.add("po-description");
 
 		title.innerHTML = data.title;
 		description.innerHTML = data.content;
+		address.innerHTML = data.address;
 
 		$(data.info).each(function(key, obj) {
 			var div = document.createElement('div');
@@ -439,6 +444,7 @@
 		pop.appendChild(title);
 		pop.appendChild(info);
 		pop.appendChild(description);
+		pop.appendChild(address);
 
 		//Set position
 		$(pop).css('top', 25 + (index * 20) + "px");

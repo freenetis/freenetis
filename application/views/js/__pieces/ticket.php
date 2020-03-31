@@ -34,12 +34,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});
                 
 	});
-	
-	// Change after loading if name is empty
-	if($('#name').val() == '')
-	{
-		$('#member_id').change();
-	}
 
         
         

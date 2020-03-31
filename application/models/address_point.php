@@ -136,11 +136,7 @@ class Address_point_Model extends ORM
 					. " AND Y(gps) > " . $this->db->escape($gpsy - 0.000001)
 					. " AND Y(gps) < " . $this->db->escape($gpsy + 0.000001);
 		}
-		else
-		{
-			$where .= " AND (gps IS NULL OR gps LIKE '')";
-		}
-		
+
 		// query
 		$result = $this->db->query("
 				SELECT id

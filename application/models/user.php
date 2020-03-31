@@ -715,8 +715,18 @@ class User_Model extends ORM
 	 * @param integer $user_id
 	 * @return unknown_type Mysql result
 	 */
-	public function get_user_emails($user_id)
+	public function get_user_emails($user_id = NULL)
 	{
+		if(!$user_id && $this)
+		{
+			$user_id = $this->id;
+		}
+
+		if($user_id)
+		{
+			return array();
+		}
+
 		return $this->db->query("
 				SELECT c.value as email
 				FROM users_contacts u

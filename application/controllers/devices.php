@@ -689,6 +689,107 @@ class Devices_Controller extends Controller
 		$active_links_model = new Device_active_link_Model();
 		
 		$active_links = $active_links_model->get_device_active_links($device_id);
+
+		// Tickets
+		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
+				&& Settings::get('ticket_system_enabled');
+
+		if($show_tickets_grid)
+		{
+			$ticket_model = new Ticket_Model();
+			
+			//Get all member's tickets
+			$tickets = $ticket_model->get_tickets_by_address_point($device->address_point_id, 5);
+			
+			$tickets_total = $ticket_model->count_tickets_by_address_point($device->address_point_id);
+			
+			$tickets_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> $tickets_total	
+			));
+			
+			$tickets_grid->add_new_button(
+						'ticket_system/show_by_address_point/'. $device->address_point_id,
+						__('Show all tickets'),
+						array
+						(
+							'title' => __('Show all tickets'),
+							'class' => 'popup_link'
+						)
+				);
+
+			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
+			{
+				$tickets_grid->add_new_button(
+						'ticket_system/add/'. $device->id . '/' . Ticket_system_Controller::T_DEVICE,
+						__('Add new ticket'),
+						array
+						(
+							'title' => __('Add new ticket'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$tickets_grid->order_field('id')
+					->label('ID');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+			
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+			
+			$tickets_grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+			
+			$tickets_grid->order_callback_field('state')
+				->label('Status')
+				->callback('callback::ticket_state_field');
+			
+			$tickets_grid->order_callback_field('priority')
+				->label('Priority')
+				->callback('callback::ticket_priority_field');
+				
+			$tickets_grid->order_callback_field('member_id')
+				->label('Member')
+				->callback('callback::member_field');
+
+			$tickets_grid->order_callback_field('user_id')
+				->label('Added by')
+				->callback('callback::user_field');
+			
+			// action fields
+			$actions = $tickets_grid->grouped_action_field();
+			
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'))
+				->class("popup_link");
+			
+			if($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+				$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+			}
+			
+			$tickets_grid->datasource($tickets);
+		}
 		
 		// device admins
 		$device_admin_model = new Device_admin_Model();
@@ -774,6 +875,8 @@ class Devices_Controller extends Controller
 		$view->content = new View('devices/show');
 		$view->content->device = $device;
 		$view->content->device_type = $device_type;
+		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
+		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->count_engineers = count($de);
 		$view->content->count_admins = count($da);
 		$view->content->ifaces = $device->ifaces;

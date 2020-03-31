@@ -265,9 +265,17 @@ $sections = array
 </div>
 
 <?php } ?>
+<br class="clear" />
+<br />
+<?php if($show_ticket_grid) : ?>
+
+	<h3><?php echo __('Recent tickets on that address point')?></h3>
+	<?= $ticket_grid ?>
 
 <br class="clear" />
 <br />
+<?php endif ?>
+
 
 <!-- device engineers -->
 <div style="float:left; width: 50%">

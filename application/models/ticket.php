@@ -127,6 +127,35 @@ class Ticket_Model extends ORM
 		'tickets_users' => 'users'
 	);
 
+
+	/**
+	 * Gets all ARO_GROUPS with access to ticket_system
+	 */
+	public function get_all_aros_with_access()
+	{
+		$data = $this->db->query(
+			'SELECT ag.id, ag.name
+			FROM axo ax
+			JOIN axo_map am ON am.value = ax.value
+			JOIN aro_groups_map agm ON agm.acl_id = am.acl_id
+			JOIN aro_groups ag ON ag.id = agm.group_id
+			WHERE ax.value LIKE "ticket"'
+		);
+
+		// Default add administrators
+		$result = array
+		(
+			Aro_group_Model::ADMINS => "Admins"
+		);
+
+		foreach($data as $row)
+		{
+			$result[$row->id] = $row->name;
+		}
+
+		return $result;
+	}
+
 	
 	/**
 	 * Function gets list of all tickets from database.
@@ -270,6 +299,51 @@ class Ticket_Model extends ORM
 	}	
 	
 	/**
+	 * Returns all tickets assigned to the address_point
+	 * 
+	 * @param integer $member_id
+	 * @param integer $sql_offset
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @return Mysql_Result
+	 */
+	public function get_all_address_point_tickets($address_point_id, $sql_offset = 0, $limit_results = 25,
+			$order_by = 'id', $order_by_direction = 'asc', $filter_sql = '')
+	{
+		$where = '';
+		
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql AND t.address_point_id = ?";
+		}
+		else
+		{
+			$where = "WHERE t.address_point_id = ?";
+		}
+		
+		return $this->db->query("
+			SELECT t.*
+			FROM
+				(
+				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, DATE(t.create_date) as filter_create_date,
+					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date, t.name as member_name,
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				LEFT JOIN address_points ap ON t.address_point_id = ap.id
+				LEFT JOIN towns tn ON tn.id = ap.town_id
+				LEFT JOIN streets s ON s.id = ap.street_id
+				LEFT JOIN users u ON u.id = t.user_id
+				) as t
+			$where
+			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
+			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
+			, array($address_point_id));
+	}	
+	
+	/**
 	 * Function for counting all tickets
 	 * 
 	 * @param integer $member_id
@@ -286,7 +360,7 @@ class Ticket_Model extends ORM
 		}
 		else
 		{
-			$where = "WHERE member_id = ?";
+			$where = "WHERE t.member_id = ?";
 		}
 		
 		return $this->db->query("
@@ -304,6 +378,43 @@ class Ticket_Model extends ORM
 					) as t
 			$where
 			", array($member_id))->current()->count;
+	}
+
+	/**
+	 * Function for counting all tickets
+	 * 
+	 * @param integer $member_id
+	 * 
+	 * @return integer
+	 */
+	public function count_all_address_point_tickets($address_point_id, $filter_sql = '')
+	{
+		$where = '';
+		
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql AND t.address_point_id = ?";
+		}
+		else
+		{
+			$where = "WHERE t.address_point_id = ?";
+		}
+		
+		return $this->db->query("
+			SELECT COUNT(*) count
+				FROM
+					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
+						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
+					FROM tickets t
+					LEFT JOIN members m ON m.id = t.member_id
+					LEFT JOIN address_points ap ON t.address_point_id = ap.id
+					LEFT JOIN towns tn ON tn.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					) as t
+			$where
+			", array($address_point_id))->current()->count;
 	}
 	
 	
@@ -358,6 +469,48 @@ class Ticket_Model extends ORM
 		}
 		
 		return $this->where('member_id', $member_id)->orderby('create_date', "DESC")->find_all($limit);
+	}
+	
+	
+	/**
+	 * Returns all tickets assigned to address point
+	 * 
+	 * @param integer $limit 
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function get_tickets_by_address_point($address_point_id, $limit = NULL)
+	{
+		if($limit)
+		{
+			$limit = 'LIMIT ' . intval($limit);
+		}
+
+		return $this->db->query(
+			"SELECT t.*, m.name as member_name, CONCAT(u.name, ' ', u.surname) as user_name
+			FROM tickets t
+			LEFT JOIN members m ON m.id = t.member_id
+			LEFT JOIN users u ON u.id = t.user_id
+			WHERE t.address_point_id = ?
+			$limit"
+		, array($address_point_id));
+	}
+	
+	/**
+	 * Returns count of all tickets assigned to address point
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function count_tickets_by_address_point($address_point_id, $limit = NULL)
+	{
+		if($limit)
+		{
+			$limit = intval($limit);
+		}
+		
+		return $this->where('address_point_id', $address_point_id)
+			->find_all()
+			->count();
 	}
 
 	/**
@@ -471,7 +624,7 @@ class Ticket_Model extends ORM
 	 * @param integer $state_id
 	 * @return string
 	 */
-	public static function get_ticket_state($state_id = null)
+	public function get_ticket_state($state_id = null)
 	{
 		if ($state_id == null && !$this->state)
 		{
@@ -480,10 +633,10 @@ class Ticket_Model extends ORM
 
 		if ($state_id == null)
 		{
-			return self::$enum_states[$this->state];
+			return __(self::$enum_states[$this->state]);
 		}
 
-		return self::$enum_states[$state_id];
+		return __(self::$enum_states[$state_id]);
 	}
 
 	/**
@@ -512,10 +665,10 @@ class Ticket_Model extends ORM
 
 		if ($id == null)
 		{
-			return self::$enum_priorities[$this->priority];
+			return __(self::$enum_priorities[$this->priority]);
 		}
 
-		return self::$enum_priorities[$id];
+		return __(self::$enum_priorities[$id]);
 	}
 
 	/**
@@ -567,8 +720,13 @@ class Ticket_Model extends ORM
 	 * @param integer $type_id
 	 * @return string
 	 */
-	public static function get_ticket_type($type_id)
+	public function get_ticket_type($type_id = NULL)
 	{
+		if(!$type_id && $this)
+		{
+			$type_id = $this->type;
+		}
+
 		$enum = new Enum_type_Model();
 		
 		return $enum->get_value($type_id);

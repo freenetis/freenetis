@@ -68,4 +68,178 @@ else
 <h3><?php echo __('Devices on this address') ?></h3>
 <?php echo $devices_grid ?>
 
+<br /><br />
+
+<?php if($show_ticket_grid) : ?>
+
+<h3><?php echo __('Recent tickets on that address point')?></h3>
+<?= $ticket_grid ?>
+
+<br class="clear" />
+<br />
+<?php endif ?>
+
+<h3><?php echo __('Device photos on this address') ?></h3>
+<?php
+if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS))
+{
+		?>
+		<?php echo html::anchor('address_points/add_photo/' . $address_point->id, __('Add photo'), array('title' => __('Add photo'), 'class' => 'popup_link')); ?>
+		<br />	
+<?php } ?>
+<br />
+
+<div class="table">
+	<div class="table-header">
+<?= __('photos') ?>
+	</div>
+	<div id='photo_table' class="table-content">
+		<?php
+		if(empty($photos)){
+			echo __('there are no items yet');
+		}
+		?>
+		<?php foreach ($photos as $photo) : ?>
+				<?php
+				if (File_categories_Controller::file_cat_acl_check_view(File_category_Model::T_IMAGE_THUMBNAILS) || Files_Controller::file_acl_check_view($photo->id))
+				{
+						?>
+						<div class="table-image" id='<?= $photo->id ?> ' data-src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->id ?>">
+							<img class="modal-picture" style="width: 120px;" src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->thumbnail_id ?>" alt="<?= empty($photo->comment) ? $photo->name : $photo->comment ?>">		
+							<?php
+							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
+							{
+									?>
+									<a href="<?= '/address_points/delete_photo/' . $photo->id . '/' . $photo->thumbnail_id ?>" class="delete_link">	
+										<img class="delete-button" src="/media/images/icons/delete.png">
+									</a>
+							<?php }
+							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
+							{
+									?>
+									<a href="<?= '/address_points/edit_photo/' . $photo->id . '/' . $photo->thumbnail_id . '/' . $address_point->id ?>">	
+										<img class="edit-button popup_link" src="/media/images/icons/gtk_edit.png">
+									</a>
+						<?php } ?>
+						</div>
+				<?php } ?>
+<?php endforeach ?>
+	</div>
+	<div id="modal-galery" class="galery">
+		<div class="arrows">
+			<div class="modal-left-arrow"></div>
+			<div class="modal-right-arrow"></div>
+		</div>
+		<span class="modal-close">&times;</span>
+		<img id="modal-picture" class="modal-picture-content">
+		<div id="modal-picture-caption" ></div>
+	</div>
+</div>
 <div class="clear"></div>
+
+<SCRIPT>
+		var modal = document.getElementById("modal-galery");
+		var modal_picture = document.getElementById("modal-picture");
+		var modal_caption = document.getElementById("modal-picture-caption");
+		var current_element;
+		
+		$(document).keydown(function (e)
+		{
+				if (e.keyCode === 27)
+				{
+						$(".modal-close").click();
+				}
+				if (e.keyCode === 39)
+				{
+						$(".modal-right-arrow").click();
+				}
+				if (e.keyCode === 37)
+				{
+						$(".modal-left-arrow").click();
+				}
+		});
+
+		$(".modal-picture-content").click(function ()
+		{
+				$(".modal-close").click();
+		});
+
+		$(".modal-picture").click(function ()
+		{
+				if (detectmob())
+				{
+						lowScreenWidth();
+				}
+				
+				var picture_src = $(this).parent().attr('data-src');
+				
+				modal.style.display = "block";
+				modal_picture.src = picture_src;
+				modal_caption.innerHTML = this.alt;
+				current_element = this.parentElement;
+		});
+
+		$(".modal-close").click(function ()
+		{
+				modal.style.display = "none";
+		});
+
+		$(".modal-right-arrow").click(function ()
+		{
+				if (current_element.nextElementSibling === null)
+				{
+						var picture_src = current_element.parentElement.firstElementChild.getAttribute('data-src');
+						modal_picture.src = picture_src;
+						modal_caption.innerHTML = current_element.parentElement.firstElementChild.children[0].alt;
+						current_element = current_element.parentElement.firstElementChild;
+				}
+				else
+				{
+						var picture_src = current_element.nextElementSibling.getAttribute('data-src');
+						modal_picture.src = picture_src;
+						modal_caption.innerHTML = current_element.nextElementSibling.children[0].alt;
+						current_element = current_element.nextElementSibling;
+				}
+		});
+		$(".modal-left-arrow").click(function ()
+		{
+				if (current_element.previousElementSibling === null)
+				{
+						var picture_src = current_element.parentElement.lastElementChild.getAttribute('data-src');
+						modal_picture.src = picture_src;
+						modal_caption.innerHTML = current_element.parentElement.lastElementChild.children[0].alt;
+						current_element = current_element.parentElement.lastElementChild;
+				}
+				else
+				{
+						var picture_src = current_element.previousElementSibling.getAttribute('data-src');
+						modal_picture.src = picture_src;
+						modal_caption.innerHTML = current_element.previousElementSibling.children[0].alt;
+						current_element = current_element.previousElementSibling;
+				}
+		});
+
+		function detectmob()
+		{
+				if (navigator.userAgent.match(/Android/i)
+						|| navigator.userAgent.match(/webOS/i)
+						|| navigator.userAgent.match(/iPhone/i)
+						|| navigator.userAgent.match(/iPad/i)
+						|| navigator.userAgent.match(/iPod/i)
+						|| navigator.userAgent.match(/BlackBerry/i)
+						|| navigator.userAgent.match(/Windows Phone/i)
+						)
+				{
+						return true;
+				}
+				else
+				{
+						return false;
+				}
+		}
+
+		function lowScreenWidth()
+		{
+				modal_caption.style.fontSize = '8px';
+		}
+</SCRIPT>

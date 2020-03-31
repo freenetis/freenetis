@@ -285,8 +285,11 @@ class Watcher_Model extends ORM
 		// Proccess message text
 		foreach($data as $key => $value)
 		{
-			$message_text = str_replace("{{$key}}", $value, $message_text);
+			$message_text = str_replace("{{{$key}}}", $value, $message_text);
 		}
+
+
+
 		// Send internal messages
 		foreach($watchers as $user_id)
 		{

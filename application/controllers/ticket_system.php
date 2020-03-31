@@ -1738,7 +1738,7 @@ class Ticket_system_Controller extends Controller
 						// Proccess message text
 						foreach($message_data as $key => $value)
 						{
-							$message_text = str_replace("{{$key}}", $value, $message_text);
+							$message_text = str_replace("{{{$key}}}", $value, $message_text);
 						}
 
 						// Set watching to technicians?

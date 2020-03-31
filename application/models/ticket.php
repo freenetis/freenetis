@@ -492,6 +492,7 @@ class Ticket_Model extends ORM
 			LEFT JOIN members m ON m.id = t.member_id
 			LEFT JOIN users u ON u.id = t.user_id
 			WHERE t.address_point_id = ?
+			ORDER BY t.create_date DESC
 			$limit"
 		, array($address_point_id));
 	}

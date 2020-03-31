@@ -315,9 +315,7 @@ class Messages_Controller extends Controller
 					}
 					catch(Exception $e)
 					{
-						status::error('Twig syntax error');
-						$message->transaction_rollback();
-						$this->redirect('messages/add');
+						throw new Exception('Twig syntax error');
 					}
 				}
 			
@@ -340,9 +338,7 @@ class Messages_Controller extends Controller
 					}
 					catch(Exception $e)
 					{
-						status::error('Twig syntax error');
-						$message->transaction_rollback();
-						$this->redirect('messages/add');
+						throw new Exception('Twig syntax error');
 					}
 				}
 				
@@ -364,9 +360,7 @@ class Messages_Controller extends Controller
 					}
 					catch(Exception $e)
 					{
-						status::error('Twig syntax error');
-						$message->transaction_rollback();
-						$this->redirect('messages/add');
+						throw new Exception('Twig syntax error');
 					}
 				}
 				
@@ -374,6 +368,8 @@ class Messages_Controller extends Controller
 				
 				$message->transaction_commit();
 				status::success('Message has been successfully added.');
+
+				$this->redirect('messages/show_all');
 			}
 			catch (Exception $e)
 			{
@@ -381,27 +377,23 @@ class Messages_Controller extends Controller
 				status::error('Error - cannot add message.', $e);
 				Log::add_exception($e);
 			}
-			
-			$this->redirect('messages/show_all');
 		}
-		else
-		{
-			$headline = __('Add notification message');
-			
-			$breadcrumbs = breadcrumbs::add()
-					->link('messages/show_all', 'Messages',
-							$this->acl_check_view('Messages_Controller', 'message')
-					)->disable_translation()
-					->text($headline);
-			
-			$view = new View('main');
-			$view->title = $headline;
-			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('form');
-			$view->content->headline = $headline;
-			$view->content->form = $form->html();
-			$view->render(TRUE);
-		}
+		
+		$headline = __('Add notification message');
+		
+		$breadcrumbs = breadcrumbs::add()
+				->link('messages/show_all', 'Messages',
+						$this->acl_check_view('Messages_Controller', 'message')
+				)->disable_translation()
+				->text($headline);
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $headline;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	} // end of add
 	
 	/**
@@ -556,145 +548,143 @@ class Messages_Controller extends Controller
 		
 		if ($form->validate())
 		{
-			$form_data = $form->as_array(FALSE);
-			
-			if ($message->type == 0)
+			try
 			{
-				$message->name = $form_data['name'];
-			}
-			
-			if (Message_Model::is_self_cancable($message->type))
-			{
-				$message->self_cancel = htmlspecialchars($form_data['self_cancel']);
-			}
-			
-			if (Message_Model::is_white_list_ignorable($message->type) &&
-				Message_Model::USER_MESSAGE == $message->type)
-			{
-				$message->ignore_whitelist = htmlspecialchars($form_data['ignore_whitelist']);
-			}
-			
-			if (module::e('redirection') &&
-				Message_Model::has_redirection_content($message->type))
-			{
-				$message->text = $form_data['text'];
+				$message->transaction_start();
 
-				$text = htmlspecialchars_decode($message->text);	
+				$form_data = $form->as_array(FALSE);
 				
-				try
+				if ($message->type == 0)
 				{
-					$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-					$loader = new Twig\Loader\ChainLoader([$array_loader]);
-					$twig = new Twig\Environment($loader);
-					$stream = $twig->tokenize(new Twig\Source($text, ''));
-					$nodes = $twig->parse($stream);
+					$message->name = $form_data['name'];
 				}
-				catch(Exception $e)
+				
+				if (Message_Model::is_self_cancable($message->type))
 				{
-					$message->save();
-					status::error('Twig syntax error');
-					$this->redirect('messages/edit/'. $message_id);
+					$message->self_cancel = htmlspecialchars($form_data['self_cancel']);
 				}
-			}
-			
-			if (module::e('email') &&
-				Message_Model::has_email_content($message->type))
-			{
-				// email text
-				$email_text = trim($form_data['email_text']);
-				// set var
-				$message->email_text = empty($email_text) ? NULL : $email_text;
+				
+				if (Message_Model::is_white_list_ignorable($message->type) &&
+					Message_Model::USER_MESSAGE == $message->type)
+				{
+					$message->ignore_whitelist = htmlspecialchars($form_data['ignore_whitelist']);
+				}
+				
+				if (module::e('redirection') &&
+					Message_Model::has_redirection_content($message->type))
+				{
+					$message->text = $form_data['text'];
 
-				$text = htmlspecialchars_decode($email_text);	
+					$text = htmlspecialchars_decode($message->text);	
+					
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
+				}
 				
-				try
+				if (module::e('email') &&
+					Message_Model::has_email_content($message->type))
 				{
-					$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-					$loader = new Twig\Loader\ChainLoader([$array_loader]);
-					$twig = new Twig\Environment($loader);
-					$stream = $twig->tokenize(new Twig\Source($text, ''));
-					$nodes = $twig->parse($stream);
-				}
-				catch(Exception $e)
-				{
-					$message->save();
-					status::error('Twig syntax error');
-					$this->redirect('messages/edit/'. $message_id);
-				}
-			}
-			
-			if (module::e('sms') &&
-				Message_Model::has_sms_content($message->type))
-			{
-				// sms text
-				$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
-				// set var
-				$message->sms_text = empty($sms_text) ? NULL : $sms_text;
+					// email text
+					$email_text = trim($form_data['email_text']);
+					// set var
+					$message->email_text = empty($email_text) ? NULL : $email_text;
 
-				$text = htmlspecialchars_decode($sms_text);	
+					$text = htmlspecialchars_decode($email_text);	
+					
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
+				}
 				
-				try
+				if (module::e('sms') &&
+					Message_Model::has_sms_content($message->type))
 				{
-					$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-					$loader = new Twig\Loader\ChainLoader([$array_loader]);
-					$twig = new Twig\Environment($loader);
-					$stream = $twig->tokenize(new Twig\Source($text, ''));
-					$nodes = $twig->parse($stream);
+					// sms text
+					$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
+					// set var
+					$message->sms_text = empty($sms_text) ? NULL : $sms_text;
+
+					$text = htmlspecialchars_decode($sms_text);	
+					
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
 				}
-				catch(Exception $e)
-				{
-					$message->save();
-					status::error('Twig syntax error');
-					$this->redirect('messages/edit/'. $message_id);
-				}
+				
+				// saving message
+				$message->save_throwable();
+
+				$message->transaction_commit();
+
+				status::success("Message was successfully edited.");
+				
+				url::redirect('messages/show_all');
 			}
-			
-			unset($form_data);
-			
-			// saving message
-			if ($message->save())
+			catch (Exception $e)
 			{
-				status::success('Message has been successfully updated.');
+				$message->transaction_rollback();
+				status::error('Error - cannot add message.', $e);
+				Log::add_exception($e);
 			}
-			else
-			{
-				status::error('Error - cannot update message.');
-			}
-			
-			url::redirect('messages/show_all');
+		}
+
+		$headline = __('Edit notification message');
+		
+		$breadcrumbs = breadcrumbs::add()
+			->link('messages/show_all', 'Messages',
+					$this->acl_check_view(
+							'Messages_Controller', 'message'
+					)
+			);
+		
+		if ($message->type > 0)
+		{
+			$breadcrumbs->text($message->name);
 		}
 		else
 		{
-			$headline = __('Edit notification message');
-			
-			$breadcrumbs = breadcrumbs::add()
-				->link('messages/show_all', 'Messages',
-						$this->acl_check_view(
-								'Messages_Controller', 'message'
-						)
-				);
-			
-			if ($message->type > 0)
-			{
-				$breadcrumbs->text($message->name);
-			}
-			else
-			{
-				$breadcrumbs
-					->disable_translation()
-					->text($message->name . ' (' . $message->id . ')');
-			}
-			
-			$breadcrumbs->text($headline);
-			
-			$view = new View('main');
-			$view->title = $headline;
-			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('form');
-			$view->content->headline = $headline;
-			$view->content->form = $form->html();
-			$view->render(TRUE);
+			$breadcrumbs
+				->disable_translation()
+				->text($message->name . ' (' . $message->id . ')');
 		}
+		
+		$breadcrumbs->text($headline);
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $headline;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	}
 
 	/**

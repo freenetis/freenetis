@@ -136,5 +136,7 @@ $upgrade_sql['1.2.0~alpha12'] = array
 	"INSERT INTO `file_categories_permissions` (`id`, `file_category_id`, `aro_group_id`, `edit`) VALUES (NULL, '5', '32', '');",
 	
 	"UPDATE `file_categories_permissions` SET `edit` = '1' WHERE `file_categories_permissions`.`id` = 5;",
+
+	"ALTER TABLE `freenetis`.`files` ADD UNIQUE (`path`);"
 	
 ); // end of $upgrade_sql['1.2.0~alpha12']

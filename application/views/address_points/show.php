@@ -19,33 +19,6 @@ defined('SYSPATH') or die('No direct script access.');
 		background: #cccccc;
 	}
 
-	.modal-picture-content {
-		margin: auto;
-		display: block;
-		width: auto;
-		height: auto;
-		max-width: 90%;
-		max-height: 80%;
-		object-fit: contain;
-		background-color: #fff;
-		min-height: 40%;
-		position: relative;
-	}
-
-	#modal-picture-caption {
-		margin: auto;
-		width: 70%;
-		text-align: center;
-		color: #ccc;
-		padding: 10px 0;
-		height: 150px;
-		font-size: 20px;
-		font-weight: bold;
-		transition: 0.3s;
-		word-spacing: 2px;
-		line-height: initial;
-	}
-
 	.modal-picture-content, #modal-picture-caption, .modal-left-arrow { 
 		animation-name: zoom;
 		animation-duration: 0.6s;
@@ -165,16 +138,15 @@ defined('SYSPATH') or die('No direct script access.');
 		background: #cccccc;
 	}
 
-	.modal-picture-content {
+	#modal-picture {
 		margin: auto;
 		display: block;
 		width: auto;
 		height: auto;
 		max-width: 90%;
-		max-height: 80%;
+		max-height: 70%;
 		object-fit: contain;
 		background-color: #fff;
-		min-height: 40%;
 		position: relative;
 	}
 
@@ -244,6 +216,34 @@ defined('SYSPATH') or die('No direct script access.');
 		animation-name: arrowrotateright;
 		animation-duration: 0.6s;
 	}
+
+	#modal-picture.rotate90{
+		transform: rotate(90deg);
+	}
+	#modal-picture.rotate180{
+		transform: rotate(180deg);
+	}
+	#modal-picture.rotate270{
+		transform: rotate(270deg);
+	}
+
+	.rotate-left, .rotate-right{
+		height: 30px;
+		margin: 10px;
+		cursor: pointer;
+	}
+	.rotate-right{
+		transform: scaleX(-1);
+	}
+
+	#loader{
+		position: fixed;
+		z-index: 500;
+		left: calc(50% - 50px);
+		top: calc(40%);
+		background: white;
+	}
+
 </STYLE>
 
 <h2><?php echo __('Address point detail') . ' ' . $address_point->name ?></h2><br />
@@ -344,7 +344,16 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_D
 				{
 						?>
 						<div class="table-image" id='<?= $photo->id ?> ' data-src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->id ?>">
-							<img class="modal-picture" style="width: 120px;" src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->thumbnail_id ?>" alt="<?= $photo->comment ?>">		
+							<img class="modal-picture" style="width: 120px;" src="<?php echo url_lang::base() ?>files/get/<?php echo $photo->thumbnail_id ?>" alt="
+							<?php 
+							if($photo->comment != "") 
+							{
+								echo $photo->comment;
+							}
+							else 
+							{
+								echo $photo->name;
+							}?>">		
 							<?php
 							if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) || Files_Controller::file_acl_check_edit($photo->id))
 							{
@@ -367,118 +376,193 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_D
 	<div id="modal-galery" class="galery">
 		<div class="arrows">
 			<div class="modal-left-arrow"></div>
+			<div id="left">
+				<img class="rotate-left" src="/media/images/icons/rotate.png" >
+			</div>
+			<div id="right">
+				<img class="rotate-right" src="/media/images/icons/rotate.png">
+			</div>
 			<div class="modal-right-arrow"></div>
 		</div>
 		<span class="modal-close">&times;</span>
-		<img id="modal-picture" class="modal-picture-content">
+		<img id="modal-picture" class="rotate0">
+		<img id='loader' src='/media/images/icons/animations/ajax-loader-big.gif'>
 		<div id="modal-picture-caption" ></div>
 	</div>
 </div>
 <div class="clear"></div>
 
-<SCRIPT>
-		var modal = document.getElementById("modal-galery");
-		var modal_picture = document.getElementById("modal-picture");
-		var modal_caption = document.getElementById("modal-picture-caption");
-		var current_element;
-		
-		$(document).keydown(function (e)
-		{
-				if (e.keyCode === 27)
-				{
-						$(".modal-close").click();
-				}
-				if (e.keyCode === 39)
-				{
-						$(".modal-right-arrow").click();
-				}
-				if (e.keyCode === 37)
-				{
-						$(".modal-left-arrow").click();
-				}
-		});
+<script src="../../../media/js/wheelzoom.js"></script>
 
-		$(".modal-picture-content").click(function ()
+<SCRIPT>
+	var modal = document.getElementById("modal-galery");
+	var modal_picture = document.getElementById("modal-picture");
+	var modal_caption = document.getElementById("modal-picture-caption");
+	var current_element;
+	var angle = 0, img = document.getElementById('modal-picture');
+	var loader = document.getElementById('loader');
+
+	document.getElementById('right').onclick = function() {
+		angle = (angle+90)%360;
+		img.className = "rotate"+angle;
+
+	}
+	document.getElementById('left').onclick = function() {
+		angle = (((angle-90)%360)+360)%360;
+		img.className = "rotate"+angle;
+	}
+	
+	
+	wheelzoom(document.querySelector('img#modal-picture'), modal_picture.className);
+
+	$(document).keydown(function (e)
+	{
+		if (e.keyCode === 27)
 		{
 				$(".modal-close").click();
-		});
-
-		$(".modal-picture").click(function ()
-		{
-				if (detectmob())
-				{
-						lowScreenWidth();
-				}
-				
-				var picture_src = $(this).parent().attr('data-src');
-				
-				modal.style.display = "block";
-				modal_picture.src = picture_src;
-				modal_caption.innerHTML = this.alt;
-				current_element = this.parentElement;
-		});
-
-		$(".modal-close").click(function ()
-		{
-				modal.style.display = "none";
-		});
-
-		$(".modal-right-arrow").click(function ()
-		{
-				if (current_element.nextElementSibling === null)
-				{
-						var picture_src = current_element.parentElement.firstElementChild.getAttribute('data-src');
-						modal_picture.src = picture_src;
-						modal_caption.innerHTML = current_element.parentElement.firstElementChild.children[0].alt;
-						current_element = current_element.parentElement.firstElementChild;
-				}
-				else
-				{
-						var picture_src = current_element.nextElementSibling.getAttribute('data-src');
-						modal_picture.src = picture_src;
-						modal_caption.innerHTML = current_element.nextElementSibling.children[0].alt;
-						current_element = current_element.nextElementSibling;
-				}
-		});
-		$(".modal-left-arrow").click(function ()
-		{
-				if (current_element.previousElementSibling === null)
-				{
-						var picture_src = current_element.parentElement.lastElementChild.getAttribute('data-src');
-						modal_picture.src = picture_src;
-						modal_caption.innerHTML = current_element.parentElement.lastElementChild.children[0].alt;
-						current_element = current_element.parentElement.lastElementChild;
-				}
-				else
-				{
-						var picture_src = current_element.previousElementSibling.getAttribute('data-src');
-						modal_picture.src = picture_src;
-						modal_caption.innerHTML = current_element.previousElementSibling.children[0].alt;
-						current_element = current_element.previousElementSibling;
-				}
-		});
-
-		function detectmob()
-		{
-				if (navigator.userAgent.match(/Android/i)
-						|| navigator.userAgent.match(/webOS/i)
-						|| navigator.userAgent.match(/iPhone/i)
-						|| navigator.userAgent.match(/iPad/i)
-						|| navigator.userAgent.match(/iPod/i)
-						|| navigator.userAgent.match(/BlackBerry/i)
-						|| navigator.userAgent.match(/Windows Phone/i)
-						)
-				{
-						return true;
-				}
-				else
-				{
-						return false;
-				}
 		}
-
-		function lowScreenWidth()
+		if (e.keyCode === 39)
 		{
-				modal_caption.style.fontSize = '8px';
+				$(".modal-right-arrow").click();
 		}
+		if (e.keyCode === 37)
+		{
+				$(".modal-left-arrow").click();
+		}
+	});
+
+	$(".modal-picture").click(async function ()
+	{
+		if (detectmob())
+		{
+			lowScreenWidth();
+		}
+		
+		var picture_src = $(this).parent().attr('data-src');
+		modal.style.display = "block";
+		loader.style.display = "block";
+		await sleep(100);
+		modal_picture.src = picture_src;
+		
+		$(modal_picture).on('load', function ()
+		{
+			modal_picture.style.visibility = "visible";
+			loader.style.display = "none";
+		});
+
+		modal_caption.innerHTML = this.alt;
+		current_element = this.parentElement;
+	});
+
+	function sleep(ms) 
+	{
+		return new Promise(resolve => setTimeout(resolve, ms));
+	}
+
+	$(".modal-close").click(function ()
+	{
+		modal_picture.className = "";
+		angle = 0;
+		modal.style.display = "none";
+		modal_picture.style.visibility = "hidden";
+	});
+
+	
+	$(".modal-right-arrow").click(async function ()
+	{
+		modal_picture.style.visibility = "hidden";
+		modal_picture.className = "";
+		angle = 0;
+		if (current_element.nextElementSibling === null)
+		{
+			var picture_src = current_element.parentElement.firstElementChild.getAttribute('data-src');
+			loader.style.display = "block";
+			await sleep(100);
+			modal_picture.src = picture_src;
+
+			$(modal_picture).on('load', function ()
+			{
+				modal_picture.style.visibility = "visible";
+				loader.style.display = "none";
+			});
+			modal_caption.innerHTML = current_element.parentElement.firstElementChild.children[0].alt;
+			current_element = current_element.parentElement.firstElementChild;
+		}
+		else
+		{
+			var picture_src = current_element.nextElementSibling.getAttribute('data-src');
+			loader.style.display = "block";
+			await sleep(100);
+			modal_picture.src = picture_src;
+
+			$(modal_picture).on('load', function ()
+			{
+				modal_picture.style.visibility = "visible";
+				loader.style.display = "none";
+				$('#modal-picture').show();
+			});
+			modal_caption.innerHTML = current_element.nextElementSibling.children[0].alt;
+			current_element = current_element.nextElementSibling;
+		}
+	});
+	$(".modal-left-arrow").click(async function ()
+	{
+		modal_picture.style.visibility = "hidden";
+		loader.style.display = "block";
+		modal_picture.className = "";
+		angle = 0;
+		if (current_element.previousElementSibling === null)
+		{
+			var picture_src = current_element.parentElement.lastElementChild.getAttribute('data-src');
+			await sleep(100);
+			modal_picture.src = picture_src;
+
+			$(modal_picture).on('load', function ()
+			{
+				modal_picture.style.visibility = "visible";
+				loader.style.display = "none";
+			});
+			modal_caption.innerHTML = current_element.parentElement.lastElementChild.children[0].alt;
+			current_element = current_element.parentElement.lastElementChild;
+		}
+		else
+		{
+			var picture_src = current_element.previousElementSibling.getAttribute('data-src');
+			await sleep(100);
+			modal_picture.src = picture_src;
+
+			$(modal_picture).on('load', function ()
+			{
+				modal_picture.style.visibility = "visible";
+				loader.style.display = "none";
+			});
+			$('#modal-picture').show();
+			modal_caption.innerHTML = current_element.previousElementSibling.children[0].alt;
+			current_element = current_element.previousElementSibling;
+		}
+	});
+
+	function detectmob()
+	{
+		if (navigator.userAgent.match(/Android/i)
+				|| navigator.userAgent.match(/webOS/i)
+				|| navigator.userAgent.match(/iPhone/i)
+				|| navigator.userAgent.match(/iPad/i)
+				|| navigator.userAgent.match(/iPod/i)
+				|| navigator.userAgent.match(/BlackBerry/i)
+				|| navigator.userAgent.match(/Windows Phone/i)
+				)
+		{
+			return true;
+		}
+		else
+		{
+			return false;
+		}
+	}
+
+	function lowScreenWidth()
+	{
+		modal_caption.style.fontSize = '8px';
+	}
 </SCRIPT>

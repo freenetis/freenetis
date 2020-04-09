@@ -647,3 +647,4 @@ class Address_point_Model extends ORM
 				", $address_points_id);
 	}
 }
+

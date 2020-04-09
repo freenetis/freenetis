@@ -194,6 +194,54 @@ class Member_Model extends ORM
 			WHERE mt.active = 1 AND mt.date = ? AND ip.ip_address IS NOT NULL
 		", $day);
 	}
+        
+        /** Function for fulltext device searchnig
+         * 
+         * @param string $searchText
+         * @Return Mysql_Result
+         */
+        public function search_fulltext($query, $limit = 0)
+        {
+            //Remove special chars and multispaces
+            $query = preg_replace('/ +/', " ", $query);
+            $query = preg_replace('/[().,;:><\-]/', '', $query);
+            
+            $parts = explode(' ', $query);
+            
+            if(!count($parts) || trim($parts[0]) == '')
+            {
+                return array();
+            }
+                        
+            $select = 'SELECT *, (';
+            
+            foreach($parts as $part)
+            {
+                $select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+            }
+            
+            $select = rtrim(rtrim($select), '+') . ') cnt' ;
+            
+            $limit = $limit ? " LIMIT $limit " : '';
+            
+            return $this->db->query(
+                    "SELECT * FROM
+                        ($select FROM
+                            (SELECT DISTINCT m.id, m.name, t.quarter, t.town, s.street, ap.street_number, t.zip_code, 
+                                CONCAT(m.id, ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ', 
+                                    IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+                                    ' ', IFNULL(t.zip_code, '')) text
+                            FROM members m
+                            LEFT JOIN address_points ap ON m.address_point_id = ap.id
+                            LEFT JOIN towns t ON t.id = ap.town_id
+                            LEFT JOIN streets s ON s.id = ap.street_id) tab
+                        ) tab2
+                        WHERE cnt > 0
+                        ORDER BY cnt DESC
+                        $limit");
+        }
+        
+        
 
 	/**
 	 * Function gets list of all members from database.

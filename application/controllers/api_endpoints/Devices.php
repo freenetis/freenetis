@@ -11,6 +11,8 @@
  *
  */
 
+use \phpaxrs\http\ResponseBuilder;
+
 /**
  * The "Monitoring_Status_Api" end point class 
  * that provides monitoring data
@@ -75,7 +77,7 @@ class Devices_Api
         $ip_address = $device->get_service_ip_address();
         
         $active_links_model = new Device_active_link_Model();
-	$active_links = $active_links_model->get_device_active_links($device->id);
+	$active_links = $active_links_model->get_device_active_links($device->id)->as_array();
         
         $port = "";
         
@@ -86,10 +88,15 @@ class Devices_Api
             $start_pattern = '{ip_address}:';
             $start_pos = strpos($url, $start_pattern) + strlen($start_pattern);
             $pos_temp = $start_pos;
+            $t = '';
             
-            while(ctype_digit($url[$pos_temp++]));
             
-            $count = $pos_temp - $start_pos - 1;
+            while(isset($url[$pos_temp]) && ctype_digit($url[$pos_temp]))
+            {
+                $pos_temp++;
+            }
+            
+            $count = $pos_temp - $start_pos;
             
             $port = substr($url, $start_pos, $count);
         }
@@ -97,12 +104,13 @@ class Devices_Api
         // Make address point string
         $address_point = $device->address_point;
         
-        $town = $address_point->town->quarter ? $address_point->town->quarter : $address_point->town->town;
+        $street = $address_point->town->quarter ? $address_point->town->quarter : $address_point->street->street;
         
-        $AP = $address_point->street->street . ' '
+        $AP = $street . ' '
               . $address_point->street_number . ', '
-              . $town . ', '
+              . $address_point->town->town . ', '
               . $address_point->town->zip_code;
+        
         
         return array
         (
@@ -118,7 +126,7 @@ class Devices_Api
                 "member_name" => $device->user->member->name,
                 "port"  => $port,
                 "address_point" => $AP,
-                "gps"   => $device->address_point->get_gps_coordinates()
+                "gps"   => self::get_address_point_gps($device->address_point)
                 
         );
     }
@@ -143,9 +151,9 @@ class Devices_Api
                 Iface_Model::TYPE_WIRELESS => "Wireless"
         );
         
-        if(!$device)
+        if(!$device->id)
         {
-            return array();
+            return ResponseBuilder::bad_request('Device was not found.');
         }
         
         $iface_model = new Iface_Model();
@@ -165,6 +173,7 @@ class Devices_Api
             (
                     "id" => $iface->iface_id,
                     "link_name" => $iface->link_name,
+                    "link_id" => $iface->link_id,
                     "mac"   => $iface->mac,
                     "iface_name" => $iface->name,
                     "connected_to_id" => $iface->connected_to_device_id,
@@ -249,5 +258,18 @@ class Devices_Api
         }
         
         return $result;
+    }
+    
+    
+    private static function get_address_point_gps($AP)
+    {
+        $gps = $AP->get_gps_coordinates();
+        
+        if($gps)
+        {
+            return $gps;
+        }
+        
+        return array('gpsx' => '', 'gpsy' => '');
     }
 }

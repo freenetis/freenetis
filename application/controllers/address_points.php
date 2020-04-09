@@ -536,10 +536,28 @@ class Address_points_Controller extends Controller
 			try
 			{
 				$ap->transaction_start();
+				$file = new File_Model();
 
 				$file_name = text::cs_utf2ascii($form_data['name']);
 
 				$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+
+				$file_name = $file_name . $file_append;
 
 				$file_path = Config::get('files_basepath') . $directory . $_FILES['file']['name'];
 
@@ -612,7 +630,6 @@ class Address_points_Controller extends Controller
 				$file_thumbnail->save_throwable();
 
 
-				$file = new File_Model();
 				$file->comment = $form_data['comment'];
 				$file->mime = $_FILES['file']['type'];
 				$file->file_id = $file_thumbnail->id;
@@ -639,8 +656,8 @@ class Address_points_Controller extends Controller
 				$ap->transaction_rollback();
 				status::error($e->getMessage());
 			}
-
 			url::redirect('address_points/show/' . $ap->id);
+
 		}
 
 		// breadcrumbs navigation
@@ -721,13 +738,53 @@ class Address_points_Controller extends Controller
 			{
 				$file_model->transaction_start();
 
-				$file->name = $form_data['name'] . $file_suffix;
-				$file->comment = $form_data['comment'];
+				$old_path = $file->path;
+				$old_thumb_path = $thumbnail->path;
 
+				$temp_path = substr($file->path, 0, strrpos($file->path, '/'));
+				$temp_thumb_path = substr($thumbnail->path, 0, strrpos($thumbnail->path, '/'));
+				
+				$path_info = pathinfo($file->path);
+				$suffix = $path_info['extension'];
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix);
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+				
+				$file_name = $form_data['name'] . $file_append;
+				
+				$file->name = $file_name . $file_suffix;
+				$file->comment = $form_data['comment'];
+				$file->path = $temp_path . '/' . $file_name . $file_suffix;
+
+				echo Config::get('files_basepath') . $old_path . '<br>';
+				echo Config::get('files_basepath') . $file->path;
+				
+				if (!(file_exists(Config::get('files_basepath') . $old_path) && rename(Config::get('files_basepath') . $old_path, Config::get('files_basepath') . $file->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+				
 				$file->save_throwable();
 
-				$thumbnail->name = $form_data['name'] . '_thumbnail' . $file_suffix;
+				$thumbnail->name = $file_name . '_thumbnail' . $file_suffix;
+				$thumbnail->path = $temp_thumb_path . '/' . $file_name . '_thumbnail' . '.' . $suffix;
 				$thumbnail->save_throwable();
+
+				if (!(file_exists(Config::get('files_basepath') . $old_thumb_path) && rename(Config::get('files_basepath') . $old_thumb_path, Config::get('files_basepath') . $thumbnail->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
 
 				$file_model->transaction_commit();
 
@@ -1501,4 +1558,5 @@ class Address_points_Controller extends Controller
 			return FALSE;
 		}
 	}
+
 }

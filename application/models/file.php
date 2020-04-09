@@ -455,6 +455,29 @@ class File_Model extends ORM
 	// 					", $permission_id, $permission_id);
 	// }
 
+	/**
+	 * Function returns true if file path exists in database
+	 * 
+	 * @param string $file_path
+	 * @return bool file exists
+	 * @author Filip Miskarik
+	 */
+	public function file_path_exists($file_path)
+	{
+		$result = $this->db->query("
+			SELECT path 
+			FROM files
+			WHERE path = ?
+		", $file_path)->count();
+		if($result)
+		{
+			return 1;
+		}
+		else 
+		{
+			return 0;
+		}
+	}
 }
 
 ?>

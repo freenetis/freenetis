@@ -48,12 +48,19 @@ class Devices_Api
         
         foreach($data as $row)
         {
-                $result[] = array
-                (
-                        'id' => $row->id,
-                        'name' => $row->name,
-                        'pattern' => $row->pattern
-                );
+            $device = new Device_Model($row->id);
+
+            // Make address point string
+            $AP = self::get_address_point_string($device->address_point);
+
+            $result[] = array
+            (
+                'id' => $row->id,
+                'name' => $row->name,
+                'pattern' => $row->pattern,
+                'address' => $AP,
+                'gps'     => self::get_address_point_gps($device->address_point)
+            );
         }
         
         return $result;
@@ -77,7 +84,7 @@ class Devices_Api
         $ip_address = $device->get_service_ip_address();
         
         $active_links_model = new Device_active_link_Model();
-	$active_links = $active_links_model->get_device_active_links($device->id)->as_array();
+	    $active_links = $active_links_model->get_device_active_links($device->id)->as_array();
         
         $port = "";
         
@@ -104,29 +111,23 @@ class Devices_Api
         // Make address point string
         $address_point = $device->address_point;
         
-        $street = $address_point->town->quarter ? $address_point->town->quarter : $address_point->street->street;
-        
-        $AP = $street . ' '
-              . $address_point->street_number . ', '
-              . $address_point->town->town . ', '
-              . $address_point->town->zip_code;
-        
+        $AP = self::get_address_point_string($address_point);
         
         return array
         (
-                "id" => $device->id,
-                "name"  => $device->name,
-                "type"  => $type,
-                "ip_address" => $ip_address,
-                "trade_name" => $device->trade_name,
-                "login" => $device->login,
-                "password" => $device->password,
-                "comment" => $device->comment,
-                "member_id" => $device->user->member_id,
-                "member_name" => $device->user->member->name,
-                "port"  => $port,
-                "address_point" => $AP,
-                "gps"   => self::get_address_point_gps($device->address_point)
+            "id" => $device->id,
+            "name"  => $device->name,
+            "type"  => $type,
+            "ip_address" => $ip_address,
+            "trade_name" => $device->trade_name,
+            "login" => $device->login,
+            "password" => $device->password,
+            "comment" => $device->comment,
+            "member_id" => $device->user->member_id,
+            "member_name" => $device->user->member->name,
+            "port"  => $port,
+            "address_point" => $AP,
+            "gps"   => self::get_address_point_gps($device->address_point)
                 
         );
     }
@@ -271,5 +272,29 @@ class Devices_Api
         }
         
         return array('gpsx' => '', 'gpsy' => '');
+    }
+
+    /**
+     * Returns string form of address point
+     * 
+     * @param Address_point_Model $AP
+     * 
+     * @return string
+     */
+    private static function get_address_point_string($AP)
+    {
+        if(!$AP)
+        {
+            return '';
+        }
+
+        $street = $AP->town->quarter ? $AP->town->quarter : $AP->street->street;
+        
+        $res = $street . ' '
+              . $AP->street_number . ', '
+              . $AP->town->town . ', '
+              . $AP->town->zip_code;
+
+        return $res;
     }
 }

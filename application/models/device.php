@@ -836,43 +836,42 @@ class Device_Model extends ORM
 		", $device_id, Iface_Model::TYPE_PORT, $port_number)->current()->total > 0;
 	}
 	
-        /** Function for fulltext device searchnig
-         * 
-         * @param string $searchText
-         * @Return Mysql_Result
-         */
-        public function search_fulltext($query, $limit = 0)
-        {
-            
-            $searchText = "%" . $query . "%";
-            
-            $limit = $limit ? " LIMIT $limit " : '';
-            
-                return $this->db->query(
-                        "SELECT DISTINCT * FROM (
-                            (SELECT DISTINCT d.id, d.name, IF(d.name LIKE ?, d.name, d.trade_name) pattern
-                            FROM devices d 
-                            WHERE d.name LIKE ? OR d.trade_name LIKE ? OR id LIKE ?)
-                            
-                            UNION
-                            
-                            (SELECT DISTINCT d.id, d.name, ip.ip_address pattern
-                            FROM devices d 
-                            JOIN ifaces i ON (d.id = i.device_id)
-                            JOIN ip_addresses ip ON (ip.iface_id = i.id)
-                            WHERE ip.ip_address LIKE ?)
-                            
-                            UNION
-                            
-                            (SELECT DISTINCT d.id, d.name, IF(i.mac LIKE ?, i.mac, i.name) pattern
-                            FROM devices d 
-                            JOIN ifaces i ON (d.id = i.device_id)
-                            JOIN ip_addresses ip ON (ip.iface_id = i.id)
-                            WHERE i.mac LIKE ? OR i.name LIKE ?)) tab
-                            $limit",
-                        array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText)
-                        );
-        }
+	/** Function for fulltext device searchnig
+	 * 
+	 * @param string $searchText
+	 * @Return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		$searchText = "%" . $query . "%";
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+			"SELECT DISTINCT * FROM (
+				(SELECT DISTINCT d.id, d.name, IF(d.name LIKE ?, d.name, d.trade_name) pattern
+				FROM devices d 
+				WHERE d.name LIKE ? OR d.trade_name LIKE ? OR id LIKE ?)
+				
+				UNION
+				
+				(SELECT DISTINCT d.id, d.name, ip.ip_address pattern
+				FROM devices d 
+				JOIN ifaces i ON (d.id = i.device_id)
+				JOIN ip_addresses ip ON (ip.iface_id = i.id)
+				WHERE ip.ip_address LIKE ?)
+				
+				UNION
+				
+				(SELECT DISTINCT d.id, d.name, IF(i.mac LIKE ?, i.mac, i.name) pattern
+				FROM devices d 
+				JOIN ifaces i ON (d.id = i.device_id)
+				JOIN ip_addresses ip ON (ip.iface_id = i.id)
+				WHERE i.mac LIKE ? OR i.name LIKE ?)) tab
+				$limit",
+			array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText)
+			);
+	}
         
         
         

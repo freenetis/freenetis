@@ -29,18 +29,11 @@ class Address_points_contact_Model extends Model{
 	 * @author Filip Miskarik
 	 */
 	public function get_comment($address_point_id, $contact_id) {
-		$res = $this->db->query('
+		return $this->db->query('
 			SELECT comment 
 			FROM address_points_contacts
 			WHERE address_point_id = ? AND contact_id = ? 
-			', $address_point_id, $contact_id)->current();
-
-		if($res)
-		{
-			return $res->comment;
-		}
-
-		return null;
+			', $address_point_id, $contact_id)->current()->comment;
 	}
 	
 	/**
@@ -59,5 +52,19 @@ class Address_points_contact_Model extends Model{
 			SET comment = ? 
 			WHERE contact_id = ? AND address_point_id = ?
 			",$comment, $contact_id, $address_point_id);
+	}
+
+	/**
+	 * Getting existing comment for contact on ap 
+	 * 
+	 * @param type address_point_id
+	 * @param type $cnotact_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public static function get_comment_ap($address_point_id, $contact_id)
+	{
+		$address_points_contact_model = new Address_points_contact_Model();
+		return $comment = $address_points_contact_model->get_comment($address_point_id, $contact_id);
 	}
 }

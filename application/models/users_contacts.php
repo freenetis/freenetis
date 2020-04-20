@@ -270,7 +270,14 @@ class Users_contacts_Model extends Model
 		return null;
 	}
 	
-	
+	/**
+	 * Function for set comment to contact
+	 * 
+	 * @param type $user_id
+	 * @param type $contact_id
+	 * @param type $comment
+	 * @author Filip Miskarik
+	 */
 	public function set_comment_for_contact($user_id, $contact_id, $comment)
 	{
 		return $this->db->query("
@@ -280,18 +287,18 @@ class Users_contacts_Model extends Model
 			",$comment, $contact_id, $user_id);
 	}
 	
+	/**
+	 * Function getting comment of contact
+	 * 
+	 * @param type $user_id
+	 * @param type $contact_id
+	 * @author Filip Miskarik
+	 */
 	public function get_comment($user_id, $contact_id) {
-		$res = $this->db->query('
+		return $this->db->query('
 			SELECT comment 
 			FROM users_contacts
 			WHERE user_id = ? AND contact_id = ? 
-			', $user_id, $contact_id)->current();
-
-		if($res)
-		{
-			return $res->comment;
-		}
-
-		return null;
+			', $user_id, $contact_id)->current()->comment;
 	}
 }

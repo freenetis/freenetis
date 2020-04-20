@@ -48,7 +48,7 @@ class Email_Controller extends Controller
 	 * @param type $contact_id
 	 * @author Filip Miskarik
 	 */
-	public function send($id, $contact_id){
+	public function send($contact_id = NULL){
 		if (empty($contact_id) || !is_numeric($contact_id))
 		{
 			Controller::error(RECORD);
@@ -83,83 +83,41 @@ class Email_Controller extends Controller
 			try
 			{
 				$email_queue->transaction_start();
-				
-				$email_queue->push(
-						$form_data['from'], 
-						$form_data['to'], 
-						$form_data['subject'], 
-						$form_data['body']
-				);
+
+				$email_queue->from = $form_data['from'];
+				$email_queue->to = 	$form_data['to'];
+				$email_queue->subject = $form_data['subject'];
+				$email_queue->body = $form_data['body'];
+				$email_queue->state = Email_queue_Model::STATE_NEW;
+				$email_queue->save_throwable();
 				
 				$email_queue->transaction_commit();	
+				status::success('Email was successfully sent');
 			}
 			catch (Exception $ex)
 			{
 				$email_queue->transaction_rollback();
 				status::error('Error - cannot send email.', $ex);
-				echo $ex;
 				Log::add_exception($ex);
 			}
-			status::success('Email was successfully sent');
-			url::redirect( $previous_controller . '/show/' . $id);
+			$this->redirect('email_queues/show_all_unsent/');
 		}
-		
-		$breadcrumbs = '';
-		
-		if($previous_controller == 'address_points')
+		else
 		{
-			$address_point = new Address_point_Model($id);
 			$breadcrumbs = breadcrumbs::add()
-			->link('address_points/show_all', 'Address points',
-				$this->acl_check_view('Address_points_Controller', 'address_point'))
-			->disable_translation()
-			->link('address_points/show/' . $address_point->id, $address_point->__toString(), $this->acl_check_view('Address_points_Controller', 'address_point'))
-			->enable_translation()
-			->text('Write email');
+				->link('email_queues/show_all_unsent', 'Show all unsent e-mails',
+					$this->acl_check_view('Email_queues_Controller', 'email_queue'))
+				->enable_translation()
+				->text('Write email');
+
+			$view = new View('main');
+			$view->content = new View('Form');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = __('Write email');
+			$view->content->headline = __('Write email');
+			$view->content->form = $form->html();
+			$view->render(TRUE);
 		}
-		else if($previous_controller == 'members')
-		{
-			$user = new User_Model($id);
-			$breadcrumbs = breadcrumbs::add()
-					->link('members/show_all', 'Members',
-							$this->acl_check_view('Members_Controller','members'))
-					->disable_translation()
-					->link('members/show/' . $user->member->id, 
-							"ID ".$user->member->id." - ".$user->member->name,
-							$this->acl_check_view(
-									'Members_Controller','members',
-									$user->member->id
-							)
-					)->enable_translation()
-					->link('users/show_by_member/' . $user->member_id, 'Users',
-							$this->acl_check_view(
-									'Users_Controller', 'users', $user->member_id
-							)
-					)->disable_translation()
-					->link('users/show/'.$user->id,
-							"$user->name $user->surname ($user->login)",
-							$this->acl_check_view(
-									'Users_Controller','users', $user->member_id
-							)
-					)->enable_translation()
-					->link('contacts/show_by_user/' . $user->id, 
-							'User contacts',
-							$this->acl_check_view(
-									'Users_Controller', 'additional_contacts',
-									$user->member_id
-							)
-					)->disable_translation()
-					->enable_translation()
-					->text('Write email');
-		}
-		
-		$view = new View('main');
-		$view->content = new View('Form');
-		$view->breadcrumbs = $breadcrumbs;
-		$view->title = __('Write email');
-		$view->content->headline = __('Write email');
-		$view->content->form = $form->html();
-		$view->render(TRUE);
 	}
 
 	/**

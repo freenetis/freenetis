@@ -1101,7 +1101,10 @@ class Message_Model extends ORM
 		
 		$subject = $message->name;
 		$text = $message->email_text;
-		
+
+		// debug::printr($object);
+		// die;
+
 		foreach ($object as $key => $value)
 		{
 			$subject	= str_replace('{'.$key.'}', $value, $subject);

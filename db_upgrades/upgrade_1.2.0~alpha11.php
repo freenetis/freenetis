@@ -39,6 +39,9 @@ $upgrade_sql['1.2.0~alpha11'] = array
 	/* Assigned only to system administator by default */
 	"INSERT INTO axo_map (acl_id, section_value, value) VALUES (38, 'Address_points_Controller', 'contact');",
 
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'Address_points_contacts_Controller', 'comments');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'User_contacts_Controller', 'comments')",
+
 	/* Optimization of email queues */
 	"ALTER TABLE `email_queues` ADD INDEX(`access_time`);",
 

@@ -192,14 +192,17 @@ class Contact_Model extends ORM
 		return $this->db->query("
 				SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
 					CONCAT(n.country_code, c.value)) AS value, c.verify,
-					u.user_id, u.comment
+					u.user_id, u.comment,
+					IFNULL(f.translated_term, e.value) AS type_name
 				FROM contacts c
 				LEFT JOIN users_contacts u ON u.contact_id = c.id
 				LEFT JOIN contacts_countries o ON o.contact_id = c.id
 				LEFT JOIN countries n ON n.id = o.country_id
+				LEFT JOIN enum_types e ON c.type = e.id
+				LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
 				WHERE u.user_id = ?" . ($type ? " AND c.type = ?" : "") . "
 				ORDER BY c.type, c.value
-		", $user_id, $type);
+		", Config::get('lang'), $user_id, $type);
 	}
 	
 	/**

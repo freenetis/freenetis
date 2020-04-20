@@ -191,7 +191,7 @@ class Message_Model extends ORM
 	 * Message's types
 	 * 
 	 * @author Michal Kliment
-     * @var type 
+     * @var array 
 	 */
 	private static $types = array
 	(
@@ -240,7 +240,7 @@ class Message_Model extends ORM
 	 * Returns all message's types
 	 * 
 	 * @author Michal Kliment
-	 * @return type
+	 * @return array
 	 */
 	public static function get_types()
 	{

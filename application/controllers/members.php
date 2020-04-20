@@ -1573,6 +1573,69 @@ class Members_Controller extends Controller
 		{
 			$users_grid->add_new_button('users/add/'.$member->id, __('Add new user'));
 		}
+
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('user_contacts/edit_comment/'. $member->id);
+		}
+
+		if (Settings::get('email_enabled') && $this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if (Settings::get('sms_enabled') && $this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('contacts/edit/'. $member->id);
+		}
+
+		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('contacts/delete/' . $member->id);
+		}
+
+		$contacts_grid->datasource($contacts);
 		
 		$users_grid->field('id')
 				->label('ID');
@@ -2119,6 +2182,7 @@ class Members_Controller extends Controller
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
+		$view->content->contacts_grid = $contacts_grid;
 		$view->content->redir_grid = Settings::get('redirection_enabled') ? $redir_grid : '';
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?

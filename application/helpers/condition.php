@@ -285,4 +285,23 @@ class condition
 		return ($item->verify != 1 && $item->type == Contact_Model::TYPE_EMAIL);
 	}
 	
+	/**
+	 * Checks if contact is phone
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public static function is_contact_phone($item)
+	{
+		return ($item->type == Contact_Model::TYPE_PHONE);
+	}
+
+	/**
+	 * Checks if contact is email
+	 * 
+	 * @author Filip Miskarik 
+	 */
+	public static function is_contact_email($item)
+	{
+		return ($item->type == Contact_Model::TYPE_EMAIL);
+	}
 }

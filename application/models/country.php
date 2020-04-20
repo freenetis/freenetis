@@ -177,4 +177,19 @@ class Country_Model extends ORM
 			return FALSE;
 		}
 	}
+
+	/**
+	 * Function for finding country id by country code
+	 * 
+	 * @param type $country_code
+	 * @author Filip Miskarik
+	 */
+	public function find_country_id($country_code)
+	{
+		return $this->db->query("
+			SELECT id
+			FROM countries
+			WHERE country_code = ?
+		", array($country_code))->current();
+	}
 }

@@ -1011,16 +1011,6 @@ class Message_Model extends ORM
 	{
 		$text = $message->email_text;
 
-		$variables = (array) $contacts->current();
-		$variables += ['comment' => $comment];
-
-		$text = htmlspecialchars_decode($text);	
-
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
-
-		$text = $twig->render('index', $variables);
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1052,6 +1042,17 @@ class Message_Model extends ORM
 				{
 					continue;
 				}
+
+				$variables = (array) $contacts->current();
+				$variables += ['comment' => $comment];
+
+				$text = htmlspecialchars_decode($text);	
+
+				$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+				$loader = new Twig\Loader\ChainLoader([$array_loader]);
+				$twig = new Twig\Environment($loader);
+
+				$text = $twig->render('index', $variables);
 
 				// subject
 				$subject = '';

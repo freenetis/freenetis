@@ -3182,4 +3182,55 @@ class callback
 		}
 		echo implode($links);
 	}
+	
+	 /* Function displaying device state with down time
+	 * 
+	 * @param type $device
+	 * @author Filip Miskarik
+	 */
+	public static function device_monitoring_state($device)
+	{
+		$monitor_host_model = new Monitor_host_Model();
+		$monitor_host = $monitor_host_model->get_host($device->id);
+		
+		$interval = date::interval(date('Y-m-d H:i:s'), $monitor_host->state_changed_date);
+		// don't print days
+		unset($interval['days']);
+		
+		$units = array
+		(
+			'y' => 'year',
+			'm' => 'month',
+			'd' => 'day',
+			'h' => 'hour',
+			'i' => 'minute',
+			's' => 'second'
+		);
+		
+		$pieces = array();
+		foreach ($interval as $unit => $val)
+		{
+			// do not work with empty values (fixes #412)
+			if (empty($val))
+			{
+				continue;
+			}
+			
+			// make plural (if needed) and translate
+			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')));
+
+			$pieces[] = $val.' '.$unit;
+		}
+		
+		if($monitor_host->state == 1)
+		{
+			echo '<span style="color: green">Online</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
+		}
+		else
+		{
+			echo '<span style="color: red">Offline</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
+		}
+	}
 }

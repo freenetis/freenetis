@@ -84,16 +84,7 @@ if (FALSE) : ?><script type="text/javascript">
 				if (data.default_speed_class_id)
 					$("#speed_class_id").val(data.default_speed_class_id);
 
-				if (data.default_duration) {
-					var date = new Date($("#activation_date").val());
-
-					date.setMonth(date.getMonth() + data.default_duration);
-					date.setDate(date.getDate() - 1);
-
-					$("#deactivation_date").val(date.toISOString().substr(0, 10));
-				} else {
-					$("#deactivation_date").val("<?php echo Settings::get('fee_default_date_to') ?>");
-				}
+				$("#deactivation_date").val('2033-12-31');
 
 				if (data.default_invoicing) {
 					$("#invoicing").prop('checked', true);
@@ -134,11 +125,75 @@ if (FALSE) : ?><script type="text/javascript">
 					} else {
 						deactivation_date = "<?php echo Settings::get('fee_default_date_to') ?>";
 					}
+					
+					$('#auto_switch_to_indefinite').prop('checked', contract.auto_switch_to_indefinite);
 
 					$("#deactivation_date").val(deactivation_date);
 				}
 			});
 		});
+
+		$('#auto_switch_to_indefinite').live('change', auto_switch_to_indefinite);
+
+		function auto_switch_to_indefinite()
+		{
+			var obj = $('#auto_switch_to_indefinite');
+
+			if($(obj).is(':checked'))
+			{
+				$("#deactivation_date").val('2033-12-31');
+			}
+			else
+			{
+				$("#deactivation_date").val($("#end_date")[0].value);
+			}
+		}
+
+		$('#add_contract').live('change', add_contract);
+
+		function add_contract()
+		{
+			var obj = $('#add_contract');
+
+			var required = 
+			[
+				'contract_num',
+				'start_date',
+				'end_date'
+			];
+			if($(obj).is(':checked'))
+			{
+				$('.contract_num').show();
+				$('.contract_comment').show();
+				$('.start_date').show();
+				$('.end_date').show();
+				$('.duration').show();
+				$('.auto_switch_to_indefinite').show();
+
+				// Set required
+				$(required).each(function(i, val) {
+					$('th.' + val).addClass('label_required');
+					var inp = $('td.' + val).children()[0];
+					$(inp).addClass('required');
+				});
+			}
+			else
+			{
+				$('.contract_num').hide();
+				$('.contract_comment').hide();
+				$('.start_date').hide();
+				$('.end_date').hide();
+				$('.duration').hide();
+				$('.auto_switch_to_indefinite').hide();
+
+				//Unset required
+				$(required).each(function(i, val) {
+					$('th.' + val).removeClass('label_required');
+					var inp = $('td.' + val).children()[0];
+					$(inp).removeClass('required');
+				});
+			}
+		}
 
 		$('#add_fee').live('change', add_fee);
 
@@ -149,13 +204,9 @@ if (FALSE) : ?><script type="text/javascript">
 				'fee_id',
 				'activation_date',
 				'deactivation_date',
-				'start_date',
-				'end_date'
 			];
 
 			if ($(obj).is(":checked")) {
-				$('#group-3').show();
-				$('.group-3-items').show();
 				$('#group-4').show();
 				$('.group-4-items').show();
 
@@ -176,8 +227,6 @@ if (FALSE) : ?><script type="text/javascript">
 					$(inp).addClass('required');
 				});
 			} else {
-				$('#group-3').hide();
-				$('.group-3-items').hide();
 				$('#group-4').hide();
 				$('.group-4-items').hide();
 
@@ -231,3 +280,5 @@ if (FALSE) : ?><script type="text/javascript">
 		});
 
 		$("#add_fee").trigger('change');
+		$("#add_contract").trigger('change');
+		$("#auto_switch_to_indefinite").trigger('change');

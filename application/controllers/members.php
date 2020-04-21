@@ -2800,47 +2800,78 @@ class Members_Controller extends Controller
 		$form->input('identity_card_number');
 
 		$form->input('birth_certificate_number');
+
+		$contract_group = $form->group('Contract');
+
+		$contract_group->checkbox('add_contract')
+			->label('Add contract')
+			->checked(TRUE);
+		
+		$contract_group->input('contract_num')
+			->label('Number')
+			->value($import_id != '' ? $import_id . "/" . date('Y') : "");
+		
+		$contract_group->textarea('contract_comment')
+			->rules('length[0,140]')
+			->label('comment');
+		
+		$contract_group->date('start_date')
+			->label('Start date')
+			->callback(array($this, 'valid_start_date'));
+		
+		$contract_group->date('end_date')
+			->label('End date');
+		
+		$contract_group->input('duration')
+			->value(0)
+			->rules('valid_numeric')
+			->class('increase_decrease_buttons');
+		
+		$contract_group->checkbox('auto_switch_to_indefinite')
+			->label('Automatically switch to indefinite period')
+			->checked(TRUE)
+			->help(help::hint('auto_switch_to_indefinite'));
 		
 		// Fee info
 		$fee_activation_date = date('d') < 16 ? strtotime('first day of this month') : strtotime('first day of next month');
 		$fee_deactivation_date = strtotime("2033-12-31");
 
-		$form->group('Tarif');
+		$fee_group = $form->group('Tarif');
 		
-		$form->checkbox('add_fee')
+		$fee_group->checkbox('add_fee')
 			->label('Add fee')
-			->checked(False);
+			->checked(TRUE);
 		
-		$form->dropdown('fee_type_id')
+		$fee_group->dropdown('fee_type_id')
 			->label('Fee type')
 			->options($fee_types);
 		
-		$form->dropdown('fee_id')
+		$fee_group->dropdown('fee_id')
 			->options($fees)
 			->label('Fee')
 			->add_button('fees');
 		
-		$form->input('amount')
+		$fee_group->input('amount')
 			->rules('valid_numeric');
 			
-		$form->input('minimal_invoice_amount')
+		$fee_group->input('minimal_invoice_amount')
 			->rules('valid_numeric')
 			->value(Settings::get('automatic_invoicing_minimum_price'));
 
-		$form->input('minimal_fulfilment_amount')
+		$fee_group->input('minimal_fulfilment_amount')
 			->rules('valid_numeric');
 
-		$form->date('activation_date')
+		$fee_group->date('activation_date')
 			->label('Activation date')
 			->value($fee_activation_date)
 			->callback(array($this, 'valid_activation_date'));
 
-		$form->date('deactivation_date')
+		$fee_group->date('deactivation_date')
 			->label('Deactivation date')
 			->value($fee_deactivation_date)
 			->callback(array($this, 'valid_deactivation_date'));
 
-		$form->dropdown('speed_class_id')
+		$fee_group->dropdown('speed_class_id')
 			->label('Speed class')
 			->options($speed_classes)
 			->selected($members_default_class_id)
@@ -2893,32 +2924,6 @@ class Members_Controller extends Controller
 			->help('members_fees_invoicing_with_number');
 
 		$invoicing_group->textarea('fee_comment');
-		
-		$contract_group = $form->group('Contract');
-		
-		$contract_group->input('contract_num')
-			->label('Number')
-			->value($import_id != '' ? $import_id . "/" . date('Y') : "");
-		
-		$contract_group->textarea('contract_comment')
-			->rules('length[0,140]')
-			->label('comment');
-		
-		$contract_group->date('start_date')
-			->label('Start date')
-			->callback(array($this, 'valid_start_date'));
-		
-		$contract_group->date('end_date')
-			->label('End date');
-		
-		$contract_group->input('duration')
-			->value(0)
-			->rules('valid_numeric')
-			->class('increase_decrease_buttons');
-		
-		$contract_group->checkbox('auto_switch_to_indefinite')
-			->label('Automatically switch to indefinite period')
-			->help(help::hint('auto_switch_to_indefinite'));
                 
 		$form->group('Login data');
 

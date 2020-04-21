@@ -332,9 +332,6 @@ class Address_points_Controller extends Controller
 
 		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
 
-		// debug::printr($contacts);
-		// die;
-
 		$contacts_grid = new Grid('contacts', null, array
 		(
 			'separator'		   		=> '<br />',

@@ -18,6 +18,7 @@
 <?php echo html::stylesheet('media/css/calendar/daygrid.min') ?>
 <?php echo html::stylesheet('media/css/calendar/list.min') ?>
 <?php echo html::stylesheet('media/css/calendar/timegrid.min') ?>
+<?php echo html::script('media/js/wheelzoom', FALSE) ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.ui.datepicker-cs', FALSE) ?>

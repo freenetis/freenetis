@@ -217,7 +217,7 @@ class Contacts_Controller extends Controller
 
 		// rights
 		if (!$this->acl_check_new(
-				'Users_Controller', 'additional_contacts', $user->member_id
+				'Users_Controller', 'additional_contacts', $user->id
 			))
 		{
 			Controller::error(ACCESS);
@@ -322,7 +322,7 @@ class Contacts_Controller extends Controller
 				}
 				
 				status::success('Additional contacts have been successfully updated');
-				$this->redirect('members/show/',$user_id);
+				$this->redirect('members/show/', $user->member->id);
 			}
 			catch (Exception $e)
 			{
@@ -530,7 +530,7 @@ class Contacts_Controller extends Controller
 				}
 				$contact_model->transaction_commit();
 				status::success('Additional contacts have been successfully updated');
-				$this->redirect('members/show/', $user_id);
+				$this->redirect('members/show/', $user->member->id);
 				// echo $profiler->render(TRUE);
 			}
 			catch (Exception $ex)
@@ -662,7 +662,7 @@ class Contacts_Controller extends Controller
 		{
 			status::warning('Cannot delete, there are other records depending on this one.');
 		}
-		$this->redirect('members/show/',$user_id);
+		$this->redirect('members/show/', $user->member->id);
 		
 	} // end of additional_contacts function
 	

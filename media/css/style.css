@@ -1214,3 +1214,195 @@ div.map_zoom_out {
 #contacts_grid{
 	padding-left: 370px;
 }
+
+.contact-item{
+	text-align: center;
+	line-height: 19px;
+	background: #cccccc;
+}
+
+.modal-picture-content, #modal-picture-caption, .modal-left-arrow { 
+	animation-name: zoom;
+	animation-duration: 0.6s;
+}
+
+@keyframes zoom {
+	from {transform:scale(0)} 
+	to {transform:scale(1)}
+}
+
+@keyframes arrowrotateleft {
+	from {transform: rotate(90deg)}
+	to {transform: rotate(135deg)}
+}
+@keyframes arrowrotateright {
+	from {transform: rotate(0)}
+	to {transform: rotate(-45deg)}
+}
+
+.arrows{
+	display: flex;
+	position: absolute;
+	left: 25%;
+	z-index: inherit;
+	top: 3%;
+	width: 50%;
+}
+
+.modal-left-arrow {
+	cursor: pointer;
+	border-right: 10px solid; 
+	border-bottom: 10px solid;
+	height: 30px;
+	width: 30px;
+	transform: rotate(135deg);
+	margin: auto;
+	animation-name: arrowrotateleft;
+	animation-duration: 0.6s;
+}
+
+.modal-right-arrow {
+	cursor: pointer;
+	border-right: 10px solid; 
+	border-bottom: 10px solid;
+	height: 30px;
+	width: 30px;
+	transform: rotate(-45deg);
+	right: 150px;
+	margin: auto;
+	animation-name: arrowrotateright;
+	animation-duration: 0.6s;
+}
+
+.table-header{
+	background: #F1F1F1 url(/media/images/layout/bg-gray.gif) top left repeat-x; 
+	color: #990000; 
+	padding: 10px; 
+	border: 1px #CCCCCC solid; 
+	font-weight: bold;
+}
+
+.table-content{
+	display: flex; 
+	flex-direction: row; 
+	justify-content: flex-start; 
+	flex-wrap: wrap; 
+	border: 1px #CCCCCC solid;
+}
+
+.table-image{
+	margin: 12px; 
+	padding: 12px; 
+	border: 1px #CCCCCC solid; 
+	display: flex; 
+	flex-direction: column; 
+	justify-content: center;
+	position: relative;
+}
+
+.delete-button{
+	position: absolute;
+	top: 2px;
+	right: 2px;
+}
+.edit-button{
+	position: absolute;
+	top: 2px;
+	right: 16px;
+}
+
+/*Modal with picture*/
+.modal-picture {
+	cursor: pointer;
+	transition: 0.2s;
+}
+
+.modal-picture:hover {
+	opacity: 0.6;
+}
+
+.galery{
+	display: none; /* Hidden by default */
+	position: fixed; /* Stay in place */
+	z-index: 1000; /* Sit on top */
+	padding-top: 100px; /* Location of the box */
+	left: 0;
+	top: 0;
+	width: 100%; /* Full width */
+	height: 100%; /* Full height */
+	overflow: auto; /* Enable scroll if needed */
+	background-color: rgb(0,0,0); /* Fallback color */
+	background-color: rgba(0,0,0,0.9); /* Black w/ opacity */
+}
+
+.modal-close {
+	-webkit-border-radius: 100px;
+	-webkit-background-clip: padding-box;
+	-moz-border-radius: 100px;
+	-moz-background-clip: padding;
+	border-radius: 100px;
+	background-clip: padding-box;
+	cursor: pointer;
+	height: 21px;
+	width: 21px;
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	font-size: 17px;
+	text-align: center;
+	line-height: 19px;
+	background: #cccccc;
+}
+
+#modal-picture {
+	margin: auto;
+	display: block;
+	width: auto;
+	height: auto;
+	max-width: 90%;
+	max-height: 70%;
+	object-fit: contain;
+	background-color: #fff;
+	position: relative;
+}
+
+#modal-picture-caption {
+	margin: auto;
+	width: 70%;
+	text-align: center;
+	color: #ccc;
+	padding: 10px 0;
+	height: 150px;
+	font-size: 20px;
+	font-weight: bold;
+	transition: 0.3s;
+	word-spacing: 2px;
+	line-height: initial;
+}
+
+#modal-picture.rotate90{
+	transform: rotate(90deg);
+}
+#modal-picture.rotate180{
+	transform: rotate(180deg);
+}
+#modal-picture.rotate270{
+	transform: rotate(270deg);
+}
+
+.rotate-left, .rotate-right{
+	height: 30px;
+	margin: 10px;
+	cursor: pointer;
+}
+.rotate-right{
+	transform: scaleX(-1);
+}
+
+#loader{
+	position: fixed;
+	z-index: 500;
+	left: calc(50% - 50px);
+	top: calc(40%);
+	background: white;
+}

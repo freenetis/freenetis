@@ -33,11 +33,11 @@
 	<?php echo html::script('media/js/calendar/timegrid/main', FALSE) ?>
 	<?php echo html::script('media/js/calendar/list/main', FALSE) ?>
 <?php endif ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// settings for jquery.validate.password
 	var security_password_level = <?php echo Settings::get('security_password_level') ?>;
 	var security_password_length = <?php echo Settings::get('security_password_length') ?>;
-//--></script>
+</script>
 <?php echo html::script('media/js/jquery.validate.password', FALSE) ?>
 <?php echo html::script('media/js/jquery.metadata', FALSE) ?>
 <?php echo html::script('media/js/jquery.tablesorter', FALSE) ?>
@@ -51,7 +51,7 @@
 <?php if (isset($mapycz_enabled)): ?><script type="text/javascript" src="https://api.mapy.cz/loader.js" async="async" defer="defer"></script><?php endif ?>
 <?php if (TextEditor::$instance_counter): ?>
 <?php echo html::script('media/js/tinymce/tiny_mce', FALSE) ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// set up of tinyMCE only if pop up is not on
 	/* advanced editor */
 	var advancedTinyMCE = {
@@ -101,7 +101,7 @@
 		convert_urls :						0,
 		remove_script_host :				0
 	});
-//--></script>
+</script>
 <?php endif; ?>
 <?php echo html::script('media/js/detect_mobile_browser', FALSE) ?>
 <script type="text/javascript" src="<?php echo url_lang::base() .'js/' . url_lang::current() .  server::query_string() ?>"></script>

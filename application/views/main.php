@@ -14,6 +14,7 @@
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>
 <?php echo html::stylesheet('media/css/jquery.jstree.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
+<?php echo html::script('media/js/wheelzoom', FALSE) ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.ui.datepicker-cs', FALSE) ?>

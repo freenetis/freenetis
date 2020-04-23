@@ -398,7 +398,7 @@
 	<?php if (!empty($contacts_grid)): ?>
 		<h3><?php echo __('Contacts')?></h3>
 		<?php 
-		echo html::anchor('contacts/add/' . $member->id, __('Add contact'), array('title' => __('Add contact'), 'class' => 'popup_link')) . "<br /><br />";
+		echo html::anchor('contacts/add/' . $user->id, __('Add contact'), array('title' => __('Add contact'), 'class' => 'popup_link')) . "<br /><br />";
 		?>
 		<?php echo $contacts_grid ?>
 		<br />

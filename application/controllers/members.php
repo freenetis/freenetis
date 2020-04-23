@@ -1686,7 +1686,7 @@ class Members_Controller extends Controller
 					->icon_action('comment_add')
 					->label('Edit comment')
 					->class('popup_link')
-					->url('user_contacts/edit_comment/'. $member->id);
+					->url('user_contacts/edit_comment/'. $user->id);
 		}
 
 		if (Settings::get('email_enabled') && $this->acl_check_edit('Email_queues_Controller', 'email_queue'))
@@ -1712,7 +1712,7 @@ class Members_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->class('popup_link')
-					->url('contacts/edit/'. $member->id);
+					->url('contacts/edit/'. $user->id);
 		}
 
 		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
@@ -1720,7 +1720,7 @@ class Members_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('delete')
 					->class('delete_link')
-					->url('contacts/delete/' . $member->id);
+					->url('contacts/delete/' . $user->id);
 		}
 
 		$contacts_grid->datasource($contacts);

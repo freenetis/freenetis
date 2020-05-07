@@ -1184,18 +1184,6 @@ class Message_Model extends ORM
 		{
 			return 0;
 		}
-		
-		//replace {{ }} 
-		$variables = (array) $contacts->current();
-		$variables += ['comment' => $comment];
-		
-		$text = $message->email_text;
-		$text = htmlspecialchars_decode($text);	
-
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
-		$text = $twig->render('index', $variables);
 	
 		// continue
 		try
@@ -1210,6 +1198,18 @@ class Message_Model extends ORM
 			{
 				// number
 				$number = $contact->country_code . $contact->value;
+
+				//replace {{ }} 
+				$variables = (array) $contact;
+				$variables += ['comment' => $comment];
+				
+				$text = $message->email_text;
+				$text = htmlspecialchars_decode($text);	
+
+				$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+				$loader = new Twig\Loader\ChainLoader([$array_loader]);
+				$twig = new Twig\Environment($loader);
+				$text = $twig->render('index', $variables);
 
 
 				// if empty message or invalid number for sending SMS do not send

@@ -16,7 +16,7 @@
  * 
  * @author Jakub Juračka
  */
-$upgrade_sql['1.2.0~alpha16'] = array
+$upgrade_sql['1.2.0~alpha12'] = array
 (
 	"ALTER TABLE `watchers` CHANGE `user_id` `aro_id` INT(11) NOT NULL;",
 	"ALTER TABLE `watchers` ADD `aro_type` INT NOT NULL DEFAULT '1' AFTER `aro_id`;",

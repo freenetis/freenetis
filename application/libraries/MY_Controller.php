@@ -872,6 +872,20 @@ class Controller extends Controller_Core
 			'count' => $this->unread_user_mails
 		));
 
+		// my tickets
+		if(Settings::get('ticket_system_enabled') &&
+				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			$menu->addItem(
+				'ticket_system/show_by_user/' . $this->user_id,
+				__('My tickets'), 'account',
+				array
+				(
+					'count' => $pm->count_my_unfinished_tickets($this->user_id) ,
+					'color' => 'red'
+				));
+		}
+
 		/***********************     USERS     *************************/
 
 		$menu->addGroup('users', __('Users'));

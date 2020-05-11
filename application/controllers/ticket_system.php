@@ -259,6 +259,231 @@ class Ticket_system_Controller extends Controller
 		$view->content->headline = $headline;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Function shows list of my tickets.
+	 * 
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param integer $page_word
+	 * @param integer $page
+	 * 
+	 * @author Jakub Juračka, Filip Miskarik
+	 */
+	public function show_by_user($user_id = NULL)
+	{
+		
+		$limit_results = 25;
+		$order_by = 'create_date';
+		$order_by_direction = 'DESC';
+		$page_word = 'page';
+		$page = 1;
+		// access rights check
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$ticket_model = new Ticket_Model();
+
+		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
+
+		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+		
+		$user_model = new User_Model($user_id);
+		$technicians = $user_model->select_list_to_ticket();
+		unset($technicians[$user_id]);
+
+		// Filter form
+		$filter_form = new Filter_form('t');
+
+		$filter_form->add('type')
+				->label('Type')
+				->type('select')
+				->values(ORM::factory('Enum_type')
+						->get_values(Enum_type_model::TICKET_TYPE_ID));
+
+		$filter_form->add('state')
+				->type('select')
+				->values($all_states);
+
+		$filter_form->add('priority')
+				->type('select')
+				->values($all_priorities);
+
+		$filter_form->add('id')
+				->type('number');
+
+		$filter_form->add('comment')
+				->type('text');
+
+		$filter_form->add('member_name')
+				->label('Member')
+				->callback('json/member_name');
+		
+		$filter_form->add('technician_id')
+				->label('Technician')
+				->type('select')
+				->values($technicians);
+
+		$filter_form->add('address_point')
+				->label('Address point');
+
+		$filter_form->add('filter_create_date')
+				->type('date')
+				->label('Created');
+
+		$filter_form->add('filter_planned_date')
+				->type('date')
+				->label('Planned for');
+
+		$filter_form->add('upper_limit_date')
+				->type('date')
+				->label('Finish by');
+
+		$filter_form->add('filter_done_date')
+				->type('date')
+				->label('Done');
+		
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+		{
+			$limit_results = (int) $this->input->post('record_per_page');
+		}
+		
+		$total_tickets = $ticket_model->count_my_tickets($filter_form->as_sql(), $user_id);
+		
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_tickets)
+		{
+			$sql_offset = 0;
+		}
+		
+		// Get data
+		$data = $ticket_model->get_all_tickets($sql_offset, $limit_results, $order_by,
+				$order_by_direction, $filter_form->as_sql(), $user_id);
+
+		// path to form
+		$path = Config::get('lang') . '/ticket_system/show_all/' . $limit_results . '/'
+				. $order_by . '/' . $order_by_direction . '/' . $page_word . '/'
+				. $page;
+		
+		// create grid to view all tickets
+		$grid = new Grid('ticket_system', null, array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 25,
+			'selector_min'				=> 25,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> $path,
+			'uri_segment'				=> 'page',
+			'total_items'				=> isset($total_tickets) ? $total_tickets : 0,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+			'filter'					=> $filter_form
+		));
+
+		if ($this->acl_check_new(get_class($this), 'ticket'))
+		{
+			$grid->add_new_button('ticket_system/add', 'Add new ticket', array
+			(
+				'title' => __('Add new ticket'),
+			));
+		}
+
+		$grid->add_new_button('ticket_system/show_calendar', 'Show calendar', array
+		(
+			'title' => __('Add new ticket'),
+		));
+
+		$grid->order_field('id')
+				->label('ID');
+
+		$grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+		$grid->order_callback_field('state')
+				->label('Status')
+				->callback('callback::ticket_state_field');
+
+		$grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+		
+		$grid->order_callback_field('priority')
+				->label('Priority')
+				->callback('callback::ticket_priority_field');
+
+		$grid->order_callback_field('name')
+				->label('Member')
+				->callback('callback::ticket_member_field');
+
+		$grid->order_field('address_point')
+				->label('Address point');
+
+		$grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+
+		$grid->order_callback_field('planned_date')
+				->label('Planned for')
+				->callback('callback::datetime');
+
+		$grid->order_callback_field('upper_limit_date')
+				->label('Finish by')
+				->callback('callback::ticket_upper_limit_datetime');
+
+		$grid->order_callback_field('done_date')
+				->label('Done')
+				->callback('callback::datetime');
+
+
+		// action fields
+		$actions = $grid->grouped_action_field();
+
+		$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'));
+
+		if ($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+			$actions->add_action('id')
+					->icon_action('new')
+					->url('ticket_system/add_comment')
+					->label('Add comment')
+					->class("popup_link");
+
+			$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+		}
+
+
+		$grid->datasource($data);
+
+		$headline = __('List of tickets of user') . ' ' . $user_model->name . ' ' . $user_model->surname;
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = __('Tickets');
+		$view->content = new View('show_all');
+		$view->content->table = $grid;
+		$view->content->headline = $headline;
+		$view->render(TRUE);
+	}
 	
 	/**
 	 * Function shows list of all tickets by member_id.
@@ -1149,7 +1374,7 @@ class Ticket_system_Controller extends Controller
 
 		$form->date('upper_limit_date')
 				->label('Finish by')
-				->years(date('Y'))
+				->years(date('Y') - 1)
 				->months(date('m'))
 				->days(date('d'))
 				->value($upper_limit);

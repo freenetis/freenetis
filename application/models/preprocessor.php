@@ -397,6 +397,28 @@ class Preprocessor_Model extends Model
 			WHERE state != ?
 			", Ticket_Model::STATE_DONE)->current()->count;
 	}
+
+	/**
+	 * Counts my unfinished tickets
+	 * 
+	 * @author Jakub Juračka, Filip Miskarik
+	 * @return integer
+	 */
+	public function count_my_unfinished_tickets($user_id = NULL)
+	{
+		$where = '';
+		if($user_id != NULL)
+		{
+			$where = "AND  (t.user_id = $user_id OR tu.user_id = $user_id)";
+		}
+
+		return $this->db->query("
+			SELECT COUNT(DISTINCT id, t.user_id) as count
+			FROM tickets t
+			LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+			WHERE t.state != ? $where
+			", Ticket_Model::STATE_DONE)->current()->count;
+	}
 	
 	/**
 	 * Counts all disabled and allowed subnets of member

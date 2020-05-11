@@ -331,7 +331,7 @@ class Fee_Model extends ORM
 	}
 	
 	/**
-	 * @autho Jakub Juračka
+	 * @author Jakub Juračka
 	 * 
 	 * @param integer $cto_type
 	 * @param string $from datetime
@@ -365,17 +365,18 @@ class Fee_Model extends ORM
 				GROUP BY id) as tab 
 
 			LEFT JOIN 
-				(SELECT DISTINCT s.id, SUM(s.d_ceil > ? AND s.d_ceil < ?) as f30t100,
+				(SELECT DISTINCT s.id, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100,
 									SUM(s.d_ceil >= ?) as f100
 					FROM 
-					(SELECT DISTINCT ap.id, s.d_ceil, m.id as mem_id
-					FROM address_points ap
-					JOIN members m ON m.address_point_id = ap.id
-					JOIN members_fees mf ON mf.member_id = m.id
-					JOIN fees f ON f.id = mf.fee_id
-					JOIN speed_classes s ON (s.id = mf.speed_class_id)
-						WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
-							AND mf.deactivation_date >= ? AND mf.activation_date <= ?) as s 
+					(
+						SELECT DISTINCT ap.id, s.d_ceil, m.id as mem_id
+						FROM address_points ap
+						JOIN members m ON m.address_point_id = ap.id
+						JOIN members_fees mf ON mf.member_id = m.id
+						JOIN fees f ON f.id = mf.fee_id
+						JOIN speed_classes s ON (s.id = mf.speed_class_id)
+							WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+								AND mf.deactivation_date >= ? AND mf.activation_date <= ?) as s 
 				GROUP BY id) as speeds ON speeds.id = tab.id
 
 			LEFT JOIN 

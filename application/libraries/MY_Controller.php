@@ -952,6 +952,7 @@ class Controller extends Controller_Core
 		{
 			$menu->addGroup('ticket', __('Ticket system'));
 
+			
 			// List of all tickets
 			$menu->addItem(
 				'ticket_system/show_all/',
@@ -961,7 +962,12 @@ class Controller extends Controller_Core
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
-			
+				
+			// List of all tickets
+			$menu->addItem(
+				'ticket_system/add/',
+				__('Add new ticket'), 'ticket');
+				
 			// Ticket calendar
 			$menu->addItem(
 				'ticket_system/show_calendar/',

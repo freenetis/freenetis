@@ -70,6 +70,8 @@ class Ticket_system_Controller extends Controller
 		$user_model = new User_Model();
 		$technicians = $user_model->select_list_to_ticket();
 
+		$authors = $ticket_model->get_all_authors();
+
 		// Filter form
 		$filter_form = new Filter_form('t');
 
@@ -104,6 +106,11 @@ class Ticket_system_Controller extends Controller
 
 		$filter_form->add('address_point')
 				->label('Address point');
+
+		$filter_form->add('author')
+				->type('select')
+				->label('Author')
+				->values($authors);
 
 		$filter_form->add('filter_create_date')
 				->type('date')
@@ -292,8 +299,13 @@ class Ticket_system_Controller extends Controller
 		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
 		
 		$user_model = new User_Model($user_id);
-		$technicians = $user_model->select_list_to_ticket();
-		unset($technicians[$user_id]);
+
+		if(!$user_model->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$authors = $ticket_model->get_all_authors();
 
 		// Filter form
 		$filter_form = new Filter_form('t');
@@ -322,17 +334,17 @@ class Ticket_system_Controller extends Controller
 				->label('Member')
 				->callback('json/member_name');
 		
-		$filter_form->add('technician_id')
-				->label('Technician')
-				->type('select')
-				->values($technicians);
-
 		$filter_form->add('address_point')
 				->label('Address point');
 
 		$filter_form->add('filter_create_date')
 				->type('date')
 				->label('Created');
+
+		$filter_form->add('author')
+				->type('select')
+				->label('Author')
+				->values($authors);
 
 		$filter_form->add('filter_planned_date')
 				->type('date')
@@ -351,8 +363,8 @@ class Ticket_system_Controller extends Controller
 		{
 			$limit_results = (int) $this->input->post('record_per_page');
 		}
-		
-		$total_tickets = $ticket_model->count_my_tickets($filter_form->as_sql(), $user_id);
+
+		$total_tickets = $ticket_model->count_all_tickets($filter_form->as_sql(), $user_id);
 		
 		// limit check
 		if (($sql_offset = ($page - 1) * $limit_results) > $total_tickets)

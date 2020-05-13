@@ -508,7 +508,6 @@ class Contacts_Controller extends Controller
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_data['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
-
 				}
 				else
 				{

@@ -827,38 +827,38 @@ class User_Model extends ORM
 	}
         
         
-        /**
+	/**
 	 * Gets array of users for selectbox
 	 * Returns only relevant users + sorting by frequency of selection and name
-         * 
-         * 
-	 * @return array[string]
+	 * 
+	 * 
+	 * @return array
 	 */
 	public function select_list_to_ticket()
 	{
-		$list = $res = array();
+		$res = array();
 		
-                $list = $this->db->query("
-                            SELECT u.id, CONCAT(
-				COALESCE(u.surname, ''), ' ',
-				COALESCE(u.name, ''), ' - ',
-				COALESCE(u.login, '')) as name, t.c as cnt
-                            FROM users u
-                            LEFT JOIN
-                            	(SELECT user_id, COUNT(*) as c FROM tickets_users tu GROUP BY tu.user_id) as t ON t.user_id = u.id
-                            WHERE u.id IN 
-                                (SELECT gam.aro_id
-                                 FROM groups_aro_map gam
-                                 JOIN aro_groups_map agm ON agm.group_id = gam.group_id
-                                 JOIN axo_map am ON am.acl_id = agm.acl_id
-                                 WHERE am.value = 'ticket')
-                                 
-                            ORDER BY cnt DESC, name ASC");
+		$list = $this->db->query("
+					SELECT u.id, CONCAT(
+		COALESCE(u.surname, ''), ' ',
+		COALESCE(u.name, ''), ' - ',
+		COALESCE(u.login, '')) as name, t.c as cnt
+					FROM users u
+					LEFT JOIN
+						(SELECT user_id, COUNT(*) as c FROM tickets_users tu GROUP BY tu.user_id) as t ON t.user_id = u.id
+					WHERE u.id IN 
+						(SELECT gam.aro_id
+							FROM groups_aro_map gam
+							JOIN aro_groups_map agm ON agm.group_id = gam.group_id
+							JOIN axo_map am ON am.acl_id = agm.acl_id
+							WHERE am.value = 'ticket')
+							
+					ORDER BY cnt DESC, name ASC");
                 
-                foreach($list as $row)
-                {
-                        $res[$row->id] = $row->name; 
-                }
+		foreach($list as $row)
+		{
+			$res[$row->id] = $row->name; 
+		}
                 
 		return $res;
 	}

@@ -176,19 +176,17 @@ class Ticket_Model extends ORM
 	public function get_all_tickets($sql_offset = 0, $limit_results = 50,
 			$order_by = 'id', $order_by_direction = 'asc', $filter_sql = '', $user_id = NULL)
 	{
-		$where = $limit = '';
+		$where = " WHERE 1 ";
+		$limit = '';
 		
 		if ($filter_sql != '')
 		{
-			$where = "WHERE $filter_sql";
+			$where .= " AND $filter_sql ";
 		}
-		else if($filter_sql != '' && $user_id != NULL)
+		
+		if($user_id)
 		{
-			$where = "WHERE $filter_sql AND t.user_id = $user_id OR tu.user_id = $user_id";
-		}
-		else if($filter_sql == '' && $user_id != NULL)
-		{
-			$where = "WHERE t.user_id = $user_id OR technician_id = $user_id";
+			$where .= " AND t.technician_id = $user_id ";
 		}
 		
 		if(intval($limit_results) > 0)
@@ -206,7 +204,7 @@ class Ticket_Model extends ORM
 					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-                        tu.user_id as technician_id
+                        tu.user_id as technician_id, t.user_id as author
 				FROM tickets t
 				LEFT JOIN members m ON m.id = t.member_id
 				LEFT JOIN address_points ap ON t.address_point_id = ap.id
@@ -304,7 +302,31 @@ class Ticket_Model extends ORM
 			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
 			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
 			, array($member_id));
-	}	
+	}
+	
+	/**
+	 * Returns distinct authors of all tickets
+	 * 
+	 * @return array
+	 */
+	public function get_all_authors()
+	{
+		$rows = $this->db->query("
+			SELECT DISTINCT u.id, CONCAT(u.name, ' ', u.surname) as name
+			FROM tickets t 
+			JOIN users u ON t.user_id = u.id
+			ORDER BY name
+		");
+
+		$res = [];
+
+		foreach($rows as $r)
+		{
+			$res[$r->id] = $r->name;
+		}
+
+		return $res;
+	}
 	
 	/**
 	 * Returns all tickets assigned to the address_point
@@ -433,13 +455,19 @@ class Ticket_Model extends ORM
 	 * 
 	 * @return integer
 	 */
-	public function count_all_tickets($filter_sql = '')
+	public function count_all_tickets($filter_sql = '', $user_id = NULL)
 	{
-		$where = '';
+		$where = 'WHERE 1';
+		$user = '';
 
 		if ($filter_sql != '')
 		{
-			$where = "WHERE $filter_sql";
+			$where .= " AND $filter_sql ";
+		}
+
+		if($user_id)
+		{
+			$user = ' AND technician_id = ' . $user_id;
 		}
 
 		return $this->db->query("
@@ -449,7 +477,7 @@ class Ticket_Model extends ORM
 						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
 						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-						tu.user_id as technician_id
+						tu.user_id as technician_id, t.user_id as author
 					FROM tickets t
 					LEFT JOIN members m ON m.id = t.member_id
 					LEFT JOIN address_points ap ON t.address_point_id = ap.id
@@ -457,53 +485,10 @@ class Ticket_Model extends ORM
 					LEFT JOIN streets s ON s.id = ap.street_id
 					LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
 					) as t
-				$where
+				$where $user
 				")->current()->count;
 	}
 
-	/**
-	 * Function for counting all tickets
-	 * 
-	 * @param string $filter_sql 
-	 * 
-	 * @return integer
-	 */
-	public function count_my_tickets($filter_sql = '', $user_id = NULL)
-	{
-		$where = '';
-
-		if ($filter_sql != '')
-		{
-			$where = "WHERE $filter_sql";
-		}
-		else if($filter_sql != '' && $user_id != NULL)
-		{
-			$where = "WHERE $filter_sql AND t.user_id = $user_id OR tu.user_id = $user_id";
-		}
-		else if($filter_sql == '' && $user_id != NULL)
-		{
-			$where = "WHERE t.user_id = $user_id OR technician_id = $user_id";
-		}
-
-		return $this->db->query("
-				SELECT COUNT(DISTINCT id) count
-				FROM
-					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
-						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
-						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-						tu.user_id as technician_id
-					FROM tickets t
-					LEFT JOIN members m ON m.id = t.member_id
-					LEFT JOIN address_points ap ON t.address_point_id = ap.id
-					LEFT JOIN towns tn ON tn.id = ap.town_id
-					LEFT JOIN streets s ON s.id = ap.street_id
-					LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
-					) as t
-				$where
-				")->current()->count;
-	}
-	
 	
 	/**
 	 * Returns all tickets assigned to the member

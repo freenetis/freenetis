@@ -409,7 +409,7 @@ class Preprocessor_Model extends Model
 		$where = '';
 		if($user_id != NULL)
 		{
-			$where = "AND  (t.user_id = $user_id OR tu.user_id = $user_id)";
+			$where = "AND  (tu.user_id = $user_id)";
 		}
 
 		return $this->db->query("

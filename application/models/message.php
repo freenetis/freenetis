@@ -980,8 +980,7 @@ class Message_Model extends ORM
 	public static function send_emails(
 			Message_Model $message, $contacts, $comment = NULL)
 	{
-		$text = $message->email_text;
-
+		$text = htmlspecialchars_decode($message->email_text);	
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -996,7 +995,11 @@ class Message_Model extends ORM
 		{
 			throw new Exception('Email not configured properly');
 		}
-		
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+
 		// continue
 		try
 		{
@@ -1017,13 +1020,7 @@ class Message_Model extends ORM
 				$variables = (array) $contacts->current();
 				$variables += ['comment' => $comment];
 
-				$text = htmlspecialchars_decode($text);	
-
-				$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-				$loader = new Twig\Loader\ChainLoader([$array_loader]);
-				$twig = new Twig\Environment($loader);
-
-				$text = $twig->render('index', $variables);
+				$rendered_text = $twig->render('index', $variables);
 
 				// subject
 				$subject = '';
@@ -1049,7 +1046,7 @@ class Message_Model extends ORM
 				$eq_model->from = Settings::get('email_default_email');
 				$eq_model->to = $contact->value;
 				$eq_model->subject = $subject;
-				$eq_model->body = $text;
+				$eq_model->body = $rendered_text;
 				$eq_model->state = Email_queue_Model::STATE_NEW;
 				$eq_model->save_throwable();
 				
@@ -1155,6 +1152,8 @@ class Message_Model extends ORM
 	public static function send_sms_messages(
 			Message_Model $message, $contacts, $user_id = NULL, $comment = NULL)
 	{
+		$text = htmlspecialchars_decode($message->email_text);	
+
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1184,7 +1183,11 @@ class Message_Model extends ORM
 		{
 			return 0;
 		}
-	
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+
 		// continue
 		try
 		{
@@ -1202,15 +1205,8 @@ class Message_Model extends ORM
 				//replace {{ }} 
 				$variables = (array) $contact;
 				$variables += ['comment' => $comment];
-				
-				$text = $message->email_text;
-				$text = htmlspecialchars_decode($text);	
 
-				$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
-				$loader = new Twig\Loader\ChainLoader([$array_loader]);
-				$twig = new Twig\Environment($loader);
-				$text = $twig->render('index', $variables);
-
+				$rendered_text = $twig->render('index', $variables);
 
 				// if empty message or invalid number for sending SMS do not send
 				if (empty($text) || !Phone_operator_Model::is_sms_enabled_for($number))
@@ -1224,7 +1220,7 @@ class Message_Model extends ORM
 				$sms->sms_message_id = NULL;
 				$sms->stamp = $datetime;
 				$sms->send_date = $datetime;
-				$sms->text = text::cs_utf2ascii($text);
+				$sms->text = text::cs_utf2ascii($rendered_text);
 				$sms->sender = Settings::get('sms_sender_number');
 				$sms->receiver = $number;
 				$sms->driver = Settings::get('sms_driver');

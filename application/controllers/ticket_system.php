@@ -1743,7 +1743,6 @@ class Ticket_system_Controller extends Controller
 		$phones = array_unique($phones);
 		$emails = array_unique($emails);
 
-
 		$this->form = new Forge('ticket_system/add');
 
 		$this->form->group('')
@@ -1756,6 +1755,19 @@ class Ticket_system_Controller extends Controller
 
 		$this->form->textarea('comment')
 				->label('Comment');
+
+		$this->form->checkbox('add_attachment')
+				->label('Add attachment')
+				->checked(FALSE);
+
+		$this->form->input('attachment_name')
+				->rules('length[0,200]');
+
+		$this->form->input('attachment_comment')
+				->rules('length[0,200]');
+
+		$this->form->upload('file')
+			->directory(Config::get('files_basepath'));
 
 		$this->form->group('')
 				->label(__('Contact info'));
@@ -2017,6 +2029,50 @@ class Ticket_system_Controller extends Controller
 				$ticket->email = $form_data['email'];
 
 				$ticket->save_throwable();
+				
+				if($form_data['add_attachment'])
+				{	
+					$directory = '';
+					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+					{
+						$directory = 'tickets_attachments/' . $ticket->id . '/';
+					}
+					else
+					{
+						status::error('Permission denied');
+						$this->redirect('ticket_system/show/' . $ticket_id);
+					}
+
+					$file = new File_Model();
+					$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+					$file_name = text::cs_utf2ascii($form_data['attachment_name']);
+
+					$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
+					$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+					if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+					{
+						throw new Exception('Error with saving file.');
+					}
+
+					$file->name = $file_name . $suffix;
+					$file->comment = $form_data['attachment_comment'];
+					$file->mime = $_FILES['file']['type'];
+					$file->path = $directory . $file_name . $suffix;
+					$file->size = $_FILES['file']['size'];
+					$file->hash = sha1_file($new_file_path, true);
+					$file->created = date("Y-m-d H:i:s");
+					$file->creator_id = $_SESSION['user_id'];
+					$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+					$file->save_throwable();
+
+					$ticket->add($file);
+
+					$ticket->save_throwable();
+
+					$ticket->transaction_commit();
+					status::success('Attachment successfully added to ticket');
+				}
 
 				// Save assigned technicians
 				$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
@@ -2256,6 +2312,25 @@ class Ticket_system_Controller extends Controller
 		$form->textarea('comment')
 				->label('Comment')
 				->value($ticket->comment);
+		
+		$attachments = $ticket->get_ticket_attachments($ticket->id);
+
+		if(count($attachments) < 10)
+		{
+			$form->checkbox('add_attachment')
+							->label('Add attachment')
+							->checked(FALSE);
+
+			$form->input('attachment_name')
+					->rules('length[0,200]');
+
+			$form->input('attachment_comment')
+					->rules('length[0,200]');
+
+			$form->upload('file')
+				->directory(Config::get('files_basepath'));
+		}
+		
 
 		$form->group('')
 				->label(__('Contact info'));
@@ -2545,6 +2620,69 @@ class Ticket_system_Controller extends Controller
 				}
 
 				$ticket->save_throwable();
+
+				
+				if($form_data['add_attachment'])
+				{	
+					$directory = '';
+					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+					{
+						$directory = 'tickets_attachments/' . $ticket->id . '/';
+					}
+					else
+					{
+						status::error('Permission denied');
+						$this->redirect('ticket_system/show/' . $ticket_id);
+					}
+
+					$file = new File_Model();
+					$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+					$file_name = text::cs_utf2ascii($form_data['attachment_name']);
+					
+					$iterator = 1;
+					$file_append = '';
+					do
+					{
+						$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+						if($exists)
+						{
+							$file_append = '('. $iterator . ')';
+						}
+
+						$iterator++;
+					}
+					while ($exists);
+
+					$file_name = $file_name . $file_append;
+
+					$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
+					$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+					if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+					{
+						throw new Exception('Error with saving file.');
+					}
+
+					$file->name = $file_name . $suffix;
+					$file->comment = $form_data['attachment_comment'];
+					$file->mime = $_FILES['file']['type'];
+					$file->path = $directory . $file_name . $suffix;
+					$file->size = $_FILES['file']['size'];
+					$file->hash = sha1_file($new_file_path, true);
+					$file->created = date("Y-m-d H:i:s");
+					$file->creator_id = $_SESSION['user_id'];
+					$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+					$file->save_throwable();
+
+					$ticket->add($file);
+
+					$ticket->save_throwable();
+
+					$ticket->transaction_commit();
+					status::success('Attachment successfully added to ticket');
+				}
+
 
 				$old_techs = $assigned_users;
 				// Delete old and save new assigned technicians
@@ -2887,6 +3025,41 @@ class Ticket_system_Controller extends Controller
 			}
 		}
 
+		$attachments = $ticket->get_ticket_attachments($ticket->id);
+
+		$attachments_grid = new Grid('ticket_system/show', null, array
+		(
+			'use_paginator'	   			=> false,
+			'use_selector'	   			=> false,
+			'total_items'				=> count($attachments)
+		));
+
+		$count_attachments = count($attachments);
+
+		$attachments_grid->field('name');
+		$attachments_grid->field('mime');
+		$attachments_grid->field('added_by');
+		$attachments_grid->field('created');
+		$attachments_grid->field('comment');
+
+		$actions = $attachments_grid->grouped_action_field();
+		
+		$actions->add_action('id')
+			->icon_action('download')
+			->url('files/download');
+
+		$actions->add_action('id')
+			->icon_action('edit')
+			->class('popup_link')
+			->url('ticket_system/edit_attachment/' . $ticket->id);
+
+		$actions->add_action('id')
+			->icon_action('delete')
+			->class('delete_link')
+			->url('ticket_system/delete_attachment/' . $ticket->id);
+
+		$attachments_grid->datasource($attachments);
+		
 		// Comments and changes grid
 		$comments_grid = new Grid('ticket_system/show', null, array
 		(
@@ -2925,7 +3098,6 @@ class Ticket_system_Controller extends Controller
 
 		$comments_grid->datasource($comments_changes);
 
-
 		// query for GMaps
 		if (empty($gps))
 		{
@@ -2935,13 +3107,13 @@ class Ticket_system_Controller extends Controller
 		{
 			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
 		}
-
+		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
-				->link('ticket_system/show_all', 'Tickets',
-						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
-				->text(__('Ticket') . " $ticket->id");
-
+		->link('ticket_system/show_all', 'Tickets',
+		$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		->text(__('Ticket') . " $ticket->id");
+		
 		$view = new View('main');
 		$view->title = __('Show ticket');
 		$view->breadcrumbs = $breadcrumbs->html();
@@ -2951,8 +3123,306 @@ class Ticket_system_Controller extends Controller
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;
+		$view->content->attachments = $attachments_grid;
+		$view->content->count_attachments = $count_attachments;
 		$view->content->assigned_technicians = $assigned_techs;
 		$view->content->map_query = $map_query;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for adding attachment to the ticket
+	 * 
+	 * @param integer $ticket_id 
+	 * 
+	 * @author Filip Miškařík
+	 */
+	public function add_attachment($ticket_id)
+	{
+		//access rights
+		if(!$this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		if($ticket_id == NULL)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if(!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		//check if directory exists or create appropriate directory
+		if (File_Model::check_path($ticket_id, 'tickets_attachments'))
+		{
+			$directory = 'tickets_attachments/' . $ticket_id . '/';
+		}
+		else
+		{
+			status::error('Permission denied');
+			$this->redirect('ticket_system/show/' . $ticket_id);
+		}
+
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->group('');
+
+		$form->input('name')
+			->rules('required|length[0,200]');
+
+		$form->input('comment')
+			->rules('length[0,200]');
+		
+		$form->upload('file')
+			->rules('required')
+			->directory(Config::get('files_basepath') . $directory);
+
+		$form->submit('Add');
+
+		if($form->validate())
+		{
+			$form_data = $form->as_array();
+			try
+			{
+				$ticket->transaction_start();
+				$file = new File_Model();
+
+				$file_name = text::cs_utf2ascii($form_data['name']);
+
+				$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+
+				$file_name = $file_name . $file_append;
+
+				$file_path = Config::get('files_basepath') . $directory . $_FILES['file']['name'];
+				$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+				if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+
+				$file->name = $file_name . $suffix;
+				$file->comment = $form_data['comment'];
+				$file->mime = $_FILES['file']['type'];
+				$file->path = $directory . $file_name . $suffix;
+				$file->size = $_FILES['file']['size'];
+				$file->hash = sha1_file($new_file_path, true);
+				$file->created = date("Y-m-d H:i:s");
+				$file->creator_id = $_SESSION['user_id'];
+				$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+				$file->save_throwable();
+
+				$ticket->add($file);
+
+				$ticket->save_throwable();
+
+				$ticket->transaction_commit();
+				status::success('Attachment successfully added to ticket');
+			}
+			catch(Exception $e)
+			{
+				$ticket->transaction_rollback();
+				status::error($e->getMessage());
+			}
+			url::redirect('ticket_system/show/' . $ticket->id);
+		}
+		
+		//breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+				->link('ticket_system/show_all', 'Tickets',
+						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->text(__('Ticket') . " $ticket->id")
+				->text(__('Add attachment'));
+
+		$title = __('Add attachment to ticket');
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for delete attachment from ticket
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function delete_attachment($ticket_id, $file_id)
+	{
+		if(!$file_id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		if(!$ticket_id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		$file = new File_Model($file_id);
+		$ticket = new Ticket_Model($ticket_id);
+
+		if(!$file->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		if(!$ticket->id)
+		{
+			Controller:error(RECORD);
+		}
+
+		try
+		{
+			$file->transaction_start();
+
+			$ticket->remove($file);
+
+			$ticket->save_throwable();
+
+			@unlink(Config::get('files_basepath') . $file->path);
+
+			$file->delete_throwable();
+
+			$file->transaction_commit();
+
+			status::success('Attachment successfully deleted');
+		}
+		catch(Exception $e)
+		{
+			$file->transcation_rollback();
+			status::error('Error - Cannot delete attachment');
+		}
+
+		$this->redirect('ticket_system/show/' . $ticket->id);
+	}
+
+	/**
+	 * Function for editing name and comment assigned to ticket attachment
+	 * 
+	 * @param integer $file_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function edit_attachment($ticket_id, $file_id)
+	{
+		if(!$file_id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		$file = new File_Model($file_id);
+
+		if(!$file->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$file_name = pathinfo($file->name, PATHINFO_FILENAME);
+		$suffix = pathinfo($file->name, PATHINFO_EXTENSION);
+		
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->group('Basic data');
+
+		$form->input('name')
+			->rules('required|length[0,200]')
+			->value($file_name);
+
+		$form->input('comment')
+			->value($file->comment);
+		
+		$form->submit('save');
+
+		if($form->validate())
+		{
+			$form_data = $form->as_array();
+			try
+			{
+				$file->transaction_start();
+
+				$old_path = $file->path;
+
+				$temp_path = substr($file->path, 0, strrpos($file->path, '/'));
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix);
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+				
+				$file_name = $form_data['name'] . $file_append;
+
+				$file->name = $form_data['name'] . '.' . $suffix;
+				$file->comment = $form_data['comment'];
+				$file->path = $temp_path . '/' . $file_name . '.' . $suffix;
+
+				if (!(file_exists(Config::get('files_basepath') . $old_path) && rename(Config::get('files_basepath') . $old_path, Config::get('files_basepath') . $file->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+
+				$file->save_throwable();
+
+				$file->transaction_commit();
+
+				status::success('Attachment successfully edited');
+			}
+			catch(Exception $e)
+			{
+				$file->transaction_rollback();
+				status::error('Error ocurred during editing attachment');
+			}
+			url::redirect('ticket_system/show/' . $ticket_id);
+		}
+
+		$breadcrumbs = breadcrumbs::add()
+				->link('ticket_system/show_all', 'Tickets', $this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->link('ticket_system/show/' . $ticket_id, __('Ticket') . ' ' . $ticket_id, $this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->text(__('Edit attachment'));
+
+		$title = __('Edit attachment') . " " . $file->name;
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
 		$view->render(TRUE);
 	}
 }

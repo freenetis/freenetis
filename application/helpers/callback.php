@@ -136,7 +136,6 @@ class callback
 		// return result
 		echo implode(', ', array_slice($pieces, 0, 3));
 	}
-	
 	/**
 	* Callback field for filesize
 	*
@@ -3182,7 +3181,6 @@ class callback
 		}
 		echo implode($links);
 	}
-	
 	 /* Function displaying device state with down time
 	 * 
 	 * @param type $device

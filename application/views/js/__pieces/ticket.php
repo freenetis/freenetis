@@ -89,3 +89,53 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 
 	}).change();
+
+	$('#add_attachment').live('change', add_attachment);
+
+	function add_attachment () 
+	{
+		var obj = $('#add_attachment');
+
+		var required = 
+		[
+			'attachment_name',
+			'file'
+		];
+
+
+		if($(obj).is(':checked'))
+		{	
+			console.log('checked');
+			$('#attachment_name').show();
+			$('.attachment_name').show();
+			$('#attachment_comment').show();
+			$('.attachment_comment').show();
+			$('#file').show();
+			$('.file').show();
+
+			$(required).each(function(i, val) {
+				$('th.' + val).addClass('label_required');
+				var inp = $('td.' + val).children()[0];
+				$(inp).addClass('required');
+			});
+
+		}
+		else
+		{
+			$('#attachment_name').hide();
+			$('.attachment_name').hide();
+			$('#attachment_comment').hide();
+			$('.attachment_comment').hide();
+			$('#file').hide();
+			$('.file').hide();
+			$(required).each(function(i, val) {
+				$('th.' + val).removeClass('label_required');
+				var inp = $('td.' + val).children()[0];
+				$(inp).removeClass('required');
+			});
+
+		}
+		
+	};
+
+	$('#add_attachment').trigger('change');

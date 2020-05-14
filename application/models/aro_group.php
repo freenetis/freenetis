@@ -39,7 +39,7 @@ class Aro_group_Model extends ORM
 	 * Returns all ARO groups
 	 * 
 	 * @author Michal Kliment
-	 * @return type
+	 * @return array
 	 */
 	public static function get_groups()
 	{

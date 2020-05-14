@@ -158,3 +158,15 @@
 <?php echo html::anchor('ticket_system/add_comment/' . $ticket->id, __('Add comment'), array('class' => 'popup_link')) ?>
 <br/><br/>
 <?= $comments ?>
+
+<br class="clear">
+</br>
+<h3><?php echo __('Attachments')?></h3>
+<?php
+	if($count_attachments < 10)
+	{
+		echo html::anchor('ticket_system/add_attachment/' . $ticket->id, __('Add attachment'), array('class' => 'popup_link'));
+		?><br/><br/><?php
+	} 
+?>
+<?php echo $attachments;?>

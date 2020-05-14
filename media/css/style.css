@@ -1211,10 +1211,13 @@ div.map_zoom_out {
 	font-weight: normal;
 }
 
+<<<<<<< HEAD
 #contacts_grid{
 	padding-left: 370px;
 }
 
+=======
+>>>>>>> dc041df... refs #1142: Added ticket attachment. File system cherry-picked from issue #14.
 .contact-item{
 	text-align: center;
 	line-height: 19px;

@@ -425,21 +425,23 @@ class Address_points_Controller extends Controller
 			$tickets_grid->datasource($tickets);
 		}
 		
-		$contact_model = new Contact_Model();
 		$enum_type_model = new Enum_type_Model();
-
-		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
-		
-		$contact_types = '';
-		
-		foreach ($contacts as $i => $contact)
-		{
-			$contact_types[$i] = $enum_type_model->get_value($contact->type);
-		}
 	
 		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
 
+		// check access rights
+		$photos_array = array();
+		if (!$this->acl_check_view('Files_Controller', 'files'))
+		{
+			foreach ($photos as $photo)
+			{
+				if (Files_Controller::file_acl_check_view($photo->id))
+				{
+					$photos_array[] = $photo;
+				}
+			}
+		}
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('address_points/show_all', 'Address points',
@@ -459,11 +461,412 @@ class Address_points_Controller extends Controller
 		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->members_grid = $members_grid;
 		$view->content->devices_grid = $devices_grid;
+		$view->content->photos = $photos_array;
 		$view->content->gps = $gps;
 		$view->content->gpsx = !empty($gps) ? $gps_result->gpsx : '';
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
         $view->content->lang = Config::get('lang');
 		$view->render(TRUE);
+	}
+	
+	/**
+	 * Adds new photo to given photo
+	 * 
+	 * @param integer $address_point_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function add_photo($address_point_id)
+	{
+		$ap = new Address_point_Model($address_point_id);
+		$title = __('Add new photo of address point');
+
+		$directory = '';
+
+		if (File_Model::check_path($address_point_id, 'address_points_photos'))
+		{
+
+			$directory = 'address_points_photos/' . $address_point_id . '/';
+		}
+		else
+		{
+			status::error('Permission denied');
+			$this->redirect('address_points/show/' . $address_point_id);
+		}
+
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->group('Basic data');
+
+		$form->input('name')
+				->rules('required|length[0,200]');
+
+		$form->input('comment')
+				->rules('length[0,200]');
+
+		$form->upload('file')
+				->rules('required')
+				->directory(Config::get('files_basepath') . $directory)
+				->rules('allow[png,jpg,bmp,gif]');
+
+		$form->submit('Upload');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			try
+			{
+				$ap->transaction_start();
+				$file = new File_Model();
+
+				$file_name = text::cs_utf2ascii($form_data['name']);
+
+				$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+
+				$file_name = $file_name . $file_append;
+
+				$file_path = Config::get('files_basepath') . $directory . $_FILES['file']['name'];
+
+				$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+				$newWidth = 120;
+				$info = getimagesize(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
+				$mime = $info['mime'];
+
+				if ($info['1'] != 0)
+				{
+					$newHeight = round(120 * $info['1'] / $info['0']);
+				}
+				else
+				{
+					throw new Exception('Unable to create thumbnail');
+				}
+
+				switch ($mime)
+				{
+					case 'image/jpeg':
+						$image_create_func = 'imagecreatefromjpeg';
+						$image_save_func = 'imagejpeg';
+						$new_image_ext = 'jpg';
+						break;
+
+					case 'image/png':
+						$image_create_func = 'imagecreatefrompng';
+						$image_save_func = 'imagepng';
+						$new_image_ext = 'png';
+						break;
+
+					case 'image/gif':
+						$image_create_func = 'imagecreatefromgif';
+						$image_save_func = 'imagegif';
+						$new_image_ext = 'gif';
+						break;
+
+					default:
+						throw new Exception('Unknown image type.');
+				}
+
+				$img = $image_create_func(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
+				list($width, $height) = getimagesize(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
+
+				$newHeight = ($height / $width) * $newWidth;
+				$tmp = imagecreatetruecolor($newWidth, $newHeight);
+				imagecopyresampled($tmp, $img, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+
+				$image_save_func($tmp, Config::get('files_basepath') . $directory . $file_name . '_thumbnail' . $suffix);
+
+				$new_file_thumbnail_path = Config::get('files_basepath') . $directory . $file_name . '_thumbnail' . $suffix;
+
+				if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+
+				$file_thumbnail = new File_Model();
+				$file_thumbnail->comment = $form_data['comment'];
+				$file_thumbnail->mime = $_FILES['file']['type'];
+				$file_thumbnail->path = $directory . $file_name . '_thumbnail' . $suffix;
+				$file_thumbnail->name = $file_name . '_thumbnail' . $suffix;
+				$file_thumbnail->size = filesize($new_file_thumbnail_path);
+				$file_thumbnail->hash = sha1_file($new_file_thumbnail_path, true);
+				$file_thumbnail->created = date("Y-m-d H:i:s");
+				$file_thumbnail->creator_id = $_SESSION['user_id'];
+				$file_thumbnail->file_category_id = File_category_Model::T_IMAGE_THUMBNAILS;
+
+				$file_thumbnail->save_throwable();
+
+
+				$file->comment = $form_data['comment'];
+				$file->mime = $_FILES['file']['type'];
+				$file->file_id = $file_thumbnail->id;
+				$file->path = $directory . $file_name . $suffix;
+				$file->name = $file_name . $suffix;
+				$file->size = $_FILES['file']['size'];
+				$file->hash = sha1_file($new_file_path, true);
+				$file->created = date("Y-m-d H:i:s");
+				$file->creator_id = $_SESSION['user_id'];
+				$file->file_category_id = File_category_Model::T_DEVICE_PHOTOS;
+
+				$file->save_throwable();
+				
+				$ap->add($file);	
+
+				$ap->save_throwable();
+				
+				$ap->transaction_commit();
+
+				status::success('Photo has been successfully added');
+			}
+			catch (Exception $e)
+			{
+				$ap->transaction_rollback();
+				status::error($e->getMessage());
+			}
+			url::redirect('address_points/show/' . $ap->id);
+
+		}
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('address_points/show_all', 'Address points',
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->disable_translation()
+				->link('address_points/show/' . $ap->id, $ap->__toString(),
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->enable_translation()
+				->text('Add photo')
+				->html();
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for edit comment and name of photo
+	 * 
+	 * @param integer $file_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function edit_photo($file_id, $thumbnail_id, $address_point_id)
+	{
+		$ap = new Address_point_Model($address_point_id);
+		
+		$file_model = new File_Model();
+
+		if (!$file_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$file = new File_Model($file_id);
+		$thumbnail = new File_Model($thumbnail_id);
+
+		// file doesn't exist
+		if (!$file->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$file_name = substr($file->name, 0, -4);
+		$file_suffix = substr($file->name, -4);
+
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->group('Basic data');
+
+		$form->input('name')
+				->rules('required|length[0,200]')
+				->value($file_name);
+
+		$form->input('comment')
+				->rules('length[0,200]')
+				->value($file->comment);
+
+		$form->submit('Save');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			try
+			{
+				$file_model->transaction_start();
+
+				$old_path = $file->path;
+				$old_thumb_path = $thumbnail->path;
+
+				$temp_path = substr($file->path, 0, strrpos($file->path, '/'));
+				$temp_thumb_path = substr($thumbnail->path, 0, strrpos($thumbnail->path, '/'));
+				
+				$path_info = pathinfo($file->path);
+				$suffix = $path_info['extension'];
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix);
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+				
+				$file_name = $form_data['name'] . $file_append;
+				
+				$file->name = $file_name . $file_suffix;
+				$file->comment = $form_data['comment'];
+				$file->path = $temp_path . '/' . $file_name . $file_suffix;
+
+				echo Config::get('files_basepath') . $old_path . '<br>';
+				echo Config::get('files_basepath') . $file->path;
+				
+				if (!(file_exists(Config::get('files_basepath') . $old_path) && rename(Config::get('files_basepath') . $old_path, Config::get('files_basepath') . $file->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+				
+				$file->save_throwable();
+
+				$thumbnail->name = $file_name . '_thumbnail' . $file_suffix;
+				$thumbnail->path = $temp_thumb_path . '/' . $file_name . '_thumbnail' . '.' . $suffix;
+				$thumbnail->save_throwable();
+
+				if (!(file_exists(Config::get('files_basepath') . $old_thumb_path) && rename(Config::get('files_basepath') . $old_thumb_path, Config::get('files_basepath') . $thumbnail->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+
+				$file_model->transaction_commit();
+
+				status::success('Photo has been successfully edited');
+			}
+			catch (Exception $ex)
+			{
+				status::error('Error ocurred during editing photo detail.');
+				$this->redirect('address_points/show' . $ap->id);
+			}
+
+			url::redirect('address_points/show/' . $ap->id);
+		}
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('address_points/show_all', 'Address points',
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->disable_translation()
+				->link('address_points/show/' . $ap->id, $ap->__toString(),
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->enable_translation()
+				->text('Edit photo')
+				->html();
+
+		$title = __('Editing photo informations') . " " . $file->name;
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function deleting photo assigned to address point
+	 * 
+	 * @param integer $file_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function delete_photo($file_id, $thumbnail_id)
+	{
+		// bad parameter
+		if (!$file_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$file = new File_Model($file_id);
+
+		$thumbnail = new File_Model($thumbnail_id);
+
+		// file doesn't exist
+		if (!$file->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$ap = $file->address_points->current();
+
+		try
+		{
+			$file->transaction_start();
+
+			$ap->remove($file);
+
+			$ap->save_throwable();
+
+			@unlink(Config::get('files_basepath') . $file->path);
+
+			$thumbnail_file_path = substr_replace($file->path, '_thumbnail', strrpos($file->path, '.'), 0);
+
+			@unlink(Config::get('files_basepath') . $thumbnail_file_path);
+
+			$file->delete_throwable();
+			$thumbnail->delete_throwable();
+
+			$file->transaction_commit();
+
+			status::success('photo has been successfully deleted');
+		}
+		catch (Exception $e)
+		{
+			$file->transaction_rollback();
+			status::error('Error - Cannot delete photo.');
+		}
+
+		$this->redirect('address_points/show/', $ap->id);
 	}
 
 	/**
@@ -1143,4 +1546,5 @@ class Address_points_Controller extends Controller
 			return FALSE;
 		}
 	}
+
 }

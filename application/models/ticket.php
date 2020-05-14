@@ -119,12 +119,14 @@ class Ticket_Model extends ORM
 	(
 		'user', 
 		'address_point', 
-		'member'
+		'member',
+		'files'
 	);
 	
 	protected $has_and_belongs_to_many = array
 	(
-		'tickets_users' => 'users'
+		'tickets_users' => 'users',
+		'tickets_files' => 'files'
 	);
 
 
@@ -846,5 +848,23 @@ class Ticket_Model extends ORM
 		}
 		
 		return $result;
+	}
+
+	/**
+	 * Function to get attachments assigned to ticket
+	 * 
+	 * @param integer $ticket_id
+	 * @author Filip Miskarik
+	 * @return Mysql_Result
+	 */
+	public function get_ticket_attachments($ticket_id)
+	{
+		return $this->db->query("
+			SELECT f.id, f.name, f.comment, f.mime, f.created, CONCAT(u.name, ' ' ,u.surname) as added_by, f.size
+			FROM tickets_files tf
+			JOIN files f ON tf.file_id = f.id
+			JOIN users u ON f.creator_id = u.id
+			WHERE tf.ticket_id = ? AND f.file_category_id = ?
+		", array($ticket_id, File_category_Model::T_TICKET_ATTACHMENTS));
 	}
 }

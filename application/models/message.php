@@ -1152,8 +1152,7 @@ class Message_Model extends ORM
 	public static function send_sms_messages(
 			Message_Model $message, $contacts, $user_id = NULL, $comment = NULL)
 	{
-		$text = htmlspecialchars_decode($message->email_text);	
-
+		$text = strip_tags(str_replace("<br />", "\n", $message->sms_text));
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{

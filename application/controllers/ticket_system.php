@@ -24,6 +24,7 @@ class Ticket_system_Controller extends Controller
 	const T_MEMBER = 1;
 	const T_DEVICE = 2;
 	const T_ADDRESS_POINT = 3;
+	const T_FAST_TICKET = 4;
 
 	/**
 	 * Constructor
@@ -1384,6 +1385,22 @@ class Ticket_system_Controller extends Controller
 				->options($priorities)
 				->selected($ticket->priority);
 
+		$form->checkbox('add_attachment_change_state')
+				->label('Add attachment')
+				->checked(FALSE);
+
+		$form->input('attachment_name_change_state')
+				->label('Attachment name')
+				->rules('length[0,200]');
+
+		$form->input('attachment_comment_change_state')
+				->label('Attachment comment')
+				->rules('length[0,200]');
+
+		$form->upload('file_change_state')
+				->label('File')
+				->directory(Config::get('files_basepath'));
+
 		$form->submit('Change');
 
 		//if form is validated
@@ -1425,6 +1442,10 @@ class Ticket_system_Controller extends Controller
 				{
 					$ticket->done_date = $done_date;
 				}
+				else if($state == Ticket_Model::STATE_FOR_INVOICING)
+				{	
+					$ticket->done_date = $done_date;
+				}
 				else
 				{
 					throw new Exception("Wrong ticket state.");
@@ -1461,6 +1482,69 @@ class Ticket_system_Controller extends Controller
 				}
 				
 				$ticket->save_throwable();
+
+				if($form_data['add_attachment_change_state'])
+				{	
+					$directory = '';
+					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+					{
+						$directory = 'tickets_attachments/' . $ticket->id . '/';
+					}
+					else
+					{
+						status::error('Permission denied');
+						$this->redirect('ticket_system/show/' . $ticket_id);
+					}
+
+					$file = new File_Model();
+					$suffix = '.' . pathinfo($_FILES['file_change_state']['name'], PATHINFO_EXTENSION);
+
+					$file_name = text::cs_utf2ascii($form_data['attachment_name_change_state']);
+					
+					$iterator = 1;
+					$file_append = '';
+					do
+					{
+						$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+						if($exists)
+						{
+							$file_append = '('. $iterator . ')';
+						}
+
+						$iterator++;
+					}
+					while ($exists);
+
+					$file_name = $file_name . $file_append;
+
+					$file_path = Config::get('files_basepath') . $_FILES['file_change_state']['name'];
+					$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+					if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+					{
+						throw new Exception('Error with saving file.');
+					}
+
+					$file->name = $file_name . $suffix;
+					$file->comment = $form_data['attachment_comment_change_state'];
+					$file->mime = $_FILES['file_change_state']['type'];
+					$file->path = $directory . $file_name . $suffix;
+					$file->size = $_FILES['file_change_state']['size'];
+					$file->hash = sha1_file($new_file_path, true);
+					$file->created = date("Y-m-d H:i:s");
+					$file->creator_id = $_SESSION['user_id'];
+					$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+					$file->save_throwable();
+
+					$ticket->add($file);
+
+					$ticket->save_throwable();
+
+					$ticket->transaction_commit();
+					status::success('Attachment successfully added to ticket');
+				}
+
 
 				// Send notification users watching current ticket
 				if(count($ticket_changes))
@@ -1545,6 +1629,13 @@ class Ticket_system_Controller extends Controller
 			$member_id = $device->user->member_id;
 			
 			$default_type = Settings::get('default_ticket_device');
+		}
+		else if($type == self::T_FAST_TICKET)
+		{
+			$member_id = Settings::get('default_member_fast_add');
+			$member_model = new Member_Model($member_id);
+			$address_point_id = $member_model->address_point->id;
+			$default_type = Settings::get('default_ticket_fast_add');
 		}
 
 		// Get members to dropdown
@@ -1716,7 +1807,6 @@ class Ticket_system_Controller extends Controller
 					->rules('required');
 		}
 
-
 		$this->form->input('phone')
 				->label('phone')
 				->value(isset($phones[0]) ? $phones[0] : '');
@@ -1725,13 +1815,13 @@ class Ticket_system_Controller extends Controller
 				->label('email')
 				->value(isset($emails[0]) ? $emails[0] : '');
 
-
 		$this->form->group('')
 				->label(__('State info'));
 
 		$this->form->dropdown('state')
 				->label('State')
 				->options($states)
+				->selected(($type == self::T_FAST_TICKET) ? Ticket_Model::STATE_NEW : NULL)
 				->rules('required');
 
 		//Rounding for default value of Planned date
@@ -1881,6 +1971,12 @@ class Ticket_system_Controller extends Controller
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
 				else if ($state == Ticket_Model::STATE_DONE)
+				{
+					$ticket->done_date = $done_date;
+					$ticket->upper_limit_date = $done_date;
+					$ticket->planned_date = $done_date;
+				}
+				else if ($state == Ticket_Model::STATE_FOR_INVOICING)
 				{
 					$ticket->done_date = $done_date;
 					$ticket->upper_limit_date = $done_date;
@@ -2423,6 +2519,11 @@ class Ticket_system_Controller extends Controller
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
 				else if ($state == Ticket_Model::STATE_DONE)
+				{
+					$ticket->done_date = $done_date;
+					$ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
+				}
+				else if ($state == Ticket_Model::STATE_FOR_INVOICING)
 				{
 					$ticket->done_date = $done_date;
 					$ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;

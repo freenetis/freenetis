@@ -974,6 +974,11 @@ class Controller extends Controller_Core
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
+
+			$menu->addItem(
+				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
+				__('Fast ticket add'), 'ticket'
+			);
 			
 			// Ticket calendar
 			$menu->addItem(

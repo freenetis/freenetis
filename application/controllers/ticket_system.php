@@ -176,6 +176,11 @@ class Ticket_system_Controller extends Controller
 			(
 				'title' => __('Add new ticket'),
 			));
+
+			$grid->add_new_button('ticket_system/add/0/' . self::T_FAST_TICKET, 'Fast ticket add', array
+			(
+				'title' => __('Fast ticket add'),
+			));
 		}
 
 		$grid->add_new_button('ticket_system/show_calendar', 'Show calendar', array

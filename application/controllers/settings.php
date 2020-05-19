@@ -1781,6 +1781,12 @@ class Settings_Controller extends Controller
 
 		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
 		asort($types);
+		
+		// Get members to dropdown
+		$members = array
+		(
+			0 => '--- ' . __('Non-member') . ' ---'
+		) + ORM::factory('member')->select_list('id', 'name');
 
 		// Get all aro groups with access to ticket system
 		$aro_groups = $ticket_model->get_all_aros_with_access();
@@ -1822,7 +1828,7 @@ class Settings_Controller extends Controller
 		// 		->value(Settings::get('google_calendar_id'))
 		// 		->rules('required');
 
-		$this->form->group('Default ticket types');
+		$this->form->group('Default values for adding ticket');
 		
 		$this->form->dropdown('default_member')
 				->label('Default ticket for member')
@@ -1839,6 +1845,15 @@ class Settings_Controller extends Controller
 				->options($types)
 				->selected(Settings::get('default_ticket_address_point'));
 
+		$this->form->dropdown('default_fast_add')
+				->label('Default ticket for fast add')
+				->options($types)
+				->selected(Settings::get('default_ticket_fast_add'));
+
+		$this->form->dropdown('default_member_fast_add')
+				->label('Default member for fast add')
+				->options($members)
+				->selected(Settings::get('default_member_fast_add'));
 				
 		$this->form->group('Tickets watching');
 
@@ -1901,6 +1916,8 @@ class Settings_Controller extends Controller
 				Settings::set('default_ticket_member', $form_data['default_member']);
 				Settings::set('default_ticket_address_point', $form_data['default_address_point']);
 				Settings::set('default_ticket_device', $form_data['default_device']);
+				Settings::set('default_ticket_fast_add', $form_data['default_fast_add']);
+				Settings::set('default_member_fast_add', $form_data['default_member_fast_add']);
 
 				// Set notifications
 				$tech_notif = isset($form_data['tech_notifications']) ? $form_data['tech_notifications'] : FALSE;

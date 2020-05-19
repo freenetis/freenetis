@@ -370,7 +370,7 @@ class Address_points_Controller extends Controller
 
 		if ($this->acl_check_edit('Sms_Controller', 'sms'))
 		{
-			$actions->add_conditional_action('id')
+			$actions->add_conditional_action('value')
 					->condition('is_contact_phone')
 					->icon_action('send_sms')
 					->class('popup_link')

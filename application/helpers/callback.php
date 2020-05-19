@@ -2473,7 +2473,11 @@ class callback
 					
                     case Ticket_Model::STATE_DONE:
                         echo '<span style="color: #009c29">' . __($state) . '</span>';
-                        break;
+						break;
+
+					case Ticket_Model::STATE_FOR_INVOICING:
+						echo '<span style="color: #000">' . __($state) . '</span>';
+						break;
 
                     default:
                         echo($id_state);

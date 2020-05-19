@@ -55,7 +55,9 @@ class Ticket_Model extends ORM
 	/** Ticket state: DONE */
 	const STATE_DONE = 4;
 
-	
+	/** Ticket state: FOR INVOICING */
+	const STATE_FOR_INVOICING = 5;
+ 
 	
 	/** Ticket priority low */
 	const PRIORITY_LOW = 1;
@@ -73,7 +75,8 @@ class Ticket_Model extends ORM
 		self::STATE_NEW => 'New',
 		self::STATE_PLANNED => 'Planned',
 		self::STATE_IN_PROGRESS => 'In progress',
-		self::STATE_DONE => 'Done'
+		self::STATE_DONE => 'Done',
+		self::STATE_FOR_INVOICING => 'For invoicing'
 	);
 	
 	private static $enum_priorities = array

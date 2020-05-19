@@ -963,11 +963,17 @@ class Controller extends Controller_Core
 					'color' => 'red'
 				));
 				
-			// List of all tickets
+			// Adding new ticket
 			$menu->addItem(
 				'ticket_system/add/',
 				__('Add new ticket'), 'ticket');
 				
+			// Fast adding of new ticket
+			$menu->addItem(
+				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
+				__('Fast ticket add'), 'ticket'
+			);
+			
 			// Ticket calendar
 			$menu->addItem(
 				'ticket_system/show_calendar/',

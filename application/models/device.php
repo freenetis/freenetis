@@ -112,12 +112,15 @@ class Device_Model extends ORM
 		// HACK FOR IMPROVING PERFORMANCE (fixes #362)
 		$select_cloud_iface = '';
 		$join_cloud_iface = '';
+		$select_monitor = '';
+		$join_monitoring = '';
 		
 		if (isset($params['filter_sql']) && $params['filter_sql'] != '' &&
 			(strpos($params['filter_sql'], '.`cloud` LIKE ') ||
-			strpos($params['filter_sql'], '.`mac` LIKE ')))
+			strpos($params['filter_sql'], '.`mac` LIKE ')) ||
+			strpos($params['filter_sql'], 'ip_address LIKE '))
 		{
-			$select_cloud_iface = ', c.id AS cloud, i.mac';
+			$select_cloud_iface = ', c.id AS cloud, i.mac, ip.ip_address';
 			$join_cloud_iface = "
 				LEFT JOIN ifaces i ON i.device_id = d.id
 				LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
@@ -135,7 +138,7 @@ class Device_Model extends ORM
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
 					d.login, d.password, d.price, d.trade_name, d.payment_rate,
 					d.buy_date, m.name AS member_name, s.street, t.town, t.quarter,
-					ap.street_number, d.comment $select_cloud_iface
+					ap.street_number, d.comment, mon.state $select_cloud_iface 
 				FROM devices d
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id
@@ -144,6 +147,7 @@ class Device_Model extends ORM
 				LEFT JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN enum_types e ON d.type = e.id
 				LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
+				LEFT JOIN monitor_hosts mon ON mon.device_id = d.id
 				$join_cloud_iface
 			) d
 			$where

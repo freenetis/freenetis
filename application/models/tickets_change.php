@@ -35,7 +35,19 @@ class Tickets_change_Model extends ORM
 	
 	protected $has_many = array('tickets_changes_details');
 	
-	
+	/**
+	 * Returns all ticket changes
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @return array
+	 */
+	public function get_all_ticket_changes($ticket_id)
+	{
+		return $this->where('ticket_id', $ticket_id)->select_list('id', 'id');
+	}
+
+
 	/**
 	 * Returns ticket changes as string for user-friendly displaying
 	 * Summarize all change details to the one string

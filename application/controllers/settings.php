@@ -64,6 +64,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'membership_interrupt_enabled',
 			'dependencies'	=> array()
 		),
+		'mobile_app'		=> array
+		(
+			'name'			=> 'mobile_app_notification_enabled',
+			'dependencies'	=> array('api')
+		),
 		'monitoring'			=> array
 		(
 			'name'			=> 'monitoring_enabled',
@@ -237,15 +242,20 @@ class Settings_Controller extends Controller
 		if (self::isModuleEnabled('qos') &&
 			$this->acl_check_edit('Settings_Controller', 'qos_settings'))
 			$this->sections['qos'] 			= __('QoS');
+		
+		// Is mobile app notifications enabled
+		if (self::isModuleEnabled('mobile_app')) //&&
+			//$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
+			$this->sections['mobile_app'] 	= __('Mobile app');
 
 		// is monitoring enabled
 		if (self::isModuleEnabled('monitoring') &&
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
 			$this->sections['monitoring'] 	= __('Monitoring');
-		
+
 		// is ticket system enabled
-		if (self::isModuleEnabled('ticket_system')) #&&
-			#$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
+		if (self::isModuleEnabled('ticket_system')) //&&
+			// $this->acl_check_edit('Ticket_system_Controller', 'ticket'))
 			$this->sections['ticket_system'] 	= __('Ticket system');
 
 		// is vtiger integration enabled
@@ -520,6 +530,12 @@ class Settings_Controller extends Controller
 				->options(arr::bool())
 				->default(Settings::get('qos_enabled'));
 		
+		// Mobile App
+		$form_modules['mobile_app'] = $this->form->radio('mobile_app_notification_enabled')
+				->label('Mobile app notifications')
+				->options(arr::bool())
+				->default(Settings::get('mobile_app_notification_enabled'));
+
 		// Monitoring
 		$form_modules['monitoring'] = $this->form->radio('monitoring_enabled')
 				->label('Monitoring')
@@ -1762,6 +1778,66 @@ class Settings_Controller extends Controller
 		$view->content->additional_info = $aditional_info;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Mobile app settings
+	 */
+	public function mobile_app()
+	{
+		// access control
+		if (!module::e('mobile_app') || 
+			!$this->acl_check_edit(get_class($this), 'sms_settings'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// creating of new forge
+		$this->form = new Forge('settings/mobile_app');
+		
+		$this->form->group('Default settings');
+
+		$this->form->input('server_url')
+				->label('Server url')
+				->value(Settings::get("notification_server_url"));
+		
+		$this->form->textarea('auth_server_token')
+				->label('Server token')
+				->value(Settings::get("notification_server_token"));
+				
+		
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+
+			try{
+				Settings::set('notification_server_url', $form_data['server_url']);
+				Settings::set('notification_server_token', $form_data['auth_server_token']);
+
+				status::success('Saved.');
+			}
+			catch(Exception $e)
+			{
+				status::error('Error.', $e);
+			}
+			
+
+			url::redirect('settings/mobile_app');
+		}
+
+		// create view for this template
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('Mobile app');
+		$view->content = new View('settings/main');
+		$view->content->current = 'mobile_app';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('Mobile app');
+		$view->content->link_back = $this->links;
+		$view->render(TRUE);
+	}
+
 	/**
 	 * Ticket system settings
 	 */

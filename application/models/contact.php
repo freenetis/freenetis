@@ -23,9 +23,9 @@
  * @property int $type
  * @property string $value
  * @property int $verify
- * @property string $comment Comment assigned to contact
  * @property ORM_Iterator $countries
- * @property ORM_Iterator $users_contacts
+ * @property ORM_Iterator $address_points
+ * @property ORM_Iterator $users
  * @property ORM_Iterator $private_users_contacts
  */
 class Contact_Model extends ORM
@@ -46,7 +46,7 @@ class Contact_Model extends ORM
 	
 	protected $has_and_belongs_to_many = array
 	(
-		'users_contacts' => 'users', 'countries', 'address_points_contacts' => 'address_points'
+		'users_contacts' => 'users', 'countries', 'address_points_contact' => 'address_points'
 	);
 
 	/**
@@ -213,8 +213,8 @@ class Contact_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
-			CONCAT(n.country_code, c.value)) AS value, c.verify,
-			apc.address_point_id, apc.comment
+				CONCAT(n.country_code, c.value)) AS value, c.verify,
+				apc.address_point_id, apc.comment
 			FROM contacts c
 			LEFT JOIN address_points_contacts apc ON apc.contact_id = c.id
 			LEFT JOIN contacts_countries o ON o.contact_id = c.id

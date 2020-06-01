@@ -281,10 +281,17 @@ class Users_contacts_Model extends Model
 	}
 	
 	public function get_comment($user_id, $contact_id) {
-		return $this->db->query('
-						SELECT comment 
-						FROM users_contacts
-						WHERE user_id = ? AND contact_id = ? 
-						', $user_id, $contact_id)->current()->comment;
+		$res = $this->db->query('
+			SELECT comment 
+			FROM users_contacts
+			WHERE user_id = ? AND contact_id = ? 
+			', $user_id, $contact_id)->current();
+
+		if($res)
+		{
+			return $res->comment;
+		}
+
+		return null;
 	}
 }

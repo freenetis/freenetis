@@ -10,7 +10,7 @@
  * http://www.freenetis.org/
  *
  */
-
+use \phpaxrs\http\ResponseBuilder;
 /**
  * The "Export_Member_Api" end point class that provides member data for export
  * at API path "/export/member".
@@ -28,6 +28,12 @@ class Export_Member_Api
 	public function get_member($id)
 	{
 		$member = new Member_Model($id);
+
+		if(!$member->id)
+		{
+			return ResponseBuilder::bad_request('Member was not found.');
+		}
+
 		$user_id = $member->get_main_user();
 		$user = new User_Model($user_id);
 
@@ -45,6 +51,14 @@ class Export_Member_Api
 		);
 	}
 	
+	/**
+	 * Return contacts for given user and type
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_type
+	 * 
+	 * @return array
+	 */
 	private function get_contacts($user_id, $contact_type) {
 		$model = new Contact_Model();
 		$contacts = $model->find_all_users_contacts($user_id, $contact_type);
@@ -56,6 +70,13 @@ class Export_Member_Api
 		return $values;
 	}
 	
+	/**
+	 * Transform address point to array
+	 * 
+	 * @param Address_point_Model $ap
+	 * 
+	 * @return array
+	 */
 	private static function ap_to_array($ap)
 	{
 		if (!$ap->id)
@@ -74,6 +95,13 @@ class Export_Member_Api
 		);
 	}
 
+	/**
+	 * Transform User object to array
+	 * 
+	 * @param User_Model $user
+	 * 
+	 * @return array
+	 */
 	private static function user_to_array($user)
 	{
 		return array

@@ -134,9 +134,14 @@ class Monitor_host_Model extends ORM
 	 * @return type 
 	 */
 	public function get_all_monitored_hosts(
-		 $order_by = NULL, $filter_sql = '')
+		 $order_by = NULL, $filter_sql = '', $order_by_direction = 'DESC')
 	{
 		$where = '';
+
+		if(strtolower($order_by_direction) != 'asc')
+		{
+			$order_by_direction = 'desc';
+		}
 		
 		// filter
 		if ($filter_sql != '')
@@ -202,7 +207,7 @@ class Monitor_host_Model extends ORM
 			) mh
 			$where
 			GROUP BY mh.device_id
-			ORDER BY $order_by DESC
+			ORDER BY $order_by $order_by_direction
 		", array(self::STATE_UNKNOWN, self::STATE_UP, __('Offline'), __('Online'), __('Unknown')));
 	}
 	
@@ -302,7 +307,7 @@ class Monitor_host_Model extends ORM
 	/**
 	 * Function updates host in monitoring_host table
 	 * 
-	 * @param type $host_ips
+	 * @param array $host_ips
 	 * @param type $state
 	 * @return type
 	 * 

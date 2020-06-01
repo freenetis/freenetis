@@ -39,12 +39,43 @@ class Members_Api
         
         if(trim($searchText) == "")
         {
-            return array();
+            return ResponseBuilder::no_content();
         }
         
         $data = $member_model->search_fulltext($searchText, $limit);
+
+        $result = array();
+
+        foreach($data as $row)
+        {
+            $ap = new Address_point_Model($row->address_point_id);
+            $member = new Member_Model($row->id);
+
+            $main_user_id = $member->get_main_user();
+            $user = new User_Model($main_user_id);
+            
+            $emails = self::get_contacts($user->id, Contact_Model::TYPE_EMAIL);
+            $phones = self::get_contacts($user->id, Contact_Model::TYPE_PHONE);
+
+            $result[] = array
+            (
+                'id' => $row->id,
+                'name' => $row->name,
+                'address' => Devices_Api::get_address_point_string($ap),
+                'gps'   => Devices_Api::get_address_point_gps($ap),
+                'address_point_id' => $ap->id ? $ap->id : "",
+                "email"     => isset($emails[0]) ? $emails[0]['value'] : '',
+                "phone"     => isset($phones[0]) ? array
+                (
+                    'value' => $phones[0]['value'],
+                    'code' => $phones[0]['code'],
+                    'country_id' => $phones[0]['country_id']
+                ) : ""
+                
+            );
+        }
         
-        return $data->as_array();
+        return $result;
     }
     
     
@@ -58,7 +89,7 @@ class Members_Api
         
         if(!$member->id)
         {
-            return array();
+            return ResponseBuilder::not_found("Member not found.");
         }
         
         $main_user_id = $member->get_main_user();
@@ -66,11 +97,6 @@ class Members_Api
         
         $emails = self::get_contacts($user->id, Contact_Model::TYPE_EMAIL);
         $phones = self::get_contacts($user->id, Contact_Model::TYPE_PHONE);
-        
-        $fee = ORM::factory('fee')->get_regular_member_fee_by_member_date(
-                $member->id,
-                date('Y-m-d')
-	);
         
         $account = ORM::factory('account')->where(array
 			(
@@ -80,75 +106,53 @@ class Members_Api
         
         return array
         (
-                "id" => $member->id,
-                "name"  => $member->name,
-                "type"  => ORM::factory('enum_type')->get_value($member->type),
-                "fee"   => $fee,
-                "balance"   => $account->balance,
-                "comment"   => $member->comment,
-                "address_point" => self::address_point_to_array($member->address_point),
-                "address_point_domiciles" => self::address_point_to_array($member->members_domicile->address_point),
-                "entrance_date" => $member->entrance_date,
-                "entrance_fee"  => $member->entrance_fee,
-                "user_id"   => $user->id,
-                "user_name" => $user->name . " " . $user->surname,
-                "login"     => $user->login,
-                "application_password" => $user->application_password,
-                "emails"     => $emails,
-                "phones"     => $phones
+            "id" => $member->id,
+            "name"  => $member->name,
+            "email"     => isset($emails[0]) ? $emails[0]['value'] : '',
+            "phone"     => isset($phones[0]) ? $phones[0]['value'] : '',
+            "type"  => ORM::factory('enum_type')->get_value($member->type),
+            "balance"   => $account->balance,
+            "comment"   => $member->comment,
+            "gps"       => Devices_Api::get_address_point_gps($member->address_point),
+            "address_point" => Devices_Api::get_address_point_string($member->address_point),
+            "address_point_domiciles" => Devices_Api::get_address_point_string($member->members_domicile->address_point),
+            "entrance_date" => date("d.m.Y", strtotime($member->entrance_date)),
+            "user_id"   => $user->id,
+            "user_name" => $user->name . " " . $user->surname,
+            "login"     => $user->login,
+            "application_password" => $user->application_password,
         );
-    }
+    } 
     
     
-    /**
-     * @GET 
-     * @Path(/devices/{id:\d+})
-     */
-    public function get_devices_by_member($id)
-    {
-        $member = new Member_Model($id);
-        
-        $user_id = $member->get_main_user();
-        
-        if(!$member->id || !$user_id)
-        {
-            return array();
-        }
-        
-        $devices_model = new Device_Model();
-        
-        $devices = $devices_model->get_devices_of_user($user_id);
-        
-        return $devices->as_array();
-    }
-    
-    
-    
-    private static function get_contacts($user_id, $contact_type)
+    public static function get_contacts($user_id, $contact_type)
     {
         $model = new Contact_Model();
         $contacts = $model->find_all_users_contacts($user_id, $contact_type);
         $values = array();
         foreach ($contacts as $p)
         {
-                $values[] = $p->value;
+            $c = new Contact_Model($p->id);
+
+            $code = '';
+            $c_id = '';
+
+            foreach($c->countries as $country)
+            {
+                $code = $country->country_code;
+                $c_id = $country->id;
+                break;
+            }
+
+            $values[] = array
+            (
+                'id'    => $p->id,
+                'code' => $code,
+                'country_id' => $c_id,
+                'value' => $c->value,
+                'comment' => $p->comment 
+            );
         }
         return $values;
-    }
-    
-    
-
-    
-    private static function address_point_to_array($ap)
-    {
-        return array
-        (
-                "street"        => $ap->street->street,
-                "street_number" => $ap->street_number,
-                "town"          => $ap->town->town,
-                "quarter"       => $ap->town->quarter,
-                "zip_code"      => $ap->town->zip_code,
-                "gps"           => $ap->get_gps_coordinates()
-        );
     }
 }

@@ -2,9 +2,12 @@
 <?php echo html::anchor('ticket_system/edit/' . $ticket->id, __('Edit')) . ' | ' ?>
 <?= "\t" . html::anchor('ticket_system/change_ticket_state/' . $ticket->id, __('Change state'), array('class' => 'popup_link')) . ' | ' ?>
 <?php if($is_active_watching) : ?>
-	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn off ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/active.png')?>" title='<?=__('Active') ?>'>
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn off ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/active.png')?>" title='<?=__('Active')?>'> |
 <?php else : ?>
-	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive') ?>'>
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive')?>'> |
+ <?php endif ?>
+<?php if(Settings::get('mobile_app_notification_enabled')): ?>
+	<?= html::anchor('ticket_system/send_to_device/' . $ticket->id, __('Send to the device'), array("class" => "popup_link")) ?>
 <?php endif ?>
 <br /><br />
 

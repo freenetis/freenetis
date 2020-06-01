@@ -832,7 +832,7 @@ class User_Model extends ORM
 	 * Returns only relevant users + sorting by frequency of selection and name
          * 
          * 
-	 * @return array[string]
+	 * @return array
 	 */
 	public function select_list_to_ticket()
 	{

@@ -127,6 +127,33 @@ class Ticket_Model extends ORM
 		'tickets_users' => 'users'
 	);
 
+	/**
+	 * Checks ticket type validity
+	 * 
+	 * @param int $type
+	 * 
+	 * @return bool
+	 */
+	public static function is_valid_type($type)
+	{
+		$enum_type_model = new Enum_type_Model();
+
+		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+
+		return array_key_exists($type, $types);
+	}
+
+	/**
+	 * Checks ticket state validity
+	 * 
+	 * @param int $state
+	 * 
+	 * @return bool
+	 */
+	public static function is_valid_state($state)
+	{
+		return array_key_exists($state, self::$enum_states);
+	}
 
 	/**
 	 * Gets all ARO_GROUPS with access to ticket_system
@@ -154,6 +181,50 @@ class Ticket_Model extends ORM
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Returns tickets for given interval
+	 * 
+	 * @param int $from - Timestamp
+	 * @param int $to - Timestamp
+	 * @param $state - Optionally can be specified ticket state
+	 * @param array $techs
+	 * 
+	 * @return Mysql_result
+	 */
+	public function get_tickets_in_interval($from, $to, $state = NULL, $techs = NULL, $types = NULL)
+	{
+		$stateVal = ' t.state = ' . $state;
+		$techsVal = "1";
+		$typesVal = '1';
+
+		if($techs || trim($techs) != '')
+		{
+			$techsVal = " tu.user_id IN ($techs) ";
+		}
+
+		if($types || trim($types) != '')
+		{
+			$typesVal = " t.type IN ($types) ";
+		}
+
+		if(!$state)
+		{
+			// Get with all states if not specified
+			$stateVal = 'state != 0';
+		}
+
+		$from = date('Y-m-d H:i:s', $from);
+		$to = date('Y-m-d H:i:s', $to);
+
+		return $this->db->query("
+			SELECT DISTINCT t.*
+			FROM tickets t
+			LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+			WHERE $stateVal AND $techsVal AND $typesVal AND t.planned_date BETWEEN ? AND ?
+			ORDER BY planned_date ASC
+		", array($from, $to));
 	}
 
 	
@@ -593,6 +664,198 @@ class Ticket_Model extends ORM
 				", array($ticket_id));
 	}
 
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT tt.id, tt.create_date, CONCAT(tt.id, ' ',et.value, ' ', IFNULL(tt.phone, ''), ' ', IFNULL(tt.email, ''), ' ', 
+                                IFNULL(tt.comment, ''), ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ',
+								IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+								' ', IFNULL(t.zip_code, '')) text
+						FROM tickets tt
+                        LEFT JOIN members m ON m.id = tt.member_id
+                        LEFT JOIN enum_types et ON et.id = tt.type
+						LEFT JOIN address_points ap ON tt.address_point_id = ap.id
+						LEFT JOIN towns t ON t.id = ap.town_id
+						LEFT JOIN streets s ON s.id = ap.street_id) tab
+					) tab2
+					WHERE cnt > 0
+					ORDER BY cnt, create_date DESC
+					$limit");
+	}
+
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_by_member($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT tt.id, tt.create_date, m.name as text
+						FROM tickets tt
+                        JOIN members m ON m.id = tt.member_id
+					) tab2
+					WHERE cnt > 0
+					ORDER BY cnt, create_date DESC
+					$limit");
+	}
+
+
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_by_address_point($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+			"SELECT * FROM
+				($select FROM
+					(SELECT DISTINCT tt.id, tt.create_date, CONCAT(IFNULL(t.quarter, ''), ' ',
+							IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+							' ', IFNULL(t.zip_code, '')) text
+					FROM tickets tt
+					JOIN members m ON m.id = tt.member_id
+					LEFT JOIN enum_types et ON et.id = tt.type
+					LEFT JOIN address_points ap ON tt.address_point_id = ap.id
+					LEFT JOIN towns t ON t.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id) tab
+				) tab2
+				WHERE cnt > 0
+				ORDER BY cnt DESC
+				$limit");
+	}
+
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_by_device($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+			"SELECT * FROM
+				($select FROM
+					(SELECT DISTINCT tt.id, tt.create_date, CONCAT(IFNULL(t.quarter, ''), ' ',
+							IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+							' ', IFNULL(t.zip_code, '')) text
+					FROM tickets tt
+					JOIN members m ON m.id = tt.member_id
+					LEFT JOIN enum_types et ON et.id = tt.type
+					LEFT JOIN address_points ap ON tt.address_point_id = ap.id
+					LEFT JOIN towns t ON t.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id) tab
+				) tab2
+				WHERE cnt > 0
+				ORDER BY cnt DESC
+				$limit");
+	}
+
 	/**
 	 * Deletes all assigned technicians
 	 * 
@@ -625,16 +888,11 @@ class Ticket_Model extends ORM
 	 * @param integer $state_id
 	 * @return string
 	 */
-	public function get_ticket_state($state_id = null)
+	public static function get_ticket_state($state_id)
 	{
-		if ($state_id == null && !$this->state)
-		{
-			return null;
-		}
-
 		if ($state_id == null)
 		{
-			return __(self::$enum_states[$this->state]);
+			return null;
 		}
 
 		return __(self::$enum_states[$state_id]);
@@ -657,19 +915,14 @@ class Ticket_Model extends ORM
 	 * 
 	 * @return string
 	 */
-	public function get_ticket_priority($id = null)
+	public static function get_ticket_priority($priority)
 	{
-		if ($id == null && !$this->priority)
+		if ($priority == null )
 		{
 			return null;
 		}
 
-		if ($id == null)
-		{
-			return __(self::$enum_priorities[$this->priority]);
-		}
-
-		return __(self::$enum_priorities[$id]);
+		return __(self::$enum_priorities[$priority]);
 	}
 
 	/**
@@ -721,11 +974,11 @@ class Ticket_Model extends ORM
 	 * @param integer $type_id
 	 * @return string
 	 */
-	public function get_ticket_type($type_id = NULL)
+	public static function get_ticket_type($type_id)
 	{
-		if(!$type_id && $this)
+		if(!$type_id)
 		{
-			$type_id = $this->type;
+			return null;
 		}
 
 		$enum = new Enum_type_Model();

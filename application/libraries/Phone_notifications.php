@@ -5,24 +5,26 @@ class Phone_notifications
     /*
      * Types of actions after opening notification
      */
-    const ACTION_MONITORING = 'MONITORING';
-    const ACTION_DEVICE = 'DEVICE';
-    const ACTION_MEMBER = 'MEMBER';
+    const T_MONITORING = 'MONITORING';
+    const T_DEVICE = 'DEVICE';
+    const T_MEMBER = 'MEMBER';
+    const T_TICKET = "TICKET";
+    const T_MESSAGE = "MESSAGE";
     
     /*
-     * Types of notifications
+     * Methods of notifications
      * ONSCREEN: without data for app notification handler = thrown to device tray
      * DATA: only data for app notification handler (without auto notification)
      * COMBINED: shown notification + sent data for notification handler
      */
-    const TYPE_ONSCREEN = 'ONSCREEN';
-    const TYPE_DATA = 'DATA';
-    const TYPE_COMBINED = 'COMBINED';
+    const METHOD_ONSCREEN = 'ONSCREEN';
+    const METHOD_DATA = 'DATA';
+    const METHOD_COMBINED = 'COMBINED';
     
     /*
      * URL for sending notifications
      */
-    const URL = 'https://fcm.googleapis.com/fcm/send';
+    private $URL;
     
     /*
      * Instance of curl 
@@ -31,7 +33,7 @@ class Phone_notifications
             
     
     /*
-     * Phone_notifications constructor
+     * Phone notifications constructor
      */
     function __construct()
     {
@@ -45,19 +47,18 @@ class Phone_notifications
     private function init()
     {
         // Get authorization token
-        $token = "REMOVED_FCM_SERVER_KEY";
+        $token = Settings::get("notification_server_token");
+        $this->URL = Settings::get("notification_server_url");
         
         $header = array
         (
-                'Content-Type: application/json',
-                'Authorization: key=' . $token
+            'Content-Type: application/json',
+            'Authorization: key=' . $token
         );
         
         $this->curl = new Curl_HTTP_Client();
         
         $this->curl->set_header_params($header);
-        
-        //$this->curl->include_response_headers(true);
     }
     
     
@@ -70,64 +71,69 @@ class Phone_notifications
      * @param array $tokens
      */
     
-    public function send_notifications($title, $body, $type = self::ACTION_MONITORING, $data = array(), $tokens = array())
+    public function send_notifications($title, $body, $type = self::T_MONITORING, $data = array(), $tokens = array())
     {
-            $title = trim($title);
-            $body = trim($body);
+        $title = trim($title);
+        $body = trim($body);
+
+        $temp = [];
+        // Remove keys from array
+        foreach($tokens as $t)
+        {
+            $temp[] = $t;
+        }
+
+        $tokens = $temp;
+
+        if($title == '')
+        {
+            throw new Exception('Wrong notification format. Title must not be empty.');
+        }
+    
+        if(!is_array($tokens))
+        {
+            throw new Exception('Tokens must have an array format.');
+        }
+
+        if(!count($tokens))
+        {
+            return;
+        }
         
-            if($title == '')
-            {
-                    throw new Exception('Wrong notification format. Title must not be empty.');
-            }
+        $notif_data = array //Saved in APP
+        (
+            'data'  => $data,
+            'type'  => $type,
+            'title' => $title,
+            'body'  => $body,
+            'datetime'  => date('H:i:s d.m.Y'),
+            "click_action" => "FLUTTER_NOTIFICATION_CLICK" // Must be included for proper working!
+        );
         
-            if(!is_array($tokens))
-            {
-                    throw new Exception('Tokens must have an array format.');
-            }
-
-            if(!count($tokens))
-            {
-                    $tokens = ORM::factory('api_notification_token')->get_all_tokens();
-
-                    if(empty($tokens))
-                    {
-                            throw new Exception('No device tokens were found.');
-                    }
-            }
-            
-            $notif_data = array //Saved in APP
+        $post_data = json_encode(array
+        (
+            'registration_ids'  => $tokens,
+            'notification'      => array
             (
-                    'data'  => $data,
-                    'type'  => $type,
-                    'title' => $title,
-                    'body'  => $body,
-                    'datetime'  => date('H:i:s d.m.Y')
-            );
-            
-            $post_data = json_encode(array
+                'title' => $title,
+                'body'  => $body
+            ),
+            "data"    => $notif_data,
+            "android" => array
             (
-                    'registration_ids'  => $tokens,
-                    'notification'      => array
-                    (
-                            'title' => $title,
-                            'body'  => $body
-                    ),
-                    "data"    => $notif_data,
-                    "android" => array
-                    (
-                            "ttl" => "3600s",
-                            "sound" => true,
-                            "priority" => "high"
-                    ),
-            ));
+                "ttl" => "3600s",
+                "sound" => true,
+                "priority" => "high"
+            ),
+        ));
 
-            $res = $this->curl->send_post_data('https://fcm.googleapis.com/fcm/send', $post_data);
+        $res = $this->curl->send_post_data($this->URL, $post_data);
 
-            if($res === false)
-            {
-                    throw new Exception('Error occured during sending notification request. Please, check your server settings.');
-            }
-            
-            return json_decode($res);
+        if($res === false)
+        {
+            throw new Exception('Error occured during sending notification request. Please, check your server settings.');
+        }
+        
+        return json_decode($res);
     }
 }

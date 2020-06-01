@@ -940,6 +940,11 @@ class Ticket_system_Controller extends Controller
 			$assigned_users[] = $record->user_id;
 		}
 
+		/* Get users with access
+		 */
+		$user_model = new User_Model();
+		$all_users = $user_model->select_list_to_ticket();
+
 		// get previous page for redirection
 		$prev = Path::instance()->uri(TRUE)->previous(0, 2);
 		$redirect_to = NULL;
@@ -1031,6 +1036,28 @@ class Ticket_system_Controller extends Controller
 					$message_data, 
 					Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_comments"));
 
+				// Send phone notifications
+				if(module::e('notification'))
+				{
+					$curr_user = new User_Model($this->session->get('user_id'));
+					$api_account_token_model = new Api_account_notification_token_Model();
+					$notification_model = new Phone_notifications();
+
+					// Get tokens
+					$tokens = $api_account_token_model->get_users_tokens(array_flip($all_users), $api_account_token_model::T_TICKET_COMMENT);
+
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => $curr_user->name . ' ' . $curr_user->surname 
+					);
+
+					$body =  $comment;
+
+					$notification_model->send_notifications('Nový komentář tiketu [' . $ticket->id . '] - ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
+				}
+
 				$ticket_comment->transaction_commit();
 
 				status::success('New comment was successfully added.');
@@ -1056,6 +1083,94 @@ class Ticket_system_Controller extends Controller
 		$view->content->ticket = $ticket;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Function for changing ticket state.
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function send_to_device($ticket_id)
+	{
+		// access rights
+		if (!$this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if (!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$api_account_token_model = new Api_account_notification_token_Model();
+		$notification_model = new Phone_notifications();
+
+		//Get users with api accounts and valid tokens
+		$user_model = new User_Model();
+		$valid_users = $user_model->select_list_to_ticket();
+
+		$enabled_users = $api_account_token_model->filter_users(array_flip($valid_users));
+
+		// Make form
+		$form = new Forge('ticket_system/send_to_device/' . $ticket_id);
+
+		$form->set_attr('class', 'form');
+
+		$form->group('')
+			->label(__('Choose'));
+
+		$form->dropdown('users[]')
+			->label('Users')
+			->options($enabled_users)
+			->multiple('multiple')
+			->size(12);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$curr_user = new User_Model($this->session->get('user_id'));
+
+				$form_data = $form->as_array();
+				$user_ids = $form_data['users'];
+
+				// Get tokens
+				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
+
+				// Define notification body data
+				$data = array
+				(
+					'id' => $ticket->id,
+					'author' => $curr_user->name . ' ' . $curr_user->surname 
+				);
+
+				$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
+
+				$notification_model->send_notifications('Detail tiketu [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $tokens);
+
+				status::success('Successfuly sent.');
+				$this->redirect('ticket_system/show/' . $ticket->id);
+			}
+			catch(Exception $e)
+			{
+				status::error('Error', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Send to the device');
+		$view->content = new View('form');
+		$view->content->headline = __('Send to the device');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
 
 	/**
 	 * Function for changing ticket state.
@@ -1354,8 +1469,6 @@ class Ticket_system_Controller extends Controller
 		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
 
 		/* Get users
-		 * For speed improvment are loaded only users
-		 * with access rights
 		 */
 		$user_model = new User_Model();
 		$users = $user_model->select_list_to_ticket();
@@ -1701,10 +1814,10 @@ class Ticket_system_Controller extends Controller
 						'name'	=> $ticket->name,
 						'address' => $ticket->address_point,
 						'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
-						'type'	=> $ticket->get_ticket_type(),
+						'type'	=> $ticket->get_ticket_type($ticket->type),
 						'comment'	=> $ticket->comment,
-						'priority'	=> $ticket->get_ticket_priority(),
-						'state'	=> $ticket->get_ticket_state(),
+						'priority'	=> $ticket->get_ticket_priority($ticket->priority),
+						'state'	=> $ticket->get_ticket_state($ticket->state),
 						'planned_to' => $ticket->planned_date ? date('H:i - d.m.Y', strtotime($ticket->planned_date)) : __('Not planned'),
 						'do_until' => date('d.m.Y', strtotime($ticket->upper_limit_date)),
 						'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
@@ -1728,7 +1841,33 @@ class Ticket_system_Controller extends Controller
 							True);
 					}
 
-					// Send notification to technicians
+					// Send phone notifications
+					if(module::e('notification'))
+					{
+						$curr_user = new User_Model($this->session->get('user_id'));
+						$api_account_token_model = new Api_account_notification_token_Model();
+						$notification_model = new Phone_notifications();
+
+						// Get tokens
+						$techs_tokens = $api_account_token_model->get_users_tokens($techs, $api_account_token_model::T_TICKET_OWN);
+						// Delete techs from other user list
+						$other_users = array_diff(array_flip($users), $techs);
+						$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
+
+						// Define notification body data
+						$data = array
+						(
+							'id' => $ticket->id,
+							'author' => $curr_user->name . ' ' . $curr_user->surname 
+						);
+
+						$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
+
+						$notification_model->send_notifications('Byl vám přiřazen tiket [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $techs_tokens);
+						$notification_model->send_notifications('Nový tiket [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+					}
+
+					// Send email notification to technicians
 					if(count($techs) && Settings::get('ticket_notification_technicians'))
 					{
 						$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
@@ -2184,6 +2323,28 @@ class Ticket_system_Controller extends Controller
 
 				$ticket->save_throwable();
 
+				// Send phone notifications
+				if(module::e('notification'))
+				{
+					$curr_user = new User_Model($this->session->get('user_id'));
+					$api_account_token_model = new Api_account_notification_token_Model();
+					$notification_model = new Phone_notifications();
+
+					// Get tokens
+					$tokens = $api_account_token_model->get_users_tokens(array_flip($users), $api_account_token_model::T_TICKET_EDIT);
+
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => $curr_user->name . ' ' . $curr_user->surname 
+					);
+
+					$body =  "Změny...";
+
+					$notification_model->send_notifications('Změna tiketu [' . $ticket->id . ']: ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
+				}
+
 				// Send notification users watching current ticket
 				if(count($ticket_changes) > 0 || count(array_diff($old_techs, $techs)) > 0 || count(array_diff($techs, $old_techs)) > 0)
 				{
@@ -2248,9 +2409,9 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @return array
 	 */
-	private function get_ticket_changes_to_message($old_ticket, $new_ticket, $old_techs, $new_techs)
+	public function get_ticket_changes_to_message($old_ticket, $new_ticket, $old_techs, $new_techs, $current_user = NULL)
 	{
-		$curr_user = new User_Model($this->session->get('user_id'));
+		$curr_user = $current_user ?  new User_Model($current_user) : new User_Model($this->session->get('user_id'));
 
 		$old_contact = $old_ticket->phone . ', ' . $old_ticket->email;
 		$new_contact = $new_ticket->phone . ', ' . $new_ticket->email;
@@ -2261,10 +2422,10 @@ class Ticket_system_Controller extends Controller
 			'user'		=> $curr_user->name . ' ' . $curr_user->surname,
 			'name'		=> self::compare_changes($old_ticket->name, $new_ticket->name),
 			'contact'	=> self::compare_changes($old_contact, $new_contact),
-			'type'		=> self::compare_changes($old_ticket->get_ticket_type(), $new_ticket->get_ticket_type()),
+			'type'		=> self::compare_changes($old_ticket->get_ticket_type($old_ticket->type), $new_ticket->get_ticket_type($new_ticket->type)),
 			'comment'	=> self::compare_changes($old_ticket->comment, $new_ticket->comment),
-			'priority'	=> self::compare_changes($old_ticket->get_ticket_priority(), $new_ticket->get_ticket_priority()),
-			'state'		=> self::compare_changes($old_ticket->get_ticket_state(), $new_ticket->get_ticket_state()),
+			'priority'	=> self::compare_changes($old_ticket->get_ticket_priority($old_ticket->priority), $new_ticket->get_ticket_priority($new_ticket->priority)),
+			'state'		=> self::compare_changes($old_ticket->get_ticket_state($old_ticket->state), $new_ticket->get_ticket_state($new_ticket->state)),
 			'planned_to'	=> self::compare_changes(strtotime($old_ticket->planned_date), strtotime($new_ticket->planned_date), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
 			'do_until'	=> self::compare_changes(strtotime($old_ticket->upper_limit_date), strtotime($new_ticket->upper_limit_date), True),
@@ -2284,7 +2445,7 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @return string
 	 */
-	private static function compare_changes($old, $new, $time_values = False)
+	public static function compare_changes($old, $new, $time_values = False)
 	{
 		// Proccess techs
 		if(is_array($old) && is_array($new))
@@ -2457,7 +2618,7 @@ class Ticket_system_Controller extends Controller
 		$address .= $ap->town->town . ', ' . $ap->town->zip_code;
 
 		// Get enum priority
-		$priority = __($ticket->get_ticket_priority());
+		$priority = __($ticket->get_ticket_priority($ticket->priority));
 
 		// Get assigned technicians
 		$assigned_technicians = $ticket->get_assigned_users();

@@ -82,7 +82,26 @@ class HttpRequest {
         $this->url = new URL($url);
         $this->set_method($method);
         $this->set_body($body);
-        $this->headers = !count($headers) ? array() : $headers;
+        $this->headers = !count($headers) ? array() : self::array_keys_to_lower($headers);
+    }
+
+    /**
+     * Sets return array with keys tolower changed
+     * 
+     * @param array $arr
+     * 
+     * @return array
+     */
+    private static function array_keys_to_lower($arr)
+    {
+        $result = array();
+
+        foreach($arr as $key => $val)
+        {
+            $result[strtolower($key)] = $val;
+        }
+
+        return $result;
     }
 
     /**
@@ -127,6 +146,7 @@ class HttpRequest {
      * @return string|null
      */
     public function get_header($name) {
+        $name = strtolower($name);
         if (array_key_exists($name, $this->headers)) {
             return $this->headers[$name];
         }
@@ -153,7 +173,15 @@ class HttpRequest {
      */
     public function get_content_type_header() {
         if ($this->has_body()) {
-            return $this->get_header('Content-Type');
+            $header = $this->get_header('Content-Type');
+            
+            // Remove charset
+            $header = explode(';', $header);
+            if(!count($header))
+            {
+                return NULL;
+            }
+            return $header[0];
         }
         return NULL;
     }

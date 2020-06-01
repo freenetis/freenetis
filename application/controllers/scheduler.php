@@ -1182,11 +1182,22 @@ class Scheduler_Controller extends Controller
 		if (module::e('monitoring') && (
 				Settings::get('monitoring_notification_update_last') +
 				Settings::get('monitoring_notification_interval')*60
-			) < time())
+			) < time()
+			)
 		{
 			// prepare models
 			$monitor_host_model	= new Monitor_host_Model();
 			$message_model		= new Message_Model();
+			$api_account_notif_model = new Api_account_notification_token_Model();
+			$phone_notifications = new Phone_notifications();
+
+			//get tokens for notifications
+			$mobile_tokens = [];
+			if(Settings::get('mobile_app_notification_enabled'))
+			{
+				$mobile_tokens_online = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_ONLINE);
+				$mobile_tokens_offline = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_OFFLINE);
+			}
 
 			try
 			{
@@ -1209,6 +1220,33 @@ class Scheduler_Controller extends Controller
 						FALSE,
 						array('hosts' => $down_hosts->as_array())
 					);
+
+					// Send notifications to mobile phones if enabled
+					if(count($mobile_tokens))
+					{
+						// Make body
+						$body = '';
+						if(count($down_hosts) > 1)
+						{
+							for($i = 0; $i < 2; $i++)
+							{
+								$body .= $down_hosts[$i]->device_name . ', ';
+							}
+
+							$body = rtrim(trim($body), ',');
+
+							if(count($down_hosts) > 2)
+							{
+								$body .= ' ' . __('and another') . ' ' . (count($down_hosts) - 2) . ' ' . strtolower(__('devices'));
+							}
+						}
+						else
+						{
+							$body = $down_hosts[0]->device_name;
+						}
+
+						$phone_notifications->send_notifications(__('Device offline'), $body, Phone_notifications::T_MONITORING, array(), $mobile_tokens_offline);
+					}
 				}
 
 				// find message for host up
@@ -1228,6 +1266,33 @@ class Scheduler_Controller extends Controller
 							FALSE,
 							array('hosts' => $up_hosts->as_array())
 					);
+
+					// Send notifications to mobile phones if enabled
+					if(count($mobile_tokens))
+					{
+						// Make body
+						$body = '';
+						if(count($up_hosts) > 1)
+						{
+							for($i = 0; $i < 2; $i++)
+							{
+								$body .= $up_hosts[$i]->device_name . ', ';
+							}
+
+							$body = rtrim(trim($body), ',');
+
+							if(count($up_hosts) > 2)
+							{
+								$body .= ' ' . __('and another') . ' ' . (count($up_hosts) - 2) . ' ' . strtolower(__('devices'));
+							}
+						}
+						else
+						{
+							$body = $up_hosts[0]->device_name;
+						}
+
+						$phone_notifications->send_notifications(__('Device online'), $body, Phone_notifications::T_MONITORING, array(), $mobile_tokens_online);
+					}
 				}
 
 				$monitor_host_model->transaction_start();

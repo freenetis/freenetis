@@ -14,59 +14,165 @@
 use \phpaxrs\http\ResponseBuilder;
 
 /**
- * The "Monitoring_Status_Api" end point class 
- * that provides monitoring data
- * for using for example in mobile app
- * at API path "/monitoring/status".
+ * The "Devices_Api" end point class 
+ * that provides devices data
+ * for using (also) in mobile app
+ * at API path "/devices/".
  *
  * @Consumes(application/json)
  * @Produces(application/json)
  */
 class Devices_Api
 {
+    /**
+     * Function for browsing all devices for given params
+     * 
+     * @GET
+     * @Path(/browse)
+     */
+    public function browse()
+    {
+        $device_model = new Device_Model();
+
+        $offset = filter_input(INPUT_GET, 'offset');
+        $limit = filter_input(INPUT_GET, 'limit');
+        $member_id = filter_input(INPUT_GET, 'member_id');
+        $member = filter_input(INPUT_GET, 'member');
+        $name = filter_input(INPUT_GET, 'name');
+        $typeID = filter_input(INPUT_GET, 'type');
+        $ip_address = filter_input(INPUT_GET, 'ip_address');
+        $town = filter_input(INPUT_GET, 'town');
+        
+        try{
+            $memberModel = new Member_Model($member_id);
+        
+            // Get by member
+            if($memberModel->id)
+            {
+                $data = $device_model->get_all_devices_by_member($memberModel->id);
+            }
+            else
+            {
+                $params = array
+                (
+                    'offset' => $offset,
+                    'limit' => $limit,
+                    'order_by' => 'id',
+                    'order_by_direction' => 'ASC',
+                    'filter_sql' => "1"
+                );
+
+                if(!empty($member))
+                {
+                    $member = "%$member%";
+                    $params['filter_sql'] .= " AND member_name LIKE '$member'";
+                }
+
+                if(!empty($name))
+                {
+                    $name = "%$name%";
+                    $params['filter_sql'] .= " AND name LIKE '$name'";
+                }
+
+                if(!empty($typeID))
+                {
+                    $params['filter_sql'] .= " AND type = $typeID" ;
+                }
+
+                if(!empty($ip_address))
+                {
+                    $ip_address = "%$ip_address%";
+                    $params['filter_sql'] .= " AND ip_address LIKE '$ip_address'";
+                }
+
+                if(!empty($town))
+                {
+                    $town = "%$town%";
+                    $params['filter_sql'] .= " AND town LIKE '$town'";
+                }
+
+                // Get data
+                $data = $device_model->get_all_devices($params);
+            }
+
+            $result = array();
+
+            foreach($data as $row)
+            {
+                $device = new Device_Model($row->id);
+
+                $ip = $device->get_service_ip_address();
+
+                $result[] = array
+                (
+                    'id' => $row->id,
+                    'name' => $row->name,
+                    'ip_address' => !empty($ip_address) ? $row->ip_address : $ip,
+                    'address' => self::get_address_point_string($device->address_point),
+                    'gps'     => self::get_address_point_gps($device->address_point),
+                    'address_point_id' => $device->address_point_id,
+                    'state' => property_exists($row, 'state') ? $row->state : "0"
+                );
+            }
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e);
+        }
+
+        return $result;
+    }
 
     /**
+     * Search device for given query
+     * 
      * @GET
      * @Path(/search)
      */
     public function search()
     {
         $device_model = new Device_Model();
-        
         $searchText = filter_input(INPUT_GET, 'q');
-        
         $limit = 20;
+        $result = array();
         
         if(trim($searchText) == "")
         {
-            return array();
+            return ResponseBuilder::no_content();
         }
+
+        try{
+            $data = $device_model->search_fulltext($searchText, $limit);
         
-        $data = $device_model->search_fulltext($searchText, $limit);
-        
-        $result = array();
-        
-        foreach($data as $row)
+            foreach($data as $row)
+            {
+                $device = new Device_Model($row->id);
+
+                // Make address point string
+                $AP = self::get_address_point_string($device->address_point);
+
+                $result[] = array
+                (
+                    'id' => $row->id,
+                    'name' => $row->name,
+                    'pattern' => $row->pattern,
+                    'address' => $AP,
+                    'gps'     => self::get_address_point_gps($device->address_point),
+                    'address_point_id' => $device->address_point_id
+                );
+            }
+        }
+        catch(Exception $e)
         {
-            $device = new Device_Model($row->id);
-
-            // Make address point string
-            $AP = self::get_address_point_string($device->address_point);
-
-            $result[] = array
-            (
-                'id' => $row->id,
-                'name' => $row->name,
-                'pattern' => $row->pattern,
-                'address' => $AP,
-                'gps'     => self::get_address_point_gps($device->address_point)
-            );
+            return ResponseBuilder::server_error($e);
         }
         
         return $result;
     }
     
     /**
+     * Returns device detail
+     * 
      * @GET 
      * @Path(/detail/{id:\d+})
      */
@@ -76,49 +182,78 @@ class Devices_Api
         
         if(!$device)
         {
-            return array();
+            return ResponseBuilder::bad_request();
         }
+
+        try{
+            $type = ORM::factory('enum_type')->get_value($device->type);
         
-        $type = ORM::factory('enum_type')->get_value($device->type);
-        
-        $ip_address = $device->get_service_ip_address();
-        
-        $active_links_model = new Device_active_link_Model();
-	    $active_links = $active_links_model->get_device_active_links($device->id)->as_array();
-        
-        $port = "";
-        
-        // Get access port
-        if(isset($active_links[0]))
-        {
-            $url = htmlspecialchars_decode($active_links[0]->url_pattern);
-            $start_pattern = '{ip_address}:';
-            $start_pos = strpos($url, $start_pattern) + strlen($start_pattern);
-            $pos_temp = $start_pos;
-            $t = '';
+            $ip_address = $device->get_service_ip_address();
             
+            $active_links_model = new Device_active_link_Model();
+            $active_links = $active_links_model->get_device_active_links($device->id)->as_array();
             
-            while(isset($url[$pos_temp]) && ctype_digit($url[$pos_temp]))
+            $port = "";
+            
+            // Get access port
+            if(isset($active_links[0]))
             {
-                $pos_temp++;
+                $url = htmlspecialchars_decode($active_links[0]->url_pattern);
+                $start_pattern = '{ip_address}:';
+                $start_pos = strpos($url, $start_pattern) + strlen($start_pattern);
+                $pos_temp = $start_pos;
+                
+                while(isset($url[$pos_temp]) && ctype_digit($url[$pos_temp]))
+                {
+                    $pos_temp++;
+                }
+                
+                $count = $pos_temp - $start_pos;
+                
+                $port = substr($url, $start_pos, $count);
+            }
+
+            
+            // Get access port
+            if(isset($active_links[0]))
+            {
+                $url = htmlspecialchars_decode($active_links[0]->url_pattern);
+                $start_pattern = '{ip_address}:';
+                $start_pos = strpos($url, $start_pattern) + strlen($start_pattern);
+                $pos_temp = $start_pos;
+                
+                while(isset($url[$pos_temp]) && ctype_digit($url[$pos_temp]))
+                {
+                    $pos_temp++;
+                }
+                
+                $count = $pos_temp - $start_pos;
+                
+                $port = substr($url, $start_pos, $count);
             }
             
-            $count = $pos_temp - $start_pos;
+            // Make address point string
+            $address_point = $device->address_point;
             
-            $port = substr($url, $start_pos, $count);
+            $AP = self::get_address_point_string($address_point);
+            
+            // Get monitoring state
+            $monitor_host_model = new Monitor_host_Model();
+            $monitor_host = $monitor_host_model->get_host($device->id);
         }
-        
-        // Make address point string
-        $address_point = $device->address_point;
-        
-        $AP = self::get_address_point_string($address_point);
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e);
+        }
         
         return array
         (
             "id" => $device->id,
             "name"  => $device->name,
             "type"  => $type,
+            "state" => $monitor_host ? $monitor_host_model->get_label($monitor_host->state) : __("Unknown"),
             "ip_address" => $ip_address,
+            "port"  => $port,
             "trade_name" => $device->trade_name,
             "login" => $device->login,
             "password" => $device->password,
@@ -127,13 +262,14 @@ class Devices_Api
             "member_name" => $device->user->member->name,
             "port"  => $port,
             "address_point" => $AP,
-            "gps"   => self::get_address_point_gps($device->address_point)
-                
+            "gps"   => self::get_address_point_gps($device->address_point),
         );
     }
 
     
     /**
+     * Returns device interfaces
+     * 
      * @GET 
      * @Path(/interfaces/{id:\d+})
      */
@@ -143,13 +279,13 @@ class Devices_Api
         
         $iface_types_enum = array
         (
-                Iface_Model::TYPE_BRIDGE => "Bridge",
-                Iface_Model::TYPE_ETHERNET => "Ethernet",
-                Iface_Model::TYPE_INTERNAL => "Internal",
-                Iface_Model::TYPE_PORT  => "Port",
-                Iface_Model::TYPE_VIRTUAL_AP => "Virtual_AP",
-                Iface_Model::TYPE_VLAN => "VLAN",
-                Iface_Model::TYPE_WIRELESS => "Wireless"
+            Iface_Model::TYPE_BRIDGE => "Bridge",
+            Iface_Model::TYPE_ETHERNET => "Ethernet",
+            Iface_Model::TYPE_INTERNAL => "Internal",
+            Iface_Model::TYPE_PORT  => "Port",
+            Iface_Model::TYPE_VIRTUAL_AP => "Virtual_AP",
+            Iface_Model::TYPE_VLAN => "VLAN",
+            Iface_Model::TYPE_WIRELESS => "Wireless"
         );
         
         if(!$device->id)
@@ -172,15 +308,15 @@ class Devices_Api
             
             $result[$index][] = array
             (
-                    "id" => $iface->iface_id,
-                    "link_name" => $iface->link_name,
-                    "link_id" => $iface->link_id,
-                    "mac"   => $iface->mac,
-                    "iface_name" => $iface->name,
-                    "connected_to_id" => $iface->connected_to_device_id,
-                    "connected_to_name" => $iface->connected_to_device_name,
-                    "connected_devices_count" => $iface->connected_to_devices_count,
-                    "port_vlan" => $iface->port_vlan
+                "id" => $iface->iface_id,
+                "link_name" => $iface->link_name,
+                "link_id" => $iface->link_id,
+                "mac"   => $iface->mac,
+                "iface_name" => $iface->name,
+                "connected_to_id" => $iface->connected_to_device_id,
+                "connected_to_name" => $iface->connected_to_device_name,
+                "connected_devices_count" => $iface->connected_to_devices_count,
+                "port_vlan" => $iface->port_vlan
             );
         }
         
@@ -189,6 +325,8 @@ class Devices_Api
     
     
     /**
+     * Returns device ipAddresses
+     * 
      * @GET 
      * @Path(/ipaddresses/{id:\d+})
      */
@@ -198,7 +336,7 @@ class Devices_Api
         
         if(!$device)
         {
-            return array();
+            return ResponseBuilder::bad_request('Device was not found.');
         }
         
         $ip_address_model = new Ip_address_Model();
@@ -208,17 +346,17 @@ class Devices_Api
         
         foreach($ips as $ip)
         {
-                $result[] = array
-                (
-                        'ip'    => $ip->ip_address,
-                        'subnet_network'    => $ip->subnet_network,
-                        'netmask'  => $ip->subnet_netmask,
-                        'subnet_range'  => $ip->subnet_range,
-                        'subnet_name'   => $ip->subnet_name,
-                        'iface' => $ip->iface_name,
-                        'gateway'   => $ip->gateway
-                        
-                );
+            $result[] = array
+            (
+                'ip'    => $ip->ip_address,
+                'subnet_network'    => $ip->subnet_network,
+                'netmask'  => $ip->subnet_netmask,
+                'subnet_range'  => $ip->subnet_range,
+                'subnet_name'   => $ip->subnet_name,
+                'iface' => $ip->iface_name,
+                'gateway'   => $ip->gateway
+                    
+            );
         }
         
         return $result;
@@ -235,7 +373,7 @@ class Devices_Api
         
         if(!$device)
         {
-            return array();
+            return ResponseBuilder::bad_request('Device was not found.');
         }
         
         $subnet_model = new Subnet_Model();
@@ -245,25 +383,48 @@ class Devices_Api
         
         foreach($subnets as $subnet)
         {
-                $result[] = array
-                (
-                        "name" => $subnet->name,
-                        "network_address" => $subnet->network_address,
-                        "netmask" => $subnet->netmask,
-                        "subnet_range"   => $subnet->subnet_range,
-                        "subnet_range_start"    => $subnet->subnet_range_start,
-                        "subnet_range_end"    => $subnet->subnet_range_end,
-                        "broadcast"     => $subnet->broadcast,
-                        "iface"     => $subnet->iface_name
-                );
+            $result[] = array
+            (
+                "name" => $subnet->name,
+                "network_address" => $subnet->network_address,
+                "netmask" => $subnet->netmask,
+                "subnet_range"   => $subnet->subnet_range,
+                "subnet_range_start"    => $subnet->subnet_range_start,
+                "subnet_range_end"    => $subnet->subnet_range_end,
+                "broadcast"     => $subnet->broadcast,
+                "iface"     => $subnet->iface_name
+            );
         }
         
         return $result;
     }
     
     
-    private static function get_address_point_gps($AP)
+    /**
+     * Returns all device enum types
+     * 
+     * @GET 
+     * @Path(/types)
+     */
+    public function get_all_types()
     {
+        $types = ORM::factory('Enum_type')->get_values(Enum_type_model::DEVICE_TYPE_ID);
+
+        $types = Tickets_Api::transform_array($types);
+        
+        return $types;
+    }
+    
+    /**
+     * 
+     */
+    public static function get_address_point_gps($AP)
+    {
+        if(!$AP->id)
+        {
+            return array('gpsx' => '', 'gpsy' => '');
+        }
+
         $gps = $AP->get_gps_coordinates();
         
         if($gps)
@@ -281,19 +442,21 @@ class Devices_Api
      * 
      * @return string
      */
-    private static function get_address_point_string($AP)
+    public static function get_address_point_string($AP)
     {
         if(!$AP)
         {
             return '';
         }
 
-        $street = $AP->town->quarter ? $AP->town->quarter : $AP->street->street;
+        $street = $AP->street->street ? $AP->street->street : $AP->town->quarter;
         
         $res = $street . ' '
               . $AP->street_number . ', '
               . $AP->town->town . ', '
               . $AP->town->zip_code;
+
+        $res = trim(trim(trim($res), ','));
 
         return $res;
     }

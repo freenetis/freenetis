@@ -17,7 +17,7 @@
  * failures.
  *
  */
-$upgrade_sql['1.2.0~alpha11'] = array
+$upgrade_sql['1.2.0~alpha20'] = array
 (
-        "ALTER TABLE `api_accounts` ADD `notification_token` VARCHAR(255) NULL DEFAULT NULL AFTER `token`;"
+    "ALTER TABLE `api_accounts` ADD `user_id` INT(11) NULL DEFAULT NULL AFTER `allowed_paths`;"
 );

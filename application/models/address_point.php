@@ -76,6 +76,52 @@ class Address_point_Model extends ORM
 		return $str;
 	}
 
+	/** 
+	 * Function for fulltext address point searchig
+	 * 
+	 * @param string $searchText
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/ +/', " ", $query);
+		$query = preg_replace('/[().,;:><\-]/', '', $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT ap.id,
+							CONCAT(IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''),
+							 ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''), ' ', IFNULL(t.zip_code, '')) text
+						FROM address_points ap
+						LEFT JOIN towns t ON t.id = ap.town_id
+						LEFT JOIN streets s ON s.id = ap.street_id) tab
+					) tab2
+					WHERE cnt > 0
+					ORDER BY cnt DESC
+					$limit");
+	}
+
 	/**
 	 * Check if address point exists
 	 * 
@@ -592,7 +638,8 @@ class Address_point_Model extends ORM
 	public function get_photos_by_address_point($address_points_id)
 	{
 		return $this->db->query("
-				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id   
+				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id,
+					t.path as thumbnail_path   
 				FROM address_points_files apf
 				JOIN files f ON apf.file_id = f.id
 				LEFT JOIN files t ON f.file_id = t.id

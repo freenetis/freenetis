@@ -9,6 +9,7 @@
 if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
+
 	$('#member_id').change(function (){
 		var val = $(this).val();
                 
@@ -34,20 +35,19 @@ if (FALSE): ?><script type="text/javascript"><?php endif
                 
 	});
 
-	// Get planned time
-	var d = new Date();
-	var min = d.getMinutes() > 30;
-	var planned_date = $('.planned_date\\[\\]').children()[2].value;
-	planned_date = planned_date ? planned_date : (min ? (d.getHours()+1) + ":00" : d.getHours() + ":30");
-        
-	$('#state').change(function (){
-		var id = $(this).val();
-		var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
-		var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
-		var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
-		var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
-		var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
-		
+	$('#state').live("change", function (){
+			var id = $(this).val();
+			var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
+			var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
+			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
+			var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
+			var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
+			
+			// Get planned time
+			var d = new Date();
+			var min = d.getMinutes() > 30;
+			var planned_date = min ? (d.getHours()+1) + ":00" : d.getHours() + ":30";
+
 		var required = 
 		[
 			'attachment_name_change_state',
@@ -214,9 +214,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	}).change();
 
-	$('#add_attachment').live('change', add_attachment);
-
-	function add_attachment () 
+	$('#add_attachment').live('change', function () 
 	{
 		var obj = $('#add_attachment');
 
@@ -225,7 +223,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			'attachment_name',
 			'file'
 		];
-
 
 		if($(obj).is(':checked'))
 		{	
@@ -257,14 +254,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				var inp = $('td.' + val).children()[0];
 				$(inp).removeClass('required');
 			});
-
 		}
-		
-	};
+	}).change();
 
-	$('#add_attachment_change_state').live('change', add_attachment_change_state);
-
-	function add_attachment_change_state () 
+	$('#add_attachment_change_state').live('change', function () 
 	{
 		var obj = $('#add_attachment_change_state');
 
@@ -305,7 +298,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$(inp).removeClass('required');
 			});
 		}
-	};
+	}).change();
 
 	$('#add_attachment').trigger('change');
 	$('#add_attachment_change_state').trigger('change');

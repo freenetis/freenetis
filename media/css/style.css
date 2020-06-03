@@ -1409,3 +1409,205 @@ div.map_zoom_out {
 	top: calc(40%);
 	background: white;
 }
+
+.marker-popout{
+    border-radius: 10px;
+    background-color: #fff;
+}
+
+
+.marker-popout > .po-title{
+    background-color: #fd8a47;
+    color: #fff;
+    font-size: 12px;
+	font-weight: 700;
+	border-top-left-radius: 7px;
+	border-top-right-radius: 7px;
+	padding-right: 25px;
+}
+
+.marker-popout > .po-info{
+    border-bottom: 1px solid #777;
+    font-size: 10px;
+	display: flex;
+	justify-content: space-between;
+}
+
+.marker-popout > .po-additional a, .po-time{
+	font-size: 9px;
+}
+
+.marker-popout > .po-address{
+    font-weight: bold;
+    font-size: 8.5px;
+}
+
+.marker-popout > div{
+	padding: 5px;
+}
+
+.card{
+	padding: 0px !important;
+}
+
+#m_id{
+	width: 5%;
+}
+
+#m_type{
+	width: 15%;
+}
+
+#m_state{
+	width: 10%;
+}
+
+#m_priority{
+	width: 10%;
+}
+
+#m_member{
+	width: 10%;
+}
+
+#m_author{
+	width: 10%;
+}
+
+#m_address_point{
+	width: 30%;
+}
+
+#m_anchor{
+	width: 15%;
+}
+
+.pagination-ul
+{
+	display: flex;
+	list-style-type: none;
+	text-decoration: underline;
+}
+
+.pagination-ul > li
+{
+	padding-left: 5px;
+	padding-right: 5px;
+	cursor: pointer;
+}
+
+.pagination-ul > .active-li
+{
+	font-weight: 900;
+	border: orange 1px solid;
+}
+
+#maxRows
+{
+	margin-bottom: 5px;
+}
+
+.top-header
+{
+	display: flex;
+	flex-direction: column;
+}
+
+.map-legend
+{
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+
+.legend-item
+{
+	display: flex;
+	padding: 5px 0 2px 10px;
+}
+
+.legend-item > p
+{
+	padding-left: 5px;
+}
+
+.legend-item > img
+{
+	height: 20px;
+}
+
+.map-column
+{
+	display: flex;
+	justify-content: flex-end;
+	padding: 0 10px 0px 10px;
+}
+
+.t_count_div
+{
+	display: flex;
+}
+
+#pano
+{
+	float: right;
+}
+
+.panorama_img
+{
+	height: 14px;
+	width: 14px;
+}
+
+.panorama_link
+{
+	text-decoration: underline;
+}
+
+.map-div
+{
+	display: flex;
+	flex-direction: row;
+}
+
+.close-pano-button
+{
+	position: absolute;
+	top: 10px;
+	right: 10px;
+	width: 32px;
+	height: 32px;
+	opacity: 0.5;
+}
+
+.close-pano-button:hover
+{
+	opacity: 1;
+}
+
+.close-pano-button:before, .close-pano-button:after 
+{
+	position: absolute;
+	left: 15px;
+	content: ' ';
+	height: 33px;
+	width: 2px;
+	background-color: #333;
+	top: 0;
+}
+
+.close-pano-button:before 
+{
+	transform: rotate(45deg);
+}
+
+.close-pano-button:after 
+{
+	transform: rotate(-45deg);
+}
+
+#panorama 
+{
+	position: relative;
+}

@@ -9,6 +9,7 @@
 if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
+
 	$('#member_id').change(function (){
 		var val = $(this).val();
                 
@@ -35,9 +36,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
                 
 	});
 
-        
-        
-	$('#state').change(function (){
+	$('#state').live("change", function (){
 			var id = $(this).val();
 			var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
 			var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
@@ -66,7 +65,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 					$('.duration').hide();
 					$('.add_attachment_change_state').hide();
 					$('.attachment_name_change_state').hide();
-					$('.attachment_comment_change_state').hide();
+					$('.attachment_comment_change_state').hide();	
 					$('.file_change_state').hide();
 					$('#attachment_name_change_state').hide();
 					$('#attachment_comment_change_state').hide();
@@ -217,9 +216,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 	}).change();
 
-	$('#add_attachment').live('change', add_attachment);
-
-	function add_attachment () 
+	$('#add_attachment').live('change', function () 
 	{
 		var obj = $('#add_attachment');
 
@@ -228,7 +225,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			'attachment_name',
 			'file'
 		];
-
 
 		if($(obj).is(':checked'))
 		{	
@@ -260,14 +256,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				var inp = $('td.' + val).children()[0];
 				$(inp).removeClass('required');
 			});
-
 		}
-		
-	};
+	}).change();
 
-	$('#add_attachment_change_state').live('change', add_attachment_change_state);
-
-	function add_attachment_change_state () 
+	$('#add_attachment_change_state').live('change', function () 
 	{
 		var obj = $('#add_attachment_change_state');
 
@@ -308,7 +300,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$(inp).removeClass('required');
 			});
 		}
-	};
+	}).change();
 
 	$('#add_attachment').trigger('change');
 	$('#add_attachment_change_state').trigger('change');

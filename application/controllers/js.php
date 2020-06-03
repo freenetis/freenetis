@@ -526,19 +526,24 @@ class Js_Controller extends Controller
         
 	private function _js_ticket_system_add()
 	{
-			$this->address_point_streets();
-			$this->ticket_form();
+		$this->address_point_streets();
+		$this->ticket_form();
 	}
 
 	private function _js_ticket_system_change_ticket_state()
 	{
-			$this->ticket_form();
+		$this->ticket_form();
 	}
 
 	private function _js_ticket_system_edit()
 	{
-			$this->address_point_streets();
-			$this->ticket_form();
+		$this->address_point_streets();
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_map()
+	{
+		$this->ticket_form();
 	}
 
 	private function _js_transfers_payment_calculator($account_id = NULL)

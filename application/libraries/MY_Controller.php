@@ -984,6 +984,11 @@ class Controller extends Controller_Core
 			$menu->addItem(
 				'ticket_system/show_calendar/',
 				__('Calendar'), 'ticket');
+			
+			// Tickets map
+			$menu->addItem(
+				'ticket_system/map/',
+				__('Map'), 'ticket');
 		}
 		
 		/**************************     FINANCES      *****************/

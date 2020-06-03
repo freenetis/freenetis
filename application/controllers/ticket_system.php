@@ -1195,6 +1195,10 @@ class Ticket_system_Controller extends Controller
 		{
 			$redirect_to = 'show_all';
 		}
+		else if($prev == 'ticket_system/map')
+		{
+			$redirect_to = 'ticket_system/map';
+		}
 
 		// Get last 3 comments
 		$comments = $ticket->get_comments(NULL, 3);
@@ -3368,6 +3372,102 @@ class Ticket_system_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for display map of tickets
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function map()
+	{
+		// access rights check
+		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$can_edit = $this->acl_check_edit('Ticket_system_Controller', 'ticket');
+		
+		$ticket_model = new Ticket_Model();
+
+		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
+
+		$all_priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
+
+		/* Get users
+		 * (not only) For speed improvement are loaded only users
+		 * with access rights
+		 */
+		$user_model = new User_Model();
+		$technicians = $user_model->select_list_to_ticket();
+
+		// Filter form
+		$filter_form = new Filter_form('t');
+
+		$filter_form->add('type')
+				->label('Type')
+				->type('select')
+				->values(ORM::factory('Enum_type')
+				->get_values(Enum_type_model::TICKET_TYPE_ID));
+
+		$filter_form->add('state')
+				->type('select')
+				->values($all_states);
+
+		$filter_form->add('priority')
+				->type('select')
+				->values($all_priorities);
+
+		$filter_form->add('id')
+				->type('number');
+
+		$filter_form->add('comment')
+				->type('text');
+
+		$filter_form->add('member_name')
+				->label('Member')
+				->callback('json/member_name');
+		
+		$filter_form->add('technician_id')
+				->label('Technician')
+				->type('select')
+				->values($technicians);
+
+		$filter_form->add('address_point')
+				->label('Address point');
+
+		$filter_form->add('filter_create_date')
+				->type('date')
+				->label('Created');
+
+		$filter_form->add('filter_planned_date')
+				->type('date')
+				->label('Planned for');
+
+		$filter_form->add('upper_limit_date')
+				->type('date')
+				->label('Finish by');
+
+		$filter_form->add('filter_done_date')
+				->type('date')
+				->label('Done');
+
+		$tickets = $ticket_model->get_all_tickets(NULL, 0, 'id', 'asc', $filter_form->as_sql())->as_array();
+	
+		$breadcrumbs = breadcrumbs::add()
+				->link('ticket_system/show_all', 'Tickets', $this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->text(__('Ticket map'));
+		$title = __('Tickets map');
+		$view = new View('main');
+		$view->title = $title;
+		$view->content = new View('ticket_system/map');
+		$view->content->headline = $title;
+		$view->content->filter_form = $filter_form;
+		$view->content->tickets = str_replace('\\', '\\\\', json_encode($tickets));
+		$view->content->ticket_states = json_encode($all_states);
+		$view->content->ticket_priorities = json_encode($all_priorities);
 		$view->render(TRUE);
 	}
 }

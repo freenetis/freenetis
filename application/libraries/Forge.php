@@ -35,6 +35,7 @@
  * @method Form_Radio radio(string $name)
  * @method Form_Submit submit(string $name)
  * @method Form_Textarea textarea(string $name)
+ * @method Form_Time time(string $name)
  * @method Form_Upload upload(string $name)
  */
 class Forge {

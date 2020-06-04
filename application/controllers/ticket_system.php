@@ -1283,7 +1283,7 @@ class Ticket_system_Controller extends Controller
 				if(module::e('notification'))
 				{
 					$curr_user = new User_Model($this->session->get('user_id'));
-					$api_account_token_model = new Api_account_notification_token_Model();
+					$api_account_token_model = new Api_account_device_Model();
 					$notification_model = new Phone_notifications();
 
 					// Get tokens
@@ -1349,7 +1349,7 @@ class Ticket_system_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		$api_account_token_model = new Api_account_notification_token_Model();
+		$api_account_token_model = new Api_account_device_Model();
 		$notification_model = new Phone_notifications();
 
 		//Get users with api accounts and valid tokens
@@ -1500,10 +1500,9 @@ class Ticket_system_Controller extends Controller
 				->label('Date of completion')
 				->value($done_date);
 
-		$form->input('duration')
+		$form->time('duration')
 				->label(__('Duration of work') . ' [h]')
-				->rules('valid_numeric')
-				->value($ticket->duration);
+				->value(date('H:i', strtotime($ticket->duration)));
 
 		$form->date('upper_limit_date')
 				->label('Finish by')
@@ -1976,9 +1975,9 @@ class Ticket_system_Controller extends Controller
 				->value(date('Y-m-d H:i'))
 				->disable_button('Not planned');
 
-		$this->form->input('duration')
-				->label(__('Duration of work') . ' [h]')
-				->rules('valid_numeric');
+		$this->form->time('duration')
+				->value('02:00')
+				->label(__('Duration of work') . ' [h]');
 
 		//Default upper limit +14 days from now
 		$default_upper_limit = strtotime(date('Y/m/d'));
@@ -2011,7 +2010,7 @@ class Ticket_system_Controller extends Controller
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array();
-			
+
 			$match = array();
 
 			$state = $form_data['state'];
@@ -2141,7 +2140,7 @@ class Ticket_system_Controller extends Controller
 					else
 					{
 						status::error('Permission denied');
-						$this->redirect('ticket_system/show/' . $ticket_id);
+						$this->redirect('ticket_system/show/' . $ticket->id);
 					}
 
 					$file = new File_Model();
@@ -2239,7 +2238,7 @@ class Ticket_system_Controller extends Controller
 					if(module::e('notification'))
 					{
 						$curr_user = new User_Model($this->session->get('user_id'));
-						$api_account_token_model = new Api_account_notification_token_Model();
+						$api_account_token_model = new Api_account_device_Model();
 						$notification_model = new Phone_notifications();
 
 						// Get tokens
@@ -2551,10 +2550,9 @@ class Ticket_system_Controller extends Controller
 				->label('Date of completion')
 				->value($done_date);
 
-		$form->input('duration')
-				->label(__('Duration of work') . ' [h]')
-				->rules('valid_numeric')
-				->value($ticket->duration);
+		$form->time('duration')
+				->value($ticket->duration)
+				->label(__('Duration of work') . ' [h]');
 
 		$form->date('upper_limit_date')
 				->label('Finish by')
@@ -2808,7 +2806,7 @@ class Ticket_system_Controller extends Controller
 				if(module::e('notification'))
 				{
 					$curr_user = new User_Model($this->session->get('user_id'));
-					$api_account_token_model = new Api_account_notification_token_Model();
+					$api_account_token_model = new Api_account_device_Model();
 					$notification_model = new Phone_notifications();
 
 					// Get tokens

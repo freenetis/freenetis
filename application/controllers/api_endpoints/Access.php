@@ -63,7 +63,7 @@ class Access_Api
                 return ResponseBuilder::bad_request("User not found");
             }
             
-            $exists = ORM::factory('api_account_notification_token')->where(array
+            $exists = ORM::factory('api_account_device')->where(array
                 (
                     'api_account_id' => $api_user->id, 
                     'token'     => $token
@@ -71,8 +71,8 @@ class Access_Api
             
             if($exists->id)
             {
-                $notif_token = new Api_account_notification_token_Model($exists->id);
-                $notif_token->enabled = Api_account_notification_token_Model::ENABLED;
+                $notif_token = new Api_account_device_Model($exists->id);
+                $notif_token->enabled = Api_account_device_Model::ENABLED;
 
                 $notif_token->save_throwable();
 
@@ -82,7 +82,7 @@ class Access_Api
             }
 
             // Make new token
-            $notif_token = new Api_account_notification_token_Model();
+            $notif_token = new Api_account_device_Model();
 
             $notif_token->api_account_id = $api_user->id;
             $notif_token->token = $token;
@@ -136,7 +136,7 @@ class Access_Api
                 return ResponseBuilder::bad_request("User not found");
             }
             
-            $exists = ORM::factory('api_account_notification_token')->where(array
+            $exists = ORM::factory('api_account_device')->where(array
                 (
                     'api_account_id' => $api_user->id, 
                     'token'     => $token
@@ -148,7 +148,7 @@ class Access_Api
             }
 
             // Make new token
-            $notif_token = new Api_account_notification_token_Model($exists->id);
+            $notif_token = new Api_account_device_Model($exists->id);
 
             $notif_token->notification_enabled = self::is_bool($notificationEnabled) ? self::get_numeric_bool($notificationEnabled) : $notif_token->notification_enabled;
             $notif_token->notification_monitoring_offline = self::is_bool($notificationMonitoringOffline) ? self::get_numeric_bool($notificationMonitoringOffline) : $notif_token->notification_monitoring_offline;
@@ -174,12 +174,12 @@ class Access_Api
 
     private function is_bool($val)
     {
-        return $val == true || $val == false || $val == 1 || $val == 0 || $val == '1' || $val == '0';
+        return $val == true || $val == false || $val == 'true' || $val == 'false' || $val == 1 || $val == 0 || $val == '1' || $val == '0';
     }
 
     private function get_numeric_bool($val)
     {
-        if($val)
+        if(($val || $val == 'true') && $val !== 'false')
         {
             return 1;
         }
@@ -228,9 +228,9 @@ class Access_Api
             }
 
             // Make new token
-            $notif_token = new Api_account_notification_token_Model($exists->id);
+            $notif_token = new Api_account_device_Model($exists->id);
 
-            $notif_token->enabled = Api_account_notification_token_Model::DISABLED;
+            $notif_token->enabled = Api_account_device_Model::DISABLED;
 
             $notif_token->save_throwable();
 

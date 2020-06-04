@@ -966,7 +966,35 @@ class User_Model extends ORM
 					GROUP BY user_id
 				) ORDER BY name
 		", $id);
-    }
+	}
+	
+	/**
+	 * 
+	 * 
+	 * @return array
+	 */
+	public function get_all_for_non_regular_member()
+	{
+		$data = $this->db->query("
+			SELECT u.id, CONCAT(
+				COALESCE(u.login, ''), ' - ',
+				COALESCE(u.surname, ''), ' ',
+				COALESCE(u.name, '')
+				) AS name
+			FROM users u
+			JOIN groups_aro_map gam ON gam.aro_id = u.id
+			WHERE gam.group_id >= ? AND gam.group_id < ?
+		", array(Aro_group_Model::ENGINEERS, Aro_group_Model::TELEPHONISTS));
+
+		$res = [];
+
+		foreach($data as $r)
+		{
+			$res[$r->id] = $r->name;
+		}
+
+		return $res;
+	}
 
     /**
 	 * Function gets all records, which are not in given aro device_admins group by id of group

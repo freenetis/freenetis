@@ -128,7 +128,7 @@ class Tickets_Api
         // Get tickets for given day
         $ticketModel = new Ticket_Model();
 
-        $tickets = $ticketModel->get_tickets_in_interval($from, $to, NULL, $techs, $types);
+        $tickets = $ticketModel->get_tickets_in_interval($from, $to, Ticket_Model::STATE_PLANNED, $techs, $types);
 
         $result = array();
 
@@ -428,6 +428,8 @@ class Tickets_Api
             "member_name"  => $ticket->member->name,
             'planned_to' => $ticket->planned_date ? date('Y-m-d H:i', strtotime($ticket->planned_date)) : '',
             'do_until' => $ticket->upper_limit_date ? date('Y-m-d H:i', strtotime($ticket->upper_limit_date)) : '',
+            'done_date' => $ticket->done_date ? date('Y-m-d H:i', strtotime($ticket->done_date)) : '',
+            'duration' => $ticket->duration,
             "comment"   => $ticket->comment,
             "address" => Devices_Api::get_address_point_string($ticket->address_point),
             "added_by"   => $ticket->user->name . " " . $ticket->user->surname,
@@ -435,7 +437,7 @@ class Tickets_Api
             "phone"     => $ticket->phone,
             'technicians' => array
             (
-                "assigned" => $assigned_techs,
+                "assigned"  => $assigned_techs,
                 "all"       => self::transform_array($all_techs)
             ),
         );
@@ -514,7 +516,7 @@ class Tickets_Api
                 $ticket->planned_date = $planned_date;
                 $ticket->upper_limit_date = $upper_limit_date;
             }
-            else if ($state == Ticket_Model::STATE_DONE)
+            else if ($state == Ticket_Model::STATE_DONE || $state == Ticket_Model::STATE_FOR_INVOICING)
             {
                 $ticket->done_date = $done_date;
                 $ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
@@ -653,9 +655,9 @@ class Tickets_Api
      */
     public function add($data)
     {
-        $member_id = isset($data['member_id']) ? $data['member_id'] : NULL;
+        $member_id = isset($data['member_id']) && $data['member_id'] ? $data['member_id'] : NULL;
         $member = isset($data['member']) ? $data['member'] : NULL;
-        $address_point_id = isset($data['address_point_id']) ? $data['address_point_id'] : NULL;
+        $address_point_id = isset($data['address_point_id']) && $data['address_point_id'] ? $data['address_point_id'] : NULL;
         $email = isset($data['email']) ? $data['email'] : NULL;
         $phone = isset($data['phone']) ? strval($data['phone']) : NULL;
         $phone_country_code = isset($data['phone_country_code']) ? strval($data['phone_country_code']) : NULL;
@@ -667,13 +669,45 @@ class Tickets_Api
         $technicians = isset($data['technicians']) ? $data['technicians'] : NULL;
         $type = isset($data['type']) ? $data['type'] : NULL;
         $doUntil = isset($data['doUntil']) ? $data['doUntil'] : NULL;
+        $doneDate = isset($data['done']) ? $data['done'] : NULL;
         $username = isset($data['username']) ? $data['username'] : NULL;
 
         $api_acc_model = new Api_account_Model();
 
         $api_user = $api_acc_model->find_by_username($username);
 
+        if(!$api_user->id)
+        {
+            return ResponseBuilder::not_found();
+        }
+
         $ticket = new Ticket_Model();
+
+        if(!$ticket->is_valid_type($type) || !$ticket->is_valid_state($state))
+        {
+            return ResponseBuilder::bad_request();
+        }
+
+        if($state == Ticket_Model::STATE_NEW)
+        {
+            $planned_to = NULL;
+            $doneDate = NULL;
+        }
+        else if($state == Ticket_Model::STATE_PLANNED)
+        {
+            $doneDate = NULL;
+        }
+        else if($state == Ticket_Model::STATE_FOR_INVOICING || $state == Ticket_Model::STATE_DONE)
+        {
+            $planned_to = NULL;
+        }
+
+        // If phone county code == default, then hide
+        $default_country = new Country_Model(Settings::get('default_country'));
+        if($default_country->id && $phone_country_code == $default_country->country_code)
+        {
+            $phone_country_code = '';
+        }
 
         try
         {
@@ -688,9 +722,10 @@ class Tickets_Api
             $ticket->duration = $duration;
             $ticket->comment = $comment;
             $ticket->email = $email;
-            $ticket->phone = intval($phone_country_code . $phone);
-            $ticket->planned_date = date('Y-m-d H:i', strtotime($planned_to));
-            $ticket->upper_limit_date = date('Y-m-d', strtotime($doUntil));
+            $ticket->phone = $phone_country_code . $phone;
+            $ticket->planned_date = $planned_to ? date('Y-m-d H:i', strtotime($planned_to)) : NULL;
+            $ticket->upper_limit_date = $doUntil ? date('Y-m-d', strtotime($doUntil)) : NULL;
+            $ticket->done_date = $doneDate ? date('Y-m-d H:i', strtotime($doneDate)) : NULL;
             $ticket->user_id = $api_user->user->id;
             
             $ticket->save_throwable();
@@ -714,84 +749,84 @@ class Tickets_Api
 
             // Add watchers
             // Send notif to watchers?
-				if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
-				{
-					$aro_group_id = Settings::get('ticket_watching_aro_group_id');
+            if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
+            {
+                $aro_group_id = Settings::get('ticket_watching_aro_group_id');
 
-					$watcher = new Watcher_Model();
-					$message_model = new Message_Model();
+                $watcher = new Watcher_Model();
+                $message_model = new Message_Model();
 
-					// Set new watching rule
-					$watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
+                // Set new watching rule
+                $watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
 
-					$message_data = array
-					(
-						'user'	=> $ticket->user->name . ' ' . $ticket->user->surname,
-						'name'	=> $ticket->name,
-						'address' => $ticket->address_point,
-						'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
-						'type'	=> $ticket->get_ticket_type($ticket->type),
-						'comment'	=> $ticket->comment,
-						'priority'	=> $ticket->get_ticket_priority($ticket->priority),
-						'state'	=> $ticket->get_ticket_state($ticket->state),
-						'planned_to' => $ticket->planned_date ? date('H:i - d.m.Y', strtotime($ticket->planned_date)) : __('Not planned'),
-						'do_until' => date('d.m.Y', strtotime($ticket->upper_limit_date)),
-						'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-						'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
-						'techs'	=> $techs_text
-					);
+                $message_data = array
+                (
+                    'user'	=> $ticket->user->name . ' ' . $ticket->user->surname,
+                    'name'	=> $ticket->name,
+                    'address' => $ticket->address_point,
+                    'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
+                    'type'	=> $ticket->get_ticket_type($ticket->type),
+                    'comment'	=> $ticket->comment,
+                    'priority'	=> $ticket->get_ticket_priority($ticket->priority),
+                    'state'	=> $ticket->get_ticket_state($ticket->state),
+                    'planned_to' => $ticket->planned_date ? date('H:i - d.m.Y', strtotime($ticket->planned_date)) : __('Not planned'),
+                    'do_until' => date('d.m.Y', strtotime($ticket->upper_limit_date)),
+                    'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
+                    'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+                    'techs'	=> $techs_text
+                );
 
-					// Send info about new ticket if required
-					if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
-					{
-						$message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
-						$email_new_subject = __('New ticket added just now');
+                // Send info about new ticket if required
+                if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
+                {
+                    $message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
+                    $email_new_subject = __('New ticket added just now');
 
-						// Send notification about new ticket added
-						$watcher->send_messages_by_object(
-							Watcher_Model::TICKET, 
-							$ticket->id, 
-							$email_new_subject,
-							$message_new, 
-							$message_data, 
-							True);
-					}
-
-					// Send notification to technicians
-					if(count($technicians) && Settings::get('ticket_notification_technicians'))
-					{
-						$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
-						$email_tech_subject = __('New ticket assigned to you');
-						$message_text = $message_tech->email_text;
-
-						// Proccess message text
-						foreach($message_data as $key => $value)
-						{
-							$message_text = str_replace("{{{$key}}}", $value, $message_text);
-						}
-
-						// Set watching to technicians?
-						if(Settings::get('ticket_technicians_autowatch'))
-						{
-							$watcher->add_watchers_to_object($technicians, Watcher_Model::TICKET, $ticket->id);
-
-							$message_suffix = __('You will be automatically informed on future ticket changes.');
-							$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, __('here')));
-
-							$message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
-						}
-						
-						foreach($technicians as $user_id)
-						{
-							Mail_message_Model::create(
-								User_Model::ASSOCIATION, $user_id,
-								htmlspecialchars($email_tech_subject),
-								$message_text
-							);
-						}
-
-					}	
+                    // Send notification about new ticket added
+                    $watcher->send_messages_by_object(
+                        Watcher_Model::TICKET, 
+                        $ticket->id, 
+                        $email_new_subject,
+                        $message_new, 
+                        $message_data, 
+                        True);
                 }
+
+                // Send notification to technicians
+                if(count($technicians) && Settings::get('ticket_notification_technicians'))
+                {
+                    $message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
+                    $email_tech_subject = __('New ticket assigned to you');
+                    $message_text = $message_tech->email_text;
+
+                    // Proccess message text
+                    foreach($message_data as $key => $value)
+                    {
+                        $message_text = str_replace("{{{$key}}}", $value, $message_text);
+                    }
+
+                    // Set watching to technicians?
+                    if(Settings::get('ticket_technicians_autowatch'))
+                    {
+                        $watcher->add_watchers_to_object($technicians, Watcher_Model::TICKET, $ticket->id);
+
+                        $message_suffix = __('You will be automatically informed on future ticket changes.');
+                        $message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, __('here')));
+
+                        $message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
+                    }
+                    
+                    foreach($technicians as $user_id)
+                    {
+                        Mail_message_Model::create(
+                            User_Model::ASSOCIATION, $user_id,
+                            htmlspecialchars($email_tech_subject),
+                            $message_text
+                        );
+                    }
+
+                }	
+            }
             
             $ticket->transaction_commit();
         }
@@ -801,7 +836,7 @@ class Tickets_Api
             return ResponseBuilder::server_error($e);
         }
 
-        return $ticket->id;
+        return ['id' => $ticket->id];
     }
 
     /**

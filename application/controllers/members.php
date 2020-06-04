@@ -338,7 +338,8 @@ class Members_Controller extends Controller
 	public function send_to_device($member_id)
 	{
 		// access rights
-		if (!$this->acl_check_view(get_class($this), 'members'))
+		if (!$this->acl_check_view(get_class($this), 'members') && 
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
 		{
 			Controller::Error(ACCESS);
 		}
@@ -350,14 +351,10 @@ class Members_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		$api_account_token_model = new Api_account_notification_token_Model();
+		$api_account_token_model = new Api_account_device_Model();
 		$notification_model = new Phone_notifications();
 
-		//Get users with api accounts and valid tokens
-		$user_model = new User_Model();
-		$valid_users = $user_model->select_list_to_ticket();
-
-		$enabled_users = $api_account_token_model->filter_users(array_flip($valid_users));
+		$enabled_users = $api_account_token_model->filter_users();
 
 		// Make form
 		$form = new Forge('members/send_to_device/' . $member_id);
@@ -1952,7 +1949,7 @@ class Members_Controller extends Controller
 			);
 		}
 
-		if(Settings::get('mobile_app_notification_enabled'))
+		if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
 		{
 			$member_links[] = html::anchor('members/send_to_device/' . $member->id, __('Send to the device'), array("class" => "popup_link"));
 		}

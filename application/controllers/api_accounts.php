@@ -91,6 +91,10 @@ class Api_accounts_Controller extends Controller
 		
 		$grid->callback_field('readonly')
 				->callback('callback::boolean');
+
+		$grid->callback_field('user_id')
+				->label('User')
+				->callback('callback::user');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -325,6 +329,7 @@ class Api_accounts_Controller extends Controller
 
 		// load model
 		$api_account_model = new Api_account_Model($api_account_id);
+		$user_model = new User_Model();
 		
 		// check exists
 		if (!$api_account_model->id)
@@ -334,6 +339,9 @@ class Api_accounts_Controller extends Controller
 		
 		// edit ID for validator
 		$this->edit_id = $api_account_id;
+
+		$users[null] = '--- Žádný ---';
+		$users = $users + $user_model->get_all_for_non_regular_member();
 
 		// form
 		$form = new Forge('api_accounts/edit/' . $api_account_id);
@@ -352,6 +360,11 @@ class Api_accounts_Controller extends Controller
 		$basic->radio('readonly')
 				->options(arr::bool())
 				->default($api_account_model->readonly);
+
+		$basic->dropdown('user_id')
+				->label('user')
+				->selected($api_account_model->user_id)
+				->options($users);
 
 		$advanced = $form->group('Advanced information');
 		
@@ -379,6 +392,7 @@ class Api_accounts_Controller extends Controller
 				// boolean conversion
 				$form_data['enabled'] = !!$form_data['enabled'];
 				$form_data['readonly'] = !!$form_data['readonly'];
+				$user_id = $form_data['user_id'];
 				
 				// log description from properties diff
 				$log_props = array('username', 'enabled', 'readonly', 
@@ -398,6 +412,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->enabled = $form_data['enabled'];
 				$api_account_model->readonly = $form_data['readonly'];
 				$api_account_model->allowed_paths = $form_data['allowed_paths'];
+				$api_account_model->user_id = $user_id;
 				$api_account_model->save_throwable();
 
 				// log

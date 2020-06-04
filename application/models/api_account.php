@@ -48,7 +48,7 @@
  */
 class Api_account_Model extends ORM
 {
-	protected $has_many = array('api_account_logs', 'api_notification_tokens');
+	protected $has_many = array('api_account_logs', 'api_devices');
 	protected $belongs_to = array('user');
 	
 	/**

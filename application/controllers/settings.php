@@ -66,7 +66,7 @@ class Settings_Controller extends Controller
 		),
 		'mobile_app'		=> array
 		(
-			'name'			=> 'mobile_app_notification_enabled',
+			'name'			=> 'mobile_app',
 			'dependencies'	=> array('api')
 		),
 		'monitoring'			=> array
@@ -531,10 +531,10 @@ class Settings_Controller extends Controller
 				->default(Settings::get('qos_enabled'));
 		
 		// Mobile App
-		$form_modules['mobile_app'] = $this->form->radio('mobile_app_notification_enabled')
-				->label('Mobile app notifications')
+		$form_modules['mobile_app'] = $this->form->radio('mobile_app')
+				->label('Mobile app')
 				->options(arr::bool())
-				->default(Settings::get('mobile_app_notification_enabled'));
+				->default(Settings::get('mobile_app'));
 
 		// Monitoring
 		$form_modules['monitoring'] = $this->form->radio('monitoring_enabled')
@@ -1785,8 +1785,8 @@ class Settings_Controller extends Controller
 	public function mobile_app()
 	{
 		// access control
-		if (!module::e('mobile_app') || 
-			!$this->acl_check_edit(get_class($this), 'sms_settings'))
+		if (!module::e('mobile_app'))
+			// !$this->acl_check_edit(get_class($this), 'mobile_app'))
 		{
 			Controller::error(ACCESS);
 		}
@@ -1794,7 +1794,11 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/mobile_app');
 		
-		$this->form->group('Default settings');
+		$this->form->group('Notifications');
+
+		$this->form->checkbox('enable_notifications')
+				->label('Enable notifications')
+				->checked(Settings::get('notification_phone_enabled'));
 
 		$this->form->input('server_url')
 				->label('Server url')
@@ -1815,6 +1819,7 @@ class Settings_Controller extends Controller
 			try{
 				Settings::set('notification_server_url', $form_data['server_url']);
 				Settings::set('notification_server_token', $form_data['auth_server_token']);
+				Settings::set('notification_phone_enabled', $form_data['enable_notifications']);
 
 				status::success('Saved.');
 			}

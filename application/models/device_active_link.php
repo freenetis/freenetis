@@ -226,7 +226,7 @@ class Device_active_link_Model extends ORM
 	 * Returns active links used by device
 	 * 
 	 * @param type $device_id	Device ID
-	 * @return null
+	 * @return array
 	 */
 	public function get_device_active_links($device_id = NULL,
 			$type = Device_active_link_Model::TYPE_DEVICE)

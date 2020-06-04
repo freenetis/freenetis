@@ -1168,6 +1168,7 @@ $lang = array
 	'enable monitoring' => 'Povolit monitoring',
 	'enable multiple users to have assigned same phone contact' => 'Povolit aby více uživatelů mohlo mít přiřazen stejný telefonní kontakt',
 	'enable multiple users to have assigned same e-mail contact' => 'Povolit aby více uživatelů mohlo mít přiřazen stejný e-mail',
+	'enable notifications' => 'Zapnout upozorňování',
 	'enable notification by redirection' => 'Povolit upozornění přesměrováním',
 	'enable notification by e-mail' => 'Povolit upozornění e-mailem',
 	'enable notification by sms messages' => 'Povolit upozornění SMS zprávami',

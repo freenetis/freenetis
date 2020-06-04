@@ -1573,6 +1573,25 @@ class callback
 	}
 
 	/**
+	 * Prints username from object
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function user($item, $name, $args = array())
+	{
+		if($item->user && $item->user->id)
+		{
+			echo html::anchor("users/show/" . $item->user->id, $item->user->name . ' ' . $item->user->surname);
+		}
+		else
+		{
+			echo '&nbsp';
+		}
+	}	
+
+	/**
 	 * Callback field for member name. Leaves blank name if needed.
 	 * 
 	 * @author Jiri Svitak

@@ -32,7 +32,7 @@
  * 
  * @author Jakub Juračka
  */
-class Api_account_notification_token_Model extends ORM
+class Api_account_device_Model extends ORM
 {
 	protected $belongs_to = array('api_account');
 
@@ -145,7 +145,7 @@ class Api_account_notification_token_Model extends ORM
 
 		return $this->db->query(
 			"SELECT token 
-			FROM api_account_notification_tokens
+			FROM api_account_devices
 			WHERE $where AND api_account_id = ?",
 			array
 			(
@@ -191,13 +191,18 @@ class Api_account_notification_token_Model extends ORM
 	 * 
 	 * @param array $user_ids
 	 */
-	public function filter_users($user_ids)
+	public function filter_users($user_ids = NULL)
 	{
+		if(!$user_ids)
+		{
+			$user_ids = ORM::factory('api_account')->select_list('id', 'user_id');
+		}
+
 		$rows = $this->db->query(
 			'SELECT aa.user_id, CONCAT(u.name, " ", u.surname) as name
 			FROM api_accounts aa
 			JOIN users u ON u.id = aa.user_id
-			JOIN api_account_notification_tokens at ON at.api_account_id = aa.id
+			JOIN api_account_devices at ON at.api_account_id = aa.id
 			WHERE aa.user_id IN ("' . implode('","', $user_ids) . '") AND at.enabled = ? AND notification_enabled = ?'
 			, array
 			(

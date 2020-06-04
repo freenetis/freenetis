@@ -627,7 +627,8 @@ class Devices_Controller extends Controller
 	public function send_to_device($device_id)
 	{
 		// access rights
-		if (!$this->acl_check_edit(get_class($this), 'devices'))
+		if (!$this->acl_check_edit(get_class($this), 'devices') &&
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
 		{
 			Controller::Error(ACCESS);
 		}
@@ -639,14 +640,11 @@ class Devices_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
-		$api_account_token_model = new Api_account_notification_token_Model();
+		$api_account_token_model = new Api_account_device_Model();
 		$notification_model = new Phone_notifications();
 
 		//Get users with api accounts and valid tokens
-		$user_model = new User_Model();
-		$valid_users = $user_model->select_list_to_ticket();
-
-		$enabled_users = $api_account_token_model->filter_users(array_flip($valid_users));
+		$enabled_users = $api_account_token_model->filter_users();
 
 		// Make form
 		$form = new Forge('devices/send_to_device/' . $device_id);
@@ -2514,7 +2512,7 @@ class Devices_Controller extends Controller
 		
 		$selected_active_links = array();
 		
-		foreach ($device_active_links AS $active_link)
+		foreach ($device_active_links as $active_link)
 		{
 			$selected_active_links[] = $active_link->id;
 		}

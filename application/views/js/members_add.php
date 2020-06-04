@@ -145,7 +145,12 @@ if (FALSE) : ?><script type="text/javascript">
 			}
 			else
 			{
-				$("#deactivation_date").val($("#end_date")[0].value);
+				var activationDate = new Date($("#activation_date")[0].value);
+				activationDate = new Date(activationDate - 86400000); 				// minus one day
+				var year = activationDate.getFullYear() + 2; 						// plus two years
+				var month = activationDate.getMonth() < 9 ? '0' + (activationDate.getMonth() + 1) : activationDate.getMonth();
+				var day = activationDate.getDate();
+				$("#deactivation_date").val(year + '-' + month + '-' + (day < 9 ? '0' + (day) : day));
 			}
 		}
 
@@ -250,24 +255,31 @@ if (FALSE) : ?><script type="text/javascript">
 
 		// Set same activation date for fee and contract
 		$('#activation_date').live('change', function() {
-			$('#start_date').val($(this).val());
 			var d = new Date($(this).val());
 			var year = d.getFullYear() + 2;
 			var month = d.getMonth() < 9 ? '0' + (d.getMonth() + 1) : d.getMonth();
-			var day = d.getDate() < 10 ? '0' + d.getDate() : d.getDate();
+			var day = d.getDate();
 
-			$('#deactivation_date').val(year + '-' + month + '-' + day);
+			if(!$('#auto_switch_to_indefinite').is(':checked'))
+			{
+				$('#deactivation_date').val(year + '-' + month + '-' + day);
+			}
 		});
 
-		$('#deactivation_date').live('change', function() {
-			$('#end_date').val($(this).val());
+		$('#start_date').live('change', function()
+		{
+			$('#activation_date').val($(this).val());
+			let startDate = new Date ($(this).val());
+			startDate = new Date(startDate - 86400000);
+			var year = startDate.getFullYear() + 2;
+			var month = startDate.getMonth() < 9 ? '0' + (startDate.getMonth() + 1) : startDate.getMonth();
+			var day = startDate.getDate();
+			$('#end_date').val(year + '-' + month + '-' + (day < 9 ? '0' + day : day));
 		});
 
 		$('#activation_date').trigger('change');
 		$('#deactivation_date').trigger('change');
 
-
-		// If waiting member type, must be created new Fee and can be created also contract
 		$('#type').live('change', function() {
 			var value = $(this).val();
 
@@ -282,3 +294,4 @@ if (FALSE) : ?><script type="text/javascript">
 		$("#add_fee").trigger('change');
 		$("#add_contract").trigger('change');
 		$("#auto_switch_to_indefinite").trigger('change');
+		$('#start_date').trigger('change');

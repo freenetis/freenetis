@@ -2817,13 +2817,14 @@ class Members_Controller extends Controller
 		
 		$contract_group->date('start_date')
 			->label('Start date')
+			->value(strtotime(date('Y-m-d', strtotime(' +1 day'))))
 			->callback(array($this, 'valid_start_date'));
 		
 		$contract_group->date('end_date')
 			->label('End date');
 		
 		$contract_group->input('duration')
-			->value(0)
+			->value(24)
 			->rules('valid_numeric')
 			->class('increase_decrease_buttons');
 		
@@ -2863,7 +2864,7 @@ class Members_Controller extends Controller
 
 		$fee_group->date('activation_date')
 			->label('Activation date')
-			->value($fee_activation_date)
+			->value(strtotime(date('Y-m-d', strtotime(' +1 day'))))
 			->callback(array($this, 'valid_activation_date'));
 
 		$fee_group->date('deactivation_date')

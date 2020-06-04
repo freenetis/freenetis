@@ -228,13 +228,13 @@ class Scheduler_Controller extends Controller
 				if (Settings::get('sms_enabled') && Sms::enabled())
 				{
 					// send  SMS
-					// $this->send_sms_messages();
+					$this->send_sms_messages();
 
 					// receive SMS and reports
-					// $this->receive_sms_messages();
+					$this->receive_sms_messages();
 
 					// Check delivery status
-					// $this->check_delivery_status();
+					$this->check_delivery_status();
 				}
 			}
 			catch (Exception $e)
@@ -1046,7 +1046,9 @@ class Scheduler_Controller extends Controller
 	}
 		
 	/**
-	 * checking delivery status of sent sms messages
+	 * Checking delivery status of sent sms messages
+	 * 
+	 * @author Jakub Juracka
 	 */
 	private function check_delivery_status()
 	{
@@ -1104,7 +1106,7 @@ class Scheduler_Controller extends Controller
 
 				if (!is_array($driver_messages) || $driver_messages === False) 
 				{
-					throw new Exception('Error during downloading incoming messages.');
+					throw new Exception('Error during downloading message status.');
 				}
 
 				foreach ($driver_messages as $driver_message) 
@@ -1145,7 +1147,7 @@ class Scheduler_Controller extends Controller
 	/**
 	 * Function receive SMS messages from GSM gw.
 	 *
-	 * @author Ondrej Fibich, Roman Sevcik
+	 * @author Ondrej Fibich, Roman Sevcik, Jakub Juračka
 	 */
 	private function receive_sms_messages()
 	{
@@ -1155,6 +1157,7 @@ class Scheduler_Controller extends Controller
 		$users = array();	
 		
 		$active_drivers = Sms::get_active_drivers();
+
 					
 		// for each active driver
 		foreach ($active_drivers as $key => $driver)
@@ -1197,14 +1200,14 @@ class Scheduler_Controller extends Controller
 					throw new Exception('Error during getting incoming messages.');
 				}
 
-				$indexes = array();
+				$recieved_remote_ids = array();
 
 				foreach ($driver_messages as $driver_message)
 				{   
 					$phone_numbers = array
 					(
-						$driver_message->sender,
-						$driver_message->recipient
+						ltrim($driver_message->sender, '+'),
+						ltrim($driver_message->recipient, '+')
 					);
 
 					foreach ($phone_numbers as $phone_number)
@@ -1218,18 +1221,18 @@ class Scheduler_Controller extends Controller
 							$users[$phone_number] = $user ? $user->id : NULL;
 						}
 					}
-			
+
 					$delivered_date = $driver_message->date != '' ? date('Y-m-d H:i:s', strtotime($driver_message->date)) : date('Y-m-d H:i:s');
 
 					// save message to database
 					$new_message = new Sms_message_Model();
-					$new_message->sms_message_id = $driver_message->index;
+					$new_message->driver_message_id = $driver_message->index;
 					
 					$new_message->sender_number = str_replace("+", "", $driver_message->sender);
 					$new_message->receiver_number = str_replace("+", "", $driver_message->recipient);
 
-					$new_message->sender_id = $users[$driver_message->sender];
-					$new_message->receiver_id = $users[$driver_message->recipient];
+					$new_message->sender_id = $users[$new_message->sender_number];
+					$new_message->receiver_id = $users[$new_message->receiver_number];
 
 					$new_message->user_id = 1;
 					$new_message->stamp = date('Y-m-d H:i:s');
@@ -1243,16 +1246,15 @@ class Scheduler_Controller extends Controller
 					
 					$new_message->save_throwable();
 					
-					$indexes[] = $driver_message->index;
-					
+					$recieved_remote_ids[] = $driver_message->index;
 				}
 								
-				if (count($indexes))
+				if (count($recieved_remote_ids))
 				{
 					Log_queue_Model::info(
 						__('%d sms message has been received.', array
 						(
-								count($indexes)
+								count($recieved_remote_ids)
 						))
 					);
 				}
@@ -1260,7 +1262,7 @@ class Scheduler_Controller extends Controller
 				$sms_message->transaction_commit();
 
 				// Saved, then label sms on remote server as saved
-				$driver->label_as_received($indexes);
+				$driver->label_as_received($recieved_remote_ids);
 			}
 			catch (Exception $e)
 			{

@@ -26,9 +26,6 @@ abstract class Sms
     const DRIVER_ACTIVE = 2;
 
     // ids of drivers (these are used in database table sms_messages)
-    const SOUNDWINV100 = 2;
-    const KLIKNIAVOLEJ = 3;
-    const SMSGW = 4;
     const SMSOPERATOR = 5;
 
     //Types of recivied sms messages - for SMSGW
@@ -40,8 +37,8 @@ abstract class Sms
     //Arrays defining special chars transformations for $unicode = FALSE
     private static $CHAR_TRANSFORM = array
     (
-            'unicode'       => array('á', 'ä', 'č', 'ď', 'é', 'ě', 'ë', 'í', 'î', 'ľ', 'ň', 'ó', 'ö', 'ř', 'š', 'ŝ', 'ť', 'ú', 'ů', 'ü', 'ý', 'ž'),
-            'transformed'   => array('a', 'a', 'c', 'd', 'e', 'e', 'e', 'i', 'i', 'l', 'n', 'o', 'o', 'r', 's', 's', 't', 'u', 'u', 'u', 'y', 'z')
+        'unicode'       => array('á', 'ä', 'č', 'ď', 'é', 'ě', 'ë', 'í', 'î', 'ľ', 'ň', 'ó', 'ö', 'ř', 'š', 'ŝ', 'ť', 'ú', 'ů', 'ü', 'ý', 'ž'),
+        'transformed'   => array('a', 'a', 'c', 'd', 'e', 'e', 'e', 'i', 'i', 'l', 'n', 'o', 'o', 'r', 's', 's', 't', 'u', 'u', 'u', 'y', 'z')
     );
 
     /**
@@ -59,34 +56,6 @@ abstract class Sms
      */
     private static $DRIVERS = array
     (
-        'SOUNDWINV100' => array
-        (
-            'id'				=> self::SOUNDWINV100,
-            'name'				=> 'Soundwin V100',
-            'class'				=> 'Soudvinv100',
-            'description'                   => 'GMS',
-            'help'				=> 'sms_driver_soudvinv100',
-            'test_mode_enabled'             => FALSE,
-        ),
-        'KLIKNIAVOLEJ' => array
-        (
-            'id'				=> self::KLIKNIAVOLEJ,
-            'name'				=> 'KlikniaVolej.cz',
-            'class'				=> 'Klikniavolej',
-            'description'                   => 'SMS',
-            'hostname'			=> 'kavremote.mobil.cz:80',
-            'help'				=> 'sms_driver_klikniavolej',
-            'test_mode_enabled'             => TRUE,
-        ),
-        'SMSGW' => array
-        (
-            'id'				=> self::SMSGW,
-            'name'				=> 'SMS GW',
-            'class'				=> 'Smsgw',
-            'description'                   => 'SMS',
-            'help'				=> 'sms_driver_smsgw',
-            'test_mode_enabled'             => FALSE,
-        ),
         'SMSOPERATOR' => array
         (
             'id'				=> self::SMSOPERATOR,
@@ -389,13 +358,6 @@ abstract class Sms
      * @return boolean	FALSE on error TRUE on success
      */
     abstract public function send($sms_id, $recipient, $message, $recipient_name = NULL);
-
-    /**
-     * Returns info about sent messages
-     *
-     * @var integer Driver ID of message
-     */
-    abstract public function get_sent($id);
 
     /**
      * Try to receive SMS messages

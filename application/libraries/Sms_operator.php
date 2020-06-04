@@ -38,7 +38,7 @@ class Sms_operator extends Sms
     const T_DELIVERY_STATUS_NEW = 4; // For getting only new delivery information
     const T_RECEIVE_STATUS = 5; 
 
-    private $REQUEST_TYPES = array
+    private $valid_request_types = array
     (
         self::T_SEND,
         self::T_RECEIVE,
@@ -46,6 +46,7 @@ class Sms_operator extends Sms
         self::T_DELIVERY_STATUS_NEW
     );
 
+    /** Delivery states. Keys defined by remote server */
     private $DELIVERY_STATES = array
     (
         0   => 'Delivered',
@@ -115,7 +116,7 @@ class Sms_operator extends Sms
     }
 
     /**
-     * Return SMS STATE for sending message
+     * Returns SMS STATE for sending message
      * 
      * @param integer $sent_state
      */
@@ -130,7 +131,7 @@ class Sms_operator extends Sms
     }
 
     /**
-     * Return SMS STATE
+     * Returns SMS STATE
      * 
      * @param integer $delivery_state
      */
@@ -192,7 +193,6 @@ class Sms_operator extends Sms
         // Add authentication detail
         $header->addChild('UserName', $this->user);
         $header->addChild('Password', $this->password);
-
     }
 
 
@@ -302,14 +302,6 @@ class Sms_operator extends Sms
         return $result;
     }
 
-    /**
-     * Not used in this class
-     */
-    public function delete_messages($indexes, $type = 'inbox')
-    {
-        return True;
-    }
-
 
     /**
      * Try to send SMS messages
@@ -348,9 +340,6 @@ class Sms_operator extends Sms
         // Send as ONE SMS
         $sms->addChild('LongSms' , 1);
 
-        // Set application name
-        // $sms->addChild('ApplicationName', $this->application_name);
-
         $result = $this->request();
 
         if(!isset($result['DataArray']['DataItem']['Status']))
@@ -358,14 +347,14 @@ class Sms_operator extends Sms
             throw new Exception('Wrong respond from the remote server.');
         }
 
-        if($this->get_sms_sent_state($result['DataArray']['DataItem']['Status']) == Sms_message_Model::SENT_FAILED)
+        if($this->get_sms_sent_state($result['DataArray']['DataItem']['Status']) !== Sms_message_Model::SENT_OK)
         {
             throw new Exception('SMS was not sent. Server rejected the request.');
         }
 
         return (object) array
         (
-            'sender' => $this->phone_number,
+            'sender' => 'SMS operator',
             'sent' =>  True,
             'recipient' => str_replace('+', '', $recipient),
             'parts' => 1,
@@ -373,18 +362,6 @@ class Sms_operator extends Sms
         );
     }
 
-
-    /**
-     * Not used...
-     *
-     * @author Jakub Juračka
-     * @var integer Driver ID of message
-     * @return object Info about message
-     */
-    public function get_sent($id)
-    {
-        return True;
-    }
 
     
     /**

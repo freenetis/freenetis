@@ -196,7 +196,7 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 				}
 				else 
 				{
-					var coord = SMap.Coords.fromWGS84(ticket.gps_x, ticket.gps_y);
+					var coord = SMap.Coords.fromWGS84(ticket.gps_y, ticket.gps_x);
 				}
 			}
 			else

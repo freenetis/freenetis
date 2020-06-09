@@ -30,7 +30,13 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 			</div>
 		</div>
 	</div>
+
+	<div id='progress-bar'>
+		<div id='bar'></div>
+	</div>
+
 	<div class="map-div">
+		
 		<div id="m" style="height:600px; width: 100%;"></div>
 		<div id='panorama' style="height:600px; width:0;">
 			<div id='view_panorama' style="height:600px;"></div>
@@ -90,244 +96,270 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 	var m = new SMap(JAK.gel("m"));
 	var signals;
 	var loaded = false;
+	var todo = [];
+	var done = [];
+	var m = new SMap(JAK.gel("m"));
+	var APs = {};
+	var APsArr = [];
 
-	var listener = function(e) 
-	{ 
-		if(loaded)
+	tickets.forEach((ticket) =>
+	{
+		if(ticket.address_point && ticket.street_number)
 		{
-			showClusteredTicketList();
+			var a = ticket.address_point;
+			APs[a] = 0;
+			if(!APsArr.includes(a))
+			{
+				APsArr.push(a);
+			}
+		}
+	});
+
+	function geolocate(address) 
+	{
+		new SMap.Geocoder(address, resFunction);
+	}
+
+	function resFunction(geocoder) 
+	{
+		var results = geocoder.getResults();
+
+		for(var i = 0; i < results.length; i++)
+		{
+			var query = results[i].query;
+
+			if (!results[i].results.length) 
+			{
+				APs[query] = null;
+				continue;
+			}
+			
+			var vysledky = results[i].results[0];
+			var query = results[i].query;
+			var data = [];
+
+			APs[query] = vysledky.coords;
+			percent = parseInt((1 - Object.values(APs).reduce((n, x) => n + (x == 0), 0) / APsArr.length) * 100);
 		}
 	}
 
-	$('.close-pano-button').hide();
-
-	var layerSwitch = new SMap.Control.Layer({
-		width: 65,
-		items: 2,
-		page: 1
-	});
-
-	layerSwitch.addDefaultLayer(SMap.DEF_BASE);
-	layerSwitch.addDefaultLayer(SMap.DEF_OPHOTO);
-
-	var mouse = new SMap.Control.Mouse(SMap.MOUSE_PAN | SMap.MOUSE_WHEEL | SMap.MOUSE_ZOOM);
-
-	window.load = async function() 
-	{
-		Loader.async = true;
-		createMap().then(function ()
-		{
-			loaded = true;
-			setTimeout(function(){ showClusteredTicketList(); }, 500);
-		})
+	function timeout(ms) {
+		return new Promise(resolve => setTimeout(resolve, ms));
 	}
 
-	window.createMap = function() 
-	{
-		return new Promise((resolve) => 
+	var perIter = 10;
+	var len = APsArr.length;
+	var limit = parseInt(len / perIter);
+	limit = (len / perIter) == limit ? limit : limit + 1;
+	var percent = 0;
+	 
+	async function mainAsyncFunction() {
+		var last = APsArr[APsArr.length - 1];
+		for(var i = 0; i < limit; i++)
 		{
-			m.addControl(new SMap.Control.Sync());
-			m.addDefaultLayer(SMap.DEF_OPHOTO);
-			m.addDefaultLayer(SMap.DEF_BASE).enable();
-			m.addControl(mouse); 
-			m.addLayer(layer);
-			layer.enable();  
-			signals = m.getSignals();
-			signals.addListener(window, "zoom-start marker-click map-redraw", listener);
+			var tab = APsArr.slice(i*perIter, ((i+1)*perIter));
+			geolocate(tab);
+		}
 
-			
-			var cz = m.computeCenterZoom(coords);
-			m.setCenterZoom(cz[0], cz[1]);
-			m.addDefaultControls();
-			m.addControl(layerSwitch, {left:"8px", top:"9px"});
+		var max_iter = 10000;
+		var old_percent = 0;
+		while(max_iter)
+		{
+			move(percent);
 
-			for (var i=0;i<markers.length;i++) 
+			if(APs[last] !== 0)
 			{
-				layer.addMarker(markers[i]);
+				break;
 			}
 
-			clusterer = new SMap.Marker.Clusterer(m);
-			layer.setClusterer(clusterer);
-
-			$('.panorama_link').live('click', function()
-			{
-				var divMap = $("#m");
-				var divPano = $("#panorama");
-				var coords = new SMap.Coords(parseFloat($(this).children('div').data('coords').replace(/[{()}]/g, '').split(",")[0]), parseFloat($(this).children('div').data('coords').replace(/[{()}]/g, '').split(",")[1]));
-
-				$('.close-pano-button').show();
-				$("#view_panorama").children().remove();
-
-				divMap.css("width", "50%");
-				divPano.css("width", "50%");
-
-				var sync = new SMap.Control.Sync();
-				m.addControl(sync);
-
-				m.setCenterZoom(coords, 19);
-
-				var panoramaScene = new SMap.Pano.Scene(document.querySelector("#view_panorama"));
-
-				SMap.Pano.getBest(coords).then(function(place)
-				{
-					panoramaScene.show(place);
-				}, function() 
-				{
-					alert('<?= __("Panorama for this object does not exists")?>');
-				});
-			});
-
-			$('.close-pano-button').live('click', function() 
-			{
-				var divMap = $("#m");
-				var divPano = $("#panorama");
-				$("#view_panorama").children().remove();
-				divMap.css("width", "100%");
-				divPano.css("width", "0");
-
-				var sync = new SMap.Control.Sync();
-				m.addControl(sync);
-				$('.close-pano-button').hide();
-			})
-
-			$('#maxRows').on('change', function()
-			{
-				pagination();
-			});
-			resolve();
-		});
+			await timeout(250);
+			max_iter--;
+		}
+		
+		move(100);
+		await timeout(1250);
+		$('#progress-bar').hide();
+		buildMap();
 	}
 
-	async function f(ticket) 
+	mainAsyncFunction();
+
+	function buildMap()
 	{
-		let promise = new Promise((resolve, reject) => 
+		tickets.forEach( (ticket) => 
 		{
-			function geokoduj(e, elm) 
-			{ 
-				var query = ticket.address_point;
-				new SMap.Geocoder(query, odpoved);
-			}
-
-			function odpoved(geocoder) 
-			{
-				if (!geocoder.getResults()[0].results.length) 
-				{
-					return;
-				}
-				
-				var vysledky = geocoder.getResults()[0].results;
-				var data = [];
-				while (vysledky.length) 
-				{
-					var item = vysledky.shift()
-					data.push(item.coords);
-				}
-				ticket.gps_y = data[0].x;
-				ticket.gps_x = data[0].y;
-				resolve();
-			}
-			geokoduj();
-		});
-
-		return await promise; 
-	}
-
-	function asyncForeach()
-	{
-		return new Promise(function(resolve)
-		{
-			tickets.forEach( async (ticket) => 
+			if(!APs[ticket.address_point])
 			{
 				if(!ticket.gps_x || !ticket.gps_y)
 				{
-					if(!ticket.street_number || !ticket.address_point || ticket.street_number == null)
-					{
-						return;
-					}
-					await f(ticket);
-				};
-
-				let coord = SMap.Coords.fromWGS84(ticket.gps_y, ticket.gps_x);
-
-				data.push(coord);
-
-				switch(ticket.state)
-				{
-					case String(<?= Ticket_Model::STATE_NEW?>):
-						image = '/media/images/icons/drop-black.png';
-						break;
-					case String(<?= Ticket_Model::STATE_PLANNED?>):
-						image = '/media/images/icons/drop-blue.png';
-						break;
-					case String(<?= Ticket_Model::STATE_IN_PROGRESS?>):
-						image = '/media/images/icons/drop-red.png';
-						break;
-					case String(<?= Ticket_Model::STATE_DONE?>):
-						image = '/media/images/icons/drop-green.png';
-						break;
-					case String(<?= Ticket_Model::STATE_FOR_INVOICING?>):
-						image = '/media/images/icons/drop-yellow.png';
-						break;
+					return;
 				}
-
-				var options = 
+				else 
 				{
-					url:image,
-					title:ticket.id,
-					anchor: {left: 10, bottom: 32 } 
+					var coord = SMap.Coords.fromWGS84(ticket.gps_x, ticket.gps_y);
 				}
+			}
+			else
+			{
+				var coord = SMap.Coords.fromWGS84(APs[ticket.address_point].x, APs[ticket.address_point].y);
+			}
 
-				var card = new SMap.Card();
+			data.push(coord);
 
-				if(ticket.comment == "")
-				{
-					ticket.comment = '<?= __("No comment") ?>';
-				}
+			switch(ticket.state)
+			{
+				case String(<?= Ticket_Model::STATE_NEW?>):
+					image = '/media/images/icons/drop-black.png';
+					break;
+				case String(<?= Ticket_Model::STATE_PLANNED?>):
+					image = '/media/images/icons/drop-blue.png';
+					break;
+				case String(<?= Ticket_Model::STATE_IN_PROGRESS?>):
+					image = '/media/images/icons/drop-red.png';
+					break;
+				case String(<?= Ticket_Model::STATE_DONE?>):
+					image = '/media/images/icons/drop-green.png';
+					break;
+				case String(<?= Ticket_Model::STATE_FOR_INVOICING?>):
+					image = '/media/images/icons/drop-yellow.png';
+					break;
+			}
 
-				card.getBody().innerHTML += 
-				'<div class="marker-popout">'
-					+ '<div class="po-title">' + ticket.type_name + ' - ' + ticket.member_name + '</div>'
-					+ '<div class="po-info">' 
-						+ '<a target="_blank" href="/ticket_system/change_ticket_state/' + ticket.id + '">' 
-							+ '<b><?= __("State")?></b>' + ': ' + ticket_states[ticket.state] 
-						+ '</a>' 
-						+ '<div><b>' + '<?= __("Priority")?>' + '</b>' + ': ' + priorities[ticket.priority] + '</div>'
-					+ '</div>'
-					+ '<div class="po-description"><i>'
-						+ ticket.comment
-					+ '</i></div>'
-					+ '<div class="po-address">'
-						+ '<b>' + ticket.address_point + '</b>'
-					+ '</div>'
-					+ '<div class="po-additional">'
-						+ '<a target="_blank" href="/ticket_system/show/' + ticket.id + '"> <?= __('Show ticket') ?> </a>'
-						+ '<a target="_blank" id="pano" class="panorama_link">'
-							+ '<div data-coords="' + coord + '" hidden></div>'
-							+ '<?= __('Show panorama') ?>'
-						+ '</a>'
-					+ '</div>'
-				+ '</div>';
+			var options = 
+			{
+				url:image,
+				title:ticket.id,
+				anchor: {left: 10, bottom: 32 } 
+			}
 
-				cards.push(card);
+			var card = new SMap.Card();
 
-				var marker = new SMap.Marker(coord, null, options);
-				marker.decorate(SMap.Marker.Feature.Card, card);
-				coords.push(coord);
-				
-				markers.push(marker);
-			}); 
+			if(ticket.comment == "")
+			{
+				ticket.comment = '<?= __("No comment") ?>';
+			}
 
-			resolve();
+			card.getBody().innerHTML += 
+			'<div class="marker-popout">'
+				+ '<div class="po-title">' + ticket.type_name + ' - ' + ticket.member_name + '</div>'
+				+ '<div class="po-info">' 
+					+ '<a target="_blank" href="/ticket_system/change_ticket_state/' + ticket.id + '">' 
+						+ '<b><?= __("State")?></b>' + ': ' + ticket_states[ticket.state] 
+					+ '</a>' 
+					+ '<div><b>' + '<?= __("Priority")?>' + '</b>' + ': ' + priorities[ticket.priority] + '</div>'
+				+ '</div>'
+				+ '<div class="po-description"><i>'
+					+ ticket.comment
+				+ '</i></div>'
+				+ '<div class="po-address">'
+					+ '<b>' + ticket.address_point + '</b>'
+				+ '</div>'
+				+ '<div class="po-additional">'
+					+ '<a target="_blank" href="/ticket_system/show/' + ticket.id + '"> <?= __('Show ticket') ?> </a>'
+					+ '<a target="_blank" id="pano" class="panorama_link">'
+						+ '<div data-coords="' + coord + '" hidden></div>'
+						+ '<?= __('Show panorama') ?>'
+					+ '</a>'
+				+ '</div>'
+			+ '</div>';
+
+			cards.push(card);
+
+			var marker = new SMap.Marker(coord, null, options);
+			marker.decorate(SMap.Marker.Feature.Card, card);
+			coords.push(coord);
+			
+			markers.push(marker);
 		}); 
+		
+		var layerSwitch = new SMap.Control.Layer(
+		{
+			width: 65,
+			items: 2,
+			page: 1
+		});
+
+		layerSwitch.addDefaultLayer(SMap.DEF_BASE);
+		layerSwitch.addDefaultLayer(SMap.DEF_OPHOTO);
+
+		var mouse = new SMap.Control.Mouse(SMap.MOUSE_PAN | SMap.MOUSE_WHEEL | SMap.MOUSE_ZOOM);
+		m.addControl(new SMap.Control.Sync());
+		m.addDefaultLayer(SMap.DEF_OPHOTO);
+		m.addDefaultLayer(SMap.DEF_BASE).enable();
+		m.addControl(mouse); 
+		m.addLayer(layer);
+		layer.enable();  
+		
+		var cz = m.computeCenterZoom(coords);
+		m.setCenterZoom(cz[0], cz[1]);
+		m.addDefaultControls();
+		m.addControl(layerSwitch, {left:"8px", top:"9px"});
+
+		for (var i=0;i<markers.length;i++) 
+		{
+			layer.addMarker(markers[i]);
+		}
+
+		clusterer = new SMap.Marker.Clusterer(m);
+		layer.setClusterer(clusterer);
+		showClusteredTicketList(clusterer);
+
+		var listener = function(e) 
+		{ 
+			showClusteredTicketList(clusterer);
+		}
+
+		signals = m.getSignals();
+		signals.addListener(window, "zoom-start marker-click map-redraw", listener);
+
+		$('.panorama_link').live('click', function()
+		{
+			var divMap = $("#m");
+			var divPano = $("#panorama");
+			var coords = new SMap.Coords(parseFloat($(this).children('div').data('coords').replace(/[{()}]/g, '').split(",")[0]), parseFloat($(this).children('div').data('coords').replace(/[{()}]/g, '').split(",")[1]));
+
+			$('.close-pano-button').show();
+			$("#view_panorama").children().remove();
+
+			divMap.css("width", "50%");
+			divPano.css("width", "50%");
+
+			var sync = new SMap.Control.Sync();
+			m.addControl(sync);
+
+			m.setCenterZoom(coords, 19);
+
+			var panoramaScene = new SMap.Pano.Scene(document.querySelector("#view_panorama"));
+
+			SMap.Pano.getBest(coords).then(function(place)
+			{
+				panoramaScene.show(place);
+			}, function() 
+			{
+				alert('<?= __("Panorama for this object does not exists")?>');
+			});
+		});
+
+		$('.close-pano-button').live('click', function() 
+		{
+			var divMap = $("#m");
+			var divPano = $("#panorama");
+			$("#view_panorama").children().remove();
+			divMap.css("width", "100%");
+			divPano.css("width", "0");
+
+			var sync = new SMap.Control.Sync();
+			m.addControl(sync);
+			$('.close-pano-button').hide();
+		})
+
+		$('#maxRows').on('change', function()
+		{
+			pagination();
+		});
 	}
 
-	asyncForeach().then(function()
-	{
-		load();
-		loaded = true;
-	});
-
-	function showClusteredTicketList()
+	function showClusteredTicketList(clusterer)
 	{
 		var ticketsMarkers;
 		var markerClicked;
@@ -444,7 +476,8 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 			}				
 		}
 
-		$('.pagination-ul li:first-child').addClass('active-li')
+		$('.pagination-ul li:first-child').addClass('active-li');
+
 		$('.pagination-ul li').on('click', function () 
 		{
 			var pageNum = $(this).attr('data-page');
@@ -469,4 +502,9 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 		})
 	}
 
+	function move(i) 
+	{
+		var elem = document.getElementById("bar");
+		elem.style.width = i + "%";
+	}
 </script>

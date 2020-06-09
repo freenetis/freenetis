@@ -1611,3 +1611,19 @@ div.map_zoom_out {
 {
 	position: relative;
 }
+
+#progress-bar 
+{
+	width: 100%;
+	background-color: white;
+	z-index: 1000;
+	border: 1px solid black;
+}
+
+#bar
+{
+	width: 1%;
+	height: 30px;
+	background-color: green;
+	z-index: 1000;
+}

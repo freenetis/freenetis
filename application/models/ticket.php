@@ -275,21 +275,26 @@ class Ticket_Model extends ORM
 				t.comment, t.duration, t.state, t.priority, t.planned_date, t.done_date, t.upper_limit_date, t.create_date, t.user,
 				t.member_name, t.filter_create_date, t.filter_planned_date, t.filter_done_date, t.address_point
 			FROM
+			(
+				SELECT tab.*,
+					CONCAT(tab.name, ' ', tab.email, ' ', tab.phone, ' ', tab.comment, ' ', tab.member_name, ' ', tab.address_point) as ft
+				FROM
 				(
-				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
-					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
-						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-                        tu.user_id as technician_id, t.user_id as author
-				FROM tickets t
-				LEFT JOIN members m ON m.id = t.member_id
-				LEFT JOIN address_points ap ON t.address_point_id = ap.id
-				LEFT JOIN towns tn ON tn.id = ap.town_id
-				LEFT JOIN streets s ON s.id = ap.street_id
-                LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
-				LEFT JOIN users ut ON ut.id = tu.user_id
-				LEFT JOIN users u ON u.id = t.user_id
-				) as t
+					SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
+						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+							tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
+							tu.user_id as technician_id, t.user_id as author
+					FROM tickets t
+					LEFT JOIN members m ON m.id = t.member_id
+					LEFT JOIN address_points ap ON t.address_point_id = ap.id
+					LEFT JOIN towns tn ON tn.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+					LEFT JOIN users ut ON ut.id = tu.user_id
+					LEFT JOIN users u ON u.id = t.user_id
+				) as tab
+			) as t
 			$where
 			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date ASC, upper_limit_date ASC
 			$limit"

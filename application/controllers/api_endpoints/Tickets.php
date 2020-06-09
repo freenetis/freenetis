@@ -45,6 +45,9 @@ class Tickets_Api
         $username = filter_input(INPUT_GET, 'api_user');
         $state = filter_input(INPUT_GET, 'state');
         $from = filter_input(INPUT_GET, 'from_timestamp');
+        $multiple_states = filter_input(INPUT_GET, 'states');
+        $multiple_types = filter_input(INPUT_GET, 'types');
+        $query = filter_input(INPUT_GET, 'query');
 
         $api_acc_model = new Api_account_Model();
         $device = new Device_Model($device_id);
@@ -52,7 +55,28 @@ class Tickets_Api
         $state = $ticket_model->is_valid_state($state) ? $state : NULL;
 
         $api_user = $api_acc_model->find_by_username($username);
-        
+
+        $multiple_states = explode(",", $multiple_states);
+
+        // Check states
+        foreach($multiple_states as $key => $s)
+        {
+            if(!$ticket_model->is_valid_state($s) || !is_numeric($s))
+            {
+                unset($multiple_states[$key]);
+            }
+        }
+
+        // proccess types
+        $multiple_types = explode(",", $multiple_types);
+        foreach($multiple_types as $k => $t)
+        {
+            if(!is_numeric($t))
+            {
+                unset($multiple_types[$k]);
+            }
+        }
+
         // Make sql restrictions
         $filter_sql = '';
 
@@ -69,14 +93,27 @@ class Tickets_Api
             $user_id = $api_user->user->id;
             $filter_sql .= " AND t.technician_id = $user_id "; 
         }
-        if($state)
+        if($state && !count($multiple_states))
         {
             $filter_sql .= " AND t.state = $state ";
+        }
+        else if(count($multiple_states))
+        {
+            $filter_sql .= " AND t.state IN (\"" . implode("\",\"", $multiple_states) . "\") "; 
+        }
+        if(count($multiple_types))
+        {
+            $filter_sql .= " AND t.type IN (\"" . implode("\",\"", $multiple_types) . "\") "; 
         }
         if($from && $from != 'null')
         {
             $date = date('Y-m-d H:i', $from);
             $filter_sql .= " AND t.planned_date >= '$date'";
+        }
+        if($query && strlen($query))
+        {
+            $q = "%$query%";
+            $filter_sql .= " AND t.ft LIKE '$q'";
         }
 
         $filter_sql = trim(preg_replace('/AND/', '', $filter_sql, 1));

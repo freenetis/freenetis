@@ -91,6 +91,7 @@ class Ticket_Model extends ORM
 		'member_id'			=> 'Member',
 		'address_point_id'	=> 'Address point',
 		'type_id'			=> 'Type',
+		'type'				=> 'Type',
 		'name'				=> 'Name',
 		'phone'				=> 'Phone',
 		'email'				=> 'Email',
@@ -106,7 +107,7 @@ class Ticket_Model extends ORM
 	
 	private static $attributes_callbacks = array
 	(
-		'type_id' => 'self::get_ticket_type',
+		'type' => 'self::get_ticket_type',
 		'state' => 'self::get_ticket_state',
 		'priority' => 'self::get_ticket_priority',
 		'member_id'	=> 'self::callback_member',
@@ -797,6 +798,7 @@ class Ticket_Model extends ORM
 						(SELECT DISTINCT tt.id, tt.create_date, m.name as text
 						FROM tickets tt
                         JOIN members m ON m.id = tt.member_id
+						) tab1
 					) tab2
 					WHERE cnt > 0
 					ORDER BY cnt, create_date DESC

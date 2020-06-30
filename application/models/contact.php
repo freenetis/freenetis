@@ -46,7 +46,7 @@ class Contact_Model extends ORM
 	
 	protected $has_and_belongs_to_many = array
 	(
-		'users_contacts' => 'users', 'countries', 'address_points_contact' => 'address_points'
+		'users_contacts' => 'users', 'countries', 'address_points_contacts' => 'address_points'
 	);
 
 	/**

@@ -68,40 +68,5 @@ class AddressPoint_Api
             ResponseBuilder::server_error($e);
         }
     }
-
-
-    /**
-     * Returns address point photos
-     * 
-     * @GET
-     * @Path(/photos/{id:\d+})
-     */
-    public function get_photos($id)
-    {
-        $ap_model = new Address_point_Model($id);
-
-        if(!$ap_model)
-        {
-            return ResponseBuilder::not_found();
-        }
-
-        $files = $ap_model->get_photos_by_address_point($id);
-
-        $result = array();
-
-        foreach($files as $f)
-        {
-            $result[] = array
-            (
-                'id' => $f->id,
-                'name' => $f->name,
-                'comment' => $f->comment,
-                'url' => url::base() . 'media/upload/' . $f->path,
-                'thumbnail_url' => url::base() . 'media/upload/' . $f->thumbnail_path,
-            );
-        }
-
-        return $result;
-    }
     
 }

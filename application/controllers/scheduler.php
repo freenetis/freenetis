@@ -89,22 +89,6 @@ class Scheduler_Controller extends Controller
 	}
         
         
-        public function send_notifications()
-        {
-            $notifs = new Phone_notifications();
-            
-            $result = $notifs->send_notifications('Zprava pro jowaka ' . rand(0,100), 'Je velmi jebnuty');
-            
-            $unsent = intval($result->failure);
-            
-            if($unsent)
-            {
-                throw new Exception($unsent . ' notifications weren\'t sent.');
-            }
-            
-            die();
-        }
-
 	/**
 	 * This function should be regularly launched by scheduler.
 	 * Scheduler can be bash script run by cron.
@@ -1188,12 +1172,11 @@ class Scheduler_Controller extends Controller
 			// prepare models
 			$monitor_host_model	= new Monitor_host_Model();
 			$message_model		= new Message_Model();
-			$api_account_notif_model = new Api_account_notification_token_Model();
+			$api_account_notif_model = new Api_account_device_Model();
 			$phone_notifications = new Phone_notifications();
 
 			//get tokens for notifications
-			$mobile_tokens = [];
-			if(Settings::get('mobile_app_notification_enabled'))
+			if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
 			{
 				$mobile_tokens_online = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_ONLINE);
 				$mobile_tokens_offline = $api_account_notif_model->get_monitoring_tokens($api_account_notif_model::T_MONITORING_OFFLINE);
@@ -1222,22 +1205,22 @@ class Scheduler_Controller extends Controller
 					);
 
 					// Send notifications to mobile phones if enabled
-					if(count($mobile_tokens))
+					if(count($mobile_tokens_offline))
 					{
 						// Make body
 						$body = '';
 						if(count($down_hosts) > 1)
 						{
-							for($i = 0; $i < 2; $i++)
+							for($i = 0; $i < 3 && $i < count($down_hosts); $i++)
 							{
 								$body .= $down_hosts[$i]->device_name . ', ';
 							}
 
 							$body = rtrim(trim($body), ',');
 
-							if(count($down_hosts) > 2)
+							if(count($down_hosts) > 3)
 							{
-								$body .= ' ' . __('and another') . ' ' . (count($down_hosts) - 2) . ' ' . strtolower(__('devices'));
+								$body .= ' ' . __('and another') . ' ' . (count($down_hosts) - 3) . ' ' . strtolower(__('devices'));
 							}
 						}
 						else
@@ -1268,22 +1251,22 @@ class Scheduler_Controller extends Controller
 					);
 
 					// Send notifications to mobile phones if enabled
-					if(count($mobile_tokens))
+					if(count($mobile_tokens_online))
 					{
 						// Make body
 						$body = '';
 						if(count($up_hosts) > 1)
 						{
-							for($i = 0; $i < 2; $i++)
+							for($i = 0; $i < 3 && $i < count($up_hosts); $i++)
 							{
 								$body .= $up_hosts[$i]->device_name . ', ';
 							}
 
 							$body = rtrim(trim($body), ',');
 
-							if(count($up_hosts) > 2)
+							if(count($up_hosts) > 3)
 							{
-								$body .= ' ' . __('and another') . ' ' . (count($up_hosts) - 2) . ' ' . strtolower(__('devices'));
+								$body .= ' ' . __('and another') . ' ' . (count($up_hosts) - 3) . ' ' . strtolower(__('devices'));
 							}
 						}
 						else

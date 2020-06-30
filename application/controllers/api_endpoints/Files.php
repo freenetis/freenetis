@@ -97,6 +97,40 @@ class Files_Api
     }
 
     /**
+     * Returns address point photos
+     * 
+     * @GET
+     * @Path(/address_point_photos/{id:\d+})
+     */
+    public function get_ap_photos($id)
+    {
+        $ap_model = new Address_point_Model($id);
+
+        if(!$ap_model)
+        {
+            return ResponseBuilder::not_found();
+        }
+
+        $files = $ap_model->get_photos_by_address_point($id);
+
+        $result = array();
+
+        foreach($files as $f)
+        {
+            $result[] = array
+            (
+                'id' => $f->id,
+                'name' => $f->name,
+                'comment' => $f->comment,
+                'url' => url::base() . 'media/upload/' . $f->path,
+                'thumbnail_url' => url::base() . 'media/upload/' . $f->thumbnail_path,
+            );
+        }
+
+        return $result;
+    }
+
+    /**
      * @POST
      * @Path(/add)
      */
@@ -165,7 +199,6 @@ class Files_Api
 
                         $target_file_path = $target_file_path . $file_append;
 
-
                         // Make thumbnail
                         $thumbnail_file = imagecreatefromjpeg($tmp_file_path);
                         
@@ -217,7 +250,7 @@ class Files_Api
                     }
                     else
                     {
-                        // error
+                        throw new Exception();
                     }
                     break;
             }

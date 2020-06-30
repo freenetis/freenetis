@@ -86,6 +86,44 @@ class Api_account_device_Model extends ORM
 			))
 			->select_list('id', 'token');
 	}
+
+	// /**
+	//  * Returns all tokens for ticket adding messages
+	//  * 
+	//  * @return array
+	//  */
+	// public function get_ticket_add_tokens()
+	// {
+	// 	return $this->where(array
+	// 		(
+	// 			'enabled' => self::ENABLED,
+	// 			'notification_enabled' => self::ENABLED,
+	// 			'notification_ticket_new' => self::ENABLED
+	// 		))
+	// 		->select_list('id', 'token');
+	// }
+
+	/**
+	 * Returns all tokens for given users
+	 * 
+	 * @param $user_ids
+	 * 
+	 * @return array
+	 */
+	public function get_owners_tokens($user_ids)
+	{
+		$data = $this->db->query('
+			SELECT ad.id, ad.token
+			FROM api_account_devices ad
+			JOIN api_accounts aa ON aa.id = ad.api_account_id
+			WHERE aa.user_id IN ("' . implode('","', $user_ids) . '") AND 
+				aa.enabled = ? AND ad.enabled = ? AND ad.notification_enabled = ? AND ad.notification_ticket_own = ?
+			',
+			array(self::ENABLED, self::ENABLED, self::ENABLED, self::ENABLED)
+		);
+
+		return arr::from_objects($data, 'token');
+	}
 	
 	/**
 	 * Function for getting all notification tokens.
@@ -110,43 +148,55 @@ class Api_account_device_Model extends ORM
 	 * Returns tokens for given api account id and given permissions
 	 * 
 	 * @param int $api_account_id
-	 * @param int $type - Const from Phone_notifications class (e.g. T_MONITORING)
+	 * @param int|array $types - Const from Phone_notifications class (e.g. T_MONITORING)
 	 * 
 	 * @return array
 	 */
-	public function get_api_account_tokens($api_account_id, $type = self::T_INFORM)
+	public function get_api_account_tokens($api_account_id, $types = array(self::T_INFORM))
 	{
 		$where = ' enabled = ' . self::ENABLED . ' AND notification_enabled = ' . self::ENABLED;
 
-		if($type == self::T_MONITORING_ONLINE)
+		if(!is_array($types))
 		{
-			$where .= ' AND notification_monitoring_online = ' . self::ENABLED;
+			$types = array($types);
 		}
-		else if($type == self::T_MONITORING_OFFLINE)
+
+		$w = 'AND (0';
+		
+		if(in_array(self::T_MONITORING_ONLINE, $types))
 		{
-			$where .= ' AND notification_monitoring_offline = ' . self::ENABLED;
+			$w .= ' OR notification_monitoring_online = ' . self::ENABLED;
 		}
-		else if($type == self::T_TICKET_OWN)
+		if(in_array(self::T_MONITORING_OFFLINE, $types))
 		{
-			$where .= ' AND notification_ticket_own = ' . self::ENABLED;
+			$w .= ' OR notification_monitoring_offline = ' . self::ENABLED;
 		}
-		else if($type == self::T_TICKET_NEW)
+		if(in_array(self::T_TICKET_OWN, $types))
 		{
-			$where .= ' AND notification_ticket_new = ' . self::ENABLED;
+			$w .= ' OR notification_ticket_own = ' . self::ENABLED;
 		}
-		else if($type == self::T_TICKET_EDIT)
+		if(in_array(self::T_TICKET_NEW, $types))
 		{
-			$where .= ' AND notification_ticket_edit = ' . self::ENABLED;
+			$w .= ' OR notification_ticket_new = ' . self::ENABLED;
 		}
-		else if ($type == self::T_TICKET_COMMENT)
+		if(in_array(self::T_TICKET_EDIT, $types))
 		{
-			$where .= ' AND notification_ticket_comment = ' . self::ENABLED;
+			$w .= ' OR notification_ticket_edit = ' . self::ENABLED;
 		}
+		if (in_array(self::T_TICKET_COMMENT, $types))
+		{
+			$w .= ' OR notification_ticket_comment = ' . self::ENABLED;
+		}
+
+		$w .= ')';
+
+		// If empty, then clear
+		$w = str_replace('AND (0)', '', $w);
 
 		return $this->db->query(
 			"SELECT token 
 			FROM api_account_devices
-			WHERE $where AND api_account_id = ?",
+			WHERE $where $w AND api_account_id = ?",
 			array
 			(
 				$api_account_id
@@ -166,6 +216,9 @@ class Api_account_device_Model extends ORM
 	{
 		$tokens = array();
 		$api_acc_model = new Api_account_Model();
+
+		// Must be uniuque!
+		$user_ids = array_unique($user_ids);
 
 		foreach($user_ids as $id)
 		{

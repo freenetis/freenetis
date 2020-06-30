@@ -114,6 +114,7 @@ class Members_Api
             "balance"   => $account->balance,
             "comment"   => $member->comment,
             "gps"       => Devices_Api::get_address_point_gps($member->address_point),
+            "address_point_id" => $member->address_point->id,
             "address_point" => Devices_Api::get_address_point_string($member->address_point),
             "address_point_domiciles" => Devices_Api::get_address_point_string($member->members_domicile->address_point),
             "entrance_date" => date("d.m.Y", strtotime($member->entrance_date)),

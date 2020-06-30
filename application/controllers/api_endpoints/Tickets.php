@@ -31,6 +31,8 @@ class Tickets_Api
     const SEARCH_BY_ADDRESS_POINT = 4;
 
     /**
+     * Browse tickets for given settings
+     * 
      * @GET
      * @Path(/browse)
      */
@@ -152,15 +154,21 @@ class Tickets_Api
     }
 
     /**
+     * Returns all calendar events for given params
+     * 
+     * @param int $timestamp - From which time to start finding
+     * 
      * @GET
      * @Path(/calendar/{timestamp:\d+})
      */
     public function calendar_events($timestamp)
     {
+        // Get tickets for given techs
         $techs = filter_input(INPUT_GET, 'technicians');
+        // Get tickets with given types
         $types = filter_input(INPUT_GET, 'types');
         $from = strtotime('today', $timestamp);
-        $to = strtotime('today', $timestamp + (3600*24));
+        $to = strtotime('today', $timestamp + (3600*24)) - 1; // Only to 23:59:59
 
         // Get tickets for given day
         $ticketModel = new Ticket_Model();
@@ -199,6 +207,8 @@ class Tickets_Api
     }
 
     /**
+     * Returns all changes for given ticket
+     * 
      * @GET
      * @Path(/changes/{id:\d+})
      */
@@ -250,6 +260,8 @@ class Tickets_Api
 
 
     /**
+     * Search tickets for given type and query
+     * 
      * @GET
      * @Path(/search)
      */
@@ -314,6 +326,8 @@ class Tickets_Api
     
     
     /**
+     * Returns detail of ticket
+     * 
      * @GET 
      * @Path(/detail/{id:\d+})
      */
@@ -379,8 +393,8 @@ class Tickets_Api
             {
                 $attr = $change->attribute;
 
-                $from = $change->old_value != '' ? $ticket->call_attribute_callback($attr, $change->old_value) : '[' . __('Empty') . ']';
-			    $to = $change->new_value != '' ? $ticket->call_attribute_callback($attr, $change->new_value) : '[' . __('Empty') . ']';
+                $from = $change->old_value != '' ? strip_tags($ticket->call_attribute_callback($attr, $change->old_value)) : '[' . __('Empty') . ']';
+                $to = $change->new_value != '' ? strip_tags($ticket->call_attribute_callback($attr, $change->new_value)) : '[' . __('Empty') . ']';
 
                 if(array_key_exists($attr, $attribute_names))
                 {
@@ -404,12 +418,13 @@ class Tickets_Api
             'state' => $ticket->state,
             'priority' => $ticket->priority,
             'type' => $ticket->get_ticket_type($ticket->type),
-            "member"  => $ticket->member->name,
+            "member"  => $ticket->name,
             "member_id"  => $ticket->member->id,
             'duration' => $ticket->duration,
             'planned_to' => $ticket->planned_date ? date('d.m.Y - H:i', strtotime($ticket->planned_date)) : '',
             'created' => $ticket->create_date ? date('d.m.Y - H:i', strtotime($ticket->create_date)) : '',
             "comment"   => $ticket->comment,
+            "address_point_id" => $ticket->address_point_id,
             "address" => Devices_Api::get_address_point_string($ticket->address_point),
             "added_by"   => $ticket->user->name . " " . $ticket->user->surname,
             "email"     => $ticket->email,
@@ -422,6 +437,8 @@ class Tickets_Api
 
 
     /**
+     * Returns required data to the ticket editor
+     * 
      * @GET 
      * @Path(/edit/{id:\d+})
      */
@@ -481,6 +498,8 @@ class Tickets_Api
     }
 
     /**
+     * Edits ticket
+     * 
      * @POST 
      * @Path(/edit)
      */
@@ -496,7 +515,7 @@ class Tickets_Api
         $state = isset($data['state']) ? $data['state'] : NULL;
         $priority = isset($data['priority']) ? $data['priority'] : NULL;
         $duration = isset($data['duration']) ? $data['duration'] : NULL;
-        $planned_date = isset($data['planned_to']) ? date("Y-m-d", strtotime($data['planned_to'])) : NULL;
+        $planned_date = isset($data['planned_to']) ? date("Y-m-d H:i:s", strtotime($data['planned_to'])) : NULL;
         $technicians = isset($data['technicians']) ? $data['technicians'] : NULL;
         $type = isset($data['type']) ? $data['type'] : NULL;
         $upper_limit_date = isset($data['doUntil']) ? date("Y-m-d", strtotime($data['doUntil'])) : NULL;
@@ -508,6 +527,10 @@ class Tickets_Api
 
         $ticket = new Ticket_Model($ticket_id);
 
+        /* Get users */
+		$user_model = new User_Model();
+		$users = $user_model->select_list_to_ticket();
+
         // For now
         $done_date = date('Y-m-d H:i');
         
@@ -515,6 +538,8 @@ class Tickets_Api
         {
             return ResponseBuilder::not_found();
         }
+
+            $main_user = new User_Model($api_user->user_id);
 
         // Save dates by state
         try
@@ -534,45 +559,57 @@ class Tickets_Api
                 $assigned_users[] = $record->user_id;
             }
 
-            // Save state
-            if ($state == Ticket_Model::STATE_NEW)
+            // Change only member/address_point
+            if(!$state)
             {
-                $ticket->planned_date = NULL;
-                $ticket->done_date = NULL;
-                $ticket->upper_limit_date = $upper_limit_date;
-            }
-            else if ($state == Ticket_Model::STATE_PLANNED)
-            {
-                $ticket->planned_date = $planned_date;
-                $ticket->done_date = NULL;
-                $ticket->upper_limit_date = $upper_limit_date;
-            }
-            else if ($state == Ticket_Model::STATE_IN_PROGRESS)
-            {
-                $ticket->done_date = NULL;
-                $ticket->planned_date = $planned_date;
-                $ticket->upper_limit_date = $upper_limit_date;
-            }
-            else if ($state == Ticket_Model::STATE_DONE || $state == Ticket_Model::STATE_FOR_INVOICING)
-            {
-                $ticket->done_date = $done_date;
-                $ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
+                $ticket->address_point_id = $address_point_id ? $address_point_id : $ticket->address_point_id;
+                $ticket->member_id = $member_id ? $member_id : $ticket->member_id;
+                $ticket->name = $member ? $member : $ticket->name;
+                $ticket->phone = $phone ? $phone : $ticket->phone;
+                $ticket->email = $email ? $email : $ticket->email;
             }
             else
             {
-                throw new Exception("Wrong ticket state.");
-            }
+                // Save state
+                if ($state == Ticket_Model::STATE_NEW)
+                {
+                    $ticket->planned_date = NULL;
+                    $ticket->done_date = NULL;
+                    $ticket->upper_limit_date = $upper_limit_date;
+                }
+                else if ($state == Ticket_Model::STATE_PLANNED)
+                {
+                    $ticket->planned_date = $planned_date;
+                    $ticket->done_date = NULL;
+                    $ticket->upper_limit_date = $upper_limit_date;
+                }
+                else if ($state == Ticket_Model::STATE_IN_PROGRESS)
+                {
+                    $ticket->done_date = NULL;
+                    $ticket->planned_date = $planned_date;
+                    $ticket->upper_limit_date = $upper_limit_date;
+                }
+                else if ($state == Ticket_Model::STATE_DONE || $state == Ticket_Model::STATE_FOR_INVOICING)
+                {
+                    $ticket->done_date = $done_date;
+                    $ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
+                }
+                else
+                {
+                    throw new Exception("Wrong ticket state.");
+                }
 
-            $ticket->address_point_id = $address_point_id ? $address_point_id : $ticket->address_point_id;
-            $ticket->comment = $comment ? $comment : $ticket->comment;
-            $ticket->type = $type && $ticket->is_valid_type($type) ? $type : $ticket->type;
-            $ticket->member_id = $member_id ? $member_id : $ticket->member_id;
-            $ticket->name = $member ? $member : $ticket->name;
-            $ticket->state = $state ? $state : $ticket->state;
-            $ticket->priority = $priority ? $priority : $ticket->priority;
-            $ticket->duration = $duration ? $duration : $ticket->duration;
-            $ticket->phone = $phone ? $phone : $ticket->phone;
-            $ticket->email = $email ? $email : $ticket->email;
+                $ticket->address_point_id = $address_point_id ? $address_point_id : $ticket->address_point_id;
+                $ticket->comment = $comment ? $comment : $ticket->comment;
+                $ticket->type = $type && $ticket->is_valid_type($type) ? $type : $ticket->type;
+                $ticket->member_id = $member_id ? $member_id : $ticket->member_id;
+                $ticket->name = $member ? $member : $ticket->name;
+                $ticket->state = $state ? $state : $ticket->state;
+                $ticket->priority = $priority ? $priority : $ticket->priority;
+                $ticket->duration = $duration ? $duration : $ticket->duration;
+                $ticket->phone = $phone ? $phone : $ticket->phone;
+                $ticket->email = $email ? $email : $ticket->email;
+            }
 
             // Get changes and save
             $ticket_changes = $ticket->get_ticket_changes();
@@ -600,12 +637,11 @@ class Tickets_Api
             }
 
             $ticket->save_throwable();
-
             $old_techs = $assigned_users;
+            $techs = empty($technicians) ? array() : $technicians;
+
             // Delete old and save new assigned technicians
             $ticket->delete_assigned_technicians();
-
-            $techs = empty($technicians) ? array() : $technicians;
 
             foreach ($techs as $user_id)
             {
@@ -645,6 +681,33 @@ class Tickets_Api
                     Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
             }
 
+            // Send phone notifications
+            if(module::e('mobile_app') && Settings::get('notification_phone_enabled') && (count($ticket_changes) > 0 || count(array_diff($techs, $old_techs)) > 0))
+            {
+                $api_account_token_model = new Api_account_device_Model();
+                $notification_model = new Phone_notifications();
+
+                // Dont notify editor!
+                $new_techs = array_diff($techs, $old_techs, [$main_user->id]);
+                $users = array_diff(array_flip($users) + $techs, [$main_user->id], $new_techs);
+
+                // Get tokens
+                $tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_OWN, $api_account_token_model::T_TICKET_EDIT]);
+                $new_techs_tokens = $api_account_token_model->get_users_tokens($new_techs, $api_account_token_model::T_TICKET_OWN);
+
+                // Define notification body data
+                $data = array
+                (
+                    'id' => $ticket->id,
+                    'author' => $main_user->name . ' ' . $main_user->surname 
+                );
+                
+                $body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
+
+                $notification_model->send_notifications(__('Ticket edited') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $tokens);
+                $notification_model->send_notifications(__('Ticket assigned') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $new_techs_tokens);
+            }
+
             $ticket->transaction_commit();
         }
         catch(Exception $e)
@@ -657,6 +720,8 @@ class Tickets_Api
     }
 
     /**
+     * Returns required data for adding new tickets
+     * 
      * @GET 
      * @Path(/add/)
      */
@@ -687,13 +752,15 @@ class Tickets_Api
     }
 
     /**
+     * Adds new ticket
+     * 
      * @POST 
      * @Path(/add/)
      */
     public function add($data)
     {
         $member_id = isset($data['member_id']) && $data['member_id'] ? $data['member_id'] : NULL;
-        $member = isset($data['member']) ? $data['member'] : NULL;
+        $member = isset($data['member']) ? trim($data['member']) : NULL;
         $address_point_id = isset($data['address_point_id']) && $data['address_point_id'] ? $data['address_point_id'] : NULL;
         $email = isset($data['email']) ? $data['email'] : NULL;
         $phone = isset($data['phone']) ? strval($data['phone']) : NULL;
@@ -710,13 +777,18 @@ class Tickets_Api
         $username = isset($data['username']) ? $data['username'] : NULL;
 
         $api_acc_model = new Api_account_Model();
-
         $api_user = $api_acc_model->find_by_username($username);
 
-        if(!$api_user->id)
+        /* Get users */
+		$user_model = new User_Model();
+		$users = $user_model->select_list_to_ticket();
+
+        if(!$api_user || !$api_user->id)
         {
             return ResponseBuilder::not_found();
         }
+
+        $main_user = new User_Model($api_user->user_id);
 
         $ticket = new Ticket_Model();
 
@@ -861,8 +933,35 @@ class Tickets_Api
                             $message_text
                         );
                     }
+                }
+                
+                // Send phone notifications
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+				{
+					$api_account_token_model = new Api_account_device_Model();
+                    $notification_model = new Phone_notifications();
+                    
+                    $technicians = array_diff($technicians, [$main_user->id]);
+                    $users = array_diff(array_flip($users), [$main_user->id]);
 
-                }	
+					// Get tokens
+					$techs_tokens = $api_account_token_model->get_users_tokens($technicians, $api_account_token_model::T_TICKET_OWN);
+					// Delete techs from user list
+					$other_users = array_diff($users, $technicians);
+					$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
+                    
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => $main_user->name . ' ' . $main_user->surname 
+                    );
+                    
+					$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
+
+					$notification_model->send_notifications(__('New ticket assigned') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $techs_tokens);
+					$notification_model->send_notifications(__('New ticket') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+				}
             }
             
             $ticket->transaction_commit();
@@ -933,6 +1032,8 @@ class Tickets_Api
     }
 
     /**
+     * Adds comment to the ticket
+     * 
      * @POST 
      * @Path(/comments/save)
      */
@@ -957,19 +1058,92 @@ class Tickets_Api
             return ResponseBuilder::not_found();
         }
 
-        $ticket_comment = new Tickets_comment_Model();
+        //Get assigned users
+		$assigned_users = array();
+		$temp_au = $ticket->get_assigned_users();
 
-        $ticket_comment->ticket_id = $ticket->id;
-        $ticket_comment->user_id = $api_account->user->id;
-        $ticket_comment->comment = $comment;
+		foreach ($temp_au as $record)
+		{
+			$assigned_users[] = $record->user_id;
+        }
+        
+        /* Get users with access*/
+		$user_model = new User_Model();
+		$all_users = $user_model->select_list_to_ticket();
 
-        $ticket_comment->save_throwable();
+        try
+        {
+            $ticket_comment = new Tickets_comment_Model();
+
+            $ticket_comment->ticket_id = $ticket->id;
+            $ticket_comment->user_id = $api_account->user->id;
+            $ticket_comment->comment = $comment;
+
+            $ticket_comment->save_throwable();
+
+            // Send notification users watching current ticket
+            if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
+            {
+                $watcher = new Watcher_Model();
+                $ticket_contr = new Ticket_system_Controller();
+
+                // Send info about ticket editing
+                $message_model = new Message_Model();
+                $message = $message_model->get_message_by_type(Message_Model::TICKET_ADD_COMMENT);
+
+                $ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+                        . ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
+
+                $message_data = $ticket_contr->get_ticket_changes_to_message($ticket, $ticket, $assigned_users, $assigned_users);
+                $message_data['address'] = $ap;
+                $message_data['new_comment'] = $ticket_comment->comment;
+
+                $email_subject = __('Added comment to the ticket') . " [ID:$ticket->id]";
+
+                $watcher->send_messages_by_object(
+                    Watcher_Model::TICKET, 
+                    $ticket->id, 
+                    $email_subject,
+                    $message, 
+                    $message_data, 
+                    Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_comments"));
+            }
+
+            // Send phone notifications
+            if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+            {
+                $curr_user = $api_account->user;
+                $api_account_token_model = new Api_account_device_Model();
+                $notification_model = new Phone_notifications();
+
+                // Get tokens
+                $users = array_diff(array_merge($assigned_users, array_flip($all_users)), [$curr_user->id]);
+                $tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_COMMENT, $api_account_token_model::T_TICKET_OWN]);
+
+                // Define notification body data
+                $data = array
+                (
+                    'id' => $ticket->id,
+                    'author' => $curr_user->name . ' ' . $curr_user->surname 
+                );
+
+                $body =  $comment;
+                $notification_model->send_notifications( __('New ticket comment') . ' [' . $ticket->id . '] - ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
+            }
+
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e);
+        }
 
         return array($api_user, $comment, $ticket_id);
     }
 
     
     /**
+     * Returns all possible technicians
+     * 
      * @GET 
      * @Path(/technicians/)
      */
@@ -983,6 +1157,8 @@ class Tickets_Api
     }
 
     /**
+     * Returns all ticket types
+     * 
      * @GET 
      * @Path(/types/)
      */

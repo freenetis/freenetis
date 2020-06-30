@@ -6,7 +6,7 @@
 <?php else : ?>
 	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive')?>'> |
  <?php endif ?>
-<?php if(Settings::get('mobile_app_notification_enabled')): ?>
+<?php if(module::e('mobile_app') && Settings::get('notification_phone_enabled')): ?>
 	<?= html::anchor('ticket_system/send_to_device/' . $ticket->id, __('Send to the device'), array("class" => "popup_link")) ?>
 <?php endif ?>
 <br /><br />

@@ -372,6 +372,7 @@ class Contacts_Controller extends Controller
 		}
 	} // end of additional_contacts function
 	
+	
 	/**
 	 * Edits contact of user
 	 * @param type $user_id

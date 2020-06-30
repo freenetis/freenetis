@@ -244,8 +244,7 @@ class Settings_Controller extends Controller
 			$this->sections['qos'] 			= __('QoS');
 		
 		// Is mobile app notifications enabled
-		if (self::isModuleEnabled('mobile_app')) //&&
-			//$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
+		if (self::isModuleEnabled('mobile_app'))
 			$this->sections['mobile_app'] 	= __('Mobile app');
 
 		// is monitoring enabled
@@ -1786,7 +1785,6 @@ class Settings_Controller extends Controller
 	{
 		// access control
 		if (!module::e('mobile_app'))
-			// !$this->acl_check_edit(get_class($this), 'mobile_app'))
 		{
 			Controller::error(ACCESS);
 		}
@@ -1816,7 +1814,18 @@ class Settings_Controller extends Controller
 		{
 			$form_data = $this->form->as_array(FALSE);
 
-			try{
+			try
+			{
+				if($form_data['auth_server_token'] == '')
+				{
+					throw new Exception('Invalid authorization server token.');
+				}
+
+				if($form_data['server_url'] == '')
+				{
+					throw new Exception('Invalid authorization server.');
+				}
+
 				Settings::set('notification_server_url', $form_data['server_url']);
 				Settings::set('notification_server_token', $form_data['auth_server_token']);
 				Settings::set('notification_phone_enabled', $form_data['enable_notifications']);
@@ -1828,7 +1837,6 @@ class Settings_Controller extends Controller
 				status::error('Error.', $e);
 			}
 			
-
 			url::redirect('settings/mobile_app');
 		}
 
@@ -1897,17 +1905,6 @@ class Settings_Controller extends Controller
 		
 		// creating of new forge
 		$this->form = new Forge('settings/ticket_system');
-
-		/** Prepared for sync with google calendar */
-		// $this->form->group('Google API settings');
-		
-		// $this->form->input('auth_token')
-		// 		->label('Authorization token');
-		
-		// $this->form->input('calendar_id')
-		// 		->label('Calendar ID')
-		// 		->value(Settings::get('google_calendar_id'))
-		// 		->rules('required');
 
 		$this->form->group('Default values for adding ticket');
 		
@@ -1981,18 +1978,6 @@ class Settings_Controller extends Controller
 			
 			try
 			{
-				// if(!empty($auth_code))
-				// {
-				// 	// Save auth code
-				// 	$google_api = new Google_API(True);
-				// 	$google_api->save_auth_code($auth_code);
-				// }
-				// else
-				// {
-				// 	status::warning('Authorization token was not saved.');
-				// }
-				// Settings::set('google_calendar_id', $form_data['calendar_id']);
-
 				// Set default tickets
 				Settings::set('default_ticket_member', $form_data['default_member']);
 				Settings::set('default_ticket_address_point', $form_data['default_address_point']);

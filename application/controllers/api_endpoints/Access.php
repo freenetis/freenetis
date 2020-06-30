@@ -24,6 +24,24 @@ use \phpaxrs\http\ResponseBuilder;
 class Access_Api
 {
     /**
+     * Returns api version for mobile app
+     * 
+     * @GET
+     * @Path(/version)
+     */
+    public function get_mobile_app_version()
+    {
+        // Get anchor of new version of app for in-app download
+        $anchor = "";
+
+        return array
+        (
+            'version' => FREENETIS_MOBILE_VERSION,
+            'app_anchor' => $anchor
+        );
+    }
+
+    /**
      * Function for testing connection
      * 
      * @GET
@@ -65,20 +83,26 @@ class Access_Api
             
             $exists = ORM::factory('api_account_device')->where(array
                 (
-                    'api_account_id' => $api_user->id, 
-                    'token'     => $token
+                    'token' => $token
                 ))->find();
             
+            // Token already exists?
             if($exists->id)
             {
-                $notif_token = new Api_account_device_Model($exists->id);
-                $notif_token->enabled = Api_account_device_Model::ENABLED;
+                $device_token = new Api_account_device_Model($exists->id);
+                
+                // Just login
+                if($device_token->api_account_id == $api_user->id)
+                {
+                    $device_token->enabled = Api_account_device_Model::ENABLED;
+                    $device_token->save_throwable();
 
-                $notif_token->save_throwable();
+                    $api_acc_model->transaction_commit();
 
-                $api_acc_model->transaction_commit();
-
-                return ResponseBuilder::ok();
+                    return ResponseBuilder::ok();
+                }
+                // Else delete old and create new one
+                $device_token->delete_throwable();
             }
 
             // Make new token
@@ -216,7 +240,7 @@ class Access_Api
                 return ResponseBuilder::bad_request("User not found");
             }
             
-            $exists = ORM::factory('api_account_notification_token')->where(array
+            $exists = ORM::factory('api_account_device')->where(array
                 (
                     'api_account_id' => $api_user->id, 
                     'token'     => $token

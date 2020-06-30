@@ -34,7 +34,11 @@ if (FALSE): ?><script type="text/javascript"><?php endif
                 
 	});
 
-        
+	// Get planned time
+	var d = new Date();
+	var min = d.getMinutes() > 30;
+	var planned_date = $('.planned_date\\[\\]').children()[2].value;
+	planned_date = planned_date ? planned_date : (min ? (d.getHours()+1) + ":00" : d.getHours() + ":30");
         
 	$('#state').change(function (){
 		var id = $(this).val();
@@ -44,11 +48,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
 		var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
 		
-		// Get planned time
-		var d = new Date();
-		var min = d.getMinutes() > 30;
-		var planned_date = min ? (d.getHours()+1) + ":00" : d.getHours() + ":30";
-
 		var required = 
 		[
 			'attachment_name_change_state',
@@ -102,7 +101,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		{
 			$('.planned_date\\[\\]').show();
 			//Change planned time to current
-			$('.planned_date\\[\\]').children()[2].value = date('H:i');
+			$('.planned_date\\[\\]').children()[2].value = planned_date;
 			$('.done_date\\[\\]').hide();
 			$('.upper_limit_date').show();
 			$('.priority').show();

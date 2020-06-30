@@ -214,6 +214,11 @@ class Api_accounts_Controller extends Controller
 			self::error(ACCESS);
 		}
 
+		$user_model = new User_Model();
+
+		$users[null] = '--- ' . __('None') . ' ---';
+		$users = $users + $user_model->get_all_for_non_regular_member();
+
 		// form
 		$form = new Forge('api_accounts/add');
 
@@ -230,6 +235,10 @@ class Api_accounts_Controller extends Controller
 		$basic->radio('readonly')
 				->options(arr::bool())
 				->default(true);
+
+		$basic->dropdown('user_id')
+				->label('user')
+				->options($users);
 
 		$advanced = $form->group('Advanced information');
 		
@@ -264,6 +273,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->enabled = !!$form_data['enabled'];
 				$api_account_model->readonly = !!$form_data['readonly'];
 				$api_account_model->allowed_paths = $a_paths;
+				$api_account_model->user_id = $form_data['user_id'];
 				$api_account_model->save_throwable();
 
 				// log
@@ -340,7 +350,7 @@ class Api_accounts_Controller extends Controller
 		// edit ID for validator
 		$this->edit_id = $api_account_id;
 
-		$users[null] = '--- Žádný ---';
+		$users[null] = '--- ' . __('None') . ' ---';
 		$users = $users + $user_model->get_all_for_non_regular_member();
 
 		// form

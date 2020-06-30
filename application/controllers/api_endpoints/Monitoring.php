@@ -149,7 +149,7 @@ class Monitoring_Api
                 'device_id' => $row->device_id,
                 'device_name' => $row->device_name,
                 'offline_since' => $row->state_changed_date,
-                'downtime'  => $this->seconds_to_time(strtotime($row->state_changed_date) - strtotime($row->last_attempt_date)),
+                'downtime'  => $this->seconds_to_time(strtotime($row->last_attempt_date) - strtotime($row->state_changed_date)),
                 'ip_address' => $row->ip_address,
                 'address_point_name' => $row->address_point_name,
                 'address_point' => Devices_Api::get_address_point_string($ap),

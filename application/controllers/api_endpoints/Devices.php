@@ -262,6 +262,7 @@ class Devices_Api
             "member_name" => $device->user->member->name,
             "port"  => $port,
             "address_point" => $AP,
+            "address_point_id" => $address_point->id,
             "gps"   => self::get_address_point_gps($device->address_point),
         );
     }

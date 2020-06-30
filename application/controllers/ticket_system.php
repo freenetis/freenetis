@@ -1256,38 +1256,42 @@ class Ticket_system_Controller extends Controller
 				$ticket_comment->save_throwable();
 
 				// Send notification users watching current ticket
-				$watcher = new Watcher_Model();
+				if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
+				{
+					$watcher = new Watcher_Model();
 
-				// Send info about ticket editing
-				$message_model = new Message_Model();
-				$message = $message_model->get_message_by_type(Message_Model::TICKET_ADD_COMMENT);
+					// Send info about ticket editing
+					$message_model = new Message_Model();
+					$message = $message_model->get_message_by_type(Message_Model::TICKET_ADD_COMMENT);
 
-				$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
-						. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
+					$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+							. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
 
-				$message_data = $this->get_ticket_changes_to_message($ticket, $ticket, $assigned_users, $assigned_users);
-				$message_data['address'] = $ap;
-				$message_data['new_comment'] = $ticket_comment->comment;
+					$message_data = $this->get_ticket_changes_to_message($ticket, $ticket, $assigned_users, $assigned_users);
+					$message_data['address'] = $ap;
+					$message_data['new_comment'] = $ticket_comment->comment;
 
-				$email_subject = __('Added comment to the ticket') . " [ID:$ticket->id]";
+					$email_subject = __('Added comment to the ticket') . " [ID:$ticket->id]";
 
-				$watcher->send_messages_by_object(
-					Watcher_Model::TICKET, 
-					$ticket->id, 
-					$email_subject,
-					$message, 
-					$message_data, 
-					Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_comments"));
+					$watcher->send_messages_by_object(
+						Watcher_Model::TICKET, 
+						$ticket->id, 
+						$email_subject,
+						$message, 
+						$message_data, 
+						Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_comments"));
+				}
 
 				// Send phone notifications
-				if(module::e('notification'))
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
 				{
 					$curr_user = new User_Model($this->session->get('user_id'));
 					$api_account_token_model = new Api_account_device_Model();
 					$notification_model = new Phone_notifications();
 
 					// Get tokens
-					$tokens = $api_account_token_model->get_users_tokens(array_flip($all_users), $api_account_token_model::T_TICKET_COMMENT);
+					$users = array_diff(array_merge(array_flip($all_users), $assigned_users), [$curr_user->id]);
+					$tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_COMMENT, $api_account_token_model::T_TICKET_OWN]);
 
 					// Define notification body data
 					$data = array
@@ -1298,7 +1302,7 @@ class Ticket_system_Controller extends Controller
 
 					$body =  $comment;
 
-					$notification_model->send_notifications('Nový komentář tiketu [' . $ticket->id . '] - ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
+					$notification_model->send_notifications( __('New ticket comment') . ' [' . $ticket->id . '] - ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
 				}
 
 				$ticket_comment->transaction_commit();
@@ -1337,7 +1341,7 @@ class Ticket_system_Controller extends Controller
 	public function send_to_device($ticket_id)
 	{
 		// access rights
-		if (!$this->acl_check_edit(get_class($this), 'ticket'))
+		if (!$this->acl_check_edit(get_class($this), 'ticket') || !(module::e('mobile_app') && Settings::get('notification_phone_enabled')))
 		{
 			Controller::Error(ACCESS);
 		}
@@ -1395,7 +1399,7 @@ class Ticket_system_Controller extends Controller
 
 				$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
 
-				$notification_model->send_notifications('Detail tiketu [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $tokens);
+				$notification_model->send_notifications(__('Ticket detail') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $tokens);
 
 				status::success('Successfuly sent.');
 				$this->redirect('ticket_system/show/' . $ticket->id);
@@ -1431,11 +1435,16 @@ class Ticket_system_Controller extends Controller
 		}
 
 		$ticket = new Ticket_Model($ticket_id);
+		$notification_device_model = new Api_account_device_Model();
 
 		if (!$ticket->id)
 		{
 			Controller::error(RECORD);
 		}
+
+		$user_model = new User_Model();
+
+		$all_users = $user_model->select_list_to_ticket();
 
 		//Get assigned users
 		$assigned_users = array();
@@ -1674,12 +1683,36 @@ class Ticket_system_Controller extends Controller
 
 					$ticket->transaction_commit();
 					status::success('Attachment successfully added to ticket');
-				}
-
+				}			
 
 				// Send notification users watching current ticket
 				if(count($ticket_changes))
 				{
+					// Send mobile notifications
+					if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+					{
+						$users = array_merge(array_flip($all_users), $assigned_users);
+
+						$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT, $notification_device_model::T_TICKET_OWN]);
+
+						$curr_user = new User_Model($this->session->get('user_id'));
+						$notification_model = new Phone_notifications();
+
+						// Define notification body data
+						$data = array
+						(
+							'id' => $ticket->id,
+							'author' => $curr_user->name . ' ' . $curr_user->surname 
+						);
+
+						$notification_model->send_notifications(
+							__('Ticket state changed') . ' [' . $ticket->id . ']', 
+							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+							Phone_notifications::T_TICKET, 
+							$data, 
+							$tokens);
+					}	
+
 					$watcher = new Watcher_Model();
 
 					// Send info about ticket editing
@@ -1800,8 +1833,7 @@ class Ticket_system_Controller extends Controller
 
 		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
 
-		/* Get users
-		 */
+		/* Get users */
 		$user_model = new User_Model();
 		$users = $user_model->select_list_to_ticket();
 
@@ -2234,32 +2266,6 @@ class Ticket_system_Controller extends Controller
 							True);
 					}
 
-					// Send phone notifications
-					if(module::e('notification'))
-					{
-						$curr_user = new User_Model($this->session->get('user_id'));
-						$api_account_token_model = new Api_account_device_Model();
-						$notification_model = new Phone_notifications();
-
-						// Get tokens
-						$techs_tokens = $api_account_token_model->get_users_tokens($techs, $api_account_token_model::T_TICKET_OWN);
-						// Delete techs from other user list
-						$other_users = array_diff(array_flip($users), $techs);
-						$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
-
-						// Define notification body data
-						$data = array
-						(
-							'id' => $ticket->id,
-							'author' => $curr_user->name . ' ' . $curr_user->surname 
-						);
-
-						$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
-
-						$notification_model->send_notifications('Byl vám přiřazen tiket [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $techs_tokens);
-						$notification_model->send_notifications('Nový tiket [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
-					}
-
 					// Send email notification to technicians
 					if(count($techs) && Settings::get('ticket_notification_technicians'))
 					{
@@ -2296,9 +2302,32 @@ class Ticket_system_Controller extends Controller
 					}	
 				}
 
-				// Notify users about new tickets assigned to them
-				
+				// Send phone notifications
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+				{
+					$curr_user = new User_Model($this->session->get('user_id'));
+					$api_account_token_model = new Api_account_device_Model();
+					$notification_model = new Phone_notifications();
 
+					// Get tokens
+					$techs_tokens = $api_account_token_model->get_users_tokens(array_diff($techs, [$curr_user->id]), $api_account_token_model::T_TICKET_OWN);
+					// Delete techs from user list
+					$other_users = array_diff(array_flip($users), $techs, [$curr_user->id]);
+					$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
+
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => $curr_user->name . ' ' . $curr_user->surname 
+					);
+
+					$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
+
+					$notification_model->send_notifications(__('New ticket assigned') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $techs_tokens);
+					$notification_model->send_notifications(__('New ticket added') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+				}
+				
 				$ticket->transaction_commit();
 
 				status::success('New ticket was successfully added.');
@@ -2802,15 +2831,14 @@ class Ticket_system_Controller extends Controller
 
 				$ticket->save_throwable();
 
+				$watcher = new Watcher_Model();
+				
 				// Send phone notifications
-				if(module::e('notification'))
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled') && (count($ticket_changes) > 0 || count(array_diff($techs, $old_techs)) > 0))
 				{
 					$curr_user = new User_Model($this->session->get('user_id'));
 					$api_account_token_model = new Api_account_device_Model();
 					$notification_model = new Phone_notifications();
-
-					// Get tokens
-					$tokens = $api_account_token_model->get_users_tokens(array_flip($users), $api_account_token_model::T_TICKET_EDIT);
 
 					// Define notification body data
 					$data = array
@@ -2819,16 +2847,43 @@ class Ticket_system_Controller extends Controller
 						'author' => $curr_user->name . ' ' . $curr_user->surname 
 					);
 
-					$body =  "Změny...";
+					$new_techs = array_diff($techs, $old_techs);
 
-					$notification_model->send_notifications('Změna tiketu [' . $ticket->id . ']: ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
+					// Info for new assigned users
+					if(count($new_techs) > 0)
+					{
+						$tokens = $api_account_token_model->get_users_tokens($new_techs, $api_account_token_model::T_TICKET_OWN);
+
+						$notification_model->send_notifications(
+							__('Ticket assigned') . ' [' . $ticket->id . ']', 
+							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+							Phone_notifications::T_TICKET, 
+							$data, 
+							$tokens);
+					}
+					// Info about changes
+					else if(count($ticket_changes))
+					{
+						$notif_users = array_diff(array_flip($users), $new_techs, [Session::instance()->get('user_id')]);
+
+						// Get tokens
+						$tokens = $api_account_token_model->get_users_tokens($notif_users, $api_account_token_model::T_TICKET_EDIT);
+						$tokens += $api_account_token_model->get_users_tokens(array_diff($old_techs, $new_techs), $api_account_token_model::T_TICKET_OWN);
+
+						$tokens = array_unique($tokens);
+						
+						$notification_model->send_notifications(
+							__('Ticket edited') . ' [' . $ticket->id . ']', 
+							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+							Phone_notifications::T_TICKET, 
+							$data, 
+							$tokens);
+						}
 				}
 
-				// Send notification users watching current ticket
-				if(count($ticket_changes) > 0 || count(array_diff($old_techs, $techs)) > 0 || count(array_diff($techs, $old_techs)) > 0)
+				// Send notification to the users watching current ticket
+				if(count($ticket_changes) || count(array_diff($old_techs, $techs)) || count(array_diff($techs, $old_techs)))
 				{
-					$watcher = new Watcher_Model();
-
 					// Send info about ticket editing
 					$message_model = new Message_Model();
 					$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
@@ -3398,7 +3453,7 @@ class Ticket_system_Controller extends Controller
 
 		if(!$ticket->id)
 		{
-			Controller:error(RECORD);
+			Controller::error(RECORD);
 		}
 
 		try

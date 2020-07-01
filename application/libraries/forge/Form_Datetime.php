@@ -156,7 +156,7 @@ class Form_Datetime extends Form_Input {
 		$time_input_data['step'] = '900';
 		$time_input_data['minTime'] = trim($minTime);
 		$time_input_data['maxTime'] = trim($maxTime);
-		
+
 		$input_date = form::input($date_input_data);
 		$input_time = form::input($time_input_data);
                 

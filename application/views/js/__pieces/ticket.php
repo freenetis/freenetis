@@ -101,7 +101,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		{
 			$('.planned_date\\[\\]').show();
 			//Change planned time to current
-			$('.planned_date\\[\\]').children()[2].value = planned_date;
 			$('.done_date\\[\\]').hide();
 			$('.upper_limit_date').show();
 			$('.priority').show();
@@ -124,7 +123,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		{
 			$('.planned_date\\[\\]').show();
 			//Change planned time to current
-			$('.planned_date\\[\\]').children()[2].value = planned_date;
 			$('.done_date\\[\\]').hide();
 			$('.upper_limit_date').show();
 			$('.priority').show();
@@ -192,7 +190,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		{
 			$('.planned_date\\[\\]').show();
 			//Change planned time to current
-			$('.planned_date\\[\\]').children()[2].value = planned_date;
 			$('.done_date\\[\\]').show();
 			$('.upper_limit_date').show();
 			$('.priority').show();

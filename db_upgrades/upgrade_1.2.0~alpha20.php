@@ -41,7 +41,4 @@ $upgrade_sql['1.2.0~alpha20'] = array
         MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;",
     "ALTER TABLE `api_account_devices`
         ADD CONSTRAINT `api_account_devices_ibfk_1` FOREIGN KEY (`api_account_id`) REFERENCES `api_accounts` (`id`);",
-          
-    // change ticket phone type
-    //change duration
 );

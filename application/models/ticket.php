@@ -295,7 +295,8 @@ class Ticket_Model extends ORM
 				LEFT JOIN users ut ON ut.id = tu.user_id
 				LEFT JOIN users u ON u.id = t.user_id
 				LEFT JOIN enum_types et ON et.id = t.type
-				) as t
+				) as tab
+			) as t
 			$where
 			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date ASC, upper_limit_date ASC
 			$limit"

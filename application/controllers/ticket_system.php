@@ -1491,7 +1491,7 @@ class Ticket_system_Controller extends Controller
 		// Load upper limit date
 		$upper_limit = $ticket->upper_limit_date;
 
-		if ($upper_limit == '' || $upper_limit == NULL)
+		if ($upper_limit == '' || !$upper_limit)
 		{
 			//Default upper limit +14 days from now
 			$default_upper_limit = strtotime(date('Y/m/d'));

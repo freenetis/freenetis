@@ -682,7 +682,7 @@ class Tickets_Api
             }
 
             // Send phone notifications
-            if(module::e('mobile_app') && Settings::get('notification_phone_enabled') && (count($ticket_changes) > 0 || count(array_diff($techs, $old_techs)) > 0))
+            if(module::e('mobile_app') && Settings::get('notification_phone_enabled') && (count($ticket_changes) > 0 || count(array_diff($techs, $old_techs)) > 0 || count(array_diff($old_techs, $techs)) > 0))
             {
                 $api_account_token_model = new Api_account_device_Model();
                 $notification_model = new Phone_notifications();
@@ -692,7 +692,7 @@ class Tickets_Api
                 $users = array_diff(array_flip($users) + $techs, [$main_user->id], $new_techs);
 
                 // Get tokens
-                $tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_OWN, $api_account_token_model::T_TICKET_EDIT]);
+                $tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_EDIT, $api_account_token_model::T_TICKET_OWN]);
                 $new_techs_tokens = $api_account_token_model->get_users_tokens($new_techs, $api_account_token_model::T_TICKET_OWN);
 
                 // Define notification body data
@@ -947,8 +947,8 @@ class Tickets_Api
 					// Get tokens
 					$techs_tokens = $api_account_token_model->get_users_tokens($technicians, $api_account_token_model::T_TICKET_OWN);
 					// Delete techs from user list
-					$other_users = array_diff($users, $technicians);
-					$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
+					$users = array_diff($users, $technicians);
+					$all_tokens = $api_account_token_model->get_users_tokens($users, $api_account_token_model::T_TICKET_NEW);
                     
 					// Define notification body data
 					$data = array
@@ -1117,8 +1117,12 @@ class Tickets_Api
                 $notification_model = new Phone_notifications();
 
                 // Get tokens
-                $users = array_diff(array_merge($assigned_users, array_flip($all_users)), [$curr_user->id]);
-                $tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_COMMENT, $api_account_token_model::T_TICKET_OWN]);
+                $assigned_users = array_diff($assigned_users, [$curr_user->id]);
+                $users = array_diff(array_flip($all_users), [$curr_user->id]);
+                $tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_COMMENT]);
+                $tokens += $api_account_token_model->get_users_tokens($assigned_users, [$api_account_token_model::T_TICKET_OWN]);
+
+                $tokens = array_unique($tokens);
 
                 // Define notification body data
                 $data = array

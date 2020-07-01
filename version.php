@@ -17,4 +17,4 @@
  */
 define('FREENETIS_VERSION', '1.2.0~alpha21');
 // Indicates version of mobile app compatible with current API version
-define('FREENETIS_MOBILE_VERSION', '0.1.0');
+define('FREENETIS_MOBILE_VERSION', '0.2.0');

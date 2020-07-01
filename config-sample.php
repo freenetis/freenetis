@@ -13,3 +13,5 @@ $config['protocol'] = 'http';
 $config['log_threshold'] = 1;
 
 $config['files_basepath'] = '/var/www/html/media/upload/';
+
+$config['mobile_app_files'] = '/var/www/html/media/mobile_app/';

@@ -1294,8 +1294,10 @@ class Ticket_system_Controller extends Controller
 					$notification_model = new Phone_notifications();
 
 					// Get tokens
-					$users = array_diff(array_merge(array_flip($all_users), $assigned_users), [$curr_user->id]);
-					$tokens = $api_account_token_model->get_users_tokens($users, [$api_account_token_model::T_TICKET_COMMENT, $api_account_token_model::T_TICKET_OWN]);
+					$tokens = $api_account_token_model->get_users_tokens($all_users, [$api_account_token_model::T_TICKET_COMMENT]);
+					$tokens += $api_account_token_model->get_users_tokens($assigned_users, [$api_account_token_model::T_TICKET_OWN]);
+					
+					$tokens = array_unique($tokens);
 
 					// Define notification body data
 					$data = array
@@ -1305,7 +1307,6 @@ class Ticket_system_Controller extends Controller
 					);
 
 					$body =  $comment;
-
 					$notification_model->send_notifications( __('New ticket comment') . ' [' . $ticket->id . '] - ' . $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), $body, Phone_notifications::T_TICKET, $data, $tokens);
 				}
 
@@ -1695,9 +1696,12 @@ class Ticket_system_Controller extends Controller
 					// Send mobile notifications
 					if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
 					{
-						$users = array_merge(array_flip($all_users), $assigned_users);
+						$users = array_flip($all_users);
 
-						$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT, $notification_device_model::T_TICKET_OWN]);
+						$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT]);
+						$tokens += $notification_device_model->get_users_tokens($assigned_users, [$notification_device_model::T_TICKET_OWN]);
+
+						$tokens = array_unique($tokens);
 
 						$curr_user = new User_Model($this->session->get('user_id'));
 						$notification_model = new Phone_notifications();
@@ -2868,14 +2872,11 @@ class Ticket_system_Controller extends Controller
 					// Info about changes
 					else if(count($ticket_changes))
 					{
-						$notif_users = array_diff(array_flip($users), $new_techs, [Session::instance()->get('user_id')]);
+						$notif_users = array_diff(array_flip($users) + $techs, $new_techs, [Session::instance()->get('user_id')]);
 
 						// Get tokens
-						$tokens = $api_account_token_model->get_users_tokens($notif_users, $api_account_token_model::T_TICKET_EDIT);
-						$tokens += $api_account_token_model->get_users_tokens(array_diff($old_techs, $new_techs), $api_account_token_model::T_TICKET_OWN);
+						$tokens = $api_account_token_model->get_users_tokens($notif_users, [$api_account_token_model::T_TICKET_EDIT, $api_account_token_model::T_TICKET_OWN]);
 
-						$tokens = array_unique($tokens);
-						
 						$notification_model->send_notifications(
 							__('Ticket edited') . ' [' . $ticket->id . ']', 
 							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 

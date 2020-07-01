@@ -32,12 +32,17 @@ class Access_Api
     public function get_mobile_app_version()
     {
         // Get anchor of new version of app for in-app download
-        $anchor = "";
+        $target_file = 'freenetis_' . FREENETIS_MOBILE_VERSION . '.apk';
+        $folder = str_replace('/var/www/html/', '', Config::get('mobile_app_files'));
+        $anchor = url::base() . $folder . $target_file;
+        
+        // Check, if exists
+        $exists = file_exists(Config::get('mobile_app_files') . $target_file);
 
         return array
         (
             'version' => FREENETIS_MOBILE_VERSION,
-            'app_anchor' => $anchor
+            'app_anchor' => $exists ? $anchor : ""
         );
     }
 

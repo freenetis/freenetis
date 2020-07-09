@@ -854,8 +854,10 @@ class Device_Model extends ORM
 		return $this->db->query(
 			"SELECT DISTINCT * FROM (
 				(SELECT DISTINCT d.id, d.name, IF(d.name LIKE ?, d.name, d.trade_name) pattern
-				FROM devices d 
-				WHERE d.name LIKE ? OR d.trade_name LIKE ? OR id LIKE ?)
+				FROM devices d
+				LEFT JOIN users u ON u.id = d.user_id
+				LEFT JOIN members m ON m.id = u.member_id
+				WHERE d.name LIKE ? OR d.trade_name LIKE ? OR d.id LIKE ? OR m.name LIKE ? OR CONCAT(u.name, ' ', u.surname) LIKE ?)
 				
 				UNION
 				
@@ -873,7 +875,7 @@ class Device_Model extends ORM
 				JOIN ip_addresses ip ON (ip.iface_id = i.id)
 				WHERE i.mac LIKE ? OR i.name LIKE ?)) tab
 				$limit",
-			array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText)
+			array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText, $searchText, $searchText)
 			);
 	}
         

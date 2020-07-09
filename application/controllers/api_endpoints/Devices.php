@@ -291,7 +291,7 @@ class Devices_Api
         
         if(!$device->id)
         {
-            return ResponseBuilder::bad_request('Device was not found.');
+            return ResponseBuilder::not_found('Device was not found.');
         }
         
         $iface_model = new Iface_Model();
@@ -322,6 +322,52 @@ class Devices_Api
         }
         
         return $result;
+    }
+
+    /**
+     * Returns connected devices to the given interface
+     * 
+     * @GET
+     * @Path(/ifaceConnectedDevices/{iface:\d+})
+     */
+    public function get_iface_connected_devices($iface)
+    {
+        $iface = new Iface_Model($iface);
+        
+        if(!$iface)
+        {
+            return ResponseBuilder::bad_request('Interface was not found.');
+        }
+
+        $connected_ifaces = $iface->get_ifaces_connected_to_iface();
+        $devices = [];
+
+        foreach($connected_ifaces as $if)
+        {
+            $dev = $if->device;
+
+            if(!$dev->id)
+            {
+                continue;
+            }
+
+            $ap = self::get_address_point_string($dev->address_point);
+
+            $devices[] = array
+            (
+                'id' => $dev->id,
+                'member' => $dev->user->member->name,
+                'member_id' => $dev->user->member->id,
+                'address'   => $ap,
+                'address_point_id' => $dev->address_point_id,
+                'name'      => $dev->name,
+                'type'      => ORM::factory('enum_type')->get_value($dev->type),
+                'trade_name' => $dev->trade_name,
+                'comment'   => $dev->comment
+            );
+        }
+
+        return $devices;
     }
     
     

@@ -24,11 +24,21 @@ use \phpaxrs\http\ResponseBuilder;
  */
 class Tickets_Api
 {
-    // Search types
+    // Search types -> must match with the app settings
     const SEARCH_FULLTEXT = 1;
     const SEARCH_BY_MEMBER = 2;
     const SEARCH_BY_DEVICE = 3;
     const SEARCH_BY_ADDRESS_POINT = 4;
+
+    // Ticket order types
+    const ORDER_CREATE_DATE = 'create_date';
+    const ORDER_PLANNED_DATE = 'planned_date';
+
+    static private $valid_order = array
+    (
+        self::ORDER_CREATE_DATE,
+        self::ORDER_PLANNED_DATE
+    );
 
     /**
      * Browse tickets for given settings
@@ -50,11 +60,13 @@ class Tickets_Api
         $multiple_states = filter_input(INPUT_GET, 'states');
         $multiple_types = filter_input(INPUT_GET, 'types');
         $query = filter_input(INPUT_GET, 'query');
+        $order = filter_input(INPUT_GET, 'order');
 
         $api_acc_model = new Api_account_Model();
         $device = new Device_Model($device_id);
         $member = new Member_Model($member_id);
         $state = $ticket_model->is_valid_state($state) ? $state : NULL;
+        $order = in_array($order, self::$valid_order) ? $order : 'create_date';
 
         $api_user = $api_acc_model->find_by_username($username);
 
@@ -121,7 +133,7 @@ class Tickets_Api
         $filter_sql = trim(preg_replace('/AND/', '', $filter_sql, 1));
 
         // Get data
-        $data = $ticket_model->get_all_tickets($offset, $limit, 'create_date', 'DESC', $filter_sql);
+        $data = $ticket_model->get_all_tickets($offset, $limit, $order, 'DESC', $filter_sql);
 
         $result = array();
 
@@ -133,9 +145,10 @@ class Tickets_Api
             $dateString = __(date('l', $date_timestamp)) . " " . date('d.m.', $date_timestamp);
 
             $planned_string = NULL;
-            if($state == Ticket_Model::STATE_PLANNED)
+            if($row->planned_date)
             {
-                $planned_string = $row->planned_date;
+                $date_timestamp = strtotime($row->planned_date);
+                $planned_string = __(date('l', $date_timestamp)) . " " . date('d.m.', $date_timestamp);
             }
 
             $result[] = array
@@ -173,7 +186,7 @@ class Tickets_Api
         // Get tickets for given day
         $ticketModel = new Ticket_Model();
 
-        $tickets = $ticketModel->get_tickets_in_interval($from, $to, Ticket_Model::STATE_PLANNED, $techs, $types);
+        $tickets = $ticketModel->get_tickets_in_interval($from, $to, NULL, $techs, $types);
 
         $result = array();
 
@@ -181,14 +194,17 @@ class Tickets_Api
         {
             $ticket = new Ticket_Model($t->id);
 
-            $duration = 2;
+            $h = 2;
+            $m = 0;
 
             if($ticket->duration)
             {
-                $duration = round($ticket->duration);
+                $duration = self::get_hours_from_time($ticket->duration);
+                $h = $duration->hours;
+                $m = $duration->minutes;
             }
 
-            $from_to = date('H:i', strtotime($ticket->planned_date)) . ' - ' . date('H:i', strtotime("+$duration hours", strtotime($ticket->planned_date)));
+            $from_to = date('H:i', strtotime($ticket->planned_date)) . ' - ' . date('H:i', strtotime("+$h hours +$m minutes", strtotime($ticket->planned_date)));
 
             $result[] = array
             (
@@ -204,6 +220,32 @@ class Tickets_Api
         }
 
         return $result;
+    }
+
+    /**
+     * Returns number of hours/minutes from time string 
+     * E.g. 00:30 => 0.5
+     * 
+     * @param string $time
+     *
+     * @return object
+     */
+    private static function get_hours_from_time($time)
+    {
+        if(!$time || !strpos($time, ':'))
+        {
+            return 0;
+        }
+
+        $time = explode(':', $time);
+        $hours = floatval($time[0]);
+        $minutes = floatval($time[1]);
+
+        return (object)array
+        (
+            'hours'     => $hours,
+            'minutes'   => $minutes
+        );
     }
 
     /**

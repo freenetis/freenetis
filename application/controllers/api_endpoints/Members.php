@@ -70,8 +70,7 @@ class Members_Api
                     'value' => $phones[0]['value'],
                     'code' => $phones[0]['code'],
                     'country_id' => $phones[0]['country_id']
-                ) : ""
-                
+                ) : "",
             );
         }
         

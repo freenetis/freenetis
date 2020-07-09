@@ -106,7 +106,7 @@ class Phone_notifications
             'type'  => $type,
             'title' => $title,
             'body'  => $body,
-            'datetime'  => date('H:i:s d.m.Y'),
+            'datetime'  => date('Y-m-d H:i'),
             "click_action" => "FLUTTER_NOTIFICATION_CLICK" // Must be included for proper working!
         );
         

@@ -210,33 +210,94 @@ class Member_Model extends ORM
 		{
 			return array();
 		}
+
+		// Match scores
+		$id_score = 15;
+		$name_score = 7;
+		$contact_score = 14;
+		$address_score = 13; 
 					
 		$select = 'SELECT *, (';
 		
 		foreach($parts as $part)
 		{
-			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+			$select .= "IF(id = '$part', $id_score, 0) + IF(name LIKE '%$part%', $name_score, 0) + IF(user LIKE '%$part%', $name_score, 0) +
+						IF(address LIKE '%$part%', $address_score, 0) + IF(contact LIKE '%$part%', $contact_score, 0) + ";
+			// If whole query is found, add big score
+			$select .= "IF(id = '$query', 100, 0) + IF(name LIKE '%$query%', 100, 0) + IF(user LIKE '%$query%', 100, 0) +
+						IF(address LIKE '%$query%', 100, 0) + IF(contact LIKE '%$query%', 100, 0) + ";
 		}
 		
-		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		$select = rtrim(rtrim($select), '+') . ') score' ;
 		
 		$limit = $limit ? " LIMIT $limit " : '';
+
+		$data = array();
 		
-		return $this->db->query(
+		$rows = $this->db->query(
 				"SELECT * FROM
 					($select FROM
 						(SELECT DISTINCT m.id, m.name, 
-							CONCAT(m.id, ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ', 
-								IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
-								' ', IFNULL(t.zip_code, '')) text, ap.id as address_point_id
+							c.value contact, CONCAT(u.login, ' ', u.name, ' ', u.surname) user,
+								CONCAT(IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+								' ', IFNULL(t.zip_code, '')) address, ap.id as address_point_id
 						FROM members m
+						LEFT JOIN users u ON u.member_id = m.id
+						LEFT JOIN users_contacts uc ON uc.user_id = u.id
+						LEFT JOIN contacts c ON c.id = uc.contact_id
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
 						LEFT JOIN towns t ON t.id = ap.town_id
 						LEFT JOIN streets s ON s.id = ap.street_id) tab
 					) tab2
-					WHERE cnt > 0
-					ORDER BY cnt DESC
+					WHERE score > 0
+					ORDER BY score DESC
 					$limit");
+
+		$included = [];
+
+		foreach($rows as $row)
+		{
+			if(in_array($row->id, $included))
+			{
+				continue;
+			}
+
+			$data[] = $row;
+
+			$included[] = $row->id;
+		}
+
+		return $data;
+	}
+
+
+	/**
+	 * Get pattern for given string
+	 * 
+	 * @property string $text
+	 * @property string $needle
+	 * 
+	 * @return array
+	 */
+	private static function get_pattern($text, $needle)
+	{
+		if(stripos($text, ' ') === FALSE)
+		{
+			return $text;
+		}
+
+		$ex = explode(' ', $text);
+		$pattern = [];
+
+		foreach($ex as $e)
+		{
+			if(stripos($e, $needle) !== FALSE)
+			{
+				$pattern[] = $e;
+			}
+		}
+
+		return $pattern;
 	}
         
         

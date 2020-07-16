@@ -153,6 +153,7 @@ class Monitoring_Api
                 'ip_address' => $row->ip_address,
                 'address_point_name' => $row->address_point_name,
                 'address_point' => Devices_Api::get_address_point_string($ap),
+                'gps'           => Devices_Api::get_address_point_gps($ap),
                 'type_name' => $row->type_name,
                 'member_id' => $row->member_id,
                 'member_name' => $row->member_name,

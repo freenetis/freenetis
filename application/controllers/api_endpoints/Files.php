@@ -147,7 +147,6 @@ class Files_Api
         $api_user = $api_acc_model->find_by_username($username);
 
         $ap = new Address_point_Model($address_point_id);
-        $fileModel = new File_Model();
 
         if(!$type || !$api_user->user)
         {   

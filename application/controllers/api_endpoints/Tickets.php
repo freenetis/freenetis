@@ -141,16 +141,6 @@ class Tickets_Api
         {
             $member = new Member_Model($row->member_id);
 
-            $date_timestamp = strtotime($row->create_date);
-            $dateString = __(date('l', $date_timestamp)) . " " . date('d.m.', $date_timestamp);
-
-            $planned_string = NULL;
-            if($row->planned_date)
-            {
-                $date_timestamp = strtotime($row->planned_date);
-                $planned_string = __(date('l', $date_timestamp)) . " " . date('d.m.', $date_timestamp);
-            }
-
             $result[] = array
             (
                 'id' => $row->id,
@@ -158,8 +148,8 @@ class Tickets_Api
                 'type' => $ticket_model->get_ticket_type($row->type),
                 'member' => $member->name,
                 'address' => $row->address_point,
-                'planned_to' => $planned_string,
-                'create_date' => $dateString
+                'planned_to' => $row->planned_date,
+                'create_date' => $row->create_date
             );
         }
 
@@ -234,7 +224,20 @@ class Tickets_Api
     {
         if(!$time || !strpos($time, ':'))
         {
-            return 0;
+            if(intval($time) < 24)
+            {
+                return (object)array
+                (
+                    'hours'     => $time,
+                    'minutes'   => 0
+                );
+            }
+
+            return (object)array
+                (
+                    'hours'     => 0,
+                    'minutes'   => 0
+                );
         }
 
         $time = explode(':', $time);
@@ -365,7 +368,167 @@ class Tickets_Api
         
         return $result;
     }
-    
+
+    /**
+     * Deletes attachment for given ticket
+     * 
+     * @POST
+     * @Path(/delete/attachment)
+     */
+    public function delete_attachment($data)
+    {
+        $ticket_id = isset($data['ticket_id']) ? $data['ticket_id'] : NULL; 
+        $attachment_id = isset($data['attachment_id']) ? $data['attachment_id'] : NULL; 
+
+        $ticket = new Ticket_Model($ticket_id);
+        $attachment = new File_Model($attachment_id);
+
+        if(!$ticket->id)
+        {
+            return ResponseBuilder::not_found('Ticket not found.');
+        }
+
+        if(!$attachment->id)
+        {
+            return ResponseBuilder::not_found('Attachment not found.');
+        }
+
+        // Check if attachment is assigned to the ticket
+        if(!$ticket->has_attachment($attachment->id))
+        {
+            return ResponseBuilder::bad_request('Attachment is not assigned to the given ticket.');
+        }
+
+        try
+        {
+            $attachment->transaction_start();
+
+			$ticket->remove($attachment);
+            $ticket->save_throwable();
+            
+            $path = $attachment->path;
+
+            $attachment->delete_throwable();
+
+            @unlink(Config::get('files_basepath') . $path);
+            
+            $attachment->transaction_commit();
+            
+			status::success('Attachment successfully deleted');
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e);
+        }
+
+        return ResponseBuilder::ok();
+    }
+
+    /**
+     * Adds new attachment to the ticket
+     * 
+     * @POST
+     * @Path(/add_attachment)
+     */
+    public function add_attachment($data)
+    {
+        $fileData = isset($data['file']) ? $data['file'] : NULL;
+        $ticket_id = isset($data['ticket_id']) ? $data['ticket_id'] : NULL;
+        $fileName = isset($data['name']) ? text::cs_utf2ascii($data['name']) : NULL;
+        $comment = isset($data['comment']) ? $data['comment'] : NULL;
+        $username = isset($data['username']) ? $data['username'] : NULL;
+        $suffix = isset($data['suffix']) ? $data['suffix'] : NULL;
+
+        $ticket = new Ticket_Model($ticket_id);
+        $api_acc_model = new Api_account_Model();
+        $fileModel = new File_Model();
+        $api_user = $api_acc_model->find_by_username($username);
+        
+        if(!$ticket->id)
+        {
+            return ResponseBuilder::not_found('Ticket not found.');
+        }
+
+        if(!$api_user->user->id)
+        {
+            return ResponseBuilder::not_found('Api user not found.');
+        }
+
+        if(!$suffix)
+        {
+            return ResponseBuilder::not_found('Invalid file type.');
+        }
+
+        if(!$fileName || trim($fileName == ''))
+        {
+            $fileName = strtotime('now');
+        }
+
+        try
+        {
+            $ticket->transaction_start();
+
+            //check if directory exists or create appropriate directory
+            if (File_Model::check_path($ticket_id, 'tickets_attachments'))
+            {
+                $directory = 'tickets_attachments/' . $ticket_id . '/';
+            }
+            else
+            {
+                throw new Exception('Permission denied.');
+            }
+
+            $fileName = rtrim($fileName, $suffix);
+            $fileName = rtrim($fileName, '.');
+
+            $iterator = 1;
+            $file_append = '';
+            do
+            {
+                $exists = $fileModel->file_path_exists($directory . $fileName . $file_append . ".$suffix");
+
+                if($exists)
+                {
+                    $file_append = '('. $iterator . ')';
+                }
+
+                $iterator++;
+            }
+            while ($exists);
+
+            // Decode file and save to the folder
+            $file_path = Config::get('files_basepath') . $directory . $fileName . $file_append . ".$suffix";
+            $file = fopen($file_path, 'wb');
+            fwrite($file, base64_decode($fileData));
+            fclose($file);
+
+            $fileModel->name = $fileName . $file_append . ".$suffix";
+            $fileModel->comment = $comment;
+            $fileModel->mime = mime_content_type($file_path);
+            $fileModel->path = $directory . $fileName . $file_append . ".$suffix";
+            $fileModel->size = filesize($file_path);
+            $fileModel->hash = sha1_file($file_path, true);
+            $fileModel->created = date("Y-m-d H:i:s");
+            $fileModel->creator_id = $api_user->user->id;
+            $fileModel->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+            $fileModel->save_throwable();
+
+            $ticket->add($fileModel);
+
+            $ticket->save_throwable();
+
+            $ticket->transaction_commit();
+
+        }
+        catch(Exception $e)
+        {
+            $ticket->transaction_rollback();
+            return ResponseBuilder::server_error($e);
+        }
+
+        return ResponseBuilder::ok();
+    }
+
     
     /**
      * Returns detail of ticket
@@ -454,6 +617,28 @@ class Tickets_Api
             $all_changes[] = $chs;
         }
 
+        // Get attachments
+        $attachments = [];
+        $att = $ticket->get_ticket_attachments();
+
+        foreach($att as $a)
+        {
+            $filePath = str_replace(['var', 'www', 'html'], '', Config::get('files_basepath'));
+            $filePath = '/' . ltrim($filePath, '/');
+            $filePath = url::base() . ltrim($filePath, "/") . $a->path;
+
+            $attachments[] = array
+            (
+                'id'    => $a->id,
+                'name' => $a->name,
+                'comment' => $a->comment,
+                'mime'  => $a->mime,
+                'author' => $a->added_by, 
+                'size'  => $a->size,
+                'url'   => $filePath
+            );
+        }
+
         return array
         (
             "id" => $ticket->id,
@@ -473,7 +658,8 @@ class Tickets_Api
             "phone"     => $ticket->phone,
             'technicians' => $techs_string,
             'comments' => $comment_arr,
-            'changes' => $all_changes
+            'changes' => $all_changes,
+            'attachments' => $attachments
         );
     }
 

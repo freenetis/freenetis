@@ -386,6 +386,33 @@ class Ticket_Model extends ORM
 			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
 			, array($member_id));
 	}
+
+	/**
+	 * Checks, if ticket has assigned attachment with given ID
+	 * 
+	 * @param int $attachment_id
+	 * 
+	 * @return bool
+	 */
+	public function has_attachment($attachment_id)
+	{
+		if(!$this)
+		{
+			return false;
+		}
+
+		$attachs = $this->get_ticket_attachments();
+
+		foreach($attachs as $a)
+		{
+			if(intval($a->id) === intval($attachment_id))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
 	
 	/**
 	 * Returns distinct authors of all tickets
@@ -1107,10 +1134,15 @@ class Ticket_Model extends ORM
 	 * @author Filip Miskarik
 	 * @return Mysql_Result
 	 */
-	public function get_ticket_attachments($ticket_id)
+	public function get_ticket_attachments($ticket_id = NULL)
 	{
+		if(!$ticket_id)
+		{
+			$ticket_id = $this->id;
+		}
+
 		return $this->db->query("
-			SELECT f.id, f.name, f.comment, f.mime, f.created, CONCAT(u.name, ' ' ,u.surname) as added_by, f.size
+			SELECT f.id, f.name, f.comment, f.mime, f.created, CONCAT(u.name, ' ' ,u.surname) as added_by, f.size, f.path
 			FROM tickets_files tf
 			JOIN files f ON tf.file_id = f.id
 			JOIN users u ON f.creator_id = u.id

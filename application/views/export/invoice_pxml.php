@@ -28,6 +28,7 @@ foreach ($invoices as $invoice)
 			<inv:symVar><?php echo $invoice->var_sym ?></inv:symVar>
 			<inv:date><?php echo $invoice->date_inv ?></inv:date>
 			<inv:dateTax><?php echo $invoice->date_vat ?></inv:dateTax>
+			<inv:dateAccounting><?php echo $invoice->date_vat ?></inv:dateAccounting>
 			<inv:dateDue><?php echo $invoice->date_due ?></inv:dateDue>
 	<?php if (!empty($invoice->pohoda_accounting)) { ?>
 			<inv:accounting>

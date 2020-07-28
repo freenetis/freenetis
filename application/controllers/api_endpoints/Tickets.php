@@ -623,7 +623,7 @@ class Tickets_Api
 
         foreach($att as $a)
         {
-            $filePath = str_replace(['var', 'www', 'html'], '', Config::get('files_basepath'));
+            $filePath = str_replace(['var', 'www', 'html', 'freenetis'], '', Config::get('files_basepath'));
             $filePath = '/' . ltrim($filePath, '/');
             $filePath = url::base() . ltrim($filePath, "/") . $a->path;
 

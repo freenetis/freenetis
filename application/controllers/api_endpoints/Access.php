@@ -33,7 +33,7 @@ class Access_Api
     {
         // Get anchor of new version of app for in-app download
         $target_file = 'freenetis_' . FREENETIS_MOBILE_VERSION . '.apk';
-        $folder = str_replace(['var', 'www', 'html'], '', Config::get('mobile_app_files'));
+        $folder = str_replace(['var', 'www', 'html', 'freenetis'], '', Config::get('mobile_app_files'));
         $folder = '/' . ltrim($folder, '/');
         $anchor = url::base() . $folder . $target_file;
         

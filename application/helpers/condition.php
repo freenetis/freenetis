@@ -23,6 +23,32 @@
 class condition
 {
 	/**
+	 * Check if current row is borrowed key.
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item	Data row
+	 * @return boolean
+	 */
+	public static function is_borrowed_key($item)
+	{
+		$key = new Office_key_Model($item->id);
+		return $key->is_borrowed();
+	}
+
+	/**
+	 * Check if current row is available key.
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item	Data row
+	 * @return boolean
+	 */
+	public static function is_available_key($item)
+	{
+		$key = new Office_key_Model($item->id);
+		return !$key->is_borrowed();
+	}
+
+	/**
 	 * Check if current row is owned by logged user.
 	 * Data row has to have user_id column.
 	 *

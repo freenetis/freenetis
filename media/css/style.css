@@ -394,7 +394,7 @@ a:hover {
 	padding-bottom:10px;
 	padding-left: 15px;
 }
-#menu li.favourites, li.account, li.files, #menu li.transfer, #menu li.users, #menu li.approval, #menu li.ticket, #menu li.networks,  #menu li.administration, #menu li.redirection, #menu li.backup, #menu li.help {
+#menu li.favourites, #menu li.office, li.account, li.files, #menu li.transfer, #menu li.users, #menu li.approval, #menu li.ticket, #menu li.networks,  #menu li.administration, #menu li.redirection, #menu li.backup, #menu li.help {
 	padding-left:30px;
 	padding-top:10px;
 	list-style-type:none;
@@ -437,6 +437,9 @@ a:hover {
 }
 #menu li.help {
 	background: #FFFFFF url(../images/menu/help.png) 5px 5px no-repeat;
+}
+#menu li.office {
+	background: #FFFFFF url(../images/menu/office.png) 5px 5px no-repeat;
 }
 #a_show_menu {
 	/* only for mobile phones */
@@ -1211,13 +1214,10 @@ div.map_zoom_out {
 	font-weight: normal;
 }
 
-<<<<<<< HEAD
 #contacts_grid{
 	padding-left: 370px;
 }
 
-=======
->>>>>>> dc041df... refs #1142: Added ticket attachment. File system cherry-picked from issue #14.
 .contact-item{
 	text-align: center;
 	line-height: 19px;
@@ -1626,4 +1626,67 @@ div.map_zoom_out {
 	height: 30px;
 	background-color: green;
 	z-index: 1000;
+}
+
+#keybox
+{
+	background-color: #ddd;
+	color: #fff;
+	width: 100%;
+	height: 100%;
+	display: grid;
+	grid-template-columns: repeat(12, 1fr);
+	grid-template-rows: repeat(auto-fill, 60px);
+	grid-row-gap: .5em;
+	grid-column-gap: 1em;
+}
+
+#key-item
+{
+	padding: 5px;
+	display: flex;
+	flex-direction: column;
+	justify-content: space-around;
+	height: 60px;
+}
+
+#key-number
+{
+	font-weight: bold;;
+	text-align: center;
+	color: #000;
+	font-size: 16px;
+	margin-bottom: 3px;
+	height: 20px;
+}
+
+#key-label
+{
+	text-align: center;
+	color: #000;
+	font-size: 11px;
+	height: 20px;
+}
+
+#key-img
+{
+	display: flex;
+	justify-content: center	;
+}
+
+#key-img > div
+{
+	height: 15px;
+	width: 15px;
+	border-radius: 15px;
+}
+
+.inactive
+{
+	background-color: red;
+}
+
+.disabled
+{
+	background-color: #aaa;
 }

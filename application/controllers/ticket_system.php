@@ -2351,7 +2351,7 @@ class Ticket_system_Controller extends Controller
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('ticket_system/show_all', 'Tickets',
-						$this->acl_check_view('Accounts_Controller', 'invoices'))
+						$this->acl_check_view('Ticket_system_controller', 'show_all'))
 				->text('Add new ticket');
 
 		$view = new View('main');

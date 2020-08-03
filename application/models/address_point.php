@@ -196,7 +196,7 @@ class Address_point_Model extends ORM
 				$where
 		");
 		
-		// founded?
+		// found?
 		if ($result && $result->count())
 		{
 			return new Address_point_Model($result->current()->id);
@@ -208,6 +208,8 @@ class Address_point_Model extends ORM
 		$ap->town_id = $town_id;
 		$ap->street_id = $street_id;
 		$ap->street_number = $street_number;
+
+		$ap->save_throwable();
 		
 		return $ap;
 	}

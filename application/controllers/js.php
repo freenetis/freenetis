@@ -108,14 +108,14 @@ class Js_Controller extends Controller
 		$this->address_point_gps();
 	}
         
-        private function _js_api_accounts_show($api_account_id = NULL)
-        {
-            $api_account = new Api_account_Model($api_account_id);
-            
-            $view = View::factory('js/api_accounts_show');
-            $view->api_account = $api_account;
-            $this->views['api_accounts_show'] = $view->render();
-        }
+	private function _js_api_accounts_show($api_account_id = NULL)
+	{
+		$api_account = new Api_account_Model($api_account_id);
+		
+		$view = View::factory('js/api_accounts_show');
+		$view->api_account = $api_account;
+		$this->views['api_accounts_show'] = $view->render();
+	}
 	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
@@ -476,6 +476,19 @@ class Js_Controller extends Controller
 	{
 		$this->notification_activate();
 	}
+
+	private function _js_office_add_key()
+	{
+		$this->address_point_streets();
+		$this->address_point_gps();
+		$this->office_key();
+	}
+
+	private function _js_office_edit_key()
+	{
+		$this->address_point_streets();
+		$this->address_point_gps();
+	}
 	
 	private function _js_phone_invoices_import()
 	{
@@ -698,6 +711,17 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_invoice'] =
 				View::factory('js/__pieces/invoice')->render();
+	}
+
+	/**
+	 * Adds javascript for adding new office key.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function office_key()
+	{
+		$this->views['__pieces_ticket'] =
+				View::factory('js/__pieces/office_key')->render();
 	}
         
         /**

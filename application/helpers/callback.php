@@ -450,6 +450,37 @@ class callback
 	}
 
 	/**
+	 * Callback function to print address point detail
+	 *
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function address_point($item, $name)
+	{
+		$ap = new Address_point_Model($item->$name);
+
+		if(!$item->$name || !$ap->id)
+		{
+			echo '';
+			return;
+		}
+
+		$a = $ap->street ? $ap->street->street . ' ' : $ap->town->quarter . ' ';
+
+		if(trim($a) == '')
+		{
+			$a = $ap->town->town . ' ' . $ap->street_number;
+		}
+		else
+		{
+			$a .= $ap->street_number . ', ' . $ap->town->town;
+		}
+
+		echo $a;
+	}
+
+	/**
 	 * Callback for amount field in transfers of account
 	 * 
 	 * @author Jiri Svitak
@@ -1304,6 +1335,26 @@ class callback
 	{
 		echo '<span class="help" title="'.$item->items_count_title.'">'.$item->items_count.'</span>';
 	}
+
+	/**
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function key_availability ($item, $name)
+	{
+		$text = 'Available';
+		$color = 'green';
+
+		if($item->$name && $item->borrow_datetime)
+		{
+			$text = 'Borrowed';
+			$color = 'red';
+		}
+
+		echo '<span style="color: '.$color.'">'.__($text).'</span>';
+	}
+
 	
 	/**
 	 * Callback print latency (from monitoring)

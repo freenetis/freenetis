@@ -29,13 +29,15 @@ defined('SYSPATH') or die('No direct script access.');
  * 
  * @property Address_point_Model $address_point
  * @property Office_key_borrowing_Model $office_key_borrowing
+ * @property User_Model $office_key_borrowing
  */
 class Office_key_Model extends ORM
 {
 	protected $belongs_to = array
 	(
 		'address_point', 
-		'office_key_borrowing'
+		'office_key_borrowing',
+		'user'
 	);
 
 	/**
@@ -131,7 +133,12 @@ class Office_key_Model extends ORM
 			$order_by = 'id', $order_by_direction = 'asc', $filter_sql = '')
 	{
 		$where = " WHERE 1 ";
-		$limit = '';
+		$limit = $order = '';
+
+		if($order_by)
+		{
+			$order = 'ORDER BY ' . $this->db->escape_column($order_by) . $order_by_direction;
+		}
 		
 		if ($filter_sql != '')
 		{
@@ -148,7 +155,7 @@ class Office_key_Model extends ORM
 			FROM
 				(SELECT ok.id, ok.name, ok.address_point_id, ok.office_key_borrowing_id,
 				ok.note, ok.key_number, ok.datetime,
-				IF(okb.return_datetime IS NULL, 1, 0) as borrowed, CONCAT(u.name, ' ', u.surname) as user_name,
+				IF(okb.return_datetime IS NULL AND okb.id IS NOT NULL, 1, 0) as borrowed, CONCAT(u.name, ' ', u.surname) as user_name,
 				okb.user_id as user_id,
 				okb.return_datetime, okb.borrow_datetime, okb.name as borrowed_to, okb.note as borrow_note
 					FROM office_keys ok
@@ -157,7 +164,7 @@ class Office_key_Model extends ORM
 					LEFT JOIN users u ON u.id = okb.user_id
 				) as t
 			$where
-			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			$order
 			$limit"
 			);
 	}

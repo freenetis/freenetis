@@ -1632,13 +1632,12 @@ div.map_zoom_out {
 {
 	background-color: #ddd;
 	color: #fff;
-	width: 100%;
-	height: 100%;
+	width: fit-content;
 	display: grid;
-	grid-template-columns: repeat(12, 1fr);
+	grid-template-columns: repeat(10, 45px);
 	grid-template-rows: repeat(auto-fill, 60px);
 	grid-row-gap: .5em;
-	grid-column-gap: 1em;
+	grid-column-gap: .5em;
 }
 
 #key-item
@@ -1648,6 +1647,14 @@ div.map_zoom_out {
 	flex-direction: column;
 	justify-content: space-around;
 	height: 60px;
+	cursor: pointer;
+	position: relative;
+}
+
+#key-whisper
+{
+	position: absolute;
+	display: none;;
 }
 
 #key-number
@@ -1655,9 +1662,8 @@ div.map_zoom_out {
 	font-weight: bold;;
 	text-align: center;
 	color: #000;
-	font-size: 16px;
-	margin-bottom: 3px;
-	height: 20px;
+	font-size: 12px;
+	/* height: 20px; */
 }
 
 #key-label
@@ -1665,7 +1671,7 @@ div.map_zoom_out {
 	text-align: center;
 	color: #000;
 	font-size: 11px;
-	height: 20px;
+	/* height: 20px; */
 }
 
 #key-img

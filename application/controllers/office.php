@@ -448,22 +448,222 @@ class Office_Controller extends Controller
     public function show_keybox()
     {
         // access rights check
-		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
-		{
-			Controller::error(ACCESS);
-		}
+		// if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		// {
+		// 	Controller::error(ACCESS);
+        // }
+        
+        $key_model = new Office_key_Model();
 
-		
+        // Filter form
+        $filter_form = new Filter_form('t');
+
+        $filter_form->add('id')
+                ->type('number');
+
+        $filter_form->add('note')
+                ->label('comment')
+                ->type('text');
+
+        $filter_form->add('name')
+                ->label('Name');
+        
+        $filter_form->add('address_point_id')
+                ->label('Address point'); // Přidat callback
+
+        $filter_form->add('borrowed')
+                ->label('Borrowed')
+                ->type('select')
+                ->values(arr::bool());
+
+        $filter_form->add('user_id')
+                ->label('Borrowed by')
+                ->type('text');
+
+        $all_keys = $key_model->get_all_keys(NULL, NULL, 'key_number', 'asc', $filter_form->as_sql());
+
+        $grid_size = Settings::get('office_key_grid_size');
+        $grid_size = explode('x', $grid_size);
+        $grid_width = $grid_height = 0;
+
+        if(count($grid_size) === 2)
+        {
+            $grid_width = $grid_size[0];
+            $grid_height = $grid_size[1];
+        }
 
 		$view = new View('main');
 		$view->calendar_enabled = TRUE;
 		$view->title = __('Keybox');
-		$view->breadcrumbs = __('Keybox');
+        $view->breadcrumbs = __('Keybox');
 		$view->content = new View('office/show_keybox');
+        $view->content->keybox_col_count = $grid_width;
+        $view->content->keys = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
 		$view->content->table = NULL;
 		$view->content->headline = __('Keybox');
-		// $view->content->filter_form = $filter_form;
-		// $view->content->events = json_encode($events);
+		$view->content->filter_form = $filter_form;
+		$view->render(TRUE);
+    }
+
+    /**
+     * 
+     */
+    private function prepare_key_grid($total_keys, $keys)
+    {
+        $result = [];
+
+        foreach($keys as $k)
+        {
+            $result[$k->key_number] = $k;
+        }
+
+        $i = 1;
+
+        while($i <= $total_keys)
+        {
+            if(isset($result[$i]))
+            {
+                $i++;
+                continue;
+            }
+
+            $result[$i] = (object) array
+            (
+                'id' => NULL,
+            );
+
+            $i++;
+        }
+
+        ksort($result);
+
+        return $result;
+    }
+
+    /**
+     * Shows key detail
+     * 
+     * @param int $id - Key ID
+     * 
+     * @author Jakub Juračka
+     */
+    public function show_key($id = NULL, $limit_results = 10, $order_by = 'borrow_datetime',
+        $order_by_direction = 'DESC', $page_word = 'page', $page = 1)
+    {
+        // access rights
+        // if (!$this->acl_check_new(get_class($this), 'ticket'))
+        // {
+        //     Controller::Error(ACCESS);
+        // }
+
+        $key = new Office_key_Model($id);
+
+        if(!$key->id)
+        {
+            status::error(RECORD);
+            $this->redirect('office/show_all_keys');
+        }
+
+        $borrow_model = new Office_key_borrowing_Model();
+		
+		$total = $borrow_model->count_borrowings($key->id);
+		
+		if (($sql_offset = ($page - 1) * $limit_results) > $total)
+		{
+			$sql_offset = 0;
+		}
+		
+		// Get comments and ticket changes
+		$borrowings = $borrow_model->get_all(
+				$key->id, $sql_offset, $limit_results,
+				$order_by, $order_by_direction);
+
+		// Address point to string
+		$ap = $key->address_point;
+		$address = $ap->street->street ? $ap->street->street : $ap->town->quarter;
+		$address .= ' ' . $ap->street_number . ', ';
+		$address .= $ap->town->town . ', ' . $ap->town->zip_code;
+
+		// Check gps
+		if ($key->address_point->gps != NULL)
+		{
+			$gps_result = ORM::factory('address_point')->get_gps_coordinates(
+					$key->address_point->id
+			);
+
+			if (!empty($gps_result))
+			{
+				$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+			}
+		}
+		
+		// Borrowings grid
+		$borrowings_grid = new Grid('office/show_key', null, array
+		(
+			'use_paginator' => true,
+			'use_selector' => false,
+			'current' => $limit_results,
+			'base_url' => Config::get('lang') . '/office/show_key/' . $key->id . '/'
+						. $limit_results . '/' . $order_by . '/' . $order_by_direction,
+			'uri_segment' => 'page',
+			'total_items' => $total,
+			'items_per_page' => $limit_results,
+			'style' => 'classic',
+			'order_by' => $order_by,
+			'order_by_direction' => $order_by_direction,
+			'limit_results' => $limit_results,
+			'variables' => $key->id . '/',
+			'url_array_ofset' => 1
+		));
+
+		$borrowings_grid->field('id')
+				->label('ID');
+		
+		$borrowings_grid->callback_field('user_id')
+				->label('Author')
+				->callback('callback::user_field');
+
+		$borrowings_grid->field('name')
+                ->label('Borrowed by');
+                
+        $borrowings_grid->field('note')
+				->label('Comment');
+
+		$borrowings_grid->callback_field('borrow_datetime')
+				->label('Borrow date')
+				->callback('callback::datetime');
+
+		$borrowings_grid->callback_field('return_datetime')
+				->label('Return date')
+				->callback('callback::datetime');
+
+        $borrowings_grid->datasource($borrowings);
+        
+        // query for GMaps
+		if (empty($gps))
+		{
+			$map_query = $address;
+		}
+		else
+		{
+			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
+        }
+        
+		// breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+		->link('office/show_all_keys', 'Keys',
+		$this->acl_check_view('Ticket_system_Controller', 'ticket')) // predelat
+		->text(__('Keys') . " $key->id");
+		
+		$view = new View('main');
+		$view->title = __('Show key detail');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('office/show_key');
+		$view->content->headline = __('Show key detail');
+		$view->content->key = $key;
+		$view->content->borrowings = $borrowings_grid;
+        $view->content->is_borrowed = $key->is_borrowed();
+        $view->content->map_query = $map_query;
 		$view->render(TRUE);
     }
 

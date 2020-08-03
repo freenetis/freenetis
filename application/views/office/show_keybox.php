@@ -1,121 +1,24 @@
 <h2><?php echo $headline ?></h2>
 <br class="clear">
-<?php echo html::anchor('ticket_system/add/', __('Add new ticket')) . " | " ?>
-<?php echo html::anchor('ticket_system/show_all/', __('Show table')) ?>
+<?= $filter_form ?>
+<br class="clear">
+<?php echo html::anchor('office/add_key/', __('Add new key')) . " | " ?>
+<?php echo html::anchor('office/show_all_keys/', __('Show table')) ?>
 <br class="clear">
 <br />
 
 <div id="keybox">
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>1</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="inactive"></div></div>
-        <div id='key-number'>2</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>3</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>4</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>5</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>6</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>7</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>8</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>9</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>10</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>11</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>12</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="inactive"></div></div>
-        <div id='key-number'>13</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>14</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="inactive"></div></div>
-        <div id='key-number'>15</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>16</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>17</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="active"></div></div>
-        <div id='key-number'>18</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="disabled"></div></div>
-        <div id='key-number'>19</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="disabled"></div></div>
-        <div id='key-number'>20</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="disabled"></div></div>
-        <div id='key-number'>21</div>
-        
-    </div>
-    <div id="key-item">
-        <div id='key-img'><div class="disabled"></div></div>
-        <div id='key-number'>22</div>
-        
-    </div>
+    <? foreach($keys as $key_number => $k) :
+        $class = $k->id ? ($k->borrowed ? 'inactive' : 'active') : 'disabled';
+        ?>
+        <div id="key-item" class='key-item'>
+            <div id='key-img'><div class="<?= $class ?>"></div></div>
+            <div id='key-number'><?= $key_number ?></div>
+            <div id='key-whisper'>
+                textsdsdsdsd
+            </div>
+        </div>
+    <? endforeach ?>
 </div>
 
 
@@ -124,5 +27,19 @@
 
 <script type="text/javascript">
 
+    $('#keybox').css('grid-template-columns', 'repeat(<?= $keybox_col_count ?>, 45px)');
+
+    $('.key-item').each(function(key, el){
+        $(el).hover(
+            function() { // Hover IN
+                var whisper = $(this).children('#key-whisper');
+                whisper.css('display', 'block');
+            },
+            function(){ // Hover out
+                var whisper = $(this).children('#key-whisper');
+                whisper.css('display', 'none');
+            }
+        )
+    });
     
 </script>

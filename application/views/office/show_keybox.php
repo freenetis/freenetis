@@ -14,9 +14,9 @@
         <div id="key-item" class='key-item'>
             <div id='key-img'><div class="<?= $class ?>"></div></div>
             <div id='key-number'><?= $key_number ?></div>
-            <div id='key-whisper'>
+            <!-- <div id='key-whisper'>
                 textsdsdsdsd
-            </div>
+            </div> -->
         </div>
     <? endforeach ?>
 </div>
@@ -29,17 +29,17 @@
 
     $('#keybox').css('grid-template-columns', 'repeat(<?= $keybox_col_count ?>, 45px)');
 
-    $('.key-item').each(function(key, el){
-        $(el).hover(
-            function() { // Hover IN
-                var whisper = $(this).children('#key-whisper');
-                whisper.css('display', 'block');
-            },
-            function(){ // Hover out
-                var whisper = $(this).children('#key-whisper');
-                whisper.css('display', 'none');
-            }
-        )
-    });
+    // $('.key-item').each(function(key, el){
+    //     $(el).hover(
+    //         function() { // Hover IN
+    //             var whisper = $(this).children('#key-whisper');
+    //             whisper.css('display', 'block');
+    //         },
+    //         function(){ // Hover out
+    //             var whisper = $(this).children('#key-whisper');
+    //             whisper.css('display', 'none');
+    //         }
+    //     )
+    // });
     
 </script>

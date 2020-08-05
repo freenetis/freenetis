@@ -258,9 +258,9 @@ class Settings_Controller extends Controller
 			$this->sections['monitoring'] 	= __('Monitoring');
 
 		// is office enabled
-		if (self::isModuleEnabled('office') &&
-			$this->acl_check_edit('Ticket_system_Controller', 'ticket'))
-			$this->sections['office'] 	= __('Office');
+		// if (self::isModuleEnabled('office') &&
+		// 	$this->acl_check_edit('Office_Controller', 'keys'))
+		// 	$this->sections['office'] 	= __('Office');
 
 		// is ticket system enabled
 		if (self::isModuleEnabled('ticket_system') &&
@@ -2706,7 +2706,7 @@ class Settings_Controller extends Controller
 	{
 		// access control
 		if (!module::e('office') ||
-			!$this->acl_check_edit('Settings_Controller', 'monitoring_settings')) // Opravit
+			!$this->acl_check_edit('Settings_Controller', 'office_settings'))
 			Controller::error(ACCESS);
 		
 		// creating of new forge

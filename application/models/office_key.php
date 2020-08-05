@@ -51,7 +51,6 @@ class Office_key_Model extends ORM
 
 		$all = $this->orderby('key_number')->select_list('id', 'key_number');
 		$current = 1;
-		$limit = 60;
 
 		$all = array_values($all);
 
@@ -62,16 +61,9 @@ class Office_key_Model extends ORM
 				$current++;
 				continue;
 			}
-
-			if($current <= $limit)
-			{
-				return $current;
-			}
-
-			$current++;
 		}
 
-		return NULL;
+		return $current;
 	}
 
 
@@ -99,16 +91,27 @@ class Office_key_Model extends ORM
 	 */
 	public function count_all_keys($filter_sql = '')
 	{
+		$where = '';
+
+		if($filter_sql && $filter_sql != '')
+		{
+			$where = 'WHERE ' . $filter_sql;
+		}
+
 		return $this->db->query("
-			SELECT COUNT(DISTINCT id) count
+			SELECT COUNT(id) count
 			FROM
-				(SELECT ok.*, IF(okb.return_datetime IS NULL, 1, 0) as borrowed, CONCAT(u.name, ' ', u.surname) as borrowed_by
+				(SELECT ok.*, IF(okb.return_datetime IS NULL, 1, 0) as borrowed, CONCAT(u.name, ' ', u.surname) as author,
+				CONCAT(IF(s.street IS NULL, t.quarter, s.street), ' ', ap.street_number, ', ', t.town) as address_point,
+				okb.name as borrowed_to
 					FROM office_keys ok
 					LEFT JOIN address_points ap ON ok.address_point_id = ap.id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					LEFT JOIN towns t ON t.id = ap.town_id
 					LEFT JOIN office_key_borrowings okb ON okb.id = ok.office_key_borrowing_id
-					LEFT JOIN users u ON u.id = okb.user_id
+					LEFT JOIN users u ON u.id = ok.user_id
 				) as t
-			$filter_sql
+			$where
 			")->current()->count;
 	}
 
@@ -155,13 +158,15 @@ class Office_key_Model extends ORM
 			FROM
 				(SELECT ok.id, ok.name, ok.address_point_id, ok.office_key_borrowing_id,
 				ok.note, ok.key_number, ok.datetime,
-				IF(okb.return_datetime IS NULL AND okb.id IS NOT NULL, 1, 0) as borrowed, CONCAT(u.name, ' ', u.surname) as user_name,
-				okb.user_id as user_id,
+				IF(okb.return_datetime IS NULL AND okb.id IS NOT NULL, 1, 0) as borrowed, CONCAT(u.name, ' ', u.surname) as author,
+				okb.user_id as user_id, CONCAT(IF(s.street IS NULL, t.quarter, s.street), ' ', ap.street_number, ', ', t.town) as address_point,
 				okb.return_datetime, okb.borrow_datetime, okb.name as borrowed_to, okb.note as borrow_note
 					FROM office_keys ok
 					LEFT JOIN address_points ap ON ok.address_point_id = ap.id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					LEFT JOIN towns t ON t.id = ap.town_id
 					LEFT JOIN office_key_borrowings okb ON okb.id = ok.office_key_borrowing_id
-					LEFT JOIN users u ON u.id = okb.user_id
+					LEFT JOIN users u ON u.id = ok.user_id
 				) as t
 			$where
 			$order

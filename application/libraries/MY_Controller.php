@@ -947,12 +947,15 @@ class Controller extends Controller_Core
 
 		/***********************     OFFICE     *************************/
 
-		if (Settings::get('office_enabled')) //&& $this->acl_check_view('Office_controller', 'office'))
+		if (Settings::get('office_enabled'))
 		{
 			$menu->addGroup('office', __('Office'));
 
-			$menu->addItem(
-				'office/show_all_keys', __('Keys'), 'office');
+			if($this->acl_check_view(get_class($this), 'keys'))
+			{
+				$menu->addItem(
+					'office/show_all_keys', __('Keys'), 'office');
+			}
 		}
                 
 		/**************************     TICKET SYSTEM      *****************/

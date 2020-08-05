@@ -1,11 +1,7 @@
 <h2><?php echo $headline ?></h2>
 <?php echo html::anchor('office/edit_key/' . $key->id, __('Edit key')) . ' | ' ?>
 
-<?php if(!$is_borrowed) : ?>
-	<?= "\t" . html::anchor('office/borrow_key/' . $key->id, __('Borrow key'), array('class' => 'popup_link'))?>
-<?php else : ?>
-	<?= "\t" . html::anchor('office/return_key/' . $key->id, __('Return key'), array('class' => 'popup_link'))?>
- <?php endif ?>
+ <?php echo html::anchor('office/delete_key/' . $key->id, __('Delete key'), array('class' => 'delete_link')) ?>
 <br /><br />
 
 <table class="extended" cellspacing="0" style="float:left; width:360px; margin-right: 10px;">

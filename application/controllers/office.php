@@ -1,7 +1,5 @@
 <?php
 
-use Twig\Profiler\Profile;
-
 defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
@@ -32,7 +30,7 @@ class Office_Controller extends Controller
 
         if(!Settings::get("office_enabled"))
         {
-            self::error(ACCESS);
+            Controller::error(ACCESS);
         }        
     }
 
@@ -51,11 +49,11 @@ class Office_Controller extends Controller
         $limit_results = 25, $order_by = 'key_number',
         $order_by_direction = 'ASC', $page_word = 'page', $page = 1)
     {
-        // access rights check
-        // if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
-        // {
-        //     Controller::error(ACCESS);
-        // }
+        // access rights
+        if (!$this->acl_check_view(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
 
         $key_model = new Office_key_Model();
 
@@ -70,18 +68,22 @@ class Office_Controller extends Controller
                 ->type('text');
 
         $filter_form->add('name')
-                ->label('Name');
+                ->label('Key name');
         
-        $filter_form->add('address_point_id')
-                ->label('Address point'); // Přidat callback
+        $filter_form->add('address_point')
+                ->label('Address point');
 
         $filter_form->add('borrowed')
-                ->label('Borrowed')
+                ->label('Availability')
                 ->type('select')
-                ->values(arr::bool());
+                ->values([__('Available'), __('Borrowed')]);
 
-        $filter_form->add('user_id')
-                ->label('Borrowed by')
+        $filter_form->add('author')
+                ->label('Author')
+                ->type('text');
+
+        $filter_form->add('borrowed_to')
+                ->label('Borrowed to')
                 ->type('text');
 
         // gets new selector
@@ -103,12 +105,12 @@ class Office_Controller extends Controller
                 $order_by_direction, $filter_form->as_sql());
 
         // path to form
-        $path = Config::get('lang') . '/ticket_system/show_all/' . $limit_results . '/'
+        $path = Config::get('lang') . '/office/show_all_keys/' . $limit_results . '/'
                 . $order_by . '/' . $order_by_direction . '/' . $page_word . '/'
                 . $page;
         
-        // create grid to view all tickets
-        $grid = new Grid('ticket_system', null, array
+        // create grid to view all keys
+        $grid = new Grid('office', null, array
         (
             'current'					=> $limit_results,
             'selector_increace'			=> 25,
@@ -130,10 +132,10 @@ class Office_Controller extends Controller
             'title' => __('Add new key'),
         ));
 
-        $grid->add_new_button('office/show_keybox', 'Show graphically', array
-        (
-            'title' => __('Show graphically'),
-        ));
+        // $grid->add_new_button('office/show_keybox', 'Show graphically', array
+        // (
+        //     'title' => __('Show graphically'),
+        // ));
 
         $grid->order_field('id')
                 ->label('ID');
@@ -142,7 +144,7 @@ class Office_Controller extends Controller
                 ->label('Key number');
 
         $grid->order_callback_field('name')
-                ->label('Name');
+                ->label('Key name');
 
         $grid->order_callback_field('borrowed')
                 ->label('availability')
@@ -164,7 +166,7 @@ class Office_Controller extends Controller
                 ->label('Returned')
                 ->callback('callback::datetime');
 
-        $grid->order_field('user_name')
+        $grid->order_field('author')
                 ->label('Author')
                 ->callback('callback::user_field');
 
@@ -182,18 +184,12 @@ class Office_Controller extends Controller
                 ->url('office/show_key')
                 ->label(__('Show'));
 
-        // if ($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
-        // {
+        if ($this->acl_check_edit('Office_Controller', 'keys'))
+        {
             $actions->add_action('id')
                 ->icon_action('edit')
                 ->url('office/edit_key')
                 ->label('Edit');
-
-            // $actions->add_action('id')
-            //     ->icon_action('transfer')
-            //     ->url('office/borrow_key')
-            //     ->label('Change state')
-            //     ->class("popup_link");
 
             $actions->add_conditional_action('id')
                 ->label('Borrow key')
@@ -207,7 +203,15 @@ class Office_Controller extends Controller
 				->icon_action('activate')
 				->url('office/return_key')
                 ->condition('is_borrowed_key');
-                
+        }
+
+        if ($this->acl_check_delete(get_class($this), 'keys'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->url('office/delete_key')
+					->class('delete_link');
+		}
 
         $grid->datasource($data);
 
@@ -230,10 +234,10 @@ class Office_Controller extends Controller
     public function add_key()
     {
         // access rights
-        // if (!$this->acl_check_new(get_class($this), 'ticket'))
-        // {
-        //     Controller::Error(ACCESS);
-        // }
+        if (!$this->acl_check_new(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
 
         // towns with zip code and quarter
         $arr_towns = array
@@ -260,7 +264,7 @@ class Office_Controller extends Controller
         $this->form->input('name')
             ->rules('required');
 
-        $this->form->input('key_number') // Přidat našeptávač
+        $this->form->input('key_number')
             ->label("Key number")
             ->rules('required');
 
@@ -428,7 +432,7 @@ class Office_Controller extends Controller
         // breadcrumbs
         $breadcrumbs = breadcrumbs::add()
             ->link('office/show_all_keys', 'Keys',
-                $this->acl_check_view('Accounts_Controller', 'invoices')) // Předělat
+                $this->acl_check_view('Office_Controller', 'keys')) 
             ->text('Add new key');
 
         $view = new View('main');
@@ -447,11 +451,11 @@ class Office_Controller extends Controller
      */
     public function show_keybox()
     {
-        // access rights check
-		// if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
-		// {
-		// 	Controller::error(ACCESS);
-        // }
+        // access rights
+        if (!$this->acl_check_view(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
         
         $key_model = new Office_key_Model();
 
@@ -551,10 +555,10 @@ class Office_Controller extends Controller
         $order_by_direction = 'DESC', $page_word = 'page', $page = 1)
     {
         // access rights
-        // if (!$this->acl_check_new(get_class($this), 'ticket'))
-        // {
-        //     Controller::Error(ACCESS);
-        // }
+        if (!$this->acl_check_view(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
 
         $key = new Office_key_Model($id);
 
@@ -573,7 +577,7 @@ class Office_Controller extends Controller
 			$sql_offset = 0;
 		}
 		
-		// Get comments and ticket changes
+		// Get borrowings
 		$borrowings = $borrow_model->get_all(
 				$key->id, $sql_offset, $limit_results,
 				$order_by, $order_by_direction);
@@ -624,7 +628,7 @@ class Office_Controller extends Controller
 				->callback('callback::user_field');
 
 		$borrowings_grid->field('name')
-                ->label('Borrowed by');
+                ->label('Borrowed to');
                 
         $borrowings_grid->field('note')
 				->label('Comment');
@@ -652,8 +656,8 @@ class Office_Controller extends Controller
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 		->link('office/show_all_keys', 'Keys',
-		$this->acl_check_view('Ticket_system_Controller', 'ticket')) // predelat
-		->text(__('Keys') . " $key->id");
+        $this->acl_check_view('Office_Controller', 'keys')) 
+		->text(__('Key') . " $key->key_number");
 		
 		$view = new View('main');
 		$view->title = __('Show key detail');
@@ -678,10 +682,10 @@ class Office_Controller extends Controller
     public function edit_key($id = NULL)
     {
         // access rights
-        // if (!$this->acl_check_new(get_class($this), 'ticket'))
-        // {
-        //     Controller::Error(ACCESS);
-        // }
+        if (!$this->acl_check_edit(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
 
         $key = new Office_key_Model($id);
 
@@ -717,7 +721,7 @@ class Office_Controller extends Controller
             ->rules('required')
             ->value($key->name);
 
-        $this->form->input('key_number') // Přidat našeptávač
+        $this->form->input('key_number')
             ->label("Key number")
             ->rules('required')
             ->value($key->key_number);
@@ -900,7 +904,7 @@ class Office_Controller extends Controller
         // breadcrumbs
         $breadcrumbs = breadcrumbs::add()
             ->link('office/show_all_keys', 'Keys',
-                $this->acl_check_view('Accounts_Controller', 'invoices')) // Předělat
+                $this->acl_check_view('Office_Controller', 'keys')) 
             ->text('Edit key record');
 
         $view = new View('main');
@@ -922,10 +926,10 @@ class Office_Controller extends Controller
     public function borrow_key($id = NULL)
     {
         // access rights
-        // if (!$this->acl_check_new(get_class($this), 'ticket'))
-        // {
-        //     Controller::Error(ACCESS);
-        // }
+        if (!$this->acl_check_edit(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
 
         $key = new Office_key_Model($id);
 
@@ -1006,7 +1010,7 @@ class Office_Controller extends Controller
         // breadcrumbs
         $breadcrumbs = breadcrumbs::add()
             ->link('office/show_all_keys', 'Keys',
-                $this->acl_check_view('Accounts_Controller', 'invoices')) // Předělat
+                $this->acl_check_view('Office_Controller', 'keys')) 
             ->text('Borrow key');
 
         $view = new View('main');
@@ -1028,10 +1032,10 @@ class Office_Controller extends Controller
     public function return_key($id = NULL)
     {
         // access rights
-        // if (!$this->acl_check_new(get_class($this), 'ticket'))
-        // {
-        //     Controller::Error(ACCESS);
-        // }
+        if (!$this->acl_check_edit(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
 
         $key = new Office_key_Model($id);
 
@@ -1056,11 +1060,51 @@ class Office_Controller extends Controller
             $borrow->save_throwable();
 
             $key->transaction_commit();
+
+            status::success('Key was labeled as returned.');
         }
         catch(Exception $ex)
         {
             $key->transaction_rollback();
             status::error('Error during saving record.', $ex);  
+        }
+
+        $this->redirect('office/show_all_keys');
+    }
+
+    /**
+     * Function for deleting key
+     * 
+     * @param integer $id - Key id
+     * 
+     * @author Jakub Juračka
+     */
+    public function delete_key($id = NULL)
+    {
+        // access rights
+        if (!$this->acl_check_delete(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
+
+        $key = new Office_key_Model($id);
+
+        if(!$key->id)
+        {
+            status::error(RECORD);
+            $this->redirect('office/show_all_keys');
+        }
+
+        try
+        {
+            $key->transaction_start();
+            $key->delete_throwable();
+            $key->transaction_commit();
+        }
+        catch(Exception $ex)
+        {
+            $key->transaction_rollback();
+            status::error('Error during deleting record.', $ex);  
         }
 
         $this->redirect('office/show_all_keys');

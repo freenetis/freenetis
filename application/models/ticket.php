@@ -581,20 +581,20 @@ class Ticket_Model extends ORM
 		}
 
 		return $this->db->query("
-				SELECT COUNT(DISTINCT id) count
-				FROM
-					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
-						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
-						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-						tu.user_id as technician_id, t.user_id as author
-					FROM tickets t
-					LEFT JOIN members m ON m.id = t.member_id
-					LEFT JOIN address_points ap ON t.address_point_id = ap.id
-					LEFT JOIN towns tn ON tn.id = ap.town_id
-					LEFT JOIN streets s ON s.id = ap.street_id
-					LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
-					) as t
+			SELECT COUNT(DISTINCT id) count
+			FROM
+				(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
+					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+					tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
+					tu.user_id as technician_id, t.user_id as author
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				LEFT JOIN address_points ap ON t.address_point_id = ap.id
+				LEFT JOIN towns tn ON tn.id = ap.town_id
+				LEFT JOIN streets s ON s.id = ap.street_id
+				LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+				) as t
 				$where $user
 				")->current()->count;
 	}

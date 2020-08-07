@@ -84,6 +84,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'notification_enabled',
 			'dependencies'	=> array()
 		),
+		'office'				=> array
+		(
+			'name'			=> 'office_enabled',
+			'dependencies'	=> array()
+		),
 		'phone_invoices'		=> array
 		(
 			'name'			=> 'users_enabled',
@@ -252,9 +257,14 @@ class Settings_Controller extends Controller
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
 			$this->sections['monitoring'] 	= __('Monitoring');
 
+		// is office enabled
+		// if (self::isModuleEnabled('office') &&
+		// 	$this->acl_check_edit('Office_Controller', 'keys'))
+		// 	$this->sections['office'] 	= __('Office');
+
 		// is ticket system enabled
-		if (self::isModuleEnabled('ticket_system')) //&&
-			// $this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+		if (self::isModuleEnabled('ticket_system') &&
+			$this->acl_check_edit('Ticket_system_Controller', 'ticket'))
 			$this->sections['ticket_system'] 	= __('Ticket system');
 
 		// is vtiger integration enabled
@@ -462,6 +472,12 @@ class Settings_Controller extends Controller
 				->label('Ticket system')
 				->options(arr::bool())
 				->default(Settings::get('ticket_system_enabled'));
+		
+		// Office		
+		$form_modules['office'] = $this->form->radio('office_enabled')
+				->label('Office')
+				->options(arr::bool())
+				->default(Settings::get('office_enabled'));
 		
 		// finance
 		$form_modules['finance'] = $this->form->radio('finance_enabled')
@@ -2678,6 +2694,72 @@ class Settings_Controller extends Controller
 		$view->content->content = $this->form->html();
 		$view->content->headline = __('Monitoring');
 		$view->content->description = module::get_state('monitoring', TRUE);		
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Settings for monitoring
+	 * 
+	 * @author Jakub Juracka 
+	 */
+	public function office()
+	{
+		// access control
+		if (!module::e('office') ||
+			!$this->acl_check_edit('Settings_Controller', 'office_settings'))
+			Controller::error(ACCESS);
+		
+		// creating of new forge
+		$this->form = new Forge();
+
+		$this->form->group('Key repository');
+		
+		$this->form->input('office_key_grid_size')
+			->rules('required')
+			->value(Settings::get('office_key_grid_size'))
+			->label('Grid size')
+			->help('grid_size');
+
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array();
+			
+			$issaved = TRUE;
+			
+			foreach ($form_data as $key => $val)
+			{
+				// Check validity of grid
+				if($key == 'office_key_grid_size')
+				{
+					preg_match('/^[0-9]{1,2}x[0-9]{1,2}$/', $val, $matches);
+
+					if(!count($matches))
+					{
+						status::error('Invalid grid size.');
+						break;
+					}
+				}
+
+				$issaved = $issaved && Settings::set($key, $val);
+			}
+
+			if ($issaved)
+				status::success('System variables have been successfully updated.');
+			else
+				status::error('System variables havent been successfully updated.');
+			
+			$this->redirect($this->url());
+		}
+
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('Office');
+		$view->content = new View('settings/main');
+		$view->content->current = 'office';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('Office');
 		$view->render(TRUE);
 	}
 

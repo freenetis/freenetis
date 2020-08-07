@@ -347,6 +347,19 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Callback AJAX function to generate new office key
+	 *
+	 * @author Jakub Juracka
+	 */
+	public function get_office_key()
+	{
+		$key_model = new Office_key_Model();
+		$key_number = $key_model->generate_new_key_number();
+
+		echo json_encode(['key' => $key_number ? $key_number : '']);
+	}
+
+	/**
 	 * Callback AJAX function to filter's whisper for organization identifier
 	 *
 	 * @author Michal Kliment

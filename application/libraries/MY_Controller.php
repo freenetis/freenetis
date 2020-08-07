@@ -944,6 +944,19 @@ class Controller extends Controller_Core
 				'users/show_all', __('Users'),
 				'users');
 		}
+
+		/***********************     OFFICE     *************************/
+
+		if (Settings::get('office_enabled'))
+		{
+			$menu->addGroup('office', __('Office'));
+
+			if($this->acl_check_view(get_class($this), 'keys'))
+			{
+				$menu->addItem(
+					'office/show_all_keys', __('Keys'), 'office');
+			}
+		}
                 
 		/**************************     TICKET SYSTEM      *****************/
 
@@ -1047,40 +1060,40 @@ class Controller extends Controller_Core
 		$menu->addGroup('approval', __('Approval'));
 
 		// list of works
-		// if (Settings::get('works_enabled') &&
-		//     $this->acl_check_view('Works_Controller', 'work'))
-		// {
-		// 	$menu->addItem(
-		// 		'works/show_all', __('Works'), 'approval',
-		// 		array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
-		// 		));
-		// }
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Works_Controller', 'work'))
+		{
+			$menu->addItem(
+				'works/show_all', __('Works'), 'approval',
+				array
+				(
+					'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
+				));
+		}
 
-		// // list of work reports
-		// if (Settings::get('works_enabled') &&
-		//     $this->acl_check_view('Work_reports_Controller', 'work_report'))
-		// {
-		// 	$menu->addItem(
-		// 		'work_reports/show_all', __('Work reports'),
-		// 		'approval', array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
-		// 		));
-		// }
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'work_report'))
+		{
+			$menu->addItem(
+				'work_reports/show_all', __('Work reports'),
+				'approval', array
+				(
+					'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
+				));
+		}
 
-		// // list of requests
-		// if (Settings::get('approval_enabled') &&
-		// 	$this->acl_check_view('Requests_Controller', 'request'))
-		// {
-		// 	$menu->addItem(
-		// 		'requests/show_all', __('Requests'),
-		// 		'approval', array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
-		// 		));
-		// }
+		// list of requests
+		if (Settings::get('approval_enabled') &&
+			$this->acl_check_view('Requests_Controller', 'request'))
+		{
+			$menu->addItem(
+				'requests/show_all', __('Requests'),
+				'approval', array
+				(
+					'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
+				));
+		}
 
 		/***********************      NETWORKS       ********************/
 

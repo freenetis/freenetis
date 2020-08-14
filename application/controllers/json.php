@@ -353,8 +353,10 @@ class Json_Controller extends Controller
 	 */
 	public function get_office_key()
 	{
+		$order_id = $this->input->get('order_id');
+
 		$key_model = new Office_key_Model();
-		$key_number = $key_model->generate_new_key_number();
+		$key_number = $key_model->generate_new_key_number($order_id);
 
 		echo json_encode(['key' => $key_number ? $key_number : '']);
 	}

@@ -12,14 +12,13 @@
  */
 
 /**
- * Ticket comment model.
+ * Office key borrowings model.
  * 
  * @package Model
  * 
  * @property integer $id
  * @property integer $key_id
  * @property integer $user_id
- * @property string $name
  * @property string $note
  * @property integer $active
  * @property string $borrow_datetime
@@ -52,6 +51,29 @@ class Office_key_borrowing_Model extends ORM
 		}
 
 		return $this->where('key_id', $id)->count_all();
+	}
+
+	/**
+	 * Get all possible borrowing authors
+	 * 
+	 * @return array
+	 */
+	public function get_all_authors()
+	{
+		$data = $this->db->query(
+			'SELECT DISTINCT o.user_id, CONCAT(u.name, " ", u.surname) as user_name 
+			FROM office_key_borrowings o
+			JOIN users as u ON u.id = o.user_id'
+		);
+
+		$res = [];
+
+		foreach($data as $row)
+		{
+			$res[$row->user_id] = $row->user_name;
+		}
+
+		return $res;
 	}
 
 	/**

@@ -55,6 +55,10 @@ class Office_Controller extends Controller
             Controller::Error(ACCESS);
         }
 
+        // Get all possible borrowing authors
+        $borr_model = new Office_key_borrowing_Model();
+        $authors = $borr_model->get_all_authors();
+
         $key_model = new Office_key_Model();
 
         // Filter form
@@ -62,6 +66,15 @@ class Office_Controller extends Controller
 
         $filter_form->add('id')
                 ->type('number');
+
+        $filter_form->add('full_key_number')
+                ->label('Key number')
+                ->type('text');
+
+        $filter_form->add('order_name')
+                ->label('Series')
+                ->type('select')
+                ->values(ORM::factory('office_key_order')->select_list('id', 'name'));
 
         $filter_form->add('note')
                 ->label('comment')
@@ -79,11 +92,12 @@ class Office_Controller extends Controller
                 ->values([__('Available'), __('Borrowed')]);
 
         $filter_form->add('author')
-                ->label('Author')
-                ->type('text');
+                ->label('Author of borrowing')
+                ->type('select')
+                ->values($authors);
 
-        $filter_form->add('borrowed_to')
-                ->label('Borrowed to')
+        $filter_form->add('borrow_note')
+                ->label('Note')
                 ->type('text');
 
         // gets new selector
@@ -138,10 +152,15 @@ class Office_Controller extends Controller
         // ));
 
         $grid->order_field('id')
+                ->class("center")
                 ->label('ID');
 
-        $grid->order_field('key_number')
+        $grid->order_field('full_key_number')
+                ->class("center")
                 ->label('Key number');
+
+        $grid->order_field('order_name')
+                ->label('Series');
 
         $grid->order_callback_field('name')
                 ->label('Key name');
@@ -169,9 +188,6 @@ class Office_Controller extends Controller
         $grid->order_field('author')
                 ->label('Author')
                 ->callback('callback::user_field');
-
-        $grid->order_field('borrowed_to')
-                ->label('Borrowed to');
 
         $grid->order_callback_field('borrow_note')
                 ->label('Note');
@@ -227,6 +243,86 @@ class Office_Controller extends Controller
     }
 
     /**
+     * Makes new key order
+     * 
+     * @author Jakub Juracka
+     */
+    public function add_key_order()
+    {
+        // access rights
+        if (!$this->acl_check_new(get_class($this), 'keys'))
+        {
+            Controller::Error(ACCESS);
+        }
+
+        $this->form = new Forge();
+
+        $this->form->group('')
+            ->label(__('Basic'));
+
+        $this->form->input('name')
+            ->label('Order name')
+            ->rules('required');
+
+        $this->form->input('prefix')
+            ->rules('required|length[1,3]');
+
+        $this->form->submit('Add');
+
+        $key_order = new Office_key_order_Model();
+
+        if($this->form->validate())
+        {
+            $form_data = $this->form->as_array();
+
+            $exists_prefix = ORM::factory('office_key_order')->where('prefix', $form_data['prefix'])->find();
+            $exists_name = ORM::factory('office_key_order')->where('name', $form_data['name'])->find();
+
+            // validate address
+            if($exists_name->id)
+            {   
+                $this->form->name->add_error('required', __('Value already exists [ID: %s].', [$exists_name->id]));
+            }
+            // Check name validity
+            else if($exists_prefix->id)
+            {
+                $this->form->prefix->add_error('required', __('Value already exists [%s].', [$exists_prefix->name]));
+            }
+            else
+            {
+                try
+                {
+                    $key_order->transaction_start();
+
+                    $key_order->name = $form_data['name'];
+                    $key_order->prefix = $form_data['prefix'];
+
+                    $key_order->save_throwable();
+                    
+                    $key_order->transaction_commit();
+
+                    status::success('New key was successfully added.');
+                }
+                catch (Exception $ex)
+                {
+                    $key_order->transaction_rollback();
+                    status::error('Error during adding new key.', $ex);
+                }
+
+                $this->redirect('office/show_all_keys');
+            }
+        }
+
+
+        $view = new View('main');
+        $view->title = __('Add new key order');
+        $view->content = new View('form');
+        $view->content->headline = __('Add new key order');
+        $view->content->form = $this->form->html();
+        $view->render(TRUE);
+    }
+
+    /**
      * Adds new key to DB
      * 
      * @author Jakub Juračka
@@ -254,12 +350,20 @@ class Office_Controller extends Controller
                 NULL => '--- ' . __('Without street') . ' ---'
         ) + ORM::factory('street')->select_list('id', 'street');
 
+        $arr_orders = ORM::factory('office_key_order')->orderby('id')->select_list('id', 'name');
+
         $address_point_server_active = Address_points_Controller::is_address_point_server_active();
 
         $this->form = new Forge('office/add_key');
 
         $this->form->group('')
             ->label(__('Basic'));
+
+        $this->form->dropdown('order_id')
+            ->label('Series')
+            ->options($arr_orders)
+            ->rules('required')
+            ->add_button('office', 'add_key_order');
 
         $this->form->input('name')
             ->rules('required');
@@ -350,7 +454,11 @@ class Office_Controller extends Controller
 
             $form_data = $this->form->as_array();
 
-            $exists_key = ORM::factory('office_key')->where('key_number', $form_data['key_number'])->find();
+            $exists_key = ORM::factory('office_key')->where(array
+                (
+                    'key_number' => $form_data['key_number'],
+                    'office_key_order_id'   => $form_data['order_id'],
+                ))->find();
             $exists_name = ORM::factory('office_key')->where('name', $form_data['name'])->find();
 
             $street = $number = NULL;
@@ -409,6 +517,7 @@ class Office_Controller extends Controller
                     }
 
                     $key->user_id = $this->session->get('user_id');
+                    $key->office_key_order_id = $form_data['order_id'];
                     $key->address_point_id = $address_point->id;
                     $key->note = $form_data['comment'];
                     $key->name = $form_data['name'];
@@ -627,9 +736,6 @@ class Office_Controller extends Controller
 				->label('Author')
 				->callback('callback::user_field');
 
-		$borrowings_grid->field('name')
-                ->label('Borrowed to');
-                
         $borrowings_grid->field('note')
 				->label('Comment');
 
@@ -712,10 +818,19 @@ class Office_Controller extends Controller
 
         $address_point_server_active = Address_points_Controller::is_address_point_server_active();
 
+        $arr_orders = ORM::factory('office_key_order')->orderby('id')->select_list('id', 'name');
+
         $this->form = new Forge('office/edit_key/' . $key->id);
 
         $this->form->group('')
             ->label(__('Basic'));
+
+        $this->form->dropdown('order_id')
+            ->label('Series')
+            ->options($arr_orders)
+            ->selected($key->office_key_order_id)
+            ->rules('required')
+            ->add_button('office', 'add_key_order');
 
         $this->form->input('name')
             ->rules('required')
@@ -818,12 +933,14 @@ class Office_Controller extends Controller
             $exists_key = ORM::factory('office_key')->where(array
                 (
                     'key_number' => $form_data['key_number'],
-                    'id !=' => $key->id
+                    'id !=' => $key->id,
+                    'office_key_order_id' => $form_data['order_id'] 
                 ))->find();
             $exists_name = ORM::factory('office_key')->where(array
                 (
                     'name' => $form_data['name'],
-                    'id !=' => $key->id
+                    'id !=' => $key->id,
+                    'office_key_order_id' => $form_data['order_id'] 
                 ))->find();
 
             $street = $number = NULL;
@@ -881,6 +998,7 @@ class Office_Controller extends Controller
                         );
                     }
 
+                    $key->office_key_order_id = $form_data['order_id'];
                     $key->address_point_id = $address_point->id;
                     $key->note = $form_data['comment'];
                     $key->name = $form_data['name'];
@@ -960,12 +1078,6 @@ class Office_Controller extends Controller
             ->disabled('disabled')
             ->value($key->key_number);
             
-        $this->form->input('name')
-            ->label('Name')
-            ->help("The name of person, who is borrowing the key.")
-            ->rules('required')
-            ->value($curr_user->name . ' ' . $curr_user->surname);
-
         $this->form->textarea('comment')
             ->label('Comment');
 
@@ -985,7 +1097,6 @@ class Office_Controller extends Controller
 
                 $key_borrow->key_id = $key->id;
                 $key_borrow->user_id = $curr_user->id;
-                $key_borrow->name = $form_data['name'];
                 $key_borrow->note = $form_data['comment'];
                 $key_borrow->borrow_datetime = date('Y-m-d H:i:s');
 

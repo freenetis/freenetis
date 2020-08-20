@@ -111,7 +111,7 @@ class Address_point_Model extends ORM
 				"SELECT * FROM
 					($select FROM
 						(SELECT DISTINCT ap.id,
-							CONCAT(IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''),
+							CONCAT(IFNULL(ap.name, ''), ' ', IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''),
 							 ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''), ' ', IFNULL(t.zip_code, '')) text
 						FROM address_points ap
 						LEFT JOIN towns t ON t.id = ap.town_id

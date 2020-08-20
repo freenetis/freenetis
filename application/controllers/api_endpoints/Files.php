@@ -158,10 +158,11 @@ class Files_Api
             $fileName = strtotime('now');
         }
 
+        $tmp_file_path = Config::get('files_basepath') . $fileName;
+
         try
         {
             // Decode file and save to temporary folder
-            $tmp_file_path = Config::get('files_basepath') . $fileName;
             $tmp_file = fopen($tmp_file_path, 'wb');
             fwrite($tmp_file, base64_decode($file));
             fclose($tmp_file);
@@ -257,7 +258,8 @@ class Files_Api
         catch(Exception $e)
         {
             $ap->transaction_rollback();
-            return ResponseBuilder::server_error();
+            unlink($tmp_file_path);
+            return ResponseBuilder::server_error($e);
         }
 
         return ResponseBuilder::no_content();

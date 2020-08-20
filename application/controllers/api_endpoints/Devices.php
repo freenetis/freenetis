@@ -505,6 +505,11 @@ class Devices_Api
 
         $res = trim(trim(trim($res), ','));
 
+        if($AP->name && $AP->name !== '')
+        {
+            $res = $AP->name . ' - ' . $res;
+        }
+
         return $res;
     }
 }

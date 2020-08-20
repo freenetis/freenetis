@@ -936,11 +936,11 @@ class Office_Controller extends Controller
                     'id !=' => $key->id,
                     'office_key_order_id' => $form_data['order_id'] 
                 ))->find();
+
             $exists_name = ORM::factory('office_key')->where(array
                 (
                     'name' => $form_data['name'],
                     'id !=' => $key->id,
-                    'office_key_order_id' => $form_data['order_id'] 
                 ))->find();
 
             $street = $number = NULL;

@@ -868,11 +868,11 @@ class Ticket_Model extends ORM
 		return $this->db->query(
 			"SELECT * FROM
 				($select FROM
-					(SELECT DISTINCT tt.id, tt.create_date, CONCAT(IFNULL(t.quarter, ''), ' ',
+					(SELECT DISTINCT tt.id, tt.create_date, CONCAT(IFNULL(ap.name, ''), ' ', IFNULL(t.quarter, ''), ' ',
 							IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
 							' ', IFNULL(t.zip_code, '')) text
 					FROM tickets tt
-					JOIN members m ON m.id = tt.member_id
+					LEFT JOIN members m ON m.id = tt.member_id
 					LEFT JOIN enum_types et ON et.id = tt.type
 					LEFT JOIN address_points ap ON tt.address_point_id = ap.id
 					LEFT JOIN towns t ON t.id = ap.town_id

@@ -980,6 +980,64 @@ class Tickets_Api
     }
 
     /**
+     * Returns required data for FAST adding of new tickets
+     * 
+     * @GET 
+     * @Path(/addFast/)
+     */
+    public function get_fast_add_data()
+    {
+        // Get all ticket types
+        $enum_type_model = new Enum_type_Model();
+        $all_types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+        asort($all_types);
+
+        $member_id = Settings::get('default_member_fast_add');
+        $member = new Member_Model($member_id);
+        $default_type = Settings::get('default_ticket_fast_add');
+
+        $user = new User_Model($member->get_main_user());
+        $phone = '';
+
+        if($user->id)
+        {
+            $contacts = $this->get_contacts($user->id, Contact_Model::TYPE_PHONE);
+
+            if(count($contacts))
+            {
+                $phone = $contacts[0];
+            }
+        }
+
+        return array
+        (
+            'all_states' => self::transform_array(array_map('__', Ticket_Model::get_all_ticket_states())),
+            'all_priorities' => self::transform_array(array_map('__', Ticket_Model::get_all_ticket_priorities())),
+            'all_types' => self::transform_array($all_types),
+            'type' => $default_type,
+            'member' => array
+            (
+                'id' => $member->id,
+                'name' => $member->name,
+                'address_point_id' => $member->address_point_id,
+                'address_point' => Devices_Api::get_address_point_string($member->address_point),
+                'phone' => $phone
+            )
+        );
+    }
+
+    /**
+     * Ticket fast adding
+     * 
+     * @POST
+     * @Path(/fastAdd/)
+     */
+    public function fast_add($data)
+    {
+
+    }
+
+    /**
      * Adds new ticket
      * 
      * @POST 
@@ -1003,6 +1061,7 @@ class Tickets_Api
         $doUntil = isset($data['doUntil']) ? $data['doUntil'] : NULL;
         $doneDate = isset($data['done']) ? $data['done'] : NULL;
         $username = isset($data['username']) ? $data['username'] : NULL;
+        $fastAdd = isset($data['fastAdd']) ? true : false;
 
         $api_acc_model = new Api_account_Model();
         $api_user = $api_acc_model->find_by_username($username);
@@ -1044,6 +1103,11 @@ class Tickets_Api
         if($default_country->id && $phone_country_code == $default_country->country_code)
         {
             $phone_country_code = '';
+        }
+
+        if($fastAdd && empty($technicians))
+        {
+            $technicians = explode(',', Settings::get('default_techs_fast_add'));
         }
 
         try
@@ -1412,7 +1476,7 @@ class Tickets_Api
         $values = array();
         foreach ($contacts as $p)
         {
-                $values[] = $p->value;
+            $values[] = $p->value;
         }
         return $values;
     }

@@ -1783,6 +1783,7 @@ class Ticket_system_Controller extends Controller
 		$member_id = NULL;
 		$address_point_id = NULL;
 		$default_type = NULL;
+		$default_techs = NULL;
 
 		if($type == self::T_ADDRESS_POINT)
 		{
@@ -1808,6 +1809,7 @@ class Ticket_system_Controller extends Controller
 			$member_model = new Member_Model($member_id);
 			$address_point_id = $member_model->address_point->id;
 			$default_type = Settings::get('default_ticket_fast_add');
+			$default_techs = explode(',', Settings::get('default_techs_fast_add'));
 		}
 
 		// Get members to dropdown
@@ -2041,6 +2043,7 @@ class Ticket_system_Controller extends Controller
 		$this->form->dropdown('assigned_users[]')
 				->label('Users')
 				->options($users)
+				->selected($default_techs)
 				->multiple('multiple')
 				->size(12);
 

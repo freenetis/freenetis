@@ -1878,6 +1878,10 @@ class Settings_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
+
+		/* Get technicians */
+		$user_model = new User_Model();
+		$techs = $user_model->select_list_to_ticket();
 		
 		$ticket_model = new Ticket_Model();
 
@@ -1948,6 +1952,13 @@ class Settings_Controller extends Controller
 				->label('Default member for fast add')
 				->options($members)
 				->selected(Settings::get('default_member_fast_add'));
+
+		$this->form->dropdown('default_techs_fast_add[]')
+				->label('Default technicians for fast add')
+				->options($techs)
+				->selected(explode(',', Settings::get('default_techs_fast_add')))
+				->multiple('multiple')
+				->size(5);
 				
 		$this->form->group('Tickets watching');
 
@@ -2000,6 +2011,11 @@ class Settings_Controller extends Controller
 				Settings::set('default_ticket_device', $form_data['default_device']);
 				Settings::set('default_ticket_fast_add', $form_data['default_fast_add']);
 				Settings::set('default_member_fast_add', $form_data['default_member_fast_add']);
+
+				// Default techs for fast add
+				$fast_add_default_techs = is_array($form_data['default_techs_fast_add']) ? implode(',', $form_data['default_techs_fast_add']) : '';
+
+				Settings::set('default_techs_fast_add', $fast_add_default_techs);
 
 				// Set notifications
 				$tech_notif = isset($form_data['tech_notifications']) ? $form_data['tech_notifications'] : FALSE;

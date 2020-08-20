@@ -89,11 +89,13 @@ class Office_Api
             'id' => $key->id,
             'name' => $key->name,
             'number' => $key->office_key_order->prefix . $key->key_number,
+            'order' => $key->office_key_order->name,
+            'prefix' => $key->office_key_order->prefix,
             'availability' => $key->is_borrowed() ? 0 : 1,
             'comment' => $key->note,
-            'order' => $key->office_key_order->name,
             'order_id' => $key->office_key_order_id,
             'address' => Devices_Api::get_address_point_string($key->address_point),
+            'address_point_id' => $key->address_point_id,
             'gps' => Devices_Api::get_address_point_gps($key->address_point),
             'author' => $key->user->name . ' ' . $key->user->surname, 
             'borrowings' => $borrowings
@@ -283,6 +285,7 @@ class Office_Api
         $order_id = filter_input(INPUT_GET, 'order_id');
         $key_number = filter_input(INPUT_GET, 'key_number');
         $name = filter_input(INPUT_GET, 'name');
+        $key_id = filter_input(INPUT_GET, 'key_id');
 
         $order = new Office_key_order_Model($order_id);
         if(!$order->id)
@@ -290,10 +293,18 @@ class Office_Api
             return ResponseBuilder::not_found('Invalid order id.');
         }
 
+        $key = new Office_key_Model($key_id);
+
+        if($key->id && intval($key->key_number) == intval($key_number))
+        {
+            return [1];
+        }
+
         $exists = ORM::factory('office_key')->where(array
             (
                 'office_key_order_id' => $order_id,
-                'key_number' => $key_number   
+                'key_number' => $key_number,
+                'id !=' => $key->id   
             ))
             ->find();
 
@@ -305,6 +316,7 @@ class Office_Api
         $exists = ORM::factory('office_key')->where(array
             (
                 'name' => $name,
+                'id !=' => $key->id
             ))
             ->find();
 
@@ -484,6 +496,97 @@ class Office_Api
             $key->key_number = $number;
             $key->note = $comment;
             $key->office_key_borrowing_id = NULL;
+
+            $key->save_throwable();
+
+            $key->transaction_commit();
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e);
+            $key->transaction_rollback();
+        }
+
+        return ResponseBuilder::ok();
+    }
+
+    /**
+     * Function for editing key
+     * 
+     * @POST
+     * @Path(/keys/edit)
+     */
+    public function edit_key($data)
+    {
+        $id = isset($data['id']) ? $data['id'] : NULL;
+        $order_id = isset($data['order_id']) ? $data['order_id'] : NULL;
+        $number = isset($data['number']) ? $data['number'] : NULL;
+        $name = isset($data['name']) ? $data['name'] : NULL;
+        $comment = isset($data['comment']) ? $data['comment'] : NULL;
+        $address_point_id = isset($data['address_point_id']) ? $data['address_point_id'] : NULL;
+        $username = isset($data['username']) ? $data['username'] : NULL;
+
+        $order = new Office_key_order_Model($order_id);
+        $ap = new Address_point_Model($address_point_id);
+        $key = new Office_key_Model($id);
+
+        $api_acc_model = new Api_account_Model();
+        $api_user = $api_acc_model->find_by_username($username);
+
+        if(!$key->id)
+        {
+            return ResponseBuilder::not_found('Invalid key id.');
+        }
+
+        if(!$api_user->id || !$api_user->user || !$api_user->user->id)
+        {
+            return ResponseBuilder::bad_request('Invalid user.');
+        }
+
+        if(!$order->id)
+        {
+            return ResponseBuilder::not_found('Invalid order.');
+        }
+
+        if(!$ap->id)
+        {
+            return ResponseBuilder::not_found('Invalid address point.');
+        }
+
+        $exists_number = ORM::factory('office_key')->where(array
+        (
+            'office_key_order_id' => $order_id,
+            'key_number' => $number,
+            'id !=' => $key->id 
+        ))
+        ->find();
+
+        if($exists_number->id)
+        {
+            return ResponseBuilder::bad_request('Key number already exists.');
+        }
+
+        $exists_name = ORM::factory('office_key')->where(array
+        (
+            'name' => $name,
+            'id !=' => $key->id,
+        ))
+        ->find();
+
+        if($exists_name->id)
+        {
+            return ResponseBuilder::bad_request(__("Key with given name already exists [id: %s].", [$exists_name->id]));
+        }
+
+        try
+        {
+            $key->transaction_start();
+
+            $key->office_key_order_id = $order->id;
+            $key->name = $name;
+            $key->address_point_id = $ap->id;
+            $key->key_number = $number;
+            $key->note = $comment;
 
             $key->save_throwable();
 

@@ -852,6 +852,7 @@ $lang = array
 	'default member for fast add' => 'Výchozí člen pro rychlé přídání',
 	'default page' => 'Výchozí stránka',
 	'default values for adding ticket' => 'Výchozí hodnoty pro přidávání tiketů',
+	'default technicians for fast add' => 'Výchozí technici pro rychlé přidání tiketu',
 	'default ticket for address point' => 'Výchozí tiket pro adresní bod',
 	'default ticket for device' => 'Výchozí tiket pro zařízení',
 	'default ticket for fast add' => 'Výchozí tiket pro rychlé přídání',

@@ -167,7 +167,7 @@ class Monitoring_Api
     /**
      * 
      */
-    private function seconds_to_time($t)
+    public static function seconds_to_time($t)
     {
         $sec_in_min = 60;
         $sec_in_hour = $sec_in_min * 60;

@@ -126,7 +126,7 @@ class Address_point_Model extends ORM
 	 * Check if address point exists
 	 * 
 	 * Exists		return it with correct ID
-	 * Not exists	create it and set with given values (without GPS) and
+	 * Not exists	if $add == TRUE, then create it and set with given values (without GPS) and
 	 *				return it with zero ID
 	 * 
 	 * @author Michal Kliment
@@ -136,12 +136,13 @@ class Address_point_Model extends ORM
 	 * @param integer $street_number
 	 * @param float $gpsx
 	 * @param float $gpsy
+	 * @param bool $add - If false, returns empty object withou adding new record
 	 * @return Address_point_Model
 	 */
 	public function get_address_point(
 			$country_id = NULL, $town_id = NULL,
 			$street_id = NULL, $street_number = NULL,
-			$gpsx = NULL, $gpsy = NULL)
+			$gpsx = NULL, $gpsy = NULL, $add = TRUE)
 	{
 		$where = "WHERE ";
 		// country
@@ -201,15 +202,19 @@ class Address_point_Model extends ORM
 		{
 			return new Address_point_Model($result->current()->id);
 		}
-		
+
 		/* @var $ap Address_point_Model */
 		$ap = new Address_point_Model();
-		$ap->country_id = $country_id;
-		$ap->town_id = $town_id;
-		$ap->street_id = $street_id;
-		$ap->street_number = $street_number;
+		
+		if($add)
+		{
+			$ap->country_id = $country_id;
+			$ap->town_id = $town_id;
+			$ap->street_id = $street_id;
+			$ap->street_number = $street_number;
 
-		$ap->save_throwable();
+			$ap->save_throwable();
+		}
 		
 		return $ap;
 	}

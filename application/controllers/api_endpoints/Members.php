@@ -76,6 +76,48 @@ class Members_Api
         
         return $result;
     }
+
+    /**
+     * Browse members
+     * 
+     * @GET
+     * @Path(/browse)
+     */
+    public function browse()
+    {
+        $ap_id = filter_input(INPUT_GET, 'address_point_id');
+
+        $ap = new Address_point_Model($ap_id);
+        $member_model = new Member_Model();
+        $e = new Enum_type_Model();
+
+        $filter_sql = '';
+
+        if($ap->id)
+        {
+            $filter_sql .= " AND (m.address_point_id = $ap->id OR mdom.address_point_id = $ap->id)"; 
+        }
+
+        $filter_sql = ltrim(trim($filter_sql), 'AND');
+
+        $data = $member_model->get_all_members(0,200,'id', 'asc', $filter_sql);
+
+        $result = [];
+
+        foreach($data as $row)
+        {
+            $e = new Enum_type_Model($row->type);
+
+            $result[] = array
+            (
+                'id' => $row->id,
+                'name' => $row->name,
+                'type' => __($e->value)
+            );
+        }
+
+        return $result;
+    }
     
     
     /**

@@ -951,7 +951,7 @@ class Controller extends Controller_Core
 		{
 			$menu->addGroup('office', __('Office'));
 
-			if($this->acl_check_view(get_class($this), 'keys'))
+			if($this->acl_check_view("Office_Controller", 'keys'))
 			{
 				$menu->addItem(
 					'office/show_all_keys', __('Keys'), 'office');

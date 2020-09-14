@@ -36,6 +36,7 @@ class Devices_Api
 
         $offset = filter_input(INPUT_GET, 'offset');
         $limit = filter_input(INPUT_GET, 'limit');
+        $address_point_id = filter_input(INPUT_GET, 'address_point_id');
         $member_id = filter_input(INPUT_GET, 'member_id');
         $member = filter_input(INPUT_GET, 'member');
         $name = filter_input(INPUT_GET, 'name');
@@ -45,6 +46,7 @@ class Devices_Api
         
         try{
             $memberModel = new Member_Model($member_id);
+            $ap = new Address_point_Model($address_point_id);
         
             // Get by member
             if($memberModel->id)
@@ -91,6 +93,11 @@ class Devices_Api
                     $params['filter_sql'] .= " AND town LIKE '$town'";
                 }
 
+                if($ap->id)
+                {
+                    $params['filter_sql'] .= " AND address_point_id = $ap->id";
+                }
+
                 // Get data
                 $data = $device_model->get_all_devices($params);
             }
@@ -107,7 +114,7 @@ class Devices_Api
                 (
                     'id' => $row->id,
                     'name' => $row->name,
-                    'ip_address' => !empty($ip_address) ? $row->ip_address : $ip,
+                    'ip_address' => !empty($ip_address) ? $row->ip_address : ($ip ? $ip : ''),
                     'address' => self::get_address_point_string($device->address_point),
                     'gps'     => self::get_address_point_gps($device->address_point),
                     'address_point_id' => $device->address_point_id,
@@ -167,6 +174,317 @@ class Devices_Api
             return ResponseBuilder::server_error($e);
         }
         
+        return $result;
+    }
+
+    /**
+     * Return devices with gps coordinates to the map
+     * 
+     * @GET
+     * @Path(/map)
+     */
+    public function getMapDevices()
+    {
+        $types = filter_input(INPUT_GET, 'types');
+        $types = explode(',', trim($types, ','));
+
+        $deviceModel = new Device_Model();
+        $enum_model = new Enum_type_Model();
+        $monitor_model = new Monitor_host_Model();
+
+        $data = $deviceModel->get_by_types($types);
+
+        $result = [];
+
+        $last_gps = self::get_address_point_gps(new Address_point_Model());
+
+        $last_arr = [];
+
+        foreach($data as $device)
+        {
+            $d = new Device_Model($device->id);
+            $gps = self::get_address_point_gps($d->address_point);
+            $monitor = $monitor_model->where('device_id', $d->id)->find();
+
+            $status = __('Unknown');
+            $downtime = '';
+
+            // get status
+            if($monitor->id)
+            {
+                $status = __($monitor_model->get_label($monitor->state));
+                if($monitor->state == Monitor_host_Model::STATE_DOWN)
+                {
+                    $downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+                }
+            }
+
+            if(self::compare_gps($gps, $last_gps))
+            {
+                $last_arr[] = array
+                (
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'type_id' => $d->type,
+                    'type' => ucfirst($enum_model->get_value($d->type)),
+                    'status' => ucfirst($status),
+                    'downtime' => $downtime,
+                    'address_point_id' => $d->address_point_id,
+                    'address' => self::get_address_point_string($d->address_point),
+                );
+                continue;
+            }
+
+            if(count($last_arr))
+            {
+                $result[] = array
+                (
+                    'gps' => $last_gps,
+                    'data' => $last_arr
+                );
+            }
+
+            $last_arr = [
+                array
+                (
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'type_id' => $d->type,
+                    'type' => ucfirst($enum_model->get_value($d->type)),
+                    'status' => ucfirst($status),
+                    'downtime' => $downtime,
+                    'address_point_id' => $d->address_point_id,
+                    'address' => self::get_address_point_string($d->address_point),
+                )
+            ];
+
+            $last_gps = $gps;
+        }
+
+        if(count($last_arr))
+        {
+            $result[] = array
+            (
+                'gps' => $last_gps,
+                'data' => $last_arr
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Return offline devices with gps coordinates to the map
+     * 
+     * @GET
+     * @Path(/map/offline)
+     */
+    public function getMapOfflineDevices()
+    {
+        $ids = filter_input(INPUT_GET, 'ids');
+        $ids = explode(',', trim($ids, ','));
+
+        $enum_model = new Enum_type_Model();
+        $monitor_model = new Monitor_host_Model();
+
+        $order_by = 'gps ';
+        $filter_sql = 'state = ' . Monitor_host_Model::STATE_DOWN;
+
+        if(!empty($ids))
+        {
+            $filter_sql .= " AND mh.device_id IN ('" . implode("','", $ids) . "')";
+        }
+
+        $data = $monitor_model->get_all_monitored_hosts($order_by, $filter_sql);
+
+        $result = [];
+
+        $last_gps = self::get_address_point_gps(new Address_point_Model());
+
+        $last_arr = [];
+
+        foreach($data as $device)
+        {
+            $d = new Device_Model($device->device_id);
+            $gps = self::get_address_point_gps($d->address_point);
+
+            $status = __('Offline');
+
+            if(self::compare_gps($gps, $last_gps))
+            {
+                $last_arr[] = array
+                (
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'type_id' => $d->type,
+                    'type' => ucfirst($enum_model->get_value($d->type)),
+                    'status' => ucfirst($status),
+                    'downtime' => Monitoring_Api::seconds_to_time(strtotime($device->last_attempt_date) - strtotime($device->state_changed_date)),
+                    'address_point_id' => $d->address_point_id,
+                    'address' => self::get_address_point_string($d->address_point),
+                );
+                continue;
+            }
+
+            if(count($last_arr))
+            {
+                $result[] = array
+                (
+                    'gps' => $last_gps,
+                    'data' => $last_arr
+                );
+            }
+
+            $last_arr = [
+                array
+                (
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'type_id' => $d->type,
+                    'type' => ucfirst($enum_model->get_value($d->type)),
+                    'status' => ucfirst($status),
+                    'downtime' => Monitoring_Api::seconds_to_time(strtotime($device->last_attempt_date) - strtotime($device->state_changed_date)),
+                    'address_point_id' => $d->address_point_id,
+                    'address' => self::get_address_point_string($d->address_point),
+                )
+            ];
+
+            $last_gps = $gps;
+        }
+
+        if(count($last_arr))
+        {
+            $result[] = array
+            (
+                'gps' => $last_gps,
+                'data' => $last_arr
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Return link of device from main router to the given device
+     * 
+     * @GET
+     * @Path(/map/link/{id:\d+})
+     */
+    public function getDeviceLink($id)
+    {
+        $device = new Device_Model($id);
+        $enum_model = new Enum_type_Model();
+        $monitor_model = new Monitor_host_Model();
+
+        if(!$device->id)
+        {
+            return ResponseBuilder::not_found('Device not found.');
+        }
+
+        // Get path to the endpoint
+        $endpoint_id = 19730;
+
+        $ids = $device->get_path($endpoint_id);
+
+        $filter_sql = '';
+
+        if(!empty($ids))
+        {
+            $filter_sql = " id IN ('" . implode("','", $ids) . "')";
+        }
+
+        $params = [
+            'order_by' => 'gps',
+            'filter_sql' => $filter_sql
+        ];
+
+        $data = $device->get_all_devices($params);
+
+        $result = [];
+
+        $last_gps = self::get_address_point_gps(new Address_point_Model());
+
+        $last_arr = [];
+
+        foreach($data as $device)
+        {
+            $d = new Device_Model($device->id);
+            $gps = self::get_address_point_gps($d->address_point);
+            $monitor = $monitor_model->where('device_id', $d->id)->find();
+
+            $status = __('Unknown');
+            $downtime = '';
+
+            // get status
+            if($monitor->id)
+            {
+                $status = __($monitor_model->get_label($monitor->state));
+                if($monitor->state == Monitor_host_Model::STATE_DOWN)
+                {
+                    $downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+                }
+            }
+
+            $index = array_search($d->id, $ids);
+
+            $connected_to = $index == 0 ? "" : $ids[$index-1];
+            $connected_from = $index == (count($ids) - 1) ? "" : $ids[$index+1];
+
+            if(self::compare_gps($gps, $last_gps))
+            {
+                $last_arr[] = array
+                (
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'type_id' => $d->type,
+                    'type' => ucfirst($enum_model->get_value($d->type)),
+                    'status' => ucfirst($status),
+                    'downtime' => $downtime,
+                    'connected_from_id' => $connected_from,
+                    'connected_to_id' => $connected_to,
+                    'address_point_id' => $d->address_point_id,
+                    'address' => self::get_address_point_string($d->address_point),
+                );
+                continue;
+            }
+
+            if(count($last_arr))
+            {
+                $result[] = array
+                (
+                    'gps' => $last_gps,
+                    'data' => $last_arr
+                );
+            }
+
+            $last_arr = [
+                array
+                (
+                    'id' => $d->id,
+                    'name' => $d->name,
+                    'type_id' => $d->type,
+                    'type' => ucfirst($enum_model->get_value($d->type)),
+                    'status' => ucfirst($status),
+                    'downtime' => $downtime,
+                    'connected_from_id' => $connected_from,
+                    'connected_to_id' => $connected_to,
+                    'address_point_id' => $d->address_point_id,
+                    'address' => self::get_address_point_string($d->address_point),
+                )
+            ];
+
+            $last_gps = $gps;
+        }
+
+        if(count($last_arr))
+        {
+            $result[] = array
+            (
+                'gps' => $last_gps,
+                'data' => $last_arr
+            );
+        }
+
         return $result;
     }
     
@@ -463,13 +781,13 @@ class Devices_Api
     }
     
     /**
-     * 
+     * @param Address_point_Model $AP
      */
     public static function get_address_point_gps($AP)
     {
         if(!$AP->id)
         {
-            return array('gpsx' => '', 'gpsy' => '');
+            return (object)array('gpsx' => '', 'gpsy' => '');
         }
 
         $gps = $AP->get_gps_coordinates();
@@ -479,7 +797,20 @@ class Devices_Api
             return $gps;
         }
         
-        return array('gpsx' => '', 'gpsy' => '');
+        return (object)array('gpsx' => '', 'gpsy' => '');
+    }
+
+    /**
+     * Compares two GPS
+     * 
+     * @param object $gps1
+     * @param object $gps2
+     * 
+     * @return bool - TRUE IF ARE SAME, ELSE FALSE
+     */
+    public static function compare_gps($gps1, $gps2)
+    {
+        return $gps1->gpsx == $gps2->gpsx && $gps1->gpsy == $gps2->gpsy; 
     }
 
     /**

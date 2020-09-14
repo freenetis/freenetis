@@ -54,6 +54,7 @@ class Tickets_Api
         $limit = filter_input(INPUT_GET, 'limit');
         $device_id = filter_input(INPUT_GET, 'device_id');
         $member_id = filter_input(INPUT_GET, 'member_id');
+        $ap_id = filter_input(INPUT_GET, 'address_point_id');
         $username = filter_input(INPUT_GET, 'api_user');
         $state = filter_input(INPUT_GET, 'state');
         $from = filter_input(INPUT_GET, 'from_timestamp');
@@ -65,6 +66,7 @@ class Tickets_Api
         $api_acc_model = new Api_account_Model();
         $device = new Device_Model($device_id);
         $member = new Member_Model($member_id);
+        $address_point = new Address_point_Model($ap_id);
         $state = $ticket_model->is_valid_state($state) ? $state : NULL;
         $order = in_array($order, self::$valid_order) ? $order : 'create_date';
 
@@ -101,6 +103,10 @@ class Tickets_Api
         if($member->id)
         {
             $filter_sql .= " AND t.address_point_id = $member->address_point_id "; 
+        }
+        if($address_point->id)
+        {
+            $filter_sql .= " AND t.address_point_id = $address_point->id "; 
         }
         if($api_user)
         {

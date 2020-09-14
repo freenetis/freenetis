@@ -413,6 +413,7 @@ class Member_Model extends ORM
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
 					LEFT JOIN users ua ON ua.id = m.added_by_user_id
+					LEFT JOIN members_domiciles mdom ON m.id = mdom.member_id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id

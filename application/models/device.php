@@ -134,11 +134,11 @@ class Device_Model extends ORM
 			(
 				SELECT d.id, d.id AS device_id, d.type,
 					IFNULL(f.translated_term, e.value) AS type_name,
-					d.name, d.name AS device_name, u.id AS user_id,
+					d.name, d.address_point_id, d.name AS device_name, u.id AS user_id,
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
 					d.login, d.password, d.price, d.trade_name, d.payment_rate,
 					d.buy_date, m.name AS member_name, s.street, t.town, t.quarter,
-					ap.street_number, d.comment, mon.state $select_cloud_iface 
+					ap.street_number, ap.gps, d.comment, mon.state $select_cloud_iface 
 				FROM devices d
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id
@@ -764,6 +764,146 @@ class Device_Model extends ORM
 			ORDER BY name
 		", array(Config::get('lang')));
 	}
+
+
+	/**
+	 * Returns all connected devices
+	 * 
+	 * @param int $device_id
+	 * 
+	 * @return 
+	 */
+	public function get_connected_devices($device_id = NULL, $ignore_link_ids = [])
+	{
+		if(!$device_id && $this->id)
+		{
+			$device_id = $this->id;
+		}
+
+		if(!$device_id)
+		{
+			return null;
+		}
+
+		$not_in = '';
+
+		if(!empty($ignore_link_ids))
+		{
+			$not_in = "AND link_id NOT IN ('" . implode("','", $ignore_link_ids) . "')";
+		}
+
+		$links = $this->db->query("
+			SELECT DISTINCT link_id as id
+			FROM ifaces
+			WHERE device_id = ? AND link_id IS NOT NULL $not_in  
+		", array($device_id));
+
+		$link_ids = [];
+
+		foreach($links as $l)
+		{
+			$link_ids[] = $l->id;
+		}
+
+		return $this->db->query('
+			SELECT DISTINCT d.*
+			FROM devices d
+			JOIN ifaces i ON i.device_id = d.id
+			WHERE d.id != ? AND i.link_id IN ("' . implode('","', $link_ids) . '")
+		', array($device_id));
+	}
+
+
+	/**
+	 * Returns shortest path to the given device if exists
+	 * 
+	 * @param int $end_device_id
+	 * @param int $start_device_id
+	 * 
+	 * @return array|null
+	 */
+	public function get_path($end_device_id, $start_device_id = NULL)
+	{
+		$iface_model = new Iface_Model();
+
+		if(!$start_device_id && $this->id)
+		{
+			$start_device_id = $this->id;
+		}
+
+		if(!$start_device_id)
+		{
+			return null;
+		}
+
+		$devices = $this->get_connected_devices($start_device_id);
+
+		$link_ids = ORM::factory('iface')->where('device_id', $start_device_id)->select_list('id', 'link_id');
+		$link_ids = array_unique(array_values($link_ids));
+
+		// Holds info about device (id = key) and his path (value = array of device_ids)
+		$paths = [];
+
+		// Init paths and costs
+		foreach($devices as $d)
+		{
+			$paths[$d->id] = array(strval($start_device_id), $d->id);
+
+			if($d->id == $end_device_id)
+			{
+				return $paths[$d->id];
+			}
+		}
+
+		$new_devices = [1];
+		$used = [];
+
+		while(count($new_devices))
+		{
+			$new_devices = [];
+			$new_paths = [];
+
+			foreach(array_keys($paths) as $d_id)
+			{	
+				if(in_array($d_id, $used))
+				{
+					continue;
+				}
+
+				$used[] = $d_id;
+
+				$new = $this->get_connected_devices($d_id, $link_ids);
+
+				$new_link_ids = ORM::factory('iface')->where('device_id', $d_id)->select_list('id', 'link_id');
+				$link_ids = array_unique($link_ids + array_values($new_link_ids));
+
+				// Add paths and costs
+				foreach($new as $dev)
+				{
+					if($dev->id == $end_device_id)
+					{
+						$new_paths[$d_id] = $paths[$d_id];
+						$new_paths[$d_id][] = $dev->id;
+
+						return $new_paths[$d_id];
+					}
+
+					if(array_key_exists($dev->id, $paths))
+					{
+						continue;
+					}
+
+					$new_paths[$dev->id] = $paths[$d_id];
+					$new_paths[$dev->id][] = $dev->id;
+					$new_devices[] = $dev->id;
+				}
+			}
+
+			$paths += $new_paths;
+		}
+
+		return null;
+	}
 	
 	/**
 	 * Returns all devices with service flag in given subnets
@@ -1382,5 +1522,24 @@ class Device_Model extends ORM
 		{
 			return FALSE;
 		}
+	}
+
+	/**
+	 * Gets all devices of given types
+	 * 
+	 * @author Jakub Juračka
+	 * @param array $type_ids
+	 */
+	public function get_by_types($type_ids)
+	{
+		array_map('intval', $type_ids);
+
+		return $this->db->query("
+			SELECT d.*
+			FROM devices d
+			LEFT JOIN address_points ap ON ap.id = d.address_point_id
+			WHERE type IN ('" . implode("','", $type_ids) . "')
+			ORDER BY ap.gps
+		");
 	}
 }

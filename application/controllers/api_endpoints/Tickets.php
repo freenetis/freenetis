@@ -811,7 +811,7 @@ class Tickets_Api
                     $ticket->done_date = NULL;
                     $ticket->upper_limit_date = $upper_limit_date;
                 }
-                else if ($state == Ticket_Model::STATE_PLANNED)
+                else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
                 {
                     $ticket->planned_date = $planned_date;
                     $ticket->done_date = NULL;
@@ -1095,7 +1095,7 @@ class Tickets_Api
             $planned_to = NULL;
             $doneDate = NULL;
         }
-        else if($state == Ticket_Model::STATE_PLANNED)
+        else if($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
         {
             $doneDate = NULL;
         }

@@ -39,6 +39,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			var id = $(this).val();
 			var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
 			var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
+			var STATUS_AGREED = <?= Ticket_Model::STATE_AGREED?>;
 			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
 			var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
 			var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
@@ -119,7 +120,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$(inp).removeClass('required');
 			});
 		}
-		else if(id == STATUS_PLANNED)
+		else if(id == STATUS_PLANNED || id == STATUS_AGREED)
 		{
 			$('.planned_date\\[\\]').show();
 			//Change planned time to current

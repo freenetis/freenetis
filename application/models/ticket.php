@@ -46,8 +46,11 @@ class Ticket_Model extends ORM
 	/** Ticket state: NEW */
 	const STATE_NEW = 1;
 
-	/** Ticket state: ESTIMATED */
+	/** Ticket state: PLANNED */
 	const STATE_PLANNED = 2;
+
+	/** Ticket state: AGREED */
+	const STATE_AGREED = 6;
 
 	/** Ticket state: IN PROGRESS */
 	const STATE_IN_PROGRESS = 3;
@@ -74,6 +77,7 @@ class Ticket_Model extends ORM
 	(
 		self::STATE_NEW => 'New',
 		self::STATE_PLANNED => 'Planned',
+		self::STATE_AGREED => 'Agreed',
 		self::STATE_IN_PROGRESS => 'In progress',
 		self::STATE_DONE => 'Done',
 		self::STATE_FOR_INVOICING => 'For invoicing'

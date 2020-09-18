@@ -1577,7 +1577,8 @@ class Ticket_system_Controller extends Controller
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_IN_PROGRESS)
+				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_IN_PROGRESS || 
+					$state == Ticket_Model::STATE_AGREED)
 				{
 					$ticket->planned_date = $planned_date;
 					$ticket->done_date = NULL;
@@ -2130,7 +2131,7 @@ class Ticket_system_Controller extends Controller
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATE_PLANNED)
+				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
 				{
 					$ticket->planned_date = $planned_date;
 					$ticket->done_date = NULL;
@@ -2700,7 +2701,7 @@ class Ticket_system_Controller extends Controller
 					$ticket->done_date = NULL;
 					$ticket->upper_limit_date = $upper_limit_date;
 				}
-				else if ($state == Ticket_Model::STATE_PLANNED)
+				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
 				{
 					$ticket->planned_date = $planned_date;
 					$ticket->done_date = NULL;

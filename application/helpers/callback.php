@@ -2519,40 +2519,44 @@ class callback
 	 * @param type $item
 	 * @param type $name 
 	 */
-	public static function ticket_state_field ($item, $name)
+	public static function ticket_state_field($item, $name)
 	{
-                $id_state = $item->$name;
-                
-                $ticket_model = new Ticket_Model();
+		$id_state = $item->$name;
+		
+		$ticket_model = new Ticket_Model();
 
-                $state = $ticket_model->get_ticket_state($id_state);
+		$state = $ticket_model->get_ticket_state($id_state);
 
-                switch($id_state)
-                {
-                    case Ticket_Model::STATE_NEW:
-                        echo '<span style="color: #000">' . __($state) . '</span>';
-                        break;
+		switch($id_state)
+		{
+			case Ticket_Model::STATE_NEW:
+				echo '<span style="color: #000">' . __($state) . '</span>';
+				break;
 
-                    case Ticket_Model::STATE_PLANNED:
-                        echo '<span style="color: #005cf0">' . __($state) . '</span>';
-                        break;
+			case Ticket_Model::STATE_PLANNED:
+				echo '<span style="color: #005cf0">' . __($state) . '</span>';
+				break;
 
-                    case Ticket_Model::STATE_IN_PROGRESS:
-                        echo '<span style="color: #f00">' . __($state) . '</span>';
-                        break;
-					
-                    case Ticket_Model::STATE_DONE:
-                        echo '<span style="color: #009c29">' . __($state) . '</span>';
-						break;
+			case Ticket_Model::STATE_AGREED:
+				echo '<span style="color: #7f00ba">' . __($state) . '</span>';
+				break;
 
-					case Ticket_Model::STATE_FOR_INVOICING:
-						echo '<span style="color: #000">' . __($state) . '</span>';
-						break;
+			case Ticket_Model::STATE_IN_PROGRESS:
+				echo '<span style="color: #f00">' . __($state) . '</span>';
+				break;
+			
+			case Ticket_Model::STATE_DONE:
+				echo '<span style="color: #009c29">' . __($state) . '</span>';
+				break;
 
-                    default:
-                        echo($id_state);
-                        break;
-                }
+			case Ticket_Model::STATE_FOR_INVOICING:
+				echo '<span style="color: #000">' . __($state) . '</span>';
+				break;
+
+			default:
+				echo($id_state);
+				break;
+		}
 	}
         
     /**

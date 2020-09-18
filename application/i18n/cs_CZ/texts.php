@@ -274,6 +274,7 @@ $lang = array
 	'after you\'ve done that, you can continue' => 'Poté, co tak učiníte, můžete pokračovat.',
 	'after deduction of fees' => 'po strhnutí příspěvků',
 	'agree' => 'Souhlas',
+	'agreed' => 'Domluveno',
 	'air' => 'vzduch',
 	'algorithm for generation of variable symbols' => 'Algoritmus pro generování variabilních symbolů',
 	'all' => 'Všichni',

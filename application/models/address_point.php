@@ -389,7 +389,7 @@ class Address_point_Model extends ORM
 	public function count_all_items_by_address_point_id($address_point_id)
 	{
 		$result = $this->db->query("
-				SELECT (member_count+device_count+members_domicile_count) AS count FROM
+				SELECT (member_count+device_count+members_domicile_count+ticket_count) AS count FROM
 				(
 						SELECT count(id) AS member_count
 						FROM members m
@@ -404,8 +404,13 @@ class Address_point_Model extends ORM
 						SELECT COUNT(id) AS members_domicile_count
 						FROM members_domiciles
 						WHERE address_point_id = ?
-				) AS c
-		", array($address_point_id, $address_point_id, $address_point_id));
+				) AS c,
+				(
+					SELECT COUNT(id) AS ticket_count
+					FROM tickets
+					WHERE address_point_id = ?
+				) AS d
+		", array($address_point_id, $address_point_id, $address_point_id, $address_point_id));
 
 		return ($result && $result->current()) ? $result->current()->count : 0;
 	}

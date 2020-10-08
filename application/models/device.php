@@ -824,8 +824,6 @@ class Device_Model extends ORM
 	 */
 	public function get_path($end_device_id, $start_device_id = NULL)
 	{
-		$iface_model = new Iface_Model();
-
 		if(!$start_device_id && $this->id)
 		{
 			$start_device_id = $this->id;

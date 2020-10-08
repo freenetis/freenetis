@@ -392,6 +392,10 @@ class Devices_Api
         {
             $filter_sql = " id IN ('" . implode("','", $ids) . "')";
         }
+        else
+        {
+            return ResponseBuilder::not_found('Device link not found.');
+        }
 
         $params = [
             'order_by' => 'gps',
@@ -435,6 +439,7 @@ class Devices_Api
                 $last_arr[] = array
                 (
                     'id' => $d->id,
+                    'order' => $index + 1,
                     'name' => $d->name,
                     'type_id' => $d->type,
                     'type' => ucfirst($enum_model->get_value($d->type)),
@@ -462,6 +467,7 @@ class Devices_Api
                 (
                     'id' => $d->id,
                     'name' => $d->name,
+                    'order' => $index + 1,
                     'type_id' => $d->type,
                     'type' => ucfirst($enum_model->get_value($d->type)),
                     'status' => ucfirst($status),

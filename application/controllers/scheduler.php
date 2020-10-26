@@ -43,7 +43,7 @@ class Scheduler_Controller extends Controller
     /** Activation Minute for Vtiger synchronization - each hour (long action) */
 	const AM_VTIGER_SYNC        = '30';
 	/** Activation HOUR for config autobackup - once per day */
-	const AH_AUTOBACKUP			= '20';
+	const AH_AUTOBACKUP			= '22';
 	/** Activation HOUR for check configs on remote server - once per day AFTER autobackup RUN! */
 	const AH_AUTOBACKUP_CHECK	= '03';
 	
@@ -193,8 +193,8 @@ class Scheduler_Controller extends Controller
 			}
 		}
 
-		// Make config autobackup once per day - Each day at 20:xx
-		if (date('H', $this->t) == self::AH_AUTOBACKUP)
+		// Make config autobackup once per day - Each day at 23:10
+		if (date('H:i', $this->t) == (self::AH_AUTOBACKUP . ':10'))
 		{
 			try
 			{
@@ -207,7 +207,7 @@ class Scheduler_Controller extends Controller
 		}
 
 		// Check config autobackup once per day - Each day at 03:xx
-		if (date('H', $this->t) == self::AH_AUTOBACKUP_CHECK)
+		if (date('H:i', $this->t) == (self::AH_AUTOBACKUP_CHECK . ':10'))
 		{
 			try
 			{
@@ -316,7 +316,7 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jakub Juracka
 	 */
-	private function backup_device_configs()
+	public function backup_device_configs()
 	{
 		// Check if is enabled
 		if(!Settings::get('device_autobackup_enabled'))

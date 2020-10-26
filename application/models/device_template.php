@@ -23,6 +23,7 @@
  * @property string $name
  * @property string $values
  * @property boolean $default
+ * @property int $autobackup_type
  * @property ORM_Iterator $connection_requests
  */
 class Device_template_Model extends ORM
@@ -58,6 +59,20 @@ class Device_template_Model extends ORM
 			LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
 			ORDER BY IFNULL(f.translated_term, e.value)
 		", Config::get('lang'));
+	}
+
+	/**
+	 * Set all template autobackup_type to NULL
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function delete_autobackup_setting()
+	{
+		return $this->db->query("
+			UPDATE device_templates
+			SET autobackup_type = NULL
+			WHERE 1
+		");
 	}
 	
 }

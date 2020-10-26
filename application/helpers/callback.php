@@ -389,6 +389,32 @@ class callback
 		
 		echo '<span style="color: '.$color.'">'.__(''.$state).'</span>';
 	}
+
+	/**
+	 * Callback to draw autobackup state
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function autobackup_type_state($item, $name)
+	{
+		$dev_model = new Device_Model();
+		$state = $dev_model->get_enum_autobackup_state($item->autobackup_state);
+
+		if(!$item->$name)
+		{
+			echo '<span style="color: red">'.__('Inactive').'</span>';
+		}
+		else if($item->autobackup_state == $dev_model::AB_ERROR)
+		{
+			echo '<span style="color: orange">'.__('Inactive'). " - " . __('Error occured') .'</span>';
+		}
+		else
+		{
+			echo '<span style="color: green">'.__('Active').'</span>' . ($item->autobackup_state != $dev_model::AB_OK ? " - $state" : '');
+		}
+	}
 	
 	/**
 	 * Callback for type field

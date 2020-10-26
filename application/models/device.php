@@ -32,6 +32,8 @@
  * @property double $payment_rate
  * @property date $buy_date
  * @property string $comment
+ * @property int $autobackup_type
+ * @property int $autobackup_state
  * @property User_Model $user
  * @property Address_point_Model $address_point
  * @property ORM_Iterator $ifaces
@@ -40,6 +42,11 @@
  */
 class Device_Model extends ORM
 {
+	/** AUTOBACKUP STATES */
+	const AB_REQUESTED = 0;
+	const AB_OK = 1;
+	const AB_ERROR = 2;
+
 	
 	protected $has_many = array
 	(
@@ -60,6 +67,36 @@ class Device_Model extends ORM
 		'device_type' => 'd.type',
 		'member_id'	  => 'users.member_id',
 	);
+
+	private static $enum_autobackup_states = array
+	(
+		self::AB_REQUESTED => 'Requested',
+		self::AB_OK => 'OK',
+		self::AB_ERROR => "Error"
+	);
+
+
+	/**
+	 * Returns enum autobackup state
+	 * 
+	 * @param int $autobackup_state
+	 * 
+	 * @return string|null
+	 */
+	public function get_enum_autobackup_state($autobackup_state = NULL)
+	{
+		if($autobackup_state === NULL && $this)
+		{
+			$autobackup_state = $this->autobackup_state;
+		}
+
+		if($autobackup_state === NULL || !array_key_exists($autobackup_state, self::$enum_autobackup_states))
+		{
+			return NULL;
+		}
+
+		return __(self::$enum_autobackup_states[$autobackup_state]);
+	}
 	
 	/**
 	 * Gets all devices from database. Database query returns member's device parameters (id, name, type),
@@ -132,7 +169,7 @@ class Device_Model extends ORM
 		return $this->db->query("
 			SELECT * FROM
 			(
-				SELECT d.id, d.id AS device_id, d.type,
+				SELECT d.id, d.id AS device_id, d.type, d.autobackup_type, d.autobackup_state,
 					IFNULL(f.translated_term, e.value) AS type_name,
 					d.name, d.address_point_id, d.name AS device_name, u.id AS user_id,
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
@@ -493,6 +530,20 @@ class Device_Model extends ORM
 			JOIN devices d ON i.device_id = d.id
 			WHERE i.device_id <> ?
 		", array($device_id, $device_id))->current();
+	}
+
+	/**
+	 * Set all autobackup_type to NULL
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function delete_all_autobackup_types()
+	{
+		return $this->db->query('
+			UPDATE devices
+			SET autobackup_type = NULL
+			WHERE 1
+		');
 	}
 	
 	/**

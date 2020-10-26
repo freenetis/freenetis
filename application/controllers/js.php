@@ -160,6 +160,8 @@ class Js_Controller extends Controller
 			$this->address_point_streets();
 			$this->address_point_gps();
 		}
+
+		$this->device_autobackup();
 		
 		$subnet = new Subnet_Model();
 		$device = new Device_Model();
@@ -203,6 +205,8 @@ class Js_Controller extends Controller
 			$this->address_point_streets();
 			$this->address_point_gps();
 		}
+
+		$this->device_autobackup();
 	}
 	
 	private function _js_devices_ports_vlans_settings ($device_id = NULL, $vlan_id = NULL)
@@ -673,6 +677,15 @@ class Js_Controller extends Controller
 				View::factory('js/__pieces/address_point_database');
 		
 		$this->views['__pieces_address_point_database']->url = Settings::get('address_point_url');
+	}
+
+	/**
+	 * Adds javascript for device autobackup field
+	 */
+	private function device_autobackup()
+	{
+		$this->views['__pieces_device_autobackup'] =
+				View::factory('js/__pieces/device_autobackup')->render();
 	}
 	
 	/**

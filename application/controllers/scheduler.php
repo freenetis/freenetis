@@ -41,7 +41,11 @@ class Scheduler_Controller extends Controller
 	/** Activation Minute for notification (long action) */
 	const AM_NOTIFICATION		= '10';
     /** Activation Minute for Vtiger synchronization - each hour (long action) */
-    const AM_VTIGER_SYNC        = '30';
+	const AM_VTIGER_SYNC        = '30';
+	/** Activation HOUR for config autobackup - once per day */
+	const AH_AUTOBACKUP			= '20';
+	/** Activation HOUR for check configs on remote server - once per day AFTER autobackup RUN! */
+	const AH_AUTOBACKUP_CHECK	= '03';
 	
 	/**
 	 * Log scheduler error
@@ -188,6 +192,32 @@ class Scheduler_Controller extends Controller
 				self::log_error('update_applicant_connection_test', $e);
 			}
 		}
+
+		// Make config autobackup once per day - Each day at 20:xx
+		if (date('H', $this->t) == self::AH_AUTOBACKUP)
+		{
+			try
+			{
+				$this->backup_device_configs();
+			}
+			catch (Exception $e)
+			{
+				self::log_error('update_config_backup', $e);
+			}
+		}
+
+		// Check config autobackup once per day - Each day at 03:xx
+		if (date('H', $this->t) == self::AH_AUTOBACKUP_CHECK)
+		{
+			try
+			{
+				$this->check_device_backup_configs();
+			}
+			catch (Exception $e)
+			{
+				self::log_error('check_device_remote_config_backup', $e);
+			}
+		}
 		
 		// send emails
 
@@ -279,6 +309,73 @@ class Scheduler_Controller extends Controller
 		
 		// set state of module (last activation time)
 		Settings::set('cron_state', date('Y-m-d H:i:s'));
+	}
+
+	/**
+	 * Autobackup device configs
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function backup_device_configs()
+	{
+		// Check if is enabled
+		if(!Settings::get('device_autobackup_enabled'))
+		{
+			return;
+		}
+
+		$autobackup = new Device_autobackup();
+
+		if(!$autobackup->is_connected())
+		{
+			throw new Exception('Autobackup server is not reachable.');
+		}
+
+		$autobackup->update_all();
+	}
+
+	/**
+	 * Autobackup device configs CHECK
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function check_device_backup_configs()
+	{
+		// Check if is enabled
+		if(!Settings::get('device_autobackup_enabled'))
+		{
+			return;
+		}
+
+		$autobackup = new Device_autobackup();
+
+		if(!$autobackup->is_connected())
+		{
+			throw new Exception('Autobackup server is not reachable.');
+		}
+
+		$devices = ORM::factory('device')->where(array
+			(
+				'autobackup_type IS NOT' => NULL,
+			))->select_list();
+
+		foreach($devices as $id => $name)
+		{
+			$d = new Device_Model($id);
+
+			try
+			{
+				$autobackup->is_updated($d->id);
+
+				$d->autobackup_state = Device_Model::AB_OK;
+				$d->save_throwable();
+			}
+			catch(Exception $e)
+			{
+				$d->autobackup_state = Device_Model::AB_ERROR;
+				$d->save_throwable();
+			}
+		}
 	}
 	
 	/**

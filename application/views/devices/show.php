@@ -156,6 +156,17 @@ echo implode(' | ', $links)
 		</td>
 	</tr>
 	<?php endif;?>
+	<?php if(Settings::get('device_autobackup_enabled')) : ?>
+	<tr>
+		<th>
+			<?= __('Config backup') ?>
+		</th>
+		<td>
+			<?= !$enabled_autobackup ? Callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/get_config_backup/' . $device->id, __('Get current config'), array()) 
+			: Callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/show_config_backup/' . $device->id, __('Show'), array('class' => 'popup_link')) . '</label>' ?>
+		</td>
+	</tr>
+	<?php endif ?>
 </table>
 
 <?php if (!empty($gps)): ?>

@@ -1569,13 +1569,74 @@ class Settings_Controller extends Controller
 				->style('width: 400px');
 		}
 
+		// Config autobackup
+		$autobackup = new Device_autobackup();
+
+		if(!$autobackup->is_connected())
+		{
+			status::error('Cannot connect to autobackup server.');
+			Settings::set('device_autobackup_enabled', 0);
+		}
+
+		$this->form->group('Devices autobackup');
+
+		$this->form->checkbox('device_autobackup_enabled')
+			->label('Enable device autobackup')
+			->checked(Settings::get('device_autobackup_enabled'));
+
+		$this->form->input('device_autobackup_address')
+			->label('Server address')
+			->value(Settings::get('device_autobackup_address'));
+
+		$this->form->input('device_autobackup_username')
+			->label('Username')
+			->value(Settings::get('device_autobackup_username'));
+
+		$this->form->input('device_autobackup_password')
+			->label('Password')
+			->value(Settings::get('device_autobackup_password'));
+
+		if(Settings::get('device_autobackup_enabled'))
+		{
+			try
+			{
+				// All device templates
+				$arr_device_templates = array
+				(
+					NULL => '----- '.__('Select template').' -----'
+				) + ORM::factory('device_template')->select_list();
+
+				// Set autobackup types
+				$autobackup_types = $autobackup->get_types();
+
+				foreach($autobackup_types as $t)
+				{
+					$this->form->dropdown('type_' . $t->type . '[]')
+						->label(__('Type') . " $t->type")
+						->options($arr_device_templates)
+						->multiple('multiple')
+						->selected(ORM::factory('device_template')->where('autobackup_type', $t->type)->select_list('name', 'id'))
+						->size(10)
+						->help($t->hint);
+				}
+
+				$this->form->checkbox('autobackup_existing')
+						->label('Update settings on existing devices.');
+			}
+			catch(Exception $e)
+			{
+				status::error("Cannot get server data.", $e);
+			}
+		}
+
 		$this->form->submit('Save');
 
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
 			$issaved = true;
-			
+			$saved_templates = [];
+
 			foreach ($form_data as $name => $value)
 			{
 				if ($name == 'address_ranges')
@@ -1595,7 +1656,89 @@ class Settings_Controller extends Controller
 						ORM::factory('subnet')->set_expired_all_subnets();
 					}
 				}
-				
+				else if(substr($name, 0, 5) == 'type_')
+				{
+					if(!is_array($value))
+					{
+						continue;
+					}
+
+					$type = substr($name, 5);
+
+					// Check, if multiple templates doesnt have the same type 
+					foreach($value as $val)
+					{
+						try
+						{
+							$template = new Device_template_Model($val);
+
+							if(!$template->id)
+							{
+								continue;
+							}
+
+							if(!array_key_exists($type, $saved_templates))
+							{
+								$saved_templates[$type] = [];
+							}
+
+							$saved_templates[$type][] = $val;
+
+							$template->autobackup_type = $type;
+							$template->save_throwable();
+						}
+						catch(Exception $e)
+						{
+							status::error('Cannot save system variables.', $e);
+							$issaved = false;
+							break;
+						}
+					}
+					continue;
+				}
+				else if($name == 'autobackup_existing')
+				{
+					if(!$value)
+					{
+						continue;
+					}
+
+					// First, set NULL on all device autobackup
+					$device_model = new Device_Model();
+					$device_model->delete_all_autobackup_types();
+
+					foreach($saved_templates as $type => $templates)
+					{
+						foreach($templates as $id)
+						{
+							$template = new Device_template_Model($id);
+							$devices = ORM::factory('device')->where('trade_name', $template->name)->find_all();
+
+							foreach($devices as $d)
+							{
+								try
+								{
+									$template->transaction_start();
+									$d->autobackup_type = $template->autobackup_type;
+									$d->save_throwable();
+
+									// Save config on remote server
+									$autobackup->add_device($d);
+									$template->transaction_commit();
+								}
+								catch(Exception $e)
+								{
+									$template->transaction_rollback();
+									status::error('Some device settings could not be saved on remote server.', $e);
+									url::redirect('settings/networks');
+								}
+							}
+						}
+					}
+
+					continue;
+				}
+
 				$issaved = $issaved && Settings::set($name, $value);
 			}
 			

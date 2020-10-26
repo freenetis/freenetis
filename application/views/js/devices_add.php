@@ -1282,6 +1282,19 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 			device_template_id: $('#device_template_id').val()
 		}, function (d)
 		{
+			$.getJSON('<?php echo url_lang::base() ?>json/get_device_template_autobackup_type', {
+				device_template_id: $('#device_template_id').val()
+			}, function(d)
+			{
+				var type = d['type'];
+
+				if(type)
+				{
+					$('#autobackup_enabled').attr('checked', true);
+					$('#config_type').val(type);
+				}
+			});
+
 			create_form_from_device_template(d);
 			// change button
 			$this.find('.submit').text('<?php echo __('Save') ?>');

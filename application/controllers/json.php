@@ -1100,6 +1100,29 @@ class Json_Controller extends Controller
 			echo json_encode(array());
 		}
 	}
+
+	/**
+	 * Callback AJAX function to get autobackup type of device template
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_device_template_autobackup_type()
+	{
+		$device_template_id = $this->input->get('device_template_id');
+		$device_template = new Device_template_Model($device_template_id);
+
+		if ($device_template && $device_template->id)
+		{
+			echo json_encode(array
+			(
+				'type' => $device_template->autobackup_type
+			), true);
+		}
+		else
+		{
+			echo json_encode(array());
+		}
+	}
 	
 	/**
 	 * AJAX function for loading device template active links

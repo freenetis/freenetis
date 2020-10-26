@@ -262,6 +262,15 @@ class Curl_HTTP_Client
 		//and finally send curl request
 		$result = curl_exec($this->ch);
 
+		// Get response code
+		$http_code = strval(curl_getinfo($this->ch, CURLINFO_HTTP_CODE));
+
+		// Basic check for invalid responses
+		if(count($http_code) && $http_code[0] !== '2')
+		{	
+			return FALSE;
+		}
+
 		if(curl_errno($this->ch))
 		{
 			if($this->debug)

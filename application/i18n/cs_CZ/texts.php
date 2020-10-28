@@ -2011,6 +2011,7 @@ $lang = array
 	'minutes' => 'minut',
 	'missing data (%s) on the line %d' => 'Chybějící data (%s) na řádku %d.',
 	'missing data in header - balane on start or end of statement period' => 'V hlavičce chybí data - stav účtu na začátku nebo konci období výpisu.',
+	'missing ip address' => 'Chybějící IP adresa.',
 	'missing username or password' => 'Chybějící uživatelské jméno nebo heslo pro přihlášení.',
 	'mobile app' => 'Mobilní aplikace',
 	'mobile app notifications' => 'Upozorňování do mobilní aplikace',

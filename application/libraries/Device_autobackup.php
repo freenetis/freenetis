@@ -185,6 +185,28 @@ class Device_autobackup
     }
 
     /**
+     * Checks if device has required fields filled in
+     * 
+     * @param Device_Model $device
+     * 
+     * @return bool
+     */
+    public function is_device_valid($device = NULL)
+    {
+        if(!$device && $this->device_id)
+        {
+            $device = new Device_Model($this->device_id);
+        }
+
+        if(!$device->id || !$device->autobackup_type)
+        {
+            throw new Exception('Device not found.');
+        }
+
+        return $device->id && $device->get_service_ip_address() && $device->autobackup_type && $device->login && $device->password;
+    }
+
+    /**
      * Add device to the remote config file
      * 
      * @param Device_Model $device
@@ -202,7 +224,7 @@ class Device_autobackup
             throw new Exception('Device not found.');
         }
 
-        if(!$device->id || !$device->get_service_ip_address() || !$device->autobackup_type || !$device->login || !$device->password)
+        if(!$this->is_device_valid($device))
         {
             $device->autobackup_type = NULL;
             $device->autobackup_state = NULL;

@@ -1011,6 +1011,24 @@ class Device_Model extends ORM
 			ORDER BY d.name
 		");
 	}
+
+	/**
+	 * Returns all devices by given template name
+	 * 
+	 * @param string $template_name
+	 * 
+	 * @return type
+	 */
+	public function get_by_template_name($template_name)
+	{
+		$template_name = "$template_name%";
+
+		return $this->db->query("
+			SELECT *
+			FROM devices
+			WHERE trade_name LIKE '$template_name'
+		");
+	}
 	
 	/**
 	 * Returns all dependent subnets

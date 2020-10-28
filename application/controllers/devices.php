@@ -1748,24 +1748,7 @@ class Devices_Controller extends Controller
 							$device->password = $form_data['login_password'];
 						}
 
-						if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
-							$autoconfig_enabled)
-						{
-							if($form_data['autobackup_enabled'])
-							{
-								if($device->login && $device->password)
-								{
-									$device->autobackup_type = $form_data['config_type'];
-									$autoconfig->add_device($device);
-								}
-								else
-								{
-									status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
-								}
-							}
-
-							$device->save_throwable();
-						}
+						$device->save_throwable();
 
 						if (Settings::get('finance_enabled'))
 						{
@@ -2083,6 +2066,40 @@ class Devices_Controller extends Controller
 							// connected from now
 							$device->user->member->applicant_connected_from = date('Y-m-d');
 							$device->user->member->save_throwable();
+						}
+
+						// Autobackup settings
+						if($this->acl_check_new('Devices_Controller', 'password') && $this->acl_check_new('Devices_Controller', 'login') &&
+							$autoconfig_enabled)
+						{
+							if($form_data['autobackup_enabled'])
+							{
+								$device->autobackup_type = $form_data['config_type'];
+								
+								if(!$autoconfig->is_device_valid($device))
+								{
+									if(!$device->login || !$device->password)
+									{
+										status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+									}
+									else if(!$device->get_service_ip_address())
+									{
+										status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+									}
+									else
+									{
+										status::warning(__('Autoconfig backup was not enabled.'));
+									}
+
+									$device->autobackup_type = NULL;
+								}
+								else
+								{
+									$autoconfig->add_device($device);
+								}
+							}
+
+							$device->save_throwable();
 						}
 
 						// expired subnets (#465)
@@ -3105,23 +3122,6 @@ class Devices_Controller extends Controller
 					// must be reloaded some sub object may changed
 					$device->reload();
 
-					if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
-						$autoconfig_enabled)
-					{
-						if($form_data['autobackup_enabled'])
-						{
-							$device->autobackup_type = $form_data['config_type'];
-							$autoconfig->add_device($device);
-						}
-						else
-						{
-							$device->autobackup_type = NULL;
-							$autoconfig->remove_device($device->id);
-						}
-
-						$device->save_throwable();
-					}
-
 					// add address point if there is no such
 					if (!$ap->id)
 					{
@@ -3195,6 +3195,45 @@ class Devices_Controller extends Controller
 							$device->user->member->applicant_connected_from = date('Y-m-d');
 							$device->user->member->save_throwable();
 						}
+					}
+
+					// Autobackup settings
+					if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
+					$autoconfig_enabled)
+					{
+						if($form_data['autobackup_enabled'])
+						{
+							$device->autobackup_type = $form_data['config_type'];
+							
+							if(!$autoconfig->is_device_valid($device))
+							{
+								if(!$device->login || !$device->password)
+								{
+									status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+								}
+								else if(!$device->get_service_ip_address())
+								{
+									status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+								}
+								else
+								{
+									status::warning(__('Autoconfig backup was not enabled.'));
+								}
+
+								$device->autobackup_type = NULL;
+							}
+							else
+							{
+								$autoconfig->add_device($device);
+							}
+						}
+						else
+						{
+							$device->autobackup_type = NULL;
+							$device->autobackup_state = NULL;
+						}
+						
+						$device->save_throwable();
 					}
 
 					// device's payment has been changed

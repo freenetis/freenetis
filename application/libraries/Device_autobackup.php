@@ -50,7 +50,7 @@ class Device_autobackup
      * 
      * @return bool
      */
-    public function is_updated($device_id = NULL)
+    public function is_active($device_id = NULL)
     {
         if(!$device_id && !$this->device_id)
         {
@@ -69,14 +69,38 @@ class Device_autobackup
 
         $target = 'is_active/' . $device_id;
 
-        try
+        $this->client->send_request($target);
+        
+        return TRUE;
+    }
+
+    /**
+     * Checks if remote config for given device is valid
+     * 
+     * @param int $device_id
+     * 
+     * @return bool
+     */
+    public function is_valid($device_id = NULL)
+    {
+        if(!$device_id && !$this->device_id)
         {
-            $this->client->send_request($target);
+            throw new Exception('Device ID is not set.');
         }
-        catch (Exception $e)
+
+        if(!$device_id)
         {
-            return FALSE;
+            $device_id = $this->device_id;
         }
+
+        if(!$this->is_connected())
+        {
+            return NULL;
+        }
+
+        $target = 'is_valid/' . $device_id;
+
+        $this->client->send_request($target);
         
         return TRUE;
     }

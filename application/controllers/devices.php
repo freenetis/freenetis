@@ -52,6 +52,10 @@ class Devices_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Devices_Controller', 'devices'))
 			Controller::error(ACCESS);
+
+		$device_model = new Device_Model();
+
+		$autobackup_types = array_map("__", $device_model->get_autobackup_states());
 		
 		$filter_form = new Filter_form('d');
 		
@@ -65,6 +69,11 @@ class Devices_Controller extends Controller
 		
 		$filter_form->add('trade_name')
 			->callback('json/device_trade_name');
+		
+		$filter_form->add('autobackup_state')
+			->label('Autobackup')
+			->type('select')
+			->values($autobackup_types);
 		
 		$filter_form->add('user_name')
 			->type('combo')
@@ -124,8 +133,7 @@ class Devices_Controller extends Controller
 		// get new selector
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
-		
-		$device_model = new Device_Model;		
+
 		$total_devices = $device_model->count_all_devices($filter_form->as_sql());
 		
 		// limit check
@@ -1033,29 +1041,33 @@ class Devices_Controller extends Controller
 
 		try
 		{
-			// Get logs
+			if($device->autobackup_state == Device_Model::AB_REQUESTED)
+			{
+				// Checks if autobackup is active and working
+				$autobackup->is_valid();
+			}
+
 			try
 			{
+				// Get logs
 				$logs = $autobackup->get_log();
 			}
-			catch(Exception $e)
+			catch (Exception $e)
 			{
 				$logs = NULL;
 			}
-
-			// Last attemp # NOT REQUIRED
 			try
 			{
+				// Last attemp # NOT REQUIRED
 				$last_attemp = $autobackup->get_last_attemp();
 			}
-			catch(Exception $e)
+			catch (Exception $e)
 			{
 				$last_attemp = NULL;
 			}
-
-			// Get all config versions # NOT REQUIRED
 			try
 			{
+				// Get all config versions # NOT REQUIRED
 				$versions = $autobackup->get_all_versions();
 			}
 			catch (Exception $e)
@@ -1063,10 +1075,15 @@ class Devices_Controller extends Controller
 				$versions = [];
 			}
 
-			if(!$logs && !$last_attemp && !count($versions))
+			if(!$logs && !$last_attemp && !$versions)
 			{
 				throw new Exception();
 			}
+				
+			// If everything is OK, then set STATE of device autoconfig to OK
+			$device->autobackup_state = Device_Model::AB_OK;
+			$device->save_throwable();
+
 		}
 		catch (Exception $e)
 		{

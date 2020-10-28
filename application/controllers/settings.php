@@ -1637,6 +1637,13 @@ class Settings_Controller extends Controller
 			$issaved = true;
 			$saved_templates = [];
 
+			if(Settings::get('device_autobackup_enabled') && $form_data['device_autobackup_enabled'])
+			{
+				// Clear templates
+				$device_temp_model = new Device_template_Model();
+				$device_temp_model->clear_all_backup_types();
+			}
+
 			foreach ($form_data as $name => $value)
 			{
 				if ($name == 'address_ranges')

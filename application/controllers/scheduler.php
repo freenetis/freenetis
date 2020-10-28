@@ -339,7 +339,7 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jakub Juracka
 	 */
-	public function check_device_backup_configs()
+	private function check_device_backup_configs()
 	{
 		// Check if is enabled
 		if(!Settings::get('device_autobackup_enabled'))
@@ -365,7 +365,7 @@ class Scheduler_Controller extends Controller
 
 			try
 			{
-				$autobackup->is_updated($d->id);
+				$autobackup->is_active($d->id);
 
 				$d->autobackup_state = Device_Model::AB_OK;
 				$d->save_throwable();

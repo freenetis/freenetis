@@ -52,6 +52,10 @@ class Devices_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Devices_Controller', 'devices'))
 			Controller::error(ACCESS);
+
+		$device_model = new Device_Model();
+
+		$autobackup_types = array_map("__", $device_model->get_autobackup_states());
 		
 		$filter_form = new Filter_form('d');
 		
@@ -65,6 +69,11 @@ class Devices_Controller extends Controller
 		
 		$filter_form->add('trade_name')
 			->callback('json/device_trade_name');
+		
+		$filter_form->add('autobackup_state')
+			->label('Autobackup')
+			->type('select')
+			->values($autobackup_types);
 		
 		$filter_form->add('user_name')
 			->type('combo')
@@ -124,8 +133,7 @@ class Devices_Controller extends Controller
 		// get new selector
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
-		
-		$device_model = new Device_Model;		
+
 		$total_devices = $device_model->count_all_devices($filter_form->as_sql());
 		
 		// limit check
@@ -1033,29 +1041,33 @@ class Devices_Controller extends Controller
 
 		try
 		{
-			// Get logs
+			if($device->autobackup_state == Device_Model::AB_REQUESTED)
+			{
+				// Checks if autobackup is active and working
+				$autobackup->is_valid();
+			}
+
 			try
 			{
+				// Get logs
 				$logs = $autobackup->get_log();
 			}
-			catch(Exception $e)
+			catch (Exception $e)
 			{
 				$logs = NULL;
 			}
-
-			// Last attemp # NOT REQUIRED
 			try
 			{
+				// Last attemp # NOT REQUIRED
 				$last_attemp = $autobackup->get_last_attemp();
 			}
-			catch(Exception $e)
+			catch (Exception $e)
 			{
 				$last_attemp = NULL;
 			}
-
-			// Get all config versions # NOT REQUIRED
 			try
 			{
+				// Get all config versions # NOT REQUIRED
 				$versions = $autobackup->get_all_versions();
 			}
 			catch (Exception $e)
@@ -1063,10 +1075,15 @@ class Devices_Controller extends Controller
 				$versions = [];
 			}
 
-			if(!$logs && !$last_attemp && !count($versions))
+			if(!$logs && !$last_attemp && !$versions)
 			{
 				throw new Exception();
 			}
+				
+			// If everything is OK, then set STATE of device autoconfig to OK
+			$device->autobackup_state = Device_Model::AB_OK;
+			$device->save_throwable();
+
 		}
 		catch (Exception $e)
 		{
@@ -1731,24 +1748,7 @@ class Devices_Controller extends Controller
 							$device->password = $form_data['login_password'];
 						}
 
-						if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
-							$autoconfig_enabled)
-						{
-							if($form_data['autobackup_enabled'])
-							{
-								if($device->login && $device->password)
-								{
-									$device->autobackup_type = $form_data['config_type'];
-									$autoconfig->add_device($device);
-								}
-								else
-								{
-									status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
-								}
-							}
-
-							$device->save_throwable();
-						}
+						$device->save_throwable();
 
 						if (Settings::get('finance_enabled'))
 						{
@@ -2066,6 +2066,40 @@ class Devices_Controller extends Controller
 							// connected from now
 							$device->user->member->applicant_connected_from = date('Y-m-d');
 							$device->user->member->save_throwable();
+						}
+
+						// Autobackup settings
+						if($this->acl_check_new('Devices_Controller', 'password') && $this->acl_check_new('Devices_Controller', 'login') &&
+							$autoconfig_enabled)
+						{
+							if($form_data['autobackup_enabled'])
+							{
+								$device->autobackup_type = $form_data['config_type'];
+								
+								if(!$autoconfig->is_device_valid($device))
+								{
+									if(!$device->login || !$device->password)
+									{
+										status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+									}
+									else if(!$device->get_service_ip_address())
+									{
+										status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+									}
+									else
+									{
+										status::warning(__('Autoconfig backup was not enabled.'));
+									}
+
+									$device->autobackup_type = NULL;
+								}
+								else
+								{
+									$autoconfig->add_device($device);
+								}
+							}
+
+							$device->save_throwable();
 						}
 
 						// expired subnets (#465)
@@ -3088,23 +3122,6 @@ class Devices_Controller extends Controller
 					// must be reloaded some sub object may changed
 					$device->reload();
 
-					if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
-						$autoconfig_enabled)
-					{
-						if($form_data['autobackup_enabled'])
-						{
-							$device->autobackup_type = $form_data['config_type'];
-							$autoconfig->add_device($device);
-						}
-						else
-						{
-							$device->autobackup_type = NULL;
-							$autoconfig->remove_device($device->id);
-						}
-
-						$device->save_throwable();
-					}
-
 					// add address point if there is no such
 					if (!$ap->id)
 					{
@@ -3178,6 +3195,45 @@ class Devices_Controller extends Controller
 							$device->user->member->applicant_connected_from = date('Y-m-d');
 							$device->user->member->save_throwable();
 						}
+					}
+
+					// Autobackup settings
+					if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
+					$autoconfig_enabled)
+					{
+						if($form_data['autobackup_enabled'])
+						{
+							$device->autobackup_type = $form_data['config_type'];
+							
+							if(!$autoconfig->is_device_valid($device))
+							{
+								if(!$device->login || !$device->password)
+								{
+									status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+								}
+								else if(!$device->get_service_ip_address())
+								{
+									status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+								}
+								else
+								{
+									status::warning(__('Autoconfig backup was not enabled.'));
+								}
+
+								$device->autobackup_type = NULL;
+							}
+							else
+							{
+								$autoconfig->add_device($device);
+							}
+						}
+						else
+						{
+							$device->autobackup_type = NULL;
+							$device->autobackup_state = NULL;
+						}
+						
+						$device->save_throwable();
 					}
 
 					// device's payment has been changed

@@ -71,9 +71,19 @@ class Device_Model extends ORM
 	private static $enum_autobackup_states = array
 	(
 		self::AB_REQUESTED => 'Requested',
-		self::AB_OK => 'OK',
-		self::AB_ERROR => "Error"
+		self::AB_OK => 'Active',
+		self::AB_ERROR => "Error occured"
 	);
+
+	/**
+	 * Returns all autobackup states
+	 * 
+	 * @return array
+	 */
+	public function get_autobackup_states()
+	{
+		return self::$enum_autobackup_states;
+	}
 
 
 	/**
@@ -128,6 +138,16 @@ class Device_Model extends ORM
 			$conds[] = "d.user_id = " . intval($user_id);
 		
 		$where = count($conds) ? 'WHERE '.implode(' AND ', $conds) : '';
+
+		// If filter by autobackup_state, must be allowed autobackup
+		if(strpos($where, '`autobackup_state` LIKE'))
+		{
+			$where .= " AND `autobackup_type` IS NOT NULL";
+		}
+		else if(strpos($where, '`autobackup_state` NOT LIKE'))
+		{
+			$where .= " OR `autobackup_type` IS NULL";
+		}
 	
 		// order by check
 		if (array_key_exists($params['order_by'], $this->arr_sql))
@@ -206,6 +226,15 @@ class Device_Model extends ORM
 		// filter
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
+
+		if(strpos($filter_sql, '`autobackup_state` LIKE'))
+		{
+			$where .= " AND `autobackup_type` IS NOT NULL";
+		}
+		else if(strpos($filter_sql, '`autobackup_state` NOT LIKE'))
+		{
+			$where .= " OR `autobackup_type` IS NULL";
+		}
 		
 		// HACK FOR IMPROVING PERFORMANCE (fixes #362)
 		$select_cloud_iface = '';
@@ -227,7 +256,7 @@ class Device_Model extends ORM
 			(
 				SELECT device_id FROM
 				(
-					SELECT d.id AS device_id, d.type,
+					SELECT d.id AS device_id, d.type, d.autobackup_type, d.autobackup_state,
 						IFNULL(f.translated_term, e.value) AS type_name, d.name,
 						d.name AS device_name, u.id AS user_id, u.name AS user_name,
 						u.surname AS user_surname, u.login AS user_login,
@@ -980,6 +1009,24 @@ class Device_Model extends ORM
 				AND IFNULL(ip.gateway,0) = 0
 				$where
 			ORDER BY d.name
+		");
+	}
+
+	/**
+	 * Returns all devices by given template name
+	 * 
+	 * @param string $template_name
+	 * 
+	 * @return type
+	 */
+	public function get_by_template_name($template_name)
+	{
+		$template_name = "$template_name%";
+
+		return $this->db->query("
+			SELECT *
+			FROM devices
+			WHERE trade_name LIKE '$template_name'
 		");
 	}
 	

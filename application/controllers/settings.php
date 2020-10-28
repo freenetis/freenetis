@@ -1637,6 +1637,13 @@ class Settings_Controller extends Controller
 			$issaved = true;
 			$saved_templates = [];
 
+			if(Settings::get('device_autobackup_enabled') && $form_data['device_autobackup_enabled'])
+			{
+				// Clear templates
+				$device_temp_model = new Device_template_Model();
+				$device_temp_model->clear_all_backup_types();
+			}
+
 			foreach ($form_data as $name => $value)
 			{
 				if ($name == 'address_ranges')
@@ -1712,10 +1719,20 @@ class Settings_Controller extends Controller
 						foreach($templates as $id)
 						{
 							$template = new Device_template_Model($id);
-							$devices = ORM::factory('device')->where('trade_name', $template->name)->find_all();
+							$temp_name = "$template->name%";
+
+							$devices = $device_model->get_by_template_name($temp_name);
 
 							foreach($devices as $d)
 							{
+								$d = new Device_Model($d->id);
+
+								// Check, if is not already filled
+								if(!$d->id || $d->autobackup_type && $d->trade_name !== $template->name)
+								{
+									continue;
+								}
+
 								try
 								{
 									$template->transaction_start();

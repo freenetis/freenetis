@@ -44,6 +44,18 @@ class Device_template_Model extends ORM
 		}
 		return NULL;
 	}
+
+	/**
+	 * Clears all autobackup_types
+	 * 
+	 */
+	public function clear_all_backup_types()
+	{
+		return $this->db->query("
+			UPDATE `device_templates`
+			SET `autobackup_type` = NULL
+		");
+	}
 	
 	/**
 	 * Gets all template

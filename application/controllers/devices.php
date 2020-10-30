@@ -1081,7 +1081,15 @@ class Devices_Controller extends Controller
 			}
 				
 			// If everything is OK, then set STATE of device autoconfig to OK
-			$device->autobackup_state = Device_Model::AB_OK;
+			if($versions && !empty($versions))
+			{
+				$device->autobackup_state = Device_Model::AB_OK;
+			}
+			else
+			{
+				$device->autobackup_state = Device_Model::AB_ERROR;
+			}
+			
 			$device->save_throwable();
 
 		}

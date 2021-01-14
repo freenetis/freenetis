@@ -14,6 +14,10 @@
 		<td><?php echo $member->id ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Import ID')?></th>
+		<td><?php echo $member->import_id ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Sequence')?></th>
 		<td><?php echo html::anchor('sequences/show/'.$member->sequence_id, $member->sequence) ?></td>
 	</tr>
@@ -462,6 +466,25 @@
 		<?php if ($contact->type == Contact_Model::TYPE_PHONE): ?>
 		<th><table class="picturebox"><tr>
 		<td><?php echo  __('Phone') ?></td>
+		<?php if(!$contact->verified) : ?>
+			<td>
+				<?= html::anchor(
+					'contacts/verify/'. $contact->user_id . '/' . $contact->id ,
+					html::image(array
+					(
+						'src' => 'media/images/icons/activate.png',
+						'alt' => __('Approve'),
+						'title' => __('Approve'),
+						'style' => 'margin-right: 5px;'
+					)),
+					array
+					(
+						'class' => 'alert_link',
+						'title' => __('Approve')
+					)
+				); ?>
+			</td>
+		<?php endif ?>
 		<td>
 	        <?php
 			if (Settings::get('sms_enabled') &&
@@ -486,22 +509,56 @@
 			}
 	        ?>
 		</td></tr></table></th>
-		<td><?php echo  $contact->value ?></td>
+		<td><?php echo  $contact->value ?> <?= $contact->verified ? html::image(array
+			(
+				'src' => 'media/images/icons/grid_action/approve.png',
+				'alt' => __('Approved'),
+				'title' => __('Approved'),
+			)) : '' ?></td>
 		<?php elseif ($contact->type == Contact_Model::TYPE_EMAIL): ?>
 		<th>
     		<table class="picturebox">
     			<tr>
-        			<td><?php echo  __('E-mail') ?></td>
+					<td><?php echo  __('E-mail') ?></td>
+					<?php if(!$contact->verified) : ?>
+					<td>
+						<?= html::anchor(
+							'contacts/verify/'. $contact->user_id . '/' . $contact->id ,
+							html::image(array
+							(
+								'src' => 'media/images/icons/activate.png',
+								'alt' => __('Approve'),
+								'title' => __('Approve'),
+								'style' => 'margin-right: 5px;'
+							)),
+							array
+							(
+								'class' => 'alert_link',
+								'title' => __('Approve')
+							)
+						); ?>
+					</td>
+					<?php endif ?>
         			<td><?php if (Settings::get('email_enabled')):
 						echo  html::anchor('email/send/' . $contact->id, html::image(array('src' => url::base().'media/images/icons/write_email.png', 'title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;')));
 					endif ?></td>
 				</tr>
 			</table>
 		</th>
-		<td><?php echo $contact->value ?></td>
+		<td><?php echo $contact->value ?> <?= $contact->verified ? html::image(array
+			(
+				'src' => 'media/images/icons/grid_action/approve.png',
+				'alt' => __('Approved'),
+				'title' => __('Approved'),
+			)) : '' ?></td>
 		<?php else: ?>
 		<th><?php echo  $contact_types[$i] ?></th>
-		<td><?php echo  $contact->value ?></td>
+		<td><?php echo  $contact->value ?> <?= $contact->verified ? html::image(array
+			(
+				'src' => 'media/images/icons/grid_action/approve.png',
+				'alt' => __('Approved'),
+				'title' => __('Approved'),
+			)) : '' ?></td>
 		<?php endif; ?>
 	</tr>
 	<?php endforeach; ?>

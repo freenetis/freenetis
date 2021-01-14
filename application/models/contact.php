@@ -30,7 +30,7 @@
 class Contact_Model extends ORM
 {
 	// type column constants from enum_types id
-        const TYPE_ICQ = 18;
+	const TYPE_ICQ = 18;
 	const TYPE_JABBER = 19;
 	const TYPE_EMAIL = 20;
 	const TYPE_PHONE = 21;
@@ -49,6 +49,24 @@ class Contact_Model extends ORM
 		'users_contacts' => 'users', 'countries',
 		'phone_groups_contacts' => 'phone_groups'
 	);
+
+	/**
+	 * Checks, if contact_type is valid
+	 * 
+	 * @param int $type
+	 * 
+	 * @return boolean
+	 */
+	public static function is_valid_type($type)
+	{
+		return $type === self::TYPE_EMAIL ||
+			$type === self::TYPE_ICQ ||
+			$type === self::TYPE_JABBER ||
+			$type === self::TYPE_MSN ||
+			$type === self::TYPE_PHONE ||
+			$type === self::TYPE_SKYPE ||
+			$type === self::TYPE_WEB;
+	}
 
 	/**
 	 * Check if user own this contact
@@ -317,7 +335,7 @@ class Contact_Model extends ORM
 	{
 		return $this->db->query("
 				SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
-					CONCAT(n.country_code, c.value)) AS value, u.user_id 
+					CONCAT(n.country_code, c.value)) AS value, u.user_id, u.verified
 				FROM contacts c 
 				LEFT JOIN users_contacts u ON u.contact_id = c.id 
 				LEFT JOIN contacts_countries o ON o.contact_id = c.id 

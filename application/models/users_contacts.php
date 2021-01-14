@@ -15,6 +15,11 @@
  * Pivot table for connecting users and theirs contacts, also containts
  * whitelisted column for defining whitelist of contact in notification.
  *
+ * @param int $user_id 
+ * @param int $contact_id 
+ * @param int $mail_redirection 
+ * @param int $verified 
+ * 
  * @package Model
  */
 class Users_contacts_Model extends Model
@@ -449,4 +454,128 @@ class Users_contacts_Model extends Model
 		return null;
 	}
 
+	/**
+	 * Checks, if user has given contact
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_id
+	 * 
+	 * @return boolean
+	 */
+	public function user_has_contact($user_id, $contact_id)
+	{
+		$result = $this->db->query('
+			SELECT tab.*
+			FROM
+			(
+				SELECT uc.*
+				FROM users_contacts uc
+				JOIN contacts c ON c.id = uc.contact_id
+				JOIN users u ON u.id = uc.user_id
+			) as tab
+			WHERE tab.user_id = ? AND contact_id = ?
+			', array($user_id, $contact_id))->current();
+
+		if($result && $result->user_id)
+		{
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+
+	/**
+	 * Set all user's contacts (for given type) as unverified
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_type
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function unverify_user_contacts_by_type($user_id, $contact_type)
+	{
+		if(!Contact_Model::is_valid_type($contact_type))
+		{
+			throw new Exception('Invalid contact type.');
+		}
+
+		return $this->db->query('
+			UPDATE users_contacts 
+			SET verified = NULL
+			WHERE user_id = ? AND contact_id IN 
+			(
+				SELECT id
+				FROM contacts
+				WHERE type = ?
+			)
+		', array($user_id, $contact_type));
+	}
+
+	/**
+	 * Set contact as verified
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function verify_contact($user_id, $contact_id)
+	{
+		return $this->db->query('
+			UPDATE users_contacts
+			SET verified = 1
+			WHERE user_id = ? AND contact_id = ?
+		', array($user_id, $contact_id));
+	}
+
+	/**
+	 * Checks, if user contact is verified
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_id
+	 * 
+	 * @return boolean
+	 */
+	public function is_contact_verified($user_id, $contact_id)
+	{
+		$detail = $this->db->query('
+			SELECT *
+			FROM users_contacts
+			WHERE user_id = ? AND contact_id = ?
+			LIMIT 1
+		', array($user_id, $contact_id))->current();
+
+		if($detail && $detail->verified)
+		{
+			return True;
+		}
+
+		return False;
+	}
+
+	/**
+	 * Returns verified contact
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_type
+	 * 
+	 * @return string
+	 */
+	public function get_verified_contact($user_id, $contact_type)
+	{
+		$detail =  $this->db->query('
+			SELECT c.value
+			FROM users_contacts uc
+			JOIN contacts c ON c.id = uc.contact_id AND uc.user_id = ?
+			WHERE c.type = ? AND uc.verified IS NOT NULL
+			LIMIT 1
+		', array($user_id, $contact_type))->current();
+
+		if(!$detail || !$detail->value)
+		{
+			return null;
+		}
+
+		return $detail->value;
+	}
 }

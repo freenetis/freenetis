@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
@@ -24,12 +28,14 @@
  * @property Contract_Model $contract
  * @property integer $type
  * @property string $number
+ * @property int $signed
  * @property date $start_date
  * @property date $end_date
  * @property integer $duration
  * @property boolean $auto_switch_to_indefinite
  * @property string $remote_access_hash
  * @property string $comment
+ * @property string $data
  * @property ORM_Iterator $files
  */
 class Contract_Model extends ORM
@@ -44,6 +50,41 @@ class Contract_Model extends ORM
 	 */
 	const TYPE_AMENDMENT	= 2;
 	
+	/**
+	 * Type for amendment_member_edit of contract
+	 */
+	const TYPE_AMENDMENT_MEMBER_EDIT	= 3;
+
+	private static $enum_types = array
+	(
+		self::TYPE_CONTRACT => 'Contract',
+		self::TYPE_AMENDMENT => 'Basic amendment',
+		self::TYPE_AMENDMENT_MEMBER_EDIT => 'Member edit amendment'
+	);
+
+	/**
+	 * Returns enum type
+	 * 
+	 * @param int $type
+	 * 
+	 * @return string
+	 */
+	public static function get_contract_type($type)
+	{
+		if(!array_key_exists($type, self::$enum_types))
+		{
+			return NULL;
+		}
+
+		return __(self::$enum_types[$type]);
+	}
+
+
+	/** AMENDMEMT MEMBER EDIT DATA TYPE = PREVIOUS */
+	const DATA_TYPE_PREVIOUS = 1;
+	/** AMENDMEMT MEMBER EDIT DATA TYPE = CURRENT */
+	const DATA_TYPE_CURRENT = 2;
+	
 	protected $belongs_to = array('member', 'contract');
 	
 	protected $has_many = array('contracts');
@@ -53,26 +94,28 @@ class Contract_Model extends ORM
 		'contracts_scans' => 'files'
 	);
         
-        /*
-         * Contract types
-         */
-        const TYPE_MINIWIFI = 1;
-        const TYPE_MINIOPT = 2;
-        const TYPE_WIFI = 3;
-        const TYPE_OPT = 4;
+	/*
+	* Contract types
+	*/
+	const TYPE_MINIWIFI = 1;
+	const TYPE_MINIOPT = 2;
+	const TYPE_WIFI = 3;
+	const TYPE_OPT = 4;
+	const TYPE_AMENDMENT_EDIT = 5;
 	
-        /*
-         * Array with contract views for export
-         * 
-         * $var array
-         */
-        public static $templates = array
-        (
-                self::TYPE_MINIWIFI     =>  'contract_html_miniwifi',  
-                self::TYPE_MINIOPT      =>  'contract_html_miniopt',
-                self::TYPE_WIFI         =>  'contract_html_wifi',
-                self::TYPE_OPT          =>  'contract_html_opt'
-        );
+	/*
+	* Array with contract views for export
+	* 
+	* $var array
+	*/
+	public static $templates = array
+	(
+		self::TYPE_MINIWIFI     	=>  'contract_html_miniwifi',  
+		self::TYPE_MINIOPT      	=>  'contract_html_miniopt',
+		self::TYPE_WIFI         	=>  'contract_html_wifi',
+		self::TYPE_OPT          	=>  'contract_html_opt',
+		self::TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit'
+	);
         
 	/**
 	 * Array with all types
@@ -83,6 +126,7 @@ class Contract_Model extends ORM
 	(
 		self::TYPE_CONTRACT		=> 'Contract',
 		self::TYPE_AMENDMENT	=> 'Amendment',
+		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment personal data change"
 	);
 	
 	/**
@@ -242,6 +286,252 @@ class Contract_Model extends ORM
 			$member_id,
 			$type
 		));
+	}
+
+	/**
+	 * Creates/edits amendment with changes of member detail info
+	 * Just edit amendment, if last amendment is not signed yet
+	 * 
+	 * Data = array('key' => ['prev' => $val1, 'curr' => $val2])
+	 * 
+	 * Valid data keys - email, phone, name, address_point_id, address_point_domicile_id, 
+	 * 
+	 * @param int $member_id
+	 * @param int $contract_id
+	 * @param array $data
+	 */
+	public function make_member_edit_amendment($member_id, $contract_id, $data)
+	{
+		$member = new Member_Model($member_id);
+		$contract = new Contract_Model($contract_id);
+
+		if(!$member->id)
+		{
+			throw new Exception('Invalid member.');
+		}
+
+		if(!$contract->id)
+		{
+			throw new Exception('Invalid contract.');
+		}
+
+		if($contract->type !== self::TYPE_CONTRACT)
+		{
+			throw new Exception('Invalid contract type.');
+		}
+
+		$valid_keys = array
+		(
+			'email', 'phone', 'name', 'address_point_id', 'address_point_domicile_id', 'order_number',
+			'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number'
+		);
+
+		// Try to find existing UNSIGNED amendment
+		$exists = $this->db->query('
+			SELECT *
+			FROM contracts 
+			WHERE type = ? AND member_id = ? AND signed IS NULL
+			ORDER BY id DESC
+			LIMIT 1
+		', array(self::TYPE_AMENDMENT_MEMBER_EDIT, $member_id))->current();
+
+		$amendment = new Contract_Model($exists ? $exists->id : NULL);
+
+		// Find all diffs from last sumbited change
+		$prev_values = self::get_amendment_member_data($amendment, self::DATA_TYPE_PREVIOUS);
+		$curr_values = self::get_amendment_member_data($amendment, self::DATA_TYPE_CURRENT);
+
+		foreach($data as $key => $vals)
+		{
+			if(!in_array($key, $valid_keys) || !is_array($vals) ||
+				!array_key_exists('prev', $vals) || !array_key_exists('curr', $vals))
+			{
+				continue;
+			}
+
+			if(!array_key_exists($key, $prev_values))
+			{
+				$prev_values[$key] = trim(strval($vals['prev']));
+			}
+
+			$curr_values[$key] = trim(strval($vals['curr']));
+		}
+
+		// Make final array
+		$final = [];
+
+		foreach($prev_values as $key => $val)
+		{
+			if(array_key_exists($key, $curr_values) && $val !== $curr_values[$key])
+			{
+				$final[$key] = array
+				(
+					'prev' => $val,
+					'curr' => $curr_values[$key]
+				);
+			}
+		}
+
+		// Check final data
+		if(!empty($final))
+		{
+			// Save final amendment
+			$amendment->member_id = $member->id;
+			$amendment->contract_id = $contract->id;
+			$amendment->type = self::TYPE_AMENDMENT_MEMBER_EDIT;
+			$amendment->number = NULL;
+			$amendment->signed = NULL;
+			$amendment->start_date = $amendment->start_date ? $amendment->start_date : date('Y-m-d');
+			$amendment->end_date = $contract->end_date;
+			$amendment->duration = $contract->duration;
+			$amendment->auto_switch_to_indefinite = $contract->auto_switch_to_indefinite;
+			$amendment->data = json_encode($final);
+
+			$amendment->save_throwable();
+
+			if($exists && $exists->id)
+			{
+				status::success(
+					__('Amendment %s was edited', array(html::anchor('contracts/show/' . $amendment->id, $amendment->id))) 
+					. " - " . __("ready for sign."));
+			}
+			else
+			{
+				status::success(
+					__('New amendment %s was created', array(html::anchor('contracts/show/' . $amendment->id, $amendment->id))) 
+					. " - " . __("ready for sign."));
+			}
+		}
+		else
+		{
+			// If no changes, then delete amendment
+			$amendment->delete_throwable();
+			status::success(__('Amendment was deleted') . " - " . __("no changes found."));
+		}
+	}
+
+	/**
+	 * Returns values from amendment data
+	 * 
+	 * @param Contract_Model $amendment
+	 * @param int $type
+	 * 
+	 * @return array
+	 */
+	public static function get_amendment_member_data($amendment, $type)
+	{
+		$valid_keys = array
+		(
+			'email', 'phone', 'name', 'address_point_id', 'address_point_domicile_id', 'order_number',
+			'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number'
+		);
+
+		if(!$amendment || !$amendment->id || !$amendment->data)
+		{
+			return array();
+		}
+
+		$data = json_decode($amendment->data, TRUE);
+
+		if(!is_array($data))
+		{
+			return array();
+		}
+
+		$result = [];
+
+		if($type === self::DATA_TYPE_PREVIOUS)
+		{
+			foreach($valid_keys as $key)
+			{
+				if(!array_key_exists($key, $data) || !is_array($data[$key]) || !array_key_exists('prev', $data[$key]))
+				{
+					continue;
+				}
+
+				$result[$key] = $data[$key]['prev'];
+			}
+		}
+		else if ($type === self::DATA_TYPE_CURRENT)
+		{
+			foreach($valid_keys as $key)
+			{
+				if(!array_key_exists($key, $data) || !is_array($data[$key]) || !array_key_exists('curr', $data[$key]))
+				{
+					continue;
+				}
+
+				$result[$key] = $data[$key]['curr'];
+			}
+		}
+
+		return $result;
+	}
+
+
+	/**
+	 * Returns values from amendment data
+	 * 
+	 * @param Contract_Model $amendment
+	 * @param int $ap_to_string - Transform address_point to string
+	 * 
+	 * @return array
+	 */
+	public static function get_all_amendment_member_data($amendment, $ap_to_string = FALSE)
+	{
+		$valid_keys = array
+		(
+			'email', 'phone', 'name', 'address_point_id', 'address_point_domicile_id', 'order_number',
+			'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number'
+		);
+
+		if(!$amendment || !$amendment->id || !$amendment->data)
+		{
+			return array();
+		}
+
+		$data = json_decode($amendment->data, TRUE);
+
+		if(!is_array($data))
+		{
+			return array();
+		}
+
+		$result = [];
+
+		foreach($valid_keys as $key)
+		{
+			if(!array_key_exists($key, $data) || !is_array($data[$key]) || !array_key_exists('prev', $data[$key]) || !array_key_exists('curr', $data[$key]))
+			{
+				continue;
+			}
+
+			$prev = $data[$key]['prev'];
+			$curr = $data[$key]['curr'];
+
+			if($ap_to_string && in_array($key, ['address_point_id', 'address_point_domicile_id']))
+			{
+				$ap_prev = new Address_point_Model($prev);
+				$ap_curr = new Address_point_Model($curr);
+
+				$prev = $ap_prev->to_str();
+				$curr = $ap_curr->to_str();
+			}
+
+			if($prev == $curr)
+			{
+				continue;
+			}
+
+			$result[] = (object)array
+			(
+				'type' => $key,
+				'previous_state' => $prev,
+				'current_state' => $curr 
+			);
+		}
+
+		return $result;
 	}
 	
 	/**

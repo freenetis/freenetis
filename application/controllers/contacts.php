@@ -69,7 +69,8 @@ class Contacts_Controller extends Controller
 		$grid_contacts->callback_field('type')
 				->callback('callback::additional_contacts_type_callback');
 
-		$grid_contacts->field('value');
+		$grid_contacts->callback_field('value')
+				->callback("callback::contact_value_field");
 
 		$actions = $grid_contacts->grouped_action_field();
 
@@ -172,6 +173,85 @@ class Contacts_Controller extends Controller
 		$view->render(TRUE);
 	} // end of additional_contacts function
 	
+
+	/**
+	 * Approves given contact
+	 * 
+	 * @param int $user_id
+	 * @param int $contact_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function verify($user_id, $contact_id)
+	{
+		$user = new User_Model($user_id);
+		$contact = new Contact_Model($contact_id);
+
+		if(!$user->id || !$contact->id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$user_contact_model = new Users_contacts_Model();
+
+		if(!$user_contact_model->user_has_contact($user->id, $contact->id))
+		{
+			Controller::error('Invalid contact.');
+		}
+
+		$email_or_phone = ($contact->type === Contact_Model::TYPE_EMAIL) || ($contact->type === Contact_Model::TYPE_PHONE);
+
+		$redirect = Path::instance()->previous();
+		$prev_contact_val = $user_contact_model->get_verified_contact($user->id, $contact->type);
+		$curr_contact_val = $contact->value;
+
+		if(!$curr_contact_val)
+		{
+			status::error('Invalid contact value.');
+			$this->redirect($redirect);
+		}
+
+		try
+		{
+			$user->transaction_start();
+
+			// Unlabel all as unverified for given type
+			$user_contact_model->unverify_user_contacts_by_type($user->id, $contact->type);
+
+			// Set new as verified
+			$user_contact_model->verify_contact($user->id, $contact->id);
+
+			// If contacts are different, then make amendment with detail
+			if($email_or_phone && $prev_contact_val && trim(strval($prev_contact_val)) !== trim(strval($curr_contact_val)))
+			{
+				$key = $contact->type === Contact_Model::TYPE_EMAIL ? 'email' : 'phone';
+				$changes = array
+				(
+					$key => array
+					(
+						'prev' => $prev_contact_val,
+						'curr' => $curr_contact_val
+					)
+				);
+
+				$contract = new Contract_Model();
+				$contract->make_member_edit_amendment($user->member_id, 951, $changes);
+			}
+
+			$user->transaction_commit();
+
+			status::success('Contact was labeled as verified.');
+		}
+		catch(Exception $e)
+		{
+			$user->transaction_rollback();
+			status::error('Problem occured while verifiing contact.', $e);
+		}
+
+		$this->redirect($redirect);
+	}
+	
+
 	/**
 	 * Adds new contact to user
 	 * 
@@ -416,69 +496,130 @@ class Contacts_Controller extends Controller
 					->checked($contact_model->is_user_redirected_email($user_id));
 		}
 
+		// Log change?
+		$uc_model = new Users_contacts_Model();
+		$current_verified = $uc_model->is_contact_verified($user->id, $contact_id);
+
+		if($current_verified)
+		{
+			$contract_model = new Contract_Model();
+			$contracts = $contract_model->get_all_contracts_by_member($user->member_id, Contract_Model::TYPE_CONTRACT);
+			$form_contracts = [];
+
+			foreach($contracts as $c)
+			{
+				$form_contracts[$c->id] = $c->number . " [" . date::pretty($c->start_date) . ' - ' . date::pretty($c->end_date) . ']';
+			}
+
+			$form->dropdown('amendment_contract_id')
+				->label('Amendment contract')
+				->options($form_contracts)
+				->style('width:400px')
+				->rules('required');
+		}
+
 		$form->submit('Update');
 
-                if ($form->validate())
+		$old_val = $contact_model->value;
+
+		if ($form->validate())
 		{
-                            $contact_id = $contact_model->find_contact_id(
-                            $this->_type ,$form->value->value 
-                            );
+			$contact_id = $contact_model->find_contact_id(
+				$this->_type, $form->value->value 
+			);
 			try
 			{
-                                $contact_model->remove($user);
-                                $contact_model->save_throwable();
-                                $contact_model->transaction_start();
-                                if (!$contact_id) 
-                                {
-                                        $form_data = $form->as_array();
+				// Log change
+				$key = $contact_model->type == Contact_Model::TYPE_EMAIL ? 'email' : NULL;
+				$key = $contact_model->type == Contact_Model::TYPE_PHONE ? 'phone' : $key;
 
-                                        // contact
-                                        $contact_model->clear();
+				$contact_model->remove($user);
+				$contact_model->save_throwable();
+				$contact_model->transaction_start();
+				if (!$contact_id) 
+				{
+					$form_data = $form->as_array();
 
-                                        $contact_model->value = $form_data['value'];
-                                        $contact_model->type = $this->_type;
+					// contact
+					$contact_model->clear();
 
-                                        $contact_model->save_throwable();
+					$contact_model->value = $form_data['value'];
+					$contact_model->type = $this->_type;
 
-                                        $contact_model->add($user);
+					$contact_model->save_throwable();
 
-                                        $contact_model->save_throwable(); 
+					$contact_model->add($user);
 
-                                        if ($contact_model->type == Contact_Model::TYPE_PHONE)
-                                        {
-                                                $contact_model->add_country($country->id, $contact_model->id);
-                                        }
+					$contact_model->save_throwable();
+					
+					// Save as verified if required
+					if($key && $current_verified)
+					{
+						$uc_model->verify_contact($user->id, $contact_model->id);
 
-                                                // mail redirection
-                                        if (Settings::get('email_enabled') &&
-                                                $contact_model->type == Contact_Model::TYPE_EMAIL)
-                                        {  
-                                                $redirect = $form_data['mail_redirection'] ? 1 : 0;
-                                                $contact_model->set_user_redirected_email($user_id, $redirect);
+						$changes = array
+						(
+							$key => array
+							(
+								'prev' => $old_val,
+								'curr' => $contact_model->value 
+							)
+						);
 
-                                        }
+						$contract_model->make_member_edit_amendment($user->member_id, $form_data['amendment_contract_id'], $changes);
+					}
 
-                                        $contact_model->save_throwable();
-                                }
-                                else 
-                                {
-                                        $form_data = $form->as_array();
-                                        $contact_model = new Contact_Model($contact_id);
-                                        $contact_model->add($user);
-                                        $contact_model->save_throwable();
-                                        if (Settings::get('email_enabled') &&
-                                                $contact_model->type == Contact_Model::TYPE_EMAIL)
-                                        {  
-                                                $redirect = $form_data['mail_redirection'] ? 1 : 0;
-                                                $contact_model->set_user_redirected_email($user_id, $redirect);
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+							$contact_model->add_country($country->id, $contact_model->id);
+					}
 
-                                        }
-                                }
-                                $contact_model->transaction_commit();
-                                status::success('Additional contacts have been successfully updated');
-                                $this->redirect('contacts/show_by_user/', $user_id);
+							// mail redirection
+					if (Settings::get('email_enabled') &&
+							$contact_model->type == Contact_Model::TYPE_EMAIL)
+					{  
+							$redirect = $form_data['mail_redirection'] ? 1 : 0;
+							$contact_model->set_user_redirected_email($user_id, $redirect);
 
-                        }
+					}
+
+					$contact_model->save_throwable();
+				}
+				else 
+				{
+					$form_data = $form->as_array();
+					$contact_model = new Contact_Model($contact_id);
+					$contact_model->add($user);
+					$contact_model->save_throwable();
+					if (Settings::get('email_enabled') &&
+							$contact_model->type == Contact_Model::TYPE_EMAIL)
+					{  
+						$redirect = $form_data['mail_redirection'] ? 1 : 0;
+						$contact_model->set_user_redirected_email($user_id, $redirect);
+					}
+
+					// Save as verified if required
+					if($key && $current_verified)
+					{
+						$uc_model->verify_contact($user->id, $contact_model->id);
+
+						$changes = array
+						(
+							$key => array
+							(
+								'prev' => $old_val,
+								'curr' => $contact_model->value 
+							)
+						);
+
+						$contract_model->make_member_edit_amendment($user->member_id, $form_data['amendment_contract_id'], $changes);
+					}
+				}
+				$contact_model->transaction_commit();
+				status::success('Additional contacts have been successfully updated');
+				$this->redirect('contacts/show_by_user/', $user_id);
+
+			}
 			catch (Exception $ex)
 			{
 				$contact_model->transaction_rollback();
@@ -571,6 +712,15 @@ class Contacts_Controller extends Controller
 		if (!$contact_model->id)
 		{
 			Controller::error(RECORD);
+		}
+
+		$uc_model = new Users_contacts_Model();
+		$current_verified = $uc_model->is_contact_verified($user->id, $contact_id);
+
+		if($current_verified)
+		{
+			status::error('Cannot delete verified contact.');
+			$this->redirect(Path::instance()->previous());
 		}
 
 		$can_delete = true;

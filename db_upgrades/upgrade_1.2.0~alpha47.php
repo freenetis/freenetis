@@ -19,5 +19,6 @@
 $upgrade_sql['1.2.0~alpha47'] = array
 (
 	"ALTER TABLE `users_contacts` ADD `verified` TINYINT NULL DEFAULT NULL AFTER `mail_redirection`;",
-	"ALTER TABLE `contracts` ADD `data` TEXT CHARACTER SET utf8 COLLATE utf8_czech_ci NULL DEFAULT NULL AFTER `comment`;"
+	"ALTER TABLE `contracts` ADD `data` TEXT CHARACTER SET utf8 COLLATE utf8_czech_ci NULL DEFAULT NULL AFTER `comment`;",
+	"ALTER TABLE `contracts` ADD `signed` TINYINT NULL DEFAULT NULL AFTER `type`;"
 ); // end of $upgrade_sql['1.2.0~alpha47']

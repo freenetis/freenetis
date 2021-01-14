@@ -479,7 +479,7 @@
 					)),
 					array
 					(
-						'class' => 'alert_link',
+						'class' => 'popup_link',
 						'title' => __('Approve')
 					)
 				); ?>
@@ -533,7 +533,7 @@
 							)),
 							array
 							(
-								'class' => 'alert_link',
+								'class' => 'popup_link',
 								'title' => __('Approve')
 							)
 						); ?>

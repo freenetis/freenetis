@@ -211,44 +211,76 @@ class Contacts_Controller extends Controller
 			$this->redirect($redirect);
 		}
 
-		try
+		$contracts = array
+		(
+			NULL => '----- ' . __('Select contract') . ' -----'
+			) + ORM::factory('contract')->select_type_member_list(
+				Contract_Model::TYPE_CONTRACT,
+				$user->member_id
+		);
+
+		$form = new Forge();
+
+		$form->dropdown('contract_id')
+			->label('Contract')
+			->options($contracts)
+			->rules('required');
+
+		$form->submit('Confirm');
+
+
+		if($form->validate())
 		{
-			$user->transaction_start();
-
-			// Unlabel all as unverified for given type
-			$user_contact_model->unverify_user_contacts_by_type($user->id, $contact->type);
-
-			// Set new as verified
-			$user_contact_model->verify_contact($user->id, $contact->id);
-
-			// If contacts are different, then make amendment with detail
-			if($email_or_phone && $prev_contact_val && trim(strval($prev_contact_val)) !== trim(strval($curr_contact_val)))
+			$form_data = $form->as_array();
+			try
 			{
-				$key = $contact->type === Contact_Model::TYPE_EMAIL ? 'email' : 'phone';
-				$changes = array
-				(
-					$key => array
+				$user->transaction_start();
+
+				// Unlabel all as unverified for given type
+				$user_contact_model->unverify_user_contacts_by_type($user->id, $contact->type);
+
+				// Set new as verified
+				$user_contact_model->verify_contact($user->id, $contact->id);
+
+				// If contacts are different, then make amendment with detail
+				if($email_or_phone && $prev_contact_val && trim(strval($prev_contact_val)) !== trim(strval($curr_contact_val)))
+				{
+					$key = $contact->type === Contact_Model::TYPE_EMAIL ? 'email' : 'phone';
+					$changes = array
 					(
-						'prev' => $prev_contact_val,
-						'curr' => $curr_contact_val
-					)
-				);
+						$key => array
+						(
+							'prev' => $prev_contact_val,
+							'curr' => $curr_contact_val
+						)
+					);
 
-				$contract = new Contract_Model();
-				$contract->make_member_edit_amendment($user->member_id, 951, $changes);
+					$contract = new Contract_Model();
+					$contract->make_member_edit_amendment($user->member_id, $form_data['contract_id'], $changes);
+				}
+
+				$user->transaction_commit();
+
+				status::success('Contact was labeled as verified.');
 			}
-
-			$user->transaction_commit();
-
-			status::success('Contact was labeled as verified.');
+			catch(Exception $e)
+			{
+				$user->transaction_rollback();
+				status::error('Problem occured while verifiing contact.', $e);
+			}
+			$this->redirect($redirect);
 		}
-		catch(Exception $e)
+		else
 		{
-			$user->transaction_rollback();
-			status::error('Problem occured while verifiing contact.', $e);
-		}
+			$title = __('Approve contact');
 
-		$this->redirect($redirect);
+			$view = new View('main');
+			$view->title = $title;
+			$view->content = new View('form');
+			$view->content->headline = $title;
+			$view->content->form = $form;
+			$view->render(TRUE);
+		}
 	}
 	
 

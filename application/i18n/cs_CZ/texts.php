@@ -371,6 +371,7 @@ $lang = array
 	'approval types' => 'Hlasovací typy',
 	'approve' => 'Schválit',
 	'approve application for membership' => 'Schválit žádost o členství',
+	'approve contact' => 'Schválit kontakt',
 	'approve connection request' => 'Schválit žádost o připojení',
 	'approve selected applicants' => 'Schválit vybrané zájemce',
 	'approved' => 'Schváleno',

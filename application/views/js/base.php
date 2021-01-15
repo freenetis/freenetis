@@ -1532,6 +1532,17 @@ $(document).ready(function()
 		return confirm;
 	});
 	
+	// asking before action
+	$('.alert_link').live('click', function(e)
+	{
+		var confirm = window.confirm('<?php echo __('Please confirm action') ?>.');
+		
+		if (!confirm)
+			e.stopImmediatePropagation();
+		
+		return confirm;
+	});
+	
 	// validate all form and filters
 	$('.form, #filter_form').each(function() {
 		$(this).validate({

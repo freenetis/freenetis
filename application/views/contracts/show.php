@@ -21,6 +21,10 @@
 		<td><?php echo $contract->number ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Signed') ?></th>
+		<td><?php echo callback::contract_sign_field($contract, 'signed') ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Start date') ?></th>
 		<td><?php echo $contract->start_date ?></td>
 	</tr>
@@ -44,12 +48,19 @@
 
 <div class="clear"></div>
 
-<br /><br />
+
 <?php if ($contract->type == Contract_Model::TYPE_CONTRACT): ?>
+<br /><br />	
 <h3><?php echo __('Amendments') ?></h3>
 <?php echo $amendments_grid ?>
+<?php endif; ?>
+
+<?php if ($contract->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT): ?>
+<br /><br />
+<h3><?php echo __('Changes') ?></h3>
+<?php echo $changes_grid ?>
+<?php endif; ?>
 
 <br /><br />
-<?php endif; ?>
 <h3><?php echo __('Scans') ?></h3>
 <?php echo $scans_grid ?>

@@ -1936,85 +1936,227 @@ class Export_Controller extends Controller
 	}
         
         
-        private static function get_contract_html($template_name, $contract_id)
+	private static function get_contract_html($template_name, $contract_id)
 	{
-               
-                $data['contract'] = new Contract_Model($contract_id);
-                $data['user'] = new User_Model($data['contract']->member->get_main_user());
-                
-                $domicile_model = new Members_domicile_Model();
-                $domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
-                
-                
-                if($domicile->id)
-                        $data['domicile'] = $data['contract']->member->members_domicile->address_point;
-                else
-                        $data['domicile'] = $data['contract']->member->address_point;
-                
-                
-                //Load phones and emails
-                $contact_model = new Contact_Model();
-                
-                $emails = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_EMAIL);
-                $phones = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_PHONE);
-                
-                $data['phones'] = $data['emails'] = "";
-                
-                foreach($emails as $row)
-                        $data['emails'] .= $row->value . ", ";
-                
-                foreach($phones as $row)
-                        $data['phones'] .= $row->value . ", ";
-                        
-                
-                $data['emails'] = rtrim(trim($data['emails']), ',');
-                $data['phones'] = rtrim(trim($data['phones']), ',');
-                
-                // Get active tarif (actually only internet tarifs)
+		$data['contract'] = new Contract_Model($contract_id);
+		$data['user'] = new User_Model($data['contract']->member->get_main_user());
+		
+		$domicile_model = new Members_domicile_Model();
+		$domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
+		
+		if($domicile->id)
+			$data['domicile'] = $data['contract']->member->members_domicile->address_point;
+		else
+			$data['domicile'] = $data['contract']->member->address_point;
+		
+		if($data['contract']->type == Contract_Model::TYPE_CONTRACT)
+		{
+			//Load phones and emails
+			$contact_model = new Contact_Model();
+			
+			$emails = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_EMAIL);
+			$phones = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_PHONE);
+			
+			$data['phones'] = $data['emails'] = "";
+			
+			foreach($emails as $row)
+				$data['emails'] .= $row->value . ", ";
+			
+			foreach($phones as $row)
+				$data['phones'] .= $row->value . ", ";
+					
+			
+			$data['emails'] = rtrim(trim($data['emails']), ',');
+			$data['phones'] = rtrim(trim($data['phones']), ',');
+			
+			// Get active tarif (actually only internet tarifs)
+			$mem_fee_model = new Members_fee_Model();
+			$fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $contract_id);
+			
+			if(!$fee)
+			{
+				echo __("Active internet tarif not found.");
+				return;
+			}
+			
+			$data['fee'] = $fee;
+			
+			//Down/up speeds
 
-                $mem_fee_model = new Members_fee_Model();
-                $fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $contract_id);
-                
-                if(!$fee)
-                {
-                        echo __("Active internet tarif not found.");
-                        return;
-                }
-                
-                $data['fee'] = $fee;
-                
-                //Down/up speeds
+			$download_max = $data['fee']->download_max;
+			$upload_max = $data['fee']->upload_max;
+			
+			$download_normal = $data['fee']->download_normal;
+			$upload_normal = $data['fee']->upload_normal;
+			
+			$down_min = $data['fee']->download_min;
+			$up_min = $data['fee']->upload_min;
+			
+			$data['fee_speeds'] = array();
+			
+			$data['fee_speeds']['max_up'] = intval($upload_max); 
+			$data['fee_speeds']['max_down'] = intval($download_max); 
+			
+			$data['fee_speeds']['normal_up'] = intval($upload_normal); 
+			$data['fee_speeds']['normal_down'] = intval($download_normal); 
+			
+			$data['fee_speeds']['min_up'] = intval($up_min); 
+			$data['fee_speeds']['min_down'] = intval($down_min); 
+		}
+		else if($data['contract']->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+		{
+			$uc_model = new Users_contacts_Model();
 
-                $download_max = $data['fee']->download_max;
-                $upload_max = $data['fee']->upload_max;
-				
-				$download_normal = $data['fee']->download_normal;
-                $upload_normal = $data['fee']->upload_normal;
-                
-                $down_min = $data['fee']->download_min;
-                $up_min = $data['fee']->upload_min;
-                
-                $data['fee_speeds'] = array();
-				
-                $data['fee_speeds']['max_up'] = intval($upload_max); 
-                $data['fee_speeds']['max_down'] = intval($download_max); 
-                
-                $data['fee_speeds']['normal_up'] = intval($upload_normal); 
-                $data['fee_speeds']['normal_down'] = intval($download_normal); 
-                
-                $data['fee_speeds']['min_up'] = intval($up_min); 
-                $data['fee_speeds']['min_down'] = intval($down_min); 
-                
-                ///////////////
+			// Get changes to the amendment
+			$valid_keys = array
+			(
+				'email', 'phone', 'name', 'address_point_id', 'address_point_domicile_id', 'order_number',
+				'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number'
+			);
 
-                $view = new View($template_name);
-                $view->form_data = $data;
-                
-                $view->page_width = '210mm';
-                $view->page_height = '297mm';
+			$t_changes = $data['contract']->get_all_amendment_member_data($data['contract'], TRUE);
+			$missing = $valid_keys;
+			$changes = [];
 
-                $view->render(TRUE);
-        }     
+			foreach($t_changes as $ch)
+			{
+				if(!in_array($ch->type, $missing))
+				{
+					continue;
+				}
+
+				$index = array_search($ch->type, $missing);
+				unset($missing[$index]);
+				$changes[$ch->type] = $ch;
+			}
+
+			foreach($missing as $key)
+			{
+				switch($key)
+				{
+					case 'email':
+						$email = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_EMAIL);
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $email,
+							'current_state' => $email
+						);
+						break;
+					case 'phone':
+						$phone = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_PHONE);
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $phone,
+							'current_state' => $phone
+						);
+						break;
+					case 'name':
+						$member = $data['contract']->member;
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $member->name,
+							'current_state' => $member->name
+						);
+						break;
+					case 'address_point_id':
+						$ap = $data['contract']->member->address_point;
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $ap->to_str(),
+							'current_state' => $ap->to_str()
+						);
+						break;
+					case 'address_point_domicile_id':
+						$ap = $domicile_model->where('member_id', $data['contract']->member_id)->find();
+						if($ap->id)
+						{
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $ap->to_str(),
+								'current_state' =>  $ap->to_str() 
+							);
+						}
+						else
+						{
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $changes['address_point_id']->previous_state,
+								'current_state' => $changes['address_point_id']->current_state
+							);
+						}
+						break;
+					case 'order_number':
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $data['contract']->member->order_number,
+							'current_state' => $data['contract']->member->order_number
+						);
+						break;
+					case 'organization_identifier':
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $data['contract']->member->organization_identifier,
+							'current_state' => $data['contract']->member->organization_identifier
+						);
+						break;
+					case 'vat_organization_identifier':
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $data['contract']->member->vat_organization_identifier,
+							'current_state' => $data['contract']->member->vat_organization_identifier
+						);
+						break;
+					case 'identity_card_number':
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $data['contract']->member->identity_card_number,
+							'current_state' => $data['contract']->member->identity_card_number
+						);
+						break;
+					case 'birth_certificate_number':
+						$changes[$key] = (object)array
+						(
+							'type' => $key,
+							'previous_state' => $data['contract']->member->birth_certificate_number,
+							'current_state' => $data['contract']->member->birth_certificate_number
+						);
+						break;
+				}
+			}
+
+			if($changes['address_point_domicile_id']->current_state == '')
+			{
+				$changes['address_point_domicile_id']->current_state = $changes['address_point_id']->current_state;
+			}
+			if($changes['address_point_domicile_id']->previous_state == '')
+			{
+				$changes['address_point_domicile_id']->previous_state = $changes['address_point_id']->previous_state;
+			}
+
+			$data['changes'] = $changes;
+			$data['contract']->number = $data['contract']->contract->number;
+		}	
+		
+		///////////////
+
+		$view = new View($template_name);
+		$view->form_data = $data;
+		
+		$view->page_width = '210mm';
+		$view->page_height = '297mm';
+
+		$view->render(TRUE);
+	}     
         
         
 	/**
@@ -2079,31 +2221,32 @@ class Export_Controller extends Controller
 	 */
 	public function contract_html($template_view, $contract_id)
 	{
-                $template_view = 'contracts/' . $template_view;
-                
-                //Check remote access
-                $contract = ORM::factory('contract')->where('remote_access_hash', $contract_id)->find();
-                
-                if(!$contract->id)
-                {
-                        if (!$this->acl_check_view('Contracts_Controller', 'contract'))
-                        {
-                                Controller::error(ACCESS);
-                        }
+		$template_view = 'contracts/' . $template_view;
+		
+		//Check remote access
+		$contract = ORM::factory('contract')->where('remote_access_hash', $contract_id)->find();
+		
+		if(!$contract->id)
+		{
+			if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+			{
+				Controller::error(ACCESS);
+			}
 
-                        if (!$template_view ||
-                                !$contract_id || !is_numeric($contract_id))
-                        {
-                                Controller::warning(PARAMETER);
-                        }
+			if (!$template_view ||
+				!$contract_id || 
+				!is_numeric($contract_id))
+			{
+				Controller::warning(PARAMETER);
+			}
 
-                        $contract = new Contract_Model($contract_id);
+			$contract = new Contract_Model($contract_id);
 
-                        if (!$contract->id)
-                        {
-                                Controller::error(RECORD);
-                        }
-                }
+			if (!$contract->id)
+			{
+				Controller::error(RECORD);
+			}
+		}
 
 		self::get_contract_html($template_view, $contract->id);
 	}

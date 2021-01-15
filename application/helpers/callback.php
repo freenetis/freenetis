@@ -19,7 +19,6 @@
 class callback
 {
 	/************** Callbacks for global use **********************************/
-
 	/**
 	 *
 	 */
@@ -67,6 +66,69 @@ class callback
 				'src' => url::base().'/media/images/icons/grid_action/axodoc.png'
 
 			)).'</a>';
+	}
+
+	/**
+	 * Amendment change type
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 * 
+	 */
+	public static function amendment_change_type_field($item, $name)
+	{
+		$type = str_replace('_', ' ', $item->$name);
+		$type = substr($type, strlen($type)-2) == 'id' ? substr($type, 0, strlen($type)-2) : $type;
+		$type = trim($type);
+		echo __($type);
+	}
+
+	/**
+	 * Amendment change value
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 * 
+	 */
+	public static function amendment_change_value_field($item, $name)
+	{
+		$type = $item->type;
+
+		if($type == 'address_point_id' || $type == 'address_point_domicile_id')
+		{
+			$ap = new Address_point_Model($item->$name);
+
+			if(!$ap->id)
+			{
+				echo '';
+				return;
+			}
+
+			echo $ap;
+		}
+		else
+		{
+			echo __($item->$name);
+		}
+	}
+
+	/**
+	 * Amendment change value
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 * 
+	 */
+	public static function contract_sign_field($item, $name)
+	{
+		if($item->$name)
+		{
+			echo "<span style='color: green'>" . __('Signed') . "</span>";
+		}
+		else
+		{
+			echo "<span style='color: red'>" . __('Unsigned') . "</span>";
+		}
 	}
 
 	/**
@@ -436,6 +498,17 @@ class callback
 			echo $model->get_state($item->$name);
 		}
 	}
+
+	/** Callback for amendment type
+	 * 
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function amendment_type_field($item, $name)
+	{
+		echo Contract_Model::get_contract_type($item->$name);
+	}
+	
 	
 	/**
 	 * Callback for limited text, text over 50 character is stripped and added to title.
@@ -730,6 +803,27 @@ class callback
 					'title'	=> __('Your inner mail is redirected to this e-mail box'),
 				));
 			}
+		}
+	}
+
+	/**
+	 * Show contact value with verification
+	 */
+	public static function contact_value_field($item, $value)
+	{
+		if($item->verified)
+		{
+			echo $item->$value . ' ' . html::image(
+				array
+				(
+					'src' => 'media/images/icons/grid_action/approve.png',
+					'alt' => __('Approved'),
+					'title' => __('Approved'),
+				));
+		}
+		else
+		{
+			echo $item->$value;
 		}
 	}
 

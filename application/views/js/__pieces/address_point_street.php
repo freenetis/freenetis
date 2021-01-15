@@ -12,19 +12,36 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	
 	var street_add_url = $('#street_id').next().attr('href');
 
-	$('#town_id, #domicile_town_id').live("change", function ()
+	// $('#town_id, #domicile_town_id').live("change", function ()
+	$("#town_id, #domicile_town_id, #prev_town_id, #prev_domicile_town_id, #curr_town_id, #curr_domicile_town_id").live("change", function ()
 	{
 		var options;
 		var $street;
 		var prev_val;
-			
+
 		if ($(this).attr('id') == 'town_id')
 		{
 			$street = $('#street_id');
 		}
-		else
+		else if($(this).attr('id') == 'domicile_town_id')
 		{
 			$street = $('#domicile_street_id');
+		}
+		else if($(this).attr('id') == 'prev_domicile_town_id')
+		{
+			$street = $('#prev_domicile_street_id');
+		}
+		else if($(this).attr('id') == 'curr_domicile_town_id')
+		{
+			$street = $('#curr_domicile_street_id');
+		}
+		else if($(this).attr('id') == 'prev_town_id')
+		{
+			$street = $('#prev_street_id');
+		}
+		else
+		{
+			$street = $('#curr_street_id');
 		}
 		
 		prev_val = $street.val();
@@ -75,7 +92,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	});
 	
-	$('#town_id, #domicile_town_id').trigger('change');
+	$("#town_id, #domicile_town_id, #prev_town_id, #prev_domicile_town_id, #curr_town_id, #curr_domicile_town_id").trigger('change');
 	
 	$('#street_id').live('change', function()
 	{
@@ -85,6 +102,26 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	$('#domicile_street_id').live('change', function()
 	{
 		$('#domicile_town_id').trigger('change');
+	});
+	
+	$('#prev_street_id').live('change', function()
+	{
+		$('#prev_town_id').trigger('change');
+	});
+	
+	$('#prev_domicile_street_id').live('change', function()
+	{
+		$('#prev_domicile_town_id').trigger('change');
+	});
+	
+	$('#curr_street_id').live('change', function()
+	{
+		$('#curr_town_id').trigger('change');
+	});
+	
+	$('#curr_domicile_street_id').live('change', function()
+	{
+		$('#curr_domicile_town_id').trigger('change');
 	});
 	
 	$('#user_id').live('change', function()

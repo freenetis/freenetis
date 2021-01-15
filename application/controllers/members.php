@@ -1722,45 +1722,45 @@ class Members_Controller extends Controller
 
 		$users_grid->datasource($users);
                 
-                // Create section with logs about notifications
-                $notif_log_grid = NULL;
-                
-                if($is_waiting)
-                {
-                        $member_message_model = new Members_message_Model();
-                        
-                        $notifs = $member_message_model->get_messages_by_member_id($member->id, Members_message_Model::TYPE_APPLICANT_FORM);
-                        
-                        $notif_log_grid = new Grid(url_lang::base().'members', null, array
-                        (
-                                'separator'		   		=> '<br /><br />',
-                                'use_paginator'	   		=> false,
-                                'use_selector'	   		=> false,
-                        ));
+		// Create section with logs about notifications
+		$notif_log_grid = NULL;
+		
+		if($is_waiting)
+		{
+			$member_message_model = new Members_message_Model();
+			
+			$notifs = $member_message_model->get_messages_by_member_id($member->id, Members_message_Model::TYPE_APPLICANT_FORM);
+			
+			$notif_log_grid = new Grid(url_lang::base().'members', null, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+			));
 
-                        $notif_log_grid->field('id')
-                                    ->label('ID');
+			$notif_log_grid->field('id')
+				->label('ID');
 
-                        $notif_log_grid->callback_field('email_text')
-                                    ->label('Email text')
-                                    ->callback('callback::limited_text');
+			$notif_log_grid->callback_field('email_text')
+				->label('Email text')
+				->callback('callback::limited_text');
 
-                        $notif_log_grid->field('emails')
-                                    ->label('Emails');
+			$notif_log_grid->field('emails')
+				->label('Emails');
 
-                        $notif_log_grid->callback_field('sms_text')
-                                    ->label('SMS text')
-                                    ->callback('callback::limited_text');
+			$notif_log_grid->callback_field('sms_text')
+				->label('SMS text')
+				->callback('callback::limited_text');
 
-                        $notif_log_grid->field('phones')
-                                    ->label('Phones');
+			$notif_log_grid->field('phones')
+				->label('Phones');
 
-                        $notif_log_grid->callback_field('create_date')
-                                    ->label('Date and time')
-                                    ->callback('callback::datetime');
-                        
-                        $notif_log_grid->datasource($notifs);
-                }                        
+			$notif_log_grid->callback_field('create_date')
+				->label('Date and time')
+				->callback('callback::datetime');
+			
+			$notif_log_grid->datasource($notifs);
+		}                        
 
 		// membership interrupts
 		if (Settings::get('membership_interrupt_enabled'))
@@ -1777,29 +1777,29 @@ class Members_Controller extends Controller
 			if ($this->acl_check_new(get_class($this), 'membership_interrupts', $member_id))
 			{
 				$membership_interrupts_grid->add_new_button(
-						'membership_interrupts/add/'.$member_id,
-						__('Add new interrupt of membership'),
-						array
-						(
-							'title' => __('Add new interrupt of membership'),
-							'class' => 'popup_link'
-						)
+					'membership_interrupts/add/'.$member_id,
+					__('Add new interrupt of membership'),
+					array
+					(
+						'title' => __('Add new interrupt of membership'),
+						'class' => 'popup_link'
+					)
 				);
 			}
 
 			$membership_interrupts_grid->field('id')
-					->label('ID');
+				->label('ID');
 
 			$membership_interrupts_grid->field('from')
-					->label(__('Date from'));
+				->label(__('Date from'));
 
 			$membership_interrupts_grid->field('to')
-					->label(__('Date to'));
+				->label(__('Date to'));
 
 			$membership_interrupts_grid->callback_field('end_after_interrupt_end')
-					->callback('callback::boolean')
-					->class('center')
-					->label('End membership after end');
+				->callback('callback::boolean')
+				->class('center')
+				->label('End membership after end');
 
 			$membership_interrupts_grid->field('comment');
 
@@ -1808,17 +1808,17 @@ class Members_Controller extends Controller
 			if ($this->acl_check_edit(get_class($this), 'membership_interrupts', $member_id))
 			{
 				$actions->add_action('id')
-						->icon_action('edit')
-						->url('membership_interrupts/edit')
-						->class('popup_link');
+					->icon_action('edit')
+					->url('membership_interrupts/edit')
+					->class('popup_link');
 			}
 
 			if ($this->acl_check_delete(get_class($this), 'membership_interrupts'))
 			{
 				$actions->add_action('id')
-						->icon_action('delete')
-						->url('membership_interrupts/delete')
-						->class('delete_link');
+					->icon_action('delete')
+					->url('membership_interrupts/delete')
+					->class('delete_link');
 			}
 
 			$membership_interrupts_grid->datasource($membership_interrupts);
@@ -2278,6 +2278,15 @@ class Members_Controller extends Controller
 						)
 				);
 			}
+		}
+
+		// Form for user contact info validations
+		if ($this->acl_check_edit('Users_Controller','users', $member->id))
+		{
+			$user_links[] = html::anchor(
+					'export/show_by_member/'.$member->id,
+					__('Show connection requests')
+			);
 		}
 
 		// breadcrumbs navigation
@@ -4213,6 +4222,23 @@ class Members_Controller extends Controller
 					->style('width:500px');
 		}
 
+		// additional information
+		$form->group('Records of changes');
+
+		$contract_model = new Contract_Model();
+		$contracts = $contract_model->get_all_contracts_by_member($member->id, Contract_Model::TYPE_CONTRACT);
+		$form_contracts = [];
+
+		foreach($contracts as $c)
+		{
+			$form_contracts[$c->id] = $c->number . " [" . date::pretty($c->start_date) . ' - ' . date::pretty($c->end_date) . ']';
+		}
+
+		$form->dropdown('amendment_contract_id')
+			->label('Amendment contract')
+			->options($form_contracts)
+			->style('width:500px');
+
 		$form->submit('Edit');
 
 		// form validation
@@ -4222,6 +4248,9 @@ class Members_Controller extends Controller
 
 			$match = array();
 			$match2 = array();
+
+			$contract_id = $form_data['amendment_contract_id'];
+			$log_changes = array();
 
 			// validate address
 			if ($address_point_server_active &&
@@ -4348,17 +4377,17 @@ class Members_Controller extends Controller
 						// new address point
 						if ($address_point->id != $member->address_point_id)
 						{
-							// delete old?
+							// Save log changes - CANNOT BE DELETED OLD ADDRESS POINT!
+							$log_changes['address_point_id'] = array
+							(
+								'prev' => $member->address_point_id,
+								'curr' => $address_point->id
+							);
+
 							$addr_id = $member->address_point->id;
 							// add to member
 							$member->address_point_id = $address_point->id;
 							$member->save();
-							// change just for this device?
-							if ($address_point->count_all_items_by_address_point_id($addr_id) < 1)
-							{
-								$addr = new Address_point_Model($addr_id);
-								$addr->delete();
-							}
 						}
 
 						// add GPS
@@ -4414,18 +4443,17 @@ class Members_Controller extends Controller
 							// new address point
 							if ($address_point->id != $member->members_domicile->address_point_id)
 							{
-								// delete old?
-								$addr_id = $member->members_domicile->address_point->id;
-								// add to memeber
+								// Save log changes - CANNOT BE DELETED OLD ADDRESS POINT!
+								$log_changes['address_point_domicile_id'] = array
+								(
+									'prev' => $member->members_domicile->address_point_id,
+									'curr' => $address_point->id
+								);
+
+								// add to member
 								$member->members_domicile->member_id = $member->id;
 								$member->members_domicile->address_point_id = $address_point->id;
 								$member->members_domicile->save();
-								// change just for this device?
-								if (!empty($addr_id) &&
-									$address_point->count_all_items_by_address_point_id($addr_id) < 1)
-								{
-									ORM::factory('address_point')->delete($addr_id);
-								}
 							}
 
 							// add GPS
@@ -4444,16 +4472,22 @@ class Members_Controller extends Controller
 						// address of connecting place is same as address of domicile
 						else if ($member->members_domicile)
 						{
-							$addrp_id = $member->members_domicile->address_point_id;
+							$log_changes['address_point_domicile_id'] = array
+								(
+									'prev' => $member->members_domicile->address_point_id,
+									'curr' => NULL
+								);
+
+							// $addrp_id = $member->members_domicile->address_point_id;
 							$member->members_domicile->delete();
 
-							// delete orphan address point
-							if ($address_point_model->count_all_items_by_address_point_id(
-									$addrp_id
-								) < 1)
-							{
-								ORM::factory('address_point')->delete($addrp_id);
-							}
+							// // delete orphan address point
+							// if ($address_point_model->count_all_items_by_address_point_id(
+							// 		$addrp_id
+							// 	) < 1)
+							// {
+							// 	ORM::factory('address_point')->delete($addrp_id);
+							// }
 						}
 						// removes duplicity
 						if (($member->members_domicile->address_point_id == $member->address_point_id) &&
@@ -4469,6 +4503,40 @@ class Members_Controller extends Controller
 					{
 						$member->type = $form_data['type'];
 					}
+
+					$log_changes += array
+					(
+						'order_number' => array
+						(
+							'prev' => $member->order_number,
+							'curr' => $form_data['order_number']
+						),
+						'name' => array
+						(
+							'prev' => $member->name,
+							'curr' => $form_data['membername']
+						),
+						'organization_identifier' => array
+						(
+							'prev' => $member->organization_identifier,
+							'curr' => $form_data['organization_identifier']
+						),
+						'vat_organization_identifier' => array
+						(
+							'prev' => $member->vat_organization_identifier,
+							'curr' => $form_data['vat_organization_identifier']
+						),
+						'birth_certificate_number' => array
+						(
+							'prev' => $member->birth_certificate_number,
+							'curr' => $form_data['birth_certificate_number']
+						),
+						'identity_card_number' => array
+						(
+							'prev' => $member->identity_card_number,
+							'curr' => $form_data['identity_card_number']
+						),
+					);
 
 					$member->sequence_id = $form_data['sequence_id'];
 
@@ -4562,6 +4630,9 @@ class Members_Controller extends Controller
 					{
 						Accounts_Controller::recalculate_member_fees($member->get_credit_account()->id);
 					}
+
+					// Save changes as new amendment
+					$contract_model->make_member_edit_amendment($member->id, $contract_id, $log_changes);
 
 					$member->transaction_commit();
 

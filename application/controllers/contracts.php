@@ -402,6 +402,18 @@ class Contracts_Controller extends Controller
 					'class' => 'popup_link'
 				)
 			);
+
+			if(!$contract->signed)
+			{
+				$links[] = html::anchor(
+					'contracts/sign/'. $contract->id,
+					__('Undersign'),
+					array
+					(
+						'class' => 'alert_link'
+					)
+				);
+			}
 		}
 
 		// access control
@@ -434,7 +446,16 @@ class Contracts_Controller extends Controller
 
 			$amendments_grid->add_new_button(
 				'contracts/add/' . Contract_Model::TYPE_AMENDMENT . '/' . $contract->member_id . '/' . $contract->id,
-				'Add new amendment',
+				'Add basic amendment',
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+
+			$amendments_grid->add_new_button(
+				'contracts/add/' . Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT . '/' . $contract->member_id . '/' . $contract->id,
+				'Add personal data edit amendment',
 				array
 				(
 					'class' => 'popup_link'
@@ -442,6 +463,13 @@ class Contracts_Controller extends Controller
 			);
 
 			$amendments_grid->field('id');
+
+			$amendments_grid->callback_field('type')
+				->callback('callback::amendment_type_field');
+
+			$amendments_grid->callback_field('signed')
+				->label("Sign")
+				->callback('callback::contract_sign_field');
 			
 			$amendments_grid->field('start_date');
 			
@@ -467,6 +495,29 @@ class Contracts_Controller extends Controller
 				->class('delete_link');
 
 			$amendments_grid->datasource($amendments);
+		}
+
+		$changes_grid = NULL;
+
+		// Print changes
+		if($contract->type === Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+		{
+			$changes_grid = new Grid(NULL, '', array
+			(
+				'use_paginator' => FALSE,
+				'use_selector' => FALSE
+			));
+
+			$data = Contract_Model::get_all_amendment_member_data($contract);
+
+			$changes_grid->callback_field('type')
+				->callback("callback::amendment_change_type_field");
+			$changes_grid->callback_field('previous_state')
+				->callback("callback::amendment_change_value_field");
+			$changes_grid->callback_field('current_state')
+				->callback("callback::amendment_change_value_field");
+
+			$changes_grid->datasource($data);
 		}
 		
 		$scans_grid = new Grid(NULL, '', array
@@ -533,9 +584,48 @@ class Contracts_Controller extends Controller
 		$view->content->contract = $contract;
 		$view->content->amendments_grid = isset($amendments_grid) ? $amendments_grid : '';
 		$view->content->scans_grid = $scans_grid;
+		$view->content->changes_grid = $changes_grid;
 		$view->render(TRUE);
 	}
 	
+	/**
+	 * Sign contract
+	 * 
+	 * @param int $contract_id
+	 * 
+	 */
+	public function sign($contract_id)
+	{
+		$contract = new Contract_Model($contract_id);
+
+		if(!$contract->id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		if(!$this->acl_check_edit('Contracts_Controller', 'contract'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$text = $contract->type == Contract_Model::TYPE_CONTRACT ? 'Contract' : 'Amendment';
+
+		try
+		{
+			$contract->signed = 1;
+			$contract->save_throwable();
+
+			$text .= ' was signed.';
+			status::success($text);
+		}
+		catch(Exception $e)
+		{
+			status::error($text . " was not signed.", $e);
+		}
+
+		$this->redirect(Path::instance()->previous());
+	}
+
 	/**
 	 * Adds new contract
 	 * 
@@ -544,7 +634,7 @@ class Contracts_Controller extends Controller
 	public function add($type = NULL, $member_id = NULL, $original_contract_id = NULL)
 	{
 		$types = Contract_Model::get_types();
-		
+
 		if ($type)
 		{
 			// type doesn't exist
@@ -593,8 +683,7 @@ class Contracts_Controller extends Controller
 
 			if ($original_contract_id)
 			{
-				// type must be amendment
-				if ($type != Contract_Model::TYPE_AMENDMENT)
+				if ($type != Contract_Model::TYPE_AMENDMENT && $type != Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
 					Controller::error (RECORD);
 
 				$original_contract = new Contract_Model($original_contract_id);
@@ -607,6 +696,8 @@ class Contracts_Controller extends Controller
 				if ($original_contract->member_id != $member_id)
 					Controller::error (RECORD);
 			}
+
+			$address_point_server_active = Address_points_Controller::is_address_point_server_active();
 
 			$form = new Forge();
 
@@ -663,10 +754,11 @@ class Contracts_Controller extends Controller
 
 			$form->date('end_date')
 				->label('End date')
+				->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? strtotime($original_contract->end_date) : NULL)
 				->rules('required');
 
 			$form->input('duration')
-				->value(0)
+				->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? $original_contract->duration : 0)
 				->rules('valid_numeric')
 				->class('increase_decrease_buttons');
 
@@ -674,10 +766,365 @@ class Contracts_Controller extends Controller
 			{
 				$form->checkbox('auto_switch_to_indefinite')
 					->label('Automatically switch to indefinite period')
-					->help(help::hint('auto_switch_to_indefinite'));
+					->help(help::hint('auto_switch_to_indefinite'))
+					->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? $original_contract->auto_switch_to_indefinite : 0);
 			}
 
-			$form->submit('Submit');
+			if($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+			{
+				$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
+				$arr_countries = $arr_countries + ORM::factory('country')->where('id', $member->address_point->country_id)->select_list('id', 'country_name');
+
+				$uc_model = new Users_contacts_Model();
+
+				// towns with zip code and quarter
+				$arr_towns = array
+				(
+					NULL => '--- ' . __('Select town') . ' ---'
+				) + ORM::factory('town')->select_list_with_quater();
+
+				$arr_streets = array
+				(
+					NULL => '--- ' . __('Without street') . ' ---'
+				) + ORM::factory('street')->select_list('id', 'street');
+
+				$arr_domicile_streets = array
+				(
+					NULL => '--- ' . __('Without street') . ' ---'
+				) + $member->members_domicile->address_point->town->streets->select_list('id', 'street');
+
+				$form->group('Original basic info');
+
+				$form->input('prev_name')
+					->label('Name')
+					->value($member->name);
+
+				$form->input('prev_organization_identifier')
+					->label('organization_identifier')
+					->value($member->organization_identifier);
+
+				$form->input('prev_vat_organization_identifier')
+					->label('Vat organization identifier')
+					->value($member->vat_organization_identifier);
+
+				$form->input('prev_identity_card_number')
+					->label('Identity card number')
+					->value($member->identity_card_number);
+
+				$form->input('prev_birth_certificate_number')
+					->label('Birth certificate number')
+					->value($member->birth_certificate_number);
+
+				$form->input('prev_email')
+					->label('Email')
+					->value($uc_model->get_verified_contact($member->get_main_user(), Contact_Model::TYPE_EMAIL));
+
+				$form->input('prev_phone')
+					->label('Phone')
+					->value($uc_model->get_verified_contact($member->get_main_user(), Contact_Model::TYPE_PHONE));
+
+				$form->group('Current basic info');
+
+				$form->input('curr_name')
+					->label('Name')
+					->value($member->name);
+
+				$form->input('curr_organization_identifier')
+					->label('organization_identifier')
+					->value($member->organization_identifier);
+
+				$form->input('curr_vat_organization_identifier')
+					->label('Vat organization identifier')
+					->value($member->vat_organization_identifier);
+
+				$form->input('curr_identity_card_number')
+					->label('Identity card number')
+					->value($member->identity_card_number);
+
+				$form->input('curr_birth_certificate_number')
+					->label('Birth certificate number')
+					->value($member->birth_certificate_number);
+
+				$form->input('curr_email')
+					->label('Email')
+					->value($uc_model->get_verified_contact($member->get_main_user(), Contact_Model::TYPE_EMAIL));
+
+				$form->input('curr_phone')
+					->label('Phone')
+					->value($uc_model->get_verified_contact($member->get_main_user(), Contact_Model::TYPE_PHONE));
+
+				$form->group('Original connection address');
+
+				// If address database application is set show new form
+				if ($address_point_server_active)
+				{
+					$form->dropdown('prev_country_id')
+							->label('Country')
+							->rules('required')
+							->options($arr_countries)
+							->style('width:200px')
+							->selected($member->address_point->country_id);
+
+					$form->input('prev_town')
+						->label(__('Town').' - '.__('District'))
+						->rules('required')
+						->class('join1')
+						->value($member->address_point->town->town);
+									
+					$form->input('prev_district')
+						->class('join2')
+						->value(($member->address_point->town->quarter !== NULL ? $member->address_point->town->quarter : $member->address_point->town->town));
+
+					$form->input('prev_street')
+						->label('Street')
+						->rules('required')
+						->value(($member->address_point->street != NULL ?
+							$member->address_point->street->street." ".$member->address_point->street_number :
+							$member->address_point->street_number)
+						);
+
+					$form->input('prev_zip')
+						->label('Zip code')
+						->rules('required')
+						->value($member->address_point->town->zip_code);
+				}
+				else
+				{
+					$form->dropdown('prev_town_id')
+							->label('Town')
+							->rules('required')
+							->options($arr_towns)
+							->selected($member->address_point->town_id)
+							->style('width:200px')
+							->add_button('towns');
+
+					$form->dropdown('prev_street_id')
+							->label('Street')
+							->options($arr_streets)
+							->selected($member->address_point->street_id)
+							->style('width:200px')
+							->add_button('streets');
+									
+					$form->input('prev_street_number')
+							->rules('length[1,50]')
+							->value($member->address_point->street_number);
+
+					$form->dropdown('prev_country_id')
+							->label('Country')
+							->rules('required')
+							->options($arr_countries)
+							->selected($member->address_point->country_id)
+							->style('width:200px');
+				}
+
+				$form->group('Original domicile address');
+
+				$form->checkbox('prev_use_domicile')
+						->label('Address of connecting place is different than address of domicile')
+						->checked((bool) $member->members_domicile->id);
+
+				// If address database application is set show new form
+				if ($address_point_server_active)
+				{
+					$form->dropdown('prev_domicile_country_id')
+							->label('Country')
+							->options($arr_countries)
+							->style('width:200px')
+							->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')));
+
+					$form->input('prev_domicile_town')
+						->label(__('Town').' - '.__('District'))
+						->class('join1')
+						->value($member->members_domicile->address_point->town->town);
+
+					$form->input('prev_domicile_district')
+						->class('join2')
+						->value(($member->members_domicile->address_point->town->quarter !== NULL ?
+							$member->members_domicile->address_point->town->quarter :
+							$member->members_domicile->address_point->town->town)
+						);
+
+					$form->input('prev_domicile_street')
+						->label('Street')
+						->value(($member->members_domicile->address_point->street != NULL ?
+								$member->members_domicile->address_point->street->street .
+									($member->members_domicile->address_point->street_number != NULL ?
+									" ".$member->members_domicile->address_point->street_number :
+									""
+									) :
+								$member->members_domicile->address_point->street_number)
+						);
+
+					$form->input('prev_domicile_zip')
+						->label('Zip code')
+						->value($member->members_domicile->address_point->town->zip_code);
+				}
+				else
+				{
+					$form->dropdown('prev_domicile_town_id')
+							->label('Town')
+							->options($arr_towns)
+							->selected($member->members_domicile->address_point->town_id)
+							->style('width:200px')
+							->add_button('towns');
+
+					$form->dropdown('prev_domicile_street_id')
+							->label('Street')
+							->options($arr_domicile_streets)
+							->selected($member->members_domicile->address_point->street_id)
+							->style('width:200px')
+							->add_button('streets');
+
+					$form->input('prev_domicile_street_number')
+							->label('Street number')
+							->rules('length[1,50]')
+							->value($member->members_domicile->address_point->street_number);
+							// ->callback(array($member, 'valid_docimile_street_number'));
+
+					$form->dropdown('prev_domicile_country_id')
+							->label('Country')
+							->options($arr_countries)
+							->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')))
+							->style('width:200px');
+				}
+
+				$form->group('Current connection address');
+
+				// If address database application is set show new form
+				if ($address_point_server_active)
+				{
+					$form->dropdown('curr_country_id')
+							->label('Country')
+							->rules('required')
+							->options($arr_countries)
+							->style('width:200px')
+							->selected($member->address_point->country_id);
+
+					$form->input('curr_town')
+						->label(__('Town').' - '.__('District'))
+						->rules('required')
+						->class('join1')
+						->value($member->address_point->town->town);
+									
+					$form->input('curr_district')
+						->class('join2')
+						->value(($member->address_point->town->quarter !== NULL ? $member->address_point->town->quarter : $member->address_point->town->town));
+
+					$form->input('curr_street')
+						->label('Street')
+						->rules('required')
+						->value(($member->address_point->street != NULL ?
+							$member->address_point->street->street." ".$member->address_point->street_number :
+							$member->address_point->street_number)
+						);
+
+					$form->input('curr_zip')
+						->label('Zip code')
+						->rules('required')
+						->value($member->address_point->town->zip_code);
+				}
+				else
+				{
+					$form->dropdown('curr_town_id')
+							->label('Town')
+							->rules('required')
+							->options($arr_towns)
+							->selected($member->address_point->town_id)
+							->style('width:200px')
+							->add_button('towns');
+
+					$form->dropdown('curr_street_id')
+							->label('Street')
+							->options($arr_streets)
+							->selected($member->address_point->street_id)
+							->style('width:200px')
+							->add_button('streets');
+									
+					$form->input('curr_street_number')
+							->rules('length[1,50]')
+							->value($member->address_point->street_number);
+
+					$form->dropdown('curr_country_id')
+							->label('Country')
+							->rules('required')
+							->options($arr_countries)
+							->selected($member->address_point->country_id)
+							->style('width:200px');
+				}
+
+				$form->group('Current domicile address');
+
+				$form->checkbox('curr_use_domicile')
+						->label('Address of connecting place is different than address of domicile')
+						->checked((bool) $member->members_domicile->id);
+
+				// If address database application is set show new form
+				if ($address_point_server_active)
+				{
+					$form->dropdown('curr_domicile_country_id')
+							->label('Country')
+							->options($arr_countries)
+							->style('width:200px')
+							->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')));
+
+					$form->input('curr_domicile_town')
+						->label(__('Town').' - '.__('District'))
+						->class('join1')
+						->value($member->members_domicile->address_point->town->town);
+
+					$form->input('curr_domicile_district')
+						->class('join2')
+						->value(($member->members_domicile->address_point->town->quarter !== NULL ?
+							$member->members_domicile->address_point->town->quarter :
+							$member->members_domicile->address_point->town->town)
+						);
+
+					$form->input('curr_domicile_street')
+						->label('Street')
+						->value(($member->members_domicile->address_point->street != NULL ?
+								$member->members_domicile->address_point->street->street .
+									($member->members_domicile->address_point->street_number != NULL ?
+									" ".$member->members_domicile->address_point->street_number :
+									""
+									) :
+								$member->members_domicile->address_point->street_number)
+						);
+
+					$form->input('curr_domicile_zip')
+						->label('Zip code')
+						->value($member->members_domicile->address_point->town->zip_code);
+				}
+				else
+				{
+					$form->dropdown('curr_domicile_town_id')
+							->label('Town')
+							->options($arr_towns)
+							->selected($member->members_domicile->address_point->town_id)
+							->style('width:200px')
+							->add_button('towns');
+
+					$form->dropdown('curr_domicile_street_id')
+							->label('Street')
+							->options($arr_domicile_streets)
+							->selected($member->members_domicile->address_point->street_id)
+							->style('width:200px')
+							->add_button('streets');
+
+					$form->input('curr_domicile_street_number')
+							->label('Street number')
+							->rules('length[1,50]')
+							->value($member->members_domicile->address_point->street_number);
+							// ->callback(array($member, 'valid_docimile_street_number'));
+
+					$form->dropdown('curr_domicile_country_id')
+							->label('Country')
+							->options($arr_countries)
+							->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')))
+							->style('width:200px');
+				}
+			}
+
+			$form->submit('Add');
 
 			// form is validate
 			if ($form->validate())
@@ -686,48 +1133,236 @@ class Contracts_Controller extends Controller
 
 				$contract = new Contract_Model();
 
-				try
+				// validate address
+				if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
+				    $address_point_server_active &&
+				(
+					!Address_points_Controller::is_address_point_valid(
+						$form_data['prev_country_id'],
+						$form_data['prev_town'],
+						$form_data['prev_district'],
+						$form_data['prev_street'],
+						$form_data['prev_zip']
+					) ||
+					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['prev_street'], $match)
+				))
 				{
-					$contract->transaction_start();
-
-					$contract->member_id = $member_id ? $member_id : $form_data['member_id'];
-					$contract->type = $type;
-					$contract->comment = $form_data['comment'];
-
-					$contract->start_date = date('Y-m-d', $form_data['start_date']);
-					$contract->end_date = date('Y-m-d', $form_data['end_date']);
-					$contract->duration = $form_data['duration'];
-
-					if ($type == Contract_Model::TYPE_CONTRACT)
-					{
-						$contract->number = $form_data['number'];
-						$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
-					}
-					else
-					{	
-						$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
-					}
-
-					$contract->save_throwable();
-
-					$contract->transaction_commit();
-
-					if ($type == Contract_Model::TYPE_CONTRACT)
-					{
-						status::success('Contract has been successfully added.');
-						$this->redirect('show', $contract->id);
-					}
-					else
-					{
-						status::success('Amendment has been successfully added.');
-						$this->redirect('show', $contract->contract_id);
-					}
+					$form->prev_street->add_error('required', __('Invalid address point.'));
 				}
-				catch (Exception $e)
+				else if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT
+					 && $form_data['prev_use_domicile'] &&
+						$address_point_server_active &&
+						(
+						!Address_points_Controller::is_address_point_valid(
+							$form_data['prev_domicile_country_id'],
+							$form_data['prev_domicile_town'],
+							$form_data['prev_domicile_district'],
+							$form_data['prev_domicile_street'],
+							$form_data['prev_domicile_zip']
+						) ||
+						!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['prev_domicile_street'], $match2)
+						))
 				{
-					$contract->transaction_rollback();
-					status::error('Error - cannot add contract.');
-					$this->redirect('show_all');
+					$form->prev_domicile_street->add_error('required', __('Invalid address point.'));
+				}
+				else if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
+				    	$address_point_server_active &&
+				(
+					!Address_points_Controller::is_address_point_valid(
+						$form_data['curr_country_id'],
+						$form_data['curr_town'],
+						$form_data['curr_district'],
+						$form_data['curr_street'],
+						$form_data['curr_zip']
+					) ||
+					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['curr_street'], $match)
+				))
+				{
+					$form->curr_street->add_error('required', __('Invalid address point.'));
+				}
+				else if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT && 
+						$form_data['curr_use_domicile'] &&
+						$address_point_server_active &&
+						(
+						!Address_points_Controller::is_address_point_valid(
+							$form_data['curr_domicile_country_id'],
+							$form_data['curr_domicile_town'],
+							$form_data['curr_domicile_district'],
+							$form_data['curr_domicile_street'],
+							$form_data['curr_domicile_zip']
+						) ||
+						!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['curr_domicile_street'], $match2)
+						))
+				{
+					$form->curr_domicile_street->add_error('required', __('Invalid address point.'));
+				}
+				else
+				{
+					try
+					{
+						$contract->transaction_start();
+
+						$contract->member_id = $member_id ? $member_id : $form_data['member_id'];
+						$contract->type = $type;
+						$contract->comment = $form_data['comment'];
+
+						$contract->start_date = date('Y-m-d', $form_data['start_date']);
+						$contract->end_date = date('Y-m-d', $form_data['end_date']);
+						$contract->duration = $form_data['duration'];
+
+						if ($type == Contract_Model::TYPE_CONTRACT)
+						{
+							$contract->number = $form_data['number'];
+							$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+						}
+						else
+						{	
+							$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
+						}
+
+						// Load diffs
+						if($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+						{
+							// Get address_points_ids
+							// street
+							if ($address_point_server_active)
+							{
+								$prev_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['prev_street']));
+
+								$prev_number = $match[0];
+							}
+							if ($address_point_server_active)
+							{
+								$curr_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['curr_street']));
+
+								$curr_number = $match[0];
+							}
+							if ($form_data['prev_use_domicile'] &&
+								$address_point_server_active)
+							{
+								$prev_domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['prev_domicile_street']));
+
+								$prev_domicile_number = $match2[0];
+							}
+							if ($form_data['curr_use_domicile'] &&
+								$address_point_server_active)
+							{
+								$curr_domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['curr_domicile_street']));
+
+								$curr_domicile_number = $match2[0];
+							}
+
+							// find address points
+							$address_point_model = new Address_point_Model();
+
+							if ($address_point_server_active)
+							{
+								$t = new Town_Model();
+								$s = new Street_Model();
+								$t_id = $t->get_town($form_data['prev_zip'], $form_data['prev_town'], $form_data['prev_district'])->id;
+								$s_id = $s->get_street($prev_street, $t_id)->id;
+								$t_curr_id = $t->get_town($form_data['curr_zip'], $form_data['curr_town'], $form_data['curr_district'])->id;
+								$s_curr_id = $s->get_street($curr_street, $t_id)->id;
+
+								if($form_data['prev_use_domicile'])
+								{
+									$t_dom_id = $t->get_town($form_data['prev_domicile_zip'], $form_data['prev_domicile_town'], $form_data['prev_domicile_district'])->id;
+									$s_dom_id = $s->get_street($prev_domicile_street, $t_dom_id)->id;
+
+									$address_point_dom_prev = $address_point_model->get_address_point($form_data['prev_domicile_country_id'], $t_dom_id, $s_dom_id, $prev_domicile_number);
+								}
+								if($form_data['curr_use_domicile'])
+								{
+									$t_dom_id = $t->get_town($form_data['curr_domicile_zip'], $form_data['curr_domicile_town'], $form_data['curr_domicile_district'])->id;
+									$s_dom_id = $s->get_street($curr_domicile_street, $t_dom_id)->id;
+
+									$address_point_dom_curr = $address_point_model->get_address_point($form_data['curr_domicile_country_id'], $t_dom_id, $s_dom_id, $curr_domicile_number);
+								}
+
+								$address_point_prev = $address_point_model->get_address_point($form_data['prev_country_id'], $t_id, $s_id, $prev_number);
+								$address_point_curr = $address_point_model->get_address_point($form_data['curr_country_id'], $t_curr_id, $s_curr_id, $curr_number);
+							}
+							else
+							{
+								$address_point_prev = $address_point_model->get_address_point(
+										$form_data['prev_country_id'], $form_data['prev_town_id'],
+										$form_data['prev_street_id'], $form_data['prev_street_number']
+								);
+								$address_point_curr = $address_point_model->get_address_point(
+										$form_data['curr_country_id'], $form_data['curr_town_id'],
+										$form_data['curr_street_id'], $form_data['curr_street_number']
+								);
+								if($form_data['prev_use_domicile'])
+								{
+									$address_point_dom_prev = $address_point_model->get_address_point(
+										$form_data['prev_domicile_country_id'], $form_data['prev_domicile_town_id'],
+										$form_data['prev_domicile_street_id'], $form_data['prev_domicile_street_number']
+									);
+								}
+								if($form_data['curr_use_domicile'])
+								{
+									$address_point_dom_curr = $address_point_model->get_address_point(
+										$form_data['curr_domicile_country_id'], $form_data['curr_domicile_town_id'],
+										$form_data['curr_domicile_street_id'], $form_data['curr_domicile_street_number']
+									);
+								}
+							}
+
+							// add address points if there is no such
+							if (!$address_point_prev->id)
+							{
+								$address_point_prev->save();
+							}
+							if (!$address_point_curr->id)
+							{
+								$address_point_curr->save();
+							}
+							if ($form_data['prev_use_domicile'] && !$address_point_dom_prev->id)
+							{
+								$address_point_dom_prev->save();
+							}
+							if ($form_data['curr_use_domicile'] && !$address_point_dom_curr->id)
+							{
+								$address_point_dom_curr->save();
+							}
+							
+							// Fill form_data
+							$form_data['prev_address_point_id'] = $address_point_prev->id;
+							$form_data['curr_address_point_id'] = $address_point_curr->id;
+							$form_data['prev_address_point_domicile_id'] = $form_data['prev_use_domicile'] ? $address_point_dom_prev->id : NULL;
+							$form_data['curr_address_point_domicile_id'] = $form_data['curr_use_domicile'] ? $address_point_dom_curr->id : NULL;
+
+							$diff = self::get_diff($form_data);
+
+							if(empty($diff))
+							{
+								throw new Exception('No changes found.');
+							}
+
+							$contract->data = json_encode($diff);
+						}
+
+						$contract->save_throwable();
+
+						$contract->transaction_commit();
+
+						if ($type == Contract_Model::TYPE_CONTRACT)
+						{
+							status::success('Contract has been successfully added.');
+							$this->redirect('show', $contract->id);
+						}
+						else
+						{
+							status::success('Amendment has been successfully added.');
+							$this->redirect('show', $contract->contract_id);
+						}
+					}
+					catch (Exception $e)
+					{
+						$contract->transaction_rollback();
+						status::error('Error - cannot add contract.', $e);
+						$this->redirect(Path::instance()->previous());
+					}
 				}
 			}
 			else
@@ -776,6 +1411,19 @@ class Contracts_Controller extends Controller
 
 					$breadcrumbs_add_text = 'Add new amendment';
 				}
+				// type is amendment_personal_info_edit
+				elseif ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+				{
+					if ($original_contract_id)
+					{
+						$breadcrumbs->link('contracts/show/'.$original_contract->id, $original_contract,
+										$this->acl_check_view('Contracts_Controller', 'contract', $member->id));
+					}
+
+					$title = $member_id ? __('Add new personal info change amendment to member') . ' ' . $member->name : __('Add new amendment');
+
+					$breadcrumbs_add_text = 'Add personal data edit amendment';
+				}
 
 				$breadcrumbs->text($breadcrumbs_add_text);
 
@@ -823,6 +1471,48 @@ class Contracts_Controller extends Controller
 				$view->render(TRUE);
 			}
 		}
+	}
+
+	/**
+	 * Finds diff from form
+	 * 
+	 * @param array $data
+	 * 
+	 * @return array
+	 */
+	public static function get_diff($data)
+	{
+		$diffs = array();
+
+		// Trim all data
+		foreach($data as $key => $val)
+		{
+			$data[$key] = trim($val);
+		}
+
+		$keys = array
+		(
+			'email', 'phone', 'name', 'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number',
+			'address_point_id', 'address_point_domicile_id'
+		);
+
+		// Check keys
+		foreach($keys as $k)
+		{
+			$curr = $data['curr_' . $k];
+			$prev = $data['prev_' . $k];
+
+			if($curr !== $prev)
+			{
+				$diffs[$k] = array
+				(
+					'prev' => $prev,
+					'curr' => $curr
+				);
+			}
+		}
+
+		return $diffs;
 	}
 	
 	/**
@@ -1113,16 +1803,29 @@ class Contracts_Controller extends Controller
 		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
                 
-                
-		$form_contracts = array
-		(
+				
+		if($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$form_contracts = array
+			(
 				Contract_Model::TYPE_MINIWIFI   => 'MINIWIFI',
 				Contract_Model::TYPE_MINIOPT    => 'MINIOPT',
 				Contract_Model::TYPE_WIFI       => 'WIFI',
 				Contract_Model::TYPE_OPT        => 'OPT',
-		);
-                
-                
+			);
+		}
+		else if($contract->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+		{
+			$form_contracts = array
+			(
+				Contract_Model::TYPE_AMENDMENT_EDIT => __('Change of personal data')
+			);
+		}
+		else 
+		{
+			status::error('Cannot export amendment.');
+			$this->redirect(Path::instance()->previous());
+		}
                 
 		$form = new Forge();
 
@@ -1131,17 +1834,15 @@ class Contracts_Controller extends Controller
 			(
 				'html' => __("HTML/PDF contract"),
 			))
-                        ->rules('required');
+			->rules('required');
 
 		$form->dropdown('template')
 			->label('Contract template')
 			->options($form_contracts)
-                        ->rules('required');
+			->rules('required');
                 
-                $form->submit('Do export');
+		$form->submit('Do export');
 
-                
-                
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();

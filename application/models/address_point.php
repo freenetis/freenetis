@@ -72,6 +72,26 @@ class Address_point_Model extends ORM
 		
 		return $str;
 	}
+
+	/**
+	 * Get string value
+	 * 
+	 * @return string
+	 */
+	public function to_str()
+	{
+		if(!$this->id)
+		{
+			return '';
+		}
+
+		$res = ($this->street && $this->street->street) ? $this->street->street : $this->town->quarter;
+		$res .= ' ' . $this->street_number . ', ' . $this->town->town;
+
+		$res .= $this->town->zip_code ? ", " . $this->town->zip_code : '';
+
+		return $res;
+	}
         
 	/**
 	 * Check if address point exists

@@ -316,6 +316,7 @@ $lang = array
 	'already filled in' => 'Vyplněno',
 	'amendment' => 'Dodatek',
 	'amendment contract' => 'Vytvořit dodatek ke smlouvě',
+	'amendment has been successfully added' => 'Dodatek byl úspěšně vytvořen',
 	'amendment was signed' => 'Dodatek byl podepsán.',
 	'amendment was not signed' => 'Nepodařilo se podepsat dodatek.',
 	'amendments' => 'Dodatky',

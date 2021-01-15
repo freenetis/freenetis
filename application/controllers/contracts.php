@@ -697,6 +697,8 @@ class Contracts_Controller extends Controller
 					Controller::error (RECORD);
 			}
 
+			$address_point_server_active = Address_points_Controller::is_address_point_server_active();
+
 			$form = new Forge();
 
 			$form->group('Basic data');
@@ -770,8 +772,6 @@ class Contracts_Controller extends Controller
 
 			if($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
 			{
-				$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-
 				$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
 				$arr_countries = $arr_countries + ORM::factory('country')->where('id', $member->address_point->country_id)->select_list('id', 'country_name');
 
@@ -1134,7 +1134,8 @@ class Contracts_Controller extends Controller
 				$contract = new Contract_Model();
 
 				// validate address
-				if ($address_point_server_active &&
+				if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
+				    $address_point_server_active &&
 				(
 					!Address_points_Controller::is_address_point_valid(
 						$form_data['prev_country_id'],
@@ -1148,7 +1149,8 @@ class Contracts_Controller extends Controller
 				{
 					$form->prev_street->add_error('required', __('Invalid address point.'));
 				}
-				else if ($form_data['prev_use_domicile'] &&
+				else if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT
+					 && $form_data['prev_use_domicile'] &&
 						$address_point_server_active &&
 						(
 						!Address_points_Controller::is_address_point_valid(
@@ -1163,7 +1165,8 @@ class Contracts_Controller extends Controller
 				{
 					$form->prev_domicile_street->add_error('required', __('Invalid address point.'));
 				}
-				else if ($address_point_server_active &&
+				else if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
+				    	$address_point_server_active &&
 				(
 					!Address_points_Controller::is_address_point_valid(
 						$form_data['curr_country_id'],
@@ -1177,7 +1180,8 @@ class Contracts_Controller extends Controller
 				{
 					$form->curr_street->add_error('required', __('Invalid address point.'));
 				}
-				else if ($form_data['curr_use_domicile'] &&
+				else if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT && 
+						$form_data['curr_use_domicile'] &&
 						$address_point_server_active &&
 						(
 						!Address_points_Controller::is_address_point_valid(
@@ -1196,7 +1200,7 @@ class Contracts_Controller extends Controller
 				{
 					try
 					{
-						// $contract->transaction_start();
+						$contract->transaction_start();
 
 						$contract->member_id = $member_id ? $member_id : $form_data['member_id'];
 						$contract->type = $type;
@@ -1340,7 +1344,7 @@ class Contracts_Controller extends Controller
 
 						$contract->save_throwable();
 
-						// $contract->transaction_commit();
+						$contract->transaction_commit();
 
 						if ($type == Contract_Model::TYPE_CONTRACT)
 						{
@@ -1355,7 +1359,7 @@ class Contracts_Controller extends Controller
 					}
 					catch (Exception $e)
 					{
-						// $contract->transaction_rollback();
+						$contract->transaction_rollback();
 						status::error('Error - cannot add contract.', $e);
 						$this->redirect(Path::instance()->previous());
 					}

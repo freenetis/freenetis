@@ -32,8 +32,8 @@
 class File_category_Model extends ORM
 {	
 	protected $belongs_to = array(
-									'creator' => 'user', 
-									'file_category' => 'file_category'
+		'creator' => 'user', 
+		'file_category' => 'file_category'
 	);
 	
 	protected $has_and_belongs_to_many = array('file_categories_permissions' => 'aro_groups');
@@ -52,6 +52,9 @@ class File_category_Model extends ORM
 	
 	// Contract scans
 	const CONTRACT_SCANS = 4;
+
+	// Customer documents
+	const CUSTOMER_DOCS = 5;
 	
 	/**
 	 * Checks if member has permissions for viewing/editing file category

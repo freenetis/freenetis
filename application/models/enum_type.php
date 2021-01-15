@@ -46,6 +46,9 @@ class Enum_type_Model extends ORM
 	const REDIRECT_ACTION_ID			= 15;
 	// types for bacup
 	const BACUP_ID					= 16;
+	// type for customer request
+	const CUSTOMER_REQUEST_ID = 17;
+
 	/* <== enum types names */
 	
 	const READ_ONLY					= 1;

@@ -9,11 +9,30 @@
 <?php echo html::link('media/images/favicon_' . Settings::get('theme_color') . '.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
 <?php echo  html::stylesheet('media/css/installation_' . Settings::get('theme_color') . '.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/m.installation.css', 'handheld, screen and (max-device-width: 640px)') ?>
-<style type="text/css"><!--
+<style type="text/css">
 	table.form th, table.form td {
 		border-bottom-width: 0px;
 	}
---></style>
+	.customer-login-btn button{
+		float: right;
+		margin-top: 10px;
+		padding: 10px 15px;
+		background-color: rgb(4, 79, 192);
+		color: #fff;
+		font-size: 14px;
+		font-weight: bold;
+		border-radius: 10px;
+		border: 2px solid #444;
+		cursor: pointer;
+		display: flex;
+		align-items: center;
+	}
+
+	.customer-login-btn img{
+		margin-left: 10px;
+		width: 20px;
+	}
+</style>
 </head>
 
 <body onload="document.getElementById('username').focus();">
@@ -48,6 +67,9 @@
 		<div class="clear"></div>
 	    </div>
 		<div class="clear"></div>
+	</div>
+	<div class="customer-login-btn">
+		<a href="login/customer"><button><?= __('Customer section') ?> <img src="<?= url::base() . 'media/images/icons/login.png' ?>"></button></a>
 	</div>
 </div>
 

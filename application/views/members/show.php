@@ -14,6 +14,10 @@
 		<td><?php echo $member->id ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Import ID')?></th>
+		<td><?php echo $member->import_id ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Sequence')?></th>
 		<td><?php echo html::anchor('sequences/show/'.$member->sequence_id, $member->sequence) ?></td>
 	</tr>

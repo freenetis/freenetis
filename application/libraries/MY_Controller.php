@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\P;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -62,6 +66,7 @@ class Controller extends Controller_Core
 	(
 		/* login, scheduler, instalation */
 		'login',
+		'login/customer',
 		'forgotten_password',
 		'scheduler/run',
 		'installation',
@@ -113,6 +118,8 @@ class Controller extends Controller_Core
 	protected $member_id;
 	/** @var integer $user_id		ID of logged user */
 	protected $user_id;
+	/** @var integer $customer_id		ID of logged customer */
+	protected $customer_id;
 	/** @var integer $account_id	ID of logged member account */
 	protected $member_account_id = 1;
 	/** @var Session */
@@ -126,7 +133,7 @@ class Controller extends Controller_Core
 	public function __construct()
 	{
 		parent::__construct();
-		
+
 		// This part only needs to be run once
 		if (self::$instance === NULL)
 		{
@@ -135,6 +142,9 @@ class Controller extends Controller_Core
 			
 			// store user ID from session
 			$this->user_id = $this->session->get('user_id', 0);
+
+			// store customer ID from session
+			$this->customer_id = $this->session->get('customer_id', 0);
 		
 			// store member ID from session
 			$this->member_id = $this->session->get('member_id', 0);
@@ -146,7 +156,7 @@ class Controller extends Controller_Core
 				url_lang::current(2) != 'devices/export' &&
                                 url_lang::current(2) != 'members/applicant_form' &&
                                 url_lang::current(2) != 'export/contract_html' &&
-				!$this->user_id)
+				!$this->user_id && !$this->customer_id)
 			{
 				// Not logged in - redirect to login page
 				$this->session->set_flash('err_message', __('Must be logged in'));
@@ -163,12 +173,17 @@ class Controller extends Controller_Core
 				}
 				
 				// Redirect to login
+				if(url_lang::current(1) == 'customers')
+				{
+					url::redirect('login/customer');
+				}
+
 				url::redirect('login');
 				
 				// Die
 				die();
 			}
-			
+
 			// init settings
 			$this->settings = new Settings();
 
@@ -429,15 +444,22 @@ class Controller extends Controller_Core
 	private static function showbox($message, $type, $content = NULL, 
 		$http_response_code = NULL, $fatal_error = FALSE)
 	{
+		$session = Session::instance();
+
 		if ($fatal_error)
 		{
 			$view = new View('main_statesbox');
+		}
+		else if($session->get('customer_id'))
+		{
+			$view = new View('main_customers');
+			$view->error_page = TRUE;
 		}
 		else
 		{
 			$view = new View('main');
 		}
-		
+
 		$view->content = new View('statesbox');
 
 		$src = NULL;
@@ -1344,6 +1366,20 @@ class Controller extends Controller_Core
 					'color' => 'red'
 				));
 		}
+
+		// Settings of customer sections
+		if ($this->acl_check_view('Customer_settings_Controller', 'customer_settings'))
+		{
+			$menu->addItem(
+				'customer_settings', 
+				__('Customer section administration'),
+				'administration',
+				array
+				(
+					'count' => $pm->count_waiting_requests(),
+					'color' => "red"
+				));
+		}
 		
 		// settings
 		if ($this->acl_check_view('Settings_Controller', 'info') ||
@@ -1371,7 +1407,8 @@ class Controller extends Controller_Core
 		if ($this->acl_check_view('Address_points_Controller', 'address_point'))
 		{
 			$menu->addItem(
-				'address_points/show_all', __('Address points'),
+				'address_points/show_all', 
+				__('Address points'),
 				'administration');
 		}
 		

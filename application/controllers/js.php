@@ -122,6 +122,16 @@ class Js_Controller extends Controller
 		$this->views['bank_transfers_assign_transfer']->origin_account_id = $bt->origin_id;
 	}
 
+	private function _js_customer_settings_add_service()
+	{
+		$this->customer_service();
+	}
+
+	private function _js_customers()
+	{
+		$this->customers();
+	}
+
 	private function _js_device_templates_edit($device_template_id = NULL)
 	{
 		$dtm = new Device_template_Model($device_template_id);
@@ -701,6 +711,24 @@ class Js_Controller extends Controller
 				View::factory('js/__pieces/address_point_database');
 
 		$this->views['__pieces_address_point_database']->url = Settings::get('address_point_url');
+	}
+
+	/**
+	 * Adds javascript for customer service edit/add
+	 */
+	private function customer_service()
+	{
+		$this->views['__pieces_customer_service'] =
+				View::factory('js/__pieces/customer_service')->render();
+	}
+
+	/**
+	 * Adds javascript for customers
+	 */
+	private function customers()
+	{
+		$this->views['__pieces_customers'] =
+				View::factory('js/__pieces/customers')->render();
 	}
 
 	/**

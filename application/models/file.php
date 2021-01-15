@@ -20,6 +20,7 @@
  * 
  * @property integer $id
  * @property string $name
+ * @property string $description
  * @property string $mime
  * @property integer $size
  * @property string $hash
@@ -247,18 +248,19 @@ class File_Model extends ORM
 	 *
 	 * @return Mysql_Result
 	 */
-	public function get_all_files()
+	public function get_all_files($category_type = File_category_Model::FILE)
 	{
 		// query
 		return $this->db->query("
-				SELECT f.id, f.name, mime, size, hash, 
+				SELECT f.id, f.name, f.description, mime, size, hash, 
 					fc.name AS category_name, 1 AS edit
 				FROM files f
 				LEFT JOIN file_categories fc
 				ON f.file_category_id = fc.id
 				WHERE fc.type = ?
-			", File_category_Model::FILE);
+			", $category_type);
 	}
+
         
     public function get_all_files_for_export()
 	{

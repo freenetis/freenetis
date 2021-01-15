@@ -1,7 +1,7 @@
 <div id="<?php echo $id ?>-wrapper">
 <?php echo ($title) ? '<h2>'.$title.'</h2><br />' : '' ?>
 <?php echo ($filter) ? $filter.'<br />' : '' ?>
-<?php echo empty($buttons) ? '' : implode(' | ', $buttons).'<br /><br />' ?>
+<?php echo empty($buttons) ? '' : implode(' | ', $buttons). ($customer ? '<br/>' : '<br /><br />') ?>
 
 <?php if(isset($items)): ?>
 	
@@ -19,8 +19,8 @@
 }
 ?>
 
-<?php echo ($label) ? $label.$separator : '' ?>
-<table<?php echo (empty($id) ? '' : ' id="' . $id . '"') ?> class="main grid_table tablesorter" cellspacing="0">
+<?php echo ($label && !$customer) ? $label.$separator : '' ?>
+<table <?php echo (empty($id) ? '' : ' id="' . $id . '"') ?> class="<?= $customer ? 'customer-section-table' : 'main grid_table tablesorter' ?>" cellspacing="0">
 <?php if ($show_labels): ?>
     <thead>
 	<tr>
@@ -28,7 +28,7 @@
 	if ($field instanceof Order_Field)
 	{
 	    ?>
-		<th class="{sorter: false}">
+	<th class="{sorter: false}">
 			<?php echo  html::anchor($field->return_link,$field->label) ?><?php if ($field->help!='') echo $field->help ?>
 		</th>
 	<?php
@@ -282,9 +282,17 @@ if ($form)
 	echo form::close();
 }
 ?>
-
-<?php echo  $paginator; ?>
-<?php echo  $selector; ?>
+<?php if($customer) : ?>
+	<div class='row' style="justify-content: space-between;">
+		<?php echo  $paginator; ?>
+		<div class="customer-selector">
+			<?php echo  $selector; ?>
+		</div>
+	</div>
+<?php else : ?>
+	<?php echo  $paginator; ?>
+	<?php echo  $selector; ?>
+<?php endif ?>
 
 <?php endif ?>
 	

@@ -1,0 +1,157 @@
+/* TABS */
+.customer-tab{
+    background-color: #fff;
+    -webkit-box-shadow: 5px 5px 5px 0px rgba(224,224,224,1);
+    -moz-box-shadow: 5px 5px 5px 0px rgba(224,224,224,1);
+    box-shadow: 5px 5px 5px 0px rgba(224,224,224,1);
+    text-align: start;
+    height: fit-content;
+}
+
+.customer-tab .extended td, .customer-tab .extended th{
+    padding: 5px 10px;
+    background-color: #fff;
+}
+
+.customer-tab .extended th{
+    background-color: #f8f8f8;
+    color: black;
+    font-weight: bold;;
+}
+
+.customer-tab>button
+{
+    cursor: pointer;
+    float: right;
+    margin-top: 30px;
+    padding: 10px 15px;
+    color: #fff;
+    background-color: rgb(1, 169, 15);
+    font-weight: bold;
+}
+
+.customer-tab .pagination{
+    padding: 10px;
+    display: flex;
+    justify-content: flex-end;
+}
+
+.customer-tab .pagination strong{
+    border: 1px solid black;
+    border-radius: 10px;
+    margin: 0 2px;
+}
+
+.customer-tab .pagination a{
+    margin: 0 2px;
+}
+
+/* SERVICES */
+.service-grid
+{
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+}
+
+.grid-line{
+    width: 280px;
+    height: 1px;
+    margin: 0 5px;
+    border-bottom: 1px solid rgb(162, 162, 162);
+}
+
+.service-grid-item{
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 300px;
+    min-height: 240px;
+    height: 100%;
+}
+
+.service-grid-item button{
+    background-color: rgb(1, 169, 15);
+    color: #fff;
+    padding: 10px 30px;
+    font-weight: bold;
+    cursor:pointer;
+    width: 100%;
+}
+
+.service-grid-item button.inactive{
+    color: rgb(255, 255, 255);
+    background-color: rgb(126, 126, 126) !important;
+    cursor: default;
+}
+
+.service-grid-item button:active{
+    border: none;
+}
+
+.grid-item-title{
+    background-color: rgb(0, 69, 160);
+    /* width: 100%; */
+    color: #fff;
+    font-weight: bold;
+    padding: 10px;
+    text-align: center;
+}
+
+.grid-item-price{
+    display: flex;
+    justify-content: space-around;
+    flex-direction: row;
+    align-items: center;
+    font-weight: bold;
+    padding: 20px 10px;
+}
+
+.grid-item-price > div:nth-child(1)
+{
+    display: flex;
+    
+}
+
+.prev-price, .benefit-price{
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.prev-price > div:nth-child(1){
+    text-decoration: line-through;
+    font-size: 15px;
+    color: red;
+}
+
+.benefit-price > div:nth-child(1){
+    font-size: 20px;;
+}
+
+.grid-item-text{
+    padding: 20px 10px;
+    font-size: 12px;
+}
+
+.grid-item-advs{
+    padding: 0 10px 20px 10px;
+}
+
+.grid-item-advs > div{
+    display: list-item;
+    list-style-type: disc;
+    list-style-position: inside;
+    /* font-weight: bold; */
+}
+
+strong.blue{
+    color: #2b9e14;
+}
+
+ul.service-detail{
+    padding: 10px 25px;
+    width: 700px;
+}

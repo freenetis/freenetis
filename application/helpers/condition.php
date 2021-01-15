@@ -258,6 +258,63 @@ class condition
 	}
 
 	/**
+	 * Checks whether given customer request IS closed
+	 * 
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function is_customer_request_closed($item)
+	{
+		try
+		{
+			return $item->state == Customer_request_Model::STATE_RESOLVED;
+		}
+		catch(InvalidArgumentException $e)
+		{
+			return False;
+		}
+
+	}
+
+	/**
+	 * Checks whether given customer request IS NOT closed
+	 * 
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function is_not_customer_request_closed($item)
+	{
+		try
+		{
+			return $item->state != Customer_request_Model::STATE_RESOLVED;
+		}
+		catch(InvalidArgumentException $e)
+		{
+			return False;
+		}
+
+	}
+
+	/**
+	 * Checks whether the given invoice is paid or not
+	 * 
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function is_paid($item)
+	{
+		try
+		{
+			$inv = new Invoice_Model($item->id);
+			return $inv->debt && $inv->debt > 0;
+		}
+		catch (InvalidArgumentException $e)
+		{
+			return FALSE;
+		}
+	}
+
+	/**
 	 * Check if current row has status created.
 	 * Data row has to have status column.
 	 *

@@ -2,6 +2,7 @@ version: '3'
 services:
   php:
     build: .
+    user: root
     ports:
       - "9095:80"
     volumes:

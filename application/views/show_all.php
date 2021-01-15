@@ -23,7 +23,7 @@ if (isset($form))
 ?>
 <br/>
 
-<?php if (isset($this->sections)): ?>
+<?php if (isset($this->sections) && isset($current)): ?>
 
 <ul class="tabs">
     <?php foreach ($this->sections as $url => $name): ?>

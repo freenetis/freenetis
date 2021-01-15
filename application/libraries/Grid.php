@@ -75,6 +75,7 @@ class Grid
 	protected $buttons = array();
 	protected $id = NULL;
 	protected $method = 'post';
+	protected $customer = FALSE;
 	private $first_add_button;
 
 	/**
@@ -84,12 +85,18 @@ class Grid
 	 * @param type $title
 	 * @param type $config
 	 * @param type $template 
+	 * @param type $customer - Render to Customer grid
 	 */
-	public function __construct($base_uri, $title, $config = NULL, $template = FALSE)
+	public function __construct($base_uri, $title, $config = NULL, $template = FALSE, $customer = FALSE)
 	{
 		if ($template)
 		{
 			$this->template = $template;
+		}
+
+		if ($customer)
+		{
+			$this->customer = $customer;
 		}
 		
 		if (!text::starts_with($base_uri, url::base()))
@@ -284,6 +291,7 @@ class Grid
 		$this->template->buttons = $this->buttons;
 		$this->template->filter = $this->filter;
 		$this->template->fields = $this->fields;
+		$this->template->customer = $this->customer;
 		$this->template->action_fields = $this->action_fields;
 		$this->template->paginator = ($this->use_paginator) ? $this->pagination->create_links('digg') : '';
 		$this->template->selector = ($this->use_selector) ? $this->selector->create() : '';

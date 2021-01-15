@@ -55,6 +55,7 @@
  * @property integer $speed_class_id
  * @property Speed_class_Model $speed_class
  * @property ORM_Iterator $allowed_subnets
+ * @property ORM_Iterator $customers
  * @property ORM_Iterator $invoices
  * @property ORM_Iterator $users
  * @property ORM_Iterator $accounts
@@ -123,6 +124,7 @@ class Member_Model extends ORM
 		'bank_accounts',
 		'connection_requests',
 		'contracts',
+		'customers',
 		'invoices',
 		'members_whitelists',
 		'members_messages',
@@ -138,7 +140,7 @@ class Member_Model extends ORM
 		'address_point',
 		'sequence',
 		'speed_class',
-		'user'
+		'user',
 	);
 
 	/**

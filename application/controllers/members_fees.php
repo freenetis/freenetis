@@ -1820,7 +1820,7 @@ class Members_fees_Controller extends Controller
 				
 				if (!count($phone_invoice_users))
 					return FALSE;
-		
+
 				foreach ($phone_invoice_users as $phone_invoice_user)
 				{
 					if ($members_fee->fee->type == Settings::get('fee_type_vpn'))
@@ -1837,7 +1837,7 @@ class Members_fees_Controller extends Controller
 		
 					if ($members_fee->invoicing_with_number)
 						$name .= ' ' .$phone_invoice_user->number;
-		
+
 					if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type]))
 						$data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type][$name] = array();
 		

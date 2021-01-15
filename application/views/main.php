@@ -9,6 +9,8 @@
 <?php echo html::stylesheet('media/css/style.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/m.style.css', 'handheld, screen and (max-device-width: 640px)') ?>
 <?php echo html::stylesheet('media/css/tables.css', 'screen') ?>
+<?php echo html::stylesheet('media/css/chat.css', 'screen') ?>
+<?php echo html::stylesheet('media/css/service_grid.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/forms.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/print.css', 'print') ?>
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>

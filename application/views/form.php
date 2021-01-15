@@ -8,8 +8,13 @@
 ?>
 
 <br />
-
-<?php echo($form);?>
+<?php if(isset($customer) && $customer) : ?>
+	<div class="customer-tab">
+		<?= $form ?>
+	</div>
+<?php else : ?>
+ 	<?= $form ?>
+<?php endif ?>
 
 <br />
 

@@ -151,23 +151,35 @@ class Message_Model extends ORM
 	const NOT_PAID_4_MESSAGE											= 28;
 	const NOT_PAID_5_MESSAGE											= 29;
         
-        /*
-         * notification message with applicant form
-         */
-        const APPLICANT_FORM_MESSAGE                                                                                    = 31;
-        
-        /*
-         * Notifications message for admins about
-         * total number of sent/unsent invoices
-         */
-        const INVOICE_NOTIF_ADMINS                                                                                  = 30;
-        
-        /*
-         * Notifications message for admins about
-         * total number of sent notifications
-         * for overdue invoices.
-         */
-        const NOT_PAID_INVOICE_NOTIF_ADMINS                                                                                  = 32;
+	/*
+	* notification message with applicant form
+	*/
+	const APPLICANT_FORM_MESSAGE                                                                                    = 31;
+	
+	/*
+	* Notifications message for admins about
+	* total number of sent/unsent invoices
+	*/
+	const INVOICE_NOTIF_ADMINS                                                                                  = 30;
+	
+	/*
+	* Notifications message for admins about
+	* total number of sent notifications
+	* for overdue invoices.
+	*/
+	const NOT_PAID_INVOICE_NOTIF_ADMINS                                                                                  = 32;
+		
+	/*
+	* Customer message for sending
+	* new access info.
+	*/
+	const CUSTOMER_RESET_PASSWORD_MESSAGE = 33;
+		
+	/*
+	* Customer message for authentication
+	* of requests.
+	*/
+	const CUSTOMER_AUTH_MESSAGE = 34;
         
         
 	// self-cancel constants
@@ -222,7 +234,9 @@ class Message_Model extends ORM
 		self::NOT_PAID_3_MESSAGE							=> '3. not paid invoice notification',
 		self::NOT_PAID_4_MESSAGE							=> '4. not paid invoice notification',
 		self::NOT_PAID_5_MESSAGE							=> 'Last not paid invoice notification',
-                self::INVOICE_NOTIF_ADMINS                                                      => 'Autosent invoices notification message'
+		self::INVOICE_NOTIF_ADMINS							=> 'Autosent invoices notification message',
+		self::CUSTOMER_RESET_PASSWORD_MESSAGE				=> 'Customer password reset email',
+		self::CUSTOMER_AUTH_MESSAGE							=> 'Customer authentication sms',
 	);
 
 	/**
@@ -351,7 +365,7 @@ class Message_Model extends ORM
 			$type != self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE &&
 			$type != self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE &&
 			$type != self::INVOICE_NOTIFY_MESSAGE &&
-                        $type != self::APPLICANT_FORM_MESSAGE
+			$type != self::APPLICANT_FORM_MESSAGE
 		);
 	}
 
@@ -386,8 +400,9 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_3_MESSAGE ||
 			$type == self::NOT_PAID_4_MESSAGE ||
 			$type == self::NOT_PAID_5_MESSAGE ||
-                        $type == self::INVOICE_NOTIF_ADMINS ||
-                        $type == self::APPLICANT_FORM_MESSAGE
+			$type == self::INVOICE_NOTIF_ADMINS ||
+			$type == self::APPLICANT_FORM_MESSAGE ||
+			$type == self::CUSTOMER_RESET_PASSWORD_MESSAGE
 		);
 	}
 
@@ -416,7 +431,8 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_3_MESSAGE ||
 			$type == self::NOT_PAID_4_MESSAGE ||
 			$type == self::NOT_PAID_5_MESSAGE ||
-                        $type == self::APPLICANT_FORM_MESSAGE
+			$type == self::APPLICANT_FORM_MESSAGE ||
+			$type == self::CUSTOMER_AUTH_MESSAGE
 		);
 	}
 

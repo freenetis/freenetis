@@ -78,7 +78,13 @@ class callback
 	 */
 	public static function date($item, $name)
 	{
-		echo date('j.n. Y', strtotime($item->$name));
+		if(!$item->$name)
+		{
+			echo '';
+			return;
+		}
+
+		echo date('j. n. Y', strtotime($item->$name));
 	}
 
 	/**
@@ -168,7 +174,268 @@ class callback
 	{
 		echo Fee_Model::get_cto_connection_type($item->$name);
 	}
-	
+
+	/**
+	 * Callback for showing customer name
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function customer_name($item, $name)
+	{
+		$customer = new Customer_Model($item->$name);
+		if(!$customer->id)
+		{
+			return;
+		}
+
+		echo $customer->name;
+	}
+
+	/**
+	 * Callback for showing customer request type
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function customer_request_type($item, $name)
+	{
+		$model = new Customer_request_Model();
+		echo $model->get_request_type($item->$name);
+	}
+
+	/**
+	 * Callback for showing visibility	
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function visibility($item, $name)
+	{
+		if($item->$name)
+		{
+			echo '<span style="color: green;">' . __('Visible') . '</span>';
+		}
+		else
+		{
+			echo '<span style="color: red;">' . __('Hiddenn') . '</span>';
+		}
+	}
+
+	/**
+	 * Callback for showing month count
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function month_count($item, $name)
+	{
+	$m = $item->$name;
+
+		if(!$m)
+		{
+			return;
+		}
+
+		if(Config::get('lang') == "cs")
+		{
+			if($m == 1)
+			{
+				echo $m . " měsíc";
+			}
+			else if ($m < 5)
+			{
+				echo $m . " měsíce";
+			}
+			else{
+				echo $m . " měsíců";
+			}
+		}
+		else
+		{
+			if($m > 1)
+			{
+				echo $m . " months";
+			}
+			else
+			{
+				echo $m . " month";
+			}
+		}
+	}
+
+	/**
+	 * Callback for making grid service item
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function service_grid_item($item, $name, $params = [])
+	{
+		$service = new Customer_service_Model($item->id);
+		$session = Session::instance();
+
+		if(!$service->id)
+		{
+			echo '';
+			return;
+		}
+
+		if(isset($params['href']))
+		{
+			$href = $params['href'];
+		}
+		else
+		{
+			$href = 'show_service/' . $service->id;
+		}
+
+		$price = $service->amount ? $service->amount : 0;
+
+		$std_price = $service->get_sum_price();
+		$std_price = $std_price ? round($std_price) : 0;
+		$std_price = $std_price && ($std_price > ($price + 10)) ? $std_price : NULL;
+
+		$advs = array();
+
+		if($service->benefit_amount && $service->benefit_duration)
+		{
+			$benefit_price = $service->benefit_amount ? $service->benefit_amount : 0;
+			if($service->benefit_duration == 1)
+			{
+				$advs[] = __('First month just for %s kc.', $benefit_price);
+			}
+			else
+			{
+				ob_start();
+				callback::month_count($service, 'benefit_duration');
+				$months = ob_get_contents();
+				ob_end_clean();
+				$advs[] = __('First') .' ' . $months . ' ' . __('just for %s kc.', $benefit_price);
+			}
+		}
+		else{
+			$benefit_price = NULL;
+		}
+
+		if($service->free_storno)
+		{
+			if($service->free_storno == 1)
+			{
+				$advs[] = __('Can be canceled for free during first month.');
+			}
+			else
+			{
+				$advs[] = __('Can be canceled for free during %s months.', $service->free_storno);
+			}
+		}
+
+		echo '<div class="service-grid-item">'
+			. '<div><div class="grid-item-title">'
+			. $service->name 
+			. '</div>'
+			. '<div class="grid-item-text">'
+			. $service->description
+			. '</div></div><div><div class="grid-line"></div>'
+			. '<div class="grid-item-price">';
+
+		if($std_price)
+		{
+			echo '<div class="prev-price">'
+				. '<div>' . $std_price . ' ' . __(Settings::get('currency')) . '</div>'
+				. '<div>' . __('Common price') . '</div>'
+				. '</div>';
+		}
+
+		echo '<div class="benefit-price">'
+			. '<div>' . $price .  ' ' . __(Settings::get('currency')) . '</div>'
+			. '<div>' . __('Your price') . '</div></div></div>';
+
+		if(count($advs))
+		{
+			echo '<div class="grid-item-advs">';
+			foreach($advs as $a)
+			{
+				echo '<div>' . $a . '</div>';
+			}
+			echo '</div>';
+		}
+
+		if(!$service->has_customer_cond_fees($session->get('customer_id')))
+		{
+			echo "<button class='inactive'>" . __('Cannot be self-activated') . "</button>";
+		}
+		else if($service->is_active_for_customer($session->get('customer_id')))
+		{
+			echo "<button class='inactive'>" . __('Activated') . "</button>";
+		}
+		else if(($days = $service->active_in_future($session->get('customer_id'))))
+		{
+			echo "<button class='inactive'>" . __('Active in %s days.', $days) . "</button>";
+		}
+		else
+		{
+			echo "<a href='$href'><button>" . __('More info') . "</button></a>";
+		}
+
+		echo "</div></div>";
+	}
+
+	/**
+	 * Callback for showing customer request type
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function customer_request_waiting_type($item, $name)
+	{
+		$t = $item->$name;
+
+		if(!$t)
+		{
+			echo "<span style='color:green'>" . __('Answer sent') . "</span>";
+		}
+		else
+		{
+			echo "<span style='color:red'>" . __('Waiting for response') . "</span>";
+		}
+	}
+
+	/**
+	 * Callback for showing customer request state
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function customer_request_state($item, $name)
+	{
+		$model = new Customer_request_Model();
+		$state_id = $item->$name;
+
+		if($state_id == Customer_request_Model::STATE_NEW)
+		{
+			echo "<label style='color: blue'>" . $model->get_state($item->$name) . "</label>";
+		}
+		elseif($state_id == Customer_request_Model::STATE_PROCESSING)
+		{
+			echo "<label style='color: orange'>" . $model->get_state($item->$name) . "</label>";
+		}
+		elseif($state_id == Customer_request_Model::STATE_RESOLVED)
+		{
+			echo "<label style='color: green'>" . $model->get_state($item->$name) . "</label>";
+		}
+		else
+		{
+			echo $model->get_state($item->$name);
+		}
+	}
 	
 	/**
 	 * Callback for limited text, text over 50 character is stripped and added to title.
@@ -206,6 +473,11 @@ class callback
 	 */
 	public static function money($item, $name, $args = array())
 	{
+		if(isset($args[0]) && is_array($args[0]))
+		{
+			$args = $args[0];
+		}
+
 		if (in_array('print_zero', $args))
 		{
 			if (is_null($item->$name))
@@ -1201,6 +1473,19 @@ class callback
 	}
 
 	/**
+	 * Callback function to UCWORD
+	 * 
+	 * @author Jakub Juracka
+	 * @param $item
+	 * @param $name
+	 * 
+	 */
+	public static function uc_first($item, $name)
+	{
+		echo ucfirst($item->$name);
+	}
+
+	/**
 	 * Callback function to render images for status field
 	 *
 	 * @author Michal Kliment
@@ -1333,6 +1618,24 @@ class callback
 		else
 			echo '<span style="color: blue">' .
 					Invoice_Model::get_status($item->$name) . '</span>';
+
+	}
+
+	/**
+	 * Callback function to print invoice status based on debt
+	 *
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function invoice_state_price ($item, $name)
+	{
+		if ($item->$name && $item->$name > 0)
+			echo '<span style="color: red">' .
+					__('unpaid') . '</span>';
+		else
+			echo '<span style="color: green">' .
+					__('paid') . '</span>';
 
 	}
 
@@ -3428,7 +3731,7 @@ class callback
 	 */
 	public static function invoicing_period_field($item, $name)
 	{
-		echo Members_fee_Model::get_invoicing_period($item->$name);
+		echo ucfirst(Members_fee_Model::get_invoicing_period($item->$name));
 	}
 
 	/**

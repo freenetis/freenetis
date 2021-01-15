@@ -370,7 +370,7 @@ class Settings_Controller extends Controller
 			$view->content->message = $message;
 
 		$view->render(TRUE);
-        }
+	}
         
         
 	/**
@@ -1603,6 +1603,11 @@ class Settings_Controller extends Controller
 				->label('Default e-mail')
 				->rules('length[3,100]|valid_email')
 				->value(Settings::get('email_default_email'));
+
+		$this->form->input('email_customer_subject_prefix')
+				->label('Customer email subject prefix')
+				->rules('length[3,30]')
+				->value(Settings::get('email_customer_subject_prefix'));
 
 		$this->form->group('E-mail variables');
 

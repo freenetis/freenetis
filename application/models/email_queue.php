@@ -26,6 +26,7 @@
  * @property timestamp $send_time
  * @property timestamp $read_time
  * @property string $hash
+ * @property int $customer_id
  * @property ORM_Iterator $files
  * @property ORM_Iterator $invoices
  */

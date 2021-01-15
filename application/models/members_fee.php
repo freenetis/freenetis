@@ -20,6 +20,8 @@
  * @property integer $id
  * @property integer $fee_id
  * @property Fee_Model $fee
+ * @property integer $customer_service_id
+ * @property Customer_service_Model $customer_service
  * @property integer $member_id
  * @property Member_Model $member
  * @property integer $contract_id
@@ -34,7 +36,10 @@
  * @property Phone_group_Model $phone_group
  * @property date $activation_date
  * @property date $deactivation_date
+ * @property date $free_storno_date
  * @property double $amount
+ * @property double $benefit_amount
+ * @property date $benefit_date_end
  * @property integer $priority
  * @property boolean $invoicing
  * @property boolean $invoicing_auto
@@ -55,6 +60,7 @@ class Members_fee_Model extends ORM
 	(
 		'account_assignment',
 		'contract',
+		'customer_service',
 		'fee',
 		'member',
 		'order',
@@ -95,6 +101,18 @@ class Members_fee_Model extends ORM
 		self::TYPE_FORWARD => 'forward',
 		self::TYPE_BACKWARD => 'backward',
 	);
+
+	/**
+	 * Checks, if invoicing period is valid
+	 * 
+	 * @param int $period
+	 * 
+	 * @return boolean
+	 */
+	public static function is_invoicing_period_valid($period)
+	{
+		return array_key_exists($period, self::$invoicing_periods);
+	}
 
 	/**
 	 * Returns array with translated invoicing periods
@@ -198,6 +216,7 @@ class Members_fee_Model extends ORM
 				SELECT
 					mf.id,
 					mf.member_id,
+					IFNULL(t.translated_term,et.value) AS fee_type_name,
 					mf.activation_date,
 					mf.deactivation_date,
 					mf.invoicing,
@@ -214,6 +233,8 @@ class Members_fee_Model extends ORM
 				FROM members_fees mf
 				JOIN members m ON mf.member_id = m.id
 				JOIN fees f ON mf.fee_id = f.id
+				LEFT JOIN enum_types et ON f.type_id = et.id
+				LEFT JOIN translations t ON et.value = t.original_term
 			) mf
 			$where
 			$order
@@ -337,8 +358,32 @@ class Members_fee_Model extends ORM
 	 * @param numeric $member_id
 	 * @return Mysql_Result object
 	 */
-	public function get_all_fees_by_member_id($member_id)
+	public function get_all_fees_by_member_id($member_id, $grouping = Members_fees_Controller::GROUPING_BY_TYPE)
 	{
+		if($grouping == Members_fees_Controller::GROUPING_BY_SERVICE)
+		{
+			return $this->db->query("
+					SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
+						IFNULL(t.translated_term,et.value) AS fee_type_name,
+						cs.id as customer_service_id,
+						cs.name as customer_service_name,
+						f.name AS fee_name, mf.amount AS fee_fee, 1 AS status,
+						f.special_type_id,
+						sc.name AS speed_class,
+						pg.name AS phone_group,
+						mf.due_days
+					FROM members_fees mf
+					LEFT JOIN fees f ON mf.fee_id = f.id
+					LEFT JOIN enum_types et ON f.type_id = et.id
+					LEFT JOIN translations t ON et.value = t.original_term
+					LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
+					LEFT JOIN phone_groups pg ON mf.phone_group_id = pg.id
+					LEFT JOIN customer_services cs ON cs.id = mf.customer_service_id
+					WHERE mf.member_id = ?
+					ORDER BY fee_type_id, mf.activation_date, mf.priority
+			", $member_id);
+		}
+
 		return $this->db->query("
 				SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
 					IFNULL(t.translated_term,et.value) AS fee_type_name,

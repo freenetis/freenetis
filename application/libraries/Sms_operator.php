@@ -344,7 +344,7 @@ class Sms_operator extends Sms
 
         if(!isset($result['DataArray']['DataItem']['Status']))
         {
-            throw new Exception('Wrong respond from the remote server.');
+            throw new Exception('Wrong response from the remote server.');
         }
 
         if($this->get_sms_sent_state($result['DataArray']['DataItem']['Status']) !== Sms_message_Model::SENT_OK)

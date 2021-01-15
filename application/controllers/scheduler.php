@@ -194,17 +194,17 @@ class Scheduler_Controller extends Controller
 			}
 		}
                 
-                /* Send new invoices every day at 6:00 */
-                if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
-                {
-                        try
-                        {
-                                //$this->send_invoices();
-                        } 
-                        catch (Exception $ex) {
-                                self::log_error('send_invoices', $ex);
-                        }
-                }
+		/* Send new invoices every day at 6:00 */
+		if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
+		{
+			try
+			{
+				//$this->send_invoices();
+			} 
+			catch (Exception $ex) {
+				self::log_error('send_invoices', $ex);
+			}
+		}
                 
 
 		// send emails
@@ -1875,9 +1875,9 @@ class Scheduler_Controller extends Controller
 	 */
 	public function invoice_member_fees()
 	{
-		if (Settings::get('automatic_invoicing_enabled') &&
-			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
-		{
+		// if (Settings::get('automatic_invoicing_enabled') &&
+		// 	date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
+		// {
 			$date = date('Y-m-d', $this->t);
 
 			try
@@ -1888,6 +1888,6 @@ class Scheduler_Controller extends Controller
 			{
 				self::log_error('voip_invoicing', $e);
 			}
-		}
+		// }
 	}
 }

@@ -294,7 +294,7 @@ class Phone_invoice_user_Model extends ORM
 			LEFT JOIN countries ct ON cc.country_id = ct.id
 			LEFT JOIN phone_invoice_user_items piui
 				ON piui.phone_invoice_user_id = piu.id
-			LEFT JOIN vat_rates vr ON piui.vat_rate_id = vr.id
+			JOIN vat_rates vr ON piui.vat_rate_id = vr.id
 			WHERE
 				mf.id = ?
 				AND pi.billing_period_to >= ?

@@ -1431,7 +1431,16 @@ class Export_Controller extends Controller
 			Controller::error (RECORD);
 
 		// access rights
-		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
+		$customer = new Customer_Model($this->session->get('customer_id'));
+
+		if($customer->id)
+		{
+			if($customer->member_id !== $invoice->member_id)
+			{
+				Controller::Error(ACCESS);
+			}
+		}
+		else if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 			Controller::Error(ACCESS);
 
 		$data = self::invoice_pdf_as_string($invoice);
@@ -1505,17 +1514,17 @@ class Export_Controller extends Controller
 			$view->stamp = $stamp;
 
 		// transform it to PDF
-                $mpdf = new \Mpdf\Mpdf();
-                
-                $mpdf->AddPage('','');
-                
-                $mpdf->SetHTMLHeader($view_header);
-                $mpdf->SetHTMLFooter('
-                <table width="100%">
-                    <tr>
-                        <td width="33%" align="center">{PAGENO}/{nbpg}</td>
-                    </tr>
-                </table>');
+		$mpdf = new \Mpdf\Mpdf();
+		
+		$mpdf->AddPage('','');
+		
+		$mpdf->SetHTMLHeader($view_header);
+		$mpdf->SetHTMLFooter('
+		<table width="100%">
+			<tr>
+				<td width="33%" align="center">{PAGENO}/{nbpg}</td>
+			</tr>
+		</table>');
                 
 		$mpdf->WriteHTML($view->render(FALSE));
 

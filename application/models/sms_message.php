@@ -27,6 +27,7 @@
  * @property Sms_message_Model $sms_message
  * @property datetime $stamp
  * @property datetime $send_date
+ * @property datetime $delivered_date
  * @property string $text
  * @property string $sender_number
  * @property string $receiver_number
@@ -44,6 +45,8 @@ class Sms_message_Model extends ORM
 	const RECEIVED = 1;
 	/** Type of SMS: sent */
 	const SENT = 2;
+	/** Type of SMS: sent_authentication */
+	const SENT_AUTH = 3;
 
 	/** State of recieved SMS: SMS was not readed yet */
 	const RECEIVED_UNREAD = 1;
@@ -77,6 +80,7 @@ class Sms_message_Model extends ORM
 	(
 		self::RECEIVED	=> 'Received',
 		self::SENT		=> 'Sent',
+		self::SENT_AUTH => 'Sent authentication'
 	);
 
 	/**
@@ -93,7 +97,7 @@ class Sms_message_Model extends ORM
 		),
 		self::SENT => array
 		(
-                        self::SENT_DELIVERED		=> 'Delivered',
+			self::SENT_DELIVERED		=> 'Delivered',
 			self::SENT_OK			=> 'Sent',
 			self::SENT_UNSENT		=> 'Unsent',
 			self::SENT_QUEUED		=> 'In queue',

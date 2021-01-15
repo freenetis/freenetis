@@ -460,7 +460,7 @@ class Invoices_Controller extends Controller
 			$partner = $invoice->member;
 
 		$invoice_item_model = new Invoice_item_Model();
-                $invoice_message_model = new Invoices_message_Model();
+		$invoice_message_model = new Invoices_message_Model();
 				
 		$allowed_order_by = array
 		(
@@ -547,7 +547,7 @@ class Invoices_Controller extends Controller
 		$actions = $grid->grouped_action_field();
 
 
-                // create notifications grid
+		// create notifications grid
 		$notifications_grid = new Grid('invoices_messages', NULL, array
 		(
 			'use_paginator'	=> false,
@@ -570,21 +570,20 @@ class Invoices_Controller extends Controller
 
 		$notifications_grid->field('date');
 
-    $notif_actions = $notifications_grid->grouped_action_field();
+		$notif_actions = $notifications_grid->grouped_action_field();
 
-    $notifications_grid->datasource($invoice_messages);
-
+		$notifications_grid->datasource($invoice_messages);
 
 		// access control
 		if ($this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
 		{
-					$actions->add_action('id')
-							->icon_action('show')
-							->url('invoice_items/show');
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('invoice_items/show');
 
-          $notif_actions->add_action('id')
+         	$notif_actions->add_action('id')
           		->icon_action('show')
-              ->url('invoices_messages/show');
+              	->url('invoices_messages/show');
 		}
 
 		// access control
@@ -4053,27 +4052,25 @@ class Invoices_Controller extends Controller
 
 					foreach ($emails as $email)
 					{
-						$contacts[$invoice->member_id]['emails'][] = $email->value;
+						$contacts[$invoice->member_id]['emails'][] = trim($email->value);
 					}
 				}
 
-
 				//Getting email addresses
 				$invoice_emails = array_map(
-						'trim', explode(';', $invoice->partner_email)
+					'trim', explode(';', $invoice->partner_email)
 				);
 
 				//Deleting empty email addresses
 				foreach($invoice_emails as $key => $em)
 				{
-					if(trim($em) == '')
+					if(trim($em) == '' || !$em)
 					{
 						unset($invoice_emails[$key]);
 					}
 				}
 
-				$emails = array_unique(array_merge($invoice_emails, $contacts[$invoice->member_id]['emails']));
-
+				$emails = array_unique(array_merge($invoice_emails, $contacts[$invoice->member_id]['emails']), SORT_STRING);
 
 				//Starting autosending
 				//Send emails and sms - if success, then stop

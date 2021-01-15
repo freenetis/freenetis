@@ -5469,8 +5469,6 @@ class Members_Controller extends Controller
 
 						if(!$mem_fee->id)
 						{
-							echo ($member->id);
-							die();
 							status::error('Fee was not found.');
 							$address_point->transaction_rollback();
 							return;

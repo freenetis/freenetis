@@ -53,26 +53,26 @@ class Contract_Model extends ORM
 		'contracts_scans' => 'files'
 	);
         
-        /*
-         * Contract types
-         */
-        const TYPE_MINIWIFI = 1;
-        const TYPE_MINIOPT = 2;
-        const TYPE_WIFI = 3;
-        const TYPE_OPT = 4;
-	
-        /*
-         * Array with contract views for export
-         * 
-         * $var array
-         */
-        public static $templates = array
-        (
-                self::TYPE_MINIWIFI     =>  'contract_html_miniwifi',  
-                self::TYPE_MINIOPT      =>  'contract_html_miniopt',
-                self::TYPE_WIFI         =>  'contract_html_wifi',
-                self::TYPE_OPT          =>  'contract_html_opt'
-        );
+	/*
+		* Contract types
+		*/
+	const TYPE_MINIWIFI = 1;
+	const TYPE_MINIOPT = 2;
+	const TYPE_WIFI = 3;
+	const TYPE_OPT = 4;
+
+	/*
+		* Array with contract views for export
+		* 
+		* $var array
+		*/
+	public static $templates = array
+	(
+			self::TYPE_MINIWIFI     =>  'contract_html_miniwifi',  
+			self::TYPE_MINIOPT      =>  'contract_html_miniopt',
+			self::TYPE_WIFI         =>  'contract_html_wifi',
+			self::TYPE_OPT          =>  'contract_html_opt'
+	);
         
 	/**
 	 * Array with all types
@@ -331,5 +331,21 @@ class Contract_Model extends ORM
 		$data->end_date = date::pretty($this->end_date);
 		
 		return $data;
+	}
+
+	/**
+	 * Returns active contracts for given member
+	 * 
+	 * @param int $member_id
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_active_contracts_by_member($member_id)
+	{
+		return $this->db->query('
+			SELECT *
+			FROM contracts
+			WHERE member_id = ? AND ? BETWEEN start_date AND end_date
+		', array($member_id, date('Y-m-d H:i:s')));
 	}
 }

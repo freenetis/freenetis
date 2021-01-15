@@ -173,20 +173,25 @@ class Files_Controller extends Controller
 			Controller::error (RECORD);
 		
 		// access rights
-		if (!$this->acl_check_view('Files_Controller', 'files') &&
-				!self::file_acl_check_view($file->id))
-			Controller::Error(ACCESS);
+		// Everybody can download file
+		// if (!$this->acl_check_view('Files_Controller', 'files') &&
+		// 		!self::file_acl_check_view($file->id))
+		// 	Controller::Error(ACCESS);
 		
 		//get file data
-                if(file_exists($file->path))
-                {
-                        $data = file_get_contents($file->path);
-                }
-                else{
-                    
-                    status::error('file not exists.');
-                    url::redirect('files/show_all');
-                }
+		if(!file_exists($file->path) && !$file->data)
+		{
+			status::error('file not exists.');
+			url::redirect('files/show_all');
+		}
+		elseif ($file->data)
+		{
+			$data = $file->data;
+		}
+		else
+		{
+			$data = file_get_contents($file->path);
+		}
                 
 		//set headers
 		header('Content-Disposition: attachment; filename="' . $file->name . '"');
@@ -225,7 +230,7 @@ class Files_Controller extends Controller
 		if (empty($file_categories))
 		{
 			$file_categories = array(null => '/') + 
-								File_categories_Controller::get_categories_structure();
+				File_categories_Controller::get_categories_structure();
 		}
 		
 		// create form
@@ -239,11 +244,17 @@ class Files_Controller extends Controller
 				->style('width: 200px')
 				->callback(array($this, 'valid_file_category'));
 		
-		$this->form->input('name')
-				->label('name')
-				->rules('length[3,255]')
-				->callback(array($this, 'valid_filename'));
-		
+		if($file_category_id != File_category_Model::CUSTOMER_DOCS)
+		{
+			$this->form->input('name')
+					->label('name')
+					->rules('length[3,255]')
+					->callback(array($this, 'valid_filename'));
+		}
+
+		$this->form->textarea('description')
+					->label('Description');
+
 		$this->form->upload('file')
 					->rules('required');
 
@@ -265,6 +276,7 @@ class Files_Controller extends Controller
 				else 				
 					$file->name = $form_data['name'];
 				
+				$file->description = $form_data['description'];
 				$file->mime = $_FILES['file']['type'];
 				$file->size = $_FILES['file']['size'];
 				$file->hash = sha1_file($form_data['file'], true);
@@ -324,13 +336,13 @@ class Files_Controller extends Controller
 				$file->transaction_commit();
 				
 				status::success('File has been successfully added.');
-				$this->redirect('show', $file->id);
+				$this->redirect(Path::instance()->previous());
 			} 
 			catch (Exception $e) 
 			{
 				$file->transaction_rollback();
 				status::error('Error - cannot add file.');
-				$this->redirect('show_all');
+				$this->redirect(Path::instance()->previous());
 			}
 		} 
 		else 
@@ -369,9 +381,9 @@ class Files_Controller extends Controller
 			Controller::error (RECORD);
 		
 		// only files in file categories can be edited
-		if (!empty($file->file_category_id) && 
-				$file->file_category->type != File_category_Model::FILE)
-			Controller::error (RECORD);
+		// if (!empty($file->file_category_id) && 
+		// 		$file->file_category->type != File_category_Model::FILE)
+		// 	Controller::error (RECORD);
 		
 		// access rights
 		if (!$this->acl_check_edit('Files_Controller', 'files') &&
@@ -383,7 +395,12 @@ class Files_Controller extends Controller
 		
 		// get options for file category dropdown
 		$file_categories = array(null => '/') + 
-							File_categories_Controller::get_categories_structure();
+			File_categories_Controller::get_categories_structure();
+
+		if(!array_key_exists($file->file_category_id, $file_categories))
+		{
+			$file_categories[$file->file_category_id] = $file->file_category->name; 
+		}
 		
 		// create form
 		$form = new Forge('files/edit/' . $file->id . '?noredirect=0');
@@ -403,6 +420,9 @@ class Files_Controller extends Controller
 				->label('name')
 				->rules('required|length[3,255]')
 				->value($file->name);
+		
+		$form->textarea('description')
+				->value($file->description);
 
 		$form->submit('Edit');
 		
@@ -420,6 +440,7 @@ class Files_Controller extends Controller
 				$file->transaction_start();
 				
 				$file->name = $form_data['name'];
+				$file->description = $form_data['description'];
 				$file->file_category_id = $form_data['file_category_id'];
 				$file->save_throwable();
 				
@@ -433,7 +454,7 @@ class Files_Controller extends Controller
 				status::error('Error - cannot update file.');
 			}
 			
-			$this->redirect('show_all');
+			$this->redirect(Path::instance()->previous());
 		} 
 		else 
 		{
@@ -625,7 +646,10 @@ class Files_Controller extends Controller
 			// delete file category
 			$file->transaction_start();
 			$file->delete_throwable();
-                        @unlink($file->path);
+			if($file->path)
+			{
+				@unlink($file->path);
+			}
 			$file->transaction_commit();
 
 			status::success('File has been successfully deleted.');

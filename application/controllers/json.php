@@ -49,6 +49,304 @@ class Json_Controller extends Controller
 	{
 		return FALSE;
 	}
+
+	/**
+	 * Returns user request validation info
+	 */
+	public function authentication_start()
+	{
+		$customer_id = $this->session->get('customer_id');
+
+		$answer = array
+		(
+			'status' => 1,
+			'data' => array('phone' => null)
+		);
+
+		$customer = new Customer_Model($customer_id);
+		if(!$customer->id)
+		{
+			$answer['status'] = 0;			
+		}
+		else
+		{
+			if($customer->validated && $customer->phone && strlen($customer->phone > 7))
+			{
+				$answer['data'] = array
+				(
+					'phone' => $customer->phone
+				);
+			}
+		}
+
+		echo json_encode($answer);
+	}
+
+	/**
+	 * Request autentication send sms
+	 */
+	public function authentication_send_sms()
+	{
+		$customer_id = $this->session->get('customer_id');
+		$phone = isset($_POST['phone']) ? $_POST['phone'] : 739433971;
+
+		$answer = array
+		(
+			'status' => 1,
+			'data' => array('token' => null)
+		);
+
+		$customer = new Customer_Model($customer_id);
+		if(!$customer->id || !$phone)
+		{
+			$answer['status'] = 0;			
+		}
+		else
+		{
+			try
+			{
+				$customer->transaction_start();
+
+				$auth = new Customer_authentication_Model();
+				$message_model = new Message_Model();
+				$sms = new Sms_message_Model();
+
+				$datetime = date('Y-m-d H:i:s');
+				$code = security::generate_numeric_password(6);
+				$token = sha1($customer->id . '/' . $datetime);
+
+				$message = $message_model->get_message_by_type(Message_Model::CUSTOMER_AUTH_MESSAGE);
+
+				$message_text = str_replace('{code}', $code, $message->sms_text);
+
+				// Make SMS record
+				$sms->sender_id = 1;
+				$sms->receiver_id = $customer->member->get_main_user();
+				$sms->user_id = $customer->member->get_main_user();
+				$sms->stamp = $datetime;
+				$sms->send_date = NULL;
+				$sms->delivered_date = NULL;
+				$sms->text = $message_text;
+				$sms->sender_number = NULL;
+				$sms->receiver_number = $phone;
+				$sms->driver = Sms::SMSOPERATOR;
+				$sms->type = Sms_message_Model::SENT_AUTH;
+				$sms->state = Sms_message_Model::SENT_OK;
+
+				$sms->save_throwable();
+
+				// TRY TO SEND SMS
+				try
+				{
+					$driver = Sms::factory($sms->driver);
+					if (!$driver)
+						throw new Exception('Invalid driver');
+					
+					// set hostname
+					$driver->set_hostname(
+						Settings::get('sms_hostname' . $sms->driver)
+					);
+
+					// set user
+					$driver->set_user(
+						Settings::get('sms_user' . $sms->driver)
+					);
+
+					// set password
+					$driver->set_password(
+						Settings::get('sms_password' . $sms->driver)
+					);
+
+					// set password
+					$driver->set_phone_number(
+						Settings::get('sms_phone_number' . $sms->driver)
+					);
+
+					// set test mode
+					$driver->set_unicode(
+						(Settings::get('sms_unicode' . $sms->driver) == 1)
+					);
+
+					// set test mode
+					$driver->set_test(
+						(Settings::get('sms_test_mode' . $sms->driver) == 1)
+					);
+
+					$driver->send($sms->id, $sms->receiver_number, $sms->text);
+				}
+				catch(Exception $e)
+				{
+					print_r($e);
+					$customer->transaction_rollback();
+					die;
+					$sms->state = Sms_message_Model::SENT_FAILED;
+					$sms->error_message = $e->getMessage();
+					$sms->save_throwable();
+				}
+
+				if($sms->state !== Sms_message_Model::SENT_OK)
+				{
+					throw new Exception('Cannot send SMS message.');
+				}
+
+				// If SMS sent, then save auth detail
+
+				$now = new DateTime('now');
+				$now->modify('+5 minutes');
+				$expire = $now->format('Y-m-d H:i:s');
+
+				$auth->customer_id = $customer->id;
+				$auth->phone = $phone;
+				$auth->code = $code;
+				$auth->token = $token;
+				$auth->expire_date = $expire;
+				$auth->sms_message_id = $sms->id;
+
+				$auth->save();
+
+				$answer['data'] = array
+				(
+					'token' => $token,
+					'expire_date' => $expire
+				);
+
+				$customer->transaction_commit();
+			}
+			catch(Exception $e)
+			{
+				$customer->transaction_rollback();
+				print_r($e);
+				die;
+				$answer['status'] = 0;
+			}
+		}
+
+		echo json_encode($answer);
+	}
+
+	/**
+	 * Request autentication send sms
+	 */
+	public function authentication_validate()
+	{
+		$customer_id = $this->session->get('customer_id');
+		$token = isset($_POST['token']) ? $_POST['token'] : NULL;
+		$code = isset($_POST['code']) ? $_POST['code'] : NULL;
+
+		$answer = array
+		(
+			'status' => 1,
+		);
+
+		$customer = new Customer_Model($customer_id);
+		if(!$customer->id || !$token || !$code)
+		{
+			$answer['status'] = 0;			
+		}
+		else
+		{
+			$auth_model = new Customer_authentication_Model();
+			$auth = $auth_model->get_by_token($token);
+			$now = strtotime('now');
+			$expire = strtotime($auth->expire_date);
+
+			if($auth->customer_id != $customer->id ||
+				$auth->code !== $code)
+			{
+				$answer['status'] = 0;
+			}
+			else if($expire < ($now + 20))
+			{
+				 $auth->state = $auth::STATE_EXPIRED;
+				 $auth->save_throwable();
+				 $answer['status'] = $auth::STATE_EXPIRED;
+			}
+			else
+			{
+				$auth->state = $auth::STATE_AUTHENTICATED;
+				$auth->save_throwable();
+
+				$answer['status'] = $auth::STATE_AUTHENTICATED;;
+			}
+		}
+
+		echo json_encode($answer);
+	}
+
+	/**
+	 * Adds comment to the customer request
+	 * 
+	 * @param int $request_id
+	 */
+	public function add_customer_request_comment($request_id = NULl)
+	{
+		$text = isset($_POST['text']) ? $_POST['text'] : NULL;
+		$request = new Customer_request_Model($request_id);
+
+		$result = [];
+
+		$user_id = $this->session->get('user_id');
+		$customer_id = $this->session->get('customer_id');
+
+		$user = new User_Model($user_id);
+		$customer = new Customer_Model($customer_id);
+		
+		if(!$text || trim($text) == '' || !$request->id || (!$user->id && !$customer->id))
+		{
+			$result['state'] = false;
+		}
+		else
+		{
+			if($customer_id)
+			{
+				$user_id = NULL;
+			}
+
+			$result['state'] = true;
+
+			try
+			{
+				$request->transaction_start();
+
+				$comment = new Customer_request_comment_Model();
+				
+				$comment->text = $text;
+				$comment->customer_request_id = $request->id;
+				$comment->user_id = $user_id;
+				
+				$comment->save_throwable();
+
+				$comment->reload();
+
+				// Change request state
+				if($request->state == Customer_request_Model::STATE_NEW && $user->id)
+				{
+					$request->state = Customer_request_Model::STATE_PROCESSING;
+					$request->save_throwable();
+				}
+
+				if($customer_id)
+				{
+					$result['username'] = $customer->name;
+				}
+				else
+				{
+					$result['username'] = $comment->user->name . ' ' . $comment->user->surname;
+				}
+				
+				$result['datetime'] = date::pretty($comment->create_date).' '.date::pretty_time($comment->create_date);
+
+				$request->transaction_commit();
+			}
+			catch (Exception $e)
+			{
+				$result['state'] = false;
+				$request->transaction_rollback();
+			}
+		}
+
+		echo json_encode($result);
+	}
 	
 	/**
 	 * Function to return accounts belong to account type. Returned array has

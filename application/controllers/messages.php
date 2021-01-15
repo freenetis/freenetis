@@ -497,6 +497,10 @@ class Messages_Controller extends Controller
 			$form->input('counter')
 				->style('width:100%; max-width: 633px;')
 				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
+
+			$form->checkbox('not_convert_utf8')
+				->checked(1)
+				->label('Preserve utf characters');
 		}
 		
 		$form->submit('Edit');
@@ -540,7 +544,14 @@ class Messages_Controller extends Controller
 				Message_Model::has_sms_content($message->type))
 			{
 				// sms text
-				$sms_text = trim(text::cs_utf2ascii(strip_tags($form_data['sms_text'])));
+				if(isset($form_data['not_convert_utf8']) && $form_data['not_convert_utf8'])
+				{
+					$sms_text = trim(strip_tags($form_data['sms_text']));
+				}
+				else
+				{
+					$sms_text = trim(text::cs_utf2ascii(strip_tags($form_data['sms_text'])));
+				}
 				// set var
 				$message->sms_text = empty($sms_text) ? NULL : $sms_text;
 			}

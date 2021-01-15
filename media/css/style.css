@@ -901,6 +901,11 @@ table.no_table, table.no_table tr, table.no_table td, table.no_table th {
 	line-height: 16px;
 }
 
+#qrcode img{
+	width: 150px;
+	height: 150px;
+}
+
 /* special style for IE7 */
 *+html #filter_form .filter-button img {
 	display: none;

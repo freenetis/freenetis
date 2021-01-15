@@ -1150,6 +1150,18 @@ $(document).ready(function()
 		$('#'+id).val('').trigger('keyup');
 	});
 
+	
+	/**
+	 * Toggle feedback
+	 *
+	 */
+	$('#feedback-title').click(function()
+	{
+		var parent = $(this).parent();
+
+		$(parent).toggleClass('fb-visible');
+	})
+
 	$('form').submit(function()
 	{
 		$('form .right_dropdown').each(function ()

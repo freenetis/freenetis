@@ -139,7 +139,7 @@ class Customer_request_Model extends ORM
 			SELECT *
 			FROM
 			(
-				SELECT rc.text, rc.create_date, IF(u.id IS NOT NULL, CONCAT(u.name, " ", u.surname), NULL) as name, IF(rc.user_id IS NOT NULL, 1, 0) as r
+				SELECT rc.text, rc.create_date, IF(u.id IS NOT NULL, CONCAT(u.name, " ", u.surname), c.name) as name, IF(rc.user_id IS NOT NULL, 1, 0) as r
 					FROM customer_request_comments rc
 					LEFT JOIN customer_requests cr ON cr.id = rc.customer_request_id
 					LEFT JOIN customers c ON c.id = cr.customer_id
@@ -174,14 +174,14 @@ class Customer_request_Model extends ORM
 			SELECT *
 			FROM
 			(
-				SELECT cr.*, c.name, c.member_id, m.name as member_name, IF(tab.edit_date IS NOT NULL, tab.edit_date, cr.create_date) as last_edit_date, IF(tab.user_id IS NULL, 1, 0) as waiting
+				SELECT cr.*, c.name, c.member_id, m.name as member_name, IF(crc.create_date IS NOT NULL, crc.create_date, cr.create_date) as last_edit_date, IF(crc.user_id IS NULL, 1, 0) as waiting
 				FROM customer_requests cr
-				LEFT JOIN (
-					SELECT customer_request_id as id, create_date as edit_date, user_id
+				LEFT JOIN customer_request_comments crc ON crc.customer_request_id = cr.id AND crc.id IN 
+				(
+					SELECT MAX(id)
 					FROM customer_request_comments
-					ORDER BY create_date DESC
-					LIMIT 1
-					) as tab ON tab.id = cr.id
+					GROUP BY customer_request_id
+				) 
 				JOIN customers c ON c.id = cr.customer_id
 				LEFT JOIN members m ON m.id = c.member_id
 			) as tab
@@ -189,6 +189,37 @@ class Customer_request_Model extends ORM
 			ORDER BY $order_by $order_by_direction
 			LIMIT $sql_offset, $limit_results
 		");
+	}
+
+	/**
+	 * Returns all member's requests
+	 * 
+	 * @param int $member_id 
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_by_member($member_id, $limit = NULL)
+	{
+		if($limit)
+		{
+			$limit = 'LIMIT ' . $limit;
+		}
+
+		return $this->db->query("
+			SELECT cr.*, c.name, c.member_id, m.name as member_name, IF(crc.create_date IS NOT NULL, crc.create_date, cr.create_date) as last_edit_date, IF(crc.user_id IS NULL, 1, 0) as waiting
+			FROM customer_requests cr
+			LEFT JOIN customer_request_comments crc ON crc.customer_request_id = cr.id AND crc.id IN 
+			(
+				SELECT MAX(id)
+				FROM customer_request_comments
+				GROUP BY customer_request_id
+			) 
+			JOIN customers c ON c.id = cr.customer_id
+			JOIN members m ON m.id = c.member_id
+			WHERE m.id = ?
+			ORDER BY last_edit_date DESC 
+			$limit
+		", array($member_id));
 	}
 
 	/**
@@ -208,14 +239,14 @@ class Customer_request_Model extends ORM
 			SELECT COUNT(*) as count
 			FROM 
 			(
-				SELECT cr.*, c.name, c.member_id, m.name as member_name, IF(tab.edit_date IS NOT NULL, tab.edit_date, cr.create_date) as last_edit_date, IF(tab.user_id IS NULL, 1, 0) as waiting
+				SELECT cr.*, c.name, c.member_id, m.name as member_name, IF(crc.create_date IS NOT NULL, crc.create_date, cr.create_date) as last_edit_date, IF(crc.user_id IS NULL, 1, 0) as waiting
 				FROM customer_requests cr
-				LEFT JOIN (
-					SELECT customer_request_id as id, create_date as edit_date, user_id
+				LEFT JOIN customer_request_comments crc ON crc.customer_request_id = cr.id AND crc.id IN 
+				(
+					SELECT MAX(id)
 					FROM customer_request_comments
-					ORDER BY create_date DESC
-					LIMIT 1
-					) as tab ON tab.id = cr.id
+					GROUP BY customer_request_id
+				) 
 				JOIN customers c ON c.id = cr.customer_id
 				LEFT JOIN members m ON m.id = c.member_id
 			) as tab
@@ -245,14 +276,14 @@ class Customer_request_Model extends ORM
 			SELECT *
 			FROM
 			(
-				SELECT c.*, IF(tab.edit_date IS NOT NULL, tab.edit_date, c.create_date) as last_edit_date, IF(tab.user_id IS NULL, 1, 0) as waiting
+				SELECT c.*, IF(crc.create_date IS NOT NULL, crc.create_date, c.create_date) as last_edit_date, IF(crc.user_id IS NULL, 1, 0) as waiting
 				FROM customer_requests c
-				LEFT JOIN (
-					SELECT customer_request_id as id, create_date as edit_date, user_id
+				LEFT JOIN customer_request_comments crc ON crc.customer_request_id = c.id AND crc.id IN 
+				(
+					SELECT MAX(id)
 					FROM customer_request_comments
-					ORDER BY create_date DESC
-					LIMIT 1
-					) as tab ON tab.id = c.id
+					GROUP BY customer_request_id
+				) 
 				WHERE c.customer_id = ?
 			) as tab
 			ORDER BY $order_by $order_by_direction
@@ -274,14 +305,14 @@ class Customer_request_Model extends ORM
 			SELECT COUNT(*) as count
 			FROM
 			(
-				SELECT c.*, IF(tab.edit_date IS NOT NULL, tab.edit_date, c.create_date) as last_edit_date, IF(tab.user_id IS NULL, 1, 0) as waiting
+				SELECT c.*, IF(crc.create_date IS NOT NULL, crc.create_date, c.create_date) as last_edit_date, IF(crc.user_id IS NULL, 1, 0) as waiting
 				FROM customer_requests c
-				LEFT JOIN (
-					SELECT customer_request_id as id, create_date as edit_date, user_id
+				LEFT JOIN customer_request_comments crc ON crc.customer_request_id = c.id AND crc.id IN 
+				(
+					SELECT MAX(id)
 					FROM customer_request_comments
-					ORDER BY create_date DESC
-					LIMIT 1
-					) as tab ON tab.id = c.id
+					GROUP BY customer_request_id
+				) 
 				WHERE c.customer_id = ?
 			) as tab
 		', array($customer_id))->current()->count;

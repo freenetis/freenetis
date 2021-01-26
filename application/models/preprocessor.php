@@ -135,17 +135,21 @@ class Preprocessor_Model extends Model
 	public function count_waiting_requests()
 	{
 		return $this->db->query('
-			SELECT COUNT(*) count
-			FROM customer_requests cs
-			LEFT JOIN (
-				SELECT *
-				FROM 
-				(SELECT MAX(id) as id
-				FROM customer_request_comments
-				GROUP BY customer_request_id) as t
-				NATURAL JOIN customer_request_comments
-			) as tab ON tab.customer_request_id = cs.id AND user_id IS NULL
-			WHERE state != ?
+			SELECT COUNT(*) as count
+			FROM
+			(
+				SELECT cr.*, c.name, c.member_id, m.name as member_name, IF(crc.create_date IS NOT NULL, crc.create_date, cr.create_date) as last_edit_date, IF(crc.user_id IS NULL, 1, 0) as waiting
+				FROM customer_requests cr
+				LEFT JOIN customer_request_comments crc ON crc.customer_request_id = cr.id AND crc.id IN 
+				(
+					SELECT MAX(id)
+					FROM customer_request_comments
+					GROUP BY customer_request_id
+				) 
+				JOIN customers c ON c.id = cr.customer_id
+				LEFT JOIN members m ON m.id = c.member_id
+			) as tab
+			WHERE waiting = 1 AND state != ?
 		', array(Customer_request_Model::STATE_RESOLVED))->current()->count;
 	}
 	

@@ -44,6 +44,18 @@
 		<th><?php echo __('Comment') ?></th>
 		<td><?php echo $contract->comment ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Data') ?></th>
+		<td>
+			<?php $data = json_decode($contract->data);
+			if(is_array($data) || is_object($data))
+			 foreach($data as $key => $row) : ?>
+			 	<?php if(is_string($row)) : ?>
+				<?= $key . ' -> ' . $row . '<br/>' ?>
+				<?php endif ?>
+			 <?php endforeach ?>
+		</td>
+	</tr>
 </table>
 
 <div class="clear"></div>

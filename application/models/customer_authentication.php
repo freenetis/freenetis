@@ -19,6 +19,7 @@
  * @property integer $id
  * @property integer $customer_id
  * @property integer $sms_message_id
+ * @property string $context
  * @property string $phone
  * @property string $token
  * @property integer $state
@@ -74,12 +75,12 @@ class Customer_authentication_Model extends ORM
 	 */
 	public function get_state($state_id = NULL)
 	{
-		if(!$state_id && $this->state)
+		if($state_id === NULL && $this->state)
 		{
 			$state_id = $this->state;
 		}
 
-		if(!$state_id || !array_key_exists($state_id, self::$enum_states))
+		if($state_id === NULL || !array_key_exists($state_id, self::$enum_states))
 		{
 			return NULL;
 		}
@@ -98,6 +99,25 @@ class Customer_authentication_Model extends ORM
 	{
 		$data = $this->where('token', $token)->find();
 		return new Customer_authentication_Model($data->id);
+	}
+
+	/**
+	 * Check, if token is validated
+	 * 
+	 * @param string $token
+	 * 
+	 * @return boolean
+	 */
+	public static function check_by_token($token)
+	{
+		if(!$token)
+		{
+			return false;
+		}
+
+		$model = new Customer_authentication_Model();
+		$data = $model->where('token', $token)->find();
+		return $data->state === self::STATE_AUTHENTICATED;
 	}
 
 }

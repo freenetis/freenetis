@@ -266,7 +266,7 @@ class date
 	 * @author Michal Kliment
 	 * @param numeric $month
 	 * @param numeric $year
-	 * @return numeric
+	 * @return float
 	 */
 	public static function days_of_month($month, $year = FALSE)
 	{

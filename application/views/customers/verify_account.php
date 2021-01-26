@@ -24,6 +24,7 @@
 
 <body class="customer-login">
 	<div id='verify-overlay' class="verify-overlay">
+		<div class="verify-overlay-close">X</div>
 		<div class="verify-overlay-loader">
 			<div id="loader"></div>
 			<div id='loader-text'><?= __("Processing request") ?> ...</div>
@@ -50,7 +51,7 @@
 			</div>
 		</div>
 	</div>
-<?php echo form::open(url_lang::base().'customers/verify_account', array('id' => 'verify_phone')) ?>
+<?php echo form::open(url_lang::base().'customers/verify_account', array('id' => 'verify_request', "data-context" => "verify_account")) ?>
 	<div class="customer-verify">
 			<div class='customer-login-logo'>
 				<img src="<?= url::base() . 'media/images/customers/menu/logo.png' ?>">
@@ -60,32 +61,32 @@
 			</div>
 			<div class="verify-content">
 				<div class="verify-title">
-					Osobní údaje: *
+					<?= __("Personal info") ?>: *
 				</div>
 				<table>
 					<tr>
-						<th>Jméno a příjmení <br/> (název firmy)</th>
-						<td>Jakub Juračka</td>
+						<th><?= __("Name and surname") ?> <br/> (<?= __("Company") ?>)</th>
+						<td><?= $customer->name?></td>
 					</tr>
 					<tr>
-						<th>Adresa</th>
-						<td>Lipina 29, Valašské Klobouky, 766 01</td>
+						<th><?= __("Address") ?></th>
+						<td><?= $customer->member->address_point->to_str() ?></td>
 					</tr>
 				</table>
 				<div class="verify-title">
-					Zvolte vaši emailovou adresu: **
+					<?= ucfirst(__('Email address')) ?>: **
 				</div>
 				<?php foreach($emails as $i => $e) : ?>
-					<input class="verify-check" type="radio" name="email" value="<?= $e ?>" id="email-<?= $i ?>" required>
+					<input class="verify-check" type="radio" name="email" value="<?= $e ?>" id="email-<?= $i ?>" required checked>
 					<label class="for-verify-check" for="email-<?= $i ?>">
 						<?= $e ?>
 					</label>
 				<?php endforeach ?>
 				<div class="verify-title">
-					Zvolte vaše telefonní číslo: ***
+					<?= __('Phone number') ?>: ***
 				</div>
 				<?php foreach($phones as $i => $p) : ?>
-					<input class="verify-check" type="radio" name="phone" value="<?= $p ?>" id="phone-<?= $i ?>" required>
+					<input class="verify-check" type="radio" name="phone" value="<?= $p ?>" id="phone-<?= $i ?>" required checked>
 					<label class="for-verify-check" for="phone-<?= $i ?>">
 						<?= $p ?>
 					</label>

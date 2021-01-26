@@ -42,6 +42,7 @@
                     <td><?php echo money::format($rounded_price) . '&nbsp;' .
 						__($invoice->currency) ?></td>
                 </tr>
+                <?php if($invoice->debt !== NULL) : ?>
                 <tr>
                     <th><?php echo __('Remains to pay') ?></th>
                     <td><?php if($invoice->debt && $invoice->debt > 0) : ?>
@@ -50,12 +51,13 @@
                         <!-- <a style="margin-left: 5px;" href="<?= url::base() ?>/customers/pay_invoice/<?= $invoice->id ?>" title="Zaplatit online" class="action_field_icon" script="">
                             <?= html::image(array('src' => '/media/images/icons/grid_action/payment.png', 'width' => 14, 'height' => 14, 'alt' => __('Pay online'))) ?>
                         </a> -->
+                        <?php else : ?>
                         </label>
-                        <?php else: ?>
                             <label style="color: green"><?= "0,00&nbsp;" . __($invoice->currency) ?></label>
                         <?php endif ?>
                     </td>
                 </tr>
+                <?php endif ?>
             </table>
         </div>
     </div>
@@ -90,7 +92,7 @@
                     <th><?php echo __('IBAN') ?></th>
                     <td><?php echo $invoice->iban ?></td>
                 </tr>
-                <?php if($invoice->debt && $invoice->debt > 0) : ?>
+                <?php if($invoice->debt === NULL || $invoice->debt > 0) : ?>
                 <tr class="invoice_payment_info">
                     <th><?php echo __('QR payment') ?></th>
                     <td><div id="qrcode"></div></td>
@@ -113,7 +115,7 @@ makeQRPaymentCode(
     "qrcode", 
     '<?= $invoice->iban ?>', 
     '<?= $invoice->swift ?>', 
-    '<?= $invoice->debt ?>', 
+    '<?= $invoice->debt === NULL ? $rounded_price : $invoice->debt ?>', 
     '<?= $invoice->currency ?>',
     '<?= $invoice->var_sym ?>',
     '<?= !empty($invoice->con_sym) ? str_pad($invoice->con_sym, 4, '0', STR_PAD_LEFT) : '' ?>',

@@ -24,6 +24,26 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$("[id^='domicile']").parent().parent().hide();
 			$("#toggle_addresses_button").hide();
 		}
+		if ($("#prev_use_domicile:checked").val() != null)
+		{
+			$("[id^='prev_domicile']").parent().parent().show();
+			$("#toggle_addresses_button").show();
+		}
+		else
+		{
+			$("[id^='prev_domicile']").parent().parent().hide();
+			$("#toggle_addresses_button").hide();
+		}
+		if ($("#curr_use_domicile:checked").val() != null)
+		{
+			$("[id^='curr_domicile']").parent().parent().show();
+			$("#toggle_addresses_button").show();
+		}
+		else
+		{
+			$("[id^='curr_domicile']").parent().parent().hide();
+			$("#toggle_addresses_button").hide();
+		}
 	}
 	
 	// toggle address with domicile
@@ -82,10 +102,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("#domicile_gpsx").val(gpsx);
 		$("#domicile_gpsy").val(gpsy);
 	});
-	
+
 	$("#use_domicile").parent().parent().append("<button id='toggle_addresses_button' type='button' class='submit' title='<?php echo __('Toggle address of connecting place with domicile') ?>'><img src='<?php echo url::base() ?>media/images/icons/reload.png'><?php echo __('Toggle addresses') ?></button>");
 	
 	// toogle domicile
 	update_domicile_fields();
 	// toogle domical on use_domicile change
-	$("#use_domicile").change(update_domicile_fields);
+	$("#use_domicile, #prev_use_domicile, #curr_use_domicile").change(update_domicile_fields);

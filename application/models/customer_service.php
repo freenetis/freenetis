@@ -24,10 +24,17 @@
  * @property integer $minimum_duration
  * @property integer $maximum_duration
  * @property integer $free_storno
- * @property integer $default_invoicing_auto
  * @property integer $default_order_id
  * @property Order_Model $default_order
- * @property integer $default_invoicing_type - Values in Members_fee_Model
+ * @property integer $default_invoicing_type
+ * @property integer $default_invoicing_period
+ * @property integer $default_due_days
+ * @property integer $default_account_assignment_id
+ * @property integer $default_invoicing_with_date
+ * @property integer $default_invoicing_with_number
+ * @property integer $default_invoicing_grouped
+ * @property integer $default_speed_class_id
+ * @property Speed_class_Model $default_speed_class
  * @property float $amount
  * @property integer $benefit_duration
  * @property integer $benefit_amount
@@ -38,14 +45,10 @@
  */
 class Customer_service_Model extends ORM
 {
-	// protected $has_many = array
-	// (
-	// 	'members_fees'
-	// );
-
 	protected $belongs_to = array
 	(
 		'default_order' => 'order',
+		'default_speed_class' => 'speed_class'
 	);
 
 	/**
@@ -326,8 +329,9 @@ class Customer_service_Model extends ORM
 
 		$data = $this->db->query('
 			SELECT *
-			FROM members_fees
-			WHERE member_id = ? AND customer_service_id = ?
+			FROM members_fees mf
+			JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id 
+			WHERE member_id = ? AND mfcs.customer_service_id = ?
 				AND ? BETWEEN activation_date AND deactivation_date
 		', array($customer->member_id, $this->id, date('Y-m-d H:i:s')));
 
@@ -352,8 +356,9 @@ class Customer_service_Model extends ORM
 
 		$data = $this->db->query('
 			SELECT *
-			FROM members_fees
-			WHERE member_id = ? AND customer_service_id = ?
+			FROM members_fees mf
+			JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id
+			WHERE member_id = ? AND mfcs.customer_service_id = ?
 				AND activation_date > ?
 			ORDER BY activation_date ASC
 		', array($customer->member_id, $this->id, date('Y-m-d H:i:s')));
@@ -368,6 +373,21 @@ class Customer_service_Model extends ORM
 		$diff = strtotime($r->activation_date) - strtotime('now');
 
 		return round($diff / (3600*24));
+	}
+
+	/**
+	 * Returns all active members fees for current customer_service
+	 */
+	public function get_all_service_members_fees()
+	{
+		return $this->db->query('
+			SELECT mf.*, mfcs.name, mfcs.customer_service_id, m.name as member_name
+			FROM members_fees mf
+			JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id
+			JOIN members m ON m.id = mf.member_id
+			WHERE mfcs.customer_service_id = ?
+			GROUP BY mf.member_id, mf.service_id
+		', array($this->id));
 	}
 
 	/**

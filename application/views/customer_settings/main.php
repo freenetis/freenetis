@@ -22,8 +22,8 @@
 
 <?= isset($links) && count($links) ? implode(' | ', $links) . "<br />" : '' ?>
 <br />
-
 <?php echo $content ?>
+
 
 <?php echo (isset($additional_info) && $additional_info != '') ? '<br /><br />'.$additional_info : '' ?>
 

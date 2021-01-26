@@ -577,6 +577,18 @@
 <br />
 <?php endif ?>
 
+<?php if (!empty($customers)): ?>
+<h3><?php echo __('Customer accounts')?></h3>
+<?php echo $customers ?>
+<br />
+<?php endif ?>
+
+<?php if (!empty($customer_requests)): ?>
+<h3><?php echo __('Last customer requests')?></h3>
+<?php echo $customer_requests ?>
+<br />
+<?php endif ?>
+
 <?php if (!empty($notif_grid)) : ?>
 <h3><?php echo __('Applicant form notifications')?></h3>
 <?php echo $notif_grid ?>

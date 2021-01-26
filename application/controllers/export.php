@@ -1936,7 +1936,7 @@ class Export_Controller extends Controller
 	}
         
         
-	private static function get_contract_html($template_name, $contract_id)
+	private static function get_contract_html($template_name, $contract_id, $form_data = array())
 	{
 		$data['contract'] = new Contract_Model($contract_id);
 		$data['user'] = new User_Model($data['contract']->member->get_main_user());
@@ -1952,22 +1952,33 @@ class Export_Controller extends Controller
 		if($data['contract']->type == Contract_Model::TYPE_CONTRACT)
 		{
 			//Load phones and emails
-			$contact_model = new Contact_Model();
+			$uc_model = new Users_contacts_Model();
+
+			$email = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_EMAIL);
+			$phone = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_PHONE);
+
+			if(!$email || !$phone)
+			{
+				throw new Exception('Cannot find approved email/phone number.');
+			}
+
+			$data['emails'] = $email;
+			$data['phones'] = $phone;
+
+			// $emails = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_EMAIL);
+			// $phones = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_PHONE);
 			
-			$emails = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_EMAIL);
-			$phones = $contact_model->find_all_users_contacts($data['user']->id, Contact_Model::TYPE_PHONE);
+			// $data['phones'] = $data['emails'] = "";
 			
-			$data['phones'] = $data['emails'] = "";
+			// foreach($emails as $row)
+			// 	$data['emails'] .= $row->value . ", ";
 			
-			foreach($emails as $row)
-				$data['emails'] .= $row->value . ", ";
-			
-			foreach($phones as $row)
-				$data['phones'] .= $row->value . ", ";
+			// foreach($phones as $row)
+			// 	$data['phones'] .= $row->value . ", ";
 					
 			
-			$data['emails'] = rtrim(trim($data['emails']), ',');
-			$data['phones'] = rtrim(trim($data['phones']), ',');
+			// $data['emails'] = rtrim(trim($data['emails']), ',');
+			// $data['phones'] = rtrim(trim($data['phones']), ',');
 			
 			// Get active tarif (actually only internet tarifs)
 			$mem_fee_model = new Members_fee_Model();
@@ -1975,7 +1986,7 @@ class Export_Controller extends Controller
 			
 			if(!$fee)
 			{
-				echo __("Active internet tarif not found.");
+				throw new Exception(__("Active internet tarif not found."));
 				return;
 			}
 			
@@ -2145,6 +2156,39 @@ class Export_Controller extends Controller
 
 			$data['changes'] = $changes;
 			$data['contract']->number = $data['contract']->contract->number;
+		}
+		else if($data['contract']->type == Contract_Model::TYPE_AMENDMENT_FEE_ACTIVATION)
+		{
+			$uc_model = new Users_contacts_Model();
+
+			$email = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_EMAIL);
+			$phone = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_PHONE);
+
+			if(!$email || !$phone)
+			{
+				throw new Exception('Cannot find approved email/phone number.');
+			}
+
+			$t = $data['contract'];
+
+			while($t->contract_id)
+			{
+				$t = $t->contract;
+			}
+
+			if(!$t->number)
+			{
+				throw new Exception('Cannot find contract number.');
+			}
+
+			$data['contract']->number = $t->number;
+
+			$data['emails'] = $email;
+			$data['phones'] = $phone;
+			$data['total'] = $form_data['total_amount'];
+			$data['counterparty'] = $form_data['counterparty'];
+			$data['create_date'] = $form_data['create_date'];
+			$data['valid_from'] = $form_data['valid_from'];
 		}	
 		
 		///////////////
@@ -2219,7 +2263,7 @@ class Export_Controller extends Controller
 	 * @param $template_view
 	 * @param $contract_id
 	 */
-	public function contract_html($template_view, $contract_id)
+	public function contract_html($template_view, $contract_id, $data = array())
 	{
 		$template_view = 'contracts/' . $template_view;
 		
@@ -2248,7 +2292,7 @@ class Export_Controller extends Controller
 			}
 		}
 
-		self::get_contract_html($template_view, $contract->id);
+		self::get_contract_html($template_view, $contract->id, $data);
 	}
 
 	/**

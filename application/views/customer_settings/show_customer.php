@@ -15,6 +15,18 @@
 		<td><?php echo $customer->name ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Username')?></th>
+		<td><?php echo $customer->username ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Email')?></th>
+		<td><?php echo $customer->email ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Phone')?></th>
+		<td><?php echo $customer->phone ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Member')?></th>
 		<td><?php echo html::anchor(url::base() . 'members/show/' . $customer->member_id, $customer->member->name) ?></td>
 	</tr>

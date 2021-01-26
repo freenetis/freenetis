@@ -186,6 +186,7 @@ class Contacts_Controller extends Controller
 	{
 		$user = new User_Model($user_id);
 		$contact = new Contact_Model($contact_id);
+		$customer_model = new Customer_Model();
 
 		if(!$user->id || !$contact->id)
 		{
@@ -241,6 +242,25 @@ class Contacts_Controller extends Controller
 
 				// Set new as verified
 				$user_contact_model->verify_contact($user->id, $contact->id);
+
+				// Update customer accounts info
+				$customers = $customer_model->get_all_member_accounts($user->member_id);
+
+				foreach($customers as $c)
+				{
+					$c = new Customer_Model($c->id);
+					if($contact->type == Contact_Model::TYPE_EMAIL)
+					{
+						$c->email = $contact->value;
+					}
+					else if($contact->type == Contact_Model::TYPE_PHONE)
+					{
+						$prefix = $contact->get_phone_prefix();
+						$c->phone = $prefix . $contact->value;
+					}
+
+					$c->save_throwable();
+				}
 
 				// If contacts are different, then make amendment with detail
 				if($email_or_phone && $prev_contact_val && trim(strval($prev_contact_val)) !== trim(strval($curr_contact_val)))
@@ -457,6 +477,7 @@ class Contacts_Controller extends Controller
 		}
 
 		$user = new User_Model($user_id);
+		$customer_model = new Customer_Model();
 
 		if (!$user || !$user->id)
 		{
@@ -583,6 +604,11 @@ class Contacts_Controller extends Controller
 					$contact_model->add($user);
 
 					$contact_model->save_throwable();
+
+					if ($contact_model->type == Contact_Model::TYPE_PHONE)
+					{
+						$contact_model->add_country($country->id, $contact_model->id);
+					}
 					
 					// Save as verified if required
 					if($key && $current_verified)
@@ -598,15 +624,29 @@ class Contacts_Controller extends Controller
 							)
 						);
 
+						// Update customer accounts info
+						$customers = $customer_model->get_all_member_accounts($user->member_id);
+
+						foreach($customers as $c)
+						{
+							$c = new Customer_Model($c->id);
+							if($contact_model->type == Contact_Model::TYPE_EMAIL)
+							{
+								$c->email = $contact_model->value;
+							}
+							else if($contact_model->type == Contact_Model::TYPE_PHONE)
+							{
+								$prefix = $contact_model->get_phone_prefix();
+								$c->phone = $prefix . $contact_model->value;
+							}
+
+							$c->save_throwable();
+						}
+
 						$contract_model->make_member_edit_amendment($user->member_id, $form_data['amendment_contract_id'], $changes);
 					}
 
-					if ($contact_model->type == Contact_Model::TYPE_PHONE)
-					{
-							$contact_model->add_country($country->id, $contact_model->id);
-					}
-
-							// mail redirection
+					// mail redirection
 					if (Settings::get('email_enabled') &&
 							$contact_model->type == Contact_Model::TYPE_EMAIL)
 					{  
@@ -643,6 +683,25 @@ class Contacts_Controller extends Controller
 								'curr' => $contact_model->value 
 							)
 						);
+
+						// Update customer accounts info
+						$customers = $customer_model->get_all_member_accounts($user->member_id);
+
+						foreach($customers as $c)
+						{
+							$c = new Customer_Model($c->id);
+							if($contact_model->type == Contact_Model::TYPE_EMAIL)
+							{
+								$c->email = $contact_model->value;
+							}
+							else if($contact_model->type == Contact_Model::TYPE_PHONE)
+							{
+								$prefix = $contact_model->get_phone_prefix();
+								$c->phone = $prefix . $contact_model->value;
+							}
+
+							$c->save_throwable();
+						}
 
 						$contract_model->make_member_edit_amendment($user->member_id, $form_data['amendment_contract_id'], $changes);
 					}

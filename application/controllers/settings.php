@@ -1604,6 +1604,11 @@ class Settings_Controller extends Controller
 				->rules('length[3,100]|valid_email')
 				->value(Settings::get('email_default_email'));
 
+		$this->form->input('email_default_customer_email')
+				->label('Default customer e-mail')
+				->rules('length[3,100]|valid_email')
+				->value(Settings::get('email_default_customer_email'));
+
 		$this->form->input('email_customer_subject_prefix')
 				->label('Customer email subject prefix')
 				->rules('length[3,30]')

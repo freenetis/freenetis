@@ -132,9 +132,15 @@ class Customer_settings_Controller extends Controller
 
 		$filter_form->add('name');
 
+		$filter_form->add('username');
+
 		$filter_form->add('member_name')
 			->label('Member')
 			->callback('json/member_name');
+
+		$filter_form->add('email');
+
+		$filter_form->add('phone');
 
 		$filter_form->add('enabled')
 			->label("Allowed")
@@ -190,6 +196,11 @@ class Customer_settings_Controller extends Controller
 				'filter'   					=> $filter_form
 			));
 
+		if ($this->acl_check_new('Customer_settings_Controller', 'accounts'))
+		{
+			$grid->add_new_button('customer_settings/add_accounts', __('Add new accounts'));
+		}
+
 		$grid->field('id');
 
 		$grid->field('name');
@@ -197,6 +208,10 @@ class Customer_settings_Controller extends Controller
 		$grid->callback_field('member_id')
 			->label('Member')
 			->callback('callback::member_field');
+
+		$grid->field('email');
+
+		$grid->field('phone');
 
 		$grid->callback_field('enabled')
 			->label('Allowed')
@@ -209,19 +224,12 @@ class Customer_settings_Controller extends Controller
 			->label('Show customer')
 			->url('customer_settings/show_customer');
 
-		if($this->acl_check_edit('Customer_settings_Controller', 'accounts'))
-		{
-			$actions->add_action('id')
-				->icon_action('edit')
-				->label('Edit customer')
-				->url('customer_settings/edit_customer');
-		}
 		if($this->acl_check_delete('Customer_settings_Controller', 'accounts'))
 		{
 			$actions->add_action('id')
 				->icon_action('delete')
 				->label('delete customer')
-				->url('customer_settings/delete_customer')
+				->url('customer_settings/delete_account')
 				->class('delete_link');
 		}
 
@@ -229,14 +237,6 @@ class Customer_settings_Controller extends Controller
 
 		// LINKS
 		$links = array();
-
-		if($this->acl_check_new('Customer_settings_Controller', 'accounts'))
-		{
-			$links[] = html::anchor(
-				'customer_settings/add_accounts',
-				__('Add new accounts')
-			);
-		}
 		
 		// VIEW
 		$view = new View('main');
@@ -256,9 +256,11 @@ class Customer_settings_Controller extends Controller
 	/**
 	 * Adds new accounts
 	 * 
+	 * @param int $member_id
+	 * 
 	 * @author Jakub Juracka
 	 */
-	public function add_accounts()
+	public function add_accounts($member_id = NULL)
 	{
 		// access control
 		if(!$this->acl_check_new('Customer_settings_Controller', 'accounts') || 
@@ -267,93 +269,250 @@ class Customer_settings_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$customer_model = new Customer_Model();
+		$member = new Member_Model($member_id);
 
-		$members = $customer_model->get_all_unassigned_members();
+		if($member_id && !$member->id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$customer_model = new Customer_Model();
+		$users_contact_model = new Users_contacts_Model();
 
 		$form = new Forge();
 
-		$form->group('Members');
+		if(!$member->id)
+		{
+			$members = $customer_model->get_all_unassigned_members();
 
-		$form->dropdown('members[]')
-			->label('Choose members')
-			->rules('required')
-			->multiple('multiple')
-			->size(10)
-			->options($members);
+			$form->group('Members');
 
-		$form->submit('Add');
+			$form->dropdown('members[]')
+				->label('Choose members')
+				->rules('required')
+				->multiple('multiple')
+				->size(10)
+				->options($members);
+
+			$form->submit('Add');
+
+			// Breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+			->link('customer_settings/accounts', __("customer section administration") . ": " . __('Accounts'))
+			->text('Add new accounts');
+		}
+		else
+		{
+			$main_user = new User_Model($member->get_main_user());
+
+			$email = $users_contact_model->get_verified_contact($main_user->id, Contact_Model::TYPE_EMAIL);
+			$phone = $users_contact_model->get_verified_contact($main_user->id, Contact_Model::TYPE_PHONE);
+
+			if(!$email || !$phone)
+			{
+				status::error('Missing approved email or phone number.');
+				$this->redirect(Path::instance()->previous());
+			}
+
+			$form->group('Basic info');
+
+			$form->input('username')
+				->rules('required')
+				->value($main_user->login);
+
+			$form->input('name')
+				->rules('required')	
+				->value($main_user->name . ' ' . $main_user->surname);
+
+			$form->input('email')
+				->disabled('disabled')
+				->value($email);
+
+			$form->input('phone')
+				->disabled('disabled')
+				->value($phone);
+
+			$form->submit('Add');
+
+			// Breadcrumbs
+			$breadcrumbs = breadcrumbs::add()
+				->link('members/show/' . $member->id, $member->name)
+				->text('Add new account');
+		}
 
 		if($form->validate())
 		{
 			$data = $form->as_array();
 
-			$members = $data['members'];
-
-			if(!is_array($members) || !count($members))
-			{
-				throw new Exception('No members selected.');
-			}
-
 			try
 			{
-				// Add new service
 				$customer_model->transaction_start();
 
-				foreach($members as $member_id)
+				if(!$member->id)
 				{
-					$member = new Member_Model($member_id);
-					// If customer exists, continue
-					if(!$member->id || ($member->customers && count($member->customers)))
+					$members = $data['members'];
+
+					if(!is_array($members) || !count($members))
 					{
-						continue;
+						throw new Exception('No members selected.');
+					}
+					
+					foreach($members as $member_id)
+					{
+						$member = new Member_Model($member_id);
+						// If customer exists, continue
+						if(!$member->id || ($member->customers && count($member->customers)))
+						{
+							continue;
+						}
+
+						$main_user = new User_Model($member->get_main_user());
+
+						// Check username
+						$new_username = $main_user->login;
+						$iterator = 1;
+						$t = $new_username;
+
+						while(True)
+						{
+							$exists = ORM::factory('customer')->where('username', $t)->find();
+
+							if($exists->id)
+							{
+								$iterator++;
+								$t = $new_username . "_$iterator";
+							}
+							else
+							{
+								break;
+							}
+						}
+
+						$new_username = $t;
+
+						$password = security::generate_password(8);
+
+						$customer = new Customer_Model();
+
+						$customer->member_id = $member->id;
+						$customer->name = $main_user->name . ' ' . $main_user->surname;
+						$customer->email = $users_contact_model->get_verified_contact($main_user->id, Contact_Model::TYPE_EMAIL);
+						$customer->phone = $users_contact_model->get_verified_contact($main_user->id, Contact_Model::TYPE_PHONE);
+						$customer->temp_password = sha1($password);
+						$customer->password = NULL;
+						$customer->username = $new_username;
+						$customer->enabled = 1;
+
+						$customer->save_throwable();
+
+						// Send email with login info
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::CUSTOMER_ACCOUNT_CREATE);
+						$email_text = $message->email_text;
+
+						if(!$email_text || trim($email_text) == '')
+						{
+							throw new Exception('Email message is empty.');
+						}
+
+						$data = array
+						(
+							'username' => $customer->username,
+							"password" => $password
+						);
+
+						foreach($data as $key => $val)
+						{
+							$email_text = str_replace("{{$key}}", $val, $email_text);
+						}
+
+						$email_queue = new Email_queue_Model();
+
+						$email_queue->from = Settings::get('email_default_customer_email');
+						$email_queue->to = $customer->email;
+						$email_queue->subject = Settings::get("email_customer_subject_prefix") . " - " . __('New account');
+						$email_queue->body = $email_text;
+						$email_queue->state = Email_queue_Model::STATE_NEW;
+						$email_queue->customer_id = $customer->id;
+
+						$email_queue->save_throwable();
 					}
 
-					$main_user = new User_Model($member->get_main_user());
+					$customer_model->transaction_commit();
 
-					// Check username
-					$new_username = $main_user->login;
-					$iterator = 0;
-					$t = $new_username;
+					status::success(__("Customer accounts were successfully added."));
 
-					while(True)
+					$this->redirect('customer_settings/accounts');
+				}
+				else
+				{
+					// Check, if username already exists
+					$customer = ORM::factory('customer')->where('username', $data['username'])->find();
+
+					if($customer->id)
 					{
-						$exists = ORM::factory('customer')->where('username', $t)->find();
-
-						if($exists->id)
-						{
-							$iterator++;
-							$t = $new_username . "_$iterator";
-						}
-						else
-						{
-							break;
-						}
+						$form->username->add_error('required', __('Login is already in use.'));
+						throw new Exception('Login is already in use.');
 					}
 
-					$new_username = $t;
+					if(!$data['username'] || !$email || !$phone)
+					{
+						throw new Exception('Missing info.');
+					}
+
+					$password = security::generate_password(8);
 
 					$customer = new Customer_Model();
 
 					$customer->member_id = $member->id;
-					$customer->name = $main_user->name . ' ' . $main_user->surname;
+					$customer->name = $data["name"];
 					// generate one_time password
-					// $customer->temp_password = sha1(security::generate_password(8));
-					$customer->temp_password = sha1("123456");
+					$customer->temp_password = sha1($password);
 					$customer->password = NULL;
-					$customer->username = $new_username;
+					$customer->username = $data['username'];
+					$customer->phone = $phone;
+					$customer->email = $email;
 					$customer->enabled = 1;
 
 					$customer->save_throwable();
 
 					// Send email with login info
+					$message_model = new Message_Model();
+					$message = $message_model->get_message_by_type(Message_Model::CUSTOMER_ACCOUNT_CREATE);
+					$email_text = $message->email_text;
+
+					if(!$email_text || trim($email_text) == '')
+					{
+						throw new Exception('Email message is empty.');
+					}
+
+					$data = array
+					(
+						'username' => $customer->username,
+						"password" => $password
+					);
+
+					foreach($data as $key => $val)
+					{
+						$email_text = str_replace("{{$key}}", $val, $email_text);
+					}
+
+					$email_queue = new Email_queue_Model();
+
+					$email_queue->from = Settings::get('email_default_customer_email');
+					$email_queue->to = $customer->email;
+					$email_queue->subject = Settings::get("email_customer_subject_prefix") . " - " . __('New account');
+					$email_queue->body = $email_text;
+					$email_queue->state = Email_queue_Model::STATE_NEW;
+					$email_queue->customer_id = $customer->id;
+
+					$email_queue->save_throwable();
+
+					$customer_model->transaction_commit();
+
+					status::success('Customer account was successfully added.');
+					$this->redirect('members/show/' . $member->id);
 				}
-
-				$customer_model->transaction_commit();
-
-				status::success(__("Customer accounts were successfully added."));
-
-				$this->redirect('customer_settings/accounts');
 			}
 			catch(InvalidArgumentException $e)
 			{
@@ -367,11 +526,6 @@ class Customer_settings_Controller extends Controller
 			}
 		}
 
-		// Breadcrumbs
-		$breadcrumbs = breadcrumbs::add()
-			->link('customer_settings/accounts', __("customer section administration") . ": " . __('Accounts'))
-			->text('Add new accounts');
-
 		$view = new View('main');
 		$view->title = __('Add new accounts');
 		$view->content = new View('form');
@@ -383,6 +537,62 @@ class Customer_settings_Controller extends Controller
 			$view->content->message = $message;
 
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Deletes customer account
+	 * 
+	 * @param int $account_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function delete_account($account_id)
+	{
+		if(!$this->acl_check_delete('Customer_settings_Controller', 'accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$customer = new Customer_Model($account_id);
+		$customer_request_model = new Customer_request_Model();
+		$customer_auth_model = new Customer_authentication_Model();
+
+		if(!$customer->id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		try
+		{
+			$customer->transaction_start();
+
+			// Check, if customer has already some actions in customer section
+			$auths = $customer_auth_model->where('customer_id', $customer->id)->find_all();
+			$requests = $customer_request_model->where('customer_id', $customer->id)->find_all();
+
+			if(count($auths))
+			{
+				throw new Exception(__('Customer has already done some actions in customer section.'));
+			}
+
+			if(count($requests))
+			{
+				throw new Exception(__('Customer has some requests.'));
+			}
+
+			$customer->delete_throwable();
+
+			status::success('Account was deleted.');
+
+			$customer->transaction_commit();
+		}
+		catch (Exception $e)
+		{
+			status::error(__('Cannot delete account.') . ' ' . $e->getMessage(), $e);
+			$customer->transaction_rollback();
+		}
+
+		$this->redirect(Path::instance()->previous());
 	}
 		
 	/**
@@ -405,6 +615,11 @@ class Customer_settings_Controller extends Controller
 				'use_selector' => false,
 				'use_paginator' => false
 			));
+
+		if ($this->acl_check_new('Customer_settings_Controller', 'documents'))
+		{
+			$grid->add_new_button('files/add/' . File_category_Model::CUSTOMER_DOCS, __('Add new file'));
+		}
 
 		$grid->field('id');
 
@@ -440,14 +655,6 @@ class Customer_settings_Controller extends Controller
 		// LINKS
 		$links = array();
 
-		if($this->acl_check_new('Customer_settings_Controller', 'documents'))
-		{
-			$links[] = html::anchor(
-				'files/add/' . File_category_Model::CUSTOMER_DOCS,
-				__('Add new file')
-			);
-		}
-		
 		// VIEW
 		$view = new View('main');
 		$view->title = __('Settings') . ' - ' . __('documents');
@@ -699,6 +906,33 @@ class Customer_settings_Controller extends Controller
 
 		$invoicing_start_types = array_map("__", $customer_service_model->get_all_invoicing_start_types());
 
+		$speed_class_model = new Speed_class_Model();
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select speed class') . ' -----'
+		) + $speed_class_model->select_list();
+
+		$invoicing_periods = array
+		(
+			NULL => '---- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
+
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
+
 		$form = new Forge();
 
 		$form->group('Basic information');
@@ -726,7 +960,6 @@ class Customer_settings_Controller extends Controller
 			->multiple('multiple')
 			->size(10)
 			->help("conditional_fee_service")
-			// ->callback(array($this, 'conditional_fee'))
 			->options($fees);
 
 		$form->group("Benefit");
@@ -759,7 +992,7 @@ class Customer_settings_Controller extends Controller
 		$form->input('minimum_duration')
 			->rules('valid_numeric|required')
 			->help("service_minimum_duration")
-			->value(24);
+			->value(-1);
 
 		$form->input('maximum_duration')
 			->rules('valid_numeric|required')
@@ -774,6 +1007,50 @@ class Customer_settings_Controller extends Controller
 			->rules('required')
 			->help('service_invoice_start')
 			->options($invoicing_start_types);
+
+		$form->dropdown('speed_class_id')
+			->label('Speed class')
+			->options($speed_classes)
+			->add_button('speed_classes');
+
+		$invoicing_group = $form->group('Invoicing');
+
+		$invoicing_group->dropdown('invoicing_period')
+			->options($invoicing_periods)
+			->rules('required');
+
+		$invoicing_group->input('due_days')
+				->label('Due days')
+				->rules('required')
+				->value(Settings::get('automatic_invoicing_due_days'));
+
+		$invoicing_group->dropdown('invoicing_type')
+			->options($invoicing_types)
+			->rules('required');
+
+		$invoicing_group->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->label('Account assignment')
+			->add_button('account_assignments');
+
+		$invoicing_group->dropdown('order_id')
+			->options($orders)
+			->label('Order2')
+			->add_button('orders');
+
+		$invoicing_group->checkbox('invoicing_grouped')
+			->label('Grouping items')
+			->help('members_fees_invoicing_grouped');
+
+		$invoicing_group->checkbox('invoicing_with_date')
+			->label('Invoicing with date')
+			->checked(TRUE)
+			->help('members_fees_invoicing_with_date');
+		
+		$invoicing_group->checkbox('invoicing_with_number')
+			->label('Invoicing with number')
+			->checked(TRUE)
+			->help('members_fees_invoicing_with_number');
 
 		$form->submit('Add');
 
@@ -817,6 +1094,15 @@ class Customer_settings_Controller extends Controller
 				$service->free_storno = $data['free_storno'];
 				$service->amount = $data['price'];
 				$service->invoicing_start = $data['invoicing_start'];
+				$service->default_order_id = $data['order_id'];
+				$service->default_invoicing_type = $data['invoicing_type'];
+				$service->default_invoicing_period = $data['invoicing_period'];
+				$service->default_due_days = $data['due_days'];
+				$service->default_account_assignment_id = $data['account_assignment_id'];
+				$service->default_invoicing_with_date = $data['invoicing_with_date'];
+				$service->default_invoicing_with_number = $data['invoicing_with_number'];
+				$service->default_invoicing_grouped = $data['invoicing_grouped'];
+				$service->default_speed_class_id = $data['speed_class_id'];
 				
 				if($data['benefit'])
 				{
@@ -973,12 +1259,39 @@ class Customer_settings_Controller extends Controller
 			Controller::error(PARAMETER);
 		}
 
-		$fees = ORM::factory('fee')->select_list('id', 'CONCAT(name, " (", default_amount, " Kč)")');
-
 		$active_assigned_fees = array_keys(arr::from_objects($customer_service->get_active_fees(Customer_service_fee_Model::TYPE_STARNDARD)));
 		$active_cond_fees = array_keys(arr::from_objects($customer_service->get_active_fees(Customer_service_fee_Model::TYPE_REQUIREMENT)));
 
+		$fees = ORM::factory('fee')->select_list('id', 'CONCAT(name, " (", default_amount, " Kč)")');
+
 		$invoicing_start_types = array_map("__", $customer_service->get_all_invoicing_start_types());
+
+		$speed_class_model = new Speed_class_Model();
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select speed class') . ' -----'
+		) + $speed_class_model->select_list();
+
+		$invoicing_periods = array
+		(
+			NULL => '---- ' . __('Select period') . ' -----'
+		) + Members_fee_Model::get_invoicing_periods();
+
+		$invoicing_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Members_fee_Model::get_invoicing_types();
+		
+		$account_assignments = array
+		(
+			NULL => '----- ' . __('Select account assignment') . ' -----'
+		) + ORM::factory('account_assignment')->select_list();
+
+		$orders = array
+		(
+			NULL => '----- ' . __('Select order') . ' -----'
+		) + ORM::factory('order')->select_list();
 
 		$form = new Forge();
 
@@ -1066,6 +1379,57 @@ class Customer_settings_Controller extends Controller
 			->options($invoicing_start_types)
 			->selected($customer_service->invoicing_start);
 
+		$form->dropdown('speed_class_id')
+			->label('Speed class')
+			->options($speed_classes)
+			->selected($customer_service->default_speed_class_id)
+			->add_button('speed_classes');
+
+		$invoicing_group = $form->group('Invoicing');
+
+		$invoicing_group->dropdown('invoicing_period')
+			->options($invoicing_periods)
+			->selected($customer_service->default_invoicing_period)
+			->rules('required');
+
+		$invoicing_group->input('due_days')
+			->label('Due days')
+			->rules('required')
+			->value($customer_service->default_due_days)
+			->value(Settings::get('automatic_invoicing_due_days'));
+
+		$invoicing_group->dropdown('invoicing_type')
+			->options($invoicing_types)
+			->selected($customer_service->default_invoicing_type)
+			->rules('required');
+
+		$invoicing_group->dropdown('account_assignment_id')
+			->options($account_assignments)
+			->selected($customer_service->default_account_assignment_id)
+			->label('Account assignment')
+			->add_button('account_assignments');
+
+		$invoicing_group->dropdown('order_id')
+			->options($orders)
+			->selected($customer_service->default_order_id)
+			->label('Order2')
+			->add_button('orders');
+
+		$invoicing_group->checkbox('invoicing_grouped')
+			->checked($customer_service->default_invoicing_grouped)
+			->label('Grouping items')
+			->help('members_fees_invoicing_grouped');
+
+		$invoicing_group->checkbox('invoicing_with_date')
+			->checked($customer_service->default_invoicing_with_date)
+			->label('Invoicing with date')
+			->help('members_fees_invoicing_with_date');
+		
+		$invoicing_group->checkbox('invoicing_with_number')
+			->checked($customer_service->default_invoicing_with_number)
+			->label('Invoicing with number')
+			->help('members_fees_invoicing_with_number');
+
 		$form->submit('Edit');
 
 		if($form->validate())
@@ -1111,6 +1475,16 @@ class Customer_settings_Controller extends Controller
 				$customer_service->amount = $data['price'];
 				$customer_service->invoicing_start = $data['invoicing_start'];
 				$customer_service->free_storno = $data['free_storno'];
+				$customer_service->invoicing_start = $data['invoicing_start'];
+				$customer_service->default_order_id = $data['order_id'];
+				$customer_service->default_invoicing_type = $data['invoicing_type'];
+				$customer_service->default_invoicing_period = $data['invoicing_period'];
+				$customer_service->default_due_days = $data['due_days'];
+				$customer_service->default_account_assignment_id = $data['account_assignment_id'];
+				$customer_service->default_invoicing_with_date = $data['invoicing_with_date'];
+				$customer_service->default_invoicing_with_number = $data['invoicing_with_number'];
+				$customer_service->default_invoicing_grouped = $data['invoicing_grouped'];
+				$customer_service->default_speed_class_id = $data['speed_class_id'];
 				
 				if($data['benefit'])
 				{
@@ -1250,7 +1624,8 @@ class Customer_settings_Controller extends Controller
 			->label('Member')
 			->callback('json/member_name');
 
-		$filter_form->add('type')
+		$filter_form->add('enum_type_id')
+			->label("Type")
 			->type('select')
 			->values($types);
 
@@ -1699,7 +2074,8 @@ class Customer_settings_Controller extends Controller
 			(
 				'json_target' => url::base() . "cs/json/add_customer_request_comment/$request->id",
 				'right' => 'r',
-				'flip' => true
+				'flip' => true,
+				'active' => $request->state !== Customer_request_Model::STATE_RESOLVED
 			));
 
 		$chat->title('name');
@@ -1777,10 +2153,39 @@ class Customer_settings_Controller extends Controller
 			html::anchor(url::base() . 'customer_settings/toggle_service_visibility/' . $service->id, $service->visibility ? __('Hide service') : __('Make service visible')),
 		];
 
+		// Get all data to the grid
+		$grid_data = $service->get_all_service_members_fees();
+
+		$grid = new Grid('customer_settings/show_service', __('Orders'), array
+			(
+				'use_selector' => false,
+				'use_paginator' => false
+			));
+
+		$grid->field('id');
+
+		$grid->callback_field('id')
+			->label("fee")
+			->callback('callback::members_fee_service');
+
+		$grid->callback_field('member_id')
+			->label('Member')
+			->callback('callback::member_field');
+
+		$grid->callback_field('activation_date')
+			->callback('callback::date');
+
+		$grid->callback_field('deactivation_date')
+			->callback('callback::date');
+
+		$grid->datasource($grid_data);
+
 		//Breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 			->link('customer_settings/fees', __('Services'))
 			->text($service->name);
+
+		$curr_acc_assignemnts = ORM::factory('account_assignment')->where('id', $service->default_account_assignment_id)->select_list();
 
 		$view = new View('main');
 		$view->title = __('Service detail');
@@ -1789,8 +2194,10 @@ class Customer_settings_Controller extends Controller
 		$view->content->links = $links;
 		$view->content->headline = __('Service detail');
 		$view->content->service = $service;
+		$view->content->account_assignment = $service->default_account_assignment_id ? $curr_acc_assignemnts[$service->default_account_assignment_id] : '';
 		$view->content->cond_fees = $cond_fees;
 		$view->content->fees = $fees;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 
@@ -1858,15 +2265,12 @@ class Customer_settings_Controller extends Controller
 			Controller::error(PARAMETER);
 		}
 
-		$emails = $customer->get_emails();
-		$e = count($emails) ? $emails[0] : NULL;
-
 		$form = new Forge();
 
 		$form->input('email')
 			->label("Send to email")
-			->value($e)
-			->rules('required|length[5,255]')
+			->value($customer->email)
+			->rules('required|length[5,255]|valid_email')
 			->help('send_account_info_to_email')
 			->class('email');
 
@@ -1880,10 +2284,8 @@ class Customer_settings_Controller extends Controller
 			{
 				$customer->transaction_start();
 
-				// Check if email is not assigned another account
-				$exists = $customer->find_by_email($form_data['email']);
-
-				if($exists->id && ($exists->id !== $customer->id))
+				// Check if email is not assigned to another account
+				if(!$customer->check_customer_email($form_data['email']))
 				{
 					throw new Exception('Given email is assigned to another account.');
 				}
@@ -1911,9 +2313,9 @@ class Customer_settings_Controller extends Controller
 					throw new Exception('Email template doesn\'t exist.');
 				}
 
-				if(trim($message->email_text) == '')
+				if(!$message->email_text || trim($message->email_text) == '')
 				{
-					throw new Exception('Email template text is empty.');
+					throw new Exception('Email message is empty.');
 				}
 
 				$subject = Settings::get('email_customer_subject_prefix') . ' - ' . __('New password'); 
@@ -2076,7 +2478,9 @@ class Customer_settings_Controller extends Controller
 
 		$links = [
 			html::anchor(url::base() . 'customer_settings/toggle_access/' . $customer->id, $customer->enabled ? __('Disable account') : __('Enable account'), ['class' => 'popup_link']),
-			html::anchor(url::base() . 'customer_settings/reset_account_password/' . $customer->id, __('Reset password'), ['class' => 'popup_link'])
+			html::anchor(url::base() . 'customer_settings/reset_account_password/' . $customer->id, __('Reset password'), ['class' => 'popup_link']),
+			html::anchor(url::base() . 'customer_settings/show_account_logs/' . $customer->id, __('Show logs'), ['class' => 'popup_link']),
+			html::anchor(url::base() . 'customer_settings/show_account_emails/' . $customer->id, __('Show e-mails'), ['class' => 'popup_link']),
 		];
 
 		$title = __("Customer") . " - " . $customer->name;
@@ -2097,6 +2501,250 @@ class Customer_settings_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->customer = $customer;
 		$view->content->requests = $grid;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Show all account logs
+	 * 
+	 * @param int $customer_id
+	 */
+	public function show_account_logs($customer_id, $limit_results = 20, 
+		$order_by = 'create_date',
+		$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
+	{
+		if(!$this->acl_check_view('Customer_settings_Controller', 'accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$customer = new Customer_Model($customer_id);
+
+		if(!$customer->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+
+		// parameters control
+		$allowed_order_type = array
+		(
+			'id', 'context', 'state', 'expire_date', 'edit_date', 'create_date'
+		);
+
+		// order by check
+		if (!in_array(strtolower($order_by), $allowed_order_type))
+			$order_by = 'id';
+
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+			$order_by_direction = 'asc';
+
+		// path to form
+		$path = Config::get('lang') . '/customer_settings/show_account_logs/' . $customer->id . '/'
+			. $limit_results . '/'
+			. $order_by . '/' . $order_by_direction.'/'.$page_word.'/'
+			. $page;
+
+		// Customer requests
+		$total_requests = $customer->count_all_logs($customer->id);
+
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_requests)
+			$sql_offset = 0;
+
+		$requests = $customer->get_all_logs($customer->id, $sql_offset, $limit_results, $order_by, $order_by_direction);
+
+		// Grid
+		$grid = new Grid('customer_settings/show_account_logs',"", array
+			(
+				'current'					=> $limit_results,
+				'selector_increace'			=> 40,
+				'selector_min' 				=> 20,
+				'selector_max_multiplier'   => 25,
+				'base_url'					=> $path,
+				'uri_segment'				=> 'page',
+				'total_items'				=> isset($total_requests) ? $total_requests : 0,
+				'items_per_page' 			=> $limit_results,
+				'style'		  				=> 'classic',
+				'order_by'					=> $order_by,
+				'order_by_direction'		=> $order_by_direction,
+				'limit_results'				=> $limit_results,
+			));
+
+		$grid->field('id');
+
+		$grid->callback_field('sms_message_id')
+			->label('SMS ID')
+			->callback("callback::sms_message_field");
+
+		$grid->field('context');
+
+		$grid->callback_field('phone');
+
+		$grid->callback_field('state')
+			->callback('callback::customer_authentication_state');
+
+		$grid->callback_field('token');
+
+		$grid->callback_field('expire_date')
+			->label("Expire date")
+			->callback("callback::datetime");
+
+		$grid->callback_field('edit_date')
+			->label("Last edit")
+			->callback("callback::datetime");
+
+		$grid->callback_field('create_date')
+			->callback("callback::datetime");
+
+		$grid->datasource($requests);
+
+		$title = __("Logs");
+
+		//Breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+			->link('customer_settings/accounts', __('Accounts'))
+			->link(
+				'members/show/' . $customer->member_id, 
+				$customer->member->name)
+			->link(
+				'customer_settings/show_customer/' . $customer->id,
+				__("Customer") . " - " . $customer->name)
+			->text($title);
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('customer_settings/show_customer_logs');
+		// $view->content->links = $links;
+		$view->content->headline = $title;
+		$view->content->grid = $grid;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Show all account emails
+	 * 
+	 * @param int $customer_id
+	 */
+	public function show_account_emails($customer_id, $limit_results = 20, 
+		$order_by = 'send_time',
+		$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
+	{
+		if(!$this->acl_check_view('Customer_settings_Controller', 'accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$customer = new Customer_Model($customer_id);
+
+		if(!$customer->id)
+		{
+			Controller::error(PARAMETER);
+		}
+
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+
+		// parameters control
+		$allowed_order_type = array
+		(
+			'id', 'to', 'subject', 'state', 'send_time', 'read_time'
+		);
+
+		// order by check
+		if (!in_array(strtolower($order_by), $allowed_order_type))
+			$order_by = 'id';
+
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+			$order_by_direction = 'asc';
+
+		// path to form
+		$path = Config::get('lang') . '/customer_settings/show_account_emails/' . $customer->id . '/'
+			. $limit_results . '/'
+			. $order_by . '/' . $order_by_direction.'/'.$page_word.'/'
+			. $page;
+
+		// Customer requests
+		$email_model = new Email_queue_Model();
+		$total_requests = $email_model->count_all_customer_emails($customer->id);
+
+		// limit check
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_requests)
+			$sql_offset = 0;
+
+		$requests = $email_model->get_all_customer_emails($customer->id, $sql_offset, $limit_results, $order_by, $order_by_direction);
+
+		// Grid
+		$grid = new Grid('customer_settings/show_account_emails',"", array
+			(
+				'current'					=> $limit_results,
+				'selector_increace'			=> 40,
+				'selector_min' 				=> 20,
+				'selector_max_multiplier'   => 25,
+				'base_url'					=> $path,
+				'uri_segment'				=> 'page',
+				'total_items'				=> isset($total_requests) ? $total_requests : 0,
+				'items_per_page' 			=> $limit_results,
+				'style'		  				=> 'classic',
+				'order_by'					=> $order_by,
+				'order_by_direction'		=> $order_by_direction,
+				'limit_results'				=> $limit_results,
+			));
+
+		$grid->field('id');
+
+		$grid->callback_field('to')
+				->label('To')
+				->callback('callback::email_to_field');
+		
+		$grid->callback_field('subject')
+				->callback('callback::email_subject_field');
+		
+		$grid->callback_field('state')
+				->callback('callback::email_state_field');
+		
+		$grid->field('send_time')
+				->label(__('Time'));
+		
+		$grid->field('read_time')
+				->label(__('Read time'));
+
+		$actions = $grid->grouped_action_field();
+
+		if($this->acl_check_view('Customer_settings_Controller', 'requests'))
+		{
+			$actions->add_action('id')
+				->icon_action('show')
+				->label('Show request')
+				->url('email/show/');
+		}
+
+		$grid->datasource($requests);
+
+		$title = __("Customer") . " - " . $customer->name;
+
+		//Breadcrumbs
+		$breadcrumbs = breadcrumbs::add()
+			->link('customer_settings/accounts', __('Accounts'))
+			->link(
+				'members/show/' . $customer->member_id, 
+				$customer->member->name)
+			->text($title);
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('customer_settings/show_customer_logs');
+		$view->content->headline = $title;
+		$view->content->customer = $customer;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 
@@ -2140,11 +2788,44 @@ class Customer_settings_Controller extends Controller
 				$request->transaction_start();
 
 				$request->state = $data['state'];
-
 				$request->save_throwable();
 
+				// Send email with notification
+				if($request->state == Customer_request_Model::STATE_RESOLVED)
+				{
+					$message_model = new Message_Model();
+					$message = $message_model->get_message_by_type(Message_Model::CUSTOMER_CLOSE_REQUEST);
+					$email_text = $message->email_text;
+
+					if(!$email_text || trim($email_text) == '')
+					{
+						throw new Exception('Email message is empty.');
+					}
+
+					$data = array
+					(
+						'number' => $request->id,
+					);
+
+					foreach($data as $key => $val)
+					{
+						$email_text = str_replace("{{$key}}", $val, $email_text);
+					}
+
+					$email_queue = new Email_queue_Model();
+
+					$email_queue->from = Settings::get('email_default_customer_email');
+					$email_queue->to = $request->customer->email;
+					$email_queue->subject = Settings::get("email_customer_subject_prefix") . " - " . __('Request closed');
+					$email_queue->body = $email_text;
+					$email_queue->state = Email_queue_Model::STATE_NEW;
+					$email_queue->customer_id = $request->customer->id;
+
+					$email_queue->save_throwable();
+				}
+
 				$request->transaction_commit();
-				status::success('Request state was successfully changes.');
+				status::success('Request state was successfully changed.');
 			}
 			catch(Exception $e)
 			{

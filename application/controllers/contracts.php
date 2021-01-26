@@ -467,6 +467,9 @@ class Contracts_Controller extends Controller
 			$amendments_grid->callback_field('type')
 				->callback('callback::amendment_type_field');
 
+			$amendments_grid->callback_field('comment')
+				->callback('callback::limited_text');
+
 			$amendments_grid->callback_field('signed')
 				->label("Sign")
 				->callback('callback::contract_sign_field');
@@ -1821,6 +1824,13 @@ class Contracts_Controller extends Controller
 				Contract_Model::TYPE_AMENDMENT_EDIT => __('Change of personal data')
 			);
 		}
+		else if($contract->type == Contract_Model::TYPE_AMENDMENT_FEE_ACTIVATION)
+		{
+			$form_contracts = array
+			(
+				Contract_Model::TYPE_AMENDMENT_FEE_ACTIVATION => __('Fee/service activation')
+			);
+		}
 		else 
 		{
 			status::error('Cannot export amendment.');
@@ -1840,14 +1850,46 @@ class Contracts_Controller extends Controller
 			->label('Contract template')
 			->options($form_contracts)
 			->rules('required');
+
+		if($contract->type == Contract_Model::TYPE_AMENDMENT_FEE_ACTIVATION)
+		{
+			$form->input('counterparty')
+				->rules('required')
+				->value($contract->member->name);
+
+			$form->input('create_date')
+				->type('date')
+				->rules('required')
+				->value(date('Y-m-d'));
+
+			$form->input('total_amount')
+				->rules('required|valid_numeric');
+
+			$form->input('valid_from')
+				->rules('required')
+				->type('date')
+				->value(date('Y-m-d'));
+		}
                 
 		$form->submit('Do export');
 
 		if ($form->validate())
 		{
-			$form_data = $form->as_array();
+			try
+			{
+				$form_data = $form->as_array();
 
-			$this->redirect('export/contract_' . $form_data['type'] . '/' . Contract_Model::$templates[$form_data['template']] . '/' . $contract_id);
+				$type = 'contract_' . $form_data['type'];
+
+				$export_controller = new Export_Controller();
+
+				$export_controller->$type(Contract_Model::$templates[$form_data['template']], $contract_id, $form_data);
+				die;
+			}
+			catch(Exception $e)
+			{
+				status::error('Cannot export contract.', $e);
+			}
 		}
 
 		$title = __("Export");

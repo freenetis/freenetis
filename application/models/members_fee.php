@@ -20,8 +20,8 @@
  * @property integer $id
  * @property integer $fee_id
  * @property Fee_Model $fee
- * @property integer $customer_service_id
- * @property Customer_service_Model $customer_service
+ * @property integer $service_id
+ * @property Members_fee_customer_service_Model $service
  * @property integer $member_id
  * @property Member_Model $member
  * @property integer $contract_id
@@ -37,8 +37,9 @@
  * @property date $activation_date
  * @property date $deactivation_date
  * @property date $free_storno_date
- * @property double $amount
- * @property double $benefit_amount
+ * @property date $commitment_end_date
+ * @property float $amount
+ * @property float $benefit_amount
  * @property date $benefit_date_end
  * @property integer $priority
  * @property boolean $invoicing
@@ -60,9 +61,9 @@ class Members_fee_Model extends ORM
 	(
 		'account_assignment',
 		'contract',
-		'customer_service',
 		'fee',
 		'member',
+		'service' => 'members_fee_customer_service',
 		'order',
 		'phone_group',
 		'speed_class'
@@ -78,6 +79,15 @@ class Members_fee_Model extends ORM
 	/** Type of invoicing: Backward */
 	const TYPE_BACKWARD = 2;
 
+	/** Invoicing period: MONTHLY */
+	const INVOICING_PERIOD_MONTHLY = 1;
+	/** Invoicing period: QUARTERLY */
+	const INVOICING_PERIOD_QUARTER = 3;
+	/** Invoicing period: HALF_YEAR */
+	const INVOICING_PERIOD_HALF_YEAR = 6;
+	/** Invoicing period: YEAR */
+	const INVOICING_PERIOD_YEAR = 12;
+
 	/**
 	* Invoicing periods array
 	*
@@ -85,10 +95,10 @@ class Members_fee_Model extends ORM
 	*/
 	private static $invoicing_periods = array
 	(
-		1 => 'monthly',
-		3 => 'quarterly',
-		6 => 'half yearly',
-		12 => 'yearly',
+		self::INVOICING_PERIOD_MONTHLY => 'monthly',
+		self::INVOICING_PERIOD_QUARTER => 'quarterly',
+		self::INVOICING_PERIOD_HALF_YEAR => 'half yearly',
+		self::INVOICING_PERIOD_YEAR => 'yearly',
 	);
 
 	/**
@@ -180,6 +190,190 @@ class Members_fee_Model extends ORM
 				Settings::get('currency')
 			)
 		);
+	}
+
+	/**
+	 * Checks, if given fee was already invoiced
+	 * 
+	 * @return boolean
+	 */
+	public function was_invoiced()
+	{
+		$res = $this->db->query('
+			SELECT *
+			FROM invoice_items_members_fees
+			WHERE members_fee_id = ?
+		', array($this->id));
+
+		return count($res) ? TRUE : FALSE; 
+	}
+
+	/**
+	 * Returns all members fees and services
+	 *
+	 * @param string $date
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_all_active_service_fees($date)
+	{
+		return $this->db->query("
+			SELECT
+				mf.id,
+				mf.member_id,
+				'" . __('Service') ."' as fee_type_name,
+				mf.activation_date,
+				mf.deactivation_date,
+				mf.invoicing,
+				mf.invoicing_auto,
+				mf.invoicing_period,
+				mf.invoicing_type,
+				mf.contract_id,
+				m.name AS member_name,
+				f.type_id AS type,
+				mf.amount,
+				cs.name,
+				IFNULL(mf.order_id, '') AS order_id
+			FROM members_fees mf
+			JOIN members m ON mf.member_id = m.id
+			JOIN fees f ON mf.fee_id = f.id
+			JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id 
+			JOIN customer_services cs ON cs.id = mfcs.customer_service_id
+			WHERE mf.activation_date <= ? AND mf.activation_date <> '0000-00-00'
+			GROUP BY customer_service_id
+		", array($date));
+	}
+
+	/**
+	 * Returns all members fees and services
+	 *
+	 * @param int $member_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_all_active_service_fees_by_member($member_id)
+	{
+		return $this->db->query("
+			SELECT
+				mf.id,
+				mf.member_id,
+				mf.activation_date,
+				mf.deactivation_date,
+				mf.invoicing,
+				mf.invoicing_auto,
+				mf.invoicing_period,
+				mf.invoicing_type,
+				mf.contract_id,
+				m.name AS member_name,
+				mf.free_storno_date, 
+				mf.commitment_end_date,
+				f.type_id AS type,
+				mf.amount,
+				mfcs.name,
+				IFNULL(mf.order_id, '') AS order_id
+			FROM members_fees mf
+			JOIN members m ON mf.member_id = m.id
+			JOIN fees f ON mf.fee_id = f.id
+			JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id
+			JOIN customer_services cs ON cs.id = mfcs.customer_service_id
+			WHERE mf.activation_date <> '0000-00-00' 
+				AND mf.deactivation_date >= ? AND mf.member_id = ?
+			GROUP BY service_id
+
+			UNION
+
+			SELECT
+				mf.id,
+				mf.member_id,
+				mf.activation_date,
+				mf.deactivation_date,
+				mf.invoicing,
+				mf.invoicing_auto,
+				mf.invoicing_period,
+				mf.invoicing_type,
+				mf.contract_id,
+				m.name AS member_name,
+				mf.free_storno_date, 
+				mf.commitment_end_date,
+				f.type_id AS type,
+				mf.amount,
+				f.name,
+				IFNULL(mf.order_id, '') AS order_id
+			FROM members_fees mf
+			JOIN members m ON mf.member_id = m.id
+			JOIN fees f ON mf.fee_id = f.id
+			WHERE mf.activation_date <> '0000-00-00' 
+				AND mf.deactivation_date >= ?
+				AND mf.member_id = ? AND mf.service_id IS NULL
+		", array(date('Y-m-d'), $member_id, date('Y-m-d'), $member_id));
+	}
+
+	/**
+	 * Returns all fees for given member and service
+	 * 
+	 * @param int $service_id
+	 * @param int $member_id
+	 * 
+	 */
+	public function get_all_service_fees_by_member($service_id, $member_id)
+	{
+		return $this->db->query('
+			SELECT mf.*, f.name as name
+			FROM members_fees mf
+			JOIN fees f ON f.id = mf.fee_id
+			JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id
+			JOIN customer_services cs ON cs.id = mfcs.customer_service_id
+			WHERE member_id = ? AND service_id = ?
+		', array($member_id, $service_id));
+	}
+
+	/**
+	 * Returns all members fees for invoicing
+	 * 
+	 * @param int $fee_type_id
+	 * @param int $invoicing_type
+	 * @param int $member_id
+	 * @param int $year
+	 * @param array $invoicing_month
+	 * 
+	 * @return array
+	 */
+	public function get_fees_for_invoicing($fee_type_id, $invoicing_type, $member_id, $year)
+	{
+		$last_date = "$year-12-31";
+		$first_date = "$year-01-01";
+
+		$fees = $this->db->query('
+			SELECT mf.*, f.name as service_name
+			FROM members_fees mf
+			JOIN fees f ON f.id = mf.fee_id AND f.type_id = ?
+			WHERE member_id= ? AND customer_service_id IS NULL
+			AND ? >= activation_date AND deactivation_date >= ? AND mf.invoicing_type = ?
+			AND mf.invoicing = 1
+			
+			UNION
+			
+			SELECT mf.*, cs.name as fee_name
+			FROM members_fees mf
+			JOIN fees f ON f.id = mf.fee_id AND f.type_id = ?
+			LEFT JOIN customer_services cs ON cs.id = mf.customer_service_id
+			WHERE member_id= ? AND customer_service_id IS NOT NULL AND ? >= activation_date AND deactivation_date >= ? 
+				AND mf.invoicing_type = ? AND mf.invoicing = 1
+			GROUP BY customer_service_id
+		', array
+		(
+			$fee_type_id, $member_id, $last_date, $first_date, $invoicing_type, 
+		 	$fee_type_id, $member_id, $last_date, $first_date, $invoicing_type
+		));
+
+		$result = array();
+
+		foreach($fees as $f)
+		{
+			$result[] = new Members_fee_Model($f->id);
+		}
+
+		return $result;
 	}
 
 	/**
@@ -358,52 +552,34 @@ class Members_fee_Model extends ORM
 	 * @param numeric $member_id
 	 * @return Mysql_Result object
 	 */
-	public function get_all_fees_by_member_id($member_id, $grouping = Members_fees_Controller::GROUPING_BY_TYPE)
+	public function get_all_fees_by_member_id($member_id)
 	{
-		if($grouping == Members_fees_Controller::GROUPING_BY_SERVICE)
-		{
-			return $this->db->query("
-					SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
-						IFNULL(t.translated_term,et.value) AS fee_type_name,
-						cs.id as customer_service_id,
-						cs.name as customer_service_name,
-						f.name AS fee_name, mf.amount AS fee_fee, 1 AS status,
-						f.special_type_id,
-						sc.name AS speed_class,
-						pg.name AS phone_group,
-						mf.due_days
-					FROM members_fees mf
-					LEFT JOIN fees f ON mf.fee_id = f.id
-					LEFT JOIN enum_types et ON f.type_id = et.id
-					LEFT JOIN translations t ON et.value = t.original_term
-					LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
-					LEFT JOIN phone_groups pg ON mf.phone_group_id = pg.id
-					LEFT JOIN customer_services cs ON cs.id = mf.customer_service_id
-					WHERE mf.member_id = ?
-					ORDER BY fee_type_id, mf.activation_date, mf.priority
-			", $member_id);
-		}
-
 		return $this->db->query("
 				SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
 					IFNULL(t.translated_term,et.value) AS fee_type_name,
-					f.name AS fee_name, mf.amount AS fee_fee, 1 AS status,
+					cs.id as customer_service_id,
+					mfcs.id as service_id,
+					cs.name as customer_service_name,
+					f.name AS fee_name, mf.amount AS fee_fee,
 					f.special_type_id,
 					sc.name AS speed_class,
 					pg.name AS phone_group,
-					mf.due_days
+					mf.due_days,
+					IF(? >= activation_date AND ? <= deactivation_date, 1, 0) as status
 				FROM members_fees mf
 				LEFT JOIN fees f ON mf.fee_id = f.id
 				LEFT JOIN enum_types et ON f.type_id = et.id
 				LEFT JOIN translations t ON et.value = t.original_term
 				LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
 				LEFT JOIN phone_groups pg ON mf.phone_group_id = pg.id
+				LEFT JOIN members_fee_customer_services mfcs ON mfcs.id = mf.service_id
+				LEFT JOIN customer_services cs ON cs.id = mfcs.customer_service_id
 				WHERE mf.member_id = ?
 				ORDER BY fee_type_id, mf.activation_date, mf.priority
-		", $member_id);
+		", array(date('Y-m-d'), date('Y-m-d'), $member_id));
 	}
 
-        /**
+	/**
 	 * Return active fee detail for contract export
 	 *
 	 * @author Jakub Juračka
@@ -450,6 +626,24 @@ class Members_fee_Model extends ORM
 		", date('Y-m-d'), date('Y-m-d'), $type_id, $member_id);
 
 		return ($result && $result->count()) ? $result->current() : null;
+	}
+
+	/**
+	 * @param string $date
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_all_members_and_types_to_autoinvoicing($date)
+	{
+		return $this->db->query('
+			SELECT DISTINCT m.id as member_id, f.type_id as fee_type_id, MIN(mf.activation_date) as activation_date, MAX(mf.deactivation_date) as deactivation_date
+			FROM members_fees mf
+			JOIN members m ON m.id = mf.member_id
+			JOIN fees f ON f.id = mf.fee_id
+			WHERE mf.invoicing = 1 AND mf.invoicing_auto = 1 AND mf.activation_date <= ? AND mf.activation_date <> "0000-00-00"
+			GROUP BY member_id, type_id
+			ORDER BY m.order_number
+		', array($date));
 	}
 
 	/**
@@ -596,21 +790,24 @@ class Members_fee_Model extends ORM
 		foreach ($invoicing_periods as $period)
 		{
 			$period['members_fee_id'] = $this->id;
+			$period['members_fee_type'] = $this->fee->type_id;
 
 			$invoice_items = $invoice_item_model
-				->get_invoice_items_by_member_fee_type_and_dates(
+				->get_invoice_items_by_member_fee_and_dates(
 					$this->member_id,
-					$this->fee->type_id,
+					$this->id,
 					$period['from'],
 					$period['to']
 				);
 
-			$period['invoice_id'] = NULL;
+			$period['invoice_ids'] = [];
 
-			// invoice exists
-			if ($invoice_items->count())
+			foreach($invoice_items as $item)
 			{
-				$period['invoice_id'] = $invoice_items->current()->invoice_id;
+				if(!in_array($item->invoice_id, $period['invoice_ids']))
+				{
+					$period['invoice_ids'][] = $item->invoice_id;
+				}
 			}
 
 			$periods[] = arr::to_object($period);
@@ -749,6 +946,7 @@ class Members_fee_Model extends ORM
 
 		return $months;
 	}
+
 
 	public function get_maximal_deactivation_date_by_member_and_fee_type ($member_id, $fee_type_id)
 	{

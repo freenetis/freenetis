@@ -128,9 +128,9 @@ class condition
 	 * @param object $item	Data row
 	 * @return boolean
 	 */
-	public static function special_type_id_is_not_membership_interrupt($item)
+	public static function special_type_id_is_not_membership_interrupt_and_is_not_part_of_service($item)
 	{
-		return ($item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT);
+		return ($item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT) && (!$item->customer_service_id);
 	}
 
 	/**

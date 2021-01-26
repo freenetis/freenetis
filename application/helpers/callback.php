@@ -238,6 +238,34 @@ class callback
 	}
 
 	/**
+	 * Callback for showing customer auth state
+	 * 
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function customer_authentication_state($item, $name)
+	{
+		$cam = new Customer_authentication_Model();
+
+		$color = 'black';
+
+		if($item->$name == 1)
+		{
+			$color = 'green';
+		}
+		else if($item->$name == 2)
+		{
+			$color = 'red';
+		}
+
+		if($item->$name !== NULL)
+		{
+			echo "<span style='color: $color;'>" . $cam->get_state($item->$name) . '</span>';
+		}
+	}
+
+	/**
 	 * Callback for showing customer name
 	 * 
 	 * @author Jakub Juracka
@@ -507,6 +535,28 @@ class callback
 	public static function amendment_type_field($item, $name)
 	{
 		echo Contract_Model::get_contract_type($item->$name);
+	}
+
+	/**
+	 * 
+	 */
+	public static function free_storno_field($item, $name)
+	{
+		if($item->free_storno_date && 
+			strtotime($item->free_storno_date) > strtotime($item->activation_date) &&
+			strtotime($item->free_storno_date) >= strtotime(date('Y-m-d')))
+		{
+			echo strtolower(__('Until')) . ' ' . date::pretty($item->free_storno_date);
+		}
+		else if ($item->commitment_end_date && 
+			strtotime($item->commitment_end_date) > strtotime($item->activation_date))
+		{
+			echo strtolower(__('from')) . ' ' . date::pretty($item->commitment_end_date);
+		}
+		else
+		{
+			echo __("Unspecified");
+		}
 	}
 	
 	
@@ -1589,12 +1639,12 @@ class callback
 	public static function fee_status_field($item, $name)
 	{
 		// finds active fee for current date and this member and this fee type
-		$activate_fee = ORM::factory('members_fee')->get_active_fee_by_member_type(
-				$item->member_id, $item->fee_type_id
-		);
+		// $activate_fee = ORM::factory('members_fee')->get_active_fee_by_member_type(
+		// 		$item->member_id, $item->fee_type_id
+		// );
 
 		// tariff is active
-		if ($activate_fee && $activate_fee->id == $item->id)
+		if ($item->$name)
 		{
 			// show active image
 			echo html::image(array
@@ -1724,7 +1774,10 @@ class callback
 	 */
 	public static function invoice_state_price ($item, $name)
 	{
-		if ($item->$name && $item->$name > 0)
+		if ($item->$name === NULL)
+			echo '<span style="color: black;">' . 
+					__('unknown') . '</span>';
+		else if($item->$name > 0)
 			echo '<span style="color: red">' .
 					__('unpaid') . '</span>';
 		else
@@ -2127,17 +2180,40 @@ class callback
 		}
 
 		// invoice exists
-		if ($item->invoice_id)
+		if (!empty($item->invoice_ids))
 		{
-			echo ' ' .html::anchor(
-				'invoices/show/' . $item->invoice_id,
-				html::image(array
-				(
-					'src' => url::base().'media/images/icons/grid_action/show.png'
-				)),
+			foreach($item->invoice_ids as $id)
+			{
+				echo ' ' .html::anchor(
+					'invoices/show/' . $id,
+					html::image(array
+					(
+						'src' => url::base().'media/images/icons/grid_action/show.png'
+					)),
+					array
+					(
+						'title' => __('Show invoice')
+					)
+				);
+			}
+		}
+	}
+
+	/**
+	 * Callback for print members_fee assigned service 
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public static function members_fee_service($item, $name)
+	{
+		if($item->$name && $item->name)
+		{
+			echo html::anchor(
+				'members_fees/show/' . $item->$name ,
+				$item->name,
 				array
 				(
-					'title' => __('Show invoice')
+					'target' => '_blank'
 				)
 			);
 		}
@@ -2896,6 +2972,24 @@ class callback
 					'title' => Link_Model::get_medium_type($item->medium)
 				));
 			break;
+		}
+	}
+
+	/**
+	 * Callback function to print SMS ID with anchor
+	 *
+	 * @author Jakub Juracka
+	 * @param type $item
+	 * @param type $name
+	 */
+	public static function sms_message_field ($item, $name)
+	{
+		if ($item->$name)
+		{
+			echo html::anchor(
+				url_lang::base().'sms_messages/show/'.$item->$name,
+				$item->$name
+			);
 		}
 	}
 

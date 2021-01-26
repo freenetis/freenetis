@@ -74,6 +74,67 @@ class Email_queue_Model	extends ORM
 			->limit($count,0)
 			->find_all();
 	}
+
+	/**
+	 * Returns all customer emails
+	 * 
+	 * @param int $customer_id
+	 * @param int $sql_offset
+	 * @param int $limit_result
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
+	 * 
+	 */
+	public function get_all_customer_emails($customer_id, $sql_offset = 0, $limit_result = 20, $order_by = 'create_date',
+		$order_by_direction = 'DESC', $filter_sql = NULL)
+	{
+		$where = '';
+
+		if($filter_sql)
+		{
+			$where = 'AND ' . $filter_sql;
+		}
+
+		if(strtoupper($order_by_direction) !== 'ASC')
+		{
+			$order_by_direction = 'DESC';
+		}
+		else
+		{
+			$order_by_direction = "ASC";
+		}
+
+		return $this->db->query("
+			SELECT *
+			FROM email_queues
+			WHERE customer_id = ? $where
+			ORDER BY $order_by $order_by_direction
+			LIMIT $sql_offset, $limit_result
+		", array($customer_id));
+	}
+
+	/**
+	 * Returns all customer emails
+	 * 
+	 * @param string $filter_sql
+	 * 
+	 */
+	public function count_all_customer_emails($customer_id, $filter_sql = NULL)
+	{
+		$where = '';
+
+		if($filter_sql)
+		{
+			$where = 'AND ' . $filter_sql;
+		}
+
+		return $this->db->query("
+			SELECT COUNT(*) as count
+			FROM email_queues
+			WHERE customer_id = ? $where
+		", array($customer_id))->current()->count;
+	}
 	
 	/**
 	 * Returns all sent e-mails

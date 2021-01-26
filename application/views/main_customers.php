@@ -38,6 +38,7 @@
 </head>
 <body class="customers">
 	<div id='verify-overlay' class="verify-overlay">
+		<div class="verify-overlay-close">X</div>
 		<div class="verify-overlay-loader">
 			<div id="loader"></div>
 			<div id='loader-text'><?= __("Processing request") ?> ...</div>

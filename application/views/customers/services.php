@@ -1,4 +1,4 @@
-<div class="section-title"><?= __('Active services') ?></div>
+<div class="section-title"><?= __('Your services') ?></div>
 <div class="customer-tab">
     <?= $fees ?>
 </div>

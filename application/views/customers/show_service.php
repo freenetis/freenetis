@@ -1,7 +1,7 @@
 <!-- <div class="section-title">Aktivní služby</div> -->
 
 
-<form method='post' action='<?= url::base() ?>/cs/customers/order_service/<?= $service->id ?>' id="">
+<form method='post' action='<?= url::base() ?>/cs/customers/order_service/<?= $service->id ?>' id="verify_request" data-context="order_service <?= $service->id ?>">
 <div class='customer-tab'>
     <table class='customer-table' style='width: 750px;'>
         <tbody>
@@ -44,11 +44,7 @@
             <tr>
                 <td><?= __('Invoicing period') ?></td>
                 <td>
-                    <select name="invoicing_period" required>
-                        <?php foreach($invoicing_periods as $val => $period): ?>
-                            <option value="<?= $val?>"><?= ucfirst($period) ?></option>
-                        <?php endforeach ?>
-                    </select> 
+                    <?= ucfirst(Members_fee_Model::get_invoicing_period($service->default_invoicing_period)) ?>
                 </td>
             </tr>
         </tbody>

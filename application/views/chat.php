@@ -22,10 +22,16 @@
     </div>
     <div class="chat-input">
         <div class="chat-input-row">
+            <? if($active) : ?>
                 <textarea rows="4" id="chat-input" type="text" placeholder="<?= __('Answer text') ?>..."></textarea>
                 <div class="chat-btn">
-                    <button id="chat-submit" title="Odeslat" type="submit"><?= html::image(['src' => url::base() . "media/images/icons/send_arrow.png"]) ?></button>
+                    <button id="chat-submit" title="<?= __("Send") ?>" type="submit"><?= html::image(['src' => url::base() . "media/images/icons/send_arrow.png"]) ?></button>
                 </div>
+            <? else: ?>
+                <div style="width: 100%; padding: 0 5px">
+                    <p style="text-align:right"><b>Nelze odpovídat na vyřešené požadavky</b></p>
+                </div>
+            <? endif ?>
         </div>
     </div>
 </div>

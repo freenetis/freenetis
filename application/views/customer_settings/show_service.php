@@ -84,6 +84,45 @@
 		<th><?php echo __('Invoicing start') . ' ' . help::hint('service_invoice_start')?></th>
 		<td><?php echo Customer_service_Model::get_enum_invoicing_start_type($service->invoicing_start) ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Speed class')?></th>
+		<td><?php echo html::anchor(
+				'speed_classes/show/'.$service->default_speed_class_id,
+				$service->default_speed_class
+			) ?></td>
+	</tr>
+	<tr>
+		<th colspan="2"><?php echo  __('Invoicing') ?></th>
+	</tr>
+	<tr>
+		<th><?php echo __('Default order')?></th>
+		<td><?php echo $service->default_order ? $service->default_order->name : '' ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Default invoicing type')?></th>
+		<td><?php echo Members_fee_Model::get_invoicing_type($service->default_invoicing_type) ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Due days')?></th>
+		<td><?php echo $service->default_due_days ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Default account assignment')?></th>
+		<td><?php echo $account_assignment ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Invoicing with date')?></th>
+		<td><?php echo callback::boolean($service, 'default_invoicing_with_date') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Invoicing with number')?></th>
+		<td><?php echo callback::boolean($service, 'default_invoicing_with_number') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Invoicing grouped')?></th>
+		<td><?php echo callback::boolean($service, 'default_invoicing_grouped') ?></td>
+	</tr>
+
 </table>
 <br class="clear" /><br />
 </br>
@@ -93,3 +132,8 @@
 	<?php callback::service_grid_item($service, null, ['href' => '#']) ?>
 	</div>
 </div>
+
+<br class="clear" /><br />
+<?php if(isset($grid)) : ?>
+<?= $grid ?>
+<?php endif ?>

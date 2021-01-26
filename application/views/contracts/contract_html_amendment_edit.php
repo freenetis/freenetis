@@ -50,7 +50,7 @@
 			</div>
                         <div class="content">
                             <div class="head_under">
-                                Dodatek je smlouvě o poskytování telekomunikačních služeb <b>č. <?=$form_data['contract']->number?></b>
+                                Dodatek ke smlouvě o poskytování telekomunikačních služeb <b>č. <?=$form_data['contract']->number?></b>
                             </div>
                             <div>
                                 <h3 style="font-weight: normal;">Předmět dodatku: <strong>Změna údajů na smlouvě o poskytování služeb</strong></h3>

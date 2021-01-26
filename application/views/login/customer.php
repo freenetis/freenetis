@@ -19,7 +19,7 @@
 			<h2 style="margin-bottom: 40px;"><?= __("Log in to customer section") ?></h2>
 			<div class="customer-login-inputs">
 				<div class='group'>
-					<input autocomplete="new-pass" class="login-input" placeholder="<?= __("user name") . " / E-mail" ?>" type='text' name='username' maxlength="50" required>
+					<input autocomplete="new-pass" class="login-input" placeholder="<?= __("user name")  ?>" type='text' name='username' maxlength="50" required>
 					<span class='highlight'></span>
 					<span class='bar'></span>
 				</div>

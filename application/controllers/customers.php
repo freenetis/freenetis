@@ -52,6 +52,15 @@ class Customers_Controller extends Controller
 		$this->member_id = $this->session->get('member_id');
 		$this->validated = $this->session->get('customer_validated');
 
+		// Check customer access
+		$customer = new Customer_Model($this->customer_id);
+
+		if(!$customer->id || !$customer->enabled)
+		{
+			status::error('Please, log in again.');
+			$this->redirect('login/logout');
+		}
+
 		// Check if customer has validated account
 		if(!$this->validated && !$this->session->get('validation_in_progress'))
 		{
@@ -132,8 +141,7 @@ class Customers_Controller extends Controller
 		$inv_grid->datasource($last_invoices);
 
 		// Get active services
-		$filter_sql = "member_id = $member->id AND state = 1";
-		$fee_data = $fee_model->get_all_fees(0, NULL, 'id', 'DESC', $filter_sql);
+		$fee_data = $fee_model->get_all_active_service_fees_by_member($this->member_id);
 
 		$fees = new Grid('overview', null, array
 		(
@@ -141,8 +149,8 @@ class Customers_Controller extends Controller
 			'use_paginator'				=> FALSE,
 		), FALSE, TRUE);
 
-		$fees->callback_field('fee_type_name')
-			->label('Service type')
+		$fees->callback_field('name')
+			->label('Service name')
 			->callback('callback::uc_first');
 
 		$fees->callback_field('activation_date')
@@ -151,7 +159,7 @@ class Customers_Controller extends Controller
 		$fees->callback_field('invoicing_period')
 			->callback('callback::invoicing_period_field');
 
-		// Cena s DPH
+		// Cena bez DPH
 		$fees->callback_field('amount')
 			->label("price out of tax")
 			->callback('callback::money', ["print_zero", 'round']);
@@ -166,6 +174,7 @@ class Customers_Controller extends Controller
 		$view->active = self::S_OVERVIEW;
 		$view->content = new View('customers/overview');
 		$view->content->invoices = $inv_grid;
+		$view->content->def_password = $customer->temp_password !== NULL;
 		$view->content->fees = $fees;
 		$view->render(TRUE);
 	}
@@ -225,19 +234,13 @@ class Customers_Controller extends Controller
 
 		$offers = $service_model->get_customer_avail_services($this->customer_id);
 
-		// Get active services
-		$filter_sql = "member_id = $this->member_id AND state = 1";
-		$fee_data = $fee_model->get_all_fees(0, NULL, 'id', 'DESC', $filter_sql);
+		$fee_data = $fee_model->get_all_active_service_fees_by_member($this->member_id);
 
 		$fees = new Grid('overview', null, array
 		(
 			'use_selector'				=> FALSE,
 			'use_paginator'				=> FALSE,
 		), FALSE, TRUE);
-
-		$fees->callback_field('fee_type_name')
-			->label('Service type')
-			->callback('callback::uc_first');
 
 		$fees->callback_field('name')
 			->label('Service name')
@@ -249,7 +252,10 @@ class Customers_Controller extends Controller
 		$fees->callback_field('invoicing_period')
 			->callback('callback::invoicing_period_field');
 
-		// Cena s DPH
+		$fees->callback_field('free_storno')
+			->callback('callback::free_storno_field');
+
+		// Cena bez DPH
 		$fees->callback_field('amount')
 			->label("price out of tax")
 			->callback('callback::money', ["print_zero", 'round']);
@@ -291,6 +297,7 @@ class Customers_Controller extends Controller
 	{
 		$service = new Customer_service_Model($service_id);
 		$customer = new Customer_Model($this->customer_id);
+		$token = isset($_POST['token']) ? $_POST['token'] : NULL;
 
 		if(!$service->id || !$customer->id)
 		{
@@ -300,15 +307,12 @@ class Customers_Controller extends Controller
 
 		try
 		{
-			$form_data = $_POST;
-
-			$invoicing_period = isset($form_data['invoicing_period']) ? $form_data['invoicing_period'] : NULL;
-
 			$service->transaction_start();
 
-			if(!Members_fee_Model::is_invoicing_period_valid($invoicing_period))
+			// First, check token
+			if(!Customer_authentication_Model::check_by_token($token))
 			{
-				throw new Exception('Invalid invoicing period.');
+				throw new Exception('Request was not authenticated.');
 			}
 
 			// Check, if customer has already activated this service
@@ -339,19 +343,50 @@ class Customers_Controller extends Controller
 
 			// Find proper contract
 			$contract_model = new Contract_Model();
-			$contracts = $contract_model->get_active_contracts_by_member($customer->member_id);
+			$contract = $contract_model->get_active_contract_by_member($customer->member_id);
 
-			if(!count($contracts))
+			if(!$contract->id)
 			{
 				throw new Exception('Cannot find active contract.');
 			}
 
-			if(count($contracts) > 1)
+			// Add amendment
+			$amendment = new Contract_Model();
+			$amendment->member_id = $this->member_id;
+			$amendment->contract_id = $contract->id;
+			$amendment->type = Contract_Model::TYPE_AMENDMENT_FEE_ACTIVATION;
+			$amendment->signed = 1;
+			$amendment->duration = 0;
+			$amendment->data = json_encode($service->as_array());
+			$amendment->comment = __("Service") . ' - ' . $service->name;
+
+			if($service->invoicing_start == Customer_service_Model::S_TYPE_IMMEDIATELY)
 			{
-				throw new Exception(__('Multiple active contracts found.') . " " . __("Please contact our customer support."));
+				$amendment->start_date = date('Y-m-d');
 			}
-			
-			$contract = $contracts[0];
+			else
+			{
+				$amendment->start_date = date('Y-m', strtotime('+1 month')) . '-01';
+			}
+
+			if($service->maximum_duration && $service->maximum_duration > 0)	
+			{
+				$amendment->end_date = date('Y-m-d', strtotime("+$service->maximum_duration months", strtotime($amendment->start_date)));
+				$amendment->auto_switch_to_indefinite = 0;
+			}
+			else
+			{
+				$amendment->end_date = "2033-12-31";
+				$amendment->auto_switch_to_indefinite = 1;
+			}
+
+			$amendment->save_throwable();
+
+			// Add service detail
+			$mf_customer_service = new Members_fee_customer_service_Model();
+			$mf_customer_service->customer_service_id = $service->id;
+			$mf_customer_service->name = $service->name;
+			$mf_customer_service->save_throwable();
 
 			foreach($fees as $f)
 			{
@@ -360,30 +395,14 @@ class Customers_Controller extends Controller
 
 				$member_fee->fee_id = $fee->id;
 				$member_fee->member_id = $customer->member_id;
-				$member_fee->customer_service_id = $service->id;
-				$member_fee->contract_id = $contract->id;
-				$member_fee->account_assignment_id = $fee->default_account_assignment_id;
-				$member_fee->order_id = $service->default_order_id ? $service->default_order_id : $fee->default_order_id;
+				$member_fee->service_id = $mf_customer_service->id;
+				$member_fee->contract_id = $amendment->id;
+				$member_fee->account_assignment_id = $service->default_account_assignment_id;
+				$member_fee->order_id = $service->default_order_id;
 				$member_fee->speed_class_id = $fee->default_speed_class_id;
 				$member_fee->phone_group_id = NULL;
-				
-				if($service->invoicing_start == Customer_service_Model::S_TYPE_IMMEDIATELY)
-				{
-					$member_fee->activation_date = date('Y-m-d');
-				}
-				else
-				{
-					$member_fee->activation_date = date('Y-m', strtotime('+1 month')) . '-01';
-				}
-
-				if($service->maximum_duration && $service->maximum_duration > 0)	
-				{
-					$member_fee->deactivation_date = date('Y-m-d', strtotime("+$service->maximum_duration months", strtotime($member_fee->activation_date)));
-				}
-				else
-				{
-					$member_fee->deactivation_date = "2033-12-31";
-				}
+				$member_fee->activation_date = $amendment->start_date;
+				$member_fee->deactivation_date = $amendment->end_date;
 
 				// free storno
 				if($service->free_storno && $service->free_storno > 0)
@@ -397,17 +416,22 @@ class Customers_Controller extends Controller
 					$member_fee->benefit_date_end = date('Y-m-d', strtotime("+$service->benefit_duration months", strtotime($member_fee->activation_date)));
 				}
 
+				if($service->minimum_duration && $service->minimum_duration > 0)
+				{
+					$member_fee->commitment_end_date = date('Y-m-d', strtotime("+$service->minimum_duration months", strtotime($member_fee->activation_date)));
+				}
+
 				$member_fee->amount = $service->amount;
 				$member_fee->priority = 1;
 				$member_fee->invoicing = 1;	
 				$member_fee->invoicing_auto = 1;
-				$member_fee->invoicing_period = $invoicing_period;
-				$member_fee->invoicing_type = $service->default_invoicing_type ? $service->default_invoicing_type : Members_fee_Model::TYPE_BACKWARD;
-				$member_fee->invoicing_with_date = 1;
-				$member_fee->invoicing_with_number = NULL;
+				$member_fee->invoicing_period = $service->default_invoicing_period;
+				$member_fee->invoicing_type = $service->default_invoicing_type;
+				$member_fee->invoicing_with_date = $service->default_invoicing_with_date;
+				$member_fee->invoicing_with_number = $service->default_invoicing_with_number;
 				$member_fee->minimal_invoice_amount = 10; 
 				$member_fee->minimal_fulfilment_amount = NULL;
-				$member_fee->due_days = Settings::get('automatic_invoicing_due_days') ? Settings::get('automatic_invoicing_due_days') : 14; 
+				$member_fee->due_days = $service->default_due_days;
 
 				$member_fee->save_throwable();
 			}
@@ -417,8 +441,11 @@ class Customers_Controller extends Controller
 		}
 		catch(Exception $e)
 		{
-			status::error($e);
+			print_r($e);
+			die();
+			status::error('Cannot activate service.', $e);
 			$service->transaction_rollback();
+			$this->redirect('customers/show_service/' . $service->id);
 		}
 
 		$this->redirect('customers/my_services');
@@ -426,7 +453,6 @@ class Customers_Controller extends Controller
 
 	/**
 	 * Customer billing
-	 * 
 	 * 
 	 */
 	public function billing(
@@ -655,6 +681,7 @@ class Customers_Controller extends Controller
 	public function add_request()
 	{
 		$req_model = new Customer_request_Model();
+		$customer = new Customer_Model($this->customer_id);
 
 		$types = $req_model->get_all_types();
 
@@ -689,6 +716,35 @@ class Customers_Controller extends Controller
 				$request->state = Customer_request_Model::STATE_NEW;
 
 				$request->save_throwable();
+
+				// Send email with confirmation
+				$message_model = new Message_Model();
+				$message = $message_model->get_message_by_type(Message_Model::CUSTOMER_NEW_REQUEST);
+				$email_text = $message->email_text;
+
+				$data = array
+				(
+					'number' => $request->id,
+					'type'	=> $request->get_request_type(),
+					'text'	=> $request->text
+				);
+
+				foreach($data as $key => $val)
+				{
+					$email_text = str_replace("{{$key}}", $val, $email_text);
+				}
+
+				$email_queue = new Email_queue_Model();
+
+				$email_queue->from = Settings::get('email_default_customer_email');
+				$email_queue->to = $customer->email;
+				$email_queue->subject = Settings::get("email_customer_subject_prefix") . " - " . __('New request created');
+				$email_queue->body = $email_text;
+				$email_queue->state = Email_queue_Model::STATE_NEW;
+				$email_queue->customer_id = $customer->id;
+
+				$email_queue->save_throwable();
+
 				$req_model->transaction_commit();
 				status::success(__('Request was successfully saved.') . " " . __('You will be informed about progress by email.'));
 				$this->redirect('customers/show_request/' . $request->id);
@@ -747,6 +803,7 @@ class Customers_Controller extends Controller
 			(
 				'json_target' => url::base() . "cs/json/add_customer_request_comment/$request->id",
 				'right' => 'r',
+				'active' => $request->state !== Customer_request_Model::STATE_RESOLVED
 				// "flip" => false
 			));
 
@@ -793,6 +850,7 @@ class Customers_Controller extends Controller
 	public function close_request($request_id)
 	{
 		$request = new Customer_request_Model($request_id);
+		$customer = new Customer_Model($this->customer_id);
 
 		if(!$request->id || $request->customer_id !== $this->customer_id)
 		{
@@ -863,7 +921,6 @@ class Customers_Controller extends Controller
 
 	/**
 	 * Validates user contact information
-	 * 
 	 */
 	public function verify_account()
 	{
@@ -899,7 +956,7 @@ class Customers_Controller extends Controller
 
 				status::success('Account has been successfully verified.');
 
-				$this->redirect();
+				$this->redirect('overview');
 			}
 			catch(Exception $e)
 			{
@@ -939,6 +996,7 @@ class Customers_Controller extends Controller
 		$view->title = $title;
 		$view->emails = $valid_emails;
 		$view->phones = $valid_phones;
+		$view->customer = $customer;
 		$view->render(TRUE);
 	}
 
@@ -946,21 +1004,85 @@ class Customers_Controller extends Controller
 	/**
 	 * Customer services
 	 * 
-	 * 
 	 */
 	public function settings()
 	{
+		$customer_account = new Customer_Model($this->customer_id);
+
+		$password_form = new Forge();
+
+		$password_form->group('Change password');
+
+		$password_form->input('username')
+			->value($customer_account->username)
+			->rules('required|length[5,25]');
+
+		$password_form->input('password')
+			->rules('required|length[6,20]')
+			->type('password');
+
+		$password_form->input('password_confirm')
+			->label('Confirm password')
+			->rules('required|length[6,20]')
+			->type('password');
+
+		$password_form->submit('Change');
+
+		if($password_form->validate())
+		{
+			$form_data = $password_form->as_array();
+			$username = $form_data['username'];
+			$password = $form_data['password'];
+			$password_confirm = $form_data['password_confirm'];
+
+			// Check if username already exists
+			$exists = ORM::factory('customer')->where(array
+				(
+					'username' => $username,
+					'id !=' => $customer_account->id
+				))
+				->find();
+
+			if($password !== $password_confirm)
+			{
+				$password_form->password_confirm->add_error('required', __('Passwords doesnt match.'));
+			}
+			else if($exists && $exists->id)
+			{
+				$password_form->username->add_error('required', __('Username already exists.'));
+			}
+			else
+			{
+				try
+				{
+					$customer_account->transaction_start();
+
+					$customer_account->username = $username;
+					$customer_account->password = sha1($password);
+					$customer_account->temp_password = NULL;
+
+					$customer_account->save_throwable();
+
+					status::success('Password has been successfully changed.');
+					
+					$customer_account->transaction_commit();
+
+					$this->redirect('customers/settings');
+				}
+				catch(Exception $e)
+				{
+					$customer_account->transaction_rollback();
+				}
+			}
+		}
+
 		$title = __('My services');
 
 		$view = new View('main_customers');
 		$view->title = $title;
 		$view->active = self::S_SETTINGS;
-		$view->content = new View('customers/overview');
-		// $view->content->headline = $title;
-		// $view->content->links = $links;
-		// $view->content->contract = $contract;
-		// $view->content->amendments_grid = isset($amendments_grid) ? $amendments_grid : '';
-		// $view->content->scans_grid = $scans_grid;
+		$view->content = new View('customers/settings');
+		$view->content->password_form = $password_form->html();
 		$view->render(TRUE);
 	}
 

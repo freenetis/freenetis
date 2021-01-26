@@ -392,6 +392,22 @@ class Js_Controller extends Controller
 		$this->views['mail_write_message']->users_list = json_encode($result);
 	}
 
+	private function _js_contracts_add()
+	{
+		if (Address_points_Controller::is_address_point_server_active())
+		{
+			$this->address_point_whisperer_gps();
+			$this->address_point_whisperer();
+		}
+		else
+		{
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+
+		$this->domicile_toogle();
+	}
+
 	private function _js_members()
 	{
 		$this->members_ares();
@@ -470,6 +486,12 @@ class Js_Controller extends Controller
 	{
 		$this->views['members_fees_add'] = View::factory('js/members_fees_add');
 		$this->views['members_fees_add']->member_id = $member_id;
+	}
+
+	private function _js_members_fees_add_service($member_id = NULL)
+	{
+		$this->views['members_fees_add_service'] = View::factory('js/members_fees_add_service');
+		$this->views['members_fees_add_service']->member_id = $member_id;
 	}
 
 	private function _js_members_show()

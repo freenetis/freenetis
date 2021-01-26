@@ -1721,6 +1721,110 @@ class Members_Controller extends Controller
 		}
 
 		$users_grid->datasource($users);
+
+		// Grid with customers
+		$customer_model = new Customer_Model();
+		$request_model = new Customer_request_Model();
+
+		if($this->acl_check_view('Customer_settings_Controller', 'accounts'))
+		{
+			$customers_grid = new Grid(url_lang::base().'members', null, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+			));
+
+			$customers_request_grid = new Grid(url_lang::base().'members', null, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+			));
+
+			if ($this->acl_check_new('Customer_settings_Controller', 'accounts'))
+			{
+				$customers_grid->add_new_button('customer_settings/add_accounts/'.$member->id, __('Add new account'));
+			}
+
+			$customers_grid->field('id');
+
+			$customers_grid->field('name');
+
+			$customers_grid->field('username');
+
+			$customers_grid->callback_field('enabled')
+				->label('Allowed')
+				->callback('callback::enabled_field');
+
+			$customer_grid_actions = $customers_grid->grouped_action_field();
+
+			if($this->acl_check_view('Customer_settings_Controller', 'accounts'))
+			{
+				$customer_grid_actions->add_action('id')
+					->icon_action('show')
+					->label('Show customer')
+					->url('customer_settings/show_customer');
+			}
+			if($this->acl_check_delete('Customer_settings_Controller', 'accounts'))
+			{
+				$customer_grid_actions->add_action('id')
+					->icon_action('delete')
+					->label('delete customer')
+					->url('customer_settings/delete_account')
+					->class('delete_link');
+			}
+
+			$customers = $customer_model->get_all_member_accounts($member->id);
+			$customers_grid->datasource($customers);
+
+			// Customer requests
+			$customers_request_grid->field('id');
+
+			$customers_request_grid->callback_field('customer_id')
+				->label('Customer name')
+				->callback('callback::customer_name');
+
+			$customers_request_grid->callback_field('enum_type_id')
+				->label('Type')
+				->callback("callback::customer_request_type");
+
+			$customers_request_grid->callback_field('text')
+				->label('Request text')
+				->callback('callback::limited_text');
+
+			$customers_request_grid->callback_field('state')
+				->callback('callback::customer_request_state');
+
+			$customers_request_grid->callback_field('waiting')
+				->label('Comunication')
+				->callback('callback::customer_request_waiting_type');
+
+			$customers_request_grid->callback_field('last_edit_date')
+				->label("Last edit")
+				->callback("callback::date");
+
+			$customers_request_grid->callback_field('create_date')
+				->callback("callback::date");
+
+			$actions = $customers_request_grid->grouped_action_field();
+
+			if($this->acl_check_view('Customer_settings_Controller', 'requests'))
+			{
+				$actions->add_action('id')
+					->icon_action('show')
+					->label('Show request')
+					->url('customer_settings/show_request');
+			}
+
+			$all_requests = $request_model->get_by_member($member->id, 5);
+			$customers_request_grid->datasource($all_requests);
+		}
+		else
+		{
+			$customers_grid = NULL;
+			$customers_request_grid = NULL;
+		}
                 
 		// Create section with logs about notifications
 		$notif_log_grid = NULL;
@@ -2314,6 +2418,8 @@ class Members_Controller extends Controller
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
 		$view->content->contacts = $contacts;
+		$view->content->customer_requests = $customers_request_grid;
+		$view->content->customers = $customers_grid;
 		$view->content->contact_types = $contact_types;
 		$view->content->variable_symbols = (isset($variable_symbols)) ? $variable_symbols : NULL;
 		$view->content->specific_symbols = (isset($specific_symbols)) ? $specific_symbols : NULL;

@@ -54,8 +54,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 
 		// Check duration
-		var minimum = $('#minimum_duration').val();
-		var maximum = $('#maximum_duration').val();
+		var minimum = parseInt($('#minimum_duration').val());
+		var maximum = parseInt($('#maximum_duration').val());
 
 		if(minimum != -1 && maximum != -1 && minimum > maximum)
 		{

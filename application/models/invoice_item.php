@@ -19,8 +19,6 @@
  * @property integer $id
  * @property integer $invoice_id
  * @property Invoice_model $invoice
- * @property integer $members_fee_id
- * @property Members_fee_Model $members_fee
  * @property integer $account_assignment_id
  * @property Account_assignment_Model $account_assignment
  * @property integer $order_id
@@ -37,6 +35,7 @@
  * @property integer $vat_included
  * @property integer $vat_rate_id
  * @property ORM_Iterator $transfers
+ * @property ORM_Iterator $members_fees
  * @property Vat_rate_model $vat_rate
  */
 class Invoice_item_Model extends ORM
@@ -68,7 +67,8 @@ class Invoice_item_Model extends ORM
 	protected $has_and_belongs_to_many = array
 	(
 		'invoice_items_transfers' => 'transfers',
-		'phone_invoice_users'
+		'phone_invoice_users',
+		'members_fees'
 	);
 	
 	/**
@@ -237,22 +237,24 @@ class Invoice_item_Model extends ORM
 	 * Returns all invoice items belong to given members fee and date of invoice in given interval
 	 * 
 	 * @author Michal Kliment
+	 * @param integer $member_id
 	 * @param integer $members_fee_id
 	 * @param string $from_date
 	 * @param string $to_date
 	 * @return MySQL_Result object
 	 */
-	public function get_invoice_items_by_member_fee_type_and_dates($member_id, $fee_type_id, $from_date, $to_date)
+	public function get_invoice_items_by_member_fee_and_dates($member_id, $members_fee_id, $from_date, $to_date)
 	{
 		return $this->db->query("
 			SELECT ii.*, i.status AS invoice_status
 			FROM invoice_items ii
+			JOIN invoice_items_members_fees iimf ON iimf.invoice_item_id = ii.id AND iimf.members_fee_id = ?
 			JOIN invoices i ON ii.invoice_id = i.id
-			WHERE i.member_id = ? AND ii.fee_type_id = ? AND ii.start_date >= ? AND ii.end_date <= ?
-		", array($member_id, $fee_type_id, $from_date, $to_date));
+			WHERE i.member_id = ? AND ii.start_date >= ? AND ii.end_date <= ?
+		", array($members_fee_id ,$member_id, $from_date, $to_date));
 	}
 	
-	public function get_invoiced_price ($member_id, $fee_type_id, $start_date, $end_date)
+	public function get_invoiced_price($members_fee_id, $member_id, $start_date, $end_date)
 	{
 		$result = $this->db->query("
 			SELECT
@@ -283,21 +285,21 @@ class Invoice_item_Model extends ORM
 			) AS invoiced_price
 			FROM invoice_items ii
 			JOIN invoices i ON ii.invoice_id = i.id
+			JOIN invoice_items_members_fees iimf ON iimf.invoice_item_id = ii.id AND iimf.members_fee_id = ?
 			WHERE
 				i.member_id = ?
 				AND ii.type = ?
 				AND ii.start_date <= ?
 				AND ii.end_date >= ?
-				AND ii.fee_type_id = ?
 		", array
 		(
 			$end_date,
 			$start_date,
+			$members_fee_id,
 			$member_id,
 			Invoice_item_Model::TYPE_MEMBERS_FEE,
 			$end_date,
 			$start_date,
-			$fee_type_id
 		));
 		
 		return $result->current()->invoiced_price;

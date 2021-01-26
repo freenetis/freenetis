@@ -55,11 +55,17 @@ class Contract_Model extends ORM
 	 */
 	const TYPE_AMENDMENT_MEMBER_EDIT	= 3;
 
+	/**
+	 * Type of amendment for new fee/service activation
+	 */
+	const TYPE_AMENDMENT_FEE_ACTIVATION = 4;
+
 	private static $enum_types = array
 	(
 		self::TYPE_CONTRACT => 'Contract',
 		self::TYPE_AMENDMENT => 'Basic amendment',
-		self::TYPE_AMENDMENT_MEMBER_EDIT => 'Member edit amendment'
+		self::TYPE_AMENDMENT_MEMBER_EDIT => 'Member edit amendment',
+		self::TYPE_AMENDMENT_FEE_ACTIVATION => "Fee/service activation",
 	);
 
 	/**
@@ -114,7 +120,8 @@ class Contract_Model extends ORM
 		self::TYPE_MINIOPT      	=>  'contract_html_miniopt',
 		self::TYPE_WIFI         	=>  'contract_html_wifi',
 		self::TYPE_OPT          	=>  'contract_html_opt',
-		self::TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit'
+		self::TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit',
+		self::TYPE_AMENDMENT_FEE_ACTIVATION => 'contract_html_fee_activation',
 	);
         
 	/**
@@ -126,7 +133,8 @@ class Contract_Model extends ORM
 	(
 		self::TYPE_CONTRACT		=> 'Contract',
 		self::TYPE_AMENDMENT	=> 'Amendment',
-		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment personal data change"
+		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment personal data change",
+		self::TYPE_AMENDMENT_FEE_ACTIVATION => 'Amendment fee/service activation',
 	);
 	
 	/**
@@ -628,14 +636,26 @@ class Contract_Model extends ORM
 	 * 
 	 * @param int $member_id
 	 * 
-	 * @return ORM_iterator
+	 * @return Contract_Model
 	 */
-	public function get_active_contracts_by_member($member_id)
+	public function get_active_contract_by_member($member_id)
 	{
-		return $this->db->query('
+		$row = $this->db->query('
 			SELECT *
 			FROM contracts
-			WHERE member_id = ? AND ? BETWEEN start_date AND end_date
-		', array($member_id, date('Y-m-d H:i:s')));
+			WHERE member_id = ? AND ((? BETWEEN start_date AND end_date) OR (? > start_date AND auto_switch_to_indefinite = 1))
+			ORDER BY auto_switch_to_indefinite DESC, end_date DESC
+			LIMIT 1
+		', array($member_id, date('Y-m-d H:i:s'), date('Y-m-d H:i:s')))->current();
+
+		if($row)
+		{
+			if($row->contract_id)
+				return new Contract_Model($row->contract_id);
+			else
+				return new Contract_Model($row->id);
+		}
+
+		return new Contract_Model();
 	}
 }

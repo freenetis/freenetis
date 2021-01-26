@@ -180,6 +180,27 @@ class Message_Model extends ORM
 	* of requests.
 	*/
 	const CUSTOMER_AUTH_MESSAGE = 34;
+		
+	/*
+	* Customer message for notify
+	* about new request.
+	*/
+	const CUSTOMER_NEW_REQUEST = 35;
+		
+	/*
+	* Customer message for request edit.
+	*/
+	const CUSTOMER_EDIT_REQUEST = 36;
+		
+	/*
+	* Customer message for closing request.
+	*/
+	const CUSTOMER_CLOSE_REQUEST = 37;
+		
+	/*
+	* Customer message creating new account.
+	*/
+	const CUSTOMER_ACCOUNT_CREATE = 38;
         
         
 	// self-cancel constants
@@ -237,6 +258,10 @@ class Message_Model extends ORM
 		self::INVOICE_NOTIF_ADMINS							=> 'Autosent invoices notification message',
 		self::CUSTOMER_RESET_PASSWORD_MESSAGE				=> 'Customer password reset email',
 		self::CUSTOMER_AUTH_MESSAGE							=> 'Customer authentication sms',
+		self::CUSTOMER_NEW_REQUEST							=> 'Customer new request',
+		self::CUSTOMER_EDIT_REQUEST							=> 'Customer edit request',
+		self::CUSTOMER_CLOSE_REQUEST						=> 'Customer close request',
+		self::CUSTOMER_ACCOUNT_CREATE						=> 'Customer create account',
 	);
 
 	/**
@@ -402,7 +427,11 @@ class Message_Model extends ORM
 			$type == self::NOT_PAID_5_MESSAGE ||
 			$type == self::INVOICE_NOTIF_ADMINS ||
 			$type == self::APPLICANT_FORM_MESSAGE ||
-			$type == self::CUSTOMER_RESET_PASSWORD_MESSAGE
+			$type == self::CUSTOMER_RESET_PASSWORD_MESSAGE || 
+			$type == self::CUSTOMER_NEW_REQUEST ||
+			$type == self::CUSTOMER_EDIT_REQUEST || 
+			$type == self::CUSTOMER_CLOSE_REQUEST || 
+			$type == self::CUSTOMER_ACCOUNT_CREATE
 		);
 	}
 

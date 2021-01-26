@@ -305,6 +305,8 @@ class Form_Input
 		// array with aliases of validation function
 		$alias = array('numeric' => 'number');
 
+		$extra = '';
+
 		// convert to array
 		$data['class'] = array($data['class']);
 
@@ -312,6 +314,8 @@ class Form_Input
 		{
 			if ($rule == 'required')
 				$data['class'][] = 'required';
+			else if($rule == 'disabled')
+				$extra .= ' disabled ';
 			else if (substr($rule, 0, 6) == 'valid_')
 			{
 				$arr = explode('_', $rule);
@@ -349,7 +353,7 @@ class Form_Input
 
 		$data['class'] = implode(' ', $data['class']);
 
-		return form::input($data);
+		return form::input($data, '', $extra);
 	}
 
 	/**
@@ -702,6 +706,16 @@ class Form_Input
 				}
 			}
 		}
+	}
+
+	/**
+	 * Rule disalbed
+	 * 
+	 * @author Jakub Juracka
+	 */
+	protected function rule_disabled()
+	{
+		
 	}
 
 	/**

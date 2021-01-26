@@ -50,6 +50,9 @@ class Chat {
 	/** Indicates, if message on the left and right should be flipped */
 	private $flip = false;
 
+	/** Indicates, if textarea for answers should be active */
+	private $active = TRUE;
+
 
 	/**
 	 * Chat constructor
@@ -75,6 +78,11 @@ class Chat {
 		if(isset($params['flip']))
 		{
 			$this->flip = $params['flip'];
+		}
+
+		if(isset($params['active']))
+		{
+			$this->active = $params['active'];
 		}
 	}
 
@@ -182,6 +190,7 @@ class Chat {
 		$view->json_target = $this->json_target;
 		$view->right = $this->right;
 		$view->flip = $this->flip;
+		$view->active = $this->active;
 		return $view->render();
 	}
 

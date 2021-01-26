@@ -436,7 +436,8 @@ class Invoice_Model extends ORM
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, date_pay,
 						vat, order_nr, currency, text, note, automatically_generated,
 						status, debt, payment_method, discount, rounding_type, notification_count,
-						1 AS redirection, 1 AS email, 1 AS sms, COUNT(it.id) AS items_count,
+						1 AS redirection, 1 AS email, 1 AS sms, COUNT(it.id) AS items_count, 
+						IF(date_pay IS NULL OR (debt IS NOT NULL AND debt > 0), 0, 1) as paid,
 						GROUP_CONCAT(
 							DISTINCT it.name ORDER BY it.name SEPARATOR '\n'
 						) AS items_count_title,

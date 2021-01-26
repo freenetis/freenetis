@@ -10,6 +10,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 ?>
 
 var overlay = $('#verify-overlay');
+var context = "";
 var loader = $('.verify-overlay-loader');
 var window = $('.verify-overlay-window');
 var verify_input = $('#verify-overlay-input');
@@ -52,15 +53,29 @@ function toggle_verify_status(show = true)
 }
 
 
-$("form[id=verify_phone]").submit(function()
+$("form[id=verify_request]").submit(function()
 {
     if(validated)
     {
         return true;
     }
 
+    context = $(this).data('context');
+
+    if(!context)
+    {
+        context = "<?= url::current()?>"
+    }
+
     validate();
     return false;
+});
+
+$(".verify-overlay-close").click(function()
+{
+    validated = false;
+    $(overlay).hide();
+    $(loader).hide();
 });
 
 function add_countdown(expire_date)
@@ -170,7 +185,7 @@ async function verify_code()
     }
 
     validated = true;
-    toggle_button_activity("<?= __('Verificated') ?>", true, function(){ $("form[id=verify_phone]").submit();})
+    toggle_button_activity("<?= __('Verificated') ?>", true, function(){ $("form[id=verify_request]").submit();})
 
     await sleep(200);
 
@@ -179,11 +194,11 @@ async function verify_code()
     token_input.setAttribute("name", "token");
     token_input.setAttribute("value", token);
 
-    $("form[id=verify_phone]").append(token_input);
+    $("form[id=verify_request]").append(token_input);
 
     // Finally send form
     validated = true;
-    $("form[id=verify_phone]").submit();
+    $("form[id=verify_request]").submit();
 }
 
 async function send_sms()
@@ -198,7 +213,8 @@ async function send_sms()
         url: '<?php echo url_lang::base() ?>json/authentication_send_sms',
         type: "POST",
         data: {
-            'phone': phone_num
+            'phone': phone_num,
+            'context': context
         },  
         async: false,
         success: function(data)

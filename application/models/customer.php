@@ -63,7 +63,7 @@ class Customer_Model extends ORM
 			SELECT *
 			FROM
 			(
-				SELECT c.id, c.member_id, m.name as member_name, c.name, c.username, c.enabled
+				SELECT c.id, c.member_id, m.name as member_name, c.name, c.username, c.enabled, c.email, c.phone
 				FROM customers c
 				LEFT JOIN members m ON m.id = c.member_id
 			) as tab
@@ -71,6 +71,67 @@ class Customer_Model extends ORM
 			ORDER BY $order_by $order_by_direction
 			LIMIT $sql_offset, $limit_results	
 		");
+	}
+
+	/**
+	 * Returns all customer logs
+	 * 
+	 * @param int $customer_id
+	 * @param int $sql_offset
+	 * @param int $limit_result
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
+	 * 
+	 */
+	public function get_all_logs($customer_id, $sql_offset = 0, $limit_result = 20, $order_by = 'create_date',
+		$order_by_direction = 'DESC', $filter_sql = NULL)
+	{
+		$where = '';
+
+		if($filter_sql)
+		{
+			$where = 'AND ' . $filter_sql;
+		}
+
+		if(strtoupper($order_by_direction) !== 'ASC')
+		{
+			$order_by_direction = 'DESC';
+		}
+		else
+		{
+			$order_by_direction = "ASC";
+		}
+
+		return $this->db->query("
+			SELECT *
+			FROM customer_authentications ca
+			WHERE customer_id = ? $where
+			ORDER BY $order_by $order_by_direction
+			LIMIT $sql_offset, $limit_result
+		", array($customer_id));
+	}
+
+	/**
+	 * Returns all customer logs
+	 * 
+	 * @param string $filter_sql
+	 * 
+	 */
+	public function count_all_logs($customer_id, $filter_sql = NULL)
+	{
+		$where = '';
+
+		if($filter_sql)
+		{
+			$where = 'AND ' . $filter_sql;
+		}
+
+		return $this->db->query("
+			SELECT COUNT(*) as count
+			FROM customer_authentications ca
+			WHERE customer_id = ? $where
+		", array($customer_id))->current()->count;
 	}
 
 	/**
@@ -90,7 +151,7 @@ class Customer_Model extends ORM
 		return $this->db->query("
 			SELECT COUNT(*) as count
 			FROM (
-				SELECT c.id, c.member_id, m.name as member_name, c.name, c.username, c.enabled
+				SELECT c.id, c.member_id, m.name as member_name, c.name, c.username, c.enabled, c.email, c.phone
 				FROM customers c
 				LEFT JOIN members m ON m.id = c.member_id
 			) as tab
@@ -99,16 +160,38 @@ class Customer_Model extends ORM
 	}
 	
 	/**
+	 * Returns all members accounts
+	 * 
+	 * @param int $member_id
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_all_member_accounts($member_id)
+	{
+		return $this->db->query("
+			SELECT *
+			FROM customers
+			WHERE member_id = ?
+		", array($member_id));
+	}
+	
+	/**
 	 * Returns all unassgned members for adding new accounts
+	 * - ONLY MEMBERS WITH APPROVED EMAIL AND PHONE
 	 * 
 	 * @return ORM_iterator
 	 */
 	public function get_all_unassigned_members()
 	{
 		$data = $this->db->query('
-			SELECT m.id, m.name
+			SELECT DISTINCT m.id, m.name
 			FROM members m
 			LEFT JOIN customers c ON c.member_id = m.id
+			JOIN users u ON u.member_id = m.id
+			JOIN users_contacts uc ON uc.user_id = u.id AND uc.verified IS NOT NULL AND uc.verified != 0
+			JOIN contacts con ON con.id = uc.contact_id AND con.type = 20
+			JOIN users_contacts uc1 ON uc1.user_id = u.id AND uc1.verified IS NOT NULL AND uc1.verified != 0
+			JOIN contacts con1 ON con1.id = uc1.contact_id AND con1.type = 21
 			WHERE c.id IS NULL
 			ORDER BY name
 		');
@@ -139,6 +222,34 @@ class Customer_Model extends ORM
 		{
 			return new Customer_Model();
 		}
+	}
+
+	/**
+	 * Checks, if given email is assigned to customer group (by member)
+	 * 
+	 * @param string $email
+	 * 
+	 * @return bool|null
+	 */
+	public function check_customer_email($email)
+	{
+		if(!$this->id)
+		{
+			return null;
+		}
+
+		$t = $this->db->query('
+			SELECT id
+			FROM customers c
+			WHERE member_id != ? AND email LIKE ?
+		', array($this->member_id, $email))->current();
+
+		if($t && $t->id)
+		{
+			return false;
+		}
+
+		return True;
 	}
 
 
@@ -182,31 +293,5 @@ class Customer_Model extends ORM
 
 			return False;
 		}
-	}
-
-	/**
-	 * Returns customer emails
-	 * 
-	 * @return array|null
-	 */
-	public function get_emails()
-	{
-		if(!$this->id)
-		{
-			return null;
-		}
-
-		$emails = explode(';', $this->email);
-		$res = [];
-
-		foreach($emails as $e)
-		{
-			if($e && $e !== '')
-			{
-				$res[] = $e;
-			}
-		}
-
-		return $res;
 	}
 }

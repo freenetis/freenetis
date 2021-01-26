@@ -106,7 +106,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	};
 	
 	$(function() {
-		$("#street, #domicile_street").autocomplete({
+		$("#prev_street, #cur_street, #prev_domicile_street, #cur_domicile_street, #domicile_street").autocomplete({
 			source: function( request, response ) {
 				if (apd_xhr !== null)
 					apd_xhr.abort();

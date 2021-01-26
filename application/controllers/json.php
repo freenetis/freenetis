@@ -88,7 +88,8 @@ class Json_Controller extends Controller
 	public function authentication_send_sms()
 	{
 		$customer_id = $this->session->get('customer_id');
-		$phone = isset($_POST['phone']) ? $_POST['phone'] : 739433971;
+		$phone = isset($_POST['phone']) ? $_POST['phone'] : NULL;
+		$context = isset($_POST['context']) ? $_POST['context'] : NULL;
 
 		$answer = array
 		(
@@ -97,7 +98,7 @@ class Json_Controller extends Controller
 		);
 
 		$customer = new Customer_Model($customer_id);
-		if(!$customer->id || !$phone)
+		if(!$customer->id || !$phone || !$context)
 		{
 			$answer['status'] = 0;			
 		}
@@ -124,7 +125,7 @@ class Json_Controller extends Controller
 				$sms->receiver_id = $customer->member->get_main_user();
 				$sms->user_id = $customer->member->get_main_user();
 				$sms->stamp = $datetime;
-				$sms->send_date = NULL;
+				$sms->send_date = $datetime;
 				$sms->delivered_date = NULL;
 				$sms->text = $message_text;
 				$sms->sender_number = NULL;
@@ -176,9 +177,7 @@ class Json_Controller extends Controller
 				}
 				catch(Exception $e)
 				{
-					print_r($e);
 					$customer->transaction_rollback();
-					die;
 					$sms->state = Sms_message_Model::SENT_FAILED;
 					$sms->error_message = $e->getMessage();
 					$sms->save_throwable();
@@ -196,6 +195,7 @@ class Json_Controller extends Controller
 				$expire = $now->format('Y-m-d H:i:s');
 
 				$auth->customer_id = $customer->id;
+				$auth->context = $context;
 				$auth->phone = $phone;
 				$auth->code = $code;
 				$auth->token = $token;
@@ -215,8 +215,6 @@ class Json_Controller extends Controller
 			catch(Exception $e)
 			{
 				$customer->transaction_rollback();
-				print_r($e);
-				die;
 				$answer['status'] = 0;
 			}
 		}
@@ -323,6 +321,35 @@ class Json_Controller extends Controller
 				{
 					$request->state = Customer_request_Model::STATE_PROCESSING;
 					$request->save_throwable();
+				}
+
+				if($user_id)
+				{
+					// Send email with confirmation
+					$message_model = new Message_Model();
+					$message = $message_model->get_message_by_type(Message_Model::CUSTOMER_EDIT_REQUEST);
+					$email_text = $message->email_text;
+
+					$data = array
+					(
+						'number' => $request->id,
+					);
+
+					foreach($data as $key => $val)
+					{
+						$email_text = str_replace("{{$key}}", $val, $email_text);
+					}
+
+					$email_queue = new Email_queue_Model();
+
+					$email_queue->from = Settings::get('email_default_customer_email');
+					$email_queue->to = $request->customer->email;
+					$email_queue->subject = Settings::get("email_customer_subject_prefix") . " - " . __('Request updated');
+					$email_queue->body = $email_text;
+					$email_queue->state = Email_queue_Model::STATE_NEW;
+					$email_queue->customer_id = $request->customer->id;
+
+					$email_queue->save_throwable();
 				}
 
 				if($customer_id)
@@ -679,6 +706,22 @@ class Json_Controller extends Controller
 			Controller::Error(ACCESS);
 
 		$fee = new Fee_Model((int) $this->input->get('id'));
+		
+		die(json_encode($fee->as_array()));
+	}
+	
+	/**
+	 * Returns customer service details in json format
+	 *
+	 * @author David Raška
+	 */
+	public function get_customer_service_by_id()
+	{
+		// access control
+		if (!$this->acl_check_view('Customer_settings_Controller', 'fees'))
+			Controller::Error(ACCESS);
+
+		$fee = new Customer_service_Model((int) $this->input->get('id'));
 		
 		die(json_encode($fee->as_array()));
 	}

@@ -2964,6 +2964,7 @@ class Devices_Controller extends Controller
 			'mikrotik-all'						=> 'Mikrotik',
 			'mikrotik-ip-dhcp-server'			=> 'Mikrotik /ip dhcp-server',
 			'mikrotik-ip-dhcp-server-lease'		=> 'Mikrotik /ip dhcp-server lease',
+			'mikrotik-queue-simple'				=> 'Mikrotik /queue simple'
 		);
 		
 		// type of outputs

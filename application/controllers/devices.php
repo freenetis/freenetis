@@ -3517,9 +3517,11 @@ class Devices_Controller extends Controller
 		(
 			'debian-etc-dhcp-dhcpd'				=> 'Debian /etc/dhcp/dhcpd.conf',
 			'debian-etc-network-interfaces'		=> 'Debian /etc/network/interfaces',
+			'linux-tc'							=> 'Linux TC',
 			'mikrotik-all'						=> 'Mikrotik',
 			'mikrotik-ip-dhcp-server'			=> 'Mikrotik /ip dhcp-server',
 			'mikrotik-ip-dhcp-server-lease'		=> 'Mikrotik /ip dhcp-server lease',
+			'mikrotik-queue-simple'				=> 'Mikrotik /queue simple'
 		);
 		
 		// type of outputs

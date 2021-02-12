@@ -1201,6 +1201,17 @@ class Device_Model extends ORM
 			);
 		}
 		
+		// QoS queues
+		$qos_queues = array();
+		
+		$default_speed_class = ORM::factory('speed_class')
+			->where('regular_member_default', TRUE)
+			->find();
+			
+		$qos_ifaces = array();
+		$qos_members = array();
+		$qos_ip_addresses = array();
+		
 		// all device's interfaces
 		foreach ($device->ifaces as $iface)
 		{
@@ -1380,44 +1391,96 @@ class Device_Model extends ORM
 						// hosts addresses (for sorting)
 						$hosts_addresses = array();
 						
-						// find all hosts in subnets
-						foreach ($ip_address->subnet->ip_addresses as $dhcp_ip_address)
+						array_multisort($hosts_addresses, $dhcp_server->hosts);
+						
+						$dhcp_servers[] = $dhcp_server;
+						
+						$dhcp_servers_addresses[] = ip2long($dhcp_server->network);
+					}
+					
+					if ($ip_address->subnet->qos)
+					{
+						if ($iface->type == Iface_Model::TYPE_VLAN)
+							$qos_iface = $iface->ifaces_relationships->current()->parent_iface;
+						else
+							$qos_iface = $iface;
+						
+						if (!array_key_exists($qos_iface->id, $qos_ifaces))
 						{
-							// not device itself
-							if ($dhcp_ip_address->ip_address == $ip_address->ip_address ||
-								!$dhcp_ip_address->iface_id)
+							$qos_iface_queue_id = count($qos_queues);
+							
+							$qos_queues[$qos_iface_queue_id] = arr::to_object(
+								array
+								(
+									'interface' => $qos_iface->name,
+									'parent' => NULL,
+									'member_id' => NULL,
+									'member_name' => NULL,
+									'upload_ceil' => network::speed($qos_iface->link->bitrate),
+									'download_ceil' => network::speed($qos_iface->link->bitrate),
+									'upload_rate' => network::speed($qos_iface->link->bitrate),
+									'download_rate' => network::speed($qos_iface->link->bitrate),
+									'ip_addresses' => array(),
+									'comment' => '{interface}',
+								), 'stdClass', FALSE
+							);
+							
+							$qos_ip_addresses[$qos_iface_queue_id] = array();
+							
+							$qos_ifaces[$qos_iface->id] = $qos_iface_queue_id;
+						}
+						else
+						{
+							$qos_iface_queue_id = $qos_ifaces[$qos_iface->id];
+						}
+						
+						$qos_queues[$qos_iface_queue_id]->ip_addresses[] = $cidr;
+						$qos_ip_addresses[$qos_iface_queue_id][] = ip2long($ip_address->subnet->network_address);
+					}
+					
+					// find all hosts in subnet
+					foreach ($ip_address->subnet->ip_addresses as $subnet_ip_address)
+					{
+						// not device itself
+						if ($subnet_ip_address->ip_address == $ip_address->ip_address ||
+							!$subnet_ip_address->iface->device->user->member_id
+						)
+						{
+							continue;
+						}
+						
+						// for VLAN interface get MAC from parent interface
+						if ($subnet_ip_address->iface->type == Iface_Model::TYPE_VLAN)
+						{
+							if (!$subnet_ip_address->iface->ifaces_relationships->count())
 							{
-								continue;
+								throw new Exception(
+									__('Error').': '.__('Cannot find parent interface of VLAN interface '.$subnet_ip_address->iface)
+								);
 							}
 							
-							// for VLAN interface get MAC from parent interface
-							if ($dhcp_ip_address->iface->type == Iface_Model::TYPE_VLAN)
-							{
-								if (!$dhcp_ip_address->iface->ifaces_relationships->count())
-								{
-									throw new Exception(
-										__('Error').': '.__('Cannot find parent interface of VLAN interface '.$dhcp_ip_address->iface)
-									);
-								}
-								
-								$mac = $dhcp_ip_address->iface->ifaces_relationships->current()->parent_iface->mac;
-							}
-							else
-								$mac = $dhcp_ip_address->iface->mac;
-							
-							$host = arr::to_object(array
-							(
-								'id'			=> $dhcp_ip_address->id,
-								'server'		=> $dhcp_server->name,
-								'ip_address'	=> $dhcp_ip_address->ip_address,
-								'mac'			=> $mac,
-								'device_name'	=> $dhcp_ip_address->iface->device->name,
-								'device_type'	=> $dhcp_ip_address->iface->device->type,
-								'member_id'		=> $dhcp_ip_address->iface->device->user->member->id,
-								'member_name'	=> $dhcp_ip_address->iface->device->user->member->name,
-								'member_type'	=> $dhcp_ip_address->iface->device->user->member->type,
-								'comment'		=> 'ID {member_id} - {member_name} - {device_name}'
-							), 'stdClass', FALSE);
+							$mac = $subnet_ip_address->iface->ifaces_relationships->current()->parent_iface->mac;
+						}
+						else
+							$mac = $subnet_ip_address->iface->mac;
+						
+						$host = arr::to_object(array
+						(
+							'id'			=> $subnet_ip_address->id,
+							'ip_address'	=> $subnet_ip_address->ip_address,
+							'mac'			=> $mac,
+							'device_name'	=> $subnet_ip_address->iface->device->name,
+							'device_type'	=> $subnet_ip_address->iface->device->type,
+							'member_id'		=> $subnet_ip_address->iface->device->user->member->id,
+							'member_name'	=> $subnet_ip_address->iface->device->user->member->name,
+							'member_type'	=> $subnet_ip_address->iface->device->user->member->type,
+							'comment'		=> 'ID {member_id} - {member_name} - {device_name}'
+						), 'stdClass', FALSE);
+						
+						// DHCP server on subnet is running
+						if ($ip_address->subnet->dhcp)
+						{
+							$host->server = $dhcp_server->name;
 							
 							// mac is not valid
 							if (!valid::mac_address($host->mac))
@@ -1443,7 +1506,6 @@ class Device_Model extends ORM
 								$mac_addresses[] = $host->mac;
 								
 								$ranges = array();
-								
 								
 								foreach ($dhcp_server->ranges as $i => $range)
 								{
@@ -1483,11 +1545,57 @@ class Device_Model extends ORM
 							}
 						}
 						
-						array_multisort($hosts_addresses, $dhcp_server->hosts);
+						if ($ip_address->subnet->qos)
+						{
+							if (!array_key_exists($host->member_id, $qos_members))
+							{
+								if ($subnet_ip_address->iface->device->user->member->speed_class_id)
+									$speed_class = $subnet_ip_address->iface->device->user->member->speed_class;
+								else
+									$speed_class = $default_speed_class;
+								
+								$qos_member_queue_id = count($qos_queues);
 						
-						$dhcp_servers[] = $dhcp_server;
+								$qos_queues[$qos_member_queue_id] = arr::to_object(
+									array
+									(
+										'interface' => $qos_iface->name,
+										'parent' => $qos_iface_queue_id,
+										'member_id' => $host->member_id,
+										'member_name' => $host->member_name,
+										'upload_ceil' => network::speed($speed_class->u_ceil),
+										'download_ceil' => network::speed($speed_class->d_ceil),
+										'upload_rate' => network::speed($speed_class->u_rate),
+										'download_rate' => network::speed($speed_class->d_rate),
+										'ip_addresses' => array(),
+										'comment'	=> 'ID {member_id} - {member_name}'
+									), 'stdClass', FALSE
+								);
 						
-						$dhcp_servers_addresses[] = ip2long($dhcp_server->network);
+								$qos_ip_addresses[$qos_member_queue_id] = array();
+								
+								$qos_members[$host->member_id] = $qos_member_queue_id;
+							}
+							else
+							{
+								$qos_member_queue_id = $qos_members[$host->member_id];
+							}
+						
+							foreach ($subnet_ip_address->iface->ip_addresses as $ip_address)
+							{
+								if ($ip_address->gateway)
+									continue;
+						
+								$qos_queues[$qos_member_queue_id]->ip_addresses[] = $ip_address->ip_address;
+								$qos_ip_addresses[$qos_member_queue_id][] = ip2long($ip_address->ip_address);
+						
+								if ($ip_address->ip_address != $host->ip_address)
+								{
+									$qos_queues[$qos_iface_queue_id]->ip_addresses[] = $ip_address->ip_address;
+									$qos_ip_addresses[$qos_iface_queue_id][] = ip2long($ip_address->ip_address);
+								}
+							}
+						}
 					}
 				}
 				else
@@ -1512,6 +1620,15 @@ class Device_Model extends ORM
 		}
 		
 		array_multisort($dhcp_servers_addresses, $dhcp_servers);
+		ksort($qos_queues);
+		
+		foreach ($qos_queues as $queue_id => $queue)
+		{
+			array_multisort(
+				$qos_ip_addresses[$queue_id],
+				$queue->ip_addresses
+			);
+		}
 		
 		// finally return result
 		return arr::to_object(array
@@ -1522,7 +1639,8 @@ class Device_Model extends ORM
 			'ip_addresses'	=> $addresses,
 			'dhcp_servers'	=> $dhcp_servers,
 			'dns_servers'	=> $system_dns_servers,
-			'gateways'		=> array_unique($gateways)
+			'gateways'		=> array_unique($gateways),
+			'qos_queues' 	=> $qos_queues
 		), 'stdClass', FALSE);
 	}
 	

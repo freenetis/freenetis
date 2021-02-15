@@ -1300,18 +1300,18 @@ class Device_Model extends ORM
 								$qos_member_queue_id = $qos_members[$host->member_id];
 							}
 						
-							foreach ($subnet_ip_address->iface->ip_addresses as $ip_address)
+							foreach ($subnet_ip_address->iface->ip_addresses as $host_ip_address)
 							{
-								if ($ip_address->gateway)
+								if ($host_ip_address->gateway)
 									continue;
 						
-								$qos_queues[$qos_member_queue_id]->ip_addresses[] = $ip_address->ip_address;
-								$qos_ip_addresses[$qos_member_queue_id][] = ip2long($ip_address->ip_address);
+								$qos_queues[$qos_member_queue_id]->ip_addresses[] = $host_ip_address->ip_address;
+								$qos_ip_addresses[$qos_member_queue_id][] = ip2long($host_ip_address->ip_address);
 						
-								if ($ip_address->ip_address != $host->ip_address)
+								if ($host_ip_address->ip_address != $host->ip_address)
 								{
-									$qos_queues[$qos_iface_queue_id]->ip_addresses[] = $ip_address->ip_address;
-									$qos_ip_addresses[$qos_iface_queue_id][] = ip2long($ip_address->ip_address);
+									$qos_queues[$qos_iface_queue_id]->ip_addresses[] = $host_ip_address->ip_address;
+									$qos_ip_addresses[$qos_iface_queue_id][] = ip2long($host_ip_address->ip_address);
 								}
 							}
 						}

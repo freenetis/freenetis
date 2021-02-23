@@ -127,6 +127,26 @@ class Fee_Model extends ORM
 		self::CTO_OTHER => 's2_other'
 	);
 
+	/**
+	 * Czech telecommunication office - VHCN
+	 * 
+	 * @var array
+	 */
+	private static $cto_is_vhcn = array
+	(
+		self::CTO_ADSL => FALSE,
+		self::CTO_VDSL => FALSE,
+		self::CTO_xDSL => FALSE,
+		self::CTO_WIFI => FALSE,
+		self::CTO_FWA  => FALSE,
+		self::CTO_CABEL => FALSE,
+		self::CTO_FTTH => TRUE,
+		self::CTO_FTTB => TRUE,
+		self::CTO_FTTCab => FALSE,
+		self::CTO_SAT => FALSE,
+		self::CTO_PLC => FALSE,
+		self::CTO_OTHER => FALSE
+	);
 
 	/**
 	 * Returns array with applicant form fees
@@ -195,6 +215,22 @@ class Fee_Model extends ORM
 		}
 		
 		return self::$cto_adm_flags[$cto_type];
+	}
+
+	/**
+	 * Returns whether given connection type is VHCN
+	 *
+	 * @author Michal Kliment
+	 * @return bool
+	 */
+	public static function get_cto_is_vhcn($cto_type)
+	{
+		if(!array_key_exists($cto_type, self::$cto_is_vhcn))
+		{
+			return NULL;
+		}
+		
+		return self::$cto_is_vhcn[$cto_type];
 	}
 
 	/**

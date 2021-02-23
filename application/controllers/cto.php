@@ -232,8 +232,11 @@ class Cto_Controller extends Controller
 			"Přípojky 30-100Mb",
 			"Přípojky 100Mb - 1Gb",
 			"Přípojky nad 1Gb",
+			"Síť VHCN",
 			"Standard"
 		);
+
+		$bools = array_map('strtoupper', arr::bool());
 		
 		$fee_model = new Fee_Model();
 		
@@ -255,6 +258,7 @@ class Cto_Controller extends Controller
 				$row->disF30T100 ? $row->disF30T100 : 0,
 				$row->disF100T1000 ? $row->disF100T1000 : 0,
 				$row->disF1000 ? $row->disF1000 : 0,
+				$bools[$row->total > 0 && Fee_Model::get_cto_is_vhcn($cto_connection_type)],
 				""
 			);
 		}

@@ -2507,9 +2507,43 @@ class callback
 			echo $item->$name;
 		}
 	}
+
+    /**
+	 * Callback field for member name. Leaves blank name if needed.
+	 * 
+	 * @author Jiri Svitak
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function ticket_agreed_date_field($item, $name)
+	{
+		if(property_exists($item, 'planned_date_start') && 
+			property_exists($item, 'planned_date_end') && 
+			$item->planned_date_start && 
+			$item->planned_date_end && 
+			$item->$name)
+		{
+			$start = strtotime($item->planned_date_start);
+			$end = strtotime($item->planned_date_end);
+			$agreed = strtotime($item->$name);
+
+			if($agreed >= $start && $agreed <= $end)
+			{
+				echo '<label style="color:blue;">' . date('d. m. Y H:i', $agreed) . '</label>';
+			}
+			else
+			{
+				echo '<label title="' . __('Out of planned term') . '" style="color:red; cursor:help;">' . date('d.m.Y H:i', $agreed) . '</label>';
+			}
+		}
+		else if($item->$name)
+		{
+			echo self::datetime($item, $name);
+		}
+	}
         
         
-        /**
+	/**
 	 * Callback function to print priority of ticket
 	 * 
 	 * @author Jakub Juračka
@@ -2579,6 +2613,10 @@ class callback
 				echo '<span style="color: #000">' . __($state) . '</span>';
 				break;
 
+			case Ticket_Model::STATE_MAKE_CONTRACT:
+				echo '<span style="color: #000">' . __($state) . '</span>';
+				break;
+				
 			default:
 				echo($id_state);
 				break;

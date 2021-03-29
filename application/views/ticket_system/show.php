@@ -2,12 +2,12 @@
 <?php echo html::anchor('ticket_system/edit/' . $ticket->id, __('Edit')) . ' | ' ?>
 <?= "\t" . html::anchor('ticket_system/change_ticket_state/' . $ticket->id, __('Change state'), array('class' => 'popup_link')) . ' | ' ?>
 <?php if($is_active_watching) : ?>
-	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn off ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/active.png')?>" title='<?=__('Active')?>'> |
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn off ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/active.png')?>" title='<?=__('Active')?>'>
 <?php else : ?>
-	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive')?>'> |
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive')?>'> 
  <?php endif ?>
 <?php if(module::e('mobile_app') && Settings::get('notification_phone_enabled')): ?>
-	<?= html::anchor('ticket_system/send_to_device/' . $ticket->id, __('Send to the device'), array("class" => "popup_link")) ?>
+	| <?= html::anchor('ticket_system/send_to_device/' . $ticket->id, __('Send to the device'), array("class" => "popup_link")) ?>
 <?php endif ?>
 <br /><br />
 
@@ -51,29 +51,35 @@
 		<th><?php echo __('Created') ?></th>
 		<td><?php echo callback::datetime($ticket, 'create_date') ?></td>
 	</tr>
-	<?php if($ticket->state === Ticket_Model::STATE_DONE) : ?>
+	<?php if($ticket->state !== Ticket_Model::STATE_NEW) : ?>
 	<tr>
-		<th><?php echo __('Planned for');?></th>
-		<td><?php echo callback::datetime($ticket, 'planned_date') ?></td>
+		<th><?php echo __('Planned from');?></th>
+		<td><?php echo callback::datetime($ticket, 'planned_date_start') ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Planned to');?></th>
+		<td><?php echo callback::datetime($ticket, 'planned_date_end') ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if($ticket->state === Ticket_Model::STATE_AGREED ||
+			$ticket->state === Ticket_Model::STATE_IN_PROGRESS || 
+			$ticket->state === Ticket_Model::STATE_DONE ||
+			$ticket->state === Ticket_Model::STATE_FOR_INVOICING || 
+			$ticket->state === Ticket_Model::STATE_MAKE_CONTRACT) : ?>
+		<tr>
+			<th style="min-width: 100px;"><?php echo __('Agreed on');?></th>
+			<td><?php echo callback::ticket_agreed_date_field($ticket, 'agreed_date') ?></td>
+		</tr>
+	<?php endif ?>
+	<?php if($ticket->state === Ticket_Model::STATE_DONE || 
+			$ticket->state === Ticket_Model::STATE_FOR_INVOICING || 
+			$ticket->state === Ticket_Model::STATE_MAKE_CONTRACT) : ?>
 	<tr>
 		<th><?php echo __('Date of completion'); ?></th>
 		<td><?php echo callback::datetime($ticket, 'done_date') ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if($ticket->state === Ticket_Model::STATE_PLANNED
-			|| $ticket->state === Ticket_Model::STATE_IN_PROGRESS) : ?>
-	<tr>
-		<th><?php echo __('Planned for');?></th>
-		<td><?php echo callback::datetime($ticket, 'planned_date') ?></td>
-	</tr>
-	<?php endif ?>
-	<?php if($ticket->state !== Ticket_Model::STATE_DONE) : ?>
-	<tr>
-		<th><?php echo __('Finish by') ?></th>
-		<td><?php echo callback::datetime($ticket, 'upper_limit_date') ?></td>
-	</tr>
-        <?php endif ?>
+	
 </table> 
 
 <table class="extended" cellspacing="0" style="float:left; width:360px;">

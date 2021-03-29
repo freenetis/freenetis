@@ -117,17 +117,17 @@ class Ticket_system_Controller extends Controller
 				->type('date')
 				->label('Created');
 
-		$filter_form->add('filter_planned_date')
+		$filter_form->add('filter_planned_date_start')
 				->type('date')
-				->label('Planned for');
+				->label('Planned from');
 
-		$filter_form->add('upper_limit_date')
+		$filter_form->add('filter_planned_date_end')
 				->type('date')
-				->label('Finish by');
+				->label('Planned to');
 
-		$filter_form->add('filter_done_date')
+		$filter_form->add('filter_agreed_date')
 				->type('date')
-				->label('Done');
+				->label('Agreed on');
 		
 		// gets new selector
 		if (is_numeric($this->input->post('record_per_page')))
@@ -214,21 +214,25 @@ class Ticket_system_Controller extends Controller
 		$grid->order_field('address_point')
 				->label('Address point');
 
-		$grid->order_callback_field('create_date')
-				->label('Created')
+		// $grid->order_callback_field('create_date')
+		// 		->label('Created')
+		// 		->callback('callback::datetime');
+
+		$grid->order_callback_field('planned_date_start')
+				->label('Planned from')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('planned_date')
-				->label('Planned for')
+		$grid->order_callback_field('planned_date_end')
+				->label('Planned to')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('upper_limit_date')
-				->label('Finish by')
-				->callback('callback::ticket_upper_limit_datetime');
+		$grid->order_callback_field('agreed_date')
+			->label('Agreed on')
+			->callback("callback::ticket_agreed_date_field");
 
-		$grid->order_callback_field('done_date')
-				->label('Done')
-				->callback('callback::datetime');
+		// $grid->order_callback_field('done_date')
+		// 		->label('Done')
+		// 		->callback('callback::datetime');
 
 
 		// action fields
@@ -274,7 +278,7 @@ class Ticket_system_Controller extends Controller
 	}
 
 	/**
-	 * Function shows list of my tickets.
+	 * Function shows list of own tickets.
 	 * 
 	 * @param integer $limit_results
 	 * @param string $order_by
@@ -284,14 +288,13 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @author Jakub Juračka, Filip Miskarik
 	 */
-	public function show_by_user($user_id = NULL)
+	public function show_by_user($user_id = NULL, 
+		$limit_results = 25, 
+		$order_by = 'create_date',
+		$order_by_direction = 'DESC', 
+		$page_word = 'page', 
+		$page = 1)
 	{
-		
-		$limit_results = 25;
-		$order_by = 'create_date';
-		$order_by_direction = 'DESC';
-		$page_word = 'page';
-		$page = 1;
 		// access rights check
 		if (!$this->acl_check_view('Ticket_system_Controller', 'ticket'))
 		{
@@ -320,7 +323,7 @@ class Ticket_system_Controller extends Controller
 				->label('Type')
 				->type('select')
 				->values(ORM::factory('Enum_type')
-						->get_values(Enum_type_model::TICKET_TYPE_ID));
+				->get_values(Enum_type_model::TICKET_TYPE_ID));
 
 		$filter_form->add('state')
 				->type('select')
@@ -352,13 +355,17 @@ class Ticket_system_Controller extends Controller
 				->label('Author')
 				->values($authors);
 
-		$filter_form->add('filter_planned_date')
+		$filter_form->add('filter_planned_date_start')
 				->type('date')
-				->label('Planned for');
+				->label('Planned from');
 
-		$filter_form->add('upper_limit_date')
+		$filter_form->add('filter_planned_date_end')
 				->type('date')
-				->label('Finish by');
+				->label('Planned to');
+
+		$filter_form->add('filter_agreed_date')
+				->type('date')
+				->label('Agreed on');
 
 		$filter_form->add('filter_done_date')
 				->type('date')
@@ -377,15 +384,14 @@ class Ticket_system_Controller extends Controller
 		{
 			$sql_offset = 0;
 		}
-		
+
 		// Get data
 		$data = $ticket_model->get_all_tickets($sql_offset, $limit_results, $order_by,
 				$order_by_direction, $filter_form->as_sql(), $user_id);
 
 		// path to form
-		$path = Config::get('lang') . '/ticket_system/show_all/' . $limit_results . '/'
-				. $order_by . '/' . $order_by_direction . '/' . $page_word . '/'
-				. $page;
+		$path = Config::get('lang') . '/ticket_system/show_by_user/' . $user_id . '/' . $limit_results . '/'
+				. $order_by . '/' . $order_by_direction . '/';
 		
 		// create grid to view all tickets
 		$grid = new Grid('ticket_system', null, array
@@ -402,6 +408,9 @@ class Ticket_system_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
+			'variables'					=> $user_id . '/',
+			'url_array_ofset'			=> 1,
+			'query_string'				=> $this->input->get(),
 			'filter'					=> $filter_form
 		));
 
@@ -448,17 +457,17 @@ class Ticket_system_Controller extends Controller
 				->label('Created')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('planned_date')
-				->label('Planned for')
-				->callback('callback::datetime');
+		$grid->order_callback_field('planned_date_start')
+			->label('Planned from')
+			->callback('callback::datetime');
 
-		$grid->order_callback_field('upper_limit_date')
-				->label('Finish by')
-				->callback('callback::ticket_upper_limit_datetime');
+		$grid->order_callback_field('planned_date_end')
+			->label('Planned to')
+			->callback('callback::datetime');
 
-		$grid->order_callback_field('done_date')
-				->label('Done')
-				->callback('callback::datetime');
+		$grid->order_callback_field('agreed_date')
+			->label('Agreed on')
+			->callback("callback::ticket_agreed_date_field");
 
 
 		// action fields
@@ -663,9 +672,9 @@ class Ticket_system_Controller extends Controller
 				->label('Planned for')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('upper_limit_date')
-				->label('Finish by')
-				->callback('callback::ticket_upper_limit_datetime');
+		// $grid->order_callback_field('upper_limit_date')
+		// 		->label('Finish by')
+		// 		->callback('callback::ticket_upper_limit_datetime');
 
 		$grid->order_callback_field('done_date')
 				->label('Done')
@@ -868,9 +877,9 @@ class Ticket_system_Controller extends Controller
 				->label('Planned for')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('upper_limit_date')
-				->label('Finish by')
-				->callback('callback::ticket_upper_limit_datetime');
+		// $grid->order_callback_field('upper_limit_date')
+		// 		->label('Finish by')
+		// 		->callback('callback::ticket_upper_limit_datetime');
 
 		$grid->order_callback_field('done_date')
 				->label('Done')
@@ -986,13 +995,17 @@ class Ticket_system_Controller extends Controller
 				->type('date')
 				->label('Created');
 
-		$filter_form->add('filter_planned_date')
+		$filter_form->add('filter_planned_date_start')
 				->type('date')
-				->label('Planned for');
+				->label('Planned from');
 
-		$filter_form->add('upper_limit_date')
+		$filter_form->add('filter_planned_date_end')
 				->type('date')
-				->label('Finish by');
+				->label('Planned to');
+
+		$filter_form->add('filter_agreed_date')
+				->type('date')
+				->label('Agreed on');
 
 		$filter_form->add('filter_done_date')
 				->type('date')
@@ -1042,9 +1055,9 @@ class Ticket_system_Controller extends Controller
 			{
 				$start = strtotime("-$duration hour", strtotime($row->done_date));
 			}
-			else if(!empty($row->planned_date))
+			else if(!empty($row->planned_date_start))
 			{
-				$start = strtotime($row->planned_date);
+				$start = strtotime($row->planned_date_start);
 			}
 			else
 			{
@@ -1484,31 +1497,23 @@ class Ticket_system_Controller extends Controller
 				->rules('required');
 
 		// Load planned date
-		$planned_date = self::check_datetime($ticket->planned_date);
+		$planned_date_start = self::check_datetime($ticket->planned_date_start);
+		$planned_date_end = self::check_datetime($ticket->planned_date_end);
 
 		// Load done date
 		$done_date = self::check_datetime($ticket->done_date);
 
-		// Load upper limit date
-		$upper_limit = $ticket->upper_limit_date;
+		$form->date('planned_date_start')
+				->label('Planned from')				
+				->value($planned_date_start);
 
-		if ($upper_limit == '' || !$upper_limit)
-		{
-			//Default upper limit +14 days from now
-			$default_upper_limit = strtotime(date('Y/m/d'));
-			$default_upper_limit = strtotime('+14 days', $default_upper_limit);
-			$default_upper_limit = date('Y-m-d', $default_upper_limit);
+		$form->date('planned_date_end')
+				->label('Planned to')				
+				->value($planned_date_end);
 
-			$upper_limit = $default_upper_limit;
-		}
-		else
-		{
-			$upper_limit = strtotime($upper_limit);
-		}
-
-		$form->datetime('planned_date')
-				->label('Planned for')				
-				->value($planned_date);
+		$form->datetime('agreed_date')
+				->label('Agreed on')
+				->value($ticket->agreed_date ? $ticket->agreed_date : strtotime('now'));
 
 		$form->datetime('done_date')
 				->label('Date of completion')
@@ -1517,13 +1522,6 @@ class Ticket_system_Controller extends Controller
 		$form->time('duration')
 				->label(__('Duration of work') . ' [h]')
 				->value(date('H:i', strtotime($ticket->duration)));
-
-		$form->date('upper_limit_date')
-				->label('Finish by')
-				->years(date('Y') - 1)
-				->months(date('m'))
-				->days(date('d'))
-				->value($upper_limit);
 
 		$form->dropdown('priority')
 				->label('Priority')
@@ -1556,205 +1554,259 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 
 			// Get planned datetime
-			$planned_date = date("Y-m-d H:i:s", $form_data['planned_date']);
+			$planned_date_start = date("Y-m-d", $form_data['planned_date_start']);
+			$planned_date_end = date("Y-m-d", $form_data['planned_date_end']);
 
-			// Get upper limit date
-			$upper_limit_date = date("Y-m-d", $form_data['upper_limit_date']);
+			// Agreed date
+			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);
 
 			// Get datetime of done work
 			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
 
-			try
+			// Check data validity
+			$errors = [];
+			// Save dates by state
+			if ($state == Ticket_Model::STATE_PLANNED)
 			{
-				$old_ticket = clone $ticket;
-
-				$ticket->transaction_start();
-
-				// Save dates by state
-				if ($state == Ticket_Model::STATE_NEW)
+				if(!$form_data['planned_date_start'])
 				{
-					$ticket->planned_date = NULL;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
+					$errors['planned_date_start'] = 'Invalid date';
 				}
-				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_IN_PROGRESS || 
-					$state == Ticket_Model::STATE_AGREED)
+				if(!$form_data['planned_date_end'])
 				{
-					$ticket->planned_date = $planned_date;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
+					$errors['planned_date_end'] = 'Invalid date';
 				}
-				else if ($state == Ticket_Model::STATE_DONE)
+				if($form_data['planned_date_start'] > $form_data['planned_date_end'])
 				{
-					$ticket->done_date = $done_date;
+					$errors['planned_date_start'] = 'Planned from must be lower or equal then Planned to date';
 				}
-				else if($state == Ticket_Model::STATE_FOR_INVOICING)
-				{	
-					$ticket->done_date = $done_date;
-				}
-				else
+			}
+			else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+			{
+				if(!$form_data['agreed_date'])
 				{
-					throw new Exception("Wrong ticket state.");
+					$errors['agreed_date'] = 'Invalid date';
 				}
-
-				// Save another data
-				$ticket->state = $form_data['state'];
-				$ticket->priority = $form_data['priority'];
-				$ticket->duration = $form_data['duration'];
-
-				// Get changes and save them
-				$ticket_changes = $ticket->get_ticket_changes();
-				
-				if(count($ticket_changes))
+			}
+			else if ($state == Ticket_Model::STATE_DONE || 
+					$state == Ticket_Model::STATE_FOR_INVOICING ||
+					$state == Ticket_Model::STATE_MAKE_CONTRACT)
+			{
+				if(!$form_data['done_date'])
 				{
-					$ticket_changes_model = new Tickets_change_Model();
-					$ticket_changes_model->ticket_id = $ticket->id;
-					$ticket_changes_model->user_id = $this->session->get('user_id');
+					$errors['done_date'] = 'Invalid date';
+				}
+			}
 
-					$ticket_changes_model->save_throwable();
+			if(count($errors))
+			{
+				foreach($errors as $attr => $text)
+				{
+					$form->$attr->add_error('required', __($text));
+				}
+			}
+			else
+			{
+				try
+				{
+					$old_ticket = clone $ticket;
 
-					// Save changes detail
-					foreach($ticket_changes as $attr => $values)
+					$ticket->transaction_start();
+
+					// Save dates by state
+					if ($state == Ticket_Model::STATE_NEW)
 					{
-						$ticket_change_detail = new Tickets_changes_detail_Model();
-
-						$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
-						$ticket_change_detail->attribute = $attr;
-						$ticket_change_detail->old_value = $values['old'];
-						$ticket_change_detail->new_value = $values['new'];
-
-						$ticket_change_detail->save_throwable();
+						$ticket->planned_date_start = NULL;
+						$ticket->planned_date_end = NULL;
+						$ticket->agreed_date = NULL;
+						$ticket->done_date = NULL;
 					}
-				}
-				
-				$ticket->save_throwable();
-
-				if($form_data['add_attachment_change_state'])
-				{	
-					$directory = '';
-					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+					else if ($state == Ticket_Model::STATE_PLANNED)
 					{
-						$directory = 'tickets_attachments/' . $ticket->id . '/';
+						$ticket->planned_date_start = $planned_date_start;
+						$ticket->planned_date_end = $planned_date_end;
+						$ticket->done_date = NULL;
+						$ticket->agreed_date = NULL;
+					}
+					else if($state == Ticket_Model::STATE_IN_PROGRESS)
+					{
+						$ticket->done_date = NULL;
+						$ticket->agreed_date = $ticket->state == Ticket_Model::STATE_AGREED ? $ticket->agreed_date : NULL;
+					}
+					else if ($state == Ticket_Model::STATE_AGREED)
+					{
+						$ticket->agreed_date = $agreed_date;
+						$ticket->done_date = NULL;
+					}
+					else if ($state == Ticket_Model::STATE_DONE || 
+							$state == Ticket_Model::STATE_FOR_INVOICING || 
+							$state == Ticket_Model::STATE_MAKE_CONTRACT)
+					{
+						$ticket->done_date = $done_date;
 					}
 					else
 					{
-						status::error('Permission denied');
-						$this->redirect('ticket_system/show/' . $ticket_id);
+						throw new Exception("Wrong ticket state.");
 					}
 
-					$file = new File_Model();
-					$suffix = '.' . pathinfo($_FILES['file_change_state']['name'], PATHINFO_EXTENSION);
+					// Save another data
+					$ticket->state = $form_data['state'];
+					$ticket->priority = $form_data['priority'];
+					$ticket->duration = $form_data['duration'];
 
-					$file_name = text::cs_utf2ascii($form_data['attachment_name_change_state']);
+					// Get changes and save them
+					$ticket_changes = $ticket->get_ticket_changes();
 					
-					$iterator = 1;
-					$file_append = '';
-					do
+					if(count($ticket_changes))
 					{
-						$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+						$ticket_changes_model = new Tickets_change_Model();
+						$ticket_changes_model->ticket_id = $ticket->id;
+						$ticket_changes_model->user_id = $this->session->get('user_id');
 
-						if($exists)
+						$ticket_changes_model->save_throwable();
+
+						// Save changes detail
+						foreach($ticket_changes as $attr => $values)
 						{
-							$file_append = '('. $iterator . ')';
+							$ticket_change_detail = new Tickets_changes_detail_Model();
+
+							$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+							$ticket_change_detail->attribute = $attr;
+							$ticket_change_detail->old_value = $values['old'];
+							$ticket_change_detail->new_value = $values['new'];
+
+							$ticket_change_detail->save_throwable();
 						}
-
-						$iterator++;
 					}
-					while ($exists);
-
-					$file_name = $file_name . $file_append;
-
-					$file_path = Config::get('files_basepath') . $_FILES['file_change_state']['name'];
-					$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
-
-					if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
-					{
-						throw new Exception('Error with saving file.');
-					}
-
-					$file->name = $file_name . $suffix;
-					$file->comment = $form_data['attachment_comment_change_state'];
-					$file->mime = $_FILES['file_change_state']['type'];
-					$file->path = $directory . $file_name . $suffix;
-					$file->size = $_FILES['file_change_state']['size'];
-					$file->hash = sha1_file($new_file_path, true);
-					$file->created = date("Y-m-d H:i:s");
-					$file->creator_id = $_SESSION['user_id'];
-					$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
-					$file->save_throwable();
-
-					$ticket->add($file);
-
+					
 					$ticket->save_throwable();
 
-					$ticket->transaction_commit();
-					status::success('Attachment successfully added to ticket');
-				}			
+					if($form_data['add_attachment_change_state'])
+					{	
+						$directory = '';
+						if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+						{
+							$directory = 'tickets_attachments/' . $ticket->id . '/';
+						}
+						else
+						{
+							status::error('Permission denied');
+							$this->redirect('ticket_system/show/' . $ticket_id);
+						}
 
-				// Send notification users watching current ticket
-				if(count($ticket_changes))
-				{
-					// Send mobile notifications
-					if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+						$file = new File_Model();
+						$suffix = '.' . pathinfo($_FILES['file_change_state']['name'], PATHINFO_EXTENSION);
+
+						$file_name = text::cs_utf2ascii($form_data['attachment_name_change_state']);
+						
+						$iterator = 1;
+						$file_append = '';
+						do
+						{
+							$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+							if($exists)
+							{
+								$file_append = '('. $iterator . ')';
+							}
+
+							$iterator++;
+						}
+						while ($exists);
+
+						$file_name = $file_name . $file_append;
+
+						$file_path = Config::get('files_basepath') . $_FILES['file_change_state']['name'];
+						$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+						if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+						{
+							throw new Exception('Error with saving file.');
+						}
+
+						$file->name = $file_name . $suffix;
+						$file->comment = $form_data['attachment_comment_change_state'];
+						$file->mime = $_FILES['file_change_state']['type'];
+						$file->path = $directory . $file_name . $suffix;
+						$file->size = $_FILES['file_change_state']['size'];
+						$file->hash = sha1_file($new_file_path, true);
+						$file->created = date("Y-m-d H:i:s");
+						$file->creator_id = $_SESSION['user_id'];
+						$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+						$file->save_throwable();
+
+						$ticket->add($file);
+
+						$ticket->save_throwable();
+
+						$ticket->transaction_commit();
+						status::success('Attachment successfully added to ticket');
+					}			
+
+					// Send notification users watching current ticket
+					if(count($ticket_changes))
 					{
-						$users = array_flip($all_users);
+						// Send mobile notifications
+						if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+						{
+							$users = array_flip($all_users);
 
-						$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT]);
-						$tokens += $notification_device_model->get_users_tokens($assigned_users, [$notification_device_model::T_TICKET_OWN]);
+							$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT]);
+							$tokens += $notification_device_model->get_users_tokens($assigned_users, [$notification_device_model::T_TICKET_OWN]);
 
-						$tokens = array_unique($tokens);
+							$tokens = array_unique($tokens);
 
-						$curr_user = new User_Model($this->session->get('user_id'));
-						$notification_model = new Phone_notifications();
+							$curr_user = new User_Model($this->session->get('user_id'));
+							$notification_model = new Phone_notifications();
 
-						// Define notification body data
-						$data = array
-						(
-							'id' => $ticket->id,
-							'author' => $curr_user->name . ' ' . $curr_user->surname 
-						);
+							// Define notification body data
+							$data = array
+							(
+								'id' => $ticket->id,
+								'author' => $curr_user->name . ' ' . $curr_user->surname 
+							);
 
-						$notification_model->send_notifications(
-							__('Ticket state changed') . ' [' . $ticket->id . ']', 
-							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
-							Phone_notifications::T_TICKET, 
-							$data, 
-							$tokens);
-					}	
+							$notification_model->send_notifications(
+								__('Ticket state changed') . ' [' . $ticket->id . ']', 
+								$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+								Phone_notifications::T_TICKET, 
+								$data, 
+								$tokens);
+						}	
 
-					$watcher = new Watcher_Model();
+						$watcher = new Watcher_Model();
 
-					// Send info about ticket editing
-					$message_model = new Message_Model();
-					$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
+						// Send info about ticket editing
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
 
-					$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
-							. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
+						$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+								. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
 
-					$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $assigned_users, $assigned_users);
-					$message_data['address'] = $ap;
+						$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $assigned_users, $assigned_users);
+						$message_data['address'] = $ap;
 
-					$email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
-					$watcher->send_messages_by_object(
-						Watcher_Model::TICKET, 
-						$ticket->id, 
-						$email_subject,
-						$message, 
-						$message_data, 
-						Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
+						$email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
+						$watcher->send_messages_by_object(
+							Watcher_Model::TICKET, 
+							$ticket->id, 
+							$email_subject,
+							$message, 
+							$message_data, 
+							Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
+					}
+
+					$ticket->transaction_commit();
+
+					status::success('Ticket was successfully edited.');
+					$this->redirect(Path::instance()->previous());
 				}
-
-				$ticket->transaction_commit();
-
-				status::success('Ticket was successfully edited.');
+				catch (Exception $ex)
+				{
+					$ticket->transaction_rollback();
+					status::error('Error during editing the ticket.', $ex);
+				}
 			}
-			catch (Exception $ex)
-			{
-				$ticket->transaction_rollback();
-				status::error('Error during editing the ticket.', $ex);
-			}
-
-			$this->redirect(Path::instance()->previous());
 		}
 
 		$view = new View('main');
@@ -1889,7 +1941,7 @@ class Ticket_system_Controller extends Controller
 		$this->form->dropdown('type')
 				->label('Ticket type')
 				->options($types)
-				->selected($default_type);
+				->selected($default_type);	
 
 		$this->form->textarea('comment')
 				->label('Comment');
@@ -2002,12 +2054,28 @@ class Ticket_system_Controller extends Controller
 		$hours = $minutes ? date('H') : date('H', strtotime('+1 hour'));
 		$minutes = $minutes ? '30' : '00';
 
-		$this->form->datetime('planned_date')
-				->label('Planned for')
+		$this->form->date('planned_date_start')
+				->label('Planned from')
 				->years(date('Y'))
 				->months(date('m'))
 				->days(date('d'))
-				->value(date('Y-m-d ' . $hours . ':' . $minutes))
+				->value(date('Y-m-d'))
+				->disable_button('Not planned');
+
+		$this->form->date('planned_date_end')
+				->label('Planned to')
+				->years(date('Y'))
+				->months(date('m'))
+				->days(date('d'))
+				->value(date('Y-m-d', strtotime('+10 days')))
+				->disable_button('Not planned');
+
+		$this->form->datetime('agreed_date')
+				->label('Agreed on')
+				->years(date('Y'))
+				->months(date('m'))
+				->days(date('d'))
+				->value(date('Y-m-d ' . $hours . ':' . $minutes, strtotime('+1 days')))
 				->disable_button('Not planned');
 
 		$this->form->datetime('done_date')
@@ -2021,18 +2089,6 @@ class Ticket_system_Controller extends Controller
 		$this->form->time('duration')
 				->value('02:00')
 				->label(__('Duration of work') . ' [h]');
-
-		//Default upper limit +14 days from now
-		$default_upper_limit = strtotime(date('Y/m/d'));
-		$default_upper_limit = strtotime('+14 days', $default_upper_limit);
-		$default_upper_limit = date('Y-m-d', $default_upper_limit);
-
-		$this->form->date('upper_limit_date')
-				->label('Finish by')
-				->years(date("Y"))
-				->months(date("m"))
-				->days(date("d"))
-				->value($default_upper_limit);
 
 		$this->form->dropdown('priority')
 				->label('Priority')
@@ -2060,13 +2116,49 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 
 			// Get planned datetime
-			$planned_date = date("Y-m-d H:i", $form_data['planned_date']);
+			$planned_date_start = date("Y-m-d", $form_data['planned_date_start']);
+			$planned_date_end = date("Y-m-d", $form_data['planned_date_end']);
 
-			// Get upper limit date
-			$upper_limit_date = date('Y-m-d', $form_data['upper_limit_date']);
+			// Agreed date
+			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);
 
 			// Get datetime of done work
 			$done_date = date('Y-m-d H:i', $form_data['done_date']);
+
+			// Check data validity
+			$errors = [];
+			// Save dates by state
+			if ($state == Ticket_Model::STATE_PLANNED)
+			{
+				if(!$form_data['planned_date_start'])
+				{
+					$errors['planned_date_start'] = 'Invalid date';
+				}
+				if(!$form_data['planned_date_end'])
+				{
+					$errors['planned_date_end'] = 'Invalid date';
+				}
+				if($form_data['planned_date_start'] > $form_data['planned_date_end'])
+				{
+					$errors['planned_date_start'] = 'Planned from must be lower or equal then Planned to date';
+				}
+			}
+			else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+			{
+				if(!$form_data['agreed_date'])
+				{
+					$errors['agreed_date'] = 'Invalid date';
+				}
+			}
+			else if ($state == Ticket_Model::STATE_DONE || 
+					$state == Ticket_Model::STATE_FOR_INVOICING ||
+					$state == Ticket_Model::STATE_MAKE_CONTRACT)
+			{
+				if(!$form_data['done_date'])
+				{
+					$errors['done_date'] = 'Invalid date';
+				}
+			}
 
 			// validate address
 			if ($address_point_server_active &&
@@ -2083,279 +2175,283 @@ class Ticket_system_Controller extends Controller
 			{
 				$this->form->street->add_error('required', __('Invalid address point.'));
 			}
-
-			// street
-			if ($address_point_server_active)
+			else if(count($errors))
 			{
-				$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
-
-				$number = $match[0];
+				foreach($errors as $attr => $text)
+				{
+					$this->form->$attr->add_error('required', __($text));
+				}
 			}
-
-			// Make new ticket
-			$ticket = new Ticket_Model();
-
-			try
+			else
 			{
-				$ticket->transaction_start();
-
-				$address_point_model = new Address_point_Model();
-
+				// street
 				if ($address_point_server_active)
 				{
-					$t = new Town_Model();
-					$s = new Street_Model();
-					$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
-					$s_id = $s->get_street($street, $t_id)->id;
+					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
-					$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
-				}
-				else
-				{
-					$address_point = $address_point_model->get_address_point(
-							$form_data['country_id'], $form_data['town_id'],
-							$form_data['street_id'], $form_data['street_number']
-					);
+					$number = $match[0];
 				}
 
-				// add address point if there is no such
-				if (!$address_point->id)
-				{
-					$address_point->save_throwable();
-				}
+				// Make new ticket
+				$ticket = new Ticket_Model();
 
-				// Save dates by state
-				if ($state == Ticket_Model::STATE_NEW)
+				try
 				{
-					$ticket->planned_date = NULL;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
-				{
-					$ticket->planned_date = $planned_date;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
-				{
-					$ticket->done_date = NULL;
-					$ticket->planned_date = $planned_date;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_DONE)
-				{
-					$ticket->done_date = $done_date;
-					$ticket->upper_limit_date = $done_date;
-					$ticket->planned_date = $done_date;
-				}
-				else if ($state == Ticket_Model::STATE_FOR_INVOICING)
-				{
-					$ticket->done_date = $done_date;
-					$ticket->upper_limit_date = $done_date;
-					$ticket->planned_date = $done_date;
-				}
-				else
-				{
-					throw new Exception("Wrong ticket state.");
-				}
+					$ticket->transaction_start();
 
-				$ticket->user_id = $this->session->get('user_id');
-				$ticket->address_point_id = $address_point->id;
-				$ticket->comment = $form_data['comment'];
-				$ticket->type = $form_data['type'];
-				$ticket->member_id = $form_data['member_id'] == 0 ? NULL : $form_data['member_id'];
-				$ticket->state = $form_data['state'];
-				$ticket->priority = $form_data['priority'];
-				$ticket->duration = $form_data['duration'];
-				$ticket->name = $form_data['name'];
-				$ticket->phone = $form_data['phone'];
-				$ticket->email = $form_data['email'];
+					$address_point_model = new Address_point_Model();
 
-				$ticket->save_throwable();
-				
-				if($form_data['add_attachment'])
-				{	
-					$directory = '';
-					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+					if ($address_point_server_active)
 					{
-						$directory = 'tickets_attachments/' . $ticket->id . '/';
+						$t = new Town_Model();
+						$s = new Street_Model();
+						$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
+						$s_id = $s->get_street($street, $t_id)->id;
+
+						$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
 					}
 					else
 					{
-						status::error('Permission denied');
-						$this->redirect('ticket_system/show/' . $ticket->id);
+						$address_point = $address_point_model->get_address_point(
+								$form_data['country_id'], $form_data['town_id'],
+								$form_data['street_id'], $form_data['street_number']
+						);
 					}
 
-					$file = new File_Model();
-					$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
-					$file_name = text::cs_utf2ascii($form_data['attachment_name']);
-
-					$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
-					$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
-
-					if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+					// add address point if there is no such
+					if (!$address_point->id)
 					{
-						throw new Exception('Error with saving file.');
+						$address_point->save_throwable();
 					}
 
-					$file->name = $file_name . $suffix;
-					$file->comment = $form_data['attachment_comment'];
-					$file->mime = $_FILES['file']['type'];
-					$file->path = $directory . $file_name . $suffix;
-					$file->size = $_FILES['file']['size'];
-					$file->hash = sha1_file($new_file_path, true);
-					$file->created = date("Y-m-d H:i:s");
-					$file->creator_id = $_SESSION['user_id'];
-					$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
-					$file->save_throwable();
+					// Save dates by state
+					if ($state == Ticket_Model::STATE_NEW)
+					{
+						$ticket->planned_date_start = NULL;
+						$ticket->planned_date_end = NULL;
+						$ticket->agreed_date = NULL;
+						$ticket->done_date = NULL;
+					}
+					else if ($state == Ticket_Model::STATE_PLANNED)
+					{
+						$ticket->planned_date_start = $planned_date_start;
+						$ticket->planned_date_end = $planned_date_end;
+						$ticket->done_date = NULL;
+					}
+					else if ($state == Ticket_Model::STATE_AGREED || 
+							$state == Ticket_Model::STATE_IN_PROGRESS)
+					{
+						$ticket->agreed_date = $agreed_date;
+						$ticket->done_date = NULL;
+					}
+					else if ($state == Ticket_Model::STATE_DONE || 
+							$state == Ticket_Model::STATE_FOR_INVOICING || 
+							$state == Ticket_Model::STATE_MAKE_CONTRACT)
+					{
+						$ticket->done_date = $done_date;
+					}
+					else
+					{
+						throw new Exception("Wrong ticket state.");
+					}
 
-					$ticket->add($file);
+					$ticket->user_id = $this->session->get('user_id');
+					$ticket->address_point_id = $address_point->id;
+					$ticket->comment = $form_data['comment'];
+					$ticket->type = $form_data['type'];
+					$ticket->member_id = $form_data['member_id'] == 0 ? NULL : $form_data['member_id'];
+					$ticket->state = $form_data['state'];
+					$ticket->priority = $form_data['priority'];
+					$ticket->duration = $form_data['duration'];
+					$ticket->name = $form_data['name'];
+					$ticket->phone = $form_data['phone'];
+					$ticket->email = $form_data['email'];
+
+					$ticket->save_throwable();
+					
+					if($form_data['add_attachment'])
+					{	
+						$directory = '';
+						if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+						{
+							$directory = 'tickets_attachments/' . $ticket->id . '/';
+						}
+						else
+						{
+							status::error('Permission denied');
+							$this->redirect('ticket_system/show/' . $ticket->id);
+						}
+
+						$file = new File_Model();
+						$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+						$file_name = text::cs_utf2ascii($form_data['attachment_name']);
+
+						$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
+						$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+						if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+						{
+							throw new Exception('Error with saving file.');
+						}
+
+						$file->name = $file_name . $suffix;
+						$file->comment = $form_data['attachment_comment'];
+						$file->mime = $_FILES['file']['type'];
+						$file->path = $directory . $file_name . $suffix;
+						$file->size = $_FILES['file']['size'];
+						$file->hash = sha1_file($new_file_path, true);
+						$file->created = date("Y-m-d H:i:s");
+						$file->creator_id = $_SESSION['user_id'];
+						$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+						$file->save_throwable();
+
+						$ticket->add($file);
+
+						$ticket->save_throwable();
+
+						$ticket->transaction_commit();
+						status::success('Attachment successfully added to ticket');
+					}
+
+					// Save assigned technicians
+					$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
+					$techs_text = '';
+
+					foreach ($techs as $user_id)
+					{
+						$user = new User_Model($user_id);
+						$ticket->add($user);
+
+						$techs_text .= $user->name . ' ' . $user->surname . ', ';
+					}
+
+					$techs_text = rtrim(trim($techs_text), ',');
 
 					$ticket->save_throwable();
 
-					$ticket->transaction_commit();
-					status::success('Attachment successfully added to ticket');
-				}
-
-				// Save assigned technicians
-				$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
-				$techs_text = '';
-
-				foreach ($techs as $user_id)
-				{
-					$user = new User_Model($user_id);
-					$ticket->add($user);
-
-					$techs_text .= $user->name . ' ' . $user->surname . ', ';
-				}
-
-				$techs_text = rtrim(trim($techs_text), ',');
-
-				$ticket->save_throwable();
-
-				// Send notif to watchers?
-				if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
-				{
-					$aro_group_id = Settings::get('ticket_watching_aro_group_id');
-
-					$watcher = new Watcher_Model();
-					$message_model = new Message_Model();
-
-					// Set new watching rule
-					$watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
-
-					$message_data = array
-					(
-						'user'	=> $ticket->user->name . ' ' . $ticket->user->surname,
-						'name'	=> $ticket->name,
-						'address' => $ticket->address_point,
-						'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
-						'type'	=> $ticket->get_ticket_type($ticket->type),
-						'comment'	=> $ticket->comment,
-						'priority'	=> $ticket->get_ticket_priority($ticket->priority),
-						'state'	=> $ticket->get_ticket_state($ticket->state),
-						'planned_to' => $ticket->planned_date ? date('H:i - d.m.Y', strtotime($ticket->planned_date)) : __('Not planned'),
-						'do_until' => date('d.m.Y', strtotime($ticket->upper_limit_date)),
-						'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-						'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
-						'techs'	=> $techs_text
-					);
-
-					// Send info about new ticket if required
-					if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
+					// Send notif to watchers?
+					if(Settings::get('ticket_watching_enabled') || Settings::get('ticket_notification_technicians'))
 					{
-						$message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
-						$email_new_subject = __('New ticket added just now');
+						$aro_group_id = Settings::get('ticket_watching_aro_group_id');
 
-						// Send notification about new ticket added
-						$watcher->send_messages_by_object(
-							Watcher_Model::TICKET, 
-							$ticket->id, 
-							$email_new_subject,
-							$message_new, 
-							$message_data, 
-							True);
+						$watcher = new Watcher_Model();
+						$message_model = new Message_Model();
+
+						// Set new watching rule
+						$watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
+
+						$message_data = array
+						(
+							'user'	=> $ticket->user->name . ' ' . $ticket->user->surname,
+							'name'	=> $ticket->name,
+							'address' => $ticket->address_point,
+							'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
+							'type'	=> $ticket->get_ticket_type($ticket->type),
+							'comment'	=> $ticket->comment,
+							'priority'	=> $ticket->get_ticket_priority($ticket->priority),
+							'state'	=> $ticket->get_ticket_state($ticket->state),
+							'planned_date_start' => $ticket->planned_date_start ? date('H:i - d.m.Y', strtotime($ticket->planned_date_start)) : __('Not planned'),
+							'planned_date_end' => $ticket->planned_date_end ? date('H:i - d.m.Y', strtotime($ticket->planned_date_end)) : __('Not planned'),
+							'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
+							'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+							'techs'	=> $techs_text
+						);
+
+						// Send info about new ticket if required
+						if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
+						{
+							$message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
+							$email_new_subject = __('New ticket added just now');
+
+							// Send notification about new ticket added
+							$watcher->send_messages_by_object(
+								Watcher_Model::TICKET, 
+								$ticket->id, 
+								$email_new_subject,
+								$message_new, 
+								$message_data, 
+								True);
+						}
+
+						// Send email notification to technicians
+						if(count($techs) && Settings::get('ticket_notification_technicians'))
+						{
+							$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
+							$email_tech_subject = __('New ticket assigned to you');
+							$message_text = $message_tech->email_text;
+
+							// Proccess message text
+							foreach($message_data as $key => $value)
+							{
+								$message_text = str_replace("{{{$key}}}", $value, $message_text);
+							}
+
+							// Set watching to technicians?
+							if(Settings::get('ticket_technicians_autowatch'))
+							{
+								$watcher->add_watchers_to_object($techs, Watcher_Model::TICKET, $ticket->id);
+
+								$message_suffix = __('You will be automatically informed on future ticket changes.');
+								$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, __('here')));
+
+								$message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
+							}
+							
+							foreach($techs as $user_id)
+							{
+								Mail_message_Model::create(
+									User_Model::ASSOCIATION, $user_id,
+									htmlspecialchars($email_tech_subject),
+									$message_text
+								);
+							}
+
+						}	
 					}
 
-					// Send email notification to technicians
-					if(count($techs) && Settings::get('ticket_notification_technicians'))
+					// Send phone notifications
+					if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
 					{
-						$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
-						$email_tech_subject = __('New ticket assigned to you');
-						$message_text = $message_tech->email_text;
+						$curr_user = new User_Model($this->session->get('user_id'));
+						$api_account_token_model = new Api_account_device_Model();
+						$notification_model = new Phone_notifications();
 
-						// Proccess message text
-						foreach($message_data as $key => $value)
-						{
-							$message_text = str_replace("{{{$key}}}", $value, $message_text);
-						}
+						// Get tokens
+						$techs_tokens = $api_account_token_model->get_users_tokens(array_diff($techs, [$curr_user->id]), $api_account_token_model::T_TICKET_OWN);
+						// Delete techs from user list
+						$other_users = array_diff(array_flip($users), $techs, [$curr_user->id]);
+						$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
 
-						// Set watching to technicians?
-						if(Settings::get('ticket_technicians_autowatch'))
-						{
-							$watcher->add_watchers_to_object($techs, Watcher_Model::TICKET, $ticket->id);
+						// Define notification body data
+						$data = array
+						(
+							'id' => $ticket->id,
+							'author' => $curr_user->name . ' ' . $curr_user->surname 
+						);
 
-							$message_suffix = __('You will be automatically informed on future ticket changes.');
-							$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, __('here')));
+						$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
 
-							$message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
-						}
-						
-						foreach($techs as $user_id)
-						{
-							Mail_message_Model::create(
-								User_Model::ASSOCIATION, $user_id,
-								htmlspecialchars($email_tech_subject),
-								$message_text
-							);
-						}
+						$notification_model->send_notifications(__('New ticket assigned') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $techs_tokens);
+						$notification_model->send_notifications(__('New ticket added') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+					}
+					
+					$ticket->transaction_commit();
 
-					}	
+					status::success('New ticket was successfully added.');
+					$this->redirect('show_all');
 				}
-
-				// Send phone notifications
-				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+				catch (Exception $ex)
 				{
-					$curr_user = new User_Model($this->session->get('user_id'));
-					$api_account_token_model = new Api_account_device_Model();
-					$notification_model = new Phone_notifications();
-
-					// Get tokens
-					$techs_tokens = $api_account_token_model->get_users_tokens(array_diff($techs, [$curr_user->id]), $api_account_token_model::T_TICKET_OWN);
-					// Delete techs from user list
-					$other_users = array_diff(array_flip($users), $techs, [$curr_user->id]);
-					$all_tokens = $api_account_token_model->get_users_tokens($other_users, $api_account_token_model::T_TICKET_NEW);
-
-					// Define notification body data
-					$data = array
-					(
-						'id' => $ticket->id,
-						'author' => $curr_user->name . ' ' . $curr_user->surname 
-					);
-
-					$body =  $ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type);
-
-					$notification_model->send_notifications(__('New ticket assigned') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $techs_tokens);
-					$notification_model->send_notifications(__('New ticket added') . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+					$ticket->transaction_rollback();
+					status::error('Error during adding new ticket.', $ex);
 				}
-				
-				$ticket->transaction_commit();
-
-				status::success('New ticket was successfully added.');
-				$this->redirect('show_all');
-			}
-			catch (Exception $ex)
-			{
-				$ticket->transaction_rollback();
-				status::error('Error during adding new ticket.', $ex);
 			}
 		}
 
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('ticket_system/show_all', 'Tickets',
-						$this->acl_check_view('Ticket_system_controller', 'show_all'))
+						$this->acl_check_view(get_class($this), 'ticket'))
 				->text('Add new ticket');
 
 		$view = new View('main');
@@ -2566,26 +2662,23 @@ class Ticket_system_Controller extends Controller
 				->selected($ticket->state);
 
 		// Load planned date
-		$planned_date = self::check_datetime($ticket->planned_date);
+		$planned_date_start = self::check_datetime($ticket->planned_date_start);
+		$planned_date_end = self::check_datetime($ticket->planned_date_end, '+10 days');
 
 		// Load done date
 		$done_date = self::check_datetime($ticket->done_date);
 
-		// Load upper limit date
-		$upper_limit = strtotime($ticket->upper_limit_date);
+		$form->date('planned_date_start')
+				->label('Planned from')				
+				->value($planned_date_start);
 
-		if ($upper_limit < strtotime(date('Y/m/d')) || $ticket->upper_limit_date == '' || $ticket->upper_limit_date == NULL)
-		{
-			//Default upper limit +14 days from now
-			$default_upper_limit = strtotime(date('Y/m/d'));
-			$default_upper_limit = strtotime('+14 days', $default_upper_limit);
+		$form->date('planned_date_end')
+				->label('Planned to')				
+				->value($planned_date_end);
 
-			$upper_limit = $default_upper_limit;
-		}
-
-		$form->datetime('planned_date')
-				->label('Planned for')
-				->value($planned_date);
+		$form->datetime('agreed_date')
+				->label('Agreed on')
+				->value($ticket->agreed_date ? $ticket->agreed_date : strtotime('now'));
 
 		$form->datetime('done_date')
 				->label('Date of completion')
@@ -2594,13 +2687,6 @@ class Ticket_system_Controller extends Controller
 		$form->time('duration')
 				->value($ticket->duration)
 				->label(__('Duration of work') . ' [h]');
-
-		$form->date('upper_limit_date')
-				->label('Finish by')
-				->years(date("Y"))
-				->months(date("m"))
-				->days(date("d"))
-				->value($upper_limit);
 
 		$form->dropdown('priority')
 				->label('Priority')
@@ -2629,13 +2715,49 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 			
 			// Get planned datetime
-			$planned_date = date("Y-m-d H:i:s", $form_data['planned_date']);
+			$planned_date_start = date("Y-m-d", $form_data['planned_date_start']);
+			$planned_date_end = date("Y-m-d", $form_data['planned_date_end']);
 
-			// Get upper limit date
-			$upper_limit_date = date("Y-m-d", $form_data['upper_limit_date']);
+			// Agreed date
+			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);
 
 			// Get datetime of done work
 			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
+
+			// Check data validity
+			$errors = [];
+			// Save dates by state
+			if ($state == Ticket_Model::STATE_PLANNED)
+			{
+				if(!$form_data['planned_date_start'])
+				{
+					$errors['planned_date_start'] = 'Invalid date';
+				}
+				if(!$form_data['planned_date_end'])
+				{
+					$errors['planned_date_end'] = 'Invalid date';
+				}
+				if($form_data['planned_date_start'] > $form_data['planned_date_end'])
+				{
+					$errors['planned_date_start'] = 'Planned from must be lower or equal then Planned to date';
+				}
+			}
+			else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+			{
+				if(!$form_data['agreed_date'])
+				{
+					$errors['agreed_date'] = 'Invalid date';
+				}
+			}
+			else if ($state == Ticket_Model::STATE_DONE || 
+					$state == Ticket_Model::STATE_FOR_INVOICING ||
+					$state == Ticket_Model::STATE_MAKE_CONTRACT)
+			{
+				if(!$form_data['done_date'])
+				{
+					$errors['done_date'] = 'Invalid date';
+				}
+			}
 			
 			// validate address
 			if ($address_point_server_active &&
@@ -2650,7 +2772,7 @@ class Ticket_system_Controller extends Controller
 					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
 					))
 			{
-				$form->street->add_error('required', __('Invalid address point.'));
+				$errors['street'] = 'Invalid address point.';
 			}
 
 			// street
@@ -2661,277 +2783,292 @@ class Ticket_system_Controller extends Controller
 				$number = $match[0];
 			}
 
-			try
+			if(count($errors))
 			{
-				$user_model->transaction_start();
-
-				$old_ticket = clone $ticket;
-
-				$old_adp = new Address_point_Model($ticket->address_point_id);
-
-				$address_point_model = new Address_point_Model();
-
-				if ($address_point_server_active)
+				foreach($errors as $attr => $text)
 				{
-					$t = new Town_Model();
-					$s = new Street_Model();
-					$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
-					$s_id = $s->get_street($street, $t_id)->id;
-
-					$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
+					$form->$attr->add_error('required', __($text));
 				}
-				else
+			}
+			else
+			{
+				try
 				{
-					$address_point = $address_point_model->get_address_point(
-							$form_data['country_id'], $form_data['town_id'],
-							$form_data['street_id'], $form_data['street_number']
-					);
-				}
+					$user_model->transaction_start();
 
-				// add address point if there is no such
-				if (!$address_point->id)
-				{
-					$address_point->save_throwable();
-				}
-				
-				// Save dates by state
-				if ($state == Ticket_Model::STATE_NEW)
-				{
-					$ticket->planned_date = NULL;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
-				{
-					$ticket->planned_date = $planned_date;
-					$ticket->done_date = NULL;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_IN_PROGRESS)
-				{
-					$ticket->done_date = NULL;
-					$ticket->planned_date = $planned_date;
-					$ticket->upper_limit_date = $upper_limit_date;
-				}
-				else if ($state == Ticket_Model::STATE_DONE)
-				{
-					$ticket->done_date = $done_date;
-					$ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
-				}
-				else if ($state == Ticket_Model::STATE_FOR_INVOICING)
-				{
-					$ticket->done_date = $done_date;
-					$ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
-				}
-				else
-				{
-					throw new Exception("Wrong ticket state.");
-				}
+					$old_ticket = clone $ticket;
 
-				$ticket->address_point_id = $address_point->id;
-				$ticket->comment = $form_data['comment'];
-				$ticket->type = $form_data['type'];
-				$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
-				$ticket->name = $form_data['name'];
-				$ticket->state = $form_data['state'];
-				$ticket->priority = $form_data['priority'];
-				$ticket->duration = $form_data['duration'];
-				$ticket->phone = $form_data['phone'];
-				$ticket->email = $form_data['email'];
+					$old_adp = new Address_point_Model($ticket->address_point_id);
 
-				// Get changes and save
-				$ticket_changes = $ticket->get_ticket_changes();
-				
-				if(count($ticket_changes))
-				{
-					$ticket_changes_model = new Tickets_change_Model();
-					$ticket_changes_model->ticket_id = $ticket->id;
-					$ticket_changes_model->user_id = $this->session->get('user_id');
+					$address_point_model = new Address_point_Model();
 
-					$ticket_changes_model->save_throwable();
-
-					// Save changes detail
-					foreach($ticket_changes as $attr => $values)
+					if ($address_point_server_active)
 					{
-						$ticket_change_detail = new Tickets_changes_detail_Model();
+						$t = new Town_Model();
+						$s = new Street_Model();
+						$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
+						$s_id = $s->get_street($street, $t_id)->id;
 
-						$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
-						$ticket_change_detail->attribute = $attr;
-						$ticket_change_detail->old_value = $values['old'];
-						$ticket_change_detail->new_value = $values['new'];
-
-						$ticket_change_detail->save_throwable();
-					}
-				}
-
-				$ticket->save_throwable();
-
-				
-				if($form_data['add_attachment'])
-				{	
-					$directory = '';
-					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
-					{
-						$directory = 'tickets_attachments/' . $ticket->id . '/';
+						$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
 					}
 					else
 					{
-						status::error('Permission denied');
-						$this->redirect('ticket_system/show/' . $ticket_id);
+						$address_point = $address_point_model->get_address_point(
+								$form_data['country_id'], $form_data['town_id'],
+								$form_data['street_id'], $form_data['street_number']
+						);
 					}
 
-					$file = new File_Model();
-					$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
-					$file_name = text::cs_utf2ascii($form_data['attachment_name']);
+					// add address point if there is no such
+					if (!$address_point->id)
+					{
+						$address_point->save_throwable();
+					}
 					
-					$iterator = 1;
-					$file_append = '';
-					do
+					// Save dates by state
+					if ($state == Ticket_Model::STATE_NEW)
 					{
-						$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+						$ticket->planned_date_start = NULL;
+						$ticket->planned_date_end = NULL;
+						$ticket->agreed_date = NULL;
+						$ticket->done_date = NULL;
+					}
+					else if ($state == Ticket_Model::STATE_PLANNED)
+					{
+						$ticket->planned_date_start = $planned_date_start;
+						$ticket->planned_date_end = $planned_date_end;
+						$ticket->done_date = NULL;
+						$ticket->agreed_date = NULL;
+					}
+					else if($state == Ticket_Model::STATE_IN_PROGRESS)
+					{
+						$ticket->done_date = NULL;
+						$ticket->agreed_date = $ticket->state == Ticket_Model::STATE_AGREED ? $ticket->agreed_date : NULL;
+					}
+					else if ($state == Ticket_Model::STATE_AGREED)
+					{
+						$ticket->agreed_date = $agreed_date;
+						$ticket->done_date = NULL;
+					}
+					else if ($state == Ticket_Model::STATE_DONE || 
+							$state == Ticket_Model::STATE_FOR_INVOICING || 
+							$state == Ticket_Model::STATE_MAKE_CONTRACT)
+					{
+						$ticket->done_date = $done_date;
+					}
+					else
+					{
+						throw new Exception("Wrong ticket state.");
+					}
 
-						if($exists)
+					$ticket->address_point_id = $address_point->id;
+					$ticket->comment = $form_data['comment'];
+					$ticket->type = $form_data['type'];
+					$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
+					$ticket->name = $form_data['name'];
+					$ticket->state = $form_data['state'];
+					$ticket->priority = $form_data['priority'];
+					$ticket->duration = $form_data['duration'];
+					$ticket->phone = $form_data['phone'];
+					$ticket->email = $form_data['email'];
+
+					// Get changes and save
+					$ticket_changes = $ticket->get_ticket_changes();
+					
+					if(count($ticket_changes))
+					{
+						$ticket_changes_model = new Tickets_change_Model();
+						$ticket_changes_model->ticket_id = $ticket->id;
+						$ticket_changes_model->user_id = $this->session->get('user_id');
+
+						$ticket_changes_model->save_throwable();
+
+						// Save changes detail
+						foreach($ticket_changes as $attr => $values)
 						{
-							$file_append = '('. $iterator . ')';
+							$ticket_change_detail = new Tickets_changes_detail_Model();
+
+							$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+							$ticket_change_detail->attribute = $attr;
+							$ticket_change_detail->old_value = $values['old'];
+							$ticket_change_detail->new_value = $values['new'];
+
+							$ticket_change_detail->save_throwable();
 						}
-
-						$iterator++;
 					}
-					while ($exists);
-
-					$file_name = $file_name . $file_append;
-
-					$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
-					$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
-
-					if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
-					{
-						throw new Exception('Error with saving file.');
-					}
-
-					$file->name = $file_name . $suffix;
-					$file->comment = $form_data['attachment_comment'];
-					$file->mime = $_FILES['file']['type'];
-					$file->path = $directory . $file_name . $suffix;
-					$file->size = $_FILES['file']['size'];
-					$file->hash = sha1_file($new_file_path, true);
-					$file->created = date("Y-m-d H:i:s");
-					$file->creator_id = $_SESSION['user_id'];
-					$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
-					$file->save_throwable();
-
-					$ticket->add($file);
 
 					$ticket->save_throwable();
 
-					$ticket->transaction_commit();
-					status::success('Attachment successfully added to ticket');
-				}
-
-
-				$old_techs = $assigned_users;
-				// Delete old and save new assigned technicians
-				$ticket->delete_assigned_technicians();
-
-				$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
-
-				foreach ($techs as $user_id)
-				{
-					$user = new User_Model($user_id);
-					$ticket->add($user);
-				}
-
-				$ticket->save_throwable();
-
-				$watcher = new Watcher_Model();
-				
-				// Send phone notifications
-				if(module::e('mobile_app') && Settings::get('notification_phone_enabled') && (count($ticket_changes) > 0 || count(array_diff($techs, $old_techs)) > 0))
-				{
-					$curr_user = new User_Model($this->session->get('user_id'));
-					$api_account_token_model = new Api_account_device_Model();
-					$notification_model = new Phone_notifications();
-
-					// Define notification body data
-					$data = array
-					(
-						'id' => $ticket->id,
-						'author' => $curr_user->name . ' ' . $curr_user->surname 
-					);
-
-					$new_techs = array_diff($techs, $old_techs);
-
-					// Info for new assigned users
-					if(count($new_techs) > 0)
-					{
-						$tokens = $api_account_token_model->get_users_tokens($new_techs, $api_account_token_model::T_TICKET_OWN);
-
-						$notification_model->send_notifications(
-							__('Ticket assigned') . ' [' . $ticket->id . ']', 
-							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
-							Phone_notifications::T_TICKET, 
-							$data, 
-							$tokens);
-					}
-					// Info about changes
-					else if(count($ticket_changes))
-					{
-						$notif_users = array_diff(array_flip($users) + $techs, $new_techs, [Session::instance()->get('user_id')]);
-
-						// Get tokens
-						$tokens = $api_account_token_model->get_users_tokens($notif_users, [$api_account_token_model::T_TICKET_EDIT, $api_account_token_model::T_TICKET_OWN]);
-
-						$notification_model->send_notifications(
-							__('Ticket edited') . ' [' . $ticket->id . ']', 
-							$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
-							Phone_notifications::T_TICKET, 
-							$data, 
-							$tokens);
+					
+					if($form_data['add_attachment'])
+					{	
+						$directory = '';
+						if (File_Model::check_path($ticket->id, 'tickets_attachments'))
+						{
+							$directory = 'tickets_attachments/' . $ticket->id . '/';
 						}
-				}
+						else
+						{
+							status::error('Permission denied');
+							$this->redirect('ticket_system/show/' . $ticket_id);
+						}
 
-				// Send notification to the users watching current ticket
-				if(count($ticket_changes) || count(array_diff($old_techs, $techs)) || count(array_diff($techs, $old_techs)))
+						$file = new File_Model();
+						$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+						$file_name = text::cs_utf2ascii($form_data['attachment_name']);
+						
+						$iterator = 1;
+						$file_append = '';
+						do
+						{
+							$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+							if($exists)
+							{
+								$file_append = '('. $iterator . ')';
+							}
+
+							$iterator++;
+						}
+						while ($exists);
+
+						$file_name = $file_name . $file_append;
+
+						$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
+						$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+						if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+						{
+							throw new Exception('Error with saving file.');
+						}
+
+						$file->name = $file_name . $suffix;
+						$file->comment = $form_data['attachment_comment'];
+						$file->mime = $_FILES['file']['type'];
+						$file->path = $directory . $file_name . $suffix;
+						$file->size = $_FILES['file']['size'];
+						$file->hash = sha1_file($new_file_path, true);
+						$file->created = date("Y-m-d H:i:s");
+						$file->creator_id = $_SESSION['user_id'];
+						$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
+						$file->save_throwable();
+
+						$ticket->add($file);
+
+						$ticket->save_throwable();
+
+						$ticket->transaction_commit();
+						status::success('Attachment successfully added to ticket');
+					}
+
+
+					$old_techs = $assigned_users;
+					// Delete old and save new assigned technicians
+					$ticket->delete_assigned_technicians();
+
+					$techs = empty($form_data['assigned_users']) ? array() : $form_data['assigned_users'];
+
+					foreach ($techs as $user_id)
+					{
+						$user = new User_Model($user_id);
+						$ticket->add($user);
+					}
+
+					$ticket->save_throwable();
+
+					$watcher = new Watcher_Model();
+					
+					// Send phone notifications
+					if(module::e('mobile_app') && Settings::get('notification_phone_enabled') && (count($ticket_changes) > 0 || count(array_diff($techs, $old_techs)) > 0))
+					{
+						$curr_user = new User_Model($this->session->get('user_id'));
+						$api_account_token_model = new Api_account_device_Model();
+						$notification_model = new Phone_notifications();
+
+						// Define notification body data
+						$data = array
+						(
+							'id' => $ticket->id,
+							'author' => $curr_user->name . ' ' . $curr_user->surname 
+						);
+
+						$new_techs = array_diff($techs, $old_techs);
+
+						// Info for new assigned users
+						if(count($new_techs) > 0)
+						{
+							$tokens = $api_account_token_model->get_users_tokens($new_techs, $api_account_token_model::T_TICKET_OWN);
+
+							$notification_model->send_notifications(
+								__('Ticket assigned') . ' [' . $ticket->id . ']', 
+								$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+								Phone_notifications::T_TICKET, 
+								$data, 
+								$tokens);
+						}
+						// Info about changes
+						else if(count($ticket_changes))
+						{
+							$notif_users = array_diff(array_flip($users) + $techs, $new_techs, [Session::instance()->get('user_id')]);
+
+							// Get tokens
+							$tokens = $api_account_token_model->get_users_tokens($notif_users, [$api_account_token_model::T_TICKET_EDIT, $api_account_token_model::T_TICKET_OWN]);
+
+							$notification_model->send_notifications(
+								__('Ticket edited') . ' [' . $ticket->id . ']', 
+								$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+								Phone_notifications::T_TICKET, 
+								$data, 
+								$tokens);
+							}
+					}
+
+					// Send notification to the users watching current ticket
+					if(count($ticket_changes) || count(array_diff($old_techs, $techs)) || count(array_diff($techs, $old_techs)))
+					{
+						// Send info about ticket editing
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
+
+						// Get and compare address points
+						$old_ap = ($old_adp->street ? $old_adp->street->street : $old_adp->town->quarter)
+								. ' ' . $old_adp->street_number . ', ' . $old_adp->town->town;
+						$new_ap = ($address_point->street ? $address_point->street->street : $address_point->town->quarter)
+								. ' ' . $address_point->street_number . ', ' . $address_point->town->town;
+
+						$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $old_techs, $techs);
+						$message_data['address'] = self::compare_changes($old_ap, $new_ap);
+
+						$email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
+						$watcher->send_messages_by_object(
+							Watcher_Model::TICKET, 
+							$ticket->id, 
+							$email_subject,
+							$message, 
+							$message_data, 
+							Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
+					}
+
+					$user_model->transaction_commit();
+
+					status::success('Ticket was successfully edited.');
+					
+					$this->redirect('ticket_system/show/', $ticket->id);
+				}
+				catch (Exception $ex)
 				{
-					// Send info about ticket editing
-					$message_model = new Message_Model();
-					$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
-
-					// Get and compare address points
-					$old_ap = ($old_adp->street ? $old_adp->street->street : $old_adp->town->quarter)
-							. ' ' . $old_adp->street_number . ', ' . $old_adp->town->town;
-					$new_ap = ($address_point->street ? $address_point->street->street : $address_point->town->quarter)
-							. ' ' . $address_point->street_number . ', ' . $address_point->town->town;
-
-					$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $old_techs, $techs);
-					$message_data['address'] = self::compare_changes($old_ap, $new_ap);
-
-					$email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
-					$watcher->send_messages_by_object(
-						Watcher_Model::TICKET, 
-						$ticket->id, 
-						$email_subject,
-						$message, 
-						$message_data, 
-						Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
+					$user_model->transaction_rollback();
+					status::error('Error during editing the ticket.', $ex);
 				}
-
-				$user_model->transaction_commit();
-
-				status::success('Ticket was successfully edited.');
-				
-				$this->redirect('ticket_system/show/', $ticket->id);
-			}
-			catch (Exception $ex)
-			{
-				$user_model->transaction_rollback();
-				status::error('Error during editing the ticket.', $ex);
 			}
 		}
 
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('ticket_system/show_all', 'Tickets',
+						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+				->link('ticket_system/show/' . $ticket->id,
+						__('Ticket') . ': ' . $ticket->name . " ($ticket->id)",
 						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
 				->text(__('Edit ticket') . " ($ticket->id)");
 
@@ -2969,9 +3106,9 @@ class Ticket_system_Controller extends Controller
 			'comment'	=> self::compare_changes($old_ticket->comment, $new_ticket->comment),
 			'priority'	=> self::compare_changes($old_ticket->get_ticket_priority($old_ticket->priority), $new_ticket->get_ticket_priority($new_ticket->priority)),
 			'state'		=> self::compare_changes($old_ticket->get_ticket_state($old_ticket->state), $new_ticket->get_ticket_state($new_ticket->state)),
-			'planned_to'	=> self::compare_changes(strtotime($old_ticket->planned_date), strtotime($new_ticket->planned_date), True),
+			'planned_date_start'	=> self::compare_changes(strtotime($old_ticket->planned_date_start), strtotime($new_ticket->planned_date_start), True),
+			'planned_date_end'	=> self::compare_changes(strtotime($old_ticket->planned_date_end), strtotime($new_ticket->planned_date_end), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
-			'do_until'	=> self::compare_changes(strtotime($old_ticket->upper_limit_date), strtotime($new_ticket->upper_limit_date), True),
 			'techs'		=> self::compare_changes($old_techs, $new_techs),
 			'ticket_anchor'	=> html::anchor(url::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
 		);
@@ -3046,11 +3183,11 @@ class Ticket_system_Controller extends Controller
 	 * @param string $datetime
 	 * @return timestamp
 	 */
-	private static function check_datetime($datetime)
+	private static function check_datetime($datetime, $default_add = 'now')
 	{
 		if ($datetime == '' || $datetime == NULL)
 		{
-			return strtotime('now');
+			return strtotime($default_add);
 		}
 		else
 		{

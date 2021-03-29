@@ -115,6 +115,7 @@ class Phone_notifications
             'registration_ids'  => $tokens,
             'notification'      => array
             (
+                "click_action" => "FLUTTER_NOTIFICATION_CLICK",
                 'title' => $title,
                 'body'  => $body
             ),

@@ -32,9 +32,10 @@ defined('SYSPATH') or die('No direct script access.');
  * @property float $duration
  * @property integer $state
  * @property integer $priority
- * @property datetime $planned_date
+ * @property datetime $planned_date_start
+ * @property datetime $planned_date_end
+ * @property datetime $agreed_date
  * @property datetime $done_date
- * @property datetime $upper_limit_date
  * @property datetime $create_date
  * @property Address_point_Model $address_point
  * @property Member_Model $member
@@ -60,7 +61,9 @@ class Ticket_Model extends ORM
 
 	/** Ticket state: FOR INVOICING */
 	const STATE_FOR_INVOICING = 5;
- 
+
+	/** Ticket state: MAKE A CONCTRACT */
+	const STATE_MAKE_CONTRACT = 7;
 	
 	/** Ticket priority low */
 	const PRIORITY_LOW = 1;
@@ -80,7 +83,8 @@ class Ticket_Model extends ORM
 		self::STATE_AGREED => 'Agreed',
 		self::STATE_IN_PROGRESS => 'In progress',
 		self::STATE_DONE => 'Done',
-		self::STATE_FOR_INVOICING => 'For invoicing'
+		self::STATE_FOR_INVOICING => 'For invoicing',
+		self::STATE_MAKE_CONTRACT => 'Make contract'
 	);
 	
 	private static $enum_priorities = array
@@ -103,8 +107,10 @@ class Ticket_Model extends ORM
 		'duration'			=> 'Duration',
 		'state'				=> 'State',
 		'priority'			=> 'Priority',
-		'planned_date'		=> 'Planned',
+		'planned_date_start'		=> 'Planned from',
+		'planned_date_end'	=> 'Planned to',
 		'done_date'			=> 'Date of completion',
+		'agreed_date'		=> 'Agreed on',
 		'upper_limit_date'	=> 'Finish by',
 		'create_date'		=> 'Created'
 	);
@@ -208,6 +214,10 @@ class Ticket_Model extends ORM
 		$stateVal = ' t.state = ' . $state;
 		$techsVal = "1";
 		$typesVal = '1';
+		$params = [];
+
+		$from = date('Y-m-d H:i:s', $from);
+		$to = date('Y-m-d H:i:s', $to);
 
 		if($techs || trim($techs) != '')
 		{
@@ -219,22 +229,70 @@ class Ticket_Model extends ORM
 			$typesVal = " t.type IN ($types) ";
 		}
 
-		if(!$state)
+		if($state === self::STATE_PLANNED)
 		{
-			// Get with all states if not specified
-			$stateVal = 'state != 0';
+			$stateVal .= " AND ((? BETWEEN t.planned_date_start AND t.planned_date_end) OR (? BETWEEN t.planned_date_start AND t.planned_date_end))";
+		}
+		else if($state === self::STATE_AGREED)
+		{
+			$stateVal .= " AND (t.agreed_date BETWEEN ? AND ?)";
+		}
+		else
+		{
+			if(!$state)
+				$stateVal = 'state != 0';
+
+			$stateVal .= " AND ((t.agreed_date BETWEEN ? AND ?) OR (t.done_date BETWEEN ? AND ?) OR (? BETWEEN t.planned_date_start AND t.planned_date_end) OR (? BETWEEN t.planned_date_start AND t.planned_date_end))";
+			$params[] = $from;
+			$params[] = $to;
+			$params[] = $from;
+			$params[] = $to;
 		}
 
-		$from = date('Y-m-d H:i:s', $from);
-		$to = date('Y-m-d H:i:s', $to);
+		$params[] = $from;
+		$params[] = $to;
 
 		return $this->db->query("
 			SELECT DISTINCT t.*
 			FROM tickets t
 			LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
-			WHERE $stateVal AND $techsVal AND $typesVal AND t.planned_date BETWEEN ? AND ?
-			ORDER BY planned_date ASC
-		", array($from, $to));
+			WHERE $stateVal AND $techsVal AND $typesVal
+			ORDER BY agreed_date ASC, planned_date_start ASC
+		", $params);
+	}
+
+	/**
+	 * Checks planned dates interval
+	 * 
+	 * @param string $from
+	 * @param string $to
+	 * 
+	 * @author Jakub Juracka
+	 * 
+	 * @return object [$from, $to]
+	 */
+	public static function check_planned_dates_interval($from, $to)
+	{
+		// Cannot be planned more then one year ago
+		$today = strtotime('now');
+		$from = strtotime($from);
+		$to = strtotime($to);
+
+		if($from <= strtotime('- 1 year', $today))
+		{
+			$from = $today;
+		}
+
+		if($to < $from)
+		{
+			$to = strtotime('+ 10 days', $from);
+		}
+
+		return (object)array
+		(
+			'from'  => date('Y-m-d', $from),
+			'to'	=> date('Y-m-d', $to)
+		);
 	}
 
 	
@@ -277,8 +335,8 @@ class Ticket_Model extends ORM
 		
 		return $this->db->query("
 			SELECT DISTINCT t.id, t.user_id, t.member_id, t.address_point_id, t.type, t.name, t.email, t.phone,
-				t.comment, t.duration, t.state, t.priority, t.planned_date, t.done_date, t.upper_limit_date, t.create_date, t.user,
-				t.member_name, t.filter_create_date, t.filter_planned_date, t.filter_done_date, t.address_point, gps_x, gps_y, type_name, street_number
+				t.comment, t.duration, t.state, t.priority, t.planned_date_start, t.planned_date_end, t.agreed_date, t.done_date, t.create_date, t.user,
+				t.member_name, t.filter_create_date, t.filter_planned_date_start, t.filter_planned_date_end, t.filter_agreed_date, t.filter_done_date, t.address_point, gps_x, gps_y, type_name, street_number
 			FROM
 			(
 				SELECT tab.*,
@@ -286,7 +344,8 @@ class Ticket_Model extends ORM
 				FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end, DATE(t.agreed_date) as filter_agreed_date,
+					DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
                         tu.user_id as technician_id, t.user_id as author, X(ap.gps) AS gps_x, Y(ap.gps) AS gps_y, et.value AS type_name, ap.street_number AS street_number
@@ -302,7 +361,7 @@ class Ticket_Model extends ORM
 				) as tab
 			) as t
 			$where
-			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date ASC, upper_limit_date ASC
+			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date_start ASC, planned_date_end ASC
 			$limit"
 			);
 	}
@@ -323,12 +382,13 @@ class Ticket_Model extends ORM
 
 		return $this->db->query("
 			SELECT DISTINCT t.id, t.user_id, t.member_id, t.address_point_id, t.type, t.name, t.email, t.phone,
-				t.comment, t.duration, t.state, t.priority, t.planned_date, t.done_date, t.upper_limit_date, t.create_date, t.user,
-				t.member_name, t.filter_create_date, t.filter_planned_date, t.filter_done_date, t.address_point
+				t.comment, t.duration, t.state, t.priority, t.planned_date_start, t.planned_date_end, t.agreed_date, t.done_date, t.create_date, t.user,
+				t.member_name, t.filter_create_date, t.filter_planned_date_start, t.filter_agreed_date, t.filter_planned_date_end, t.filter_done_date, t.address_point
 			FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,
+					DATE(t.agreed_date) as filter_agreed_date, DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
                         tu.user_id as technician_id
@@ -375,7 +435,7 @@ class Ticket_Model extends ORM
 			FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date, t.name as member_name,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.done_date) as filter_done_date, t.name as member_name,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 				FROM tickets t
@@ -386,7 +446,7 @@ class Ticket_Model extends ORM
 				LEFT JOIN users u ON u.id = t.user_id
 				) as t
 			$where
-			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
+			ORDER BY $order_by $order_by_direction, planned_date_start ASC, upper_limit_date ASC
 			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
 			, array($member_id));
 	}
@@ -471,7 +531,7 @@ class Ticket_Model extends ORM
 			FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date, t.name as member_name,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.done_date) as filter_done_date, t.name as member_name,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 				FROM tickets t
@@ -482,7 +542,7 @@ class Ticket_Model extends ORM
 				LEFT JOIN users u ON u.id = t.user_id
 				) as t
 			$where
-			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
+			ORDER BY $order_by $order_by_direction, planned_date_start ASC, upper_limit_date ASC
 			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
 			, array($address_point_id));
 	}	
@@ -511,7 +571,7 @@ class Ticket_Model extends ORM
 			SELECT COUNT(*) count
 				FROM
 					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+						DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.done_date) as filter_done_date,
 						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 					FROM tickets t
@@ -548,7 +608,7 @@ class Ticket_Model extends ORM
 			SELECT COUNT(*) count
 				FROM
 					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+						DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.done_date) as filter_done_date,
 						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 					FROM tickets t
@@ -588,7 +648,8 @@ class Ticket_Model extends ORM
 			SELECT COUNT(DISTINCT id) count
 			FROM
 				(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,
+					DATE(t.agreed_date) as filter_agreed_date, DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 					tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
 					tu.user_id as technician_id, t.user_id as author

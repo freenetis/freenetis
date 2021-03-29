@@ -32,12 +32,12 @@ class Tickets_Api
 
     // Ticket order types
     const ORDER_CREATE_DATE = 'create_date';
-    const ORDER_PLANNED_DATE = 'planned_date';
+    const ORDER_AGREED_DATE = 'agreed_date';
 
     static private $valid_order = array
     (
         self::ORDER_CREATE_DATE,
-        self::ORDER_PLANNED_DATE
+        self::ORDER_AGREED_DATE
     );
 
     /**
@@ -128,7 +128,7 @@ class Tickets_Api
         if($from && $from != 'null')
         {
             $date = date('Y-m-d H:i', $from);
-            $filter_sql .= " AND t.planned_date >= '$date'";
+            $filter_sql .= " AND t.agreed_date >= '$date'";
         }
         if($query && strlen($query))
         {
@@ -147,14 +147,40 @@ class Tickets_Api
         {
             $member = new Member_Model($row->member_id);
 
+            $state_text = '';
+
+            if($row->state == Ticket_Model::STATE_AGREED || 
+                ($row->state == Ticket_Model::STATE_IN_PROGRESS && $row->agreed_date))
+            {
+                $state_text = Ticket_Model::get_ticket_state($row->state) . ' (' . date('d.m.Y H:i', strtotime($row->agreed_date)) . ')';
+            }
+            else if($row->state == Ticket_Model::STATE_DONE || 
+                $row->state == Ticket_Model::STATE_FOR_INVOICING || 
+                $row->state == Ticket_Model::STATE_MAKE_CONTRACT)
+            {
+                $state_text = Ticket_Model::get_ticket_state($row->state) . ' (' . date('d.m.Y H:i', strtotime($row->done_date)) . ')';  
+            }
+            else if($row->state == Ticket_Model::STATE_PLANNED || $row->state == Ticket_Model::STATE_IN_PROGRESS)
+            {
+                $state_text = Ticket_Model::get_ticket_state($row->state) . ' (' . date('d.m.Y', strtotime($row->planned_date_start)) . ' - ' . date('d.m.Y', strtotime($row->planned_date_end)) .')';  
+            }
+            else
+            {
+                $state_text = Ticket_Model::get_ticket_state($row->state);
+            }
+
             $result[] = array
             (
                 'id' => $row->id,
+                'state_text' => $state_text,
                 'state' => $row->state,
                 'type' => $ticket_model->get_ticket_type($row->type),
+                'name' => $row->name,
                 'member' => $member->name,
                 'address' => $row->address_point,
-                'planned_to' => $row->planned_date,
+                'planned_from' => $row->planned_date_start,
+                'planned_to' => $row->planned_date_end,
+                'agreed_date'  => $row->agreed_date,
                 'create_date' => $row->create_date
             );
         }
@@ -185,6 +211,7 @@ class Tickets_Api
         $tickets = $ticketModel->get_tickets_in_interval($from, $to, NULL, $techs, $types);
 
         $result = array();
+        $result_null = array();
 
         foreach($tickets as $t)
         {
@@ -193,6 +220,34 @@ class Tickets_Api
             $h = 2;
             $m = 0;
 
+            // Dont include tickets, which are DONE but are NOT DONE in given day
+            if($ticket->state === Ticket_Model::STATE_DONE || 
+                $ticket->state === Ticket_Model::STATE_MAKE_CONTRACT ||
+                $ticket->state === Ticket_Model::STATE_FOR_INVOICING || 
+                $ticket->state === Ticket_Model::STATE_AGREED)
+            {
+                // $agreed_datetime = strtotime($ticket->agreed_date);
+                if($ticket->done_date && $ticket->state !== Ticket_Model::STATE_AGREED)
+                {
+                    $done_datetime = strtotime($ticket->done_date);
+                    if($done_datetime < $from || $done_datetime >= $to)
+                    {
+                        // echo $ticket->id . '- / ';
+                        continue;
+                    }
+                }
+
+                if($ticket->agreed_date && $ticket->state === Ticket_Model::STATE_AGREED)
+                {
+                    $agreed_datetime = strtotime($ticket->agreed_date);
+                    if($agreed_datetime < $from || $agreed_datetime >= $to)
+                    {
+                        // echo $ticket->id . ' / ';
+                        continue;
+                    }
+                }
+            }
+
             if($ticket->duration)
             {
                 $duration = self::get_hours_from_time($ticket->duration);
@@ -200,22 +255,79 @@ class Tickets_Api
                 $m = $duration->minutes;
             }
 
-            $from_to = date('H:i', strtotime($ticket->planned_date)) . ' - ' . date('H:i', strtotime("+$h hours +$m minutes", strtotime($ticket->planned_date)));
+            if(($ticket->agreed_date || $ticket->done_date) && $ticket->state !== Ticket_Model::STATE_PLANNED)
+            {
+                if($ticket->done_date && ($ticket->state == Ticket_Model::STATE_DONE || 
+                    $ticket->state == Ticket_Model::STATE_FOR_INVOICING || 
+                    $ticket->state == Ticket_Model::STATE_MAKE_CONTRACT))
+                {
+                    $from_to = date('H:i', strtotime($ticket->done_date));
+                }
+                else
+                {
+                    $from_to = date('H:i', strtotime($ticket->agreed_date)) . ' - ' . date('H:i', strtotime("+$h hours +$m minutes", strtotime($ticket->agreed_date)));
+                }
+            }
+            else
+            {
+                $from_to = null;
+            }
 
-            $result[] = array
-            (
-                'id' => $ticket->id,
-                'member' => $ticket->member->name,
-                'address' => Devices_Api::get_address_point_string($ticket->address_point),
-                'type' => $ticket->get_ticket_type($ticket->type),
-                'comment' => $ticket->comment,
-                'phone' => $ticket->phone,
-                'from_to' => $from_to,
-                'state' => $ticket->state
-            );
+            if($ticket->planned_date_start && $ticket->planned_date_end)
+            {
+                $from_to_planned = date('d. m. Y', strtotime($ticket->planned_date_start)) . ' - ' . date('d. m. Y', strtotime($ticket->planned_date_end));
+            }
+            else
+            {
+                $from_to_planned = NULL;
+            }
+
+            $state_text = '';
+
+            if($from_to)
+            {
+                $state_text = $from_to . ' (' . Ticket_Model::get_ticket_state($ticket->state) . ')';
+            }
+            else if($from_to_planned)
+            {
+                $state_text = $from_to_planned . ' (' . Ticket_Model::get_ticket_state($ticket->state) . ')';
+            }
+
+            if($ticket->state === Ticket_Model::STATE_PLANNED)
+            {
+                $result_null[$ticket->id] = array
+                (
+                    'id' => $ticket->id,
+                    'member' => $ticket->member->name,
+                    'address' => Devices_Api::get_address_point_string($ticket->address_point),
+                    'type' => $ticket->get_ticket_type($ticket->type),
+                    'comment' => $ticket->comment,
+                    'phone' => $ticket->phone,
+                    'from_to' => $from_to,
+                    'from_to_planned' => $from_to_planned,
+                    'state' => $ticket->state,
+                    'state_text' => $state_text
+                );
+            }
+            else
+            {
+                $result[$ticket->id] = array
+                (
+                    'id' => $ticket->id,
+                    'member' => $ticket->member->name,
+                    'address' => Devices_Api::get_address_point_string($ticket->address_point),
+                    'type' => $ticket->get_ticket_type($ticket->type),
+                    'comment' => $ticket->comment,
+                    'phone' => $ticket->phone,
+                    'from_to' => $from_to,
+                    'from_to_planned' => $from_to_planned,
+                    'state' => $ticket->state,
+                    'state_text' => $state_text
+                );
+            }
         }
 
-        return $result;
+        return array_values($result + $result_null);
     }
 
     /**
@@ -645,16 +757,42 @@ class Tickets_Api
             );
         }
 
+        $state_text = '';
+
+        if($ticket->state == Ticket_Model::STATE_AGREED || 
+            ($ticket->state == Ticket_Model::STATE_IN_PROGRESS && $ticket->agreed_date))
+        {
+            $state_text = Ticket_Model::get_ticket_state($ticket->state) . ' (' . date('d.m.Y H:i', strtotime($ticket->agreed_date)) . ')';
+        }
+        else if($ticket->state == Ticket_Model::STATE_DONE || 
+            $ticket->state == Ticket_Model::STATE_FOR_INVOICING || 
+            $ticket->state == Ticket_Model::STATE_MAKE_CONTRACT)
+        {
+            $state_text = Ticket_Model::get_ticket_state($ticket->state) . ' (' . date('d.m.Y H:i', strtotime($ticket->done_date)) . ')';  
+        }
+        else if($ticket->state == Ticket_Model::STATE_PLANNED || $ticket->state == Ticket_Model::STATE_IN_PROGRESS)
+        {
+            $state_text = Ticket_Model::get_ticket_state($ticket->state) . ' (' . date('d.m.Y', strtotime($ticket->planned_date_start)) . ' - ' . date('d.m.Y', strtotime($ticket->planned_date_end)) .')';  
+        }
+        else
+        {
+            $state_text = Ticket_Model::get_ticket_state($ticket->state);
+        }
+
         return array
         (
             "id" => $ticket->id,
             'state' => $ticket->state,
+            'state_text' => $state_text,
             'priority' => $ticket->priority,
             'type' => $ticket->get_ticket_type($ticket->type),
             "member"  => $ticket->name,
             "member_id"  => $ticket->member->id,
             'duration' => $ticket->duration,
-            'planned_to' => $ticket->planned_date ? date('d.m.Y - H:i', strtotime($ticket->planned_date)) : '',
+            'planned_start' => $ticket->planned_date_start ? date('d.m.Y', strtotime($ticket->planned_date_start)) : '',
+            'planned_end' => $ticket->planned_date_end ? date('d.m.Y', strtotime($ticket->planned_date_end)) : '',
+            'done_date' => $ticket->done_date ? date('d.m.Y - H:i', strtotime($ticket->done_date)) : '',
+            'agreed_date' => $ticket->agreed_date ? date('d.m.Y - H:i', strtotime($ticket->agreed_date)) : '',
             'created' => $ticket->create_date ? date('d.m.Y - H:i', strtotime($ticket->create_date)) : '',
             "comment"   => $ticket->comment,
             "address_point_id" => $ticket->address_point_id,
@@ -714,9 +852,10 @@ class Tickets_Api
             'all_types' => self::transform_array($all_types),
             "member_id"  => $ticket->member_id,
             "member_name"  => $ticket->member->name,
-            'planned_to' => $ticket->planned_date ? date('Y-m-d H:i', strtotime($ticket->planned_date)) : '',
-            'do_until' => $ticket->upper_limit_date ? date('Y-m-d H:i', strtotime($ticket->upper_limit_date)) : '',
+            'planned_start' => $ticket->planned_date_start ? date('Y-m-d', strtotime($ticket->planned_date_start)) : '',
+            'planned_end' => $ticket->planned_date_end ? date('Y-m-d', strtotime($ticket->planned_date_end)) : '',
             'done_date' => $ticket->done_date ? date('Y-m-d H:i', strtotime($ticket->done_date)) : '',
+            'agreed_date' => $ticket->agreed_date ? date('Y-m-d H:i', strtotime($ticket->agreed_date)) : '',
             'duration' => $ticket->duration,
             "comment"   => $ticket->comment,
             "address" => Devices_Api::get_address_point_string($ticket->address_point),
@@ -749,11 +888,13 @@ class Tickets_Api
         $state = isset($data['state']) ? $data['state'] : NULL;
         $priority = isset($data['priority']) ? $data['priority'] : NULL;
         $duration = isset($data['duration']) ? $data['duration'] : NULL;
-        $planned_date = isset($data['planned_to']) ? date("Y-m-d H:i:s", strtotime($data['planned_to'])) : NULL;
+        $planned_date_start = isset($data['planned_date_start']) ? date("Y-m-d", strtotime($data['planned_date_start'])) : NULL;
+        $planned_date_end = isset($data['planned_date_end']) ? date("Y-m-d", strtotime($data['planned_date_end'])) : NULL;
+        $agreed_date = isset($data['agreed_date']) ? date("Y-m-d H:i:s", strtotime($data['agreed_date'])) : NULL;
         $technicians = isset($data['technicians']) ? $data['technicians'] : NULL;
         $type = isset($data['type']) ? $data['type'] : NULL;
-        $upper_limit_date = isset($data['doUntil']) ? date("Y-m-d", strtotime($data['doUntil'])) : NULL;
         $username = isset($data['username']) ? $data['username'] : NULL;
+        $done_date = isset($data['done_date']) ? date('Y-m-d H:i', strtotime($data['done_date'])) : date('Y-m-d H:i');
 
         $api_acc_model = new Api_account_Model();
 
@@ -765,15 +906,12 @@ class Tickets_Api
 		$user_model = new User_Model();
 		$users = $user_model->select_list_to_ticket();
 
-        // For now
-        $done_date = date('Y-m-d H:i');
-        
         if(!$ticket->id || !$api_user->user_id)
         {
             return ResponseBuilder::not_found();
         }
 
-            $main_user = new User_Model($api_user->user_id);
+        $main_user = new User_Model($api_user->user_id);
 
         // Save dates by state
         try
@@ -783,6 +921,11 @@ class Tickets_Api
             $old_ticket = clone $ticket;
 
             $old_adp = new Address_point_Model($ticket->address_point_id);
+
+            // Check planned_dates
+            $temp = Ticket_Model::check_planned_dates_interval($planned_date_start, $planned_date_end);
+            $planned_date_start = $temp->from;
+            $planned_date_end = $temp->to;
 
             //Get assigned users
             $assigned_users = array();
@@ -804,29 +947,36 @@ class Tickets_Api
             }
             else
             {
-                // Save state
+                // Save dates by state
                 if ($state == Ticket_Model::STATE_NEW)
                 {
-                    $ticket->planned_date = NULL;
+                    $ticket->planned_date_start = NULL;
+                    $ticket->planned_date_end = NULL;
+                    $ticket->agreed_date = NULL;
                     $ticket->done_date = NULL;
-                    $ticket->upper_limit_date = $upper_limit_date;
                 }
-                else if ($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
+                else if ($state == Ticket_Model::STATE_PLANNED)
                 {
-                    $ticket->planned_date = $planned_date;
+                    $ticket->planned_date_start = $planned_date_start;
+                    $ticket->planned_date_end = $planned_date_end;
+                    $ticket->agreed_date = NULL;
                     $ticket->done_date = NULL;
-                    $ticket->upper_limit_date = $upper_limit_date;
                 }
-                else if ($state == Ticket_Model::STATE_IN_PROGRESS)
+                else if($state == Ticket_Model::STATE_IN_PROGRESS)
                 {
                     $ticket->done_date = NULL;
-                    $ticket->planned_date = $planned_date;
-                    $ticket->upper_limit_date = $upper_limit_date;
+                    $ticket->agreed_date = $ticket->state == Ticket_Model::STATE_AGREED ? $ticket->agreed_date : NULL;
                 }
-                else if ($state == Ticket_Model::STATE_DONE || $state == Ticket_Model::STATE_FOR_INVOICING)
+                else if ($state == Ticket_Model::STATE_AGREED)
+                {
+                    $ticket->agreed_date = $agreed_date;
+                    $ticket->done_date = NULL;
+                }
+                else if ($state == Ticket_Model::STATE_DONE || 
+                        $state == Ticket_Model::STATE_FOR_INVOICING || 
+                        $state == Ticket_Model::STATE_MAKE_CONTRACT)
                 {
                     $ticket->done_date = $done_date;
-                    $ticket->planned_date = $ticket->planned_date != NULL ? $planned_date : $done_date;
                 }
                 else
                 {
@@ -1033,17 +1183,6 @@ class Tickets_Api
     }
 
     /**
-     * Ticket fast adding
-     * 
-     * @POST
-     * @Path(/fastAdd/)
-     */
-    public function fast_add($data)
-    {
-
-    }
-
-    /**
      * Adds new ticket
      * 
      * @POST 
@@ -1061,11 +1200,12 @@ class Tickets_Api
         $state = isset($data['state']) ? $data['state'] : NULL;
         $priority = isset($data['priority']) ? $data['priority'] : NULL;
         $duration = isset($data['duration']) ? $data['duration'] : NULL;
-        $planned_to = isset($data['planned_to']) ? $data['planned_to'] : NULL;
+        $planned_date_start = isset($data['planned_date_start']) ? date("Y-m-d", strtotime($data['planned_date_start'])) : NULL;
+        $planned_date_end = isset($data['planned_date_end']) ? date("Y-m-d", strtotime($data['planned_date_end'])) : NULL;
         $technicians = isset($data['technicians']) ? $data['technicians'] : NULL;
         $type = isset($data['type']) ? $data['type'] : NULL;
-        $doUntil = isset($data['doUntil']) ? $data['doUntil'] : NULL;
-        $doneDate = isset($data['done']) ? $data['done'] : NULL;
+        $doneDate = isset($data['done_date']) ? date("Y-m-d H:i:s", strtotime($data['done_date'])) : NULL;
+        $agreed_date = isset($data['agreed_date']) ? date("Y-m-d H:i:s", strtotime($data['agreed_date'])) : NULL;
         $username = isset($data['username']) ? $data['username'] : NULL;
         $fastAdd = isset($data['fastAdd']) ? true : false;
 
@@ -1090,19 +1230,6 @@ class Tickets_Api
             return ResponseBuilder::bad_request();
         }
 
-        if($state == Ticket_Model::STATE_NEW)
-        {
-            $planned_to = NULL;
-            $doneDate = NULL;
-        }
-        else if($state == Ticket_Model::STATE_PLANNED || $state == Ticket_Model::STATE_AGREED)
-        {
-            $doneDate = NULL;
-        }
-        else if($state == Ticket_Model::STATE_FOR_INVOICING || $state == Ticket_Model::STATE_DONE)
-        {
-            $planned_to = NULL;
-        }
 
         // If phone county code == default, then hide
         $default_country = new Country_Model(Settings::get('default_country'));
@@ -1116,9 +1243,44 @@ class Tickets_Api
             $technicians = explode(',', Settings::get('default_techs_fast_add'));
         }
 
+        // Check planned_dates
+        $planned_dates = Ticket_Model::check_planned_dates_interval($planned_date_start, $planned_date_end);
+        $planned_date_start = $planned_dates->from;
+        $planned_date_end = $planned_dates->to;
+
         try
         {
             $ticket->transaction_start();
+
+            // Save dates by state
+            if ($state == Ticket_Model::STATE_NEW)
+            {
+                $ticket->planned_date_start = NULL;
+                $ticket->planned_date_end = NULL;
+                $ticket->agreed_date = NULL;
+                $ticket->done_date = NULL;
+            }
+            else if ($state == Ticket_Model::STATE_PLANNED)
+            {
+                $ticket->planned_date_start = $planned_date_start;
+                $ticket->planned_date_end = $planned_date_end;
+                $ticket->done_date = NULL;
+            }
+            else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+            {
+                $ticket->agreed_date = $agreed_date;
+                $ticket->done_date = NULL;
+            }
+            else if ($state == Ticket_Model::STATE_DONE || 
+                    $state == Ticket_Model::STATE_FOR_INVOICING || 
+                    $state == Ticket_Model::STATE_MAKE_CONTRACT)
+            {
+                $ticket->done_date = $doneDate;
+            }
+            else
+            {
+                throw new Exception("Wrong ticket state.");
+            }
 
             $ticket->address_point_id = $address_point_id;
             $ticket->name = $member;
@@ -1130,9 +1292,6 @@ class Tickets_Api
             $ticket->comment = $comment;
             $ticket->email = $email;
             $ticket->phone = $phone_country_code . $phone;
-            $ticket->planned_date = $planned_to ? date('Y-m-d H:i', strtotime($planned_to)) : NULL;
-            $ticket->upper_limit_date = $doUntil ? date('Y-m-d', strtotime($doUntil)) : NULL;
-            $ticket->done_date = $doneDate ? date('Y-m-d H:i', strtotime($doneDate)) : NULL;
             $ticket->user_id = $api_user->user->id;
             
             $ticket->save_throwable();
@@ -1176,8 +1335,9 @@ class Tickets_Api
                     'comment'	=> $ticket->comment,
                     'priority'	=> $ticket->get_ticket_priority($ticket->priority),
                     'state'	=> $ticket->get_ticket_state($ticket->state),
-                    'planned_to' => $ticket->planned_date ? date('H:i - d.m.Y', strtotime($ticket->planned_date)) : __('Not planned'),
-                    'do_until' => date('d.m.Y', strtotime($ticket->upper_limit_date)),
+                    'planned_date_start' => $ticket->planned_date_start ? date('H:i - d.m.Y', strtotime($ticket->planned_date_start)) : __('Not planned'),
+                    'planned_date_end' => $ticket->planned_date_end ? date('H:i - d.m.Y', strtotime($ticket->planned_date_end)) : __('Not planned'),
+                    'agreed_on' => $ticket->agreed_date ? date('H:i - d.m.Y', strtotime($ticket->agreed_date)) : __('Not agreed'),
                     'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
                     'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
                     'techs'	=> $techs_text

@@ -43,6 +43,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
 			var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
 			var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
+			var STATUS_MAKE_CONTRACT = <?= Ticket_Model::STATE_MAKE_CONTRACT?>;
 			
 			// Get planned time
 			var d = new Date();
@@ -54,12 +55,13 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			'attachment_name_change_state',
 			'file_change_state'
 		];
-		
+
 		if(id == 0)
 		{
-			$('.planned_date\\[\\]').hide();
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').hide();
 			$('.done_date\\[\\]').hide();
-			$('.upper_limit_date').hide();
 			$('.priority').hide();
 			$('.estimated_time').hide();
 			$('.duration').hide();
@@ -79,9 +81,54 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		else if(id == STATUS_NEW)
 		{
-			$('.planned_date\\[\\]').hide();
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').hide();
 			$('.done_date\\[\\]').hide();
-			$('.upper_limit_date').show();
+			$('.priority').show();
+			$('.duration').show();
+			$('.add_attachment_change_state').hide();
+			$('.attachment_name_change_state').hide();
+			$('.attachment_comment_change_state').hide();
+			$('.file_change_state').hide();
+			$('#attachment_name_change_state').hide();
+			$('#attachment_comment_change_state').hide();
+			$('#file_change_state').hide();
+			
+			$(required).each(function(i, val) {
+				$('th.' + val).removeClass('label_required');
+				var inp = $('td.' + val).children()[0];
+				$(inp).removeClass('required');
+			});
+		}
+		else if(id == STATUS_PLANNED)
+		{
+			$('.planned_date_start').show();
+			$('.planned_date_end').show();
+			$('.agreed_date\\[\\]').hide();
+			$('.done_date\\[\\]').hide();
+			$('.priority').show();
+			$('.duration').show();
+			$('.add_attachment_change_state').hide();
+			$('.attachment_name_change_state').hide();
+			$('.attachment_comment_change_state').hide();
+			$('.file_change_state').hide();
+			$('#attachment_name_change_state').hide();
+			$('#attachment_comment_change_state').hide();
+			$('#file_change_state').hide();
+			
+			$(required).each(function(i, val) {
+				$('th.' + val).removeClass('label_required');
+				var inp = $('td.' + val).children()[0];
+				$(inp).removeClass('required');
+			});
+		}
+		else if(id == STATUS_AGREED)
+		{
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').show();
+			$('.done_date\\[\\]').hide();
 			$('.priority').show();
 			$('.duration').show();
 			$('.add_attachment_change_state').hide();
@@ -100,32 +147,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		else if(id == STATUS_IN_PROGRESS)
 		{
-			$('.planned_date\\[\\]').show();
-			//Change planned time to current
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').show();
 			$('.done_date\\[\\]').hide();
-			$('.upper_limit_date').show();
-			$('.priority').show();
-			$('.duration').show();
-			$('.add_attachment_change_state').hide();
-			$('.attachment_name_change_state').hide();
-			$('.attachment_comment_change_state').hide();
-			$('.file_change_state').hide();
-			$('#attachment_name_change_state').hide();
-			$('#attachment_comment_change_state').hide();
-			$('#file_change_state').hide();
-			
-			$(required).each(function(i, val) {
-				$('th.' + val).removeClass('label_required');
-				var inp = $('td.' + val).children()[0];
-				$(inp).removeClass('required');
-			});
-		}
-		else if(id == STATUS_PLANNED || id == STATUS_AGREED)
-		{
-			$('.planned_date\\[\\]').show();
-			//Change planned time to current
-			$('.done_date\\[\\]').hide();
-			$('.upper_limit_date').show();
 			$('.priority').show();
 			$('.duration').show();
 			$('.add_attachment_change_state').hide();
@@ -144,9 +169,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		else if(id == STATUS_DONE)
 		{
-			$('.planned_date\\[\\]').hide();
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').hide();
 			$('.done_date\\[\\]').show();
-			$('.upper_limit_date').hide();
 			$('.priority').hide();
 			$('.duration').show();
 			$('.add_attachment_change_state').hide();
@@ -166,9 +192,10 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		else if(id == STATUS_FOR_INVOICING)
 		{
 				
-			$('.planned_date\\[\\]').hide();
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').hide();
 			$('.done_date\\[\\]').show();
-			$('.upper_limit_date').hide();
 			$('.priority').hide();
 			$('.duration').show();
 			$('.add_attachment_change_state').show();
@@ -185,7 +212,29 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				var inp = $('td.' + val).children()[0];
 				$(inp).addClass('required');
 			});
-				
+		}
+		else if(id == STATUS_MAKE_CONTRACT)
+		{
+			$('.planned_date_start').hide();
+			$('.planned_date_end').hide();
+			$('.agreed_date\\[\\]').hide();
+			$('.done_date\\[\\]').show();
+			$('.priority').hide();
+			$('.duration').show();
+			$('.add_attachment_change_state').show();
+			$('.attachment_name_change_state').show();
+			$('.attachment_comment_change_state').show();
+			$('.file_change_state').show();
+			$('#attachment_name_change_state').show();
+			$('#attachment_comment_change_state').show();
+			$('#file_change_state').show();
+			$('#add_attachment_change_state').trigger('change');
+
+			$(required).each(function(i, val) {
+				$('th.' + val).addClass('label_required');
+				var inp = $('td.' + val).children()[0];
+				$(inp).addClass('required');
+			});
 		}
 		else
 		{

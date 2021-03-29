@@ -1347,7 +1347,7 @@ class Json_Controller extends Controller
 			{
 				$ticket->transaction_start();
 
-				$ticket->planned_date = NULL;
+				$ticket->planned_date_start = NULL;
 				$ticket->done_date = NULL;
 				$ticket->state = Ticket_Model::STATE_NEW;
 
@@ -1405,7 +1405,7 @@ class Json_Controller extends Controller
 		{
 			$ticket->transaction_start();
 			
-			$ticket->planned_date = date('Y-m-d H:i', $start_time);
+			$ticket->planned_date_start = date('Y-m-d H:i', $start_time);
 			$ticket->done_date = NULL;
 			$ticket->state = $start_time < strtotime('now') ? Ticket_Model::STATE_IN_PROGRESS : Ticket_Model::STATE_PLANNED;
 			$ticket->duration = round(($end_time - $start_time) / 3600, 1);

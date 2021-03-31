@@ -1055,7 +1055,9 @@ class Tickets_Api
                 $message_data = $TSC->get_ticket_changes_to_message($old_ticket, $ticket, $old_techs, $techs, $api_user->user_id);
                 $message_data['address'] = Ticket_system_Controller::compare_changes($old_ap, $new_ap);
 
-                $email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
+                $ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+                $email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
+
                 $watcher->send_messages_by_object(
                     Watcher_Model::TICKET, 
                     $ticket->id, 
@@ -1347,13 +1349,14 @@ class Tickets_Api
                 if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
                 {
                     $message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
-                    $email_new_subject = __('New ticket added just now');
+                    $ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+                    $email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
 
                     // Send notification about new ticket added
                     $watcher->send_messages_by_object(
                         Watcher_Model::TICKET, 
                         $ticket->id, 
-                        $email_new_subject,
+                        $email_subject,
                         $message_new, 
                         $message_data, 
                         True);
@@ -1556,7 +1559,8 @@ class Tickets_Api
                 $message_data['address'] = $ap;
                 $message_data['new_comment'] = $ticket_comment->comment;
 
-                $email_subject = __('Added comment to the ticket') . " [ID:$ticket->id]";
+                $ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+                $email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
 
                 $watcher->send_messages_by_object(
                     Watcher_Model::TICKET, 

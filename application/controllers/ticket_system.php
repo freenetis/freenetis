@@ -214,26 +214,17 @@ class Ticket_system_Controller extends Controller
 		$grid->order_field('address_point')
 				->label('Address point');
 
-		// $grid->order_callback_field('create_date')
-		// 		->label('Created')
-		// 		->callback('callback::datetime');
+		$grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
 
 		$grid->order_callback_field('planned_date_start')
-				->label('Planned from')
-				->callback('callback::datetime');
-
-		$grid->order_callback_field('planned_date_end')
-				->label('Planned to')
-				->callback('callback::datetime');
+				->label('Planned')
+				->callback('callback::date_range', 'planned_date_end');
 
 		$grid->order_callback_field('agreed_date')
-			->label('Agreed on')
+			->label('Agreed')
 			->callback("callback::ticket_agreed_date_field");
-
-		// $grid->order_callback_field('done_date')
-		// 		->label('Done')
-		// 		->callback('callback::datetime');
-
 
 		// action fields
 		$actions = $grid->grouped_action_field();
@@ -458,15 +449,11 @@ class Ticket_system_Controller extends Controller
 				->callback('callback::datetime');
 
 		$grid->order_callback_field('planned_date_start')
-			->label('Planned from')
-			->callback('callback::datetime');
-
-		$grid->order_callback_field('planned_date_end')
-			->label('Planned to')
-			->callback('callback::datetime');
+				->label('Planned')
+				->callback('callback::date_range', 'planned_date_end');
 
 		$grid->order_callback_field('agreed_date')
-			->label('Agreed on')
+			->label('Agreed')
 			->callback("callback::ticket_agreed_date_field");
 
 
@@ -580,18 +567,18 @@ class Ticket_system_Controller extends Controller
 		$filter_form->add('filter_create_date')
 				->type('date')
 				->label('Created');
-		
-		$filter_form->add('filter_planned_date')
-				->type('date')
-				->label('Planned for');
 
-		$filter_form->add('upper_limit_date')
+		$filter_form->add('filter_planned_date_start')
 				->type('date')
-				->label('Finish by');
+				->label('Planned from');
 
-		$filter_form->add('filter_done_date')
+		$filter_form->add('filter_planned_date_end')
 				->type('date')
-				->label('Done');
+				->label('Planned to');
+
+		$filter_form->add('filter_agreed_date')
+				->type('date')
+				->label('Agreed on');
 		
 		$ticket_model = new Ticket_Model();
 		
@@ -668,17 +655,13 @@ class Ticket_system_Controller extends Controller
 				->label('Created')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('planned_date')
-				->label('Planned for')
-				->callback('callback::datetime');
+		$grid->order_callback_field('planned_date_start')
+				->label('Planned')
+				->callback('callback::date_range', 'planned_date_end');
 
-		// $grid->order_callback_field('upper_limit_date')
-		// 		->label('Finish by')
-		// 		->callback('callback::ticket_upper_limit_datetime');
-
-		$grid->order_callback_field('done_date')
-				->label('Done')
-				->callback('callback::datetime');
+		$grid->order_callback_field('agreed_date')
+			->label('Agreed')
+			->callback("callback::ticket_agreed_date_field");
 
 
 		// action fields
@@ -788,18 +771,18 @@ class Ticket_system_Controller extends Controller
 		$filter_form->add('filter_create_date')
 				->type('date')
 				->label('Created');
-		
-		$filter_form->add('filter_planned_date')
-				->type('date')
-				->label('Planned for');
 
-		$filter_form->add('upper_limit_date')
+		$filter_form->add('filter_planned_date_start')
 				->type('date')
-				->label('Finish by');
+				->label('Planned from');
 
-		$filter_form->add('filter_done_date')
+		$filter_form->add('filter_planned_date_end')
 				->type('date')
-				->label('Done');
+				->label('Planned to');
+
+		$filter_form->add('filter_agreed_date')
+				->type('date')
+				->label('Agreed on');
 
 		$ticket_model = new Ticket_Model();
 		
@@ -873,17 +856,13 @@ class Ticket_system_Controller extends Controller
 				->label('Created')
 				->callback('callback::datetime');
 
-		$grid->order_callback_field('planned_date')
-				->label('Planned for')
-				->callback('callback::datetime');
+		$grid->order_callback_field('planned_date_start')
+				->label('Planned')
+				->callback('callback::date_range', 'planned_date_end');
 
-		// $grid->order_callback_field('upper_limit_date')
-		// 		->label('Finish by')
-		// 		->callback('callback::ticket_upper_limit_datetime');
-
-		$grid->order_callback_field('done_date')
-				->label('Done')
-				->callback('callback::datetime');
+		$grid->order_callback_field('agreed_date')
+			->label('Agreed')
+			->callback("callback::ticket_agreed_date_field");
 
 		// action fields
 		$actions = $grid->grouped_action_field();

@@ -84,6 +84,32 @@ class callback
 	{
 		echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
 	}
+
+	/**
+	 * Callback function to show date range in human format
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function date_range($item, $name, $args)
+	{
+		$from = $item->$name;
+		$to = $item->$args[0];
+
+		if(!$from && $to)
+		{
+			echo __('To') . ': ' . date::pretty($to);
+		}
+		else if($from && !$to)
+		{
+			echo __('From') . ': ' . date::pretty($from);
+		}
+		else if($from && $to)
+		{
+			echo __('From') . ': ' . date::pretty($from) . ' <br/> ' . ucfirst(__('Until')) . ': ' . date::pretty($to);
+		}
+	}
 	
 	/**
 	 * Returns diff between field and current time
@@ -2538,7 +2564,7 @@ class callback
 		}
 		else if($item->$name)
 		{
-			echo self::datetime($item, $name);
+			echo date('d. m. Y H:i', strtotime($item->$name));
 		}
 	}
         

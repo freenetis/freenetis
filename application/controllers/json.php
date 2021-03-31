@@ -1348,6 +1348,8 @@ class Json_Controller extends Controller
 				$ticket->transaction_start();
 
 				$ticket->planned_date_start = NULL;
+				$ticket->planned_date_end = NULL;
+				$ticket->agreed_date = NULL;
 				$ticket->done_date = NULL;
 				$ticket->state = Ticket_Model::STATE_NEW;
 
@@ -1394,7 +1396,6 @@ class Json_Controller extends Controller
 		$start_time = strtotime($start);
 		$end_time	= strtotime($end);
 		
-		
 		if($end_time < $start_time)
 		{
 			echo 'false';
@@ -1404,11 +1405,22 @@ class Json_Controller extends Controller
 		try
 		{
 			$ticket->transaction_start();
-			
-			$ticket->planned_date_start = date('Y-m-d H:i', $start_time);
-			$ticket->done_date = NULL;
-			$ticket->state = $start_time < strtotime('now') ? Ticket_Model::STATE_IN_PROGRESS : Ticket_Model::STATE_PLANNED;
-			$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+
+			if($ticket->state == Ticket_Model::STATE_PLANNED)
+			{
+				$ticket->planned_date_start = date('Y-m-d', $start_time);
+				$ticket->planned_date_end = date('Y-m-d', $end_time);
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = NULL;
+			}
+			else
+			{
+				$ticket->agreed_date = date('Y-m-d H:i', $start_time);
+				$ticket->done_date = NULL;
+				$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+			}
+
+			$ticket->state = $ticket->state == Ticket_Model::STATE_NEW ? Ticket_Model::STATE_AGREED : $ticket->state;
 
 			// Save ticket changes
 			$ticket_changes = $ticket->get_ticket_changes();

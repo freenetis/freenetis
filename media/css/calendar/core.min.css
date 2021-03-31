@@ -122,6 +122,9 @@
 
 .fc-event-title{
     font-size: 11px;
+    overflow: hidden;
+    text-overflow: unset;
+    width: max-content;
 }
 
 .external-event:hover{

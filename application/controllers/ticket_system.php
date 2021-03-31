@@ -1021,13 +1021,13 @@ class Ticket_system_Controller extends Controller
 		// Set default events colors - 
 		$events_colors = array
 		(
-			"#ff5a7e", // Red
-			"#589cfa", // Blue
-			"#84c3fa", // Light blue
-			"#fa9958", // Orange
-			"#fce942", // Yellow
-			"#8f52ff", // Purple
-			"#dbdbdb", // Grey
+			Ticket_Model::STATE_NEW => "#108ae8", // Blue
+			Ticket_Model::STATE_PLANNED => "#ff7a1c", // Orange
+			Ticket_Model::STATE_AGREED => "#b158e8", // Purple
+			Ticket_Model::STATE_IN_PROGRESS => "#ff5252", // Red
+			Ticket_Model::STATE_DONE => "#7bfa58", // Green
+			Ticket_Model::STATE_FOR_INVOICING => "#c4c4c4", // Grey
+			Ticket_Model::STATE_MAKE_CONTRACT => "#c4c4c4", // Grey
 		);
 		
 		$events = array();
@@ -1044,7 +1044,7 @@ class Ticket_system_Controller extends Controller
 			}
 
 			// Distinguish event by colors	
-			$color_index = $key[0] % count($events_colors);
+			$color_index = $row->state;
 			
 			$start = $end = '';
 			$duration = !empty($row->duration) && $row->duration != 0 ?
@@ -1053,26 +1053,23 @@ class Ticket_system_Controller extends Controller
 			
 			if(!empty($row->done_date))
 			{
-				$start = strtotime("-$duration hour", strtotime($row->done_date));
+				$start = strtotime($row->done_date);
+				$end = strtotime("+$duration hour", $start);
 			}
-			else if(!empty($row->planned_date_start))
+			else if($row->agreed_date)
+			{
+				$start = strtotime($row->agreed_date);
+				$start = $start - ($start % 900); // Rounding to quarter hours
+				$end = strtotime("+$duration hour", $start);
+			}
+			else if(!empty($row->planned_date_start) && !empty($row->planned_date_end))
 			{
 				$start = strtotime($row->planned_date_start);
+				$end = strtotime($row->planned_date_end);
 			}
 			else
 			{
 				continue;
-			}
-
-			$start = $start - ($start % 900); // Rounding to quarter hours
-			
-			if(!empty($row->done_date))
-			{
-				$end = strtotime($row->done_date);
-			}
-			else
-			{
-				$end = strtotime("+$duration hour", $start);
 			}
 
 			$comment = htmlspecialchars(json_encode($row->comment));
@@ -1099,15 +1096,15 @@ class Ticket_system_Controller extends Controller
 				'state'	=> '<b>' . __('State') . "</b>: " . __($ticket_model->get_ticket_state($row->state)),
 				'priority' => '<b>' . __('Priority') . "</b>: " . __($ticket_model->get_ticket_priority($row->priority)),
 				'title'	=> $title,
-				'start'	=> date('Y-m-d\TH:i:s', $start),
-				'end'	=> date('Y-m-d\TH:i:s', $end),
-				'editable' => !($row->state == Ticket_Model::STATE_DONE) && $can_edit,
+				'start'	=> $row->state == Ticket_Model::STATE_PLANNED ? date('Y-m-d', $start) : date('Y-m-d\TH:i:s', $start),
+				'end'	=> $row->state == Ticket_Model::STATE_PLANNED ? date('Y-m-d', $end) : date('Y-m-d\TH:i:s', $end),
+				'editable' => !($row->state == Ticket_Model::STATE_DONE || $row->state == Ticket_Model::STATE_FOR_INVOICING || $row->state == Ticket_Model::STATE_MAKE_CONTRACT) && $can_edit,
 				'address' => $address,
 				'startEditable ' => True,
 				'resizableFromStart' => True,
 				'durationEditable'	=> true,
 				'droppable' => true,
-				'backgroundColor'	=> !($row->state == Ticket_Model::STATE_DONE) ? $events_colors[$color_index] : '#7bfa58', // Green if DONE
+				'backgroundColor'	=>$events_colors[$color_index], // Green if DONE
 				'textColor'	=> '#fff',
 				'description'	=> $row->comment != '' ? $comment : __('No comment') . '...',
 				'phone'	=> $row->phone,

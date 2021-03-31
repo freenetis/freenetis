@@ -561,6 +561,11 @@ class Js_Controller extends Controller
 		$this->ticket_form();
 	}
 
+	private function _js_ticket_system_show_calendar()
+	{
+		$this->ticket_form();
+	}
+
 	private function _js_ticket_system_edit()
 	{
 		$this->address_point_streets();

@@ -1031,7 +1031,7 @@ class Ticket_Model extends ORM
 	 */
 	public static function get_ticket_state($state_id)
 	{
-		if ($state_id == null)
+		if (!array_key_exists($state_id, self::$enum_states))
 		{
 			return null;
 		}

@@ -48,6 +48,8 @@
 	$('.external-event').hover(hover_in_external_event, hover_out_external_event);
 
 	function hover_in_external_event(obj) {
+		$('.cal-popout').remove();
+
 		var element = this;
 		var el_data = $(this).data('event')
 
@@ -75,7 +77,7 @@
 	function hover_out_external_event(obj) {
 		var pop_id = $(this).data('event').id;
 		//Destroy popout
-		$('#popout_external_' + pop_id).remove();
+		// $('#popout_external_' + pop_id).remove();
 	}
 
 	function hide_popouts()
@@ -153,6 +155,7 @@
 		},
 		eventDrop: function(info) {
 			hide_popouts();
+			console.log(info);
 
 			save_changes(info.event).then(function(data) {
 				if (data == false) // If AJAX FALSE
@@ -345,16 +348,25 @@
 
 		var st_date = start.split(" ")[0]
 		var end_date = end.split(" ")[0]
+		var st_time = start.split(" ")[1]
+		var end_time = end.split(" ")[1]
 
 		if (st_date == end_date) {
 			start = start.split(" ")[1]
 			end = end.split(" ")[1]
 		}
 
+		if(st_date != end_date && st_time == end_time)
+		{
+			start = start.split(' ')[0];
+			end = end.split(' ')[0];
+		}
+
 		title.innerHTML = data.title + " - " + data.name;
 		description.innerHTML = "<i>" + data.content + "</i>";
 		time.innerHTML = start + " - " + end;
-		anchor.innerHTML = "<a target='_blank' href='" + "<?= url::base() . 'ticket_system/show/' ?>" + data.id + "'><?= __('Show ticket') ?></a>"
+		anchor.innerHTML = "<a target='_blank' href='" + "<?= url::base() . 'ticket_system/show/' ?>" + data.id + "'><?= __('Show ticket') ?></a>";
+		last_line.classList.add("po-additional");
 
 		$(data.info).each(function(key, obj) 
 		{
@@ -362,7 +374,7 @@
 
 			if(key == 0)
 			{
-				div.innerHTML = "<a class='popup_link' href='" + "<?= url::base() . 'ticket_system/change_ticket_state/' ?>" + data.id + "?path_qsurl=ticket_system%2Fshow_calendar'>" + obj + "</a>";
+				div.innerHTML = "<a href='" + "<?= url::base() . 'ticket_system/change_ticket_state/' ?>" + data.id + "?path_qsurl=ticket_system%2Fshow_calendar'>" + obj + "</a>";
 			}
 			else
 			{
@@ -421,6 +433,8 @@
 		var info = document.createElement("div");
 		var description = document.createElement("div");
 		var address = document.createElement("div");
+		var anchor = document.createElement("div");
+		var last_line = document.createElement("div");
 
 		pop.setAttribute('id', 'popout_external_' + data.id);
 
@@ -433,6 +447,10 @@
 		title.innerHTML = data.title;
 		description.innerHTML = data.content;
 		address.innerHTML = data.address;
+		anchor.innerHTML = "<a target='_blank' href='" + "<?= url::base() . 'ticket_system/show/' ?>" + data.id + "'><?= __('Show ticket') ?></a>"
+
+		last_line.appendChild(address);
+		last_line.appendChild(anchor);
 
 		$(data.info).each(function(key, obj) {
 			var div = document.createElement('div');
@@ -441,13 +459,18 @@
 			info.appendChild(div);
 		});
 
+		$(title).click(function(obj) {
+			$('div[class*="fc-row"]').css('z-index', '1');
+			$(pop).remove()
+		});
+
 		pop.appendChild(title);
 		pop.appendChild(info);
 		pop.appendChild(description);
-		pop.appendChild(address);
+		pop.appendChild(last_line);
 
 		//Set position
-		$(pop).css('top', 25 + (index * 20) + "px");
+		$(pop).css('top', 25 + "px");
 		$(pop).css('right', "102%");
 
 		return pop;

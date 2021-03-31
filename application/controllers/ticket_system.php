@@ -1288,7 +1288,8 @@ class Ticket_system_Controller extends Controller
 					$message_data['address'] = $ap;
 					$message_data['new_comment'] = $ticket_comment->comment;
 
-					$email_subject = __('Added comment to the ticket') . " [ID:$ticket->id]";
+					$ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+					$email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
 
 					$watcher->send_messages_by_object(
 						Watcher_Model::TICKET, 
@@ -1786,7 +1787,9 @@ class Ticket_system_Controller extends Controller
 						$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $assigned_users, $assigned_users);
 						$message_data['address'] = $ap;
 
-						$email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
+						$ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+ 
+						$email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
 						$watcher->send_messages_by_object(
 							Watcher_Model::TICKET, 
 							$ticket->id, 
@@ -2350,8 +2353,10 @@ class Ticket_system_Controller extends Controller
 							'comment'	=> $ticket->comment,
 							'priority'	=> $ticket->get_ticket_priority($ticket->priority),
 							'state'	=> $ticket->get_ticket_state($ticket->state),
-							'planned_date_start' => $ticket->planned_date_start ? date('H:i - d.m.Y', strtotime($ticket->planned_date_start)) : __('Not planned'),
-							'planned_date_end' => $ticket->planned_date_end ? date('H:i - d.m.Y', strtotime($ticket->planned_date_end)) : __('Not planned'),
+							'planned_date_start' => $ticket->planned_date_start ? date('d.m.Y', strtotime($ticket->planned_date_start)) : __('Not set'),
+							'planned_date_end' => $ticket->planned_date_end ? date('d.m.Y', strtotime($ticket->planned_date_end)) : __('Not set'),
+							'agreed_date' => $ticket->agreed_date ? date('d.m.Y', strtotime($ticket->agreed_date)) : __('Not set'),
+							'done_date' => $ticket->done_date ? date('d.m.Y', strtotime($ticket->done_date)) : __('Not set'),
 							'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
 							'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
 							'techs'	=> $techs_text
@@ -2361,13 +2366,15 @@ class Ticket_system_Controller extends Controller
 						if(Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_add"))
 						{
 							$message_new = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
-							$email_new_subject = __('New ticket added just now');
+							$ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+ 
+							$email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
 
 							// Send notification about new ticket added
 							$watcher->send_messages_by_object(
 								Watcher_Model::TICKET, 
 								$ticket->id, 
-								$email_new_subject,
+								$email_subject,
 								$message_new, 
 								$message_data, 
 								True);
@@ -2377,7 +2384,7 @@ class Ticket_system_Controller extends Controller
 						if(count($techs) && Settings::get('ticket_notification_technicians'))
 						{
 							$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
-							$email_tech_subject = __('New ticket assigned to you');
+							$email_tech_subject = __('Ticket') . " [ID:$ticket->id]";
 							$message_text = $message_tech->email_text;
 
 							// Proccess message text
@@ -3039,7 +3046,9 @@ class Ticket_system_Controller extends Controller
 						$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $old_techs, $techs);
 						$message_data['address'] = self::compare_changes($old_ap, $new_ap);
 
-						$email_subject = __('Ticket edited just now') . " [ID:$ticket->id]";
+						$ticket_user_name = $ticket->name ? $ticket->name : $ticket->member->name;
+ 
+						$email_subject = __('Ticket') . " $ticket->id" . ($ticket_user_name ? " - $ticket_user_name" : '');
 						$watcher->send_messages_by_object(
 							Watcher_Model::TICKET, 
 							$ticket->id, 
@@ -3108,6 +3117,8 @@ class Ticket_system_Controller extends Controller
 			'state'		=> self::compare_changes($old_ticket->get_ticket_state($old_ticket->state), $new_ticket->get_ticket_state($new_ticket->state)),
 			'planned_date_start'	=> self::compare_changes(strtotime($old_ticket->planned_date_start), strtotime($new_ticket->planned_date_start), True),
 			'planned_date_end'	=> self::compare_changes(strtotime($old_ticket->planned_date_end), strtotime($new_ticket->planned_date_end), True),
+			'agreed_date'	=> self::compare_changes(strtotime($old_ticket->agreed_date), strtotime($new_ticket->agreed_date), True),
+			'done_date'	=> self::compare_changes(strtotime($old_ticket->done_date), strtotime($new_ticket->done_date), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
 			'techs'		=> self::compare_changes($old_techs, $new_techs),
 			'ticket_anchor'	=> html::anchor(url::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
@@ -3161,7 +3172,8 @@ class Ticket_system_Controller extends Controller
 		{
 			if($time_values)
 			{
-				$new = date('H:i - d.m.Y', $new);
+				$f = date("H:i", $new) == '00:00' ? 'd.m.Y' : 'H:i d.m.Y';
+				$new = $new ? date($f, $new) : __('Not set');
 			}
 
 			return $new;
@@ -3169,8 +3181,10 @@ class Ticket_system_Controller extends Controller
 
 		if($time_values)
 		{
-			$old = date('H:i - d.m.Y', $old);
-			$new = date('H:i - d.m.Y', $new);
+			$f = date("H:i", $old) == '00:00' ? 'd.m.Y' : 'H:i d.m.Y';
+			$old = $old ? date($f, $old) : __('Not set');
+			$f = date("H:i", $new) == '00:00' ? 'd.m.Y' : 'H:i d.m.Y';
+			$new = $new ? date($f, $new) : __('Not set');
 		}
 
 		return "<span style='color: red;'>$old</span> => <span style='color: green;'>$new</span>";

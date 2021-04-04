@@ -1442,6 +1442,11 @@ div.map_zoom_out {
     font-size: 8.5px;
 }
 
+.marker-popout > .po-dates{
+    font-weight: bold;
+    font-size: 8.5px;
+}
+
 .marker-popout > div{
 	padding: 5px;
 }

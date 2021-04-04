@@ -1223,6 +1223,13 @@ class Controller extends Controller_Core
 				'dns', __('DNS'), 'networks');
 		}
 
+		// EON server API
+		if (module::e('networks'))
+		{
+			$menu->addItem(
+				'eon', "EON: " . __('planned outages'), 'networks');
+		}
+
 		/*****************     NOTIFICATIONS      *********************/
 
 		if (module::e('notification'))

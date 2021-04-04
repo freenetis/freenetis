@@ -1569,6 +1569,16 @@ class Settings_Controller extends Controller
 				->style('width: 400px');
 		}
 
+		// EON API
+		$this->form->group('EON API');
+
+		$this->form->input('eon_url')
+			->label('URL')
+			->value(Settings::get('eon_url'));
+		$this->form->input('eon_token')
+			->label('Token')
+			->value(Settings::get('eon_token'));
+
 		// Config autobackup
 		$autobackup = new Device_autobackup();
 
@@ -1752,10 +1762,9 @@ class Settings_Controller extends Controller
 							}
 						}
 					}
-
 					continue;
 				}
-
+				
 				$issaved = $issaved && Settings::set($name, $value);
 			}
 			

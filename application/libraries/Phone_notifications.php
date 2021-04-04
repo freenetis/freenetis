@@ -117,7 +117,8 @@ class Phone_notifications
             (
                 "click_action" => "FLUTTER_NOTIFICATION_CLICK",
                 'title' => $title,
-                'body'  => $body
+                'body'  => $body,
+                "content_available" => true
             ),
             "data"    => $notif_data,
             "android" => array

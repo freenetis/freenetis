@@ -100,9 +100,17 @@ class Address_point_Model extends ORM
 			$res = $this->town->town;
 		}
 
-		$res .= ' ' . $this->street_number . ', ';
+		if($this->street_number)
+		{
+			$res .= ' ' . $this->street_number;
+		}
 
-		if($this->town->quarter && $this->street && $this->street->street)
+		$res .= ', ';
+
+		if($this->town->quarter && 
+			$this->street && $this->street->street && 
+			$this->town->quarter != $this->street->street &&
+			$this->town->quarter != $this->town->town)
 		{
 			$res .= $this->town->quarter . ', ';
 		}
@@ -788,7 +796,7 @@ class Address_point_Model extends ORM
 
 		if(!$country->id)
 		{
-			throw new Exception('Invalid country.');
+			$country = new Country_Model(Settings::get('default_country'));
 		}
 
 		$town_params = array('town' => $town);

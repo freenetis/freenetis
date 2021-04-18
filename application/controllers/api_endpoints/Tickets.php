@@ -293,13 +293,17 @@ class Tickets_Api
                 $state_text = $from_to_planned . ' (' . Ticket_Model::get_ticket_state($ticket->state) . ')';
             }
 
+            // Proccess comment spaces
+            $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
+            $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
+
             if($ticket->state === Ticket_Model::STATE_PLANNED)
             {
                 $result_null[$ticket->id] = array
                 (
                     'id' => $ticket->id,
                     'member' => $ticket->member->name,
-                    'address' => Devices_Api::get_address_point_string($ticket->address_point),
+                    'address' => $ticket->address_point->to_str(),
                     'type' => $ticket->get_ticket_type($ticket->type),
                     'comment' => $ticket->comment,
                     'phone' => $ticket->phone,
@@ -315,7 +319,7 @@ class Tickets_Api
                 (
                     'id' => $ticket->id,
                     'member' => $ticket->member->name,
-                    'address' => Devices_Api::get_address_point_string($ticket->address_point),
+                    'address' => $ticket->address_point->to_str(),
                     'type' => $ticket->get_ticket_type($ticket->type),
                     'comment' => $ticket->comment,
                     'phone' => $ticket->phone,
@@ -479,7 +483,7 @@ class Tickets_Api
                 'type' => $t->get_ticket_type($t->type),
                 'create_datetime' => date('d.m.Y', strtotime($t->create_date)),
                 'state' => $t->state,
-                'address_point' => Devices_Api::get_address_point_string($t->address_point),
+                'address_point' => $t->address_point->to_str(),
                 'member' => $t->member ? $t->member->name : "",
             );
         }
@@ -666,6 +670,10 @@ class Tickets_Api
         $techs = $ticket->get_assigned_users();
         $techs_string = '';
 
+        // Proccess comment spaces
+        $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
+        $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
+
         foreach($techs as $t)
         {
             $techs_string .= $t->name . ', ';
@@ -676,7 +684,7 @@ class Tickets_Api
         $comments = $ticket->get_comments(NULL, 0, 'create_date', 'ASC');
         $comment_arr = [array
             (
-                'user' => $ticket->user->name . " " . $ticket->user->surname,
+                'user' => $ticket->user_id ? $ticket->user->name . " " . $ticket->user->surname : __("Automatic comment"),
                 'comment' => $ticket->comment,
                 'date' => date('H:i d.m.Y', strtotime($ticket->create_date))    
             )
@@ -684,6 +692,10 @@ class Tickets_Api
 
         foreach($comments as $c)
         {
+            // Proccess comment spaces
+            $c->comment = str_replace('<br/>', "\n", $c->comment);
+            $c->comment = preg_replace('/[\n]+/', "\n", $c->comment);
+
             $comment_arr[] = array
             (
                 'user' => $c->user_name,
@@ -759,10 +771,20 @@ class Tickets_Api
 
         $state_text = '';
 
+        $time = date::parse_time($ticket->duration);
+        $h = $time->hours;
+        $m = $time->minutes;
+
         if($ticket->state == Ticket_Model::STATE_AGREED || 
             ($ticket->state == Ticket_Model::STATE_IN_PROGRESS && $ticket->agreed_date))
         {
-            $state_text = Ticket_Model::get_ticket_state($ticket->state) . ' (' . date('d.m.Y H:i', strtotime($ticket->agreed_date)) . ')';
+            if($h || $m)
+            {
+                $end = $h ? strtotime("+$h hours", strtotime($ticket->agreed_date)) : null;
+                $end = $m ? strtotime("+$m minutes", $end ? $end : strtotime($ticket->agreed_date)) : $end;
+            }
+
+            $state_text = Ticket_Model::get_ticket_state($ticket->state) . ' (' . date('d.m.Y H:i', strtotime($ticket->agreed_date)) . (isset($end) && $end ? " - " . date('H:i', $end) : '') . ')';
         }
         else if($ticket->state == Ticket_Model::STATE_DONE || 
             $ticket->state == Ticket_Model::STATE_FOR_INVOICING || 
@@ -796,7 +818,7 @@ class Tickets_Api
             'created' => $ticket->create_date ? date('d.m.Y - H:i', strtotime($ticket->create_date)) : '',
             "comment"   => $ticket->comment,
             "address_point_id" => $ticket->address_point_id,
-            "address" => Devices_Api::get_address_point_string($ticket->address_point),
+            "address" => $ticket->address_point->to_str(),
             "added_by"   => $ticket->user->name . " " . $ticket->user->surname,
             "email"     => $ticket->email,
             "phone"     => $ticket->phone,
@@ -858,7 +880,7 @@ class Tickets_Api
             'agreed_date' => $ticket->agreed_date ? date('Y-m-d H:i', strtotime($ticket->agreed_date)) : '',
             'duration' => $ticket->duration,
             "comment"   => $ticket->comment,
-            "address" => Devices_Api::get_address_point_string($ticket->address_point),
+            "address" => $ticket->address_point->to_str(),
             "added_by"   => $ticket->user->name . " " . $ticket->user->surname,
             "email"     => $ticket->email,
             "phone"     => $ticket->phone,
@@ -1178,7 +1200,7 @@ class Tickets_Api
                 'id' => $member->id,
                 'name' => $member->name,
                 'address_point_id' => $member->address_point_id,
-                'address_point' => Devices_Api::get_address_point_string($member->address_point),
+                'address_point' => $member->address_point->to_str(),
                 'phone' => $phone
             )
         );
@@ -1468,12 +1490,15 @@ class Tickets_Api
             return ResponseBuilder::not_found();
         }
 
+        // Proccess comment spaces
+        $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
+        $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
 
         $comments = $ticket->get_comments(NULL, 0, 'create_date', 'ASC');
         $comment_arr = [
             array
             (
-                'user' => $ticket->user->name . " " . $ticket->user->surname,
+                'user' => $ticket->user_id ? ($ticket->user->name . " " . $ticket->user->surname) : __("Automatic comment"),
                 'comment' => $ticket->comment,
                 'date' => date('H:i d.m.Y', strtotime($ticket->create_date))    
             )
@@ -1481,6 +1506,10 @@ class Tickets_Api
 
         foreach($comments as $c)
         {
+            // Proccess comment spaces
+            $c->comment = str_replace('<br/>', "\n", $c->comment);
+            $c->comment = preg_replace('/[\n]+/', "\n", $c->comment);
+
             $comment_arr[] = array
             (
                 'user' => $c->user_name,

@@ -22,48 +22,17 @@
 </div>
 <br/>
 
-<!-- <div class="t_count_div">
-	<p><?= __("Shown tickets count");?>: &nbsp;</p>
-	<p id="tickets-count-number">0</p>
-</div>
-<br /> -->
-<!-- <table id="clustered-tickets" class="main grid_table tablesorter">
-	<thead>
-		<tr class='table-header map-tickets'>
-			<td id="m_town"><?= __('Town')?></td>
-			<td id="m_street"><?= __('Street')?></td>
-			<td id="m_info"><?= __('Info')?></td>
-			<td id="m_street_numbers"><?= __('Street numbers')?></td>
-			<td id="m_from"><?= __('From')?></td>
-			<td id="m_to"><?= __('Until point')?></td>
-		</tr>
-	</thead>
-	<tbody id="body_m_tickets">
-	</tbody>
-</table>
-<br />
-<div class="pagination-container">
-	<nav>
-		<ul class="pagination-ul"></ul>
-	</nav>
-</div>
-<br />
-<select name="state" id="maxRows">
-	<option value=10>10</option>
-	<option value=20>20</option>
-	<option value=30>30</option>
-	<option value=40>40</option>
-	<option value=50>50</option>
-</select> -->
 
 <script>
 	var outages = JSON.parse('<?= json_encode($outages) ?>');
 	var pointers = [];
 	var data = [];
 	var markers = [];
+	var markers_aps = [];
 	var coords = [];
 	var cards = [];
 	var layer = new SMap.Layer.Marker();
+	var layer_aps = new SMap.Layer.Marker();
 	var clusterer;
 	var signals;
 	var loaded = false;
@@ -93,11 +62,27 @@
 
 				APs[key] = 1;
 
+				var popis = outage.popis ? outage.popis + "\n" : "";
+				var cp = [];
+
+				adresa.detail.forEach((c) => {
+					if(c.cisloPopisne)
+					{
+						cp.push(c.cisloPopisne);
+					}
+				});
+
+				if(cp.length)
+				{
+					popis += '<?= __("Street numbers") ?>' + ": " + cp.join(", ");
+				}
+
                 APsArr.push({
                     address: adresa.ulice + ', ' + adresa.obec + ', ' + adresa.psc,
-					popis: outage.popis,
+					popis: popis,
 					cislo: outage.cislo,
 					terminy: outage.terminy,
+					cps: adresa.detail,
                     gps: {
                         y: adresa.stredUlice.sirka,
                         x: adresa.stredUlice.delka
@@ -206,6 +191,9 @@
 		return `${dd}.${mm}.${yyyy} ${hh}:${MM}`;
 	}
 
+	var data_l = [];
+	var coords_l = [];
+
 	function buildMap()
 	{
 		APsArr.forEach( (ap) => 
@@ -260,6 +248,25 @@
 			coords.push(coord);
 			
 			markers.push(marker);
+
+			// Parse address points houses
+			ap.cps.forEach((ap) => {
+				var coord = SMap.Coords.fromWGS84(ap.poloha.delka, ap.poloha.sirka);
+			
+				data_l.push(coord);
+
+				image = '/media/images/icons/house-electricity.png';
+
+				var options = 
+				{
+					url:image,
+				}
+
+				var marker = new SMap.Marker(coord, null, options);
+				marker.decorate(SMap.Marker.Feature.Card, card);
+				coords_l.push(coord);
+				markers_aps.push(marker);
+			});
 		}); 
 		
 		var layerSwitch = new SMap.Control.Layer(
@@ -278,6 +285,7 @@
 		m.addDefaultLayer(SMap.DEF_BASE).enable();
 		m.addControl(mouse); 
 		m.addLayer(layer);
+		m.addLayer(layer_aps);
 		layer.enable();  
 		
 		var cz = m.computeCenterZoom(coords);
@@ -290,45 +298,33 @@
 			layer.addMarker(markers[i]);
 		}
 
+		for (var i=0;i<markers_aps.length;i++) 
+		{
+			layer_aps.addMarker(markers_aps[i]);
+		}
+
 		clusterer = new SMap.Marker.Clusterer(m);
 		layer.setClusterer(clusterer);
-		showClusteredTicketList(clusterer);
 
 		var listener = function(e) 
 		{ 
-			showClusteredTicketList(clusterer);
+			if(m.getZoom() > 14)
+			{
+				layer_aps.enable();
+			}
+			else
+			{
+				layer_aps.disable();
+			}
 		}
 
 		signals = m.getSignals();
 		signals.addListener(window, "zoom-start marker-click map-redraw", listener);
 
-		$('.panorama_link').live('click', function()
+		if(m.getZoom() > 14)
 		{
-			var divMap = $("#m");
-			var divPano = $("#panorama");
-			var coords = new SMap.Coords(parseFloat($(this).children('div').data('coords').replace(/[{()}]/g, '').split(",")[0]), parseFloat($(this).children('div').data('coords').replace(/[{()}]/g, '').split(",")[1]));
-
-			$('.close-pano-button').show();
-			$("#view_panorama").children().remove();
-
-			divMap.css("width", "50%");
-			divPano.css("width", "50%");
-
-			var sync = new SMap.Control.Sync();
-			m.addControl(sync);
-
-			m.setCenterZoom(coords, 19);
-
-			var panoramaScene = new SMap.Pano.Scene(document.querySelector("#view_panorama"));
-
-			SMap.Pano.getBest(coords).then(function(place)
-			{
-				panoramaScene.show(place);
-			}, function() 
-			{
-				alert('<?= __("Panorama for this object does not exists")?>');
-			});
-		});
+			layer_aps.enable();
+		}
 
 		$('.close-pano-button').live('click', function() 
 		{
@@ -347,149 +343,6 @@
 		{
 			pagination();
 		});
-	}
-
-	function showClusteredTicketList(clusterer)
-	{
-		var ticketsMarkers;
-		var markerClicked;
-		var unclusteredMarkers = clusterer.getMarkers();
-		var clusters = clusterer.getClusters();
-
-		$('#body_m_tickets').empty();
-
-		unclusteredMarkers.forEach((marker) => 
-		{
-			var coords = new SMap.Coords(marker.getCoords().x, marker.getCoords().y);
-			if(coords.inMap(m, coords))
-			{
-				tickets.forEach((ticket) =>
-				{
-					if(ticket.id == marker._options.title)
-					{
-						appendRow(ticket, coords);
-					}
-				});
-			}
-		});
-
-		clusters.forEach((cluster) =>
-		{
-			cluster._markers.forEach((marker) =>
-			{
-				var coords = new SMap.Coords(marker.getCoords().x, marker.getCoords().y);
-				if(coords.inMap(m, coords))
-				{
-					tickets.forEach((ticket) =>
-					{
-						if(ticket.id == marker._options.title)
-						{
-							appendRow(ticket, coords);
-						}
-					});
-				}
-			});
-		});
-		pagination();
-	}
-
-	$(document).ready(function() 
-	{
-		pagination();
-	});
-	
-	function appendRow(ticket, coords)
-	{
-		var row = 
-			'<tr>'
-				+'<td>' + ticket.id + '</td>'
-				+ '<td>' + (ticket.type_name || '') + '</td>'
-				+ '<td>' + (ticket_states[ticket.state] || '') +'</td>'
-				+ '<td>' + (priorities[ticket.priority] || '') + '</td>'
-				+ '<td>' + (ticket.member_name || '') + '</td>'
-				+ '<td>' + ticket.user + '</td>'
-				+ '<td>' + (ticket.address_point || '')  + '</td>'
-				+ '<td>'
-					+ '<a target="_blank" class="action_field_icon" href="/cs/ticket_system/show/' + ticket.id + '/?path_qsurl=ticket_system%2Fmap">' 
-						+ '<img src="/media/images/icons/grid_action/show.png" />'
-					+ '</a>'
-					+ '<a target="_blank" class="action_field_icon" href="/cs/ticket_system/edit/' + ticket.id + '">' 
-						+ '<img src="/media/images/icons/grid_action/edit.png" />'
-					+ '</a>'
-					+ '<a target="_blank" class="action_field_icon" href="/cs/ticket_system/add_comment/' + ticket.id + '/?path_qsurl=ticket_system%2Fmap">' 
-						+ '<img src="/media/images/icons/grid_action/new.png" />'
-					+ '</a>'
-					+ '<a target="_blank" class="action_field_icon" href="/cs/ticket_system/change_ticket_state/' + ticket.id + '/?path_qsurl=ticket_system%2Fmap">' 
-						+ '<img src="/media/images/icons/grid_action/transfer.png" />'
-					+ '</a>'
-					+ '<a target="_blank" class="panorama_link action_field_icon" >' 
-						+ '<div data-coords="' + coords + '" hidden></div>'
-						+ '<img class="panorama_img" src="/media/images/icons/address_point.png" />'
-					+ '</a>'
-				+ '</td>'
-			+ '</tr>';
-		
-		$('#clustered-tickets').append(row);
-	}
-
-	function pagination()
-	{
-		var table = '#clustered-tickets';
-		$('.pagination-ul').html('');
-		var trnum = 0;
-		var maxRows = parseInt($('#maxRows').val());
-		var totalRows = $(table + ' tbody tr').length;
-		$('#tickets-count-number').text(totalRows);
-
-		$(table + ' tr:gt(0)').each(function() 
-		{
-			trnum++;
-
-			if(trnum > maxRows)
-			{
-				$(this).hide();
-			}
-
-			if(trnum <= maxRows)
-			{
-				$(this).show();
-			}
-		})
-
-		if(totalRows > maxRows)
-		{
-			var pagenum = Math.ceil(totalRows/maxRows);
-
-			for(var i = 1; i <= pagenum;)
-			{
-				$('.pagination-ul').append('<li data-page="' + i + '">\<span>' + i++ + '<span></span></span>\</li>').show();
-			}				
-		}
-
-		$('.pagination-ul li:first-child').addClass('active-li');
-
-		$('.pagination-ul li').on('click', function () 
-		{
-			var pageNum = $(this).attr('data-page');
-			var trIndex = 0;
-
-			$('.pagination-ul li').removeClass('active-li');
-			$(this).addClass('active-li');
-
-			$(table + ' tr:gt(0)').each(function () 
-			{
-				trIndex++;
-
-				if(trIndex > (maxRows * pageNum) || trIndex <= ((maxRows * pageNum) - maxRows))
-				{
-					$(this).hide();
-				}
-				else
-				{
-					$(this).show();
-				}
-			})
-		})
 	}
 
 	function move(i) 

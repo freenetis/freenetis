@@ -29,7 +29,7 @@ class Eon_Controller extends Controller
 	
 	
 	/**
-	 * Function shows all zones.
+	 * Function shows all .
 	 * 
 	 */
 	public function show_all()
@@ -40,7 +40,8 @@ class Eon_Controller extends Controller
 		// Filter form
 		$filter_form = new Filter_form('');
 
-		$filter_form->add('town');
+		$filter_form->add('town')
+			->callback('json/whisper_town');
 
 		$filter_form->add('zip_code');
 
@@ -51,8 +52,7 @@ class Eon_Controller extends Controller
 
 		$filter_form->add('to')
 			->type('date')
-			->label(ucfirst(__('until')))
-			->value("2020-03-02");
+			->label(ucfirst(__('until')));
 
 		$filter_data = array();
 
@@ -65,11 +65,11 @@ class Eon_Controller extends Controller
 		$eon_filter->street(isset($filter_data['street']) ? $filter_data['street'] : null);
 		$eon_filter->zip_code(isset($filter_data['zip_code']) ? $filter_data['zip_code'] : null);
 		$eon_filter->from(isset($filter_data['from']) ? strtotime($filter_data['from']) : strtotime('now'));
-		$eon_filter->to(isset($filter_data['to']) ? strtotime($filter_data['to']) : strtotime('+5 days'));
+		$eon_filter->to(isset($filter_data['to']) ? strtotime($filter_data['to']) : strtotime('+30 days'));
 
 		try
 		{
-			$outages = $eon->get_outages($eon_filter);
+			$outages = $eon->get_outages($eon_filter, false);
 
 			if($outages === null)
 			{

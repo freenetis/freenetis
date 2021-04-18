@@ -2535,9 +2535,9 @@ class callback
 	}
 
     /**
-	 * Callback field for member name. Leaves blank name if needed.
+	 * Callback field for ticket agreed date
 	 * 
-	 * @author Jiri Svitak
+	 * @author Jakub Juracka
 	 * @param object $item
 	 * @param string $name 
 	 */
@@ -2552,8 +2552,9 @@ class callback
 			$start = strtotime($item->planned_date_start);
 			$end = strtotime($item->planned_date_end);
 			$agreed = strtotime($item->$name);
+			$agreed_rounded = strtotime(date('Y-m-d', $agreed));
 
-			if($agreed >= $start && $agreed <= $end)
+			if($agreed_rounded >= $start && $agreed_rounded <= $end)
 			{
 				echo '<label style="color:blue;">' . date('d. m. Y H:i', $agreed) . '</label>';
 			}

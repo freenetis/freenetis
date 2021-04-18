@@ -21,6 +21,7 @@ defined('SYSPATH') or die('No direct script access.');
  * @package Model
  * 
  * @property integer $id
+ * @property integer $remote_identifier
  * @property integer $user_id
  * @property integer $member_id
  * @property integer $address_point_id
@@ -346,7 +347,7 @@ class Ticket_Model extends ORM
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
 					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end, DATE(t.agreed_date) as filter_agreed_date,
 					DATE(t.done_date) as filter_done_date,
-					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', COALESCE(ap.street_number, ''), ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
                         tu.user_id as technician_id, t.user_id as author, X(ap.gps) AS gps_x, Y(ap.gps) AS gps_y, et.value AS type_name, ap.street_number AS street_number
 				FROM tickets t

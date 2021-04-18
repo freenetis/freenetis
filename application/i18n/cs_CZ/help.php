@@ -178,6 +178,7 @@ $lang = array
 	'the name of person, who is borrowing the key' => 'Jméno osoby, která si půjčuje klíč.',
 	'the name of the database you want to run freenetis in' => 'Název databáze, do které chcete FreenetIS nainstalovat.',
 	'time threshold in minutes, before module is shown as inactive' => 'Časová hranice v minutách, po které je modul označen jako neaktivní',
+	'ticket_eon_outages' => 'Automaticky vytváří tikety pro plánované odstávky ve městech, pro něž jsou přiřazena některá zařízení.',
 	'tickets_technicians_notifications' => 'Umožňuje zapnout upozorňování techniků, pokud jim bude přiřazen tiket.',
 	'tickets_watching' => 'Umožňuje nastavit sledování zvolených interakcí s tikety pro danou skupinu uživatel.',
 	'tickets_watching_group' => 'Umožňuje zvolit skupinu, která bude dostávat informace o zvolených interakcích se všemi tikety. Jsou dostupné pouze skupiny s právem přistupu k tiket systému.',

@@ -992,4 +992,42 @@ class date
 		return date('Y-m-d', $timestamp);
 	}
 
+	/**
+     * Returns number of hours/minutes from time string 
+     * 
+     * @param string $time
+     *
+     * @return object
+     */
+    public static function parse_time($time)
+    {
+        if(!$time || !strpos($time, ':'))
+        {
+            if(intval($time) < 24)
+            {
+                return (object)array
+                (
+                    'hours'     => $time,
+                    'minutes'   => 0
+                );
+            }
+
+            return (object)array
+                (
+                    'hours'     => 0,
+                    'minutes'   => 0
+                );
+        }
+
+        $time = explode(':', $time);
+        $hours = floatval($time[0]);
+        $minutes = floatval($time[1]);
+
+        return (object)array
+        (
+            'hours'     => $hours,
+            'minutes'   => $minutes
+        );
+    }
+
 } // End date

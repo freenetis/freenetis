@@ -2170,6 +2170,22 @@ class Settings_Controller extends Controller
 				->label('Automatically turn on watching ticket to technician')
 				->value('1')
 				->checked(Settings::get('ticket_technicians_autowatch'));
+
+		if(Settings::get('networks_enabled'))
+		{
+			$this->form->group('EON');
+
+			$this->form->checkbox('ticket_eon_outages')
+					->label('Automatically create tickets for EON outages')
+					->value('1')
+					->checked(Settings::get('ticket_eon_outages'))
+					->help(help::hint('ticket_eon_outages'));
+
+			$this->form->dropdown('ticket_eon_outage_type')
+					->label('EON outage ticket type')
+					->options($types)
+					->selected(Settings::get('ticket_eon_outage_type'));
+		}
 		
 		$this->form->submit('Save');
 
@@ -2188,6 +2204,8 @@ class Settings_Controller extends Controller
 				Settings::set('default_ticket_device', $form_data['default_device']);
 				Settings::set('default_ticket_fast_add', $form_data['default_fast_add']);
 				Settings::set('default_member_fast_add', $form_data['default_member_fast_add']);
+				Settings::set('ticket_eon_outages', $form_data['ticket_eon_outages']);
+				Settings::set('ticket_eon_outage_type', $form_data['ticket_eon_outage_type']);
 
 				// Default techs for fast add
 				$fast_add_default_techs = is_array($form_data['default_techs_fast_add']) ? implode(',', $form_data['default_techs_fast_add']) : '';

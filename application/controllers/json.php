@@ -95,7 +95,13 @@ class Json_Controller extends Controller
 	 */
 	public function whisper_town()
 	{
-		$town = isset($_GET['town']) ? trim($_GET['town']) : null;
+		$town = $this->input->get('town');
+		$term = $this->input->get('term');
+
+		if(!$town && $term)
+		{
+			$town = $term;
+		}
 
 		$ruian = new Ruian();
 
@@ -113,8 +119,8 @@ class Json_Controller extends Controller
 	 */
 	public function whisper_district()
 	{
-		$town = isset($_GET['town']) ? trim($_GET['town']) : null;
-		$district = isset($_GET['district']) ? trim($_GET['district']) : null;
+		$town = trim($this->input->get('town'));
+		$district = trim($this->input->get('district'));
 
 		$ruian = new Ruian();
 
@@ -132,9 +138,16 @@ class Json_Controller extends Controller
 	 */
 	public function whisper_street()
 	{
-		$town = isset($_GET['town']) ? trim($_GET['town']) : null;
-		$district = isset($_GET['district']) ? trim($_GET['district']) : null;
-		$street = isset($_GET['street']) ? trim($_GET['street']) : null;
+		$town = trim($this->input->get('town'));
+		$district = trim($this->input->get('district'));
+		$street = trim($this->input->get('street'));
+
+		$term = trim($this->input->get('term'));
+
+		if(!$street && $term)
+		{
+			$street = $term;
+		}
 
 		$ruian = new Ruian();
 
@@ -155,12 +168,12 @@ class Json_Controller extends Controller
 		if(Ruian::is_reachable())
 		{
 			$ruian = new Ruian();
-			$ap = isset($_GET['ap']) ? trim($_GET['ap']) : NULL;
-			$town = isset($_GET['town']) ? trim($_GET['town']) : null;
-			$district = isset($_GET['district']) ? trim($_GET['district']) : null;
-			$street = isset($_GET['street']) ? trim($_GET['street']) : null;
-			$street_number = isset($_GET['street_number']) ? trim($_GET['street_number']) : null;
-			$zip_code = isset($_GET['zip_code']) ? trim($_GET['zip_code']) : null;
+			$ap = trim($this->input->get('ap'));
+			$town = trim($this->input->get('town'));
+			$district = trim($this->input->get('district'));
+			$street = trim($this->input->get('street'));
+			$street_number = trim($this->input->get('street_number'));
+			$zip_code = trim($this->input->get('zip_code'));
 
 			if($ap)
 			{

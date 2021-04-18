@@ -454,6 +454,22 @@ class Device_Model extends ORM
 			$limit
 		", array(Config::get('lang'), $user_id));
 	}
+
+	/**
+	 * Returns all towns assiged to any device
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_all_assigned_towns_streets()
+	{
+		return $this->db->query('
+			SELECT DISTINCT t.town, t.zip_code, s.street
+			FROM devices d
+			JOIN address_points ap ON ap.id = d.address_point_id
+			JOIN towns t ON t.id = ap.town_id
+			LEFT JOIN streets s ON s.id = ap.street_id
+		');
+	}
 	
 	/**
 	 * Function counts devices of user.

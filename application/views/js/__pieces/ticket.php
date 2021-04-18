@@ -31,6 +31,26 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$('#street_number').val(data.street_number);
 			$('#phone').val(data.phones[0] ? data.phones[0] : "");
 			$('#email').val(data.emails[0] ? data.emails[0] : "");
+
+			if($('#simple_address'))
+			{
+				var s = data.street ? data.street : data.quarter;
+
+				// Not set street and quarter
+				if(!s)
+				{
+					s = data.town + " " + data.street_number;
+				}
+				else
+				{
+					s += " " + data.street_number + ", " + data.town;
+				}
+
+				$('#simple_address').val(s);
+
+				// Add start autocomplete
+				$('#simple_address').autocomplete("search");
+			}
 		});
                 
 	});

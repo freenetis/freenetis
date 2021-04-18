@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -27,17 +31,18 @@
  * @property mixed $gps
  * @property ORM_Iterator $members
  * @property ORM_Iterator $devices
+ * @property ORM_Iterator $tickets
  */
 class Address_point_Model extends ORM
 {
-	protected $has_many = array('members', 'devices');
+	protected $has_many = array('members', 'devices', 'tickets');
 	protected $belongs_to = array('town', 'street', 'country', 'files');
 	protected $has_and_belongs_to_many = array
 	(
 		'address_points_files' => 'files',
 		'address_points_contacts'	=> 'contacts',
 	);
-	
+
 	
 	/**
 	 * @author Ondrej Fibich
@@ -74,6 +79,105 @@ class Address_point_Model extends ORM
 		$str .= ', ' . $this->country->country_name;
 		
 		return $str;
+	}
+
+	/**
+	 * Get string value
+	 * 
+	 * @return string
+	 */
+	public function to_str()
+	{
+		if(!$this->id)
+		{
+			return '';
+		}
+
+		$res = ($this->street && $this->street->street) ? $this->street->street : $this->town->quarter;
+
+		if(!$res)
+		{
+			$res = $this->town->town;
+		}
+
+		$res .= ' ' . $this->street_number . ', ';
+
+		if($this->town->quarter && $this->street && $this->street->street)
+		{
+			$res .= $this->town->quarter . ', ';
+		}
+
+		$res .= $this->town->zip_code ? $this->town->zip_code . ' ' : '';
+
+		$res .= $this->town->town;
+
+		return $res;
+	}
+
+	/**
+	 * Returns all duplicities by address points and GPS coordinates
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_duplicities()
+	{
+		return $this->db->query('
+			SELECT country_id, town_id, street_id, street_number, gps, count(*), group_concat(id) as ids
+			FROM address_points 
+			GROUP BY country_id, town_id, street_id, street_number
+			HAVING count(*) > 1 AND street_number != ""
+			
+			UNION
+
+			SELECT country_id, town_id, street_id, street_number, gps, count(*), group_concat(id) as ids
+					FROM address_points 
+					WHERe (street_number = "" OR street_number IS NULL) AND gps IS NOT NULL  AND gps != ""
+					GROUP BY gps
+					HAVING count(*) > 1  
+			ORDER BY `street_number` ASC
+		');
+	}
+
+	/**
+	 * Joins address points
+	 * 
+	 * @param int $ap1
+	 * @param int $ap2
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function join_address_points($ap1, $ap2)
+	{
+		// Check if exists
+		$address_point_1 = new Address_point_Model($ap1);
+		$address_point_2 = new Address_point_Model($ap2);
+
+		if(!$address_point_1->id || !$address_point_2->id)
+		{
+			throw new Exception('Invalid address point.');
+		}
+
+		// Get all tables with column 'address_point_id'
+		$tables = $this->db->query('
+			SELECT DISTINCT TABLE_NAME as name 
+			FROM INFORMATION_SCHEMA.COLUMNS 
+			WHERE COLUMN_NAME IN ("address_point_id") AND TABLE_SCHEMA="' . Settings::get('db_name') . '"
+		');
+
+		// Change all address_point_ids
+		foreach($tables as $t)
+		{
+			$table_name = $t->name;
+
+			$this->db->query('
+				UPDATE ' . $table_name . '
+				SET `address_point_id` = ?
+				WHERE `address_point_id` = ?
+			', array($ap1, $ap2));
+		}
+
+		// Finally delete old address_point
+		$address_point_2->delete_throwable();
 	}
 
 	/** 
@@ -657,6 +761,112 @@ class Address_point_Model extends ORM
 				LEFT JOIN files t ON f.file_id = t.id
 				WHERE apf.address_point_id = ?
 				", $address_points_id);
+	}
+
+
+	/**
+	 * Returns address point by given names
+	 * If not exists, then makes new one
+	 * 
+	 * 
+	 * @param string $town
+	 * @param string $district
+	 * @param string $street
+	 * @param string $street_number
+	 * @param string $zip_code
+	 * 
+	 * @return Address_point_Model
+	 */
+	public function get_by_string($town = null, $district = null, $street = null, $street_number = null, $zip_code = null, $country_id = NULL)
+	{
+		if(!$town)
+		{
+			throw new Exception('Invalid town.');
+		}
+
+		$country = new Country_Model($country_id);
+
+		if(!$country->id)
+		{
+			throw new Exception('Invalid country.');
+		}
+
+		$town_params = array('town' => $town);
+
+		if($district)
+		{
+			$town_params['quarter'] = $district;
+		}
+		if($zip_code)
+		{
+			$town_params['zip_code'] = $zip_code;
+		}
+
+		// Find town
+		$town_o = ORM::factory('town')->where($town_params)->find();
+
+		// Make new record
+		if(!$town_o->id)
+		{
+			if(!$zip_code)
+			{
+				throw new Exception('Invalid zip code.');
+			}
+
+			$town_o = new Town_Model();
+
+			$town_o->town = $town;
+			$town_o->quarter = $district ? $district : null;
+			$town_o->zip_code = $zip_code;
+
+			$town_o->save_throwable();
+		}
+
+		if($street)
+		{
+			// Find street
+			$street_o = ORM::factory('street')->where(array
+			(
+				'town_id' 	=> $town_o->id,
+				'street' 	=> $street
+			))->find();
+
+			// Make new record
+			if(!$street_o->id)
+			{
+				$street_o = new Street_Model();
+
+				$street_o->town_id = $town_o->id;
+				$street_o->street = $street;
+
+				$street_o->save_throwable();
+			}
+		}
+
+
+		// Find address point
+		$ap = $this->where(array
+		(
+			'country_id' 	=> $country->id,
+			'town_id'		=> $town_o->id,
+			'street_id'		=> isset($street_o) && $street_o->id ? $street_o->id : null,
+			'street_number'	=> $street_number
+		))->find();
+
+		if(!$ap->id)
+		{
+			// Add new
+			$ap = new Address_point_Model();
+
+			$ap->country_id = $country->id;
+			$ap->town_id = $town_o->id;
+			$ap->street_id = isset($street_o) && $street_o->id ? $street_o->id : null;
+			$ap->street_number = $street_number;
+			
+			$ap->save_throwable();
+		}
+
+		return $ap;
 	}
 }
 

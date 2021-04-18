@@ -150,7 +150,13 @@ class Js_Controller extends Controller
 		
 		$cr_model = new Connection_request_Model($connection_request_id);
 		
-		if (Address_points_Controller::is_address_point_server_active())
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
 		{
 			$this->address_point_whisperer();
 			$this->address_point_whisperer_gps();
@@ -175,7 +181,13 @@ class Js_Controller extends Controller
 	
 	private function _js_devices_add_simple()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
 		{
 			$this->address_point_whisperer();
 			$this->address_point_whisperer_gps();
@@ -195,7 +207,13 @@ class Js_Controller extends Controller
 	
 	private function _js_devices_edit()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
 		{
 			$this->address_point_whisperer_gps();
 			$this->address_point_whisperer();
@@ -337,6 +355,30 @@ class Js_Controller extends Controller
 		$this->views['mail_write_message'] = View::factory('js/mail_write_message');
 		$this->views['mail_write_message']->users_list = json_encode($result);
 	}
+
+	private function _js_towns_edit()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+		}
+	}
+
+	private function _js_towns_validate_all()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+		}
+	}
+
+	private function _js_streets_validate_all()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+		}
+	}
 	
 	private function _js_members()
 	{
@@ -345,7 +387,13 @@ class Js_Controller extends Controller
 
 	private function _js_members_add()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
 		{
 			$this->address_point_whisperer_gps();
 			$this->address_point_whisperer();
@@ -374,7 +422,13 @@ class Js_Controller extends Controller
 	
 	private function _js_members_edit()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
 		{
 			$this->address_point_whisperer_gps();
 			$this->address_point_whisperer();
@@ -483,15 +537,34 @@ class Js_Controller extends Controller
 
 	private function _js_office_add_key()
 	{
-		$this->address_point_streets();
-		$this->address_point_gps();
-		$this->office_key();
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else
+		{
+			$this->address_point_streets();
+			$this->address_point_gps();
+			$this->office_key();
+		}
 	}
 
 	private function _js_office_edit_key()
 	{
-		$this->address_point_streets();
-		$this->address_point_gps();
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else
+		{
+			$this->address_point_streets();
+			$this->address_point_gps();
+			$this->office_key();
+		}
 	}
 	
 	private function _js_phone_invoices_import()
@@ -552,7 +625,16 @@ class Js_Controller extends Controller
         
 	private function _js_ticket_system_add()
 	{
-		$this->address_point_streets();
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else 
+		{
+			$this->address_point_streets();
+		}
 		$this->ticket_form();
 	}
 
@@ -568,7 +650,16 @@ class Js_Controller extends Controller
 
 	private function _js_ticket_system_edit()
 	{
-		$this->address_point_streets();
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else 
+		{
+			$this->address_point_streets();
+		}
 		$this->ticket_form();
 	}
 
@@ -682,6 +773,15 @@ class Js_Controller extends Controller
 				View::factory('js/__pieces/address_point_database');
 		
 		$this->views['__pieces_address_point_database']->url = Settings::get('address_point_url');
+	}
+
+	/**
+	 * Adds javascript for filling in address point
+	 */
+	private function address_point_ruian_whisperer()
+	{
+		$this->views['__pieces_ruian'] =
+				View::factory('js/__pieces/ruian')->render();
 	}
 
 	/**

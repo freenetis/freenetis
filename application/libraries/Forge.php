@@ -217,7 +217,7 @@ class Forge {
 	/**
 	 * Validates the form by running each inputs validation rules.
 	 *
-	 * @return  bool
+	 * @return bool
 	 */
 	public function validate()
 	{
@@ -235,7 +235,7 @@ class Forge {
 			return FALSE;
 		}
 		$status = TRUE;
-		
+
 		// validate inputs
 		foreach($this->inputs as $input)
 		{
@@ -244,6 +244,7 @@ class Forge {
 				$status = FALSE;
 			}
 		}
+
 		// validate hidden inputs
 		foreach ($this->hidden as $input)
 		{

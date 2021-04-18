@@ -3,7 +3,7 @@
  * Domicile javascript view.
  * During adding/editing of member, toogle domicile fields.
  * 
- * @author Michal Kliment, Ondřej Fibich
+ * @author Michal Kliment, Ondřej Fibich, Jakub Juracka
  */
 
 // IDE complementation
@@ -14,15 +14,50 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	// toogle domicile fields on member editing/adding
 	function update_domicile_fields()
 	{
-		if ($("#use_domicile:checked").val() != null)
+		if ($("#use_domicile").attr("checked"))
 		{
 			$("[id^='domicile']").parent().parent().show();
 			$("#toggle_addresses_button").show();
+
+			if ($("#domicile_simple_adress_format").attr('checked'))
+			{	
+				$('#domicile_simple_address').parent().parent().show();
+				$('#domicile_town_id').parent().parent().hide();
+				$('#domicile_street_id').parent().parent().hide();
+				$('#domicile_street_number').parent().parent().hide();
+				$('#domicile_country_id').parent().parent().hide();
+				$('th.domicile_town_id').removeClass('label_required');
+				$('td.domicile_town_id').removeClass('required');
+				$('th.domicile_country_id').removeClass('label_required');
+				$('td.domicile_country_id').removeClass('required');
+				$('th.domicile_street_number').removeClass('label_required');
+        		$('td.domicile_street_number').removeClass('required');
+			}
+			else
+			{
+				$('#domicile_simple_address').parent().parent().hide();
+				$('#domicile_town_id').parent().parent().show();
+				$('#domicile_street_id').parent().parent().show();
+				$('#domicile_street_number').parent().parent().show();
+				$('#domicile_country_id').parent().parent().show();
+				$('th.domicile_town_id').addClass('label_required');
+				$('td.domicile_town_id').addClass('required');
+				$('th.domicile_country_id').addClass('label_required');
+				$('td.domicile_country_id').addClass('required');
+				$('th.domicile_street_number').addClass('label_required');
+        		$('td.domicile_street_number').addClass('required');
+			}
 		}
 		else
 		{
 			$("[id^='domicile']").parent().parent().hide();
 			$("#toggle_addresses_button").hide();
+			$('th.domicile_town_id').removeClass('label_required');
+        	$('td.domicile_town_id').removeClass('required');
+			$('th.domicile_country_id').removeClass('label_required');
+        	$('td.domicile_country_id').removeClass('required');
+			$('th.domicile_street_number').removeClass('label_required');
+        	$('td.domicile_street_number').removeClass('required');
 		}
 	}
 	
@@ -46,7 +81,12 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var domicile_gpsx = $("#domicile_gpsx").val();
 		var domicile_gpsy = $("#domicile_gpsy").val();
 		var domicile_zip = $("#domicile_zip").val();
-		
+		var address_simple = $('#simple_address').val();
+		var domicile_address_simple = $('#domicile_simple_address').val();
+
+		$('#simple_address').val(domicile_address_simple);
+		$('#domicile_simple_address').val(address_simple);
+
 		$("#town_id").val(domicile_town_id);
 		$("#town_id").trigger('change');
 		$("#domicile_town_id").val(town_id);

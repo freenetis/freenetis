@@ -89,13 +89,105 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Whisper towns from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_town()
+	{
+		$town = isset($_GET['town']) ? trim($_GET['town']) : null;
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_town($town);
+			echo json_encode($data);
+		}
+	}
+	
+	/**
+	 * Whisper districts from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_district()
+	{
+		$town = isset($_GET['town']) ? trim($_GET['town']) : null;
+		$district = isset($_GET['district']) ? trim($_GET['district']) : null;
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_district($district, $town);
+			echo json_encode($data);
+		}
+	}
+	
+	/**
+	 * Whisper streets from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_street()
+	{
+		$town = isset($_GET['town']) ? trim($_GET['town']) : null;
+		$district = isset($_GET['district']) ? trim($_GET['district']) : null;
+		$street = isset($_GET['street']) ? trim($_GET['street']) : null;
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_street($street, $town, $district);
+			echo json_encode($data);
+		}
+	}
+
+	/**
 	 * Returns address from address server
 	 *
 	 * @author David Raška
 	 */
 	public function get_address()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
+		if(Ruian::is_reachable())
+		{
+			$ruian = new Ruian();
+			$ap = isset($_GET['ap']) ? trim($_GET['ap']) : NULL;
+			$town = isset($_GET['town']) ? trim($_GET['town']) : null;
+			$district = isset($_GET['district']) ? trim($_GET['district']) : null;
+			$street = isset($_GET['street']) ? trim($_GET['street']) : null;
+			$street_number = isset($_GET['street_number']) ? trim($_GET['street_number']) : null;
+			$zip_code = isset($_GET['zip_code']) ? trim($_GET['zip_code']) : null;
+
+			if($ap)
+			{
+				$data = $ruian->find_candidates($ap);
+				echo json_encode($data);
+			}
+			else if($town && !$street && !$district)
+			{
+				$data = $ruian->whisper_town($town);
+				echo json_encode($data);
+			}
+			else if($district && !$street)
+			{
+				$data = $ruian->whisper_district($district, $town);
+				echo json_encode($data);
+			}
+			else if($street)
+			{
+				$data = $ruian->whisper_street($street, $town, $district);
+				echo json_encode($data);
+			}
+			else
+			{
+				echo json_encode(array());
+			}
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
 		{
 			$curl = new Curl_HTTP_Client();
 			$result = $curl->fetch_url(Settings::get('address_point_url').server::query_string());

@@ -9,7 +9,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 ?>
 	var select = $('#config_type').parent().parent();
 
-
 	$('#autobackup_enabled').change(function()
 	{
 		if($(this).is(':checked')) {

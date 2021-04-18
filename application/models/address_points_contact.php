@@ -19,7 +19,7 @@
  * 
  */
 
-class Address_points_contact_Model extends Model{
+class Address_points_contact_Model extends ORM{
 	/**
 	 * Funtion getting comment by id of contact
 	 * 

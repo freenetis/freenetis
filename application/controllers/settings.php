@@ -636,7 +636,15 @@ class Settings_Controller extends Controller
 					->selected($selected_countries)
 					->multiple('multiple')
 					->size(10);
-
+		
+		$this->form->input('ruian_url')
+					->label('Ruian server URL')
+					->value(Settings::get('ruian_url'));
+		
+		$this->form->input('cuzk_whisper_url')
+					->label('CUZK whisper server URL')
+					->value(Settings::get('cuzk_whisper_url'));
+		
 		// load .htaccess sample file
 		if (($htaccessFile = @file('.htaccess-sample')) != FALSE)
 		{
@@ -3317,7 +3325,7 @@ class Settings_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if (!preg_match ("/^[A-Za-z0-9\-_\.]+$/", $input->value))
+		if (!preg_match ("/^[A-Za-z0-9\-_\.\:]+$/", $input->value))
 		{
 			$input->add_error('required', __("Domain has to contain only a-z, 0-9, -, / and dot characters"));
 		}

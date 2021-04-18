@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -151,6 +155,11 @@ class Address_points_Controller extends Controller
 		$grid->add_new_button(
 				'address_points/autocomplete_gps',
 				__('Automatically fill in GPS coordinates')
+		);
+		
+		$grid->add_new_button(
+				'address_points/merge_duplicities',
+				__('Merge duplicities')
 		);
 		
 		/*$grid->add_new_button(
@@ -536,6 +545,75 @@ class Address_points_Controller extends Controller
 		$view->content->contacts = $contacts;
 		$view->content->contacts_grid = $contacts_grid;
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Merge all duplicity address points
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'address_point'))
+			Controller::error(ACCESS);
+
+		$ap_model = new Address_point_Model();
+
+		$duplicities = $ap_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_aps = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$ap_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				$ids = explode(',',$ids->ids);
+
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_street = new Address_point_Model($final_id);
+
+				if(!$final_street->id)
+				{
+					continue;
+				}
+
+				// Proccess all APs
+				foreach($ids as $id)
+				{
+					$ap_model->join_address_points($final_id, $id);
+					$total_aps++;
+				}
+
+				$total_aps++;
+				$total_groups++;
+			}
+
+			status::success('Total %s address points merged to %s groups.', true, [$total_aps, $total_groups]);
+
+			$ap_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			$ap_model->transaction_rollback();
+			status::error('Cannot merge duplicities.', $e);
+		}
+
+		$this->redirect('show_all');
 	}
 	
 	/**

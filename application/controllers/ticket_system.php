@@ -61,7 +61,7 @@ class Ticket_system_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
-		
+
 		$ticket_model = new Ticket_Model();
 
 		$all_states = array_map('__', Ticket_Model::get_all_ticket_states());
@@ -1952,10 +1952,48 @@ class Ticket_system_Controller extends Controller
 				->label('Name and surname')
 				->value($member->name);
 
-		if (!$address_point_server_active)
-		{
-			$ap = new Address_point_Model($address_point_id);
+		$ruian = new Ruian();
+		$ap = new Address_point_Model($address_point_id);
 
+		if($ruian->is_connected())
+		{
+			$this->form->checkbox('simple_adress_format')
+				->label(__(
+					'Use simple address format'
+				))
+				->value('1')
+				->checked(false);
+
+			$this->form->input('simple_address')
+				->label('Address point')
+				->style('width: 400px;')
+				->value($ap->to_str());
+
+			$this->form->dropdown('town_id')
+				->label('Town')
+				->options($arr_towns)
+				->selected($ap->town_id)
+				->add_button('towns')
+				->style('width: 200px');
+
+			$this->form->dropdown('street_id')
+				->label('Street')
+				->options($arr_streets)
+				->selected($ap->street_id)
+				->add_button('streets')
+				->style('width: 200px');
+
+			$this->form->input('street_number')
+				->rules('length[1,50]')
+				->value($ap->street_number);
+
+			$this->form->dropdown('country_id')
+				->label('country')
+				->options($arr_countries)
+				->selected($ap->country_id);
+		}
+		else if (!$address_point_server_active)
+		{
 			$this->form->dropdown('town_id')
 					->label('Town')
 					->rules('required')
@@ -2140,7 +2178,41 @@ class Ticket_system_Controller extends Controller
 			}
 
 			// validate address
-			if ($address_point_server_active &&
+			// RUAIN ADDRESS INPUTS
+			$simple_address = isset($form_data['simple_address']) ? $form_data['simple_address'] : null;
+			$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
+
+			// validate address
+			$ruian_error = null;
+			if($use_simple_address)
+			{
+				$parsed_addr = $ruian->parse_address($simple_address);
+
+				// If not found, try to check on ruian server and parse manually
+				if(!$parsed_addr)
+				{
+					$candidates = $ruian->find_candidates($simple_address, [], true);
+
+					// is unique?
+					if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+					{
+						$parsed_addr = $candidates[0]['address_point'];
+					}
+					else if(count($candidates) > 1)
+					{
+						$ruian_error = 'Specify address from the list.';
+					}
+				}
+
+				$ruian_error = !$parsed_addr && !$ruian_error ? 'Address point not found on remote server.' : $ruian_error;
+			}
+
+			// validate address
+			if($ruian_error)
+			{
+				$this->form->simple_address->add_error('required', __($ruian_error));
+			}
+			else if ($address_point_server_active &&
 					(
 						!Address_points_Controller::is_address_point_valid(
 								$form_data['country_id'],
@@ -2180,7 +2252,17 @@ class Ticket_system_Controller extends Controller
 
 					$address_point_model = new Address_point_Model();
 
-					if ($address_point_server_active)
+					if($use_simple_address)
+					{
+						$address_point = $address_point_model->get_by_string(
+							$parsed_addr['town'], 
+							$parsed_addr['district'], 
+							$parsed_addr['street'], 
+							$parsed_addr['street_number'], 
+							$parsed_addr['zip_code'],
+							Settings::get('default_country')); 
+					}
+					else if ($address_point_server_active)
 					{
 						$t = new Town_Model();
 						$s = new Street_Model();
@@ -2566,7 +2648,46 @@ class Ticket_system_Controller extends Controller
 				->label('Name and surname')
 				->value($ticket->name);
 
-		if (!$address_point_server_active)
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$form->checkbox('simple_adress_format')
+				->label(__(
+					'Use simple address format'
+				))
+				->value('1')
+				->checked(false);
+
+			$form->input('simple_address')
+				->label('Address point')
+				->style('width: 400px;')
+				->value($ticket->address_point->to_str());
+
+			$form->dropdown('town_id')
+				->label('Town')
+				->options($arr_towns)
+				->selected($ticket->address_point->town_id)
+				->add_button('towns')
+				->style('width: 200px');
+
+			$form->dropdown('street_id')
+				->label('Street')
+				->options($arr_streets)
+				->selected($ticket->address_point->street_id)
+				->add_button('streets')
+				->style('width: 200px');
+
+			$form->input('street_number')
+				->rules('length[1,50]')
+				->value($ticket->address_point->street_number);
+
+			$form->dropdown('country_id')
+				->label('country')
+				->options($arr_countries)
+				->selected($ticket->address_point->country_id);
+		}
+		else if (!$address_point_server_active)
 		{
 			$form->dropdown('town_id')
 					->label('Town')
@@ -2741,9 +2862,43 @@ class Ticket_system_Controller extends Controller
 					$errors['done_date'] = 'Invalid date';
 				}
 			}
-			
+
 			// validate address
-			if ($address_point_server_active &&
+			// RUAIN ADDRESS INPUTS
+			$simple_address = isset($form_data['simple_address']) ? $form_data['simple_address'] : null;
+			$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
+
+			// validate address
+			$ruian_error = null;
+			if($use_simple_address)
+			{
+				$parsed_addr = $ruian->parse_address($simple_address);
+
+				// If not found, try to check on ruian server and parse manually
+				if(!$parsed_addr)
+				{
+					$candidates = $ruian->find_candidates($simple_address, [], true);
+
+					// is unique?
+					if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+					{
+						$parsed_addr = $candidates[0]['address_point'];
+					}
+					else if(count($candidates) > 1)
+					{
+						$ruian_error = 'Specify address from the list.';
+					}
+				}
+
+				$ruian_error = !$parsed_addr && !$ruian_error ? 'Address point not found on remote server.' : $ruian_error;
+			}
+
+			// validate address
+			if($ruian_error)
+			{
+				$this->form->simple_address->add_error('required', __($ruian_error));
+			}
+			else if ($address_point_server_active &&
 					(
 					!Address_points_Controller::is_address_point_valid(
 							$form_data['country_id'],
@@ -2785,7 +2940,17 @@ class Ticket_system_Controller extends Controller
 
 					$address_point_model = new Address_point_Model();
 
-					if ($address_point_server_active)
+					if($use_simple_address)
+					{
+						$address_point = $address_point_model->get_by_string(
+							$parsed_addr['town'], 
+							$parsed_addr['district'], 
+							$parsed_addr['street'], 
+							$parsed_addr['street_number'], 
+							$parsed_addr['zip_code'],
+							Settings::get('default_country')); 
+					}
+					else if ($address_point_server_active)
 					{
 						$t = new Town_Model();
 						$s = new Street_Model();

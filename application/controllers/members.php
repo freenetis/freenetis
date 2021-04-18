@@ -2321,6 +2321,8 @@ class Members_Controller extends Controller
 		$enum_types = new Enum_type_Model();
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
+
+		$ruian = new Ruian();
 		
 		// start entrance date
 		$association = new Member_Model(Member_Model::ASSOCIATION);
@@ -2434,11 +2436,45 @@ class Members_Controller extends Controller
 				->style('width: initial; margin-left: 15px;');
 
 		$form->group('Address of connecting place');
-		
+
 		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-		
+
 		// If address database application is set show new form
-		if ($address_point_server_active)
+		if($ruian->is_connected())
+		{
+			$form->checkbox('simple_adress_format')
+				->label(__(
+					'Use simple format'
+				))
+				->value('1')
+				->checked(true);
+
+			$form->input('simple_address')
+				->label('Address point')
+				->style('width: 400px;');
+
+			$form->dropdown('town_id')
+				->label('Town')
+				->options($arr_towns)
+				->style('width:200px')
+				->add_button('towns');
+
+			$form->dropdown('street_id')
+				->label('Street')
+				->options($arr_streets)
+				->style('width:200px')
+				->add_button('streets');
+
+			$form->input('street_number')
+				->rules('length[1,50]');
+
+			$form->dropdown('country_id')
+				->label('Country')
+				->options($arr_countries)
+				->style('width:200px')
+				->selected(Settings::get('default_country'));
+		}
+		else if ($address_point_server_active)
 		{	
 			$form->dropdown('country_id')
 					->label('Country')
@@ -2505,7 +2541,44 @@ class Members_Controller extends Controller
 				));
 		
 		// If address database application is set show new form
-		if ($address_point_server_active)
+		if($ruian->is_connected())
+		{
+			$form->checkbox('domicile_simple_adress_format')
+					->label(__(
+						'Use simple format'
+					))
+					->value('1')
+					->checked(false);
+
+			$form->input('domicile_simple_address')
+				->label('Address point')
+				->style('width: 400px;');
+
+			$form->dropdown('domicile_town_id')
+				->label('Town')
+				->options($arr_towns)
+				->style('width:200px')
+				->add_button('towns');
+
+			$form->dropdown('domicile_street_id')
+				->label('Street')
+				->options($arr_streets)
+				->style('width:200px')
+				->add_button('streets');
+
+			$form->input('domicile_street_number')
+				->label('Street number')
+				->rules('length[1,50]')
+				->callback(array($this, 'valid_docimile_street_number'))
+				->style('width:200px');
+
+			$form->dropdown('domicile_country_id')
+				->label('Country')
+				->options($arr_countries)
+				->selected(Settings::get('default_country'))
+				->style('width:200px');
+		}
+		else if ($address_point_server_active)
 		{	
 			$form->dropdown('domicile_country_id')
 					->label('Country')
@@ -2687,8 +2760,70 @@ class Members_Controller extends Controller
 				$match = array();
 				$match2 = array();
 
+				// RUAIN ADDRESS INPUTS
+				$simple_address = isset($form_data['simple_address']) ? $form_data['simple_address'] : null;
+				$simple_domicile_address = isset($form_data['domicile_simple_address']) ? $form_data['domicile_simple_address'] : null;
+				$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
+				$use_domicile_simple_address = isset($form_data['domicile_simple_adress_format']) ? $form_data['domicile_simple_adress_format'] : false;
+
 				// validate address
-				if ($address_point_server_active &&
+				$ruian_error = null;
+				$ruian_dom_error = null;
+				
+				if($use_simple_address)
+				{
+					$parsed_addr = $ruian->parse_address($simple_address);
+
+					// If not found, try to check on ruian server and parse manually
+					if(!$parsed_addr)
+					{
+						$candidates = $ruian->find_candidates($simple_address, [], true);
+
+						// is unique?
+						if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+						{
+							$parsed_addr = $candidates[0]['address_point'];
+						}
+						else if(count($candidates) > 1)
+						{
+							$ruian_error = 'Specify address from the list.';
+						}
+					}
+
+					$ruian_error = !$parsed_addr && !$ruian_error ? 'Address point not found on remote server.' : $ruian_error;
+				}
+				if($use_domicile_simple_address)
+				{
+					$parsed_domicile_addr = $ruian->parse_address($simple_domicile_address);
+
+					// If not found, try to check on ruian server and parse manually
+					if(!$parsed_domicile_addr)
+					{
+						$candidates = $ruian->find_candidates($simple_domicile_address, [], true);
+
+						// is unique?
+						if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+						{
+							$parsed_domicile_addr = $candidates[0]['address_point'];
+						}
+						else if(count($candidates) > 1)
+						{
+							$ruian_dom_error = 'Specify address from the list.';
+						}
+					}
+
+					$ruian_dom_error = !$parsed_domicile_addr && !$ruian_dom_error ? 'Address point not found on remote server.' : $ruian_dom_error;
+				}
+
+				if($ruian_error)
+				{
+					$form->simple_address->add_error('required', __($ruian_error));
+				}
+				else if($ruian_dom_error)
+				{
+					$form->domicile_simple_address->add_error('required', __($ruian_dom_error));
+				}
+				else if ($address_point_server_active &&
 					(
 						!Address_points_Controller::is_address_point_valid(
 							$form_data['country_id'],
@@ -2720,14 +2855,14 @@ class Members_Controller extends Controller
 				else
 				{
 					// street
-					if ($address_point_server_active)
+					if ($address_point_server_active && !$use_simple_address)
 					{
 						$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 						$number = $match[0];
 					}
 					if ($form_data['use_domicile'] &&
-						$address_point_server_active)
+						$address_point_server_active && !$use_simple_address)
 					{
 						$domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['domicile_street']));
 
@@ -2786,13 +2921,22 @@ class Members_Controller extends Controller
 						$account = new Account_Model();
 						$address_point_model = new Address_point_Model();
 
-						if ($address_point_server_active)
+						if($use_simple_address)
+						{
+							$address_point = $address_point_model->get_by_string(
+								$parsed_addr['town'], 
+								$parsed_addr['district'], 
+								$parsed_addr['street'], 
+								$parsed_addr['street_number'], 
+								$parsed_addr['zip_code'],
+								Settings::get('default_country')); // Only for czech republic
+						}
+						else if ($address_point_server_active)
 						{
 							$t = new Town_Model();
 							$s = new Street_Model();
 							$t_id = $t->get_town($form_data['zip'], $form_data['town'], $form_data['district'])->id;
 							$s_id = $s->get_street($street, $t_id)->id;
-
 							$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number,
 								$gpsx, $gpsy);
 						}
@@ -3019,7 +3163,17 @@ class Members_Controller extends Controller
 						// address of connecting place is different than address of domicile
 						if ($form_data['use_domicile'])
 						{
-							if ($address_point_server_active)
+							if($use_simple_address)
+							{
+								$address_point = $address_point_model->get_by_string(
+									$parsed_domicile_addr['town'], 
+									$parsed_domicile_addr['district'], 
+									$parsed_domicile_addr['street'], 
+									$parsed_domicile_addr['street_number'], 
+									$parsed_domicile_addr['zip_code'],
+									Settings::get('default_country')); // Only for czech republic
+							}
+							else if ($address_point_server_active)
 							{
 								$t = new Town_Model();
 								$s = new Street_Model();
@@ -3306,9 +3460,50 @@ class Members_Controller extends Controller
 			$form->group('Address of connecting place');
 			
 			$address_point_server_active = Address_points_Controller::is_address_point_server_active();
+			$ruian = new Ruian();
 		
 			// If address database application is set show new form
-			if ($address_point_server_active)
+			if($ruian->is_connected())
+			{
+				$form->checkbox('simple_adress_format')
+					->label(__(
+						'Use simple format'
+					))
+					->value('1')
+					->checked(false);
+
+				$form->input('simple_address')
+					->label('Address point')
+					->value($member->address_point->to_str())
+					->style('width: 400px;');
+
+				$form->dropdown('town_id')
+					->label('Town')
+					->rules('required')
+					->options($arr_towns)
+					->selected($member->address_point->town_id)
+					->style('width:200px')
+					->add_button('towns');
+
+				$form->dropdown('street_id')
+					->label('Street')
+					->options($arr_streets)
+					->selected($member->address_point->street_id)
+					->style('width:200px')
+					->add_button('streets');
+
+				$form->input('street_number')
+					->rules('length[1,50]')
+					->value($member->address_point->street_number);
+
+				$form->dropdown('country_id')
+					->label('Country')
+					->rules('required')
+					->options($arr_countries)
+					->selected($member->address_point->country_id)
+					->style('width:200px');
+			}
+			else if ($address_point_server_active)
 			{	
 				$form->dropdown('country_id')
 						->label('Country')
@@ -3386,7 +3581,47 @@ class Members_Controller extends Controller
 					->checked((bool) $member->members_domicile->id);
 			
 			// If address database application is set show new form
-			if ($address_point_server_active)
+			if($ruian->is_connected())
+			{
+				$form->checkbox('domicile_simple_adress_format')
+					->label(__(
+						'Use simple format'
+					))
+					->value('1')
+					->checked(false);
+
+				$form->input('domicile_simple_address')
+					->label('Address point')
+					->value($member->members_domicile->address_point->to_str())
+					->style('width: 400px;');
+
+				$form->dropdown('domicile_town_id')
+					->label('Town')
+					->options($arr_towns)
+					->selected($member->members_domicile->address_point->town_id)
+					->style('width:200px')
+					->add_button('towns');
+
+				$form->dropdown('domicile_street_id')
+					->label('Street')
+					->options($arr_domicile_streets)
+					->selected($member->members_domicile->address_point->street_id)
+					->style('width:200px')
+					->add_button('streets');
+
+				$form->input('domicile_street_number')
+					->label('Street number')
+					->rules('length[1,50]')
+					->value($member->members_domicile->address_point->street_number)
+					->callback(array($this, 'valid_docimile_street_number'));
+
+				$form->dropdown('domicile_country_id')
+					->label('Country')
+					->options($arr_countries)
+					->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')))
+					->style('width:200px');
+			}
+			else if ($address_point_server_active)
 			{
 				$form->dropdown('domicile_country_id')
 						->label('Country')
@@ -3564,9 +3799,70 @@ class Members_Controller extends Controller
 			
 			$match = array();
 			$match2 = array();
-			
+
+			// RUAIN ADDRESS INPUTS
+			$simple_address = isset($form_data['simple_address']) ? $form_data['simple_address'] : null;
+			$simple_domicile_address = isset($form_data['domicile_simple_address']) ? $form_data['domicile_simple_address'] : null;
+			$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
+			$use_domicile_simple_address = isset($form_data['domicile_simple_adress_format']) ? $form_data['domicile_simple_adress_format'] : false;
+
 			// validate address
-			if ($address_point_server_active &&
+			$ruian_error = null;
+			$ruian_dom_error = null;
+			if($use_simple_address)
+			{
+				$parsed_addr = $ruian->parse_address($simple_address);
+
+				// If not found, try to check on ruian server and parse manually
+				if(!$parsed_addr)
+				{
+					$candidates = $ruian->find_candidates($simple_address, [], true);
+
+					// is unique?
+					if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+					{
+						$parsed_addr = $candidates[0]['address_point'];
+					}
+					else if(count($candidates) > 1)
+					{
+						$ruian_error = 'Specify address from the list.';
+					}
+				}
+
+				$ruian_error = !$parsed_addr && !$ruian_error ? 'Address point not found on remote server.' : $ruian_error;
+			}
+			if($use_domicile_simple_address)
+			{
+				$parsed_domicile_addr = $ruian->parse_address($simple_domicile_address);
+
+				// If not found, try to check on ruian server and parse manually
+				if(!$parsed_domicile_addr)
+				{
+					$candidates = $ruian->find_candidates($simple_domicile_address, [], true);
+
+					// is unique?
+					if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+					{
+						$parsed_domicile_addr = $candidates[0]['address_point'];
+					}
+					else if(count($candidates) > 1)
+					{
+						$ruian_dom_error = 'Specify address from the list.';
+					}
+				}
+
+				$ruian_dom_error = !$parsed_domicile_addr && !$ruian_dom_error ? 'Address point not found on remote server.' : $ruian_dom_error;
+			}
+
+			if($ruian_error)
+			{
+				$form->simple_address->add_error('required', __($ruian_error));
+			}
+			else if($ruian_dom_error)
+			{
+				$form->domicile_simple_address->add_error('required', __($ruian_dom_error));
+			}
+			elseif ($address_point_server_active &&
 				(
 					!Address_points_Controller::is_address_point_valid(
 						$form_data['country_id'],
@@ -3599,15 +3895,14 @@ class Members_Controller extends Controller
 			{
 				try
 				{
-					// street
-					if ($address_point_server_active)
+					if ($address_point_server_active && !$use_simple_address)
 					{
 						$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 						$number = $match[0];
 					}
 					if ($form_data['use_domicile'] &&
-						$address_point_server_active)
+						$address_point_server_active && !$use_simple_address)
 					{
 						$domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['domicile_street']));
 
@@ -3662,7 +3957,17 @@ class Members_Controller extends Controller
 						// find his address point
 						$address_point_model = new Address_point_Model();
 
-						if ($address_point_server_active)
+						if($use_simple_address)
+						{
+							$address_point = $address_point_model->get_by_string(
+								$parsed_addr['town'], 
+								$parsed_addr['district'], 
+								$parsed_addr['street'], 
+								$parsed_addr['street_number'], 
+								$parsed_addr['zip_code'],
+								Settings::get('default_country')); 
+						}
+						else if ($address_point_server_active)
 						{
 							$t = new Town_Model();
 							$s = new Street_Model();
@@ -3719,7 +4024,17 @@ class Members_Controller extends Controller
 						// address of connecting place is different than address of domicile
 						if ($form_data['use_domicile'])
 						{
-							if ($address_point_server_active)
+							if($use_domicile_simple_address)
+							{
+								$address_point = $address_point_model->get_by_string(
+									$parsed_domicile_addr['town'], 
+									$parsed_domicile_addr['district'], 
+									$parsed_domicile_addr['street'], 
+									$parsed_domicile_addr['street_number'], 
+									$parsed_domicile_addr['zip_code'],
+									Settings::get('default_country')); // Only for czech republic
+							}
+							else if ($address_point_server_active)
 							{
 								$t = new Town_Model();
 								$s = new Street_Model();
@@ -4921,7 +5236,7 @@ class Members_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if ($this->input->post('use_domicile') == 1 && $input->value == '')
+		if ($this->input->post('use_domicile') == 1 && $input->value == '' && empty($this->input->post('domicile_simple_address')))
 		{
 			$input->add_error('required', __('This information is required.'));
 		}

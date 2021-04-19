@@ -1224,10 +1224,12 @@ class Controller extends Controller_Core
 		}
 
 		// EON server API
-		if (module::e('networks'))
+		if (module::e('networks') && 
+			Settings::get('eon_url') &&
+			Settings::get('eon_token'))
 		{
 			$menu->addItem(
-				'eon', "EON: " . __('planned outages'), 'networks');
+				'eon',__('Planned electricity outages'), 'networks');
 		}
 
 		/*****************     NOTIFICATIONS      *********************/

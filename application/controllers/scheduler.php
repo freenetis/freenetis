@@ -329,7 +329,7 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jakub Juracka
 	 */
-	public function check_electricity_outages()
+	private function check_electricity_outages()
 	{
 		$ticket_type = Settings::get('ticket_eon_outage_type');
 		$member_name = __('Electricity outage');
@@ -529,28 +529,28 @@ class Scheduler_Controller extends Controller
 						}
 
 						// Send phone notifications
-						if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
-						{
-							$api_account_token_model = new Api_account_device_Model();
-							$notification_model = new Phone_notifications();
+						// if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+						// {
+						// 	$api_account_token_model = new Api_account_device_Model();
+						// 	$notification_model = new Phone_notifications();
 
-							$user_model = new User_Model();
-							$users = $user_model->select_list_to_ticket();
+						// 	$user_model = new User_Model();
+						// 	$users = $user_model->select_list_to_ticket();
 
-							// Get tokens
-							$all_tokens = $api_account_token_model->get_users_tokens(array_flip($users), $api_account_token_model::T_INFORM);
+						// 	// Get tokens
+						// 	$all_tokens = $api_account_token_model->get_users_tokens(array_flip($users), $api_account_token_model::T_INFORM);
 
-							// Define notification body data
-							$data = array
-							(
-								'id' => $ticket->id,
-								'author' => __("Planned electricity outage") 
-							);
+						// 	// Define notification body data
+						// 	$data = array
+						// 	(
+						// 		'id' => $ticket->id,
+						// 		'author' => __("Planned electricity outage") 
+						// 	);
 
-							$body =  $ticket->get_ticket_type($ticket->type) . ": " . date('d.m.Y H:i', strtotime($ticket->agreed_date));
+						// 	$body =  $ticket->get_ticket_type($ticket->type) . ": " . date('d.m.Y H:i', strtotime($ticket->agreed_date));
 
-							$notification_model->send_notifications($ticket->address_point->to_str() . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
-						}
+						// 	$notification_model->send_notifications($ticket->address_point->to_str() . ' [' . $ticket->id . ']', $body, Phone_notifications::T_TICKET, $data, $all_tokens);
+						// }
 					}
 				}
 			}

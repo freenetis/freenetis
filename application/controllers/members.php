@@ -4222,7 +4222,7 @@ class Members_Controller extends Controller
 				catch (Exception $e)
 				{
 					$member->transaction_rollback();
-					status::error('Error - cant update member.', $e);
+					status::error('Error - cannot update member.', $e);
 				}
 
 				$this->redirect('members/show/', $member_id);

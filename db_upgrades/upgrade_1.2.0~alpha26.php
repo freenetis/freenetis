@@ -16,18 +16,27 @@ defined('SYSPATH') or die('No direct script access.');
  */
 
 /**
- * Ticket_system fix
+ * Ticket_system upgrade
  * 
  * @author Jakub Juracka
  *
  */
-$upgrade_sql['1.2.0~alpha25'] = array
+$upgrade_sql['1.2.0~alpha26'] = array
 (
-    "ALTER TABLE `tickets` CHANGE `planned_date` `planned_date_start` DATETIME NULL DEFAULT NULL;",
-    "ALTER TABLE `tickets` ADD `planned_date_end` DATETIME NULL DEFAULT NULL AFTER `planned_date_start`;",
-    "ALTER TABLE `tickets` ADD `agreed_date` DATETIME NULL DEFAULT NULL AFTER `planned_date_end`;",
-    "UPDATE tickets SET planned_date_end = planned_date_start + INTERVAL 1 WEEK;",
-    "ALTER TABLE `tickets` DROP `upper_limit_date`;",
-    "UPDATE `tickets` SET `agreed_date` = `planned_date_start` WHERE `state` = 6;",
-    "ALTER TABLE `tickets` CHANGE `planned_date_start` `planned_date_start` DATE NULL DEFAULT NULL, CHANGE `planned_date_end` `planned_date_end` DATE NULL DEFAULT NULL;"
+    "ALTER TABLE `tickets` ADD `remote_identifier` VARCHAR(50) NULL DEFAULT NULL AFTER `id`;",
+    // Update of ticket system foreign keys
+    "ALTER TABLE `tickets` CHANGE `user_id` `user_id` INT(11) NULL COMMENT 'user id who added record';",
+    "ALTER TABLE `tickets_changes` CHANGE `user_id` `user_id` INT(11) NULL;",
+    "ALTER TABLE `tickets_changes` DROP FOREIGN KEY `tickets_changes_ibfk_2`;",
+    "ALTER TABLE `tickets_changes` ADD CONSTRAINT `tickets_changes_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;",
+    "ALTER TABLE `tickets_changes_details` DROP FOREIGN KEY `tickets_changes_details_ibfk_1`;",
+    "ALTER TABLE `tickets_changes_details` ADD CONSTRAINT `tickets_changes_details_ibfk_1` FOREIGN KEY (`tickets_change_id`) REFERENCES `tickets_changes`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;",
+    "ALTER TABLE `tickets_comments` CHANGE `user_id` `user_id` INT(11) NULL;",
+    "ALTER TABLE `tickets_comments` DROP FOREIGN KEY `tickets_comments_ibfk_2`;",
+    "ALTER TABLE `tickets_comments` ADD CONSTRAINT `tickets_comments_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;",
+    "ALTER TABLE `tickets_users` CHANGE `user_id` `user_id` INT(11) NULL;",
+    "ALTER TABLE `tickets_users` DROP FOREIGN KEY `tickets_users_ibfk_1`;", 
+    "ALTER TABLE `tickets_users` ADD CONSTRAINT `tickets_users_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets`(`id`) ON DELETE CASCADE ON UPDATE CASCADE;",
+    "ALTER TABLE `tickets_users` DROP FOREIGN KEY `tickets_users_ibfk_2`;",
+    "ALTER TABLE `tickets_users` ADD CONSTRAINT `tickets_users_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users`(`id`) ON DELETE SET NULL ON UPDATE CASCADE;"
 );

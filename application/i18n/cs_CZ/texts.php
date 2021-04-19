@@ -2326,6 +2326,7 @@ $lang = array
 	'php fatal error' => 'PHP kritická chyba',
 	'planned' => 'Naplánováno',
 	'planned electricity outage' => 'Plánovaná odstávka elektřiny',
+	'planned electricity outages' => 'Plánované odstávky elektřiny',
 	'planned for' => 'Naplánováno na',
 	'planned from' => 'Plánováno od',
 	'planned from must be lower or equal then planned to date' => 'Datum "Plánováno od" nesmí být větší než datum "Plánováno do"',

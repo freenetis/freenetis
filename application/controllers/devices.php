@@ -1578,22 +1578,26 @@ class Devices_Controller extends Controller
 
 			$form->input('simple_address')
 				->label('Address point')
+				->value(isset($um) ? $um->member->address_point->to_str() : '')
 				->style('width: 400px;');
 
 			$form->dropdown('town_id')
 				->label('Town')
 				->options($arr_towns)
+				->selected($selected_town_id)
 				->style('width:200px')
 				->add_button('towns');
 
 			$form->dropdown('street_id')
 				->label('Street')
 				->options($arr_streets)
+				->selected($selected_street_id)
 				->style('width:200px')
 				->add_button('streets');
 
 			$form->input('street_number')
-				->rules('length[1,50]');
+				->rules('length[1,50]')
+				->value($selected_street_number);
 
 			$form->dropdown('country_id')
 				->label('Country')

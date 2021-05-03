@@ -113,7 +113,8 @@ class Ticket_Model extends ORM
 		'done_date'			=> 'Date of completion',
 		'agreed_date'		=> 'Agreed on',
 		'upper_limit_date'	=> 'Finish by',
-		'create_date'		=> 'Created'
+		'create_date'		=> 'Created',
+		'added_comment'		=> 'Added comment'
 	);
 	
 	private static $attributes_callbacks = array

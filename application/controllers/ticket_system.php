@@ -1223,7 +1223,8 @@ class Ticket_system_Controller extends Controller
 		$this->form = new Forge('ticket_system/add_comment/' . $ticket_id);
 
 		$this->form->textarea('comment')
-				->label('Comment');
+				->label('Comment')
+				->rules('required');
 
 		$this->form->submit('Add');
 
@@ -1521,6 +1522,9 @@ class Ticket_system_Controller extends Controller
 				->label('File')
 				->directory(Config::get('files_basepath'));
 
+		$form->textarea('comment')
+			->label("Add comment");
+
 		$form->submit('Change');
 
 		//if form is validated
@@ -1529,6 +1533,7 @@ class Ticket_system_Controller extends Controller
 			$form_data = $form->as_array();
 
 			$state = $form_data['state'];
+			$comment = $form_data['comment'];
 
 			// Get planned datetime
 			$planned_date_start = date("Y-m-d", $form_data['planned_date_start']);
@@ -1633,6 +1638,33 @@ class Ticket_system_Controller extends Controller
 
 					// Get changes and save them
 					$ticket_changes = $ticket->get_ticket_changes();
+
+					$ticket->save_throwable();
+
+					// Add comment if set
+					if($comment && trim(strval($comment)) !== '')
+					{
+						// Add ticket edit info to the comment
+						$adj_comment = __('Ticket state change') . ': <b>' . $ticket->get_ticket_state($ticket->state) . "</b>\n\n<br/>" . __("Comment") . ': ' . $comment;
+
+						$ticket_comment = new Tickets_comment_Model();
+
+						$ticket_comment->ticket_id = $ticket->id;
+						$ticket_comment->comment = $adj_comment;
+						$ticket_comment->user_id = $this->session->get('user_id');
+
+						$ticket_comment->save_throwable();
+
+						// Add info to the changes
+						if(count($ticket_changes))
+						{
+							$ticket_changes['added_comment'] = array
+							(
+								'old' => '',
+								'new' => $comment
+							);
+						}
+					}
 					
 					if(count($ticket_changes))
 					{
@@ -1655,8 +1687,6 @@ class Ticket_system_Controller extends Controller
 							$ticket_change_detail->save_throwable();
 						}
 					}
-					
-					$ticket->save_throwable();
 
 					if($form_data['add_attachment_change_state'])
 					{	

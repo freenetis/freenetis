@@ -67,7 +67,7 @@ class Forge {
 	/**
 	 * Form constructor. Sets the form action, title, method, and attributes.
 	 *
-	 * @return  void
+	 * @return Forge
 	 */
 	public function __construct($action = NULL, $title = '', $method = NULL, $attr = array())
 	{

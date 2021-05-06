@@ -313,7 +313,14 @@ class Ruian
             return [];
         }
 
-        $result = json_decode($result)->candidates;
+        $result = json_decode($result);
+
+        if(!$result || !property_exists($result, 'candidates'))
+        {
+            return [];
+        }
+
+        $result = $result->candidates;
 
         if(empty($types))
         {

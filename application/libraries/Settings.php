@@ -256,7 +256,7 @@ class Settings
             
                 //Sending sms FROM - TO
                 'sms_send_start_time'   => '08:00',
-                'sms_send_end_time'     => '19:00',
+                'sms_send_end_time'     => '21:00',
 		// theme color
 		'theme_color'						=> 'orange',
 		

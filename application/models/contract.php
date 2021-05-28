@@ -404,9 +404,12 @@ class Contract_Model extends ORM
 		}
 		else
 		{
-			// If no changes, then delete amendment
-			$amendment->delete_throwable();
-			status::success(__('Amendment was deleted') . " - " . __("no changes found."));
+			if ($amendment->id)
+			{
+				// If no changes, then delete amendment
+				$amendment->delete_throwable();
+				status::success(__('Amendment was deleted') . " - " . __("no changes found."));
+			}
 		}
 	}
 

@@ -1949,6 +1949,8 @@ class Devices_Controller extends Controller
 							if ($im->type == Iface_Model::TYPE_WIRELESS)
 							{
 								$im->wireless_antenna = intval($_POST['wireless_antenna'][$i]);
+								$im->wireless_antenna_gain = intval($_POST['wireless_antenna_gain'][$i]);
+								$im->wireless_antenna_azimuth = intval($_POST['wireless_antenna_azimuth'][$i]);
 								$im->wireless_mode = intval($_POST['wireless_mode'][$i]);
 							}
 
@@ -3764,6 +3766,7 @@ class Devices_Controller extends Controller
 		$formats = array
 		(
 			'debian-etc-dhcp-dhcpd'				=> 'Debian /etc/dhcp/dhcpd.conf',
+			'debian-etc-kea-kea-dhcp4'			=> 'Debian /etc/kea/kea-dhcp4.conf',
 			'debian-etc-network-interfaces'		=> 'Debian /etc/network/interfaces',
 			'linux-tc'							=> 'Linux TC',
 			'mikrotik-all'						=> 'Mikrotik',

@@ -1183,10 +1183,6 @@ class Invoices_Controller extends Controller
 
 		$this->form->date('date_vat')
 				->label(__('Date vat') . ':')
-				->years(date('Y', strtotime($invoice->date_vat)),
-						date('Y', strtotime($invoice->date_vat)))
-				->months(1, 12)
-				->days(1,31)
 				->rules('required')
 				->callback(array($this, 'valid_vat_date'))
 				->value(strtotime($invoice->date_vat));

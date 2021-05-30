@@ -151,10 +151,11 @@ class Invoice_item_Model extends ORM
 		return $this->db->query("
 				SELECT it.id, invoice_id, it.name, code, quantity, author_fee, 
 					contractual_increase, service, price, vat_included, 
-					vr.vat_rate_perc, vr.vat_rate, vr.type,
+					vr.vat_rate_perc, vr.vat_rate, vr.type, i.currency,
 					paei.value AS pohoda_accounting,
 					poei.value AS pohoda_contract
 				FROM invoice_items it
+				JOIN invoices i ON i.id = it.invoice_id
 				LEFT JOIN vat_rates vr ON vr.id = it.vat_rate_id
 				LEFT JOIN account_assignments_external_ids aai ON it.account_assignment_id = aai.account_assignment_id
 				LEFT JOIN external_ids paei ON aai.external_id_id = paei.id AND paei.type = ?

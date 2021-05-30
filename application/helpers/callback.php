@@ -665,10 +665,17 @@ class callback
 	public static function debt_field($item, $name)
 	{
                 
-                $debt = $item->$name;
+		$debt = $item->$name;
 
-		$debt = number_format($debt, 2, ',', ' ') . ' ';
-		$debt = str_replace(' ', '&nbsp;', $debt);
+		if($debt === NULL)
+		{
+			$debt = '---&nbsp;';
+		}
+		else
+		{
+			$debt = number_format($debt, 2, ',', ' ') . ' ';
+			$debt = str_replace(' ', '&nbsp;', $debt);
+		}
 
 		// has currency?
 		if (property_exists($item, 'currency'))
@@ -681,12 +688,12 @@ class callback
 			$debt .= __(Settings::get('currency'));
 		}
                 
-                if ($debt == 0)
+		if ($debt == 0)
 			echo '<span style="color: green">' .
-					$debt . '</span>';
-                else
-                        echo '<span style="color: red">' .
-					$debt . '</span>';
+				$debt . '</span>';
+		else
+			echo '<span style="color: red">' .
+				$debt . '</span>';
 
 	}
         

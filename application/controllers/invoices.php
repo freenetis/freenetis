@@ -180,8 +180,8 @@ class Invoices_Controller extends Controller
 		$grid->order_field('date_due')
 				->label('Due date');
 
-                $grid->order_field('date_pay')
-                                ->label('Date of payment');
+		$grid->order_field('date_pay')
+				->label('Date of payment');
 
 		$grid->order_callback_field('items_count')
 				->label('items count')
@@ -195,10 +195,10 @@ class Invoices_Controller extends Controller
 				->label('price vat')
 				->callback('callback::money', 'round');
 
-                $grid->order_callback_field('debt')
-                                ->label('debt')
-                                ->class('center')
-                                ->callback("debt_field");
+		$grid->order_callback_field('debt')
+				->label('debt')
+				->class('center')
+				->callback("debt_field");
 
 		$grid->order_callback_field('status')
 				->label('status')
@@ -2616,204 +2616,204 @@ class Invoices_Controller extends Controller
 	 */
         public function update_statuses()
         {
-                        $formats = array
-                        (
-                                        'pohoda' => array
-                                        (
-                                                        'name' => 'Pohoda CSV',
-                                                        'encoding' => 'WINDOWS-1250',
-                                                        'invoice_nr_column_name' => 'Číslo',
-                                                        'total_price_column_name' => 'Celkem',
-                                                        'debt_price_column_name' => 'K likvidaci',
-                                                        'date_payment_column_name' => 'Likv'
-                                        )
-                        );
+			$formats = array
+			(
+				'pohoda' => array
+				(
+					'name' => 'Pohoda CSV',
+					'encoding' => 'WINDOWS-1250',
+					'invoice_nr_column_name' => 'Číslo',
+					'total_price_column_name' => 'Celkem',
+					'debt_price_column_name' => 'K likvidaci',
+					'date_payment_column_name' => 'Likv'
+				)
+			);
 
-                        $options = array();
+			$options = array();
 
-                        foreach($formats as $format => $data)
-                                        $options[$format] = $data['name'];
+			foreach($formats as $format => $data)
+				$options[$format] = $data['name'];
 
-                        $form = new Forge();
+			$form = new Forge();
 
-                        $form->group('Basic data');
+			$form->group('Basic data');
 
-                        $form->dropdown('format')
-                                        ->options($options)
-                                        ->rules('required');
+			$form->dropdown('format')
+				->options($options)
+				->rules('required');
 
-                        $form->upload('file')
-                                        ->rules('required');
+			$form->upload('file')
+				->rules('required');
 
-                        $form->submit('Submit');
+			$form->submit('Submit');
 
-                        if ($form->validate())
-                        {
-                                        $form_data = $form->as_array(FALSE);
+			if ($form->validate())
+			{
+				$form_data = $form->as_array(FALSE);
 
-                                        $invoice_model = new Invoice_Model();
-                                        $format = $formats[$form_data['format']];
+				$invoice_model = new Invoice_Model();
+				$format = $formats[$form_data['format']];
 
-                                        try
-                                        {
-                                                        $data = explode(
-                                                                        "\r\n",
-                                                                        iconv(
-                                                                                        $format['encoding'],
-                                                                                        'UTF-8',
-                                                                                        file_get_contents($form_data['file'])
-                                                                        )
-                                                        );
+				try
+				{
+					$data = explode(
+						"\r\n",
+						iconv(
+							$format['encoding'],
+							'UTF-8',
+							file_get_contents($form_data['file'])
+						)
+					);
 
-                                                        $columns = explode(";", array_shift($data));
+					$columns = explode(";", array_shift($data));
 
-                                                        $columns = array_map(
-                                                                        "trim",
-                                                                        $columns,
-                                                                        array_fill(0, count($columns), '"')
-                                                        );
+					$columns = array_map(
+						"trim",
+						$columns,
+						array_fill(0, count($columns), '"')
+					);
 
 
-                                                        $invoice_nr_column_id = arr::search(
-                                                                        $format['invoice_nr_column_name'],
-                                                                        $columns
-                                                        );
+					$invoice_nr_column_id = arr::search(
+						$format['invoice_nr_column_name'],
+						$columns
+					);
 
-                                                        $total_price_column_id = arr::search(
-                                                                        $format['total_price_column_name'],
-                                                                        $columns
-                                                        );
+					$total_price_column_id = arr::search(
+						$format['total_price_column_name'],
+						$columns
+					);
 
-                                                        $debt_price_column_id = arr::search(
-                                                                        $format['debt_price_column_name'],
-                                                                        $columns
-                                                        );
+					$debt_price_column_id = arr::search(
+						$format['debt_price_column_name'],
+						$columns
+					);
 
-                                                        $date_payment_column_id = arr::search(
-                                                                        $format['date_payment_column_name'],
-                                                                        $columns
-                                                        );
+					$date_payment_column_id = arr::search(
+						$format['date_payment_column_name'],
+						$columns
+					);
 
-                                                        if (!$invoice_nr_column_id)
-                                                                        throw new Exception ('Invalid column name with invoice number');
+					if (!$invoice_nr_column_id)
+							throw new Exception ('Invalid column name with invoice number');
 
-                                                        if (!$total_price_column_id)
-                                                                        throw new Exception ('Invalid column name with total amount');
+					if (!$total_price_column_id)
+							throw new Exception ('Invalid column name with total amount');
 
-                                                        if (!$debt_price_column_id)
-                                                                        throw new Exception ('Invalid column name with debt amount');
+					if (!$debt_price_column_id)
+							throw new Exception ('Invalid column name with debt amount');
 
-                                                        if (!$date_payment_column_id)
-                                                                        throw new Exception ('Invalid column name with date of payment');
+					if (!$date_payment_column_id)
+							throw new Exception ('Invalid column name with date of payment');
 
-                                                        $debts = array();
-                                                        $dates = array();
+					$debts = array();
+					$dates = array();
 
-                                                        foreach ($data as $line)
-                                                        {
-                                                                        $values = explode(";", $line);
+					foreach ($data as $line)
+					{
+						$values = explode(";", $line);
 
-                                                                        if(!isset($values[$invoice_nr_column_id]) || !isset($values[$debt_price_column_id]) || !isset($values[$date_payment_column_id]))
-                                                                                        continue;
+						if(!isset($values[$invoice_nr_column_id]) || !isset($values[$debt_price_column_id]) || !isset($values[$date_payment_column_id]))
+							continue;
 
-                                                                        $invoice_nr = (int) trim($values[$invoice_nr_column_id], '"');
+						$invoice_nr = (int) trim($values[$invoice_nr_column_id], '"');
 
-                                                                        $debt_price = (float) trim($values[$debt_price_column_id], '"');
+						$debt_price = (float) trim($values[$debt_price_column_id], '"');
 
-                                                                        $date_payment = explode(
-                                                                                        ".",
-                                                                                        explode(" ",$values[$date_payment_column_id])[0]
-                                                                        );
+						$date_payment = explode(
+							".",
+							explode(" ",$values[$date_payment_column_id])[0]
+						);
 
-                                                                        $date_payment = DateTime::createFromFormat(
-                                                                                        'd.m.Y H:i:s',
-                                                                                        $values[$date_payment_column_id]
-                                                                        );
+						$date_payment = DateTime::createFromFormat(
+							'd.m.Y H:i:s',
+							$values[$date_payment_column_id]
+						);
 
-                                                                        if($date_payment)
-                                                                                        $date_payment = $date_payment->format('Y-m-d');
+						if($date_payment)
+							$date_payment = $date_payment->format('Y-m-d');
 
-                                                                        if(isset($debts[$debt_price]))
-                                                                                        $debts[$debt_price][] = $invoice_nr;
-                                                                        else
-                                                                                        $debts[$debt_price] = array($invoice_nr);
+						if(isset($debts[$debt_price]))
+							$debts[$debt_price][] = $invoice_nr;
+						else
+							$debts[$debt_price] = array($invoice_nr);
 
-                                                                        if($date_payment)
-                                                                        {
-                                                                                        if (isset($dates[$date_payment]))
-                                                                                                        $dates[$date_payment][] = $invoice_nr;
-                                                                                        else
-                                                                                                        $dates[$date_payment] = array($invoice_nr);
-                                                                        }
-                                                        }
+						if($date_payment)
+						{
+							if (isset($dates[$date_payment]))
+								$dates[$date_payment][] = $invoice_nr;
+							else
+								$dates[$date_payment] = array($invoice_nr);
+						}
+					}
 
-                                                        $paid_cnt = 0;
-                                                        $unpaid_invoices_cnt = 0;
+					$paid_cnt = 0;
+					$unpaid_invoices_cnt = 0;
 
-                                                        // $invoice_model->transaction_start();
+					// $invoice_model->transaction_start();
 
-                                                        foreach($debts as $debit => $invoice_nrs)
-                                                        {
-                                                                        if($debit == 0)
-                                                                                        $paid_cnt += count($debts[$debit]);
-                                                                        else
-                                                                                        $unpaid_invoices_cnt += count($debts[$debit]);
+					foreach($debts as $debit => $invoice_nrs)
+					{
+						if($debit == 0)
+							$paid_cnt += count($debts[$debit]);
+						else
+							$unpaid_invoices_cnt += count($debts[$debit]);
 
-                                                                        $invoice_model->update_debits($debit, $invoice_nrs);
-                                                        }
+						$invoice_model->update_debits($debit, $invoice_nrs);
+					}
 
-                                                        foreach($dates as $date => $invoice_nrs)
-                                                        {
-                                                                        $invoice_model->update_dates($date, $invoice_nrs);
-                                                        }
+					foreach($dates as $date => $invoice_nrs)
+					{
+						$invoice_model->update_dates($date, $invoice_nrs);
+					}
 
-                                                        $invoice_model->transaction_commit();
+					$invoice_model->transaction_commit();
 
-                                                        //Printing info with uploading stats
-                                                        if($paid_cnt)
-                                                                        status::success(
-                                                                                        '%s records labeled as paid.',
-                                                                                        TRUE,
-                                                                                        array($paid_cnt)
-                                                                        );
+					//Printing info with uploading stats
+					if($paid_cnt)
+						status::success(
+							'%s records labeled as paid.',
+							TRUE,
+							array($paid_cnt)
+						);
 
-                                                        if($unpaid_invoices_cnt)
-                                                                        status::error(
-                                                                                        '%s records labeled as unpaid.',
-                                                                                        NULL,
-                                                                                        TRUE,
-                                                                                        array($unpaid_invoices_cnt)
-                                                                        );
+					if($unpaid_invoices_cnt)
+						status::error(
+							'%s records labeled as unpaid.',
+							NULL,
+							TRUE,
+							array($unpaid_invoices_cnt)
+						);
 
-                                        }
-                                        catch (Exception $e)
-                                        {
-                                                        $invoice_model->transaction_rollback();
-                                                        status::error('Something got wrong while uploading.', $e);
-                                        }
+				}
+				catch (Exception $e)
+				{
+					$invoice_model->transaction_rollback();
+					status::error('Something got wrong while uploading.', $e);
+				}
 
-                                        $this->redirect('show_all');
-                        }
-                        else
-                        {
-                                        $title = __('Update statuses of invoices');
+				$this->redirect('show_all');
+			}
+			else
+			{
+				$title = __('Update statuses of invoices');
 
-                                        $breadcrumbs = breadcrumbs::add()
-                                                        ->link(
-                                                                        'invoices/show_all',
-                                                                        'Invoices',
-                                                                        $this->acl_check_view('Invoices_Controller', 'invoices')
-                                                        )
-                                                        ->text($title);
+				$breadcrumbs = breadcrumbs::add()
+					->link(
+						'invoices/show_all',
+						'Invoices',
+						$this->acl_check_view('Invoices_Controller', 'invoices')
+					)
+					->text($title);
 
-                                        $view = new View('main');
-                                        $view->breadcrumbs = $breadcrumbs;
-                                        $view->title = $title;
-                                        $view->content = new View('form');
-                                        $view->content->headline  = $title;
-                                        $view->content->form  = $form;
-                                        $view->render(TRUE);
-                        }
+				$view = new View('main');
+				$view->breadcrumbs = $breadcrumbs;
+				$view->title = $title;
+				$view->content = new View('form');
+				$view->content->headline  = $title;
+				$view->content->form  = $form;
+				$view->render(TRUE);
+			}
         }
 
         /**
@@ -2824,415 +2824,408 @@ class Invoices_Controller extends Controller
         */
         public function notifications()
         {
-                $users_contacts_model = new Users_contacts_Model();
-                $invoice_model = new Invoice_Model();
-                $message_model = new Message_Model();
-                $invoice_message = new Invoices_message_Model();
-
-                $user_id = $this->session->get('user_id');
-
-                $unpaid_invoices = $invoice_model->get_all_unpaid_invoices();
-
-                $new_invoice_nrs = array();
-                $unpaid_invoices_nrs = array();
-
-                $default_country = new Country_Model(
-                    Settings::get('default_country')
-                );
-
-                $default_country_code = $default_country->id ?
-                    $default_country->country_code : '';
-
-                $member_info = array();
-
-                $total_sent = 0;
-
-                $total_notif = array
-                (
-                    Message_Model::NOT_PAID_1_MESSAGE => array
-                    (
-                            'overdue_start' => Settings::get('invoice_notification_first_reminder_days') + 1,
-                            'overdue_end' => Settings::get('invoice_notification_second_reminder_days'),
-                            'total' => 0,
-                            'sent' => 0,
-                            'id_members' => array()
-                    ),
-                    Message_Model::NOT_PAID_2_MESSAGE => array
-                    (
-                            'overdue_start' => Settings::get('invoice_notification_second_reminder_days') + 1,
-                            'overdue_end' => Settings::get('invoice_notification_third_reminder_days'),
-                            'total' => 0,
-                            'sent' => 0,
-                            'id_members' => array()
-                    ),
-                    Message_Model::NOT_PAID_3_MESSAGE => array
-                    (
-                            'overdue_start' => Settings::get('invoice_notification_third_reminder_days') + 1,
-                            'overdue_end' => Settings::get('invoice_notification_fourth_reminder_days'),
-                            'total' => 0,
-                            'sent' => 0,
-                            'id_members' => array()
-                    ),
-                    Message_Model::NOT_PAID_4_MESSAGE => array
-                    (
-                            'overdue_start' => Settings::get('invoice_notification_fourth_reminder_days') + 1,
-                            'overdue_end' => Settings::get('invoice_notification_last_reminder_days'),
-                            'total' => 0,
-                            'sent' => 0,
-                            'id_members' => array()
-                    ),
-                    Message_Model::NOT_PAID_5_MESSAGE => array
-                    (
-                            'overdue_start' => Settings::get('invoice_notification_last_reminder_days') + 1,
-                            'overdue_end' => Settings::get('invoice_notification_limit_days'),
-                            'total' => 0,
-                            'sent' => 0,
-                            'id_members' => array()
-                    )
-                );
-
-                try
-                {
-                        $invoice_model->transaction_start();
-
-                        foreach($unpaid_invoices as $unpaid_invoice)
-                        {
-                                $invoice_message->clear();
-
-                                $invoice = $invoice_model
-                                                ->where('id', $unpaid_invoice->id)
-                                                ->find();
-
-                                $invoice_data = $invoice->get_data();
-
-                                // Dont send new invoices
-                                if($unpaid_invoice->notif_new)
-                                        continue;
-
-                                if($unpaid_invoice->notif_last)
-                                {
-                                        $message = $message_model->get_message_by_type(
-                                            Message_Model::NOT_PAID_5_MESSAGE
-                                        );
-
-                                        $invoice_data['overdue'] = $unpaid_invoice->notif_last;
-                                }
-
-                                elseif($unpaid_invoice->notif_fourth)
-                                {
-                                        $message = $message_model->get_message_by_type(
-                                            Message_Model::NOT_PAID_4_MESSAGE
-                                        );
-
-                                        $invoice_data['overdue'] = $unpaid_invoice->notif_fourth;
-                                }
-
-                                elseif($unpaid_invoice->notif_third)
-                                {
-                                        $message = $message_model->get_message_by_type(
-                                            Message_Model::NOT_PAID_3_MESSAGE
-                                        );
-
-                                        $invoice_data['overdue'] = $unpaid_invoice->notif_third;
-                                }
-
-                                elseif($unpaid_invoice->notif_second)
-                                {
-                                        $message = $message_model->get_message_by_type(
-                                            Message_Model::NOT_PAID_2_MESSAGE
-                                        );
-
-                                        $invoice_data['overdue'] = $unpaid_invoice->notif_second;
-                                }
-
-                                elseif($unpaid_invoice->notif_first)
-                                {
-                                        $message = $message_model->get_message_by_type(
-                                            Message_Model::NOT_PAID_1_MESSAGE
-                                        );
-
-                                        $invoice_data['overdue'] = $unpaid_invoice->notif_first;
-                                }
-                                else
-                                        continue;
-
-                                $total_notif[$message->type]['total']++;
-                                $total_notif[$message->type]['member_ids'][] = $invoice->member_id;
-
-                                // Check if message was sent yet
-                                $invoice_last_message = $invoice_message
-                                                            ->get_message_by_invoice_id($unpaid_invoice->id);
-
-                                if(
-                                    $invoice_last_message &&
-                                    $invoice_last_message->type === $message->type
-                                )
-                                        continue;
-
-                                // Getting member emails and phones and checking validity
-                                if(!array_key_exists($invoice->member_id, $member_info))
-                                {
-                                        $member_emails = $users_contacts_model
-                                                ->get_contacts_by_member_and_type(
-                                                                $invoice->member_id,
-                                                                Contact_Model::TYPE_EMAIL,
-                                                                TRUE, TRUE, TRUE, TRUE
-                                                );
-
-                                        $emails = array();
-                                        foreach ($member_emails as $member_email)
-                                                        $emails[] = $member_email->value;
-
-                                        $phones = array();
-                                        $member_phones = $users_contacts_model
-                                                                ->get_contacts_by_member_and_type(
-                                                                                $invoice->member_id,
-                                                                                Contact_Model::TYPE_PHONE,
-                                                                                TRUE, TRUE, TRUE, TRUE
-                                                                );
-
-                                        foreach ($member_phones as $member_phone)
-                                        {
-                                                        if ($member_phone->country_code)
-                                                                $country_code = $member_phone->country_code;
-                                                        else
-                                                                $country_code = $default_country_code;
-
-                                                        $phones[] = $country_code . $member_phone->value;
-                                        }
-
-                                        $member_info[$invoice->member_id] = array
-                                        (
-                                                'emails' => $emails,
-                                                'phones' => $phones
-                                        );
-                                }
-
-                                $emails = $member_info[$invoice->member_id]['emails'];
-                                $phones = $member_info[$invoice->member_id]['phones'];
-
-                                //Proccessing phones and emails from invoice detail
-                                $invoice_emails = explode(";", $invoice->partner_email);
-                                $invoice_phones = explode(";", $invoice->partner_phone_number);
-
-                                //Adding country code and deleting empty phones
-                                for($i = 0; $i < count($invoice_phones); $i++)
-                                {
-                                        if($invoice_phones[$i] == '')
-                                        {
-                                                unset($invoice_phones[$i]);
-                                                continue;
-                                        }
-
-                                        $invoice_phones[$i] = $default_country_code . $invoice_phones[$i];
-                                }
-
-                                //Deleting empty emails
-                                for($i = 0; $i < count($invoice_emails); $i++)
-                                {
-                                        if($invoice_emails[$i] == '')
-                                                unset($invoice_emails[$i]);
-                                }
-
-                                // Merge informations
-                                $emails = array_unique(array_merge($emails, $invoice_emails));
-                                $phones = array_unique(array_merge($phones, $invoice_phones));
-
-
-                                // Check if exists emails or phone numbers
-                                if(!count($emails) && !count($phones))
-                                    continue;
-
-
-                                // Creating and saving invoice file
-                                $file_data = Export_Controller::invoice_pdf_as_string($invoice);
-                                if($file_data == NULL){
-                                        status::error(__('Problem with making file.'));
-                                        throw new Exception('Problem with making file.');
-                                }
-
-                                $file_category_id = ORM::factory('file_category')
-                                    ->get_email_attachments_category_id();
-
-                                $directory = '';
-
-                                if (File_Model::check_path($invoice->member->id, 'invoices'))
-                                {
-                                        $directory = DOCROOT . 'media/upload/members/' . $invoice->member->id.'/invoices/';
-                                }
-                                else
-                                {
-                                        status::error('permission denied');
-                                        throw new Exception('Error - permission denied or other error');
-                                }
-
-                                $file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
-
-                                $new_file = fopen($directory.$file_name, 'wb');
-                                fwrite($new_file, $file_data);
-                                fclose($new_file);
-
-                                if(!file_exists($directory.$file_name))
-                                {
-                                        status::Error('file was not created');
-                                        throw new Exception();
-                                }
-
-                                // create file attachment
-                                $file = new File_Model();
-
-                                $file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
-                                $file->mime = upload::get_mime('pdf');
-                                $file->size = strlen($file_data);
-                                $file->hash = sha1($file_data, true);
-                                $file->data = NULL;
-                                $file->path = $directory . $file_name;
-                                $file->created = date("Y-m-d H:i:s");
-                                $file->creator_id = $user_id;
-                                $file->file_category_id = NULL;
-
-                                $file->save_throwable();
-
-                                foreach($emails as $email)
-                                {
-                                        Message_Model::send_email(
-                                                $message,
-                                                $email,
-                                                $invoice_data,
-                                                FALSE,
-                                                __($message->name),
-                                                $file
-                                        );
-                                }
-
-                                foreach($phones as $phone)
-                                {
-                                        Message_Model::send_sms_message(
-                                                $message,
-                                                intval($phone),
-                                                $invoice_data,
-                                                $user_id
-                                        );
-                                }
-
-                                // Processing texts
-                                $email_text = $message->email_text;
-                                $sms_text = $message->sms_text;
-
-                                foreach ($invoice_data as $key => $value)
-                                {
-                                        $email_text = str_replace('{'.$key.'}', $value, $email_text);
-                                        $sms_text = str_replace('{'.$key.'}', $value, $sms_text);
-                                }
-
-                                // Sending invoice message
-                                $invoice_message->invoice_id = $invoice->id;
-                                $invoice_message->user_id = $user_id;
-                                $invoice_message->file_id = $file == NULL ? $file : $file->id;
-                                $invoice_message->type = $message->type;
-                                $invoice_message->emails = implode('; ', $emails);
-                                $invoice_message->email_text = $message->email_text;
-                                $invoice_message->sms_text = $message->sms_text;
-                                $invoice_message->phones = implode('; ', $phones);
-
-                                $invoice_message->save_throwable();
-
-                                $unpaid_invoices_nrs[] = $invoice->invoice_nr;
-                                $total_notif[$message->type]['sent']++;
-                                $total_notif[$message->type]['id_members'][] = $invoice->member_id;;
-
-                                $total_sent++;
-                        }
-
-                        $invoice_model->update_statuses(Invoice_Model::STATUS_SENT, $new_invoice_nrs);
-                        $invoice_model->increase_count_notif($unpaid_invoices_nrs);
-
-                        $invoice_model->transaction_commit();
-
-                        $text = __('Invoice notifications were successfully sent.');
-
-                        foreach ($total_notif as $notif)
-                        {
-                                $text .= '<br />' . __(
-                                                'Found %s invoices overdue %d-%d days, sent notifications to %s.',
-                                                array
-                                                (
-                                                    $notif['total'],
-                                                    $notif['overdue_start'],
-                                                    $notif['overdue_end'],
-                                                    $notif['sent']
-                                                )
-                                );
-                        }
-
-                        //Send message to invoice notification group with detail
-
-                        if(Settings::get('notification_nopaid_notif') && $total_sent)
-                        {
-                                $message_data = array
-                                        (
-                                            'total_count'   => $total_sent,
-                                            'count_g1'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['sent'],
-                                            'g1_start'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['overdue_start'],
-                                            'g1_end'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['overdue_end'],
-                                            'g1_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['id_members']),
-                                            'count_g2'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['sent'],
-                                            'g2_start'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['overdue_start'],
-                                            'g2_end'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['overdue_end'],
-                                            'g2_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['id_members']),
-                                            'count_g3'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['sent'],
-                                            'g3_start'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['overdue_start'],
-                                            'g3_end'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['overdue_end'],
-                                            'g3_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['id_members']),
-                                            'count_g4'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['sent'],
-                                            'g4_start'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['overdue_start'],
-                                            'g4_end'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['overdue_end'],
-                                            'g4_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['id_members']),
-                                            'count_g5'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['sent'],
-                                            'g5_start'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_start'],
-                                            'g5_end'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_end'],
-                                            'g5_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['id_members'])
-                                        );
-
-                                $message = $message_model->get_message_by_type(
-                                            Message_Model::NOT_PAID_INVOICE_NOTIF_ADMINS
-                                        );
-
-                                $agm = new Aro_group_Model();
-                                $aros = $agm->get_aros(Settings::get('notification_nopaid_group'));
-
-                                $subject = Settings::get('email_subject_prefix') . ' - ' .
-                                                                                __('Outgoing notification for not paid invoices');
-
-                                $email_message = $message->email_text;
-
-                                //Process message
-                                foreach ($message_data as $key => $value)
-                                {
-                                        $email_message = str_replace('{'.$key.'}', $value, $email_message);
-                                }
-
-                                foreach ($aros as $aro)
-                                {
-                                        Mail_message_Model::create(
-                                                User_Model::ASSOCIATION,
-                                                $aro->id,
-                                                $subject,
-                                                $email_message
-                                        );
-                                }
-                        }
-
-                        status::success($text);
-                }
-
-                catch(Exception $ex)
-                {
-                        status::error('Invoice notifications weren\'t sent.', $ex, TRUE);
-                        $invoice_model->transaction_rollback();
-                }
-
-                $this->redirect('show_all');
+			$users_contacts_model = new Users_contacts_Model();
+			$invoice_model = new Invoice_Model();
+			$message_model = new Message_Model();
+			$invoice_message = new Invoices_message_Model();
+
+			$user_id = $this->session->get('user_id');
+
+			$unpaid_invoices = $invoice_model->get_all_unpaid_invoices();
+
+			$new_invoice_nrs = array();
+			$unpaid_invoices_nrs = array();
+
+			$default_country = new Country_Model(
+				Settings::get('default_country')
+			);
+
+			$default_country_code = $default_country->id ?
+				$default_country->country_code : '';
+
+			$member_info = array();
+
+			$total_sent = 0;
+
+			$total_notif = array
+			(
+				Message_Model::NOT_PAID_1_MESSAGE => array
+				(
+					'overdue_start' => Settings::get('invoice_notification_first_reminder_days') + 1,
+					'overdue_end' => Settings::get('invoice_notification_second_reminder_days'),
+					'total' => 0,
+					'sent' => 0,
+					'id_members' => array()
+				),
+				Message_Model::NOT_PAID_2_MESSAGE => array
+				(
+					'overdue_start' => Settings::get('invoice_notification_second_reminder_days') + 1,
+					'overdue_end' => Settings::get('invoice_notification_third_reminder_days'),
+					'total' => 0,
+					'sent' => 0,
+					'id_members' => array()
+				),
+				Message_Model::NOT_PAID_3_MESSAGE => array
+				(
+					'overdue_start' => Settings::get('invoice_notification_third_reminder_days') + 1,
+					'overdue_end' => Settings::get('invoice_notification_fourth_reminder_days'),
+					'total' => 0,
+					'sent' => 0,
+					'id_members' => array()
+				),
+				Message_Model::NOT_PAID_4_MESSAGE => array
+				(
+					'overdue_start' => Settings::get('invoice_notification_fourth_reminder_days') + 1,
+					'overdue_end' => Settings::get('invoice_notification_last_reminder_days'),
+					'total' => 0,
+					'sent' => 0,
+					'id_members' => array()
+				),
+				Message_Model::NOT_PAID_5_MESSAGE => array
+				(
+					'overdue_start' => Settings::get('invoice_notification_last_reminder_days') + 1,
+					'overdue_end' => Settings::get('invoice_notification_limit_days'),
+					'total' => 0,
+					'sent' => 0,
+					'id_members' => array()
+				)
+			);
+
+			try
+			{
+				$invoice_model->transaction_start();
+
+				foreach($unpaid_invoices as $unpaid_invoice)
+				{
+					$invoice_message->clear();
+
+					$invoice = $invoice_model
+						->where('id', $unpaid_invoice->id)
+						->find();
+
+					$invoice_data = $invoice->get_data();
+
+					// Dont send new invoices
+					if($unpaid_invoice->notif_new)
+						continue;
+
+					if($unpaid_invoice->notif_last)
+					{
+						$message = $message_model->get_message_by_type(
+							Message_Model::NOT_PAID_5_MESSAGE
+						);
+
+						$invoice_data['overdue'] = $unpaid_invoice->notif_last;
+					}
+
+					elseif($unpaid_invoice->notif_fourth)
+					{
+						$message = $message_model->get_message_by_type(
+							Message_Model::NOT_PAID_4_MESSAGE
+						);
+
+						$invoice_data['overdue'] = $unpaid_invoice->notif_fourth;
+					}
+
+					elseif($unpaid_invoice->notif_third)
+					{
+						$message = $message_model->get_message_by_type(
+							Message_Model::NOT_PAID_3_MESSAGE
+						);
+
+						$invoice_data['overdue'] = $unpaid_invoice->notif_third;
+					}
+
+					elseif($unpaid_invoice->notif_second)
+					{
+						$message = $message_model->get_message_by_type(
+							Message_Model::NOT_PAID_2_MESSAGE
+						);
+
+						$invoice_data['overdue'] = $unpaid_invoice->notif_second;
+					}
+
+					elseif($unpaid_invoice->notif_first)
+					{
+						$message = $message_model->get_message_by_type(
+							Message_Model::NOT_PAID_1_MESSAGE
+						);
+
+						$invoice_data['overdue'] = $unpaid_invoice->notif_first;
+					}
+					else
+						continue;
+
+					$total_notif[$message->type]['total']++;
+					$total_notif[$message->type]['member_ids'][] = $invoice->member_id;
+
+					// Check if message was sent yet
+					$invoice_last_message = $invoice_message->get_message_by_invoice_id($unpaid_invoice->id);
+
+					if($invoice_last_message &&
+						$invoice_last_message->type === $message->type)
+							continue;
+
+					// Getting member emails and phones and checking validity
+					if(!array_key_exists($invoice->member_id, $member_info))
+					{
+							$member_emails = $users_contacts_model
+									->get_contacts_by_member_and_type(
+										$invoice->member_id,
+										Contact_Model::TYPE_EMAIL,
+										TRUE, TRUE, TRUE, TRUE);
+
+							$emails = array();
+							foreach ($member_emails as $member_email)
+											$emails[] = $member_email->value;
+
+							$phones = array();
+							$member_phones = $users_contacts_model
+													->get_contacts_by_member_and_type(
+														$invoice->member_id,
+														Contact_Model::TYPE_PHONE,
+														TRUE, TRUE, TRUE, TRUE);
+
+							foreach ($member_phones as $member_phone)
+							{
+								if ($member_phone->country_code)
+									$country_code = $member_phone->country_code;
+								else
+									$country_code = $default_country_code;
+
+								$phones[] = $country_code . $member_phone->value;
+							}
+
+							$member_info[$invoice->member_id] = array
+							(
+								'emails' => $emails,
+								'phones' => $phones
+							);
+					}
+
+					$emails = $member_info[$invoice->member_id]['emails'];
+					$phones = $member_info[$invoice->member_id]['phones'];
+
+					//Proccessing phones and emails from invoice detail
+					$invoice_emails = explode(";", $invoice->partner_email);
+					$invoice_phones = explode(";", $invoice->partner_phone_number);
+
+					//Adding country code and deleting empty phones
+					for($i = 0; $i < count($invoice_phones); $i++)
+					{
+						if($invoice_phones[$i] == '')
+						{
+							unset($invoice_phones[$i]);
+							continue;
+						}
+
+						$invoice_phones[$i] = $default_country_code . $invoice_phones[$i];
+					}
+
+					//Deleting empty emails
+					for($i = 0; $i < count($invoice_emails); $i++)
+					{
+						if($invoice_emails[$i] == '')
+							unset($invoice_emails[$i]);
+					}
+
+					// Merge informations
+					$emails = array_unique(array_merge($emails, $invoice_emails));
+					$phones = array_unique(array_merge($phones, $invoice_phones));
+
+
+					// Check if exists emails or phone numbers
+					if(!count($emails) && !count($phones))
+						continue;
+
+
+					// Creating and saving invoice file
+					$file_data = Export_Controller::invoice_pdf_as_string($invoice);
+					if($file_data == NULL){
+						status::error(__('Problem with making file.'));
+						throw new Exception('Problem with making file.');
+					}
+
+					$file_category_id = ORM::factory('file_category')
+						->get_email_attachments_category_id();
+
+					$directory = '';
+
+					if (File_Model::check_path($invoice->member->id, 'invoices'))
+					{
+						$directory = DOCROOT . 'media/upload/members/' . $invoice->member->id.'/invoices/';
+					}
+					else
+					{
+						status::error('permission denied');
+						throw new Exception('Error - permission denied or other error');
+					}
+
+					$file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+
+					$new_file = fopen($directory.$file_name, 'wb');
+					fwrite($new_file, $file_data);
+					fclose($new_file);
+
+					if(!file_exists($directory.$file_name))
+					{
+						status::Error('file was not created');
+						throw new Exception();
+					}
+
+					// create file attachment
+					$file = new File_Model();
+
+					$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+					$file->mime = upload::get_mime('pdf');
+					$file->size = strlen($file_data);
+					$file->hash = sha1($file_data, true);
+					$file->data = NULL;
+					$file->path = $directory . $file_name;
+					$file->created = date("Y-m-d H:i:s");
+					$file->creator_id = $user_id;
+					$file->file_category_id = NULL;
+
+					$file->save_throwable();
+
+					foreach($emails as $email)
+					{
+						Message_Model::send_email(
+							$message,
+							$email,
+							$invoice_data,
+							FALSE,
+							__($message->name),
+							$file
+						);
+					}
+
+					foreach($phones as $phone)
+					{
+						Message_Model::send_sms_message(
+							$message,
+							intval($phone),
+							$invoice_data,
+							$user_id
+						);
+					}
+
+					// Processing texts
+					$email_text = $message->email_text;
+					$sms_text = $message->sms_text;
+
+					foreach ($invoice_data as $key => $value)
+					{
+						$email_text = str_replace('{'.$key.'}', $value, $email_text);
+						$sms_text = str_replace('{'.$key.'}', $value, $sms_text);
+					}
+
+					// Sending invoice message
+					$invoice_message->invoice_id = $invoice->id;
+					$invoice_message->user_id = $user_id;
+					$invoice_message->file_id = $file == NULL ? $file : $file->id;
+					$invoice_message->type = $message->type;
+					$invoice_message->emails = implode('; ', $emails);
+					$invoice_message->email_text = $message->email_text;
+					$invoice_message->sms_text = $message->sms_text;
+					$invoice_message->phones = implode('; ', $phones);
+
+					$invoice_message->save_throwable();
+
+					$unpaid_invoices_nrs[] = $invoice->invoice_nr;
+					$total_notif[$message->type]['sent']++;
+					$total_notif[$message->type]['id_members'][] = $invoice->member_id;;
+
+					$total_sent++;
+				}
+
+				$invoice_model->update_statuses(Invoice_Model::STATUS_SENT, $new_invoice_nrs);
+				$invoice_model->increase_count_notif($unpaid_invoices_nrs);
+
+				$invoice_model->transaction_commit();
+
+				$text = __('Invoice notifications were successfully sent.');
+
+				foreach ($total_notif as $notif)
+				{
+					$text .= '<br />' . __(
+						'Found %s invoices overdue %d-%d days, sent notifications to %s.',
+						array
+						(
+							$notif['total'],
+							$notif['overdue_start'],
+							$notif['overdue_end'],
+							$notif['sent']
+						)
+					);
+				}
+
+				//Send message to invoice notification group with detail
+
+				if(Settings::get('notification_nopaid_notif_enabled') && $total_sent)
+				{
+					$message_data = array
+					(
+						'total_count'   => $total_sent,
+						'count_g1'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['sent'],
+						'g1_start'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['overdue_start'],
+						'g1_end'      => $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['overdue_end'],
+						'g1_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_1_MESSAGE]['id_members']),
+						'count_g2'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['sent'],
+						'g2_start'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['overdue_start'],
+						'g2_end'      => $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['overdue_end'],
+						'g2_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_2_MESSAGE]['id_members']),
+						'count_g3'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['sent'],
+						'g3_start'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['overdue_start'],
+						'g3_end'      => $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['overdue_end'],
+						'g3_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_3_MESSAGE]['id_members']),
+						'count_g4'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['sent'],
+						'g4_start'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['overdue_start'],
+						'g4_end'      => $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['overdue_end'],
+						'g4_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_4_MESSAGE]['id_members']),
+						'count_g5'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['sent'],
+						'g5_start'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_start'],
+						'g5_end'      => $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['overdue_end'],
+						'g5_ids'      => implode("; ", $total_notif[Message_Model::NOT_PAID_5_MESSAGE]['id_members'])
+					);
+
+					$message = $message_model->get_message_by_type(Message_Model::NOT_PAID_INVOICE_NOTIF_ADMINS);
+
+					$agm = new Aro_group_Model();
+					$aros = $agm->get_aros(Settings::get('notification_nopaid_group'));
+
+					$subject = Settings::get('email_subject_prefix') . ' - ' .
+								__('Outgoing notification for not paid invoices');
+
+					$email_message = $message->email_text;
+
+					//Process message
+					foreach ($message_data as $key => $value)
+					{
+						$email_message = str_replace('{'.$key.'}', $value, $email_message);
+					}
+
+					foreach ($aros as $aro)
+					{
+						Mail_message_Model::create(
+								User_Model::ASSOCIATION,
+								$aro->id,
+								$subject,
+								$email_message
+						);
+					}
+				}
+
+				status::success($text);
+			}
+
+			catch(Exception $ex)
+			{
+				status::error('Invoice notifications weren\'t sent.', $ex, TRUE);
+				$invoice_model->transaction_rollback();
+			}
+
+			$this->redirect('show_all');
         }
 
 

@@ -331,7 +331,6 @@ class Settings
         'invoice_notification_fourth_reminder_days' => 20,
         'invoice_notification_last_reminder_days' => 27,
         'invoice_notification_limit_days' => 60
-	
 	);
 	
 	/**

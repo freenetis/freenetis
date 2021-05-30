@@ -58,6 +58,10 @@
 		<td><?php echo $invoice->date_vat ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Date pay') ?></th>
+		<td><?php echo $invoice->date_pay ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Text') ?></th>
 		<td><?php echo $invoice->text ?></td>
 	</tr>

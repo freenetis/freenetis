@@ -383,7 +383,7 @@ class Email_queue_Model	extends ORM
 			SELECT
 				NULL, ?, ?, ?, ?, ?,
 				FROM_UNIXTIME(UNIX_TIMESTAMP(MIN(send_time))-1),
-				NULL, '', NULL
+				NULL, ''
 			FROM email_queues
 		", array($from, $to, $subject, $body, self::STATE_NEW));
 	}

@@ -1294,6 +1294,75 @@ class Settings_Controller extends Controller
 				->rules('valid_numeric')
 				->label('Minimal price for automatic invoicing');
 				
+
+		$pohoda_group = $this->form->group('Pohoda stormware');
+
+		$pohoda_group->checkbox('pohoda_sync_enabled')
+			->label('Enable Pohoda stormware synchronization')
+			->checked(Settings::get("pohoda_sync_enabled"));
+
+		$pohoda_group->input('pohoda_url')
+			->label('URL')
+			->value(Settings::get('pohoda_url'));
+
+		$pohoda_group->input('pohoda_username')
+			->label('Username')
+			->value(Settings::get('pohoda_username'));
+
+		$pohoda_group->input('pohoda_password')
+			->label('Password')
+			->value(Settings::get('pohoda_password'));
+
+		$pohoda_group->time('pohoda_sync_time')
+			->label('Sync time')
+			->help("pohoda_sync_time")
+			->value(Settings::get('pohoda_sync_time'));
+
+		$pohoda_group->checkbox('pohoda_crash_reports_enabled')
+			->label('Enable sending crash reports')
+			->checked(Settings::get("pohoda_crash_reports_enabled"));
+
+		$pohoda_group->dropdown('pohoda_crash_reports_aro_id')
+			->label('Target group')
+			->help("pohoda_crash_reports_aro_id")
+			->options(array_map("__", Aro_group_Model::get_groups()))
+			->selected(Settings::get("pohoda_crash_reports_aro_id"));
+
+		$auto_notif_group = $this->form->group('Auto notification of non-payment');
+
+		$auto_notif_group->checkbox('auto_notif_non_payment_enabled')
+			->label('Enable automatic notifications of non-payments')
+			->checked(Settings::get("auto_notif_non_payment_enabled"));
+
+		$auto_notif_group->dropdown('auto_notif_non_payment_days[]')
+			->label('Weekdays')
+			->options(array
+			(
+				date('N', strtotime('Monday')) => __('Monday'),
+				date('N', strtotime('Tuesday')) => __('Tuesday'),
+				date('N', strtotime('Wednesday')) => __('Wednesday'),
+				date('N', strtotime('Thursday')) => __('Thursday'),
+				date('N', strtotime('Friday')) => __('Friday'),
+				date('N', strtotime('Saturday')) => __('Saturday'),
+				date('N', strtotime('Sunday')) => __('Sunday'),
+			))
+			->selected(explode(';', Settings::get('auto_notif_non_payment_days')))
+			->multiple('multiple')
+			->size(7); 
+
+		$auto_notif_group->time('auto_notif_non_payment_time')
+			->label('Time')
+			->value(Settings::get('auto_notif_non_payment_time'));
+
+		$auto_notif_group->checkbox('notification_nopaid_notif_enabled')
+			->label('Enable sending summary reports')
+			->checked(Settings::get("notification_nopaid_notif_enabled"));
+
+		$auto_notif_group->dropdown('notification_nopaid_group')
+			->label('Target group')
+			->options(array_map("__", Aro_group_Model::get_groups()))
+			->selected(Settings::get("notification_nopaid_group"));
+
 		$enum_type_model = new Enum_type_Model();
 
 		$this->form->group(__('Invoicing').' - '.__('Internet'));
@@ -1438,7 +1507,14 @@ class Settings_Controller extends Controller
 
 			foreach ($form_data as $key => $value)
 			{
-				$issaved = $issaved && Settings::set($key, $value);
+				if($key == 'auto_notif_non_payment_days' && !empty($value))
+				{
+					$issaved = $issaved && Settings::set($key, implode(';', $value));
+				}
+				else
+				{
+					$issaved = $issaved && Settings::set($key, $value);
+				}
 			}
 
 			if ($issaved)

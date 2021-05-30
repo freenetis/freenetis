@@ -66,9 +66,11 @@
  * @property double $var_sym
  * @property double $con_sym
  * @property double $spec_sym
+ * @property double $debt
  * @property date $date_inv
  * @property date $date_due
  * @property date $date_vat
+ * @property date $date_pay
  * @property integer $vat
  * @property double $discount
  * @property double $order_nr
@@ -467,8 +469,6 @@ class Invoice_Model extends ORM
 	}
 
 
-
-
 	/**
 	 * Returns ORM_Iterator of members invoices except the ones with type issued
 	 *
@@ -580,6 +580,23 @@ class Invoice_Model extends ORM
 	}
 
 	/**
+	 * Returns export format for invoice
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function get_invoice_in_export_format()
+	{
+		if(!$this->id)
+		{
+			throw new Exception('Invalid invoice id.');
+		}
+
+		$filter_sql = 'id = ' . $this->id;
+
+		return $this->get_all_invoices_export($filter_sql)->current();
+	}
+
+	/**
 	 * Returns ORM_Iterator of all invoices
 	 *
 	 * @author Jan Dubina
@@ -613,7 +630,7 @@ class Invoice_Model extends ORM
 						assoc_organization_identifier,
 						assoc_vat_organization_identifier, assoc_phone_number,
 						assoc_email, invoice_nr, invoice_type, account_nr,
-						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat,
+						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, date_pay,
 						vat, order_nr, currency, text, note, automatically_generated,
 						status, payment_method, discount, rounding_type,
 						COUNT(it.id) AS comments_count,
@@ -989,92 +1006,91 @@ class Invoice_Model extends ORM
 	}
 
 
-        public function update_debits($debt, $invoice_nrs)
-        {
-            return $this->db->query("UPDATE invoices SET debt = ? WHERE IFNULL(debt, 0) != ? AND invoice_nr IN ('" . implode("','", $invoice_nrs) . "')", array($debt, $debt));
-        }
+	public function update_debits($debt, $invoice_nrs)
+	{
+		return $this->db->query("UPDATE invoices SET debt = ? WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')", array(floatval($debt)));
+	}
 
 
-        public function update_dates($date, $invoice_nrs)
-        {
-                return $this->db->query("UPDATE invoices SET date_pay = ? WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')", array($date));
-        }
+	public function update_dates($date, $invoice_nrs)
+	{
+		return $this->db->query("UPDATE invoices SET date_pay = ? WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')", array($date));
+	}
 
 
-        public function update_statuses($status, $invoice_nrs)
-        {
-            if(in_array($status, array_keys(self::$statuses)))
-            {
-                    return $this->db->query("UPDATE invoices SET status = ? WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')", array($status));
-            }
-        }
+	public function update_statuses($status, $invoice_nrs)
+	{
+		if(in_array($status, array_keys(self::$statuses)))
+		{
+			return $this->db->query("UPDATE invoices SET status = ? WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')", array($status));
+		}
+	}
 
 
-        public function increase_count_notif($invoice_nrs)
-        {
-                return $this->db->query(""
-                        . "UPDATE invoices "
-                        . "SET notification_count = notification_count+1 "
-                        . "WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')");
-        }
+	public function increase_count_notif($invoice_nrs)
+	{
+		return $this->db->query(""
+				. "UPDATE invoices "
+				. "SET notification_count = notification_count+1 "
+				. "WHERE invoice_nr IN ('" . implode("','", $invoice_nrs) . "')");
+	}
 
 
-				/**
-				 * Returns all unpaid invoices
-				 *
-				 * @author Jakub Juracka, Michal Kliment
-				 * @return array
-				 */
-        public function get_all_unpaid_invoices()
-        {
-						return $this->db->query("
-								SELECT
-									i.id,
-									(i.status = ?) AS notif_new,
-									IF(
-											DATEDIFF(CURRENT_DATE(), date_due) > ?,
-											DATEDIFF(CURRENT_DATE(), date_due),
-											0
-									) as notif_first,
-									IF(
-										DATEDIFF(CURRENT_DATE(), date_due) > ?,
-										DATEDIFF(CURRENT_DATE(), date_due),
-										0
-									) as notif_second,
-									IF(
-										DATEDIFF(CURRENT_DATE(), date_due) > ?,
-										DATEDIFF(CURRENT_DATE(), date_due),
-										0
-									) as notif_third,
-									IF(
-										DATEDIFF(CURRENT_DATE(), date_due) > ?,
-										DATEDIFF(CURRENT_DATE(), date_due),
-										0
-									) as notif_fourth,
-									IF(
-										DATEDIFF(CURRENT_DATE(), date_due) > ?,
-										DATEDIFF(CURRENT_DATE(), date_due),
-										0
-									) as notif_last
-								FROM invoices i
-								WHERE
-									(debt > ? OR status = ?) AND
-									DATEDIFF(CURRENT_DATE(), date_due) < ?
-						",
-						array
-						(
-							Invoice_Model::STATUS_CREATED,
-							Settings::get('invoice_notification_first_reminder_days'),
-							Settings::get('invoice_notification_second_reminder_days'),
-							Settings::get('invoice_notification_third_reminder_days'),
-							Settings::get('invoice_notification_fourth_reminder_days'),
-							Settings::get('invoice_notification_last_reminder_days'),
-							10,
-							Invoice_Model::STATUS_CREATED,
-							Settings::get('invoice_notification_limit_days'))
-						);
-        }
-
+	/**
+	 * Returns all unpaid invoices
+	 *
+	 * @author Jakub Juracka, Michal Kliment
+	 * @return array
+	 */
+	public function get_all_unpaid_invoices()
+	{
+		return $this->db->query("
+			SELECT
+				i.id,
+				(i.status = ?) AS notif_new,
+				IF(
+					DATEDIFF(CURRENT_DATE(), date_due) > ?,
+					DATEDIFF(CURRENT_DATE(), date_due),
+					0
+				) as notif_first,
+				IF(
+					DATEDIFF(CURRENT_DATE(), date_due) > ?,
+					DATEDIFF(CURRENT_DATE(), date_due),
+					0
+				) as notif_second,
+				IF(
+					DATEDIFF(CURRENT_DATE(), date_due) > ?,
+					DATEDIFF(CURRENT_DATE(), date_due),
+					0
+				) as notif_third,
+				IF(
+					DATEDIFF(CURRENT_DATE(), date_due) > ?,
+					DATEDIFF(CURRENT_DATE(), date_due),
+					0
+				) as notif_fourth,
+				IF(
+					DATEDIFF(CURRENT_DATE(), date_due) > ?,
+					DATEDIFF(CURRENT_DATE(), date_due),
+					0
+				) as notif_last
+			FROM invoices i
+			WHERE
+				(debt > ? OR status = ?) AND
+				DATEDIFF(CURRENT_DATE(), date_due) < ?
+		",
+		array
+		(
+			Invoice_Model::STATUS_CREATED,
+			Settings::get('invoice_notification_first_reminder_days'),
+			Settings::get('invoice_notification_second_reminder_days'),
+			Settings::get('invoice_notification_third_reminder_days'),
+			Settings::get('invoice_notification_fourth_reminder_days'),
+			Settings::get('invoice_notification_last_reminder_days'),
+			10,
+			Invoice_Model::STATUS_CREATED,
+			Settings::get('invoice_notification_limit_days'))
+		);
+	}
 
 
 	/**

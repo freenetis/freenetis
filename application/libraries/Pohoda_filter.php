@@ -31,6 +31,7 @@ class Pohoda_filter
     private $remote_identifiers = [];
     private $ean = [];
     private $product_name = [];
+    private $evidence_number = null;
 
 
 
@@ -51,6 +52,17 @@ class Pohoda_filter
     }
 
     /**
+     * Filter by ID number (equals to symVar)
+     * 
+     * @param $number
+     */
+    public function id_number($number)
+    {
+        $this->evidence_number = $number;
+        return $this;
+    }
+
+    /**
      * Sets create date param
      * 
      * @param string $from
@@ -64,7 +76,7 @@ class Pohoda_filter
     {
         if(!$to)
         {
-            $to = date('Y-m-d H:i:s');
+            $to = date('Y-m-d');
         }
 
         $from = strtotime($from);
@@ -239,7 +251,8 @@ class Pohoda_filter
             'create_date_end'   => $this->created_date_end,
             'last_update_date'  => $this->last_change_date,
             'names'              => $this->partners_names,
-            'organization_identifiers' => $this->organization_identifiers
+            'organization_identifiers' => $this->organization_identifiers,
+            'id_number'         => $this->evidence_number
         );
     }
 }

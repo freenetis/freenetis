@@ -3507,6 +3507,7 @@ $lang = array
 	'symbol has been successfully deleted' => 'Symbol byl úspěšně smazán.',
 	'symbol has been successfully updated' => 'Symbol byl úspěšně aktualizován.',
 	'symbol has not been found in the database' => 'Symbol nebyl nalezen v databázi.',
+	'sync data from year' => 'Synchronizovat data od roku',
 	'sync time' => 'Čas synchronizace',
 	'system' => 'Systém',
 	'system administrators' => 'Systémoví administrátoři',

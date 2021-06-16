@@ -1318,6 +1318,11 @@ class Settings_Controller extends Controller
 			->help("pohoda_sync_time")
 			->value(Settings::get('pohoda_sync_time'));
 
+		$pohoda_group->input('pohoda_sync_from_year')
+			->label('Sync data from year')
+			->rules('valid_numeric|length[4,4]')
+			->value(Settings::get('pohoda_sync_from_year'));
+
 		$pohoda_group->checkbox('pohoda_crash_reports_enabled')
 			->label('Enable sending crash reports')
 			->checked(Settings::get("pohoda_crash_reports_enabled"));

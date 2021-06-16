@@ -186,6 +186,13 @@ class Pohoda
                 }
             }
 
+            if($filter_data->id_number)
+            {
+                $comp = $filter->addChild('ftr:selectedNumbers');
+                $t = $comp->addChild('ftr:number');
+                $t->addChild('typ:numberRequested', $filter_data->id_number, self::NS_TYP);
+            }
+
             if($filter_data->organization_identifiers && count($filter_data->organization_identifiers))
             {
                 $comp = $filter->addChild('ftr:selectedIco', null);

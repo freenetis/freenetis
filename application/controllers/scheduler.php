@@ -779,130 +779,144 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jakub Juracka
 	 */
-	private function pohoda_invoices_update()
+	public function pohoda_invoices_update()
 	{
 		if(!Settings::get('pohoda_sync_enabled'))
 		{
 			return;
 		}
 
-		$current_datetime = date('Y-m-d H:i:s');
-
 		$filter = new Pohoda_filter();
 		$invoice_model = new Invoice_Model();
 
-		$last_update = Settings::get('pohoda_last_update');
+		$from_year = Settings::get('pohoda_sync_from_year');
+		$to_year = intval(date('Y'));
 
-		if(!$last_update)
+		if(!$from_year || 
+			$to_year - intval($from_year) > 5 ||  // Max 5 years back
+			intval($from_year) > $to_year) 
 		{
-			$last_update = date('Y-m-d H:i:s', strtotime('-2 months'));
+			$from_year = date('Y', strtotime('-1 year'));
 		}
 
-		$filter_last_update = date('Y-m-d H:i:s', strtotime('-1 day', strtotime($last_update)));
+		$from_year = intval($from_year);
 
-		try
+		// Update data per one month
+		for($year = $from_year; $year <= $to_year; $year++)
 		{
-			$invoice_model->transaction_start();
-
-			$pohoda = new Pohoda();
-
-			$filter->last_update($filter_last_update);
-
-			$pohoda_invoices = $pohoda->get_invoices($filter);
-
-			$debts = [];
-			$days_pay = [];
-
-			foreach($pohoda_invoices as $pohoda_invoice)
+			// Iterate over months
+			for($month = 1; $month < 13; $month++)
 			{
-				$inv_debt = $pohoda_invoice->liquidation_home;
-				$inv_date_pay = $pohoda_invoice->date_pay;
-				$inv_number = $pohoda_invoice->invoice_number;
+				$month = $month < 10 ? "0$month" : $month;
 
-				if(!$inv_number || ($inv_date_pay === NULL && $inv_debt === NULL))
+				$from_date = "$year-$month-01";
+				$to_date = date('Y-m-d', strtotime('+1 month', strtotime($from_date)));
+
+				try
 				{
-					continue;
-				}
+					$invoice_model->transaction_start();
 
-				// Is full paid?
-				if($inv_date_pay && $inv_debt === NULL)
-				{
-					$inv_debt = 0;
-				}
+					$pohoda = new Pohoda();
 
-				$inv_debt = strval($inv_debt);
+					$filter->create_date($from_date, $to_date);
 
-				if(isset($debts[$inv_debt]))
-				{
-					$debts[$inv_debt][] = $inv_number;
-				}
-				else
-				{
-					$debts[$inv_debt] = [$inv_number];
-				}
+					$pohoda_invoices = $pohoda->get_invoices($filter);
 
-				if($inv_date_pay)
-				{
-					$inv_date_pay = date('Y-m-d', strtotime($inv_date_pay));
+					$debts = [];
+					$days_pay = [];
 
-					if(isset($days_pay[$inv_date_pay]))
+					foreach($pohoda_invoices as $pohoda_invoice)
 					{
-						$days_pay[$inv_date_pay][] = $inv_number;
+						$inv_debt = $pohoda_invoice->liquidation_home;
+						$inv_date_pay = $pohoda_invoice->date_pay;
+						$inv_number = $pohoda_invoice->invoice_number;
+
+						if(!$inv_number || ($inv_date_pay === NULL && $inv_debt === NULL))
+						{
+							continue;
+						}
+
+						// Is full paid?
+						if($inv_date_pay && $inv_debt === NULL)
+						{
+							$inv_debt = 0;
+						}
+
+						$inv_debt = strval($inv_debt);
+
+						if(isset($debts[$inv_debt]))
+						{
+							$debts[$inv_debt][] = $inv_number;
+						}
+						else
+						{
+							$debts[$inv_debt] = [$inv_number];
+						}
+
+						if($inv_date_pay)
+						{
+							$inv_date_pay = date('Y-m-d', strtotime($inv_date_pay));
+
+							if(isset($days_pay[$inv_date_pay]))
+							{
+								$days_pay[$inv_date_pay][] = $inv_number;
+							}
+							else
+							{
+								$days_pay[$inv_date_pay] = [$inv_number];
+							}
+						}
 					}
-					else
+
+					foreach($debts as $debit => $invoice_nrs)
 					{
-						$days_pay[$inv_date_pay] = [$inv_number];
+						$invoice_model->update_debits($debit, $invoice_nrs);
 					}
+
+					foreach($days_pay as $date => $invoice_nrs)
+					{
+						$invoice_model->update_dates($date, $invoice_nrs);
+					}
+
+					$invoice_model->transaction_commit();
+
+					// if success, then update last update datetime info
+					// Settings::set('pohoda_last_update', $from_date);
 				}
-			}
-
-			foreach($debts as $debit => $invoice_nrs)
-			{
-				$invoice_model->update_debits($debit, $invoice_nrs);
-			}
-
-			foreach($days_pay as $date => $invoice_nrs)
-			{
-				$invoice_model->update_dates($date, $invoice_nrs);
-			}
-
-			$invoice_model->transaction_commit();
-
-			// if success, then update last update datetime info
-			Settings::set('pohoda_last_update', $current_datetime);
-		}
-		catch(Exception $e)
-		{
-			$invoice_model->transaction_rollback();
-
-			$text = __('Problem occured during Pohoda sync proccess');
-			$text .= ":\n\n\n";
-			$text .= $e->getMessage();
-
-			// Send info about crash
-			if(Settings::get('pohoda_crash_reports_enabled'))
-			{
-				$aro = new Aro_group_Model(Settings::get('pohoda_crash_reports_aro_id'));
-
-				if($aro->id)
+				catch(Exception $e)
 				{
-					$users = $aro->get_aros();
+					$invoice_model->transaction_rollback();
 
-					$subject = __('Pohoda sync crash');
+					$text = __('Problem occured during Pohoda sync proccess - date: ' . $from_date . ' -> ' . $to_date);
+					$text .= ":\n\n\n";
+					$text .= $e->getMessage();
 
-					foreach($users as $user)
+					// Send info about crash
+					if(Settings::get('pohoda_crash_reports_enabled'))
 					{
-						Mail_message_Model::create(
-							User_Model::ASSOCIATION, $user->id,
-							htmlspecialchars($subject),
-							$text
-						);
+						$aro = new Aro_group_Model(Settings::get('pohoda_crash_reports_aro_id'));
+
+						if($aro->id)
+						{
+							$users = $aro->get_aros();
+
+							$subject = __('Pohoda sync crash');
+
+							foreach($users as $user)
+							{
+								Mail_message_Model::create(
+									User_Model::ASSOCIATION, $user->id,
+									htmlspecialchars($subject),
+									$text
+								);
+							}
+						}
 					}
+					
+					self::log_error($text, $e, FALSE);
+					Log_queue_Model::error($text, $e);
 				}
 			}
-			
-			self::log_error($text, $e, FALSE);
-			Log_queue_Model::error($text, $e);
 		}
 	}
 

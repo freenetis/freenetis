@@ -243,7 +243,7 @@ class Towns_Controller extends Controller
 					}
 				}
 
-				if(!$exists)
+				if(!$exists || !$t->quarter)
 				{
 					$unverified[] = $t;	
 				}

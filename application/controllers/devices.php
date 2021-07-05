@@ -3752,8 +3752,8 @@ class Devices_Controller extends Controller
 			// user is not logged
 			if (!$this->user_id)
 			{
-				@header('HTTP/1.0 403 Forbidden');
-				die();
+				// @header('HTTP/1.0 403 Forbidden');
+				// die();
 			}
 			else
 			{

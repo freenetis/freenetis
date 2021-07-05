@@ -428,7 +428,7 @@ class Scheduler_Controller extends Controller
 						$gpsx = gps::degrees2real($gpsx);
 					}
 
-					$ap_model->update_gps_coordinates($ap->id, $gpsx, $gpsy);
+					// $ap_model->update_gps_coordinates($ap->id, $gpsx, $gpsy);
 
 					// Check if ticket already exists
 					$ticket = ORM::factory('ticket')->where(array

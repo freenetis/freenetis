@@ -1701,3 +1701,394 @@ div.map_zoom_out {
 {
 	background-color: #aaa;
 }
+
+/* ****************************************** */
+/* ****************************************** */
+/* ************ GOOGLE MAPS ***************** */
+/* ****************************************** */
+/* ****************************************** */
+
+#google_map_street_view{
+	float: right;
+	width: 0%;
+	height: 750px !important; 
+	display: block;
+}
+
+#google_map
+{
+	height: 750px !important; 
+	width: 100%;
+	float: left;
+}
+
+#google_map_loader
+{
+	margin-top: 15px;
+	background-color: #fff;
+	padding: 5px;
+	border: 2px solid;
+	border-color: #0a70c4;
+	border-radius: 10px;
+	font-size: 12px;
+	color: #0a70c4;
+}
+
+#google_map *{
+	user-select: none;
+}
+
+.google-marker-popup
+{
+	position: relative;
+	width: 350px;
+	height: 200px;
+	/* padding: 10px; */
+}
+
+.google-marker-popup-arrow-right
+{
+	position: absolute;
+	font-size: 25px;
+	top: 0;
+	right: 5px;
+	cursor: pointer;
+	transition: 0.6s ease;
+	color: #fff;
+}
+
+.google-marker-popup-arrow-left
+{
+	color: #fff;
+	position: absolute;
+	font-size: 25px;
+	top: 0;
+	left: 5px;
+	cursor: pointer;
+	transition: 0.6s ease;
+}
+
+.google-popup-content{
+	height: 100%;
+}
+
+.google-marker-popup-detail{
+	width: 100%;
+	height: 100%;
+	display: none;
+	flex-direction: column;
+	justify-content: space-between;	
+}
+
+/* TITLE */
+.google-marker-popup-detail > div.first-row > div:nth-child(1)
+{
+	text-align: center;
+	background-color: #ff5c00;
+	color: #fff;
+	font-size: 14px;
+	padding: 10px 25px;
+	border-top-left-radius: 10px;
+	border-top-right-radius: 10px;
+	margin-bottom: 5px;
+}
+
+
+.google-marker-popup-detail div.middle-row
+{
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+}
+
+
+.google-marker-popup-detail div.middle-row > div:nth-child(1)
+{
+	width: 65%;
+	font-size: 11px;
+}
+
+.google-marker-popup-detail div.middle-row > div:nth-child(1) > div
+{
+	margin-top: 5px; 
+}
+
+.google-marker-popup-detail div.middle-row > div:nth-child(1) label
+{
+	font-weight: bold;
+}
+
+.google-marker-popup-detail div.middle-row > div:nth-child(2)
+{
+	width: 35%;
+	display: flex;
+	flex-direction: column;
+	align-items:flex-end;
+	padding: 5px;
+}
+
+.google-marker-popup-detail div.middle-row > div:nth-child(2) img {
+	width: 45px;
+}
+
+.google-marker-popup-detail > div.last-row
+{
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+
+.google-marker-popup-detail > div.last-row button {
+	padding: 5px 10px;
+	border: 1px solid;
+	border-radius: 10px;;
+	border-color: #2F7CC4;
+	background-color: #fff;
+	color: #2F7CC4;
+	cursor: pointer;
+	margin: 0px 3px 3px 3px;
+}
+
+.google-marker-popup-detail > div.last-row button:hover {
+	border-color: #ac8736;
+	color: #ac8736;
+}
+
+/* LINK WHISPER */
+.link_whisper{
+	width: 550px;
+	text-align: center;
+}
+
+.link_whisper_row{
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+}
+
+.link_whisper_row > div {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	width: 260px;
+	font-size: 11px;
+}
+
+.link_whisper_row > div > label{
+	font-size: 8px;
+	color: red;
+}
+
+.link_whisper_row div.row_arrow{
+	margin: 0px 10px;
+}
+
+/* DEVICE LEGEND */
+.gm_devices_legend{
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	background-color: #fff;
+	padding: 10px 10px 0px 10px;
+	margin-left: 10px;
+	margin-bottom: 10px;;
+	box-shadow: rgb(0 0 0 / 30%) 0px 1px 4px -1px;
+	/* width: 80px; */
+}
+
+.gm_devices_legend > h4{
+	margin-bottom: 10px;
+}
+
+.gm_devices_legend > div {
+	display: flex;
+	flex-direction: row;
+	margin-bottom: 5px;
+}
+
+.gm_devices_legend img {
+	width: 20px;
+	height: 20px;
+	margin: 0px 10px;
+}
+
+.gm_devices_legend input {
+	width: auto;
+}
+
+
+/* LAYERS STACK */
+.gm_layers_stack{
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	background-color: #fff;
+	margin: 30px 0px 10px 10px;
+	min-width: 120px;
+	box-shadow: rgb(0 0 0 / 30%) 0px 1px 4px -1px;
+}
+
+.gm_layers_stack_title{
+	background-color: #FF5C00;
+	color: white;
+	padding: 5px 10px;
+    font-weight: bold;
+    font-size: 11px;
+}
+
+.gm_layers_stack_content{
+	display: flex;
+	flex-direction: column;
+	justify-content: flex-start;
+	height: 100px;
+    overflow-y: auto;
+}
+
+.gm_layers_stack_content > div{
+	padding: 2px 3px;
+	display: flex;
+	flex-direction: row;
+	justify-content: space-between;
+	flex-wrap: nowrap;
+}
+
+.gm_layers_stack_content > div > div:nth-child(1){
+	display: flex;
+	flex-direction: row;
+	justify-content: flex-start;
+	flex-wrap: nowrap;
+}
+
+.gm_layers_stack_content div > div:nth-child(1) div:nth-child(1)
+{
+	font-weight: bold;
+	margin-right: 5px;
+}
+
+.gm-icons {
+	display: flex;
+	flex-direction: row;
+	justify-content: flex-end;
+	align-items: center;
+	margin-left: 20px;
+}
+
+.gm-eye, .gm-eye-cross, .gm-cross{
+	background-size: cover;
+	width: 10px;
+	height: 10px;
+	color: black;
+	cursor: pointer;
+	margin-left: 5px;
+}
+
+.gm-eye:hover, .gm-eye-cross:hover, .gm-cross:hover{
+	filter: invert(18%) sepia(50%) saturate(7496%) hue-rotate(355deg) brightness(98%) contrast(122%);
+	background-color: transparent;
+}
+
+.gm-eye{
+	background-image: url("/media/images/icons/maps/eye.svg");
+}
+
+.gm-cross{
+	background-image: url("/media/images/icons/maps/cross.svg");
+}
+
+.gm-eye-cross{
+	background-image: url("/media/images/icons/maps/eye-cross.svg");
+}
+
+
+/* MEASUREMENT WINDOW */
+.measurement_window
+{
+	display: flex;
+	flex-direction: row;
+	background-color: #fff;
+	padding: 10px 5px;
+	margin-top: 10px;
+	font-weight: bold;
+	font-size: 13px;
+}
+
+#measurment_detail
+{
+	margin-left: 10px;
+	color: red;
+}
+
+.g_measurement_button{
+	background-color: rgb(255, 255, 255);
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+	align-items: center;
+	padding: 0 5px;
+	right: 10px !important;
+	cursor: pointer;
+	margin-bottom: 10px;
+}
+
+.g_measurement_button > div{
+	background-image: url("/media/images/icons/maps/ruler.svg");
+	background-size: cover;
+	width: 30px;
+	height: 30px;
+}
+
+.g_traffic_button{
+	border: 2px solid grey;
+	background-color: rgb(255, 255, 255);
+	display: flex;
+	flex-direction: row;
+	justify-content: center;
+	align-items: center;
+	padding: 5px 5px;
+	right: 10px !important;
+	cursor: pointer;
+	margin-bottom: 10px;
+}
+
+.g_traffic_button_active
+{
+	border: 2px solid green;
+}
+
+.g_traffic_button > div{
+	background-image: url("/media/images/icons/maps/traffic-lights.svg");
+	background-size: cover;
+	width: 26px;
+	height: 26px;
+}
+
+.gm_realtime_data{
+	position: relative;
+	text-decoration: underline;
+	cursor: help;
+	user-select: text !important;
+}
+
+.gm_realtime_data *{
+	user-select: text !important;
+}
+
+.gm_realtime_detail{
+	display: none;
+	position: absolute;
+	background-color: white;
+	bottom: -50px;
+	left: 0;
+	box-shadow: rgb(0 0 0 / 30%) 0px 1px 4px -1px;
+	max-height: 100px;
+	width: 100%;
+	overflow-y: auto;
+	padding: 5px;
+	border: 1px solid black;
+}
+
+.gm_realtime_data:hover .gm_realtime_detail
+{
+	display: block;
+}

@@ -329,6 +329,11 @@ class Js_Controller extends Controller
 	{
 		$this->ip_addresses_complete();
 	}
+
+	private function _js_network_map_show()
+	{
+		$this->network_map();
+	}
 	
 	private function _js_mail_write_message()
 	{
@@ -891,6 +896,18 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_ip_addresses_complete'] =
 				View::factory('js/__pieces/ip_addresses_complete')->render();
+	}
+	
+	/**
+	 * Adds javascript for Google maps
+	 */
+	private function network_map()
+	{
+		$this->views['__pieces_google_maps'] =
+				View::factory('js/__pieces/google_maps')->render();
+		$this->views['__pieces_network_map'] =
+				View::factory('js/__pieces/network_map');
+		$this->views['__pieces_network_map']->data = json_encode([]);
 	}
 	
 	/**

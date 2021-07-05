@@ -1099,6 +1099,15 @@ class Controller extends Controller_Core
 
 		$menu->addGroup('networks', __('Networks'));
 
+		// Network map
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Network_map_Controller', 'network_map'))
+		{
+			$menu->addItem(
+				'network_map/show', __('Network map'),
+				'networks');
+		}
+
 		// list of connection requests
 		if (Settings::get('connection_request_enable') &&
 		    $this->acl_check_view('Connection_Requests_Controller', 'request'))

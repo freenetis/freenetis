@@ -102,6 +102,7 @@ $lang = array
 	'fio_password' => 'Heslo pro daného uživatele do internetového bankovnictví. Zvažte bezpečnostní riziko spojené s ukládáním hesla od internetového bankovnictví na server s Freenetisem.',
 	'fio_view_name' => 'Název pohledu, je potřeba si vytvořit vlastní pohled (filtr) v internetovém bankovnictví, ve kterém budou zobrazeny všechny dostupné sloupce (celkem 18).',
 	'gateway' => 'Určuje, zda-li je tato IP adresa bránou ve své podsíti. Typicky má toto nastavena každá IP adresa končící na jedničku v síti s prefixem 24.',
+	'google_maps_center' => "Umožňuje nastavit výchozí centrování mapy. Zadávejte ve formátu (float)latitutde;(float)longitude.",
 	'grid_size' => "Určuje, kolik klíčů je možné uložit do DB a na základě těchto informací je generována grafická podoba boxu. Zadávejte ve formátu XXxYY.",
 	'grid_hide_on_first_load' => 'Určuje, jestli skrývat grid a jeho položky při jeho první načtení. Účelem je optimalizace spotřeby paměti.',
 	'gps_coordinates' => 'GPS souřadnice může být ve tvaru desetinného čísla, nebo: hodiny°minuty\'sekundy&quot.',

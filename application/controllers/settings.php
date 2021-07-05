@@ -1587,6 +1587,18 @@ class Settings_Controller extends Controller
 			->label('Token')
 			->value(Settings::get('eon_token'));
 
+		// Google maps
+		$this->form->group('Google maps');
+
+		$this->form->input('google_maps_token')
+			->label('Access token')
+			->value(Settings::get('google_maps_token'));
+
+		$this->form->input('google_maps_center')
+			->label('Default center')
+			->help(help::hint('google_maps_center'))
+			->value(Settings::get('google_maps_center'));
+
 		// Config autobackup
 		$autobackup = new Device_autobackup();
 
@@ -1667,6 +1679,17 @@ class Settings_Controller extends Controller
 				if ($name == 'address_ranges')
 				{
 					$value = str_replace("\n", ",", $value);
+				}
+				if($name == 'google_maps_center' && $value)
+				{
+					$vals = explode(';', $value);
+
+					if(count($vals) < 2 || !$vals[0] || !$vals[1])
+					{
+						$this->form->google_maps_center->add_error('required', __('Invalid GPS coordinates format.'));
+						$issaved = false;
+						break;
+					}
 				}
 				else if ($name == 'connection_request_device_types')
 				{
@@ -1779,13 +1802,12 @@ class Settings_Controller extends Controller
 			if ($issaved)
 			{
 				status::success('System variables have been successfully updated.');
+				url::redirect('settings/networks');
 			}
 			else
 			{
 				status::error('System variables havent been successfully updated.');
 			}
-
-			url::redirect('settings/networks');
 		}
 
 		$view = new View('main');

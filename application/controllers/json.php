@@ -410,6 +410,295 @@ class Json_Controller extends Controller
 			'url' => $api_handler->get_auth_url()
 		));
 	}
+
+	/**
+	 * Get network map devices
+	 */
+	public function get_network_map_devices()
+	{
+		$deviceModel = new Device_Model();
+		$enum_model = new Enum_type_Model();
+        $monitor_model = new Monitor_host_Model();
+
+		$type_ids = $this->input->get('type_ids');
+
+		if(!$type_ids)
+		{
+			return;
+		}
+
+		$type_ids = explode(',', $type_ids);
+		$json_devices = null;
+
+		try
+		{
+			$data = $deviceModel->get_by_types($type_ids);
+
+			$result = [];
+			$last_arr = [];
+
+			$last_gps = Devices_Api::get_address_point_gps(new Address_point_Model());
+
+			foreach($data as $device)
+			{
+				$d = new Device_Model($device->id);
+				$gps = Devices_Api::get_address_point_gps($d->address_point);
+				$monitor = $monitor_model->where('device_id', $d->id)->find();
+
+				$bearing = $d->beam_angle_data();
+
+				$status = __('Unknown');
+				$downtime = '';
+
+				if(!$gps->gpsx || !$gps->gpsy)
+				{
+					continue;
+				}
+
+				// get status
+				if($monitor->id)
+				{
+					$status = __($monitor_model->get_label($monitor->state));
+					if($monitor->state == Monitor_host_Model::STATE_DOWN)
+					{
+						$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+					}
+				}
+
+				if(Devices_Api::compare_gps($gps, $last_gps))
+				{
+					$last_arr[] = array
+					(
+						'id' => $d->id,
+						'name' => $d->name,
+						'type_id' => $d->type,
+						'type' => ucfirst($enum_model->get_value($d->type)),
+						'status' => ucfirst($status),
+						'downtime' => $downtime,
+						'address_point_id' => $d->address_point_id,
+						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'bearing_available' => count($bearing) ? 1 : 0
+					);
+					continue;
+				}
+
+				if(count($last_arr))
+				{
+					$result[] = array
+					(
+						'gps' => $last_gps,
+						'data' => $last_arr
+					);
+				}
+
+				$last_arr = [
+					array
+					(
+						'id' => $d->id,
+						'name' => $d->name,
+						'type_id' => $d->type,
+						'type' => ucfirst($enum_model->get_value($d->type)),
+						'status' => ucfirst($status),
+						'downtime' => $downtime,
+						'address_point_id' => $d->address_point_id,
+						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'bearing_available' => count($bearing) ? 1 : 0
+					)
+				];
+
+				$last_gps = $gps;
+			}
+
+			if(count($last_arr))
+			{
+				$result[] = array
+				(
+					'gps' => $last_gps,
+					'data' => $last_arr
+				);
+			}
+
+			$json_devices = json_encode($result);
+		}
+		catch(Exception $e)
+		{
+		}
+
+		echo $json_devices;
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function get_device_beam_angle_data()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+
+		$data = $device->beam_angle_data();
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function get_connected_devices()
+	{
+		$device_id = $this->input->get('id');
+		$realtime = $this->input->get('realtime');
+		$device = new Device_Model($device_id);
+		$monitor_model = new Monitor_host_Model();
+
+		$local_connected = $device->get_all_detail_wireless_connected_to_device($device->id);
+
+		$data = [];
+		$realtime_data = [];
+
+		if($realtime) // If required, get realtime data
+		{
+			try
+			{
+				$ip = $device->get_service_ip_address();
+				// Init client
+				$t = new Ssh_ubiquiti($ip, $device->login, $device->password);
+
+				if(!$t->is_reachable())
+				{
+					throw new Exception('Device is unreachable.');
+				}
+
+				// Get connected devices
+				$r = $t->get_connected();
+
+				// Parse data by ip_address
+				foreach($r as $row)
+				{
+					$ip = $row->ap->link->ip_address;
+					$d = $device->get_by_id_address($ip);
+
+					if(!$d || !$d->id)
+					{
+						continue;
+					}
+
+					$realtime_data[$d->id] = $row;
+				}
+			}
+			catch(ErrorException $e)
+			{
+
+			}
+		}
+
+
+		foreach($local_connected as $row)
+		{
+			if(isset($data[$row->connected_to_device_id]))
+			{
+				continue;
+			}
+
+			$monitor = $monitor_model->where('device_id', $row->id)->find();
+
+			$status = __('Unknown');
+			$downtime = '';
+
+			// get status
+			if($monitor->id)
+			{
+				$status = __($monitor_model->get_label($monitor->state));
+				if($monitor->state == Monitor_host_Model::STATE_DOWN)
+				{
+					$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+				}
+			}
+
+			$t = array
+			(
+				'id' => $row->connected_to_device_id,
+				'name' => $row->connected_to_device_name,
+				'iface_id' => $row->connected_to_iface_id,
+				'iface_name' => $row->connected_to_iface_name,
+				'type' => $row->connected_to_device_type,
+				'type_id' => $row->connected_to_device_type_id,
+				'ip_address' => $device->get_service_ip_address($row->connected_to_device_id),
+				'address' => $row->address,
+				'status' => $status,
+				'downtime' => $downtime,
+				'gps' => array
+				(
+					'gpsx' => $row->gpsx,
+					'gpsy' => $row->gpsy
+				)
+			);
+
+			if(isset($realtime_data[$row->connected_to_device_id]))
+			{
+				$t['realtime_data'] = $realtime_data[$row->connected_to_device_id];
+			}
+			else
+			{
+				$t['realtime_data'] = null;
+			}
+
+			$data[$row->connected_to_device_id] = $t;
+		}
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function gm_get_device_detail()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			return;
+		}
+		
+		$enum_type = new Enum_type_Model($device->type);
+
+		$data = array
+		(
+			'id' => $device->id,
+			'name' => $device->name,
+			'gps' => $device->address_point->get_gps_coordinates(),
+			'type' => $enum_type->value,
+			'type_id' => $device->type,
+			'address' => $device->address_point->to_str(),
+			'address_point_id' => $device->address_point_id,
+		);
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device link
+	 */
+	public function get_device_link_data()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+		$device_api = new Devices_Api();
+
+		if(!$device->id)
+		{
+			return;
+		}
+
+		$link = $device_api->getDeviceLink($device->id);
+
+		echo json_encode($link);
+	}
 	
 	/**
 	 * Callback AJAX function to filter's whisper for domain names

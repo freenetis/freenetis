@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Device_Model as GlobalDevice_Model;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
@@ -106,6 +110,57 @@ class Device_Model extends ORM
 		}
 
 		return __(self::$enum_autobackup_states[$autobackup_state]);
+	}
+
+	/**
+	 * Returns init  GPS position by device search param
+	 * 
+	 * @param $filter_sql
+	 * 
+	 * @return object|null
+	 * 
+	 */
+	public function get_device_gps($filter_sql)
+	{
+		$where = '';
+
+		if($filter_sql)
+		{
+			$where = 'WHERE ' . $filter_sql;
+		}
+
+		$devices = $this->db->query("
+			SELECT DISTINCT *
+			FROM (
+				SELECT d.id, d.name, d.type, d.trade_name, t.town, t.quarter, s.street,
+					u.name as user_name, u.surname as user_surname, m.name as member_name,
+					i.mac, X(ap.gps) as gpsx, Y(ap.gps) as gpsy
+				FROM devices d
+				LEFT JOIN address_points ap ON ap.id = d.address_point_id
+				LEFT JOIN towns t ON t.id = ap.town_id
+				LEFT JOIN streets s ON s.id = street_id
+				LEFT JOIN users u ON u.id = d.user_id
+				LEFT JOIN members m ON m.id = u.member_id
+				LEFT JOIN ifaces i ON i.device_id = d.id
+			) as d
+			$where
+		");
+
+		// Return first, with GPS coordinates
+		foreach($devices as $d)
+		{
+			if($d->gpsx && $d->gpsy)
+			{
+				return (object) array
+				(
+					'gpsx' => $d->gpsx,
+					'gpsy' => $d->gpsy,
+					'zoom' => 18
+				);
+			}
+		}
+
+		return null;
 	}
 	
 	/**
@@ -614,6 +669,92 @@ class Device_Model extends ORM
 		
 		return $arr_devices;
 	}
+
+	/**
+	 * Returns device by IP address
+	 * 
+	 * @param string $ip_address
+	 * 
+	 * @return null|Device_Model
+	 * 
+	 */
+	public function get_by_id_address($ip_address)
+	{
+		$t = $this->db->query('
+			SELECT d.id
+			FROM ip_addresses ip
+			JOIN ifaces i ON i.id = ip.iface_id
+			JOIN devices d ON d.id = i.device_id
+			WHERE ip.ip_address LIKE ?
+		', array($ip_address))->current();
+
+		return $t ? new Device_Model($t->id) : null;
+	}
+
+	/**
+	 * Returns beam angle data for device
+	 * 
+	 * @param int $device_id
+	 */
+	public function beam_angle_data($device_id = NULL)
+	{
+		if(!$device_id && $this->id)
+		{
+			$device_id = $this->id;
+		}
+
+		$data = $this->db->query('
+			SELECT d.id, d.name, f.id as iface_id, f.wireless_antenna_gain, f.wireless_antenna_azimuth, f.wireless_antenna
+			FROM devices d
+			JOIN ifaces f ON f.device_id = d.id
+			WHERE f.type = ? AND f.wireless_mode = ? AND d.id = ?
+		', array(Iface_Model::TYPE_WIRELESS, Iface_Model::WIRELESS_MODE_AP, $device_id));
+
+		$result = [];
+
+		foreach($data as $row)
+		{
+			if($row->wireless_antenna == Iface_Model::WIRELESS_ANTENNA_DIRECTIONAL)
+			{
+				if($row->wireless_antenna_azimuth === NULL)
+				{
+					continue;
+				}
+
+				$beam_angle = 15;
+			}
+			else if($row->wireless_antenna == Iface_Model::WIRELESS_ANTENNA_OMNIDIRECTIONAL)
+			{
+				$beam_angle = 360;
+			}
+			else if($row->wireless_antenna == Iface_Model::WIRELESS_ANTENNA_SECTIONAL)
+			{
+				if($row->wireless_antenna_azimuth === NULL)
+				{
+					continue;
+				}
+
+				$beam_angle = 160;
+			}
+			else
+			{
+				continue;
+			}
+
+			$result[] = array
+			(
+				'id' => $row->id,
+				'name' => $row->name,
+				'iface_id' => $row->iface_id,
+				'azimuth' => $row->wireless_antenna_azimuth,
+				'wireless_antenna' => $row->wireless_antenna,
+				'antenna_gain' => $row->wireless_antenna_gain,
+				'beam_angle' => $beam_angle
+			);
+		}
+
+		return $result;
+	}
 	
 	
 	/**
@@ -833,6 +974,53 @@ class Device_Model extends ORM
 			Iface_Model::WIRELESS_MODE_AP,
 			$device_id
 		))->current();
+	}
+	
+	/**
+	 * Returns all devices connected to the wireless link
+	 * 
+	 * @author Jakub Juracka
+	 * @param integer $device_id
+	 * @return object 
+	 */
+	public function get_all_detail_wireless_connected_to_device($device_id)
+	{
+		return $this->db->query("
+			SELECT
+				wi.id, wi.name, wi.mac, wi.link_id, l.name AS link_name,
+				l.wireless_ssid, wi.wireless_mode, wi.type,
+				cd.id AS connected_to_device_id, cd.name AS connected_to_device_name,
+				ci.id AS connected_to_iface_id, ci.name AS connected_to_iface_name,
+				et.value AS connected_to_device_type,
+				cd.type as connected_to_device_type_id,
+				ap.name as ap_name, ap.id as address_point_id,
+				CONCAT(IFNULL(s.street, t.quarter), ' ', ap.street_number, ', ', t.town) as address,
+				X(ap.gps) as gpsx, Y(ap.gps) as gpsy
+			FROM devices d
+			JOIN ifaces wi ON wi.device_id = d.id
+			JOIN links l ON wi.link_id = l.id
+			JOIN ifaces ci ON ci.link_id = l.id AND ci.id <> wi.id AND
+			(
+				
+				(wi.wireless_mode = ? AND ci.wireless_mode = ?)
+				OR wi.wireless_mode = ?
+			)
+			JOIN devices cd ON ci.device_id = cd.id
+			LEFT JOIN enum_types et ON et.id = cd.type
+			LEFT JOIN address_points ap ON ap.id = cd.address_point_id
+			LEFT JOIN streets s ON s.id = ap.street_id
+            LEFT JOIN towns t ON t.id = ap.town_id
+			WHERE d.id = ? AND wi.type IN(?, ?)
+		", array
+		(
+			// Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+			// Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+			Iface_Model::WIRELESS_MODE_CLIENT,
+			Iface_Model::WIRELESS_MODE_AP,
+			Iface_Model::WIRELESS_MODE_AP,
+			$device_id,
+			Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+		));
 	}
 	
 	/**

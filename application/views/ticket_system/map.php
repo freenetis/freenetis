@@ -104,15 +104,18 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 
 	tickets.forEach((ticket) =>
 	{
-		if(ticket.address_point && ticket.street_number)
+		if(!ticket.gps_x || !ticket.gps_y)
 		{
-			var a = ticket.address_point;
-			APs[a] = 0;
-			if(!APsArr.includes(a))
+			if(ticket.address_point && ticket.street_number)
 			{
-				APsArr.push(a);
+				var a = ticket.address_point;
+				APs[a] = 0;
+				if(!APsArr.includes(a))
+				{
+					APsArr.push(a);
+				}
 			}
-		}
+		}	
 	});
 
 	function geolocate(address) 

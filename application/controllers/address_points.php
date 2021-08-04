@@ -336,6 +336,9 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
+	
+		// Get photos
+		$photos = $ap->get_photos_by_address_point($ap->id);
 
 		// Tickets
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')

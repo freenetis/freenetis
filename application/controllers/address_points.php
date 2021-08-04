@@ -149,8 +149,6 @@ class Address_points_Controller extends Controller
 			'variables'					=> $member_id.'/',
 			'url_array_ofset'			=> 1,
 		));
-
-		$grid->add_new_button('address_points/add', __('Add address point'));
 		
 		$grid->add_new_button(
 				'address_points/autocomplete_gps',

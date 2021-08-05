@@ -1894,4 +1894,34 @@ class Member_Model extends ORM
 			Account_attribute_Model::CREDIT, $member_id
 		);
 	}
+
+	/**
+	 * Return member by given ip address
+	 * 
+	 * @author Filip Miskarik
+	 * @param type $ip_address
+	 * @return type
+	 */
+	public function get_member_by_ip($ip_address)
+	{
+		return $this->db->query("
+		SELECT m.*, CONCAT(s.street, ' ', ap.street_number, ', ', t.zip_code, ' ', t.town) AS address_point, tr.translated_term AS 'type' FROM members m 
+		JOIN 
+		(
+			SELECT u.member_id FROM users u
+				JOIN devices d ON d.user_id = u.id
+				JOIN ifaces	i ON i.device_id = d.id
+				JOIN ip_addresses ip ON ip.iface_id = i.id
+			WHERE ip.ip_address = ?
+			UNION
+			SELECT ip.member_id FROM ip_addresses ip 
+			WHERE ip.ip_address = ? AND member_id IS NOT NULL
+		) mem ON mem.member_id = m.id
+		JOIN address_points ap ON ap.id = m.address_point_id
+		JOIN towns t ON t.id = ap.town_id
+		JOIN streets s ON s.id = ap.street_id
+		JOIN enum_types et ON et.id = m.type
+		LEFT JOIN translations tr ON tr.original_term = et.value AND tr.lang = 'cs'
+		", $ip_address, $ip_address)->current();
+	}
 }

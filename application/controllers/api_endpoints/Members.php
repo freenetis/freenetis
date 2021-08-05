@@ -197,4 +197,17 @@ class Members_Api
         }
         return $values;
     }
+
+    /**
+     * @GET
+     * @Path(/get_by_ip)
+     */
+    public function get_member_by_ip()
+    {
+        $ip_address = filter_input(INPUT_GET, 'ip_address');
+        $model = new Member_Model();
+        $member = $model->get_member_by_ip($ip_address);
+        
+        return $member;
+    }
 }

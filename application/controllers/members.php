@@ -1519,7 +1519,7 @@ class Members_Controller extends Controller
 					->url('sms/send');
 		}
 
-		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		if ($this->acl_check_edit('Users_Controller', 'additional_contacts'))
 		{
 			$actions->add_action('id')
 					->icon_action('edit')
@@ -1527,7 +1527,7 @@ class Members_Controller extends Controller
 					->url('contacts/edit/'. $user->id);
 		}
 
-		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
+		if ($this->acl_check_delete('Users_Controller', 'additional_contacts'))
 		{
 			$actions->add_action('id')
 					->icon_action('delete')

@@ -152,7 +152,7 @@ class Members_Api
         $model = new Member_Model();
         $member = $model->get_member_by_ids($sequence_ids, $import_id);
 
-        if(!$member->partner_id)
+        if(!$member->partnerid)
         {
             return ResponseBuilder::not_found("No member found");
         }

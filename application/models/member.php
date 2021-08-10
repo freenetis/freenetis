@@ -2179,28 +2179,63 @@ class Member_Model extends ORM
 	/**
 	 * Returns member based on sequence ids and import ids
 	 *
-	 * @author Filip Miskarik
+	 * @author Filip Miskarik, Michal Kliment
 	 * @param integer $member_id
 	 * @return type
 	 */
 	public function get_member_by_ids($sequence_ids, $import_id)
 	{
 		return $this->db->query("
-		SELECT 
-			m.id AS partner_id, 
-			GROUP_CONCAT(c.value) AS email,
+		SELECT
+			m.id AS partnerid,
+			e.email,
 			m.name AS fullName,
-			CONCAT(s.street, ' ', ap.street_number) AS address,
-			t.town AS city, 
-			t.zip_code AS postcode
-		FROM members m 
-			JOIN users u ON u.member_id = m.id
-			JOIN users_contacts uc ON uc.user_id = u.id
-			JOIN contacts c ON c.id = uc.contact_id
-			JOIN address_points ap ON ap.id = m.address_point_id
-			JOIN towns t ON t.id = ap.town_id
-			JOIN streets s ON s.id = ap.street_id
-		WHERE m.sequence_id IN ($sequence_ids) AND m.import_id = ? AND c.type = ?
-			", $import_id, Contact_Model::TYPE_EMAIL)->current();
+			ap.address,
+			ap.city,
+			ap.postcode,
+			'start' AS package
+		FROM members m
+		JOIN users u ON u.member_id = m.id AND u.type = 1
+		JOIN
+		(
+			SELECT
+				uc.user_id,
+				SUBSTRING_INDEX(
+					GROUP_CONCAT(
+						c.value ORDER BY uc.verified DESC
+					), ',' , 1
+				) AS email
+			FROM users_contacts uc
+			JOIN contacts c ON uc.contact_id = c.id AND c.type = 20
+			GROUP BY uc.user_id
+		) e ON e.user_id = u.id
+		JOIN
+		(
+			SELECT
+				ap.id,
+				CONCAT(
+					IF(
+						IFNULL(s.street, '') = '',
+						IF(
+							IFNULL(t.quarter, '') <> '',
+							t.quarter,
+							t.town
+						),
+						s.street
+					),
+					IF(
+						IFNULL(ap.street_number, '') <> '',
+						CONCAT(' ', ap.street_number),
+						''
+					)
+				) AS address,
+				t.town AS city,
+				t.zip_code AS postcode
+			FROM address_points ap
+			JOIN towns t ON ap.town_id = t.id
+			LEFT JOIN streets s ON ap.street_id = s.id
+		) ap ON m.address_point_id = ap.id
+		WHERE m.import_id = ? AND m.sequence_id IN ($sequence_ids) 
+		", $import_id)->current();
 	}
 }

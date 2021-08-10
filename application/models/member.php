@@ -2175,4 +2175,32 @@ class Member_Model extends ORM
 			$member_id
 		))->current();
 	}
+
+	/**
+	 * Returns member based on sequence ids and import ids
+	 *
+	 * @author Filip Miskarik
+	 * @param integer $member_id
+	 * @return type
+	 */
+	public function get_member_by_ids($sequence_ids, $import_id)
+	{
+		return $this->db->query("
+		SELECT 
+			m.id AS partner_id, 
+			GROUP_CONCAT(c.value) AS email,
+			m.name AS fullName,
+			CONCAT(s.street, ' ', ap.street_number) AS address,
+			t.town AS city, 
+			t.zip_code AS postcode
+		FROM members m 
+			JOIN users u ON u.member_id = m.id
+			JOIN users_contacts uc ON uc.user_id = u.id
+			JOIN contacts c ON c.id = uc.contact_id
+			JOIN address_points ap ON ap.id = m.address_point_id
+			JOIN towns t ON t.id = ap.town_id
+			JOIN streets s ON s.id = ap.street_id
+		WHERE m.sequence_id IN ($sequence_ids) AND m.import_id = ? AND c.type = ?
+			", $import_id, Contact_Model::TYPE_EMAIL)->current();
+	}
 }

@@ -709,6 +709,10 @@ class Kohana {
 				$type = 'controllers';
 				// Lowercase filename
 				$file = strtolower(substr($class, 0, -11));
+			break;	
+			case 'Api':	
+				$type = 'controllers/api_endpoints';	
+				$file = substr($class, 0, -4);
 			break;
 			case 'Model':
 				$type = 'models';

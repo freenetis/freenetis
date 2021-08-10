@@ -143,6 +143,7 @@ class Controller extends Controller_Core
 			// controllers like registration, redirect, installation, etc.
 			if (!in_array(url_lang::current(), self::$login_not_required) &&
 				url_lang::current(1) != 'web_interface' &&
+				url_lang::current(1) != 'api' &&
 				url_lang::current(2) != 'devices/export' &&
                                 url_lang::current(2) != 'members/applicant_form' &&
                                 url_lang::current(2) != 'export/contract_html' &&
@@ -1572,6 +1573,15 @@ class Controller extends Controller_Core
 			$menu->addItem(
 				'filter_queries/show_all', __('Filter queries'),
 				'administration');
+		}
+
+		// list of API accounts	
+		if (Settings::get('api_enabled') &&	
+			$this->acl_check_view('Api_Controller', 'account'))	
+		{	
+			$menu->addItem(	
+				'api_accounts/show_all', __('API accounts'),	
+				'administration');	
 		}
 		
 		return $menu;

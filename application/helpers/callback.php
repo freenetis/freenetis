@@ -3604,4 +3604,34 @@ class callback
 	{
 		echo Phone_invoice_Model::get_invoice_type($item->$name);
 	}
+
+	/**
+	 * Prints username from object
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function user($item, $name, $args = array())
+	{
+		if($item->user && $item->user->id)
+		{
+			echo html::anchor("users/show/" . $item->user->id, $item->user->name . ' ' . $item->user->surname);
+		}
+		else
+		{
+			echo '&nbsp';
+		}
+	}
+
+	/**
+	 * API account log type callback - simply prints name of type.
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function api_account_log_type($item, $name)
+	{
+		echo Api_account_log_Model::get_type_name($item->{$name});
+	}
 }

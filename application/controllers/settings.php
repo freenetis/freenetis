@@ -104,6 +104,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'sms_enabled',
 			'dependencies'	=> array()
 		),
+		'api'					=> array
+		(
+			'name'			=> 'api_enabled',
+			'dependencies'	=> array()
+		),
 		'snmp'					=> array
 		(
 			'name'			=> 'snmp_enabled',
@@ -582,6 +587,12 @@ class Settings_Controller extends Controller
 				->label('Networks')
 				->options(arr::bool())
 				->default(Settings::get('networks_enabled'));
+
+		// API
+		$form_modules['api'] = $this->form->radio('api_enabled')
+				->label('API')
+				->options(arr::bool())
+				->default(Settings::get('api_enabled'));
 
 		// SNMP
 		$form_modules['snmp'] = $this->form->radio('snmp_enabled')

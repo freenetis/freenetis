@@ -86,5 +86,10 @@ $upgrade_sql['1.2.0~alpha48'] = array
 	  "INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 	  (38, 'Api_Controller', 'account'),
 	  (38, 'Api_Controller', 'account_log'),
-	  (38, 'Api_Controller', 'account_token');"
+	  (38, 'Api_Controller', 'account_token');",
+
+	"INSERT INTO `axo` (SELECT MAX(id)+1, 'Api_Controller', 'account', 'API account management' FROM axo)",
+	"INSERT INTO `axo` (SELECT MAX(id)+1, 'Api_Controller', 'account_token', 'API account token management' FROM axo)",
+	"INSERT INTO `axo` (SELECT MAX(id)+1, 'Api_Controller', 'account_log', 'API account logs' FROM axo)",
+	"INSERT INTO `axo_sections` (SELECT MAX(id)+1, 'Api_Controller', 'API management' FROM axo_sections)"
 ); // end of $upgrade_sql['1.2.0~alpha48']

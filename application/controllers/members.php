@@ -3886,6 +3886,10 @@ class Members_Controller extends Controller
 				->label('Order number2')
 				->callback(array($this, 'valid_order_number'));
 
+		$form->input('import_id')
+				->label('Import ID')
+				->value($member->import_id);
+						
 		if ($this->acl_check_edit(get_class($this),'name',$member->id))
 		{
 			$form->input('membername')
@@ -4539,6 +4543,8 @@ class Members_Controller extends Controller
 					);
 
 					$member->sequence_id = $form_data['sequence_id'];
+
+					$member->import_id = $form_data['import_id'];
 
 					$member->order_number = $form_data['order_number'];
 

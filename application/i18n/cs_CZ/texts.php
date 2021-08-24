@@ -2051,6 +2051,7 @@ $lang = array
 	'key has been successfully added' => 'Klíč byl úspěšně přidán.',
 	'key has been successfully deleted' => 'Klíč byl úspěšně smazán.',
 	'key has been successfully updated' => 'Klíč byl úspěšně aktualizován.',
+	'label amendment as signed' => 'Označit dodatek jako podepsaný',
 	'lack of credit' => 'Nedostatek kreditu',
 	'language' => 'Jazyk',
 	'last' => 'Poslední',

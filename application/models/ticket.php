@@ -41,6 +41,8 @@ defined('SYSPATH') or die('No direct script access.');
  * @property Address_point_Model $address_point
  * @property Member_Model $member
  * @property User_Model $user
+ * @property Job_report_Model[] $job_reports
+ * @property Job_Model[] $jobs
  */
 class Ticket_Model extends ORM
 {
@@ -128,7 +130,7 @@ class Ticket_Model extends ORM
 	
 	protected $has_many = array
 	(
-		'users'
+		'users', 'job_reports', 'jobs'
 	);
 	
 	protected $belongs_to = array

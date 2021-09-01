@@ -24,6 +24,10 @@
 		<td><?php echo nl2br($work->description) ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Ticket') ?></th>
+		<td><?php echo $work->ticket_id ? html::anchor('ticket_system/show/' . $work->ticket_id, '[' . $work->ticket_id . ']') : null ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Date') ?></th>
 		<td><?php echo $work->date ?></td>
 	</tr>

@@ -10,9 +10,11 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
 
+$( document ).ready(function() 
+{
 	$('#member_id').change(function (){
 		var val = $(this).val();
-                
+				
 		if(val == 0)
 		{       
 			return;
@@ -52,28 +54,29 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$('#simple_address').autocomplete("search");
 			}
 		});
-                
+				
 	});
 
-	$('#state').live("change", function (){
-			var id = $(this).val();
-			var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
-			var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
-			var STATUS_AGREED = <?= Ticket_Model::STATE_AGREED?>;
-			var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
-			var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
-			var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
-			var STATUS_MAKE_CONTRACT = <?= Ticket_Model::STATE_MAKE_CONTRACT?>;
-			
-			// Get planned time
-			var d = new Date();
-			var min = d.getMinutes() > 30;
-			var planned_date = min ? (d.getHours()+1) + ":00" : d.getHours() + ":30";
+	$('#state').live("change", function ()
+	{
+		var id = $(this).val();
+		var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
+		var STATUS_PLANNED = <?= Ticket_Model::STATE_PLANNED?>;
+		var STATUS_AGREED = <?= Ticket_Model::STATE_AGREED?>;
+		var STATUS_IN_PROGRESS = <?= Ticket_Model::STATE_IN_PROGRESS?>;
+		var STATUS_DONE = <?= Ticket_Model::STATE_DONE?>;
+		var STATUS_FOR_INVOICING = <?= Ticket_Model::STATE_FOR_INVOICING?>;
+		var STATUS_MAKE_CONTRACT = <?= Ticket_Model::STATE_MAKE_CONTRACT?>;
+		
+		// Get planned time
+		var d = new Date();
+		var min = d.getMinutes() > 30;
+		var planned_date = min ? (d.getHours()+1) + ":00" : d.getHours() + ":30";
 
 		var required = 
 		[
-			'attachment_name_change_state',
-			'file_change_state'
+			'attachment_name',
+			'file'
 		];
 
 		if(id == 0)
@@ -228,9 +231,9 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$('#add_attachment_change_state').trigger('change');
 
 			$(required).each(function(i, val) {
-				$('th.' + val).addClass('label_required');
+				$('th.' + val).removeClass('label_required');
 				var inp = $('td.' + val).children()[0];
-				$(inp).addClass('required');
+				$(inp).removeClass('required');
 			});
 		}
 		else if(id == STATUS_MAKE_CONTRACT)
@@ -251,9 +254,9 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$('#add_attachment_change_state').trigger('change');
 
 			$(required).each(function(i, val) {
-				$('th.' + val).addClass('label_required');
+				$('th.' + val).removeClass('label_required');
 				var inp = $('td.' + val).children()[0];
-				$(inp).addClass('required');
+				$(inp).removeClass('required');
 			});
 		}
 		else
@@ -324,49 +327,104 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	}).change();
 
-	$('#add_attachment_change_state').live('change', function () 
-	{
-		var obj = $('#add_attachment_change_state');
-
-		var required = 
-		[
-			'attachment_name',
-			'file'
-		];
-
-
-		if($(obj).is(':checked'))
-		{	
-			$('#attachment_name_change_state').val(Date.now());
-			$('#attachment_name_change_state').show();
-			$('.attachment_name_change_state').show();
-			$('#attachment_comment_change_state').show();
-			$('.attachment_comment_change_state').show();
-			$('#file_change_state').show();
-			$('.file_change_state').show();
-
-			$(required).each(function(i, val) {
-				$('th.' + val).addClass('label_required');
-				var inp = $('td.' + val).children()[0];
-				$(inp).addClass('required');
-			});
-		}
-		else
-		{
-			$('#attachment_name_change_state').hide();
-			$('.attachment_name_change_state').hide();
-			$('#attachment_comment_change_state').hide();
-			$('.attachment_comment_change_state').hide();
-			$('#file_change_state').hide();
-			$('.file_change_state').hide();
-			$(required).each(function(i, val) {
-				$('th.' + val).removeClass('label_required');
-				var inp = $('td.' + val).children()[0];
-				$(inp).removeClass('required');
-			});
-		}
-	}).change();
 
 	$('#add_attachment').trigger('change');
-	$('#add_attachment_change_state').trigger('change');
-	
+
+
+	/**
+	 * Sleep function
+	 */
+	function sleep(ms) {
+		return new Promise(resolve => setTimeout(resolve, ms));
+	}
+
+	var current_whisper_input = null;
+
+	// Frontend validation of form before submiting
+	$('#ticket_state_change_form').submit(function()
+	{
+		let is_valid = true;
+
+		// Check all required
+		$('input.required').each(function()
+		{
+			$(this).removeClass('error');
+			let v = $(this).val();
+
+			if(!v)
+			{
+				$(this).addClass('error');
+				is_valid = false;
+			}
+		});
+
+		return is_valid;
+	});
+
+	function update_callbacks()
+	{
+		$('#report-add-worker').off('click');
+
+		/**
+		 * Removes whole row
+		 */
+		$('.remove-row').on('click', function()
+		{
+			$(this).parent().parent().remove();
+		});
+
+		/**
+		 * Hours validator
+		 */
+		$('input.amount').on('change keyup', function()
+		{
+			let val = $(this).val();
+
+			val = floatval(val);
+
+			if(!val)
+			{
+				return;
+			}
+
+			if(val < 0)
+			{
+				val = 0;
+			}
+
+			$(this).val(val);
+		});
+
+		/**
+		 * Adds new worker line
+		 */
+		$('#report-add-worker').on('click', function()
+		{
+			let f_row = $('.report-work-row')[0];
+			let clone = $(f_row).clone();
+			let target = $(f_row).parent();
+
+			console.log(clone);
+
+			// Remove add-row action button
+			$(clone).find('.report-add-row').remove();
+			$(clone).find('input').not('.date').val(null);
+
+			let last_td = $(clone).find('td');
+			last_td = last_td[last_td.length-1];
+
+			// Add remove button
+			let btn = document.createElement('label');
+			btn.classList.add('remove-row');
+			btn.innerHTML = '<img title="<?= __('Delete') ?>" src="/media/images/icons/ico_minus.gif">'
+
+			$(last_td).append(btn);
+			$(target).append(clone);
+
+			update_callbacks();
+		});
+
+	}
+
+	update_callbacks();
+});

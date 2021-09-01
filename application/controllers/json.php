@@ -159,6 +159,34 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns whisper data of material
+	 * 
+	 */
+	public function get_report_material()
+	{
+		$material = trim($this->input->get('material'));
+
+		if(!$material)
+		{
+			return;
+		}
+
+		$result = [];
+
+		try
+		{
+			$material_model = new Job_report_material_Model();
+			$result = $material_model->get_name_whisper_data($material);
+		}
+		catch(Exception $e)
+		{
+			$result = [];
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
 	 * Returns address from address server
 	 *
 	 * @author David Raška

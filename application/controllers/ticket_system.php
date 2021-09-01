@@ -1451,6 +1451,8 @@ class Ticket_system_Controller extends Controller
 			$assigned_users[] = $record->user_id;
 		}
 
+		$technicians = $user_model->select_list_to_ticket();
+
 		//Get ticket states
 		$states = array
 		(
@@ -1474,28 +1476,25 @@ class Ticket_system_Controller extends Controller
 				->selected($ticket->state)
 				->rules('required');
 
-		// Load planned date
-		$planned_date_start = self::check_datetime($ticket->planned_date_start);
-		$planned_date_end = self::check_datetime($ticket->planned_date_end);
+		// // Load planned date
+		$planned_date_start = date('Y-m-d', self::check_datetime($ticket->planned_date_start));
+		$planned_date_end = date('Y-m-d', self::check_datetime($ticket->planned_date_end));
 
-		// Load done date
-		$done_date = self::check_datetime($ticket->done_date);
+		// // Load done date
+		$done_date = date('Y-m-d H:i', self::check_datetime($ticket->done_date));
+		$agreed_date = date('Y-m-d H:i', self::check_datetime($ticket->agreed_date));
 
 		$form->date('planned_date_start')
-				->label('Planned from')				
-				->value($planned_date_start);
+				->label('Planned from');			
 
 		$form->date('planned_date_end')
-				->label('Planned to')				
-				->value($planned_date_end);
+				->label('Planned to');			
 
 		$form->datetime('agreed_date')
-				->label('Agreed on')
-				->value($ticket->agreed_date ? $ticket->agreed_date : strtotime('now'));
+				->label('Agreed on');
 
 		$form->datetime('done_date')
-				->label('Date of completion')
-				->value($done_date);
+				->label('Date of completion');
 
 		$form->time('duration')
 				->label(__('Duration of work') . ' [h]')
@@ -1506,26 +1505,35 @@ class Ticket_system_Controller extends Controller
 				->options($priorities)
 				->selected($ticket->priority);
 
-		$form->checkbox('add_attachment_change_state')
+		$form->checkbox('add_attachment')
 				->label('Add attachment')
 				->checked(FALSE);
 
-		$form->input('attachment_name_change_state')
+		$form->input('attachment_name')
 				->label('Attachment name')
 				->rules('length[0,200]');
 
-		$form->input('attachment_comment_change_state')
+		$form->input('attachment_comment')
 				->label('Attachment comment')
 				->rules('length[0,200]');
 
-		$form->upload('file_change_state')
-				->label('File')
+		$form->upload('file')
 				->directory(Config::get('files_basepath'));
 
 		$form->textarea('comment')
 			->label("Add comment");
 
-		$form->submit('Change');
+		$form->input('workers[]');
+
+		$form->input('worker_hours[]');
+
+		$form->input('worker_kilometers[]');
+
+		$form->input('worker_amount[]');
+
+		$form->input('worker_comments[]');
+
+		$form->input('worker_dates[]');
 
 		//if form is validated
 		if ($form->validate())
@@ -1536,14 +1544,14 @@ class Ticket_system_Controller extends Controller
 			$comment = $form_data['comment'];
 
 			// Get planned datetime
-			$planned_date_start = date("Y-m-d", $form_data['planned_date_start']);
-			$planned_date_end = date("Y-m-d", $form_data['planned_date_end']);
+			$planned_date_start = $form_data['planned_date_start'] ? date("Y-m-d", $form_data['planned_date_start']) : null;
+			$planned_date_end = $form_data['planned_date_end'] ? date("Y-m-d", $form_data['planned_date_end']) : null;
 
 			// Agreed date
-			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);
+			$agreed_date = $form_data['agreed_date'] ? date('Y-m-d H:i', $form_data['agreed_date']) : null;
 
 			// Get datetime of done work
-			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
+			$done_date = $form_data['done_date'] ? date('Y-m-d H:i', $form_data['done_date']) : null;
 
 			// Check data validity
 			$errors = [];
@@ -1552,22 +1560,22 @@ class Ticket_system_Controller extends Controller
 			{
 				if(!$form_data['planned_date_start'])
 				{
-					$errors['planned_date_start'] = 'Invalid date';
+					$errors['planned_date_start'] = __('Invalid date');
 				}
 				if(!$form_data['planned_date_end'])
 				{
-					$errors['planned_date_end'] = 'Invalid date';
+					$errors['planned_date_end'] = __('Invalid date');
 				}
 				if($form_data['planned_date_start'] > $form_data['planned_date_end'])
 				{
-					$errors['planned_date_start'] = 'Planned from must be lower or equal then Planned to date';
+					$errors['planned_date_start'] = __('Planned from must be lower or equal to Planned to date');
 				}
 			}
 			else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
 			{
 				if(!$form_data['agreed_date'])
 				{
-					$errors['agreed_date'] = 'Invalid date';
+					$errors['agreed_date'] = __('Invalid date');
 				}
 			}
 			else if ($state == Ticket_Model::STATE_DONE || 
@@ -1576,18 +1584,11 @@ class Ticket_system_Controller extends Controller
 			{
 				if(!$form_data['done_date'])
 				{
-					$errors['done_date'] = 'Invalid date';
+					$errors['done_date'] = __('Invalid date');
 				}
 			}
 
-			if(count($errors))
-			{
-				foreach($errors as $attr => $text)
-				{
-					$form->$attr->add_error('required', __($text));
-				}
-			}
-			else
+			if(!count($errors))
 			{
 				try
 				{
@@ -1688,7 +1689,7 @@ class Ticket_system_Controller extends Controller
 						}
 					}
 
-					if($form_data['add_attachment_change_state'])
+					if($form_data['add_attachment'] && isset($_FILES['file']))
 					{	
 						$directory = '';
 						if (File_Model::check_path($ticket->id, 'tickets_attachments'))
@@ -1702,9 +1703,9 @@ class Ticket_system_Controller extends Controller
 						}
 
 						$file = new File_Model();
-						$suffix = '.' . pathinfo($_FILES['file_change_state']['name'], PATHINFO_EXTENSION);
+						$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
 
-						$file_name = text::cs_utf2ascii($form_data['attachment_name_change_state']);
+						$file_name = text::cs_utf2ascii($form_data['attachment_name']);
 						
 						$iterator = 1;
 						$file_append = '';
@@ -1723,7 +1724,7 @@ class Ticket_system_Controller extends Controller
 
 						$file_name = $file_name . $file_append;
 
-						$file_path = Config::get('files_basepath') . $_FILES['file_change_state']['name'];
+						$file_path = Config::get('files_basepath') . $_FILES['file']['name'];
 						$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
 
 						if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
@@ -1732,13 +1733,13 @@ class Ticket_system_Controller extends Controller
 						}
 
 						$file->name = $file_name . $suffix;
-						$file->comment = $form_data['attachment_comment_change_state'];
-						$file->mime = $_FILES['file_change_state']['type'];
+						$file->comment = $form_data['attachment_comment'];
+						$file->mime = $_FILES['file']['type'];
 						$file->path = $directory . $file_name . $suffix;
-						$file->size = $_FILES['file_change_state']['size'];
+						$file->size = $_FILES['file']['size'];
 						$file->hash = sha1_file($new_file_path, true);
 						$file->created = date("Y-m-d H:i:s");
-						$file->creator_id = $_SESSION['user_id'];
+						$file->creator_id = $this->session->get('user_id');
 						$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
 						$file->save_throwable();
 
@@ -1748,7 +1749,52 @@ class Ticket_system_Controller extends Controller
 
 						$ticket->transaction_commit();
 						status::success('Attachment successfully added to ticket');
-					}			
+					}
+
+					if($form_data['add_attachment'] && !isset($_FILES['file']))
+					{
+						status::warning('Attachment was not added.');
+					}
+
+					// Add works
+					if(count($form_data['workers']))
+					{
+						// Check if report exists
+						$report_id = ORM::factory('job_report')->where('ticket_id', $ticket->id)->find()->id;
+						$report_id = $report_id ? $report_id : NULL;
+
+						foreach($form_data['workers'] as $order => $user_id)
+						{
+							$user = new User_Model($user_id);
+							$h = $form_data['worker_hours'][$order];
+
+							if(!$user->id || !$h)
+							{
+								continue;
+							}
+
+							// Convert hours to float
+							$h = explode(':', $h);
+
+							$hours = floatval($h[0]) + floatval($h[1])/60;
+
+							$job = new Job_Model();
+
+							$job->ticket_id = $ticket->id;
+							$job->job_report_id = $report_id;
+							$job->user_id = $user->id;
+							$job->hours = $hours;
+							$job->date = $form_data['worker_dates'][$order];
+							$job->create_date = date('Y-m-d H:i:s');
+							$job->added_by_id = $this->session->get('user_id');
+							$job->description = $form_data['worker_comments'][$order];
+							$job->suggest_amount = $form_data['worker_amount'][$order];
+							$job->km = $form_data['worker_kilometers'][$order];
+							$job->state = Vote_Model::STATE_NEW;
+
+							$job->save_throwable();
+						}
+					}
 
 					// Send notification users watching current ticket
 					if(count($ticket_changes))
@@ -1808,21 +1854,35 @@ class Ticket_system_Controller extends Controller
 					$ticket->transaction_commit();
 
 					status::success('Ticket was successfully edited.');
+					$this->noredirect = false;
 					$this->redirect(Path::instance()->previous());
 				}
 				catch (Exception $ex)
 				{
 					$ticket->transaction_rollback();
-					status::error('Error during editing the ticket.', $ex);
+					status::error('Error occured during editing the ticket.', $ex);
 				}
 			}
 		}
 
+		// print_r($form_data);
+		// die;
+
 		$view = new View('main');
 		$view->title = __('Change ticket state');
-		$view->content = new View('form');
+		$view->content = new View('ticket_system/change_ticket_state');
 		$view->content->headline = __('Change ticket state');
-		$view->content->form = $form->html();
+		$view->content->errors = isset($errors) ? $errors : array();
+		$view->content->technicians = $technicians;
+		$view->content->current_user = $this->session->get('user_id');
+		$view->content->states = $states;
+		$view->content->priorities = $priorities;
+		$view->content->ticket = $ticket;
+		$view->content->planned_date_start = $planned_date_start;
+		$view->content->planned_date_end = $planned_date_end;
+		$view->content->done_date = $done_date;
+		$view->content->agreed_date = $agreed_date;
+		$view->content->form_data = isset($form_data) ? $form_data : null;
 		$view->render(TRUE);
 	}
 
@@ -2392,7 +2452,7 @@ class Ticket_system_Controller extends Controller
 						$file->size = $_FILES['file']['size'];
 						$file->hash = sha1_file($new_file_path, true);
 						$file->created = date("Y-m-d H:i:s");
-						$file->creator_id = $_SESSION['user_id'];
+						$file->creator_id = $this->session->get('user_id');
 						$file->file_category_id = File_category_Model::T_TICKET_ATTACHMENTS;
 						$file->save_throwable();
 
@@ -3366,7 +3426,7 @@ class Ticket_system_Controller extends Controller
 	 * Helper for checking datetime validity
 	 * 
 	 * @param string $datetime
-	 * @return timestamp
+	 * @return int
 	 */
 	private static function check_datetime($datetime, $default_add = 'now')
 	{
@@ -3454,7 +3514,21 @@ class Ticket_system_Controller extends Controller
 			Controller::Error(RECORD);
 		}
 
+		// Check, if work reports can be managed
+		$avail_work_reports = Settings::get('works_enabled');
+
+		// Show notifiaction if missing report and ticket is DONE
+		if($avail_work_reports &&
+			($ticket->state == Ticket_Model::STATE_DONE || 
+			$ticket->state == Ticket_Model::STATE_FOR_INVOICING ||
+			$ticket->state == Ticket_Model::STATE_MAKE_CONTRACT
+			) && !count($ticket->job_reports))
+		{
+			status::warning('Missing report - new report can be added %s.', TRUE, array(html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Here'))));
+		}
+
 		$comment_model = new Tickets_comment_Model();
+		$job_model = new Job_Model();
 		
 		$total = $comment_model->count_comments_changes_by_ticket($ticket->id);
 		
@@ -3550,6 +3624,101 @@ class Ticket_system_Controller extends Controller
 
 		$attachments_grid->datasource($attachments);
 		
+		// Jobs
+		$ticket_jobs = $job_model->get_all_ticket_jobs($ticket->id);
+
+		if($avail_work_reports && $this->acl_check_view('Works_Controller', 'work'))
+		{
+			$works_grid = new Grid('ticket_system/show', null, array
+			(
+				'use_paginator'	   			=> false,
+				'use_selector'	   			=> false,
+				'total_items'				=> count($ticket_jobs)
+			));
+
+			$works_grid->field('worker');
+
+			$works_grid->callback_field('total_hours')
+				->callback("callback::job_report_hours")
+				->class("center");
+
+			$works_grid->callback_field('total_km')
+				->callback("callback::kilometer_field")
+				->class("center");
+
+			$works_grid->callback_field('total_amount')
+				->label("Amount")
+				->callback("callback::price_vat_field")
+				->class("center");
+
+			$works_grid->callback_field('comments')
+				->label('Work comments')
+				->callback("callback::list_field");
+
+			$works_grid->datasource($ticket_jobs);
+
+			$works_sums = array
+			(
+				'km' => 0,
+				'h' => 0,
+				'price' => 0
+			);
+
+			foreach($ticket_jobs as $job)
+			{
+				$works_sums["h"] += $job->total_hours;
+				$works_sums["km"] += $job->total_km;
+				$works_sums["price"] += $job->total_amount;
+			}
+
+		}
+
+		// Material
+		if($avail_work_reports && $this->acl_check_view('Work_reports_Controller', 'material'))	
+		{
+			$material_sum = ["price" => 0];
+			$material_model = new Job_report_material_Model();
+			$ticket_material = $material_model->get_by_ticket_id($ticket->id);
+
+			foreach($ticket_material as $m)
+			{
+				$material_sum["price"] += $m->price * $m->quantity;
+			}
+
+			$material_grid = new Grid('ticket_system/show', null, array
+			(
+				'use_paginator'	   			=> false,
+				'use_selector'	   			=> false,
+				'total_items'				=> count($ticket_material)
+			));
+
+			$material_grid->field('material_name')
+				->label('Item');
+
+			$material_grid->callback_field('quantity')
+				->callback("callback::material_quantity", 'units')
+				->class("center");
+
+			$material_grid->callback_field('price')
+				->callback("callback::price_vat_field")
+				->label("Unit price")
+				->class("center");
+
+			$material_grid->callback_field('total_price')
+				->callback("callback::price_vat_field")
+
+				->label("Total")
+				->class("center");
+
+			$material_grid->callback_field('ean')
+				->callback('callback::barcode');
+
+			$material_grid->callback_field('serial_number')
+				->callback('callback::barcode');
+
+			$material_grid->datasource($ticket_material);
+		}
+
 		// Comments and changes grid
 		$comments_grid = new Grid('ticket_system/show', null, array
 		(
@@ -3613,6 +3782,10 @@ class Ticket_system_Controller extends Controller
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;
+		$view->content->works = isset($works_grid) ? $works_grid : null;
+		$view->content->material = isset($material_grid) ? $material_grid : NULL;
+		$view->content->material_sum = isset($material_sum) ? $material_sum : NULL;
+		$view->content->works_sums = isset($works_sums) ? $works_sums : NULL;
 		$view->content->attachments = $attachments_grid;
 		$view->content->count_attachments = $count_attachments;
 		$view->content->assigned_technicians = $assigned_techs;

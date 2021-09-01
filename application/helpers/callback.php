@@ -1659,7 +1659,7 @@ class callback
 	 * @param object $item
 	 * @param string $name
 	 */
-	public static function user_field($item, $name, $args = array())
+	public static function 	user_field($item, $name, $args = array())
 	{
 		if ($item->user_id)
 		{
@@ -1672,6 +1672,72 @@ class callback
 		else
 		{
 			echo '&nbsp';
+		}
+	}
+
+	
+	/**
+	 * Callback field for material name
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function 	material_field($item, $name, $args = array())
+	{
+		if ($item->material_id)
+		{
+			echo html::anchor("work_reports/show_material/$item->material_id", $item->material_name);
+		}
+		elseif (isset($args[0]))
+		{
+			echo $args[0];
+		}
+		else
+		{
+			echo '&nbsp';
+		}
+	}
+
+	
+	/**
+	 * Callback field for material quantity
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function 	material_quantity($item, $name, $args = array())
+	{
+		$units = "";
+
+		if(isset($args[0]))
+		{
+			$t = $args[0];
+			$units = $item->$t;
+		}
+
+		echo $item->$name . ' ' . $units;
+	}
+	
+	/**
+	 * Callback field for barcode generator
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function barcode($item, $name)
+	{
+		if($item->$name)
+		{
+			echo '<div class="barcode-item" data-value="' . $item->$name . '">' . $item->$name . 
+				html::image(array('src' => '/media/images/icons/barcode.png', 'style' => 'width: 16px; margin-left: 5px;')) .
+				'<div class="barcode">
+					<svg class="barcode"
+						data-value="' . $item->$name . '">
+					</svg>
+					</div></div>';
 		}
 	}
 
@@ -1693,6 +1759,71 @@ class callback
 			echo '&nbsp';
 		}
 	}	
+
+	/**
+	 * Callback field for reports
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function report_field($item, $name, $args = array())
+	{
+		if($item->$name)
+		{
+			echo html::anchor(url::base() . 'work_reports/show/' . $item->$name, $item->$name);
+		}
+	}
+
+	/**
+	 * Callback field for lists
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function list_field($item, $name, $args = array())
+	{
+		$separator = ',';
+
+		if(isset($args[0]))
+		{
+			$separator = $args[0];
+		}
+
+		$list = explode($separator, $item->$name);
+
+		$res = '';
+
+		foreach($list as $element)
+		{
+			if(!trim($element))
+			{
+				continue;
+			}
+
+			if(strlen($element) < 20)
+			{
+				$element = str_replace(' ', '&nbsp;', $element);
+			}
+
+			$res .= $element . '<br/>';
+		}
+
+		$text = $res;
+		
+		if (mb_strlen($text) > 80)
+		{
+			$title = str_replace("<br/>", "; ", $text);
+			$text = text::limit_chars($text, 80);
+			
+			echo '<p class="help" title="' . $title . '">' . $text . '</p>';
+		}
+		else
+		{
+			echo $text;
+		}
+	}
 
 	/**
 	 * Callback field for member name. Leaves blank name if needed.
@@ -1931,6 +2062,42 @@ class callback
 			{
 				echo ', ';
 			}
+		}
+	}
+	
+	/**
+	 * Number
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function number($item, $name)
+	{
+		if(!$item->$name)
+		{
+			echo 0;
+		}
+		else
+		{
+			echo $item->$name;
+		}
+	}
+	
+	/**
+	 * Number times
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function number_times($item, $name)
+	{
+		if(!$item->$name)
+		{
+			echo 0 . "x";
+		}
+		else
+		{
+			echo $item->$name . "x";
 		}
 	}
 
@@ -2610,9 +2777,10 @@ class callback
 	{
 		$id_state = $item->$name;
 		
-		$ticket_model = new Ticket_Model();
+		$ticket = new Ticket_Model(isset($item->id) ? $item->id : null);
+		$state = $ticket->get_ticket_state($id_state);
 
-		$state = $ticket_model->get_ticket_state($id_state);
+		$has_report = $ticket->id && count($ticket->job_reports) ? TRUE : FALSE;
 
 		switch($id_state)
 		{
@@ -2647,6 +2815,13 @@ class callback
 			default:
 				echo($id_state);
 				break;
+		}
+
+		if(Settings::get('works_enabled'))
+		{
+			echo $has_report ? 
+				'&nbsp;<span title="' . __("Report exists") .  '"><img style="width: 10px;" src="/media/images/icons/activate.png"></img></span>' : 
+				'&nbsp;<span title="' . __("Report not exists") .  '"><img src="/media/images/icons/required.gif"></img></span>';
 		}
 	}
         
@@ -3144,6 +3319,10 @@ class callback
 			echo __('for', '', 1);
 			echo ' <b>' . __(date::$months[intval($date[1])]) . ' ' . $date[0] . '</b>';
 		}
+		else if(!$type && $item->ticket_id)
+		{
+			echo "<span>" . html::anchor("ticket_system/show/" . $item->ticket_id, __('Disposable ticket report') . " [$item->ticket_id]") . "</span>";
+		}
 		else
 		{
 			echo '<span title="' . __('Grouped works') . '" class="more">' . __('GW', '', 3) . '</span> ';
@@ -3152,6 +3331,51 @@ class callback
 			echo __('until', '', 1) . ' ';
 			echo date('j.n.Y', strtotime($item->date_to));
 		}
+	}
+	
+	/**
+	 * Callback for work report hours
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function job_report_hours($item, $name)
+	{
+		if($item->$name)
+		{
+			echo round($item->$name, 2) . " h";
+		}
+		else if($item->workers_hours)
+		{
+			$hs = explode(',', $item->workers_hours);
+			$total = 0;
+
+			foreach($hs as $h)
+			{
+				$t = strtotime("$h");
+				// Add hours
+				$total += intval(date('H', $t));
+				// Add minutes
+				$total += intval(date('i', $t)) / 60;
+			}
+
+			$h = intval($total);
+			$m = (round($total,2) - $h) * 60;
+
+			echo $h . ":" . $m;
+		}
+	}
+
+	/**
+	 * Callback for kilometres values
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function kilometer_field($item, $name)
+	{
+		echo round($item->$name, 2) . ' km';
 	}
 	
 	/**

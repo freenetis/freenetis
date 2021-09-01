@@ -9,7 +9,7 @@
 	
 <?php endif; ?>
 
-<h2><?php echo __('Show work report') ?></h2>
+<h2><?= $is_ticket_report ? __('Ticket work report') : __('Work report') ?></h2>
 
 <?php if ($links): ?>
 <br />
@@ -19,13 +19,49 @@
 
 <br />
 
+<?php if($is_ticket_report) : ?>
+
+<h3><?= __("Ticket detail") ?></h3>
+<br />
 <table class="extended" cellspacing="0">
+	<tr>
+		<th><?= __("ID") ?></th>
+		<td><?= html::anchor('ticket_system/show/'. $ticket->id, $ticket->id) ?></td>
+	</tr>
+	<tr>
+		<th><?= __("Member") ?></th>
+		<td><?= html::anchor('members/show/' . $ticket->member_id, $ticket->member->name) ?></td>
+	</tr>
+	<tr>
+		<th><?= __("Address") ?></th>
+		<td><?= $ticket->address_point->to_str() ?></td>
+	</tr>
+	<tr>
+		<th><?= __("Type") ?></th>
+		<td><?= callback::ticket_type_field($ticket, 'type') ?></td>
+	</tr>
+	<tr>
+		<th><?= __("Comment") ?></th>
+		<td><?= $ticket->comment ?></td>
+	</tr>
+	<tr>
+		<th><?= __("State") ?></th>
+		<td><?= callback::ticket_state_field($ticket, 'state') ?></td>
+	</tr>
+</table>
+
+<br/>
+<h3><?= __("Report detail") ?></h3>
+<br/>
+<?php endif ?>
+
+<table class="extended" style="width: 650px;" cellspacing="0">
 	<tr>
 		<th><?php echo __('ID') ?></th>
 		<td><?php echo $work_report->id ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Worker') ?></th>
+		<th><?php echo $is_ticket_report ? __('Author') : __('Worker') ?></th>
 		<td><?php echo html::anchor(url_lang::base() . 'users/show/' . $work_report->user_id, $work_report_model->user->get_full_name()) ?></td>
 	</tr>
 	<?php if ($work_report->added_by_id && ($work_report->user_id != $work_report->added_by_id)): ?>
@@ -37,7 +73,9 @@
 	<tr>
 		<th><?php echo __('Type') ?></th>
 		<td>
-			<?php if (empty($work_report->type)): ?>
+			<?php if ($is_ticket_report): ?>
+				<?= __('Disposable ticket report') ?>
+			<?php elseif (empty($work_report->type)): ?>
 				<?php echo __('Grouped works') ?>
 			<?php else: ?>
 				<?php echo __('Work report per month') ?> <?php echo __('for', '', 1) ?>
@@ -49,6 +87,7 @@
 		<th><?php echo __('Description') ?></th>
 		<td><?php echo $work_report->description ?></td>
 	</tr>
+	<?php if(!$is_ticket_report): ?>
 	<tr>
 		<th><?php echo __('Payment type') ?></th>
         <td><?php echo Job_report_Model::get_name_of_payment_type($work_report_model->payment_type) ?></td>
@@ -87,6 +126,7 @@
 		<th><?php echo __('State') ?></th>
 		<td><b><?php echo $state_text ?></b></td>
 	</tr>
+	<?php endif ?>
 	<?php if ($work_report->state == Vote_Model::STATE_APPROVED): ?>
 		<?php if(Settings::get('finance_enabled') && $work_report->payment_type == Job_report_Model::PAYMENT_BY_CREDIT): ?>
 		<tr>
@@ -106,7 +146,16 @@
 	<?php endif ?>
 </table>
 
+<?php if($material_grid && $this->acl_check_view('Work_reports_Controller', 'material')) : ?>
+<br /><br />
+<h3><?php echo __('Material') ?></h3><br/>
+<?php echo $material_grid ?>
+</br>
+<b><?= __("Total")?>:</b> <?= callback::price_vat_field((object)$material_sum, "price") ?><br/>
+<?php endif ?>
+
 <br /><br />
 <h3><?php echo __('Works') ?></h3>
-
 <?php echo $works_grid ?>
+</br>
+<b><?= __("Total")?>:</b> <?= $works_sums['h'] ?> h | <?= $works_sums['km'] ?> Km | <?= callback::price_vat_field((object)$works_sums,"price") ?> 

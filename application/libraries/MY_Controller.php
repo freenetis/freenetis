@@ -975,6 +975,15 @@ class Controller extends Controller_Core
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
+			
+			// List of all ticket work reports
+			if (Settings::get('works_enabled') &&
+				$this->acl_check_view('Work_reports_Controller', 'work_report'))
+			{
+				$menu->addItem(
+					'work_reports/show_all_ticket_reports/',
+					__('Ticket work reports'), 'ticket');
+			}
 				
 			// Adding new ticket
 			$menu->addItem(
@@ -1081,6 +1090,14 @@ class Controller extends Controller_Core
 				(
 					'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
 				));
+		}
+
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			$menu->addItem('work_reports/show_all_material/',
+				__('Material inventory'), 'approval');
 		}
 
 		// list of requests

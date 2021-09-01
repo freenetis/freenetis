@@ -47,6 +47,161 @@ class Work_reports_Controller extends Controller
 	}
 
 	/**
+	 * Shows all material
+	 *
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param integer $page_word
+	 * @param integer $page
+	 */
+	public function show_all_material(
+		$limit_results = 20, $order_by = 'id', $order_by_direction = 'DESC',
+		$page_word = null, $page = 1)
+	{
+		// acccess control
+		if (!$this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+		{
+			$limit_results = (int) $this->input->post('record_per_page');
+		}
+		
+		$filter_form = new Filter_form('');
+		
+		$filter_form->add('name')
+			->label("Item");
+		
+		$filter_form->add('ean')
+			->label("EAN");
+		
+		$filter_form->add('serial_number')
+			->label("Serial number");
+		
+		$filter_form->add('default_units')
+			->label("units");
+		
+		$filter_form->add('is_default')
+			->label("Default item");
+		
+		$material_model = new Material_Model();
+		
+		$total_materials = $material_model->count_all_materials(
+			$filter_form->as_sql()
+		);
+
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_materials)
+			$sql_offset = 0;
+
+		$materials = $material_model->get_all_materials(
+				$sql_offset, (int)$limit_results, $order_by, $order_by_direction,
+				$filter_form->as_sql()
+		);
+
+
+		// create grid
+		$grid = new Grid('work_reports/show_all', null, array
+		(
+			'use_paginator'				=> true,
+			'use_selector'				=> true,
+			'current'					=> $limit_results,
+			'selector_increace'			=> 20,
+			'selector_min'				=> 20,
+			'selector_max_multiplier'	=> 20,
+			'base_url'					=> Config::get('lang').'/work_reports/show_all_material/'
+										. $limit_results.'/'.$order_by.'/'.$order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> isset($total_work_reports) ? $total_work_reports : 0,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'filter'					=> $filter_form,
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results
+		));
+
+		if ($this->acl_check_new('Work_reports_Controller', 'work_report'))
+		{
+			$grid->add_new_button(
+				'work_reports/add_material',
+				__('Add new record'),
+				array("class" => "popup_link")
+			);
+		}
+
+		$grid->order_field('id')
+			->class('center')
+			->label('ID');
+		
+		$grid->order_field('name')
+			->class('center')
+			->label('Item');
+		
+		$grid->order_field('ean')
+			->class('center')
+			->label('Default EAN');
+		
+		$grid->order_field('serial_number')
+			->class('center')
+			->label('Default serial number');
+		
+		$grid->order_callback_field('default_units')
+			->class('center')
+			->label("Default units");
+		
+		$grid->order_callback_field('count')
+			->class('center')
+			->label("Total in reports")
+			->callback('callback::number_times');
+		
+		$grid->order_callback_field('is_default')
+			->class('center')
+			->label("Default item")
+			->callback('callback::boolean');
+		
+		$actions = $grid->grouped_action_field();
+		
+		// if ($this->acl_check_view('Work_reports_Controller', 'work_report'))
+		// {
+		// 	$actions->add_action()
+		// 			->icon_action('show')
+		// 			->url('work_reports/show_material');
+		// }
+		
+		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
+		{
+			$actions->add_conditional_action('id')
+					->icon_action('edit')
+					->url('work_reports/edit_material');
+		}
+		
+		if ($this->acl_check_delete('Work_reports_Controller', 'work_report'))
+		{
+			$actions->add_conditional_action('id')
+					->icon_action('delete')
+					// ->condition('is_item_new')
+					->url('work_reports/delete_material')
+					->class('delete_link');
+		}
+
+		$grid->datasource($materials);
+		
+		$title = __('Material inventory');
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $title;
+		$view->content = new View('show_all');
+		$view->content->table = $grid;
+		$view->content->headline = __('List of all materials');
+		$view->render(TRUE);
+	}
+
+	/**
 	 * Shows all work reports
 	 *
 	 * @param integer $limit_results
@@ -86,6 +241,15 @@ class Work_reports_Controller extends Controller
 		$filter_form->add('suggest_amount')
 				->type('number')
 				->label('Suggest amount');
+
+		$filter_form->add('is_ticket_type')
+				->label('Type')
+				->type('select')
+				->values(array
+				(
+					1 => __('Ticket work report') ,
+					0 => __('Other'),
+				));
 		
 		$filter_form->add('hours')
 				->type('number');
@@ -123,6 +287,7 @@ class Work_reports_Controller extends Controller
 						$sql_offset, (int)$limit_results, $order_by, $order_by_direction,
 						$filter_form->as_sql(), $this->user_id
 				);
+
 			}
 			catch (Exception $e)
 			{
@@ -167,23 +332,28 @@ class Work_reports_Controller extends Controller
 				'work_reports/add',
 				__('Add new work report')
 			);
+
+			$grid->add_new_button(
+				'work_reports/show_all_material',
+				__('Show all materials')
+			);
 		}
 
 		$grid->order_field('id')
-				->label('ID');
-		
+					->label('ID');
+
 		$grid->order_link_field('user_id')
 				->link('users/show', 'uname')
-				->label('Worker');
+				->label('Author');
+
+		$grid->order_callback_field('type')
+			->callback('callback::work_report_type');
+
+		$grid->callback_field('workers')
+			->callback('callback::list_field');
 		
 		$grid->order_callback_field('description')
 				->callback('callback::limited_text');
-		
-		$grid->order_callback_field('type')
-				->callback('callback::work_report_type');
-		
-		$grid->order_callback_field('hours')
-				->callback('callback::round');
 		
 		$grid->order_callback_field('km')
 				->callback('callback::round');
@@ -197,9 +367,13 @@ class Work_reports_Controller extends Controller
 				->callback('callback::vote_state_field');
 		
 		$grid->order_callback_field('your_votes')
-				->callback('callback::votes_of_voter')
-				->class('center');
-		
+			->callback('callback::votes_of_voter')
+			->class('center');
+
+		$grid->callback_field('materials')
+			->label("material")
+			->callback('callback::list_field');
+
 		$actions = $grid->grouped_action_field();
 		
 		if ($this->acl_check_view('Work_reports_Controller', 'work_report'))
@@ -239,7 +413,7 @@ class Work_reports_Controller extends Controller
 		$view->content->headline = __('List of all work reports');
 		$view->render(TRUE);
 	}
-	
+
 	/**
 	 * Shows works reports by user
 	 *
@@ -586,7 +760,7 @@ class Work_reports_Controller extends Controller
 	}
 
 	/**
-	 * Shows work
+	 * Shows work report
 	 *
 	 * @param integer $work_report_id 
 	 */
@@ -600,12 +774,20 @@ class Work_reports_Controller extends Controller
 		$work_report_model = new Job_report_Model($work_report_id);
 		$work_report = $work_report_model->get_work_report();
 
+		// Checks, if report has assigned ticket
+		$is_ticket_report = $work_report_model->ticket_id;
+
 		if (!$work_report_model || !$work_report_model->id)
 		{
 			Controller::error(RECORD);
 		}
 		
 		$member_id = $work_report_model->user->member_id;
+
+		if(!$this->acl_check_view('Work_reports_Controller', 'work_report', $member_id))
+		{
+			Controller::error(ACCESS);
+		}
 		
 		// concept can be viewed only by owner
 		if (!$this->acl_check_view('Work_reports_Controller', 'work_report', $member_id) || (
@@ -617,7 +799,43 @@ class Work_reports_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
+		// Cannot access detail of ticket report, if ticket_system is disabled
+		if($work_report->ticket_id && !Settings::get('ticket_system_enabled') )
+		{
+			status::error('Ticket system is not enabled.');
+			Controller::error(ACCESS);
+		}
+
+		// Cannot access detail of ticket report, if not allowed ticket system access
+		if($work_report->ticket_id && !$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			status::error('Cannot access ticket system data.');
+			Controller::error(ACCESS);
+		}
+
 		$works = ORM::factory('job')->get_all_works_by_job_report_id($work_report->id);
+		$materials = ORM::factory('job_report_material')->get_all_materials_by_job_report_id($work_report->id);
+
+		$works_sums = array
+		(
+			'km' => 0,
+			'h' => 0,
+			'price' => 0
+		);
+
+		$material_sum = ["price" => 0];
+
+		foreach($works as $w)
+		{
+			$works_sums['km'] += $w->km;
+			$works_sums['h'] += $w->hours;
+			$works_sums['price'] += $w->suggest_amount;
+		}
+
+		foreach($materials as $m)
+		{
+			$material_sum["price"] += $m->price * $m->quantity;
+		}
 		
 		$vote_model = new Vote_Model();
 
@@ -666,6 +884,13 @@ class Work_reports_Controller extends Controller
 		}
 
 		$works_grid->field('date');
+
+		if($work_report->ticket_id)
+		{
+			$works_grid->field('uname')
+				->label('Worker');
+		}
+
 		
 		$works_grid->callback_field('description')
 				->callback('callback::limited_text');
@@ -678,7 +903,7 @@ class Work_reports_Controller extends Controller
 		
 		$works_grid->callback_field('suggest_amount')
 				->callback('callback::money');
-		
+
 		if (!$work_report_model->concept)
 		{
 			$works_grid->callback_field('approval_state')
@@ -714,16 +939,83 @@ class Work_reports_Controller extends Controller
 					);
 		}
 
+		$works_action = $works_grid->grouped_action_field();
+
 		// access control
 		if ($this->acl_check_view('Works_Controller', 'work', $member_id))
 		{
-			$works_grid->grouped_action_field()
-					->add_action()
+			$works_action->add_action()
 					->icon_action('show')
 					->url('works/show');
 		}
 
+		// access control
+		if ($this->acl_check_delete('Works_Controller', 'work', $member_id))
+		{
+			$works_action->add_action()
+					->icon_action('delete')
+					->url('works/delete')
+					->class('delete_link');
+		}
+
 		$works_grid->datasource($works);
+
+		if($work_report_model->ticket_id)
+		{
+			// create grid
+			$material_grid = new Grid('work_reports/show/' . $work_report->id, '', array
+			(
+				'use_paginator'	=> false,
+				'use_selector'	=> false,
+			));
+
+			$material_grid->field('material_name')
+				->label('name')
+				->callback("callback::material_field");
+
+			$material_grid->callback_field('comment')
+				->callback('callback::limited_text');
+
+			$material_grid->callback_field('quantity')
+				->label('Quantity')
+				->class('center')
+				->callback("callback::material_quantity", "units");
+
+			$material_grid->callback_field('price')
+				->label('Unit price')
+				->class('center')
+				->callback("callback::price_vat_field");
+
+			$material_grid->callback_field('total_price')
+				->label('Total')
+				->class('center')
+				->callback("callback::price_vat_field");
+
+			$material_grid->callback_field('ean')
+				->callback('callback::barcode')
+				->class('center');
+
+			$material_grid->callback_field('serial_number')
+				->callback('callback::barcode')
+				->class('center');
+			
+			$material_grid->field('author')
+				->label('Added by')
+				->class('center');
+			
+			$material_grid->field('editor')
+				->label('Last edit by')
+				->class('center');
+			
+			$material_grid->callback_field('create_date')
+				->callback('callback::datetime');
+
+			$material_grid->datasource($materials);
+		}
+		else
+		{
+			$material_grid = null;
+		}
 
 		$links = array();
 		
@@ -765,6 +1057,14 @@ class Work_reports_Controller extends Controller
 							)
 					);
 		}
+		else if($is_ticket_report)
+		{	
+			$breadcrumbs->link('work_reports', 'Work reports',
+				$this->acl_check_view('Work_reports_Controller','work_report'));
+			
+				$breadcrumbs->link('ticket_system/show/' . $work_report_model->ticket_id, __('Ticket') . ' [' . $work_report_model->ticket_id . ']',
+				$this->acl_check_view('Ticket_system_Controller','ticket'));
+		}
 		else
 		{
 			$breadcrumbs->link('work_reports', 'Work reports',
@@ -785,7 +1085,7 @@ class Work_reports_Controller extends Controller
 		}
 		
 		// concept can be viewed only by owner
-		if (!(!$this->acl_check_view('Work_reports_Controller', 'work_report', $member_id) || (
+		if (!$work_report_model->ticket_id && !(!$this->acl_check_view('Work_reports_Controller', 'work_report', $member_id) || (
 				$work_report->concept &&
 				$this->user_id != $work_report_model->user_id &&
 				$this->user_id != $work_report_model->added_by_id
@@ -1017,6 +1317,12 @@ class Work_reports_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('work_reports/show');
 		$view->content->work_report = $work_report;
+		$view->content->is_ticket_report = $is_ticket_report;
+		$view->content->ticket = $work_report_model->ticket;
+		// $view->content->workers_grid = $workers_grid;
+		$view->content->works_sums = $works_sums;
+		$view->content->material_sum = $material_sum;
+		$view->content->material_grid = $material_grid;
 		$view->content->work_report_model = $work_report_model;
 		$view->content->transfer = $work_report_model->transfer;
 		$view->content->links = $links;
@@ -1273,6 +1579,856 @@ class Work_reports_Controller extends Controller
 	}
 
 	/**
+	 * Adds new material record
+	 *
+	 * @author Jakub Juračka
+	 * 
+	 */
+	public function add_material()
+	{		
+		if (!$this->acl_check_new('Work_reports_Controller', 'material'))
+			Controller::error(ACCESS);
+
+		$material_model = new Material_Model();
+
+		$all_units = $material_model->get_all_units();
+
+		$form = new Forge('work_reports/add_material');
+
+		$form->group('')->label(__('Basic information'));
+
+		$form->input('name')
+			->rules('required');
+
+		$form->dropdown('units')
+			->label('Default units')
+			->options($all_units);
+
+		$form->input('ean')
+			->label('Default EAN');
+
+		$form->input('serial_number')
+			->label('Default serial number');
+
+
+		$form->input('unit_price')
+			->label('Default unit price');
+
+
+		$form->checkbox('is_default')
+			->label(__('Default item'))
+			->checked(0);
+		
+		$form->submit('Save');
+
+
+		
+		if ($form->validate())
+		{
+			try
+			{
+				$material_model->transaction_start();
+
+				$form_data = $form->as_array();
+
+				// Check, if material item already exits
+				$exists = ORM::factory('material')->where('name', $form_data['name'])->find();
+
+				if(!$exists->id)
+				{
+					$material = new Material_Model();
+
+					$material->name = $form_data['name'];
+					$material->default_units = $form_data['units'];
+					$material->ean = $form_data['ean'];
+					$material->serial_number = $form_data['serial_number'];
+					$material->default_unit_price = $form_data['unit_price'];
+					$material->is_default = $form_data['is_default'] ? 1 : 0;
+
+					$material->save_throwable();
+
+					$material_model->transaction_commit();
+					status::success(__('Item was successfully added.'));
+					
+					$this->redirect('work_reports/show_all_material');
+				}
+				else
+				{
+					$form->name->add_error('required', __('Item already exists.'));
+				}
+			}
+			catch (Exception $e)
+			{
+				$material_model->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Error - cant add new material item', $e);
+			}
+		}
+		
+		$breadcrumbs = breadcrumbs::add()
+			->link('work_reports/show_all_material', 'Material inventory')
+			->text(__("Add new item"));
+		
+		$view = new View('main');
+		$view->title = __('Add new material');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Add new material');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Edits material record
+	 * 
+	 * @param int $material_id
+	 *
+	 * @author Jakub Juračka
+	 * 
+	 */
+	public function edit_material($material_id = null)
+	{		
+		if (!$this->acl_check_edit('Work_reports_Controller', 'material'))
+			Controller::error(ACCESS);
+
+		$material_model = new Material_Model($material_id);
+
+		if(!$material_model)
+		{
+			Controller::error(RECORD);
+		}
+
+		$all_units = $material_model->get_all_units();
+
+		$form = new Forge('work_reports/edit_material/' . $material_model->id);
+
+		$form->group('')->label(__('Basic information'));
+
+		$form->input('name')
+			->value($material_model->name)
+			->rules('required');
+
+		$form->dropdown('units')
+			->label('Default units')
+			->selected($material_model->default_units)
+			->options($all_units);
+
+		$form->input('ean')
+			->value($material_model->ean)
+			->label('Default EAN');
+
+		$form->checkbox('update_all_ean')
+			->label('Update items')
+			->help('update_work_report_items')
+			->value(1);
+
+		$form->input('serial_number')
+			->value($material_model->serial_number)
+			->label('Default serial number');
+
+		$form->checkbox('update_all_serial_numbers')
+			->label('Update items')
+			->help('update_work_report_items')
+			->value(1);
+
+
+		$form->input('unit_price')
+			->value($material_model->default_unit_price)
+			->label('Default unit price');
+
+
+		$form->checkbox('is_default')
+			->label(__('Default item'))
+			->checked($material_model->is_default ? 1 : 0);
+		
+		$form->submit('Edit');
+
+		
+		if ($form->validate())
+		{
+			try
+			{
+				$form_data = $form->as_array();
+
+				// Check, if material item already exits
+				$exists = ORM::factory('material')->where(array
+				(
+					'name' => $form_data['name'],
+					'id !=' => $material_model->id
+				))->find();
+
+				if(!$exists->id)
+				{
+					$material_model->transaction_start();
+
+					$material_model->name = $form_data['name'];
+					$material_model->default_units = $form_data['units'];
+					$material_model->ean = $form_data['ean'];
+					$material_model->serial_number = $form_data['serial_number'];
+					$material_model->default_unit_price = $form_data['unit_price'];
+					$material_model->is_default = $form_data['is_default'] ? 1 : 0;
+
+					$material_model->save_throwable();
+
+					if($form_data['update_all_ean'] || $form_data['update_all_serial_numbers'])
+					{
+						$rows = ORM::factory('job_report_material')->where('material_id', $material_model->id)->find_all();
+
+						foreach($rows as $row)
+						{
+							$row->ean = $form_data['update_all_ean'] ? $material_model->ean : $row->ean;
+							$row->serial_number = $form_data['update_all_serial_numbers'] ? $material_model->serial_number : $row->serial_number;
+							$row->save_throwable();
+						}
+					}
+
+					$material_model->transaction_commit();
+					status::success(__('Record was successfully edited.'));
+
+					$this->redirect('work_reports/show_all_material');
+				}
+				else
+				{
+					$form->name->add_error('required', __('Item already exists.'));
+				}
+			}
+			catch (Exception $e)
+			{
+				$material_model->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Error - cant edit material item', $e);
+			}
+		}
+		
+		$breadcrumbs = breadcrumbs::add()
+			->link('work_reports/show_all_material', 'Material inventory')
+			->link('work_reports/show_material/' . $material_model->id, $material_model->name)
+			->text(__("Edit record"));
+		
+		$view = new View('main');
+		$view->title = __('Edit record');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Edit record') . ' - ' . $material_model->name;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Removes material record
+	 * 
+	 * @param int $material_id
+	 *
+	 * @author Jakub Juračka
+	 */
+	public function delete_material($material_id = null)
+	{		
+		if (!$this->acl_check_delete('Work_reports_Controller', 'material'))
+			Controller::error(ACCESS);
+
+		$material_model = new Material_Model($material_id);
+
+		if(!$material_model)
+		{
+			Controller::error(RECORD);
+		}
+		
+		try
+		{
+			$material_model->transaction_start();
+			$material_model->delete_throwable();
+			$material_model->transaction_commit();
+
+			status::success('Record was successfully deleted.');
+		}
+		catch (Exception $e)
+		{
+			$material_model->transaction_rollback();
+			Log::add_exception($e);
+			status::error('Error - cant delete material item', $e);
+		}
+		
+		$this->redirect('show_all_material');
+	}
+
+	/**
+	 * Adds new ticket work report
+	 *
+	 * @author Jakub Juračka
+	 * @param integer $user_id 
+	 */
+	public function add_ticket_work_report($ticket_id)
+	{		
+		if (!$this->acl_check_new('Work_reports_Controller', 'work_report') || 
+			!$this->acl_check_new('Ticket_system_Controller', 'ticket') || 
+			!$this->acl_check_new('Works_Controller', 'work') || 
+			!$this->acl_check_new('Work_reports_Controller', 'material'))
+				Controller::error(ACCESS);
+
+		if(!Settings::get("ticket_system_enabled"))
+		{
+			status::error("Ticket system is not enabled.");
+			Controller::error(ACCESS);
+		}
+
+
+		$ticket = new Ticket_Model($ticket_id);
+
+		if(!$ticket->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Check if already exists
+		$exists = ORM::factory('job_report')->where('ticket_id', $ticket->id)->find();
+
+		if($exists->id)
+		{
+			// Add info message and redirect to EDIT
+			status::warning('Work report for given ticket already exists.');
+			$this->redirect('work_reports/show/' . $exists->id);
+		}
+
+		$works = ORM::factory('job')
+			->where('ticket_id', $ticket->id)
+			->find_all();
+
+		$user_model = new User_Model();
+		$technicians = $user_model->select_list_to_ticket();
+
+		$material_model = new Material_Model();
+		$default_material = $material_model->where('is_default', 1)->find_all();
+
+		// Form for handling with submited values (not rendered)
+		$form = new Forge();
+
+		$form->input('comment');
+
+		$form->dropdown('existing_workers[]')
+			->options($technicians);
+
+		$form->input('existing_work_ids[]');
+
+		$form->input('existing_worker_hours[]');
+
+		$form->input('existing_worker_kilometres[]');
+
+		$form->input('existing_worker_amounts[]');
+
+		$form->input('existing_worker_comments[]');
+
+		$form->input('existing_worker_dates[]');
+
+		$form->dropdown('workers[]')
+			->options($technicians);
+
+		$form->input('worker_hours[]');
+
+		$form->input('worker_kilometres[]');
+
+		$form->input('worker_amounts[]');
+
+		$form->input('worker_comments[]');
+
+		$form->input('worker_dates[]');
+
+		$form->input('material_name[]');
+
+		$form->input('material_amount[]');
+
+		$form->input('material_price[]');
+
+		$form->input('material_comment[]');
+
+		$form->input('material_units[]');
+
+		$form->input('material_ean[]');
+
+		$form->input('material_sn[]');
+
+		if($form->validate())
+		{
+			try
+			{
+				$form_data = $form->as_array();
+				$post_values = $form_data;
+
+				$ticket->transaction_start();
+
+				// Add new job report
+				$report = new Job_report_Model();
+
+				$report->user_id = $this->session->get('user_id');
+				$report->ticket_id = $ticket->id;
+				$report->added_by_id = $this->session->get('user_id');
+				$report->description = $form_data['comment'];
+
+				$report->save_throwable();
+
+				if(isset($form_data['existing_work_ids']) && is_array($form_data['existing_work_ids']))
+				{
+					// Update all already assigned works
+					foreach($form_data['existing_work_ids'] as $order => $worker_id)
+					{
+						$work_id = $form_data['existing_work_ids'][$order];
+						$work = new Job_Model($work_id);
+
+						if(!$work->id)
+						{
+							continue;
+						}
+
+						// Compute hours
+						$h = $form_data['existing_worker_hours'][$order];
+						
+						if(!$h)
+						{
+							$hours = $work->hours;
+						}
+						else
+						{
+							$h = explode(':', $h);
+							$hours = intval($h[0]) + (intval($h[1]))/60;
+						}
+
+						$work->job_report_id = $report->id;
+						$work->km = $form_data['existing_worker_kilometres'][$order];
+						$work->hours = $hours;
+						$work->description = $form_data['existing_worker_comments'][$order];
+						$work->date = $form_data['existing_worker_dates'][$order];
+						$work->ticket_id = $ticket->id;
+						$work->suggest_amount = $form_data['existing_worker_amounts'][$order];
+
+						$work->save_throwable();
+					}
+				}
+
+				if(isset($form_data['workers']) && is_array($form_data['workers']))
+				{
+					$total_workers = count($form_data['workers']);
+					for($i = 0; $i < $total_workers; $i++)
+					{
+						$user = new User_Model($form_data['workers'][$i]);
+
+						if(!$user->id || !$form_data['worker_hours'][$i])
+						{
+							continue;
+						}
+
+						// Compute hours
+						$h = $form_data['worker_hours'][$i];
+
+						if(!$h)
+						{
+							$hours = 0;
+						}
+						else
+						{
+							$h = explode(':', $h);
+							$hours = intval($h[0]) + (intval($h[1]))/60;
+						}
+
+						$work = new Job_Model();
+
+						$work->job_report_id = $report->id;
+						$work->ticket_id = $ticket_id;
+						$work->user_id = $user->id;
+						$work->description = $form_data['worker_comments'][$i];
+						$work->hours = $hours;
+						$work->km = $form_data['worker_kilometres'][$i];
+						$work->state = Vote_Model::STATE_NEW;
+						$work->create_date = date('Y-m-d H:i:s');
+						$work->date = $form_data['worker_dates'][$i];
+						$work->suggest_amount = $form_data['worker_amounts'][$i];
+
+						$work->save_throwable();
+					}
+				}
+
+				$total_material = count($form_data['material_name']);
+				
+				// Add material info
+				for($i = 0; $i < $total_material; $i++)
+				{
+					if(!$form_data['material_name'][$i] || !$form_data['material_amount'][$i])
+					{
+						continue;
+					}
+
+					$material = ORM::factory('material')->where('name', $form_data['material_name'][$i])->find();
+
+					// If not exists, add new material info
+					if(!$material->id)
+					{
+						$material = new Material_Model();
+						$material->name = $form_data['material_name'][$i];
+						$material->default_units = $form_data['material_units'][$i];
+						$material->ean = $form_data['material_ean'][$i];
+						$material->serial_number = NULL;
+						$material->default_unit_price = NULL;
+						$material->is_default = NULL;
+						$material->default_unit_price = $form_data['material_price'][$i];
+
+						$material->save_throwable();
+					}
+
+					$record = new Job_report_material_Model();
+
+					$record->material_id = $material->id;
+					$record->job_report_id = $report->id;
+					$record->added_by_id = $this->session->get('user_id');
+					$record->last_edit_by_id = $this->session->get('user_id');
+					$record->comment = $form_data['material_comment'][$i];
+					$record->quantity = $form_data['material_amount'][$i];
+					$record->units = $form_data['material_units'][$i];
+					$record->ean = $form_data['material_ean'][$i];
+					$record->serial_number = $form_data['material_sn'][$i];
+					$record->unit_price = $form_data['material_price'][$i];
+
+					$record->save_throwable();
+				}
+
+				$ticket->transaction_commit();
+				status::success(__('Ticket work report was successfully added.'));
+
+				$this->redirect('work_reports/show/' . $report->id);
+			}
+			catch(Exception $e)
+			{
+				$ticket->transaction_rollback();
+				status::error('Cannot add ticket work report.', $e);
+			}
+		}
+
+		$breadcrumbs = breadcrumbs::add();
+
+		// breadcrumbs navigation
+		$breadcrumbs->link('ticket_system/show_all', 'Tickets',
+			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+			->link('ticket_system/show/'.$ticket->id,
+					'ID ' . $ticket->id . ' - ' . $ticket->member->name,
+					$this->acl_check_view(
+							'Ticket_system_Controller', 'ticket',
+							$ticket->id
+					))
+			->text("Add work report");
+
+		$view = new View('main');
+		$view->title = __('Add new ticket work report');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('work_reports/add_ticket_report');
+		$view->content->ticket = $ticket;
+		$view->content->works = $works;
+		$view->content->post_values = isset($post_values) ? $post_values : array();
+		$view->content->technicians = $technicians;
+		$view->content->default_material = $default_material;
+		$view->content->current_user = $this->session->get('user_id');
+		$view->content->member_id = 1;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Edits ticket work report
+	 *
+	 * @author Jakub Juračka
+	 * @param integer $work_report_id 
+	 */
+	public function edit_ticket_work_report($work_report_id)
+	{		
+		if (!$this->acl_check_edit('Work_reports_Controller', 'work_report') || 
+			!$this->acl_check_edit('Ticket_system_Controller', 'ticket') ||
+			!$this->acl_check_edit('Works_Controller', 'work') ||
+			!$this->acl_check_edit('Work_reports_Controller', 'material'))
+				Controller::error(ACCESS);
+
+		$report = new Job_report_Model($work_report_id);
+
+		if(!$report->id || !$report->ticket_id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Cannot access detail of ticket report, if ticket_system is disabled
+		if(!Settings::get('ticket_system_enabled') )
+		{
+			status::error('Ticket system is not enabled.');
+			Controller::error(ACCESS);
+		}
+
+		$works = ORM::factory('job')
+			->where('ticket_id', $report->ticket_id)
+			->find_all();
+
+		$user_model = new User_Model();
+		$technicians = $user_model->select_list_to_ticket();
+
+		$default_material = $report->get_assigned_default_material();
+
+		// Form for handling with submited values (not rendered)
+		$form = new Forge();
+
+		$form->input('comment');
+
+		$form->dropdown('existing_workers[]');
+
+		$form->input('existing_work_ids[]');
+
+		$form->input('existing_worker_hours[]');
+
+		$form->input('existing_worker_kilometres[]');
+
+		$form->input('existing_worker_amounts[]');
+
+		$form->input('existing_worker_comments[]');
+
+		$form->input('existing_worker_dates[]');
+
+		$form->dropdown('workers[]');
+
+		$form->input('worker_hours[]');
+
+		$form->input('worker_kilometres[]');
+
+		$form->input('worker_amounts[]');
+
+		$form->input('worker_comments[]');
+
+		$form->input('worker_dates[]');
+
+		$form->input('material_name[]');
+
+		$form->input('material_amount[]');
+
+		$form->input('material_price[]');
+
+		$form->input('material_comment[]');
+
+		$form->input('material_units[]');
+
+		$form->input('material_ean[]');
+
+		$form->input('material_sn[]');
+
+		if($form->validate())
+		{
+			try
+			{
+				$form_data = $form->as_array();
+				$post_values = $form_data;
+
+				$report->transaction_start();
+
+				// Update report
+				$report->description = $form_data['comment'];
+				$report->save_throwable();
+
+				if(isset($form_data['existing_work_ids']) && is_array($form_data['existing_work_ids']))
+				{
+					// Update all already assigned works
+					foreach($form_data['existing_work_ids'] as $order => $worker_id)
+					{
+						$work_id = $form_data['existing_work_ids'][$order];
+						$work = new Job_Model($work_id);
+
+						if(!$work->id)
+						{
+							continue;
+						}
+
+						// Compute hours
+						$h = $form_data['existing_worker_hours'][$order];
+						
+						if(!$h)
+						{
+							$hours = $work->hours;
+						}
+						else
+						{
+							$h = explode(':', $h);
+							$hours = intval($h[0]) + (intval($h[1]))/60;
+						}
+
+						if(!$hours)
+						{
+							continue;
+						}
+
+						$work->job_report_id = $report->id;
+						$work->km = $form_data['existing_worker_kilometres'][$order];
+						$work->hours = $hours;
+						$work->description = $form_data['existing_worker_comments'][$order];
+						$work->date = $form_data['existing_worker_dates'][$order];
+						$work->ticket_id = $report->ticket_id;
+						$work->suggest_amount = $form_data['existing_worker_amounts'][$order];
+
+						$work->save_throwable();
+					}
+				}
+
+				if(isset($form_data['workers']) && is_array($form_data['workers']))
+				{
+					$total_workers = count($form_data['workers']);
+					for($i = 0; $i < $total_workers; $i++)
+					{
+						$user = new User_Model($form_data['workers'][$i]);
+
+						if(!$user->id || !$form_data['worker_hours'][$i])
+						{
+							continue;
+						}
+
+						// Compute hours
+						$h = $form_data['worker_hours'][$i];
+
+						if(!$h)
+						{
+							$hours = 0;
+						}
+						else
+						{
+							$h = explode(':', $h);
+							$hours = intval($h[0]) + (intval($h[1]))/60;
+						}
+
+						$work = new Job_Model();
+
+						$work->job_report_id = $report->id;
+						$work->ticket_id = $report->ticket_id;
+						$work->user_id = $user->id;
+						$work->description = $form_data['worker_comments'][$i];
+						$work->hours = $hours;
+						$work->km = $form_data['worker_kilometres'][$i];
+						$work->state = Vote_Model::STATE_NEW;
+						$work->create_date = date('Y-m-d H:i:s');
+						$work->date = $form_data['worker_dates'][$i];
+						$work->suggest_amount = $form_data['worker_amounts'][$i];
+
+						$work->save_throwable();
+					}
+				}
+
+				$total_material = count($form_data['material_name']);
+
+				$updated = [];
+				$proccessed = [];
+
+				// Add new material info
+				for($i = 0; $i < $total_material; $i++)
+				{
+					if(!$form_data['material_name'][$i] || !$form_data['material_amount'][$i])
+					{
+						continue;
+					}
+
+					$material = ORM::factory('material')->where('name', $form_data['material_name'][$i])->find();
+
+					// If not exists, add new material info
+					if(!$material->id)
+					{
+						$material = new Material_Model();
+						$material->name = $form_data['material_name'][$i];
+						$material->default_units = $form_data['material_units'][$i];
+						$material->ean = $form_data['material_ean'][$i];
+						$material->serial_number = NULL;
+						$material->default_unit_price = NULL;
+						$material->is_default = NULL;
+						$material->default_unit_price = $form_data['material_price'][$i];
+
+						$material->save_throwable();
+					}
+
+					// Check if already exists
+					$exists = NULL;
+					$dupl = false;
+
+					foreach($report->job_report_materials as $m)
+					{
+						if($m->material_id == $material->id)
+						{
+							$exists = $m;
+							if(in_array($m->id, $updated))
+							{
+								$dupl = true;
+							}
+							else
+							{
+								$updated[] = $m->id;
+							}
+							break;
+						}
+					}
+
+					$record = new Job_report_material_Model($exists ? $exists->id : NULL);
+
+					$record->material_id = $material->id;
+					$record->job_report_id = $report->id;
+					$record->added_by_id = $record->id ? $record->added_by_id : $this->session->get('user_id');
+					$record->last_edit_by_id = $this->session->get('user_id');
+					$record->comment = $dupl && $record->comment ? $record->comment . ';' . $form_data['material_comment'][$i] : $form_data['material_comment'][$i];
+					$record->quantity = $dupl && $record->quantity ? (intval($record->quantity) + intval($form_data['material_amount'][$i])) : $form_data['material_amount'][$i];
+					$record->units = $form_data['material_units'][$i];
+					$record->ean = $form_data['material_ean'][$i];
+					$record->serial_number = $form_data['material_sn'][$i];
+					$record->unit_price = $form_data['material_price'][$i];
+
+					$record->save_throwable();
+
+					$proccessed[] = $record->id;
+				}
+
+				// Delete all not-updated material items
+				$report->reload();
+
+				foreach($report->job_report_materials as $m)
+				{
+					if(!in_array($m->id, $proccessed))
+					{
+						$m->delete_throwable();
+					}
+				}
+
+				$report->transaction_commit();
+				status::success(__('Ticket work report was successfully edited.'));
+
+				$this->redirect('work_reports/show/' . $report->id);
+			}
+			catch(Exception $e)
+			{
+				$report->transaction_rollback();
+				status::error('Cannot edit ticket work report.', $e);
+			}
+		}
+
+		$breadcrumbs = breadcrumbs::add();
+
+		// breadcrumbs navigation
+		$breadcrumbs->link('ticket_system/show_all', 'Tickets',
+			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+			->link('ticket_system/show/'.$report->ticket->id,
+					'ID ' . $report->ticket->id . ' - ' . $report->ticket->member->name,
+					$this->acl_check_view(
+							'Ticket_system_Controller', 'ticket',
+							$report->ticket->id
+					))
+			->link('work_reports/show/' . $report->id, __('Work report') . ' ' . $report->id)
+			->text("Edit work report");
+
+		$view = new View('main');
+		$view->title = __('Edit ticket work report');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('work_reports/edit_ticket_report');
+		$view->content->ticket = $report->ticket;
+		$view->content->report = $report;
+		$view->content->works = $works;
+		$view->content->post_values = isset($post_values) ? $post_values : array();
+		$view->content->technicians = $technicians;
+		$view->content->default_material = $default_material;
+		$view->content->current_user = $this->session->get('user_id');
+		$view->content->member_id = 1;
+		$view->render(TRUE);
+	}
+
+	/**
 	 * Edits work report
 	 *
 	 * @author Ondřej Fibich
@@ -1290,6 +2446,11 @@ class Work_reports_Controller extends Controller
 		if (!$work_report || !$work_report->id)
 		{
 			Controller::error(RECORD);
+		}
+
+		if($work_report->ticket_id)
+		{
+			$this->redirect('work_reports/edit_ticket_work_report/' . $work_report->id);
 		}
 
 		// work report is locked
@@ -1676,7 +2837,7 @@ class Work_reports_Controller extends Controller
 				Watcher_Model::WORK_REPORT, $work_report_model->id
 			);
 
-			// delete report (works are deleted by forein key)
+			// delete report (works and materials are deleted by forein key)
 			$work_report_model->delete_throwable();
 
 			// set up state of approval template

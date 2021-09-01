@@ -19,10 +19,19 @@
 		<th><?php echo __('ID') ?></th>
 		<td><?php echo $ticket->id ?></td>
 	</tr>
-        <tr>
 		<th><?php echo __('State') ?></th>
-                <td><?php echo callback::ticket_state_field($ticket, 'state') ?></td>
+		<td><?php echo callback::ticket_state_field($ticket, 'state') ?></td>
 	</tr>
+	<?php if(Settings::get('works_enabled')) : ?>
+	</tr>
+		<th><?php echo __('Work report') ?></th>
+			<td><?php if(count($ticket->job_reports)) : ?>
+				<label style="color: green;"><?= html::anchor(url::base() . "work_reports/show/" . $ticket->job_reports[0]->id, __('Show')) ?></label></td>
+				<?php else : ?>
+					<label style="color:red;"><?= __('Not exists')  ?></label>
+				<?php endif ?>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Priority') ?></th>
 		<?php if($ticket->priority === Ticket_Model::PRIORITY_HIGH) : ?>
@@ -167,9 +176,41 @@
 <?php echo html::anchor('ticket_system/add_comment/' . $ticket->id, __('Add comment'), array('class' => 'popup_link')) ?>
 <br/><br/>
 <?= $comments ?>
-
 <br class="clear">
 </br>
+
+<?php if(Settings::get('works_enabled') && $this->acl_check_view('Works_Controller', 'work')) : ?>
+<h3><?= __('Works') ?></h3>
+<?php if(!count($ticket->job_reports)) : ?>
+	<?php echo html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Add work report')) ?>
+<?php else : ?>
+	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?>
+<?php endif ?> | 
+<?= html::anchor("ticket_system/change_ticket_state/$ticket->id", __("Add work"), array("class" => "popup_link")); ?>
+<br/><br/>
+<?= $works ?>
+</br>
+<b><?= __("Total")?>:</b> <?= $works_sums['h'] ?> h | <?= $works_sums['km'] ?> Km | <?= callback::price_vat_field((object)$works_sums,"price") ?>
+<br class="clear">
+</br>
+<?php endif ?>
+
+<?php if(Settings::get('works_enabled') && $this->acl_check_view('Work_reports_Controller', 'material')) : ?>
+<h3><?= __('Material') ?></h3>
+<?php if(!count($ticket->job_reports)) : ?>
+	<?php echo html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Add work report')) ?>
+<?php else : ?>
+	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?>
+<?php endif ?>
+| <?php echo html::anchor('work_reports/show_all_material', __('Manage all material')) ?>
+</br></br>
+<?= $material ?>
+</br>
+<b><?= __("Total")?>:</b> <?= callback::price_vat_field((object)$material_sum, "price") ?>
+<br class="clear">
+</br>
+<?php endif ?>
+
 <h3><?php echo __('Attachments')?></h3>
 <?php
 	if($count_attachments < 10)

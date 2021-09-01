@@ -643,6 +643,16 @@ class Js_Controller extends Controller
 		$this->ticket_form();
 	}
 
+	private function _js_work_reports_edit_ticket_work_report()
+	{
+		$this->ticket_work_report_form();
+	}
+
+	private function _js_work_reports_add_ticket_work_report()
+	{
+		$this->ticket_work_report_form();
+	}
+
 	private function _js_ticket_system_change_ticket_state()
 	{
 		$this->ticket_form();
@@ -856,6 +866,17 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_ticket'] =
 				View::factory('js/__pieces/ticket')->render();
+	}
+        
+	/**
+	 * Adds javascript for adding or editing ticket work reports.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function ticket_work_report_form() 
+	{
+		$this->views['__pieces_ticket_work_report'] =
+				View::factory('js/__pieces/ticket_work_report')->render();
 	}
 	
 	/**

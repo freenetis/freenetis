@@ -65,7 +65,7 @@ class Eon_Controller extends Controller
 		$eon_filter->street(isset($filter_data['street']) ? $filter_data['street'] : null);
 		$eon_filter->zip_code(isset($filter_data['zip_code']) ? $filter_data['zip_code'] : null);
 		$eon_filter->from(isset($filter_data['from']) ? strtotime($filter_data['from']) : strtotime('now'));
-		$eon_filter->to(isset($filter_data['to']) ? strtotime($filter_data['to']) : strtotime('+30 days'));
+		$eon_filter->to(isset($filter_data['to']) ? strtotime($filter_data['to']) : strtotime('+7 days'));
 
 		try
 		{

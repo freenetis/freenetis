@@ -149,8 +149,6 @@ class Address_points_Controller extends Controller
 			'variables'					=> $member_id.'/',
 			'url_array_ofset'			=> 1,
 		));
-
-		$grid->add_new_button('address_points/add', __('Add address point'));
 		
 		$grid->add_new_button(
 				'address_points/autocomplete_gps',
@@ -336,6 +334,9 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
+	
+		// Get photos
+		$photos = $ap->get_photos_by_address_point($ap->id);
 
 		// Tickets
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')

@@ -39,6 +39,6 @@ $upgrade_sql['1.2.0~alpha20'] = array
         ADD KEY `api_account_id` (`api_account_id`);",
     "ALTER TABLE `api_account_devices`
         MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;",
-    "ALTER TABLE `api_account_devices`
-        ADD CONSTRAINT `api_account_devices_ibfk_1` FOREIGN KEY (`api_account_id`) REFERENCES `api_accounts` (`id`);",
+    "ALTER TABLE `api_account_devices` 
+        ADD CONSTRAINT `api_account_devices_ibfk_1` FOREIGN KEY (`api_account_id`) REFERENCES `api_accounts`(`id`) ON DELETE CASCADE ON UPDATE RESTRICT"
 );

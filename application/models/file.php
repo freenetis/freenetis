@@ -316,30 +316,44 @@ class File_Model extends ORM
 		$thumbnail_category = $file_cat->get_category_id($file_cat::T_IMAGE_THUMBNAILS);
 
 		return $this->db->query("
-			SELECT *
+			SELECT f.*, apf.address as file_target
 			FROM
+			(
 				(
-				SELECT f.id, f.name, f.size, f.mime, f.hash, f.file_category_id, fc.name AS category_name
-				FROM file_categories_permissions fcp
-				JOIN files f ON f.file_category_id = fcp.file_category_id
-				JOIN aro_groups ag ON ag.id = fcp.aro_group_id
-				JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-				JOIN groups_aro_map gam ON gam.group_id = ag2.id
-				JOIN file_categories fc ON fc.id = f.file_category_id
-				WHERE gam.aro_id = ? AND f.file_category_id != ?
-
+					SELECT 	f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					FROM 	files f
+					JOIN 	file_categories_permissions fcp ON f.file_category_id = fcp.file_category_id
+					JOIN 	aro_groups ag ON ag.id = fcp.aro_group_id
+					JOIN 	aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+					JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
+					JOIN	file_categories fc ON f.file_category_id = fc.id
+					WHERE gam.aro_id = ? AND f.file_category_id != ?
+				)
 				UNION
+				(
+					SELECT  f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					FROM 	files f
+					JOIN 	files_permissions fp ON f.id = fp.file_id	
+					JOIN 	aro_groups ag ON ag.id = fp.aro_group_id
+					JOIN 	aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
+					JOIN 	groups_aro_map gam ON gam.group_id = ag2.id
+					JOIN	file_categories fc ON f.file_category_id = fc.id
+					WHERE gam.aro_id = ? AND f.file_category_id != ?
+				)
+			) as f
+			NATURAL JOIN 
+				(
+					SELECT f.id, CONCAT(IF(s.street != '' AND s.street IS NOT NULL, s.street, t.quarter), ' ', ap.street_number, ', ', t.town) as address
+					FROM files f
+					JOIN address_points_files apf ON apf.file_id = f.id
+					JOIN address_points ap ON ap.id = apf.address_point_id
+					LEFT JOIN streets s ON s.id = ap.street_id
+					LEFT JOIN towns t ON t.id = ap.town_id
+				) apf 
 
-				SELECT f.id, f.name, f.size, f.mime, f.hash, f.file_category_id, '' AS category_name
-				FROM files f
-				JOIN files_permissions fp ON fp.file_id = f.id
-				JOIN aro_groups ag ON ag.id = fp.aro_group_id
-				JOIN aro_groups ag2 ON ag.lft <= ag2.lft AND ag.rgt >= ag2.rgt
-				JOIN groups_aro_map gam ON gam.group_id = ag2.id
-				WHERE gam.aro_id = ? AND f.file_category_id != ?
-				) as f
 			$where
-			GROUP BY id", array($user_id, $thumbnail_category, $user_id, $thumbnail_category));
+			ORDER BY f.$order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results)
+			, array($user_id, $thumbnail_category, $user_id, $thumbnail_category));
 	}
 
 	/**

@@ -42,7 +42,6 @@ class Address_point_Model extends ORM
 		'address_points_files' => 'files',
 		'address_points_contacts'	=> 'contacts',
 	);
-
 	
 	/**
 	 * @author Ondrej Fibich

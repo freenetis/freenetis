@@ -786,5 +786,31 @@ class Subnet_Model extends ORM
 			)
 		");
 	}
-	
+
+	/**
+	 * Returns DHCP subnets 
+	 *  
+	 * @author Michal Kliment, Filip Miskarik
+	 * @return Mysql_Result
+	 */	
+	public function get_all_dhcp_subnets()
+	{
+		return $this->db->query("
+			SELECT 
+				s.id,
+				s.name,
+				s.netmask,
+				s.network_address,
+				INET_NTOA(INET_ATON(s.network_address) + ~INET_ATON(s.netmask) & 0xffffffff) AS broadcast,
+				INET_ATON(s.network_address) + 1 AS network_start,
+				INET_ATON(s.network_address) + ~INET_ATON(s.netmask) & 0xffffffff - 1 AS network_end,
+				CONCAT(network_address,'/', 32-log2((~inet_aton(netmask) & 0xffffffff) + 1)) AS subnet_address,
+				ip.ip_address AS gateway,
+				IF(s.dns, ip.ip_address, NULL) AS dns_servers
+			FROM `subnets` s
+			LEFT JOIN ip_addresses ip ON ip.subnet_id = s.id AND ip.gateway = 1
+			WHERE s.dhcp = 1
+			ORDER BY INET_ATON(s.network_address)
+		");
+	}
 }

@@ -1305,8 +1305,12 @@ class Settings_Controller extends Controller
 				->rules('valid_numeric')
 				->label('Minimal price for automatic invoicing');
 				
+		// Get last successfull update info
+		$pohoda_dt = Settings::get('pohoda_last_update');
+		$dt_text = !$pohoda_dt ? __('Never') : date('d.m.Y H:i', strtotime($pohoda_dt));
+		$dt_text = __('Last sync') . ': ' . $dt_text;
 
-		$pohoda_group = $this->form->group('Pohoda stormware');
+		$pohoda_group = $this->form->group("Pohoda stormware ($dt_text)");
 
 		$pohoda_group->checkbox('pohoda_sync_enabled')
 			->label('Enable Pohoda stormware synchronization')
@@ -1344,8 +1348,14 @@ class Settings_Controller extends Controller
 			->options(array_map("__", Aro_group_Model::get_groups()))
 			->selected(Settings::get("pohoda_crash_reports_aro_id"));
 
-		$auto_notif_group = $this->form->group('Auto notification of non-payment');
+		// Get info about last successfull sending notifications
+		$notif_last = Settings::get('invoices_last_notif_sent');
 
+		$notif_dt = !$notif_last ? __('never') : date('d.m.Y H:i', strtotime($notif_last));
+		$notif_dt = __('Last sent') . ': ' . $notif_dt;
+
+		$auto_notif_group = $this->form->group(__("Auto notification of non-payment") . " ($notif_dt)");
+		
 		$auto_notif_group->checkbox('auto_notif_non_payment_enabled')
 			->label('Enable automatic notifications of non-payments')
 			->checked(Settings::get("auto_notif_non_payment_enabled"));

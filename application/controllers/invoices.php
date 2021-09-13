@@ -3212,7 +3212,7 @@ class Invoices_Controller extends Controller
 						);
 					}
 				}
-
+				Settings::set('invoices_last_notif_sent', date('Y-m-d H:i:s'));
 				status::success($text);
 			}
 

@@ -367,6 +367,42 @@ class Scheduler_Controller extends Controller
 			return;
 		}
 
+		// Check, if notification should be send
+		$last_pohoda_update = Settings::get('pohoda_last_update');
+		$last_send = Settings::get('invoices_last_notif_sent');
+
+		if($last_pohoda_update && $last_send &&
+				strtotime($last_pohoda_update) < strtotime($last_send))
+		{
+			$text = __('Invoices notifications cannot be send.') . ' ' 
+				. __('No Pohoda sync done after last notifications send.');
+
+			// Send info about crash
+			if(Settings::get('notification_nopaid_notif_enabled'))
+			{
+				$aro = new Aro_group_Model(Settings::get('notification_nopaid_group'));
+
+				if($aro->id)
+				{
+					$users = $aro->get_aros();
+
+					$subject = __('Invoices notifications crash');
+
+					foreach($users as $user)
+					{
+						Mail_message_Model::create(
+							User_Model::ASSOCIATION, $user->id,
+							htmlspecialchars($subject),
+							$text
+						);
+					}
+				}
+			}
+			
+			Log_queue_Model::error($text);
+			return;
+		}
+
 		$users_contacts_model = new Users_contacts_Model();
 		$invoice_model = new Invoice_Model();
 		$message_model = new Message_Model();
@@ -763,6 +799,9 @@ class Scheduler_Controller extends Controller
 			}
 
 			Log_queue_Model::info($text);
+
+			// Save info about sending notifications
+			Settings::set('invoices_last_notif_sent', date('Y-m-d H:i:s'));
 		}
 
 		catch(Exception $ex)
@@ -779,7 +818,7 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jakub Juracka
 	 */
-	public function pohoda_invoices_update()
+	private function pohoda_invoices_update()
 	{
 		if(!Settings::get('pohoda_sync_enabled'))
 		{
@@ -801,11 +840,14 @@ class Scheduler_Controller extends Controller
 
 		$from_year = intval($from_year);
 
+		$success = 0;
+		$fail = 0;
+
 		// Update data per one month
-		for($year = $from_year; $year <= $to_year; $year++)
+		for($year = $to_year; $year >= $from_year; $year--)
 		{
 			// Iterate over months
-			for($month = 1; $month < 13; $month++)
+			for($month = 12; $month > 0; $month--)
 			{
 				$month = $month < 10 ? "0$month" : $month;
 
@@ -879,13 +921,13 @@ class Scheduler_Controller extends Controller
 					}
 
 					$invoice_model->transaction_commit();
-
-					// if success, then update last update datetime info
-					// Settings::set('pohoda_last_update', $from_date);
+					$success++;
 				}
 				catch(Exception $e)
 				{
 					$invoice_model->transaction_rollback();
+					
+					$fail++;
 
 					$text = __('Problem occured during Pohoda sync proccess - date: ' . $from_date . ' -> ' . $to_date);
 					$text .= ":\n\n\n";
@@ -917,6 +959,12 @@ class Scheduler_Controller extends Controller
 					Log_queue_Model::error($text, $e);
 				}
 			}
+		}
+
+		// Save info about update
+		if($success > $fail)
+		{
+			Settings::set('pohoda_last_update', date('Y-m-d H:i'));
 		}
 	}
 

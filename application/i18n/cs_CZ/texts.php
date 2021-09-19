@@ -1993,6 +1993,7 @@ $lang = array
 	'mark selected messages as unread' => 'Označit všechny vybrané zprávy jako nepřečtené',
 	'mark this invoice as filled in' => 'Označ tuto fakturu jako vyplněnou',
 	'material' => 'Materiál',
+	'material name already exists' => 'Položka s tímto názvem již existuje.',
 	'materials' => 'Materiály',
 	'material inventory' => 'Inventář materiálu',
 	'max size of uploaded files' => 'Maximální velikost nahrávaných souborů',

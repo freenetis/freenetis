@@ -189,6 +189,473 @@ class Tickets_Api
     }
 
     /**
+     * Returns mobile app overview ticket info
+     * 
+     * @GET
+     * @Path(/overview_info)
+     */
+    public function get_overview_info()
+    {
+        // $from_timestamp = filter_input(INPUT_GET, 'from_timestamp');
+        $username = filter_input(INPUT_GET, 'username');
+
+        $api_acc_model = new Api_account_Model();
+        $api_user = $api_acc_model->find_by_username($username);
+
+        if(!$api_user->user->id)
+        {
+            return ResponseBuilder::not_found();
+        }
+
+        // if($from_timestamp)
+        // {
+        //     $from_timestamp = date('Y-m-d H:i', intval($from_timestamp));
+        // }
+
+        try
+        {
+            $ticket_model = new Ticket_Model();
+
+            // Get next ticket
+            $ticket = $ticket_model->get_following_technician_ticket($api_user->user->id);
+
+            // Get number of tickets in current day
+            $cur_day_ticket_number = $ticket_model->get_number_of_approved_tickets($api_user->user->id);
+
+            // Get currently active ticket work
+            $active_ticket = $ticket_model->get_active_technician_ticket($api_user->user->id);
+            
+
+            return array
+            (
+                'ticket' => !$ticket->id ? [] : array
+                (
+                    'id' => $ticket->id,
+                    'state_text' => $ticket_model->get_ticket_state($ticket->state),
+                    'state' => $ticket->state,
+                    'type' => $ticket_model->get_ticket_type($ticket->type),
+                    'name' => $ticket->name,
+                    'member' => $ticket->member->name,
+                    'address' => Devices_Api::get_address_point_string($ticket->address_point),
+                    'planned_from' => $ticket->planned_date_start,
+                    'planned_to' => $ticket->planned_date_end,
+                    'agreed_date'  => $ticket->agreed_date,
+                    'create_date' => $ticket->create_date
+                ),
+                'active_ticket' => !$active_ticket->id ? [] : array
+                (
+                    'id' => $active_ticket->id,
+                    'state_text' => $ticket_model->get_ticket_state($active_ticket->state),
+                    'state' => $active_ticket->state,
+                    'type' => $ticket_model->get_ticket_type($active_ticket->type),
+                    'name' => $active_ticket->name,
+                    'member' => $active_ticket->member->name,
+                    'address' => Devices_Api::get_address_point_string($active_ticket->address_point),
+                    'planned_from' => $active_ticket->planned_date_start,
+                    'planned_to' => $active_ticket->planned_date_end,
+                    'agreed_date'  => $active_ticket->agreed_date,
+                    'create_date' => $active_ticket->create_date
+                ),
+                'current_day_count' => $cur_day_ticket_number
+            );
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e->getMessage());
+        }
+
+    }
+
+    /**
+     * Removes report material record
+     * 
+     * @param int $job_report_material_id
+     * 
+     * @GET
+     * @Path(/delete_report_material/{id:\d+})
+     */
+    public function delete_report_material($job_report_material_id)
+    {
+        $record = new Job_report_material_Model($job_report_material_id);
+
+        if(!$record->id)
+        {
+            return ResponseBuilder::not_found(__('Record not found.'));
+        }
+
+        try
+        {
+            $record->transaction_start();
+
+            $record->delete_throwable();
+
+            $record->transaction_commit();
+        }
+        catch(Exception $e)
+        {
+            $record->transaction_rollback();
+            return ResponseBuilder::server_error($e->getMessage());
+        }
+    }
+
+    /**
+     * Removes report worker record
+     * 
+     * @param int $job_id
+     * 
+     * @GET
+     * @Path(/delete_report_worker/{id:\d+})
+     */
+    public function delete_report_worker($job_id)
+    {
+        $record = new Job_Model($job_id);
+
+        if(!$record->id || !$record->ticket_id)
+        {
+            return ResponseBuilder::not_found(__('Record not found.'));
+        }
+
+        try
+        {
+            $record->transaction_start();
+
+            $record->delete_throwable();
+
+            $record->transaction_commit();
+        }
+        catch(Exception $e)
+        {
+            $record->transaction_rollback();
+            return ResponseBuilder::server_error($e->getMessage());
+        }
+    }
+
+
+    /**
+     * Get report detail
+     * 
+     * @param int $id
+     * 
+     * @GET
+     * @Path(/get_report/{id:\d+})
+     */
+    public function get_ticket_report($id)
+    {
+        $ticket = new Ticket_Model($id);
+
+        if(!$ticket->id)
+        {
+            return ResponseBuilder::not_found();
+        }
+
+        // Check, if report exists
+        $report_id = count($ticket->job_reports) ? $ticket->job_reports[0]->id : NULL;
+        $report = new Job_report_Model($report_id);
+
+        if(!$report->id)
+        {
+            return ResponseBuilder::not_found('Report not exists.');
+        }
+
+        $result = array
+        (
+            'id' => $report->id,
+            "ticket_id" => $report->ticket_id,
+            "ticket_state" => $report->ticket->get_ticket_state($report->ticket->state),
+            "ticket_type" => $report->ticket->get_ticket_type($report->ticket->type),
+            'member' => $report->ticket->name,
+            'member_id' => $report->ticket->member_id,
+            'address' => $report->ticket->address_point->to_str(),
+            'ticket_comment' => $report->ticket->comment,
+            'comment' => $report->description,
+            'author' => $report->added_by->name . ' ' . $report->added_by->surname,
+            'material' => [],
+            'jobs' => []
+        );
+
+        foreach($report->jobs as $job)
+        {
+            $t = array
+            (
+                'id' => $job->id,
+                'worker_id' => $job->user->id,
+                'worker' => $job->user->name . ' ' . $job->user->surname,
+                'author_id' => $job->added_by->id,
+                'author' => $job->added_by->name . ' ' . $job->added_by->surname,
+                'comment' => $job->description,
+                'amount' => $job->suggest_amount, 
+                'date' => $job->date,
+                'create_date' => date("Y-m-d", strtotime($job->create_date)),
+                'hours' => $job->hours,
+                'km' => $job->km,
+                'comments' => []
+            );
+
+            if($job->comments_thread_id)
+            {
+                $comments = ORM::factory('comment')->where(array
+                (
+                    'comments_thread_id' => $job->comments_thread_id
+                ))
+                ->find_all();
+
+                foreach($comments as $c)
+                {
+                    $t['comments'][] = array
+                    (
+                        'user_id' => $c->user_id,
+                        'user' => $c->user->name . ' ' . $c->user->surname,
+                        'text' => $c->text,
+                        'create_date' => $c->datetime
+                    );
+                }
+            }
+
+            $result['jobs'][] = $t;
+        }
+
+        foreach($report->job_report_materials as $material)
+        {
+            $result['material'][] = array
+            (
+                'id' => $material->id,
+                'material_id' => $material->material->id,
+                'name' => $material->material->name,
+                'author' => $material->added_by ? ($material->added_by->name . ' ' . $material->added_by->surname) : NULL,
+                'editor' => $material->last_edit_by ? ($material->last_edit_by->name . ' ' . $material->last_edit_by->surname) : NULL,
+                'comment' => $material->comment,
+                'quantity' => $material->quantity,
+                'units' => $material->units,
+                'unit_price' => $material->unit_price,
+                'ean' => $material->ean,
+                'serial_number' => $material->serial_number,
+                'create_date' => $material->create_date
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Get report material detail
+     * 
+     * @param int $id
+     * 
+     * @GET
+     * @Path(/get_report_material/{id:\d+})
+     */
+    public function get_report_material_detail($id)
+    {
+        $material = new Job_report_material_Model($id);
+
+        if(!$material->id)
+        {
+            return ResponseBuilder::not_found();
+        }
+
+        $result = array
+        (
+            'id' => $material->id,
+            'material_id' => $material->material->id,
+            'name' => $material->material->name,
+            'author' => $material->added_by ? ($material->added_by->name . ' ' . $material->added_by->surname) : NULL,
+            'editor' => $material->last_edit_by ? ($material->last_edit_by->name . ' ' . $material->last_edit_by->surname) : NULL,
+            'comment' => $material->comment,
+            'quantity' => $material->quantity,
+            'units' => $material->units,
+            'unit_price' => $material->unit_price,
+            'ean' => $material->ean,
+            'serial_number' => $material->serial_number,
+            'create_date' => $material->create_date
+        );
+
+        return $result;
+    }
+
+
+
+    /**
+     * Adds new very basic ticket report
+     * 
+     * @POST
+     * @Path(/add_report)
+     */
+    public function add_report($data)
+    {
+        $ticket_id = isset($data['id']) ? $data['id'] : null;
+        $comment = isset($data['comment']) ? $data['comment'] : null;
+        $username = isset($data['username']) ? $data['username'] : null;
+
+        $api_acc_model = new Api_account_Model();
+        $api_user = $api_acc_model->find_by_username($username);
+
+        if(!$api_user->user->id)
+        {
+            return ResponseBuilder::not_acceptable('Access denied.');
+        }
+
+        $ticket = new Ticket_Model($ticket_id);
+
+        if(!$ticket->id)
+        {
+            return ResponseBuilder::not_found(__('Ticket not found.'));
+        }
+
+        if(count($ticket->job_reports))
+        {
+            return ResponseBuilder::bad_request(__('Ticket report already exists.'));
+        }
+
+        try
+        {
+            $job_report = new Job_report_Model();
+
+            $job_report->ticket_id = $ticket->id;
+            $job_report->user_id = $api_user->user->id; 
+            $job_report->added_by_id = $api_user->user->id; 
+            $job_report->description = $comment;
+
+            $job_report->save_throwable();
+
+            // Assign existing works
+            $works = ORM::factory('job')->where('ticket_id', $ticket->id)->find_all();
+
+            foreach($works as $work){
+                $work->job_report_id = $job_report->id;
+                $work->save_throwable();
+            }
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e->getMessage());
+        }
+
+    }
+
+
+    /**
+     * Edits report comment
+     * 
+     * @POST
+     * @Path(/edit_report)
+     */
+    public function edit_report($data)
+    {
+        $ticket_id = isset($data['id']) ? $data['id'] : null;
+        $comment = isset($data['comment']) ? $data['comment'] : null;
+        $username = isset($data['username']) ? $data['username'] : null;
+
+        $api_acc_model = new Api_account_Model();
+        $api_user = $api_acc_model->find_by_username($username);
+
+        if(!$api_user->user->id)
+        {
+            return ResponseBuilder::not_acceptable('Access denied.');
+        }
+
+        $ticket = new Ticket_Model($ticket_id);
+
+        if(!$ticket->id)
+        {
+            return ResponseBuilder::not_found(__('Ticket not found.'));
+        }
+
+        if(!count($ticket->job_reports))
+        {
+            return ResponseBuilder::bad_request(__('Ticket report not exists.'));
+        }
+
+        try
+        {
+            $job_report = $ticket->job_reports[0];
+
+            $job_report->description = $comment;
+
+            $job_report->save_throwable();
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e->getMessage());
+        }
+
+    }
+
+
+    /**
+     * Adds new ticket work
+     * 
+     * @POST
+     * @Path(/add_work)
+     */
+    public function add_work($data)
+    {
+        $report_id = isset($data['report_id']) ? $data['report_id'] : null;
+        $ticket_id = isset($data['ticket_id']) ? $data['ticket_id'] : null;
+        $worker_id = isset($data['worker_id']) ? $data['worker_id'] : null;
+        $comment = isset($data['comment']) ? $data['comment'] : null;
+        $km = isset($data['km']) ? $data['km'] : null;
+        $hours = isset($data['hours']) ? $data['hours'] : null;
+        $date = isset($data['date']) ? $data['date'] : null;
+        $amount = isset($data['amount']) ? $data['amount'] : null;
+        $username = isset($data['username']) ? $data['username'] : null;
+
+        $api_acc_model = new Api_account_Model();
+        $api_user = $api_acc_model->find_by_username($username);
+
+
+        $report = new Job_report_Model($report_id);
+        $ticket = new Ticket_Model($ticket_id);
+        $worker = new User_Model($worker_id);
+
+        if(!$ticket->id && $report->id)
+        {
+            $ticket = new Ticket_Model($report->ticket_id);
+        }
+
+        if(!$ticket->id || !$worker->id || !$date || !$hours || !$api_user->user->id)
+        {
+            return ResponseBuilder::not_found();
+        }
+
+        if(!$report->id)
+        {
+            $report = $report->where('ticket_id', $ticket->id)->find();
+        }
+
+        // Parse hours
+        $h = explode(':', $hours);
+        if(count($h) < 2)
+        {
+            return ResponseBuilder::bad_request();
+        }
+
+        $hours = floatval($h[0]);
+        $hours += floatval($h[1]) / 60;
+
+        try
+        {
+            $job = new Job_Model();
+
+            $job->user_id = $worker->id;
+            $job->added_by_id = $api_user->user->id;
+            $job->ticket_id = $ticket->id;
+            $job->job_report_id = $report->id ? $report->id : null;
+            $job->description = $comment;
+            $job->date = date('Y-m-d', strtotime($date));
+            $job->hours = $hours;
+            $job->create_date = date('Y-m-d');
+            $job->km = $km;
+            $job->suggest_amount = $amount;
+
+            $job->save_throwable();
+        }
+        catch(Exception $e)
+        {
+            return ResponseBuilder::server_error($e->getMessage());
+        }
+    }
+
+    /**
      * Returns all calendar events for given params
      * 
      * @param int $timestamp - From which time to start finding
@@ -204,6 +671,10 @@ class Tickets_Api
         $types = filter_input(INPUT_GET, 'types');
         $from = strtotime('today', $timestamp);
         $to = strtotime('today', $timestamp + (3600*24)) - 1; // Only to 23:59:59
+        $username = filter_input(INPUT_GET, 'username');
+
+        $api_acc_model = new Api_account_Model();
+        $api_user = $api_acc_model->find_by_username($username);
 
         // Get tickets for given day
         $ticketModel = new Ticket_Model();
@@ -293,6 +764,23 @@ class Tickets_Api
                 $state_text = $from_to_planned . ' (' . Ticket_Model::get_ticket_state($ticket->state) . ')';
             }
 
+            // Check if current user is assigned to ticket
+            $is_assigned = 0;
+
+            if($api_user->user->id)
+            {
+                $a_users = $ticket->get_assigned_users();
+
+                foreach($a_users as $a)
+                {
+                    if($a->user_id == $api_user->user->id)
+                    {
+                        $is_assigned = 1;
+                        break;
+                    }
+                }
+            }
+
             // Proccess comment spaces
             $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
             $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
@@ -310,7 +798,9 @@ class Tickets_Api
                     'from_to' => $from_to,
                     'from_to_planned' => $from_to_planned,
                     'state' => $ticket->state,
-                    'state_text' => $state_text
+                    'state_text' => $state_text,
+                    'assigned_to' => $is_assigned,
+                    'report_id' => count($ticket->job_reports) ? $ticket->job_reports[0]->id : null
                 );
             }
             else
@@ -326,7 +816,9 @@ class Tickets_Api
                     'from_to' => $from_to,
                     'from_to_planned' => $from_to_planned,
                     'state' => $ticket->state,
-                    'state_text' => $state_text
+                    'state_text' => $state_text,
+                    'assigned_to' => $is_assigned,
+                    'report_id' => count($ticket->job_reports) ? $ticket->job_reports[0]->id : null
                 );
             }
         }
@@ -801,6 +1293,9 @@ class Tickets_Api
             $state_text = Ticket_Model::get_ticket_state($ticket->state);
         }
 
+        // Check, if ticket report exists
+        $report_id = count($ticket->job_reports) ? $ticket->job_reports[0]->id : NULL;
+
         return array
         (
             "id" => $ticket->id,
@@ -825,7 +1320,8 @@ class Tickets_Api
             'technicians' => $techs_string,
             'comments' => $comment_arr,
             'changes' => $all_changes,
-            'attachments' => $attachments
+            'attachments' => $attachments,
+            'report_id' => $report_id
         );
     }
 

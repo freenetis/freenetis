@@ -509,6 +509,9 @@ class Devices_Api
             return ResponseBuilder::bad_request();
         }
 
+        $active_links_model = new Device_active_link_Model();
+		$active_links = $active_links_model->get_device_active_links($device->id);
+
         try{
             $type = ORM::factory('enum_type')->get_value($device->type);
         
@@ -569,7 +572,47 @@ class Devices_Api
         {
             return ResponseBuilder::server_error($e);
         }
-        
+
+        $links = array();
+		
+		foreach ($active_links AS $al)
+		{
+            $url_pattern = $al->url_pattern;
+
+			$ip_address_model = new Ip_address_Model();
+            $ips = $ip_address_model->get_ip_addresses_of_device($device->id);
+            
+            // replace {ip_address}
+            if ($ips->current() && $ips->current()->ip_address)
+            {
+                $url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern);
+                
+                $sm = new Subnet_Model();
+                $subnet = $sm->get_subnet_of_ip_address($ips->current()->ip_address);
+                
+                if ($subnet && $subnet->id)
+                {
+                    $gw = $device->get_gateway_of_subnet($subnet->id);
+                    
+                    if ($gw && $gw->id)
+                    {
+                        $gw_ip = $ip_address_model->get_ip_addresses_of_device($gw->id);
+                        
+                        if ($gw_ip->current() && $gw_ip->current()->ip_address)
+                        {
+                            $url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern);
+                        }
+                    }
+                }
+            }
+
+            // Access data
+            $url_pattern = str_replace('{login}', $device->login, $url_pattern);
+            $url_pattern = str_replace('{password}', $device->password, $url_pattern);
+
+            $al->url_pattern = $url_pattern;
+		}
+
         return array
         (
             "id" => $device->id,
@@ -588,6 +631,7 @@ class Devices_Api
             "address_point" => $AP,
             "address_point_id" => $address_point->id,
             "gps"   => self::get_address_point_gps($device->address_point),
+            "active_links" => $active_links
         );
     }
 

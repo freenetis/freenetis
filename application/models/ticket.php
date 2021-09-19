@@ -204,6 +204,91 @@ class Ticket_Model extends ORM
 	}
 
 	/**
+	 * Returns next APPROVED ticket for given technician
+	 * 
+	 * @param int $tech_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_following_technician_ticket($tech_id)
+	{
+		$res = $this->db->query('
+			SELECT t.id
+			FROM tickets t
+			JOIN tickets_users tu ON tu.ticket_id = t.id AND tu.user_id = ?
+			WHERE t.state = ? AND t.agreed_date >= ?
+			LIMIT 1
+		', array
+		(
+			$tech_id,
+			Ticket_Model::STATE_AGREED,
+			date('Y-m-d H:i:s')
+		))->current();
+
+		if($res)
+			$id = $res->id;
+		else
+			$id = null;
+		
+		return new Ticket_Model($id);
+	}
+
+	/**
+	 * Returns active approved ticket for given technician
+	 * 
+	 * @param int $tech_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_active_technician_ticket($tech_id)
+	{
+		$res = $this->db->query('
+			SELECT t.id
+			FROM tickets t
+			JOIN tickets_users tu ON tu.ticket_id = t.id AND tu.user_id = ?
+			WHERE t.state = ? AND t.agreed_date <= ? AND t.agreed_date >= ?
+			LIMIT 1
+		', array
+		(
+			$tech_id,
+			Ticket_Model::STATE_AGREED,
+			date('Y-m-d H:i:s'),
+			date('Y-m-d H:i:s', strtotime("-1 week")),
+		))->current();
+
+		if($res)
+			$id = $res->id;
+		else
+			$id = null;
+		
+		return new Ticket_Model($id);
+	}
+
+	/**
+	 * Returns number of approved tickets for given technician in current day
+	 * 
+	 * @param int $tech_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_number_of_approved_tickets($tech_id)
+	{
+		return $this->db->query('
+			SELECT COUNT(t.id) as count
+			FROM tickets t
+			JOIN tickets_users tu ON tu.ticket_id = t.id AND tu.user_id = ?
+			WHERE t.state = ? AND t.agreed_date >= ? AND t.agreed_date <= ?
+			LIMIT 1
+		', array
+		(
+			$tech_id,
+			Ticket_Model::STATE_AGREED,
+			date('Y-m-d 00:00:00'),
+			date('Y-m-d 23:59:59')
+		))->current()->count;
+	}
+
+	/**
 	 * Returns tickets for given interval
 	 * 
 	 * @param int $from - Timestamp

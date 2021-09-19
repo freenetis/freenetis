@@ -2781,6 +2781,8 @@ class Work_reports_Controller extends Controller
 		$work_report_model = new Job_report_Model($work_report_id);
 		$work_report = $work_report_model->get_work_report($work_report_id);
 
+		$ticket_id = $work_report_model->ticket_id;
+
 		if (!$work_report || !$work_report->id)
 		{
 			Controller::error(RECORD);
@@ -2829,6 +2831,12 @@ class Work_reports_Controller extends Controller
 					$work_report_model->id
 				);
 			}
+
+			// Delete all assigned material
+			foreach($work_report_model->job_report_materials as $material)
+			{
+				$material->delete_throwable();
+			}
 			
 			$watcher_model = new Watcher_Model();
 			
@@ -2855,6 +2863,8 @@ class Work_reports_Controller extends Controller
 		
 		if ($is_from_user)
 			$this->redirect('work_reports/show_by_user/'.$work_report_user_id);
+		else if($ticket_id)
+			$this->redirect('ticket_system/show/' . $ticket_id);
 		else
 			$this->redirect('work_reports/show_all');
 	}

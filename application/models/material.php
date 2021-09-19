@@ -130,4 +130,20 @@ class Material_Model extends ORM
 			LIMIT $offset,$limit
 		");
 	}
+
+	/**
+	 * Returns material data by query (WHISPER)
+	 * 
+	 * @param string $query
+	 */
+	public function get_whisper_data($query)
+	{
+		$query = "%$query%";
+
+		return $this->db->query('
+			SELECT DISTINCT *
+			FROM materials
+			WHERE name LIKE ? OR ean LIKE ? or serial_number LIKE ?
+		', array($query, $query, $query));
+	}
 }

@@ -1540,7 +1540,7 @@ class Tickets_Api
 
             $ticket->save_throwable();
             $old_techs = $assigned_users;
-            $techs = empty($technicians) ? array() : $technicians;
+            $techs = !is_array($technicians) ? $old_techs : $technicians;
 
             // Delete old and save new assigned technicians
             $ticket->delete_assigned_technicians();

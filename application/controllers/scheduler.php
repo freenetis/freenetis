@@ -854,6 +854,11 @@ class Scheduler_Controller extends Controller
 				$from_date = "$year-$month-01";
 				$to_date = date('Y-m-d', strtotime('+1 month', strtotime($from_date)));
 
+				if(strtotime($from_date) > strtotime('now'))
+				{
+					continue;
+				}
+
 				try
 				{
 					$invoice_model->transaction_start();

@@ -37,6 +37,11 @@ class Sms_Api
         $sms_message = new Sms_message_Model();
         $user = new User_Model(1);
 
+        if (!Phone_operator_Model::is_sms_enabled_for($number))
+        {
+            return ResponseBuilder::bad_request('Phone operator of number is not enabled for sending SMS');
+        }
+
         try
         {
             $sms_message->transaction_start();

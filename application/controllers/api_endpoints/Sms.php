@@ -31,33 +31,45 @@ class Sms_Api
      */
     public function send()
     {
-        $number = filter_input(INPUT_GET, 'number');
+        $numbers = filter_input(INPUT_GET, 'number');
         $text = filter_input(INPUT_GET, 'text');
 
         $sms_message = new Sms_message_Model();
         $user = new User_Model(1);
 
-        if (!Phone_operator_Model::is_sms_enabled_for($number))
+        $numbers_array = explode(",", $numbers);
+
+        $sms_array = array();
+
+        foreach($numbers_array as $num)
         {
-            return ResponseBuilder::bad_request('Phone operator of number is not enabled for sending SMS');
+            if (!Phone_operator_Model::is_sms_enabled_for($num))
+            {
+                return ResponseBuilder::bad_request('Phone operator of number is not enabled for sending SMS');
+            }
         }
 
         try
         {
             $sms_message->transaction_start();
 
-            $sms_message->user_id = $user->id;
-            $sms_message->stamp = date('Y-m-d H:i:s', time());
-            $sms_message->send_date = date('Y-m-d H:i:s', time());
-            $sms_message->text = $text;
-            $sms_message->receiver_number = $number;
-            $sms_message->driver = Settings::get('sms_driver');
-            $sms_message->type = Sms_message_Model::SENT;
-            $sms_message->state = Sms_message_Model::SENT_UNSENT;
-            $sms_message->save_throwable();
+            foreach($numbers_array as $num)
+            {
+                $sms_message->user_id = $user->id;
+                $sms_message->stamp = date('Y-m-d H:i:s', time());
+                $sms_message->send_date = date('Y-m-d H:i:s', time());
+                $sms_message->text = $text;
+                $sms_message->receiver_number = $num;
+                $sms_message->driver = Settings::get('sms_driver');
+                $sms_message->type = Sms_message_Model::SENT;
+                $sms_message->state = Sms_message_Model::SENT_UNSENT;
+                $sms_message->save_throwable();
+
+                array_push($sms_array, $sms_message->as_array());
+            }
 
             $sms_message->transaction_commit();
-            return $sms_message->as_array();
+            return $sms_array;
         }
         catch(Exception $e)
         {

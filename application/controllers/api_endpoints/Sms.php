@@ -55,6 +55,7 @@ class Sms_Api
 
             foreach($numbers_array as $num)
             {
+                $sms_message->clear();
                 $sms_message->user_id = $user->id;
                 $sms_message->stamp = date('Y-m-d H:i:s', time());
                 $sms_message->send_date = date('Y-m-d H:i:s', time());
@@ -66,6 +67,7 @@ class Sms_Api
                 $sms_message->save_throwable();
 
                 array_push($sms_array, $sms_message->as_array());
+
             }
 
             $sms_message->transaction_commit();

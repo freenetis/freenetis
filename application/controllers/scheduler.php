@@ -138,6 +138,12 @@ class Scheduler_Controller extends Controller
 		
 		Settings::set('cron_last_active', $this->t);
 
+		// Sends info about new mobile app version 
+		if(!Settings::get('last_mobile_app_version_notified') !== FREENETIS_MOBILE_VERSION)
+		{
+			$this->notify_about_new_version_app();
+		}
+
 		// daily actions
 		
 		if (date('H:i', $this->t) == '00:00')
@@ -624,6 +630,88 @@ class Scheduler_Controller extends Controller
 			}
 		}
 	}
+
+	/**
+	 * Sends mobile notifications about new mobile app version
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function notify_about_new_version_app()
+	{
+		Settings::set("last_mobile_app_version_notified", FREENETIS_MOBILE_VERSION);
+		
+		try
+		{
+			$api_account_token_model = new Api_account_device_Model();
+			$notification_model = new Phone_notifications();
+
+			$tokens = $api_account_token_model->get_all_tokens();
+
+			$notification_model->send_notifications(
+				__('New app version'), 
+				__('New app version was just released.'),
+				Phone_notifications::T_MESSAGE, 
+				array(), 
+				$tokens);
+		}
+		catch(Exception $e)
+		{
+			$m = 'Cannot send notification about new mobile app version.';
+			self::log_error($m, $e);
+			Log_queue_Model::error($m, $e);
+		}
+	}
+
+	// /**
+	//  * Auto-parsing email messages
+	//  * 
+	//  * @author Jakub Juracka
+	//  */
+	// public function email_parser()
+	// {
+	// 	$connect_to = '{imap.gmail.com:993/imap/ssl/novalidate-cert}INBOX';
+
+	// 	$driver = new smtp($connect_to, 'juracka@unart.cz', 'A8s7d4f5');
+
+	// 	$driver->open(FALSE);
+
+	// 	if(!$driver->is_connected())
+	// 	{
+	// 		echo 'not connected';
+	// 	}
+
+	// 	$driver->load_messages();
+
+	// 	/** @var smtp_message */
+	// 	$email_message = $driver->emails[7];
+	// 	// print_r($driver->emails[7]->body_parts[0]->content);
+
+	// 	$part = $email_message->body_parts[0];
+
+	// 	$text = email::make_history_text(
+	// 		$part->content, 
+	// 		$email_message->receiver_email, 
+	// 		$email_message->receiver_name, 
+	// 		$email_message->sender_email, 
+	// 		$email_message->sender_name, 
+	// 		$email_message->date,
+	// 		$email_message->subject);
+
+	// 	$text = 'Toto je nová zpráva <br/>' . $text;
+
+
+	// 	// Send email
+	// 	$email = new email();
+	// 	$email->connect();
+	// 	$email->send(
+	// 		$email_message->sender_email, 
+	// 		$email_message->receiver_email, 
+	// 		"RE: " . $email_message->subject, 
+	// 		$text, 
+	// 		TRUE, 
+	// 		$email_message->message_id);
+
+	// }
 	
 	/**
 	 * Auto download of statements of bank accounts of association

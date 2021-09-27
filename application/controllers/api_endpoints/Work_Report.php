@@ -62,6 +62,7 @@ class Work_Report_Api
         $price = isset($data['default_unit_price']) ? $data['default_unit_price'] : null;
         $ean = isset($data['default_ean']) ? $data['default_ean'] : null;
         $sn = isset($data['default_sn']) ? $data['default_sn'] : null;
+        $pn = isset($data['default_pn']) ? $data['default_pn'] : null;
 
         if(!$name || !Material_Model::valid_units($units))
         {
@@ -85,6 +86,7 @@ class Work_Report_Api
             $material->default_unit_price = $price;
             $material->ean = $ean;
             $material->serial_number = $sn;
+            $material->part_number = $pn;
 
             $material->save_throwable();
 
@@ -110,6 +112,7 @@ class Work_Report_Api
         $price = isset($data['default_unit_price']) ? $data['default_unit_price'] : null;
         $ean = isset($data['default_ean']) ? $data['default_ean'] : null;
         $sn = isset($data['default_sn']) ? $data['default_sn'] : null;
+        $pn = isset($data['default_pn']) ? $data['default_pn'] : null;
 
         $material = new Material_Model($id);
 
@@ -142,6 +145,7 @@ class Work_Report_Api
             $material->default_unit_price = $price;
             $material->ean = $ean;
             $material->serial_number = $sn;
+            $material->part_number = $pn;
 
             $material->save_throwable();
 
@@ -175,6 +179,7 @@ class Work_Report_Api
                     'name' => $material_model->name,
                     'ean' => $material_model->ean,
                     'serial_number' => $material_model->serial_number,
+                    'part_number' => $material_model->part_number,
                     'default_units' => $material_model->default_units,
                     'is_default' => $material_model->is_default ? 1 : 0,
                     'default_unit_price' => $material_model->default_unit_price
@@ -194,6 +199,7 @@ class Work_Report_Api
                     'name' => $m->name,
                     'ean' => $m->ean,
                     'serial_number' => $m->serial_number,
+                    'part_number' => $m->part_number,
                     'default_units' => $m->default_units,
                     'is_default' => $m->is_default ? 1 : 0,
                     'default_unit_price' => $m->default_unit_price
@@ -265,6 +271,7 @@ class Work_Report_Api
         $unit_price = isset($data['unit_price']) ? $data['unit_price'] : null;
         $ean = isset($data['ean']) ? $data['ean'] : null;
         $sn = isset($data['sn']) ? $data['sn'] : null;
+        $pn = isset($data['pn']) ? $data['pn'] : null;
         $username = isset($data['username']) ? $data['username'] : null;
 
         $api_acc_model = new Api_account_Model();
@@ -314,6 +321,7 @@ class Work_Report_Api
             $item->unit_price = $unit_price;
             $item->ean = $ean;
             $item->serial_number = $sn;
+            $item->part_number = $pn;
 
             $item->save_throwable();
         }
@@ -339,6 +347,7 @@ class Work_Report_Api
         $unit_price = isset($data['unit_price']) ? $data['unit_price'] : null;
         $ean = isset($data['ean']) ? $data['ean'] : null;
         $sn = isset($data['sn']) ? $data['sn'] : null;
+        $pn = isset($data['pn']) ? $data['pn'] : null;
 
         $record = new Job_report_material_Model($prev_id);
         $material = new Material_Model($material_id);
@@ -386,6 +395,7 @@ class Work_Report_Api
             $record->unit_price = $unit_price;
             $record->ean = $ean;
             $record->serial_number = $sn;
+            $record->part_number = $pn;
 
             $record->save_throwable();
         }

@@ -429,6 +429,7 @@ class Tickets_Api
                 'unit_price' => $material->unit_price,
                 'ean' => $material->ean,
                 'serial_number' => $material->serial_number,
+                'part_number' => $material->part_number,
                 'create_date' => $material->create_date
             );
         }
@@ -466,6 +467,7 @@ class Tickets_Api
             'unit_price' => $material->unit_price,
             'ean' => $material->ean,
             'serial_number' => $material->serial_number,
+            'part_number' => $material->part_number,
             'create_date' => $material->create_date
         );
 

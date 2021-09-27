@@ -30,6 +30,7 @@
  * @property string $units
  * @property string $ean
  * @property string $serial_number
+ * @property string $part_number
  * @property float $unit_price
  * @property string $create_date
  * 
@@ -62,7 +63,7 @@ class Job_report_material_Model extends ORM
 		$value = "%$value%";
 
 		$data = $this->db->query('
-			SELECT DISTINCT t.id, t.name, t.ean, t.serial_number, t.default_units as units, t.default_unit_price as unit_price
+			SELECT DISTINCT t.id, t.name, t.ean, t.serial_number, t.part_number, t.default_units as units, t.default_unit_price as unit_price
 			FROM
 			(
 				SELECT m.*, jrm.count
@@ -93,7 +94,7 @@ class Job_report_material_Model extends ORM
 		return $this->db->query('
 			SELECT m.id as material_id, m.name as material_name, CONCAT(u1.name, " ", u1.surname) as author, 
 				CONCAT(u2.name, " ", u2.surname) as editor, rm.comment,
-				rm.quantity, rm.units, rm.ean, rm.serial_number, rm.create_date,
+				rm.quantity, rm.units, rm.ean, rm.part_number, rm.serial_number, rm.create_date,
 				rm.unit_price as price, (rm.unit_price * rm.quantity) as total_price
 			FROM job_report_materials rm
 			JOIN materials m ON m.id = rm.material_id
@@ -116,7 +117,7 @@ class Job_report_material_Model extends ORM
 		return $this->db->query('
 		SELECT m.id as material_id, m.name as material_name, CONCAT(u1.name, " ", u1.surname) as author, 
 			CONCAT(u2.name, " ", u2.surname) as editor, rm.comment,
-			rm.quantity, rm.units, rm.ean, rm.serial_number, rm.create_date,
+			rm.quantity, rm.units, rm.ean, rm.part_number, rm.serial_number, rm.create_date,
 			rm.unit_price as price, (rm.unit_price * rm.quantity) as total_price
 		FROM job_report_materials rm
 		JOIN job_reports jr ON jr.id = rm.job_report_id

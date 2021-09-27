@@ -1779,8 +1779,8 @@ div.map_zoom_out {
 	width: 50px;
 }
 
-.report-material-table tbody tr td:nth-child(7), .report-material-table tbody tr td:nth-child(6),
-.report-material-table thead th:nth-child(7), .report-material-table thead th:nth-child(6)
+.report-material-table tbody tr td:nth-child(7), .report-material-table tbody tr td:nth-child(6), .report-material-table tbody tr td:nth-child(8),
+.report-material-table thead th:nth-child(7), .report-material-table thead th:nth-child(6), .report-material-table thead th:nth-child(8)
 {
 	width: 100px;
 }

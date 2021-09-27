@@ -29,15 +29,15 @@ defined('SYSPATH') or die('No direct script access.');
  * @property string $name
  * @property string $email
  * @property string $phone
- * @property text $comment
+ * @property string $comment
  * @property float $duration
  * @property integer $state
  * @property integer $priority
- * @property datetime $planned_date_start
- * @property datetime $planned_date_end
- * @property datetime $agreed_date
- * @property datetime $done_date
- * @property datetime $create_date
+ * @property string $planned_date_start
+ * @property string $planned_date_end
+ * @property string $agreed_date
+ * @property string $done_date
+ * @property string $create_date
  * @property Address_point_Model $address_point
  * @property Member_Model $member
  * @property User_Model $user
@@ -294,7 +294,7 @@ class Ticket_Model extends ORM
 	 * @param int $from - Timestamp
 	 * @param int $to - Timestamp
 	 * @param $state - Optionally can be specified ticket state
-	 * @param array $techs
+	 * @param string $techs
 	 * 
 	 * @return Mysql_result
 	 */

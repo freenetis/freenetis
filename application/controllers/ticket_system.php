@@ -3716,6 +3716,13 @@ class Ticket_system_Controller extends Controller
 			$material_grid->callback_field('serial_number')
 				->callback('callback::barcode');
 
+			$material_grid->callback_field('part_number')
+				->callback('callback::barcode');
+
+			$material_grid->callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+
 			$material_grid->datasource($ticket_material);
 		}
 

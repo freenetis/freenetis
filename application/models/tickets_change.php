@@ -19,7 +19,7 @@
  * @property integer $id
  * @property integer $ticket_id
  * @property integer $user_id
- * @property datetime $create_date
+ * @property string $create_date
  * @property ORM_Iterator $tickets_changes_details
  * @property ORM_Iterator $user
  * @property ORM_Iterator $ticket

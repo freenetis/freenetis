@@ -82,6 +82,9 @@ class Work_reports_Controller extends Controller
 		$filter_form->add('serial_number')
 			->label("Serial number");
 		
+		$filter_form->add('part_number')
+			->label("P/N");
+		
 		$filter_form->add('default_units')
 			->label("units");
 		
@@ -148,6 +151,10 @@ class Work_reports_Controller extends Controller
 		$grid->order_field('serial_number')
 			->class('center')
 			->label('Default serial number');
+		
+		$grid->order_field('part_number')
+			->class('center')
+			->label('Default part number');
 		
 		$grid->order_callback_field('default_units')
 			->class('center')
@@ -998,6 +1005,10 @@ class Work_reports_Controller extends Controller
 			$material_grid->callback_field('serial_number')
 				->callback('callback::barcode')
 				->class('center');
+
+			$material_grid->callback_field('part_number')
+				->callback('callback::barcode')
+				->class('center');
 			
 			$material_grid->field('author')
 				->label('Added by')
@@ -1610,6 +1621,9 @@ class Work_reports_Controller extends Controller
 		$form->input('serial_number')
 			->label('Default serial number');
 
+		$form->input('part_number')
+			->label('Default part number');
+
 
 		$form->input('unit_price')
 			->label('Default unit price');
@@ -1642,6 +1656,7 @@ class Work_reports_Controller extends Controller
 					$material->default_units = $form_data['units'];
 					$material->ean = $form_data['ean'];
 					$material->serial_number = $form_data['serial_number'];
+					$material->part_number = $form_data['part_number'];
 					$material->default_unit_price = $form_data['unit_price'];
 					$material->is_default = $form_data['is_default'] ? 1 : 0;
 
@@ -1731,6 +1746,15 @@ class Work_reports_Controller extends Controller
 			->help('update_work_report_items')
 			->value(1);
 
+		$form->input('part_number')
+			->value($material_model->part_number)
+			->label('Default part number');
+
+		$form->checkbox('update_all_part_numbers')
+			->label('Update items')
+			->help('update_work_report_items')
+			->value(1);
+
 
 		$form->input('unit_price')
 			->value($material_model->default_unit_price)
@@ -1765,12 +1789,13 @@ class Work_reports_Controller extends Controller
 					$material_model->default_units = $form_data['units'];
 					$material_model->ean = $form_data['ean'];
 					$material_model->serial_number = $form_data['serial_number'];
+					$material_model->part_number = $form_data['part_number'];
 					$material_model->default_unit_price = $form_data['unit_price'];
 					$material_model->is_default = $form_data['is_default'] ? 1 : 0;
 
 					$material_model->save_throwable();
 
-					if($form_data['update_all_ean'] || $form_data['update_all_serial_numbers'])
+					if($form_data['update_all_ean'] || $form_data['update_all_serial_numbers'] || $form_data['update_all_part_numbers'])
 					{
 						$rows = ORM::factory('job_report_material')->where('material_id', $material_model->id)->find_all();
 
@@ -1778,6 +1803,7 @@ class Work_reports_Controller extends Controller
 						{
 							$row->ean = $form_data['update_all_ean'] ? $material_model->ean : $row->ean;
 							$row->serial_number = $form_data['update_all_serial_numbers'] ? $material_model->serial_number : $row->serial_number;
+							$row->part_number = $form_data['update_all_part_numbers'] ? $material_model->part_number : $row->part_number;
 							$row->save_throwable();
 						}
 					}
@@ -1845,7 +1871,7 @@ class Work_reports_Controller extends Controller
 		{
 			$material_model->transaction_rollback();
 			Log::add_exception($e);
-			status::error('Error - cant delete material item', $e);
+			status::error('Cannot delete material item', $e);
 		}
 		
 		$this->redirect('show_all_material');
@@ -1945,6 +1971,8 @@ class Work_reports_Controller extends Controller
 		$form->input('material_ean[]');
 
 		$form->input('material_sn[]');
+
+		$form->input('material_pn[]');
 
 		if($form->validate())
 		{
@@ -2064,6 +2092,7 @@ class Work_reports_Controller extends Controller
 						$material->name = $form_data['material_name'][$i];
 						$material->default_units = $form_data['material_units'][$i];
 						$material->ean = $form_data['material_ean'][$i];
+						$material->part_number = $form_data['material_pn'][$i];
 						$material->serial_number = NULL;
 						$material->default_unit_price = NULL;
 						$material->is_default = NULL;
@@ -2083,6 +2112,7 @@ class Work_reports_Controller extends Controller
 					$record->units = $form_data['material_units'][$i];
 					$record->ean = $form_data['material_ean'][$i];
 					$record->serial_number = $form_data['material_sn'][$i];
+					$record->part_number = $form_data['material_pn'][$i];
 					$record->unit_price = $form_data['material_price'][$i];
 
 					$record->save_throwable();
@@ -2155,6 +2185,8 @@ class Work_reports_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
+		$redirect = Path::instance()->previous();
+
 		$works = ORM::factory('job')
 			->where('ticket_id', $report->ticket_id)
 			->find_all();
@@ -2208,6 +2240,8 @@ class Work_reports_Controller extends Controller
 		$form->input('material_ean[]');
 
 		$form->input('material_sn[]');
+
+		$form->input('material_pn[]');
 
 		if($form->validate())
 		{
@@ -2329,6 +2363,7 @@ class Work_reports_Controller extends Controller
 						$material->name = $form_data['material_name'][$i];
 						$material->default_units = $form_data['material_units'][$i];
 						$material->ean = $form_data['material_ean'][$i];
+						$material->part_number = $form_data['material_pn'][$i];
 						$material->serial_number = NULL;
 						$material->default_unit_price = NULL;
 						$material->is_default = NULL;
@@ -2369,6 +2404,7 @@ class Work_reports_Controller extends Controller
 					$record->units = $form_data['material_units'][$i];
 					$record->ean = $form_data['material_ean'][$i];
 					$record->serial_number = $form_data['material_sn'][$i];
+					$record->part_number = $form_data['material_pn'][$i];
 					$record->unit_price = $form_data['material_price'][$i];
 
 					$record->save_throwable();
@@ -2390,7 +2426,14 @@ class Work_reports_Controller extends Controller
 				$report->transaction_commit();
 				status::success(__('Ticket work report was successfully edited.'));
 
-				$this->redirect('work_reports/show/' . $report->id);
+				if($redirect)
+				{
+					$this->redirect($redirect);
+				}
+				else
+				{
+					$this->redirect('work_reports/show/' . $report->id);
+				}
 			}
 			catch(Exception $e)
 			{

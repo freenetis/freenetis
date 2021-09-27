@@ -20,6 +20,7 @@
  * @property string $default_units
  * @property string $ean
  * @property string $serial_number
+ * @property string $part_number
  * @property float $default_unit_price
  * @property boolean $is_default
  * 
@@ -143,7 +144,7 @@ class Material_Model extends ORM
 		return $this->db->query('
 			SELECT DISTINCT *
 			FROM materials
-			WHERE name LIKE ? OR ean LIKE ? or serial_number LIKE ?
-		', array($query, $query, $query));
+			WHERE name LIKE ? OR ean LIKE ? OR serial_number LIKE ? OR part_number LIKE ?
+		', array($query, $query, $query, $query));
 	}
 }

@@ -179,6 +179,7 @@ class Job_report_Model extends ORM
 		return $this->db->query('
 			SELECT jrm.id, m.id as material_id, m.name, IF(jrm.units, jrm.units, m.default_units) as units,
 				IF(jrm.quantity, jrm.quantity, NULL) as quantity, IF(jrm.ean, jrm.ean, m.ean) as ean, if(jrm.serial_number, jrm.serial_number, m.serial_number) as serial_number,
+				IF(jrm.part_number, jrm.part_number, m.part_number) as part_number,
 				IF(jrm.unit_price, jrm.unit_price, m.default_unit_price) as unit_price, jrm.comment
 			FROM materials m
 			LEFT JOIN job_report_materials jrm ON jrm.material_id = m.id AND job_report_id = ?

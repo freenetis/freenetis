@@ -1,4 +1,4 @@
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	
 	$(document).ready(function ()
 	{
@@ -56,7 +56,7 @@
 		
 	});
 	
-//--></script>
+</script>
 
 <?php if ($work_report->concept): ?>
 <div class="status_message_info"><?php echo __('This report is your concept, you can edit it till you think that it is ready for approval.') ?></div>	

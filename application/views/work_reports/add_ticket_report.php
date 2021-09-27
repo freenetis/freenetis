@@ -151,6 +151,7 @@
 						<th><?= __('Price') . " [" . __("unit") . "]" ?> </th>
 						<th><?= __('EAN') ?> </th>
 						<th><?= __('S/N') ?> </th>
+						<th><?= __('P/N') ?> </th>
 					</thead>
 					<tbody>
 						<?php foreach($default_material as $m) : ?>
@@ -182,6 +183,9 @@
 								<td>
 									<input type="text" name="material_sn[]" value="<?= $m->serial_number ?>"/>
 								</td>
+								<td>
+									<input type="text" name="material_pn[]" value="<?= $m->part_number ?>"/>
+								</td>
 							</tr>
 						<?php endforeach ?>
 					</tbody>
@@ -204,6 +208,7 @@
 						<th><?= __('Price') . " [" . __("unit") . "]" ?> </th>
 						<th><?= __('EAN') ?> </th>
 						<th><?= __('S/N') ?> </th>
+						<th><?= __('P/N') ?> </th>
 						<th><?= __('Actions') ?> </th>
 					</thead>
 					<tbody>
@@ -232,6 +237,9 @@
 							</td>
 							<td>
 								<input type="text" name="material_sn[]"/>
+							</td>
+							<td>
+								<input type="text" name="material_pn[]"/>
 							</td>
 							<td>
 								<label class="report-add-row" id="report-add-material"><img title="<?= __('Add item')?>" src="/media/images/icons/ico_add.gif"></label>

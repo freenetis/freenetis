@@ -235,6 +235,7 @@ $(document).ready(function ()
 								units: item.units,
 								ean: item.ean,
 								serial_number: item.serial_number,
+								part_number: item.part_number,
 								price: item.unit_price
 							}
 						}));
@@ -253,6 +254,7 @@ $(document).ready(function ()
 				let units = $(row).find('[name^="material_units"]')[0];
 				let ean = $(row).find('[name^="material_ean"]')[0];
 				let serial = $(row).find('[name^="material_sn"]')[0];
+				let pn = $(row).find('[name^="material_pn"]')[0];
 				let amount = $(row).find('[name^="material_amount"]')[0];
 				let price = $(row).find('[name^="material_price"]')[0];
 
@@ -279,6 +281,11 @@ $(document).ready(function ()
 				if(price)
 				{
 					$(price).val(ui.item.price);
+				}
+
+				if(pn)
+				{
+					$(pn).val(ui.item.part_number);
 				}
 
 			}

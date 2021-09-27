@@ -200,9 +200,10 @@
 <?php if(!count($ticket->job_reports)) : ?>
 	<?php echo html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Add work report')) ?>
 <?php else : ?>
-	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?>
+	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?> | 
+	<?php echo html::anchor('work_reports/edit_ticket_work_report/' . $ticket->job_reports[0]->id, __('Edit work report')) ?> | 
 <?php endif ?>
-| <?php echo html::anchor('work_reports/show_all_material', __('Manage all material')) ?>
+ | <?php echo html::anchor('work_reports/show_all_material', __('Manage all material')) ?>
 </br></br>
 <?= $material ?>
 </br>

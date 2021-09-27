@@ -139,7 +139,7 @@ class Scheduler_Controller extends Controller
 		Settings::set('cron_last_active', $this->t);
 
 		// Sends info about new mobile app version 
-		if(!Settings::get('last_mobile_app_version_notified') !== FREENETIS_MOBILE_VERSION)
+		if(Settings::get('last_mobile_app_version_notified') != FREENETIS_MOBILE_VERSION)
 		{
 			$this->notify_about_new_version_app();
 		}

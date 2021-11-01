@@ -745,6 +745,26 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Callback AJAX function to filter's whisper for IP addresses
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function ip_addresses()
+	{
+		$term = $this->input->get('term');
+
+		$ip_address_model = new Ip_address_Model();
+
+		$ip_addresses = $ip_address_model->like('ip_address', $term)
+			->groupby('ip_address')
+			->orderby('ip_address')
+			->find_all()
+			->select_list('id', 'ip_address');
+
+		echo json_encode(array_values($ip_addresses));
+	}
+
+	/**
 	 * Callback AJAX function to filter's whisper for iface MAC address
 	 * 
 	 * @author Michal Kliment
@@ -2168,5 +2188,23 @@ class Json_Controller extends Controller
 		}
 		
 		die(json_encode($result));
+	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for hostnames from DHCP leases
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function dhcp_lease_hostnames()
+	{
+		$term = $this->input->get('term');
+
+		$dhcp_lease_model = new Dhcp_lease_Model();
+
+		$hostnames = $dhcp_lease_model
+			->like('hostname', $term)
+			->select_list('id', 'hostname');
+
+		die(json_encode(array_values($hostnames)));
 	}
 }

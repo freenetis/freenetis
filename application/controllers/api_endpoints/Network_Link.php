@@ -136,4 +136,62 @@ class Network_Link_Api
         );
     }
 
+    /**
+     * @POST
+     * @Path(/dhcp_leases)
+     */
+    public function add_dhcp_leases($data)
+    {
+        $dhcp_lease = new Dhcp_lease_Model();
+
+        try
+        {
+            $dhcp_lease->transaction_start();
+            
+            $count = 0;
+            foreach ($data['leases'] as $lease)
+            {
+                $dhcp_lease
+                    ->where(array
+                    (
+                        'device_id' => $data['device_id'],
+                        'ip_address' => $lease['ip_address'],
+                        'mac' => $lease['mac'],
+                        'hostname' => $lease['hostname'],
+                        'start' => $lease['start'],
+                        'end' => $lease['end']
+                    ))
+                    ->find();
+
+                if ($dhcp_lease->id)
+                    continue;
+
+                $count ++;
+
+                $dhcp_lease->clear();
+                $dhcp_lease->device_id = $data['device_id'];
+                $dhcp_lease->ip_address = $lease['ip_address'];
+                $dhcp_lease->mac = $lease['mac'];
+                $dhcp_lease->hostname = $lease['hostname'];
+                $dhcp_lease->start = $lease['start'];
+                $dhcp_lease->end = $lease['end'];
+                $dhcp_lease->save_throwable();
+            }
+
+            $dhcp_lease->transaction_commit();
+            
+            return array
+            (
+                'count' => $count
+            );
+        }
+        catch (Exception $e)
+        {
+            $dhcp_lease->transaction_rollback();
+            
+            return ResponseBuilder::bad_request($e->getMessage());
+        }
+    }
+
+
 }

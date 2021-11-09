@@ -3776,9 +3776,10 @@ class Ticket_system_Controller extends Controller
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
-		->link('ticket_system/show_all', 'Tickets',
-		$this->acl_check_view('Ticket_system_Controller', 'ticket'))
-		->text(__('Ticket') . " $ticket->id");
+			->link('ticket_system/show_all', 'Tickets',
+			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+			->link('members/show/' . $ticket->member_id, __("Member") . ": " . $ticket->member->name)
+			->text(__('Ticket') . " $ticket->id");
 		
 		$view = new View('main');
 		$view->title = __('Show ticket');
@@ -4180,6 +4181,8 @@ class Ticket_system_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('ticket_system/show_all', 'Tickets', $this->acl_check_view('Ticket_system_Controller', 'ticket'))
 				->text(__('Ticket map'));
+
+
 		$title = __('Tickets map');
 		$view = new View('main');
 		$view->title = $title;

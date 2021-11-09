@@ -276,6 +276,40 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns email detail
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_email_detail()
+	{
+		$id = (int) $this->input->get('id');
+
+		$email = new Email_queue_Model($id);
+
+		if(!$email->id)
+		{
+			return null;
+		}
+
+		echo json_encode(array
+		(
+			'id' 	=> $email->id,
+			'from' 	=> $email->from,
+			'to'	=> $email->to,
+			'subject' => $email->subject,
+			'body'	=> $email->body,
+			'respond_body' => email::make_history_text(
+				$email->body, 
+				$email->from, 
+				$email->from_name,
+				$email->to, 
+				$email->to_name,
+				$email->create_date,
+				$email->subject)
+		));
+	}
+
+	/**
 	 * Returns all fees belongs to fee type in json format
 	 *
 	 * @author Michal Kliment

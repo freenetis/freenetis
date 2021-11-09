@@ -45,6 +45,10 @@
                 <td><b><?php echo callback::ticket_type_field($ticket, 'type') ?></b></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Email communication') ?></th>
+		<td><?php echo callback::email_communication($ticket, 'email_queue_id') ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Comment') ?></th>
 		<td><?php echo $ticket->comment ?></td>
 	</tr>

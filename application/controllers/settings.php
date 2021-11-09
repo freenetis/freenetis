@@ -1341,6 +1341,46 @@ class Settings_Controller extends Controller
 				->value(Settings::get('email_password'))
 				->help(__('For SMTP settings only.'));
 
+		$this->form->group('IMAP settings');
+
+		$this->form->checkbox('imap_enabled')
+					->label('Enabled')
+					->checked(Settings::get('imap_enabled'));
+
+		$this->form->input('imap_email')
+					->label('E-mail')
+					->value(Settings::get('imap_email'));
+
+		$this->form->input('imap_password')
+					->label("Password")
+					->value(Settings::get('imap_password'));
+
+		$this->form->input('imap_server')
+					->label("Server address")
+					->value(Settings::get('imap_server'));
+
+		$this->form->checkbox('imap_reply_enabled')
+					->label('Enable reply on incoming emails')
+					->checked(Settings::get('imap_reply_enabled'));
+
+		$this->form->input('imap_reply_smtp_server')
+					->label('SMTP server')
+					->value(Settings::get('imap_reply_smtp_server'));
+
+		$this->form->input('imap_reply_smtp_port')
+					->label('Port')
+					->value(Settings::get('imap_reply_smtp_port'));
+
+		$this->form->dropdown('imap_reply_smtp_encryption')
+					->label('Connection encryption')
+					->options(array
+					(
+						'none'	=> __('none'),
+						'tsl'	=> __('TSL'),
+						'ssl'	=> __('SSL')
+					))->selected(Settings::get('imap_reply_smtp_encryption'))
+					->help(__('For SMTP settings only.'));
+
 		$this->form->submit('Save');
 
 		// form validate
@@ -1353,6 +1393,22 @@ class Settings_Controller extends Controller
 			foreach ($form_data as $name => $value)
 			{
 				$issaved = $issaved && Settings::set($name, $value);
+			}
+
+			// Check validity
+			if(Settings::get('imap_enabled'))
+			{
+				// Check connection
+				try
+				{
+					$imap = new imap();
+					$imap->open(TRUE);
+				}
+				catch(Exception $e)
+				{
+					status::error(__("Cannot establish IMAP connection."), $e);
+					Settings::set('imap_enabled', 0);
+				}
 			}
 			
 			if ($issaved)
@@ -2208,15 +2264,38 @@ class Settings_Controller extends Controller
 					->options($types)
 					->selected(Settings::get('ticket_eon_outage_type'));
 		}
-		
+
+		if(Settings::get('imap_enabled') && Settings::get('ticket_system_enabled'))
+		{
+			$this->form->group('IMAP');
+
+			$this->form->checkbox('imap_autocreate_ticket')
+					->label('Create tickets from incoming emails')
+					->help('imap_autocreate_ticket')
+					->checked(Settings::get('imap_autocreate_ticket'));
+
+			$this->form->dropdown('imap_ticket_default_type')
+					->label(__('Default ticket type'))
+					->options($types)
+					->selected(Settings::get('imap_ticket_default_type'));
+
+			$this->form->date('imap_ticket_from_time')
+					->label('Process emails from date')
+					->value(Settings::get('imap_ticket_from_time'));
+
+			$this->form->checkbox('imap_ticket_only_unseen')
+					->label('Process only unseen emails')
+					->help('imap_ticket_only_unseen')
+					->checked(Settings::get('imap_ticket_only_unseen'));
+		}
+
+
 		$this->form->submit('Save');
 
 		// form validate
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
-			
-			// $auth_code = $form_data['auth_token'];
 			
 			try
 			{
@@ -2228,6 +2307,11 @@ class Settings_Controller extends Controller
 				Settings::set('default_member_fast_add', $form_data['default_member_fast_add']);
 				Settings::set('ticket_eon_outages', $form_data['ticket_eon_outages']);
 				Settings::set('ticket_eon_outage_type', $form_data['ticket_eon_outage_type']);
+				Settings::set('imap_ticket_only_unseen', $form_data['imap_ticket_only_unseen']);
+				
+				Settings::set('imap_autocreate_ticket', $form_data['imap_autocreate_ticket']);
+				Settings::set('imap_ticket_default_type', $form_data['imap_ticket_default_type']);
+				Settings::set('imap_ticket_from_time', $form_data['imap_ticket_from_time']);
 
 				// Default techs for fast add
 				$fast_add_default_techs = is_array($form_data['default_techs_fast_add']) ? implode(',', $form_data['default_techs_fast_add']) : '';
@@ -2392,7 +2476,7 @@ class Settings_Controller extends Controller
 
 				$ticket_model->transaction_commit();
 
-				status::success('Saved.');
+				status::success(__('Saved.'));
 			} 
 			catch (Exception $ex) 
 			{

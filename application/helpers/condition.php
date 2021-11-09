@@ -330,4 +330,22 @@ class condition
 	{
 		return ($item->type == Contact_Model::TYPE_EMAIL);
 	}
+
+	/**
+	 * Checks, if email can be send
+	 * 
+	 * @author Jakub Juracka 
+	 */
+	public static function is_sendable_email($item)
+	{
+		$item = new Email_queue_Model($item->id);
+
+		if($item->id && 
+			$item->from == Settings::get('email_default_email'))
+		{
+			return TRUE;
+		}
+
+		return false;
+	}
 }

@@ -32,6 +32,7 @@ defined('SYSPATH') or die('No direct script access.');
  * @property ORM_Iterator $members
  * @property ORM_Iterator $devices
  * @property ORM_Iterator $tickets
+ * @property ORM_Iterator $files
  */
 class Address_point_Model extends ORM
 {

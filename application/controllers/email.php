@@ -41,6 +41,164 @@ class Email_Controller extends Controller
 	{
 		$this->redirect('send');
 	}
+
+	/**
+	 * Shows email communication via IMAP
+	 * 
+	 * @param int $email_queue_id
+	 * @param bool $check_online - Connect to server and check new incoming emails to thread?
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function show_communication($email_queue_id, $check_online = FALSE)
+	{
+		// access check
+		if (!$this->acl_check_view('Email_queues_Controller', 'email_queue'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$emq = new Email_queue_Model($email_queue_id);
+		$parent = $emq->get_top_parent($emq->id);
+
+		if(!$emq->id || !$emq->message_id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Form for sending emails
+		$form = new Forge('email/reply/');
+
+		$form->html_textarea('email_content');
+
+		$attachments = [];
+
+		try
+		{
+			// Get all assigned messages from DB
+			$db_messages = $emq->get_message_thread($emq->id);
+			$db_messages = $db_messages->as_array();
+
+			// Process names
+			foreach($db_messages as $k => $m)
+			{
+				$db_messages[$k]->from_name = $db_messages[$k]->from_name == '@INTERNAL' ? Settings::get('title') : $db_messages[$k]->from_name;
+				$db_messages[$k]->to_name = $db_messages[$k]->to_name == '@INTERNAL' ? Settings::get('title') : $db_messages[$k]->to_name;
+			}
+
+			// Get emails attachments
+			foreach($db_messages as $m)
+			{
+				$ats = ORM::factory('file')->where('email_queue_id', $m->id)->find_all();
+				$attachments[$m->id] = $ats;
+			}
+		}
+		catch(Exception $e)
+		{
+			status::error(__('Cannot load email thread.'), $e);
+			$this->redirect(Path::instance()->previous());
+		}
+
+		$breadcrumbs = new breadcrumbs();
+		
+		if(count($parent->tickets))
+		{
+			$t = $parent->tickets[0];
+			$breadcrumbs
+				->link('members/show/' . $t->member->id, __("Member") . ": " . $t->member->name . " [" . $emq->from . "]")
+				->link('ticket_system/show/' . $t->id, __("Ticket") . ": " . $t->id)
+				->text(__("Email communication") . ' [ID:' . $emq->id . ']');
+		}
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = __('Email communication');
+		$view->content = new View('email/communication');
+		$view->content->headline = __('Email communication');
+		$view->content->messages = $db_messages;
+		$view->content->attachments = $attachments;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for email reply via imap
+	 * 
+	 * @param $parent_message_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function reply($parent_message_id)
+	{
+		// Access control
+		if (!$this->acl_check_new('Email_queues_Controller', 'email_queue'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$parent_email = new Email_queue_Model($parent_message_id);
+
+		if(!$parent_email->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Abstract form
+		$form = new Forge('email/reply/' . $parent_email->id);
+
+		$form->html_textarea('email_content');
+
+		$form->input('subject');
+
+		if($form->validate())
+		{
+			try
+			{
+				$parent_email->transaction_start();
+				$form_data = $form->as_array();
+
+				// Make email record
+				$rep = new Email_queue_Model();
+
+				$rep->message_id = email::generateId();
+				$rep->prev_email_queue_id = $parent_email->id;
+				$rep->from = $parent_email->to;
+				$rep->from_name = $parent_email->to_name;
+				$rep->to = $parent_email->from;
+				$rep->to_name = $parent_email->from_name;
+				$rep->subject = $form_data['subject'];
+				$rep->body = html_entity_decode($form_data['email_content']);
+				$rep->state = Email_queue_Model::STATE_OK;
+				
+				$rep->save_throwable();
+
+				// Send email over smtp
+				email::connect(NULL, TRUE);
+				email::send(
+					$rep->to,
+					[$rep->from, $rep->from_name],
+					$rep->subject,
+					$rep->body,
+					true,
+					$rep->message_id,
+					$parent_email->message_id);
+
+				// Reconnect back
+				email::connect();
+
+				$parent_email->transaction_commit();
+				status::success(__('Email was successfully sent.'));
+			}
+			catch(Exception $e)
+			{
+				$parent_email->transaction_rollback();
+				status::error(__("Cannot send email"), $e);
+			}
+		}
+
+		$this->redirect('email/show_communication/' . $parent_email->id);
+	}
+
 	
 	/**
 	 * Sends email to contact

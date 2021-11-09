@@ -25,7 +25,7 @@
  * @property int $verify
  * @property ORM_Iterator $countries
  * @property ORM_Iterator $address_points
- * @property ORM_Iterator $users
+ * @property User_Model[] $users
  * @property ORM_Iterator $private_users_contacts
  */
 class Contact_Model extends ORM
@@ -268,6 +268,25 @@ class Contact_Model extends ORM
 		", $type, $value);
 
 		return ($query->count() > 0) ? $query->current()->id : FALSE;
+	}
+
+	/**
+	 * Returns assigned users to given contact
+	 * 
+	 */
+	public function get_assigned_users()
+	{
+		if(!$this->id)
+		{
+			return null;
+		}
+
+		return $this->db->query('
+			SELECT uc.mail_redirection, uc.comment, u.*
+			FROM users_contacts uc
+			JOIN users u ON u.id=uc.user_id
+			WHERE contact_id = ?
+		', array($this->id));
 	}
 
 	/**

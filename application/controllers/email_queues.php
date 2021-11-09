@@ -184,9 +184,10 @@ class Email_queues_Controller extends Controller
 		
 		if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
 		{
-			$actions->add_action()
+			$actions->add_conditional_action('id')
 					->icon_action('mail_send')
 					->label('Send again')
+					->condition('is_sendable_email')
 					->url('email_queues/send');
 		}
 		

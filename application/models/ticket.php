@@ -25,6 +25,7 @@ defined('SYSPATH') or die('No direct script access.');
  * @property integer $user_id
  * @property integer $member_id
  * @property integer $address_point_id
+ * @property integer $email_queue_id
  * @property integer $type
  * @property string $name
  * @property string $email
@@ -40,6 +41,7 @@ defined('SYSPATH') or die('No direct script access.');
  * @property string $create_date
  * @property Address_point_Model $address_point
  * @property Member_Model $member
+ * @property Email_queue_Model $email
  * @property User_Model $user
  * @property Job_report_Model[] $job_reports
  * @property Job_Model[] $jobs
@@ -137,6 +139,7 @@ class Ticket_Model extends ORM
 	(
 		'user', 
 		'address_point', 
+		'email_queue',
 		'member',
 		'files'
 	);

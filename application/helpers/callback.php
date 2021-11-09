@@ -212,20 +212,41 @@ class callback
 	 * @param object $item
 	 * @param string $name 
 	 */
-	public static function limited_text($item, $name)
+	public static function limited_text($item, $name, $args=array())
 	{
 		$text = strip_tags($item->$name);
+
+		$limit = isset($args['limit']) ? $args['limit'] : 50;
 		
-		if (mb_strlen($text) > 50)
+		if (mb_strlen($text) > $limit)
 		{
 			$title = htmlspecialchars($text);
-			$text = text::limit_chars(htmlspecialchars($text), 50);
+			$text = text::limit_chars(htmlspecialchars($text), $limit);
 			
 			echo '<span class="help" title="' . $title . '">' . $text . '</span>';
 		}
 		else
 		{
 			echo $text;
+		}
+	}
+	
+	/**
+	 * Callback for making anchor to detail of ticket email communication
+	 *
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function email_communication($item, $name)
+	{
+		if($item->$name)
+		{
+			echo html::anchor(url::base() . 'email/show_communication/' . $item->$name, __("Show e-mail communication"));
+		}
+		else
+		{
+			echo __('Not exists.');
 		}
 	}
 	

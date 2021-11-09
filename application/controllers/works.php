@@ -1504,6 +1504,7 @@ class Works_Controller extends Controller
 				
 				$work->transaction_start();
 				
+				$work->state 		= Vote_Model::STATE_NEW;
 				$work->user_id		= $form_data['user_id'];
 				$work->added_by_id	= $this->user_id;
 				$work->description	= $form_data['description'];

@@ -291,7 +291,7 @@ class Email_queue_Model	extends ORM
 	{
 		$t = $this->db->query("
 			select  MIN(e_sorted.prev_email_queue_id) as id
-			from    (select * from email_queues
+			from    (select id, prev_email_queue_id from email_queues
 					order by `id` DESC, prev_email_queue_id DESC LIMIT 999999999) e_sorted,
 					(select @pv := ?) initialisation
 			where   find_in_set(`id`, @pv)
@@ -325,12 +325,14 @@ class Email_queue_Model	extends ORM
 
 			UNION
 		
-			(select  e_sorted.*
-			from    (select * from email_queues
+			(SELECT * FROM 
+			email_queues
+			WHERE id IN (select DISTINCT e_sorted.id
+			from    (select id,prev_email_queue_id from email_queues
 					order by `prev_email_queue_id`, id LIMIT 999999999) e_sorted,
 					(select @pv := ?) initialisation
 			where   find_in_set(`prev_email_queue_id`, @pv)
-			and     length(@pv := concat(@pv, ',', id)))
+			and     length(@pv := concat(@pv, ',', id))))
 			) as eq
 		LEFT JOIN contacts c ON (c.value = eq.from OR c.value = eq.to)
 		LEFT JOIN users_contacts uc ON uc.contact_id = c.id

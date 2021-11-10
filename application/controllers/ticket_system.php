@@ -53,7 +53,7 @@ class Ticket_system_Controller extends Controller
 	 * @author Jakub Juračka
 	 */
 	public function show_all(
-			$limit_results = 25, $order_by = 'create_date',
+			$limit_results = 25, $order_by = 'id',
 			$order_by_direction = 'DESC', $page_word = 'page', $page = 1)
 	{
 		// access rights check
@@ -1865,9 +1865,6 @@ class Ticket_system_Controller extends Controller
 			}
 		}
 
-		// print_r($form_data);
-		// die;
-
 		$view = new View('main');
 		$view->title = __('Change ticket state');
 		$view->content = new View('ticket_system/change_ticket_state');
@@ -3100,7 +3097,7 @@ class Ticket_system_Controller extends Controller
 					}
 
 					$ticket->address_point_id = $address_point->id;
-					$ticket->comment = $form_data['comment'];
+					$ticket->comment = html_entity_decode($form_data['comment']);
 					$ticket->type = $form_data['type'];
 					$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
 					$ticket->name = $form_data['name'];

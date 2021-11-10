@@ -835,6 +835,9 @@ class Scheduler_Controller extends Controller
 					// Make new ticket
 					$ticket = new Ticket_Model();
 
+					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br>';
+					$comment .= strip_tags(preg_replace("/<([a-z][a-z0-9]*)[^>]*?(\/?)>/si",'<$1$2>', $email_text), '<p><br><br/>');
+
 					$ticket->state = Ticket_Model::STATE_NEW;
 					$ticket->email_queue_id = $email_queue->id;
 					$ticket->create_date = date('Y-m-d H:i:s', strtotime($email->date));
@@ -844,7 +847,7 @@ class Scheduler_Controller extends Controller
 					$ticket->done_date = NULL;
 					$ticket->user_id = 1;
 					$ticket->address_point_id = $member->address_point_id;
-					$ticket->comment = $email_text;
+					$ticket->comment =  $comment;
 					$ticket->type = Settings::get('imap_ticket_default_type');
 					$ticket->member_id = $member->id;
 					$ticket->priority = Ticket_Model::PRIORITY_HIGH;
@@ -856,6 +859,8 @@ class Scheduler_Controller extends Controller
 					$ticket->save_throwable();
 				}
 			}
+
+			Settings::set('imap_ticket_from_time', strtotime("now"));
 
 			$contact_model->transaction_commit();
 		}

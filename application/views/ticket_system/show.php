@@ -31,6 +31,13 @@
 					<label style="color:red;"><?= __('Not exists')  ?></label>
 				<?php endif ?>
 	</tr>
+	<tr>
+		<th><?= __("Work report state") ?></th>
+		<td><?php if(count($ticket->job_reports)) : ?>
+			<?php callback::work_report_state($ticket->job_reports[0], 'state') ?>
+			&nbsp;<?= html::anchor(url::base() . "work_reports/change_report_state/" . $ticket->job_reports[0]->id, __("Change work report state"), ['class' => 'popup_link']) ?>
+			<?php endif ?></td>
+	</tr>
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Priority') ?></th>
@@ -189,8 +196,10 @@
 	<?php echo html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Add work report')) ?>
 <?php else : ?>
 	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?>
-<?php endif ?> | 
-<?= html::anchor("ticket_system/change_ticket_state/$ticket->id", __("Add work"), array("class" => "popup_link")); ?>
+<?php endif ?>
+<?php if(count($ticket->job_reports) && $ticket->job_reports[0]->state == Job_report_Model::STATE_NEW) : ?>
+| <?= html::anchor("ticket_system/change_ticket_state/$ticket->id", __("Add work"), array("class" => "popup_link")); ?>
+<?php endif ?>
 <br/><br/>
 <?= $works ?>
 </br>
@@ -204,8 +213,10 @@
 <?php if(!count($ticket->job_reports)) : ?>
 	<?php echo html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Add work report')) ?>
 <?php else : ?>
-	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?> | 
-	<?php echo html::anchor('work_reports/edit_ticket_work_report/' . $ticket->job_reports[0]->id, __('Edit work report')) ?> | 
+	<?php echo html::anchor('work_reports/show/' . $ticket->job_reports[0]->id, __('Show work report')) ?>
+	<?php if($ticket->job_reports[0]->state == Job_report_Model::STATE_NEW) : ?>
+	| <?php echo html::anchor('work_reports/edit_ticket_work_report/' . $ticket->job_reports[0]->id, __('Edit work report')) ?>
+	<?php endif ?>
 <?php endif ?>
  | <?php echo html::anchor('work_reports/show_all_material', __('Manage all material')) ?>
 </br></br>

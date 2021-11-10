@@ -3163,6 +3163,34 @@ class callback
 			'id'	=> 'i' . $item->id
 		));
 	}
+
+	/**
+	 * Callback to print work report state
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function work_report_state($item, $name)
+	{
+		$jrm = new Job_report_Model();
+
+		switch($item->$name)
+		{
+			case Job_report_Model::STATE_NEW:
+				echo '<span style="color: blue">' . $jrm->get_enum_state($item->$name) . "</span>";
+				break;
+			case Job_report_Model::STATE_CLOSED:
+				echo '<span style="color: green">' . $jrm->get_enum_state($item->$name) . "</span>";
+				break;
+			case Job_report_Model::STATE_FOR_INVOICING:
+				echo '<span style="color: red">' . $jrm->get_enum_state($item->$name) . "</span>";
+				break;
+			case Job_report_Model::STATE_INVOICED:
+				echo '<span style="color: green">' . $jrm->get_enum_state($item->$name) . "</span>";
+				break;
+		}
+	}
 	
 	/**
 	 * Callback to print vote state with vote comments as title
@@ -3173,29 +3201,36 @@ class callback
 	 */
 	public static function vote_state_field ($item, $name)
 	{
-		echo "<span style='color: ".Vote_Model::get_state_color($item->state)."'>";
-		echo Vote_Model::get_state_name($item->state);
-		echo "</span>";
-		
-		echo " (";
-		
-		if (property_exists($item, 'vote_comments'))
+		if(property_exists($item, 'report_state') && $item->report_state !== NULL)
 		{
-			echo "<span title='$item->vote_comments' class='help'>";
+			self::work_report_state($item, 'report_state');
 		}
-		
-		echo '<span style="color: green">'.$item->agree_count.'</span>';
-		echo '/';
-		echo '<span style="color: red">'.$item->disagree_count.'</span>';
-		echo '/';
-		echo $item->abstain_count;
-			
-		if (property_exists($item, 'vote_comments'))
+		else
 		{
+			echo "<span style='color: ".Vote_Model::get_state_color($item->state)."'>";
+			echo Vote_Model::get_state_name($item->state);
 			echo "</span>";
+			
+			echo " (";
+			
+			if (property_exists($item, 'vote_comments'))
+			{
+				echo "<span title='$item->vote_comments' class='help'>";
+			}
+			
+			echo '<span style="color: green">'.$item->agree_count.'</span>';
+			echo '/';
+			echo '<span style="color: red">'.$item->disagree_count.'</span>';
+			echo '/';
+			echo $item->abstain_count;
+				
+			if (property_exists($item, 'vote_comments'))
+			{
+				echo "</span>";
+			}
+			
+			echo ")";
 		}
-		
-		echo ")";
 	}
 	
 	/**
@@ -3409,6 +3444,11 @@ class callback
 	public static function votes_of_voter($item, $name)
 	{
 		static $job_report_model = NULL;
+
+		if($item->report_state !== NULL)
+		{
+			return;
+		}
 		
 		if (isset($item->user_id, $item->id))
 		{

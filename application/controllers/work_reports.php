@@ -398,6 +398,16 @@ class Work_reports_Controller extends Controller
 					->url('work_reports/edit');
 		}
 		
+		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
+		{
+			$actions->add_conditional_action('id')
+					->icon_action('transfer')
+					->label('Change state')
+					->condition('has_report_state')
+					->class('popup_link')
+					->url('work_reports/change_report_state');
+		}
+		
 		if ($this->acl_check_delete('Work_reports_Controller', 'work_report'))
 		{
 			$actions->add_conditional_action('id')
@@ -418,6 +428,77 @@ class Work_reports_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('List of all work reports');
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Changes work report state
+	 * 
+	 * @param int $work_report_id
+	 */
+	public function change_report_state($work_report_id)
+	{
+		// acccess control
+		if (!$this->acl_check_edit('Work_reports_Controller', 'work_report'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$wr = new Job_report_Model($work_report_id);
+
+		if(!$wr->id || $wr->state === NULL)
+		{
+			Controller::error(RECORD);
+		}
+
+		//Get ticket states
+		$states = array
+		(
+			0 => '--- ' . __('Choose state') . ' ---'
+		) + array_map('__', Job_report_model::get_all_states());
+
+		// Make form
+		$form = new Forge('work_reports/change_report_state/' . $wr->id);
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->dropdown('state')
+				->label('State')
+				->options($states)
+				->selected($wr->state)
+				->rules('required');
+
+		$form->submit('Change');
+
+		if($form->validate())
+		{
+			$data = $form->as_array();
+
+			try
+			{
+				if(!Job_report_Model::check_state($data['state']))
+				{
+					throw new Exception("Invalid state.");
+				}
+
+				$wr->state = $data['state'];
+				$wr->save_throwable();
+
+				status::success("State was successfully changed.");
+			}
+			catch(Exception $e)
+			{
+				status::error('Cannot change report state.', $e);
+			}
+
+			$this->redirect(Path::instance()->previous());
+		}
+
+		$view = new View('main');
+		$view->title = __("Change work report state");
+		$view->content = new View('form');
+		$view->content->headline = __("Change work report state");
+		$view->content->form = $form;
 		$view->render(TRUE);
 	}
 
@@ -1108,7 +1189,8 @@ class Work_reports_Controller extends Controller
 			);
 		}
 
-		if ($work_report->state == Vote_Model::STATE_NEW && 
+		if ((($work_report->state == Vote_Model::STATE_NEW && !$work_report->report_state) ||
+				$work_report->report_state == Job_report_Model::STATE_NEW) &&
 			$this->acl_check_delete(
 				'Work_reports_Controller', 'work_report', $work_report->member_id
 			))
@@ -1119,10 +1201,19 @@ class Work_reports_Controller extends Controller
 			);
 		}
 
+		if($work_report->report_state && $this->acl_check_edit(
+			'Work_reports_Controller', 'work_report', $work_report->member_id
+		))
+		{
+			$links[] = html::anchor(
+				url_lang::base().'work_reports/change_report_state/'.$work_report->id,
+				__("Change work report state"), array('class' => 'popup_link')
+			);
+		}
+
 		$links = implode(' | ', $links);
 		
 		// post votes
-		
 		if (isset($_POST) && count($_POST))
 		{
 			try
@@ -1435,6 +1526,7 @@ class Work_reports_Controller extends Controller
 				$work_report->description = $form_data['description'];
 				$work_report->price_per_hour = $form_data['price_per_hour'];
 				$work_report->concept = TRUE;
+				$work_report->state = Job_report_Model::STATE_NEW;
 				$work_report->payment_type = intval($form_data['payment_type']);
 				
 				if (isset($form_data['type']) &&
@@ -2176,6 +2268,13 @@ class Work_reports_Controller extends Controller
 		if(!$report->id || !$report->ticket_id)
 		{
 			Controller::error(RECORD);
+		}
+
+		if($report->state !== Job_report_Model::STATE_NEW)
+		{
+			status::error('Cannot edit closed work report.');
+			$p = Path::instance()->previous();
+			$this->redirect($p ? $p : 'work_reports/show/' . $report->id);
 		}
 
 		// Cannot access detail of ticket report, if ticket_system is disabled

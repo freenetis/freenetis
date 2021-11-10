@@ -27,6 +27,7 @@
  * @property Approval_template_Model $approval_template
  * @property string $description
  * @property string $type
+ * @property int $state
  * @property double $price_per_hour
  * @property double $price_per_km
  * @property boolean $concept
@@ -53,6 +54,19 @@ class Job_report_Model extends ORM
 	/** Constant of different payment for column payment_type */
 	const PAYMENT_OTHER = 2;
 
+	/** INVOICING STATE = NEW */
+	const STATE_NEW = 1;
+
+	/** INVOICING STATE = CLOSED */
+	const STATE_CLOSED = 2;
+
+	/** INVOICING STATE = FOR INVOICING */
+	const STATE_FOR_INVOICING = 3;
+
+	/** INVOICING STATE = INVOICED */
+	const STATE_INVOICED = 4;
+
+
 	/**
 	 * Payments types
 	 *
@@ -64,7 +78,63 @@ class Job_report_Model extends ORM
 		self::PAYMENT_BY_CASH	=> 'Payment by cash',
 		self::PAYMENT_OTHER		=> 'Other type of payment'
 	);
-	
+
+	/**
+	 * ENUM STATES
+	 */
+	private static $enum_states = array
+	(
+		self::STATE_NEW => 'New',
+		self::STATE_CLOSED => 'Closed',
+		self::STATE_FOR_INVOICING => 'For invoicing',
+		self::STATE_INVOICED => 'Invoiced'
+	);
+
+	/**
+	 * Returns enum state
+	 * 
+	 * @param int $state
+	 * 
+	 * @return string
+	 */
+	public function get_enum_state($state = NULL)
+	{
+		if($state === NULL && $this)
+		{
+			$state = $this->state;
+		}
+
+		if(!array_key_exists($state, self::$enum_states))
+		{
+			return null;
+		}
+
+		return str_replace(' ', '&nbsp;', __(self::$enum_states[$state]));
+	}
+
+	/**
+	 * Checks, if given state is valid
+	 * 
+	 * @param int $state
+	 * 
+	 * @return boolean
+	 */
+	public static function check_state($state)
+	{
+		return array_key_exists($state, self::$enum_states);
+	}
+
+	/**
+	 * Returns all states
+	 * 
+	 * @return array
+	 */
+	public static function get_all_states()
+	{
+		return self::$enum_states;
+	}
+
+
 	/**
 	 * Gets translated payments types
 	 *
@@ -318,14 +388,15 @@ class Job_report_Model extends ORM
 		$result = $this->db->query("
 				SELECT
 					r.id, r.ticket_id, r.user_id, r.approval_template_id, r.description, 
-					r.price_per_hour, r.price_per_km, r.type, r.concept,
+					r.price_per_hour, r.price_per_km, r.type, r.state as report_state, r.concept,
 					r.added_by_id, j.transfer_id, u.member_id, r.payment_type,
 					CONCAT(u.name, ' ', u.surname) as uname,
 					ROUND(SUM(j.suggest_amount), 2) AS suggest_amount,
 					MIN(j.date) AS date_from,
 					MAX(j.date) AS date_to, IFNULL(SUM(j.hours), 0) AS hours,
 					ROUND(SUM(j.km), 2) AS km,
-					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state
+					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
+					r.state as report_state
 				FROM job_reports r
 				LEFT JOIN users u ON u.id = r.user_id
 				LEFT JOIN jobs j ON r.id = j.job_report_id
@@ -405,7 +476,7 @@ class Job_report_Model extends ORM
 						r.description, IF(j.ticket_id, NULL, ROUND(SUM(j.suggest_amount), 2)) AS suggest_amount,
 						MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 						ROUND(SUM(j.hours), 2) AS hours, SUM(j.km) AS km, r.payment_type,
-						IF(MIN(state) <= 1, MIN(state), MAX(state)) AS state,
+						IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
 						IFNULL(t.amount, IF(r.payment_type = 1, ?, 0)) AS rating,
 						r.transfer_id, (agree_count - disagree_count) AS approval_state,
 						IFNULL(v.agree_count, 0) AS agree_count,
@@ -414,7 +485,7 @@ class Job_report_Model extends ORM
 						v.comment AS vote_comments, uv.vote AS your_votes,
 						IF(r.ticket_id IS NULL, 0, 1) as is_ticket_type,
 						GROUP_CONCAT(DISTINCT CONCAT(ju.name, ' ', ju.surname)) as workers,
-						GROUP_CONCAT(DISTINCT m.name) as materials
+						GROUP_CONCAT(DISTINCT m.name) as materials, r.state as report_state
 					FROM job_reports r
 					LEFT JOIN transfers t ON t.id = r.transfer_id
 					JOIN users u ON u.id = r.user_id
@@ -508,13 +579,13 @@ class Job_report_Model extends ORM
 						r.description, ROUND(SUM(j.suggest_amount), 2) AS suggest_amount,
 						MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 						ROUND(SUM(j.hours), 2) AS hours, SUM(j.km) AS km, r.payment_type,
-						IF(MIN(state) <= 1, MIN(state), MAX(state)) AS state,
+						IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
 						IFNULL(t.amount, IF(r.payment_type = 1, ?, 0)) AS rating,
 						r.transfer_id, (agree_count - disagree_count) AS approval_state,
 						IFNULL(v.agree_count, 0) AS agree_count,
 						IFNULL(v.abstain_count, 0) AS abstain_count,
 						IFNULL(v.disagree_count, 0) AS disagree_count,
-						v.comment AS vote_comments, uv.vote AS your_votes
+						v.comment AS vote_comments, uv.vote AS your_votes, r.state as report_state
 					FROM job_reports r
 					LEFT JOIN transfers t ON t.id = r.transfer_id
 					JOIN users u ON u.id = r.user_id
@@ -585,7 +656,7 @@ class Job_report_Model extends ORM
 					r.description, ROUND(SUM(j.suggest_amount), 2) AS suggest_amount,
 					MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 					SUM(j.hours) AS hours, ROUND(SUM(j.km), 2) AS km, r.transfer_id, 
-					IF(MIN(state) <= 1, MIN(state), MAX(state)) AS state,
+					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
 					IFNULL(t.amount, IF(r.payment_type = 1, ?, 0)) AS rating
 				FROM job_reports r
 				LEFT JOIN users u ON u.id = r.user_id
@@ -621,7 +692,7 @@ class Job_report_Model extends ORM
 						r.description, SUM(j.suggest_amount) AS suggest_amount,
 						MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 						SUM(j.hours) AS hours, SUM(j.km) AS km, r.payment_type,
-						IF(MIN(state) <= 1, MIN(state), MAX(state)) AS state,
+						IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
 						IF(r.ticket_id IS NULL, 0, 1) as is_ticket_type
 					FROM job_reports r
 					LEFT JOIN users u ON u.id = r.user_id
@@ -656,7 +727,7 @@ class Job_report_Model extends ORM
 						r.description, SUM(j.suggest_amount) AS suggest_amount,
 						MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 						SUM(j.hours) AS hours, SUM(j.km) AS km, r.payment_type,
-						IF(MIN(state) <= 1, MIN(state), MAX(state)) AS state
+						IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS j.state, r.state as report_state
 					FROM job_reports r
 					LEFT JOIN users u ON u.id = r.user_id
 					LEFT JOIN transfers t ON t.id = r.transfer_id
@@ -682,7 +753,7 @@ class Job_report_Model extends ORM
 					MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 					IFNULL(ROUND(SUM(j.hours), 2), 0) AS hours,
 					IFNULL(SUM(j.km), 0) AS km,
-					IF(MIN(state) <= 1, MIN(state), MAX(state)) AS state
+					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state
 				FROM job_reports r
 				LEFT JOIN users u ON u.id = r.user_id
 				LEFT JOIN jobs j ON r.id = j.job_report_id

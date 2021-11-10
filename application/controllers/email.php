@@ -169,7 +169,7 @@ class Email_Controller extends Controller
 				$rep->subject = $form_data['subject'];
 				$rep->body = html_entity_decode($form_data['email_content']);
 				$rep->state = Email_queue_Model::STATE_OK;
-				
+
 				$rep->save_throwable();
 
 				// Send email over smtp

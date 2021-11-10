@@ -1278,7 +1278,6 @@ class Ticket_Model extends ORM
 		}
 		
 		$result = call_user_func(self::$attributes_callbacks[$attr], $value);
-		
 		//Translate if $result DOESNT contain HTML entities
 		if($result == strip_tags($result))
 		{

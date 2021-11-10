@@ -61,6 +61,10 @@
 		<td><?php echo $work_report->id ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('State') ?></th>
+		<td><?php echo callback::work_report_state($work_report, 'report_state') ?></td>
+	</tr>
+	<tr>
 		<th><?php echo $is_ticket_report ? __('Author') : __('Worker') ?></th>
 		<td><?php echo html::anchor(url_lang::base() . 'users/show/' . $work_report->user_id, $work_report_model->user->get_full_name()) ?></td>
 	</tr>

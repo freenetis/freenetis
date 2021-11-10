@@ -226,7 +226,7 @@ class Files_Controller extends Controller
 		header('Content-Type: ' . $thumbnail->mime);
 		header('Content-Length: ' . filesize($thumbnail->path));
 		header('Expires: 0');
-		// header("Content-Disposition: attachment; filename=" . urlencode($thumbnail->name));
+		header("Content-Disposition: inline; filename=" . urlencode($thumbnail->name));
 		header('Connection: close');
 		ob_clean();
 		flush();

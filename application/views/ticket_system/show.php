@@ -35,7 +35,7 @@
 		<th><?= __("Work report state") ?></th>
 		<td><?php if(count($ticket->job_reports)) : ?>
 			<?php callback::work_report_state($ticket->job_reports[0], 'state') ?>
-			&nbsp;<?= html::anchor(url::base() . "work_reports/change_report_state/" . $ticket->job_reports[0]->id, __("Change work report state"), ['class' => 'popup_link']) ?>
+			&nbsp;<?= html::anchor(url::base() . "work_reports/change_report_state/" . $ticket->job_reports[0]->id, __("Edit"), ['class' => 'popup_link']) ?>
 			<?php endif ?></td>
 	</tr>
 	<?php endif ?>

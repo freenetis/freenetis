@@ -117,7 +117,18 @@ class imap
 	 */
 	public function fetch_overview()
 	{
-		return imap_fetch_overview($this->mail_box, "1:$this->mb_info_num_msgs");
+		$seq = '1';
+
+		if(!$this->mb_info_num_msgs)
+		{
+			return [];
+		}
+		else if($this->mb_info_num_msgs > 1)
+		{
+			$seq = "1:" . $this->mb_info_num_msgs;
+		}
+
+		return imap_fetch_overview($this->mail_box, $seq);
 	}
 
 	/**

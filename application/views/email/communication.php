@@ -36,7 +36,7 @@
 		<?php foreach($messages as $m) : ?>
 			<div class="ec_d_" id="ec_d_<?= $m->id ?>">
 				<div class="ec_d_buttons">
-					<?php if($m->from != Settings::get('email_username') && Settings::get('imap_reply_enabled')) : ?>
+					<?php if($m->from != Settings::get('imap_email') && Settings::get('imap_enabled') && Settings::get('imap_reply_enabled')) : ?>
 					<button data-id="<?= $m->id ?>" class="submit reply_btn"><?= __("Reply") ?></button>
 					<?php endif ?>
 				</div>
@@ -156,7 +156,7 @@
 			// Clear detail
 			$(detail).find('.ec_d_buttons').html('<button class="submit cancel"><?= __("Cancel") ?></button>');
 			$(detail).find('.ec_d_subject').html('<?= __("Subject") ?>: ' + "Re: " + msg_detail.subject + '<input hidden name="subject" value="Re: ' + msg_detail.subject + '">');
-			$(detail).find('.ec_d_from').html('<?= Settings::get('title') ?>: <?= Settings::get('email_username') ?>');
+			$(detail).find('.ec_d_from').html('<?= Settings::get('title') ?>: <?= Settings::get('imap_email') ?>');
 			$(detail).find('.ec_d_to').html('<?= __("To") ?>: ' + msg_detail.from);
 			// $(detail).find('.ec_d_attachments').html('<h3><?= __("Attachment") ?>:</h3> <input type="file" name="attachment">');
 			$(detail).find('.ec_d_attachments').html("");

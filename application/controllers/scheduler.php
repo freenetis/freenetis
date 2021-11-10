@@ -636,7 +636,7 @@ class Scheduler_Controller extends Controller
 	 * 
 	 * @author Jakub Juračka
 	 */
-	public function check_incoming_emails()
+	private function check_incoming_emails()
 	{
 		if(!Settings::get('imap_enabled') || 
 			!Settings::get('imap_autocreate_ticket') || 
@@ -672,6 +672,157 @@ class Scheduler_Controller extends Controller
 
 				$email = $imap->get_message($key);
 
+				$email_text = $email->get_email_content();
+
+				// Is it VOIP message?
+				if(Settings::get('imap_ticket_voip_enabled') && 
+					Settings::get('imap_ticket_voip_address') == $email->sender_email)
+				{
+					$contact_model = new Contact_Model();
+
+					//Get phone number from subject
+					preg_match('/[\s+\+]\d+\s+/', $email->subject, $matches);
+
+					$phone = NULL;
+
+					if(!count($matches))
+					{
+						continue; // No phone number found
+					}
+					else
+					{
+						$phone = trim($matches[0]);
+					}
+
+					// try iterably find
+					$limit = (strlen($phone)-7);
+					for($i = 1; $i <= $limit; $i++)
+					{
+						$record_id = $contact_model->find_contact_id(Contact_Model::TYPE_PHONE, $phone);
+
+						if($record_id > 0)
+						{
+							break;
+						}
+						else
+						{
+							$phone = substr($phone,1); // Remove one starting character
+						}
+					}
+
+					$record = new Contact_Model($record_id ? $record_id : NULL);
+					$assigned_users = $record->get_assigned_users();
+					
+					if(!count($assigned_users) && Settings::get('imap_ticket_only_known_hosts'))
+					{
+						continue;
+					}
+
+					if(count($assigned_users))
+					{
+						$member = new Member_Model($assigned_users[0]->member_id);
+					}
+					else
+					{
+						$member = new Member_Model(Settings::get('imap_ticket_voip_default_member'));
+					}
+
+					if(!$member->id)
+					{
+						continue;
+					}
+
+					// Add email to queue
+					$email_queue = new Email_queue_Model();
+
+					$email_queue->prev_email_queue_id = null;
+					$email_queue->message_id = $email->message_id;
+					$email_queue->from = $email->sender_email;
+					$email_queue->from_name = $email->sender_name;
+					$email_queue->to = $email->receiver_email;
+					$email_queue->to_name = $email->receiver_name;
+					$email_queue->subject = $email->subject;
+					$email_queue->body = $email_text;
+					$email_queue->body_plain_text = $email->get_email_content(TRUE, TRUE);
+					$email_queue->state = Email_queue_Model::STATE_RECEIVED;
+					$email_queue->access_time = date('Y-m-d H:i:s', strtotime($email->date));
+					$email_queue->create_date = date('Y-m-d H:i:s', strtotime($email->date));
+
+					$email_queue->save_throwable();
+
+					// Save attachments
+					$attach = $email->get_attachments();
+
+					if(count($attach))
+					{
+						$path = 'media/files/emails/' . $email_queue->id . '/';
+						// Check folder structure
+						if(!file_exists($path))
+						{
+							mkdir($path, 0777, TRUE);
+						}
+
+						foreach($attach as $p)
+						{
+							if(!$p->filename)
+							{
+								continue;
+							}
+
+							$filepath = $path . $p->filename;
+
+							$file = fopen($filepath, 'w');
+							fwrite($file, $p->content);
+							fclose($file);
+							
+							// Make DB file record
+							$file_db = new File_Model();
+
+							$file_db->name = $p->filename;
+							$file_db->mime = $p->mime;
+							$file_db->hash = sha1_file($filepath, true);
+							$file_db->size = $p->bytes;
+							$file_db->path = $filepath;
+							$file_db->file_category_id = File_category_Model::T_EMAIL_ATTACHMENT;
+							$file_db->email_queue_id = $email_queue->id;
+
+							$file_db->save_throwable();
+						}
+					}
+
+					// Update message text
+					$email_queue->body = $email_text;
+					$email_queue->save_throwable();
+
+					// save ticket
+					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br>';
+					$comment .= strip_tags(preg_replace("/<([a-z][a-z0-9]*)[^>]*?(\/?)>/si",'<$1$2>', $email_text), '<p><br><br/>');
+
+					$ticket = new Ticket_Model();
+
+					$ticket->state = Ticket_Model::STATE_NEW;
+					$ticket->email_queue_id = $email_queue->id;
+					$ticket->create_date = date('Y-m-d H:i:s', strtotime($email->date));
+					$ticket->planned_date_end = NULL;
+					$ticket->planned_date_start = NULL;
+					$ticket->agreed_date = NULL;
+					$ticket->done_date = NULL;
+					$ticket->user_id = 1;
+					$ticket->address_point_id = $member->address_point_id;
+					$ticket->comment =  $comment;
+					$ticket->type = Settings::get('imap_ticket_default_type');
+					$ticket->member_id = $member->id;
+					$ticket->priority = Ticket_Model::PRIORITY_HIGH;
+					$ticket->duration = NULL;
+					$ticket->name = $member->name;
+					$ticket->phone = $phone;
+					$ticket->email = $email->sender_email;
+
+					$ticket->save_throwable();
+
+					continue;
+				} // ELSE process message
+
 				// Reply on message from system?
 				$exists_parent = null;
 				if($email->in_reply_to)
@@ -703,8 +854,6 @@ class Scheduler_Controller extends Controller
 				}
 
 				$from = $email->sender_email;
-
-				$email_text = $email->get_email_content();
 
 				if(!$exists_parent)
 				{

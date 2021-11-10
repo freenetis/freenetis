@@ -2287,6 +2287,31 @@ class Settings_Controller extends Controller
 					->label('Process only unseen emails')
 					->help('imap_ticket_only_unseen')
 					->checked(Settings::get('imap_ticket_only_unseen'));
+
+			$this->form->checkbox('imap_ticket_voip_enabled')
+					->label('Enable creating tickets from missed call emails')
+					->checked(Settings::get('imap_ticket_voip_enabled'));
+
+			$this->form->input('imap_ticket_voip_address')
+					->label('E-mail')
+					->help('imap_ticket_voip_address')
+					->value(Settings::get('imap_ticket_voip_address'));
+
+			$this->form->dropdown('imap_ticket_voip_type')
+					->label(__('Default ticket type'))
+					->options($types)
+					->selected(Settings::get('imap_ticket_voip_type'));
+
+			$this->form->checkbox('imap_ticket_voip_only_known_hosts')
+				->label('Create tickets only for known phone numbers')
+				->help('imap_ticket_only_known_hosts')
+				->checked(Settings::get('imap_ticket_voip_only_known_hosts'));
+
+			$this->form->dropdown('imap_ticket_voip_default_member')
+				->label('Default member')
+				->help('imap_ticket_voip_default_member')
+				->options($members)
+				->selected(Settings::get('imap_ticket_voip_default_member'));
 		}
 
 
@@ -2308,7 +2333,12 @@ class Settings_Controller extends Controller
 				Settings::set('ticket_eon_outages', $form_data['ticket_eon_outages']);
 				Settings::set('ticket_eon_outage_type', $form_data['ticket_eon_outage_type']);
 				Settings::set('imap_ticket_only_unseen', $form_data['imap_ticket_only_unseen']);
+				Settings::set('imap_ticket_voip_enabled', $form_data['imap_ticket_voip_enabled']);
+				Settings::set('imap_ticket_voip_address', $form_data['imap_ticket_voip_address']);
+				Settings::set('imap_ticket_voip_only_known_hosts', $form_data['imap_ticket_voip_only_known_hosts']);
+				Settings::set('imap_ticket_voip_default_member', $form_data['imap_ticket_voip_default_member']);
 				
+				Settings::set('imap_ticket_voip_type', $form_data['imap_ticket_voip_type']);
 				Settings::set('imap_autocreate_ticket', $form_data['imap_autocreate_ticket']);
 				Settings::set('imap_ticket_default_type', $form_data['imap_ticket_default_type']);
 				Settings::set('imap_ticket_from_time', $form_data['imap_ticket_from_time']);

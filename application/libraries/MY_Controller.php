@@ -1241,6 +1241,16 @@ class Controller extends Controller_Core
 				));
 		}
 
+		// list of DHCP servers
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Dhcp_leases_Controller', 'dhcp_leases'))
+		{
+			$menu->addItem(
+				'dhcp_leases/show_all', __('DHCP leases'),
+				'networks'
+			);
+		}
+
 		// dns server
 		if (module::e('networks') &&
 			$this->acl_check_view('Dns_Controller', 'zone'))

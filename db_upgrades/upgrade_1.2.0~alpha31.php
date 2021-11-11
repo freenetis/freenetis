@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <?php
 
 use function PHPSTORM_META\map;
@@ -6,6 +7,13 @@ defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
+=======
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+
+>>>>>>> 69401ae1245bbdb12c48b89983a25021cfb87e57
  *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
@@ -16,22 +24,29 @@ defined('SYSPATH') or die('No direct script access.');
  */
 
 /**
- * Material repository update
+ * Add DHCP leases
  *
- * @author Jakub Juračka
+ * @author Michal Kliment
  */
 $upgrade_sql['1.2.0~alpha31'] = array
 (
-	"ALTER TABLE `email_queues` ADD `message_id` TEXT NULL DEFAULT NULL AFTER `id`;",
-	"ALTER TABLE `email_queues` ADD `create_date` DATETIME NULL DEFAULT CURRENT_TIMESTAMP AFTER `access_time`;",
-	"ALTER TABLE `email_queues` ADD `from_name` VARCHAR(255) NULL DEFAULT NULL AFTER `from`;",
-	"ALTER TABLE `email_queues` ADD `to_name` VARCHAR(255) NULL DEFAULT NULL AFTER `to`;",
-	"ALTER TABLE `email_queues` ADD `prev_email_queue_id` INT NULL DEFAULT NULL COMMENT 'Internal link between messages' AFTER `message_id`;",
-	"ALTER TABLE `email_queues` ADD FOREIGN KEY (`prev_email_queue_id`) REFERENCES `email_queues`(`id`) ON DELETE SET NULL ON UPDATE SET NULL;",
-	"ALTER TABLE `email_queues` ADD `body_plain_text` TEXT NULL DEFAULT NULL AFTER `body`;",
-	"ALTER TABLE `tickets` ADD `email_queue_id` INT NULL DEFAULT NULL AFTER `address_point_id`;",
-	"ALTER TABLE `tickets` ADD FOREIGN KEY (`email_queue_id`) REFERENCES `email_queues`(`id`) ON DELETE SET NULL ON UPDATE SET NULL;",
-	'ALTER TABLE `files` CHANGE `creator_id` `creator_id` INT(11) NULL DEFAULT NULL;',
-	"ALTER TABLE `files` ADD `email_queue_id` INT NULL DEFAULT NULL AFTER `file_category_id`;",
-	"ALTER TABLE `files` ADD FOREIGN KEY (`email_queue_id`) REFERENCES `email_queues`(`id`) ON DELETE SET NULL ON UPDATE SET NULL;",
+	"CREATE TABLE `dhcp_leases` (
+	`id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
+	`device_id` int(11) NOT NULL,
+	`ip_address` varchar(15) COLLATE utf8_czech_ci NOT NULL,
+	`mac` varchar(20) COLLATE utf8_czech_ci NOT NULL,
+	`hostname` varchar(255) COLLATE utf8_czech_ci NOT NULL DEFAULT '''''',
+	`start` datetime NOT NULL,
+	`end` datetime NOT NULL,
+	KEY `ip_address` (`ip_address`),
+	KEY `mac` (`mac`),
+	KEY `device_id` (`device_id`),
+	FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE CASCADE
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;",
+
+	"INSERT INTO axo
+	SELECT MAX(id) + 1, 'Dhcp_leases_Controller', 'dhcp_leases', 'DHCP leases' FROM axo",
+
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`)
+	VALUES ('38', 'Dhcp_leases_Controller', 'dhcp_leases');",
 );

@@ -50,6 +50,17 @@ class Work_Report_Api
     }
 
     /**
+     * Returns work report states
+     * 
+     * @GET
+     * @Path(/get_states)
+     */
+    public function get_states()
+    {
+        return array_map('__', Job_report_Model::get_all_states());
+    }
+
+    /**
 	 * Saves new material item
 	 * 
 	 * @POST

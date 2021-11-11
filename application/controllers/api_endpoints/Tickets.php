@@ -330,7 +330,6 @@ class Tickets_Api
         }
     }
 
-
     /**
      * Get report detail
      * 
@@ -360,14 +359,17 @@ class Tickets_Api
         $result = array
         (
             'id' => $report->id,
+            'state_id' => $report->state,
+            'state' => self::protect_comment_string($report->get_enum_state()),
+            'is_editable' => $report->state == Job_report_Model::STATE_NEW ? 1 : 0,
             "ticket_id" => $report->ticket_id,
             "ticket_state" => $report->ticket->get_ticket_state($report->ticket->state),
             "ticket_type" => $report->ticket->get_ticket_type($report->ticket->type),
             'member' => $report->ticket->name,
             'member_id' => $report->ticket->member_id,
             'address' => $report->ticket->address_point->to_str(),
-            'ticket_comment' => $report->ticket->comment,
-            'comment' => $report->description,
+            'ticket_comment' => self::protect_comment_string($report->ticket->comment),
+            'comment' => self::protect_comment_string($report->description),
             'author' => $report->added_by->name . ' ' . $report->added_by->surname,
             'material' => [],
             'jobs' => []
@@ -546,6 +548,7 @@ class Tickets_Api
     {
         $ticket_id = isset($data['id']) ? $data['id'] : null;
         $comment = isset($data['comment']) ? $data['comment'] : null;
+        $state = isset($data['state']) ? $data['state'] : null;
         $username = isset($data['username']) ? $data['username'] : null;
 
         $api_acc_model = new Api_account_Model();
@@ -568,11 +571,17 @@ class Tickets_Api
             return ResponseBuilder::bad_request(__('Ticket report not exists.'));
         }
 
+        if(!Job_report_Model::check_state($state))
+        {
+            return ResponseBuilder::bad_request(__("Invalid state value."));
+        }
+
         try
         {
             $job_report = $ticket->job_reports[0];
 
             $job_report->description = $comment;
+            $job_report->state = $state;
 
             $job_report->save_throwable();
         }
@@ -784,10 +793,6 @@ class Tickets_Api
                 }
             }
 
-            // Proccess comment spaces
-            $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
-            $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
-
             if($ticket->state === Ticket_Model::STATE_PLANNED)
             {
                 $result_null[$ticket->id] = array
@@ -796,7 +801,7 @@ class Tickets_Api
                     'member' => $ticket->member->name,
                     'address' => $ticket->address_point->to_str(),
                     'type' => $ticket->get_ticket_type($ticket->type),
-                    'comment' => $ticket->comment,
+                    'comment' => self::protect_comment_string($ticket->comment),
                     'phone' => $ticket->phone,
                     'from_to' => $from_to,
                     'from_to_planned' => $from_to_planned,
@@ -814,7 +819,7 @@ class Tickets_Api
                     'member' => $ticket->member->name,
                     'address' => $ticket->address_point->to_str(),
                     'type' => $ticket->get_ticket_type($ticket->type),
-                    'comment' => $ticket->comment,
+                    'comment' => self::protect_comment_string($ticket->comment),
                     'phone' => $ticket->phone,
                     'from_to' => $from_to,
                     'from_to_planned' => $from_to_planned,
@@ -1146,7 +1151,28 @@ class Tickets_Api
         return ResponseBuilder::ok();
     }
 
-    
+    private static function protect_comment_string($comment, $to_html = FALSE)
+    {
+        $comment = trim($comment);
+        if($to_html)
+        {
+            $comment = preg_replace('/\n+/', '<br>', $comment);
+        }
+        else
+        {
+            // Proccess comment spaces
+            $comment = str_replace('<br>', "\n", $comment);
+            $comment = preg_replace('/<\/p>/', "</p>\n", $comment);
+            $comment = preg_replace('/\n+\s+/', "\n", $comment);
+            $comment = str_replace('&nbsp;', " ", $comment);
+            $comment = preg_replace('/\s+$/', "", $comment);
+            $comment = strip_tags($comment);
+        }
+
+        return $comment;
+    }
+
+
     /**
      * Returns detail of ticket
      * 
@@ -1165,10 +1191,6 @@ class Tickets_Api
         $techs = $ticket->get_assigned_users();
         $techs_string = '';
 
-        // Proccess comment spaces
-        $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
-        $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
-
         foreach($techs as $t)
         {
             $techs_string .= $t->name . ', ';
@@ -1180,21 +1202,17 @@ class Tickets_Api
         $comment_arr = [array
             (
                 'user' => $ticket->user_id ? $ticket->user->name . " " . $ticket->user->surname : __("Automatic comment"),
-                'comment' => $ticket->comment,
+                'comment' => self::protect_comment_string($ticket->comment),
                 'date' => date('H:i d.m.Y', strtotime($ticket->create_date))    
             )
         ];
 
         foreach($comments as $c)
         {
-            // Proccess comment spaces
-            $c->comment = str_replace('<br/>', "\n", $c->comment);
-            $c->comment = preg_replace('/[\n]+/', "\n", $c->comment);
-
             $comment_arr[] = array
             (
                 'user' => $c->user_name,
-                'comment' => $c->comment,
+                'comment' => self::protect_comment_string($c->comment),
                 'date' => date('H:i d.m.Y', strtotime($c->create_date)) 
             );
         }
@@ -1314,7 +1332,7 @@ class Tickets_Api
             'done_date' => $ticket->done_date ? date('d.m.Y - H:i', strtotime($ticket->done_date)) : '',
             'agreed_date' => $ticket->agreed_date ? date('d.m.Y - H:i', strtotime($ticket->agreed_date)) : '',
             'created' => $ticket->create_date ? date('d.m.Y - H:i', strtotime($ticket->create_date)) : '',
-            "comment"   => $ticket->comment,
+            "comment"   => self::protect_comment_string($ticket->comment),
             "address_point_id" => $ticket->address_point_id,
             "address" => $ticket->address_point->to_str(),
             "added_by"   => $ticket->user->name . " " . $ticket->user->surname,
@@ -1378,7 +1396,7 @@ class Tickets_Api
             'done_date' => $ticket->done_date ? date('Y-m-d H:i', strtotime($ticket->done_date)) : '',
             'agreed_date' => $ticket->agreed_date ? date('Y-m-d H:i', strtotime($ticket->agreed_date)) : '',
             'duration' => $ticket->duration,
-            "comment"   => $ticket->comment,
+            "comment"   => self::protect_comment_string($ticket->comment),
             "address" => $ticket->address_point->to_str(),
             "added_by"   => $ticket->user->name . " " . $ticket->user->surname,
             "email"     => $ticket->email,
@@ -1415,7 +1433,7 @@ class Tickets_Api
         $technicians = isset($data['technicians']) ? $data['technicians'] : NULL;
         $type = isset($data['type']) ? $data['type'] : NULL;
         $username = isset($data['username']) ? $data['username'] : NULL;
-        $done_date = isset($data['done_date']) ? date('Y-m-d H:i', strtotime($data['done_date'])) : date('Y-m-d H:i');
+        $done_date = isset($data['done_date']) ? date('Y-m-d H:i:s', strtotime($data['done_date'])) : date('Y-m-d H:i:s');
 
         $api_acc_model = new Api_account_Model();
 
@@ -1505,7 +1523,7 @@ class Tickets_Api
                 }
 
                 $ticket->address_point_id = $address_point_id ? $address_point_id : $ticket->address_point_id;
-                $ticket->comment = $comment ? $comment : $ticket->comment;
+                $ticket->comment = $comment ? self::protect_comment_string($comment, TRUE) : $ticket->comment;
                 $ticket->type = $type && $ticket->is_valid_type($type) ? $type : $ticket->type;
                 $ticket->member_id = $member_id ? $member_id : $ticket->member_id;
                 $ticket->name = $member ? $member : $ticket->name;
@@ -1812,7 +1830,7 @@ class Tickets_Api
             $ticket->priority = $priority;
             $ticket->member_id = $member_id;
             $ticket->duration = $duration;
-            $ticket->comment = $comment;
+            $ticket->comment = self::protect_comment_string($comment, true);
             $ticket->email = $email;
             $ticket->phone = $phone_country_code . $phone;
             $ticket->user_id = $api_user->user->id;
@@ -1989,30 +2007,22 @@ class Tickets_Api
             return ResponseBuilder::not_found();
         }
 
-        // Proccess comment spaces
-        $ticket->comment = str_replace('<br/>', "\n", $ticket->comment);
-        $ticket->comment = preg_replace('/[\n]+/', "\n", $ticket->comment);
-
         $comments = $ticket->get_comments(NULL, 0, 'create_date', 'ASC');
         $comment_arr = [
             array
             (
                 'user' => $ticket->user_id ? ($ticket->user->name . " " . $ticket->user->surname) : __("Automatic comment"),
-                'comment' => $ticket->comment,
+                'comment' => self::protect_comment_string($ticket->comment),
                 'date' => date('H:i d.m.Y', strtotime($ticket->create_date))    
             )
         ];
 
         foreach($comments as $c)
         {
-            // Proccess comment spaces
-            $c->comment = str_replace('<br/>', "\n", $c->comment);
-            $c->comment = preg_replace('/[\n]+/', "\n", $c->comment);
-
             $comment_arr[] = array
             (
                 'user' => $c->user_name,
-                'comment' => $c->comment,
+                'comment' => self::protect_comment_string($c->comment),
                 'date' => date('H:i d.m.Y', strtotime($c->create_date)) 
             );
         }
@@ -2066,7 +2076,7 @@ class Tickets_Api
 
             $ticket_comment->ticket_id = $ticket->id;
             $ticket_comment->user_id = $api_account->user->id;
-            $ticket_comment->comment = $comment;
+            $ticket_comment->comment = self::protect_comment_string($comment, TRUE);
 
             $ticket_comment->save_throwable();
 

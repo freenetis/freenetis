@@ -513,6 +513,7 @@ class Tickets_Api
             $job_report = new Job_report_Model();
 
             $job_report->ticket_id = $ticket->id;
+            $job_report->state = Job_report_Model::STATE_NEW;
             $job_report->user_id = $api_user->user->id; 
             $job_report->added_by_id = $api_user->user->id; 
             $job_report->description = $comment;

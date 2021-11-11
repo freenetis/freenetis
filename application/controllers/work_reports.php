@@ -2083,6 +2083,7 @@ class Work_reports_Controller extends Controller
 				$report->ticket_id = $ticket->id;
 				$report->added_by_id = $this->session->get('user_id');
 				$report->description = $form_data['comment'];
+				$report->state = Job_report_Model::STATE_NEW;
 
 				$report->save_throwable();
 

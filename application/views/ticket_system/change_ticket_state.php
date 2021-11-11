@@ -107,9 +107,12 @@
         <tr>
             <th class="comment"><label><?= __("Add comment") ?>:</label></th>
             <td class="comment" style="display: table-cell;">
-                <textarea style="resize: none; overflow-y: hidden;" type="text" id="comment" name="comment" value="<?= $form_data ? $form_data['comment'] : $ticket->comment ?>" class="textarea"></textarea>
+                <textarea style="resize: none; overflow-y: hidden;" type="text" id="comment" name="comment" value="<?= $form_data ? $form_data['comment'] : NULL ?>" class="textarea"></textarea>
             </td>
         </tr>
+
+        <?php if(!count($ticket->job_reports) || $ticket->job_reports[0]->state === Job_report_Model::STATE_NEW) :?>
+
         <tr>
             <th colspan="3" class="group" style="text-align: left"><?php echo __('Add work record') ?></th>
         </tr>
@@ -196,7 +199,13 @@
                 </table>
             </td>
         </tr>
+        <?php else : ?>
+        <tr>
+            <td colspan="2"><h4 style="color: red"><?= __("Cannot add work to the closed work report.") ?></h4></td>
+        </tr>
+        <?php endif ?>
     </table>
+
 
     <button id="save_button" class="submit" style="width: auto;" type="submit"><?= __("Save") ?></button>
 

@@ -621,6 +621,7 @@ $lang = array
 	'cannot access ticket system data' => 'Nemůžete přistupovat k datům Tiket systému.',
 	'cannot close log queue' => 'Nelze uzavřít záznam činnosti.',
 	'cannot add connection request' => 'Nelze přidat požadavek o připojení.',
+	'cannot add work to the closed work report' => 'Nelze přidat práci k uzavřenému pracovnímu výkazu.',
 	'cannot change mode of the interface to client a virtual ap is derived from this interface' => 'Nemohu změnit mód rozhraní na klientský. Alespoň jedno virtuální AP je vytvořeno nad tímto rozhraním.',
 	'cannot connect to database' => 'Nelze se připojit k databázi',
 	'cannot connect to autobackup server' => 'Nelze se připojit k zálohovacímu serveru.',

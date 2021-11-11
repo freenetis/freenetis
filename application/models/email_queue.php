@@ -343,13 +343,13 @@ class Email_queue_Model	extends ORM
 		ORDER BY create_date DESC
 		", array
 		(
-			Settings::get('email_username'),
-			Settings::get('email_username'),
-			Settings::get('email_username'),
+			Settings::get('imap_email'),
+			Settings::get('imap_email'),
+			Settings::get('imap_email'),
 			$first, 
 			$first, 
-			Settings::get('email_username'),
-			Settings::get('email_username'),
+			Settings::get('imap_email'),
+			Settings::get('imap_email'),
 		));
 	}
 	

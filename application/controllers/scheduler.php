@@ -230,6 +230,7 @@ class Scheduler_Controller extends Controller
 		{
 			try
 			{
+				$this->check_incoming_emails();
 				$this->check_electricity_outages();
 			}
 			catch (Exception $e)
@@ -668,6 +669,17 @@ class Scheduler_Controller extends Controller
 					continue;
 				}
 
+				// Check if exists
+				$exists = ORM::factory('email_queue')->where(array
+					(
+						'message_id' => $t->message_id
+					))->find();
+
+				if($exists && $exists->id)
+				{
+					continue;
+				}
+
 				$key = $imap->get_msg_index_by_uid($t->uid);
 
 				$email = $imap->get_message($key);
@@ -683,7 +695,7 @@ class Scheduler_Controller extends Controller
 					//Get phone number from subject
 					preg_match('/[\s+\+]\d+\s+/', $email->subject, $matches);
 
-					$phone = NULL;
+					$phone = $msg_phone = NULL;
 
 					if(!count($matches))
 					{
@@ -691,7 +703,7 @@ class Scheduler_Controller extends Controller
 					}
 					else
 					{
-						$phone = trim($matches[0]);
+						$phone = $msg_phone = trim($matches[0]);
 					}
 
 					// try iterably find
@@ -795,7 +807,7 @@ class Scheduler_Controller extends Controller
 					$email_queue->save_throwable();
 
 					// save ticket
-					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br>';
+					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br><br>';
 					$comment .= strip_tags(preg_replace("/<([a-z][a-z0-9]*)[^>]*?(\/?)>/si",'<$1$2>', $email_text), '<p><br><br/>');
 
 					$ticket = new Ticket_Model();
@@ -815,7 +827,7 @@ class Scheduler_Controller extends Controller
 					$ticket->priority = Ticket_Model::PRIORITY_HIGH;
 					$ticket->duration = NULL;
 					$ticket->name = $member->name;
-					$ticket->phone = $phone;
+					$ticket->phone = $msg_phone;
 					$ticket->email = $email->sender_email;
 
 					$ticket->save_throwable();
@@ -835,22 +847,9 @@ class Scheduler_Controller extends Controller
 				}
 
 				// if not exists, check if exists with similar subject
-				if(!$exists_parent || $exists_parent->id)
+				if(!$exists_parent || !$exists_parent->id)
 				{
 					$exists_parent = ORM::factory('email_queue')->find_parent_email($email->sender_email, $email->subject, $email->date);
-				}
-
-				// Check, if already exists
-				$exists = ORM::factory('email_queue')->where(array
-				(
-					'message_id' => $email->message_id,
-					'from' => $email->sender_email,
-					'create_date' => date('Y-m-d H:i:s', strtotime($email->date))
-				))->find();
-
-				if($exists->id)
-				{
-					continue;
 				}
 
 				$from = $email->sender_email;
@@ -984,7 +983,7 @@ class Scheduler_Controller extends Controller
 					// Make new ticket
 					$ticket = new Ticket_Model();
 
-					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br>';
+					$comment = "<b>" . __("Subject") . "</b>:" . $email->subject . '<br><br>';
 					$comment .= strip_tags(preg_replace("/<([a-z][a-z0-9]*)[^>]*?(\/?)>/si",'<$1$2>', $email_text), '<p><br><br/>');
 
 					$ticket->state = Ticket_Model::STATE_NEW;

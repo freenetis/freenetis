@@ -236,8 +236,13 @@ class Work_reports_Controller extends Controller
 		$filter_form = new Filter_form('wr');
 		
 		$filter_form->add('state')
+				->label("Vote state")
 				->type('select')
 				->values(Vote_Model::get_states());
+		
+		$filter_form->add('report_state')
+				->type('select')
+				->values(Job_report_Model::get_all_states());
 		
 		$filter_form->add('description');
 		
@@ -1526,7 +1531,7 @@ class Work_reports_Controller extends Controller
 				$work_report->description = $form_data['description'];
 				$work_report->price_per_hour = $form_data['price_per_hour'];
 				$work_report->concept = TRUE;
-				$work_report->state = Job_report_Model::STATE_NEW;
+				$work_report->state = NULL;
 				$work_report->payment_type = intval($form_data['payment_type']);
 				
 				if (isset($form_data['type']) &&

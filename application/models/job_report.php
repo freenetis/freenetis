@@ -131,7 +131,7 @@ class Job_report_Model extends ORM
 	 */
 	public static function get_all_states()
 	{
-		return self::$enum_states;
+		return array_map('__', self::$enum_states);
 	}
 
 
@@ -693,7 +693,7 @@ class Job_report_Model extends ORM
 						MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 						SUM(j.hours) AS hours, SUM(j.km) AS km, r.payment_type,
 						IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
-						IF(r.ticket_id IS NULL, 0, 1) as is_ticket_type
+						IF(r.ticket_id IS NULL, 0, 1) as is_ticket_type, r.state as report_state
 					FROM job_reports r
 					LEFT JOIN users u ON u.id = r.user_id
 					LEFT JOIN transfers t ON t.id = r.transfer_id

@@ -3375,7 +3375,7 @@ class callback
 			echo __('for', '', 1);
 			echo ' <b>' . __(date::$months[intval($date[1])]) . ' ' . $date[0] . '</b>';
 		}
-		else if(!$type && $item->ticket_id)
+		else if(!$type && property_exists($item, 'ticket_id') && $item->ticket_id)
 		{
 			echo "<span>" . html::anchor("ticket_system/show/" . $item->ticket_id, __('Disposable ticket report') . " [$item->ticket_id]") . "</span>";
 		}

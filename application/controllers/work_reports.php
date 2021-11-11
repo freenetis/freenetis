@@ -1572,6 +1572,7 @@ class Work_reports_Controller extends Controller
 						$date = explode('-', $form_data['work_date'][$i]);
 
 						$work = new Job_Model();
+						$work->state = Vote_Model::STATE_NEW;
 						$work->job_report_id = $work_report->id;
 						$work->user_id = $form_data['user_id'];
 						$work->added_by_id = $this->user_id;

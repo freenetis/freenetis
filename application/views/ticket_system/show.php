@@ -26,7 +26,7 @@
 	</tr>
 		<th><?php echo __('Work report') ?></th>
 			<td><?php if(count($ticket->job_reports)) : ?>
-				<label style="color: green;"><?= html::anchor(url::base() . "work_reports/show/" . $ticket->job_reports[0]->id, __('Show')) ?></label></td>
+				<label style="color: green;"><?= html::anchor(url::base() . "work_reports/show/" . $ticket->job_reports[0]->id, __('Show')) ?></label></td> 
 				<?php else : ?>
 					<label style="color:red;"><?= __('Not exists')  ?></label>
 				<?php endif ?>

@@ -1659,6 +1659,7 @@ $lang = array
 	'if you want to run multiple freenetis installations in a single database, change this' => 'Jestliže chcete provozovat několik FreenetIS instalací v jedné databázi, změňte toto.',
 	'if your database is not prepared, on next page you will be asked to set some information about main user and organization' => 'Pokud není vaše databáze připravena, budete na následující straně vyzváni k zadání několika informací o hlavním uživateli a organizaci.',
 	'ignore' => 'Ignorovat',
+	'ignore address' => 'Ignorovat adresy',
 	'ignore whitelist' => 'Ignorovat bílou listinu',
 	'im' => 'PČ',
 	'imap settings' => 'Nastavení IMAP',

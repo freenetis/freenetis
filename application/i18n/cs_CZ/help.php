@@ -108,6 +108,7 @@ $lang = array
 	'gps_coordinates' => 'GPS souřadnice může být ve tvaru desetinného čísla, nebo: hodiny°minuty\'sekundy&quot.',
 	'ignore_whitelist' => 'Umožňuje této zprávě, je-li aktivována, ignorovat bílou listinu. Určeno pro velmi speciální případy, například pokud je připojen městský úřad, který je na trvalé bílé listině, aby nebyl obtěžován a i přesto chceme jeho počítače přesměrovat nebo upozornit kvůli informaci o výpadku.',
 	'imap_autocreate_ticket' => 'Umožňuje automaticky vytvářet tikety z příchozích emailů, pokud je odesílatel přiřazen uživateli aplikace Freenetis.',
+	'imap_ticket_blacklist' => 'E-maily od uvedených odesílatelů nebudou ukládány jako tikety. Pro zadání více emailů použijte znak ; jako oddělovač.',
 	'imap_last_download' => 'Určuje od kterého data budou stahovány nové výpisy. Tato hodnota se s každým stažením výpisu automaticky zvyšuje aby se předešlo duplicitním výpisům.<br/>POZOR! Hodnota se může během editace nastavení účtu změnit kvůli možnému stažené výpisu plánovačem.',
 	'imap_mailbox' => 'Složka na IMAP serveru, ze které se budou stahovat e-maily. Výchozí je INBOX.',
 	'imap_port' => 'Výchozí port pro Žádné a STARTTLS zabezpečení je 143. Pro SSL/TLS je 993.',

@@ -659,6 +659,10 @@ class Scheduler_Controller extends Controller
 
 			$overview = $imap->fetch_overview();
 
+			$bl = Settings::get('imap_ticket_blacklist');
+
+			$blacklist = $bl ? explode(';', $bl) : [];
+
 			foreach($overview as $t)
 			{
 				$date = $t->udate;
@@ -683,6 +687,11 @@ class Scheduler_Controller extends Controller
 				$key = $imap->get_msg_index_by_uid($t->uid);
 
 				$email = $imap->get_message($key);
+
+				if(in_array($email->sender_email, $blacklist))
+				{
+					continue;
+				}
 
 				$email_text = $email->get_email_content();
 

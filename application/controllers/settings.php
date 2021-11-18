@@ -2274,6 +2274,11 @@ class Settings_Controller extends Controller
 					->help('imap_autocreate_ticket')
 					->checked(Settings::get('imap_autocreate_ticket'));
 
+			$this->form->input('imap_ticket_blacklist')
+					->label("Ignore address")
+					->help('imap_ticket_blacklist')
+					->value(Settings::get('imap_ticket_blacklist'));
+
 			$this->form->dropdown('imap_ticket_default_type')
 					->label(__('Default ticket type'))
 					->options($types)
@@ -2342,6 +2347,8 @@ class Settings_Controller extends Controller
 				Settings::set('imap_autocreate_ticket', $form_data['imap_autocreate_ticket']);
 				Settings::set('imap_ticket_default_type', $form_data['imap_ticket_default_type']);
 				Settings::set('imap_ticket_from_time', $form_data['imap_ticket_from_time']);
+
+				Settings::set('imap_ticket_blacklist', $form_data['imap_ticket_blacklist']);
 
 				// Default techs for fast add
 				$fast_add_default_techs = is_array($form_data['default_techs_fast_add']) ? implode(',', $form_data['default_techs_fast_add']) : '';

@@ -665,6 +665,7 @@ class Scheduler_Controller extends Controller
 
 			foreach($overview as $t)
 			{
+				$eq_id = NULL;
 				$date = $t->udate;
 
 				if((Settings::get('imap_ticket_from_time') && $date < Settings::get('imap_ticket_from_time')) ||  
@@ -771,6 +772,8 @@ class Scheduler_Controller extends Controller
 
 					$email_queue->save_throwable();
 
+					$eq_id = $email_queue->id;
+
 					// Save attachments
 					$attach = $email->get_attachments();
 
@@ -791,6 +794,12 @@ class Scheduler_Controller extends Controller
 							}
 
 							$filepath = $path . $p->filename;
+
+							// If exists, create new random name
+							if(file_exists($filepath))
+							{
+								$filepath = $path . uniqid("attach_") . "." . pathinfo($p->filename, PATHINFO_EXTENSION);
+							}
 
 							$file = fopen($filepath, 'w');
 							fwrite($file, $p->content);
@@ -913,6 +922,12 @@ class Scheduler_Controller extends Controller
 					{
 						$filepath = $path . $p->filename;
 
+						// If exists, create new random name
+						if(file_exists($filepath))
+						{
+							$filepath = $path . uniqid("attach_") . "." . pathinfo($p->filename, PATHINFO_EXTENSION);
+						}
+
 						$file = fopen($filepath, 'w');
 						fwrite($file, $p->content);
 						fclose($file);
@@ -959,6 +974,12 @@ class Scheduler_Controller extends Controller
 						}
 
 						$filepath = $path . $p->filename;
+
+						// If exists, create new random name
+						if(file_exists($filepath))
+						{
+							$filepath = $path . uniqid("attach_") . "." . pathinfo($p->filename, PATHINFO_EXTENSION);
+						}
 
 						$file = fopen($filepath, 'w');
 						fwrite($file, $p->content);

@@ -604,8 +604,17 @@ ul.tabs li.current, ul.tabs li.ui-tabs-selected {
 	color: white;
 }
 
+.search_input{
+	width: 189px;
+}
+
 .search_result  {
 	margin: 15px;
+}
+
+.search_help{
+	margin-left: 1px;
+	vertical-align: middle;
 }
 
 .search_result_title  {

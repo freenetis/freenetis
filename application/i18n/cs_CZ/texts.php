@@ -2664,6 +2664,14 @@ $lang = array
 	'sc' => 'SZ',
 	'schedule' => 'Plán',
 	'search' => 'Hledat',
+	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů: 
+	 @m - Členové,
+	 @d - Zařízení, 
+	 @u - Uživatelé, 
+	 @t - Města, 
+	 @s - Podsítě, 
+	 @l - Linky zařízení.
+Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a členy, kteří mají v názvu nebo součástí adresy klíč Slavičín.',
 	'searching' => 'Vyhledávání',
 	'searching of term' => 'Vyhledávání výrazu',
 	'second' => 'sekunda',

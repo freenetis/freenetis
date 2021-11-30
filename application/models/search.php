@@ -20,6 +20,16 @@
 class Search_Model extends Model
 {
 	/**
+	 * Model constants
+	 */
+	const MODEL_MEMBER 	= 1;
+	const MODEL_DEVICE 	= 2;
+	const MODEL_USER 	= 3;
+	const MODEL_TOWN 	= 4;
+	const MODEL_SUBNET 	= 5;
+	const MODEL_LINK 	= 6;
+
+	/**
 	 * Definitions of search rules, each item contains:
 	 * 
 	 * - method: that defines which method of search model should be use for searching
@@ -43,8 +53,8 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_name',
-			'model' => 'member',
-			'weight' => 5,
+			'model' => self::MODEL_MEMBER,
+			'weight' => 1.5,
 			'limit_weight' => 2.5,
 			'variation_enabled' => TRUE,
 			'access' => array('Members_Controller', 'members')
@@ -52,15 +62,15 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_id',
-			'model' => 'member',
-			'weight' => 0.1,
-			'limit_weight' => 0.5,
+			'model' => self::MODEL_MEMBER,
+			'weight' => 1,
+			'limit_weight' => 1,
 			'access' => array('Members_Controller', 'members')
 		),
 		array
 		(
 			'method' => 'member_variable_symbol',
-			'model' => 'member',
+			'model' => self::MODEL_MEMBER,
 			'weight' => 0.1,
 			'limit_weight' => 0.5,
 			'access' => array('Members_Controller', 'members')
@@ -68,7 +78,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_comment',
-			'model' => 'member',
+			'model' => self::MODEL_MEMBER,
 			'weight' => 0.5,
 			'limit_weight' => 0.5,
 			'variation_enabled' => TRUE,
@@ -77,7 +87,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_town',
-			'model' => 'member',
+			'model' => self::MODEL_MEMBER,
 			'weight' => 0.4,
 			'limit_weight' => 1,
 			'ignore_special_threatment' => TRUE,
@@ -87,8 +97,17 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_street',
-			'model' => 'member',
-			'weight' => 0.6,
+			'model' => self::MODEL_MEMBER,
+			'weight' => 0.4,
+			'limit_weight' => 1,
+			'variation_enabled' => TRUE,
+			'access' => array('Members_Controller', 'members')
+		),
+		array
+		(
+			'method' => 'member_quarter',
+			'model' => self::MODEL_MEMBER,
+			'weight' => 0.4,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
 			'access' => array('Members_Controller', 'members')
@@ -96,15 +115,15 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_street_number',
-			'model' => 'member',
-			'weight' => 0.1,
+			'model' => self::MODEL_MEMBER,
+			'weight' => 0.5,
 			'limit_weight' => 1,
 			'access' => array('Members_Controller', 'members')
 		),
 		array
 		(
 			'method' => 'member_organization_identifier',
-			'model' => 'member',
+			'model' => self::MODEL_MEMBER,
 			'weight' => 0.1,
 			'limit_weight' => 1,
 			'access' => array('Members_Controller', 'members')
@@ -112,7 +131,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'member_vat_organization_identifier',
-			'model' => 'member',
+			'model' => self::MODEL_MEMBER,
 			'weight' => 0.1,
 			'limit_weight' => 1,
 			'access' => array('Members_Controller', 'members')
@@ -120,7 +139,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'user_name',
-			'model' => 'user',
+			'model' => self::MODEL_USER,
 			'weight' => 1,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
@@ -129,7 +148,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'user_login',
-			'model' => 'user',
+			'model' => self::MODEL_USER,
 			'weight' => 0.5,
 			'limit_weight' => 1,
 			'access' => array('Members_Controller', 'members')
@@ -137,7 +156,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'user_contact',
-			'model' => 'user',
+			'model' => self::MODEL_USER,
 			'weight' => 0.1,
 			'limit_weight' => 1,
 			'access' => array('Members_Controller', 'members')
@@ -145,7 +164,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'town_name',
-			'model' => 'town',
+			'model' => self::MODEL_TOWN,
 			'weight' => 1,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
@@ -154,7 +173,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'device_name',
-			'model' => 'device',
+			'model' => self::MODEL_DEVICE,
 			'weight' => 1,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
@@ -163,7 +182,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'device_mac',
-			'model' => 'device',
+			'model' => self::MODEL_DEVICE,
 			'weight' => 0.5,
 			'limit_weight' => 1,
 			'access' => array('Devices_Controller', 'devices')
@@ -171,14 +190,14 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'device_ip_address',
-			'model' => 'device',
+			'model' => self::MODEL_DEVICE,
 			'weight' => 0.5,
 			'limit_weight' => 1,
 			'access' => array('Devices_Controller', 'devices')
 		),
 		array(
 			'method' => 'device_ssid',
-			'model' => 'device',
+			'model' => self::MODEL_DEVICE,
 			'weight' => 0.5,
 			'limit_weight' => 1,
 			'access' => array('Devices_Controller', 'devices')
@@ -186,7 +205,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'subnet_name',
-			'model' => 'subnet',
+			'model' => self::MODEL_SUBNET,
 			'weight' => 1,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
@@ -195,7 +214,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'subnet_address',
-			'model' => 'subnet',
+			'model' => self::MODEL_SUBNET,
 			'weight' => 1,
 			'limit_weight' => 1,
 			'access' => array('Subnets_Controller', 'subnet')
@@ -203,7 +222,7 @@ class Search_Model extends Model
 		array
 		(
 			'method' => 'link_name',
-			'model' => 'link',
+			'model' => self::MODEL_LINK,
 			'weight' => 1,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
@@ -479,6 +498,44 @@ class Search_Model extends Model
 				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
 				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
 				WHERE CONCAT(s.street, ' ',ap.street_number) LIKE ? COLLATE utf8_general_ci
+				GROUP BY m.id
+				ORDER BY ABS(LENGTH(value) - " . mb_strlen($keyword) . ")
+		".$sql_limit, " (" . __('I') . ")", Config::get('lang'), "%$keyword%");
+	}
+
+	/**
+	 * Searchs in members by quarter and street number
+	 *
+	 * @author Jakub Juracka
+	 * @param string $keyword
+	 * @return MySQL_Result object
+	 */
+	public function member_quarter($keyword, $limit = null)
+	{
+		$sql_limit = '';
+		if ($limit)
+		{
+			$sql_limit = ' LIMIT '.$limit;
+		}
+		
+		return $this->db->query("
+				SELECT m.id,
+					CONCAT(tw.quarter, ' ',ap.street_number) AS value,
+					IF(s.street IS NOT NULL, 
+						CONCAT('ID ',m.id,', ',s.street, ' ',ap.street_number,', ',tw.town,'-',tw.quarter),
+						CONCAT('ID ', m.id, ', ', tw.quarter, ' ', ap.street_number, ', ', tw.town)
+					) AS `desc`,
+					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
+					'members/show/' AS link 
+				FROM members m
+				JOIN enum_types e ON m.type = e.id
+				LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
+				JOIN address_points ap ON m.address_point_id = ap.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				JOIN towns tw ON ap.town_id = tw.id
+				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
+				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
+				WHERE CONCAT(tw.quarter, ' ',ap.street_number) LIKE ? COLLATE utf8_general_ci
 				GROUP BY m.id
 				ORDER BY ABS(LENGTH(value) - " . mb_strlen($keyword) . ")
 		".$sql_limit, " (" . __('I') . ")", Config::get('lang'), "%$keyword%");

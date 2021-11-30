@@ -221,8 +221,9 @@
 				<?php
 				if ($this->user_id):
 					echo form::open(url_lang::base().'search', array('method' => 'get', 'autocomplete' => 'off', 'class' => 'search'));
-					echo form::input('keyword',(isset($keyword) ? $keyword : ''));
+					echo form::input('keyword',(isset($keyword) ? $keyword : ''), "class='search_input'");
 					echo form::imagebutton('search_submit', url::base().'media/images/layout/search.gif');
+					echo '<img src="' . url::base() . 'media/images/icons/help_small.png' . '" alt="' . __("search_help") . '" title="' . __("search_help") . '" class="help_hint search_help">';
 					echo form::close();
 				?>
 				<div id="whisper"></div>

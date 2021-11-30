@@ -535,27 +535,40 @@ class text {
 	 */
 	public static function highligth($what, $where)
 	{
-		// make every letter valid in regex
-		$what_letters = str_split($what);
-		
-		foreach ($what_letters as $i => $valid_what_letter)
+		// Each word separately
+		$what = trim($what);
+		$what = preg_replace('/\s+/', ' ', $what);
+		$e_what = explode(' ', $what);
+
+		$r = $where;
+		$regexp = '';
+
+		foreach($e_what as $e_word)
 		{
-			// delimiter of regex
-			if ($valid_what_letter == '/')
+			// make every letter valid in regex
+			$what_letters = str_split($e_word);
+			
+			foreach ($what_letters as $i => $valid_what_letter)
 			{
-				$valid_what_letter = '\/';
+				// delimiter of regex
+				if ($valid_what_letter == '/')
+				{
+					$valid_what_letter = '\/';
+				}
+				// change
+				$what_letters[$i] = $valid_what_letter;
 			}
-			// change
-			$what_letters[$i] = '[' . $valid_what_letter . ']';
+			
+			$regexp .= $regexp ? '|' . implode('', $what_letters) : implode('', $what_letters);
 		}
-		
+
 		// highlingth occurrences with ignore case
 		$r = preg_replace(
-				'/(' . implode('', $what_letters) . ')/i', 
+				'/(' . $regexp . ')/i', 
 				'<span class="highlighted">$1</span>',
-				$where
+				$r
 		);
-		
+
 		// an error occured, we will rather return old string
 		if (!$r)
 		{

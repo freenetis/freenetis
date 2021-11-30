@@ -20,6 +20,7 @@
 		</div>
 	</div>
 </div>
+<div class="ext-update-info"><?= __("Auto update for") ?>: <b><span style="color: red;" id="reload_remaining_time">?</span></b></div>
 
 
 
@@ -497,4 +498,43 @@
 		$('div[class*="fc-row"]').css('z-index', '1');
 		$('.cal-popout').remove()
 	})
+
+	// Reload page, if inactive for given time
+	var limit_time = parseInt('<?= Settings::get("ticket_system_calendar_refresh_timeout") ?>');
+	limit_time = limit_time ? limit_time : 20; // If not set, default value for 2 minutes
+	var activityTimeout = setTimeout(inactive_callback, limit_time*1000);
+	var start = new Date();
+
+	// Update reload info each second
+	setInterval(() => {
+		$('#reload_remaining_time').html(getTimeLeft() + "s");
+	}, 1000);
+
+	function reset_timeout(){
+		clearTimeout(activityTimeout);
+		activityTimeout = setTimeout(inactive_callback, limit_time*1000);
+		start = new Date();
+	}
+
+	function inactive_callback()
+	{
+		location.reload();
+	}
+
+	function getTimeLeft() {
+		var t = parseInt(limit_time - ((new Date() - start)/1000))+1;
+
+		if(t < 0)
+		{
+			t = 0;
+		}
+		else if(t > limit_time)
+		{
+			t = limit_time;
+		}
+
+		return t;
+	}
+
+	$(document).bind('mousemove', function(){reset_timeout()});
 </script>

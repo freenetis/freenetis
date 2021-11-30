@@ -1129,7 +1129,7 @@ class Ticket_system_Controller extends Controller
 
 		$view = new View('main');
 		$view->calendar_enabled = TRUE;
-		$view->title = __('Ticket system ') . __('calendar');
+		$view->title = __('Ticket system') . ": " . __('calendar');
 		$view->breadcrumbs = __('Calendar');
 		$view->content = new View('ticket_system/show_calendar');
 		$view->content->table = NULL;

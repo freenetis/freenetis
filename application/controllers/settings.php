@@ -2249,6 +2249,13 @@ class Settings_Controller extends Controller
 				->value('1')
 				->checked(Settings::get('ticket_technicians_autowatch'));
 
+		$this->form->group('Calendar');
+
+		$this->form->input('ticket_system_calendar_refresh_timeout')
+				->rules('valid_numeric|length[2,4]')
+				->label('Automatically update when idle [s]')
+				->value(Settings::get("ticket_system_calendar_refresh_timeout"));
+
 		if(Settings::get('networks_enabled'))
 		{
 			$this->form->group('EON');
@@ -2349,6 +2356,8 @@ class Settings_Controller extends Controller
 				Settings::set('imap_ticket_from_time', $form_data['imap_ticket_from_time']);
 
 				Settings::set('imap_ticket_blacklist', $form_data['imap_ticket_blacklist']);
+
+				Settings::set('ticket_system_calendar_refresh_timeout', intval($form_data['ticket_system_calendar_refresh_timeout']));
 
 				// Default techs for fast add
 				$fast_add_default_techs = is_array($form_data['default_techs_fast_add']) ? implode(',', $form_data['default_techs_fast_add']) : '';

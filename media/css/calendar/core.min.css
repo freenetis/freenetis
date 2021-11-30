@@ -73,6 +73,11 @@
     position: relative;
 }
 
+.ext-update-info{
+    text-align: right;
+    padding-right: 5px; 
+}
+
 .ext-events-title{
     background-color: #fe6005; 
     color: #fff;

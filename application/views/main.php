@@ -20,7 +20,7 @@
 <?php echo html::script('media/js/jquery.ui.datepicker-cs', FALSE) ?>
 <?php echo html::script('media/js/jquery.validate.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.cookie.min', FALSE) ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// settings for jquery.validate.password
 	var security_password_level = <?php echo Settings::get('security_password_level') ?>;
 	var security_password_length = <?php echo Settings::get('security_password_length') ?>;
@@ -37,7 +37,7 @@
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
 <?php if (TextEditor::$instance_counter): ?>
 <?php echo html::script('media/js/tinymce/tiny_mce', FALSE) ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// set up of tinyMCE only if pop up is not on
 	/* advanced editor */
 	var advancedTinyMCE = {
@@ -205,8 +205,9 @@
 				<?php
 				if ($this->user_id):
 					echo form::open(url_lang::base().'search', array('method' => 'get', 'autocomplete' => 'off', 'class' => 'search'));
-					echo form::input('keyword',(isset($keyword) ? $keyword : ''));
+					echo form::input('keyword',(isset($keyword) ? $keyword : ''), "class='search_input'");
 					echo form::imagebutton('search_submit', url::base().'media/images/layout/' . Settings::get('theme_color') . '/search.gif');
+					echo '<img src="' . url::base() . 'media/images/icons/help_small.png' . '" alt="' . __("search_help") . '" title="' . __("search_help") . '" class="help_hint search_help">';
 					echo form::close();
 				?>
 				<div id="whisper"></div>

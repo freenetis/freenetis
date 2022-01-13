@@ -268,7 +268,7 @@ class Members_fee_Model extends ORM
 					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
 					IFNULL(mf.order_id, '') AS order_id,
 					m.sequence_id,
-					m.organization_identifier,
+					IFNULL(m.organization_identifier, '') AS organization_identifier,
 					ap.town_id,
 					f.cto_connection_type,
 					max_speed,

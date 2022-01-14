@@ -724,7 +724,7 @@ class Messages_Controller extends Controller
 		$this->message_id = $message->id;
 		
 		$member_model = new Member_Model();
-		
+
 		// shows beetween page only for interrupt payment notice and debtor
 		if ($message->type == Message_Model::PAYMENT_NOTICE_MESSAGE ||
 			$message->type == Message_Model::DEBTOR_MESSAGE ||

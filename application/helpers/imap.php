@@ -314,9 +314,11 @@ class imap_message
 
 			$this->$name = $d = $value;
 
+			$subject = self::get_val($d, 'subject');
+
 			// Parse header info
 			$this->date = date("Y-m-d H:i:s", $d->udate);
-			$this->subject = iconv_mime_decode($d->subject);
+			$this->subject = $subject !== null ? iconv_mime_decode($subject) : "";
 			$this->in_reply_to = self::get_val($d, 'in_reply_to');
 			$this->message_id = $d->message_id;
 			$this->references = self::get_val($d, 'references');

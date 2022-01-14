@@ -225,8 +225,8 @@ class Scheduler_Controller extends Controller
 			}
 		}
 
-		// // Update electricity outages - Each hour at xx:10
-		if (date('i', $this->t) == '10')
+		// // Update electricity outages - Each hour at xx:20
+		if (date('i', $this->t) == '20')
 		{
 			try
 			{
@@ -252,7 +252,6 @@ class Scheduler_Controller extends Controller
 		}
 
 		// SMS should be down there because they can take a while
-		
 		try
 		{
 			if (Settings::get('sms_enabled') && Sms::enabled())

@@ -162,8 +162,8 @@ echo implode(' | ', $links)
 			<?= __('Config backup') ?>
 		</th>
 		<td>
-			<?= !$enabled_autobackup ? Callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/get_config_backup/' . $device->id, __('Get current config'), array()) 
-			: Callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/show_config_backup/' . $device->id, __('Show'), array('class' => 'popup_link')) . '</label>' ?>
+			<?= !$enabled_autobackup ? callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/get_config_backup/' . $device->id, __('Get current config'), array()) 
+			: callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/show_config_backup/' . $device->id, __('Show'), array('class' => 'popup_link')) . '</label>' ?>
 		</td>
 	</tr>
 	<?php endif ?>

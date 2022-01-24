@@ -9,7 +9,7 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class text {
+class text extends KO7_Text{
 	
 	const TAB							=	"\t";
 	const EOL							=	"\n";
@@ -230,7 +230,7 @@ class text {
 	 * @param   string  string to remove widows from
 	 * @return  string
 	 */
-	public function widont($str)
+	public static function widont($str)
 	{
 		$str = rtrim($str);
 		$space = strrpos($str, ' ');

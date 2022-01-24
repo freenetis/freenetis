@@ -66,7 +66,7 @@ class Encrypt {
 		// Cache the config in the object
 		$this->config = $config;
 
-		Log::add('debug', 'Encrypt Library initialized');
+		Log::add(LOG_DEBUG, 'Encrypt Library initialized');
 	}
 
 	/**

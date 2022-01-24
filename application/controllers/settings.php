@@ -444,6 +444,7 @@ class Settings_Controller extends Controller
 		$view->content->current = 'info';
 		$view->content->headline = __('Info');
 		$view->content->content = $table . $html;
+
 		$view->render(TRUE);
 	}
 

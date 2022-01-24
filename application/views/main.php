@@ -248,7 +248,7 @@
 	<div id="footer" class="noprint">
 		<div id="footer-padd">
 			<p style="float:left; margin-left:10px;">Powered by <?php echo html::anchor('http://www.freenetis.org/', 'FreenetIS') ?></p>
-			<p style="float:right; margin-right:10px;"><?php echo Kohana::lang('core.stats_footer').' '.__('Version').': '.Version::get_version() ?></p>
+			<p style="float:right; margin-right:10px;"><?php echo KO7::lang('core.stats_footer').' '.__('Version').': '.Version::get_version() ?></p>
 			<div class="clear"></div>
 		</div>
 	</div>

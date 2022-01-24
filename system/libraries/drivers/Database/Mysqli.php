@@ -132,14 +132,14 @@ class Kohana_Mysqli_Result extends Database_Result {
 	 * @param  boolean   return objects or arrays
 	 * @param  string    SQL query that was run
 	 */
-	public function __construct($link, $object = TRUE, $sql)
+	public function __construct($link, $object = TRUE, $sql= '')
 	{
 		$this->link = $link;
 
 		if ( ! $this->link->multi_query($sql))
 		{
 			// SQL error
-			throw new Kohana_Database_Exception('database.error', $this->link->error.' - '.$sql);
+			throw new KO7_Database_Exception('database.error', $this->link->error.' - '.$sql);
 		}
 		else
 		{
@@ -155,7 +155,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 			elseif ($this->link->error)
 			{
 				// SQL error
-				throw new Kohana_Database_Exception('database.error', $this->link->error.' - '.$sql);
+				throw new KO7_Database_Exception('database.error', $this->link->error.' - '.$sql);
 			}
 			else
 			{

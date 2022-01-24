@@ -11,7 +11,6 @@
  */
 class Session_Cookie_Driver implements Session_Driver
 {
-
 	protected $cookie_name;
 	protected $encrypt; // Library
 
@@ -64,7 +63,7 @@ class Session_Cookie_Driver implements Session_Driver
 			return FALSE;
 		}
 
-		return cookie::set($this->cookie_name, $data, Config::get('session_expiration'), '/');
+		return cookie::set($this->cookie_name, $data, (int)Config::get('session_expiration'), '/');
 	}
 
 	public function destroy($id)

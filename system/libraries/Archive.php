@@ -42,7 +42,7 @@ class Archive {
 		if ( ! ($this->driver instanceof Archive_Driver))
 			throw new Kohana_Exception('archive.driver_implements', $type);
 
-		Log::add('debug', 'Archive Library initialized');
+		Log::add(LOG_DEBUG, 'Archive Library initialized');
 	}
 
 	/**

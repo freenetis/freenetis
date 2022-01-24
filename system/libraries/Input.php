@@ -1,4 +1,7 @@
 <?php defined('SYSPATH') or die('No direct script access.');
+
+require_once(SYSPATH . '/classes/UTF8.php');
+
 /**
  * Input library.
  *
@@ -35,15 +38,17 @@ class Input {
 
 	/**
 	 * Sets whether to globally enable the XSS processing.
+	 * 
+	 * @param Request $request
 	 */
-	public function __construct()
+	public function __construct($request = NULL)
 	{
 		// Use XSS clean?
 		$this->use_xss_clean = (bool) Config::get('core.global_xss_filtering');
 
-		if (self::$instance === NULL)
+		if (self::$instance === NULL && !$request)
 		{
-			$this->user_agent = Kohana::$user_agent;
+			$this->user_agent = KO7::$user_agent;
 
 			if (ini_get('register_globals'))
 			{
@@ -71,7 +76,7 @@ class Input {
 				}
 
 				// Warn the developer about register globals
-				Log::add('debug', 'Register globals is enabled. To save resources, disable register_globals in php.ini');
+				Log::add(LOG_DEBUG, 'Register globals is enabled. To save resources, disable register_globals in php.ini');
 			}
 
 			if (is_array($_GET) AND count($_GET) > 0)
@@ -116,10 +121,16 @@ class Input {
 			// Create a singleton
 			self::$instance = $this;
 
-			Log::add('debug', 'Global GET, POST and COOKIE data sanitized');
+			Log::add(LOG_DEBUG, 'Global GET, POST and COOKIE data sanitized');
+		}
+		else if($request)
+		{
+			$_GET = $request->query();
+			$_POST = $request->post();
+			$_COOKIE = $request->cookie();
 		}
 
-		Log::add('debug', 'Input Library initialized');
+		Log::add(LOG_DEBUG, 'Input Library initialized');
 	}
 
 	/**
@@ -140,7 +151,7 @@ class Input {
 			case 'cookie': $array =& $_COOKIE; break;
 			case 'server': $array =& $_SERVER; break;
 			default:
-				throw new Kohana_Exception('core.invalid_method', $global, get_class($this));
+				throw new KO7_Exception('core.invalid_method', $global, get_class($this));
 		}
 
 		if (count($args) === 0)
@@ -190,11 +201,6 @@ class Input {
 				$new_array[$this->clean_input_keys($key)] = $this->clean_input_data($val);
 			}
 			return $new_array;
-		}
-
-		if (get_magic_quotes_gpc())
-		{
-			$str = stripslashes($str);
 		}
 
 		if ($this->use_xss_clean === TRUE)
@@ -339,7 +345,7 @@ class Input {
 				/**
 				 * @todo License should go here, http://htmlpurifier.org/
 				 */
-				require_once Kohana::find_file('vendor', 'htmlpurifier/HTMLPurifier.auto');
+				require_once KO7::find_file('vendor', 'htmlpurifier/HTMLPurifier.auto');
 				require_once 'HTMLPurifier.func.php';
 
 				// Set configuration

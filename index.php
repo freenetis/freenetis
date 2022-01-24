@@ -1,88 +1,111 @@
 <?php
+
 /**
- * This file acts as the "front controller" to your application. You can
- * configure your application and system directories here, as well as error
- * reporting and error display.
+ * The directory in which your application specific resources are located.
+ * The application directory must contain the bootstrap.php file.
  *
- * @package    Core
- * @author     Kohana Team
- * @copyright  (c) 2007 Kohana Team
- * @license    http://kohanaphp.com/license.html
+ * @link http://kohanaframework.org/guide/about.install#application
  */
+$application = 'application';
 
 /**
- * Kohana website application directory. This directory should contain your
- * application configuration, controllers, models, views, and other resources.
+ * The directory in which your modules are located.
  *
- * This path can be absolute or relative to this file.
+ * @link http://kohanaframework.org/guide/about.install#modules
  */
-$kohana_application = 'application';
+$modules = 'modules';
 
 /**
- * Kohana package files. This directory should contain the core/ directory, and
- * the resources you included in your download of Kohana.
+ * The directory in which the Kohana resources are located. The system
+ * directory must contain the classes/kohana.php file.
  *
- * This path can be absolute or relative to this file.
+ * @link http://kohanaframework.org/guide/about.install#system
  */
-$kohana_system = 'system';
+$system = 'system';
 
 /**
- * Set the error reporting level. Unless you have a special need, E_ALL is a
- * good level for error reporting.
- */
-error_reporting(E_ALL & ~E_STRICT);
-
-/**
- * Turning off display_errors will effectively disable Kohana error display
- * and logging. You can turn off Kohana errors in application/config/config.php
- */
-ini_set('display_errors', TRUE);
-
-/**
- * If you rename all of your .php files to a different extension, set the new
- * extension here. This option can left to .php, even if this file is has a
- * different extension.
+ * The default extension of resource files. If you change this, all resources
+ * must be renamed to use the new extension.
+ *
+ * @link http://kohanaframework.org/guide/about.install#ext
  */
 define('EXT', '.php');
+
+/**
+ * Set the PHP error reporting level. If you set this in php.ini, you remove this.
+ * @link http://www.php.net/manual/errorfunc.configuration#ini.error-reporting
+ *
+ * When developing your application, it is highly recommended to enable notices
+ * and strict warnings. Enable them by using: E_ALL | E_STRICT
+ *
+ * In a production environment, it is safe to ignore notices and strict warnings.
+ * Disable them by using: E_ALL ^ E_NOTICE
+ *
+ * When using a legacy application with PHP >= 5.3, it is recommended to disable
+ * deprecated notices. Disable with: E_ALL & ~E_DEPRECATED
+ */
+error_reporting(E_ALL | E_STRICT);
+
+/**
+ * End of standard configuration! Changing any of the code below should only be
+ * attempted by those with a working knowledge of Kohana internals.
+ *
+ * @link http://kohanaframework.org/guide/using.configuration
+ */
 
 /**
  * Test to make sure that Kohana is running on PHP 5.1.3 or newer. Once you are
  * sure that your environment is compatible with Kohana, you can disable this.
  */
 version_compare(PHP_VERSION, '5.1.3', '<') and exit('Kohana requires PHP 5.1.3 or newer.');
+// Set the full path to the docroot
+define('DOCROOT', realpath(dirname(__FILE__)).DIRECTORY_SEPARATOR);
 
-//
-// DO NOT EDIT BELOW THIS LINE, UNLESS YOU FULLY UNDERSTAND THE IMPLICATIONS.
-// ----------------------------------------------------------------------------
-// $Id: index.php 1631 2007-12-28 00:11:38Z Shadowhand $
-//
+// Make the application relative to the docroot, for symlink'd index.php
+if ( ! is_dir($application) AND is_dir(DOCROOT.$application))
+	$application = DOCROOT.$application;
+
+// Make the modules relative to the docroot, for symlink'd index.php
+if ( ! is_dir($modules) AND is_dir(DOCROOT.$modules))
+	$modules = DOCROOT.$modules;
+
+// Make the system relative to the docroot, for symlink'd index.php
+if ( ! is_dir($system) AND is_dir(DOCROOT.$system))
+	$system = DOCROOT.$system;
+
+// Define the absolute paths for configured directories
+define('APPPATH', realpath($application).DIRECTORY_SEPARATOR);
+define('MODPATH', realpath($modules).DIRECTORY_SEPARATOR);
+define('SYSPATH', realpath($system).DIRECTORY_SEPARATOR);
 
 // Tests if system is running in unit testing mode
 $unittest = (empty($_SERVER['SERVER_NAME']) && strpos(@$_SERVER['SCRIPT_NAME'], 'phpunit'));
 
-// If unit testing change relative address of system and appplication folders
-if ($unittest)
+// Define the docroot
+define('KOHANA',  substr(__FILE__, strlen(DOCROOT)));
+
+/**
+ * Define the start time of the application, used for profiling.
+ */
+if ( ! defined('KOHANA_START_TIME'))
 {
-	$kohana_application = dirname(__FILE__) . '/' . $kohana_application;
-	$kohana_system = dirname(__FILE__) . '/' . $kohana_system;
-	
-	// Define the front controller name and docroot
-	define('DOCROOT', dirname(__FILE__) . '/');
-	define('KOHANA',  substr(__FILE__, strlen(DOCROOT)));
-}
-else
-{
-	// Define the front controller name and docroot
-	define('DOCROOT', getcwd().DIRECTORY_SEPARATOR);
-	define('KOHANA',  substr(__FILE__, strlen(DOCROOT)));
+	define('KOHANA_START_TIME', microtime(TRUE));
 }
 
-// Define application and system paths
-define('APPPATH', str_replace('\\', '/', realpath($kohana_application)).'/');
-define('SYSPATH', str_replace('\\', '/', realpath($kohana_system)).'/');
+/**
+ * Define the memory usage at the start of the application, used for profiling.
+ */
+if ( ! defined('KOHANA_START_MEMORY'))
+{
+	define('KOHANA_START_MEMORY', memory_get_usage());
+}
 
-// Clean up
-unset($kohana_application, $kohana_system);
+// Bootstrap the application
+require APPPATH.'bootstrap'.EXT;
+
+
+// Clean up the configuration vars
+unset($application, $modules, $system);
 
 (is_dir(APPPATH)) or die
 (
@@ -90,7 +113,7 @@ unset($kohana_application, $kohana_system);
 	'Set a valid <code>$kohana_application</code> in <tt>'.KOHANA.'</tt> and refresh the page.'
 );
 
-(is_dir(SYSPATH) AND file_exists(SYSPATH.'/core/'.'Bootstrap'.EXT)) or die
+(is_dir(SYSPATH)) or die
 (
 	'Your <code>$kohana_system</code> directory does not exist. '.
 	'Set a valid <code>$kohana_system</code> in <tt>'.KOHANA.'</tt> and refresh the page.'
@@ -102,12 +125,11 @@ define('DEVELOPER_EMAIL_ADDRESS', 'bugs@freenetis.org');
 // URL to AXO documentation web application
 define('AXODOC_URL', 'http://axo.doc.freenetis.org/');
 
-// If unit testing just initilize do not execute
-if($unittest)
-{
-    require 'tests/BootstrapPHPUnit'.EXT;
-}
-else
-{
-    require SYSPATH.'core/Bootstrap'.EXT;
-}
+/**
+ * Execute the main request. A source of the URI can be passed, eg: $_SERVER['PATH_INFO'].
+ * If no source is specified, the URI will be automatically detected.
+ */
+echo Request::factory(TRUE, array(), FALSE)
+	->execute()
+	->send_headers(TRUE)
+	->body();

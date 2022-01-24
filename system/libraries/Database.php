@@ -133,7 +133,7 @@ class Database {
 		if ( ! ($this->driver instanceof Database_Driver))
 			throw new Kohana_Database_Exception('core.driver_implements', $this->config['connection']['type'], get_class($this), 'Database_Driver');
 
-		Log::add('debug', 'Database Library initialized');
+		Log::add(LOG_DEBUG, 'Database Library initialized');
 	}
 
 	/**

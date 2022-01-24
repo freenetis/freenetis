@@ -8,3 +8,8 @@
 /media/upload/*
 /.docker-compose.yml
 /.Dockerfile
+/media/upload/
+/logs/*
+/tests/config.ini
+/nbproject/private/
+/docker-compose.yml

@@ -47,7 +47,7 @@ class Cache {
 		if ( ! ($this->driver instanceof Cache_Driver))
 			throw new Kohana_Exception('cache.driver_not_supported', 'Cache drivers must use the Cache_Driver interface.');
 
-		Log::add('debug', 'Cache Library initialized');
+		Log::add(LOG_DEBUG, 'Cache Library initialized');
 
 		if (self::$loaded != TRUE)
 		{
@@ -56,7 +56,7 @@ class Cache {
 				// Do garbage collection
 				$this->driver->delete_expired();
 
-				Log::add('debug', 'Cache: Expired caches deleted.');
+				Log::add(LOG_DEBUG, 'Cache: Expired caches deleted.');
 			}
 
 			// Cache has been loaded once

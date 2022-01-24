@@ -10,7 +10,7 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class View {
+class View_old {
 
 	// The view file name and type
 	protected $kohana_filename = FALSE;
@@ -204,7 +204,7 @@ class View {
 			$data = array_merge(self::$global_data, $this->data);
 
 			// Load the view in the controller for access to $this
-			$output = Kohana::instance()->_kohana_load_view($this->kohana_filename, $data);
+			$output = $this->capture($this->kohana_filename, $data);
 
 			if ($renderer == TRUE AND is_callable($renderer, TRUE))
 			{

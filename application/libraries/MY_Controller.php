@@ -1,4 +1,5 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php defined('SYSPATH') OR die('No direct script access.');
+
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -27,15 +28,9 @@ define('READONLY', 8);
 // for example when programmer misleads error and warning
 define('PARAMETER', 1001);
 
-/**
- * Main controller creates menu, handles changes in svn repository (database upgrade), ...
- *
- * BE CAREFUL HERE, CATCH EVERY EXCEPTION, OTHERWISE FREENETIS
- * WITH JUST SMALL ERROR BECOMES COMPLETELY UNUSABLE
- */
-class Controller extends Controller_Core
+class Controller extends KO7_Controller 
 {
-	/** @var integer */
+    /** @var integer */
 	const ICON_ERROR	= 1;
 	/** @var integer */
 	const ICON_GOOD		= 2;
@@ -122,14 +117,42 @@ class Controller extends Controller_Core
 	
 	/**
 	 * Contruct of controller, creates singleton or return it
+	 * 
+	 * @return  void 
 	 */
 	public function __construct()
 	{
-		parent::__construct();
-		
+		$request = KO7::$request;
+		$response = KO7::$response;
+
 		// This part only needs to be run once
 		if (self::$instance === NULL)
 		{
+			if(!$request)
+			{
+				throw new KO7_Exception('Cannot init controller without valid $request.');
+			}
+
+			parent::__construct($request, $response);
+
+			// init settings
+			$this->settings = new Settings();
+
+			$not_setup = !file_exists('config.php') || !file_exists('.htaccess');
+
+			// change setting for non-setup in order to prevent database init
+			// in Settings
+			if ($not_setup)
+			{
+				Settings::set_offline_mode(TRUE);
+
+				$this->settings->set('index_page', !file_exists('.htaccess'));
+				// Choose all automatically for setup (see url helper)
+				$this->settings->set('domain', '');
+				$this->settings->set('suffix', '');
+				$this->settings->set('protocol', '');
+			}
+
 			// init sessions
 			$this->session = Session::instance();
 			
@@ -139,14 +162,19 @@ class Controller extends Controller_Core
 			// store member ID from session
 			$this->member_id = $this->session->get('member_id', 0);
 
+			$controller = strtolower($request->controller());
+			$action = strtolower($request->action());
+			$action = $action == 'index' ? '' : $action;
+			$path = preg_replace('/\/+$/', '', $controller.'/'.$action);
+			
 			// test if visitor is logged in, or he accesses public
 			// controllers like registration, redirect, installation, etc.
-			if (!in_array(url_lang::current(), self::$login_not_required) &&
-				url_lang::current(1) != 'web_interface' &&
-				url_lang::current(1) != 'api' &&
-				url_lang::current(2) != 'devices/export' &&
-                                url_lang::current(2) != 'members/applicant_form' &&
-                                url_lang::current(2) != 'export/contract_html' &&
+			if (!in_array($path, self::$login_not_required) &&
+				$controller != 'web_interface' &&
+				$controller != 'api' &&
+				$path != 'devices/export' &&
+				$path != 'members/applicant_form' &&
+				$path != 'export/contract_html' &&
 				!$this->user_id)
 			{
 				// Not logged in - redirect to login page
@@ -198,7 +226,7 @@ class Controller extends Controller_Core
 			}
 
 			// protection before loop
-			if (url_lang::current(1) == 'installation')
+			if ($controller == 'installation')
 			{
 				return;
 			}

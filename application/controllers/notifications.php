@@ -391,9 +391,16 @@ class Notifications_Controller extends Controller
 							'callback::notification_form_field', $message
 						)->class('center');
 				}
+
+
 				
 				$grid->form_extra_buttons = array
 				(
+					"position" => "top",
+					form::label(
+						'sender_email',
+						"<b>".__('Sender email').":<b>"
+					) . form::input('sender_email', Settings::get('email_default_email'), 'style="margin-left: 10px"')."<br /><br />",
 					"position" => 'top',
 					form::label(
 						'comment',
@@ -425,6 +432,7 @@ class Notifications_Controller extends Controller
 			else
 			{
 				// params
+				$sender_email = $_POST['sender_email'];
 				$comment = $_POST['comment'];
 				$user_id = $this->user_id;
 				$redirections = $emails = $smss = array();
@@ -447,7 +455,7 @@ class Notifications_Controller extends Controller
 				// notify
 				$stats = Notifications_Controller::notify_from_form(
 						$message, $user_id, $comment,
-						$redirections, $emails, $smss
+						$redirections, $emails, $smss, self::TYPE_MEMBER, $sender_email
 				);
 				// info messages
 				$info_messages = notification::build_stats_string(
@@ -1464,7 +1472,7 @@ class Notifications_Controller extends Controller
 			$remove_redir = FALSE, $notify_former_members = FALSE,
 			$notify_interrupted_members = FALSE,
 			$notification_type = self::TYPE_MEMBER,
-			$ignore_member_notif_settings = FALSE)
+			$ignore_member_notif_settings = FALSE, $sender_email = NULL)
 	{
 		// variables
 		$error_prefix = __('Error during automatic activation of notification messages');
@@ -1606,7 +1614,7 @@ class Notifications_Controller extends Controller
 				}
 				// send email
 				$added_email = Message_Model::send_emails(
-						$message, $contacts, $comment
+						$message, $contacts, $comment, $sender_email
 				);
 			}
 			catch (Exception $e)
@@ -1693,13 +1701,14 @@ class Notifications_Controller extends Controller
 	 * @param integer $notification_type Defines type of notification:
 	 *   - notification to members (all previous arrays contains member IDs) [default]
 	 *   - notification to users (all previous arrays contains user IDs)
+	 * @param string $sender_email Email address of sender
 	 * @return array stats of count of added (keys redirection, email, sms)
 	 * @throws Exception On any error with translated message
 	 */
 	public static function notify_from_form(
 			Message_Model $message, $user_id, $comment,
 			$to_redirect, $to_notify_by_email, $to_notify_by_sms,
-			$notification_type = self::TYPE_MEMBER)
+			$notification_type = self::TYPE_MEMBER, $sender_email = NULL)
 	{
 		// stats array
 		$stats = array();
@@ -1743,7 +1752,7 @@ class Notifications_Controller extends Controller
 			$stats[] = self::notify(
 					$message, $em_notif_assoc, $user_id, $comment,
 					FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE,
-					$notification_type, TRUE
+					$notification_type, TRUE, $sender_email
 			);
 		}
 		

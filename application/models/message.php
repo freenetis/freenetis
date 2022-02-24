@@ -989,7 +989,7 @@ class Message_Model extends ORM
 	 * @throws Exception				On error
 	 */
 	public static function send_emails(
-			Message_Model $message, $contacts, $comment = NULL)
+			Message_Model $message, $contacts, $comment = NULL, $sender_email = NULL)
 	{
 		// param check
 		if (!$message->id || !is_object($contacts))
@@ -1000,8 +1000,13 @@ class Message_Model extends ORM
 		// emails counter
 		$email_count = 0;
 
+		if(!$sender_email)
+		{
+			$sender_email = Settings::get('email_default_email');
+		}
+
 		// if default email ans subject prefix is set
-		if (!Settings::get('email_default_email') ||
+		if (!$sender_email ||
 			!Settings::get('email_subject_prefix'))
 		{
 			throw new Exception('Email not configured properly');
@@ -1044,7 +1049,7 @@ class Message_Model extends ORM
 
 				// add Email to queue
 				$eq_model->clear();
-				$eq_model->from = Settings::get('email_default_email');
+				$eq_model->from = $sender_email;
 				$eq_model->to = $contact->value;
 				$eq_model->subject = $subject;
 				$eq_model->body = $text;

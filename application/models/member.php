@@ -440,7 +440,7 @@ class Member_Model extends ORM
 	            GROUP_CONCAT(DISTINCT redirect_type_text SEPARATOR ', \n') AS redirect_text,
 	            notification_by_redirection, notification_by_email, notification_by_sms,
 	            applicant_connected_from, whitelisted, interrupt, 1 AS redirection,
-	            1 AS email, 1 AS sms $select_cloud
+	            1 AS email, 1 AS sms, q.fee_name $select_cloud
 	        FROM
 	        (
 	            SELECT
@@ -455,7 +455,7 @@ class Member_Model extends ORM
 	                m.applicant_connected_from, redirect_type,
 	                redirect_type_id, redirect_type_text, whitelisted,
 	                m.notification_by_redirection, m.notification_by_email,
-	                m.notification_by_sms, interrupt $select_cloud
+	                m.notification_by_sms, interrupt, m.fee_name $select_cloud
 	            FROM
 	            (
 	                SELECT m.id, m.import_id,
@@ -472,8 +472,10 @@ class Member_Model extends ORM
 	                    m.notification_by_email, m.notification_by_sms, applicant_connected_from,
 	                    IFNULL(ct.number, '') AS contract_number,
 	                    IFNULL(order_number, '') AS order_number, sequence_id, s.name AS sequence,
-	                    IF(mm.count > 0, mm.count, 0) as applicant_notif_count
+	                    IF(mm.count > 0, mm.count, 0) as applicant_notif_count, f.name AS fee_name
 	                FROM members m
+					LEFT JOIN members_fees mf ON mf.member_id = m.id
+					LEFT JOIN fees f ON f.id = mf.fee_id
 	                LEFT JOIN enum_types e ON m.type = e.id
 	                LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
 	                LEFT JOIN
@@ -709,8 +711,11 @@ class Member_Model extends ORM
 								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
 								IFNULL(ct.number, '') AS contract_number,
 								order_number, sequence_id,
-								IF(mm.count > 0, mm.count, 0) as applicant_notif_count
+								IF(mm.count > 0, mm.count, 0) as applicant_notif_count,
+								f.name AS fee_name
 							FROM members m
+							LEFT JOIN members_fees mf ON mf.member_id = m.id
+							LEFT JOIN fees f ON f.id = mf.fee_id
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
 							LEFT JOIN

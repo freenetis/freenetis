@@ -6666,6 +6666,9 @@ class Members_Controller extends Controller
 			->type('number')
 			->label('Notification count');
 
+		$filter_form->add('fee_name')
+			->name('Fee name');
+
 		return $filter_form;
 	}
 

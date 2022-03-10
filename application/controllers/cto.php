@@ -119,7 +119,7 @@ class Cto_Controller extends Controller
 		));
 		
 		$speed_grid->callback_field('cto_type')
-			->label('CTO connection type')
+			->label('Connection type according to CTO')
 			->callback('callback::cto_connection_type');
 
 		$speed_grid->field('total')
@@ -166,7 +166,7 @@ class Cto_Controller extends Controller
 		));
 
 		$speed_grid_nonbusiness->callback_field('cto_type')
-			->label('CTO connection type')
+			->label('Connection type according to CTO')
 			->callback('callback::cto_connection_type');
 
 		$speed_grid_nonbusiness->field('total')
@@ -223,20 +223,23 @@ class Cto_Controller extends Controller
 		$header = array
 		(
 			"AdmIdent",
-			"Adm příloha",
+			"AdmPriloha",
 			"Přístupy (aktivní přípojky)",
 			"Přístupy (aktivní přípojky) 30-100Mb",
 			"Přístupy (aktivní přípojky) nad 100Mb",
 			"Přístupy nepodnikajících osob",
 			"Přípojky do 30Mb",
 			"Přípojky 30-100Mb",
-			"Přípojky 100Mb - 1Gb",
+			"Přípojky 100-300Mb",
+			"Přípojky 300Mb - 1Gb",
 			"Přípojky nad 1Gb",
 			"Síť VHCN",
-			"Standard"
+			"Adresa",
 		);
 
 		$bools = array_map('strtoupper', arr::bool());
+		$adm_flag = Fee_model::get_cto_adm_flag($cto_connection_type);
+		$is_vhcn = Fee_Model::get_cto_is_vhcn($cto_connection_type);
 		
 		$fee_model = new Fee_Model();
 		
@@ -249,22 +252,25 @@ class Cto_Controller extends Controller
 			$result[] = array
 			(
 				$row->adm_code,
-				$fee_model->get_cto_adm_flag($cto_connection_type),
-				$row->total_connected ? $row->total_connected : 0,
-				$row->f30t100 ? $row->f30t100 : 0,
-				$row->f100 ? $row->f100 : 0,
-				$row->total_nonbusiness ? $row->total_nonbusiness : 0,
-				$row->disT30 ? $row->disT30 : 0,
-				$row->disF30T100 ? $row->disF30T100 : 0,
-				$row->disF100T1000 ? $row->disF100T1000 : 0,
-				$row->disF1000 ? $row->disF1000 : 0,
-				$bools[$row->total > 0 && Fee_Model::get_cto_is_vhcn($cto_connection_type)],
-				""
+				$adm_flag,
+				$row->active,
+				$row->active_ge30_l100,
+				$row->active_ge100,
+				$row->active_nonbusiness,
+				$row->total_l30,
+				$row->total_ge30_l100,
+				$row->total_ge100_l300,
+				$row->total_ge300_l1000,
+				$row->total_ge1000,
+				$bools[$is_vhcn],
+				$row->address
 			);
 		}
+
+		$filename = $adm_flag . ".csv";
 		
 		//Make CSV file for download
-		$file = fopen('CTO_export.csv', 'w');
+		$file = fopen($filename, 'w');
 		
 		foreach($result as $row)
 		{
@@ -273,19 +279,20 @@ class Cto_Controller extends Controller
 		
 		fclose($file);
 		
-		$attachment_location = DOCROOT . "/CTO_export.csv";
+		$attachment = DOCROOT . "/" . $filename;
 		
-        if (file_exists($attachment_location)) {
+        if (file_exists($attachment)) {
             header(config::get('Protocol') . " 200 OK");
             header("Cache-Control: public"); // needed for internet explorer
             header("Content-Type: application/csv");
             header("Content-Transfer-Encoding: Binary");
-            header("Content-Length:".filesize($attachment_location));
-            header("Content-Disposition: attachment; filename=CTO_export.csv");
-            readfile($attachment_location);
+            header("Content-Length:".filesize($attachment));
+            header("Content-Disposition: attachment; filename=".$filename);
+            readfile($attachment);
+			
+			// Delete file
+			@unlink($attachment);
 		}
 		
-		// Delete file
-		unlink($attachment_location);
 	}
 }

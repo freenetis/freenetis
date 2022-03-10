@@ -234,12 +234,14 @@ class Cto_Controller extends Controller
 			"Přípojky 300Mb - 1Gb",
 			"Přípojky nad 1Gb",
 			"Síť VHCN",
+			"Standard DOCSIS 3.1 a vyšší",
 			"Adresa",
 		);
 
 		$bools = array_map('strtoupper', arr::bool());
 		$adm_flag = Fee_model::get_cto_adm_flag($cto_connection_type);
 		$is_vhcn = Fee_Model::get_cto_is_vhcn($cto_connection_type);
+		$is_docsis = Fee_Model::get_cto_is_docsis($cto_connection_type);;
 		
 		$fee_model = new Fee_Model();
 		
@@ -263,6 +265,7 @@ class Cto_Controller extends Controller
 				$row->total_ge300_l1000,
 				$row->total_ge1000,
 				$bools[$is_vhcn],
+				$bools[$is_docsis],
 				$row->address
 			);
 		}

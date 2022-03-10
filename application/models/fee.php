@@ -149,6 +149,27 @@ class Fee_Model extends ORM
 	);
 
 	/**
+	 * Czech telecommunication office - DOCSIS
+	 * 
+	 * @var array
+	 */
+	private static $cto_is_docsis = array
+	(
+		self::CTO_ADSL => FALSE,
+		self::CTO_VDSL => FALSE,
+		self::CTO_xDSL => FALSE,
+		self::CTO_WIFI => FALSE,
+		self::CTO_FWA  => FALSE,
+		self::CTO_CABEL => FALSE,
+		self::CTO_FTTH => FALSE,
+		self::CTO_FTTB => FALSE,
+		self::CTO_FTTCab => FALSE,
+		self::CTO_SAT => FALSE,
+		self::CTO_PLC => FALSE,
+		self::CTO_OTHER => FALSE
+	);
+
+	/**
 	 * Returns array with applicant form fees
 	 * 
 	 * @author Jakub Juračka
@@ -231,6 +252,22 @@ class Fee_Model extends ORM
 		}
 		
 		return self::$cto_is_vhcn[$cto_type];
+	}
+
+	/**
+	 * Returns whether given connection type is DOCSIS
+	 *
+	 * @author Michal Kliment
+	 * @return bool
+	 */
+	public static function get_cto_is_docsis($cto_type)
+	{
+		if(!array_key_exists($cto_type, self::$cto_is_docsis))
+		{
+			return NULL;
+		}
+		
+		return self::$cto_is_docsis[$cto_type];
 	}
 
 	/**

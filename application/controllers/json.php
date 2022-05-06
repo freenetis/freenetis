@@ -387,6 +387,11 @@ class Json_Controller extends Controller
 
 		if ($gateway && $gateway->id && valid::ip($ip_address))
 		{
+			$iface = new Iface_Model($gateway->iface_id);
+			$service_ip_address = $iface->device->get_service_ip_address();
+
+			$gateway_ip_address = $service_ip_address ? $service_ip_address : $gateway->ip_address;
+
 			$mac_address = '';
 			
 			// first try CGI scripts
@@ -394,7 +399,7 @@ class Json_Controller extends Controller
 			{
 				$vars = arr::to_object(array
 				(
-					'GATEWAY_IP_ADDRESS'	=> $gateway->ip_address,
+					'GATEWAY_IP_ADDRESS'	=> $gateway_ip_address,
 					'IP_ADDRESS'			=> $ip_address
 				));
 				
@@ -408,7 +413,7 @@ class Json_Controller extends Controller
 			{
 				try
 				{
-					$snmp = Snmp_Factory::factoryForDevice($gateway->ip_address);
+					$snmp = Snmp_Factory::factoryForDevice($gateway_ip_address);
 
 					// try find MAC address in DHCP
 					$mac_address = $snmp->getDHCPMacAddressOf($ip_address);

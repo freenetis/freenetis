@@ -59,6 +59,7 @@ class Device_Model extends ORM
 		'username'	  => 'concat(u.name,\' \',u.surname)',
 		'device_type' => 'd.type',
 		'member_id'	  => 'users.member_id',
+		'service_ip_address' => 'INET_ATON(service_ip_address)'
 	);
 	
 	/**
@@ -134,16 +135,22 @@ class Device_Model extends ORM
 					d.name, d.name AS device_name, u.id AS user_id,
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
 					d.login, d.password, d.price, d.trade_name, d.payment_rate,
-					d.buy_date, m.name AS member_name, s.street, t.town, t.quarter,
-					ap.street_number, d.comment $select_cloud_iface
+					d.buy_date, m.id AS member_id, m.name AS member_name, s.street, t.town, t.quarter,
+					ap.street_number, d.comment, sip.ip_address AS service_ip_address $select_cloud_iface
 				FROM devices d
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id
-				LEFT JOIN address_points ap ON d.address_point_id = ap.id
+				JOIN address_points ap ON d.address_point_id = ap.id
+				JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN streets s ON ap.street_id = s.id
-				LEFT JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN enum_types e ON d.type = e.id
 				LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
+				LEFT JOIN
+				(
+					SELECT i.device_id, ip.ip_address
+					FROM ifaces i
+					JOIN ip_addresses ip ON ip.iface_id = i.id AND ip.service = 1
+				) sip ON sip.device_id = d.id
 				$join_cloud_iface
 			) d
 			$where
@@ -1308,6 +1315,49 @@ class Device_Model extends ORM
 		{
 			return FALSE;
 		}
+	}
+
+	/**
+	 * Sets given IP adress of device as service IP address
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $ip_address_id ID of IP address to set as service, if empty use first IP adress of device
+	 * @param integer $device_id ID of device to
+	 */
+	public function set_service_ip_address($ip_address_id = NULL, $device_id = NULL)
+	{
+		if (!$device_id && $this->id)
+			$device_id = $this->id;
+
+		if (!$ip_address_id)
+		{
+			$ip_address_id = $this->db->query("
+				SELECT
+					SUBSTRING_INDEX(
+						GROUP_CONCAT(
+							ip.id
+							ORDER BY ip.service DESC, INET_ATON(ip.ip_address) ASC
+						),
+						',',
+						1
+					) AS id
+				FROM ip_addresses ip
+				JOIN ifaces i ON ip.iface_id = i.id
+				WHERE i.device_id = ?
+			", $device_id)->current()->id;
+		}
+
+		$this->db->query("
+			UPDATE ip_addresses ip, ifaces i
+			SET ip.service = 0
+			WHERE ip.iface_id = i.id AND i.device_id = ?
+		", $device_id);
+
+		$this->db->query("
+			UPDATE ip_addresses ip
+			SET ip.service = 1
+			WHERE ip.id = ?
+		", $ip_address_id);
 	}
 	
 	/**

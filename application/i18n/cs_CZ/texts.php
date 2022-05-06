@@ -2769,6 +2769,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'server address' => 'Adresa serveru',
 	'server error' => 'Chyba serveru.',
 	'service' => 'Služba',
+	'service ip address' => 'Servisní IP adresa',
 	'set variable key generator before approving applicants' => 'Nastavte generátor vyriabilních symbolů před tím než budete přijímat členy.',
 	'set as default for this url' => 'Nastavit jako výchozí pro tuto URL',
 	'set notification to device admins' => 'Nastavit notifikaci správcům zařízení',

@@ -212,9 +212,13 @@ class Devices_Controller extends Controller
 		
 		$grid->order_field('type_name')
 				->label('Type');
-		
-		$grid->order_link_field('user_id')
-				->link('users/show', 'user_login');
+
+		$grid->order_link_field('member_id')
+				->link('members/show', 'member_name');
+
+		$grid->order_field('service_ip_address')
+				->label('Service IP address')
+				->help(help::hint('service_ip_address'));
 
 		if(Settings::get('device_autobackup_enabled'))
 		{
@@ -2122,6 +2126,8 @@ class Devices_Controller extends Controller
 								$ipm->gateway = $gateway;
 								$ipm->service = ($_POST['service'][$i] == 1);
 								$ipm->save_throwable();
+
+								$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
 
 								// expired subnet
 								$expired_subnets[] = $ipm->subnet_id;
@@ -4135,6 +4141,16 @@ class Devices_Controller extends Controller
 							->link('ifaces/show', 'iface_name')
 							->label('Interface');
 				}
+
+				$grids['ip_addresses']->callback_field('gateway')
+					->callback('boolean')
+					->class('center');
+
+				$grids['ip_addresses']->callback_field('service')
+					->callback('boolean')
+					->label('Service IP address')
+					->help(help::hint('service_ip_address'))
+					->class('center');
 
 				$actions = $grids['ip_addresses']->grouped_action_field();
 

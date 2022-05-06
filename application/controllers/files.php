@@ -211,10 +211,12 @@ class Files_Controller extends Controller
 		if(strpos($thumbnail->path, 'media/') !== FALSE && file_exists($thumbnail->path))
 		{
 			$data = file_get_contents($thumbnail->path);
+			$size = filesize($thumbnail->path);
 		}
 		else if (file_exists(Config::get('files_basepath') . $thumbnail->path))
 		{
 			$data = file_get_contents(Config::get('files_basepath') . $thumbnail->path);
+			$size = filesize(Config::get('files_basepath') . $thumbnail->path);
 		}
 		else
 		{
@@ -224,7 +226,7 @@ class Files_Controller extends Controller
 
 		// set headers
 		header('Content-Type: ' . $thumbnail->mime);
-		header('Content-Length: ' . filesize($thumbnail->path));
+		header('Content-Length: ' . $size);
 		header('Expires: 0');
 		header("Content-Disposition: inline; filename=" . urlencode($thumbnail->name));
 		header('Connection: close');

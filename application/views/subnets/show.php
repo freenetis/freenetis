@@ -90,6 +90,18 @@ echo implode(' | ', $links);
 		<th><?php echo __('QoS') ?> <?php echo help::hint('subnet_qos') ?></th>
 		<td><?php echo ($subnet->qos == 1) ? __('Yes') : __('No') ?></td>
 	</tr>
+	<?php if ($subnet->regular_member_speed_class_id): ?>
+	<tr>
+		<th><?php echo __('Default speed class') ?></th>
+		<td><?php echo html::anchor('speed_classes/show/' . $subnet->regular_member_speed_class_id, $subnet->regular_member_speed_class->name) ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if ($subnet->applicant_speed_class_id): ?>
+	<tr>
+		<th><?php echo __('Default speed class for applicants') ?></th>
+		<td><?php echo html::anchor('speed_classes/show/' . $subnet->applicant_speed_class_id, $subnet->applicant_speed_class->name) ?></td>
+	</tr>
+	<?php endif ?>
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Cloud') ?></th>

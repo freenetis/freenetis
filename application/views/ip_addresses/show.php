@@ -82,6 +82,15 @@ echo implode(' | ', $links);
 		<th><?php echo  __('DNS server').'&nbsp;'.help::hint('dns_server') ?></th>
 		<td><?php echo  $ip_address->dns ? __('Yes') : __('No') ?></td>
 	</tr>
+	<?php if ($ip_address->speed_class_id): ?>
+	<tr>
+		<th><?php echo __('Speed class') ?></th>
+		<td><?php echo html::anchor(
+			'speed_classes/show/' . $ip_address->speed_class_id,
+			$ip_address->speed_class->name
+		) ?></td>
+	</tr>
+	<?php endif ?>
 					
 					
 </table>

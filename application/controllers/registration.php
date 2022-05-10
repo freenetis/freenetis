@@ -1,4 +1,3 @@
-<<<<<<< develop
 <?php defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
@@ -356,15 +355,6 @@ class Registration_Controller extends Controller
 					{ // delete gps
 						$address_point->gps = NULL;
 						$address_point->save_throwable();
-					}
-
-					// speed class
-					$speed_class_model = new Speed_class_Model();
-					$default_speed_class = $speed_class_model->get_applicants_default_class();
-
-					if ($default_speed_class)
-					{
-						$member->speed_class_id = $default_speed_class->id;
 					}
 
 					$member->name = ($form_data['membername'] != '') ?

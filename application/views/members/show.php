@@ -290,27 +290,6 @@
 	<?php endif ?>
 	<?php } ?>
 	<?php } ?>
-	<?php if ($this->acl_check_view('Members_Controller', 'qos_ceil', $member->id) &&
-			$this->acl_check_view('Members_Controller', 'qos_rate', $member->id) &&
-			$member->speed_class_id
-		)
-	{ ?>
-	<tr>
-		<th colspan="2"><?php echo  __('QoS') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo  __('Speed class') ?></th>
-		<td><?php echo $member->speed_class->name ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('QoS ceil') ?>&nbsp;<?php echo help::hint('qos_ceil') ?></th>
-		<td><?php callback::speed_class_ceil_field($member->speed_class, 'ceil') ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('QoS rate') ?>&nbsp;<?php echo help::hint('qos_rate') ?></th>
-		<td><?php callback::speed_class_rate_field($member->speed_class, 'rate') ?></td>
-	</tr>
-	<?php } ?>
 	<?php if (Settings::get('ulogd_enabled') && $this->acl_check_view('Ulogd_Controller', 'member', $member->id)) { ?>
 	<tr>
 		<th colspan="2"><?php echo  __('Traffic') ?></th>

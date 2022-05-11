@@ -503,13 +503,15 @@ class Device_Model extends ORM
 			SELECT d.*, i.id AS iface_id, i.mac, ip.id AS ip_address_id,
 				ip.ip_address, s.id AS subnet_id, s.name AS subnet_name,
 				IFNULL(t.translated_term,e.value) AS type,
-				GROUP_CONCAT(IF(ip.ip_address IS NULL, '', CONCAT(ip.ip_address, ',\\n')) SEPARATOR '') AS ip_addresses
+				GROUP_CONCAT(IF(ip.ip_address IS NULL, '', CONCAT(ip.ip_address, ',\\n')) SEPARATOR '') AS ip_addresses,
+				ip.speed_class_id, sc.name AS speed_class_name
 			FROM devices d
 			LEFT JOIN enum_types e ON d.type = e.id
 			LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
 			LEFT JOIN ifaces i ON d.id = i.device_id
 			LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
 			LEFT JOIN subnets s ON ip.subnet_id = s.id
+			LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 			WHERE user_id = ? $display_empty_sql
 			GROUP BY d.id
 			ORDER BY $order_by $order_by_direction
@@ -1415,9 +1417,7 @@ class Device_Model extends ORM
 		// QoS queues
 		$qos_queues = array();
 		
-		$default_speed_class = ORM::factory('speed_class')
-			->where('regular_member_default', TRUE)
-			->find();
+		$default_speed_class = new Speed_class_Model(Settings::get('default_regular_member_speed_class'));
 			
 		$qos_ifaces = array();
 		$qos_members = array();
@@ -1625,6 +1625,8 @@ class Device_Model extends ORM
 								(
 									'interface' => $qos_iface->name,
 									'parent' => NULL,
+									'class_id' => NULL,
+									'class_name' => NULL,
 									'member_id' => NULL,
 									'member_name' => NULL,
 									'upload_ceil' => network::speed($qos_iface->link->bitrate),
@@ -1760,11 +1762,16 @@ class Device_Model extends ORM
 						{
 							if (!array_key_exists($host->member_id, $qos_members))
 							{
-								if ($subnet_ip_address->iface->device->user->member->speed_class_id)
-									$speed_class = $subnet_ip_address->iface->device->user->member->speed_class;
-								else
-									$speed_class = $default_speed_class;
-								
+								$qos_members[$host->member_id] = array();
+							}
+
+							if ($subnet_ip_address->speed_class_id)
+								$speed_class = $subnet_ip_address->speed_class;
+							else
+								$speed_class = $default_speed_class;
+							
+							if (!array_key_exists($speed_class->id, $qos_members[$host->member_id]))
+							{
 								$qos_member_queue_id = count($qos_queues);
 						
 								$qos_queues[$qos_member_queue_id] = arr::to_object(
@@ -1774,22 +1781,24 @@ class Device_Model extends ORM
 										'parent' => $qos_iface_queue_id,
 										'member_id' => $host->member_id,
 										'member_name' => $host->member_name,
+										'class_id' => $speed_class->id,
+										'class_name' => $speed_class->name,
 										'upload_ceil' => network::speed($speed_class->u_ceil),
 										'download_ceil' => network::speed($speed_class->d_ceil),
 										'upload_rate' => network::speed($speed_class->u_rate),
 										'download_rate' => network::speed($speed_class->d_rate),
 										'ip_addresses' => array(),
-										'comment'	=> 'ID {member_id} - {member_name}'
+										'comment'	=> 'ID {member_id} - {member_name} - {class_name}'
 									), 'stdClass', FALSE
 								);
 						
 								$qos_ip_addresses[$qos_member_queue_id] = array();
 								
-								$qos_members[$host->member_id] = $qos_member_queue_id;
+								$qos_members[$host->member_id][$speed_class->id] = $qos_member_queue_id;
 							}
 							else
 							{
-								$qos_member_queue_id = $qos_members[$host->member_id];
+								$qos_member_queue_id = $qos_members[$host->member_id][$speed_class->id];
 							}
 						
 							foreach ($subnet_ip_address->iface->ip_addresses as $host_ip_address)

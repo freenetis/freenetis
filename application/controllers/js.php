@@ -171,11 +171,19 @@ class Js_Controller extends Controller
 		
 		$subnet = new Subnet_Model();
 		$device = new Device_Model();
+
+		if ($user->id && $user->member->type == Member_Model::TYPE_APPLICANT)
+		{
+			$speed_classes = $subnet->select_list('id', 'applicant_speed_class_id');
+		}
+		else
+			$speed_classes = $subnet->select_list('id', 'regular_member_speed_class_id');
 		
 		$this->views['devices_add'] = View::factory('js/devices_add');
 		$this->views['devices_add']->arr_subnets = $subnet->select_list_by_net();
 		$this->views['devices_add']->arr_gateway_subnets = arr::from_objects($subnet->get_all_subnets_with_gateway());
 		$this->views['devices_add']->arr_devices = $device->select_list_device_with_user($user_id);
+		$this->views['devices_add']->arr_subnet_speed_classes = $speed_classes;
 		$this->views['devices_add']->connection_request_model = ($cr_model->loaded) ? $cr_model : NULL;
 	}
 	

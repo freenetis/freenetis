@@ -1200,6 +1200,24 @@ class Settings_Controller extends Controller
 				->label(__('High priority IP addresses'). ': '.help::hint('qos_high_priority_ip_addresses'))
 				->value(str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
 
+		$speed_classes = array
+		(
+			NULL => '---- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
+
+		$this->form->dropdown('default_regular_member_speed_class')
+				->options($speed_classes)
+				->selected(Settings::get('default_regular_member_speed_class'))
+				->label('Default speed class for regular members');
+
+		if (Settings::get('self_registration'))
+		{
+				$this->form->dropdown('default_applicant_speed_class')
+						->options($speed_classes)
+						->selected(Settings::get('default_applicant_speed_class'))
+						->label('Default speed class for applicants');
+		}
+
 		$this->form->submit('Save');
 
 		// form validate
@@ -1229,24 +1247,9 @@ class Settings_Controller extends Controller
 			);
 
 			$issaved = true;
-			
-			if (isset($form_data['qos_enabled']) &&
-				$form_data['qos_enabled'] == 1)
-			{
-				$qos_enabled = '1';
-			}
-			else
-			{
-				$qos_enabled = '0';
-			}
-			
-			$issaved = $issaved && Settings::set('qos_enabled', $qos_enabled);
 
 			foreach ($form_data as $name => $value)
-			{
-				if ($name == 'qos_enabled')
-					continue;
-				
+			{	
 				$issaved = $issaved && Settings::set($name, $value);
 			}
 			

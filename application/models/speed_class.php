@@ -40,13 +40,9 @@ class Speed_class_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT
-				sc.*,
-				COUNT(m.id) AS members_count,
-				GROUP_CONCAT(m.name SEPARATOR '\n') AS members_names
+				sc.*
 			FROM speed_classes sc
-			LEFT JOIN members m ON m.speed_class_id = sc.id
 			GROUP BY sc.id
-			ORDER BY members_count DESC
 		");
 	}
 	
@@ -78,81 +74,5 @@ class Speed_class_Model extends ORM
 			ORDER BY m.id, ip.id
 		", $class_id);
 	}
-
-
-	/**
-	 * Get default speed class for members.
-	 * 
-	 * @return Speed_class_Model|null
-	 */
-	public function get_members_default_class()
-	{
-		$classes = $this->where('regular_member_default', 1)->find_all();
-		
-		if ($classes->count())
-		{
-			return $classes->current();
-		}
-		
-		return NULL;
-	}
-	
-	/**
-	 * Get default speed class for applicants.
-	 * 
-	 * @return Speed_class_Model|null
-	 */
-	public function get_applicants_default_class()
-	{
-		$classes = $this->where('applicant_default', 1)->find_all();
-		
-		if ($classes->count())
-		{
-			return $classes->current();
-		}
-		
-		return NULL;
-	}
-	
-	/**
-	 * Repair applicant default flag - disable it for other items
-	 * 
-	 * @param integer $speed_class_id
-	 */
-	public function repair_applicant_default($speed_class_id = NULL)
-	{
-		// if id is not given, it uses current object
-		if (!$speed_class_id && $this->id)
-		{
-			$speed_class_id = $this->id;
-		}
-		
-		$this->db->query("
-			UPDATE speed_classes
-			SET applicant_default = 0
-			WHERE id <> ?
-		", $speed_class_id);
-	}
-	
-	/**
-	 * Repair regular member default flag - disable it for other items
-	 * 
-	 * @param integer $speed_class_id
-	 */
-	public function repair_regular_member_default($speed_class_id = NULL)
-	{
-		// if id is not given, it uses current object
-		if (!$speed_class_id && $this->id)
-		{
-			$speed_class_id = $this->id;
-		}
-		
-		$this->db->query("
-			UPDATE speed_classes
-			SET regular_member_default = 0
-			WHERE id <> ?
-		", $speed_class_id);
-	}
-	
 }
 

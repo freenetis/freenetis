@@ -58,7 +58,7 @@ $upgrade_sql['1.2.0~alpha35'] = array
 	WHERE sc.applicant_default = 1 AND s.qos = 1;",
 
 	"ALTER TABLE members
-	DROP FOREIGN KEY members_ibfk_3,
+	DROP FOREIGN KEY speed_class_id_fk,
 	DROP `speed_class_id`;",
 
 	"INSERT INTO config

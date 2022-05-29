@@ -115,13 +115,10 @@ abstract class KO7_Controller {
 			unset($params['lang']);
 		}
 
-		// If the action doesn't exist, it's a 404
+		// If the action doesn't exist, redirect to error page
 		if ( ! method_exists($this, $action))
 		{
-			throw HTTP_Exception::factory(404,
-				'The requested URL :uri was not found on this server.',
-				[':uri' => $this->request->uri()]
-			)->request($this->request);
+			Controller::error(PAGE);
 		}
 
 		// Execute the action itself

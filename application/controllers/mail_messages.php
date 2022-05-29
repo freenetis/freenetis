@@ -218,6 +218,10 @@ class Mail_messages_Controller extends Controller
 		}
 		
 		$value = trim($input->value);
+
+		// Remove trailing "," char
+		$value = preg_replace('/\,+\s*$/', '', $value);
+
 		$pattern = "/^([a-z][a-z0-9]*[_]{0,1}[a-z0-9]+),?[ ]*(([a-z][a-z0-9]*"
 				. "[_]{0,1}[a-z0-9]+),?[ ]*)*$/";
 		

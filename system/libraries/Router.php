@@ -35,7 +35,7 @@ class Router {
 	{
 		// Make sure the default route is set
 		if ( ! isset(self::$default_route))
-			throw new Kohana_Exception('core.no_default_route');
+			throw new KO7_Exception('core.no_default_route');
 
 		$lang = (string) Cookie::get('lang');
 
@@ -59,6 +59,12 @@ class Router {
 
 		// Init variables
 		self::$current_uri = $request->uri();
+
+		if ( ! empty($_SERVER['QUERY_STRING']))
+		{
+			// Set the query string to the current query string
+			self::$query_string = '?'.trim($_SERVER['QUERY_STRING'], '&');
+		}
 
 		// Use the default route when no segments exist
 		if (self::$current_uri == '' OR self::$current_uri == '/')

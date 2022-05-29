@@ -179,6 +179,11 @@ class KO7_Cookie {
 	 */
 	protected static function _setcookie($name, $value, $expire, $path, $domain, $secure, $httponly)
 	{
+		if(headers_sent())
+		{
+			return true;
+		}
+
 		return setcookie($name, $value, $expire, $path, $domain, $secure, $httponly);
 	}
 

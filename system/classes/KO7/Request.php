@@ -515,6 +515,11 @@ class KO7_Request implements HTTP_Request {
 	 */
 	protected $_controller;
 
+	/**
+	 * @var  string  requested lang
+	 */
+	protected $_lang;
+
     /**
      * Requested Format (json, xml, html)
      * @var string
@@ -939,6 +944,11 @@ class KO7_Request implements HTTP_Request {
                 {
                     $this->_format = $params['format'];
                 }
+				// Requested lang
+				if (isset($params['lang']))
+                {
+                    $this->_lang = $params['lang'];
+                }
 
 				// Store the controller
 				$this->_controller = $params['controller'];
@@ -949,7 +959,7 @@ class KO7_Request implements HTTP_Request {
 					: Route::$default_action;
 
 				// These are accessible as public vars and can be overloaded
-				unset($params['controller'], $params['action'], $params['directory']);
+				unset($params['controller'], $params['action'], $params['directory'], $params['lang']);
 
 				// Params cannot be changed once matched
 				$this->_params = $params;

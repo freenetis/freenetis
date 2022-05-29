@@ -802,7 +802,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                                         }
                                         // získání testovacích dat
                                         $tot_calc_price = 0;
-                                        foreach ($services->$value[self::SERVICE_ARRAY] as $s)
+                                        foreach ($services->{$value[self::SERVICE_ARRAY]} as $s)
                                         {
                                             $tot_calc_price += $s->price;
                                         }

@@ -9,8 +9,8 @@
  * @copyright  (c) since 2016 Koseven Team
  * @license    https://koseven.dev/LICENSE
  */
-class KO7_Debug {
-
+class KO7_Debug 
+{
 	/**
 	 * Returns an HTML string of debugging information about any number of
 	 * variables wrapped in a "pre" tag:

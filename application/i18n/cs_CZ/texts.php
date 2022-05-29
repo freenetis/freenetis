@@ -11,7 +11,7 @@
  *
  */
 
-$lang = array
+return $lang = array
 (
 	'%d prefix already in database' => '%d předčíslí se již nachází v databázi',
 	'%d sended e-mails has been deleted' => '%d poslaných emailových zpráv bylo smazáno.',
@@ -3648,6 +3648,8 @@ Příklad vyhledávání: `@f 758` => Najde všechny faktury s číslem nebo ID 
 	'user cannot be deleted, he has some dependent items in database' => 'Uživatel nelze smazat, má závislé objekty v databázi.',
 	'user contacts' => 'Uživatelské kontakty',
 	'user for automatic invoicing' => 'Uživatel pro automatickou fakturaci',
+	'user %s doesn\'t exist' => 'Uživatel %s nebyl nalezen.',
+	'users %s don\'t exist' => 'Uživatelé %s nebyly nalezeni.',
 	'user from' => 'Uživatel Od',
 	'user id' => 'ID uživatele',
 	'user identification' => 'Identifikace uživatele',

@@ -24,6 +24,7 @@ $error_id = uniqid('error', false);
     #koseven_error ol.trace { display: block; margin: 0 0 0 2em; padding: 0; list-style: decimal; }
     #koseven_error ol.trace li { margin: 0; padding: 0; }
     .js .collapsed { display: none; }
+    #wrap {width:600px;margin:2em auto;padding:0.5em 1em;background:#fff;border:solid 1px #ddd;border-bottom:solid 2px #aaa;}
 </style>
 <script type="text/javascript">
     document.documentElement.className = document.documentElement.className + ' js';
@@ -50,6 +51,42 @@ $error_id = uniqid('error', false);
 <html lang="en-US">
     <body>
         <div id="koseven_error">
+        <div id="wrap">
+            <h1><?php echo KO7::lang('core.Server error') ?></h1>
+            <p><?php echo KO7::lang('core.Please report this error as bug using form below') ?>:</p>
+            <form action="<?php echo url_lang::base() ?>email/send_email_to_developers" class="form" method="post" style="margin-bottom: 20px">
+                <table cellspacing="4" class="form" style="background: #F1F1F1">
+                    <tr>
+                        <td><label for="uname"><?php echo url_lang::lang('texts.Your name') ?>:</label></td>
+                        <td><input type="text" name="uname" class="required" /></td>
+                    </tr>
+                    <tr>
+                        <td><label for="uemail"><?php echo url_lang::lang('texts.Your email') ?>:</label></td>
+                        <td><input type="text" name="uemail" class="required email" /></td>
+                    </tr>
+                    <tr>
+                        <td><label for="ename"><?php echo url_lang::lang('texts.Name of error') ?>:</label></td>
+                        <td><input type="text" name="ename" class="required" /></td>
+                    </tr>
+                    <tr>
+                        <td><label for="udescription"><?php echo url_lang::lang('texts.Description') ?>:</label></td>
+                        <td><textarea cols="80" rows="20"name="udescription"  class="required" style="width: 380px; height: 100px;"><?php echo url_lang::lang('texts.Describe what you have been doing, when the error came out') ?>...</textarea></td>
+                    </tr>
+                    <tr>
+                        <td></td>
+                        <td><input type="submit" value="<?php echo KO7::lang('core.Send error report') ?>" /></td>
+                    </tr>
+                    <input type="hidden" name="line" value="<?php echo ($line ? $line : -1); ?>" />
+                    <input type="hidden" name="file" value="<?php echo ($file ? $file : -1); ?>" />
+                    <input type="hidden" name="url" value="<?php echo url_lang::current() ?>" />
+                    <input type="hidden" name="error" value="<?php echo htmlspecialchars($message) ?>" />
+                    <input type="hidden" name="detail" value="<?php echo htmlspecialchars(KO7::lang('core.error_message', $line, $file)) ?>" />
+                    <input type="hidden" name="trace" value="<?php echo htmlspecialchars(Debug::source($file, $line)); ?>" />
+                    <input type="hidden" name="message" value="<?php echo (isset($message)) ? $message : '' ?>" />
+                </table>
+            </form>
+        </div>
+
             <h1>
                 <span class="type">
                     <?php echo $class ?> [ <?php echo $code ?> ]:

@@ -123,15 +123,15 @@ class Database {
 		$driver = 'Database_'.ucfirst($this->config['connection']['type']).'_Driver';
 
 		// Load the driver
-		if ( ! Kohana::auto_load($driver))
-			throw new Kohana_Database_Exception('core.driver_not_found', $this->config['connection']['type'], get_class($this));
+		if ( ! KO7::auto_load($driver))
+			throw new KO7_Database_Exception('core.driver_not_found', $this->config['connection']['type'], get_class($this));
 
 		// Initialize the driver
 		$this->driver = new $driver($this->config);
 
 		// Validate the driver
 		if ( ! ($this->driver instanceof Database_Driver))
-			throw new Kohana_Database_Exception('core.driver_implements', $this->config['connection']['type'], get_class($this), 'Database_Driver');
+			throw new KO7_Database_Exception('core.driver_implements', $this->config['connection']['type'], get_class($this), 'Database_Driver');
 
 		Log::add(LOG_DEBUG, 'Database Library initialized');
 	}
@@ -148,7 +148,7 @@ class Database {
 		{
 			$this->link = $this->driver->connect();
 			if ( ! is_resource($this->link) AND ! is_object($this->link))
-				throw new Kohana_Database_Exception('database.connection', $this->driver->show_error());
+				throw new KO7_Database_Exception('database.connection', $this->driver->show_error());
 
 			// Clear password after successful connect
 			$this->config['connection']['pass'] = NULL;

@@ -74,6 +74,7 @@ class Forge {
 		{
 			$action = url::base(TRUE).url::current(TRUE);
 		}
+
 		// auto action prefix
 		if (!text::starts_with($action, url::base()))
 		{

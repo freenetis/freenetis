@@ -245,7 +245,7 @@ class ORM_Core {
 		if (method_exists($this->db, $method))
 		{
 			if (in_array($method, array('query', 'get', 'insert', 'update', 'delete')))
-				throw new Kohana_Exception('orm.query_methods_not_allowed');
+				throw new KO7_Exception('orm.query_methods_not_allowed');
 
 			// Method has been applied to the database
 			$this->db_applied[$method] = $method;
@@ -302,7 +302,7 @@ class ORM_Core {
 		}
 		else
 		{
-			throw new Kohana_Exception('core.invalid_method', $method, get_class($this));
+			throw new KO7_Exception('core.invalid_method', [$method, get_class($this)]);
 		}
 	}
 
@@ -409,7 +409,7 @@ class ORM_Core {
 		}
 		else
 		{
-			throw new Kohana_Exception('core.invalid_property', $column, get_class($this));
+			throw new KO7_Exception('core.invalid_property', [$column, get_class($this)]);
 		}
 	}
 
@@ -461,7 +461,7 @@ class ORM_Core {
 		}
 		else
 		{
-			throw new Kohana_Exception('core.invalid_property', $column, get_class($this));
+			throw new KO7_Exception('core.invalid_property', [$column, get_class($this)]);
 		}
 	}
 
@@ -1578,7 +1578,7 @@ class ORM_Core {
 
 		if (!$return_obj || $return_obj->saved != true)
 		{
-			throw new Kohana_Database_Exception('ORM - Cannot save object.');
+			throw new KO7_Database_Exception('ORM - Cannot save object.');
 		}
 
 		return $return_obj;
@@ -1591,7 +1591,7 @@ class ORM_Core {
 	 * @author Ondřej Fibich
 	 * @chainable
 	 * @return  ORM
-	 * @throws  Kohana_Database_Exception  If save was not successful.
+	 * @throws  KO7_Database_Exception  If save was not successful.
 	 */
 	public function delete_throwable($id = NULL)
 	{
@@ -1607,7 +1607,7 @@ class ORM_Core {
 
 		if (!$result || count($result) != 1)
 		{
-			throw new Kohana_Database_Exception('ORM - Cannot delete object.');
+			throw new KO7_Database_Exception('ORM - Cannot delete object.');
 		}
 
 		// add log for deleting
@@ -1718,7 +1718,7 @@ class ORM_Core {
 			}
 			else
 			{
-				throw new Kohana_Exception("Cannot get MySQL version.");
+				throw new KO7_Exception("Cannot get MySQL version.");
 			}
 		}
 

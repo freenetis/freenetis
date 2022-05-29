@@ -12,7 +12,7 @@ abstract class KO7_HTTP_Exception extends KO7_Exception {
 	 */
 	public static function factory($code, $message = NULL, array $variables = NULL, Exception $previous = NULL)
 	{
-		$class = 'HTTP_Exception_'.$code;
+		$class = 'KO7_HTTP_Exception_'.$code;
 
 		return new $class($message, $variables, $previous);
 	}

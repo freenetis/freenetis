@@ -606,7 +606,7 @@ class Filter_form
 		$types[]		= NULL;
 		$states[]		= 0;
 		$operations[]	= NULL;
-		$values[]		= NULL;
+		$values[]		= [NULL];
 		$default[]		= NULL;
 		
 		$this->template->base_url = $this->base_url;

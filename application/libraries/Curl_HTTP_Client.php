@@ -26,7 +26,7 @@ class Curl_HTTP_Client
 	/**
 	 * Curl handler
 	 * @access private
-	 * @var resource
+	 * @var resource|false|CurlHandle
 	 */
 	var $ch ;
 

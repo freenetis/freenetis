@@ -46,7 +46,7 @@ class Input {
 		// Use XSS clean?
 		$this->use_xss_clean = (bool) Config::get('core.global_xss_filtering');
 
-		if (self::$instance === NULL && !$request)
+		if (self::$instance === NULL)
 		{
 			$this->user_agent = KO7::$user_agent;
 
@@ -79,55 +79,17 @@ class Input {
 				Log::add(LOG_DEBUG, 'Register globals is enabled. To save resources, disable register_globals in php.ini');
 			}
 
-			if (is_array($_GET) AND count($_GET) > 0)
-			{
-				foreach ($_GET as $key => $val)
-				{
-					// Sanitize $_GET
-					$_GET[$this->clean_input_keys($key)] = $this->clean_input_data($val);
-				}
-			}
-			else
-			{
-				$_GET = array();
-			}
-
-			if (is_array($_POST) AND count($_POST) > 0)
-			{
-				foreach ($_POST as $key => $val)
-				{
-					// Sanitize $_POST
-					$_POST[$this->clean_input_keys($key)] = $this->clean_input_data($val);
-				}
-			}
-			else
-			{
-				$_POST = array();
-			}
-
-			if (is_array($_COOKIE) AND count($_COOKIE) > 0)
-			{
-				foreach ($_COOKIE as $key => $val)
-				{
-					// Sanitize $_COOKIE
-					$_COOKIE[$this->clean_input_keys($key)] = $this->clean_input_data($val);
-				}
-			}
-			else
-			{
-				$_COOKIE = array();
-			}
-
 			// Create a singleton
 			self::$instance = $this;
-
-			Log::add(LOG_DEBUG, 'Global GET, POST and COOKIE data sanitized');
 		}
-		else if($request)
+
+		if($request)
 		{
 			$_GET = $request->query();
 			$_POST = $request->post();
 			$_COOKIE = $request->cookie();
+
+			Log::add(LOG_DEBUG, 'Global GET, POST and COOKIE data sanitized');
 		}
 
 		Log::add(LOG_DEBUG, 'Input Library initialized');

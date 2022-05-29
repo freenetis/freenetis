@@ -154,6 +154,9 @@ KO7::init(array(
 	'base_url'   => '/kohana/',
 ));
 
+/** Set default language */
+I18n::lang(Config::get('language'));
+
 /**
  * Attach the file write to logging. Multiple writers are supported.
  */
@@ -173,7 +176,7 @@ $modules = array(
 	// 'auth'       => MODPATH.'auth',       // Basic authentication
 	// 'cache'      => MODPATH.'cache',      // Caching with multiple backends
 	// 'codebench'  => MODPATH.'codebench',  // Benchmarking tool
-	// 'database'   => MODPATH.'database',   // Database access
+	'database'   => MODPATH.'database',   // Database access ################# Currently, only for access of KO7 Exception Classes
 	// 'encrypt'    => MODPATH.'encrypt',    // Encryption support
 	// 'image'      => MODPATH.'image',      // Image manipulation
 	// 'minion'     => MODPATH.'minion',     // CLI Tasks
@@ -212,6 +215,15 @@ KO7::modules($modules);
  * Must be long enought for all possible URIs
  * Max 10 optional params
  */
+
+// Define Kohana error constant
+defined('E_KOHANA') or define('E_KOHANA', 42);
+// Define 404 error constant
+defined('E_PAGE_NOT_FOUND') or define('E_PAGE_NOT_FOUND', 43);
+// Define database error constant
+defined('E_DATABASE_ERROR') or define('E_DATABASE_ERROR', 44);
+// Define extra E_RECOVERABLE_ERROR for PHP < 5.2
+defined('E_RECOVERABLE_ERROR') or define('E_RECOVERABLE_ERROR', 4096);
 
 // JS loader pattern
 Route::set(Route::ROUTE_JS, '(<lang>/js(/<controller>(/<action>(/<param1>)(/<param2>)(/<param3>)(/<param4>)(/<param5>)(/<param6>)(/<param7>)(/<param8>)(/<param9>)(/<param10>))))')

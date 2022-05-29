@@ -155,7 +155,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 			elseif ($this->link->error)
 			{
 				// SQL error
-				throw new KO7_Database_Exception('database.error', $this->link->error.' - '.$sql);
+				throw new Kohana_Database_Exception('database.error', $this->link->error.' - '.$sql);
 			}
 			else
 			{

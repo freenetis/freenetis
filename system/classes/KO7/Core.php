@@ -15,35 +15,31 @@ function shutdown_function()
 								E_USER_DEPRECATED)) == 0
 		)
 	{
+
 		// get current content of page
-		$buffer = ob_get_contents();
+		ob_get_contents();
 		// clean content
 		ob_clean();
 		// send error header required for unit tester
 		@header('HTTP/1.1 500 Internal Server Error');
 		// enable content
 		ob_start();
-		
-		// prepare vars for view
-		$error = __('PHP fatal error');
-		$description = '';
+
 		$line = $error_pushed['line'];
 		$file = $error_pushed['file'];
 		$message = $error_pushed['message'];
-		
+
 		// prepare message for log
 		$lerror = 'PHP fatal error in file ' . $file . ' on line ' . $line
 		        . ' with error: ' . trim(strip_tags(nl2br($message)));
-		
+
 		// log error
 		Log::add('error', $lerror);
 		Log::write();
-		
-		// load the error view
-		include KO7::find_file('views', 'kohana_error_page');
-		
-		// end
-		exit();
+
+		echo KO7_Exception::response(new ErrorException($error_pushed['message'], $error_pushed['type'], 0, $error_pushed['file'], $error_pushed['line']));
+
+		exit(1);
 	}
 }
 
@@ -905,6 +901,18 @@ class KO7_Core {
 					// This path has a file, add it to the list
 					$found[] = $dir.$path;
 				}
+				else if (is_dir($dir.$path))
+				{
+					$t = scandir($dir.$path);
+					foreach($t as $f)
+					{
+						if(preg_match('/^\.+/', $f))
+						{
+							continue;
+						}
+						$found[] = $dir.$path.DIRECTORY_SEPARATOR.$f;
+					}
+				}
 			}
 		}
 		else
@@ -1358,7 +1366,7 @@ class KO7_Core {
 			$language[$group] = $messages;
 		}
 
-		$line = self::key_string(utf8::strtolower($key), $language);
+		$line = self::key_string(UTF8::strtolower($key), $language);
 
 		if ($line === NULL)
 		{

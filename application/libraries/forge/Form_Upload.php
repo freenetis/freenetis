@@ -97,7 +97,9 @@ class Form_Upload extends Form_Input {
 		// By default, there is no uploaded file
 		$filename = '';
 
-		if ($status = parent::validate() AND $this->upload['error'] === UPLOAD_ERR_OK)
+		if ($status = parent::validate() AND 
+			isset($this->upload['error']) AND 
+			$this->upload['error'] === UPLOAD_ERR_OK)
 		{
 			if ($this->new_name!='')
 				$filename = $this->new_name;

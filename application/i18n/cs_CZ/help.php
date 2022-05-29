@@ -16,7 +16,7 @@
  * 
  * @author Jiri Svitak
  */
-$lang = array
+return $lang = array
 (
 	'99&#37 chance you won\'t need to change this value' => '99&#37 šance, že nebudete chtít měnit tuto hodnotu.',
 	'access_to_system' => 'Určuje, zda-li má uživatel možnost přihlásit se do systému Freenetis a zda má možnost využívat služeb Radius serveru napojeného na Freenetis, tedy například VPN, aktivní prvky sítě, volání z VoIP účtu atd.',

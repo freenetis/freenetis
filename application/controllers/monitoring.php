@@ -191,9 +191,9 @@ class Monitoring_Controller extends Controller
 				$devices[$index] = array();
 			
 			$devices[$index][] = $host;
-			
-			if (isset($host->$group_by_options[$group_by]))
-				$labels[$index] = $host->$group_by_options[$group_by];
+
+			if (isset($host->{$group_by_options[$group_by]}))
+				$labels[$index] = $host->{$group_by_options[$group_by]};
 		}
 		
 		$grids = array();

@@ -180,8 +180,8 @@ class Acl_Controller extends Controller
 		if ($this->acl_check_view('Aro_groups_Controller', 'aro_group'))
 		{
 			$submenu = array();
-			$submenu[] = html::anchor('acl/show_all', __('Access control rules'));
-			$submenu[] = html::anchor('aro_groups/show_all', __('Access control groups of users'));
+			$submenu['acl/show_all'] = __('Access control rules');
+			$submenu['aro_groups/show_all'] = __('Access control groups of users');
 		}
 		else
 		{

@@ -9,4 +9,11 @@
  * @copyright  (c) since 2016 Koseven Team
  * @license    https://koseven.dev/LICENSE
  */
-class KO7_Database_Exception extends KO7_Exception {}
+class KO7_Database_Exception extends KO7_Exception {
+    protected $code = E_DATABASE_ERROR;
+
+    public function __construct($error_text)
+    {
+        parent::__construct($error_text);
+    }
+}

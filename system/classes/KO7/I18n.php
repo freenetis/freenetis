@@ -113,11 +113,14 @@ class KO7_I18n {
 			// Load the translation table for this language
 			$table = I18n::load($lang);
 
+			// Remove prefix from string
+			// $string = preg_replace('/^.*\./', '', $string);
+
 			// Return the translated string if it exists
 			$string = $table[$string] ?? $string;
 		}
 
-		return empty($values) ? $string : strtr($string, $values);
+		return empty($values) ? $string : vsprintf($string, $values);
 	}
 
 	/**
@@ -141,14 +144,14 @@ class KO7_I18n {
 		// New translation table
 		$table = [[]];
 
-		// Split the language: language, region, locale, etc
-		$parts = explode('-', $lang);
+		$target_folder = explode('-', $lang);
+		$target_folder = strtolower($target_folder[0]) . '_' . strtoupper($target_folder[1]);
 
 		// Loop through Paths
-		foreach ([$parts[0], implode(DIRECTORY_SEPARATOR, $parts)] as $path)
+		foreach ([$target_folder] as $path)
 		{
 			// Load files
-			$files = KO7::find_file('i18n', $path);
+			$files = KO7::find_file('i18n', $path, '', TRUE);
 
 			// Loop through files
 			if ( ! empty($files))
@@ -162,9 +165,9 @@ class KO7_I18n {
 				$table[] = $t;
 			}
 		}
-
+		
 		$table = array_merge(...array_merge(...$table));
-
+		
 		// Cache the translation table locally
 		return I18n::$_cache[$lang] = $table;
 	}

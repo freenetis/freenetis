@@ -708,6 +708,9 @@ class Controller extends KO7_Controller
 		// is this page favourite
 		$this->is_favourite = $pm->is_users_favourite($this->user_id, url_lang::current());
 
+		// ip address span
+		$this->ip_address_span = $ra_ip;
+
 		// gets account id of memeber (do not use Member_Model::ASSOCIATION here!)
 		if ($this->acl_check_view('Accounts_Controller', 'transfers', $this->member_id) &&
 			$this->member_id != 1)

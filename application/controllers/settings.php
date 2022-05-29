@@ -20,7 +20,9 @@ class Settings_Controller extends Controller
 {
 
 	private $links;
-
+	private $sections;
+	private $form;
+	
 	/**
 	 * Definitions of modules and their dependencies
 	 *

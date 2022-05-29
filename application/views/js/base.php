@@ -420,7 +420,7 @@ $(document).ready(function()
 			
 			this._element.html('<div class="loading"></div>');			
 			this.setOption("position", ['center', (parseInt(screen.availHeight)-parseInt(this._element.css('height')))/2-250]);
-				
+
 			$.ajax({
 				async: false,
 				type: 'POST',

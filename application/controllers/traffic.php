@@ -271,7 +271,7 @@ class Traffic_Controller extends Controller
 		$view = new View('main');
 		$view->google_jsapi_enabled = TRUE;
 		$view->content = new View('traffic/show_all');
-		$view->content->js_data_array_str = '';
+		$view->content->total_js_data_array_str = "";
 		
 		$current_unit_id = 0;
 		// due to bug in Google Chart it draw graph only if there are more than 1 record 

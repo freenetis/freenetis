@@ -43,13 +43,18 @@ class KO7_KO7_Exception extends Exception {
      *         array(':user' => $user));
      *
      * @param   string          $message    error message
-     * @param   array           $variables  translation variables
+     * @param   array|string           $variables  translation variables
      * @param   integer|string  $code       the exception code
      * @param   Throwable       $previous   Previous throwable
      * @return  void
      */
-    public function __construct($message = "", array $variables = NULL, $code = 0, Throwable $previous = NULL)
+    public function __construct($message = "", $variables = NULL, $code = 0, Throwable $previous = NULL)
     {
+        if(is_string($variables))
+        {
+            $variables = [$variables];
+        }
+
         // Set the message
         $message = I18n::get([$message, $variables]);
 

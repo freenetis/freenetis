@@ -93,9 +93,9 @@ class KO7_Request_Client_Internal extends Request_Client {
 
 			if ( ! class_exists($controller_name))
 			{
-				throw HTTP_Exception::factory(404, 'The requested URL :uri was not found on this server.', [
-					':uri' => $request->uri()
-				])->request($request);
+				KO7::$request = $request;
+				$c = new Controller();
+				$c->error(RECORD);
 			}
 
 			// Load the controller using reflection

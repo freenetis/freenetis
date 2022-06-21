@@ -60,6 +60,10 @@ class DecToOther
 			'khmer' => 0x17E0,
 			'cambodian' => 0x17E0,
 			'lao' => 0x0ED0,
+<<<<<<< HEAD
+=======
+			'myanmar' => 0x1040
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		];
 
 		return isset($codePages[$script]) ? $codePages[$script] : 0;

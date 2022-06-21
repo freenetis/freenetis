@@ -405,7 +405,7 @@ class Vodafone_Onenet_Csv_Ge_8_2012 extends Parser_Phone_Invoice
 	 */
 	private static function get_type($key)
 	{
-		$key = trim($key);
+		$key = text::trim($key);
 		
 		if (in_array($key, self::$call_service_ids))
 			return self::TYPE_CALL;

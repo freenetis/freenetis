@@ -3,8 +3,13 @@
  * Random_* Compatibility Library
  * for using the new PHP 7 random_* API in PHP 5 projects
  *
+<<<<<<< HEAD
  * @version 2.0.17
  * @released 2018-07-04
+=======
+ * @version 2.99.99
+ * @released 2018-06-06
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  *
  * The MIT License (MIT)
  *
@@ -29,6 +34,7 @@
  * SOFTWARE.
  */
 
+<<<<<<< HEAD
 if (!defined('PHP_VERSION_ID')) {
     // This constant was introduced in PHP 5.2.7
     $RandomCompatversion = array_map('intval', explode('.', PHP_VERSION));
@@ -223,3 +229,6 @@ if (!is_callable('random_int')) {
 }
 
 $RandomCompatDIR = null;
+=======
+// NOP
+>>>>>>> 4fce2e3d... Added support of PHP8.1

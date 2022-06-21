@@ -130,7 +130,7 @@ class Json_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impo
 				'typ'				=> $t['column8']['value'],
 				'upresneni'			=> $t['column22']['value'],
 				'identifikace'		=> $t['column7']['value'],
-				'vs'				=> ltrim($t['column5']['value'], '0'),
+				'vs'				=> text::ltrim($t['column5']['value'], '0'),
 				'zprava'			=> $t['column16']['value'],
 			);
 		}

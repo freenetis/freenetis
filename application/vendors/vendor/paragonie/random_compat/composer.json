@@ -22,17 +22,27 @@
     "source":     "https://github.com/paragonie/random_compat"
   },
   "require": {
+<<<<<<< HEAD
     "php": ">=5.2.0"
   },
   "require-dev": {
+=======
+    "php": ">= 7"
+  },
+  "require-dev": {
+    "vimeo/psalm": "^1",
+>>>>>>> 4fce2e3d... Added support of PHP8.1
     "phpunit/phpunit": "4.*|5.*"
   },
   "suggest": {
     "ext-libsodium": "Provides a modern crypto API that can be used to generate random bytes."
+<<<<<<< HEAD
   },
   "autoload": {
     "files": [
       "lib/random.php"
     ]
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
   }
 }

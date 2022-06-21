@@ -61,7 +61,7 @@ class Api_Controller extends Controller
         // init PHPAX-RS
         if (self::$phpaxRs === NULL)
         {
-            $base_path = rtrim(Settings::get('suffix'), '/') . '/' 
+            $base_path = text::rtrim(Settings::get('suffix') ?? "", '/') . '/' 
                     . Config::get('lang') . self::API_BASE_PATH;
             self::$phpaxRs = new \phpaxrs\PhpaxRs($base_path);
             // add serializators
@@ -103,7 +103,7 @@ class Api_Controller extends Controller
 			{
 				$part_request_url .= implode('/', $args);
 			}
-			$part_request_url = '/' . ltrim($part_request_url, '/');
+			$part_request_url = '/' . text::ltrim($part_request_url, '/');
 		}
 		// authorization and authentification
 		if ($this->check_http_auth(request::method(), $part_request_url))
@@ -135,7 +135,7 @@ class Api_Controller extends Controller
                     text::ends_with($file, EXT))
                 {
                     $class = substr($file, 0, strlen($file) - strlen(EXT));
-                    $path = trim(strtolower(str_replace('_', '/', $class)), '/');
+                    $path = text::trim(strtolower(str_replace('_', '/', $class ?? "")), '/');
                     $class_full = $class . self::API_ENDPOINT_SUFFIX;
 						self::$phpaxRs->add_endpoint('/' . $path, $class_full);
                 }

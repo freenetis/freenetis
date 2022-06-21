@@ -527,7 +527,7 @@ class Mail_Controller extends Mail_messages_Controller
 		{
 			$form_data = $form->as_array(FALSE);
 
-			$recipients = explode(',', trim(trim($form_data['to']), ','));
+			$recipients = explode(',', text::trim(text::trim($form_data['to']), ','));
 			
 			$user_model = new User_Model();
 
@@ -538,7 +538,7 @@ class Mail_Controller extends Mail_messages_Controller
 				// sends message fo each recipients
 				foreach ($recipients as $recipient)
 				{
-					$user = $user_model->where('login',trim($recipient))->find();
+					$user = $user_model->where('login',text::trim($recipient))->find();
 					
 					Mail_message_Model::create(
 							$this->user_id, $user->id,

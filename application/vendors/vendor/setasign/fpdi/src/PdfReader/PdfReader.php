@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -14,6 +22,10 @@ use setasign\Fpdi\PdfParser\PdfParser;
 use setasign\Fpdi\PdfParser\PdfParserException;
 use setasign\Fpdi\PdfParser\Type\PdfArray;
 use setasign\Fpdi\PdfParser\Type\PdfDictionary;
+<<<<<<< HEAD
+=======
+use setasign\Fpdi\PdfParser\Type\PdfIndirectObject;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use setasign\Fpdi\PdfParser\Type\PdfIndirectObjectReference;
 use setasign\Fpdi\PdfParser\Type\PdfNumeric;
 use setasign\Fpdi\PdfParser\Type\PdfType;
@@ -21,8 +33,11 @@ use setasign\Fpdi\PdfParser\Type\PdfTypeException;
 
 /**
  * A PDF reader class
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi\PdfReader
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class PdfReader
 {
@@ -39,7 +54,11 @@ class PdfReader
     /**
      * Indirect objects of resolved pages.
      *
+<<<<<<< HEAD
      * @var PdfIndirectObjectReference[]
+=======
+     * @var PdfIndirectObjectReference[]|PdfIndirectObject[]
+>>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     protected $pages = [];
 
@@ -59,7 +78,10 @@ class PdfReader
     public function __destruct()
     {
         if ($this->parser !== null) {
+<<<<<<< HEAD
             /** @noinspection PhpInternalEntityUsedInspection */
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             $this->parser->cleanUp();
         }
     }
@@ -165,9 +187,28 @@ class PdfReader
             $page = $this->parser->getIndirectObject($page->value);
             $dict = PdfType::resolve($page, $this->parser);
             $type = PdfDictionary::get($dict, 'Type');
+<<<<<<< HEAD
             if ($type->value === 'Pages') {
                 $kids = PdfType::resolve(PdfDictionary::get($dict, 'Kids'), $this->parser);
                 $page = $this->pages[$pageNumber - 1] = $readPages($kids);
+=======
+
+            if ($type->value === 'Pages') {
+                $kids = PdfType::resolve(PdfDictionary::get($dict, 'Kids'), $this->parser);
+                try {
+                    $page = $this->pages[$pageNumber - 1] = $readPages($kids);
+                } catch (PdfReaderException $e) {
+                    if ($e->getCode() !== PdfReaderException::KIDS_EMPTY) {
+                        throw $e;
+                    }
+
+                    // let's reset the pages array and read all page objects
+                    $this->pages = [];
+                    $this->readPages(true);
+                    // @phpstan-ignore-next-line
+                    $page = $this->pages[$pageNumber - 1];
+                }
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             } else {
                 $this->pages[$pageNumber - 1] = $page;
             }
@@ -179,24 +220,43 @@ class PdfReader
     /**
      * Walk the page tree and resolve all indirect objects of all pages.
      *
+<<<<<<< HEAD
      * @throws PdfTypeException
      * @throws CrossReferenceException
      * @throws PdfParserException
      */
     protected function readPages()
+=======
+     * @param bool $readAll
+     * @throws CrossReferenceException
+     * @throws PdfParserException
+     * @throws PdfTypeException
+     */
+    protected function readPages($readAll = false)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
     {
         if (\count($this->pages) > 0) {
             return;
         }
 
+<<<<<<< HEAD
         $readPages = function ($kids, $count) use (&$readPages) {
             $kids = PdfArray::ensure($kids);
             $isLeaf = $count->value === \count($kids->value);
+=======
+        $readPages = function ($kids, $count) use (&$readPages, $readAll) {
+            $kids = PdfArray::ensure($kids);
+            $isLeaf = ($count->value === \count($kids->value));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
             foreach ($kids->value as $reference) {
                 $reference = PdfIndirectObjectReference::ensure($reference);
 
+<<<<<<< HEAD
                 if ($isLeaf) {
+=======
+                if (!$readAll && $isLeaf) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
                     $this->pages[] = $reference;
                     continue;
                 }

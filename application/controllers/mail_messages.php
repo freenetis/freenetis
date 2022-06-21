@@ -167,7 +167,7 @@ class Mail_messages_Controller extends Controller
 		{
 			$form_data = $form->as_array(FALSE);
 
-			$recipients = explode(',', trim($form_data['to']));
+			$recipients = explode(',', text::trim($form_data['to']));
 
 			$user_model = new User_Model();
 			
@@ -177,7 +177,7 @@ class Mail_messages_Controller extends Controller
 				
 				foreach ($recipients as $recipient)
 				{
-					$user = $user_model->where('login', trim($recipient))->find();
+					$user = $user_model->where('login', text::trim($recipient))->find();
 
 					Mail_message_Model::create(
 							$this->user_id, $user->id,
@@ -217,7 +217,7 @@ class Mail_messages_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
 		// Remove trailing "," char
 		$value = preg_replace('/\,+\s*$/', '', $value);
@@ -231,13 +231,13 @@ class Mail_messages_Controller extends Controller
 		}
 		else
 		{
-			$recipients = explode(',', trim($value));
+			$recipients = explode(',', text::trim($value));
 			$invalid_recipients = array();
 			$user_model = new User_Model();
 
 			foreach ($recipients as $recipient)
 			{
-				if (!$user_model->username_exist(trim($recipient)))
+				if (!$user_model->username_exist(text::trim($recipient)))
 					$invalid_recipients[] = $recipient;
 			}
 

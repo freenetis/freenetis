@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -18,8 +26,11 @@ use setasign\Fpdi\PdfParser\Type\PdfNull;
  * Class Fpdi
  *
  * This class let you import pages of existing PDF documents into a reusable structure for FPDF.
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class Fpdi extends FpdfTpl
 {
@@ -30,7 +41,11 @@ class Fpdi extends FpdfTpl
      *
      * @string
      */
+<<<<<<< HEAD
     const VERSION = '2.2.0';
+=======
+    const VERSION = '2.3.6';
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
     protected function _enddoc()
     {
@@ -113,7 +128,10 @@ class Fpdi extends FpdfTpl
             while (($objectNumber = \array_pop($this->objectsToCopy[$readerId])) !== null) {
                 try {
                     $object = $parser->getIndirectObject($objectNumber);
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
                 } catch (CrossReferenceException $e) {
                     if ($e->getCode() === CrossReferenceException::OBJECT_NOT_FOUND) {
                         $object = PdfIndirectObject::create($objectNumber, 0, new PdfNull());

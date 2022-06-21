@@ -175,7 +175,7 @@ class upload {
 		}
 
 		// Make sure the directory ends with a slash
-		$directory = rtrim($directory, '/').'/';
+		$directory = text::rtrim($directory, '/').'/';
 
 		if ( ! is_dir($directory) AND Settings::get('upload_create_directories'))
 		{

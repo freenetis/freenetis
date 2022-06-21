@@ -51,7 +51,7 @@ class Form_Checkbox extends Form_Input {
 		if ($label = arr::remove('label', $data))
 		{
 			// There must be one space before the text
-			$label = ' '.ltrim($label);
+			$label = ' '.text::ltrim($label);
 		}
 
 		return '<label>'.form::checkbox($data).$label.'</label>';

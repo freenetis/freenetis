@@ -1669,7 +1669,7 @@ class Work_reports_Controller extends Controller
 		catch (Exception $e)
 		{
 			$work_report_model->transaction_rollback();
-			status::error('Error - Cannot delete work report.', $e);
+			status::error('Cannot delete work report.', $e);
 			Log::add_exception($e);
 		}
 		

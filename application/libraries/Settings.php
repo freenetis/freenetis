@@ -407,7 +407,7 @@ class Settings
 		{
 			$value = self::$config_model->get_value_from_name($key);
 		}
-		catch (Kohana_Database_Exception $e)
+		catch (KO7_Database_Exception $e)
 		{
 			$value = '';
 		}

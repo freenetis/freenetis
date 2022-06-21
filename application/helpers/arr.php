@@ -440,7 +440,7 @@ class arr {
 				{
 					if (!empty($a) && (empty($b) || strpos($b, $a) === FALSE))
 					{
-						$arr[] = trim("$a $b");
+						$arr[] = text::trim("$a $b");
 					}
 				}
 			}
@@ -587,7 +587,7 @@ class arr {
 	 * @author Michal Kliment <kliment@freenetis.org>
 	 * @param type $array
 	 * @param type $charlist
-	 * @return type
+	 * @return array
 	 */
 	public static function trim($array = array(), $charlist = '')
 	{

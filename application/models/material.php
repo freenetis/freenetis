@@ -85,7 +85,17 @@ class Material_Model extends ORM
 
 		return $this->db->query("
 			SELECT COUNT(*) as count
-			FROM materials m
+			FROM
+			(
+				SELECT m.id,m.name, m.default_units, m.ean, m.serial_number,
+					m.part_number, m.default_unit_price, IFNULL(is_default, 0) as is_default, t.count
+				FROM materials m
+				LEFT JOIN (
+					SELECT material_id as id, COUNT(*) as count
+					FROM job_report_materials
+					GROUP BY material_id
+				) as t ON t.id = m.id
+			) as t
 			$where
 		")->current()->count;
 	}
@@ -109,23 +119,18 @@ class Material_Model extends ORM
 			$order_by_direction = 'asc';
 		}
 		// where
+		$where = '';
 		if (!empty($filter_sql))
 		{
-			$filter_sql = 'WHERE ' . $filter_sql; 
-		}
-
-		$where = '';
-
-		if($filter_sql)
-		{
-			$where = 'WHERE ' . $filter_sql;
+			$where = 'WHERE ' . $filter_sql; 
 		}
 
 		return $this->db->query("
 			SELECT *
 			FROM
 			(
-				SELECT m.*, t.count
+				SELECT m.id, m.name, m.default_units, m.ean, m.serial_number,
+					m.part_number, m.default_unit_price, IFNULL(is_default, 0) as is_default, t.count
 				FROM materials m
 				LEFT JOIN (
 					SELECT material_id as id, COUNT(*) as count

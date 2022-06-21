@@ -112,7 +112,7 @@ class Path
 
 		// returns rest of string
 		if (!$length)
-			$length = count(explode('/', $path))-$offset;
+			$length = count(explode('/', $path ?? ""))-$offset;
 
 		return url::slice($path, $offset, $length);
 	}

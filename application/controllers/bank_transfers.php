@@ -1209,10 +1209,10 @@ class Bank_transfers_Controller extends Controller
 		if ($this->input->post('name') == 0)
 		{
 			/*$member = ORM::factory('member')
-					->where('variable_symbol', trim($input->value))
+					->where('variable_symbol', text::trim($input->value))
 					->find();*/
 			$member = ORM::factory('variable_symbol')
-					->where('variable_symbol', trim($input->value))
+					->where('variable_symbol', text::trim($input->value))
 					->find()->account->member;
 			if (!is_object($member) || $member->id == 0)
 			{

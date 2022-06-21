@@ -114,6 +114,15 @@ abstract class Tag
 		return strtoupper(str_replace('Mpdf\Tag\\', '', $tag));
 	}
 
+<<<<<<< HEAD
+=======
+	protected function getAlign($property)
+	{
+		$property = strtolower($property);
+		return array_key_exists($property, self::ALIGN) ? self::ALIGN[$property] : '';
+	}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	abstract public function open($attr, &$ahtml, &$ihtml);
 
 	abstract public function close(&$ahtml, &$ihtml);

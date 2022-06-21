@@ -182,11 +182,11 @@ class Dns_Controller extends Controller
 			{
 				if ($pz)
 				{
-					$zone->zone = trim($form_array['zone'], '. ').'.'.$pz->zone;
+					$zone->zone = text::trim($form_array['zone'], '. ').'.'.$pz->zone;
 				}
 				else
 				{
-					$zone->zone = trim($form_array['zone'], '. ');
+					$zone->zone = text::trim($form_array['zone'], '. ');
 				}
 				
 				$zone->ttl = $form_array['ttl'];
@@ -382,7 +382,7 @@ class Dns_Controller extends Controller
 			
 			try
 			{				
-				$zone->zone = trim($form_array['zone'], '. ');
+				$zone->zone = text::trim($form_array['zone'], '. ');
 				$zone->ttl = $form_array['ttl'];
 				$zone->sn = $sn;
 				$zone->nameserver = $form_array['nameserver'];

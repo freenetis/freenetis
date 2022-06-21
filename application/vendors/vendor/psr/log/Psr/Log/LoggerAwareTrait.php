@@ -10,7 +10,11 @@ trait LoggerAwareTrait
     /**
      * The logger instance.
      *
+<<<<<<< HEAD
      * @var LoggerInterface
+=======
+     * @var LoggerInterface|null
+>>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     protected $logger;
 

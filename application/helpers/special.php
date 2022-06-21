@@ -111,7 +111,7 @@ class special
 			$order_by_direction = 'ASC', $record_per_page = NULL,
 			$url_array_ofset = 0)
 	{
-		$url_array = explode('/', trim(url::current(), '/'));
+		$url_array = explode('/', text::trim(url::current(), '/'));
 		if (count($url_array) < 7) 
 		{
 			$url_array[3] = 50;

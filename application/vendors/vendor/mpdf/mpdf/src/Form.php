@@ -3,9 +3,13 @@
 namespace Mpdf;
 
 use Mpdf\Strict;
+<<<<<<< HEAD
 
 use Mpdf\Color\ColorConverter;
 
+=======
+use Mpdf\Color\ColorConverter;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Writer\BaseWriter;
 use Mpdf\Writer\FormWriter;
 

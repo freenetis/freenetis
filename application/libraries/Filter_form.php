@@ -820,7 +820,7 @@ class Filter_form
 				return FALSE;
 			}
 
-			$values = array_map('strtolower', arr::trim($filter['value']));
+			$values = array_map('strtolower', arr::text::trim($filter['value']));
 
 			switch ($filter['op'])
 			{

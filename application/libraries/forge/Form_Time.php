@@ -101,13 +101,13 @@ class Form_Time extends Form_Input {
 		}
                 
 		$input_data = $data;
-		$input_data['name'] = trim($data['name']);
+		$input_data['name'] = text::trim($data['name']);
 		$input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('H:i', $data['value']) : date('H:i', strtotime($data['value']))) : '');
 		$input_data['class'] = 'time';
 		$input_data['type'] = 'time';
 		$input_data['step'] = '900';
-		$input_data['minTime'] = trim($minTime);
-		$input_data['maxTime'] = trim($maxTime);
+		$input_data['minTime'] = text::trim($minTime);
+		$input_data['maxTime'] = text::trim($maxTime);
 		
 		$input_time = form::input($input_data);
                 

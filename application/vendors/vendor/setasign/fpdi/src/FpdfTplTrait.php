@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -13,8 +21,11 @@ namespace setasign\Fpdi;
  * Trait FpdfTplTrait
  *
  * This class adds a templating feature to tFPDF.
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 trait FpdfTplTrait
 {
@@ -61,7 +72,12 @@ trait FpdfTplTrait
 
         $size = $this->_getpagesize($size);
 
+<<<<<<< HEAD
         if ($orientation != $this->CurOrientation
+=======
+        if (
+            $orientation != $this->CurOrientation
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             || $size[0] != $this->CurPageSize[0]
             || $size[1] != $this->CurPageSize[1]
         ) {
@@ -109,7 +125,11 @@ trait FpdfTplTrait
             unset($x['tpl']);
             \extract($x, EXTR_IF_EXISTS);
             /** @noinspection NotOptimalIfConditionsInspection */
+<<<<<<< HEAD
             /** @noinspection CallableParameterUseCaseInTypeContextInspection */
+=======
+            /** @noinspection PhpConditionAlreadyCheckedInspection */
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             if (\is_array($x)) {
                 $x = 0;
             }
@@ -266,7 +286,11 @@ trait FpdfTplTrait
      */
     public function endTemplate()
     {
+<<<<<<< HEAD
         if (null === $this->currentTemplateId) {
+=======
+        if ($this->currentTemplateId === null) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             return false;
         }
 
@@ -418,7 +442,15 @@ trait FpdfTplTrait
             $this->templates[$key]['objectNumber'] = $this->n;
 
             $this->_put('<</Type /XObject /Subtype /Form /FormType 1');
+<<<<<<< HEAD
             $this->_put(\sprintf('/BBox[0 0 %.2F %.2F]', $template['width'] * $this->k, $template['height'] * $this->k));
+=======
+            $this->_put(\sprintf(
+                '/BBox[0 0 %.2F %.2F]',
+                $template['width'] * $this->k,
+                $template['height'] * $this->k
+            ));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             $this->_put('/Resources 2 0 R'); // default resources dictionary of FPDF
 
             if ($this->compress) {
@@ -463,4 +495,8 @@ trait FpdfTplTrait
             parent::_out($s);
         }
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 4fce2e3d... Added support of PHP8.1

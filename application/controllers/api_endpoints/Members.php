@@ -24,6 +24,59 @@ use \phpaxrs\http\ResponseBuilder;
  */
 class Members_Api
 {
+
+    /**
+     * @GET
+     * @Path(/search)
+     */
+    public function search()
+    {
+        $member_model = new Member_Model();
+        
+        $searchText = filter_input(INPUT_GET, 'q');
+        
+        $limit = 20;
+        
+        if(text::trim($searchText) == "")
+        {
+            return ResponseBuilder::no_content();
+        }
+        
+        $data = $member_model->search_fulltext($searchText, $limit);
+
+        $result = array();
+
+        foreach($data as $row)
+        {
+            $ap = new Address_point_Model($row->address_point_id);
+            $member = new Member_Model($row->id);
+
+            $main_user_id = $member->get_main_user();
+            $user = new User_Model($main_user_id);
+            
+            $emails = self::get_contacts($user->id, Contact_Model::TYPE_EMAIL);
+            $phones = self::get_contacts($user->id, Contact_Model::TYPE_PHONE);
+
+            $result[] = array
+            (
+                'id' => $row->id,
+                'name' => $row->name,
+                'address' => Devices_Api::get_address_point_string($ap),
+                'gps'   => Devices_Api::get_address_point_gps($ap),
+                'address_point_id' => $ap->id ? $ap->id : "",
+                "email"     => isset($emails[0]) ? $emails[0]['value'] : '',
+                "phone"     => isset($phones[0]) ? array
+                (
+                    'value' => $phones[0]['value'],
+                    'code' => $phones[0]['code'],
+                    'country_id' => $phones[0]['country_id']
+                ) : "",
+            );
+        }
+        
+        return $result;
+    }
+
     /**
      * Browse members
      * 
@@ -32,10 +85,22 @@ class Members_Api
      */
     public function browse()
     {
+        $ap_id = filter_input(INPUT_GET, 'address_point_id');
+
+        $ap = new Address_point_Model($ap_id);
         $member_model = new Member_Model();
         $e = new Enum_type_Model();
 
-        $data = $member_model->get_all_members(0,200,'id', 'asc');
+        $filter_sql = '';
+
+        if($ap->id)
+        {
+            $filter_sql .= " AND (m.address_point_id = $ap->id OR mdom.address_point_id = $ap->id)"; 
+        }
+
+        $filter_sql = text::ltrim(text::trim($filter_sql), 'AND');
+
+        $data = $member_model->get_all_members(0,200,'id', 'asc', $filter_sql);
 
         $result = [];
 
@@ -83,13 +148,16 @@ class Members_Api
         return array
         (
             "id" => $member->id,
-            "import_id" => $member->import_id,
             "name"  => $member->name,
             "email"     => isset($emails[0]) ? $emails[0]['value'] : '',
             "phone"     => isset($phones[0]) ? $phones[0]['value'] : '',
             "type"  => ORM::factory('enum_type')->get_value($member->type),
+            "balance"   => $account->balance,
             "comment"   => $member->comment,
+            "gps"       => Devices_Api::get_address_point_gps($member->address_point),
             "address_point_id" => $member->address_point->id,
+            "address_point" => Devices_Api::get_address_point_string($member->address_point),
+            "address_point_domiciles" => Devices_Api::get_address_point_string($member->members_domicile->address_point),
             "entrance_date" => date("d.m.Y", strtotime($member->entrance_date)),
             "user_id"   => $user->id,
             "user_name" => $user->name . " " . $user->surname,
@@ -123,7 +191,8 @@ class Members_Api
                 'id'    => $p->id,
                 'code' => $code,
                 'country_id' => $c_id,
-                'value' => $c->value
+                'value' => $c->value,
+                'comment' => $p->comment 
             );
         }
         return $values;
@@ -131,32 +200,14 @@ class Members_Api
 
     /**
      * @GET
-     * @Path(/get_member)
+     * @Path(/get_by_ip)
      */
-    public function get_member()
+    public function get_member_by_ip()
     {
-        $sequence_ids = filter_input(INPUT_GET, 'sequence_ids');
-        $import_id = filter_input(INPUT_GET, 'import_id');
-
-        // Empty input check
-        if(!$sequence_ids)
-        {
-            return ResponseBuilder::bad_request("Parameter sequence_ids are missing");
-            
-        }
-        if(!$import_id)
-        {
-            return ResponseBuilder::bad_request("Parameter member_id is missing");
-        }
-
+        $ip_address = filter_input(INPUT_GET, 'ip_address');
         $model = new Member_Model();
-        $member = $model->get_member_by_ids($sequence_ids, $import_id);
-
-        if(!$member->partnerid)
-        {
-            return ResponseBuilder::not_found("No member found");
-        }
+        $member = $model->get_member_by_ip($ip_address);
         
-        return array($member);
+        return $member;
     }
 }

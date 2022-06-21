@@ -1053,7 +1053,7 @@ class Ticket_system_Controller extends Controller
 
 			$comment = htmlspecialchars(json_encode($row->comment));
 
-			if(trim($row->name) != '')
+			if(text::trim($row->name) != '')
 			{
 				$title = $row->name;
 			}
@@ -1099,7 +1099,7 @@ class Ticket_system_Controller extends Controller
 		{
 			$comment = htmlspecialchars($new_ticket->comment);
 
-			if(trim($new_ticket->name) != '')
+			if(text::trim($new_ticket->name) != '')
 			{
 				$title = $new_ticket->name;
 			}
@@ -1497,7 +1497,7 @@ class Ticket_system_Controller extends Controller
 
 		$form->time('duration')
 				->label(__('Duration of work') . ' [h]')
-				->value(date('H:i', strtotime($ticket->duration)));
+				->value(date('H:i', strtotime($ticket->duration ?? "")));
 
 		$form->dropdown('priority')
 				->label('Priority')
@@ -1642,7 +1642,7 @@ class Ticket_system_Controller extends Controller
 					$ticket->save_throwable();
 
 					// Add comment if set
-					if($comment && trim(strval($comment)) !== '')
+					if($comment && text::trim(strval($comment)) !== '')
 					{
 						// Add ticket edit info to the comment
 						$adj_comment = __('Ticket state change') . ': <b>' . $ticket->get_ticket_state($ticket->state) . "</b>\n\n<br/>" . __("Comment") . ': ' . $comment;
@@ -2324,7 +2324,7 @@ class Ticket_system_Controller extends Controller
 				// street
 				if ($address_point_server_active)
 				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					$street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 					$number = $match[0];
 				}
@@ -2472,7 +2472,7 @@ class Ticket_system_Controller extends Controller
 						$techs_text .= $user->name . ' ' . $user->surname . ', ';
 					}
 
-					$techs_text = rtrim(trim($techs_text), ',');
+					$techs_text = text::rtrim(text::trim($techs_text), ',');
 
 					$ticket->save_throwable();
 
@@ -3002,7 +3002,7 @@ class Ticket_system_Controller extends Controller
 			// street
 			if ($address_point_server_active)
 			{
-				$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+				$street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 				$number = $match[0];
 			}
@@ -3342,10 +3342,10 @@ class Ticket_system_Controller extends Controller
 			'comment'	=> self::compare_changes($old_ticket->comment, $new_ticket->comment),
 			'priority'	=> self::compare_changes($old_ticket->get_ticket_priority($old_ticket->priority), $new_ticket->get_ticket_priority($new_ticket->priority)),
 			'state'		=> self::compare_changes($old_ticket->get_ticket_state($old_ticket->state), $new_ticket->get_ticket_state($new_ticket->state)),
-			'planned_date_start'	=> self::compare_changes(strtotime($old_ticket->planned_date_start), strtotime($new_ticket->planned_date_start), True),
-			'planned_date_end'	=> self::compare_changes(strtotime($old_ticket->planned_date_end), strtotime($new_ticket->planned_date_end), True),
-			'agreed_date'	=> self::compare_changes(strtotime($old_ticket->agreed_date), strtotime($new_ticket->agreed_date), True),
-			'done_date'	=> self::compare_changes(strtotime($old_ticket->done_date), strtotime($new_ticket->done_date), True),
+			'planned_date_start'	=> self::compare_changes(strtotime($old_ticket->planned_date_start ?? ""), strtotime($new_ticket->planned_date_start ?? ""), True),
+			'planned_date_end'	=> self::compare_changes(strtotime($old_ticket->planned_date_end ?? ""), strtotime($new_ticket->planned_date_end ?? ""), True),
+			'agreed_date'	=> self::compare_changes(strtotime($old_ticket->agreed_date ?? ""), strtotime($new_ticket->agreed_date ?? ""), True),
+			'done_date'	=> self::compare_changes(strtotime($old_ticket->done_date ?? ""), strtotime($new_ticket->done_date ?? ""), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
 			'techs'		=> self::compare_changes($old_techs, $new_techs),
 			'ticket_anchor'	=> html::anchor(url::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
@@ -3390,7 +3390,7 @@ class Ticket_system_Controller extends Controller
 				$result .= "<span style='color: green;'>$user->name $user->surname</span>, ";
 			}
 
-			$result = rtrim(trim($result), ',');
+			$result = text::rtrim(text::trim($result), ',');
 
 			return $result;
 		}
@@ -4178,14 +4178,13 @@ class Ticket_system_Controller extends Controller
 				->link('ticket_system/show_all', 'Tickets', $this->acl_check_view('Ticket_system_Controller', 'ticket'))
 				->text(__('Ticket map'));
 
-
 		$title = __('Tickets map');
 		$view = new View('main');
 		$view->title = $title;
 		$view->content = new View('ticket_system/map');
 		$view->content->headline = $title;
 		$view->content->filter_form = $filter_form;
-		$view->content->tickets = str_replace('\\', '\\\\', json_encode($tickets));
+		$view->content->tickets = json_encode($tickets);
 		$view->content->ticket_states = json_encode($all_states);
 		$view->content->ticket_priorities = json_encode($all_priorities);
 		$view->render(TRUE);

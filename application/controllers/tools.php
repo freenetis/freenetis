@@ -11,6 +11,10 @@
  * 
  */
 
+ // TODO - not supported in PHP8.1
+// require_once(APPPATH . 'vendors/vendor/autoload.php');
+// use phpWhois\Whois;
+
 /**
  * Tools controller (SSH console, WHO IS info)
  *
@@ -85,12 +89,9 @@ class Tools_Controller extends Controller
 
 		if (isset($hostname))
 		{
-			require_once(APPPATH . 'vendors/phpwhois/whois.main.php');
-			include_once(APPPATH . 'vendors/phpwhois/whois.utils.php');
-
 			$whois = new Whois();
 			$query = $hostname;
-			$result = $whois->Lookup($query);
+			$result = $whois->lookup($query);
 
 			if (!empty($result['rawdata']))
 			{

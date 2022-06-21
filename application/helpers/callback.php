@@ -170,7 +170,7 @@ class callback
 	 */
 	public static function date($item, $name)
 	{
-		echo date('j.n. Y', strtotime($item->$name));
+		echo date('j.n. Y', strtotime($item->$name ?? ""));
 	}
 
 	/**
@@ -252,12 +252,12 @@ class callback
 			}
 
 			// make plural (if needed) and translate
-			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')));
+			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')) ?? "");
 
 			// create short output (if needed)
 			if ($short)
-				$unit = substr($unit,0,1);
-
+				$unit = substr($unit ?? "",0,1);
+			
 			$pieces[] = $val.' '.$unit;
 		}
 
@@ -461,7 +461,7 @@ class callback
 	 */
 	public static function percent($item, $name)
 	{
-		echo $item->$name.'%';
+		echo ($item->$name ?? "").'%';
 	}
 
 	/**
@@ -473,7 +473,7 @@ class callback
 	 */
 	public static function percent2($item, $name)
 	{
-		echo ($item->$name * 100) .'%';
+		echo (($item->$name ?? 0) * 100) .'%';
 	}
 
 	/**
@@ -487,7 +487,14 @@ class callback
 	 */
 	public static function round($item, $name, $args = array())
 	{
-		$precision = isset($args[0]) ? intval($args[0]) : 2;
+		$precision = isset($args[0]) ? intval($args[0]) : 2; 
+
+		if($item->$name === NULL)
+		{
+			echo "";
+			return;
+		}
+
 		echo round($item->$name, $precision);
 	}
 
@@ -661,6 +668,38 @@ class callback
 			echo "<img src='".url::base()."media/images/icons/comment.png'>";
 			echo "</span>";
 		}
+
+	}
+
+	/*
+	 * Callback function to print address point detail
+	 *
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function address_point($item, $name)
+	{
+		$ap = new Address_point_Model($item->$name);
+
+		if(!$item->$name || !$ap->id)
+		{
+			echo '';
+			return;
+		}
+
+		$a = $ap->street ? $ap->street->street . ' ' : $ap->town->quarter . ' ';
+
+		if(text::trim($a) == '')
+		{
+			$a = $ap->town->town . ' ' . $ap->street_number;
+		}
+		else
+		{
+			$a .= $ap->street_number . ', ' . $ap->town->town;
+		}
+
+		echo $a;
 	}
 
 	/**
@@ -1731,7 +1770,7 @@ class callback
 	 */
 	public static function month_field ($item, $name)
 	{
-		echo strftime('%B', mktime(0,0,0,$item->month));
+		echo __(date('F', mktime(0,0,0,$item->month)));
 	}
 
 	/**
@@ -3380,8 +3419,8 @@ class callback
 		// replace {ip_address}
 		if ($ips->current() && $ips->current()->ip_address)
 		{
-			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern);
-
+			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern ?? "");
+			
 			$sm = new Subnet_Model();
 			$subnet = $sm->get_subnet_of_ip_address($ips->current()->ip_address);
 
@@ -3395,22 +3434,22 @@ class callback
 
 					if ($gw_ip->current() && $gw_ip->current()->ip_address)
 					{
-						$url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern);
+						$url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern ?? "");
 					}
 				}
 			}
 		}
-
-		if ($controller->acl_check_view('Devices_Controller', 'login') &&
-			$dm->login);
+		
+		if ($controller->acl_check_view('Devices_Controller', 'login') && 
+			$dm->login)
 		{
-			$url_pattern = str_replace('{login}', $dm->login, $url_pattern);
+			$url_pattern = str_replace('{login}', $dm->login, $url_pattern ?? "");
 		}
-
-		if ($controller->acl_check_view('Devices_Controller', 'password') &&
-			$dm->password);
+		
+		if ($controller->acl_check_view('Devices_Controller', 'password') && 
+			$dm->password)
 		{
-			$url_pattern = str_replace('{password}', $dm->password, $url_pattern);
+			$url_pattern = str_replace('{password}', $dm->password, $url_pattern ?? "");
 		}
 
 		return $url_pattern;

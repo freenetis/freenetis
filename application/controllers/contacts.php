@@ -813,12 +813,12 @@ class Contacts_Controller extends Controller
 		$type = ($this->_type) ? $this->_type : $this->input->post('type');
 		
 		if ($type == Contact_Model::TYPE_EMAIL 
-				&& !valid::email(trim($input->value)))		
+				&& !valid::email(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong email'));
 		}
 		else if ($type == Contact_Model::TYPE_PHONE
-				&& !valid::phone(trim($input->value)))		
+				&& !valid::phone(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong phone number'));
 		}

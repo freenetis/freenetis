@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -15,8 +23,11 @@ use setasign\Fpdi\PdfParser\Tokenizer;
 
 /**
  * Class representing a PDF dictionary object
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi\PdfParser\Type
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class PdfDictionary extends PdfType
 {
@@ -79,7 +90,11 @@ class PdfDictionary extends PdfType
             $entries[$key->value] = $value;
         }
 
+<<<<<<< HEAD
         $v = new self;
+=======
+        $v = new self();
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $entries;
 
         return $v;
@@ -93,7 +108,11 @@ class PdfDictionary extends PdfType
      */
     public static function create(array $entries = [])
     {
+<<<<<<< HEAD
         $v = new self;
+=======
+        $v = new self();
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $entries;
 
         return $v;
@@ -104,7 +123,11 @@ class PdfDictionary extends PdfType
      *
      * @param mixed $dictionary
      * @param string $key
+<<<<<<< HEAD
      * @param PdfType|mixed|null $default
+=======
+     * @param PdfType|null $default
+>>>>>>> 4fce2e3d... Added support of PHP8.1
      * @return PdfNull|PdfType
      * @throws PdfTypeException
      */

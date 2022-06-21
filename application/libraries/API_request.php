@@ -86,8 +86,8 @@ class API_request
 		curl_setopt ( $ch, CURLOPT_TIMEOUT, $timeout );
 
 		$http_respond = curl_exec($ch);
-		$http_respond = trim( strip_tags( $http_respond ) );
-		$http_code = curl_getinfo( $ch, CURLINFO_HTTP_CODE );
+		$http_respond = text::trim( strip_tags( $http_respond ) );
+		$http_code = strval(curl_getinfo( $ch, CURLINFO_HTTP_CODE));
 
 		if ($http_code !== "403") 
 		{
@@ -118,10 +118,10 @@ class API_request
 
 		$this->curl->include_response_headers($include_response_header);
 
-		$url = rtrim($this->remote_address, '/') . '/' . ltrim($uri, '/');
+		$url = text::rtrim($this->remote_address, '/') . '/' . text::ltrim($uri, '/');
 
-		$url = rtrim($url, '/');
-		
+		$url = text::rtrim($url, '/');
+
 		switch($method)
 		{
 			case self::METHOD_GET:

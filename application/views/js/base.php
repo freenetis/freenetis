@@ -438,7 +438,8 @@ $(document).ready(function()
 								parent._format = 'html';
 								
 								// this is hack because jQuery auto removes scipt tags (credits: http://blog.devlpr.net/2012/04/29/how-to-get-script-tags-with-jquery-find-from-ajax-result/)
-								data = data.replace(/script/gi, 'myscript');
+								data = data.replace(/<script/gi, '<myscript');
+								data = data.replace(/<\/script/gi, '</myscript');
 								
 								parent._data = $(data).find('#content-padd');
 								break;

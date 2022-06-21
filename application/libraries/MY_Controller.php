@@ -22,7 +22,7 @@ define('DATABASE_UPGRADE_NOT_ENABLED', 11);
 define('RECORD', 4);
 define('PAGE', 5);
 define('WRITABLE', 7);
-define('READONLY', 8);
+define('READ_ONLY', 8);
 
 // numbers of warnings, their identifier numbers have to differ from error messages
 // for example when programmer misleads error and warning
@@ -408,10 +408,10 @@ class Controller extends KO7_Controller
 				$message = url_lang::lang('states.Directory or file is not writable.');
 				$response_code = 500; // Internal server error
 				break;
-			case READONLY:
-				$message = url_lang::lang('states.Item is read only.');
-				$response_code = 403; // Internal server error
-				break;
+			// case READONLY:
+			// 	$message = url_lang::lang('states.Item is read only.');
+			// 	$response_code = 403; // Internal server error
+			// 	break;
 			default:
 				$message = url_lang::lang('states.Unknown error message');
 				$response_code = 500; // Internal server error
@@ -1674,12 +1674,12 @@ class Controller extends KO7_Controller
 		{
 			$url = call_user_func_array(
 				array($this, 'url'),
-				explode('/', trim($uri, '/'))
+				explode('/', text::trim($uri, '/'))
 			);
 		}
 		else
 		{
-			$url = trim($uri, '/');
+			$url = text::trim($uri, '/');
 		}
 		
 		if ($id)

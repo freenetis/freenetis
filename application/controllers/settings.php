@@ -784,8 +784,8 @@ class Settings_Controller extends Controller
 						{
 							// and set there our suffix (subdirectory)
 							$htaccessFile[$line_num] = preg_replace(
-									"/^(RewriteBase )(.+)/",
-									'${1}/'.trim($form_data['suffix'], " /").'/', $line
+									"/^(RewriteBase )(.+)/", 
+									'${1}/'.text::trim($form_data['suffix'], " /").'/', $line
 							);
 						}
 						else if (preg_match("/^php_value upload_max_filesize (.+)/", $line))
@@ -2011,7 +2011,7 @@ class Settings_Controller extends Controller
 				{
 					$old_value = Settings::get('dns_servers');
 					// expire DHCP? (#472)
-					if (trim($value) != trim($old_value))
+					if (text::trim($value) != text::trim($old_value))
 					{
 						ORM::factory('subnet')->set_expired_all_subnets();
 					}

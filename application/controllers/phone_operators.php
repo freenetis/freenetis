@@ -448,7 +448,7 @@ class Phone_operators_Controller extends Controller
 			Controller::error(PAGE);
 		}
 		
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		
 		
 		if ($value)

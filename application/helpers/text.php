@@ -27,7 +27,7 @@ class text extends KO7_Text{
 		$limit = (int) $limit;
 		$end_char = ($end_char === NULL) ? '&#8230;' : $end_char;
 
-		if (trim($str) == '')
+		if (text::trim($str) == '')
 			return $str;
 
 		if ($limit <= 0)
@@ -37,7 +37,7 @@ class text extends KO7_Text{
 
 		// Only attach the end character if the matched string is shorter
 		// than the starting string.
-		return rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
+		return text::rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
 	}
 
 	/**
@@ -55,7 +55,7 @@ class text extends KO7_Text{
 
 		$limit = (int) $limit;
 
-		if (trim($str) == '' OR utf8::strlen($str) <= $limit)
+		if (text::trim($str) == '' OR utf8::strlen($str) <= $limit)
 			return $str;
 
 		if ($limit <= 0)
@@ -63,12 +63,12 @@ class text extends KO7_Text{
 
 		if ($preserve_words == FALSE)
 		{
-			return rtrim(utf8::substr($str, 0, $limit)).$end_char;
+			return text::rtrim(utf8::substr($str, 0, $limit)).$end_char;
 		}
 
 		preg_match('/^.{'.($limit - 1).'}\S*/us', $str, $matches);
 
-		return rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
+		return text::rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
 	}
 
 	/**
@@ -232,7 +232,7 @@ class text extends KO7_Text{
 	 */
 	public static function widont($str)
 	{
-		$str = rtrim($str);
+		$str = text::rtrim($str);
 		$space = strrpos($str, ' ');
 
 		if ($space !== FALSE)
@@ -446,7 +446,7 @@ class text extends KO7_Text{
 				// get property
 				try
 				{
-					$property_val = $object->$property;
+					$property_val = $object->$property ?? "";
 				}
 				catch (Exception $e)
 				{
@@ -532,7 +532,7 @@ class text extends KO7_Text{
 	public static function highligth($what, $where)
 	{
 		// Each word separately
-		$what = trim($what);
+		$what = text::trim($what);
 		$what = preg_replace('/\s+/', ' ', $what);
 		$e_what = explode(' ', $what);
 
@@ -614,5 +614,57 @@ class text extends KO7_Text{
 		
 		return $parts;
 	}
+
+	/*
+	 * Implements trim fucntion which can be passed null params to
+	 * 
+	 * @param null|string $str
+	 * @param string $charlist
+	 * 
+	 * @return string
+	 */
+	public static function trim($str, $charlist=" \t\n\r\0\x0B")
+	{
+		if($str === null)
+		{
+			return "";
+		}
+		return trim($str, $charlist);
+	}
+
+	/**
+	 * Implements ltrim fucntion which can be passed null params to
+	 * 
+	 * @param null|string $str
+	 * @param string $charlist
+	 * 
+	 * @return string
+	 */
+	public static function ltrim($str, $charlist=" \t\n\r\0\x0B")
+	{
+		if($str === null)
+		{
+			return "";
+		}
+		return ltrim($str, $charlist);
+	}
+
+	/**
+	 * Implements rtrim fucntion which can be passed null params to
+	 * 
+	 * @param null|string $str
+	 * @param string $charlist
+	 * 
+	 * @return string
+	 */
+	public static function rtrim($str, $charlist=" \t\n\r\0\x0B")
+	{
+		if($str === null)
+		{
+			return "";
+		}
+		return rtrim($str, $charlist);
+	}
+
 
 } // End text

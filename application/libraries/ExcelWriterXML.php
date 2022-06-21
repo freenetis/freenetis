@@ -150,7 +150,7 @@ class ExcelWriterXML{
      */
 	public function addStyle($id = null){
 		static $styleNum = 1;
-		if (trim($id) == '') $id = null;
+		if (text::trim($id) == '') $id = null;
 
 		if ($id == null){
 			$id = 'CustomStyle'.$styleNum;
@@ -182,7 +182,7 @@ class ExcelWriterXML{
      */
 	public function addSheet($id = null){
 		static $sheetNum = 1;
-		if (trim($id) == '') $id = null;
+		if (text::trim($id) == '') $id = null;
 
 		if ($id == null){
 			$id = 'Sheet'.$sheetNum;
@@ -469,7 +469,7 @@ function EWXmysqlGenerateByQuery(&$sheet,$link,$query){
 		foreach($data as $offset => $value){
 			$field = mysql_field_name($res,$offset);
 			$type = mysql_field_type($res,$offset);
-			$value = htmlentities(trim($value));
+			$value = htmlentities(text::trim($value));
 			if (strstr($type,'int')){
 				$sheet->writeNumber($row,$col++,$value);
 			}

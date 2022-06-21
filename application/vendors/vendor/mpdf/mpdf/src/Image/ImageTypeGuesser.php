@@ -16,6 +16,13 @@ class ImageTypeGuesser
 			return 'jpeg';
 		}
 
+<<<<<<< HEAD
+=======
+		if (in_array(substr($data, 0, 4), ['RIFF'], true)) {
+			return 'webp';
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (in_array(substr($data, 0, 6), ['GIF87a', 'GIF89a'], true)) {
 			return 'gif';
 		}

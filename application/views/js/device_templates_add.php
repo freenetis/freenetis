@@ -458,7 +458,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 	<?php endforeach; ?>
 		
 	// set default iface id setted
-	<?php if (preg_match('/^(\d+):(\d+)$/', @$device_template_value['default_iface'], $r)): ?>
+	<?php if (preg_match('/^(\d+):(\d+)$/', (string)@$device_template_value['default_iface'], $r)): ?>
 	$('input[name="values[<?php echo $r[1] ?>][items][<?php echo $r[2] ?>][name]"]').parent().parent().find('input[name="default_iface"]').attr('checked', true);
 	<?php endif ?>
 		

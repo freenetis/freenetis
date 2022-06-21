@@ -4,6 +4,7 @@ namespace Mpdf;
 
 use Mpdf\Config\ConfigVariables;
 use Mpdf\Config\FontVariables;
+<<<<<<< HEAD
 
 use Mpdf\Conversion;
 
@@ -22,6 +23,19 @@ use Mpdf\Utils\Arrays;
 use Mpdf\Utils\NumericString;
 use Mpdf\Utils\UtfString;
 
+=======
+use Mpdf\Container\SimpleContainer;
+use Mpdf\Conversion;
+use Mpdf\Css\Border;
+use Mpdf\Css\TextVars;
+use Mpdf\Log\Context as LogContext;
+use Mpdf\Fonts\MetricsGenerator;
+use Mpdf\Output\Destination;
+use Mpdf\QrCode;
+use Mpdf\Utils\Arrays;
+use Mpdf\Utils\NumericString;
+use Mpdf\Utils\UtfString;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -39,7 +53,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	use Strict;
 	use FpdiTrait;
 
+<<<<<<< HEAD
 	const VERSION = '8.0.3';
+=======
+	const VERSION = '8.1.1';
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 	const SCALE = 72 / 25.4;
 
@@ -291,6 +309,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 	var $tempDir;
 
+<<<<<<< HEAD
+=======
+	var $cacheCleanupInterval;
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	var $allowAnnotationFiles;
 
 	var $fontdata;
@@ -385,6 +408,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	var $pageTemplate;
 	var $docTemplate;
 	var $docTemplateContinue;
+<<<<<<< HEAD
+=======
+	var $docTemplateContinue2pages;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 	var $arabGlyphs;
 	var $arabHex;
@@ -675,6 +702,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	var $curlTimeout;
 
 	/**
+<<<<<<< HEAD
+=======
+	 * Set execution timeout for cURL
+	 *
+	 * @var int
+	 */
+	var $curlExecutionTimeout;
+
+	/**
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	 * Set to true to follow redirects with cURL.
 	 *
 	 * @var bool
@@ -719,6 +756,18 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	 */
 	var $curlProxyAuth;
 
+<<<<<<< HEAD
+=======
+	/**
+	 * Set the User-Agent header in the HTTP requests sent by cURL.
+	 *
+	 * @see https://curl.haxx.se/libcurl/c/CURLOPT_USERAGENT.html
+	 *
+	 * @var string User Agent header
+	 */
+	var $curlUserAgent;
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	// Private properties FROM FPDF
 	var $DisplayPreferences;
 	var $flowingBlockAttr;
@@ -815,6 +864,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	var $outerblocktags;
 	var $innerblocktags;
 
+<<<<<<< HEAD
+=======
+	public $exposeVersion;
+
+	private $preambleWritten = false;
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	/**
 	 * @var string
 	 */
@@ -922,9 +978,25 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	private $protection;
 
 	/**
+<<<<<<< HEAD
 	 * @var \Mpdf\RemoteContentFetcher
 	 */
 	private $remoteContentFetcher;
+=======
+	 * @var \Mpdf\Http\ClientInterface
+	 */
+	private $httpClient;
+
+	/**
+	 * @var \Mpdf\File\LocalContentLoaderInterface
+	 */
+	private $localContentLoader;
+
+	/**
+	 * @var \Mpdf\AssetFetcher
+	 */
+	private $assetFetcher;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 	/**
 	 * @var \Mpdf\Image\ImageProcessor
@@ -1012,12 +1084,29 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	private $services;
 
 	/**
+<<<<<<< HEAD
 	 * @param mixed[] $config
 	 */
 	public function __construct(array $config = [])
 	{
 		$this->_dochecks();
 
+=======
+	 * @var \Mpdf\Container\ContainerInterface
+	 */
+	private $container;
+
+	/**
+	 * @param mixed[] $config
+	 * @param \Mpdf\Container\ContainerInterface|null $container Experimental container to override internal services
+	 */
+	public function __construct(array $config = [], $container = null)
+	{
+		$this->_dochecks();
+
+		assert(!$container || $container instanceof \Mpdf\Container\ContainerInterface);
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		list(
 			$mode,
 			$format,
@@ -1037,12 +1126,19 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$originalConfig = $config;
 		$config = $this->initConfig($originalConfig);
 
+<<<<<<< HEAD
 		$serviceFactory = new ServiceFactory();
+=======
+		$serviceFactory = new ServiceFactory($container);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$services = $serviceFactory->getServices(
 			$this,
 			$this->logger,
 			$config,
+<<<<<<< HEAD
 			$this->restrictColorSpace,
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$this->languageToFont,
 			$this->scriptToLanguage,
 			$this->fontDescriptor,
@@ -1051,6 +1147,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->wmf
 		);
 
+<<<<<<< HEAD
+=======
+		$this->container = $container;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->services = [];
 
 		foreach ($services as $key => $service) {
@@ -1070,8 +1170,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		$this->tableBackgrounds = [];
 		$this->uniqstr = '20110230'; // mPDF 5.7.2
+<<<<<<< HEAD
 		$this->kt_y00 = '';
 		$this->kt_p00 = '';
+=======
+		$this->kt_y00 = 0;
+		$this->kt_p00 = 0;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->BMPonly = [];
 		$this->page = 0;
 		$this->n = 2;
@@ -1536,6 +1641,17 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	{
 		mb_internal_encoding($this->originalMbEnc);
 		@mb_regex_encoding($this->originalMbRegexEnc);
+<<<<<<< HEAD
+=======
+
+		// this will free up the readers, based on code from Setasign's FpdiTrait::cleanUp()
+		foreach ($this->createdReaders as $id) {
+			$this->readers[$id]->getParser()->getStreamReader()->cleanUp();
+			unset($this->readers[$id]);
+		}
+
+		$this->createdReaders = [];
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 	/**
@@ -1945,11 +2061,20 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	{
 		// Begin document
 		if ($this->state == 0) {
+<<<<<<< HEAD
 			// Was is function _begindoc()
 			// Start document
 			$this->state = 1;
 			$this->writer->write('%PDF-' . $this->pdf_version);
 			$this->writer->write('%' . chr(226) . chr(227) . chr(207) . chr(211)); // 4 chars > 128 to show binary file
+=======
+			$this->state = 1;
+			if (false === $this->preambleWritten) {
+				$this->writer->write('%PDF-' . $this->pdf_version);
+				$this->writer->write('%' . chr(226) . chr(227) . chr(207) . chr(211)); // 4 chars > 128 to show binary file
+				$this->preambleWritten = true;
+			}
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 	}
 
@@ -1961,6 +2086,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if ($this->state == 3) {
 			return;
 		}
+<<<<<<< HEAD
 		if ($this->page == 0) {
 			$this->AddPage($this->CurOrientation);
 		}
@@ -1970,6 +2096,22 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if ($this->tablebuffer) {
 			$this->printtablebuffer();
 		} // *TABLES*
+=======
+
+		if ($this->page == 0) {
+			$this->AddPage($this->CurOrientation);
+		}
+
+		if (count($this->cellBorderBuffer)) {
+			$this->printcellbuffer();
+		}
+
+		// *TABLES*
+		if ($this->tablebuffer) {
+			$this->printtablebuffer();
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		/* -- COLUMNS -- */
 
 		if ($this->ColActive) {
@@ -1979,6 +2121,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->printcolumnbuffer();
 			}
 		}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		/* -- END COLUMNS -- */
 
 		// BODY Backgrounds
@@ -2011,7 +2157,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->tableOfContents->insertTOC();
 		}
 
+<<<<<<< HEAD
 		// *TOC*
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		// Close page
 		$this->_endpage();
 
@@ -3154,7 +3303,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 
 		// Start new page
+<<<<<<< HEAD
 		$this->_beginpage($orientation, $mgl, $mgr, $mgt, $mgb, $mgh, $mgf, $ohname, $ehname, $ofname, $efname, $ohvalue, $ehvalue, $ofvalue, $efvalue, $pagesel, $newformat);
+=======
+		$pageBeforeNewPage = $this->page;
+		$this->_beginpage($orientation, $mgl, $mgr, $mgt, $mgb, $mgh, $mgf, $ohname, $ehname, $ofname, $efname, $ohvalue, $ehvalue, $ofvalue, $efvalue, $pagesel, $newformat);
+		$isNewPage = $pageBeforeNewPage !== $this->page;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 		if ($this->docTemplate) {
 			$currentReaderId = $this->currentReaderId;
@@ -3162,8 +3317,18 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$pagecount = $this->setSourceFile($this->docTemplate);
 			if (($this->page - $this->docTemplateStart) > $pagecount) {
 				if ($this->docTemplateContinue) {
+<<<<<<< HEAD
 					$tplIdx = $this->importPage($pagecount);
 					$this->useTemplate($tplIdx);
+=======
+					if ($this->docTemplateContinue2pages && $pagecount >= 2 && (0 === $this->page % 2)) {
+						$tplIdx = $this->importPage(($pagecount - 1));
+						$this->useTemplate($tplIdx);
+					} else {
+						$tplIdx = $this->importPage($pagecount);
+						$this->useTemplate($tplIdx);
+					}
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				}
 			} else {
 				$tplIdx = $this->importPage(($this->page - $this->docTemplateStart));
@@ -3177,10 +3342,21 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->useTemplate($this->pageTemplate);
 		}
 
+<<<<<<< HEAD
 		// Tiling Patterns
 		$this->writer->write('___PAGE___START' . $this->uniqstr);
 		$this->writer->write('___BACKGROUND___PATTERNS' . $this->uniqstr);
 		$this->writer->write('___HEADER___MARKER' . $this->uniqstr);
+=======
+		// Only add the headers if it's a new page
+		if ($isNewPage) {
+			// Tiling Patterns
+			$this->writer->write('___PAGE___START' . $this->uniqstr);
+			$this->writer->write('___BACKGROUND___PATTERNS' . $this->uniqstr);
+			$this->writer->write('___HEADER___MARKER' . $this->uniqstr);
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->pageBackgrounds = [];
 
 		// Set line cap style to square
@@ -4046,13 +4222,22 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$style = 'BI';
 			}
 		}
+<<<<<<< HEAD
 		if ($size == 0) {
+=======
+
+		if (!$size) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$size = $this->FontSizePt;
 		}
 
 		$fontkey = $family . $style;
 
 		$stylekey = $style;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (!$stylekey) {
 			$stylekey = "R";
 		}
@@ -4714,7 +4899,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				|| ($this->y + $h > $this->PageBreakTrigger)
 				|| (
 					$this->y + ($h * 2) + $bottom > $this->PageBreakTrigger
+<<<<<<< HEAD
 						&& $this->blk[$this->blklvl]['page_break_after_avoid']
+=======
+						&& (isset($this->blk[$this->blklvl]['page_break_after_avoid']) && $this->blk[$this->blklvl]['page_break_after_avoid'])
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				)
 			)
 			&& !$this->InFooter
@@ -5788,6 +5977,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		return $s;
 	}
 
+<<<<<<< HEAD
 	function MultiCell($w, $h, $txt, $border = 0, $align = '', $fill = 0, $link = '', $directionality = 'ltr', $encoded = false, $OTLdata = false, $maxrows = false)
 	{
 		// maxrows is called from mpdfform->TEXTAREA
@@ -5805,11 +5995,54 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			} // *OTL*
 			/* -- OTL -- */
 			$OTLdata = [];
+=======
+	function MultiCell(
+		$w,
+		$h,
+		$txt,
+		$border = 0,
+		$align = '',
+		$fill = 0,
+		$link = '',
+		$directionality = 'ltr',
+		$encoded = false,
+		$OTLdata = false,
+		$maxrows = false
+	) {
+		// maxrows is called from mpdfform->TEXTAREA
+		// Parameter (pre-)encoded - When called internally from form::textarea -
+		// mb_encoding already done and OTL - but not reverse RTL
+		if (!$encoded) {
+
+			$txt = $this->purify_utf8_text($txt);
+
+			if ($this->text_input_as_HTML) {
+				$txt = $this->all_entities_to_utf8($txt);
+			}
+
+			if ($this->usingCoreFont) {
+				$txt = mb_convert_encoding($txt, $this->mb_enc, 'UTF-8');
+			}
+
+			if (preg_match("/([" . $this->pregRTLchars . "])/u", $txt)) {
+				$this->biDirectional = true;
+			}
+
+			/* -- OTL -- */
+			if (!is_array($OTLdata)) {
+				unset($OTLdata);
+			}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			// Use OTL OpenType Table Layout - GSUB & GPOS
 			if (isset($this->CurrentFont['useOTL']) && $this->CurrentFont['useOTL']) {
 				$txt = $this->otl->applyOTL($txt, $this->CurrentFont['useOTL']);
 				$OTLdata = $this->otl->OTLdata;
 			}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			if ($directionality == 'rtl' || $this->biDirectional) {
 				if (!isset($OTLdata)) {
 					$unicode = $this->UTF8StringToArray($txt, false);
@@ -5819,17 +6052,29 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			}
 			/* -- END OTL -- */
 		}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (!$align) {
 			$align = $this->defaultAlign;
 		}
 
 		// Output text with automatic or explicit line breaks
 		$cw = &$this->CurrentFont['cw'];
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($w == 0) {
 			$w = $this->w - $this->rMargin - $this->x;
 		}
 
 		$wmax = ($w - ($this->cMarginL + $this->cMarginR));
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($this->usingCoreFont) {
 			$s = str_replace("\r", '', $txt);
 			$nb = strlen($s);
@@ -5843,8 +6088,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$nb--;
 			}
 		}
+<<<<<<< HEAD
 		$b = 0;
 		if ($border) {
+=======
+
+		$b = 0;
+
+		if ($border) {
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			if ($border == 1) {
 				$border = 'LTRB';
 				$b = 'LRT';
@@ -5860,6 +6113,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$b = is_int(strpos($border, 'T')) ? $b2 . 'T' : $b2;
 			}
 		}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$sep = -1;
 		$i = 0;
 		$j = 0;
@@ -5871,6 +6128,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$start_y = $this->y;
 
 		if (!$this->usingCoreFont) {
+<<<<<<< HEAD
 			$inclCursive = false;
 			if (preg_match("/([" . $this->pregCURSchars . "])/u", $s)) {
 				$inclCursive = true;
@@ -5880,10 +6138,30 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$c = mb_substr($s, $i, 1, $this->mb_enc);
 				if ($c == "\n") {
 					// Explicit line break
+=======
+
+			$inclCursive = false;
+
+			if (preg_match("/([" . $this->pregCURSchars . "])/u", $s)) {
+				$inclCursive = true;
+			}
+
+			while ($i < $nb) {
+
+				// Get next character
+				$c = mb_substr($s, $i, 1, $this->mb_enc);
+
+				if ($c === "\n") { // Explicit line break
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					// WORD SPACING
 					$this->ResetSpacing();
 					$tmp = rtrim(mb_substr($s, $j, $i - $j, $this->mb_enc));
 					$tmpOTLdata = false;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					/* -- OTL -- */
 					if (isset($OTLdata)) {
 						$tmpOTLdata = $this->otl->sliceOTLdata($OTLdata, $j, $i - $j);
@@ -5891,21 +6169,42 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 						$this->magic_reverse_dir($tmp, $directionality, $tmpOTLdata);
 					}
 					/* -- END OTL -- */
+<<<<<<< HEAD
 					$this->Cell($w, $h, $tmp, $b, 2, $align, $fill, $link, 0, 0, 0, 'M', 0, false, $tmpOTLdata);
 					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
 						return false;
 					}
+=======
+
+					$this->Cell($w, $h, $tmp, $b, 2, $align, $fill, $link, 0, 0, 0, 'M', 0, false, $tmpOTLdata);
+
+					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
+						return false;
+					}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$i++;
 					$sep = -1;
 					$j = $i;
 					$l = 0;
 					$ns = 0;
 					$nl++;
+<<<<<<< HEAD
 					if ($border and $nl == 2) {
 						$b = $b2;
 					}
 					continue;
 				}
+=======
+
+					if ($border and $nl == 2) {
+						$b = $b2;
+					}
+
+					continue;
+				}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				if ($c == " ") {
 					$sep = $i;
 					$ls = $l;
@@ -5915,15 +6214,30 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$l += $this->GetCharWidthNonCore($c);
 
 				if ($l > $wmax) {
+<<<<<<< HEAD
 					// Automatic line break
 					if ($sep == -1) { // Only one word
 						if ($i == $j) {
 							$i++;
 						}
+=======
+
+					// Automatic line break
+					if ($sep == -1) { // Only one word
+
+						if ($i == $j) {
+							$i++;
+						}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 						// WORD SPACING
 						$this->ResetSpacing();
 						$tmp = rtrim(mb_substr($s, $j, $i - $j, $this->mb_enc));
 						$tmpOTLdata = false;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 						/* -- OTL -- */
 						if (isset($OTLdata)) {
 							$tmpOTLdata = $this->otl->sliceOTLdata($OTLdata, $j, $i - $j);
@@ -5931,27 +6245,55 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 							$this->magic_reverse_dir($tmp, $directionality, $tmpOTLdata);
 						}
 						/* -- END OTL -- */
+<<<<<<< HEAD
 						$this->Cell($w, $h, $tmp, $b, 2, $align, $fill, $link, 0, 0, 0, 'M', 0, false, $tmpOTLdata);
 					} else {
 						$tmp = rtrim(mb_substr($s, $j, $sep - $j, $this->mb_enc));
 						$tmpOTLdata = false;
+=======
+
+						$this->Cell($w, $h, $tmp, $b, 2, $align, $fill, $link, 0, 0, 0, 'M', 0, false, $tmpOTLdata);
+
+					} else {
+
+						$tmp = rtrim(mb_substr($s, $j, $sep - $j, $this->mb_enc));
+						$tmpOTLdata = false;
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 						/* -- OTL -- */
 						if (isset($OTLdata)) {
 							$tmpOTLdata = $this->otl->sliceOTLdata($OTLdata, $j, $sep - $j);
 							$this->otl->trimOTLdata($tmpOTLdata, false, true);
 						}
 						/* -- END OTL -- */
+<<<<<<< HEAD
 						if ($align == 'J') {
 							//////////////////////////////////////////
 							// JUSTIFY J using Unicode fonts (Word spacing doesn't work)
 							// WORD SPACING UNICODE
 							// Change NON_BREAKING SPACE to spaces so they are 'spaced' properly
+=======
+
+						if ($align === 'J') {
+
+							// JUSTIFY J using Unicode fonts (Word spacing doesn't work)
+							// WORD SPACING UNICODE
+							// Change NON_BREAKING SPACE to spaces so they are 'spaced' properly
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 							$tmp = str_replace(chr(194) . chr(160), chr(32), $tmp);
 							$len_ligne = $this->GetStringWidth($tmp, false, $tmpOTLdata);
 							$nb_carac = mb_strlen($tmp, $this->mb_enc);
 							$nb_spaces = mb_substr_count($tmp, ' ', $this->mb_enc);
+<<<<<<< HEAD
 							// Take off number of Marks
 							// Use GPOS OTL
+=======
+
+							// Take off number of Marks
+							// Use GPOS OTL
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 							if (isset($this->CurrentFont['useOTL']) && ($this->CurrentFont['useOTL'])) {
 								if (isset($tmpOTLdata['group']) && $tmpOTLdata['group']) {
 									$nb_carac -= substr_count($tmpOTLdata['group'], 'M');
@@ -5960,6 +6302,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 							list($charspacing, $ws, $kashida) = $this->GetJspacing($nb_carac, $nb_spaces, ((($wmax) - $len_ligne) * Mpdf::SCALE), $inclCursive, $tmpOTLdata);
 							$this->SetSpacing($charspacing, $ws);
+<<<<<<< HEAD
 							//////////////////////////////////////////
 						}
 						if (isset($OTLdata)) {
@@ -5971,22 +6314,52 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
 						return false;
 					}
+=======
+						}
+
+						if (isset($OTLdata)) {
+							$this->magic_reverse_dir($tmp, $directionality, $tmpOTLdata);
+						}
+
+						$this->Cell($w, $h, $tmp, $b, 2, $align, $fill, $link, 0, 0, 0, 'M', 0, false, $tmpOTLdata);
+
+						$i = $sep + 1;
+					}
+
+					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
+						return false;
+					}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$sep = -1;
 					$j = $i;
 					$l = 0;
 					$ns = 0;
 					$nl++;
+<<<<<<< HEAD
 					if ($border and $nl == 2) {
 						$b = $b2;
 					}
+=======
+
+					if ($border and $nl == 2) {
+						$b = $b2;
+					}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				} else {
 					$i++;
 				}
 			}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			// Last chunk
 			// WORD SPACING
 
 			$this->ResetSpacing();
+<<<<<<< HEAD
 		} else {
 			while ($i < $nb) {
 				// Get next character
@@ -5999,24 +6372,58 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
 						return false;
 					}
+=======
+
+		} else {
+
+			while ($i < $nb) {
+
+				// Get next character
+				$c = $s[$i];
+				if ($c === "\n") {
+
+					// Explicit line break
+					// WORD SPACING
+
+					$this->ResetSpacing();
+					$this->Cell($w, $h, substr($s, $j, $i - $j), $b, 2, $align, $fill, $link);
+
+					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
+						return false;
+					}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$i++;
 					$sep = -1;
 					$j = $i;
 					$l = 0;
 					$ns = 0;
 					$nl++;
+<<<<<<< HEAD
 					if ($border and $nl == 2) {
 						$b = $b2;
 					}
 					continue;
 				}
 				if ($c == " ") {
+=======
+
+					if ($border and $nl == 2) {
+						$b = $b2;
+					}
+
+					continue;
+				}
+
+				if ($c === ' ') {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$sep = $i;
 					$ls = $l;
 					$ns++;
 				}
 
 				$l += $this->GetCharWidthCore($c);
+<<<<<<< HEAD
 				if ($l > $wmax) {
 					// Automatic line break
 					if ($sep == -1) {
@@ -6033,11 +6440,38 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 							// JUSTIFY J using Unicode fonts (Word spacing doesn't work)
 							// WORD SPACING NON_UNICODE/CJK
 							// Change NON_BREAKING SPACE to spaces so they are 'spaced' properly
+=======
+
+				if ($l > $wmax) {
+
+					// Automatic line break
+					if ($sep == -1) {
+
+						if ($i == $j) {
+							$i++;
+						}
+
+						// WORD SPACING
+						$this->ResetSpacing();
+						$this->Cell($w, $h, substr($s, $j, $i - $j), $b, 2, $align, $fill, $link);
+
+					} else {
+
+						if ($align === 'J') {
+
+							$tmp = rtrim(substr($s, $j, $sep - $j));
+
+							// JUSTIFY J using Unicode fonts (Word spacing doesn't work)
+							// WORD SPACING NON_UNICODE/CJK
+							// Change NON_BREAKING SPACE to spaces so they are 'spaced' properly
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 							$tmp = str_replace(chr(160), chr(32), $tmp);
 							$len_ligne = $this->GetStringWidth($tmp);
 							$nb_carac = strlen($tmp);
 							$nb_spaces = substr_count($tmp, ' ');
 							$tmpOTLdata = [];
+<<<<<<< HEAD
 							list($charspacing, $ws, $kashida) = $this->GetJspacing($nb_carac, $nb_spaces, ((($wmax) - $len_ligne) * Mpdf::SCALE), false, $tmpOTLdata);
 							$this->SetSpacing($charspacing, $ws);
 							//////////////////////////////////////////
@@ -6048,30 +6482,70 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
 						return false;
 					}
+=======
+
+							list($charspacing, $ws, $kashida) = $this->GetJspacing($nb_carac, $nb_spaces, ((($wmax) - $len_ligne) * Mpdf::SCALE), false, $tmpOTLdata);
+							$this->SetSpacing($charspacing, $ws);
+						}
+
+						$this->Cell($w, $h, substr($s, $j, $sep - $j), $b, 2, $align, $fill, $link);
+						$i = $sep + 1;
+					}
+
+					if ($maxrows != false && isset($this->form) && ($this->y - $start_y) / $h > $maxrows) {
+						return false;
+					}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$sep = -1;
 					$j = $i;
 					$l = 0;
 					$ns = 0;
 					$nl++;
+<<<<<<< HEAD
 					if ($border and $nl == 2) {
 						$b = $b2;
 					}
+=======
+
+					if ($border and $nl == 2) {
+						$b = $b2;
+					}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				} else {
 					$i++;
 				}
 			}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			// Last chunk
 			// WORD SPACING
 
 			$this->ResetSpacing();
 		}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		// Last chunk
 		if ($border and is_int(strpos($border, 'B'))) {
 			$b .= 'B';
 		}
+<<<<<<< HEAD
 		if (!$this->usingCoreFont) {
 			$tmp = rtrim(mb_substr($s, $j, $i - $j, $this->mb_enc));
 			$tmpOTLdata = false;
+=======
+
+		if (!$this->usingCoreFont) {
+
+			$tmp = rtrim(mb_substr($s, $j, $i - $j, $this->mb_enc));
+			$tmpOTLdata = false;
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			/* -- OTL -- */
 			if (isset($OTLdata)) {
 				$tmpOTLdata = $this->otl->sliceOTLdata($OTLdata, $j, $i - $j);
@@ -6079,10 +6553,18 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->magic_reverse_dir($tmp, $directionality, $tmpOTLdata);
 			}
 			/* -- END OTL -- */
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$this->Cell($w, $h, $tmp, $b, 2, $align, $fill, $link, 0, 0, 0, 'M', 0, false, $tmpOTLdata);
 		} else {
 			$this->Cell($w, $h, substr($s, $j, $i - $j), $b, 2, $align, $fill, $link);
 		}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->x = $this->lMargin;
 	}
 
@@ -6457,7 +6939,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$lastfontreqstyle = null;
 			$lastfontstyle = null;
 		}
+<<<<<<< HEAD
 		if ($blockdir == 'ltr' && strpos($lastfontreqstyle, "I") !== false && strpos($lastfontstyle, "I") === false) { // Artificial italic
+=======
+		if ($blockdir == 'ltr' && $lastfontreqstyle && strpos($lastfontreqstyle, "I") !== false && strpos($lastfontstyle, "I") === false) { // Artificial italic
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$lastitalic = $this->FontSize * 0.15 * Mpdf::SCALE;
 		} else {
 			$lastitalic = 0;
@@ -7303,8 +7789,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 				} elseif ($objattr['btype'] === 'QR') {
 
+<<<<<<< HEAD
 					if (!class_exists('Mpdf\QrCode\QrCode')) {
 						throw new \Mpdf\MpdfException('Class Mpdf\QrCode\QrCode does not exists. Install the package from Packagist with "composer require mpdf/qrcode"');
+=======
+					if (!class_exists('Mpdf\QrCode\QrCode') || !class_exists('Mpdf\QrCode\Output\Mpdf')) {
+						throw new \Mpdf\MpdfException('Mpdf\QrCode package was not found. Install the package from Packagist with "composer require mpdf/qrcode"');
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					}
 
 					$barcodeContent = str_replace('\r\n', "\r\n", $objattr['code']);
@@ -7348,7 +7839,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					unset($qrcode);
 
 				} else {
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$this->WriteBarcode2(
 						$objattr['code'],
 						$objattr['INNER-X'],
@@ -7359,9 +7853,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 						$col,
 						$objattr['btype'],
 						$objattr['pr_ratio'],
+<<<<<<< HEAD
 						$k
 					);
 
+=======
+						$k,
+						$objattr['quiet_zone_left'],
+						$objattr['quiet_zone_right']
+					);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				}
 			}
 
@@ -8116,7 +8617,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 				// Right Trim current content - including CJK space, and for OTLdata
 				// incl. CJK - strip CJK space at end of line &#x3000; = \xe3\x80\x80 = CJK space
+<<<<<<< HEAD
 				$currContent = rtrim($currContent);
+=======
+				$currContent = $currContent ? rtrim($currContent) : '';
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				if ($this->checkCJK) {
 					$currContent = preg_replace("/\xe3\x80\x80$/", '', $currContent);
 				} // *CJK-FONTS*
@@ -9203,15 +9708,27 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		} else {
 			$s = '[] 0 d';
 		}
+<<<<<<< HEAD
 		if ($this->page > 0 && ((isset($this->pageoutput[$this->page]['Dash']) && $this->pageoutput[$this->page]['Dash'] != $s) || !isset($this->pageoutput[$this->page]['Dash']))) {
 			$this->writer->write($s);
 		}
+=======
+
+		if ($this->page > 0 && ((isset($this->pageoutput[$this->page]['Dash']) && $this->pageoutput[$this->page]['Dash'] != $s) || !isset($this->pageoutput[$this->page]['Dash']))) {
+			$this->writer->write($s);
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->pageoutput[$this->page]['Dash'] = $s;
 	}
 
 	function SetDisplayPreferences($preferences)
 	{
 		// String containing any or none of /HideMenubar/HideToolbar/HideWindowUI/DisplayDocTitle/CenterWindow/FitWindow
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->DisplayPreferences .= $preferences;
 	}
 
@@ -9219,6 +9736,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	{
 		// Added collapsible to allow collapsible top-margin on new page
 		// Line feed; default value is last cell height
+<<<<<<< HEAD
 		$this->x = $this->lMargin + $this->blk[$this->blklvl]['outer_left_margin'];
 		if ($collapsible && ($this->y == $this->tMargin) && (!$this->ColActive)) {
 			$h = 0;
@@ -9227,6 +9745,21 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$this->y+=$this->lasth;
 		} else {
 			$this->y+=$h;
+=======
+
+		$margin = isset($this->blk[$this->blklvl]['outer_left_margin']) ? $this->blk[$this->blklvl]['outer_left_margin'] : 0;
+
+		$this->x = $this->lMargin + $margin;
+
+		if ($collapsible && ($this->y == $this->tMargin) && (!$this->ColActive)) {
+			$h = 0;
+		}
+
+		if (is_string($h)) {
+			$this->y += $this->lasth;
+		} else {
+			$this->y += $h;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 	}
 
@@ -9428,7 +9961,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					header('Content-disposition: inline; filename="' . $name . '"');
 					header('Cache-Control: public, must-revalidate, max-age=0');
 					header('Pragma: public');
+<<<<<<< HEAD
 					header('X-Generator: mPDF ' . static::VERSION);
+=======
+					header('X-Generator: mPDF' . ($this->exposeVersion ? (' ' . static::VERSION) : ''));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					header('Expires: Sat, 26 Jul 1997 05:00:00 GMT');
 					header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
 				}
@@ -9447,7 +9984,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				header('Content-Transfer-Encoding: binary');
 				header('Cache-Control: public, must-revalidate, max-age=0');
 				header('Pragma: public');
+<<<<<<< HEAD
 				header('X-Generator: mPDF ' . static::VERSION);
+=======
+				header('X-Generator: mPDF' . ($this->exposeVersion ? (' ' . static::VERSION) : ''));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				header('Expires: Sat, 26 Jul 1997 05:00:00 GMT');
 				header('Last-Modified: ' . gmdate('D, d M Y H:i:s') . ' GMT');
 				header('Content-Type: application/pdf');
@@ -9510,6 +10051,18 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if (!function_exists('mb_substr')) {
 			throw new \Mpdf\MpdfException('mbstring extension must be loaded in order to run mPDF');
 		}
+<<<<<<< HEAD
+=======
+
+		if (!function_exists('mb_regex_encoding')) {
+			$mamp = '';
+			if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
+				$mamp = ' If using MAMP, there is a bug in its PHP build causing this.';
+			}
+
+			throw new \Mpdf\MpdfException('mbstring extension with mbregex support must be loaded in order to run mPDF.' . $mamp);
+		}
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 	function _puthtmlheaders()
@@ -9555,10 +10108,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->pgwidth = $this->w - $this->lMargin - $this->rMargin;
 				$this->x = $this->lMargin;
 				$this->y = $this->margin_header;
+<<<<<<< HEAD
 				$html = str_replace('{PAGENO}', $pnstr, $html);
 				$html = str_replace($this->aliasNbPgGp, $pntstr, $html); // {nbpg}
 				$html = str_replace($this->aliasNbPg, $nb, $html); // {nb}
 				$html = preg_replace_callback('/\{DATE\s+(.*?)\}/', [$this, 'date_callback'], $html); // mPDF 5.7
+=======
+
+				// Replace of page number aliases and date format
+				$html = $this->aliasReplace($html, $pnstr, $pntstr, $nb);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 				$this->HTMLheaderPageLinks = [];
 				$this->HTMLheaderPageAnnots = [];
@@ -9636,11 +10195,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					$top_y = $this->y = ($this->h + 0.01);
 				}
 
+<<<<<<< HEAD
 				$html = str_replace('{PAGENO}', $pnstr, $html);
 				$html = str_replace($this->aliasNbPgGp, $pntstr, $html); // {nbpg}
 				$html = str_replace($this->aliasNbPg, $nb, $html); // {nb}
 				$html = preg_replace_callback('/\{DATE\s+(.*?)\}/', [$this, 'date_callback'], $html); // mPDF 5.7
 
+=======
+				// Replace of page number aliases and date format
+				$html = $this->aliasReplace($html, $pnstr, $pntstr, $nb);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 				$this->HTMLheaderPageLinks = [];
 				$this->HTMLheaderPageAnnots = [];
@@ -9714,6 +10278,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				}
 				/* -- END FORMS -- */
 			}
+<<<<<<< HEAD
+=======
+
+			// Customization for https://github.com/mpdf/mpdf/issues/172
+			// Replace of page number aliases and date format
+			$this->pages[$n] = $this->aliasReplace($this->pages[$n], $pnstr, $pntstr, $nb);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 
 		$this->page = $nb;
@@ -11264,16 +11835,32 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		} else {
 			$host = '';
 		}
+<<<<<<< HEAD
 		if (!$str) {
+=======
+
+		if (!$str) {
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			if (isset($_SERVER['SCRIPT_NAME'])) {
 				$currentPath = dirname($_SERVER['SCRIPT_NAME']);
 			} else {
 				$currentPath = dirname($_SERVER['PHP_SELF']);
 			}
+<<<<<<< HEAD
 			$currentPath = str_replace("\\", "/", $currentPath);
 			if ($currentPath == '/') {
 				$currentPath = '';
 			}
+=======
+
+			$currentPath = str_replace("\\", "/", $currentPath);
+
+			if ($currentPath == '/') {
+				$currentPath = '';
+			}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			if ($host) {  // mPDF 6
 				if (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] && $_SERVER['HTTPS'] !== 'off') {
 					$currpath = 'https://' . $host . $currentPath . '/';
@@ -11283,6 +11870,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			} else {
 				$currpath = '';
 			}
+<<<<<<< HEAD
 			$this->basepath = $currpath;
 			$this->basepathIsLocal = true;
 			return;
@@ -11300,10 +11888,38 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		} else {
 			$this->basepathIsLocal = false;
 		}
+=======
+
+			$this->basepath = $currpath;
+			$this->basepathIsLocal = true;
+
+			return;
+		}
+
+		$str = preg_replace('/\?.*/', '', $str);
+
+		if (!preg_match('/(http|https|ftp):\/\/.*\//i', $str)) {
+			$str .= '/';
+		}
+
+		$str .= 'xxx'; // in case $str ends in / e.g. http://www.bbc.co.uk/
+
+		$this->basepath = dirname($str) . "/"; // returns e.g. e.g. http://www.google.com/dir1/dir2/dir3/
+		$this->basepath = str_replace("\\", "/", $this->basepath); // If on Windows
+
+		$tr = parse_url($this->basepath);
+
+		$this->basepathIsLocal = (isset($tr['host']) && ($tr['host'] == $host));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 	public function GetFullPath(&$path, $basepath = '')
 	{
+<<<<<<< HEAD
+=======
+		// @todo make return, remove reference
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		// When parsing CSS need to pass temporary basepath - so links are relative to current stylesheet
 		if (!$basepath) {
 			$basepath = $this->basepath;
@@ -11313,7 +11929,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$path = str_replace("\\", '/', $path); // If on Windows
 
 		// mPDF 5.7.2
+<<<<<<< HEAD
 		if (substr($path, 0, 2) === '//') {
+=======
+		if (strpos($path, '//') === 0) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$scheme = parse_url($basepath, PHP_URL_SCHEME);
 			$scheme = $scheme ?: 'http';
 			$path = $scheme . ':' . $path;
@@ -11321,6 +11941,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 		$path = preg_replace('|^./|', '', $path); // Inadvertently corrects "./path/etc" and "//www.domain.com/etc"
 
+<<<<<<< HEAD
 		if (substr($path, 0, 1) == '#') {
 			return;
 		}
@@ -11330,6 +11951,20 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 
 		if (substr($path, 0, 3) == "../") { // It is a relative link
+=======
+		if (substr($path, 0, 1) === '#') {
+			return;
+		}
+
+		// Skip schemes not supported by installed stream wrappers
+		$wrappers = stream_get_wrappers();
+		$pattern = sprintf('@^(?!%s)[a-z0-9\.\-+]+:.*@i', implode('|', $wrappers));
+		if (preg_match($pattern, $path)) {
+			return;
+		}
+
+		if (substr($path, 0, 3) === "../") { // It is a relative link
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 			$backtrackamount = substr_count($path, "../");
 			$maxbacktrack = substr_count($basepath, "/") - 3;
@@ -11346,11 +11981,23 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$path = substr($path, 0, strrpos($path, "/"));
 			}
 
+<<<<<<< HEAD
 			$path = $path . "/" . $filepath; // Make it an absolute path
 
 		} elseif ((strpos($path, ":/") === false || strpos($path, ":/") > 10) && !is_file($path)) { // It is a local link
 
 			if (substr($path, 0, 1) == "/") {
+=======
+			$path .= '/' . $filepath; // Make it an absolute path
+
+			return;
+
+		}
+
+		if ((strpos($path, ":/") === false || strpos($path, ":/") > 10) && !@is_file($path)) { // It is a local link. Ignore potential file errors
+
+			if (substr($path, 0, 1) === "/") {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 				$tr = parse_url($basepath);
 
@@ -11365,10 +12012,20 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 				$path = $root . $path;
 
+<<<<<<< HEAD
 			} else {
 				$path = $basepath . $path;
 			}
 		}
+=======
+				return;
+
+			}
+
+			$path = $basepath . $path;
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		// Do nothing if it is an Absolute Link
 	}
 
@@ -11512,7 +12169,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 
 			$ppgno = $decToHebrew->convert($ppgno, $reverse);
 
+<<<<<<< HEAD
 		} elseif (preg_match('/(arabic-indic|bengali|devanagari|gujarati|gurmukhi|kannada|malayalam|oriya|persian|tamil|telugu|thai|urdu|cambodian|khmer|lao)/i', $lowertype, $m)) {
+=======
+		} elseif (preg_match('/(arabic-indic|bengali|devanagari|gujarati|gurmukhi|kannada|malayalam|oriya|persian|tamil|telugu|thai|urdu|cambodian|khmer|lao|myanmar)/i', $lowertype, $m)) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 			$cp = $decToOther->getCodePage($m[1]);
 			$ppgno = $decToOther->convert($ppgno, $cp, $checkfont);
@@ -12250,10 +12911,20 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$save_y = $this->y;
 		$this->x = $this->lMargin;
 		$this->y = $this->margin_header;
+<<<<<<< HEAD
 		$html = str_replace('{PAGENO}', $this->pagenumPrefix . $this->docPageNum($this->page) . $this->pagenumSuffix, $html);
 		$html = str_replace($this->aliasNbPgGp, $this->nbpgPrefix . $this->docPageNumTotal($this->page) . $this->nbpgSuffix, $html);
 		$html = str_replace($this->aliasNbPg, $this->page, $html);
 		$html = preg_replace_callback('/\{DATE\s+(.*?)\}/', [$this, 'date_callback'], $html); // mPDF 5.7
+=======
+
+		// Replace of page number aliases and date format
+		$pnstr = $this->pagenumPrefix . $this->docPageNum($this->page) . $this->pagenumSuffix;
+		$pntstr = $this->nbpgPrefix . $this->docPageNumTotal($this->page) . $this->nbpgSuffix;
+		$nb = $this->page;
+		$html = $this->aliasReplace($html, $pnstr, $pntstr, $nb);
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$this->HTMLheaderPageLinks = [];
 		$this->HTMLheaderPageAnnots = [];
 		$this->HTMLheaderPageForms = [];
@@ -12263,6 +12934,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->writingHTMLheader = false;
 		$h = ($this->y - $this->margin_header);
 		$this->Reset();
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		// mPDF 5.7.2 - Clear in case Float used in Header/Footer
 		$this->blk[0]['blockContext'] = 0;
 		$this->blk[0]['float_endpos'] = 0;
@@ -12273,6 +12948,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->x = $save_x;
 		$this->y = $save_y;
 		$this->state = $save_state;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($save_state == 0) {
 			unset($this->pages[1]);
 			$this->page = 0;
@@ -12374,7 +13053,13 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$lContent = (isset($arr['L']['content']) ? $arr['L']['content'] : '');
 		$cContent = (isset($arr['C']['content']) ? $arr['C']['content'] : '');
 		$rContent = (isset($arr['R']['content']) ? $arr['R']['content'] : '');
+<<<<<<< HEAD
 		list($lw, $cw, $rw) = $this->_shareHeaderFooterWidth($lContent, $cContent, $rContent);
+=======
+
+		list($lw, $cw, $rw) = $this->_shareHeaderFooterWidth($lContent, $cContent, $rContent);
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($hf == 'H') {
 			$valign = 'bottom';
 			$vpadding = '0 0 ' . $this->header_line_spacing . 'em 0';
@@ -12382,6 +13067,10 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$valign = 'top';
 			$vpadding = '' . $this->footer_line_spacing . 'em 0 0 0';
 		}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($this->directionality == 'rtl') { // table columns get reversed so need different text-alignment
 			$talignL = 'right';
 			$talignR = 'left';
@@ -12389,6 +13078,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$talignL = 'left';
 			$talignR = 'right';
 		}
+<<<<<<< HEAD
 		$html = '<table width="100%" style="border-collapse: collapse; margin: 0; vertical-align: ' . $valign . '; color: #000000; ';
 		if (isset($arr['line']) && $arr['line']) {
 			$html .= ' border-' . $valign . ': 0.1mm solid #000000;';
@@ -12405,6 +13095,31 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if (isset($arr['L']['font-size'])) {
 			$html .= ' font-size: ' . $arr['L']['font-size'] . 'pt;';
 		}
+=======
+
+		$html = '<table width="100%" style="border-collapse: collapse; margin: 0; vertical-align: ' . $valign . '; color: #000000; ';
+
+		if (isset($arr['line']) && $arr['line']) {
+			$html .= ' border-' . $valign . ': 0.1mm solid #000000;';
+		}
+
+		$html .= '">';
+		$html .= '<tr>';
+		$html .= '<td width="' . $lw . '%" style="padding: ' . $vpadding . '; text-align: ' . $talignL . '; ';
+
+		if (isset($arr['L']['font-family'])) {
+			$html .= ' font-family: ' . $arr['L']['font-family'] . ';';
+		}
+
+		if (isset($arr['L']['color'])) {
+			$html .= ' color: ' . $arr['L']['color'] . ';';
+		}
+
+		if (isset($arr['L']['font-size'])) {
+			$html .= ' font-size: ' . $arr['L']['font-size'] . 'pt;';
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (isset($arr['L']['font-style'])) {
 			if ($arr['L']['font-style'] == 'B' || $arr['L']['font-style'] == 'BI') {
 				$html .= ' font-weight: bold;';
@@ -12413,6 +13128,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$html .= ' font-style: italic;';
 			}
 		}
+<<<<<<< HEAD
 		$html .= '">' . $lContent . '</td>';
 		$html .= '<td width="' . $cw . '%" style="padding: ' . $vpadding . '; text-align: center; ';
 		if (isset($arr['C']['font-family'])) {
@@ -12424,6 +13140,24 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if (isset($arr['C']['font-size'])) {
 			$html .= ' font-size: ' . $arr['L']['font-size'] . 'pt;';
 		}
+=======
+
+		$html .= '">' . $lContent . '</td>';
+		$html .= '<td width="' . $cw . '%" style="padding: ' . $vpadding . '; text-align: center; ';
+
+		if (isset($arr['C']['font-family'])) {
+			$html .= ' font-family: ' . $arr['C']['font-family'] . ';';
+		}
+
+		if (isset($arr['C']['color'])) {
+			$html .= ' color: ' . $arr['C']['color'] . ';';
+		}
+
+		if (isset($arr['C']['font-size'])) {
+			$html .= ' font-size: ' . $arr['C']['font-size'] . 'pt;';
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (isset($arr['C']['font-style'])) {
 			if ($arr['C']['font-style'] == 'B' || $arr['C']['font-style'] == 'BI') {
 				$html .= ' font-weight: bold;';
@@ -12432,6 +13166,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$html .= ' font-style: italic;';
 			}
 		}
+<<<<<<< HEAD
 		$html .= '">' . $cContent . '</td>';
 		$html .= '<td width="' . $rw . '%" style="padding: ' . $vpadding . '; text-align: ' . $talignR . '; ';
 		if (isset($arr['R']['font-family'])) {
@@ -12443,6 +13178,24 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if (isset($arr['R']['font-size'])) {
 			$html .= ' font-size: ' . $arr['R']['font-size'] . 'pt;';
 		}
+=======
+
+		$html .= '">' . $cContent . '</td>';
+		$html .= '<td width="' . $rw . '%" style="padding: ' . $vpadding . '; text-align: ' . $talignR . '; ';
+
+		if (isset($arr['R']['font-family'])) {
+			$html .= ' font-family: ' . $arr['R']['font-family'] . ';';
+		}
+
+		if (isset($arr['R']['color'])) {
+			$html .= ' color: ' . $arr['R']['color'] . ';';
+		}
+
+		if (isset($arr['R']['font-size'])) {
+			$html .= ' font-size: ' . $arr['R']['font-size'] . 'pt;';
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (isset($arr['R']['font-style'])) {
 			if ($arr['R']['font-style'] == 'B' || $arr['R']['font-style'] == 'BI') {
 				$html .= ' font-weight: bold;';
@@ -12451,8 +13204,15 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$html .= ' font-style: italic;';
 			}
 		}
+<<<<<<< HEAD
 		$html .= '">' . $rContent . '</td>';
 		$html .= '</tr></table>';
+=======
+
+		$html .= '">' . $rContent . '</td>';
+		$html .= '</tr></table>';
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		return $html;
 	}
 
@@ -12885,7 +13645,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$this->SetFont('arial', '', 7.5, true, true);
 				$this->x = $this->page_box['outer_width_LR'] + 1.5;
 				$this->y = 1;
+<<<<<<< HEAD
 				$this->Cell($headerpgwidth, $this->FontSize, $hd, 0, 0, 'L', 0, '', 0, 0, 0, 'M');
+=======
+				$this->Cell(0, $this->FontSize, $hd, 0, 0, 'L', 0, '', 0, 0, 0, 'M');
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				$this->SetFont($this->default_font, '', $this->original_default_font_size);
 			}
 		}
@@ -13395,21 +14159,45 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 									$this->cell[$this->row][$this->col]['s'] += (isset($this->spanborddet['L']['w']) ? $this->spanborddet['L']['w'] : 0) + (isset($this->spanborddet['R']['w']) ? $this->spanborddet['R']['w'] : 0);
 								}
 							}
+<<<<<<< HEAD
 							$this->_saveCellTextBuffer($e, $this->HREF);
 							if (substr($this->cell[$this->row][$this->col]['a'], 0, 1) == 'D') {
 								$dp = $this->decimal_align[substr($this->cell[$this->row][$this->col]['a'], 0, 2)];
 								$s = preg_split('/' . preg_quote($dp, '/') . '/', $e, 2);  // ? needs to be /u if not core
 								$s0 = $this->GetStringWidth($s[0], false);
+=======
+
+							$this->_saveCellTextBuffer($e, $this->HREF);
+
+							if (substr($this->cell[$this->row][$this->col]['a'], 0, 1) == 'D') {
+
+								$dp = $this->decimal_align[substr($this->cell[$this->row][$this->col]['a'], 0, 2)];
+								$s = preg_split('/' . preg_quote($dp, '/') . '/', $e, 2);  // ? needs to be /u if not core
+								$s0 = $this->GetStringWidth($s[0], false);
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 								if (isset($s[1]) && $s[1]) {
 									$s1 = $this->GetStringWidth(($s[1] . $dp), false);
 								} else {
 									$s1 = 0;
 								}
+<<<<<<< HEAD
 								if (!isset($this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs0'])) {
+=======
+
+								if (!isset($this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs0'])) {
+									if ($this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'] === false) {
+										$this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'] = [];
+									}
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 									$this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs0'] = $s0;
 								} else {
 									$this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs0'] = max($s0, $this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs0']);
 								}
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 								if (!isset($this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs1'])) {
 									$this->table[$this->tableLevel][$this->tbctr[$this->tableLevel]]['decimal_align'][$this->col]['maxs1'] = $s1;
 								} else {
@@ -13668,7 +14456,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 					$this->Reset();
 					$this->pageoutput[$this->page] = [];
 				}
+<<<<<<< HEAD
 				$this->y = (($this->blk[$this->blklvl]['float_endpos'] * 1000) % 1000000) / 1000; // mod changes operands to integers before processing
+=======
+				$this->y = (round($this->blk[$this->blklvl]['float_endpos'] * 1000) % 1000000) / 1000; // mod changes operands to integers before processing
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			}
 			/* -- END CSS-FLOAT -- */
 
@@ -14663,7 +15455,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 				$prop[1] = $tmp;
 			}
 		} else {
+<<<<<<< HEAD
 			return [];
+=======
+			return ['w' => 0, 's' => 0];
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 		// Size
 		$bsize = $this->sizeConverter->convert($prop[0], $refw, $this->FontSize, false);
@@ -15116,7 +15912,12 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		}
 		$this->ResetMargins();
 		$this->pageoutput[$this->page] = [];
+<<<<<<< HEAD
 		$this->y = (($end * 1000) % 1000000) / 1000; // mod changes operands to integers before processing
+=======
+
+		$this->y = (round($end * 1000) % 1000000) / 1000; // mod changes operands to integers before processing
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 	// Added mPDF 3.0 Float DIV
@@ -17843,10 +18644,16 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->currentfontsize = '';
 		$this->currentfontstyle = '';
 
+<<<<<<< HEAD
 		/* -- TABLES -- */
 		if ($this->tableLevel && isset($this->table[1][1]['cellLineHeight'])) {
 			$this->SetLineHeight('', $this->table[1][1]['cellLineHeight']); // *TABLES*
 		} else { 		/* -- END TABLES -- */
+=======
+		if ($this->tableLevel && isset($this->table[1][1]['cellLineHeight'])) {
+			$this->SetLineHeight('', $this->table[1][1]['cellLineHeight']);
+		} else {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			if (isset($this->blk[$this->blklvl]['line_height']) && $this->blk[$this->blklvl]['line_height']) {
 				$this->SetLineHeight('', $this->blk[$this->blklvl]['line_height']); // sets default line height
 			}
@@ -17868,6 +18675,7 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->oldy = -1;
 
 		$bodystyle = [];
+<<<<<<< HEAD
 		if (isset($this->cssManager->CSS['BODY']['FONT-STYLE'])) {
 			$bodystyle['FONT-STYLE'] = $this->cssManager->CSS['BODY']['FONT-STYLE'];
 		}
@@ -17877,6 +18685,21 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		if (isset($this->cssManager->CSS['BODY']['COLOR'])) {
 			$bodystyle['COLOR'] = $this->cssManager->CSS['BODY']['COLOR'];
 		}
+=======
+
+		if (isset($this->cssManager->CSS['BODY']['FONT-STYLE'])) {
+			$bodystyle['FONT-STYLE'] = $this->cssManager->CSS['BODY']['FONT-STYLE'];
+		}
+
+		if (isset($this->cssManager->CSS['BODY']['FONT-WEIGHT'])) {
+			$bodystyle['FONT-WEIGHT'] = $this->cssManager->CSS['BODY']['FONT-WEIGHT'];
+		}
+
+		if (isset($this->cssManager->CSS['BODY']['COLOR'])) {
+			$bodystyle['COLOR'] = $this->cssManager->CSS['BODY']['COLOR'];
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if (isset($bodystyle)) {
 			$this->setCSS($bodystyle, 'BLOCK', 'BODY');
 		}
@@ -17942,7 +18765,12 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		// Set font size first so that e.g. MARGIN 0.83em works on font size for this element
 		if (isset($arrayaux['FONT-SIZE'])) {
 			$v = $arrayaux['FONT-SIZE'];
+<<<<<<< HEAD
 			if (is_numeric($v[0]) || ($v[0] === '.')) {
+=======
+			$firstLetter = substr($v, 0, 1);
+			if (is_numeric($firstLetter) || ($firstLetter === '.')) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				if ($type == 'BLOCK' && $this->blklvl > 0 && isset($this->blk[$this->blklvl - 1]['InlineProperties']) && isset($this->blk[$this->blklvl - 1]['InlineProperties']['size'])) {
 					$mmsize = $this->sizeConverter->convert($v, $this->blk[$this->blklvl - 1]['InlineProperties']['size']);
 				} elseif ($type == 'TABLECELL') {
@@ -26286,14 +27114,22 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	/**
 	 * POSTAL and OTHER barcodes
 	 */
+<<<<<<< HEAD
 	function WriteBarcode2($code, $x = '', $y = '', $size = 1, $height = 1, $bgcol = false, $col = false, $btype = 'IMB', $print_ratio = '', $k = 1)
+=======
+	function WriteBarcode2($code, $x = '', $y = '', $size = 1, $height = 1, $bgcol = false, $col = false, $btype = 'IMB', $print_ratio = '', $k = 1, $quiet_zone_left = null, $quiet_zone_right = null)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	{
 		if (empty($code)) {
 			return;
 		}
 
 		$this->barcode = new Barcode();
+<<<<<<< HEAD
 		$arrcode = $this->barcode->getBarcodeArray($code, $btype, $print_ratio);
+=======
+		$arrcode = $this->barcode->getBarcodeArray($code, $btype, $print_ratio, $quiet_zone_left, $quiet_zone_right);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 		if (empty($x)) {
 			$x = $this->x;
@@ -26316,7 +27152,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 			$rlm = $arrcode['quietR'] / $k; // Right Quiet margin
 			$tlm = $blm = $arrcode['quietTB'] / $k;
 			$height = 1;  // Overrides
+<<<<<<< HEAD
 		} elseif (in_array($btype, ['C128A', 'C128B', 'C128C', 'EAN128A', 'EAN128B', 'EAN128C', 'C39', 'C39+', 'C39E', 'C39E+', 'S25', 'S25+', 'I25', 'I25+', 'I25B', 'I25B+', 'C93', 'MSI', 'MSI+', 'CODABAR', 'CODE11'])) {
+=======
+		} elseif (in_array($btype, ['C128A', 'C128B', 'C128C', 'C128RAW', 'EAN128A', 'EAN128B', 'EAN128C', 'C39', 'C39+', 'C39E', 'C39E+', 'S25', 'S25+', 'I25', 'I25+', 'I25B', 'I25B+', 'C93', 'MSI', 'MSI+', 'CODABAR', 'CODE11'])) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$llm = $arrcode['lightmL'] * $xres; // Left Quiet margin
 			$rlm = $arrcode['lightmR'] * $xres; // Right Quiet margin
 			$tlm = $blm = $arrcode['lightTB'] * $xres * $height;
@@ -26760,7 +27600,19 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 	function AdjustHTML($html, $tabSpaces = 8)
 	{
 		$limit = ini_get('pcre.backtrack_limit');
+<<<<<<< HEAD
 		if (strlen($html) > $limit) {
+=======
+
+		if (0 >= (int) $limit) {
+			throw new \Mpdf\MpdfException(sprintf(
+				'mPDF will not process HTML with disabled pcre.backtrack_limit to prevent unexpected behaviours, please set a positive backtrack limit.',
+				$limit
+			));
+		}
+
+		if (strlen($html) > (int) $limit) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			throw new \Mpdf\MpdfException(sprintf(
 				'The HTML code size is larger than pcre.backtrack_limit %d. You should use WriteHTML() with smaller string lengths.',
 				$limit
@@ -26963,7 +27815,11 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$xref_objid = $m[1];
 		preg_match_all('/(\d{10}) (\d{5}) (f|n)/', $m[2], $x);
 		for ($i = 0; $i < count($x[0]); $i++) {
+<<<<<<< HEAD
 			$xref[] = [intval($x[1][$i]), $x[2][$i], $x[3][$i]];
+=======
+			$xref[] = [(int) $x[1][$i], $x[2][$i], $x[3][$i]];
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 
 		$changes = [];
@@ -27143,10 +27999,22 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->pageTemplate = $tplidx;
 	}
 
+<<<<<<< HEAD
 	function SetDocTemplate($file = '', $continue = 0)
 	{
 		$this->docTemplate = $file;
 		$this->docTemplateContinue = $continue;
+=======
+	function SetDocTemplate($file = '', $continue = 0, $continue2pages = 0)
+	{
+		$this->docTemplate = $file;
+		$this->docTemplateContinue = $continue;
+		$this->docTemplateContinue2pages = $continue2pages;
+
+		if ($this->docTemplateContinue2pages) { // Enable continue when continue2pages is set
+			$this->docTemplateContinue = $this->docTemplateContinue2pages;
+		}
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 	/* -- END IMPORTS -- */
@@ -27203,4 +28071,32 @@ class Mpdf implements \Psr\Log\LoggerAwareInterface
 		$this->writer->write($s);
 	}
 
+<<<<<<< HEAD
+=======
+	/**
+	 * @param string $html
+	 * @param string $PAGENO
+	 * @param string $NbPgGp
+	 * @param string $NbPg
+	 * @return string
+	 */
+	protected function aliasReplace($html, $PAGENO, $NbPgGp, $NbPg)
+	{
+		// Replaces for header and footer
+		$html = str_replace('{PAGENO}', $PAGENO, $html);
+		$html = str_replace($this->aliasNbPgGp, $NbPgGp, $html); // {nbpg}
+		$html = str_replace($this->aliasNbPg, $NbPg, $html); // {nb}
+
+		// Replaces for the body
+		$html = str_replace(mb_convert_encoding('{PAGENO}', 'UTF-16BE', 'UTF-8'), mb_convert_encoding($PAGENO, 'UTF-16BE', 'UTF-8'), $html);
+		$html = str_replace(mb_convert_encoding($this->aliasNbPgGp, 'UTF-16BE', 'UTF-8'), mb_convert_encoding($NbPgGp, 'UTF-16BE', 'UTF-8'), $html); // {nbpg}
+		$html = str_replace(mb_convert_encoding($this->aliasNbPg, 'UTF-16BE', 'UTF-8'), mb_convert_encoding($NbPg, 'UTF-16BE', 'UTF-8'), $html); // {nb}
+
+		// Date replace
+		$html = preg_replace_callback('/\{DATE\s+(.*?)\}/', [$this, 'date_callback'], $html); // mPDF 5.7
+
+		return $html;
+	}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 }

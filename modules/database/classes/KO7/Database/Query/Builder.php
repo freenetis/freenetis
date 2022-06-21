@@ -136,7 +136,7 @@ abstract class KO7_Database_Query_Builder extends Database_Query {
 					}
 
 					// Append the statement to the query
-					$sql .= trim($column.' '.$op.' '.$value);
+					$sql .= text::trim($column.' '.$op.' '.$value);
 				}
 
 				$last_condition = $condition;

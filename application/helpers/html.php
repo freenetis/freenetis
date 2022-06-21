@@ -14,12 +14,17 @@ class html {
 	/**
 	 * Convert special characters to HTML entities
 	 *
-	 * @param   string   string to convert
+	 * @param   mixed   string to convert
 	 * @param   boolean  encode existing entities
-	 * @return  string
+	 * @return  mixed
 	 */
-	public static function specialchars($str, $double_encode = TRUE)
+	public static function specialchars(mixed $str, bool $double_encode = TRUE) : mixed
 	{
+		if($str === null)
+		{
+			return null;
+		}
+
 		if (is_array($str))
 			return array_map ("html::specialchars", $str);
 		
@@ -52,7 +57,7 @@ class html {
 	 * @param   array   array of data to convert to string
 	 * @return  string
 	 */
-	public static function query_string($array)
+	public static function query_string(array $array) : string
 	{
 		if (!is_array($array))
 		{
@@ -71,10 +76,15 @@ class html {
 	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
 	 * @return  string
 	 */
-	public static function anchor($uri, $title = FALSE, $attributes = FALSE, 
-			$protocol = FALSE, $id_as_title = TRUE)
+	public static function anchor($uri, $title = "", array $attributes = NULL, 
+			string $protocol = NULL, bool $id_as_title = TRUE) : string
 	{
-		if ($uri === '')
+		if(!$title)
+		{
+			$title = "";
+		}
+
+		if ($uri === '' || $uri === NULL)
 		{
 			$site_url_modified = $site_url = url::base(FALSE);
 		}
@@ -161,7 +171,7 @@ class html {
 	 * @param   array   HTML anchor attributes
 	 * @return  string
 	 */
-	public static function panchor($protocol, $uri, $title = FALSE, $attributes = FALSE)
+	public static function panchor(string $protocol, string $uri, string $title = null, array $attributes = null) : string
 	{
 		return html::anchor($uri, $title, $attributes, $protocol);
 	}

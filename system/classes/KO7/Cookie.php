@@ -103,7 +103,7 @@ class KO7_Cookie {
 	 * @return  boolean
 	 * @uses    Cookie::salt
 	 */
-	public static function set($name, $value, $lifetime = NULL)
+	public static function set(string $name, string $value, int $lifetime = NULL)
 	{
 		if ($lifetime === NULL)
 		{
@@ -120,7 +120,7 @@ class KO7_Cookie {
 		// Add the salt to the cookie value
 		$value = Cookie::salt($name, $value).'~'.$value;
 
-		return static::_setcookie($name, $value, $lifetime, Cookie::$path, Cookie::$domain, Cookie::$secure, Cookie::$httponly);
+		return static::_setcookie($name, $value, $lifetime, Cookie::$path, Cookie::$domain ?? "", Cookie::$secure, Cookie::$httponly);
 	}
 
 	/**
@@ -137,7 +137,7 @@ class KO7_Cookie {
 		unset($_COOKIE[$name]);
 
 		// Nullify the cookie and make it expire
-		return static::_setcookie($name, NULL, -86400, Cookie::$path, Cookie::$domain, Cookie::$secure, Cookie::$httponly);
+		return static::_setcookie($name, "", -86400, Cookie::$path, Cookie::$domain, Cookie::$secure, Cookie::$httponly);
 	}
 
 	/**
@@ -177,7 +177,7 @@ class KO7_Cookie {
 	 * @return bool
 	 * @see setcookie
 	 */
-	protected static function _setcookie($name, $value, $expire, $path, $domain, $secure, $httponly)
+	protected static function _setcookie(string $name, string $value, int $expire, string $path, string $domain, bool $secure, bool $httponly) : bool
 	{
 		if(headers_sent())
 		{

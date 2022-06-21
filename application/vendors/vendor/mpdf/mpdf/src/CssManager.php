@@ -5,6 +5,11 @@ namespace Mpdf;
 use Mpdf\Color\ColorConverter;
 use Mpdf\Css\TextVars;
 use Mpdf\File\StreamWrapperChecker;
+<<<<<<< HEAD
+=======
+use Mpdf\Http\ClientInterface;
+use Mpdf\Http\Request;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Utils\Arrays;
 use Mpdf\Utils\UtfString;
 
@@ -31,6 +36,14 @@ class CssManager
 	 */
 	private $colorConverter;
 
+<<<<<<< HEAD
+=======
+	/**
+	 * @var \Mpdf\AssetFetcher
+	 */
+	private $assetFetcher;
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	var $tablecascadeCSS;
 
 	var $cascadeCSS;
@@ -47,11 +60,19 @@ class CssManager
 
 	var $cell_border_dominance_T;
 
+<<<<<<< HEAD
 	public function __construct(Mpdf $mpdf, Cache $cache, SizeConverter $sizeConverter, ColorConverter $colorConverter)
+=======
+	public function __construct(Mpdf $mpdf, Cache $cache, SizeConverter $sizeConverter, ColorConverter $colorConverter, AssetFetcher $assetFetcher)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	{
 		$this->mpdf = $mpdf;
 		$this->cache = $cache;
 		$this->sizeConverter = $sizeConverter;
+<<<<<<< HEAD
+=======
+		$this->assetFetcher = $assetFetcher;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 		$this->tablecascadeCSS = [];
 		$this->CSS = [];
@@ -60,7 +81,11 @@ class CssManager
 		$this->colorConverter = $colorConverter;
 	}
 
+<<<<<<< HEAD
 	function ReadCSS($html)
+=======
+	public function ReadCSS($html)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	{
 		preg_match_all('/<style[^>]*media=["\']([^"\'>]*)["\'].*?<\/style>/is', $html, $m);
 		$count_m = count($m[0]);
@@ -150,7 +175,14 @@ class CssManager
 
 			$this->mpdf->GetFullPath($path);
 
+<<<<<<< HEAD
 			$CSSextblock = $this->getFileContents($path);
+=======
+			$path = $this->normalizePath($path);
+
+			$CSSextblock = $this->assetFetcher->fetchDataFromPath($path);
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			if ($CSSextblock) {
 				// look for embedded @import stylesheets in other stylesheets
 				// and fix url paths (including background-images) relative to stylesheet
@@ -1117,6 +1149,7 @@ class CssManager
 	{
 		$sh = [];
 		$c = preg_match_all('/(rgba|rgb|device-cmyka|cmyka|device-cmyk|cmyk|hsla|hsl)\(.*?\)/', $v, $x); // mPDF 5.6.05
+<<<<<<< HEAD
 		for ($i = 0; $i < $c; $i++) {
 			$col = preg_replace('/,/', '*', $x[0][$i]);
 			$v = str_replace($x[0][$i], $col, $v);
@@ -1137,10 +1170,49 @@ class CssManager
 				} else {
 					$new['col'] = $this->colorConverter->convert(preg_replace('/\*/', ',', $p[2]), $this->mpdf->PDFAXwarnings);
 				}
+=======
+
+		for ($i = 0; $i < $c; $i++) {
+			$col = preg_replace('/,\s/', '*', $x[0][$i]);
+			$v = str_replace($x[0][$i], $col, $v);
+		}
+
+		$ss = explode(',', $v);
+
+		foreach ($ss as $s) {
+
+			$new = ['blur' => 0];
+			$p = explode(' ', trim($s));
+
+			if (isset($p[0])) {
+				$new['x'] = $this->sizeConverter->convert(trim($p[0]), $this->mpdf->FontSize, $this->mpdf->FontSize, false);
+			}
+
+			if (isset($p[1])) {
+				$new['y'] = $this->sizeConverter->convert(trim($p[1]), $this->mpdf->FontSize, $this->mpdf->FontSize, false);
+			}
+
+			if (isset($p[2])) {
+
+				if (preg_match('/^\s*[\.\-0-9]/', $p[2])) {
+
+					$new['blur'] = $this->sizeConverter->convert(
+						trim($p[2]),
+						isset($this->mpdf->blk[$this->mpdf->blklvl]['inner_width']) ? $this->mpdf->blk[$this->mpdf->blklvl]['inner_width'] : 0,
+						$this->mpdf->FontSize,
+						false
+					);
+
+				} else {
+					$new['col'] = $this->colorConverter->convert(preg_replace('/\*/', ',', $p[2]), $this->mpdf->PDFAXwarnings);
+				}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				if (isset($p[3])) {
 					$new['col'] = $this->colorConverter->convert(preg_replace('/\*/', ',', $p[3]), $this->mpdf->PDFAXwarnings);
 				}
 			}
+<<<<<<< HEAD
 			if (!isset($new['col']) || !$new['col']) {
 				$new['col'] = $this->colorConverter->convert('#888888', $this->mpdf->PDFAXwarnings);
 			}
@@ -1148,6 +1220,19 @@ class CssManager
 				array_unshift($sh, $new);
 			}
 		}
+=======
+
+			if (!isset($new['col']) || !$new['col']) {
+				$new['col'] = $this->colorConverter->convert('#888888', $this->mpdf->PDFAXwarnings);
+			}
+
+			if (isset($new['y'])) {
+				array_unshift($sh, $new);
+			}
+
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		return $sh;
 	}
 
@@ -2253,6 +2338,7 @@ class CssManager
 		return $select;
 	}
 
+<<<<<<< HEAD
 	private function getFileContents($path)
 	{
 		// If local file try using local path (? quicker, but also allowed even if allow_url_fopen false)
@@ -2261,17 +2347,24 @@ class CssManager
 			throw new \Mpdf\MpdfException('File contains an invalid stream. Only ' . implode(', ', $wrapperChecker->getWhitelistedStreamWrappers()) . ' streams are allowed.');
 		}
 
+=======
+	private function normalizePath($path)
+	{
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		// mPDF 5.7.3
 		if (strpos($path, '//') === false) {
 			$path = preg_replace('/\.css\?.*$/', '.css', $path);
 		}
 
+<<<<<<< HEAD
 		$contents = @file_get_contents($path);
 
 		if ($contents) {
 			return $contents;
 		}
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($this->mpdf->basepathIsLocal) {
 
 			$tr = parse_url($path);
@@ -2283,6 +2376,7 @@ class CssManager
 			// WriteHTML parses all paths to full URLs; may be local file name
 			// DOCUMENT_ROOT is not returned on IIS
 			if (!empty($tr['scheme']) && $tr['host'] && !empty($_SERVER['DOCUMENT_ROOT'])) {
+<<<<<<< HEAD
 				$localpath = $_SERVER['DOCUMENT_ROOT'] . $tr['path'];
 			} elseif ($docroot) {
 				$localpath = $docroot . $tr['path'];
@@ -2303,6 +2397,19 @@ class CssManager
 		}
 
 		return $contents;
+=======
+				return $_SERVER['DOCUMENT_ROOT'] . $tr['path'];
+			}
+
+			if ($docroot) {
+				return $docroot . $tr['path'];
+			}
+
+			return $path;
+		}
+
+		return $path;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 }

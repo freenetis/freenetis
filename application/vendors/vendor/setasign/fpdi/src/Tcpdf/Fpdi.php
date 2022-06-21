@@ -1,5 +1,16 @@
 <?php
 
+<<<<<<< HEAD
+=======
+/**
+ * This file is part of FPDI
+ *
+ * @package   setasign\Fpdi
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+ * @license   http://opensource.org/licenses/mit-license The MIT License
+ */
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 namespace setasign\Fpdi\Tcpdf;
 
 use setasign\Fpdi\FpdiTrait;
@@ -20,7 +31,11 @@ use setasign\Fpdi\PdfParser\Type\PdfTypeException;
  *
  * This class let you import pages of existing PDF documents into a reusable structure for TCPDF.
  *
+<<<<<<< HEAD
  * @package setasign\Fpdi
+=======
+ * @method _encrypt_data(int $n, string $s) string
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class Fpdi extends \TCPDF
 {
@@ -34,7 +49,11 @@ class Fpdi extends \TCPDF
      *
      * @string
      */
+<<<<<<< HEAD
     const VERSION = '2.2.0';
+=======
+    const VERSION = '2.3.6';
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
     /**
      * A counter for template ids.
@@ -46,7 +65,11 @@ class Fpdi extends \TCPDF
     /**
      * The currently used object number.
      *
+<<<<<<< HEAD
      * @var int
+=======
+     * @var int|null
+>>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     protected $currentObjectNumber;
 
@@ -166,7 +189,10 @@ class Fpdi extends \TCPDF
             while (($objectNumber = \array_pop($this->objectsToCopy[$readerId])) !== null) {
                 try {
                     $object = $parser->getIndirectObject($objectNumber);
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
                 } catch (CrossReferenceException $e) {
                     if ($e->getCode() === CrossReferenceException::OBJECT_NOT_FOUND) {
                         $object = PdfIndirectObject::create($objectNumber, 0, new PdfNull());
@@ -240,27 +266,43 @@ class Fpdi extends \TCPDF
             $string = PdfString::unescape($value->value);
             $string = $this->_encrypt_data($this->currentObjectNumber, $string);
             $value->value = \TCPDF_STATIC::_escape($string);
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($value instanceof PdfHexString) {
             $filter = new AsciiHex();
             $string = $filter->decode($value->value);
             $string = $this->_encrypt_data($this->currentObjectNumber, $string);
             $value->value = $filter->encode($string, true);
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($value instanceof PdfStream) {
             $stream = $value->getStream();
             $stream = $this->_encrypt_data($this->currentObjectNumber, $stream);
             $dictionary = $value->value;
             $dictionary->value['Length'] = PdfNumeric::create(\strlen($stream));
             $value = PdfStream::create($dictionary, $stream);
+<<<<<<< HEAD
 
         } elseif ($value instanceof PdfIndirectObject) {
             /**
              * @var $value PdfIndirectObject
+=======
+        } elseif ($value instanceof PdfIndirectObject) {
+            /**
+             * @var PdfIndirectObject $value
+>>>>>>> 4fce2e3d... Added support of PHP8.1
              */
             $this->currentObjectNumber = $this->objectMap[$this->currentReaderId][$value->objectNumber];
         }
 
         $this->fpdiWritePdfType($value);
     }
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 4fce2e3d... Added support of PHP8.1

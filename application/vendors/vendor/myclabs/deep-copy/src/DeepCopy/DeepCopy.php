@@ -2,19 +2,32 @@
 
 namespace DeepCopy;
 
+<<<<<<< HEAD
+=======
+use ArrayObject;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use DateInterval;
 use DateTimeInterface;
 use DateTimeZone;
 use DeepCopy\Exception\CloneException;
 use DeepCopy\Filter\Filter;
 use DeepCopy\Matcher\Matcher;
+<<<<<<< HEAD
 use DeepCopy\TypeFilter\Date\DateIntervalFilter;
+=======
+use DeepCopy\Reflection\ReflectionHelper;
+use DeepCopy\TypeFilter\Date\DateIntervalFilter;
+use DeepCopy\TypeFilter\Spl\ArrayObjectFilter;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use DeepCopy\TypeFilter\Spl\SplDoublyLinkedListFilter;
 use DeepCopy\TypeFilter\TypeFilter;
 use DeepCopy\TypeMatcher\TypeMatcher;
 use ReflectionObject;
 use ReflectionProperty;
+<<<<<<< HEAD
 use DeepCopy\Reflection\ReflectionHelper;
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use SplDoublyLinkedList;
 
 /**
@@ -59,6 +72,10 @@ class DeepCopy
     {
         $this->useCloneMethod = $useCloneMethod;
 
+<<<<<<< HEAD
+=======
+        $this->addTypeFilter(new ArrayObjectFilter($this), new TypeMatcher(ArrayObject::class));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $this->addTypeFilter(new DateIntervalFilter(), new TypeMatcher(DateInterval::class));
         $this->addTypeFilter(new SplDoublyLinkedListFilter($this), new TypeMatcher(SplDoublyLinkedList::class));
     }
@@ -137,6 +154,14 @@ class DeepCopy
             return $var;
         }
 
+<<<<<<< HEAD
+=======
+        // Enum
+        if (PHP_VERSION_ID >= 80100 && enum_exists(get_class($var))) {
+            return $var;
+        }
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         // Object
         return $this->copyObject($var);
     }
@@ -237,6 +262,15 @@ class DeepCopy
         }
 
         $property->setAccessible(true);
+<<<<<<< HEAD
+=======
+
+        // Ignore uninitialized properties (for PHP >7.4)
+        if (method_exists($property, 'isInitialized') && !$property->isInitialized($object)) {
+            return;
+        }
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $propertyValue = $property->getValue($object);
 
         // Copy the property

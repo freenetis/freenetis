@@ -436,16 +436,16 @@ class valid {
 		if ($str == '')
 			return true;
 
-		$c = explode(" ",trim($str));
+		$c = explode(" ",text::trim($str));
 
 		if (count($c) != 2)
 			return false;
 
-		if (substr(trim($c[0]),-2,1) != 'N' || substr(trim($c[1]),-1) != 'E')
+		if (substr(text::trim($c[0]),-2,1) != 'N' || substr(text::trim($c[1]),-1) != 'E')
 			return false;
 
-		$north_gps = substr(trim($c[0]),0,-2);
-		$east_gps = substr(trim($c[1]), 0, -1);
+		$north_gps = substr(text::trim($c[0]),0,-2);
+		$east_gps = substr(text::trim($c[1]), 0, -1);
 
 		return (
 				gps::is_valid_degrees_coordinate($north_gps) &&

@@ -78,12 +78,26 @@ class Arrays
 			$combinations[] = $combination;
 
 			$anotherCombination = false;
+<<<<<<< HEAD
+=======
+			$resetFromIndex = -1;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			for ($i = $k - 1; $i >= 0; $i--) {
 				if ($indexes[$i] < $maxIndexes[$i]) {
 					$indexes[$i]++;
 					$anotherCombination = true;
 					break;
 				}
+<<<<<<< HEAD
+=======
+				$resetFromIndex = $i;
+			}
+
+			if ($resetFromIndex > 0) {
+				for ($i = $resetFromIndex; $i < $k; $i++) {
+					$indexes[$i] = $indexes[$i - 1] + 1;
+				}
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			}
 		} while ($anotherCombination);
 

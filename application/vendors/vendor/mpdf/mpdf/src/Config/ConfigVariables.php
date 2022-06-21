@@ -3,10 +3,15 @@
 namespace Mpdf\Config;
 
 use Mpdf\Css\DefaultCss;
+<<<<<<< HEAD
 
 use Mpdf\Language\LanguageToFont;
 use Mpdf\Language\ScriptToLanguage;
 
+=======
+use Mpdf\Language\LanguageToFont;
+use Mpdf\Language\ScriptToLanguage;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Ucdn;
 
 class ConfigVariables
@@ -455,6 +460,11 @@ class ConfigVariables
 
 			'tempDir' => __DIR__ . '/../../tmp',
 
+<<<<<<< HEAD
+=======
+			'cacheCleanupInterval' => 3600,
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			'allowAnnotationFiles' => false,
 
 			'hyphenationDictionaryFile' => __DIR__ . '/../../data/patterns/dictionary.txt',
@@ -512,8 +522,17 @@ class ConfigVariables
 			'curlAllowUnsafeSslRequests' => false,
 			'curlCaCertificate' => '',
 			'curlTimeout' => 5,
+<<<<<<< HEAD
 			'curlProxy' => null,
 			'curlProxyAuth' => null,
+=======
+			'curlExecutionTimeout' => null,
+			'curlProxy' => null,
+			'curlProxyAuth' => null,
+			'curlUserAgent' => 'Mozilla/5.0 (X11; Ubuntu; Linux x86_64; rv:13.0) Gecko/20100101 Firefox/13.0.1',
+
+			'exposeVersion' => true,
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		];
 	}
 

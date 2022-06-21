@@ -155,7 +155,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 			elseif ($this->link->error)
 			{
 				// SQL error
-				throw new Kohana_Database_Exception('database.error', $this->link->error.' - '.$sql);
+				throw new KO7_Database_Exception('database.error', $this->link->error.' - '.$sql);
 			}
 			else
 			{
@@ -238,7 +238,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 
 				// NOTE - The class set by $type must be defined before fetching the result,
 				// autoloading is disabled to save a lot of stupid overhead.
-				$type = (is_string($type) AND Kohana::auto_load($type)) ? $type : 'stdClass';
+				$type = (is_string($type) AND KO7::auto_load($type)) ? $type : 'stdClass';
 			}
 			else
 			{
@@ -252,7 +252,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 
 			if ($fetch == 'fetch_object')
 			{
-				$type = (is_string($type) AND Kohana::auto_load($type)) ? $type : 'stdClass';
+				$type = (is_string($type) AND KO7::auto_load($type)) ? $type : 'stdClass';
 			}
 		}
 
@@ -281,7 +281,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 		return $field_names;
 	}
 
-	public function seek($offset)
+	public function seek($offset) : bool
 	{
 		if ($this->offsetExists($offset) AND $this->result->data_seek($offset))
 		{
@@ -294,7 +294,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 		return FALSE;
 	}
 
-	public function offsetGet($offset)
+	public function offsetGet($offset) : mixed
 	{
 		if ( ! $this->seek($offset))
 			return FALSE;

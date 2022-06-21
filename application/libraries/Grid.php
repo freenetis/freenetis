@@ -244,7 +244,7 @@ class Grid
 
 		if (!($field instanceof Field))
 		{
-			throw new Kohana_Exception('grige.unknown_field', get_class($field));
+			throw new KO7_Exception('grige.unknown_field', get_class($field));
 		}
 
 		if ($field instanceof Grid_Actionfield)

@@ -81,7 +81,7 @@ class Js_Controller extends Controller
 				);
 			}
 			// view with this name exist => create it
-			else if (Kohana::find_file('views', 'js/' . $method, FALSE))
+			else if (KO7::find_file('views', 'js/' . $method, FALSE))
 			{
 				$this->views[$method] = new View('js/' . $method);
 			}

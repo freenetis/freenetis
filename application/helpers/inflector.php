@@ -40,7 +40,7 @@ class inflector {
 	{
 		static $cache;
 
-		$str = trim($str);
+		$str = text::trim($str);
 
 		// Cache key name
 		$key = $str.$count;
@@ -99,7 +99,7 @@ class inflector {
 	{
 		static $cache;
 
-		$str = trim($str);
+		$str = text::trim($str);
 
 		// Cache key name
 		$key = $str.$count;
@@ -162,7 +162,7 @@ class inflector {
 	 */
 	public static function camelize($str)
 	{
-		$str = 'x'.strtolower(trim($str));
+		$str = 'x'.strtolower(text::trim($str));
 		$str = ucwords(preg_replace('/[\s_]+/', ' ', $str));
 
 		return substr(str_replace(' ', '', $str), 1);
@@ -176,7 +176,7 @@ class inflector {
 	 */
 	public static function underscore($str)
 	{
-		return preg_replace('/\s+/', '_', trim($str));
+		return preg_replace('/\s+/', '_', text::trim($str));
 	}
 
 	/**
@@ -187,7 +187,7 @@ class inflector {
 	 */
 	public static function humanize($str)
 	{
-		return preg_replace('/[_-]+/', ' ', trim($str));
+		return preg_replace('/[_-]+/', ' ', text::trim($str));
 	}
 
 } // End inflector

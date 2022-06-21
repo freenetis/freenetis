@@ -197,7 +197,7 @@ class Vtiger_WSClient {
 		$this->__checkLogin();
 
 		// Make sure the query ends with ;
-		$query = trim($query);		
+		$query = text::trim($query);		
 		if(strripos($query, ';') != strlen($query)-1) $query .= ';';
 
 		$getdata = Array(
@@ -219,7 +219,7 @@ class Vtiger_WSClient {
 		// Perform re-login if required.
 		$this->__checkLogin();
 		
-		$query = trim($query);
+		$query = text::trim($query);
 		
 		$limit_pos = stripos($query, 'limit');
 		

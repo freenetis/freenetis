@@ -236,7 +236,7 @@
 					echo $field->input->html();
 			}
 			// empty field
-			elseif (trim($item->$field) == '')
+			elseif (text::trim($item->$field ?? "") == '')
 			{
 				echo '&nbsp;';
 			}
@@ -251,7 +251,7 @@
 		}
 		
 	}
-	
+
 	if (isset($item->id))
 		echo form::hidden('ids['.$item->id.']',$item->id);
 	

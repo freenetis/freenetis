@@ -75,9 +75,15 @@ class TextArea extends Tag
 		$objattr['fontsize'] = $this->mpdf->FontSizePt;
 		if ($this->mpdf->useActiveForms) {
 			if (isset($properties['TEXT-ALIGN'])) {
+<<<<<<< HEAD
 				$objattr['text_align'] = self::ALIGN[strtolower($properties['TEXT-ALIGN'])];
 			} elseif (isset($attr['ALIGN'])) {
 				$objattr['text_align'] = self::ALIGN[strtolower($attr['ALIGN'])];
+=======
+				$objattr['text_align'] = $this->getAlign($properties['TEXT-ALIGN']);
+			} elseif (isset($attr['ALIGN'])) {
+				$objattr['text_align'] = $this->getAlign($attr['ALIGN']);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			}
 			if (isset($properties['OVERFLOW']) && strtolower($properties['OVERFLOW']) === 'hidden') {
 				$objattr['donotscroll'] = true;
@@ -110,7 +116,11 @@ class TextArea extends Tag
 			);
 		}
 		if (isset($properties['VERTICAL-ALIGN'])) {
+<<<<<<< HEAD
 			$objattr['vertical-align'] = self::ALIGN[strtolower($properties['VERTICAL-ALIGN'])];
+=======
+			$objattr['vertical-align'] = $this->getAlign($properties['VERTICAL-ALIGN']);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 
 		$colsize = 20; //HTML default value

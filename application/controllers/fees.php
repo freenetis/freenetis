@@ -812,7 +812,7 @@ class Fees_Controller extends Controller
 
 		// item is read only
 		if ($fee->readonly)
-			Controller::error(READONLY);
+			Controller::error(READ_ONLY);
 
 		// fee is used on some tariffs
 		if ($fee->members_fees->count())

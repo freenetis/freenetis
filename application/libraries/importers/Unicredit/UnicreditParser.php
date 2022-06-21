@@ -127,7 +127,7 @@ class UnicreditParser
 		
 		foreach (explode("\n", $csv) as $line)
 		{
-			$line = trim($line);
+			$line = text::trim($line);
 			
 			// next line if line is empty
 			if (empty($line))
@@ -249,7 +249,7 @@ class UnicreditParser
 		$cols['castka'] = self::normalizeAmount($cols['castka']);
 
 		// Trim leading zeros from VS
-		$cols['vs'] = ltrim($cols['vs'], '0');
+		$cols['vs'] = text::ltrim($cols['vs'], '0');
 		
 		return $cols;
 	}

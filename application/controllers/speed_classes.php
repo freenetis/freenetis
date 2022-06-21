@@ -286,7 +286,7 @@ class Speed_classes_Controller extends Controller
 				
 				$speed_class->transaction_commit();
 				status::success('Speed class has been successfully added.');
-				$this->redirect('speed_classes/show', $speed_class->id);
+				$this->redirect('speed_classes/show_all');
 			}
 			catch (Exception $e)
 			{
@@ -385,7 +385,7 @@ class Speed_classes_Controller extends Controller
 				->value($rate);
 
 		$form->submit('Update');
-		
+
 		// posted
 		if($form->validate())
 		{
@@ -431,6 +431,7 @@ class Speed_classes_Controller extends Controller
 				
 				$speed_class->transaction_commit();
 				status::success('Speed class has been successfully updated.');
+				$this->redirect('speed_classes/show_all');
 			}
 			catch (Exception $e)
 			{

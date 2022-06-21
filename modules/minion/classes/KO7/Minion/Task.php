@@ -25,7 +25,7 @@ abstract class KO7_Minion_Task {
 	 */
 	public static function convert_task_to_class_name($task)
 	{
-		$task = trim($task);
+		$task = text::trim($task);
 
 		if (empty($task))
 			return '';
@@ -325,7 +325,7 @@ abstract class KO7_Minion_Task {
 			}
 		}
 
-		$comment = trim(implode("\n", $comment));
+		$comment = text::trim(implode("\n", $comment));
 
 		return [$comment, $tags];
 	}

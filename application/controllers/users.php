@@ -1214,7 +1214,7 @@ class Users_Controller extends Controller
 		$user_model->select('password')->where('id', $this->_user_id)->find();
 		
 		if ($user_model->password != sha1($input->value) ||
-			trim($input->value) == '')
+			text::trim($input->value) == '')
 		{
 			$error = TRUE;
 			
@@ -1255,7 +1255,7 @@ class Users_Controller extends Controller
 			));
 		}
 		else if ($user_model->username_exist($input->value, $this->_user_id) ||
-				 trim($input->value) == '')
+				 text::trim($input->value) == '')
 		{
 			$input->add_error('required', __(
 					'Username already exists in database.'

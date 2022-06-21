@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 <?php defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS

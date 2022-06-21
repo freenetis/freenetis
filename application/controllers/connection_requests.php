@@ -740,7 +740,7 @@ class Connection_Requests_Controller extends Controller
 		$headline = __('Add new request for connection');
 		
 		// default info
-		if (trim(Settings::get('connection_request_info')) == '')
+		if (text::trim(Settings::get('connection_request_info') ?? "") == '')
 		{
 			// info for engeneer
 			if ($this->acl_check_view('Connection_Requests_Controller', 'request'))

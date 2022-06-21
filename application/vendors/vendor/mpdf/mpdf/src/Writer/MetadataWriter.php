@@ -3,7 +3,10 @@
 namespace Mpdf\Writer;
 
 use Mpdf\Strict;
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Form;
 use Mpdf\Mpdf;
 use Mpdf\Pdf\Protection;
@@ -54,7 +57,11 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 	{
 		$this->writer->object();
 		$this->mpdf->MetadataRoot = $this->mpdf->n;
+<<<<<<< HEAD
 		$Producer = 'mPDF ' . Mpdf::VERSION;
+=======
+		$Producer = 'mPDF' . ($this->mpdf->exposeVersion ? (' ' . Mpdf::VERSION) : '');
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		$z = date('O'); // +0200
 		$offset = substr($z, 0, 3) . ':' . substr($z, 3, 2);
 		$CreationDate = date('Y-m-d\TH:i:s') . $offset; // 2006-03-10T10:47:26-05:00 2006-06-19T09:05:17Z
@@ -151,7 +158,11 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 
 	public function writeInfo() // _putinfo
 	{
+<<<<<<< HEAD
 		$this->writer->write('/Producer ' . $this->writer->utf16BigEndianTextString('mPDF ' . $this->getVersionString()));
+=======
+		$this->writer->write('/Producer ' . $this->writer->utf16BigEndianTextString('mPDF' . ($this->mpdf->exposeVersion ? (' ' . $this->getVersionString()) : '')));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 		if (!empty($this->mpdf->title)) {
 			$this->writer->write('/Title ' . $this->writer->utf16BigEndianTextString($this->mpdf->title));
@@ -303,7 +314,11 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 			if ($file['mime']) {
 				$this->writer->write('/Subtype /' . $this->writer->escapeSlashes($file['mime']));
 			}
+<<<<<<< HEAD
 			$this->writer->write('/Length '.strlen($filestream));
+=======
+			$this->writer->write('/Length ' . strlen($filestream));
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$this->writer->write('/Filter /FlateDecode');
 			if (isset($file['path'])) {
 				$this->writer->write('/Params <</ModDate '.$this->writer->string('D:' . PdfDate::format(filemtime($file['path']))).' >>');
@@ -333,6 +348,15 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 		$this->writer->write('/Type /Catalog');
 		$this->writer->write('/Pages 1 0 R');
 
+<<<<<<< HEAD
+=======
+		if (is_string($this->mpdf->currentLang)) {
+			$this->writer->write(sprintf('/Lang (%s)', $this->mpdf->currentLang));
+		} elseif (is_string($this->mpdf->default_lang)) {
+			$this->writer->write(sprintf('/Lang (%s)', $this->mpdf->default_lang));
+		}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 		if ($this->mpdf->ZoomMode === 'fullpage') {
 			$this->writer->write('/OpenAction [3 0 R /Fit]');
 		} elseif ($this->mpdf->ZoomMode === 'fullwidth') {
@@ -455,6 +479,7 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 		}
 
 		if ($this->mpdf->hasOC || count($this->mpdf->layers)) {
+<<<<<<< HEAD
 			$p = $v = $h = $l = $loff = $lall = $as = '';
 			if ($this->mpdf->hasOC) {
 				if (($this->mpdf->hasOC & 1) === 1) {
@@ -466,12 +491,35 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 				if (($this->mpdf->hasOC & 4) === 4) {
 					$h = $this->mpdf->n_ocg_hidden . ' 0 R';
 				}
+=======
+
+			$p = $v = $h = $l = $loff = $lall = $as = '';
+
+			if ($this->mpdf->hasOC) {
+
+				if (($this->mpdf->hasOC & 1) === 1) {
+					$p = $this->mpdf->n_ocg_print . ' 0 R';
+				}
+
+				if (($this->mpdf->hasOC & 2) === 2) {
+					$v = $this->mpdf->n_ocg_view . ' 0 R';
+				}
+
+				if (($this->mpdf->hasOC & 4) === 4) {
+					$h = $this->mpdf->n_ocg_hidden . ' 0 R';
+				}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				$as = "<</Event /Print /OCGs [$p $v $h] /Category [/Print]>> <</Event /View /OCGs [$p $v $h] /Category [/View]>>";
 			}
 
 			if (count($this->mpdf->layers)) {
 				foreach ($this->mpdf->layers as $k => $layer) {
+<<<<<<< HEAD
 					if (strtolower($this->mpdf->layerDetails[$k]['state']) === 'hidden') {
+=======
+					if (isset($this->mpdf->layerDetails[$k]) && strtolower($this->mpdf->layerDetails[$k]['state']) === 'hidden') {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 						$loff .= $layer['n'] . ' 0 R ';
 					} else {
 						$l .= $layer['n'] . ' 0 R ';
@@ -479,11 +527,22 @@ class MetadataWriter implements \Psr\Log\LoggerAwareInterface
 					$lall .= $layer['n'] . ' 0 R ';
 				}
 			}
+<<<<<<< HEAD
 			$this->writer->write("/OCProperties <</OCGs [$p $v $h $lall] /D <</ON [$p $l] /OFF [$v $h $loff] ");
 			$this->writer->write("/Order [$v $p $h $lall] ");
 			if ($as) {
 				$this->writer->write("/AS [$as] ");
 			}
+=======
+
+			$this->writer->write("/OCProperties <</OCGs [$p $v $h $lall] /D <</ON [$p $l] /OFF [$v $h $loff] ");
+			$this->writer->write("/Order [$v $p $h $lall] ");
+
+			if ($as) {
+				$this->writer->write("/AS [$as] ");
+			}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$this->writer->write('>>>>');
 		}
 	}

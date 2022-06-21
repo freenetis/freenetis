@@ -25,15 +25,15 @@ class Login_Controller extends Controller
 	 */
 	public function index($error = FALSE, $success = FALSE)
 	{
-		cookie::set('testcookie', 'enabled', 3600);
-		
+		Cookie::set('testcookie', 'enabled');
+
 		// redirect if cookies not enabled to ensure that this is not the first
 		// time when user access FreenetIS
 		if (!isset($_COOKIE['testcookie']) && !isset($_GET['cookies_failed']))
 		{
 			url::redirect('login?cookies_failed=true');
 		}
-		
+
 		if ($this->input->post('submit') != '')
 		{
 			// test if cookie is enabled
@@ -92,7 +92,7 @@ class Login_Controller extends Controller
 						))->find();
 						
 						$this->session->set('member_login', $user_model->login);
-					
+
 						// information about users' last login is saved
 						$login_log = new Login_log_Model();
 						$login_log->user_id = $user_id;
@@ -109,7 +109,7 @@ class Login_Controller extends Controller
 						else
 						{
 							$favourite = ORM::factory('user_favourite_pages')->get_user_default_page($user_id);
-							
+
 							if ($favourite)
 							{
 								url::redirect($favourite->page);

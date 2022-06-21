@@ -78,7 +78,7 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		return '<fieldset'.html::attributes((array) $data).$extra.'>'."\n";
@@ -107,7 +107,7 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		return '<legend'.form::attributes((array) $data).$extra.'>'.$text.'</legend>'."\n";
@@ -134,7 +134,7 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		$input = '';
@@ -178,11 +178,11 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		// For safe form data
-		$data['value'] = html::specialchars($data['value']);
+		$data['value'] = html::specialchars($data['value'] ?? "");
 
 		return '<input'.form::attributes($data).$extra.' />';
 	}
@@ -251,7 +251,7 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		return '<textarea'.form::attributes($data).$extra.'>'.html::specialchars($value).'</textarea>';
@@ -276,7 +276,7 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		// Selected value should always be a string
@@ -449,10 +449,10 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
-		return '<button'.form::attributes($data).$extra.'>'.html::specialchars($value).'</button>';
+		return '<button'.form::attributes($data).$extra.'>'.html::specialchars($value ?? "").'</button>';
 	}
 
 	/**
@@ -489,7 +489,7 @@ class form {
 		if ( ! empty($extra))
 		{
 			// Make sure there is 1 space before extra
-			$extra = ' '.ltrim($extra);
+			$extra = ' '.text::ltrim($extra);
 		}
 
 		return '<label'.form::attributes($data).$extra.'>'.$text.'</label>';

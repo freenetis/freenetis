@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -13,8 +21,11 @@ use setasign\Fpdi\PdfParser\StreamReader;
 
 /**
  * Class representing a PDF string object
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi\PdfParser\Type
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class PdfString extends PdfType
 {
@@ -47,7 +58,11 @@ class PdfString extends PdfType
         $result = \substr($buffer, $startPos, $openBrackets + $pos - $startPos - 1);
         $streamReader->setOffset($pos);
 
+<<<<<<< HEAD
         $v = new self;
+=======
+        $v = new self();
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $result;
 
         return $v;
@@ -61,7 +76,11 @@ class PdfString extends PdfType
      */
     public static function create($value)
     {
+<<<<<<< HEAD
         $v = new self;
+=======
+        $v = new self();
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $value;
 
         return $v;
@@ -138,6 +157,7 @@ class PdfString extends PdfType
                         $actualChar = \ord($s[$count]);
                         // ascii 48 = number 0
                         // ascii 57 = number 9
+<<<<<<< HEAD
                         if ($actualChar >= 48 &&
                             $actualChar <= 57) {
                             $oct = '' . $s[$count];
@@ -146,14 +166,31 @@ class PdfString extends PdfType
                             if ($count + 1 < $n &&
                                 \ord($s[$count + 1]) >= 48 &&
                                 \ord($s[$count + 1]) <= 57
+=======
+                        if ($actualChar >= 48 && $actualChar <= 57) {
+                            $oct = '' . $s[$count];
+
+                            /** @noinspection NotOptimalIfConditionsInspection */
+                            if (
+                                $count + 1 < $n
+                                && \ord($s[$count + 1]) >= 48
+                                && \ord($s[$count + 1]) <= 57
+>>>>>>> 4fce2e3d... Added support of PHP8.1
                             ) {
                                 $count++;
                                 $oct .= $s[$count];
 
                                 /** @noinspection NotOptimalIfConditionsInspection */
+<<<<<<< HEAD
                                 if ($count + 1 < $n &&
                                     \ord($s[$count + 1]) >= 48 &&
                                     \ord($s[$count + 1]) <= 57
+=======
+                                if (
+                                    $count + 1 < $n
+                                    && \ord($s[$count + 1]) >= 48
+                                    && \ord($s[$count + 1]) <= 57
+>>>>>>> 4fce2e3d... Added support of PHP8.1
                                 ) {
                                     $oct .= $s[++$count];
                                 }

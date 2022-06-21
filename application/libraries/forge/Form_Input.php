@@ -567,7 +567,7 @@ class Form_Input
 		if (is_string($this->data['value']))
 		{
 			// Trim string values
-			$this->data['value'] = trim($this->data['value']);
+			$this->data['value'] = text::trim($this->data['value']);
 		}
 	}
 
@@ -600,7 +600,7 @@ class Form_Input
 				if (($offset = strpos($rule, '[')) !== FALSE)
 				{
 					// Get the args
-					$args = preg_split('/, ?/', trim(substr($rule, $offset), '[]'));
+					$args = preg_split('/, ?/', text::trim(substr($rule, $offset), '[]'));
 
 					// Remove the args from the rule
 					$rule = substr($rule, 0, $offset);
@@ -737,7 +737,7 @@ class Form_Input
 	protected function rule_length($min, $max = NULL)
 	{
 		// Get the length, return if zero
-		if (($length = strlen($this->value)) === 0)
+		if (($length = strlen((string)$this->value)) === 0)
 			return;
 
 		if ($max == NULL)

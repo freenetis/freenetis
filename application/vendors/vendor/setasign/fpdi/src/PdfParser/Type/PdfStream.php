@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -22,8 +30,11 @@ use setasign\FpdiPdfParser\PdfParser\Filter\Predictor;
 
 /**
  * Class representing a PDF stream object
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi\PdfParser\Type
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class PdfStream extends PdfType
 {
@@ -38,7 +49,11 @@ class PdfStream extends PdfType
      */
     public static function parse(PdfDictionary $dictionary, StreamReader $reader, PdfParser $parser = null)
     {
+<<<<<<< HEAD
         $v = new self;
+=======
+        $v = new self();
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $dictionary;
         $v->reader = $reader;
         $v->parser = $parser;
@@ -54,7 +69,11 @@ class PdfStream extends PdfType
             }
         }
 
+<<<<<<< HEAD
         if (false === $firstByte) {
+=======
+        if ($firstByte === false) {
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             throw new PdfTypeException(
                 'Unable to parse stream data. No newline after the stream keyword found.',
                 PdfTypeException::NO_NEWLINE_AFTER_STREAM_KEYWORD
@@ -86,7 +105,11 @@ class PdfStream extends PdfType
      */
     public static function create(PdfDictionary $dictionary, $stream)
     {
+<<<<<<< HEAD
         $v = new self;
+=======
+        $v = new self();
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $dictionary;
         $v->stream = (string) $stream;
 
@@ -115,7 +138,11 @@ class PdfStream extends PdfType
     /**
      * The stream reader instance.
      *
+<<<<<<< HEAD
      * @var StreamReader
+=======
+     * @var StreamReader|null
+>>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     protected $reader;
 
@@ -208,6 +235,16 @@ class PdfStream extends PdfType
             }
         }
 
+<<<<<<< HEAD
+=======
+        // There are streams in the wild, which have only white signs in them but need to be parsed manually due
+        // to a problem encountered before (e.g. Length === 0). We should set them to empty streams to avoid problems
+        // in further processing (e.g. applying of filters).
+        if (trim($buffer) === '') {
+            $buffer = '';
+        }
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         return $buffer;
     }
 

@@ -120,7 +120,7 @@ class KO7_Encrypt_Engine_Mcrypt extends KO7_Encrypt_Engine {
 		$data = substr($data, $this->_iv_size);
 
 		// Return the decrypted data, trimming the \0 padding bytes from the end of the data
-		return rtrim(mcrypt_decrypt($this->_cipher, $this->_key, $data, $this->_mode, $iv), "\0");
+		return text::rtrim(mcrypt_decrypt($this->_cipher, $this->_key, $data, $this->_mode, $iv), "\0");
 	}
 
 	/**

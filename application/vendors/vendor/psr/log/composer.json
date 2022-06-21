@@ -7,7 +7,11 @@
     "authors": [
         {
             "name": "PHP-FIG",
+<<<<<<< HEAD
             "homepage": "http://www.php-fig.org/"
+=======
+            "homepage": "https://www.php-fig.org/"
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         }
     ],
     "require": {

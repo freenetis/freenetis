@@ -328,8 +328,8 @@ class KO7_Core {
 
 		if ( ! is_writable(KO7::$cache_dir))
 		{
-			throw new KO7_Exception('Directory :dir must be writable',
-				[':dir' => Debug::path(KO7::$cache_dir)]);
+			throw new KO7_Exception('Directory %s must be writable',
+				[Debug::path(KO7::$cache_dir)]);
 		}
 
 		if (isset($settings['cache_life']))
@@ -617,9 +617,15 @@ class KO7_Core {
 	public static function auto_load($class, $directory = 'classes')
 	{
 		// Transform the class name according to PSR-0
-		$class     = ltrim($class, '\\');
+		$class     = ltrim($class ?? "", '\\');
 		$file      = '';
 		$namespace = '';
+
+		// if($class == 'text')
+		// {
+		// 	print_r(debug_backtrace());
+		// 	die;
+		// }
 
 		static $prefix;
 
@@ -641,7 +647,7 @@ class KO7_Core {
 		if ($path = KO7::find_file($directory, $file))
 		{
 			// Load the class file
-			require $path;
+			require_once $path;
 
 			// Class has been found
 			return TRUE;
@@ -702,7 +708,7 @@ class KO7_Core {
 		}
 
 		// Load the requested file
-		require_once $filepath;
+		require $filepath;
 
 		if ($folder === 'libraries' OR $folder === 'helpers')
 		{
@@ -850,7 +856,7 @@ class KO7_Core {
 	 * @param   string  $file   filename with subdirectory
 	 * @param   string  $ext    extension to search for
 	 * @param   boolean $array  return an array of files?
-	 * @return  array   a list of files when $array is TRUE
+	 * @return  array|string   a list of files when $array is TRUE
 	 * @return  string  single file path
 	 */
 	public static function find_file($dir, $file, $ext = NULL, $array = FALSE)

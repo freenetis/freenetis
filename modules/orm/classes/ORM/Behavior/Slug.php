@@ -134,7 +134,7 @@ class ORM_Behavior_Slug extends ORM_Behavior {
     $text = preg_replace('~[^\\pL\d.]+~u', '-', $text);
 
     // trim
-    $text = trim($text, '-');
+    $text = text::trim($text, '-');
 
     // lowercase
     $text = strtolower($text);

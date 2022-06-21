@@ -349,11 +349,11 @@ class Dbase_Table {
 	} 
 	
 	protected function read_string($length) {
-		return iconv(Dbase_Table::ENC_CP852, Dbase_Table::ENC_UTF, rtrim($this->read_bytes($length), ' '));
+		return iconv(Dbase_Table::ENC_CP852, Dbase_Table::ENC_UTF, text::rtrim($this->read_bytes($length), ' '));
 	}
 	
 	protected function read_column_name() {
-		return iconv(Dbase_Table::ENC_CP852, Dbase_Table::ENC_UTF, rtrim($this->read_bytes(Dbase_Column::DBFIELD_MAX_NAME_LENGTH), chr(0)));
+		return iconv(Dbase_Table::ENC_CP852, Dbase_Table::ENC_UTF, text::rtrim($this->read_bytes(Dbase_Column::DBFIELD_MAX_NAME_LENGTH), chr(0)));
 	}
 
 	protected function read_date() {

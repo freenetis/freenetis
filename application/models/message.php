@@ -938,7 +938,7 @@ class Message_Model extends ORM
 		}
 
 		// empty message
-		if (trim($message->text) == '')
+		if (text::trim($message->text) == '')
 		{
 			return 0;
 		}

@@ -120,7 +120,7 @@ class num {
 	 */
 	public static function decimal_point($number)
 	{
-		return str_replace(',', '.', $number);
+		return str_replace(',', '.', strval($number ?? ""));
 	}
 
 	/**

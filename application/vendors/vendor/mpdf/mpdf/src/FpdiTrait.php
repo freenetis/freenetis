@@ -5,16 +5,29 @@ namespace Mpdf;
 use setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException;
 use setasign\Fpdi\PdfParser\Filter\AsciiHex;
 use setasign\Fpdi\PdfParser\Type\PdfArray;
+<<<<<<< HEAD
 use setasign\Fpdi\PdfParser\Type\PdfIndirectObjectReference;
 use setasign\Fpdi\PdfReader\PageBoundaries;
 use setasign\Fpdi\PdfParser\Type\PdfHexString;
 use setasign\Fpdi\PdfParser\Type\PdfIndirectObject;
+=======
+use setasign\Fpdi\PdfParser\Type\PdfDictionary;
+use setasign\Fpdi\PdfParser\Type\PdfHexString;
+use setasign\Fpdi\PdfParser\Type\PdfIndirectObject;
+use setasign\Fpdi\PdfParser\Type\PdfIndirectObjectReference;
+use setasign\Fpdi\PdfParser\Type\PdfName;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 use setasign\Fpdi\PdfParser\Type\PdfNull;
 use setasign\Fpdi\PdfParser\Type\PdfNumeric;
 use setasign\Fpdi\PdfParser\Type\PdfStream;
 use setasign\Fpdi\PdfParser\Type\PdfString;
 use setasign\Fpdi\PdfParser\Type\PdfType;
 use setasign\Fpdi\PdfParser\Type\PdfTypeException;
+<<<<<<< HEAD
+=======
+use setasign\Fpdi\PdfReader\DataStructure\Rectangle;
+use setasign\Fpdi\PdfReader\PageBoundaries;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 /**
  * @mixin Mpdf
@@ -196,6 +209,7 @@ trait FpdiTrait
 		}
 
 		if ($annotations instanceof PdfArray) {
+<<<<<<< HEAD
 
 			$getAttribute = function ($array, $key) {
 				if (isset($array[$key]->value)) {
@@ -239,6 +253,37 @@ trait FpdiTrait
 						'height' => $height,
 						'url' => $getAttribute($link, 'URI')
 					];
+=======
+			$annotations = PdfType::resolve($annotations, $parser);
+
+			foreach ($annotations->value as $annotation) {
+				try {
+					$annotation = PdfType::resolve($annotation, $parser);
+
+					$type = PdfName::ensure(PdfType::resolve(PdfDictionary::get($annotation, 'Type'), $parser));
+					$subtype = PdfName::ensure(PdfType::resolve(PdfDictionary::get($annotation, 'Subtype'), $parser));
+					$link = PdfDictionary::ensure(PdfType::resolve(PdfDictionary::get($annotation, 'A'), $parser));
+
+					/* Skip over annotations that aren't links */
+					if ($type->value !== 'Annot' || $subtype->value !== 'Link') {
+						continue;
+					}
+
+					/* Calculate the link positioning */
+					$position = PdfArray::ensure(PdfType::resolve(PdfDictionary::get($annotation, 'Rect'), $parser), 4);
+					$rect = Rectangle::byPdfArray($position, $parser);
+					$uri = PdfString::ensure(PdfType::resolve(PdfDictionary::get($link, 'URI'), $parser));
+
+					$links[] = [
+						'x' => $rect->getLlx() / Mpdf::SCALE,
+						'y' => $rect->getLly() / Mpdf::SCALE,
+						'width' => $rect->getWidth() / Mpdf::SCALE,
+						'height' => $rect->getHeight() / Mpdf::SCALE,
+						'url' => $uri->value
+					];
+				} catch (PdfTypeException $e) {
+					continue;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				}
 			}
 		}

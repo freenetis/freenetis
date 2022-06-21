@@ -25,6 +25,11 @@ class BarCode extends Tag
 			$objattr['padding_right'] = 0;
 			$objattr['width'] = 0;
 			$objattr['height'] = 0;
+<<<<<<< HEAD
+=======
+			$objattr['quiet_l'] = 0;
+			$objattr['quiet_r'] = 0;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$objattr['border_top']['w'] = 0;
 			$objattr['border_bottom']['w'] = 0;
 			$objattr['border_left']['w'] = 0;
@@ -67,6 +72,20 @@ class BarCode extends Tag
 			} else {
 				$objattr['pr_ratio'] = '';
 			}
+<<<<<<< HEAD
+=======
+			if (isset($attr['QUIET_ZONE_LEFT']) && is_numeric($attr['QUIET_ZONE_LEFT'])) {
+				$objattr['quiet_zone_left'] = $attr['QUIET_ZONE_LEFT'];
+			} else {
+				$objattr['quiet_zone_left'] = null;
+			}
+			if (isset($attr['QUIET_ZONE_RIGHT']) && is_numeric($attr['QUIET_ZONE_RIGHT'])) {
+				$objattr['quiet_zone_right'] = $attr['QUIET_ZONE_RIGHT'];
+			} else {
+				$objattr['quiet_zone_right'] = null;
+			}
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			$properties = $this->cssManager->MergeCSS('', 'BARCODE', $attr);
 			if (isset($properties ['DISPLAY']) && strtolower($properties ['DISPLAY']) === 'none') {
 				return;
@@ -151,7 +170,11 @@ class BarCode extends Tag
 			}
 
 			if (isset($properties['VERTICAL-ALIGN'])) {
+<<<<<<< HEAD
 				$objattr['vertical-align'] = self::ALIGN[strtolower($properties['VERTICAL-ALIGN'])];
+=======
+				$objattr['vertical-align'] = $this->getAlign($properties['VERTICAL-ALIGN']);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 			}
 			if (isset($properties['COLOR']) && $properties['COLOR'] != '') {
 				$objattr['color'] = $this->colorConverter->convert($properties['COLOR'], $this->mpdf->PDFAXwarnings);
@@ -169,10 +192,17 @@ class BarCode extends Tag
 			if (in_array($objattr['btype'], ['EAN13', 'ISBN', 'ISSN', 'UPCA', 'UPCE', 'EAN8'])) {
 
 				$code = preg_replace('/\-/', '', $objattr['code']);
+<<<<<<< HEAD
 				$arrcode = $this->barcode->getBarcodeArray($code, $objattr['btype']);
 
 				if ($objattr['bsupp'] == 2 || $objattr['bsupp'] == 5) { // EAN-2 or -5 Supplement
 					$supparrcode = $this->barcode->getBarcodeArray($objattr['bsupp_code'], 'EAN' . $objattr['bsupp']);
+=======
+				$arrcode = $this->barcode->getBarcodeArray($code, $objattr['btype'], '', $objattr['quiet_l'], $objattr['quiet_r']);
+
+				if ($objattr['bsupp'] == 2 || $objattr['bsupp'] == 5) { // EAN-2 or -5 Supplement
+					$supparrcode = $this->barcode->getBarcodeArray($objattr['bsupp_code'], 'EAN' . $objattr['bsupp'], '', $objattr['quiet_l'], $objattr['quiet_r']);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 					$w = ($arrcode['maxw'] + $arrcode['lightmL'] + $arrcode['lightmR']
 							+ $supparrcode['maxw'] + $supparrcode['sepM']) * $arrcode['nom-X'] * $objattr['bsize'];
 				} else {
@@ -200,16 +230,28 @@ class BarCode extends Tag
 
 			} elseif (in_array($objattr['btype'], ['IMB', 'RM4SCC', 'KIX', 'POSTNET', 'PLANET'])) {
 
+<<<<<<< HEAD
 				$arrcode = $this->barcode->getBarcodeArray($objattr['code'], $objattr['btype']);
+=======
+				$arrcode = $this->barcode->getBarcodeArray($objattr['code'], $objattr['btype'], '', $objattr['quiet_l'], $objattr['quiet_r']);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 
 				$w = ($arrcode['maxw'] * $arrcode['nom-X'] * $objattr['bsize']) + $arrcode['quietL'] + $arrcode['quietR'];
 				$h = ($arrcode['nom-H'] * $objattr['bsize']) + (2 * $arrcode['quietTB']);
 
+<<<<<<< HEAD
 			} elseif (in_array($objattr['btype'], ['C128A', 'C128B', 'C128C', 'EAN128A', 'EAN128B', 'EAN128C',
 				'C39', 'C39+', 'C39E', 'C39E+', 'S25', 'S25+', 'I25', 'I25+', 'I25B',
 				'I25B+', 'C93', 'MSI', 'MSI+', 'CODABAR', 'CODE11'])) {
 
 				$arrcode = $this->barcode->getBarcodeArray($objattr['code'], $objattr['btype'], $objattr['pr_ratio']);
+=======
+			} elseif (in_array($objattr['btype'], ['C128A', 'C128B', 'C128C', 'C128RAW', 'EAN128A', 'EAN128B', 'EAN128C',
+				'C39', 'C39+', 'C39E', 'C39E+', 'S25', 'S25+', 'I25', 'I25+', 'I25B',
+				'I25B+', 'C93', 'MSI', 'MSI+', 'CODABAR', 'CODE11'])) {
+
+				$arrcode = $this->barcode->getBarcodeArray($objattr['code'], $objattr['btype'], $objattr['pr_ratio'], $objattr['quiet_zone_left'], $objattr['quiet_zone_right']);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 				$w = ($arrcode['maxw'] + $arrcode['lightmL'] + $arrcode['lightmR']) * $arrcode['nom-X'] * $objattr['bsize'];
 				$h = ((2 * $arrcode['lightTB'] * $arrcode['nom-X']) + $arrcode['nom-H']) * $objattr['bsize'] * $objattr['bheight'];
 

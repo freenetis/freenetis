@@ -1243,7 +1243,7 @@ class Devices_Controller extends Controller
 				// street
 				if ($address_point_server_active)
 				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					$street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 					$number = $match[0];
 				}
@@ -1443,7 +1443,7 @@ class Devices_Controller extends Controller
 										{
 											$link_id = NULL;
 											// fix name
-											if (trim($name) == trim($roaming->name))
+											if (text::trim($name ?? "") == text::trim($roaming->name ?? ""))
 											{
 												if ($im->type == Iface_Model::TYPE_WIRELESS)
 												{
@@ -2052,7 +2052,7 @@ class Devices_Controller extends Controller
 				// street
 				if ($address_point_server_active)
 				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					$street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 					$number = $match[0];
 				}
@@ -2520,7 +2520,7 @@ class Devices_Controller extends Controller
 				// street
 				if ($address_point_server_active)
 				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					$street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 
 					$number = $match[0];
 				}

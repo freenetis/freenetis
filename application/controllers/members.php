@@ -5820,8 +5820,8 @@ class Members_Controller extends Controller
 			throw new Exception('Invalid member ID');
 
 		// include pdf library
-		require_once(APPPATH.'vendors/mpdf/mpdf.php');
-
+		require_once(APPPATH.'vendors/vendor/autoload.php');
+		
 		// get HTML content
 		$html = $this->registration_html_export($member_id);
 		// logo image change (cannot load image from export/logo)
@@ -5833,9 +5833,13 @@ class Members_Controller extends Controller
 
 		// transform it to PDF
 		$filename = url::title(__('registration').'-'.$member->name).'.pdf';
-		$mpdf = new mPDF('utf-8', 'A4');
+		$mpdf = new \Mpdf\Mpdf(
+			[
+				'mode' => 'utf-8', 
+				'format' => [210,297]]);
+
 		$mpdf->WriteHTML($html_logo_correct);
-		$mpdf->SetImportUse();
+		// $mpdf->SetImportUse();
 		if (Settings::get('registration_document'))
 		{
 			try
@@ -6050,8 +6054,8 @@ class Members_Controller extends Controller
 
 		$user_model = new User_Model();
 		$username_regex = Settings::get('username_regex');
-
-		if ($user_model->username_exist($input->value) && !trim($input->value)=='')
+		
+		if ($user_model->username_exist($input->value) && !text::trim($input->value)=='')
 		{
 			$input->add_error('required', __('Username already exists in database'));
 		}

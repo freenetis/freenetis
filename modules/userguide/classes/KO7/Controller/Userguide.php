@@ -104,7 +104,7 @@ abstract class KO7_Controller_Userguide extends Controller_Template {
 		$page = $this->request->param('page');
 
 		// Trim trailing slash
-		$page = rtrim($page, '/');
+		$page = text::rtrim($page, '/');
 
 		// If no module provided in the url, show the user guide index page, which lists the modules.
 		if ( ! $module)

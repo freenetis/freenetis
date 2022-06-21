@@ -65,7 +65,7 @@ class Search_Controller extends Controller
 	private function search($keyword = NULL, $limit = NULL)
 	{
 		// trim and remove unrequired cars from keyword
-		$keyword = trim($keyword);
+		$keyword = text::trim($keyword ?? "");
 
 		// Find smart tags on the beggining
 		$allowed_tags = '[' . implode('', $this->tags) . ']';
@@ -75,11 +75,11 @@ class Search_Controller extends Controller
 		{
 			// Remove tags from string
 			$keyword = preg_replace("/^@$allowed_tags+/", "", $keyword);
-			$keyword = trim($keyword);
+			$keyword = text::trim($keyword);
 
 			if(count($matches))
 			{
-				$t = ltrim($matches[0], '@');
+				$t = text::ltrim($matches[0], '@');
 				$t = str_split($t);
 				foreach($t as $tag)
 				{
@@ -214,13 +214,13 @@ class Search_Controller extends Controller
 					{
 						// keyword match with special threatment for 
 						// login (we do want to mess tha members)
-						if (strtolower(trim($keyword)) == strtolower(trim($row->value)) &&
+						if (strtolower(text::trim($keyword)) == strtolower(text::trim($row->value)) &&
 							$rule['method'] != 'user_login')
 						{
 							$weight = 3.5;
 						}
 						// modified keyword match
-						if (strtolower(trim($mkeyword)) == strtolower(trim($row->value)))
+						if (strtolower(text::trim($mkeyword)) == strtolower(text::trim($row->value)))
 						{
 							$weight = 2.5;
 						}

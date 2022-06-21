@@ -164,7 +164,7 @@ class url_tpath
 	 */
 	private static function normalize($url_path)
 	{
-		return rtrim($url_path, '/');
+		return text::rtrim($url_path, '/');
 	}
 	
 }

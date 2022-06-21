@@ -141,7 +141,7 @@ class KO7_Minion_CLI {
 		fwrite(STDOUT, $text);
 
 		// Read the input from keyboard.
-		$input = trim(fgets(STDIN));
+		$input = text::trim(fgets(STDIN));
 
 		// If options are provided and the choice is not in the array, tell them to try again
 		if ( ! empty($options) && ! in_array($input, $options))
@@ -190,7 +190,7 @@ class KO7_Minion_CLI {
 
 		Minion_CLI::write();
 
-		return trim($password);
+		return text::trim($password);
 	}
 
 	/**

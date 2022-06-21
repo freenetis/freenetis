@@ -972,7 +972,7 @@ class Ifaces_Controller extends Controller
 							{
 								$link_id = NULL;
 								// fix name
-								if (trim($name) == trim($roaming->name))
+								if (text::trim($name) == text::trim($roaming->name ?? ""))
 								{
 									if ($iface->type == Iface_Model::TYPE_WIRELESS)
 									{
@@ -1819,7 +1819,7 @@ class Ifaces_Controller extends Controller
 						{
 							$link_id = NULL;
 							// fix name
-							if (trim($name) == trim($roaming->name))
+							if (text::trim($name) == text::trim($roaming->name ?? ""))
 							{
 								if ($iface->type == Iface_Model::TYPE_WIRELESS)
 								{
@@ -2395,7 +2395,7 @@ class Ifaces_Controller extends Controller
 
 		if ($this->input->post('itype') == Iface_Model::TYPE_WIRELESS)
 		{			
-			if (trim($input->value) == '')
+			if (text::trim($input->value) == '')
 			{
 				$input->add_error('required', __('Mode is required.'));
 			}
@@ -2573,7 +2573,7 @@ class Ifaces_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		$device = new Device_Model($this->device_id);
 		
 		if (!empty($value) && $device && $device->id)

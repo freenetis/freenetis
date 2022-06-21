@@ -1124,7 +1124,7 @@ class Markdown_Parser {
 	#
 	# Create a code span markup for $code. Called from handleSpanToken.
 	#
-		$code = htmlspecialchars(trim($code), ENT_NOQUOTES);
+		$code = htmlspecialchars(text::trim($code), ENT_NOQUOTES);
 		return $this->hashPart("<code>$code</code>");
 	}
 
@@ -1728,7 +1728,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 			if ($this->abbr_word_re)
 				$this->abbr_word_re .= '|';
 			$this->abbr_word_re .= preg_quote($abbr_word);
-			$this->abbr_desciptions[$abbr_word] = trim($abbr_desc);
+			$this->abbr_desciptions[$abbr_word] = text::trim($abbr_desc);
 		}
 	}
 	
@@ -1938,7 +1938,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 				}
 				else {
 					# Fenced code block marker: find matching end marker.
-					$tag_re = preg_quote(trim($tag));
+					$tag_re = preg_quote(text::trim($tag));
 					if (preg_match('{^(?>.*\n)+?'.$tag_re.' *\n}', $text, 
 						$matches)) 
 					{
@@ -2361,12 +2361,12 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 		$text .= "<thead>\n";
 		$text .= "<tr>\n";
 		foreach ($headers as $n => $header)
-			$text .= "  <th$attr[$n]>".$this->runSpanGamut(trim($header))."</th>\n";
+			$text .= "  <th$attr[$n]>".$this->runSpanGamut(text::trim($header))."</th>\n";
 		$text .= "</tr>\n";
 		$text .= "</thead>\n";
 		
 		# Split content by row.
-		$rows = explode("\n", trim($content, "\n"));
+		$rows = explode("\n", text::trim($content, "\n"));
 		
 		$text .= "<tbody>\n";
 		foreach ($rows as $row) {
@@ -2380,7 +2380,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 			
 			$text .= "<tr>\n";
 			foreach ($row_cells as $n => $cell)
-				$text .= "  <td$attr[$n]>".$this->runSpanGamut(trim($cell))."</td>\n";
+				$text .= "  <td$attr[$n]>".$this->runSpanGamut(text::trim($cell))."</td>\n";
 			$text .= "</tr>\n";
 		}
 		$text .= "</tbody>\n";
@@ -2438,7 +2438,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 		
 		# Turn double returns into triple returns, so that we can make a
 		# paragraph for the last item in a list, if necessary:
-		$result = trim($this->processDefListItems($list));
+		$result = text::trim($this->processDefListItems($list));
 		$result = "<dl>\n" . $result . "\n</dl>";
 		return $this->hashBlock($result) . "\n\n";
 	}
@@ -2488,10 +2488,10 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 		return $list_str;
 	}
 	function _processDefListItems_callback_dt($matches) {
-		$terms = explode("\n", trim($matches[1]));
+		$terms = explode("\n", text::trim($matches[1]));
 		$text = '';
 		foreach ($terms as $term) {
-			$term = $this->runSpanGamut(trim($term));
+			$term = $this->runSpanGamut(text::trim($term));
 			$text .= "\n<dt>" . $term . "</dt>";
 		}
 		return $text . "\n";
@@ -2508,7 +2508,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 			$def = "\n". $def ."\n";
 		}
 		else {
-			$def = rtrim($def);
+			$def = text::rtrim($def);
 			$def = $this->runSpanGamut($this->outdent($def));
 		}
 
@@ -2598,7 +2598,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 		# Wrap <p> tags and unhashify HTML blocks
 		#
 		foreach ($grafs as $key => $value) {
-			$value = trim($this->runSpanGamut($value));
+			$value = text::trim($this->runSpanGamut($value));
 			
 			# Check if this should be enclosed in a paragraph.
 			# Clean tag hashes & block tag hashes are left alone.
@@ -2784,7 +2784,7 @@ class MarkdownExtra_Parser extends Markdown_Parser {
 		if ($this->abbr_word_re)
 			$this->abbr_word_re .= '|';
 		$this->abbr_word_re .= preg_quote($abbr_word);
-		$this->abbr_desciptions[$abbr_word] = trim($abbr_desc);
+		$this->abbr_desciptions[$abbr_word] = text::trim($abbr_desc);
 		return ''; # String that will replace the block
 	}
 	

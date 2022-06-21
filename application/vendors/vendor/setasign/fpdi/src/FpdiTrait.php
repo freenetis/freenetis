@@ -1,9 +1,17 @@
 <?php
+<<<<<<< HEAD
+=======
+
+>>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
+<<<<<<< HEAD
  * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
+=======
+ * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -41,8 +49,11 @@ use /* This namespace/class is used by the commercial FPDI PDF-Parser add-on. */
  *
  * This trait offers the core functionalities of FPDI. By passing them to a trait we can reuse it with e.g. TCPDF in a
  * very easy way.
+<<<<<<< HEAD
  *
  * @package setasign\Fpdi
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 trait FpdiTrait
 {
@@ -63,7 +74,11 @@ trait FpdiTrait
     /**
      * The current reader id.
      *
+<<<<<<< HEAD
      * @var string
+=======
+     * @var string|null
+>>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     protected $currentReaderId;
 
@@ -104,7 +119,11 @@ trait FpdiTrait
             unset($this->readers[$id]);
         }
 
+<<<<<<< HEAD
         $this->createdReaders= [];
+=======
+        $this->createdReaders = [];
+>>>>>>> 4fce2e3d... Added support of PHP8.1
     }
 
     /**
@@ -128,6 +147,12 @@ trait FpdiTrait
      */
     protected function getPdfParserInstance(StreamReader $streamReader)
     {
+<<<<<<< HEAD
+=======
+        // note: if you get an exception here - turn off errors/warnings on not found for your autoloader.
+        // psr-4 (https://www.php-fig.org/psr/psr-4/) says: Autoloader implementations MUST NOT throw
+        // exceptions, MUST NOT raise errors of any level, and SHOULD NOT return a value.
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         /** @noinspection PhpUndefinedClassInspection */
         if (\class_exists(FpdiPdfParser::class)) {
             /** @noinspection PhpUndefinedClassInspection */
@@ -299,7 +324,11 @@ trait FpdiTrait
 
         if ($rotation !== 0) {
             $rotation *= -1;
+<<<<<<< HEAD
             $angle = $rotation * M_PI/180;
+=======
+            $angle = $rotation * M_PI / 180;
+>>>>>>> 4fce2e3d... Added support of PHP8.1
             $a = \cos($angle);
             $b = \sin($angle);
             $c = -$b;
@@ -332,6 +361,7 @@ trait FpdiTrait
         // try to use the existing content stream
         $pageDict = $page->getPageDictionary();
 
+<<<<<<< HEAD
         $contentsObject = PdfType::resolve(PdfDictionary::get($pageDict, 'Contents'), $reader->getParser(), true);
         $contents =  PdfType::resolve($contentsObject, $reader->getParser());
 
@@ -368,6 +398,50 @@ trait FpdiTrait
             }
 
             $stream = PdfStream::create($dict, $streamContent);
+=======
+        try {
+            $contentsObject = PdfType::resolve(PdfDictionary::get($pageDict, 'Contents'), $reader->getParser(), true);
+            $contents =  PdfType::resolve($contentsObject, $reader->getParser());
+
+            // just copy the stream reference if it is only a single stream
+            if (
+                ($contentsIsStream = ($contents instanceof PdfStream))
+                || ($contents instanceof PdfArray && \count($contents->value) === 1)
+            ) {
+                if ($contentsIsStream) {
+                    /**
+                     * @var PdfIndirectObject $contentsObject
+                     */
+                    $stream = $contents;
+                } else {
+                    $stream = PdfType::resolve($contents->value[0], $reader->getParser());
+                }
+
+                $filter = PdfDictionary::get($stream->value, 'Filter');
+                if (!$filter instanceof PdfNull) {
+                    $dict->value['Filter'] = $filter;
+                }
+                $length = PdfType::resolve(PdfDictionary::get($stream->value, 'Length'), $reader->getParser());
+                $dict->value['Length'] = $length;
+                $stream->value = $dict;
+                // otherwise extract it from the array and re-compress the whole stream
+            } else {
+                $streamContent = $this->compress
+                    ? \gzcompress($page->getContentStream())
+                    : $page->getContentStream();
+
+                $dict->value['Length'] = PdfNumeric::create(\strlen($streamContent));
+                if ($this->compress) {
+                    $dict->value['Filter'] = PdfName::create('FlateDecode');
+                }
+
+                $stream = PdfStream::create($dict, $streamContent);
+            }
+        // Catch faulty pages and use an empty content stream
+        } catch (FpdiException $e) {
+            $dict->value['Length'] = PdfNumeric::create(0);
+            $stream = PdfStream::create($dict, '');
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         }
 
         $this->importedPages[$pageId] = [
@@ -494,6 +568,7 @@ trait FpdiTrait
             } else {
                 $this->_put(\rtrim(\rtrim(\sprintf('%.5F', $value->value), '0'), '.') . ' ', false);
             }
+<<<<<<< HEAD
 
         } elseif ($value instanceof PdfName) {
             $this->_put('/' . $value->value . ' ', false);
@@ -507,13 +582,26 @@ trait FpdiTrait
         } elseif ($value instanceof PdfBoolean) {
             $this->_put($value->value ? 'true ' : 'false ', false);
 
+=======
+        } elseif ($value instanceof PdfName) {
+            $this->_put('/' . $value->value . ' ', false);
+        } elseif ($value instanceof PdfString) {
+            $this->_put('(' . $value->value . ')', false);
+        } elseif ($value instanceof PdfHexString) {
+            $this->_put('<' . $value->value . '>');
+        } elseif ($value instanceof PdfBoolean) {
+            $this->_put($value->value ? 'true ' : 'false ', false);
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($value instanceof PdfArray) {
             $this->_put('[', false);
             foreach ($value->value as $entry) {
                 $this->writePdfType($entry);
             }
             $this->_put(']');
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($value instanceof PdfDictionary) {
             $this->_put('<<', false);
             foreach ($value->value as $name => $entry) {
@@ -521,6 +609,7 @@ trait FpdiTrait
                 $this->writePdfType($entry);
             }
             $this->_put('>>');
+<<<<<<< HEAD
 
         } elseif ($value instanceof PdfToken) {
             $this->_put($value->value);
@@ -528,6 +617,12 @@ trait FpdiTrait
         } elseif ($value instanceof PdfNull) {
             $this->_put('null ');
 
+=======
+        } elseif ($value instanceof PdfToken) {
+            $this->_put($value->value);
+        } elseif ($value instanceof PdfNull) {
+            $this->_put('null ');
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($value instanceof PdfStream) {
             /**
              * @var $value PdfStream
@@ -536,7 +631,10 @@ trait FpdiTrait
             $this->_put('stream');
             $this->_put($value->getStream());
             $this->_put('endstream');
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($value instanceof PdfIndirectObjectReference) {
             if (!isset($this->objectMap[$this->currentReaderId])) {
                 $this->objectMap[$this->currentReaderId] = [];
@@ -548,10 +646,16 @@ trait FpdiTrait
             }
 
             $this->_put($this->objectMap[$this->currentReaderId][$value->value] . ' 0 R ', false);
+<<<<<<< HEAD
 
         } elseif ($value instanceof PdfIndirectObject) {
             /**
              * @var $value PdfIndirectObject
+=======
+        } elseif ($value instanceof PdfIndirectObject) {
+            /**
+             * @var PdfIndirectObject $value
+>>>>>>> 4fce2e3d... Added support of PHP8.1
              */
             $n = $this->objectMap[$this->currentReaderId][$value->objectNumber];
             $this->_newobj($n);

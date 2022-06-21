@@ -23,7 +23,7 @@ class file {
 	{
 		// Find output dir
 		$output_dir = ($output_dir == FALSE) ? pathinfo(str_replace('\\', '/', realpath($filename)), PATHINFO_DIRNAME) : str_replace('\\', '/', realpath($output_dir));
-		$output_dir = rtrim($output_dir, '/').'/';
+		$output_dir = text::rtrim($output_dir, '/').'/';
 
 		// Open files for writing
 		$input_file = fopen($filename, 'rb');

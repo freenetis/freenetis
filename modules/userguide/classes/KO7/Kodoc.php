@@ -335,7 +335,7 @@ class KO7_Kodoc {
 			}
 		}
 
-		$comment = trim($comment, "\n");
+		$comment = text::trim($comment, "\n");
 
 		if ($comment AND $html)
 		{

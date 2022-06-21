@@ -38,9 +38,6 @@ class cookie {
 	 */
 	public static function set($name, $value = NULL, $expire = NULL, $path = NULL, $domain = NULL, $secure = NULL, $httponly = NULL, $prefix = NULL)
 	{
-		if (headers_sent())
-			return FALSE;
-
 		// If the name param is an array, we import it
 		is_array($name) and extract($name, EXTR_OVERWRITE);
 
@@ -56,12 +53,16 @@ class cookie {
 		}
 
 		// Expiration timestamp
-		$expire = ($expire == 0) ? 0 : time() + (int) $expire;
+		// $expire = ($expire == 0) ? 0 : time() + (int) $expire;
+		$expire = 3600;
+
+		return KO7_Cookie::_setcookie($name, $value, $expire, $path, $domain, $secure, $httponly, $prefix);
+
 
 		// Only set httponly if possible
-		return (version_compare(PHP_VERSION, '5.2', '>='))
-			? setcookie($prefix.$name, $value, $expire, $path, $domain, $secure, $httponly)
-			: setcookie($prefix.$name, $value, $expire, $path, $domain, $secure);
+		// return (version_compare(PHP_VERSION, '5.2', '>='))
+		// 	? setcookie($prefix.$name, $value, $expire, $path, $domain, $secure, $httponly)
+		// 	: setcookie($prefix.$name, $value, $expire, $path, $domain, $secure);
 	}
 
 	/**

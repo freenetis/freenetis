@@ -104,7 +104,7 @@ class ExcelWriterXML_Sheet {
      * @return string Value in the Excel format "yyyy-mm-ddThh:ii:ss.000"
      */
 	public function convertMysqlDatetime($datetime){
-		$datetime = trim($datetime);
+		$datetime = text::trim($datetime);
 		$pattern = "/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}/";
 		if (preg_match($pattern, $datetime, $matches)) {
 			$datetime = $matches[0];
@@ -124,7 +124,7 @@ class ExcelWriterXML_Sheet {
      * @return string Value in the Excel format "yyyy-mm-ddT00:00:00.000"
      */
 	public function convertMysqlDate($datetime){
-		$datetime = trim($datetime);
+		$datetime = text::trim($datetime);
 		$pattern1 = "/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}/";
 		$pattern2 = "/[0-9]{4}-[0-9]{2}-[0-9]{2}/";
 		if (preg_match($pattern1, $datetime, $matches)) {
@@ -149,7 +149,7 @@ class ExcelWriterXML_Sheet {
      * @return string Value in the Excel format "1899-12-31Thh:ii:ss.000"
      */
 	public function convertMysqlTime($datetime){
-		$datetime = trim($datetime);
+		$datetime = text::trim($datetime);
 		$pattern1 = "/[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}/";
 		$pattern2 = "/[0-9]{2}:[0-9]{2}:[0-9]{2}/";
 		if (preg_match($pattern1, $datetime, $matches)) {

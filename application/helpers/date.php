@@ -511,8 +511,13 @@ class date
      * @param string $date
      * @return string
      */
-	public static function get_closses_deduct_date_to($date)
+	public static function get_closses_deduct_date_to($date) : string
 	{
+		if(!$date)
+		{
+			$date = "";
+		}
+
         // parsed date
         $parsed_date = date_parse($date);
         $day = $parsed_date['day'];
@@ -605,6 +610,11 @@ class date
 	 */
 	public static function pretty($datetime)
 	{
+		if($datetime === null)
+		{
+			return '';
+		}
+
 		$day = (int) substr($datetime, 8, 2);
 		$month = (int) substr($datetime, 5, 2);
 		$year = (int) substr($datetime, 0, 4);
@@ -618,7 +628,7 @@ class date
 
 	public static function pretty_time($datetime)
 	{
-		return substr($datetime, 11,8);
+		return substr($datetime ?? "", 11,8);
 	}
 
     public static function pretty_month($datetime = '0000-00-00')
@@ -759,8 +769,8 @@ class date
 		);
 
 		// parse dates
-		$pd1 = date_parse($date1);
-		$pd2 = date_parse($date2);
+		$pd1 = date_parse($date1 ?? "0000-00-00 00:00:00");
+		$pd2 = date_parse($date2 ?? "0000-00-00 00:00:00");
 
 		//convert time from string to int
 		$time1 = $pd1['hour']*60*60 + $pd1['minute']*60 + $pd1['second'];

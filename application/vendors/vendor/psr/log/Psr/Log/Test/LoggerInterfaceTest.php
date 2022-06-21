@@ -136,6 +136,7 @@ abstract class LoggerInterfaceTest extends TestCase
         $this->assertEquals($expected, $this->getLogs());
     }
 }
+<<<<<<< HEAD
 
 class DummyTest
 {
@@ -144,3 +145,5 @@ class DummyTest
         return 'DummyTest';
     }
 }
+=======
+>>>>>>> 4fce2e3d... Added support of PHP8.1

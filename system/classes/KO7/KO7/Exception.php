@@ -48,7 +48,7 @@ class KO7_KO7_Exception extends Exception {
      * @param   Throwable       $previous   Previous throwable
      * @return  void
      */
-    public function __construct($message = "", $variables = NULL, $code = 0, Throwable $previous = NULL)
+    public function __construct(string $message = "", mixed $variables = NULL, $code = 0, Throwable $previous = NULL)
     {
         if(is_string($variables))
         {

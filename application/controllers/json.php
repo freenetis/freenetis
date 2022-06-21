@@ -20,7 +20,6 @@
  */
 class Json_Controller extends Controller
 {
-	
 	/**
 	 * Send headers for JSON
 	 * 
@@ -652,7 +651,7 @@ class Json_Controller extends Controller
 				
 				$url = text::object_format($vars, Settings::get('cgi_arp_url'));
 				
-				$mac_address = trim(@file_get_contents($url));
+				$mac_address = trim(@file_get_contents($url) ?? "");
 			}
 			
 			// now try SNMP
@@ -1128,7 +1127,7 @@ class Json_Controller extends Controller
 	{
 		$edit_id = intval($this->input->get('ip_address_id'));
 		$subnet_id = intval($this->input->get('subnet_id'));
-		$ip_str = trim($this->input->get('ip_address'));
+		$ip_str = trim($this->input->get('ip_address') ?? "");
 		
 		if (!$subnet_id && !$ip_str)
 		{

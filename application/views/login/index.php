@@ -34,7 +34,7 @@
 				<table cellspacing="0" cellpadding="0" class="form">
 					<tr>
 						<th><?php echo form::label('username', __('Login name').':') ?></th>
-						<td><?php echo form::input('username', html::specialchars(@$_POST['username']), ' maxlength="50"') ?></td>
+						<td><?php echo form::input('username', html::specialchars(@$_POST['username'] ?? ""), ' maxlength="50"') ?></td>
 					</tr>
 					<tr>
 						<th><?php echo form::label('password', __('Password').':') ?></th>

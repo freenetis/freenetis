@@ -166,7 +166,7 @@ class KO7_ORM_Validation_Exception extends KO7_Exception {
 				}
 				else
 				{
-					$file = trim($directory.'/'.$alias, '/');
+					$file = text::trim($directory.'/'.$alias, '/');
 				}
 
 				// Merge in this array of errors

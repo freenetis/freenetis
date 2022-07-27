@@ -1871,6 +1871,7 @@ $lang = array
 	'last edit by' => 'Poslední úprava',
 	'last borrow' => 'Poslední výpůjčka',
 	'last comments' => 'Poslední komentáře',
+	'last change' => 'Poslední úprava',
 	'last changed author' => 'Autor poslední úpravy',
 	'last changed date' => 'Datum poslední úpravy',
 	'last changed rev' => 'Revize poslední úpravy',

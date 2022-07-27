@@ -427,8 +427,9 @@ class Ticket_Model extends ORM
 		
 		return $this->db->query("
 			SELECT DISTINCT t.id, t.user_id, t.member_id, t.address_point_id, t.type, t.name, t.email, t.phone,
-				t.comment, t.duration, t.state, t.priority, t.planned_date_start, t.planned_date_end, t.agreed_date, t.done_date, t.create_date, t.user,
-				t.member_name, t.filter_create_date, t.filter_planned_date_start, t.filter_planned_date_end, t.filter_agreed_date, t.filter_done_date, t.address_point, gps_x, gps_y, type_name, street_number
+				t.comment, t.duration, t.state, t.priority, t.planned_date_start, t.planned_date_end, t.agreed_date, t.done_date, t.create_date, t.user, IF(t.last_change = 0000-00-00, NULL, t.last_change) as last_change,
+				t.member_name, t.filter_create_date, t.filter_planned_date_start, t.filter_planned_date_end, t.filter_agreed_date, t.filter_done_date, t.address_point, gps_x, gps_y, type_name, street_number, 
+				IF(t.filter_last_change = 0000-00-00, NULL, DATE(t.filter_last_change)) as filter_last_change
 			FROM
 			(
 				SELECT tab.*,
@@ -440,7 +441,9 @@ class Ticket_Model extends ORM
 					DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', COALESCE(ap.street_number, ''), ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-                        tu.user_id as technician_id, t.user_id as author, X(ap.gps) AS gps_x, Y(ap.gps) AS gps_y, et.value AS type_name, ap.street_number AS street_number
+                        tu.user_id as technician_id, t.user_id as author, X(ap.gps) AS gps_x, Y(ap.gps) AS gps_y, et.value AS type_name, ap.street_number AS street_number,
+						GREATEST(IFNULL(tc.create_date, 0000-00-00), IFNULL(tcom.create_date, 0000-00-00)) as last_change,
+						DATE(GREATEST(IFNULL(tc.create_date, 0000-00-00), IFNULL(tcom.create_date, 0000-00-00))) as filter_last_change
 				FROM tickets t
 				LEFT JOIN members m ON m.id = t.member_id
 				LEFT JOIN address_points ap ON t.address_point_id = ap.id
@@ -450,6 +453,16 @@ class Ticket_Model extends ORM
 				LEFT JOIN users ut ON ut.id = tu.user_id
 				LEFT JOIN users u ON u.id = t.user_id
 				LEFT JOIN enum_types et ON et.id = t.type
+				LEFT JOIN (
+					SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+					FROM tickets_changes
+					GROUP BY ticket_id
+					) as tc ON tc.ticket_id = t.id
+                LEFT JOIN (
+                    SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+                    FROM tickets_comments 
+                    GROUP BY ticket_id
+                    ) as tcom ON tcom.ticket_id = t.id
 				) as tab
 			) as t
 			$where
@@ -748,13 +761,23 @@ class Ticket_Model extends ORM
 					DATE(t.agreed_date) as filter_agreed_date, DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 					tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-					tu.user_id as technician_id, t.user_id as author
+					tu.user_id as technician_id, t.user_id as author, DATE(GREATEST(IFNULL(tc.create_date, 0000-00-00), IFNULL(tcom.create_date, 0000-00-00))) as filter_last_change
 				FROM tickets t
 				LEFT JOIN members m ON m.id = t.member_id
 				LEFT JOIN address_points ap ON t.address_point_id = ap.id
 				LEFT JOIN towns tn ON tn.id = ap.town_id
 				LEFT JOIN streets s ON s.id = ap.street_id
 				LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+				LEFT JOIN (
+					SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+					FROM tickets_changes
+					GROUP BY ticket_id
+					) as tc ON tc.ticket_id = t.id
+                LEFT JOIN (
+                    SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+                    FROM tickets_comments 
+                    GROUP BY ticket_id
+                    ) as tcom ON tcom.ticket_id = t.id
 				) as t
 				$where $user
 				")->current()->count;

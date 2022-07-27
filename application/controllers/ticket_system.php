@@ -128,6 +128,10 @@ class Ticket_system_Controller extends Controller
 		$filter_form->add('filter_agreed_date')
 				->type('date')
 				->label('Agreed on');
+
+		$filter_form->add('filter_last_change')
+				->type('date')
+				->label('Last changed date');
 		
 		// gets new selector
 		if (is_numeric($this->input->post('record_per_page')))
@@ -217,6 +221,10 @@ class Ticket_system_Controller extends Controller
 		$grid->order_callback_field('create_date')
 				->label('Created')
 				->callback('callback::datetime');
+
+		$grid->order_callback_field('last_change')
+				->label('Last change')
+				->callback('callback::ticket_last_change_datetime');
 
 		$grid->order_callback_field('planned_date_start')
 				->label('Planned')
@@ -361,6 +369,10 @@ class Ticket_system_Controller extends Controller
 		$filter_form->add('filter_done_date')
 				->type('date')
 				->label('Done');
+
+		$filter_form->add('filter_last_change')
+				->type('date')
+				->label('Last changed date');
 		
 		// gets new selector
 		if (is_numeric($this->input->post('record_per_page')))
@@ -447,6 +459,10 @@ class Ticket_system_Controller extends Controller
 		$grid->order_callback_field('create_date')
 				->label('Created')
 				->callback('callback::datetime');
+
+		$grid->order_callback_field('last_change')
+				->label('Last change')
+				->callback('callback::ticket_last_change_datetime');
 
 		$grid->order_callback_field('planned_date_start')
 				->label('Planned')
@@ -1757,7 +1773,7 @@ class Ticket_system_Controller extends Controller
 					}
 
 					// Add works
-					if(count($form_data['workers']))
+					if(!empty($form_data['workers']) && count($form_data['workers']))
 					{
 						// Check if report exists
 						$report_id = ORM::factory('job_report')->where('ticket_id', $ticket->id)->find()->id;

@@ -2756,6 +2756,36 @@ class callback
 			echo date('d. m. Y H:i', strtotime($item->$name));
 		}
 	}
+
+    /**
+	 * Callback field for ticket last change date
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function ticket_last_change_datetime($item, $name)
+	{
+		$event = strtotime($item->$name);
+
+		if(!$event)
+		{
+			return;
+		}
+
+		if($event > strtotime('-3 days'))
+		{
+			echo '<label style="color: green;">' . date('d. m. Y H:i', $event) . '</label>';
+		}
+		else if($event > strtotime('-7 days'))
+		{
+			echo '<label style="color: orange;">' . date('d. m. Y H:i', $event) . '</label>';
+		}
+		else
+		{
+			echo '<label style="color: black;">' . date('d. m. Y H:i', $event) . '</label>';
+		}
+	}
         
         
 	/**

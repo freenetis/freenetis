@@ -337,14 +337,14 @@ class Fee_Model extends ORM
 			foreach($cto_types as $type_id => $cto_type)
 			{
 				$result[] = $this->db->query(
-					"SELECT SUM(s.d_ceil > 0) as total, SUM(s.d_ceil < ?) as t2, SUM(s.d_ceil = ?) as e2,
-						SUM(s.d_ceil > ? AND s.d_ceil < ?) as f2t10, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f10t30,
-						SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100, SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f100t1000,
-						SUM(s.d_ceil >= ?) as f1000, '" . $type_id . "' as cto_type
+					"SELECT SUM(s.d_normal > 0) as total, SUM(s.d_normal < ?) as t2, SUM(s.d_normal = ?) as e2,
+						SUM(s.d_normal > ? AND s.d_normal < ?) as f2t10, SUM(s.d_normal >= ? AND s.d_normal < ?) as f10t30,
+						SUM(s.d_normal >= ? AND s.d_normal < ?) as f30t100, SUM(s.d_normal >= ? AND s.d_normal < ?) as f100t1000,
+						SUM(s.d_normal >= ?) as f1000, '" . $type_id . "' as cto_type
 					FROM address_points ap 
 					JOIN 
 					(
-						SELECT DISTINCT s.d_ceil, ap.adm_code, ap.id as address_point_id, m.id
+						SELECT DISTINCT s.d_normal, ap.adm_code, ap.id as address_point_id, m.id
 							FROM address_points ap
 							JOIN members m ON m.address_point_id = ap.id
 							JOIN members_fees mf ON mf.member_id = m.id
@@ -371,13 +371,13 @@ class Fee_Model extends ORM
 			foreach($cto_types as $type_id => $cto_type)
 			{
 				$result[] = $this->db->query(
-					"SELECT DISTINCT SUM(s.d_ceil < ?) as t30,
-						SUM(s.d_ceil >= ? AND s.d_ceil < ?) as f30t100, SUM(s.d_ceil >= ?) as f100,
-						'" . $type_id . "' as cto_type, SUM(s.d_ceil > 0) as total
+					"SELECT DISTINCT SUM(s.d_normal < ?) as t30,
+						SUM(s.d_normal >= ? AND s.d_normal < ?) as f30t100, SUM(s.d_normal >= ?) as f100,
+						'" . $type_id . "' as cto_type, SUM(s.d_normal > 0) as total
 					FROM address_points ap
 					JOIN 
 					(
-						SELECT DISTINCT s.d_ceil, ap.adm_code, ap.id as address_point_id, m.id
+						SELECT DISTINCT s.d_normal, ap.adm_code, ap.id as address_point_id, m.id
 							FROM address_points ap
 							JOIN members m ON m.address_point_id = ap.id
 							JOIN members_fees mf ON mf.member_id = m.id
@@ -398,7 +398,6 @@ class Fee_Model extends ORM
 				)->current();
 			}
 		}
-		
 		
 		return $result;
 	}

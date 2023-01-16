@@ -2921,4 +2921,28 @@ class Json_Controller extends Controller
 
 		die(json_encode(array_values($hostnames)));
 	}
+
+	/**
+	 * Returns sequence number to given sequence ID
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_sequence_number()
+	{
+		$number = NULL;
+		
+		$sequence_id = (int) $this->input->get('sequence_id');
+		
+		if ($sequence_id)
+		{
+			$sequence = new Sequence_Model($sequence_id);
+
+			if ($sequence->id)
+			{
+				$number = $sequence->get_sequence_number();
+			}
+		}
+		
+		die(json_encode($number));
+	}
 }

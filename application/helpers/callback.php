@@ -2659,6 +2659,18 @@ class callback
 			break;
 		}
 	}
+
+	/**
+	 * Callback function to print type of sequence
+	 *
+	 * @author Jan Dubina, Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function sequence_type_field ($item, $name)
+	{
+		echo Sequence_Model::get_type($item->$name);
+	}
 	
 	/**
 	 * Callback function to print SMS receiver

@@ -127,6 +127,10 @@ class Invoices_Controller extends Controller
 		
 		$grid->order_callback_field('partner')
 				->callback('callback::partner_field');
+
+		$grid->order_link_field('sequence_id')
+				->link('sequences/show', 'sequence_name')
+				->label('Sequence');
 		
 		$grid->order_field('invoice_nr')
 				->label('Invoice number');
@@ -1043,6 +1047,17 @@ class Invoices_Controller extends Controller
 		$this->form->dropdown('invoice_type')
 				->label('Invoice type')
 				->options(Invoice_Model::types());
+
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence'). ' -----'
+		) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_INVOICE, TRUE);
+
+		$this->form->dropdown('sequence_id')
+				->options($sequences)
+				->label('Sequence')
+				->rules('required');
 		
 		$this->form->input('invoice_nr')
 				->label('Invoice number')
@@ -1153,6 +1168,7 @@ class Invoices_Controller extends Controller
 			// creates new Invoice
 			$invoice = new Invoice_Model();
 			
+			$invoice->sequence_id = $form_data['sequence_id'];
 			$invoice->invoice_type = $form_data['invoice_type'];
 			$invoice->invoice_nr = $form_data['invoice_nr'];
 			$invoice->account_nr = $form_data['account_nr'];
@@ -1246,6 +1262,18 @@ class Invoices_Controller extends Controller
 				->label('Invoice type')
 				->options(Invoice_Model::types())
 				->selected($invoice->invoice_type);
+
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence'). ' -----'
+		) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_INVOICE, TRUE);
+
+		$this->form->dropdown('sequence_id')
+				->options($sequences)
+				->label('Sequence')
+				->rules('required')
+				->selected($invoice->sequence_id);
 
 		$this->form->input('invoice_nr')
 				->label(__('Invoice number') . ':')
@@ -1381,6 +1409,7 @@ class Invoices_Controller extends Controller
 			else
 				$invoice->member_id = null;
 			
+			$invoice->sequence_id = $form_data['sequence_id'];
 			$invoice->invoice_type = $form_data['invoice_type'];
 			$invoice->invoice_nr = $form_data['invoice_nr'];
 			$invoice->account_nr = $form_data['account_nr'];
@@ -1396,7 +1425,7 @@ class Invoices_Controller extends Controller
 			
 			if (!empty($form_data['member_id']))
 				$invoice->member_id = $form_data['member_id'];
-			else	
+			else
 			{
 				$invoice->partner_company = $form_data['partner_company'];
 				$invoice->partner_name = $form_data['partner_name'];
@@ -1472,6 +1501,17 @@ class Invoices_Controller extends Controller
 	{	
 		// filter form
 		$filter_form = new Filter_form('iv');
+
+		$sequences = ORM::factory('sequence')
+			->filter_select_list(Sequence_Model::TYPE_INVOICE);
+
+		if (count($sequences))
+		{
+			$filter_form->add('sequence_id')
+					->label('Sequence')
+					->type('select')
+					->values($sequences);
+		}
 		
 		$filter_form->add('invoice_nr')
 				->label('Invoice number')

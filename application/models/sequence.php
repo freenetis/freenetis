@@ -146,8 +146,9 @@ class Sequence_Model extends ORM
 	 * Returns sequence number
 	 * 
 	 * @author Jan Dubina
+	 * @param $sequence_number Current number (will not skip, for edit function)
 	 */
-	public function get_sequence_number()
+	public function get_sequence_number($sequence_number = NULL)
 	{	
 		//get all existing numbers
 		if ($this->type == Sequence_Model::TYPE_INVOICE)
@@ -183,6 +184,9 @@ class Sequence_Model extends ORM
 		do
 		{
 			$number = $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+
+			if ($sequence_number && $number == $sequence_number)
+				return $number;
 			
 			if (strlen(strval($value)) > $this->num_length)
 				return false;

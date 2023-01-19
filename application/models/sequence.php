@@ -28,6 +28,9 @@ class Sequence_Model extends ORM
 {	
 	/* Type: invoice */
 	const TYPE_INVOICE = 1;
+
+	/* Type: member */
+	const TYPE_MEMBER = 2;
 	
 	/**
 	* Types for sequence
@@ -36,7 +39,8 @@ class Sequence_Model extends ORM
 	*/
 	private static $types = array
 	(
-		self::TYPE_INVOICE => 'Invoice'
+		self::TYPE_INVOICE => 'Invoice',
+		self::TYPE_MEMBER => 'Member'
 	);
 	
 	/**
@@ -150,6 +154,12 @@ class Sequence_Model extends ORM
 			$sequence_numbers = array_values(ORM::factory('invoice')
 												->where('sequence_id', $this->id)
 												->select_list('id', 'invoice_nr', 'invoice_nr')
+											);
+
+		elseif ($this->type == Sequence_Model::TYPE_MEMBER)
+			$sequence_numbers = array_values(ORM::factory('member')
+												->where('sequence_id', $this->id)
+												->select_list('id', 'sequence_number', 'sequence_number')
 											);
 		
 		$value = $this->starting_value;

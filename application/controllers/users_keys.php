@@ -83,7 +83,7 @@ class Users_keys_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id, 
-						"ID ".$user->member->id." - ".$user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $user->member->id
 						)
@@ -179,7 +179,7 @@ class Users_keys_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $users_key->user->member->id, 
-						"ID ".$users_key->user->member->id." - ".$users_key->user->member->name,
+						$users_key->user->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $users_key->user->member->id
 						)

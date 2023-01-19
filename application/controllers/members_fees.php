@@ -187,7 +187,7 @@ class Members_fees_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								'Members_Controller', 'members', $member->id
 						)
@@ -272,7 +272,7 @@ class Members_fees_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$member->id,
-							"ID $member->id - $member->name $member->surname",
+							$member,
 							$this->acl_check_view(
 									'Members_Controller', 'members', $member->id
 							)
@@ -650,8 +650,7 @@ class Members_fees_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$members_fee->member->id,
-							'ID ' . $members_fee->member->id . ' - ' . 
-							$members_fee->member->name,
+							$members_fee->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$members_fee->member->id

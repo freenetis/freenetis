@@ -272,8 +272,7 @@ class Redirect_Controller extends Controller
 				->disable_translation()
 				->link('members/show/' .
 					$iface->device->user->member->id,
-					'ID ' . $iface->device->user->member->id .
-					' - ' . $iface->device->user->member->name,
+					$iface->device->user->member,
 					$this->acl_check_view(
 						'Members_Controller',
 						'members',
@@ -503,7 +502,7 @@ class Redirect_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$member->id,
-							"ID $member->id - $member->name",
+							$member,
 							$this->acl_check_view(
 									'Members_Controller' ,'members', $member->id
 							)

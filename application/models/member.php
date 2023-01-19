@@ -18,6 +18,9 @@
  * 
  * @property integer $id
  * @property integer $user_id
+ * @property integer $sequence_id
+ * @property Sequence_Model $sequence
+ * @property string $sequence_number
  * @property boolean $registration
  * @property string $name
  * @property integer $address_point_id
@@ -106,7 +109,7 @@ class Member_Model extends ORM
 		'connection_requests', 'members_whitelists'
 	);
 	
-	protected $belongs_to = array('address_point', 'user', 'speed_class');
+	protected $belongs_to = array('address_point', 'user', 'speed_class', 'sequence');
 	
 	/**
 	 * Returns type in string from integer
@@ -260,7 +263,7 @@ class Member_Model extends ORM
 					GROUP_CONCAT(DISTINCT redirect_type_text SEPARATOR ', \n') AS redirect_text,
 					notification_by_redirection, notification_by_email, notification_by_sms,
 					applicant_connected_from, whitelisted, interrupt, 1 AS redirection,
-					1 AS email, 1 AS sms $select_cloud
+					1 AS email, 1 AS sms, sequence_id, sequence_name, sequence_number $select_cloud
 				FROM
 				(
 					SELECT
@@ -274,7 +277,7 @@ class Member_Model extends ORM
 						m.applicant_connected_from, redirect_type,
 						redirect_type_id, redirect_type_text, whitelisted,
 						m.notification_by_redirection, m.notification_by_email,
-						m.notification_by_sms, interrupt $select_cloud
+						m.notification_by_sms, interrupt, sequence_id, sequence_name, sequence_number $select_cloud
 					FROM 
 					(
 						SELECT m.id,
@@ -290,7 +293,8 @@ class Member_Model extends ORM
 							m.comment, m.entrance_date, m.leaving_date,
 							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
 							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
-							m.user_id AS added_by_user_id
+							m.user_id AS added_by_user_id, m.sequence_id, s.name AS sequence_name,
+							m.sequence_number
 						FROM members m
 						LEFT JOIN enum_types e ON m.type = e.id
 						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -301,6 +305,7 @@ class Member_Model extends ORM
 							LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
 							WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 						) mi ON mi.member_id = m.id
+						LEFT JOIN sequences s ON m.sequence_id = s.id
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
 					LEFT JOIN users ua ON ua.id = m.added_by_user_id
@@ -510,7 +515,8 @@ class Member_Model extends ORM
 								m.organization_identifier, m.vat_organization_identifier,
 								m.comment, m.entrance_date, m.leaving_date,
 								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
-								m.user_id AS added_by_user_id
+								m.user_id AS added_by_user_id,
+								m.sequence_id
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?

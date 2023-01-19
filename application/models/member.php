@@ -124,6 +124,21 @@ class Member_Model extends ORM
 		else
 			return $type;
 	}
+
+	/**
+	 * Prints member object as string
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function __toString()
+	{
+		if (Settings::get('member_sequence_numbers_enabled') && $this->sequence_number)
+		{
+			return "$this->sequence_number - $this->name";
+		}
+		else
+			return "ID $this->id - $this->name";
+	}
 	
 	/**
 	 * Gets joined values of member for members fees

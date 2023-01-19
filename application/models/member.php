@@ -139,9 +139,9 @@ class Member_Model extends ORM
 		}
 		
 		return $this->select(
-					'members.id, members.name as member_name, users.name as name,' .
-					'users.surname as surname, members.entrance_date,' .
-					'members.leaving_date'
+					'members.id, members.name, users.name as user_name,' .
+					'users.surname as user_surname, members.entrance_date,' .
+					'members.leaving_date, members.sequence_number'
 				)->join('users', array
 				(
 					'users.member_id' => 'members.id',
@@ -164,9 +164,9 @@ class Member_Model extends ORM
 		}
 		
 		return $this->select(
-					'members.id, members.name as member_name, users.name as name,' .
-					'users.surname as surname, members.entrance_date, ' .
-					'members.leaving_date'
+					'members.id, members.name, users.name as user_name,' .
+					'users.surname as user_surname, members.entrance_date, ' .
+					'members.leaving_date, members.sequence_number'
 				)->join('users', array
 				(
 					'users.member_id' => 'members.id',

@@ -3016,6 +3016,26 @@ class Members_Controller extends Controller
 					->rules('required|length[1,100]')
 					->value($member->name);
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled') && $member->type != Member_Model::TYPE_APPLICANT)
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->selected($member->sequence_id)
+					->callback(array($this, 'valid_sequence'));
+
+			$form->input('sequence_number')
+					->label('Sequence number')
+					->value($member->sequence_number)
+					->callback(array($this, 'valid_sequence_number'));
+		}
 		
 		if ($this->acl_check_edit(get_class($this),'type',$member->id) &&
 			$member->type != Member_Model::TYPE_APPLICANT)
@@ -3591,6 +3611,12 @@ class Members_Controller extends Controller
 						$form_data['type'] != Member_Model::TYPE_APPLICANT)
 					{
 						$member->type = $form_data['type'];
+
+						if (Settings::get('member_sequence_numbers_enabled'))
+						{
+							$member->sequence_id = $form_data['sequence_id'];
+							$member->sequence_number = $form_data['sequence_number'];
+						}
 					}
 
 					// access control

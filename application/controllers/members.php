@@ -2138,6 +2138,24 @@ class Members_Controller extends Controller
 		$form->input('title2')
 				->label('Post title')
 				->rules('length[1,30]');
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->callback(array($this, 'valid_sequence'));
+
+			$form->input('sequence_number')
+					->label('Sequence number')
+					->callback(array($this, 'valid_sequence_number'));
+		}
 		
 		$form->dropdown('type')
 				->options($types)
@@ -2630,6 +2648,12 @@ class Members_Controller extends Controller
 						}
 
 						$member->type = $form_data['type'];
+
+						if (Settings::get('member_sequence_numbers_enabled'))
+						{
+							$member->sequence_id = $form_data['sequence_id'];
+							$member->sequence_number = $form_data['sequence_number'];
+						}
 
 						// access control
 						if ($this->acl_check_new('Members_Controller', 'organization_id'))

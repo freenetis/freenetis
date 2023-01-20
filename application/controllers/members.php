@@ -65,7 +65,8 @@ class Members_Controller extends Controller
 			'id', 'registration', 'name', 'street','redirect',  'street_number',
 			'town', 'quarter', 'ZIP_code', 'entrance_fee',
 			'debt_payment_rate', 'current_credit', 'entrance_date', 'comment',
-			'balance', 'type_name', 'redirect', 'whitelisted'
+			'balance', 'type_name', 'redirect', 'whitelisted',
+			'sequence_id', 'sequence_number'
 		);
 		
 		// order by check
@@ -213,6 +214,16 @@ class Members_Controller extends Controller
 
 		$grid->order_field('id')
 				->label('ID');
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$grid->order_link_field('sequence_id')
+					->link('sequences/show', 'sequence_name')
+					->label('Sequence');
+
+			$grid->order_field('sequence_number')
+					->label('Sequence number');
+		}
 
 		if ($regs)
 		{

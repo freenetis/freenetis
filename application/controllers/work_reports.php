@@ -809,7 +809,7 @@ class Work_reports_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$user->member->id
@@ -1126,7 +1126,7 @@ class Work_reports_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$work_report_model->user->member->id,
-							'ID ' . $work_report_model->user->member->id . ' - ' . $work_report_model->user->member->name,
+							$work_report_model->user->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$work_report_model->user->member->id
@@ -1640,7 +1640,7 @@ class Work_reports_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$user->member->id,
-							'ID ' . $user->member->id . ' - ' . $user->member->name,
+							$user->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$user->member->id
@@ -2852,7 +2852,7 @@ class Work_reports_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$work_report->user->member->id,
-							'ID ' . $work_report->user->member->id . ' - ' . $work_report->user->member->name,
+							$work_report->user->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$work_report->user->member->id

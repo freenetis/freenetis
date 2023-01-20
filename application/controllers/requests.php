@@ -693,7 +693,7 @@ class Requests_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$user->member->id
@@ -950,8 +950,7 @@ class Requests_Controller extends Controller
 					$this->acl_check_view('Members_Controller', 'members'))
 			->disable_translation()
 			->link('members/show/'.$request->user->member->id,
-					'ID ' . $request->user->member->id . ' - ' .
-					$request->user->member->name,
+					$request->user->member,
 					$this->acl_check_view(
 							'Members_Controller', 'members',
 							$request->user->member->id
@@ -1064,7 +1063,7 @@ class Requests_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$user->member->id
@@ -1541,8 +1540,7 @@ class Requests_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$request->user->member->id,
-						'ID ' . $request->user->member->id . ' - ' .
-						$request->user->member->name,
+						$request->user->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$request->user->member->id

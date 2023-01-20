@@ -69,6 +69,14 @@ class Search_Model extends Model
 		),
 		array
 		(
+			'method' => 'member_sequence_number',
+			'model' => 'member',
+			'weight' => 0.1,
+			'limit_weight' => 0.5,
+			'access' => array('Members_Controller', 'members')
+		),
+		array
+		(
 			'method' => 'member_variable_symbol',
 			'model' => self::MODEL_MEMBER,
 			'weight' => 0.1,
@@ -293,10 +301,15 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id, m.name AS value,
-					CONCAT('ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
@@ -324,6 +337,49 @@ class Search_Model extends Model
 	 * @param string $keyword
 	 * @return MySQL_Result object
 	 */
+	public function member_sequence_number($keyword, $limit = null)
+	{
+		$sql_limit = '';
+		if ($limit)
+		{
+			$sql_limit = ' LIMIT '.$limit;
+		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
+		
+		return $this->db->query("
+				SELECT m.id, m.id AS value,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
+					'members/show/' AS link FROM members m
+				JOIN enum_types e ON m.type = e.id
+				LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
+				JOIN address_points ap ON m.address_point_id = ap.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				JOIN towns tw ON ap.town_id = tw.id
+				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
+				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
+				WHERE m.sequence_number LIKE ? COLLATE utf8_general_ci
+				GROUP BY m.id
+				ORDER BY ABS(LENGTH(value) - " . mb_strlen($keyword) . ")
+		".$sql_limit, array
+		(
+			" (" . __('I') . ")",
+			Config::get('lang'),
+			"%$keyword%"
+		));
+	}
+
+	/**
+	 * Searchs in members by ID
+	 *
+	 * @author Michal Kliment
+	 * @param string $keyword
+	 * @return MySQL_Result object
+	 */
 	public function member_id($keyword, $limit = null)
 	{
 		$sql_limit = '';
@@ -331,10 +387,15 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id, m.id AS value,
-					CONCAT('ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
@@ -449,11 +510,16 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id,
 					CONCAT(town, IF(quarter IS NOT NULL, CONCAT(' ', quarter), '')) AS value,
-					CONCAT('ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
@@ -483,11 +549,16 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id,
 					CONCAT(s.street, ' ',ap.street_number) AS value,
-					CONCAT('ID ',m.id,', ',s.street,' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',s.street,' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
@@ -555,11 +626,16 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id,
 					ap.street_number AS value,
-					CONCAT('ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
@@ -589,10 +665,15 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id, m.organization_identifier AS value,
-					CONCAT('ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id
@@ -627,10 +708,15 @@ class Search_Model extends Model
 		{
 			$sql_limit = ' LIMIT '.$limit;
 		}
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence_number = "IF(m.sequence_number IS NOT NULL, CONCAT(m.sequence_number, ', '), ''), ";
+		else
+			$sequence_number = "";
 		
 		return $this->db->query("
 				SELECT m.id, m.vat_organization_identifier AS value,
-					CONCAT('ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
+					CONCAT($sequence_number'ID ',m.id,', ',IF(s.street IS NULL, '', s.street),' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
 					'members/show/' AS link FROM members m
 				JOIN enum_types e ON m.type = e.id

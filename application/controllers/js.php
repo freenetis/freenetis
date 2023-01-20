@@ -418,6 +418,7 @@ class Js_Controller extends Controller
 		}
 		
 		$this->domicile_toogle();
+		$this->members_sequence_number();
 
 		$this->views['members_add'] = View::factory('js/members_add');
 	}
@@ -431,6 +432,8 @@ class Js_Controller extends Controller
 			$this->views['members_approve_applicant'] = View::factory('js/members_approve_applicant');
 			$this->views['members_approve_applicant']->applicant_connected_from = $applicant->applicant_connected_from;
 		}
+
+		$this->members_sequence_number();
 	}
 	
 	private function _js_members_edit()
@@ -453,6 +456,7 @@ class Js_Controller extends Controller
 		}
 		
 		$this->domicile_toogle();
+		$this->members_sequence_number();
 	}
 	
 	private function _js_members_fees_add($member_id = NULL, $fee_type_id = NULL)
@@ -946,6 +950,15 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_members_ares'] =
 				View::factory('js/__pieces/members_ares')->render();
+	}
+
+	/**
+	 * Adds javascript for sequence number of members
+	 */
+	private function members_sequence_number()
+	{
+		$this->views['__pieces_members_sequence_number'] =
+				View::factory('js/__pieces/members_sequence_number')->render();
 	}
 	
 }

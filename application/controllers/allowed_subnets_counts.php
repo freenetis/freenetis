@@ -111,7 +111,7 @@ class Allowed_subnets_counts_Controller extends Controller
 					->link('members/show_all', 'Members',
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
-					->link('members/show/' . $member->id, "ID $member->id - $member->name",
+					->link('members/show/' . $member->id, $member,
 							$this->acl_check_view('Members_Controller', 'members', $member->id))
 					->enable_translation()
 					->link('allowed_subnets/show_by_member/' . $member->id, 'Allowed subnets')

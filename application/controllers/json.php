@@ -2180,6 +2180,7 @@ class Json_Controller extends Controller
 		$number = NULL;
 		
 		$sequence_id = (int) $this->input->get('sequence_id');
+		$sequence_number = $this->input->get('sequence_number');
 		
 		if ($sequence_id)
 		{
@@ -2187,7 +2188,7 @@ class Json_Controller extends Controller
 
 			if ($sequence->id)
 			{
-				$number = $sequence->get_sequence_number();
+				$number = $sequence->get_sequence_number($sequence_number);
 			}
 		}
 		

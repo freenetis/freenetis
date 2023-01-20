@@ -616,6 +616,20 @@ class Members_Controller extends Controller
 				->years(date('Y', strtotime($association->entrance_date)), date('Y'))
 				->rules('required')
 				->value(time());
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->callback(array($this, 'valid_sequence'));
+		}
 		
 		$speed_class = new Speed_class_Model();
 		$speed_classes = array(NULL => '') + $speed_class->select_list();
@@ -693,6 +707,9 @@ class Members_Controller extends Controller
 		$selected = @$_POST['toapprove'];
 		$date = @$_POST['entrance_date'];
 		$speed_class = @$_POST['speed_class'];
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence = new Sequence_Model(@$_POST['sequence_id']);
 		
 		// approve selected applicants
 		foreach ($selected AS $applicant_id)
@@ -732,6 +749,12 @@ class Members_Controller extends Controller
 					$vs->account_id = $account->id;
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
+				}
+
+				if (Settings::get('member_sequence_numbers_enabled') && $sequence->id)
+				{
+					$member->sequence_id = $sequence->id;
+					$member->sequence_number = $sequence->get_sequence_number();
 				}
 				
 				// set speed class
@@ -864,6 +887,24 @@ class Members_Controller extends Controller
 				->years(date('Y', strtotime($association->entrance_date)), date('Y'))
 				->rules('required')
 				->value(time());
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->callback(array($this, 'valid_sequence'));
+
+			$form->input('sequence_number')
+					->label('Sequence number')
+					->callback(array($this, 'valid_sequence_number'));
+		}
 		
 		if ($this->acl_check_edit(get_class($this), 'registration'))
 		{
@@ -1000,6 +1041,12 @@ class Members_Controller extends Controller
 				
 				$member->type = Member_Model::TYPE_REGULAR;
 				$member->locked = 0;
+
+				if (Settings::get('member_sequence_numbers_enabled'))
+				{
+					$member->sequence_id = $form_data['sequence_id'];
+					$member->sequence_number = $form_data['sequence_number'];
+				}
 				
 				$member->save_throwable();
 				

@@ -4672,6 +4672,69 @@ class Members_Controller extends Controller
 			$input->add_error('required', __('This information is required.'));
 		}
 	}
+
+	/**
+	 * Callback function to validate sequence
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_sequence ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$sequence_number = $this->input->post('sequence_number');
+		
+		if ($sequence_number != '' && $input->value == '')
+		{
+			$input->add_error('required', __('This information is required.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate sequence number
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_sequence_number ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$sequence_id = (int) $this->input->post('sequence_id');
+		
+		if ($sequence_id)
+		{
+			if ($input->value == '')
+			{
+				$input->add_error('required', __('This information is required.'));
+			}
+
+			$member = ORM::factory('member')
+				->where('sequence_number', $input->value)
+				->find();
+
+			if ($member->id && $member->id != $this->_member_id)
+			{
+				$input->add_error('required', __('Sequence number already exists.'));
+			}
+
+			$sequence = new Sequence_Model($sequence_id);
+
+			if (!$sequence->test_sequence_number($input->value))
+			{
+				$input->add_error('required', __('Invalid sequence number.'));
+			}
+		}
+	}
 	
 	/**
 	 * Static function for creating filter form

@@ -202,5 +202,26 @@ class Sequence_Model extends ORM
 		//no gaps - return last number
 		return $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
 	}
+
+	/**
+	 * Test sequence number
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function test_sequence_number($sequence_number = NULL)
+	{
+		if (!text::starts_with($sequence_number, $this->prefix))
+			return FALSE;
+		
+		$number = str_replace($this->prefix, '', $sequence_number);
+
+		if (strlen($number) != $this->num_length)
+			return FALSE;
+
+		if (!valid::numeric($number))
+			return FALSE;
+
+		return ((int) $number >= $this->starting_value);
+	}
 	
 }

@@ -832,6 +832,10 @@ class Settings_Controller extends Controller
                 ->label('Enable multiple users to have assigned same e-mail contact')
 				->checked(Settings::get('user_email_duplicities_enabled'));
 
+		$this->form->checkbox('member_sequence_numbers_enabled')
+                ->label('Enable order numbers of members')
+				->checked(Settings::get('member_sequence_numbers_enabled'));
+
 		$this->form->group('Members - date of born');
 
 		$this->form->checkbox('users_birthday_empty_enabled')

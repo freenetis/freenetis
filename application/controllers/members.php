@@ -4818,6 +4818,15 @@ class Members_Controller extends Controller
 		$filter_form->add('id')
 				->type('number');
 
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$filter_form->add('sequence_id')
+				->label('Sequence')
+				->type('select')
+				->values(ORM::factory('sequence')
+					->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE));
+		}
+
 		$filter_form->add('type')
 				->type('select')
 				->values(

@@ -96,7 +96,7 @@ echo implode(' | ', $links);
 		<td><?php echo html::anchor('speed_classes/show/' . $subnet->regular_member_speed_class_id, $subnet->regular_member_speed_class->name) ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if ($subnet->applicant_speed_class_id): ?>
+	<?php if (Settings::get('self_registration') && $subnet->applicant_speed_class_id): ?>
 	<tr>
 		<th><?php echo __('Default speed class for applicants') ?></th>
 		<td><?php echo html::anchor('speed_classes/show/' . $subnet->applicant_speed_class_id, $subnet->applicant_speed_class->name) ?></td>

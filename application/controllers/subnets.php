@@ -920,7 +920,11 @@ class Subnets_Controller extends Controller
 				{
 					$subnet_model->qos = $form_data['qos'];
 					$subnet_model->regular_member_speed_class_id = $form_data['regular_member_speed_class_id'];
-					$subnet_model->applicant_speed_class_id = $form_data['applicant_speed_class_id'];
+					
+					if (Settings::get('self_registration'))
+					{
+						$subnet_model->applicant_speed_class_id = $form_data['applicant_speed_class_id'];
+					}
 				}
 
 				$subnet_model->save_throwable();

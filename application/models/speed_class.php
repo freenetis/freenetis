@@ -69,7 +69,7 @@ class Speed_class_Model extends ORM
 			LEFT JOIN devices d ON d.user_id = u.id
 			LEFT JOIN ifaces i ON i.device_id = d.id
 			JOIN ip_addresses ip ON ip.iface_id = i.id OR ip.member_id = m.id
-			WHERE m.speed_class_id = ? $assoc
+			WHERE ip.speed_class_id = ? $assoc
 			GROUP BY ip.ip_address
 			ORDER BY m.id, ip.id
 		", $class_id);

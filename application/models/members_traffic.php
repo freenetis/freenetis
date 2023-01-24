@@ -790,9 +790,16 @@ class Members_traffic_Model extends Model
 			SET active = IF($type >= ?, 1, 0)
 			WHERE date = ? AND member_id IN
 			(
-				SELECT id
-				FROM members
-				WHERE speed_class_id IS NULL
+				SELECT u.member_id
+				FROM ip_addresses ip
+				JOIN ifaces i ON ip.iface_id = i.id
+				JOIN devices d ON i.device_id = d.id
+				JOIN users u ON d.user_id = u.id
+				WHERE ip.speed_class_id IS NULL
+				UNION
+				SELECT ip.member_id
+				FROM ip_addresses ip
+				WHERE ip.speed_class_id IS NULL AND ip.member_id IS NOT NULL
 			)
 			ORDER BY $type DESC
 			LIMIT ?

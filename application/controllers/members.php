@@ -3055,8 +3055,8 @@ class Members_Controller extends Controller
 
 						if (Settings::get('member_sequence_numbers_enabled'))
 						{
-							$member->sequence_id = $form_data['sequence_id'];
-							$member->sequence_number = $form_data['sequence_number'];
+							$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
+							$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
 						}
 
 						// access control
@@ -4175,8 +4175,8 @@ class Members_Controller extends Controller
 
 						if (Settings::get('member_sequence_numbers_enabled'))
 						{
-							$member->sequence_id = $form_data['sequence_id'];
-							$member->sequence_number = $form_data['sequence_number'];
+							$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
+							$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
 						}
 					}
 

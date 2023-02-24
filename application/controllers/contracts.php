@@ -577,6 +577,7 @@ class Contracts_Controller extends Controller
 		
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs;
+		$view->action_logs = action_logs::object_last_modif($contract, $contract_id);
 		$view->title = $title;
 		$view->content = new View('contracts/show');
 		$view->content->headline = $title;

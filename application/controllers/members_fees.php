@@ -494,6 +494,7 @@ class Members_fees_Controller extends Controller
 		
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
+		$view->action_logs = action_logs::object_last_modif($members_fee, $members_fee_id);
 		$view->title = $title;
 		$view->content = new View('members_fees/show');
 		$view->content->headline = $title;

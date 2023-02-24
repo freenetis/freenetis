@@ -75,6 +75,7 @@ class Invoice_items_Controller extends Controller
 		$view = new View('main');
 		$view->title = __('Show invoice item');
 		$view->breadcrumbs = $breadcrumbs->html();
+		$view->action_logs = action_logs::object_last_modif($invoice_item, $invoice_item_id);
 		$view->content = new View('invoices/items_show');
 		$view->content->headline = __('Show invoice item');
 		$view->content->invoice_item = $invoice_item;

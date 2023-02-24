@@ -311,6 +311,7 @@ class Fees_Controller extends Controller
 		
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs;
+		$view->action_logs = action_logs::object_last_modif($fee, $fee_id);
 		$view->title = $title;
 		$view->content = new View('fees/show');
 		$view->content->headline = $title;

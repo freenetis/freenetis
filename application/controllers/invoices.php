@@ -689,6 +689,7 @@ class Invoices_Controller extends Controller
 		$view = new View('main');
 		$view->title = __('Show invoice');
 		$view->breadcrumbs = $breadcrumbs->html();
+		$view->action_logs = action_logs::object_last_modif($invoice, $invoice_id);
 		$view->content = new View('invoices/show');
 		$view->content->headline = __('Show invoice');
 		$view->content->invoice = $invoice;

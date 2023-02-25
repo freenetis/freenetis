@@ -52,7 +52,7 @@ class View_old {
 	/**
 	 * Attempts to load a view and pre-load view data.
 	 *
-	 * @throws  Kohana_Exception  if the requested view cannot be found
+	 * @throws  KO7_Exception  if the requested view cannot be found
 	 * @param   string  view name
 	 * @param   array   pre-load data
 	 * @param   string  type of file: html, css, js, etc.
@@ -70,7 +70,7 @@ class View_old {
 		{
 			// Check if the filetype is allowed by the configuration
 			if ( ! in_array($type, self::$allowed_filetypes))
-				throw new Kohana_Exception('core.invalid_filetype', $type);
+				throw new KO7_Exception('core.invalid_filetype', $type);
 
 			// Load the filename and set the content type
 			$this->kohana_filename = Kohana::find_file('views', $name.'.'.$type, TRUE, $type);

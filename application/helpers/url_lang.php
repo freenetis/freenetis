@@ -34,27 +34,27 @@ class url_lang
 		{
 			// default behaviour, prints without changes
 			case 0:
-				return Kohana::lang($value, $args);
+				return KO7::lang($value, $args);
 				break;
 
 			// prints string with lower letters
 			case 1:
-				return strtolower(Kohana::lang($value, $args));
+				return strtolower(KO7::lang($value, $args));
 				break;
 
 			// prints string with upper first letter and others lower
 			case 2:
-				return ucfirst(strtolower(Kohana::lang($value, $args)));
+				return ucfirst(strtolower(KO7::lang($value, $args)));
 				break;
 
 			// prints string with upper letters
 			case 3:
-				return strtoupper(Kohana::lang($value, $args));
+				return strtoupper(KO7::lang($value, $args));
 				break;
 
 			// default behaviour, prints without changes
 			default:
-				return Kohana::lang($value, $args);
+				return KO7::lang($value, $args);
 				break;
 		}
 	}

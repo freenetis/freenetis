@@ -957,7 +957,7 @@ class KO7_HTTP_Header extends ArrayObject {
 				$value = implode(', ', $value);
 			}
 
-			$processed_headers[] = Text::ucfirst($header).': '.$value;
+			$processed_headers[] = text::ucfirst($header).': '.$value;
 		}
 
 		if ( ! isset($headers['content-type']))

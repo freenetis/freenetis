@@ -38,18 +38,18 @@ class Encrypt {
 	/**
 	 * Loads encryption configuration and validates the data.
 	 *
-	 * @throws Kohana_Exception
+	 * @throws KO7_Exception
 	 */
 	public function __construct($config = array())
 	{
 		if ( ! defined('MCRYPT_ENCRYPT'))
-			throw new Kohana_Exception('encrypt.requires_mcrypt');
+			throw new KO7_Exception('encrypt.requires_mcrypt');
 
 		// Append the default configuration options
 		$config += Config::item('encryption');
 
 		if (empty($config['key']))
-			throw new Kohana_Exception('encrypt.no_encryption_key');
+			throw new KO7_Exception('encrypt.no_encryption_key');
 
 		// Find the max length of the key, based on cipher and mode
 		$size = mcrypt_get_key_size($config['cipher'], $config['mode']);

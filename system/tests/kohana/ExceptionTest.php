@@ -13,7 +13,7 @@
  * @copyright  (c) 2008-2012 Kohana Team
  * @license    http://kohanaframework.org/license
  */
-class Kohana_ExceptionTest extends Unittest_TestCase
+class KO7_ExceptionTest extends Unittest_TestCase
 {
 	/**
 	 * Provides test data for test_constructor()
@@ -44,11 +44,11 @@ class Kohana_ExceptionTest extends Unittest_TestCase
 	}
 
 	/**
-	 * Tests Kohana_Kohana_Exception::__construct()
+	 * Tests Kohana_KO7_Exception::__construct()
 	 *
 	 * @test
 	 * @dataProvider provider_constructor
-	 * @covers Kohana_Kohana_Exception::__construct
+	 * @covers Kohana_KO7_Exception::__construct
 	 * @param array             $arguments          Arguments
 	 * @param string            $expected_message   Value from getMessage()
 	 * @param integer|string    $expected_code      Value from getCode()
@@ -58,13 +58,13 @@ class Kohana_ExceptionTest extends Unittest_TestCase
 		switch (count($arguments))
 		{
 			case 1:
-				$exception = new Kohana_Exception(reset($arguments));
+				$exception = new KO7_Exception(reset($arguments));
 			break;
 			case 2:
-				$exception = new Kohana_Exception(reset($arguments), next($arguments));
+				$exception = new KO7_Exception(reset($arguments), next($arguments));
 			break;
 			default:
-				$exception = new Kohana_Exception(reset($arguments), next($arguments), next($arguments));
+				$exception = new KO7_Exception(reset($arguments), next($arguments), next($arguments));
 		}
 
 		$this->assertSame($expected_code, $exception->getCode());
@@ -79,21 +79,21 @@ class Kohana_ExceptionTest extends Unittest_TestCase
 	public function provider_text()
 	{
 		return array(
-			array(new Kohana_Exception('foobar'), $this->dirSeparator('Kohana_Exception [ 0 ]: foobar ~ SYSPATH/tests/kohana/ExceptionTest.php [ '.__LINE__.' ]')),
+			array(new KO7_Exception('foobar'), $this->dirSeparator('KO7_Exception [ 0 ]: foobar ~ SYSPATH/tests/kohana/ExceptionTest.php [ '.__LINE__.' ]')),
 		);
 	}
 
 	/**
-	 * Tests Kohana_Exception::text()
+	 * Tests KO7_Exception::text()
 	 *
 	 * @test
 	 * @dataProvider provider_text
-	 * @covers Kohana_Exception::text
+	 * @covers KO7_Exception::text
 	 * @param object $exception exception to test
 	 * @param string $expected  expected output
 	 */
 	public function test_text($exception, $expected)
 	{
-		$this->assertEquals($expected, Kohana_Exception::text($exception));
+		$this->assertEquals($expected, KO7_Exception::text($exception));
 	}
 }

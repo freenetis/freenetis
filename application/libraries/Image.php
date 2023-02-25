@@ -55,7 +55,7 @@ class Image {
 	/**
 	 * Creates a new image editor instance.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   filename of image
 	 * @param   array    non-default configurations
 	 * @return  void
@@ -68,11 +68,11 @@ class Image {
 		($check === NULL) and $check = function_exists('getimagesize');
 
 		if ($check === FALSE)
-			throw new Kohana_Exception('image.getimagesize_missing');
+			throw new KO7_Exception('image.getimagesize_missing');
 
 		// Check to make sure the image exists
 		if ( ! is_file($image))
-			throw new Kohana_Exception('image.file_not_found', $image);
+			throw new KO7_Exception('image.file_not_found', $image);
 
 		// Disable error reporting, to prevent PHP warnings
 		$ER = error_reporting(0);
@@ -85,11 +85,11 @@ class Image {
 
 		// Make sure that the image is readable and valid
 		if ( ! is_array($image_info) OR count($image_info) < 3)
-			throw new Kohana_Exception('image.file_unreadable', $image);
+			throw new KO7_Exception('image.file_unreadable', $image);
 
 		// Check to make sure the image type is allowed
 		if ( ! isset(Image::$allowed_types[$image_info[2]]))
-			throw new Kohana_Exception('image.type_not_allowed', $image);
+			throw new KO7_Exception('image.type_not_allowed', $image);
 
 		// Image has been validated, load it
 		$this->image = array
@@ -110,14 +110,14 @@ class Image {
 
 		// Load the driver
 		if ( ! Kohana::auto_load($driver))
-			throw new Kohana_Exception('core.driver_not_found', $this->config['driver'], get_class($this));
+			throw new KO7_Exception('core.driver_not_found', $this->config['driver'], get_class($this));
 
 		// Initialize the driver
 		$this->driver = new $driver($this->config['params']);
 
 		// Validate the driver
 		if ( ! ($this->driver instanceof Image_Driver))
-			throw new Kohana_Exception('core.driver_implements', $this->config['driver'], get_class($this), 'Image_Driver');
+			throw new KO7_Exception('core.driver_implements', $this->config['driver'], get_class($this), 'Image_Driver');
 	}
 
 	/**
@@ -134,7 +134,7 @@ class Image {
 		}
 		else
 		{
-			throw new Kohana_Exception('core.invalid_property', $column, get_class($this));
+			throw new KO7_Exception('core.invalid_property', $column, get_class($this));
 		}
 	}
 
@@ -144,7 +144,7 @@ class Image {
 	 * wish to use height as master dim, set $image->master_dim = Image::HEIGHT
 	 * This method is chainable.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   integer  width
 	 * @param   integer  height
 	 * @param   integer  one of: Image::NONE, Image::AUTO, Image::WIDTH, Image::HEIGHT
@@ -153,13 +153,13 @@ class Image {
 	public function resize($width, $height, $master = NULL)
 	{
 		if ( ! $this->valid_size('width', $width))
-			throw new Kohana_Exception('image.invalid_width', $width);
+			throw new KO7_Exception('image.invalid_width', $width);
 
 		if ( ! $this->valid_size('height', $height))
-			throw new Kohana_Exception('image.invalid_height', $height);
+			throw new KO7_Exception('image.invalid_height', $height);
 
 		if (empty($width) AND empty($height))
-			throw new Kohana_Exception('image.invalid_dimensions', __FUNCTION__);
+			throw new KO7_Exception('image.invalid_dimensions', __FUNCTION__);
 
 		if ($master === NULL)
 		{
@@ -167,7 +167,7 @@ class Image {
 			$master = Image::AUTO;
 		}
 		elseif ( ! $this->valid_size('master', $master))
-			throw new Kohana_Exception('image.invalid_master');
+			throw new KO7_Exception('image.invalid_master');
 
 		$this->actions['resize'] = array
 		(
@@ -184,7 +184,7 @@ class Image {
 	 * and left offset.
 	 * This method is chainable.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   integer  width
 	 * @param   integer  height
 	 * @param   integer  top offset, pixel value or one of: top, center, bottom
@@ -194,19 +194,19 @@ class Image {
 	public function crop($width, $height, $top = 'center', $left = 'center')
 	{
 		if ( ! $this->valid_size('width', $width))
-			throw new Kohana_Exception('image.invalid_width', $width);
+			throw new KO7_Exception('image.invalid_width', $width);
 
 		if ( ! $this->valid_size('height', $height))
-			throw new Kohana_Exception('image.invalid_height', $height);
+			throw new KO7_Exception('image.invalid_height', $height);
 
 		if ( ! $this->valid_size('top', $top))
-			throw new Kohana_Exception('image.invalid_top', $top);
+			throw new KO7_Exception('image.invalid_top', $top);
 
 		if ( ! $this->valid_size('left', $left))
-			throw new Kohana_Exception('image.invalid_left', $left);
+			throw new KO7_Exception('image.invalid_left', $left);
 
 		if (empty($width) AND empty($height))
-			throw new Kohana_Exception('image.invalid_dimensions', __FUNCTION__);
+			throw new KO7_Exception('image.invalid_dimensions', __FUNCTION__);
 
 		$this->actions['crop'] = array
 		(
@@ -257,14 +257,14 @@ class Image {
 	/**
 	 * Flip an image horizontally or vertically.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   integer  direction
 	 * @return  object
 	 */
 	public function flip($direction)
 	{
 		if ($direction !== self::HORIZONTAL AND $direction !== self::VERTICAL)
-			throw new Kohana_Exception('image.invalid_flip');
+			throw new KO7_Exception('image.invalid_flip');
 
 		$this->actions['flip'] = $direction;
 
@@ -300,7 +300,7 @@ class Image {
 	/**
 	 * Save the image to a new image or overwrite this image.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   new image filename
 	 * @param   integer  permissions for new image
 	 * @param   boolean  keep or discard image process actions
@@ -319,7 +319,7 @@ class Image {
 		$dir = str_replace('\\', '/', realpath($dir)).'/';
 
 		if ( ! is_writable($dir))
-			throw new Kohana_Exception('image.directory_unwritable', $dir);
+			throw new KO7_Exception('image.directory_unwritable', $dir);
 
 		if ($status = $this->driver->process($this->image, $this->actions, $dir, $file))
 		{

@@ -47,13 +47,13 @@ class Kohana_RouteTest extends Unittest_TestCase
 
 	/**
 	 * If Route::get() is asked for a route that does not exist then
-	 * it should throw a Kohana_Exception
+	 * it should throw a KO7_Exception
 	 *
 	 * Note use of @expectedException
 	 *
 	 * @test
 	 * @covers Route::get
-	 * @expectedException Kohana_Exception
+	 * @expectedException KO7_Exception
 	 */
 	public function test_get_throws_exception_if_route_dnx()
 	{
@@ -637,7 +637,7 @@ class Kohana_RouteTest extends Unittest_TestCase
 	{
 		$route = new Route($uri, $regex);
 
-		$this->setExpectedException('Kohana_Exception', 'controller');
+		$this->setExpectedException('KO7_Exception', 'controller');
 		$route->uri($uri_array);
 	}
 

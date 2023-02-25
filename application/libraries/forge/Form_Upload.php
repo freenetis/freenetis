@@ -74,7 +74,7 @@ class Form_Upload extends Form_Input {
 
 		// Make sure the upload director is valid and writable
 		if ($dir === '/' OR ! is_dir($dir) OR ! is_writable($dir))
-			throw new Kohana_Exception('upload.not_writable', $dir);
+			throw new KO7_Exception('upload.not_writable', $dir);
 
 		$this->directory = $dir;
 

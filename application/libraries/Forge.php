@@ -144,7 +144,7 @@ class Forge {
 	/**
 	 * Magic __call method. Creates a new form element object.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   input type
 	 * @param   string   input name
 	 * @return  object
@@ -166,7 +166,7 @@ class Forge {
 		}
 
 		if ( ! ($input instanceof Form_Input) AND ! ($input instanceof Forge))
-			throw new Kohana_Exception('forge.invalid_input', get_class($input));
+			throw new KO7_Exception('forge.invalid_input', get_class($input));
 
 		$input->method = $this->attr['method'];
 
@@ -296,14 +296,14 @@ class Forge {
 	 * Changes the error message format. Your message formatting must
 	 * contain a {message} placeholder.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   new message format
 	 * @return  void
 	 */
 	public function error_format($string = '')
 	{
 		if (strpos((string) $string, '{message}') === FALSE)
-			throw new Kohana_Exception('validation.error_format');
+			throw new KO7_Exception('validation.error_format');
 
 		$this->error_format = $string;
 	}

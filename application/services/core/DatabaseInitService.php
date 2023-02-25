@@ -69,15 +69,15 @@ class DatabaseInitService extends AbstractService
     {
         // change database encoding if incorect, TODO: collation by locale
         $this->set_db_encoding('utf8', 'utf8_czech_ci');
-
+        
         // try to open mutex file that prevents for multiple running of DB
         // upgrades by parallel init method calls.
         if (($mutex_lock_file = @fopen($lock_file_name, 'w')) === FALSE)
         {
             throw new \InvalidArgumentException('lock file not writable: '
-                    . $lock_file_name);
+            . $lock_file_name);
         }
-
+        
         // acquire an exclusive access to file
         // wait while database is being updated
         if (flock($mutex_lock_file, LOCK_EX))
@@ -166,9 +166,10 @@ class DatabaseInitService extends AbstractService
 			throw new DowngrateDbUpgradeException();
 		}
 
+        
         // get all available DB update versions from files in /db_upgrades
         $versions = $this->scan_applicable_db_upgrades('db_upgrades');
-
+        
 		// sort files according to version (we eant to make DB upgrades in order)
 		usort($versions, 'Version::compare');
 
@@ -190,6 +191,7 @@ class DatabaseInitService extends AbstractService
         }
 
 		// set current version (optimalization if version has no DB update)
+        Settings::set_offline_mode(FALSE);
 		Settings::set('db_schema_version', Version::get_version());
 	}
 
@@ -208,8 +210,8 @@ class DatabaseInitService extends AbstractService
 		// gets all files in scan directory dir
 		$files = \scandir($scan_directory);
 		// regex for file: upgrade_VERSION.php
-		$regex = '^upgrade_' . text::rtrim(text::ltrim(Version::VERSION_REGEX, '^'), '$')
-                . '\.php$';
+		$regex = '^upgrade_' . \text::rtrim(\text::ltrim(Version::VERSION_REGEX, '^'), '$')
+        . '\.php$';
 		// filter files
 		foreach ($files as $file)
 		{

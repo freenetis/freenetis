@@ -38,14 +38,14 @@ class Cache {
 
 		// Load the driver
 		if ( ! Kohana::auto_load($driver))
-			throw new Kohana_Exception('cache.driver_not_supported', $this->config['driver']);
+			throw new KO7_Exception('cache.driver_not_supported', $this->config['driver']);
 
 		// Initialize the driver
 		$this->driver = new $driver($this->config['params']);
 
 		// Validate the driver
 		if ( ! ($this->driver instanceof Cache_Driver))
-			throw new Kohana_Exception('cache.driver_not_supported', 'Cache drivers must use the Cache_Driver interface.');
+			throw new KO7_Exception('cache.driver_not_supported', 'Cache drivers must use the Cache_Driver interface.');
 
 		Log::add(LOG_DEBUG, 'Cache Library initialized');
 
@@ -128,7 +128,7 @@ class Cache {
 	function set($id, $data, $tags = NULL, $lifetime = NULL)
 	{
 		if (is_resource($data))
-			throw new Kohana_Exception('cache.resources');
+			throw new KO7_Exception('cache.resources');
 
 		// Change slashes to colons
 		$id = str_replace(array('/', '\\'), '=', $id);

@@ -196,7 +196,7 @@ class Grid
 	/**
 	 * Magic __call method. Creates a new form element object.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   input type
 	 * @param   string   input name
 	 * @return  object

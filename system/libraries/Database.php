@@ -1419,7 +1419,7 @@ class Database {
 /**
  * Sets the code for a Database exception.
  */
-class Kohana_Database_Exception extends Kohana_Exception {
+class Kohana_Database_Exception extends KO7_Exception {
 
 	protected $code = E_DATABASE_ERROR;
 

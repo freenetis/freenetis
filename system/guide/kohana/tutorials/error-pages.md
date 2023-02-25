@@ -77,7 +77,7 @@ Finally, to override the default [Response] for all [HTTP_Exception]'s without a
 		public function get_response()
 		{
 			// Lets log the Exception, Just in case it's important!
-			Kohana_Exception::log($this);
+			KO7_Exception::log($this);
 
 			if (Kohana::$environment >= Kohana::DEVELOPMENT)
 			{

@@ -50,16 +50,16 @@ abstract class KO7_View {
 
 		// Import the view variables to local namespace
 		extract($ko7_view_data, EXTR_SKIP);
-
+		
 		if (View::$_global_data)
 		{
 			// Import the global view variables to local namespace
 			extract(View::$_global_data, EXTR_SKIP | EXTR_REFS);
 		}
-
+		
 		// Capture the view output
 		ob_start();
-
+		
 		try
 		{
 			// Load the view within the current scope
@@ -70,7 +70,6 @@ abstract class KO7_View {
 		{
 			// Delete the output buffer
 			ob_end_clean();
- 		
 			throw $e;
 		}
 
@@ -365,7 +364,7 @@ abstract class KO7_View {
 		{
 			// Merge global and local data, local overrides global with the same name
 			$data = array_merge(View::$_global_data, $this->_data);
-
+			
 			// Load the view in the controller for access to $this
 			$output = $this->capture($this->_file, $data);
 

@@ -20,7 +20,7 @@ class Archive {
 	/**
 	 * Loads the archive driver.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   type of archive to create
 	 * @return  void
 	 */
@@ -33,14 +33,14 @@ class Archive {
 
 		// Load the driver
 		if ( ! Kohana::auto_load($driver))
-			throw new Kohana_Exception('archive.driver_not_supported', $type);
+			throw new KO7_Exception('archive.driver_not_supported', $type);
 
 		// Initialize the driver
 		$this->driver = new $driver();
 
 		// Validate the driver
 		if ( ! ($this->driver instanceof Archive_Driver))
-			throw new Kohana_Exception('archive.driver_implements', $type);
+			throw new KO7_Exception('archive.driver_implements', $type);
 
 		Log::add(LOG_DEBUG, 'Archive Library initialized');
 	}
@@ -96,7 +96,7 @@ class Archive {
 	/**
 	 * Creates an archive and saves it into a file.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   archive filename
 	 * @return  boolean
 	 */
@@ -106,13 +106,13 @@ class Archive {
 		$directory = pathinfo($filename, PATHINFO_DIRNAME);
 
 		if ( ! is_writable($directory))
-			throw new Kohana_Exception('archive.directory_unwritable', $directory);
+			throw new KO7_Exception('archive.directory_unwritable', $directory);
 
 		if (file_exists($filename))
 		{
 			// Unable to write to the file
 			if ( ! is_writable($filename))
-				throw new Kohana_Exception('archive.filename_conflict', $filename);
+				throw new KO7_Exception('archive.filename_conflict', $filename);
 
 			// Remove the file
 			unlink($filename);

@@ -647,7 +647,7 @@ class Form_Input
 				}
 				else
 				{
-					throw new Kohana_Exception('validation.invalid_rule', $rule);
+					throw new KO7_Exception('validation.invalid_rule', $rule);
 				}
 
 				// Stop when an error occurs

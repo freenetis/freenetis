@@ -16,6 +16,7 @@ else
 	require SYSPATH.'classes/KO7'.EXT;
 }
 
+
 // Kohana benchmarks are prefixed by a random string to prevent collisions
 define('SYSTEM_BENCHMARK', uniqid());
 
@@ -121,12 +122,12 @@ if (isset($_SERVER['SERVER_PROTOCOL']))
  */
 // if (isset($_SERVER['KOHANA_ENV']))
 // {
-// 	Kohana::$environment = constant('Kohana::'.strtoupper($_SERVER['KOHANA_ENV']));
-// }
-
-/**
- * Set KO7::$environment if a 'KOSEVEN_ENV' environment variable has been supplied.
- *
+	// 	Kohana::$environment = constant('Kohana::'.strtoupper($_SERVER['KOHANA_ENV']));
+	// }
+	
+	/**
+	 * Set KO7::$environment if a 'KOSEVEN_ENV' environment variable has been supplied.
+	 *
  * Note: If you supply an invalid environment name, a PHP warning will be thrown
  * saying "Couldn't find constant KO7::<INVALID_ENV_NAME>"
  */
@@ -150,6 +151,19 @@ if (isset($_SERVER['KOSEVEN_ENV']))
  * - boolean  caching     enable or disable internal caching                 FALSE
  * - boolean  expose      set the X-Powered-By header                        FALSE
  */
+
+// Check, if DB structure exists
+Settings::set_offline_mode(FALSE);
+
+try
+{
+	Settings::get('version');
+}
+catch (Exception $e)
+{
+	Settings::set_offline_mode(TRUE);
+}
+
 KO7::init(array(
 	'base_url'   => '/kohana/',
 ));
@@ -231,6 +245,9 @@ Route::set(Route::ROUTE_JS, '(<lang>/js(/<controller>(/<action>(/<param1>)(/<par
 		'controller' => 'js',
 		'action'     => 'index',
 	));
+
+// echo 'ok';
+// die();
 
 // Default route
 Route::set(Route::ROUTE_DEFAULT, '(<lang>(/<controller>(/<action>(/<param1>)(/<param2>)(/<param3>)(/<param4>)(/<param5>)(/<param6>)(/<param7>)(/<param8>)(/<param9>)(/<param10>))))')

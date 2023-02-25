@@ -621,19 +621,16 @@ class KO7_Core {
 		$file      = '';
 		$namespace = '';
 
-		// if($class == 'text')
-		// {
-		// 	print_r(debug_backtrace());
-		// 	die;
-		// }
-
+		
 		static $prefix;
-
+		
 		// Set the extension prefix
 		empty($prefix) and $prefix = self::$extension_prefix;
-
+		
 		if (class_exists($class, FALSE))
+		{
 			return TRUE;
+		}
 
 		if ($last_namespace_position = strripos($class, '\\'))
 		{
@@ -641,7 +638,7 @@ class KO7_Core {
 			$class     = substr($class, $last_namespace_position + 1);
 			$file      = str_replace('\\', DIRECTORY_SEPARATOR, $namespace).DIRECTORY_SEPARATOR;
 		}
-
+		
 		$file .= str_replace('_', DIRECTORY_SEPARATOR, $class);
 
 		if ($path = KO7::find_file($directory, $file))
@@ -724,7 +721,7 @@ class KO7_Core {
 				eval('class '.$class.' extends '.$class.'_Core { }');
 			}
 		}
-
+		
 		return class_exists($class, FALSE);
 
 		// Class is not in the filesystem

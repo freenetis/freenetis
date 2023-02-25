@@ -25,6 +25,14 @@ class Settings
 	 * @var Config_Model
 	 */
 	private static $config_model = NULL;
+
+	/**
+	 * When turned ON no DB queries are performed. Useful for non-setup
+	 * environment.
+	 *
+	 * @var bool
+	 */
+	public static $offline_mode = FALSE;
 	
 	/**
 	 * Variable for cache
@@ -375,7 +383,7 @@ class Settings
 				// get whole config table to memory
 				self::$cache = self::$config_model->get_all_values();
 			}
-			catch (Kohana_Database_Exception $e)
+			catch (KO7_Database_Exception $e)
 			{
 				return FALSE;
 			}
@@ -464,7 +472,7 @@ class Settings
 				return TRUE;
 			}
 		}
-		catch (Kohana_Database_Exception $e)
+		catch (KO7_Database_Exception $e)
 		{
 			// database error, end
 			return FALSE;

@@ -55,12 +55,14 @@ class KO7_KO7_Exception extends Exception {
             $variables = [$variables];
         }
 
+        
         // Set the message
         $message = I18n::get([$message, $variables]);
-
+        
+        
         // Pass the message and integer code to the parent
         parent::__construct($message, (int) $code, $previous);
-
+        
         // Save the unmodified code
         // @link http://bugs.php.net/39615
         $this->code = $code;
@@ -267,16 +269,16 @@ class KO7_KO7_Exception extends Exception {
 
             // Instantiate the error view.
             $view = View::factory(KO7_Exception::$error_view, get_defined_vars());
-
+            
             // Prepare the response object.
             $response = Response::factory();
-
+            
             // Set the response status
             $response->status(($t instanceof HTTP_Exception) ? $t->getCode() : 500);
-
+            
             // Set the response headers
             $response->headers('Content-Type', KO7_Exception::$error_view_content_type.'; charset='.KO7::$charset);
-
+            
             // Set the response body
             $response->body($view->render());
         }

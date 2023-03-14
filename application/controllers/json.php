@@ -3404,6 +3404,28 @@ class Json_Controller extends Controller
 		
 		die(json_encode($user->as_array()));
 	}
+
+	/**
+	 * Returns phone groups by member of owner
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_phone_groups_by_member_id()
+	{
+		$member_id = (int) $this->input->get('member_id');
+
+		$phone_groups = ORM::factory('phone_group')
+			->where('member_id', $member_id)
+			->find_all();
+
+		$data = array();
+		foreach ($phone_groups as $phone_group)
+		{
+			$data[$phone_group->id] = $phone_group->name;
+		}
+		
+		die(json_encode($data));
+	}
 	
 	/**
 	 * Returns phone group by user of owner

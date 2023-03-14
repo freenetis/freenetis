@@ -9,48 +9,14 @@
 // IDE complementation
 if (FALSE): ?><script type="text/javascript"><?php endif
 
-?>
-	$("#fee_type_id").live("change", function (){
-		var type = $(this).val();
-		var fee_id = $("#fee_id").val();
-		var first_option = $("#fee_id option:first").clone();
-		
-		$.getJSON("<?php echo url_lang::base() ?>json/get_fees_by_type/", {'type': type}, function(data) {
-			$("#fee_id").html("");
-			$("#fee_id").append(first_option);
-			
-			for (i in data)
-			{
-				$("#fee_id").append("<option value="+data[i].id+">"+data[i].name+"</option>")
-			}
-			
-			$("#fee_id").val(fee_id);
-		});
-		
-		var isInternet = (type == <?php echo (int) Settings::get('fee_type_internet') ?>);
-		var hasPhoneGroup = (
-				type == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
-				type == <?php echo (int) Settings::get('fee_type_voip') ?>
-		);
-		
-		var isInvoicingOn = $("#invoicing").is(":checked");
-		
-		$("#speed_class_id").toggleClass("required", isInternet);
-		$("th.speed_class_id").toggleClass("label_required", isInternet);
-		$("#speed_class_id").parent().parent().toggle(isInternet);
-		
-		$("#phone_group_id").toggleClass("required", hasPhoneGroup);
-		$("th.phone_group_id").toggleClass("label_required", hasPhoneGroup);
-		$("#phone_group_id").parent().parent().toggle(hasPhoneGroup);
-		
-		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
-		
-		var fee_add_popup_link = $("#fee_id").next();
-		
-		fee_add_popup_link.attr('id', 'popup-link-' + parseInt(str_replace('popup-link-', '', fee_add_popup_link.attr('id'))) + 1);
-		fee_add_popup_link.attr('href', '<?php echo url_lang::base () ?>fees/add/' + type);
+?>	
+	var fee_empty = $("#fee_id").val() == "";
+	var amount_editable = $("#amount").val() == "";
+
+	$("#amount").live('change', function (){
+		amount_editable = $(this).val() == "";
 	});
-	
+
 	$("#invoicing").live("change", function (){
 		var isInvoicingOn = $(this).is(":checked");
 		
@@ -72,14 +38,129 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("#invoicing_period").toggleClass("required", isInvoicingOn);
 		$("th.invoicing_period").toggleClass("label_required", isInvoicingOn);
 		$("#invoicing_period").parent().parent().toggle(isInvoicingOn);
+		$("#invoicing_period").trigger('change');
 		
 		$("#invoicing_type").toggleClass("required", isInvoicingOn);
 		$("th.invoicing_type").toggleClass("label_required", isInvoicingOn);
 		$("#invoicing_type").parent().parent().toggle(isInvoicingOn);
+		$("#invoicing_type").trigger('change');
 		
 		$("#due_days").toggleClass("required", isInvoicingOn);
 		$("th.due_days").toggleClass("label_required", isInvoicingOn);
 		$("#due_days").parent().parent().toggle(isInvoicingOn);
 	});
+
+	$("#fee_id").live('change', function (){
+		
+		$.getJSON("<?php echo url_lang::base() ?>json/get_fee_by_id/", {'id': $(this).val()}, function(data) {
+
+			if (amount_editable && data.default_amount)
+				$("#amount").val(data.default_amount);
+
+			if (data.default_speed_class_id)
+				$("#speed_class_id").val(data.default_speed_class_id);
+			
+			if (fee_empty && data.default_invoicing)
+			{
+				$("#invoicing").prop('checked', true);
+				$("#invoicing").trigger('change');
+				
+				$("#invoicing_auto").prop('checked', data.default_invoicing_auto);
+				
+				if (!$("#invoicing_period").val() && data.default_invoicing_period)
+				{
+					$("#invoicing_period").val(data.default_invoicing_period);
+					$("#invoicing_period").trigger('change');
+				}
+				
+				if (!$("#invoicing_type").val() && data.default_invoicing_type)
+				{
+					$("#invoicing_type").val(data.default_invoicing_type);
+					$("#invoicing_type").trigger('change');
+				}
+				
+				if (!$("#account_assignment_id").val() && data.default_account_assignment_id)
+				{
+					$("#account_assignment_id").val(data.default_account_assignment_id);
+					$("#account_assignment_id").trigger('change');
+				}
+				
+				if (!$("order_id").val() && data.default_order_id)
+				{
+					$("order_id").val(data.default_order_id);
+					$("order_id").trigger('change');
+				}
+				
+				if (!$("#invoicing_grouped").val() && data.default_invoicing_grouped_type)
+				{
+					$("#invoicing_grouped").val(data.default_invoicing_grouped_type);
+					$("#invoicing_grouped").trigger('change');
+				}
+				
+				$("#invoicing_with_date").prop('checked', data.default_invoicing_with_date);
+			}
+
+			var isInvoicingOn = $("#invoicing").is(":checked");
+
+			var isInternet = (data.type_id == <?php echo (int) Settings::get('fee_type_internet') ?>);
+			var hasPhoneGroup = (
+					data.type_id == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
+					data.type_id == <?php echo (int) Settings::get('fee_type_voip') ?>
+			);
+
+			$("#speed_class_id").toggleClass("required", isInternet);
+			$("th.speed_class_id").toggleClass("label_required", isInternet);
+			$("#speed_class_id").parent().parent().toggle(isInternet);
+			$("#speed_class_id").trigger('change');
+			
+			$("#phone_group_id").toggleClass("required", hasPhoneGroup);
+			$("th.phone_group_id").toggleClass("label_required", hasPhoneGroup);
+			$("#phone_group_id").parent().parent().toggle(hasPhoneGroup);
+			$("#phone_group_id").trigger('change');
+			
+			$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
+		});
+		
+	});
+
+	$("#member_id").live('change', function (){
+		$.getJSON("<?php echo url_lang::base() ?>json/get_contracts_by_member/", {'member_id': $(this).val()}, function(data) {
+
+			var $first_option = $("#contract_id").find("option[value='']").clone();
+			
+			$("#contract_id").html("");
+			$first_option.appendTo($("#contract_id"));
+			
+			for (id in data)
+			{
+				$("<option>")
+					.attr('value', id)
+					.text(data[id])
+					.appendTo($("#contract_id"));
+			}
+
+			$("#contract_id").trigger('change');
+
+		});
+
+		$.getJSON("<?php echo url_lang::base() ?>json/get_phone_groups_by_member_id/", {'member_id': $(this).val()}, function(data) {
+
+			var $first_option = $("#phone_group_id").find("option[value='']").clone();
+			
+			$("#phone_group_id").html("");
+			$first_option.appendTo($("#phone_group_id"));
+			
+			for (id in data)
+			{
+				$("<option>")
+					.attr('value', id)
+					.text(data[id])
+					.appendTo($("#phone_group_id"));
+			}
+
+			$("#phone_group_id").trigger('change');
+
+		});
+	});
 	
-	$("#fee_type_id, #fee_id, #contract_id, #invoicing").trigger("change");
+	$("#fee_id, #invoicing").trigger("change");

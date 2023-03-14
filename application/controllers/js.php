@@ -456,12 +456,6 @@ class Js_Controller extends Controller
 		$this->views['fees_edit']->internet_enum = $internet_enum;
 	}
 
-	private function _js_members_fees_add($member_id = NULL)
-	{
-		$this->views['members_fees_add'] = View::factory('js/members_fees_add');
-		$this->views['members_fees_add']->member_id = $member_id;
-	}
-
 	private function _js_members_show()
 	{
 		$this->application_password();

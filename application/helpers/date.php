@@ -11,6 +11,15 @@
  */
 class date
 {
+	/**
+	 * Infinity date
+	 */
+	const INFINITY_DATE = '9999-12-31';
+
+	/**
+	 * Count of seconds of day
+	 */
+	const DAY_SECONDS = 86400;
 
     public static $months = array
 	(
@@ -1387,5 +1396,15 @@ class date
 		}
 
 		return $invoicing_periods;
+	}
+
+	/**
+	 * Test whether date is infinity date
+	 * 
+	 * @author Michal Kliment
+	 */
+	public static function is_infinity($date)
+	{
+		return $date == self::INFINITY_DATE;
 	}
 } // End date

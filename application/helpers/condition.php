@@ -344,4 +344,28 @@ class condition
 		return $item->type == Sms_message_Model::RECEIVED &&
 			$item->state == Sms_message_Model::RECEIVED_UNREAD;
 	}
+
+	/**
+	 * Checks if deactivation date of item is infinity
+	 * 
+	 * @author Michal Kliment
+	 * @param object $item Data row
+	 * @return boolean
+	 */
+	public function is_infinity($item)
+	{
+		return date::is_infinity($item->deactivation_date);
+	}
+
+	/**
+	 * Checks if deactivation date of item is not infinity
+	 * 
+	 * @author Michal Kliment
+	 * @param object $item Data row
+	 * @return boolean
+	 */
+	public function is_not_infinity($item)
+	{
+		return !date::is_infinity($item->deactivation_date);
+	}
 }

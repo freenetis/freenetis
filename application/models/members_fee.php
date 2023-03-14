@@ -165,6 +165,16 @@ class Members_fee_Model extends ORM
 	}
 
 	/**
+	 * Test whether tariff is infinity
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function is_infinity()
+	{
+		return date::is_infinity($this->deactivation_date);
+	}
+
+	/**
 	 * Returns all fees
 	 *
 	 * @author Michal Kliment

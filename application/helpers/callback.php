@@ -1465,6 +1465,17 @@ class callback
 	}
 
 	/**
+	 * Callback function to not print date infinity date
+	 */
+	public static function infinity_date_field($item, $name)
+	{
+		if (!date::is_infinity($item->$name))
+			echo $item->$name;
+		else
+			echo '-';
+	}
+
+	/**
 	 * Callback field for ip address. Leaves blank ip if needed.
 	 *
 	 * @author Jiri Svitak

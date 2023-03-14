@@ -224,23 +224,23 @@ class Cto_Controller extends Controller
 		(
 			"AdmIdent",
 			"AdmPriloha",
-			"Přístupy (aktivní přípojky)",
-			"Přístupy (aktivní přípojky) 30-100Mb",
-			"Přístupy (aktivní přípojky) nad 100Mb",
-			"Přístupy nepodnikajících osob",
-			"Přípojky do 30Mb",
-			"Přípojky 30-100Mb",
-			"Přípojky 100-300Mb",
-			"Přípojky 300Mb - 1Gb",
-			"Přípojky nad 1Gb",
-			"Síť VHCN",
-			"Standard DOCSIS 3.1 a vyšší",
+			"Přístupy běžně dostupná rychlost (download) do 30Mb (počet)",
+			"Přístupy běžně dostupná rychlost (download) 30-100Mb (počet)",
+			"Přístupy běžně dostupná rychlost (download) nad 100Mb (počet)",
+			"Přístupy nepodnikajících osob (počet)",
+			"Disp. přípojky (počet)",
+			"Disp. přípojky efektivní rychlost download (interval)",
+			"Disp. přípojky efektivní rychlost upload (interval)",
+			"Disp. přípojky max. dosažitelná rychlost download (interval)",
+			"Disp. přípojky max. dosažitelná rychlost upload (interval)",
+			"VHCN síť (kategorie)",
+			"Standard DOCSIS 3.1 a vyšší (ANO/NE)",
 			"Adresa",
 		);
 
 		$bools = array_map('strtoupper', arr::bool());
 		$adm_flag = Fee_model::get_cto_adm_flag($cto_connection_type);
-		$is_vhcn = Fee_Model::get_cto_is_vhcn($cto_connection_type);
+		$vhcn = (int) Fee_Model::get_cto_is_vhcn($cto_connection_type);
 		$is_docsis = Fee_Model::get_cto_is_docsis($cto_connection_type);;
 		
 		$fee_model = new Fee_Model();
@@ -255,16 +255,16 @@ class Cto_Controller extends Controller
 			(
 				$row->adm_code,
 				$adm_flag,
-				$row->active,
-				$row->active_ge30_l100,
-				$row->active_ge100,
+				$row->active_download_l30,
+				$row->active_download_ge30_l100,
+				$row->active_download_ge100,
 				$row->active_nonbusiness,
-				$row->total_l30,
-				$row->total_ge30_l100,
-				$row->total_ge100_l300,
-				$row->total_ge300_l1000,
-				$row->total_ge1000,
-				$bools[$is_vhcn],
+				$row->total,
+				$row->total_download,
+				$row->total_upload,
+				$row->total_max_download,
+				$row->total_max_upload,
+				$vhcn,
 				$bools[$is_docsis],
 				$row->address
 			);

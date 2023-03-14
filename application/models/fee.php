@@ -435,6 +435,8 @@ class Fee_Model extends ORM
 	public function get_cto_address_point_data($cto_type, $from, $to)
 	{
 		// Speeds
+		$M2 = network::transfer_unit(2, 'M', 1);
+		$M10 = network::transfer_unit(10, 'M', 1);
 		$M30 = network::transfer_unit(30, 'M', 1);
 		$M100 = network::transfer_unit(100, 'M', 1);
 		$M300 = network::transfer_unit(300, 'M', 1);
@@ -444,35 +446,111 @@ class Fee_Model extends ORM
 			SELECT
 				ap.id,
 				ap.adm_code,
-				COUNT(mf.id) AS active,
-				SUM(mf.ge30_l100) AS active_ge30_l100,
-				SUM(mf.ge100) AS active_ge100,
+				SUM(mf.active_download_l30) AS active_download_l30,
+				SUM(mf.active_download_ge30_l100) AS active_download_ge30_l100,
+				SUM(mf.active_download_ge100) AS active_download_ge100,
 				SUM(mf.nonbusiness) AS active_nonbusiness,
-				(
-					IFNULL(sc.d_normal < ?, 0) *
-					GREATEST(ap.dwelling_count - COUNT(mf.id), 0) +
-					SUM(mf.l30)
-				) AS total_l30,
-				(
-					IFNULL(sc.d_normal >= ? AND sc.d_normal < ?, 0) *
-					GREATEST(ap.dwelling_count - COUNT(mf.id), 0) +
-					SUM(mf.ge30_l100)
-				) AS total_ge30_l100,
-				(
-					IFNULL(sc.d_normal >= ? AND sc.d_normal < ?, 0) *
-					GREATEST(ap.dwelling_count - COUNT(mf.id), 0) +
-					SUM(mf.ge100_l300)
-				) AS total_ge100_l300,
-				(
-					IFNULL(sc.d_normal >= ? AND sc.d_normal < ?, 0) *
-					GREATEST(ap.dwelling_count - COUNT(mf.id), 0) +
-					SUM(mf.ge300_l1000)
-				) AS total_ge300_l1000,
-				(
-					IFNULL(sc.d_normal >= ?, 0) *
-					GREATEST(ap.dwelling_count - COUNT(mf.id), 0) +
-					SUM(mf.ge1000)
-				) AS total_ge1000,
+				GREATEST(ap.dwelling_count, COUNT(mf.id)) AS total,
+				IF(
+					GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
+					IF(
+						GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
+						IF(
+							GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
+							IF(
+								GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
+								IF(
+									GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
+									IF(
+										GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
+										'1000',
+										'300_1000'
+									),
+									'100_300'
+								),
+								'30_100'
+							),
+							'10_30'
+						),
+						'2_10'
+					),
+					''
+				) AS total_download,
+				IF(
+					GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
+					IF(
+						GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
+						IF(
+							GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
+							IF(
+								GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
+								IF(
+									GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
+									IF(
+										GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
+										'1000',
+										'300_1000'
+									),
+									'100_300'
+								),
+								'30_100'
+							),
+							'10_30'
+						),
+						'2_10'
+					),
+					''
+				) AS total_upload,
+				IF(
+					GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
+					IF(
+						GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
+						IF(
+							GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
+							IF(
+								GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
+								IF(
+									GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
+									IF(
+										GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
+										'1000',
+										'300_1000'
+									),
+									'100_300'
+								),
+								'30_100'
+							),
+							'10_30'
+						),
+						'2_10'
+					),
+					''
+				) AS total_max_download,
+				IF(
+					GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
+					IF(
+						GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
+						IF(
+							GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
+							IF(
+								GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
+								IF(
+									GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
+									IF(
+										GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
+										'1000',
+										'300_1000'
+									),
+									'100_300'
+								),
+								'30_100'
+							),
+							'10_30'
+						),
+						'2_10'
+					),
+					''
+				) AS total_max_upload,
 				CONCAT(
 					IFNULL(s.street, t.quarter), ' ', ap.street_number, ', ',
 					t.town, IF(t.town <> t.quarter, CONCAT(' - ', t.quarter), ''), ' ',
@@ -484,13 +562,14 @@ class Fee_Model extends ORM
 				SELECT
 					mf.id,
 					m.address_point_id,
-					(sc.d_normal < ?) AS l30,
-					(sc.d_normal >= ? AND sc.d_normal < ?) AS ge30_l100,
-					(sc.d_normal >= ?) AS ge100,
-					(sc.d_normal >= ? AND sc.d_normal < ?) AS ge100_l300,
-					(sc.d_normal >= ? AND sc.d_normal < ?) AS ge300_l1000,
-					(sc.d_normal >= ?) AS ge1000,
-					(IFNULL(m.organization_identifier, '') = '') AS nonbusiness
+					(sc.d_normal < ?) AS active_download_l30,
+					(sc.d_normal >= ? AND sc.d_normal < ?) AS active_download_ge30_l100,
+					(sc.d_normal >= ?) AS active_download_ge100,
+					(IFNULL(m.organization_identifier, '') = '') AS nonbusiness,
+					sc.d_normal,
+					sc.u_normal,
+					sc.d_ceil,
+					sc.u_ceil
 				FROM members_fees mf
 				JOIN speed_classes sc ON mf.speed_class_id = sc.id
 				JOIN fees f ON mf.fee_id = f.id
@@ -509,17 +588,33 @@ class Fee_Model extends ORM
 			ORDER BY ap.adm_code
 		", array
 		(
+			$M2,
+			$M10,
 			$M30,
-			$M30, $M100,
-			$M100, $M300,
-			$M300, $M1000,
+			$M100,
+			$M300,
+			$M1000,
+			$M2,
+			$M10,
+			$M30,
+			$M100,
+			$M300,
+			$M1000,
+			$M2,
+			$M10,
+			$M30,
+			$M100,
+			$M300,
+			$M1000,
+			$M2,
+			$M10,
+			$M30,
+			$M100,
+			$M300,
 			$M1000,
 			$M30,
 			$M30, $M100,
 			$M100,
-			$M100, $M300,
-			$M300, $M1000,
-			$M1000,
 			$to,
 			$from,
 			$cto_type,

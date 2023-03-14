@@ -6,6 +6,17 @@ $links = array();
 $links[] = html::anchor('members_fees/edit/' . $members_fee->id, __('Edit'));
 		
 $links[] = html::anchor('members_fees/delete/' . $members_fee->id, __('Delete'), array('class' => 'delete_link'));
+
+if ($members_fee->is_infinity())
+{
+	$links[] = html::anchor('members_fees/end/' . $members_fee->id, __('End'), array('class' => 'popup_link'));
+
+	$links[] = html::anchor('members_fees/add/' . $members_fee->id, __('Duplicate'), array('class' => 'popup_link'));
+}
+else
+{
+	$links[] = html::anchor('members_fees/add/' . $members_fee->id, __('Append'), array('class' => 'popup_link'));
+}
 		
 echo implode(' | ', $links);
 ?>
@@ -46,10 +57,12 @@ echo implode(' | ', $links);
 		<th><?php echo __('Activation date') ?></th>
 		<td><?php echo $members_fee->activation_date ?></td>
 	</tr>
+	<?php if (!$members_fee->is_infinity()): ?>
 	<tr>
 		<th><?php echo __('Deactivation date') ?></th>
 		<td><?php echo $members_fee->deactivation_date ?></td>
 	</tr>
+	<?php endif ?>
 	<?php if ($members_fee->speed_class_id): ?>
 	<tr>
 		<th><?php echo __('Speed class') ?></th>

@@ -584,7 +584,9 @@ class Fee_Model extends ORM
 						f.default_speed_class_id,
 						f.cto_connection_type,
 						enabled,
+						COUNT(mf.id) AS count
 					FROM fees f
+					LEFT JOIN members_fees mf ON mf.fee_id = f.id
 					LEFT JOIN enum_types et on et.id = f.type_id
 					LEFT JOIN translations t on t.original_term = et.value
 						and t.lang = ?

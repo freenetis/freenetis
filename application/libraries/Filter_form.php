@@ -529,7 +529,7 @@ class Filter_form
 	 */
 	private function load_default()
 	{
-		if (!count ($this->values))
+		if ($this->first_load && !count ($this->values))
 		{
 			foreach ($this->filters as $filter)
 			{

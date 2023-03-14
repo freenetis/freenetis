@@ -509,6 +509,7 @@ $(document).ready(function()
 				});
 				
 				update_select_multiple();
+				update_combobox();
 			}
 			
 		},
@@ -1542,6 +1543,11 @@ $(document).ready(function()
 				{
 					error.insertAfter(el.parent().find('.join2'));
 				}
+				// combobox has multiple inputs
+				else if(el.hasClass('combobox'))
+				{
+					error.insertAfter(el.next());
+				}
 				else // insert error after first element
 				{
 					error.insertAfter(el);
@@ -1618,6 +1624,195 @@ $(document).ready(function()
 			$(this).fadeOut();
 		});
 	}
+
+	/**
+	 * Remove diacritics from text
+	 * 
+	 * @see https://stackoverflow.com/a/46192691
+	 * @author Michal Kliment
+	 */
+	function slugify(text)
+	{
+		return text.toLowerCase().normalize('NFKD').replace(/[^\w]/g, '');
+	}
+
+	/**
+	 * Add JS combobox functionality to every select with CSS combobox class
+	 * 
+	 * @author Michal Kliment
+	 */
+	function update_combobox()
+	{
+		$("select.combobox").each(function (){
+			
+			var $select = $(this);
+			var $input_id = $select.attr('id') + "_input";
+
+			if ($input_id == $select.prev().prev().attr('id'))
+				return;
+			
+			// hide original select
+			$select.hide();
+			
+			// combobox input, for multiple values use textarea
+			var $input = $select.attr('multiple') == undefined ? $("<input>") : $('<textarea>');
+
+			var values = [];
+			$select.find("option:selected").each(function (){
+				if (!$(this).val())
+					return;
+
+				values.push("#" + $(this).val() + ": " + $(this).text());
+			});
+
+			$input
+				.attr('id', $input_id)
+				.attr('name', $input_id)
+				.attr('class', 'combobox')
+				// use first empty option as placeholder
+				.attr('placeholder', $select.find("option[value='']").text() + "\n")
+				// set default values from original select
+				.val(values.join("\n") + "\n")
+				.toggleClass('required', $select.hasClass('required'))
+				.autocomplete({
+					minLength: 0,
+					delay: 0,
+					// event triggered by writing words to combobox (it only takes last line)
+					source: function (request, response){
+
+						// split text by lines
+						var values = request.term.split("\n");
+
+						var words = [];
+						// transform words from last line to slugs
+						values.pop().split(" ").forEach(word => {
+							words.push(slugify(word))
+						});
+
+						var options = [];
+						
+						// iterate over original select options
+						$select.find("option").each(function (){
+							if (!$(this).val())
+								return;
+							
+							var text = "#" + $(this).val() + ": " + $(this).text();
+							
+							if (values.includes(text))
+								return;
+							
+							var slug = slugify(text);
+
+							var contains = true;
+
+							words.forEach(word => {
+								contains &= slug.includes(word)
+							});
+							
+							// option does not contain all slugs => skip it
+							if (!contains)
+								return;
+							
+							options.push(text);
+						});
+
+						response(options);
+					},
+					// event triggered by selecting item from autocomplete list
+					select: function(event, ui) {
+
+						var lines = [];
+
+						// multiple values
+						if ($select.attr('multiple') != undefined)
+						{
+							// keep all original textarea lines except empty one
+							this.value.split("\n").forEach(line => {
+								if (line == "")
+									return;
+								
+								lines.push(line);
+							});
+						}
+
+						lines.push(ui.item.value);
+							
+						this.value = lines.join("\n") + "\n";
+
+						// mark original select options as selected
+						$select.find("option").each(function (){
+							var text = "#" + $(this).val() + ": " + $(this).text();
+
+							$(this).attr('selected', lines.includes(text));
+						});
+
+						$select.trigger('change');
+
+						return false;
+					}
+				})
+				// on click show all autocomplete items
+				.on('click', function (){
+					var values = this.value.split("\n");
+					values.pop()
+
+					$(this).autocomplete("search", values.join("\n") + "\n");
+				})
+				// handle editing of combobox by hand
+				.on('change', function (){
+					
+					var options = {};
+					$select.find("option").each(function (){
+						options[$(this).val()] = "#" + $(this).val() + ": " + $(this).text();
+					});
+
+					var lines = [];
+					this.value.split("\n").forEach(line => {
+						if (!Object.values(options).includes(line))
+							return;
+						
+						lines.push(line)
+					});
+
+					this.value = lines.join("\n") + "\n";
+
+					$select.find("option").each(function (){
+						$(this).attr('selected', lines.includes(options[$(this).val()]));
+					});
+
+					$select.trigger('change');
+				});
+			
+			$input.insertBefore($select);
+
+			// button with arrow to show all autocomplete items
+			var $button = $("<button><i class='arrow down'></i></button>")
+				.attr('class', 'combobox')
+				.on('click', function(){
+
+					$input.trigger("focus");
+					$input.autocomplete("search", "");
+
+					return false;
+				});
+
+			$button.insertBefore($select);
+		});
+	}
+
+	update_combobox();
+
+	// handle change event of original select of combobox
+	$("select.combobox").live('change', function (){
+		var $input = $("#" + $(this).attr('id') + "_input");
+
+		$input.toggleClass('required', $(this).hasClass('required'));
+
+		if ($(this).val())
+			$input.val("#" + $(this).val() + ": " + $(this).find("option:selected").text());
+		else
+			$input.val("");		
+	});
 
 <?php if ($this->popup): ?>
 	/* Pop-up actions *********************************************************/

@@ -6,8 +6,8 @@
 
 table.form {
 	font-size:90%;
-	/*width:730px;
-	width:450px;*/
+	width:100%;
+	/* width:450px; */
 }
 .popup table.form
 {
@@ -147,6 +147,41 @@ input:focus, select:focus, textarea:focus {
 	width:auto;
 	margin:5px 0 5px 0;
 }
+
+input.combobox, textarea.combobox, button.combobox {
+	cursor: default;
+	display: inline-block;
+}
+
+input.combobox, textarea.combobox {
+	width: 85%;
+}
+
+textarea.combobox {
+	height: 100px;
+}
+
+button.combobox {
+	height: 20px;
+	width: 30px;
+	color: #CCCCCC;
+	background-color: white;
+	border-width: 1px 1px 1px 0;
+	border-color: #CCCCCC;
+	border-style: solid;
+	vertical-align: middle;
+	padding: 0;
+}
+
+button.combobox .arrow {
+  border: solid black;
+  border-width: 0 1px 1px 0;
+  display: inline-block;
+  padding: 2px;
+  transform: rotate(45deg);
+  -webkit-transform: rotate(45deg);
+}
+
 /* ------#end FORMS-------- */
 /* ------------------------ */
 

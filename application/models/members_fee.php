@@ -72,6 +72,13 @@ class Members_fee_Model extends ORM
 	/** Type of invoicing: Backward */
 	const TYPE_BACKWARD = 2;
 
+	/** State of activation: Past */
+	const ACTIVATION_STATE_PAST = 1;
+	/** State of activation: Present */
+	const ACTIVATION_STATE_PRESENT = 2;
+	/** State of activation: Future */
+	const ACTIVATION_STATE_FUTURE = 3;
+
 	/**
 	* Invoicing periods array
 	*
@@ -97,6 +104,18 @@ class Members_fee_Model extends ORM
 	);
 
 	/**
+	 * Activation states arary
+	 * 
+	 * @var array
+	 */
+	private static $activation_states = array
+	(
+		self::ACTIVATION_STATE_PAST => 'past',
+		self::ACTIVATION_STATE_PRESENT => 'present',
+		self::ACTIVATION_STATE_FUTURE => 'future',
+	);
+
+	/**
 	 * Returns array with translated invoicing periods
 	 *
 	 * @author Jan Dubina
@@ -116,6 +135,17 @@ class Members_fee_Model extends ORM
 	public static function get_invoicing_types()
 	{
 		return array_map('__', self::$invoicing_types);
+	}
+
+	/**
+	 * Returns array with translated activation states
+	 *
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_activation_states()
+	{
+		return array_map('__', self::$activation_states);
 	}
 
 	/**
@@ -220,7 +250,12 @@ class Members_fee_Model extends ORM
 					mf.amount,
 					f.name,
 					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
-					IFNULL(mf.order_id, '') AS order_id
+					IFNULL(mf.order_id, '') AS order_id,
+					IF(
+						deactivation_date < CURDATE(),
+						?,
+						IF(activation_date > CURDATE(), ?, ?)
+					) AS activation_state
 				FROM members_fees mf
 				JOIN members m ON mf.member_id = m.id
 				JOIN fees f ON mf.fee_id = f.id
@@ -228,7 +263,12 @@ class Members_fee_Model extends ORM
 			$where
 			$order
 			$limit
-		");
+		", array
+		(
+			self::ACTIVATION_STATE_PAST,
+			self::ACTIVATION_STATE_FUTURE,
+			self::ACTIVATION_STATE_PRESENT,
+		));
 	}
 
 	/**
@@ -347,25 +387,43 @@ class Members_fee_Model extends ORM
 	 * @param numeric $member_id
 	 * @return Mysql_Result object
 	 */
-	public function get_all_fees_by_member_id($member_id)
+	public function get_all_fees_by_member($member_id, $states)
 	{
 		return $this->db->query("
-				SELECT mf.*, f.readonly, f.type_id AS fee_type_id,
-					IFNULL(t.translated_term,et.value) AS fee_type_name,
-					f.name AS fee_name, mf.amount AS fee_fee, 1 AS status,
-					f.special_type_id,
-					sc.name AS speed_class,
-					pg.name AS phone_group,
-					mf.due_days
+			SELECT *
+			FROM
+			(
+				SELECT 
+					mf.id,
+					mf.amount,
+					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
+					IF(
+						deactivation_date < CURDATE(),
+						?,
+						IF(activation_date > CURDATE(), ?, ?)
+					) AS activation_state,
+					mf.contract_id,
+					f.type_id AS type,
+					f.name,
+					mf.activation_date,
+					mf.deactivation_date,
+					mf.invoicing,
+					mf.invoicing_auto,
+					mf.invoicing_period,
+					mf.invoicing_type
 				FROM members_fees mf
-				LEFT JOIN fees f ON mf.fee_id = f.id
-				LEFT JOIN enum_types et ON f.type_id = et.id
-				LEFT JOIN translations t ON et.value = t.original_term
-				LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
-				LEFT JOIN phone_groups pg ON mf.phone_group_id = pg.id
-				WHERE mf.member_id = ?
-				ORDER BY fee_type_id, mf.activation_date, mf.priority
-		", $member_id);
+				JOIN fees f ON mf.fee_id = f.id
+				WHERE member_id = ?
+			) mf
+			WHERE activation_state IN (". implode(',', $states) .")
+			ORDER BY activation_date DESC
+		", array
+		(
+			self::ACTIVATION_STATE_PAST,
+			self::ACTIVATION_STATE_FUTURE,
+			self::ACTIVATION_STATE_PRESENT,
+			$member_id
+		));
 	}
 
         /**
@@ -546,13 +604,15 @@ class Members_fee_Model extends ORM
 	 * @author Michal Kliment
 	 * @return array
 	 */
-	public function get_all_invoicing_periods()
+	public function get_all_invoicing_periods($from_date = NULL, $to_date = NULL)
 	{
 		$invoicing_periods = date::invoicing_periods(
 			$this->invoicing_period,
 			$this->invoicing_type,
 			$this->activation_date,
-			$this->deactivation_date
+			$this->deactivation_date,
+			$from_date,
+			$to_date
 		);
 
 		$invoice_item_model = new Invoice_item_Model();

@@ -47,6 +47,36 @@ class callback
 	}
 
 	/**
+	 * Callback to print enable/disable image
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 * @param array $args
+	 */
+	public static function activation_state_field($item, $name, $args = array())
+	{
+		// 1 => active, 0 => inactive
+		switch ($item->$name)
+		{
+			case Members_fee_Model::ACTIVATION_STATE_PRESENT:
+				$state = 'present';
+				break;
+			case Members_fee_Model::ACTIVATION_STATE_FUTURE:
+				$state = 'future';
+				break;
+			case Members_fee_Model::ACTIVATION_STATE_PAST:
+				$state = 'past';
+				break;
+		}
+		echo html::image(array
+		(
+			'src'	=> 'media/images/states/' . $state . '.png',
+			'title'	=> __('' . $state)
+		));
+	}
+
+	/**
 	 * Callback for axodoc
 	 *
 	 * @author David Raška

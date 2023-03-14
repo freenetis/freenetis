@@ -91,6 +91,14 @@ class Enum_type_Model extends ORM
 	}
 
 	/**
+	 * Prints object as string
+	 */
+	public function __toString()
+	{
+		return $this->get_value();
+	}
+
+	/**
 	 * Get translation of type
 	 * 
 	 * @param integer $type_id

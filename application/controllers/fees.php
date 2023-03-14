@@ -64,7 +64,7 @@ class Fees_Controller extends Controller
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
 
-		$allowed_order_type = array('id', 'type', 'name', 'default_amount');
+		$allowed_order_type = array('id', 'type', 'name', 'default_amount', 'enabled');
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'type';
@@ -122,6 +122,11 @@ class Fees_Controller extends Controller
 		// set grid fields
 		$grid->order_field('id')
 			->label('ID');
+
+		$grid->order_callback_field('enabled')
+			->callback('enabled_field', 'fees/toggle/')
+			->class('center')
+			->label('State');
 		
 		$grid->order_callback_field('name')
 				->callback(array($this, 'name_field'));
@@ -391,6 +396,10 @@ class Fees_Controller extends Controller
 		$form = new Forge();
 		
 		$form->group('Basic information');
+
+		$form->checkbox('enabled')
+			->label('Enabled')
+			->checked(TRUE);
 		
 		$form->dropdown('type_id')
 			->label('Type')
@@ -474,6 +483,7 @@ class Fees_Controller extends Controller
 			{
 				$fee->transaction_start();
 				
+				$fee->enabled = $form_data["enabled"];
 				$fee->type_id = $form_data["type_id"];
 				$fee->name = $form_data["name"];
 				$fee->default_amount = $form_data["default_amount"];
@@ -602,6 +612,10 @@ class Fees_Controller extends Controller
 		$form = new Forge();
 		
 		$form->group('Basic information');
+
+		$form->checkbox('enabled')
+			->label('Enabled')
+			->checked($fee->enabled);
 		
 		$form->dropdown('type_id')
 			->label('Type')
@@ -696,6 +710,7 @@ class Fees_Controller extends Controller
 			{
 				$fee->transaction_start();
 				
+				$fee->enabled = $form_data["enabled"];
 				$fee->type_id = $form_data["type_id"];
 				$fee->name = $form_data["name"];
 				$fee->default_amount = $form_data["default_amount"];
@@ -814,6 +829,50 @@ class Fees_Controller extends Controller
 
 		url::redirect(url_lang::base() . 'fees/show_all');
 	}
+
+	/**
+	 * Toggle state of fee
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function toggle($fee_id = NULL)
+	{
+		// wrong parameter
+		if (!$fee_id || !is_numeric($fee_id))
+			Controller::warning(PARAMETER);
+
+		// access control
+		if (!$this->acl_check_delete('Fees_Controller', 'fees'))
+			Controller::error(ACCESS);
+
+		$fee = new Fee_Model($fee_id);
+
+		// fee doesn't exist
+		if (!$fee->id)
+			Controller::error(RECORD);
+
+		// item is read only
+		if ($fee->readonly)
+			Controller::error(READONLY);
+
+		try
+		{
+			$fee->transaction_start();
+
+			$fee->enabled = !$fee->enabled;
+			$fee->save_throwable();
+
+			$fee->transaction_commit();
+			status::success('Fee has been successfully updated');
+		}
+		catch(Exception $e)
+		{
+			$fee->transaction_rollback();
+			status::error('Error - Cannot update fee');
+		}
+
+		$this->redirect(path::instance()->previous());
+	}
 	
 	public function valid_cto_connection_type ($input = NULL)
 	{
@@ -883,6 +942,15 @@ class Fees_Controller extends Controller
 	private static function create_filter_form()
 	{
 		$filter_form = new Filter_form();
+
+		$filter_form->add('enabled')
+			->type('select')
+			->values(array
+			(
+				1 => __('Active'),
+				0 => __('Inactive')
+			))
+			->label('State');
 		
 		$filter_form->add('type_id')
 			->type('select')

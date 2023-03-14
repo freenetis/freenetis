@@ -18,6 +18,7 @@
  *
  * @property integer $id
  * @property boolean $readonly
+ * @property boolean $enabled
  * @property integer $type_id
  * @property Enum_type_Model $type
  * @property string $name
@@ -560,7 +561,8 @@ class Fee_Model extends ORM
 						f.default_account_assignment_id,
 						f.default_order_id,
 						f.default_speed_class_id,
-						f.cto_connection_type
+						f.cto_connection_type,
+						enabled,
 					FROM fees f
 					LEFT JOIN enum_types et on et.id = f.type_id
 					LEFT JOIN translations t on t.original_term = et.value
@@ -849,4 +851,36 @@ class Fee_Model extends ORM
 		return $list;
 	}
 
+	/**
+	 * Return select list only from enabled fees
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function select_list_enabled($order_by = 'name', $order_by_direction = 'ASC')
+	{
+		$fees = $this->db->query("
+			SELECT
+				f.id,
+				f.readonly,
+				f.name,
+				IFNULL(t.translated_term, et.value) as type,
+				f.default_amount,
+				COUNT(mf.id) AS count
+			FROM fees f
+			LEFT JOIN members_fees mf ON mf.fee_id = f.id
+			LEFT JOIN enum_types et on et.id = f.type_id
+			LEFT JOIN translations t on t.original_term = et.value and t.lang = ?
+			WHERE enabled = 1
+			GROUP BY f.id
+			ORDER BY $order_by $order_by_direction
+		", array(Config::get('lang')));
+
+		$list = array();
+		foreach ($fees as $fee)
+		{
+			$list[$fee->id] = Fee_Model::get_fee_string($fee);
+		}
+
+		return $list;
+	}
 }

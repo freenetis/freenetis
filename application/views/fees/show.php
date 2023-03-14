@@ -13,6 +13,10 @@
 		<td><?php echo $fee->id ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('State') ?></th>
+		<td><?php echo $fee->enabled ? __('Active') : __('Inactive') ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Name') ?></th>
 		<td><?php echo $fee->get_name() ?></td>
 	</tr>

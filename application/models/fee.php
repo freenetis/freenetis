@@ -279,8 +279,18 @@ class Fee_Model extends ORM
 	 */
 	public function __toString()
 	{
-		$text = $this->get_name()
-			. " (". $this->default_amount ." "
+		return Fee_Model::get_fee_string($this);
+	}
+
+	/**
+	 * Returns given fee as string
+	 * 
+	 * @author Michal Kliment
+	 */
+	public static function get_fee_string($fee)
+	{
+		$text = self::get_fee_name($fee)
+			. " (". $fee->type . ", " . $fee->default_amount ." "
 			. Settings::get('currency') . ")";
 
 		return $text;
@@ -294,19 +304,30 @@ class Fee_Model extends ORM
 	 */
 	public function get_name()
 	{
-		if ($this->readonly)
+		return Fee_Model::get_fee_name($this);
+	}
+
+	/**
+	 * Return name of fee
+	 *
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public static function get_fee_name($fee = NULL)
+	{
+		if ($fee->readonly)
 		{
-			$name = __($this->name);
+			$name = __($fee->name);
 		}
-		elseif (!$this->name)
+		elseif (!$fee->name)
 		{
 			$name = ORM::factory('translation')->get_translation(
-				($this->name) ? $this->name : $this->type->value
+				($fee->name) ? $fee->name : $fee->type->value
 			);
 		}
 		else
 		{
-			$name = $this->name;
+			$name = $fee->name;
 		}
 
 		return $name;

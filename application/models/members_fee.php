@@ -320,7 +320,7 @@ class Members_fee_Model extends ORM
 					m.sequence_id,
 					IFNULL(m.organization_identifier, '') AS organization_identifier,
 					ap.town_id,
-					f.cto_connection_type,
+					mf.cto_connection_type,
 					max_speed,
 					min_speed
 				FROM members_fees mf

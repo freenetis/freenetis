@@ -411,8 +411,8 @@ class Fees_Controller extends Controller
 			->label('Name')
 			->rules('required');
 		
-		$form->dropdown('cto_connection_type')
-			->label('Connection type according to CTO')
+		$form->dropdown('default_cto_connection_type')
+			->label('Default connection type according to CTO')
 			->options($cto_connection_types)
 			->callback(array($this, 'valid_cto_connection_type'))
 			->style('width: 320px');
@@ -505,7 +505,7 @@ class Fees_Controller extends Controller
 				if ($fee->type_id == Settings::get('fee_type_internet'))
 				{
 					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
-					$fee->cto_connection_type = $form_data["cto_connection_type"];
+					$fee->default_cto_connection_type = $form_data["default_cto_connection_type"];
 				}
 				
 				$fee->save_throwable();
@@ -628,10 +628,10 @@ class Fees_Controller extends Controller
 			->rules('required')
 			->value($fee->name);
 		
-		$form->dropdown('cto_connection_type')
-			->label('Connection type according to CTO')
+		$form->dropdown('default_cto_connection_type')
+			->label('Default connection type according to CTO')
 			->options($cto_connection_types)
-			->selected($fee->cto_connection_type)
+			->selected($fee->default_cto_connection_type)
 			->callback(array($this, 'valid_cto_connection_type'))
 			->style('width: 320px');
 		
@@ -742,12 +742,12 @@ class Fees_Controller extends Controller
 				if ($fee->type_id == Settings::get('fee_type_internet'))
 				{
 					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
-					$fee->cto_connection_type = $form_data["cto_connection_type"];
+					$fee->default_cto_connection_type = $form_data["default_cto_connection_type"];
 				}
 				else
 				{
 					$fee->default_speed_class_id = NULL;
-					$fee->cto_connection_type = NULL;
+					$fee->default_cto_connection_type = NULL;
 				}
 				
 				$fee->save_throwable();
@@ -1008,8 +1008,8 @@ class Fees_Controller extends Controller
 			->type('select')
 			->values(ORM::factory('speed_class')->select_list());
 		
-		$filter_form->add('cto_connection_type')
-			->label('Connection type according to CTO')
+		$filter_form->add('default_cto_connection_type')
+			->label('Default connection type according to CTO')
 			->type('select')
 			->values(Fee_Model::get_cto_connection_types());
 		

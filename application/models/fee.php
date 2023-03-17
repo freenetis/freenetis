@@ -37,7 +37,7 @@
  * @property Order_Model $default_order
  * @property integer $default_speed_class_id
  * @property Speed_class_Model $default_speed_class
- * @property integer $cto_connection_type
+ * @property integer $default_cto_connection_type
  */
 class Fee_Model extends ORM
 {
@@ -372,7 +372,7 @@ class Fee_Model extends ORM
 							JOIN members_fees mf ON mf.member_id = m.id
 							JOIN fees f ON f.id = mf.fee_id
 							JOIN speed_classes s ON (s.id = mf.speed_class_id)
-							WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+							WHERE adm_code IS NOT NULL AND mf.cto_connection_type = ? 
 								AND mf.deactivation_date >= ? AND mf.activation_date <= ?
 					) as s ON s.address_point_id = ap.id
 					WHERE ap.adm_code IS NOT NULL  
@@ -405,7 +405,7 @@ class Fee_Model extends ORM
 							JOIN members_fees mf ON mf.member_id = m.id
 							JOIN fees f ON f.id = mf.fee_id
 							JOIN speed_classes s ON (s.id = mf.speed_class_id)
-							WHERE adm_code IS NOT NULL AND f.cto_connection_type = ? 
+							WHERE adm_code IS NOT NULL AND mf.cto_connection_type = ? 
 								AND mf.deactivation_date >= ? AND mf.activation_date <= ?
 								AND (m.organization_identifier = '' OR m.organization_identifier IS NULL) 
 					) as s ON s.address_point_id = ap.id
@@ -577,7 +577,7 @@ class Fee_Model extends ORM
 				WHERE
 					mf.activation_date <= ? AND
 					mf.deactivation_date >= ? AND
-					f.cto_connection_type = ?
+					mf.cto_connection_type = ?
 				GROUP BY m.address_point_id, m.id, sc.d_normal
 			) mf ON mf.address_point_id = ap.id
 			JOIN towns t ON ap.town_id = t.id
@@ -677,7 +677,7 @@ class Fee_Model extends ORM
 						f.default_account_assignment_id,
 						f.default_order_id,
 						f.default_speed_class_id,
-						f.cto_connection_type,
+						f.default_cto_connection_type,
 						enabled,
 						COUNT(mf.id) AS count
 					FROM fees f

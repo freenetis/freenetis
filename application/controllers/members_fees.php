@@ -563,6 +563,7 @@ class Members_fees_Controller extends Controller
 			$minimal_invoice_amount = $members_fee->minimal_invoice_amount;
 			$minimal_fulfilment_amount = $members_fee->minimal_fulfilment_amount;				
 			$speed_class_id = $members_fee->speed_class_id;
+			$cto_connection_type = $members_fee->cto_connection_type;
 			$phone_group_id = $members_fee->phone_group_id;
 			$contract_id = $members_fee->contract_id;
 			$comment = $members_fee->comment;
@@ -601,6 +602,7 @@ class Members_fees_Controller extends Controller
 			$minimal_fulfilment_amount = NULL;
 			$activation_date = time();
 			$speed_class_id = NULL;
+			$cto_connection_type = NULL;
 			$phone_group_id = NULL;
 			$contract_id = NULL;
 			$comment = NULL;
@@ -669,6 +671,11 @@ class Members_fees_Controller extends Controller
 		(
 			NULL => '----- ' . __('Select speed class') . ' -----'
 		) + $speed_class_model->select_list();
+
+		$cto_connection_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Fee_Model::get_cto_connection_types();
 		
 		$phone_groups = array
 		(
@@ -749,6 +756,13 @@ class Members_fees_Controller extends Controller
 			->selected($speed_class_id)
 			->callback(array($this, 'valid_speed_class'))
 			->add_button('speed_classes');
+
+		$form->dropdown('cto_connection_type')
+			->label('Connection type according to CTO')
+			->class('combobox')
+			->options($cto_connection_types)
+			->selected($cto_connection_type)
+			->callback(array($this, 'valid_cto_connection_type'));
 
 		$form->dropdown('phone_group_id')
 			->label('Phone group')
@@ -866,6 +880,7 @@ class Members_fees_Controller extends Controller
 				if ($fee->type_id == Settings::get('fee_type_internet'))
 				{
 					$members_fee->speed_class_id = $form_data["speed_class_id"];
+					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
 				}
 
 				if ($has_phone_group)
@@ -993,6 +1008,11 @@ class Members_fees_Controller extends Controller
 		(
 			NULL => '----- ' . __('Select speed class') . ' -----'
 		) + ORM::factory('speed_class')->select_list();
+
+		$cto_connection_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + Fee_Model::get_cto_connection_types();
 		
 		$phone_groups = array
 		(
@@ -1079,6 +1099,13 @@ class Members_fees_Controller extends Controller
 			->selected($members_fee->speed_class_id)
 			->callback(array($this, 'valid_speed_class'))
 			->add_button('speed_classes');
+
+		$form->dropdown('cto_connection_type')
+			->label('Connection type according to CTO')
+			->class('combobox')
+			->options($cto_connection_types)
+			->selected($members_fee->cto_connection_type)
+			->callback(array($this, 'valid_cto_connection_type'));
 
 		$form->dropdown('phone_group_id')
 			->label('Phone group')
@@ -1195,10 +1222,12 @@ class Members_fees_Controller extends Controller
 				if ($fee->type_id == Settings::get('fee_type_internet'))
 				{
 					$members_fee->speed_class_id = $form_data["speed_class_id"];
+					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
 				}
 				else
 				{
 					$members_fee->speed_class_id = NULL;
+					$members_fee->cto_connection_type = NULL;
 				}
 
 				if ($has_phone_group)
@@ -1699,6 +1728,30 @@ class Members_fees_Controller extends Controller
 		$fee = new Fee_Model((int) $this->input->post('fee_id'));
 		
 		if ($fee->type_id == Settings::get('fee_type_internet') && !$speed_class_id)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+
+	/**
+	 * Validates value of connection type according to CTO
+	 * 
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_cto_connection_type ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$cto_connection_type = (int) $input->value;
+		
+		$fee = new Fee_Model((int) $this->input->post('fee_id'));
+		
+		if ($fee->type_id == Settings::get('fee_type_internet') && !$cto_connection_type)
 		{
 			$input->add_error('required', __('This field is required.'));
 		}

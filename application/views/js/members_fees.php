@@ -59,6 +59,9 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 			if (data.default_speed_class_id)
 				$("#speed_class_id").val(data.default_speed_class_id);
+
+			if (data.default_cto_connection_type)
+				$("#cto_connection_type").val(data.default_cto_connection_type);
 			
 			if (fee_empty && data.default_invoicing)
 			{
@@ -112,6 +115,11 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$("th.speed_class_id").toggleClass("label_required", isInternet);
 			$("#speed_class_id").parent().parent().toggle(isInternet);
 			$("#speed_class_id").trigger('change');
+
+			$("#cto_connection_type").toggleClass("required", isInternet);
+			$("th.cto_connection_type").toggleClass("label_required", isInternet);
+			$("#cto_connection_type").parent().parent().toggle(isInternet);
+			$("#cto_connection_type").trigger('change');
 			
 			$("#phone_group_id").toggleClass("required", hasPhoneGroup);
 			$("th.phone_group_id").toggleClass("label_required", hasPhoneGroup);

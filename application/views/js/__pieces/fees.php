@@ -17,9 +17,9 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var isVPN = (type_id == <?php echo Settings::get('fee_type_vpn')?>);
 		
 		$("#default_speed_class_id").parent().parent().toggle(isInternet);
-		$("#cto_connection_type").parent().parent().toggle(isInternet);
-		$("#cto_connection_type").toggleClass("required", isInternet);
-		$("th.cto_connection_type").toggleClass("label_required", isInternet);
+		$("#default_cto_connection_type").parent().parent().toggle(isInternet);
+		$("#default_cto_connection_type").toggleClass("required", isInternet);
+		$("th.default_cto_connection_type").toggleClass("label_required", isInternet);
 	});
 	
 	$("#default_invoicing").live('change', function (){

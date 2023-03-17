@@ -72,6 +72,12 @@ echo implode(' | ', $links);
 		) ?></td>
 	</tr>
 	<?php endif ?>
+	<?php if ($members_fee->cto_connection_type): ?>
+	<tr>
+		<th><?php echo __('Connection type according to CTO') ?></th>
+		<td><?php echo Fee_Model::get_cto_connection_type($members_fee->cto_connection_type) ?></td>
+	</tr>
+	<?php endif ?>
 	<?php if ($members_fee->phone_group_id): ?>
 	<tr>
 		<th><?php echo __('Phone group') ?></th>

@@ -24,11 +24,11 @@
 		<th><?php echo __('Type') ?></th>
 		<td><?php echo $fee_type ?></td>
 	</tr>
-	<?php if (!is_null($fee->cto_connection_type)): ?>
+	<?php if (!is_null($fee->default_cto_connection_type)): ?>
 	<tr>
-		<th><?php echo __('Connection type according to CTO') ?></th>
+		<th><?php echo __('Default connection type according to CTO') ?></th>
 		<td><?php echo Fee_Model::get_cto_connection_type(
-			$fee->cto_connection_type
+			$fee->default_cto_connection_type
 		) ?></td>
 	</tr>
 	<?php endif ?>

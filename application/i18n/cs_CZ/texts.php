@@ -951,6 +951,7 @@ $lang = array
 	'default approval template for "support requests"' => 'Výchozí hlasovací šablona pro "požadavky na podporu"',
 	'default automatic invoicing' => 'Výchozí automatická fakturace',
 	'default bank account' => 'Výchozí bankovní účet',
+	'default connection type according to cto' => 'Výchozí způsob připojení dle ČTÚ',
 	'default count' => 'Výchozí počet',
 	'default device type' => 'Výchozí typ zařízení',
 	'default driver' => 'Výchozí ovladač',

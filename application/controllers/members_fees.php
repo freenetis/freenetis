@@ -2060,14 +2060,14 @@ class Members_fees_Controller extends Controller
 		
 				foreach ($phone_invoice_users as $phone_invoice_user)
 				{
-					if ($members_fee->fee->type == Settings::get('fee_type_vpn'))
+					if ($members_fee->fee->type_id == Settings::get('fee_type_vpn'))
 					{
 						if ($phone_invoice_user->vat_rate_type != Vat_rate_Model::ZERO_RATE)
 							$name = Settings::get('vpn_invoicing_telecommunication_services_text');
 						else
 							$name = Settings::get('vpn_invoicing_thirdparty_services_text');
 					}
-					elseif ($members_fee->fee->type == Settings::get('fee_type_voip'))
+					elseif ($members_fee->fee->type_id == Settings::get('fee_type_voip'))
 					{
 						$name = Settings::get('voip_invoicing_text');
 					}

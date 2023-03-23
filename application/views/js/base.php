@@ -13,6 +13,17 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 // After document load
 $(document).ready(function()
 {
+	var values = {}
+	$("input").each(function (){
+		values[$(this).attr('name')] = $(this).val();
+	});
+
+	setTimeout(function(){
+		$("input").each(function (){
+			$(this).val(values[$(this).attr('name')]);
+		});
+	}, 1000);
+
 	/* Form additional functionality ******************************************/
 	
 	/**

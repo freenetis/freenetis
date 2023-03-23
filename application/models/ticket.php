@@ -436,7 +436,7 @@ class Ticket_Model extends ORM
 					CONCAT(tab.name, ' ', tab.email, ' ', tab.phone, ' ', tab.comment, ' ', tab.member_name, ' ', tab.address_point) as ft
 				FROM
 				(
-				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, IF(m.name IS NULL, '', m.name) AS member_name, DATE(t.create_date) as filter_create_date,
+				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, IF(m.name IS NULL, t.name, m.name) AS member_name, DATE(t.create_date) as filter_create_date,
 					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end, DATE(t.agreed_date) as filter_agreed_date,
 					DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', COALESCE(ap.street_number, ''), ', ', 
@@ -756,7 +756,7 @@ class Ticket_Model extends ORM
 		return $this->db->query("
 			SELECT COUNT(DISTINCT id) count
 			FROM
-				(SELECT t.*, IF(m.name IS NULL, '', m.name) AS member_name, DATE(t.create_date) as filter_create_date,
+				(SELECT t.*, IF(m.name IS NULL, t.name, m.name) AS member_name, DATE(t.create_date) as filter_create_date,
 					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,
 					DATE(t.agreed_date) as filter_agreed_date, DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 

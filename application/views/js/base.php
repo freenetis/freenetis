@@ -1814,6 +1814,28 @@ $(document).ready(function()
 			$input.val("");		
 	});
 
+	/**
+	 * Format given day, month and year to date in ISO format (YYYY-mm-dd)
+	 * 
+	 * @author Michal Kliment
+	 */
+	function date_format(year, month, day)
+	{
+		date = year + "-";
+
+		if (month < 10)
+			date += "0";
+
+		date += month + "-";
+
+		if (day < 10)
+			date += "0";
+
+		date += day;
+
+		return date;
+	}
+
 <?php if ($this->popup): ?>
 	/* Pop-up actions *********************************************************/
 	

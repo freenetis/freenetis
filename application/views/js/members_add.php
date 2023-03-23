@@ -34,6 +34,7 @@ if (FALSE) : ?><script type="text/javascript">
 				membername = output_parts.join(" ");
 
 				$("#membername").val(membername);
+				$("#membername").trigger('change');
 			}
 		});
 
@@ -41,6 +42,10 @@ if (FALSE) : ?><script type="text/javascript">
 			$(this).trigger('keyup');
 		});
 
+		$("#membername").live('change', function() {
+			$("#phone_group_name").val($(this).val());
+			console.log
+		});
 
 		$("#login").autocomplete({
 			source: function(request, response) {
@@ -73,18 +78,131 @@ if (FALSE) : ?><script type="text/javascript">
 
 		$("#sequence_id").trigger('change');
 
+		$('#type').live('change', function() {
+			var value = $(this).val();
+
+			if (value == <?= Member_Model::TYPE_WAITING ?>) {
+				if (!($("#fee_add").is(':checked'))) {
+					$("#fee_add").prop('checked', true);
+					fee_add();
+				}
+			}
+		});
+
+		$('#contract_add').live('change', function () {
+			var required = 
+			[
+				'contract_num',
+				'start_date'
+			];
+
+			var isOn = $(this).is(":checked");
+		
+			$('.contract_num').toggle(isOn);
+			$('.contract_comment').toggle(isOn);
+			$('.start_date').toggle(isOn);
+			$('.end_date').toggle(isOn);
+			$('.duration').toggle(isOn);
+			$('.auto_switch_to_indefinite').toggle(isOn);
+
+			// Set required
+			$(required).each(function(i, val) {
+				$('th.' + val).toggleClass('label_required', isOn);
+				var inp = $('td.' + val).children()[0];
+				$(inp).toggleClass('required', isOn);
+			});
+		});
+
+		$('#start_date, #duration, #auto_switch_to_indefinite').live('change', function() {
+			var start_date = $("#start_date").val();
+			var duration = parseInt($("#duration").val());
+			var auto_switch_to_indefinite = $('#auto_switch_to_indefinite').is(':checked');
+
+			if (duration)
+			{
+				var date = new Date(start_date);
+				date.setMonth(date.getMonth() + duration);
+				date.setDate(date.getDate() - 1);
+				
+				end_date = date_format(
+					date.getFullYear(),
+					date.getMonth() + 1,
+					date.getDate()
+				);
+			}
+			else
+			{
+				end_date = "";
+			}
+
+			$("#end_date").toggleClass("required", duration > 0);
+			$("th.end_date").toggleClass("label_required", duration > 0);
+			$("#end_date").trigger('change');
+
+			$("#end_date").val(end_date);
+			$('#fee_activation_date').val(start_date);
+			
+			if (!auto_switch_to_indefinite)
+				$('#fee_deactivation_date').val(end_date);
+			else
+				$('#fee_deactivation_date').val("");
+		});
+
+		$('#duration').live('keyup', function() {
+			$(this).trigger('change');
+		});
+
+		$('#fee_add').live('change', fee_add);
+
+		function fee_add() {
+			var required = [
+				'fee_id',
+				'fee_activation_date'
+			];
+
+			var isOn = $('#fee_add').is(":checked")
+
+			$('#group-4').toggle(isOn);
+			$('.group-4-items').toggle(isOn);
+
+			$('#group-5').toggle(isOn);
+			$('.group-5-items').toggle(isOn);
+
+			$('.fee_id').toggle(isOn);
+			$('.fee_amount').toggle(isOn);
+			$('.fee_minimal_invoice_amount').toggle(isOn);
+			$('.fee_minimal_fulfilment_amount').toggle(isOn);
+			$('.fee_activation_date').toggle(isOn);
+			$('.fee_deactivation_date').toggle(isOn);
+			$('.fee_deactivation_date').toggle(isOn);
+			$('.fee_speed_class_id').toggle(isOn);
+			$('.fee_cto_connection_type').toggle(isOn);
+			$('.fee_comment').toggle(isOn);
+
+			//Set required
+			$(required).each(function(i, val) {
+				$('th.' + val).toggleClass('label_required', isOn);
+				$('#' + val).addClass('required');
+			});
+
+			$("#fee_id").trigger('change');
+		}
+
 		$("#fee_id").live('change', function() {
 
 			$.getJSON("<?php echo url_lang::base() ?>json/get_fee_by_id/", {
 				'id': $(this).val()
 			}, function(data) {
 				if (data.default_amount)
-					$("#amount").val(data.default_amount);
+					$("#fee_amount").val(data.default_amount);
 
 				if (data.default_speed_class_id)
-					$("#speed_class_id").val(data.default_speed_class_id);
+				{
+					$("#fee_speed_class_id").val(data.default_speed_class_id).trigger('change')
+				}
 
-				$("#deactivation_date").val('2033-12-31');
+				if (data.default_cto_connection_type)
+					$("#fee_cto_connection_type").val(data.default_cto_connection_type);
 
 				if (data.default_invoicing) {
 					$("#invoicing").prop('checked', true);
@@ -93,205 +211,62 @@ if (FALSE) : ?><script type="text/javascript">
 					$("#invoicing_auto").prop('checked', data.default_invoicing_auto);
 
 					if (data.default_invoicing_period)
-						$("#invoicing_period").val(data.default_invoicing_period);
+						$("#invoicing_period").val(data.default_invoicing_period).trigger('change');
 
 					if (data.default_invoicing_type)
-						$("#invoicing_type").val(data.default_invoicing_type);
+						$("#invoicing_type").val(data.default_invoicing_type).trigger('change');
 
 					if (data.default_account_assignment_id)
-						$("#account_assignment_id").val(data.default_account_assignment_id);
+						$("#account_assignment_id").val(data.default_account_assignment_id).trigger('change');
 
 					if (data.default_order_id)
-						$("order_id").val(data.default_order_id);
+						$("order_id").val(data.default_order_id).trigger('change');
 
 					if (data.default_invoicing_grouped_type)
-						$("#invoicing_grouped").val(data.default_invoicing_grouped_type);
+						$("#invoicing_grouped").val(data.default_invoicing_grouped_type).trigger('change');
 
 					$("#invoicing_with_date").prop('checked', data.default_invoicing_with_date);
 				}
+
+				var isInternet = (data.type_id == <?php echo (int) Settings::get('fee_type_internet') ?>);
+				var hasPhoneGroup = (
+					data.type_id == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
+					data.type_id == <?php echo (int) Settings::get('fee_type_voip') ?>
+				);
+
+				var states = {
+					"fee_speed_class_id": isInternet,
+					"fee_cto_connection_type": isInternet,
+					"phone_group_name": hasPhoneGroup,
+					"phone_group_type": hasPhoneGroup,
+				}
+
+				for (id in states)
+				{
+					$("#" + id).toggleClass("required", states[id]);
+					$("th." + id).toggleClass("label_required", states[id]);
+					$("#" + id).parent().parent().toggle(states[id]);
+					$("#" + id).trigger('change');
+				}
+
+				$('#group-4').toggle(hasPhoneGroup);
+				$('.group-4-items').toggle(hasPhoneGroup);
 			});
 
 		});
 
-		$("#contract_id").live("change", function() {
-			$.getJSON("<?php echo url_lang::base() ?>json/get_contract_by_id/", {
-				'id': $(this).val()
-			}, function(contract) {
-				if (contract.id) {
-					var deactivation_date = "";
+		$("#invoicing").live('change', function (){
+			var isOn = $(this).is(":checked");
 
-					if (!contract.auto_switch_to_indefinite) {
-						deactivation_date = contract.end_date;
-					} else {
-						deactivation_date = "<?php echo Settings::get('fee_default_date_to') ?>";
-					}
-					
-					$('#auto_switch_to_indefinite').prop('checked', contract.auto_switch_to_indefinite);
-
-					$("#deactivation_date").val(deactivation_date);
-				}
-			});
+			["invoicing_type", "invoicing_period"].forEach(id => {
+				$("#" + id).toggleClass("required", isOn);
+				$("th." + id).toggleClass("label_required", isOn);
+				$("#" + id).trigger('change');
+			})
 		});
 
-		$('#auto_switch_to_indefinite').live('change', auto_switch_to_indefinite);
-
-		function auto_switch_to_indefinite()
-		{
-			var obj = $('#auto_switch_to_indefinite');
-
-			if($(obj).is(':checked'))
-			{
-				$("#deactivation_date").val('2033-12-31');
-			}
-			else
-			{
-				var activationDate = new Date($("#activation_date")[0].value);
-				activationDate = new Date(activationDate - 86400000); 				// minus one day
-				var year = activationDate.getFullYear() + 2; 						// plus two years
-				var month = activationDate.getMonth() < 9 ? '0' + (activationDate.getMonth() + 1) : activationDate.getMonth();
-				var day = activationDate.getDate();
-				$("#deactivation_date").val(year + '-' + month + '-' + (day < 9 ? '0' + (day) : day));
-			}
-		}
-
-		$('#add_contract').live('change', add_contract);
-
-		function add_contract()
-		{
-			var obj = $('#add_contract');
-
-			var required = 
-			[
-				'contract_num',
-				'start_date',
-				'end_date'
-			];
-			if($(obj).is(':checked'))
-			{
-				$('.contract_num').show();
-				$('.contract_comment').show();
-				$('.start_date').show();
-				$('.end_date').show();
-				$('.duration').show();
-				$('.auto_switch_to_indefinite').show();
-
-				// Set required
-				$(required).each(function(i, val) {
-					$('th.' + val).addClass('label_required');
-					var inp = $('td.' + val).children()[0];
-					$(inp).addClass('required');
-				});
-			}
-			else
-			{
-				$('.contract_num').hide();
-				$('.contract_comment').hide();
-				$('.start_date').hide();
-				$('.end_date').hide();
-				$('.duration').hide();
-				$('.auto_switch_to_indefinite').hide();
-
-				//Unset required
-				$(required).each(function(i, val) {
-					$('th.' + val).removeClass('label_required');
-					var inp = $('td.' + val).children()[0];
-					$(inp).removeClass('required');
-				});
-			}
-		}
-
-		$('#add_fee').live('change', add_fee);
-
-		function add_fee() {
-			var obj = $('#add_fee')
-
-			var required = [
-				'fee_id',
-				'activation_date',
-				'deactivation_date',
-			];
-
-			if ($(obj).is(":checked")) {
-				$('#group-4').show();
-				$('.group-4-items').show();
-
-				$('.fee_type_id').show();
-				$('.fee_id').show();
-				$('.amount').show();
-				$('.minimal_invoice_amount').show();
-				$('.minimal_fulfilment_amount').show();
-				$('.activation_date').show();
-				$('.deactivation_date').show();
-				$('.deactivation_date').show();
-				$('.speed_class_id').show();
-
-				//Set required
-				$(required).each(function(i, val) {
-					$('th.' + val).addClass('label_required');
-					var inp = $('td.' + val).children()[0];
-					$(inp).addClass('required');
-				});
-			} else {
-				$('#group-4').hide();
-				$('.group-4-items').hide();
-
-				$('.fee_type_id').hide();
-				$('.fee_id').hide();
-				$('.amount').hide();
-				$('.minimal_invoice_amount').hide();
-				$('.minimal_fulfilment_amount').hide();
-				$('.activation_date').hide();
-				$('.deactivation_date').hide();
-				$('.speed_class_id').hide();
-
-				//Unset required
-				$(required).each(function(i, val) {
-					$('th.' + val).removeClass('label_required');
-					var inp = $('td.' + val).children()[0];
-					$(inp).removeClass('required');
-				});
-			}
-		}
-
-		// Set same activation date for fee and contract
-		$('#activation_date').live('change', function() {
-			var d = new Date($(this).val());
-			var year = d.getFullYear() + 2;
-			var month = d.getMonth() < 9 ? '0' + (d.getMonth() + 1) : d.getMonth();
-			var day = d.getDate();
-
-			if(!$('#auto_switch_to_indefinite').is(':checked'))
-			{
-				$('#deactivation_date').val(year + '-' + month + '-' + day);
-			}
-		});
-
-		$('#start_date').live('change', function()
-		{
-			$('#activation_date').val($(this).val());
-			let startDate = new Date ($(this).val());
-			startDate = new Date(startDate - 86400000);
-			var year = startDate.getFullYear() + 2;
-			var month = startDate.getMonth() < 9 ? '0' + (startDate.getMonth() + 1) : startDate.getMonth();
-			var day = startDate.getDate();
-			$('#end_date').val(year + '-' + month + '-' + (day < 9 ? '0' + day : day));
-		});
-
-		$('#activation_date').trigger('change');
-		$('#deactivation_date').trigger('change');
-
-		$('#type').live('change', function() {
-			var value = $(this).val();
-
-			if (value == <?= Member_Model::TYPE_WAITING ?>) {
-				if (!($("#add_fee").is(':checked'))) {
-					$("#add_fee").prop('checked', true);
-					add_fee();
-				}
-			}
-		});
-
-		$("#add_fee").trigger('change');
-		$("#add_contract").trigger('change');
+		$("#fee_add").trigger('change');
+		$("#contract_add").trigger('change');
 		$("#auto_switch_to_indefinite").trigger('change');
 		$('#start_date').trigger('change');
+		$("#fee_id").trigger('change');

@@ -45,64 +45,48 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		
 		prev_val = $street.val();
+		first_option_text = $street.find("option[value='']").text();
 		
 		$street.html('');
-		
-		if ((options = town_dropdown_change($(this))) !== false)
-		{	
-			$street.append($('<option></option>')
-					.attr('value', '')
-					.text('--- <?php echo __('Without street') ?> ---'));
-			
-			// hack key is swaped with value because of sorting asociative array
-			// by street name
-			$.each(options, function(k, v)
+
+		$.ajax({
+			url: '<?php echo url_lang::base() ?>json/get_streets_by_town',
+			async: false,
+			data: { town_id: $(this).val() },
+			dataType: 'json',
+			success: function(data)
 			{
-				var o = $('<option></option>').attr('value', v).text(k)
-				
-				if (prev_val == v)
+				$street.append($('<option></option>')
+		 			.attr('value', '')
+		 			.text(first_option_text));
+
+				for (i in data)
 				{
-					o.attr('selected', true);
+					$street.append($('<option></option>')
+						.attr('value', data[i])
+						.text(i));
 				}
-				
-				$street.append(o);
-			});
-			
-			$street.show();
-			
-			if (street_add_url)
-			{
-				$street.next().show();
 
-				var url_pieces = explode('?', street_add_url);
-
-				url_pieces[0] += '/' + $(this).val();
-
-				$street.next().attr('href', implode("?", url_pieces));
+				$street.val(prev_val);
+				$street.trigger('change');
 			}
-		}
-		else
+		});
+
+		if (street_add_url)
 		{
-			$street.hide();
-			
-			if (street_add_url)
-			{
-				$street.next().hide();
-			}
+			var url_pieces = explode('?', street_add_url);
+
+			url_pieces[0] += '/' + $(this).val();
+
+			link = $street.next()
+				.removeAttr('id')
+				.attr("href", implode("?", url_pieces));
+
+			dialogs.links.add(link);
 		}
 	});
 	
 	$("#town_id, #domicile_town_id, #prev_town_id, #prev_domicile_town_id, #curr_town_id, #curr_domicile_town_id").trigger('change');
-	
-	$('#street_id').live('change', function()
-	{
-		$('#town_id').trigger('change');
-	});
-	
-	$('#domicile_street_id').live('change', function()
-	{
-		$('#domicile_town_id').trigger('change');
-	});
 	
 	$('#prev_street_id').live('change', function()
 	{
@@ -141,26 +125,3 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});
 	});
 	
-	function town_dropdown_change(el)
-	{
-		var val = parseInt(el.val(), 10);
-		var ajax_data = false;
-		
-		if (isNaN(val) || val <= 0)
-		{
-			return false;
-		}
-		
-		$.ajax({
-			url: '<?php echo url_lang::base() ?>json/get_streets_by_town',
-			async: false,
-			data: {town_id: val},
-			dataType: 'json',
-			success: function(data)
-			{
-				ajax_data = data
-			}
-		});
-		
-		return ajax_data;
-	}

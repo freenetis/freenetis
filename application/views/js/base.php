@@ -15,12 +15,13 @@ $(document).ready(function()
 {
 	var values = {}
 	$("input").each(function (){
-		values[$(this).attr('name')] = $(this).val();
+		values[$(this).attr('id')] = $(this).val();
 	});
 
 	setTimeout(function(){
 		$("input").each(function (){
-			$(this).val(values[$(this).attr('name')]);
+			if ($(this).attr('id') in values)
+				$(this).val(values[$(this).attr('id')]);
 		});
 	}, 1000);
 

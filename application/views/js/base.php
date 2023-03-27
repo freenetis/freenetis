@@ -15,7 +15,23 @@ $(document).ready(function()
 {
 	var values = {}
 	$("input").each(function (){
-		values[$(this).attr('id')] = $(this).val();
+
+		var input_id = $(this).attr('id');
+
+		// generate ID attribute if ID is missing
+		if (!input_id)
+		{
+			parts = []
+
+			$(this).attr('name').replace(/]/g, "").split("[").forEach(part => {
+				if (part)
+					parts.push(part);
+			});
+			
+			input_id = parts.join('_');
+		}
+
+		values[input_id] = $(this).val();
 	});
 
 	setTimeout(function(){

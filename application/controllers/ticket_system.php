@@ -2922,8 +2922,8 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 			
 			// Get planned datetime
-			$planned_date_start = date("Y-m-d", $form_data['planned_date_start']);
-			$planned_date_end = date("Y-m-d", $form_data['planned_date_end']);
+			$planned_date_start = @date("Y-m-d", $form_data['planned_date_start']);
+			$planned_date_end = @date("Y-m-d", $form_data['planned_date_end']);
 
 			// Agreed date
 			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);

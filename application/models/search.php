@@ -28,6 +28,17 @@ class Search_Model extends Model
 	const MODEL_TOWN 	= 4;
 	const MODEL_SUBNET 	= 5;
 	const MODEL_LINK 	= 6;
+	const MODEL_INVOCE 	= 7;
+
+	/**
+	 * Models, which requires enforcement to be called
+	 * 
+	 * - If included, results are not visible in basic search
+	 */
+	public static $models_required_enforcement = array
+	(
+		self::MODEL_INVOCE
+	);
 
 	/**
 	 * Definitions of search rules, each item contains:
@@ -156,7 +167,7 @@ class Search_Model extends Model
 		(
 			'method' => 'user_name',
 			'model' => self::MODEL_USER,
-			'weight' => 1,
+			'weight' => 0.6,
 			'limit_weight' => 1,
 			'variation_enabled' => TRUE,
 			'access' => array('Users_Controller', 'show')
@@ -244,6 +255,24 @@ class Search_Model extends Model
 			'variation_enabled' => TRUE,
 			'access' => array('Links_Controller', 'link')
 		),
+		array
+		(
+			'method' => 'invoice_nr',
+			'model' => self::MODEL_INVOCE,
+			'weight' => 0.7,
+			'limit_weight' => 1,
+			'variation_enabled' => TRUE,
+			'access' => array('Invoices_Controller', 'invoices')
+		),
+		array
+		(
+			'method' => 'invoice_by_member',
+			'model' => self::MODEL_INVOCE,
+			'weight' => 0.7,
+			'limit_weight' => 1,
+			'variation_enabled' => TRUE,
+			'access' => array('Invoices_Controller', 'invoices')
+		),
 	);
 	
 	/**
@@ -296,6 +325,65 @@ class Search_Model extends Model
 	}
 
 	/**
+	 * Search in invoices by numbers
+	 * 
+	 * @param int $number
+	 * @return Mysql_Result
+	 */
+	public function invoice_nr($number, $limit = null)
+	{
+		$sql_limit = '';
+		if ($limit)
+		{
+			$sql_limit = ' LIMIT '.$limit;
+		}
+
+		return $this->db->query("
+			SELECT i.id, i.invoice_nr as value, 
+				CONCAT('VS: ', i.var_sym, ', ', '" . __("Debt") . ": ', IFNULL(i.debt, 0), ',- ', IFNULL(i.partner_company, '')) as `desc`,
+				CONCAT('" . __("Invoice of member") . "',' ',m.name) AS return_value,
+				'invoices/show/' as link
+			FROM members m
+			JOIN invoices as i ON m.id = i.member_id
+			WHERE i.invoice_nr LIKE ? OR i.id LIKE ?
+			ORDER BY id
+		".$sql_limit, array
+		(
+			"%$number",
+			"%$number"
+		));
+	}
+
+	/**
+	 * Search in invoices by numbers
+	 * 
+	 * @param string $keyword
+	 * @return Mysql_Result
+	 */
+	public function invoice_by_member($keyword, $limit = null)
+	{
+		$sql_limit = '';
+		if ($limit)
+		{
+			$sql_limit = ' LIMIT '.$limit;
+		}
+
+		return $this->db->query("
+			SELECT i.id, i.partner_company as value, 
+				CONCAT('VS: ', i.var_sym, ', ', '" . __("Debt") . ": ', IFNULL(i.debt, 0), ',- ', IFNULL(i.partner_company, '')) as `desc`,
+				CONCAT('" . __("Invoice of member") . "',' ',m.name) AS return_value,
+				'invoices/show/' as link
+			FROM members m
+			JOIN invoices as i ON m.id = i.member_id
+			WHERE i.partner_company LIKE ? COLLATE utf8_general_ci
+			ORDER BY id
+		".$sql_limit, array
+		(
+			"%$keyword%"
+		));
+	}
+
+	/**
 	 * Searchs in members by name
 	 *
 	 * @author Michal Kliment
@@ -314,12 +402,13 @@ class Search_Model extends Model
 				SELECT m.id, m.name AS value,
 					CONCAT('ID ',m.id,', ',s.street,' ',ap.street_number,', ',tw.town,IF(tw.quarter IS NOT NULL,CONCAT('-',tw.quarter),'')) AS `desc`,
 					CONCAT(IFNULL(t.translated_term,e.value),' ',m.name,IF(mf.id IS NOT NULL,?,'')) AS return_value,
-					'members/show/' AS link FROM members m
+					'members/show/' AS link 
+				FROM members m
 				JOIN enum_types e ON m.type = e.id
 				LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
-				JOIN address_points ap ON m.address_point_id = ap.id
-				JOIN streets s ON ap.street_id = s.id
-				JOIN towns tw ON ap.town_id = tw.id
+				LEFT JOIN address_points ap ON m.address_point_id = ap.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				LEFT JOIN towns tw ON ap.town_id = tw.id
 				LEFT JOIN membership_interrupts mi ON m.id = mi.member_id
 				LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id AND (mf.activation_date < CURDATE() AND mf.deactivation_date > CURDATE())
 				WHERE m.name LIKE ? COLLATE utf8_general_ci

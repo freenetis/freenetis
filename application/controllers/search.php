@@ -29,11 +29,12 @@ class Search_Controller extends Controller
 	private $tags = array
 	(
 		Search_Model::MODEL_MEMBER 	=> 'm',
-		Search_Model::MODEL_DEVICE 	=> 'd',
 		Search_Model::MODEL_USER	=> 'u',
 		Search_Model::MODEL_TOWN	=> 't',
-		Search_Model::MODEL_SUBNET	=> 's',
-		Search_Model::MODEL_LINK	=> 'l',
+		Search_Model::MODEL_INVOCE	=> 'f',
+		// Search_Model::MODEL_DEVICE 	=> 'd',
+		// Search_Model::MODEL_SUBNET	=> 's',
+		// Search_Model::MODEL_LINK	=> 'l',
 	);
 
 	/**
@@ -147,6 +148,8 @@ class Search_Controller extends Controller
 		//$result_limit = !empty($limit) ? ceil($limit / count($search_rules)) : NULL;
 		$result_limit = NULL;
 
+		$required_enforcement = Search_Model::$models_required_enforcement;
+
 		// foreach all search rules
 		foreach ($search_rules as $rule)
 		{
@@ -156,6 +159,11 @@ class Search_Controller extends Controller
 					$rule['model'] == 'subnet' ||
 					$rule['model'] == 'link'
 				))
+			{
+				continue;
+			}
+
+			if(!count($tags) && in_array($rule['model'], $required_enforcement))
 			{
 				continue;
 			}

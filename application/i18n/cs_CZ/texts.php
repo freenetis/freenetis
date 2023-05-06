@@ -1976,6 +1976,7 @@ $lang = array
 	'invoice with %s items has been successfully generated' => 'Faktura s %s položkami byla úspěšně vygenerována.',
 	'issued invoice list of member' => 'Seznam vydaných faktur pro člena',
 	'invoice number' => 'Číslo faktury',
+	'invoice of member' => 'Faktura člena',
 	'invoice private phone groups' => 'Fakturovat soukromé telefonní skupiny',
 	'invoice status has been successfully changed' => 'Stav faktury byl úspěšně změněn.',
 	'invoice type' => 'Typ faktury',
@@ -2968,12 +2969,10 @@ $lang = array
 	'search' => 'Hledat',
 	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů: 
 	 @m - Členové,
-	 @d - Zařízení, 
 	 @u - Uživatelé, 
 	 @t - Města, 
-	 @s - Podsítě, 
-	 @l - Linky zařízení.
-Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a členy, kteří mají v názvu nebo součástí adresy klíč Slavičín.',
+	 @f - Faktury, 
+Příklad vyhledávání: `@f 758` => Najde všechny faktury s číslem nebo ID končící hodnotou 758.',
 	'searching' => 'Vyhledávání',
 	'searching of term' => 'Vyhledávání výrazu',
 	'second' => 'sekunda',

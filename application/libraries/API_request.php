@@ -112,7 +112,7 @@ class API_request
 	*
 	* @author Jakub Juračka  
 	*/
-	public function send_request($uri = NULL, $method = self::METHOD_GET, $include_response_header = FALSE, $post_data = array(), $timeout = 60)
+	public function send_request($uri = NULL, $method = self::METHOD_GET, $include_response_header = FALSE, $post_data = array(), $timeout = 600)
 	{
 		$this->test_connection();
 

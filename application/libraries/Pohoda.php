@@ -255,7 +255,7 @@ class Pohoda
             $this->host . 'xml', 
             $this->xml_content->asXML(),
             null,
-            30 * 60);
+            70 * 60);
 
         if ($result === FALSE) 
         {

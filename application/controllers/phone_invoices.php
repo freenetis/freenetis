@@ -2003,7 +2003,7 @@ class Phone_invoices_Controller extends Controller
 	 * @return type
 	 * @author Filip Miskarik, Michal Kliment
 	 */
-	public static function import_voipex($date)
+	public function import_voipex($date)
 	{
 		$phone_invoice = new Phone_invoice_Model();
 		

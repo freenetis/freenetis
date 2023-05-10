@@ -14,6 +14,8 @@
 /**
  * Controller performs user login and logout to system.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Login_Controller extends Controller
@@ -25,7 +27,7 @@ class Login_Controller extends Controller
 	 */
 	public function index($error = FALSE, $success = FALSE)
 	{
-		Cookie::set('testcookie', 'enabled');
+		Cookie::set('testcookie', 'enabled', 3600);
 
 		// redirect if cookies not enabled to ensure that this is not the first
 		// time when user access FreenetIS

@@ -14,8 +14,11 @@
 /**
  * Controller performs actions over invoice items which belongs to invoice.
  *
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package Controller
+ * 
  */
 class Invoice_items_Controller extends Controller
 {

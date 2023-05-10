@@ -23,7 +23,7 @@ class KO7_Request implements HTTP_Request {
 	public static $client_ip = '0.0.0.0';
 
 	/**
-	 * @var  string  trusted proxy server IPs
+	 * @var  array  trusted proxy server IPs
 	 */
 	public static $trusted_proxies = ['127.0.0.1', 'localhost', 'localhost.localdomain'];
 
@@ -76,7 +76,7 @@ class KO7_Request implements HTTP_Request {
 			if (( ! empty($_SERVER['HTTPS']) AND filter_var($_SERVER['HTTPS'], FILTER_VALIDATE_BOOLEAN))
 			   OR (isset($_SERVER['HTTP_X_FORWARDED_PROTO'])
 			   	   AND $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
-			       AND in_array($_SERVER['REMOTE_ADDR'], Request::$trusted_proxies))
+			       AND in_array($_SERVER['REMOTE_ADDR'], self::$trusted_proxies))
 			{
 				// This request is secure
 				$secure = TRUE;

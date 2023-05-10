@@ -1,4 +1,5 @@
 <?php defined('SYSPATH') or die('No direct script access.');
+
 /**
  * FORGE upload input library.
  *
@@ -70,7 +71,7 @@ class Form_Upload extends Form_Input {
 		empty($dir) and $dir = Settings::get('upload_directory');
 
 		// Make the path asbolute and normalize it
-		$dir = str_replace('\\', '/', realpath($dir)).'/';
+		$dir = text::str_replace('\\', '/', realpath($dir)).'/';
 
 		// Make sure the upload director is valid and writable
 		if ($dir === '/' OR ! is_dir($dir) OR ! is_writable($dir))

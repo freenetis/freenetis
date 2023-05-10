@@ -40,6 +40,8 @@ class Image {
 	// Reference to the current image filename
 	protected $image = '';
 
+	protected $config = '';
+
 	/**
 	 * Creates a new Image instance and returns it.
 	 *
@@ -94,7 +96,7 @@ class Image {
 		// Image has been validated, load it
 		$this->image = array
 		(
-			'file' => str_replace('\\', '/', realpath($image)),
+			'file' => text::str_replace('\\', '/', realpath($image)),
 			'width' => $image_info[0],
 			'height' => $image_info[1],
 			'type' => $image_info[2],
@@ -109,7 +111,7 @@ class Image {
 		$driver = 'Image_'.ucfirst($this->config['driver']).'_Driver';
 
 		// Load the driver
-		if ( ! Kohana::auto_load($driver))
+		if ( ! KO7::auto_load($driver))
 			throw new KO7_Exception('core.driver_not_found', $this->config['driver'], get_class($this));
 
 		// Initialize the driver
@@ -316,7 +318,7 @@ class Image {
 		$file = pathinfo($new_image, PATHINFO_BASENAME);
 
 		// Normalize the path
-		$dir = str_replace('\\', '/', realpath($dir)).'/';
+		$dir = text::str_replace('\\', '/', realpath($dir)).'/';
 
 		if ( ! is_writable($dir))
 			throw new KO7_Exception('image.directory_unwritable', $dir);
@@ -352,7 +354,7 @@ class Image {
 		$file = pathinfo($new_image, PATHINFO_BASENAME); 
 	
 		// Normalize the path 
-		$dir = str_replace('\\', '/', realpath($dir)).'/'; 
+		$dir = text::str_replace('\\', '/', realpath($dir)).'/'; 
 	
 		// Process the image with the driver 
 		$status = $this->driver->process($this->image, $this->actions, $dir, $file, $render = TRUE); 

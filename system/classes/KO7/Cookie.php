@@ -137,7 +137,7 @@ class KO7_Cookie {
 		unset($_COOKIE[$name]);
 
 		// Nullify the cookie and make it expire
-		return static::_setcookie($name, "", -86400, Cookie::$path, Cookie::$domain, Cookie::$secure, Cookie::$httponly);
+		return static::_setcookie($name, "", -86400, Cookie::$path, Cookie::$domain ?? "", Cookie::$secure, Cookie::$httponly);
 	}
 
 	/**

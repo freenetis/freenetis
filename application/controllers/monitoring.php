@@ -14,6 +14,8 @@
 /**
  * Controller performs action for monitoring of devices
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Monitoring_Controller extends Controller
@@ -178,7 +180,7 @@ class Monitoring_Controller extends Controller
 		$hosts = $monitor_host_model->get_all_monitored_hosts(
 					$priority, 'device_name', $filter_form->as_sql()
 		);
-			
+
 		$devices = array();
 		$labels = array();
 		
@@ -280,7 +282,7 @@ class Monitoring_Controller extends Controller
 			
 			$this->redirect(Path::instance()->previous());
 		}
-		
+
 		$title = __('Monitoring');
 		
 		$count_down_devices = ORM::factory('preprocessor')->count_off_down_devices();

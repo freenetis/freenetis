@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over IP adresses of network.
  * Each IP address belongs to subnet and correspondes to subnet mask.
+ * 
+ * PHP8.1-tested
  *
  * @package Controller
  */
@@ -974,7 +976,7 @@ class Ip_addresses_Controller extends Controller
 					$link = html::anchor('/subnets/show/' . $subnet->id, __('subnet', NULL, 1), 'target="_blank"');
 					$m = 'MAC address of this interface is already in the '
 						. 'selected %s assigned to another interface';
-					$input->add_error('required', str_replace('"', '\'', __($m, $link)) . '!');
+					$input->add_error('required', text::str_replace('"', '\'', __($m, $link)) . '!');
 				}
 				return;
 			}

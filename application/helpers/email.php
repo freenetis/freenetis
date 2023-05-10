@@ -1,4 +1,5 @@
 <?php defined('SYSPATH') or die('No direct script access.');
+
 /**
  * Email helper class.
  *
@@ -11,24 +12,21 @@
  */
 class email {
 
-	// SwiftMailer instance
+	/** @var Swift_Mailer instance */ 
 	protected static $mail;
 
 	/**
 	 * Creates a SwiftMailer instance.
 	 *
 	 * @param   string  DSN connection string
-	 * @return  object  Swift object
+	 * @return  Swift_Mailer  Swift object
 	 */
 	public static function connect($config = NULL)
 	{
-		if ( ! class_exists('Swift', FALSE))
+		if ( ! class_exists('Swift_Mailer', FALSE))
 		{
 			// Load SwiftMailer
-			require_once Kohana::find_file('vendor', 'swift/Swift');
-
-			// Register the Swift ClassLoader as an autoload
-			spl_autoload_register(array('Swift_ClassLoader', 'load'));
+			require_once APPPATH . 'vendors/vendor/autoload.php';
 		}
 
 		$email_driver = Settings::get('email_driver');
@@ -36,8 +34,19 @@ class email {
 		switch ($email_driver)
 		{
 			case 'smtp':
+				$conn_encryption = null;
+
+				switch (Settings::get('email_encryption')) {
+					case 'tsl':
+						$conn_encryption = 'tls';
+						// break;
+					case 'ssl':
+						$conn_encryption = 'ssl';
+						break;
+				}
+
 				// Create a SMTP connection
-				$connection = new Swift_Connection_SMTP
+				$connection = new Swift_SmtpTransport
 				(
 					Settings::get('email_hostname'),
 					Settings::get('email_port'),
@@ -52,27 +61,28 @@ class email {
 				$connection->setTimeout(15);
 			break;
 			case 'sendmail':
+				throw new Exception('Driver `sendmail` is not implemented.');
 				// Create a sendmail connection
-				$connection = new Swift_Connection_Sendmail
-				(
+				// $connection = new Swift_Connection_Sendmail
+				// (
 					/**
 					 * @todo Add config settings to email with sendmail
 					 */
 					//empty($config['options']) ? Swift_Connection_Sendmail::AUTO_DETECT : $config['options']
-					Swift_Connection_Sendmail::AUTO_DETECT
-				);
+					// Swift_Connection_Sendmail::AUTO_DETECT
+				// );
 
 				// Set the timeout to 5 seconds
-				$connection->setTimeout(15);
+				// $connection->setTimeout(15);
 			break;
 			default:
-				// Use the native connection
-				$connection = new Swift_Connection_NativeMail;
+				// Throw exception
+				throw new Exception('Email driver is not set.');
 			break;
 		}
 
 		// Create the SwiftMailer instance
-		return self::$mail = new Swift($connection);
+		return self::$mail = new Swift_Mailer($connection);
 	}
 
 	/**
@@ -96,13 +106,10 @@ class email {
 		// Create the message
 		$message = new Swift_Message($subject, $message, $html, '8bit', 'utf-8');
 
-		// Make a personalized From: address
-		$to = is_array($to) ? new Swift_Address($to[0], $to[1]) : new Swift_Address($to);
+		$message->setFrom($from);
+		$message->setTo($to);
 
-		// Make a personalized From: address
-		$from = is_array($from) ? new Swift_Address($from[0], $from[1]) : new Swift_Address($from);
-
-		return self::$mail->send($message, $to, $from);
+		return self::$mail->send($message);
 	}
 	
 	/**

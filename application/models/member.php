@@ -33,15 +33,15 @@
  * @property string $birth_certificate_number
  * @property double $entrance_fee
  * @property double $debt_payment_rate
- * @property date $entrance_date
+ * @property string $entrance_date
  * @property double $entrance_fee_left
- * @property date $entrance_fee_date
- * @property date $date
- * @property date $entrance_form_received
- * @property date $entrance_form_accepted
- * @property date $leaving_date
- * @property datetime $applicant_registration_datetime
- * @property date $applicant_connected_from
+ * @property string $entrance_fee_date
+ * @property string $date
+ * @property string $entrance_form_received
+ * @property string $entrance_form_accepted
+ * @property string $leaving_date
+ * @property string $applicant_registration_datetime
+ * @property string $applicant_connected_from
  * @property integer $locked
  * @property integer $voip_billing_limit
  * @property integer $voip_billing_type
@@ -1130,7 +1130,7 @@ class Member_Model extends ORM
 	 * @author Michal Kliment, Ondrej Fibich
 	 * @param string $order_by
 	 * @param string $order_by_direction
-	 * @return MySQL Result
+	 * @return MySQL_Result 
 	 */
 	public function get_members_to_messages($type)
 	{

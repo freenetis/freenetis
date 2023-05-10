@@ -17,6 +17,8 @@ require_once APPPATH."helpers/form.php";
 
 /**
  * Controller performs actions over invoices.
+ * 
+ * PHP8.1-tested
  *
  * @author Michal Kliment
  * @package Controller

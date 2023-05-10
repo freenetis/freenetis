@@ -51,7 +51,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	
 	$(".state_change_all").click(function ()
 	{
-		var arr = explode("_", str_replace("state_change_all_", "", this.id));
+		var arr = explode("_",  str_replace("state_change_all_", "", this.id));
 		
 		$("select[name^="+arr[0]+"]").each(function ()
 		{
@@ -74,7 +74,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	});
 	
 	$("select[name^=redirection],select[name^=email],select[name^=sms]").each(function (){
-		$(this).attr("id", str_replace("]","", str_replace("[","_", $(this).attr("name"))));
+		$(this).attr("id",  str_replace("]","",  str_replace("[","_", $(this).attr("name"))));
 		notif_dd_change(false, $(this));
 	});
 	
@@ -112,7 +112,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	
 	$(".state_change").click(function ()
 	{
-		var id = str_replace("state_change_", "", this.id);
+		var id =  str_replace("state_change_", "", this.id);
 		var value = $("#"+id+" option:selected").attr("value");
 		
 		value = (value % $("#"+id+" option").length) + 1;

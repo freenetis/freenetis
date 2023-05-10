@@ -8,9 +8,7 @@
 
 // IDE complementation
 if (FALSE): ?><script type="text/javascript"><?php endif
-
 ?>
-
 	var country_code_dropdown = $('.country_code');
 	var mail_redirection_checkbox = $('.mail_redirection');
 

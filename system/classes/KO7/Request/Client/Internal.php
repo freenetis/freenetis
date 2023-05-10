@@ -98,6 +98,14 @@ class KO7_Request_Client_Internal extends Request_Client {
 				$c->error(RECORD);
 			}
 
+			// If API call, remap parameters
+			if($controller_name == 'Api_Controller')
+			{
+				$ps = [$request->action(), array_values($request->param())];
+				$request->action('_remap');
+				$request->reload_params($ps);
+			}
+
 			// Load the controller using reflection
 			$class = new ReflectionClass($controller_name);
 

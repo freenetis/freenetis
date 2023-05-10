@@ -14,6 +14,8 @@
 /**
  * Controller performs logic of queue of e-mails
  * 
+ * PHP8.1-tested
+ * 
  * @see Scheduler_Controller
  * @see Notification_Controller
  * @package Controller

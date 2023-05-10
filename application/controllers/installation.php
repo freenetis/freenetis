@@ -13,6 +13,8 @@
 
 /**
  * Controller performs installation of FreenetIS
+ * 
+ * PHP8.1-tested
  *
  * @package Controller
  */

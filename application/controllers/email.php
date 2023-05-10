@@ -225,7 +225,16 @@ class Email_Controller extends Controller
 			url::redirect(url::base());
 		}
 
-		// Use connect() method to load Swiftmailer and connect using the
+		$sender_email = Settings::get('email_default_email');
+		
+		if (!valid::email($sender_email))
+		{
+			// Redirect
+			status::error('Cannot send email, server email address is invalid. Please, contact administrator.');
+			url::redirect(url::base());
+		}
+		
+		// Use connect() method to load Swiftmailer and connect using the 
 		// parameters set in the email config file
 		$swift = email::connect();
 
@@ -254,17 +263,17 @@ class Email_Controller extends Controller
 		$attachment = text::cs_utf2ascii($attachment);
 
 		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo(DEVELOPER_EMAIL_ADDRESS);
+		$recipients = array(DEVELOPER_EMAIL_ADDRESS);
 
 		// Build the HTML message
 		$message = new Swift_Message($subject);
-		$message->attach(new Swift_Message_Part($message_body));
-		$message->attach(new Swift_Message_Attachment($attachment, 'log.html', 'text/html'));
+		$message->setBody($message_body);
+		$message->attach(new Swift_Attachment($attachment, 'log.html', 'text/html'));
+		$message->setTo($recipients);
+		$message->setFrom($sender_email);
 
 		// Send
 		$swift->send($message, $recipients, $email);
-		$swift->disconnect();
 
 		// Redirect
 		status::success('Thank you for your error report');

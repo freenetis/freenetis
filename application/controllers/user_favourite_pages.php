@@ -16,6 +16,8 @@ defined('SYSPATH') or die('No direct script access.');
 /**
  * Allows user to manage his favourite pages
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class User_favourite_pages_Controller extends Controller

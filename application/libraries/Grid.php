@@ -75,6 +75,8 @@ class Grid
 	protected $buttons = array();
 	protected $id = NULL;
 	protected $method = 'post';
+	protected $pagination;
+	protected $selector;
 	private $first_add_button;
 
 	/**
@@ -109,7 +111,7 @@ class Grid
 		
 		// autoset id from url if empty
 		if (!$this->id)		
-			$this->id = str_replace(array('/','_'), '-', url_lang::current(2)).'-grid';
+			$this->id = text::str_replace(array('/','_'), '-', url_lang::current(2)).'-grid';
 
 		$this->first_add_button = true;
 	}

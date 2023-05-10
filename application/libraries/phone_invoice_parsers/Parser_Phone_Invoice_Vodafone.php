@@ -224,7 +224,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
      */
     protected static function parse_price($price)
     {
-        return floatval(str_replace(array(' ', ','), array('', '.'), $price));
+        return floatval(text::str_replace(array(' ', ','), array('', '.'), $price));
     }
 
     /**
@@ -255,7 +255,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
 		}
 
 		// osekání mezer
-		$number = str_replace(" ", "", $number);
+		$number = text::str_replace(" ", "", $number);
 		// kontrola formátu
 		if (!mb_ereg("^(\+)?([0-9])+$", $number))
 		{

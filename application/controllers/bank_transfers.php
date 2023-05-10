@@ -15,6 +15,8 @@
  * Handles bank transfers operations, assigning unidentified bank transfers and
  * allows creating new bank transfers manually.
  * 
+ * PHP8.1-tested
+ * 
  * @author Jiri Svitak
  * @package Controller
  */
@@ -55,6 +57,11 @@ class Bank_transfers_Controller extends Controller
 	 * 
 	 * @author Jiri Svitak
 	 * @param integer $account_id
+	 * @param int $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param int $page
 	 */
 	public function show_by_bank_account(
 			$bank_account_id = NULL, $limit_results = 50, $order_by = 'id',
@@ -234,11 +241,16 @@ class Bank_transfers_Controller extends Controller
 	 * Shows transfers of bank statement.
 	 * 
 	 * @author Jiri Svitak
-	 * @param integer $account_id
+	 * @param integer $bank_statement_id
+	 * @param int $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param int $page
 	 */
 	public function show_by_bank_statement(
 			$bank_statement_id = NULL, $limit_results = 50, $order_by = 'id',
-			$order_by_direction = 'desc', $page_word = null, $page = 1)
+			$order_by_direction = 'desc', $page_word = null, $page = 1) 
 	{
 		if (!isset($bank_statement_id))
 			Controller::warning(PARAMETER);

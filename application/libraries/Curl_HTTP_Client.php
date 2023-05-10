@@ -412,7 +412,7 @@ class Curl_HTTP_Client
 		{
 			foreach($file_field_array as $var_name => $var_value)
 			{
-				if(strpos(PHP_OS, "WIN") !== false) $var_value = str_replace("/", "\\", $var_value); // win hack
+				if(strpos(PHP_OS, "WIN") !== false) $var_value = text::str_replace("/", "\\", $var_value); // win hack
 				$file_field_array[$var_name] = "@".$var_value;
 			}
 		}

@@ -14,6 +14,8 @@
 /**
  * Manages connection requests of users.
  * 
+ * PHP8.1-tested
+ * 
  * @author Ondřej Fibich
  * @package	Controller
  */
@@ -1102,7 +1104,7 @@ class Connection_Requests_Controller extends Controller
 			{
 				$link = html::anchor(
 						'/connection_requests/show/' . $cr_model->id,
-						FALSE, FALSE, FALSE, FALSE
+						NULL, NULL, FALSE, FALSE
 				);
 				// create comment for user
 				$comment = '<table>'

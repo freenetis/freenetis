@@ -14,6 +14,8 @@
 /**
  * Controller performs actions with access control rules
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */
@@ -39,7 +41,7 @@ class Acl_Controller extends Controller
 	 * @param string $page_word
 	 * @param integer $page 
 	 */
-	public function show_all (
+	public function show_all ( 
 			$limit_results = 100, $order_by = 'id',
 			$order_by_direction = 'asc',
 			$page_word = 'page', $page = 1)
@@ -180,8 +182,8 @@ class Acl_Controller extends Controller
 		if ($this->acl_check_view('Aro_groups_Controller', 'aro_group'))
 		{
 			$submenu = array();
-			$submenu['acl/show_all'] = __('Access control rules');
-			$submenu['aro_groups/show_all'] = __('Access control groups of users');
+			$submenu[] = html::anchor('acl/show_all', __('Access control rules'));
+			$submenu[] = html::anchor('aro_groups/show_all', __('Access control groups of users'));
 		}
 		else
 		{

@@ -199,7 +199,7 @@ class Redirect_Controller extends Controller
 			// IP address can be manually redirected only to user message, 
 			// interrupted membership message, debtor message, payment notice message
 			if (Message_Model::can_be_activate_directly($message->type) &&
-				text::trim($message->text ?? "") != '')
+				text::trim($message->text) != '')
 			{
 				$message_array[$message->id] = __(''.$message->name);
 			}	
@@ -438,7 +438,7 @@ class Redirect_Controller extends Controller
 				// IP address can be manually redirected only to user message, 
 				// interrupted membership message, debtor message, payment notice message
 				if (Message_Model::can_be_activate_directly($message->type) &&
-					text::trim($message->text ?? "") != '')
+					text::trim($message->text) != '')
 				{
 					$message_array[$message->id] = __(''.$message->name);
 				}	
@@ -525,7 +525,7 @@ class Redirect_Controller extends Controller
 	 * @param integer $member_id
 	 * @param integer $message_id
 	 */
-	public function delete_from_member($member_id = null, $message_id = null)
+	public function delete_from_member($member_id = null, $message_id = null) // OK
 	{
 		// access rights
 		if (!$this->acl_check_delete('Redirect_Controller', 'redirect'))

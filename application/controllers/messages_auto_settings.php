@@ -14,6 +14,8 @@
 /**
  * Controller manages automatical notification of the notification message.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Ondřej Fibich
  */

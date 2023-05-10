@@ -13,6 +13,8 @@
 
 /**
  * Controller performs device active links actions.
+ * 
+ * PHP8.1-tested
  *  
  * @package Controller
  */

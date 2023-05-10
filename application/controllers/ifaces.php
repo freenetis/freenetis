@@ -14,6 +14,8 @@
 /**
  * Manages all interfaces of network in the system.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Ifaces_Controller extends Controller
@@ -38,6 +40,11 @@ class Ifaces_Controller extends Controller
 	 * @var integer 
 	 */
 	private $iface_type = NULL;
+
+	/**
+	 * @var int $append_link_id
+	 */
+	private $append_link_id = NULL;
 	
 	/**
 	 * Constructor, only test if networks is enabled
@@ -972,7 +979,7 @@ class Ifaces_Controller extends Controller
 							{
 								$link_id = NULL;
 								// fix name
-								if (text::trim($name) == text::trim($roaming->name ?? ""))
+								if (text::trim($name) == text::trim($roaming->name))
 								{
 									if ($iface->type == Iface_Model::TYPE_WIRELESS)
 									{
@@ -1819,7 +1826,7 @@ class Ifaces_Controller extends Controller
 						{
 							$link_id = NULL;
 							// fix name
-							if (text::trim($name) == text::trim($roaming->name ?? ""))
+							if (text::trim($name) == text::trim($roaming->name))
 							{
 								if ($iface->type == Iface_Model::TYPE_WIRELESS)
 								{

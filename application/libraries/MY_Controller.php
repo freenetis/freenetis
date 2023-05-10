@@ -113,8 +113,12 @@ class Controller extends KO7_Controller
 	/** @var Session */
 	protected $session;
 	/** @var $groups_aro_map Groups_aro_map_Model */
-	private $groups_aro_map;
-	
+	protected $groups_aro_map;
+	/** @var bool $is_favourite */
+	protected $is_favourite;
+	/** @var array $sections - Holds info about horizontal subsections */
+	protected $sections;
+
 	/**
 	 * Contruct of controller, creates singleton or return it
 	 * 
@@ -130,7 +134,7 @@ class Controller extends KO7_Controller
 		{
 			if(!$request)
 			{
-				throw new KO7_Exception('Cannot init controller without valid $request.');
+				throw new KO7_Exception('Cannot init controller without valid request instance.');
 			}
 
 			parent::__construct($request, $response);
@@ -1639,13 +1643,13 @@ class Controller extends KO7_Controller
 				$method = $debug[1]['function'];
 				
 				// controller is not set use current
-				$controller = str_replace('_controller', '', strtolower(get_class($this)));
+				$controller = text::str_replace('_controller', '', strtolower(get_class($this)));
 				break;
 			case 1:	
 				$method = $args[0];
 				
 				// controller is not set use current
-				$controller = str_replace('_controller', '', strtolower(get_class($this)));
+				$controller = text::str_replace('_controller', '', strtolower(get_class($this)));
 				break;
 			
 			default:

@@ -19,6 +19,8 @@
  * 
  * Each work report has to be approved by other pre-defined users by their votes.
  * 
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment, Ondřej Fibich
  * @package Controller
  */
@@ -269,9 +271,9 @@ class Work_reports_Controller extends Controller
 		// stats init
 		$pending_stats = $approved_stats = $rejected_stats = $concept_stats = array
 		(
-				'hours'				=> 0.0,
-				'kms'				=> 0,
-				'suggest_amount'	=> 0.0,
+			'hours'				=> 0.0,
+			'kms'				=> 0,
+			'suggest_amount'	=> 0.0,
 		);
 		
 		/* Concepts */
@@ -1260,7 +1262,7 @@ class Work_reports_Controller extends Controller
 	 * @param integer $work_report_id 
 	 */
 	public function edit($work_report_id = NULL)
-	{
+	{ 
 		if (!$work_report_id || !is_numeric($work_report_id))
 		{
 			Controller::warning(PARAMETER);
@@ -1571,15 +1573,13 @@ class Work_reports_Controller extends Controller
 		
 		$breadcrumbs->text('Edit');
 
-		// view
-		
 		$view = new View('main');
 		$view->title = __('Edit work report');
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('work_reports/edit');
 		$view->content->work_report = $work_report;
-		$view->content->month = intval(substr($work_report->type, 5, 6));
-		$view->content->year = intval(substr($work_report->type, 0, 4));
+		$view->content->month = intval(substr($work_report->type ?? "", 5, 6));
+		$view->content->year = intval(substr($work_report->type ?? "", 0, 4));
 		$view->content->works = $works;
 		$view->content->arr_approval_templates = $arr_approval_templates;
 		$view->render(TRUE);
@@ -1784,6 +1784,7 @@ class Work_reports_Controller extends Controller
 		
 		$xml->sendHeaders();
 		$xml->writeData();
+
 	}
 	
 	/**

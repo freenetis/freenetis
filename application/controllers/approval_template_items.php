@@ -14,6 +14,8 @@
 /**
  * Controller manage items of approval, which groups approval templates and types.
  *
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */

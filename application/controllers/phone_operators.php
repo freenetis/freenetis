@@ -14,11 +14,16 @@
 /**
  * Controller performs actions over phone operators and their prefixes.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Ondřej Fibich
  */
 class Phone_operators_Controller extends Controller
 {
+	/** @var int */
+	private $_phone_operator_id;
+
 	/**
 	 * Contruct checks if SMS are enabled
 	 */

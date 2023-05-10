@@ -1031,11 +1031,11 @@ class Message_Model extends ORM
 				{
 					if ($key != 'email_text' && $key != 'country_code')
 					{
-						$text = str_replace('{'.$key.'}', $value, $text);
+						$text = text::str_replace('{'.$key.'}', $value, $text);
 					}
 				}
 				// replace comment
-				$text = str_replace('{comment}', $comment, $text);
+				$text = text::str_replace('{comment}', $comment, $text);
 
 				// if empty message do not send
 				if (empty($text))
@@ -1111,8 +1111,8 @@ class Message_Model extends ORM
 
 		foreach ($object as $key => $value)
 		{
-			$subject	= str_replace('{'.$key.'}', $value, $subject);
-			$text		= str_replace('{'.$key.'}', $value, $text);
+			$subject	= text::str_replace('{'.$key.'}', $value, $subject);
+			$text		= text::str_replace('{'.$key.'}', $value, $text);
 		}
 
 		$email_queue = new Email_queue_Model();
@@ -1235,11 +1235,11 @@ class Message_Model extends ORM
 				{
 					if ($key != 'sms_text' && $key != 'country_code')
 					{
-						$text = str_replace('{'.$key.'}', $value, $text);
+						$text = text::str_replace('{'.$key.'}', $value, $text);
 					}
 				}
 				// replace comment
-				$text = str_replace('{comment}', $comment, $text);
+				$text = text::str_replace('{comment}', $comment, $text);
 
 				// if empty message or invalid number for sending SMS do not send
 				if (empty($text) ||

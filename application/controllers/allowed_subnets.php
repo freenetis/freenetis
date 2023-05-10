@@ -17,6 +17,8 @@
  * 
  * Maximum of allowed connecting places at the same time
  * is defined by Allowed_subnets_count_Controller.
+ * 
+ * PHP8.1-tested
  *
  * @author	Michal Kliment
  * @package Controller
@@ -270,7 +272,7 @@ class Allowed_subnets_Controller extends Controller
 		if (!$this->acl_check_edit('Allowed_subnets_Controller', 'allowed_subnet', $allowed_subnet->member->id))
 			Controller::error(ACCESS);
 
-		$allowed_subnet->enabled = !$allowed_subnet->enabled;
+		$allowed_subnet->enabled = $allowed_subnet->enabled ? 0 : 1;
 		$allowed_subnet->save();
 
 		if ($allowed_subnet->enabled)
@@ -328,7 +330,7 @@ class Allowed_subnets_Controller extends Controller
 		// other attempt to make transaction (#254)
 		$transaction_attempt_counter = 0;
 		$max_attempts = max(1, abs(Settings::get('db_trans_deadlock_repeats_count')));
-		$timeout = abs(Settings::get('db_trans_deadlock_repeats_timeout'));
+		$timeout = abs(Settings::get('db_trans_deadlock_repeats_timeout') ?? 0);
 		
 		// try to delete
 		while (TRUE)
@@ -412,7 +414,7 @@ class Allowed_subnets_Controller extends Controller
 					}
 				}
 				
-				usleep($timeout);
+				usleep($timeout ?? 0);
 			}
 		}
 	}

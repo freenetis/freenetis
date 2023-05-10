@@ -71,12 +71,12 @@ class html {
 	 *
 	 * @param   string  URL or URI string
 	 * @param   string  link text
-	 * @param   array   HTML anchor attributes
+	 * @param   array|string   HTML anchor attributes
 	 * @param   string  non-default protocol, eg: https
 	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
 	 * @return  string
 	 */
-	public static function anchor($uri, $title = "", array $attributes = NULL, 
+	public static function anchor($uri, $title = "", mixed $attributes = NULL, 
 			string $protocol = NULL, bool $id_as_title = TRUE) : string
 	{
 		if(!$title)

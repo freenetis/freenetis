@@ -233,7 +233,7 @@ class FioCsvParser
         {
             throw new Exception("Nemohu najít počáteční zůstatek.");
         }
-        $amount = str_replace(" CZK", "", $line_arr[1]);
+        $amount = text::str_replace(" CZK", "", $line_arr[1]);
         return FioCsvParserUtil::parseAmount($amount);
     }
 
@@ -251,7 +251,7 @@ class FioCsvParser
         {
             throw new Exception("Nemohu najít konečný zůstatek.");
         }
-        $amount = str_replace(" CZK", "", $line_arr[1]);
+        $amount = text::str_replace(" CZK", "", $line_arr[1]);
         return FioCsvParserUtil::parseAmount($amount);
     }
 

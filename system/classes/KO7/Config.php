@@ -98,7 +98,7 @@ class KO7_Config {
 	 * @param string $key
 	 * @param boolean $slash
 	 * @param boolean $required
-	 * @return string
+	 * @return string|array
 	 */
 	public static function get($key, $slash = FALSE, $required = TRUE)
 	{		

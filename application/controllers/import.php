@@ -22,6 +22,7 @@ require_once APPPATH."libraries/importers/Unicredit/UnicreditSaver.php";
  * 
  * @author Tomas Dulik, Jiri Svitak
  * @package Controller
+ * 
  */
 class Import_Controller extends Controller
 {

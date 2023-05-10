@@ -59,15 +59,15 @@ class download {
 		if (text::ends_with(mb_strtolower($filename), '.jpg') ||
 			text::ends_with(mb_strtolower($filename), '.jpeg'))
 		{
-			$mine = 'image/jpeg';
+			$mime = 'image/jpeg';
 		}
 		else if (text::ends_with(mb_strtolower($filename), '.png'))
 		{
-			$mine = 'image/png';
+			$mime = 'image/png';
 		}
 		else if (text::ends_with(mb_strtolower($filename), '.gif'))
 		{
-			$mine = 'image/gif';
+			$mime = 'image/gif';
 		}
 
 		// Generate the server headers

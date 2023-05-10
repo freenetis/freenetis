@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over links of network.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Links_Controller extends Controller

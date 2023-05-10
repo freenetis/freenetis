@@ -16,6 +16,8 @@
  * Fee is payment, which can be single-shot (payed just once) or regular (payed
  * after some time interval periodicly).
  * 
+ * PHP8.1-tested
+ * 
  * @package	Controller
  */
 class Fees_Controller extends Controller

@@ -210,7 +210,7 @@ class DatabaseInitService extends AbstractService
 		// gets all files in scan directory dir
 		$files = \scandir($scan_directory);
 		// regex for file: upgrade_VERSION.php
-		$regex = '^upgrade_' . \text::rtrim(\text::ltrim(Version::VERSION_REGEX, '^'), '$')
+		$regex = '^upgrade_' . rtrim(ltrim(Version::VERSION_REGEX ?? "", '^'), '$')
         . '\.php$';
 		// filter files
 		foreach ($files as $file)
@@ -409,7 +409,7 @@ class DatabaseInitService extends AbstractService
             throw new \InvalidArgumentException('invalid phase: ' . $phase);
         }
         // transform version to version which may be used at PHP functions
-        $f_version = str_replace(array('~', '.'), array('_', '_'), $version);
+        $f_version = str_replace(array('~', '.'), array('_', '_'), $version ?? "");
         // function name
         $function_name = 'upgrade_' . $f_version . '_' . $phase;
         // call function only if it exists

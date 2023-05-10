@@ -15,6 +15,8 @@
  * Controller contains methods which are accessed by AJAX and returned as 
  * JSON document. 
  * 
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */

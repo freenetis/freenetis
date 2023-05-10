@@ -162,8 +162,8 @@ class Aro_group_Model extends ORM
 	 * Returns all ACLs rule belongs to ARO group
 	 * 
 	 * @author Michal Kliment
-	 * @param type $group_id
-	 * @return type 
+	 * @param int $group_id
+	 * @return Database_Result 
 	 */
 	public function get_acls ($group_id = NULL)
 	{
@@ -181,7 +181,7 @@ class Aro_group_Model extends ORM
 	
 	/**
 	 * Gets all
-	 * @return Mysql_Result
+	 * @return Database_Result
 	 */
     public function get_all_values()
     {
@@ -192,7 +192,7 @@ class Aro_group_Model extends ORM
 	
 	/**
 	 * Gets aro groups by fk_id and type
-	 * @return Mysql_Result
+	 * @return Database_Result
 	 */
     public function get_aro_groups_by_fk_id($fk_id, $type)
     {
@@ -210,7 +210,7 @@ class Aro_group_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $group_id
-	 * @return MySQL Result 
+	 * @return Database_Result Result 
 	 */
 	public function get_aros ($group_id = NULL)
 	{
@@ -228,7 +228,7 @@ class Aro_group_Model extends ORM
 	/**
 	 * Get all with ID
 	 * @param integer $id
-	 * @return Mysql_Result
+	 * @return Database_Result
 	 */
     public function get_by_id($id)
     {
@@ -244,7 +244,7 @@ class Aro_group_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $parent_id
-	 * @return MySQL Result
+	 * @return Database_Result Result
 	 */
 	public function get_childrens_ranges($parent_id = NULL)
 	{
@@ -265,7 +265,7 @@ class Aro_group_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $group_id
-	 * @return MySQL Result 
+	 * @return Database_Result Result 
 	 */
 	public function get_parent($group_id = NULL)
 	{

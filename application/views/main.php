@@ -24,7 +24,7 @@
 	// settings for jquery.validate.password
 	var security_password_level = <?php echo Settings::get('security_password_level') ?>;
 	var security_password_length = <?php echo Settings::get('security_password_length') ?>;
-//--></script>
+</script>
 <?php echo html::script('media/js/jquery.validate.password', FALSE) ?>
 <?php echo html::script('media/js/jquery.metadata', FALSE) ?>
 <?php echo html::script('media/js/jquery.tablesorter', FALSE) ?>
@@ -87,7 +87,7 @@
 		convert_urls :						0,
 		remove_script_host :				0
 	});
-//--></script>
+</script>
 <?php endif; ?>
 <?php echo html::script('media/js/detect_mobile_browser', FALSE) ?>
 <script type="text/javascript" src="<?php echo url_lang::base() .'js/' . url_lang::current() .  server::query_string() ?>"></script>
@@ -105,7 +105,7 @@
 		<div class="separator1"></div>
 		<div class="status">
 			<span class="logged_user"><?php echo $this->user_id ? __('Logged user') : __('Unlogged user') ?></span>&nbsp;
-			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo Config::get('lang') ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
+			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo explode('_', I18n::lang())[0] ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
 			
 			<?php
 			

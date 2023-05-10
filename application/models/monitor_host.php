@@ -139,7 +139,7 @@ class Monitor_host_Model extends ORM
 	 * @param type $priority
 	 * @param string $order_by
 	 * @param type $filter_sql
-	 * @return type 
+	 * @return Mysql_result 
 	 */
 	public function get_all_monitored_hosts(
 		$priority = NULL, $order_by = NULL, $filter_sql = '')

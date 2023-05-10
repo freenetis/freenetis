@@ -1,4 +1,7 @@
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+>>>>>>> b7075287... PHP 8.1.6 - Testing and final code improvements
 <?php defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
@@ -14,6 +17,8 @@
 
 /**
  * Controller performs user registration by him self.
+ * 
+ * PHP8.1-tested
  * 
  * @package Controller
  */

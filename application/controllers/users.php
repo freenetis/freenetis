@@ -15,6 +15,8 @@
  * Users controller manages user profile settings, list of users, login logs,
  * applicant password, user contacts, etc.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Users_Controller extends Controller

@@ -453,6 +453,9 @@ class Settings
 	{
 		// init
 		self::init();
+		
+		// Value cannot be null due DB structure
+		$value = $value ?? "";
 
 		// try if query return exception, for example config table doesn't exist
 		try

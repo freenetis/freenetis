@@ -48,11 +48,10 @@ class Security extends KO7_Security
          * @author Michal Kliment
          * Generate security password from capital and small letters and numbers
          * @param $char_count
-         * @return password
+         * @return string
          */
         public static function generate_password($char_count = 8)
         {
-
             $password = '';
 
             for ($i = 1; $i <= $char_count; $i++)
@@ -76,7 +75,6 @@ class Security extends KO7_Security
             }
 
             return $password;
-
         }
 
         /**

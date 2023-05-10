@@ -114,7 +114,7 @@ class Dns_zone_Model extends ORM
 	/**
 	 * Returns all primary zones managed by given IP address
 	 * @param int $ip_address_id
-	 * @return ORM Object
+	 * @return Mysql_Result Object
 	 */
 	public function get_zones_of_primary_server($ip_address_id)
 	{
@@ -129,7 +129,7 @@ class Dns_zone_Model extends ORM
 	/**
 	 * Returns all secondary zones managed by given IP address
 	 * @param int $ip_address_id
-	 * @return ORM Object
+	 * @return Mysql_Result Object
 	 */
 	public function get_zones_of_secondary_server($ip_address_id)
 	{

@@ -363,8 +363,8 @@ abstract class KO7_View {
 		if ($this->_filetype)
 		{
 			// Merge global and local data, local overrides global with the same name
-			$data = array_merge(View::$_global_data, $this->_data);
-			
+			$data = array_merge(View::$_global_data, $this->_data, ['this' => KO7::instance()]);
+
 			// Load the view in the controller for access to $this
 			$output = $this->capture($this->_file, $data);
 

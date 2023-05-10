@@ -272,7 +272,7 @@ class Forge {
 			
 			if (!($input instanceof Form_Group) && ($name = $input->name))
 			{
-				$name = str_replace('[]', '', $name);
+				$name = text::str_replace('[]', '', $name);
 				// Return only named inputs
 				$this->data[$name] = $input->value;
 			}
@@ -337,7 +337,7 @@ class Forge {
 					foreach($errors as $error)
 					{
 						// Replace the message with the error in the html error string
-						$messages .= str_replace('{message}', $error, $this->error_format).$this->newline_char;
+						$messages .= text::str_replace('{message}', $error, $this->error_format).$this->newline_char;
 					}
 				}
 

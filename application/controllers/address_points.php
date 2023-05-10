@@ -40,7 +40,7 @@ class Address_points_Controller extends Controller
 	 * @param $page
 	 */
 	public function show_all(
-			$member_id = 0, $limit_results = 50, $order_by = 'items_count',
+			$member_id = 0, $limit_results = 50, $order_by = 'items_count', 
 			$order_by_direction = 'DESC', $page_word = null, $page = 1)
 	{
 		// access rights
@@ -1015,7 +1015,7 @@ class Address_points_Controller extends Controller
 		);
 
 		// success, we end
-		if ($address_point && strlen($address_point->gps))
+		if ($address_point && strlen($address_point->gps ?? ""))
 		{
 			$gps = explode(' ', $address_point->gps);
 			echo gps::real2degrees($gps[0], FALSE) . ' ';
@@ -1095,7 +1095,7 @@ class Address_points_Controller extends Controller
 			);
 
 			// success, we end
-			if ($address_point && strlen($address_point->gps))
+			if ($address_point && strlen($address_point->gps ?? ""))
 			{
 				$gps = explode(' ', $address_point->gps);
 				echo gps::real2degrees($gps[0], FALSE) . ' ';
@@ -1140,11 +1140,11 @@ class Address_points_Controller extends Controller
 	 * Helper function to get geocode data from Google Map API
 	 *
 	 * @author Michal Kliment
-	 * @param type $street
-	 * @param type $street_number
-	 * @param type $town
-	 * @param type $country
-	 * @return type
+	 * @param string $street
+	 * @param int $street_number
+	 * @param string $town
+	 * @param string $country
+	 * @return object|false 
 	 */
 	private function get_geocode_from_google($street, $street_number, $town, $country)
 	{
@@ -1170,7 +1170,7 @@ class Address_points_Controller extends Controller
 
 	/**
 	 * Function to autocomplete empty GPS coords
-	 *
+	 * 
 	 * @author Michal Kliment
 	 */
 	public function autocomplete_gps()
@@ -1299,7 +1299,7 @@ class Address_points_Controller extends Controller
 	 *
 	 * @return boolean
 	 */
-	public static function is_address_point_valid($country = NULL, $town = '', $district = '', $street = '', $zip = '')
+	public static function is_address_point_valid($country = "", $town = '', $district = '', $street = '', $zip = '')
 	{
 		$country = urlencode($country);
 		$town = urlencode($town);

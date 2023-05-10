@@ -401,8 +401,8 @@ class Iface_Model extends ORM
 	/**
 	 * Gets array of iface type of which the given interface may be child
 	 * 
-	 * @param type $type	One of ifaces types
-	 * @return type 
+	 * @param mixed $type	One of ifaces types
+	 * @return array 
 	 */
 	public static function get_can_be_child_of($type)
 	{
@@ -845,8 +845,8 @@ class Iface_Model extends ORM
 	 * Returns all VLAN ifaces of device
 	 * 
 	 * @author Michal Kliment
-	 * @param type $device_id
-	 * @return type 
+	 * @param int $device_id
+	 * @return Mysql_Result 
 	 */
 	public function get_all_vlan_ifaces_of_device($device_id)
 	{
@@ -868,8 +868,8 @@ class Iface_Model extends ORM
 	 * Returns all wireless interfaces of device
 	 * 
 	 * @author Michal Kliment
-	 * @param type $device_id
-	 * @return type 
+	 * @param int $device_id
+	 * @return Mysql_Result 
 	 */
 	public function get_all_wireless_ifaces_of_device($device_id)
 	{

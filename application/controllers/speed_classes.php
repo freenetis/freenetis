@@ -13,6 +13,8 @@
 
 /**
  * Controller performs actions over speed classes.
+ * 
+ * PHP8.1-tested
  *
  * @author Ondřej Fibich
  * @package Controller

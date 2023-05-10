@@ -283,8 +283,8 @@ abstract class Bank_Statement_File_Importer
 	
 	/**
 	 * Error stack that contains translated errors
-	 * 
-	 * @var arrray
+	 *
+	 * @var array
 	 */
 	private $errors = array();
 	

@@ -14,6 +14,8 @@
 /**
  * Controller for displaying different javascript for different queries.
  *
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  */
 class Js_Controller extends Controller
@@ -70,7 +72,7 @@ class Js_Controller extends Controller
 		// for all url segments
 		for ($i = 1; $i <= count($args); $i++)
 		{
-			$method = implode('_', array_slice($args, 0, $i));
+			$method = strtolower(implode('_', array_slice($args, 0, $i)));
 
 			// method with this name exist => call it
 			if (method_exists($this, '_js_'.$method))
@@ -86,7 +88,6 @@ class Js_Controller extends Controller
 				$this->views[$method] = new View('js/' . $method);
 			}
 		}
-
 		$this->view->views = $this->views;
 		$this->view->views_notready = $this->views_notready;
 		$this->view->render(TRUE);

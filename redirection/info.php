@@ -98,7 +98,7 @@ foreach ($info as $key => $value)
 {
 	if ($key != 'text')
 	{
-		$contact = str_replace('{'.$key.'}', $value, $contact);
+		$contact = str_replace('{{'.$key.'}}', $value, $contact);
 	}
 }
 

@@ -239,7 +239,7 @@ class Export_Controller extends Controller
 						// emails body
 						if ($content == 'email_queue_sent' && $key == 'message')
 						{
-							$value = str_replace('"', '\'', strip_tags($value));
+							$value = text::str_replace('"', '\'', strip_tags($value));
 						}
 						// output
 						echo '"';

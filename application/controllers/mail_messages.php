@@ -15,6 +15,8 @@
  * Controller for mail messages.
  * Mail messages are inner system for communication between users and system.
  * 
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */

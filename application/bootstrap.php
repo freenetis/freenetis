@@ -152,9 +152,9 @@ if (isset($_SERVER['KOSEVEN_ENV']))
  * - boolean  expose      set the X-Powered-By header                        FALSE
  */
 
-// Check, if DB structure exists
 Settings::set_offline_mode(FALSE);
 
+// Check, if DB structure exists. IF not, work in offline mode
 try
 {
 	Settings::get('version');
@@ -168,8 +168,24 @@ KO7::init(array(
 	'base_url'   => '/kohana/',
 ));
 
-/** Set default language */
-I18n::lang(Config::get('language'));
+/** Set language */
+$allowed_langs = array
+(
+	'cs' => 'cs-CZ',
+	'en' => 'en-US'
+);
+
+/** Prefere URL set language */
+$url_lang = server::request_uri() ? explode('/',trim(server::request_uri(), '/'))[0] : ''; /** Must be first non-empty argument */
+if(array_key_exists($url_lang, $allowed_langs))
+{
+	I18n::lang($allowed_langs[$url_lang]);
+}
+else /** Else, set default language */
+{
+	
+	I18n::lang(Config::get('language'));
+}
 
 /**
  * Attach the file write to logging. Multiple writers are supported.
@@ -245,9 +261,6 @@ Route::set(Route::ROUTE_JS, '(<lang>/js(/<controller>(/<action>(/<param1>)(/<par
 		'controller' => 'js',
 		'action'     => 'index',
 	));
-
-// echo 'ok';
-// die();
 
 // Default route
 Route::set(Route::ROUTE_DEFAULT, '(<lang>(/<controller>(/<action>(/<param1>)(/<param2>)(/<param3>)(/<param4>)(/<param5>)(/<param6>)(/<param7>)(/<param8>)(/<param9>)(/<param10>))))')

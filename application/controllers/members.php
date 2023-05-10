@@ -24,6 +24,9 @@ class Members_Controller extends Controller
 	/** @var integer $_member_id	Member ID for callbacks */
 	protected $_member_id = false;
 
+	/** @var Members_Model */
+	protected $member;
+
 	/**
 	 * Function redirects default member address to show_all function.
 	 *
@@ -1127,7 +1130,6 @@ class Members_Controller extends Controller
 				unset($form_data);
 
 				$member->transaction_commit();
-
 				$this->redirect('members/show', $member_id);
 			}
 			catch (Exception $e)
@@ -5825,7 +5827,7 @@ class Members_Controller extends Controller
 		// get HTML content
 		$html = $this->registration_html_export($member_id);
 		// logo image change (cannot load image from export/logo)
-		$html_logo_correct = str_replace(
+		$html_logo_correct = text::str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html

@@ -14,6 +14,8 @@
 /**
  * Handles all bank statements operations.
  * 
+ * PHP8.1-tested
+ * 
  * @author Jiri Svitak
  * @package Controller
  */

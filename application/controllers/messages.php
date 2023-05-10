@@ -14,10 +14,11 @@
 /**
  * Handles messages, which are used as messages for notification.
  * 
+ * PHP8.1-tested
+ * 
  * @see Notifications_Controller
  * @package Controller
- */
-require_once APPPATH.'vendors/vendor/autoload.php';
+ */ 
 
 class Messages_Controller extends Controller
 {

@@ -14,6 +14,8 @@
 /**
  * Handles white list for redirection and notification.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Members_whitelists_Controller extends Controller
@@ -21,6 +23,9 @@ class Members_whitelists_Controller extends Controller
 	// help variables for callback
 	private $pom_member_id = NULL;
 	private $members_whitelist_id = NULL;
+	
+	/** @var Members_Model */
+	private $member;
 	
 	/**
 	 * Only enable if notification enabled

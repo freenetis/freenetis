@@ -138,7 +138,7 @@ $message = mysqli_fetch_array($message_result);
 $content = $message['text'];
 
 if ($redirect_to != '')
-	$content = str_replace('{request_url}', $redirect_to, $content);
+	$content = str_replace('{{request_url}}', $redirect_to, $content);
 
 // redirection logo url
 $suffix_query = "SELECT name, value FROM config WHERE name = 'suffix'";
@@ -210,7 +210,7 @@ $gateway = mysqli_fetch_array($gateway_result);
 $port_self_cancel_result = mysqli_query($link, "SELECT name, value FROM config WHERE name = 'redirection_port_self_cancel'");
 $port_self_cancel = mysqli_fetch_array($port_self_cancel_result);
 
-$port_self_cancel = ($port_self_cancel['value']!='') ? $port_self_cancel['value'] : 80;
+$port_self_cancel = (is_array($port_self_cancel) && $port_self_cancel['value']!='') ? $port_self_cancel['value'] : 80;
 
 ?>
 <img style="display: none" src="http://<?php echo $gateway['value'].":".$port_self_cancel."/".rand() ?>.jpg">

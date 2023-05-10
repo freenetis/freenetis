@@ -19,7 +19,6 @@
  */
 class Bank_accounts_auto_down_settings_Controller extends Controller
 {
-
 	/**
 	 * Shows all settings of the given bank account.
 	 */

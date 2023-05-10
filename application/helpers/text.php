@@ -109,7 +109,7 @@ class text extends KO7_Text{
 		switch ($type)
 		{
 			case 'unique':
-				return sha1(uniqid(NULL, TRUE));
+				return sha1(uniqid("", TRUE));
 			case 'alnum':
 				$pool = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 			break;
@@ -422,7 +422,7 @@ class text extends KO7_Text{
 	 */
 	public static function ends_with($str, $end)
 	{
-		return strcmp(mb_substr($str, mb_strlen($str) - mb_strlen($end)), $end) == 0;
+		return strcmp(mb_substr($str ?? "", mb_strlen($str ?? "") - mb_strlen($end ?? "")), $end ?? "") == 0;
 	}
 	
 	/**
@@ -531,15 +531,10 @@ class text extends KO7_Text{
 	 */
 	public static function highligth($what, $where)
 	{
-		// Each word separately
-		$what = text::trim($what);
-		$what = preg_replace('/\s+/', ' ', $what);
-		$e_what = explode(' ', $what);
-
-		$r = $where;
-		$regexp = '';
-
-		foreach($e_what as $e_word)
+		// make every letter valid in regex
+		$what_letters = str_split($what ?? "");
+		
+		foreach ($what_letters as $i => $valid_what_letter)
 		{
 			// make every letter valid in regex
 			$what_letters = str_split($e_word);
@@ -562,7 +557,7 @@ class text extends KO7_Text{
 		$r = preg_replace(
 				'/(' . $regexp . ')/i', 
 				'<span class="highlighted">$1</span>',
-				$r
+				$where ?? ""
 		);
 
 		// an error occured, we will rather return old string
@@ -573,6 +568,7 @@ class text extends KO7_Text{
 		
 		return $r;
 	}
+
 
 	/**
 	 * Splits string to array of strings with preserving of words
@@ -664,6 +660,36 @@ class text extends KO7_Text{
 			return "";
 		}
 		return rtrim($str, $charlist);
+	}
+
+	/**
+	 * Implements str_replace fucntion which can be passed null params to
+	 * 
+	 * @param array|string $search
+	 * @param array|string $replace
+	 * @param array|string $subject
+	 * @param string $charlist
+	 * 
+	 * @return string|array
+	 */
+	public static function str_replace($search, $replace, $subject, &$count = NULL)
+	{
+		return str_replace($search ?? "", $replace ?? "", $subject ?? "", $count);
+	}
+
+	/**
+	 * Implements substr_replace function for compatibility
+	 * 
+	 * @param array|string $search
+	 * @param array|string $replace
+	 * @param array|string $subject
+	 * @param string $charlist
+	 * 
+	 * @return string|array
+	 */
+	public static function substr_replace($search, $replace, $subject, &$count = NULL)
+	{
+		return substr_replace($search ?? "", $replace ?? "", $subject ?? "", $count);
 	}
 
 

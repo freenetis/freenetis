@@ -14,7 +14,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 $(document).ready(function()
 {
 	/* Form additional functionality ******************************************/
-	
 	/**
 	 * Reload given element from given URL
 	 * Due to bug in jQuery element has to be given as selector
@@ -245,7 +244,7 @@ $(document).ready(function()
 		 */
 		add: function (link, parent, isReloadOn)
 		{
-			var id = str_replace('popup-link-', '', link.attr('id'));
+			var id =  str_replace('popup-link-', '', link.attr('id'));
 			
 			if (this._items[id] == undefined)
 				this._items[id] = new Dialog(id, parent, isReloadOn);
@@ -263,7 +262,7 @@ $(document).ready(function()
 		 */
 		get: function (dialog)
 		{
-			var id = str_replace('dialog-', '', dialog.attr('id'));
+			var id =  str_replace('dialog-', '', dialog.attr('id'));
 			
 			return this._items[id];
 		},
@@ -335,7 +334,7 @@ $(document).ready(function()
 			 */
 			get: function (dialog)
 			{
-				var id = str_replace('dialog-', '', dialog.attr('id'));
+				var id =  str_replace('dialog-', '', dialog.attr('id'));
 			
 				return $("#popup-link-"+id);
 			},
@@ -348,7 +347,7 @@ $(document).ready(function()
 			 */
 			getParent: function (link)
 			{
-				var id = str_replace('popup-link-', '', link.attr('id'));
+				var id =  str_replace('popup-link-', '', link.attr('id'));
 				
 				return this._parents[id];
 			}
@@ -436,10 +435,9 @@ $(document).ready(function()
 							// result is html
 							case '<':
 								parent._format = 'html';
-								
+
 								// this is hack because jQuery auto removes scipt tags (credits: http://blog.devlpr.net/2012/04/29/how-to-get-script-tags-with-jquery-find-from-ajax-result/)
-								data = data.replace(/<script/gi, '<myscript');
-								data = data.replace(/<\/script/gi, '</myscript');
+								data = data.replace(/script/gi, 'myscript');
 								
 								parent._data = $(data).find('#content-padd');
 								break;
@@ -492,8 +490,7 @@ $(document).ready(function()
 				 * @todo Do it better without global variable
 				 */
 				context = this._element;
-
-				$.getScript('<?php echo url_lang::base() ?>js/'+str_replace('<?php echo url_lang::base() ?>', '', this._url)+glue+'nobase=1');
+				$.getScript('<?php echo url_lang::base() ?>js/'+ str_replace('<?php echo url_lang::base() ?>', '', this._url)+glue+'nobase=1');
 				
 				// this is hack because jQuery auto removes scipt tags (credits: http://blog.devlpr.net/2012/04/29/how-to-get-script-tags-with-jquery-find-from-ajax-result/)
 				this._element.find("myscript").each (function (){
@@ -1106,7 +1103,7 @@ $(document).ready(function()
 		}
 		else
 		{
-			var id = str_replace('_options', '', $(this).parent().attr('id'));
+			var id =  str_replace('_options', '', $(this).parent().attr('id'));
 			$('#'+id).append('<option value="'+$(this).attr('value')+'">'+$(this).text()+'</option>');
 			dropdown_update_values($(this).attr('value'), $(this).text(), id+'_options', id);
 		}
@@ -1118,7 +1115,7 @@ $(document).ready(function()
 	{
 		if ($(this).hasClass('right_dropdown_button'))
 		{
-			var id = str_replace('_right_button', '', this.id);
+			var id =  str_replace('_right_button', '', this.id);
 			$('#'+id+" option:selected").each(function()
 			{
 				$('#'+id+'_options').append('<option value="'+$(this).attr('value')+'">'+$(this).text()+'</option>');
@@ -1128,7 +1125,7 @@ $(document).ready(function()
 		}
 		else
 		{
-			var id = str_replace('_left_button', '', this.id);
+			var id =  str_replace('_left_button', '', this.id);
 			$('#'+id+"_options option:selected").each(function()
 			{
 				$('#'+id).append('<option value="'+$(this).attr('value')+'">'+$(this).text()+'</option>');
@@ -1141,13 +1138,13 @@ $(document).ready(function()
 
 	$('.dropdown_button_search').live('keyup', function ()
 	{
-		var id = str_replace('_button_search', '', this.id);
+		var id =  str_replace('_button_search', '', this.id);
 		multiple_select_search(id, $(this).val());
 	});
 
 	$('.dropdown_button_search_clear').live('click', function()
 	{
-		var id = str_replace('_clear', '', this.id);
+		var id =  str_replace('_clear', '', this.id);
 
 		$('#'+id).val('').trigger('keyup');
 	});
@@ -1238,7 +1235,7 @@ $(document).ready(function()
 	{
 		if ($(this).val().indexOf('-') != -1)
 		{
-			$(this).val(str_replace('-', ':', $(this).val()));
+			$(this).val( str_replace('-', ':', $(this).val()));
 		}
 	});
 	

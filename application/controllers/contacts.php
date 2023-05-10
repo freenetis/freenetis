@@ -14,6 +14,8 @@
 /**
  * Controller performs contacts actions such as viewing, editing, etc
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Contacts_Controller extends Controller
@@ -25,8 +27,8 @@ class Contacts_Controller extends Controller
 	 * Shows contacts of user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function show_by_user(
 			$user_id = NULL, $contact_id = NULL)
@@ -288,8 +290,8 @@ class Contacts_Controller extends Controller
 	 * Adds new contact to user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function add(
 			$user_id = NULL, $contact_id = NULL)
@@ -446,8 +448,8 @@ class Contacts_Controller extends Controller
 	
 	/**
 	 * Edits contact of user
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function edit($user_id = NULL, $contact_id = NULL)
 	{
@@ -713,8 +715,8 @@ class Contacts_Controller extends Controller
 	 * Deletes contact of user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function delete($user_id = NULL, $contact_id = NULL)
 	{

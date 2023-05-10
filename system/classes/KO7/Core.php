@@ -44,6 +44,35 @@ function shutdown_function()
 }
 
 /**
+ * Implements missing mysqli_field_name function
+ * 
+ * @param mysqli_result $result
+ * @param int $index
+ * 
+ * @return
+ */
+function mysqli_field_name(mysqli_result $result, $index)
+{
+	$properties = mysqli_fetch_field_direct($result, $index);
+    return is_object($properties) ? $properties->name : null;
+}
+
+/**
+ * Implements missing mysqli_field_name function
+ * 
+ * @param mysqli_result $result
+ * @param int $index
+ * 
+ * @return
+ */
+function mysqli_field_type(mysqli_result $result, $index)
+{
+	$properties = mysqli_fetch_field_direct($result, $index);
+    return is_object($properties) ? $properties->type : null;
+}
+
+
+/**
  * Contains the most low-level helpers methods in KO7:
  *
  * - Environment initialization
@@ -81,6 +110,8 @@ class KO7_Core {
 	public static $request;
 	
 	public static $response;
+
+	public static $output;
 
 	public static $extension_prefix = 'MY_';
 
@@ -705,7 +736,7 @@ class KO7_Core {
 		}
 
 		// Load the requested file
-		require $filepath;
+		require_once $filepath;
 
 		if ($folder === 'libraries' OR $folder === 'helpers')
 		{
@@ -723,9 +754,6 @@ class KO7_Core {
 		}
 		
 		return class_exists($class, FALSE);
-
-		// Class is not in the filesystem
-		return FALSE;
 	}
 
 	/**
@@ -858,7 +886,7 @@ class KO7_Core {
 	 */
 	public static function find_file($dir, $file, $ext = NULL, $array = FALSE)
 	{
-		if ($ext === NULL)
+		if (!$ext)
 		{
 			// Use the default extension
 			$ext = EXT;
@@ -1347,7 +1375,8 @@ class KO7_Core {
 			$messages = array();
 
 			// The name of the file to search for
-			$filename = Config::get('language').'/'.$group;
+			// $filename = Config::get('language').'/'.$group;
+			$filename = I18n::$lang.'/'.$group;
 
 			// Loop through the files and include each one, so SYSPATH files
 			// can be overloaded by more localized files

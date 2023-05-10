@@ -17,11 +17,20 @@
  * 
  * Each work has to be approved by other pre-defined users by their votes.
  * 
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package Controller
  */
 class Works_Controller extends Controller
 {
+	/** @var breadcrumbs */
+	private $breadcrumbs;
+	/** @var Forge */
+	private $form;
+	/** @var Forge */
+	private $_form;
+
 	/**
 	 * Only checks whether works are enabled
 	 * 

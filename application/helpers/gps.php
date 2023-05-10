@@ -49,7 +49,7 @@ class gps
 	{
 		if (mb_eregi("^[0-9]+\.[0-9]+ [0-9]+\.[0-9]+$", $coordinates))
 		{
-			$coordinates = explode(' ', $coordinates);
+			$coordinates = explode(' ', $coordinates ?? "");
 			return gps::degrees($coordinates[0], $coordinates[1], $use_html_entity);
 		}
 		return "";

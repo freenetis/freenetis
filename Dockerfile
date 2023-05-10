@@ -1,5 +1,5 @@
 # FROM php:8.0.3-apache
-FROM php:8.1.6-apache
+FROM php:8.1.16-apache
 
 RUN a2enmod rewrite 
 

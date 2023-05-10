@@ -15,6 +15,7 @@
  * Controller for mail messages.
  * Mail messages are inner system for communication between users and system.
  * 
+ * 
  * @author	Michal Kliment
  * @package Controller
  */
@@ -25,7 +26,7 @@ class Mail_Controller extends Mail_messages_Controller
 	 *
 	 * @var array[string]
 	 */
-	public static $sections = array
+	protected $sections = array
 	(
 		'mail/inbox'			=> 'Mail inbox',
 		'mail/sent'				=> 'Mail sent',

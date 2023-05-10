@@ -76,7 +76,7 @@ class ExcelWriterXML_Sheet {
 	/**
 	 * Adds a format error.  When the document is generated if there are any
 	 * errors they will be listed on a seperate sheet.
-@param string $function The name of the function that was called
+	 * @param string $function The name of the function that was called
 	 * @param string $message Details of the error
 	 */
 	public function addError($function, $message){
@@ -329,8 +329,8 @@ class ExcelWriterXML_Sheet {
 				$type = $cell['type'];
 				$data = $cell['data'];
 				$data = htmlspecialchars($data);
-				$data = str_replace("\r\n",'&#10;',$data);
-				$data = str_replace("\n",'&#10;',$data);
+				$data = text::str_replace("\r\n",'&#10;',$data);
+				$data = text::str_replace("\n",'&#10;',$data);
 				
 				$xml .= '			<Cell '.$style.' ss:Index="'.$column.'" '.$URL.' '.$mergeCell.' '.$formula.'>'."\r";
 				if ($data)
@@ -339,7 +339,7 @@ class ExcelWriterXML_Sheet {
 					$xml .= $data;
 					$xml .= '</Data>'."\r";
 				}
-				$xml .= str_replace('&amp;#10;','&#10;',$comment);
+				$xml .= text::str_replace('&amp;#10;','&#10;',$comment);
 				$xml .= '			</Cell>'."\r";
 			}
 			$xml .= '		</Row>'."\r";
@@ -441,8 +441,8 @@ class ExcelWriterXML_Sheet {
 		if (empty($username))	$this->addError('Database','USERNAME is empty');
 		if (count($this->formatErrors) > 0){return false;}
 		
-		$link = mysql_connect($host,$username,$password);
-		if (!$link) $this->addError('Database','UNABLE to connect to '.$host.'('.mysql_error().')');
+		$link = mysqli_connect($host,$username,$password);
+		if (!$link) $this->addError('Database','UNABLE to connect to '.$host);
 		if (count($this->formatErrors) > 0){return false;}
 		
 		EWXmysqlGenerateByQuery($this,$link,$query);

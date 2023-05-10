@@ -173,7 +173,7 @@ class Vodafone_Onenet_Csv_Le_7_2012 extends Parser_Phone_Invoice
 			$i += 7;
 		}
 		
-		$phone_list_total_price = (float)str_replace(',', '.', $csv[$i + 1]);
+		$phone_list_total_price = (float)text::str_replace(',', '.', $csv[$i + 1]);
 		
 		$invoice_header_size = $i + 7;
 		
@@ -235,7 +235,7 @@ class Vodafone_Onenet_Csv_Le_7_2012 extends Parser_Phone_Invoice
 			$service->duration = $csv[$start + 10];
 			$service->data = $csv[$start + 12];
 			// real cost 13
-			$service->price = str_replace(',', '.', $csv[$start + 14]);
+			$service->price = text::str_replace(',', '.', $csv[$start + 14]);
 			
 			$total_price += (float)$service->price;
 			

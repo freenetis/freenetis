@@ -15,6 +15,8 @@
  * Controller performs notifications actions.
  * Informs user of system using redirection, SMS or email about some action or change.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */

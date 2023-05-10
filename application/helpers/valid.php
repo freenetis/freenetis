@@ -20,7 +20,7 @@ class valid {
 	 */
 	public static function aggregation ($str)
 	{
-		return preg_match ("/^1:([0-9]+)$/i", $str);
+		return (bool) preg_match('/^(?!\.)[-+_a-z0-9.]++(?<!\.)@(?![-.])[-a-z0-9.]+(?<!\.)\.[a-z]{2,6}$/iD', $email ?? "");
 	}
 
 	/**
@@ -130,7 +130,7 @@ class valid {
 	/**
 	 * Checks ip address if matches subnet and mask.
 	 * 
-	 * @param long $ip
+	 * @param string $ip
 	 * @param integer $net
 	 * @param integer $mask
 	 * @return bool
@@ -345,11 +345,8 @@ class valid {
 	 */
 	public static function date_string($str)
 	{
-		$date = date_parse($str);
-		
-		if ($date["error_count"] == 0 && 
-				checkdate($date["month"], $date["day"], $date["year"]))
-			return true;
+		if (!preg_match ("/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/", $str ?? "", $matches))
+			return false;
 		else
 			return false;
 	}
@@ -363,7 +360,7 @@ class valid {
 	 */
 	public static function mac_address($str)
 	{
-		return preg_match ("/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/", $str);
+		return preg_match ("/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/", $str ?? "");
 	}
 
 	/**
@@ -377,7 +374,7 @@ class valid {
 	{
 		$str = str_replace("\n", ",", $str);
 		
-		return preg_match ("/^(((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]),?)+$/", $str);
+		return preg_match ("/^(((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]),?)+$/", $str ?? "");
 	}
 
 	/**
@@ -389,7 +386,7 @@ class valid {
 	 */
 	public static function suffix ($str)
 	{
-		return preg_match ("/^\/([^\/]+\/)*$/", $str);
+		return preg_match ("/^\/([^\/]+\/)*$/", $str ?? "");
 	}
 
 	/**
@@ -401,7 +398,7 @@ class valid {
 	 */
 	public static function address_ranges ($str)
 	{
-		$str = str_replace("\n", ",", $str);
+		$str = str_replace("\n", ",", $str ?? "");
 		
 		if (!preg_match("/^((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])(\/([0-9]|([1-2][0-9])|(3[0-2])))?(,((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])(\/([0-9]|([1-2][0-9])|(3[0-2])))?)*$/",$str,$matches))
 			return false;
@@ -433,7 +430,7 @@ class valid {
 	 */
 	public static function gps_string ($str)
 	{
-		if ($str == '')
+		if ($str === null || $str == '')
 			return true;
 
 		$c = explode(" ",text::trim($str));
@@ -462,7 +459,7 @@ class valid {
      */
     public static function byte_size ($str)
     {
-		return preg_match ("/^[0-9]+(\.[0-9]+)?[k|M|G|T]?B$/", $str);
+		return preg_match ("/^[0-9]+(\.[0-9]+)?[k|M|G|T]?B$/", $str ?? "");
     }
 	
 	/**
@@ -475,26 +472,26 @@ class valid {
 	 */
 	public static function file_size($str)
 	{
-		return preg_match ("/^([1-9][0-9]*[k|M|G]?)$/i", $str);
+		return preg_match ("/^([1-9][0-9]*[k|M|G]?)$/i", $str ?? "");
 	}
 	
 	/**
 	 * Checks whether string is valid speed size (eg. in format 2M/8M)
 	 * 
 	 * @author Michal Kliment
-	 * @param type $str
-	 * @return type 
+	 * @param string $str
+	 * @return boolean 
 	 */
 	public static function speed_size ($str)
 	{
-		return preg_match ("/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i", $str);
+		return preg_match ("/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i", $str ?? "");
 	}
 
 	/**
 	 * Checks whether number is included in range
 	 * 
 	 * @author Jan Dubina
-	 * @param type $number
+	 * @param float $number
 	 * @return boolean 
 	 */
 	public static function range ($number, $min = 0, $max = 100)
@@ -511,7 +508,7 @@ class valid {
 	 */
 	public static function bank_account ($str)
 	{
-		return preg_match ("/^([0-9]{1,6}-)?([0-9]{2,12})\/[0-9]{4}$/", $str);
+		return preg_match ("/^([0-9]{1,6}-)?([0-9]{2,10})\/[0-9]{4}$/", $str ?? "");
 	}
 	
 } // End valid

@@ -11,7 +11,7 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class Cache {
+class Cache extends KO7_Cache {
 
 	// For garbage collection
 	protected static $loaded;
@@ -72,7 +72,7 @@ class Cache {
 	 * @param  string  cache id
 	 * @return mixed   cached data or NULL
 	 */
-	public function get($id)
+	public function get($id, $default = NULL)
 	{
 		// Change slashes to colons
 		$id = str_replace(array('/', '\\'), '=', $id);

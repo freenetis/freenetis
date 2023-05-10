@@ -490,8 +490,8 @@ class date
     /**
      * Function is similar to round_month, except it gets date in date format.
      * @author Jiri Svitak
-     * @param date
-     * @return unknown_type
+     * @param string $date 
+     * @return string
      */
     public static function month($date = '0000-00-00')
     {
@@ -582,7 +582,7 @@ class date
      * @param $day
      * @param $month
      * @param $year
-     * @return date
+     * @return string
      */
     public static function create($day, $month, $year, $hour = 0, $minute = 0, $second = 0, $datetime = FALSE)
     {

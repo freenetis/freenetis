@@ -63,7 +63,7 @@ echo implode(' | ', $links);
 	</tr>
 	<tr>
 		<th><?php echo __('Allowed URL paths') ?></th>
-		<td><?php echo str_replace(',', "<br/>", $api_account->allowed_paths) ?></td>
+		<td><?php echo text::str_replace(',', "<br/>", $api_account->allowed_paths) ?></td>
 	</tr>
 </table>
 

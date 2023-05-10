@@ -499,8 +499,8 @@ class Transfer_Model extends ORM
 	 * Sums transfers of device fees of account
 	 * 
 	 * @author Michal Kliment
-	 * @param type $account_id
-	 * @return type 
+	 * @param int $account_id
+	 * @return double 
 	 */
 	public function sum_device_fee_transfers_of_account($account_id)
 	{

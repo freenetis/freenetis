@@ -119,7 +119,7 @@ class Linux_Snmp extends Abstract_Snmp
 			throw new DHCPMacAddressException($e->getTraceAsString());
 		}
 		
-		return mb_strtolower(str_replace(' ', ':', $mac_address));
+		return mb_strtolower(text::str_replace(' ', ':', $mac_address));
 	}
 	
 	/**
@@ -249,7 +249,7 @@ class Linux_Snmp extends Abstract_Snmp
 			$item = new stdClass();
 			
 			$item->ip_address = implode('.', array_slice($pieces, -4));
-			$item->mac_address = str_replace(' ', ':', $value);
+			$item->mac_address = text::str_replace(' ', ':', $value);
 			
 			$items[] = $item;
 		}

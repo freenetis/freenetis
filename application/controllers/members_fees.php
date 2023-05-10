@@ -14,6 +14,8 @@
 /**
  * Members fees controller defines tariffs (groups fees and members).
  *
+ * PHP8.1-tested
+ * 
  * @author  Kliment Michal
  * @package Controller
  */
@@ -250,8 +252,8 @@ class Members_fees_Controller extends Controller
 	 * For each fee type shows independent grid
 	 * 
 	 * @author Michal Kliment
-	 * @param number $member_id	if of member to show his tariff
-	 */
+	 * @param int $member_id	if of member to show his tariff
+	 */ 
 	public function show_by_member ($member_id = NULL)
 	{
 		// bad parameter

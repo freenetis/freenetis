@@ -62,7 +62,7 @@ class KO7_I18n {
 	{
 		if ($lang && $lang !== I18n::$lang)
 		{
-			I18n::$lang = strtolower(str_replace([' ', '_'], '-', $lang));
+			I18n::$lang = str_replace([' ', '-'], '_', $lang);
 		}
 
 		return I18n::$lang;
@@ -131,7 +131,7 @@ class KO7_I18n {
 	 * 	   // and overwrite the ones in 'i18n/en.php'
 	 *     $messages = I18n::load('en-us');
 	 *
-	 * @param   string  $lang   language to load
+	 * @param   string  $lang  language to load
 	 * @return  array
 	 */
 	public static function load(string $lang) : array
@@ -144,8 +144,7 @@ class KO7_I18n {
 		// New translation table
 		$table = [[]];
 
-		$target_folder = explode('-', $lang);
-		$target_folder = strtolower($target_folder[0]) . '_' . strtoupper($target_folder[1]);
+		$target_folder = $lang;
 
 		// Loop through Paths
 		foreach ([$target_folder] as $path)
@@ -173,26 +172,26 @@ class KO7_I18n {
 	}
 }
 
-if ( ! function_exists('__'))
-{
-	/**
-	 * KO7 translation/internationalization function. The PHP function
-	 * [strtr](http://php.net/strtr) is used for replacing parameters.
-	 *
-	 *    __('Welcome back, :user', array(':user' => $username));
-	 *
-	 * [!!] The target language is defined by [I18n::$lang].
-	 *
-	 * @uses    I18n::get
-	 *
-	 * @param   string  $string  Text to translate
-	 * @param   array   $values  Values to replace in the translated text
-	 * @param   string  $lang    Source language
-	 *
-	 * @return  string
-	 */
-	function __(string $string, array $values = NULL, $lang = NULL)
-	{
-		return I18n::get($values ? [$string, $values] : $string, NULL, $lang);
-	}
-}
+// if ( ! function_exists('__'))
+// {
+// 	/**
+// 	 * KO7 translation/internationalization function. The PHP function
+// 	 * [strtr](http://php.net/strtr) is used for replacing parameters.
+// 	 *
+// 	 *    __('Welcome back, :user', array(':user' => $username));
+// 	 *
+// 	 * [!!] The target language is defined by [I18n::$lang].
+// 	 *
+// 	 * @uses    I18n::get
+// 	 *
+// 	 * @param   string  $string  Text to translate
+// 	 * @param   array   $values  Values to replace in the translated text
+// 	 * @param   string  $lang    Source language
+// 	 *
+// 	 * @return  string
+// 	 */
+// 	function __(string $string, array $values = NULL, $lang = NULL)
+// 	{
+// 		return I18n::get($values ? [$string, $values] : $string, NULL, $lang);
+// 	}
+// }

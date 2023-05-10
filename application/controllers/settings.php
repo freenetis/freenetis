@@ -20,7 +20,7 @@ class Settings_Controller extends Controller
 {
 
 	private $links;
-	private $sections;
+	public $sections;
 	private $form;
 	
 	/**
@@ -1606,7 +1606,7 @@ class Settings_Controller extends Controller
 		$this->form->textarea('qos_high_priority_ip_addresses')
 				->rules('valid_ip_address')
 				->label(__('High priority IP addresses'). ': '.help::hint('qos_high_priority_ip_addresses'))
-				->value(str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
+				->value(text::str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
 
 		$this->form->submit('Save');
 
@@ -1624,7 +1624,7 @@ class Settings_Controller extends Controller
 							array_unique(
 								explode(
 									",",
-									str_replace(
+									text::str_replace(
 										"\n",
 										",",
 										$form_data["qos_high_priority_ip_addresses"]
@@ -1715,9 +1715,9 @@ class Settings_Controller extends Controller
 				->label('Driver')
 				->options(array
 				(
-					'native'	=> __('Native'),
+					// 'native'	=> __('Native'),
 					'smtp'		=> __('SMTP'),
-					'sendmail'	=> __('Sendmail')
+					// 'sendmail'	=> __('Sendmail')
 				))->selected(Settings::get('email_driver'));
 
 		$this->form->input('email_hostname')
@@ -1901,13 +1901,13 @@ class Settings_Controller extends Controller
 		$this->form->textarea('address_ranges')
 				->help('address_ranges')
 				->rules('valid_address_ranges')
-				->value(str_replace(",","\n", Settings::get('address_ranges')))
+				->value(text::str_replace(",","\n", Settings::get('address_ranges')))
 				->class('autosize');
 
 		$this->form->textarea('dns_servers')
 				->help('dns_servers')
 				->rules('valid_ip_address')
-				->value(str_replace(",","\n", Settings::get('dns_servers')))
+				->value(text::str_replace(",","\n", Settings::get('dns_servers')))
 				->class('autosize');
 
 		$this->form->input('dhcp_server_reload_timeout')
@@ -2001,7 +2001,7 @@ class Settings_Controller extends Controller
 			{
 				if ($name == 'address_ranges')
 				{
-					$value = str_replace("\n", ",", $value);
+					$value = text::str_replace("\n", ",", $value);
 				}
 				else if ($name == 'connection_request_device_types')
 				{

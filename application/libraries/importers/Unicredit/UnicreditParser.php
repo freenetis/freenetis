@@ -212,7 +212,7 @@ class UnicreditParser
 	 */
 	private static function normalizeAmount($amount)
 	{
-		$amount = str_replace(array(' ', ','), array('', ''), $amount);
+		$amount = text::str_replace(array(' ', ','), array('', ''), $amount);
 
 		if (!is_numeric($amount))
 		{

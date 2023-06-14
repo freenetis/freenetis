@@ -1,25 +1,36 @@
-# FROM php:8.0.3-apache
 FROM php:8.1.16-apache
 
-RUN a2enmod rewrite 
+RUN apt-get update && apt-get install -y --no-install-recommends locales \ 
+    libzip-dev \ 
+    zip  \
+    libpng-dev \
+    libsnmp-dev
 
-RUN sed -i 's/deb.debian.org/archive.debian.org/g;s|security.debian.org|archive.debian.org/|g;/stretch-updates/d' /etc/apt/sources.list
+# IMAP 
+RUN apt-get install -y libc-client-dev \
+    libkrb5-dev && rm -r /var/lib/apt/lists/*
 
-RUN apt-get update && apt-get install -y locales libzip-dev zip libpng-dev
+RUN docker-php-ext-configure imap --with-kerberos --with-imap-ssl
+RUN docker-php-ext-install mysqli zip gd snmp imap
 
-RUN sed -i 's/# cs_CZ.UTF-8 UTF-8/cs_CZ.UTF-8 UTF-8/' /etc/locale.gen
-RUN sed -i 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
-RUN locale-gen
+RUN sed -i 's/^# \(cs_CZ.UTF-8 UTF-8\|en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen && locale-gen
 
-RUN docker-php-ext-install mysqli zip gd
+WORKDIR /var/www/html
 
+COPY .htaccess-sample .htaccess
 RUN a2enmod rewrite
 
 COPY . .
-RUN mkdir -m ugo+w upload logs
+RUN mkdir -p -m ugo+w upload 
+RUN mkdir -p -m ugo+w logs 
+RUN mkdir -p -m ugo+w media/upload
+
+RUN chmod ugo+w application/cache
+RUN chmod ugo+w media/upload
 
 VOLUME /var/www/html/upload
 VOLUME /var/www/html/logs
+VOLUME /var/www/html/media/upload
 
 COPY docker-entrypoint.sh /usr/local/bin/
 ENTRYPOINT ["docker-entrypoint.sh"]

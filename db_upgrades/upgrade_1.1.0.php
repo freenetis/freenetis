@@ -179,14 +179,14 @@ $upgrade_sql['1.1.0'] = array
 	  `comment` text DEFAULT NULL COMMENT 'Comment of user who made request',
 	  `comments_thread_id` int(11) DEFAULT NULL,
 	  PRIMARY KEY (`id`),
-	  FOREIGN KEY `member_id_fk` (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE,
-	  FOREIGN KEY `added_user_id_fk` (`added_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-	  FOREIGN KEY `decided_user_id_fk` (`decided_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-	  FOREIGN KEY `subnet_id_fk` (`subnet_id`) REFERENCES `subnets` (`id`) ON DELETE CASCADE,
-	  FOREIGN KEY `device_id_fk` (`device_id`) REFERENCES `devices` (`id`) ON DELETE SET NULL,
-	  FOREIGN KEY `device_type_id_fk` (`device_type_id`) REFERENCES `enum_types` (`id`) ON DELETE SET NULL,
-	  FOREIGN KEY `device_template_id_fk` (`device_template_id`) REFERENCES `device_templates` (`id`) ON DELETE SET NULL,
-	  FOREIGN KEY `comments_thread_id_fk` (`comments_thread_id`) REFERENCES `comments_threads` (`id`) ON DELETE SET NULL
+	  FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE,
+	  FOREIGN KEY (`added_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+	  FOREIGN KEY (`decided_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+	  FOREIGN KEY (`subnet_id`) REFERENCES `subnets` (`id`) ON DELETE CASCADE,
+	  FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE SET NULL,
+	  FOREIGN KEY (`device_type_id`) REFERENCES `enum_types` (`id`) ON DELETE SET NULL,
+	  FOREIGN KEY (`device_template_id`) REFERENCES `device_templates` (`id`) ON DELETE SET NULL,
+	  FOREIGN KEY (`comments_thread_id`) REFERENCES `comments_threads` (`id`) ON DELETE SET NULL
 	) ENGINE=InnoDB  DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci AUTO_INCREMENT=1 ;",
 	
 	// add access rights for (#344)
@@ -259,7 +259,7 @@ $upgrade_sql['1.1.0'] = array
 		`comments_thread_id` INT NULL DEFAULT NULL ,
 		PRIMARY KEY ( `id` ),
 		FOREIGN KEY `closed_by_user_id_fk` (`closed_by_user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-		FOREIGN KEY `comments_thread_id_fk` (`comments_thread_id`) REFERENCES `comments_threads` (`id`) ON DELETE SET NULL
+		FOREIGN KEY (`comments_thread_id`) REFERENCES `comments_threads` (`id`) ON DELETE SET NULL
 	 ) ENGINE = InnoDB;",
 	
 /**
@@ -301,7 +301,7 @@ $upgrade_sql['1.1.0'] = array
 		PRIMARY KEY (`id`),
 		INDEX `since_index` (`since`),
 		INDEX `until` (`until`),
-		FOREIGN KEY `member_id_fk` (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE
+		FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE
 	) ENGINE = InnoDB COMMENT = 'Redirection member white list.';",
 	/* Import old data */
 	// association

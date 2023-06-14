@@ -18,5 +18,6 @@
  */
 $upgrade_sql['1.2.0~alpha41'] = array
 (
+    "ALTER TABLE `contracts` ADD `remote_access_hash` VARCHAR(40) NULL DEFAULT NULL AFTER `auto_switch_to_indefinite`;",   
     "ALTER TABLE `contracts` ADD `comment` VARCHAR(150) NULL DEFAULT NULL AFTER `remote_access_hash`;"
 ); // end of $upgrade_sql['1.2.0~alpha41']

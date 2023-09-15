@@ -334,9 +334,9 @@
                             <table>
                                 <tr>
                                     <td><span><input type="checkbox" disabled <?= !is_numeric($form_data['fee']->duration) || $form_data['fee']->duration < 1 ? "checked" : "" ?> /> <label>na dobu neurčitou</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->duration == 2 ? "checked" : "" ?>/> <label>na dobu 2 let</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><div style="display: flex; justify-content: flex-start;"><input type="checkbox" disabled <?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 2 ? "checked" : "" ?> />
-                                    <label>jiná: </label> <input style="text-align:right; width: 30px;" disabled type="text" value="<?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 2 ? $form_data['fee']->duration*12 : "" ?>"><label> měsíců</label> </div> </td>
+                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->duration == 24 ? "checked" : "" ?>/> <label>na dobu 2 let</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><div style="display: flex; justify-content: flex-start;"><input type="checkbox" disabled <?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 24 ? "checked" : "" ?> />
+                                    <label>jiná: </label> <input style="text-align:right; width: 30px;" disabled type="text" value="<?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 24 ? $form_data['fee']->duration : "" ?>"><label> měsíců</label> </div> </td>
                                 </tr>
                             </table>
                         </div>

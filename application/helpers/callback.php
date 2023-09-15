@@ -1135,6 +1135,34 @@ class callback
 	}
 
 	/**
+	 * OKU code
+	 *
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function oku_code($item, $name)
+	{
+		if (empty($item->$name))
+		{
+			echo html::anchor("members_fees/generate_oku/" . $item->id, __('Generate'));
+		}
+		else if(empty($item->$name))
+		{
+			echo __('Not set.');
+		}
+		else if(oku::is_valid($item->$name))
+		{
+			$prefix = substr($item->$name, 0, strlen(oku::PREFIX));
+			$body = substr($item->$name, strlen(oku::PREFIX));
+			echo '<strong>' . $prefix . '</strong>' . $body;
+		}
+		else if(!empty($item->$name))
+		{
+			echo '<label style="color: red" title="' . __('Invalid format') . '">' . $item->$name . '</label>';
+		}
+	}
+
+	/**
 	 * Callback function to print e-mail From address
 	 *
 	 * @author Michal Kliment

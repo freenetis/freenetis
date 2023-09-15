@@ -25,6 +25,14 @@
 		<td><?php echo callback::contract_sign_field($contract, 'signed') ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('OKU codes') ?></th>
+		<td>
+			<?php foreach($oku_codes as $oku) : ?>
+				<b><?= $oku->name ?></b>:&nbsp;<?= html::anchor('members_fees/show/' . $oku->id, $oku->oku_code, ['class' => 'popup_link']) ?><br/>
+			<?php endforeach ?>
+		</td>
+	</tr>
+	<tr>
 		<th><?php echo __('Start date') ?></th>
 		<td><?php echo $contract->start_date ?></td>
 	</tr>

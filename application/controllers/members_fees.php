@@ -231,7 +231,7 @@ class Members_fees_Controller extends Controller
 				->label('Restore tariff')
 				->class('popup_link');
 		}
-		
+
 		$grid->datasource($members_fees);
 		
 		$title = __('List of all tariffs');
@@ -287,6 +287,9 @@ class Members_fees_Controller extends Controller
 				'can_add' => FALSE
 			]
 		];
+
+		// Fill missing OKU codes if any
+		ORM::factory('members_fee')->fill_missing_oku_codes($member->id);
 
 		$grids = array();
 
@@ -349,6 +352,10 @@ class Members_fees_Controller extends Controller
 				
 			$grids[$group['label']]->callback_field('invoicing_type')
 				->callback('invoicing_type_field');
+
+			$grids[$group['label']]->callback_field('oku_code')
+				->callback('callback::oku_code')
+				->label('OKU code');
 
 			$grids[$group['label']]->callback_field('contract_id')
 				->callback('callback::contract_field')
@@ -457,6 +464,52 @@ class Members_fees_Controller extends Controller
 		$view->content->grids = $grids;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Generates new OKU code if missing
+	 * 
+	 * @param int $members_fee_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function generate_oku($members_fee_id = null)
+	{
+		if(!$members_fee_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$mf = new Members_fee_Model($members_fee_id);
+
+		if(!$mf->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_edit('Members_Controller', 'fees', $mf->member_id))
+			Controller::error (ACCESS);
+
+		try
+		{
+			$code = $mf->get_oku_code();
+
+			if($code === null)
+			{
+				throw new Exception('Cannot generate OKU code.');
+			}
+
+			// save
+			$mf->oku_code = $code;
+			$mf->save_throwable();
+			status::success('New OKU code added to tariff.');
+		}
+		catch(Exception $e)
+		{
+			status::error('Cannot add OKU code.', $e);
+		}
+
+		$this->redirect(Path::instance()->previous());
+	}
 	
 	/**
 	 * Shows detail of tariff
@@ -536,6 +589,147 @@ class Members_fees_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->members_fee = $members_fee;
 		$view->content->grid = isset($grid) ? $grid : NULL;
+		$view->render(TRUE);
+	}
+
+
+	/**
+	 * Sends OKU code to the assigned member
+	 * 
+	 * @param int $members_fee_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function send_oku_code($members_fee_id = null)
+	{
+		// parameter is wrong
+		if (!$members_fee_id || !is_numeric($members_fee_id))
+			Controller::warning(PARAMETER);
+
+		$members_fee = new Members_fee_Model($members_fee_id);
+
+		// member doesn't exist
+		if (!$members_fee->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view('Members_Controller', 'fees', $members_fee->member_id))
+			Controller::error (ACCESS);
+
+		$member = $members_fee->member;
+
+		// finds main user of member
+		$user = ORM::factory('user')->where(array
+		(
+			'member_id' => $member->id,
+			'type' => User_Model::MAIN_USER
+		))->find();
+
+		// contacts of main user of member
+		$contacts = ORM::factory('contact')->find_all_users_contacts($user->id);
+
+		if($_POST)
+		{
+			try
+			{
+				$members_fee->transaction_start();
+
+				$emails = $_POST['emails'];
+				$phones = $_POST['phones'];
+
+				// Find proper message
+				$oku_message = ORM::factory('message')
+						->where('type', Message_Model::OKU_CODE_NOTIF)
+						->find();
+
+				// Send emails
+				$total_emails = 0;
+				$total_sms = 0;
+				foreach($emails as $contact_id => $email_data)
+				{
+					if(!isset($email_data['checked']) || !$email_data['checked'])
+					{
+						continue;
+					}
+
+					Message_Model::send_email(
+						$oku_message,
+						$email_data['value'],
+						["oku_code" => $members_fee->oku_code],
+						FALSE,
+						__('Your OKU code'),
+						null
+					);
+
+					$total_emails++;
+				}
+
+				// Send SMS
+				foreach($phones as $contact_id => $phone_data)
+				{
+					if(!isset($phone_data['checked']) || !$phone_data['checked'])
+					{
+						continue;
+					}
+
+					Message_Model::send_sms_message(
+						$oku_message,
+						$phone_data['value'],
+						["oku_code" => $members_fee->oku_code],
+						$user->id
+					);
+
+					$total_sms++;
+				}
+
+				$members_fee->transaction_commit();
+
+				if($total_emails)
+					status::success('Total %d e-mails successfully sent.', true, array($total_emails));
+				if($total_sms)
+					status::success('Total %d sms messages successfully sent.', true, array($total_sms));
+
+				if(!$total_emails && !$total_sms)
+					status::warning('No message was sent.');
+			}
+			catch(Exception $e)
+			{
+				$members_fee->transaction_rollback();
+				status::error('Cannot send OKU code messages.', $e);
+			}
+
+			$this->redirect(Path::instance()->previous());
+		}
+
+		$headline = __('Send OKU code');
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+		->link('members/show_all', 'Members',
+				$this->acl_check_view('Members_Controller','members'))
+		->disable_translation()
+		->link('members/show/'.$member->id,
+				$member,
+				$this->acl_check_view(
+					'Members_Controller', 'members', $member->id
+				)
+		)
+		->link("members_fees/show/" . $members_fee->id,
+				__("Tariff") . ': ' . $members_fee,
+				$this->acl_check_view('Members_Controller', 'fees', $members_fee->member_id)
+				)
+		->enable_translation()
+		->text($headline);
+
+		
+		// view
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('members_fees/send_oku');
+		$view->title = $headline;
+		$view->content->headline = $headline;
+		$view->content->mf = $members_fee;
+		$view->content->contacts = $contacts;
 		$view->render(TRUE);
 	}
 	
@@ -907,6 +1101,8 @@ class Members_fees_Controller extends Controller
 					}
 				}
 
+				// Add OKU code
+				$members_fee->oku_code = $members_fee->get_oku_code();
 				$members_fee->save_throwable();
 
 				$members_fee->transaction_commit();
@@ -1272,6 +1468,24 @@ class Members_fees_Controller extends Controller
 					$members_fee->order_id = NULL;
 					$members_fee->invoicing_with_number = NULL;
 				}
+
+				// Finally, update OKU code if required
+				$old_code = $members_fee->oku_code;
+
+				$code = $members_fee->get_oku_code(true);
+
+				if($code === null)
+				{
+					throw new Exception('Cannot generate OKU code.');
+				}
+
+				// Inform about change if occure
+				if($old_code && $code != $old_code)
+				{
+					status::warning('OKU code has been changed, please check the contract validity.');
+				}
+
+				$members_fee->oku_code = $code;
 				
 				$members_fee->save_throwable();
 				

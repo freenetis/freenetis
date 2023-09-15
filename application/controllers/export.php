@@ -1927,8 +1927,9 @@ class Export_Controller extends Controller
 	}
         
         
-	private static function get_contract_html($template_name, $contract_id)
+	private static function get_contract_html($template_name, $contract_id, $oku_code = NULL)
 	{
+		$data['oku_code'] = $oku_code;
 		$data['contract'] = new Contract_Model($contract_id);
 		$data['user'] = new User_Model($data['contract']->member->get_main_user());
 		
@@ -1966,7 +1967,7 @@ class Export_Controller extends Controller
 			
 			if(!$fee)
 			{
-				echo __("Active internet tarif not found.");
+				echo __("Active tarif not found.");
 				return;
 			}
 			
@@ -2137,6 +2138,8 @@ class Export_Controller extends Controller
 			$data['changes'] = $changes;
 			$data['contract']->number = $data['contract']->contract->number;
 		}	
+
+		$data['valid_member_sequence'] = in_array($data['contract']->member->sequence_id, [2,3,10]);
 		
 		///////////////
 
@@ -2210,7 +2213,7 @@ class Export_Controller extends Controller
 	 * @param $template_view
 	 * @param $contract_id
 	 */
-	public function contract_html($template_view, $contract_id)
+	public function contract_html($template_view, $contract_id, $oku_code = NULL)
 	{
 		$template_view = 'contracts/' . $template_view;
 		
@@ -2239,7 +2242,18 @@ class Export_Controller extends Controller
 			}
 		}
 
-		self::get_contract_html($template_view, $contract->id);
+		if($oku_code)
+		{
+			$exists = ORM::factory('members_fee')->where('oku_code', $oku_code)->find_all();
+			$contract_ids = arr::from_objects($exists, 'contract_id');
+
+			if(!in_array($contract->id, $contract_ids))
+			{
+				Controller::warning(PARAMETER);
+			}
+		}
+
+		self::get_contract_html($template_view, $contract->id, $oku_code);
 	}
 
 	/**

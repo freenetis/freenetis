@@ -1162,41 +1162,41 @@ class Members_Controller extends Controller
 		$view->render(TRUE);
 	}
         
-        /**
+	/**
 	 * Deletes waiting members
 	 *
 	 * @author Jakub Juračka
 	 * @param integer $member_id
 	 */
-        public function delete_waiting_member($member_id = NULL)
-        {
-                // parameter is wrong
+	public function delete_waiting_member($member_id = NULL)
+	{
+		// parameter is wrong
 		if (!$member_id || !is_numeric($member_id))
-                {
+		{
 			Controller::warning(PARAMETER);
-                }
-                
+		}
+		
 		$member = new Member_Model($member_id);
 
 		// member doesn't exist
 		if (!$member->id)
-                {
+		{
 			Controller::error(RECORD);
-                }
-                
-                $name = $member->name;
-                
+		}
+				
+		$name = $member->name;
+				
 		// access control
 		if (!$this->acl_check_delete(get_class($this), 'members'))
-                {
+		{
 			Controller::error(ACCESS);
-                }
-                
+		}
+				
 		// delete is enabled only on waiting members
 		if ($member->type != Member_Model::TYPE_WAITING)
-                {
+		{
 			Controller::warning(PARAMETER);
-                }
+		}
 
 		// delete user
 		foreach ($member->users as $user)
@@ -1209,15 +1209,14 @@ class Members_Controller extends Controller
 
 		// delete member
 		$member->delete();
-                
-                //Show info bar
-                status::success('Waiting for membership [%s] was deleted.', true, array($name));
+				
+		//Show info bar
+		status::success('Waiting for membership [%s] was deleted.', true, array($name));
 
 		// redirection to registered applicants
 		url::redirect('members/show_all');
-        }
+	}
 
-        
         
 	/**
 	 * Deletes registered applicants

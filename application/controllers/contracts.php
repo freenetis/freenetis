@@ -356,6 +356,9 @@ class Contracts_Controller extends Controller
 		{
 			$title = __('Detail of amendment');
 		}
+
+		// Fill missing OKU codes if any
+		ORM::factory('members_fee')->fill_missing_oku_codes($contract->member_id);
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
@@ -572,6 +575,9 @@ class Contracts_Controller extends Controller
 					->url('contracts_scans/delete')
 					->class('delete_link');
 		}
+
+		// Get all assigned OKU codes
+		$oku_codes = $contract->get_assigned_oku_codes();
 		
 		$scans_grid->datasource($contract->files);
 		
@@ -583,6 +589,7 @@ class Contracts_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->links = $links;
 		$view->content->contract = $contract;
+		$view->content->oku_codes = $oku_codes;
 		$view->content->amendments_grid = isset($amendments_grid) ? $amendments_grid : '';
 		$view->content->scans_grid = $scans_grid;
 		$view->content->changes_grid = $changes_grid;
@@ -1823,10 +1830,7 @@ class Contracts_Controller extends Controller
 		{
 			$form_contracts = array
 			(
-				Contract_Model::TYPE_MINIWIFI   => 'MINIWIFI',
-				Contract_Model::TYPE_MINIOPT    => 'MINIOPT',
-				Contract_Model::TYPE_WIFI       => 'WIFI',
-				Contract_Model::TYPE_OPT        => 'OPT',
+				Contract_Model::TYPE_INTERNET   => 'INTERNET',
 			);
 		}
 		else if($contract->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
@@ -1841,7 +1845,7 @@ class Contracts_Controller extends Controller
 			status::error('Cannot export amendment.');
 			$this->redirect(Path::instance()->previous());
 		}
-                
+		
 		$form = new Forge();
 
 		$form->dropdown('type')
@@ -1855,14 +1859,40 @@ class Contracts_Controller extends Controller
 			->label('Contract template')
 			->options($form_contracts)
 			->rules('required');
-                
+
+		if($contract->type == Contract_Model::TYPE_CONTRACT)
+		{
+			$oku_codes = $contract->get_assigned_oku_codes();
+
+			$form_oku = [];
+
+			foreach($oku_codes as $oku)
+			{
+				$form_oku[$oku->oku_code] = $oku->description; 
+			}
+
+			$form->dropdown('oku')
+				->label('OKU code')
+				->options($form_oku)
+				->rules('required');
+		}
+
 		$form->submit('Do export');
 
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
 
-			$this->redirect('export/contract_' . $form_data['type'] . '/' . Contract_Model::$templates[$form_data['template']] . '/' . $contract_id);
+			if($contract->type == Contract_Model::TYPE_CONTRACT)
+			{
+				$suffix = '/' . $form_data['oku'];
+			}
+			else
+			{
+				$suffix = '';
+			}
+
+			$this->redirect('export/contract_' . $form_data['type'] . '/' . Contract_Model::$templates[$form_data['template']] . '/' . $contract_id . $suffix);
 		}
 
 		$title = __("Export");

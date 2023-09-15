@@ -97,10 +97,7 @@ class Contract_Model extends ORM
 	/*
 	* Contract types
 	*/
-	const TYPE_MINIWIFI = 1;
-	const TYPE_MINIOPT = 2;
-	const TYPE_WIFI = 3;
-	const TYPE_OPT = 4;
+	const TYPE_INTERNET = 1;
 	const TYPE_AMENDMENT_EDIT = 5;
 	
 	/*
@@ -110,10 +107,7 @@ class Contract_Model extends ORM
 	*/
 	public static $templates = array
 	(
-		self::TYPE_MINIWIFI     	=>  'contract_html_miniwifi',  
-		self::TYPE_MINIOPT      	=>  'contract_html_miniopt',
-		self::TYPE_WIFI         	=>  'contract_html_wifi',
-		self::TYPE_OPT          	=>  'contract_html_opt',
+		self::TYPE_INTERNET     	=>  'contract_html_internet',  
 		self::TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit'
 	);
         
@@ -579,6 +573,37 @@ class Contract_Model extends ORM
 		}
 		
 		return $list;
+	}
+
+	/**
+	 * Returns all assigned OKU codes
+	 * 
+	 * @author Jakub Juracka
+	 * 
+	 * @return Mysql_Result|null
+	 */
+	public function get_assigned_oku_codes()
+	{
+		if(!$this->id)
+		{
+			return null;
+		}
+
+		return $this->db->query("
+			SELECT mf.id, f.type_id, f.name, mf.oku_code, mf.activation_date, mf.deactivation_date,
+				CONCAT(f.name, ' [', et.value ,']', ' (', mf.activation_date, ' - ', mf.deactivation_date, ')') as description
+			FROM members_fees mf
+			JOIN fees f ON f.id = mf.fee_id
+			JOIN enum_types et ON et.id = f.type_id
+			LEFT JOIN (
+				SELECT mf.id, f.type_id, mf.deactivation_date
+				FROM members_fees mf 
+				JOIN fees f ON f.id = mf.fee_id 
+				WHERE contract_id = ?
+			) as mf2 ON mf2.type_id = f.type_id AND mf.deactivation_date < mf2.deactivation_date
+			WHERE mf.contract_id = ? AND mf2.deactivation_date IS NULL
+			ORDER BY activation_date ASC
+		", array($this->id, $this->id));
 	}
 
 	public function has_any_amendments($contract_id = NULL)

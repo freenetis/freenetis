@@ -7,6 +7,7 @@ $links[] = html::anchor('members_fees/edit/' . $members_fee->id, __('Edit'));
 		
 $links[] = html::anchor('members_fees/delete/' . $members_fee->id, __('Delete'), array('class' => 'delete_link'));
 
+
 if ($members_fee->is_infinity())
 {
 	$links[] = html::anchor('members_fees/end/' . $members_fee->id, __('End'), array('class' => 'popup_link'));
@@ -17,7 +18,7 @@ else
 {
 	$links[] = html::anchor('members_fees/add/' . $members_fee->id, __('Append'), array('class' => 'popup_link'));
 }
-		
+
 echo implode(' | ', $links);
 ?>
 <br /><br />
@@ -29,6 +30,13 @@ echo implode(' | ', $links);
 	<tr>
 		<th><?php echo __('ID') ?></th>
 		<td><?php echo $members_fee->id ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('OKU code') ?></th>
+		<td><?php echo callback::oku_code($members_fee, 'oku_code') . 
+		$members_fee->oku_code ? 
+			(" " . html::anchor('members_fees/send_oku_code/' . $members_fee->id, html::image(array('src' => url::base().'media/images/icons/write_email.png', 'title' => __('Send oku code'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;')))) 
+			: ''; ?></td>
 	</tr>
 	<tr>
 		<th><?php echo __('Fee') ?></th>

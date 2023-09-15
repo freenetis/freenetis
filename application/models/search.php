@@ -29,6 +29,7 @@ class Search_Model extends Model
 	const MODEL_SUBNET 	= 5;
 	const MODEL_LINK 	= 6;
 	const MODEL_INVOCE 	= 7;
+	const MODEL_MEMBERS_FEES 	= 8;
 
 	/**
 	 * Models, which requires enforcement to be called
@@ -273,6 +274,15 @@ class Search_Model extends Model
 			'variation_enabled' => TRUE,
 			'access' => array('Invoices_Controller', 'invoices')
 		),
+		array
+		(
+			'method' => 'oku_code',
+			'model' => self::MODEL_MEMBERS_FEES,
+			'weight' => 1,
+			'limit_weight' => 1,
+			'variation_enabled' => TRUE,
+			'access' => array('Members_Controller', 'fees')
+		),
 	);
 	
 	/**
@@ -419,6 +429,45 @@ class Search_Model extends Model
 			" (" . __('I') . ")",
 			Config::get('lang'),
 			"%$keyword%"
+		));
+	}
+
+	/**
+	 * Searchs by OKU code
+	 *
+	 * @author Jakub Juračka
+	 * @param string $keyword
+	 * @return MySQL_Result object
+	 */
+	public function oku_code($keyword, $limit = null)
+	{
+		$sql_limit = '';
+		if ($limit)
+		{
+			$sql_limit = ' LIMIT '.$limit;
+		}
+		
+		return $this->db->query("
+		SELECT mf.id, mf.id as value, 
+			CONCAT('OKU: ', mf.oku_code) AS `return_value`,
+			CONCAT(m.name, ': ', f.name, ' [', et.value ,']') AS `desc`,
+			'members_fees/show/' AS link
+		FROM members_fees mf
+		JOIN members m ON m.id = mf.member_id
+		JOIN fees f ON f.id = mf.fee_id
+		JOIN enum_types et ON et.id = f.type_id
+		LEFT JOIN (
+			SELECT mf.id, f.type_id, mf.deactivation_date
+			FROM members_fees mf 
+			JOIN fees f ON f.id = mf.fee_id 
+			WHERE oku_code LIKE ?
+		) as mf2 ON mf2.type_id = f.type_id AND mf.deactivation_date < mf2.deactivation_date
+		WHERE mf.oku_code LIKE ? AND mf2.deactivation_date IS NULL
+		ORDER BY activation_date ASC
+		".$sql_limit, array
+		(
+			"%$keyword%",
+			"%$keyword%",
 		));
 	}
 

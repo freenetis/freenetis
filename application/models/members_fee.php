@@ -26,6 +26,7 @@
  * @property Contract_Model $contract
  * @property integer $account_assignment_id
  * @property Account_assignment_Model $account_assignment
+ * @property integer $oku_code
  * @property integer $order_id
  * @property Order_Model $order
  * @property integer $speed_class_id
@@ -202,6 +203,60 @@ class Members_fee_Model extends ORM
 	public function is_infinity()
 	{
 		return date::is_infinity($this->deactivation_date);
+	}
+
+	/**
+	 * Generates/returns OKU code
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_oku_code($force_create = false)
+	{
+		if($this->oku_code && !$force_create)
+		{
+			return $this->oku_code;
+		}
+
+		$f = new Fee_Model($this->fee_id);
+
+		if(!$this->member_id || !$f->id)
+		{
+			return null;
+		}
+		return oku::generate($this->member_id, $f->type_id);
+	}
+
+	/**
+	 * Returns members fees with given OKU code
+	 */
+
+	/**
+	 * Fills missing OKU codes
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function fill_missing_oku_codes($member_id)
+	{
+		$m = new Member_Model($member_id);
+
+		if(!$m->id)
+		{
+			return null;
+		}
+
+		$mfs = $this->db->query('
+			SELECT *
+			FROM members_fees
+			WHERE member_id = ? AND oku_code IS NULL
+		', array($m->id));
+
+		foreach($mfs as $mf)
+		{
+			$mf = new Members_fee_Model($mf->id);
+
+			$mf->oku_code = $mf->get_oku_code();
+			$mf->save_throwable();
+		}
 	}
 
 	/**
@@ -410,7 +465,8 @@ class Members_fee_Model extends ORM
 					mf.invoicing,
 					mf.invoicing_auto,
 					mf.invoicing_period,
-					mf.invoicing_type
+					mf.invoicing_type,
+					mf.oku_code
 				FROM members_fees mf
 				JOIN fees f ON mf.fee_id = f.id
 				WHERE member_id = ?

@@ -193,6 +193,7 @@ class Member_Model extends ORM
         /**
 	 * Returns data to applicant form
 	 *
+	 * @deprecated
 	 * @param integer $member_id
 	 * @return array
 	 */

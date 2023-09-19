@@ -1071,7 +1071,7 @@ class Members_fees_Controller extends Controller
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
 				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
-				if ($fee->type_id == Settings::get('fee_type_internet'))
+				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
 				{
 					$members_fee->speed_class_id = $form_data["speed_class_id"];
 					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
@@ -1415,7 +1415,7 @@ class Members_fees_Controller extends Controller
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
 				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
-				if ($fee->type_id == Settings::get('fee_type_internet'))
+				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
 				{
 					$members_fee->speed_class_id = $form_data["speed_class_id"];
 					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
@@ -1941,7 +1941,7 @@ class Members_fees_Controller extends Controller
 		
 		$fee = new Fee_Model((int) $this->input->post('fee_id'));
 		
-		if ($fee->type_id == Settings::get('fee_type_internet') && !$speed_class_id)
+		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$speed_class_id)
 		{
 			$input->add_error('required', __('This field is required.'));
 		}
@@ -1965,7 +1965,7 @@ class Members_fees_Controller extends Controller
 		
 		$fee = new Fee_Model((int) $this->input->post('fee_id'));
 		
-		if ($fee->type_id == Settings::get('fee_type_internet') && !$cto_connection_type)
+		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type)
 		{
 			$input->add_error('required', __('This field is required.'));
 		}

@@ -502,7 +502,7 @@ class Fees_Controller extends Controller
 					$fee->default_order_id = $form_data["default_order_id"];
 				}
 				
-				if ($fee->type_id == Settings::get('fee_type_internet'))
+				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
 				{
 					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
 					$fee->default_cto_connection_type = $form_data["default_cto_connection_type"];
@@ -739,7 +739,7 @@ class Fees_Controller extends Controller
 					$fee->default_order_id = NULL;
 				}
 				
-				if ($fee->type_id == Settings::get('fee_type_internet'))
+				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
 				{
 					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
 					$fee->default_cto_connection_type = $form_data["default_cto_connection_type"];
@@ -886,7 +886,7 @@ class Fees_Controller extends Controller
 		
 		$cto_connection_type = (int) $input->value;
 		
-		if ($type_id == Settings::get('fee_type_internet') && !$cto_connection_type)
+		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type)
 		{
 			$input->add_error('required', __('This field is required'));
 		}

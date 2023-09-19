@@ -1393,13 +1393,12 @@ class Settings_Controller extends Controller
 
 		$this->form->group(__('Invoicing').' - '.__('Internet'));
 		
-		$this->form->dropdown('fee_type_internet')
-			->options(array
-			(
-					NULL => '----- ' . __('Select type') . '-----'
-			) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
-			->selected(Settings::get('fee_type_internet'))
-			->label('Fee type for invoicing of internet');
+		$this->form->dropdown('fee_types_internet[]')
+			->options($enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+			->selected(explode(';', Settings::get('fee_types_internet')))
+			->multiple('multiple')
+			->label('Fee types for invoicing of internet')
+			->size(7);
 
 		// VoIP
 		$this->form->group(__('Invoicing').' - '.__('VoIP'));
@@ -1533,7 +1532,7 @@ class Settings_Controller extends Controller
 
 			foreach ($form_data as $key => $value)
 			{
-				if($key == 'auto_notif_non_payment_days' && !empty($value))
+				if(in_array($key, array('auto_notif_non_payment_days', 'fee_types_internet')) && !empty($value))
 				{
 					$issaved = $issaved && Settings::set($key, implode(';', $value));
 				}

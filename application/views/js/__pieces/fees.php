@@ -13,7 +13,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	$("#type_id").live('change', function (){
 		var type_id = $(this).val();
 		
-		var isInternet = (type_id == <?php echo Settings::get('fee_type_internet')?>);
+		var isInternet = (['<?php echo implode("','", explode(';', Settings::get('fee_types_internet'))) ?>'].includes(type_id));
 		var isVPN = (type_id == <?php echo Settings::get('fee_type_vpn')?>);
 		
 		$("#default_speed_class_id").parent().parent().toggle(isInternet);

@@ -228,7 +228,7 @@ if (FALSE) : ?><script type="text/javascript">
 					$("#invoicing_with_date").prop('checked', data.default_invoicing_with_date);
 				}
 
-				var isInternet = (data.type_id == <?php echo (int) Settings::get('fee_type_internet') ?>);
+				var isInternet = (['<?php echo implode("','", explode(';', Settings::get('fee_types_internet'))) ?>'].includes(data.type_id));
 				var hasPhoneGroup = (
 					data.type_id == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
 					data.type_id == <?php echo (int) Settings::get('fee_type_voip') ?>

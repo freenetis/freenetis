@@ -84,6 +84,25 @@ class Sequence_Model extends ORM
 		
 		return $arr[count($arr) - 1];
 	}
+
+	/**
+	 * Returns allowed sequences to the contract
+	 * 
+	 * @author Jakub Juracka
+	 * @return array
+	 */
+	public function get_for_export()
+	{
+		$allowed_ids = str_replace(';', ',', Settings::get('contract_sequences'));
+
+		$data = $this->db->query("
+			SELECT *
+			FROM sequences
+			WHERE id IN ($allowed_ids)
+		");
+
+		return arr::from_objects($data);
+	}
 	
 	/**
 	 * Prints object as string

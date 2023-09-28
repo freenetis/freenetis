@@ -333,8 +333,10 @@ class Contact_Model extends ORM
 	 */
 	public function find_all_users_contacts($user_id, $type = NULL)
 	{
+		$def_country_id = Settings::get('default_country');
+
 		return $this->db->query("
-				SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
+				SELECT c.id, c.type, IF(n.country_code IS NULL OR n.id = $def_country_id, c.value,
 					CONCAT(n.country_code, c.value)) AS value, u.user_id, u.verified
 				FROM contacts c 
 				LEFT JOIN users_contacts u ON u.contact_id = c.id 
@@ -353,8 +355,10 @@ class Contact_Model extends ORM
 	 */
 	public function find_all_private_users_contacts($user_id)
 	{
+		$def_country_id = Settings::get('default_country');
+
 		return $this->db->query("
-				SELECT IF(n.country_code IS NULL, c.value,
+				SELECT IF(n.country_code IS NULL OR n.id = $def_country_id, c.value,
 					CONCAT(n.country_code, c.value)) AS value,
 					c.type, p.description, p.contact_id, p.id, p.user_id
 				FROM contacts c

@@ -30,6 +30,8 @@
 		<th><?php echo $member->contracts->count() > 1 ? __('Contracts') : __('Contract')?></th>
 		<td>
 			<?php foreach ($member->contracts as $contract): ?>
+
+			<?php if (Contract_Model::is_internal_type($contract->type)) continue ?>
 			<b><?php echo html::anchor(
 				'contracts/show/'.$contract->id,
 				$contract

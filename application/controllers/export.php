@@ -1927,11 +1927,13 @@ class Export_Controller extends Controller
 	}
         
         
-	private static function get_contract_html($template_name, $contract_id, $oku_code = NULL)
+	private static function get_contract_html($template_name, $contract_id, $oku_code = NULL, $type = NULL)
 	{
+		$data['type'] = $type;
 		$data['oku_code'] = $oku_code;
 		$data['contract'] = new Contract_Model($contract_id);
 		$data['user'] = new User_Model($data['contract']->member->get_main_user());
+		$data['sequences'] = ORM::factory('sequence')->get_for_export();
 		
 		$domicile_model = new Members_domicile_Model();
 		$domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
@@ -1941,8 +1943,14 @@ class Export_Controller extends Controller
 		else
 			$data['domicile'] = $data['contract']->member->address_point;
 		
-		if($data['contract']->type == Contract_Model::TYPE_CONTRACT)
+		if($data['contract']->type == Contract_Model::TYPE_CONTRACT || $data['contract']->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 		{
+			if(!$oku_code)
+			{
+				echo __('Missing OKU code.');
+				return;
+			}
+
 			//Load phones and emails
 			$contact_model = new Contact_Model();
 			
@@ -1955,7 +1963,7 @@ class Export_Controller extends Controller
 				$data['emails'] .= $row->value . ", ";
 			
 			foreach($phones as $row)
-				$data['phones'] .= $row->value . ", ";
+				$data['phones'] .= chunk_split($row->value, 3, ' ') . ", ";
 					
 			
 			$data['emails'] = rtrim(trim($data['emails']), ',');
@@ -1963,13 +1971,37 @@ class Export_Controller extends Controller
 			
 			// Get active tarif (actually only internet tarifs)
 			$mem_fee_model = new Members_fee_Model();
-			$fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $contract_id);
-			
+
+			$fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $contract_id, $oku_code);
+
 			if(!$fee)
 			{
 				echo __("Active tarif not found.");
 				return;
 			}
+
+			if($data['contract']->type != Contract_Model::TYPE_CONTRACT)
+			{
+				// Get parental contract
+				$parental_contract = $data['contract']->contract;
+
+				if(!$parental_contract || !$parental_contract->id)
+				{
+					echo __('Cannot find parental contract for specified amendment.');
+					return;
+				}
+
+				$start_date = NULL;
+
+				if($data['contract']->type === Contract_Model::TYPE_AMENDMENT_PUBLIC_IP && $type == Contracts_Controller::AMENDMENT_IP_CANCEL)
+				{
+					$start_date = $data['contract']->end_date; // Else is used start_time as default
+				}
+
+				$data['parental_contract'] = $parental_contract;
+				$data['parental_contract_total_fee'] = $parental_contract->sum_contract_fees(null, $data['contract']->id, true, $start_date);
+			}
+			
 			
 			$data['fee'] = $fee;
 			
@@ -2139,7 +2171,7 @@ class Export_Controller extends Controller
 			$data['contract']->number = $data['contract']->contract->number;
 		}	
 
-		$data['valid_member_sequence'] = in_array($data['contract']->member->sequence_id, [2,3,10]);
+		$data['valid_member_sequence'] = in_array($data['contract']->member->sequence_id, explode(';', Settings::get('contract_sequences')));
 		
 		///////////////
 
@@ -2213,7 +2245,7 @@ class Export_Controller extends Controller
 	 * @param $template_view
 	 * @param $contract_id
 	 */
-	public function contract_html($template_view, $contract_id, $oku_code = NULL)
+	public function contract_html($template_view, $contract_id, $oku_code = NULL, $type = NULL)
 	{
 		$template_view = 'contracts/' . $template_view;
 		
@@ -2253,7 +2285,7 @@ class Export_Controller extends Controller
 			}
 		}
 
-		self::get_contract_html($template_view, $contract->id, $oku_code);
+		self::get_contract_html($template_view, $contract->id, $oku_code, $type);
 	}
 
 	/**

@@ -886,7 +886,7 @@ class Fees_Controller extends Controller
 		
 		$cto_connection_type = (int) $input->value;
 		
-		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type)
+		if (in_array($type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type)
 		{
 			$input->add_error('required', __('This field is required'));
 		}

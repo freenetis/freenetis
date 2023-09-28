@@ -1030,7 +1030,7 @@ class User_Model extends ORM
 	public function get_full_name()
 	{
 		if (!$this->id)
-			return NULL;
+			return "";
 
 		return
 			(empty($this->pre_title) ? '' : $this->pre_title . ' ') .
@@ -1108,7 +1108,7 @@ class User_Model extends ORM
 	 */
 	public function __toString()
 	{
-		$this->get_full_name();
+		return $this->get_full_name();
 	}
 
 	/**

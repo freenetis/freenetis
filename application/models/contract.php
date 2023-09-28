@@ -29,8 +29,8 @@ defined('SYSPATH') or die('No direct script access.');
  * @property integer $type
  * @property string $number
  * @property int $signed
- * @property date $start_date
- * @property date $end_date
+ * @property string $start_date
+ * @property string $end_date
  * @property integer $duration
  * @property boolean $auto_switch_to_indefinite
  * @property string $remote_access_hash
@@ -54,13 +54,23 @@ class Contract_Model extends ORM
 	 * Type for amendment_member_edit of contract
 	 */
 	const TYPE_AMENDMENT_MEMBER_EDIT	= 3;
+	
+	/**
+	 * Type for amendment public IP
+	 */
+	const TYPE_AMENDMENT_PUBLIC_IP	= 4;
 
-	private static $enum_types = array
-	(
-		self::TYPE_CONTRACT => 'Contract',
-		self::TYPE_AMENDMENT => 'Basic amendment',
-		self::TYPE_AMENDMENT_MEMBER_EDIT => 'Member edit amendment'
-	);
+
+	/**
+	 * Specifies, which types are INTERNAL
+	 * - INTERNAL type amendments should be for example hidden during adding new fee
+	 * 
+	 * @return bool
+	 */
+	public static function is_internal_type($type)
+	{
+		return $type === self::TYPE_AMENDMENT_MEMBER_EDIT;
+	}
 
 	/**
 	 * Returns enum type
@@ -71,12 +81,12 @@ class Contract_Model extends ORM
 	 */
 	public static function get_contract_type($type)
 	{
-		if(!array_key_exists($type, self::$enum_types))
+		if(!array_key_exists($type, self::$types))
 		{
 			return NULL;
 		}
 
-		return __(self::$enum_types[$type]);
+		return __(self::$types[$type]);
 	}
 
 
@@ -95,10 +105,73 @@ class Contract_Model extends ORM
 	);
         
 	/*
-	* Contract types
+	* Contract template types
 	*/
-	const TYPE_INTERNET = 1;
-	const TYPE_AMENDMENT_EDIT = 5;
+	const TEMPLATE_TYPE_INTERNET = 1;
+	const TEMPLATE_TYPE_PUBLIC_IP = 2;
+	const TEMPLATE_TYPE_AMENDMENT_EDIT = 5;
+
+	public static $enum_template_types = array
+	(
+		self::TEMPLATE_TYPE_INTERNET     	=>  'Internet', 
+		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Public IP address',
+		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment personal data change'
+	);
+
+	/**
+	 * Checks, if template is fee based
+	 * 
+	 * @return bool
+	 */
+	public static function template_is_fee_based($template_type)
+	{
+		return $template_type == self::TEMPLATE_TYPE_INTERNET ||
+			$template_type == self::TEMPLATE_TYPE_PUBLIC_IP;
+	}
+
+	/**
+	 * Returns all valid templates for given contract id
+	 * 
+	 * @param int $contract_id
+	 * 
+	 * @return Database_Result|array
+	 */
+	public function get_valid_templates($contract_id = NULL)
+	{
+		$contract = new Contract_Model($contract_id === null ? $this->id : $contract_id);
+
+		if(!$contract->id)
+		{
+			return [];
+		}
+
+		// Internal template
+		if($contract->type == self::TYPE_AMENDMENT_MEMBER_EDIT)
+		{
+			return [self::TEMPLATE_TYPE_AMENDMENT_EDIT];
+		}
+
+		$templates = array_filter(self::$enum_template_types, function($a) {return Contract_Model::template_is_fee_based($a);}, ARRAY_FILTER_USE_KEY);
+		$result = [];
+		foreach($templates as $k => $v)
+		{
+			$templates[$k] = str_replace(';', ',', Settings::get('contract_template_' . $k . '_fees'));
+
+			$is_valid = $this->db->query(
+				"SELECT f.*
+				FROM fees f
+				JOIN members_fees mf ON mf.fee_id = f.id AND mf.contract_id = ?
+				WHERE f.type_id IN (?)"
+			, array($contract->id, $templates[$k]))->current();
+
+			if($is_valid && $is_valid->id)
+			{
+				$result[] = $k;
+			}
+		}
+
+		return $result;
+	}
 	
 	/*
 	* Array with contract views for export
@@ -107,9 +180,36 @@ class Contract_Model extends ORM
 	*/
 	public static $templates = array
 	(
-		self::TYPE_INTERNET     	=>  'contract_html_internet',  
-		self::TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit'
+		self::TEMPLATE_TYPE_INTERNET     	=>  'contract_html_internet',  
+		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'contract_html_public_ip',
+		self::TEMPLATE_TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit'
 	);
+
+	/**
+	 * Returns template type by name
+	 * 
+	 * @param string $name
+	 * 
+	 * @return int|null
+	 */
+	public static function get_template_by_name($name)
+	{
+		if(in_array($name, self::$templates))
+		{
+			return array_flip(self::$templates)[$name];
+		}
+		return null;
+	}
+
+	/**
+	 * Returns all template types
+	 * 
+	 * @var array
+	 */
+	public static function get_all_template_types()
+	{
+		return array_keys(self::$templates);
+	}
         
 	/**
 	 * Array with all types
@@ -120,18 +220,36 @@ class Contract_Model extends ORM
 	(
 		self::TYPE_CONTRACT		=> 'Contract',
 		self::TYPE_AMENDMENT	=> 'Amendment',
-		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment personal data change"
+		self::TYPE_AMENDMENT_PUBLIC_IP	=> 'Amendment - public ip',
+		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment - personal data change"
 	);
 	
+	/**
+	 * Specifies, which contract types cannot be manually selected
+	 * 
+	 * @var array
+	 */
+	private static $internal_types = array
+	(
+		self::TYPE_AMENDMENT_MEMBER_EDIT
+	);
+
 	/**
 	 * Returns all types
 	 * 
 	 * @author Michal Kliment
 	 * @return array
 	 */
-	public static function get_types()
+	public static function get_types($include_internal = true)
 	{
-		return array_map('__', self::$types);
+		if($include_internal)
+		{
+			return array_map('__', self::$types);
+		}
+		
+		return array_map('__', array_filter(self::$types, function($a){
+			return !in_array($a, self::$internal_types);
+		},  ARRAY_FILTER_USE_KEY));
 	}
 	
 	/**
@@ -143,9 +261,16 @@ class Contract_Model extends ORM
 	public function __toString()
 	{
 		$val = '';
+
+		$type_id = !$this->type && $this->contract_id ? self::TYPE_AMENDMENT : $this->type; 
+
+		$type = array_key_exists($type_id, self::$types) ? __(self::$types[$type_id]) : '';
+
+		if ($type)
+			$val = "*$type*: ";
 		
 		if ($this->number)
-			$val .= __('n.') . ' ' . $this->number . ' (';
+			$val .= __('n.') . ' ' . $this->number . ' (&#8227; ';
 		
 		$val .= date::pretty($this->start_date) . ' - ';
 		
@@ -569,6 +694,12 @@ class Contract_Model extends ORM
 		
 		foreach ($contracts as $contract)
 		{
+			// Hide internal amendments
+			if(self::is_internal_type($contract->type))
+			{
+				continue;
+			}
+
 			$list[$contract->id] = $contract;
 		}
 		
@@ -650,4 +781,60 @@ class Contract_Model extends ORM
 		
 		return $data;
 	}
+
+	/**
+	 * Computes total fee (without VAT) assigned to the given contract
+	 * 
+	 * @param int $contract_id
+	 * @param bool $include_amendments
+	 * 
+	 * @return float|false - False, if error contract not exists
+	 */
+	public function sum_contract_fees($contract_id = NULL, $refer_contract_id = NULL, $include_amendments = true, $start_date = NULL)
+	{
+		if(!$contract_id)
+		{
+			$contract_id = $this->id;
+		}
+
+		$c = new Contract_Model($contract_id);
+
+		if(!$c->id)
+		{
+			return False;
+		}
+
+		$ref = new Contract_Model($refer_contract_id);
+
+		if ($start_date === NULL)
+			$start_date = $ref->id ? $ref->start_date : $c->start_date;
+
+		if($include_amendments)
+			return $this->db->query(
+				'SELECT SUM(amount) as total_fee
+				FROM (SELECT DISTINCT mf.*
+					FROM members_fees mf
+					JOIN (
+						SELECT *
+						FROM contracts
+						WHERE contract_id = ?
+						) as c ON c.id = mf.contract_id OR mf.contract_id = ?
+					WHERE mf.invoicing = 1 
+						AND mf.activation_date <= ? AND mf.deactivation_date > ?
+					) as t
+				'
+			, array($c->id, $c->id, $start_date, $start_date))->current()->total_fee;
+		else
+			return $this->db->query(
+				'SELECT SUM(amount) as total_fee
+				FROM (SELECT DISTINCT mf.*
+					FROM members_fees mf
+					WHERE mf.invoicing = 1 AND mf.contract_id = ?
+						AND mf.activation_date <= ? AND mf.deactivation_date > ?
+					) as t
+				'
+			, array($c->id, $start_date, $start_date))->current()->total_fee;
+	}
+
+
 }

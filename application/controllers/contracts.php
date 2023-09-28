@@ -691,7 +691,9 @@ class Contracts_Controller extends Controller
 
 			if ($original_contract_id)
 			{
-				if ($type != Contract_Model::TYPE_AMENDMENT && $type != Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+				if ($type != Contract_Model::TYPE_AMENDMENT && 
+					$type != Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
+					$type != Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 					Controller::error (RECORD);
 
 				$original_contract = new Contract_Model($original_contract_id);
@@ -725,7 +727,7 @@ class Contracts_Controller extends Controller
 					->rules('required');
 			}
 
-			if ($type == Contract_Model::TYPE_AMENDMENT && !$original_contract_id)
+			if (in_array($type, [Contract_Model::TYPE_AMENDMENT, Contract_Model::TYPE_AMENDMENT_PUBLIC_IP]) && !$original_contract_id)
 			{
 				$contracts = array
 				(
@@ -770,13 +772,13 @@ class Contracts_Controller extends Controller
 				->rules('valid_numeric')
 				->class('increase_decrease_buttons');
 
-			// if ($type == Contract_Model::TYPE_CONTRACT)
-			// {
+			if ($type == Contract_Model::TYPE_CONTRACT)
+			{
 				$form->checkbox('auto_switch_to_indefinite')
 					->label('Automatically switch to indefinite period')
 					->help(help::hint('auto_switch_to_indefinite'))
 					->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? $original_contract->auto_switch_to_indefinite : 1);
-			// }
+			}
 
 			$form->checkbox('signature')
 				->label('Label amendment as signed')
@@ -1223,7 +1225,7 @@ class Contracts_Controller extends Controller
 						$contract->duration = $form_data['duration'];
 
 						$contract->number = $form_data['number'];
-						$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+						// $contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 
 						$contract->signed = $form_data['signature'];
 
@@ -1232,15 +1234,14 @@ class Contracts_Controller extends Controller
 							$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
 						}
 
-						// if ($type == Contract_Model::TYPE_CONTRACT)
-						// {
-						// 	$contract->number = $form_data['number'];
-						// 	$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
-						// }
-						// else
-						// {	
-						// 	$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
-						// }
+						if ($type == Contract_Model::TYPE_CONTRACT)
+						{
+							$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+						}
+						else
+						{	
+							$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
+						}
 
 						// Load diffs
 						if($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
@@ -1368,15 +1369,15 @@ class Contracts_Controller extends Controller
 
 						$contract->transaction_commit();
 
-						if ($type == Contract_Model::TYPE_CONTRACT)
-						{
-							status::success('Contract has been successfully added.');
-							$this->redirect('show', $contract->id);
-						}
-						else
+						if (strpos(Path::instance()->previous(), "contracts/show") !== FALSE) 
 						{
 							status::success('Amendment has been successfully added.');
 							$this->redirect('show', $contract->contract_id);
+						}
+						else
+						{
+							status::success('Contract has been successfully added.');
+							$this->redirect('show', $contract->id);
 						}
 					}
 					catch (Exception $e)
@@ -1446,6 +1447,24 @@ class Contracts_Controller extends Controller
 
 					$breadcrumbs_add_text = 'Add personal data edit amendment';
 				}
+				// type is amendment - public IP address
+				elseif ($type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
+				{
+					if ($original_contract_id)
+					{
+						$breadcrumbs->link('contracts/show/'.$original_contract->id, $original_contract,
+										$this->acl_check_view('Contracts_Controller', 'contract', $member->id));
+					}
+
+					$title = __('Add new amendment - add/edit public IP address');
+
+					$breadcrumbs_add_text = 'Add personal data edit amendment';
+				}
+				else // Default
+				{
+					$breadcrumbs_add_text = 'Add new contract/amendment';
+					$title = __('Add new contract/amendment');
+				}
 
 				$breadcrumbs->text($breadcrumbs_add_text);
 
@@ -1463,7 +1482,7 @@ class Contracts_Controller extends Controller
 			$types = array
 			(
 				NULL => '----- ' . __('Select type') . ' -----'
-			) + $types;
+			) + Contract_Model::get_types(false);
 			
 			$form = new Forge();
 			
@@ -1804,6 +1823,9 @@ class Contracts_Controller extends Controller
 		}
 	}
 
+	const AMENDMENT_IP_ESTABLISH = 1;
+	const AMENDMENT_IP_CANCEL = 2;
+
 	/**
 	 * Exports contract to PDF and HTML
 	 *
@@ -1825,26 +1847,23 @@ class Contracts_Controller extends Controller
 		if (!$this->acl_check_view('Contracts_Controller', 'contract'))
 			Controller::error(ACCESS);
                 
-				
-		if($contract->type == Contract_Model::TYPE_CONTRACT)
+		$template_types = $contract->get_valid_templates();
+		$form_contracts = [];
+
+		
+		foreach($template_types as $tt)
 		{
-			$form_contracts = array
-			(
-				Contract_Model::TYPE_INTERNET   => 'INTERNET',
-			);
+			$form_contracts[$tt] = __(Contract_Model::$enum_template_types[$tt]);
 		}
-		else if($contract->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+		
+		if(empty($form_contracts))
 		{
-			$form_contracts = array
-			(
-				Contract_Model::TYPE_AMENDMENT_EDIT => __('Change of personal data')
-			);
-		}
-		else 
-		{
-			status::error('Cannot export amendment.');
+			status::error(__('Cannot export contract/amendment.') . " " . __("No applicable contract template found based on contract assigned tariffs."));
 			$this->redirect(Path::instance()->previous());
 		}
+
+		// Fill missing OKU codes if any
+		ORM::factory('members_fee')->fill_missing_oku_codes($contract->member_id);
 		
 		$form = new Forge();
 
@@ -1860,20 +1879,29 @@ class Contracts_Controller extends Controller
 			->options($form_contracts)
 			->rules('required');
 
-		if($contract->type == Contract_Model::TYPE_CONTRACT)
+		$oku_codes = $contract->get_assigned_oku_codes();
+
+		$form_oku = [];
+
+		foreach($oku_codes as $oku)
 		{
-			$oku_codes = $contract->get_assigned_oku_codes();
+			$form_oku[$oku->oku_code] = $oku->description; 
+		}
 
-			$form_oku = [];
+		$form->dropdown('oku')
+			->label('OKU code')
+			->options($form_oku)
+			->rules('required');
 
-			foreach($oku_codes as $oku)
-			{
-				$form_oku[$oku->oku_code] = $oku->description; 
-			}
-
-			$form->dropdown('oku')
-				->label('OKU code')
-				->options($form_oku)
+		if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
+		{
+			$form->dropdown('amendment_type')
+				->label('Amendment type')
+				->options(array
+				(
+					self::AMENDMENT_IP_ESTABLISH => __('Establishing a public address'),
+					self::AMENDMENT_IP_CANCEL => __('Cancellation of a public address')
+				))
 				->rules('required');
 		}
 
@@ -1883,16 +1911,23 @@ class Contracts_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 
-			if($contract->type == Contract_Model::TYPE_CONTRACT)
-			{
-				$suffix = '/' . $form_data['oku'];
-			}
-			else
-			{
-				$suffix = '';
-			}
+			$is_ok = True;
 
-			$this->redirect('export/contract_' . $form_data['type'] . '/' . Contract_Model::$templates[$form_data['template']] . '/' . $contract_id . $suffix);
+			$suffix = '/' . $form_data['oku'];
+
+			if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP && $form_data['amendment_type'] == self::AMENDMENT_IP_CANCEL)
+			{
+				if(strtotime($contract->end_date) > strtotime('+2 years'))
+				{
+					status::error('First, set a valid amendment end date.');
+					$is_ok = False;
+				}
+
+				$suffix .= '/' . self::AMENDMENT_IP_CANCEL;
+			}
+		
+			if($is_ok)
+				$this->redirect('export/contract_' . $form_data['type'] . '/' . Contract_Model::$templates[$form_data['template']] . '/' . $contract_id . $suffix);
 		}
 
 		$title = __("Export");

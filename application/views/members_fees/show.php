@@ -103,6 +103,10 @@ echo implode(' | ', $links);
 		<th><?php echo __('Comment') ?></th>
 		<td><?php echo $members_fee->comment ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Additional data') ?></th>
+		<td><?php echo $members_fee->data ?></td>
+	</tr>
 </table>
 
 <table class="extended" cellspacing="0" style="float:left; width:360px; margin-left: 50px;">

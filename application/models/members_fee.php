@@ -47,6 +47,7 @@
  * @property integer $minimal_invoice_amount
  * @property integer $minimal_fulfilment_amount 
  * @property string $comment
+ * @property string $data
  * @property integer $due_days
  * @property ORM_Iterator $membership_interrupts
  */
@@ -490,23 +491,22 @@ class Members_fee_Model extends ORM
 	 * @param numeric $contract_id
 	 * @return Database_Result object
 	 */
-        public function get_active_fee_to_contract($member_id, $contract_id)
+        public function get_active_fee_to_contract($member_id, $contract_id, $oku_code)
         {
-                return $this->db->query('
-                        SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.d_normal as download_normal,
-						sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
-                        f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
-                        FROM members_fees mf
-                        JOIN fees f ON mf.fee_id = f.id
-                        JOIN speed_classes sc ON sc.id = mf.speed_class_id
-                        JOIN contracts as c ON c.id = mf.contract_id
-
-                        WHERE mf.member_id = ? AND mf.contract_id = ?
-                            AND (mf.deactivation_date >= CURDATE() OR mf.deactivation_date IS NULL) AND f.type_id = 82
-                        ORDER BY mf.activation_date DESC
-                        LIMIT 1
-                        ', array($member_id, $contract_id))
-                        ->current();
+			return $this->db->query('
+					SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.d_normal as download_normal,
+					sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
+					f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
+					FROM members_fees mf
+					JOIN fees f ON mf.fee_id = f.id
+					LEFT JOIN speed_classes sc ON sc.id = mf.speed_class_id
+					JOIN contracts as c ON c.id = mf.contract_id
+					WHERE mf.member_id = ? AND mf.contract_id = ? AND mf.oku_code LIKE ?
+						AND (mf.deactivation_date >= CURDATE() OR mf.deactivation_date IS NULL)
+					ORDER BY mf.activation_date DESC
+					LIMIT 1
+					', array($member_id, $contract_id, $oku_code))
+					->current();
         }
 
 	/**

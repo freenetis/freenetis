@@ -973,6 +973,10 @@ class Members_fees_Controller extends Controller
 			->selected($contract_id)
 			->callback(array($this, 'valid_contract'))
 			->add_button('contracts', 'add', "0/" . $member_id);
+
+		$form->input('ip_address')
+			->label('IP address')
+			->callback(array($this, 'valid_ip_address'));			
 		
 		$form->textarea('comment')
 			->value($comment);
@@ -1075,6 +1079,13 @@ class Members_fees_Controller extends Controller
 				{
 					$members_fee->speed_class_id = $form_data["speed_class_id"];
 					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
+				}
+
+				$contract = new Contract_Model($form_data["contract_id"]);
+
+				if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
+				{
+					$members_fee->data = $form_data["ip_address"];
 				}
 
 				if ($has_phone_group)
@@ -1318,6 +1329,11 @@ class Members_fees_Controller extends Controller
 			->selected($members_fee->contract_id)
 			->callback(array($this, 'valid_contract'))
 			->add_button('contracts', 'add', "0/" . $members_fee->member_id);
+
+		$form->input('ip_address')
+			->label('IP address')
+			->value($members_fee->contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP ? $members_fee->data : '')
+			->callback(array($this, 'valid_ip_address'));	
 		
 		$form->textarea('comment')
 			->value($members_fee->comment);
@@ -1424,6 +1440,17 @@ class Members_fees_Controller extends Controller
 				{
 					$members_fee->speed_class_id = NULL;
 					$members_fee->cto_connection_type = NULL;
+				}
+
+				$cont = new Contract_Model($members_fee->contract_id);
+
+				if($cont->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
+				{
+					$members_fee->data = $form_data['ip_address'];
+				}
+				else
+				{
+					$members_fee->data = NULL;
 				}
 
 				if ($has_phone_group)
@@ -2638,6 +2665,34 @@ class Members_fees_Controller extends Controller
 			$view->content->headline = $title;
 			$view->content->form = $form;
 			$view->render(TRUE);
+		}
+	}
+
+	
+	/**
+	 * Callback function to validate ip address input
+	 *
+	 * @author Jakub Juracka
+	 * @param type $input
+	 */
+	public function valid_ip_address ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!isset($_POST['ip_address']) || empty($_POST['ip_address']))
+		{
+			return;
+		}
+
+		$ip_address = $_POST['ip_address'];
+
+		if (!preg_match('/^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/', $ip_address))
+		{
+			$input->add_error('required', __('Invalid IP address.'));
 		}
 	}
 }

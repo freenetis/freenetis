@@ -187,6 +187,22 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Returns contract type for given contract_id
+	 * 
+	 * @author Jakub Juracka
+	 * @param int $contract_id
+	 */
+	public function get_contract_type($contract_id = 0)
+	{
+		$contract = new Contract_Model($contract_id);
+
+		if(!$contract->id)
+			return;
+
+		echo json_encode(['type' => $contract->type]);
+	}
+	
+	/**
 	 * Returns double-booking accounts suitable for voucher.
 	 * 
 	 * @author Jan Dubina

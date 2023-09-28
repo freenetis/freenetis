@@ -16,14 +16,14 @@
                     .info, .info ul{list-style: none; text-align: right; font-size: 15px;  padding-right: 10px;}
                     .content{padding: 0 20px; font-size: 15px; } .content>div{margin: 7px 0;}
                     .head_under{margin: -10px 20px 0 20px; display: flex; justify-content: space-between;}
-                    .head_under div {text-align: left; font-weight: bold; font-size: 19px !important; text-transform: uppercase;}
+                    .head_under div {text-align: left; font-weight: bold; font-size: 18px !important; text-transform: uppercase;}
                     td{ -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;}
                     .main_table table td, .table-tarif table td{border: 1px solid black;} .main_table table, .table-tarif table{border-collapse:collapse; width: 100%;}
                     .main_table table thead td{font-weight: bold; padding: 1px 5px; font-size: 14px; width: 50%; max-width: 50%;}
                     .main_table table tbody tr td:nth-child(odd){width: 15%; max-width: 15%; padding: 5px; font-size: 14px;} 
                     .main_table table tbody tr td:nth-child(even){width: 28%; max-width: 28%; padding: 5px 3px; font-size: 14px;}
                     .content-text{text-align: justify; padding: 0 3px; font-size: 13px !important;}
-                    .table-tarif table td{text-align: center; padding: 0 10px; font-size: 13px; min-width: 80px;;} .table-tarif table thead{font-weight: bold;}
+                    .table-tarif table td{text-align: center; padding: 0 10px; font-size: 13px; min-width: 80px;} .table-tarif table thead{font-weight: bold;}
                     .invoicing_period{padding: 0 20px;} .invoicing_period> div:first-child{font-weight: bold;} 
                     .p_choices{font-style: italic; display: flex; justify-content: space-between; margin-top: 3px; font-size: 15px;} .p_choices > div {text-decoration: line-through;} .chosen{text-decoration: none !important;}
                     .contract_info ul, .contract_info ul li{padding-left: 10px; text-align: justify;}
@@ -78,6 +78,15 @@
                         width: 11px;
                         height: 11px
                     }
+                    input:disabled {
+                        background-color: transparent;
+                        color: black;
+                    }
+
+                    .system-info
+                    {
+                        font-weight: bold;
+                    }
 		</STYLE>
 	</head>
 
@@ -93,6 +102,8 @@
         {
             $conn_place = $form_data['contract']->member->address_point;
             $domicile = $form_data['domicile'];
+            $gps_result = ORM::factory('address_point')->get_gps_coordinates($conn_place->id);
+            $gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
         }
     ?>
 
@@ -101,93 +112,86 @@
             <!-- <form method="post" id="main_form"> -->
             <div>
                 <div class="logo"><img src="/media/images/unartel_logo.jpg"/></div>
+                
                 <div class="head_under">
                     <div> Smlouva o poskytování služeb elektronických komunikací </div><div> Č.  <?=$form_data['contract']->number?> 
                     <input hidden id="member_id" value="<?= $form_data['contract']->member_id ?>"></div>
                 </div>
-                <div style="margin-left: 20px;">
-                    <strong>Středisko:</strong> 
-                    <input type="checkbox" <?= $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= $form_data['contract']->member->sequence_id == 2 ? 'checked' : '' ?>> Slavičín
-                    <input type="checkbox" <?= $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= $form_data['contract']->member->sequence_id == 3 ? 'checked' : '' ?>> Slovácko
-                    <input type="checkbox" <?= $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= $form_data['contract']->member->sequence_id == 10 ? 'checked' : '' ?>> Provodov
+                <div style="display: flex; flex-direction: row; justify-content:center;">
+                    <div style="margin-left: 20px;">
+                        <strong>Středisko:</strong> 
+                        <?php foreach($form_data['sequences'] as $id => $name) : ?>
+                        <input type="checkbox" <?= $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= $form_data['contract']->member->sequence_id == $id ? 'checked' : '' ?>> 
+                        <label class="<?= $form_data['contract']->member->sequence_id == $id ? 'system-info' : '' ?>"><?=$name ?></label>
+                        <?php endforeach ?>
+                    </div>
                 </div>
                 
                 <div class="content">
                     <div class="main_table">
                         <div style="display: flex; flex-direction: row; justify-content:space-between;">
                             <div><strong class="bullet-point">Zákazník</strong></div>
-                            <div><?= !empty($form_data['oku_code']) ? 'Ověřovací kód účastníka: ' . $form_data['oku_code'] : '' ?></div>
+                            <div><?= !empty($form_data['oku_code']) ? 'Ověřovací kód: ' . $form_data['oku_code'] : '' ?></div>
                         </div>
                         <table>
                             <tbody>
                                 <tr>
                                     <td>Jméno a příjmení / Obchodní jméno</td>
-                                    <td colspan="3"><?= $form_data['contract']->member->organization_identifier == '' ?
-                                            $form_data['user']->name . ' ' . $form_data['user']->surname :
+                                    <td class="system-info" colspan="3"><?= $form_data['contract']->member->organization_identifier == '' ?
+                                            $form_data['user'] :
                                             $form_data['contract']->member->name?></td>
                                 </tr>
                                 <tr>
                                     <td>Jméno zástupce</td>
-                                    <td><?= $form_data['contract']->member->organization_identifier != '' ?
-                                            $form_data['user']->name . ' ' . $form_data['user']->surname :
+                                    <td class="system-info"><?= $form_data['contract']->member->organization_identifier != '' ?
+                                            $form_data['user'] :
                                                 ''?></td>
                                     <td>Způsob oprávnění zástupce</td>
-                                    <td><input style="border: none;" type="text"></td>
+                                    <td><input style="border: none; width: 100%;" type="text"></td>
                                 </tr>
                                 <tr>
                                     <td>Rodné číslo / Datum narození / IČO</td>
-                                    <td><?= ($form_data['contract']->member->organization_identifier != '' ?
+                                    <td class="system-info"><?= ($form_data['contract']->member->organization_identifier != '' ?
                                             $form_data['contract']->member->organization_identifier :
                                             ($form_data['contract']->member->birth_certificate_number != '' ? $form_data['contract']->member->birth_certificate_number : date("d.m.Y", strtotime($form_data['user']->birthday))))?></td>
                                     <td>DIČ</td>
-                                    <td> <?= $form_data['contract']->member->vat_organization_identifier ?></td>
+                                    <td class="system-info"> <?= $form_data['contract']->member->vat_organization_identifier ?></td>
+                                </tr>
+                                <tr>
+                                    <td>Telefon</td>
+                                    <td class="system-info"><?= $form_data['phones'] ?></td>
+                                    <td>Email</td>
+                                    <td class='small-text system-info'>
+                                        <?= $form_data['emails'] ?>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td colspan="4"><i>Adresa trvalého bydliště / sídlo</i></td>
                                 </tr>
                                 <tr>
-                                    <td>Ulice</td>
-                                    <td class='small-text'><?= ($domicile->street->street != '' ?
+                                    <td>Ulice a č.p.</td>
+                                    <td colspan="3" class='small-text system-info'><?= ($domicile->street->street != '' ?
                                             $domicile->street->street :
-                                            $domicile->town->quarter) ?></td>
-                                    <td>č. p.</td>
-                                    <td class='small-text'><?= 
-                                            $domicile->street_number ?></td>
+                                            $domicile->town->quarter) . " " . $domicile->street_number ?></td>
                                 </tr>
                                 <tr>
                                     <td>Obec / město</td>
-                                    <td><?= $domicile->town->town  ?></td>
+                                    <td class="system-info"><?= $domicile->town->town  ?></td>
                                     <td>PSČ</td>
-                                    <td><?= $domicile->town->zip_code ?></td>
+                                    <td class="system-info"><?= chunk_split($domicile->town->zip_code, 3, ' ') ?></td>
                                 </tr>
                                 <tr>
-                                    <td>Telefon</td>
-                                    <td><?= $form_data['phones'] ?></td>
-                                    <td>Email</td>
-                                    <td class='small-text'>
-                                        <?= $form_data['emails'] ?>
-                                    </td>
+                                    <td colspan="4"><i>Korespondenční adresa</i> (vyplnit pouze, je-li odlišná od adresy trvalého bydliště / sídla)</td>
                                 </tr>
-                            </tbody>
-                        </table>
-                        <div class="bullet-point">
-                        <strong>
-                            Korespondenční adresa
-                        </strong> (vyplnit pouze, je-li odlišná od adresy trvalého pobytu/sídla)
-                        </div>
-                        <table>
-                            <tbody>
                                 <tr>
-                                    <td>Ulice</td>
-                                    <td class='small-text'></td>
-                                    <td>č. p.</td>
-                                    <td class='small-text'></td>
+                                    <td>Ulice a č.p.</td>
+                                    <td colspan="3"><input style="border: none; width: 100%;" type="text"></td>
                                 </tr>
                                 <tr>
                                     <td>Obec / město</td>
-                                    <td></td>
+                                    <td><input style="border: none; width: 100%;" type="text"></td>
                                     <td>PSČ</td>
-                                    <td></td>
+                                    <td><input style="border: none; width: 100%;" type="text"></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -199,18 +203,18 @@
                     </div>
 
                     <div class="bullet-point">
-                        <div style="display: flex; flex-direction: row; justify-content: space-between;"><strong>Specifikace služeb - předmět Smlouvy:</strong> <div><input type="checkbox"/><label>na samostatné příloze</label></div></div>
+                        <div style="display: flex; flex-direction: row;"><strong>Specifikace Služeb - předmět Smlouvy:</strong> <div style="margin-left: 20px;"><input type="checkbox"/><label>na samostatné příloze</label></div></div>
                     </div>
                     <div class="level-2 bullet-point-2">
                         <div>
                             Místo připojení: <span style="margin-right: 40px;"></span>
-                            <input name="conn_place" required type="checkbox" <?= $has_same_domicile ? 'checked' : '' ?> disabled> adresa bydliště/sídla <span style="margin-right: 40px;"></span>
+                            <input name="conn_place" required type="checkbox" <?= $has_same_domicile ? 'checked' : '' ?> disabled> <span class="<?= $has_same_domicile ? "system-info" : "" ?>"> adresa bydliště/sídla </span> <span style="margin-right: 40px;"></span>
                             <input name="conn_place" required type="checkbox" disabled> korespondenční adresa <span style="margin-right: 40px;"></span>
-                            <input name="conn_place" required type="checkbox" <?= !$has_same_domicile ? 'checked' : '' ?> disabled> jiné:
+                            <input name="conn_place" required type="checkbox" <?= !$has_same_domicile ? 'checked' : '' ?> disabled> <span class="<?= !$has_same_domicile ? "system-info" : "" ?>"> jiné: </span>
                         </div>
-                        <div style="border-bottom: 1px dashed black; <?= !$has_same_domicile ? "" : "margin-top:20px;" ?>"><?= !$has_same_domicile ? (
+                        <div style="border-bottom: 1px dashed black; <?= !$has_same_domicile ? "" : "margin-top:20px;" ?>"><span class="<?= !$has_same_domicile ? "system-info" : "" ?>"> <?= !$has_same_domicile ? (
                             $conn_place->to_str()
-                        ) : '' ?></div>
+                        ) : '' ?> <?= isset($gps) ? " - GPS: $gps" : '' ?></span></div>
                     </div>
                     
                     <table>
@@ -296,7 +300,7 @@
                                 <td><span><input name="install_price" type="checkbox"/> <label>7.000 Kč</label> </span> <span style="margin-right: 10px;"></span> </td>
                                 <td><span><input name="install_price" type="checkbox"/> <label>12.000 Kč</label> </span> <span style="margin-right: 10px;"></span> </td>
                                 <td><div style="display: flex; justify-content: flex-start; align-items: center;"><input name="install_price" id="install_price_custom" required type="checkbox"/><input disabled id="install_price_custom_value" style=" text-align:right; width: 50px; height: 1em;" type="text"> <label>&nbsp;Kč</label> <span style="margin-right: 10px;"></span> </div> </td>
-                                <td><span><input type="checkbox" checked /> <label>100% sleva na poplatek</label> </span> </td>
+                                <td><span><input type="checkbox" /> <label>100% sleva na poplatek</label> </span> </td>
                             </tr>
                         </table>
                     </div>
@@ -324,8 +328,8 @@
                         <div><strong>Poskytoval pro provoz služby</strong> poskytuje zákazníkovi koncové zařízení formou:  <span style="margin-right:10px;"><input type="checkbox"/> <label>nájmu</label> </span> <span><input type="checkbox"/> <label>bezúplatné zápůjčky</label> </span></div>
                         <div style="display: flex; flex-direction: row; justify-content: flex-start; margin-top: 5px; align-items: center;">
                             Měsíční platba za nájem zařízení &nbsp;
-                            <input style="width:50px; text-align: right;" type="text" value="0" >&nbsp;Kč bez DPH, &nbsp;
-                            <input style="width:50px; text-align: right;" type="text" value="0" >&nbsp;Kč včetně DPH. 
+                            <input style="width:50px; text-align: right;" type="text" value="" >&nbsp;Kč bez DPH, &nbsp;
+                            <input style="width:50px; text-align: right;" type="text" value="" >&nbsp;Kč včetně DPH. 
                         </div>
                     </div>
                     <div class="bullet-point">
@@ -333,10 +337,10 @@
                             <strong>Doba trvání smlouvy: &nbsp; </strong>
                             <table>
                                 <tr>
-                                    <td><span><input type="checkbox" disabled <?= !is_numeric($form_data['fee']->duration) || $form_data['fee']->duration < 1 ? "checked" : "" ?> /> <label>na dobu neurčitou</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->duration == 24 ? "checked" : "" ?>/> <label>na dobu 2 let</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input type="checkbox" disabled <?= !is_numeric($form_data['fee']->duration) || $form_data['fee']->duration < 1 ? "checked" : "" ?> /> <label class="<?= !is_numeric($form_data['fee']->duration) || $form_data['fee']->duration < 1 ? "system-info" : "" ?>">na dobu neurčitou</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->duration == 24 ? "checked" : "" ?>/> <label class="<?= $form_data['fee']->duration == 24 ? "system-info" : "" ?>">na dobu 2 let</label> </span> <span style="margin-right: 10px;"></span> </td>
                                     <td><div style="display: flex; justify-content: flex-start;"><input type="checkbox" disabled <?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 24 ? "checked" : "" ?> />
-                                    <label>jiná: </label> <input style="text-align:right; width: 30px;" disabled type="text" value="<?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 24 ? $form_data['fee']->duration : "" ?>"><label> měsíců</label> </div> </td>
+                                    <label class="<?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 24 ? "system-info" : "" ?>">jiná: </label> <input style="text-align:right; width: 30px;" disabled type="text" value="<?= is_numeric($form_data['fee']->duration) && $form_data['fee']->duration > 0 && $form_data['fee']->duration != 24 ? $form_data['fee']->duration : "" ?>"><label> měsíců</label> </div> </td>
                                 </tr>
                             </table>
                         </div>
@@ -344,7 +348,7 @@
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
                             <strong> Nabývá účinnosti dne:</strong>&nbsp;
-                            <input disabled type="text" style="width: 150px;" value="<?= date('d.m.Y', strtotime($form_data['fee']->start_date)) ?>">
+                            <input disabled type="text" class="system-info" style="width: 150px;" value="<?= date('d.m.Y', strtotime($form_data['fee']->start_date)) ?>">
                         </div>
                     </div>
                     <div class="bullet-point">
@@ -352,10 +356,10 @@
                             <strong>Fakturační období: &nbsp; </strong>
                             <table>
                                 <tr>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 1 ? 'checked' : ''?> /> <label>kalendářní měsíc</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 3 ? 'checked' : ''?> /> <label>kalendářní čtvrtletí</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 6 ? 'checked' : ''?> /> <label>kalendářní pololetí</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 12 ? 'checked' : ''?> /> <label>kalendářní rok</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 1 ? 'checked' : ''?> /> <label class="<?= $form_data['fee']->invoicing_period == 1 ? 'system-info' : ''?>">kalendářní měsíc</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 3 ? 'checked' : ''?> /> <label class="<?= $form_data['fee']->invoicing_period == 3 ? 'system-info' : ''?>">kalendářní čtvrtletí</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 6 ? 'checked' : ''?> /> <label class="<?= $form_data['fee']->invoicing_period == 6 ? 'system-info' : ''?>">kalendářní pololetí</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input type="checkbox" disabled <?= $form_data['fee']->invoicing_period == 12 ? 'checked' : ''?> /> <label class="<?= $form_data['fee']->invoicing_period == 12 ? 'system-info' : ''?>">kalendářní rok</label> </span> <span style="margin-right: 10px;"></span> </td>
                                 </tr>
                             </table>
                         </div>
@@ -368,10 +372,10 @@
                     </div>
                     <div class="">
                         <div class="bullet-point-2 bottom-text">
-                            Bližší specifikaci tarifu/služby obsahuje Ceník připojení k síti internet Poskytovatele.
+                            Bližší specifikaci Služby obsahuje Ceník připojení k síti internet Poskytovatele.
                         </div>
                         <div class="bullet-point-2 bottom-text">
-                            Forma vyúčtování: Faktury jsou vystavovány a zasílány elektronicky (e-mailem). V případně zaslání poštou bude účtován poplatek 50 Kč bez DPH.
+                            Forma vyúčtování: Faktury jsou vystaveny a zaslány elektronicky (e-mailem). V případně zaslání poštou bude účtován poplatek 50 Kč + DPH.
                         </div>
                         <div class="bullet-point-2 bottom-text">
                             Způsob platby: Bankovním převodem (platební údaje jako číslo účtu a variabilní symbol jsou součástí zasílané faktury).

@@ -1391,6 +1391,39 @@ class Settings_Controller extends Controller
 
 		$enum_type_model = new Enum_type_Model();
 
+		$export_section = $this->form->group('Export - ' . strtolower(__('Contracts') . "/" . __("Amendments")));
+
+		// Get all templates
+		$templates = Contract_Model::get_all_template_types();
+
+		foreach($templates as $type)
+		{
+			if(!Contract_Model::template_is_fee_based($type))
+				continue;
+
+			$_id = 'contract_template_' . $type . '_fees';
+
+			$export_section->dropdown($_id . "[]")
+				->options($enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+				->selected(explode(';', Settings::get($_id)))
+				->multiple('multiple')
+				->label(__('Fees for template type [%s]', array(__(Contract_Model::$enum_template_types[$type]))));
+		}
+
+		// Get all sequences
+		$sequences = ORM::factory('sequence')->where(array
+		(
+			'type' => Sequence_Model::TYPE_MEMBER,
+			'active' => 1
+		))->find_all();
+		$sequences = arr::from_objects($sequences, 'name');
+
+		$export_section->dropdown('contract_sequences[]')
+			->options($sequences)
+			->selected(explode(';', Settings::get('contract_sequences')))
+			->multiple('multiple')
+			->label('Allowed sequences for export');
+
 		$this->form->group(__('Invoicing').' - '.__('Internet'));
 		
 		$this->form->dropdown('fee_types_internet[]')
@@ -1532,7 +1565,9 @@ class Settings_Controller extends Controller
 
 			foreach ($form_data as $key => $value)
 			{
-				if(in_array($key, array('auto_notif_non_payment_days', 'fee_types_internet')) && !empty($value))
+				if((in_array($key, array('auto_notif_non_payment_days', 'fee_types_internet', 'contract_sequences')) 
+						|| strpos($key, "contract_template_") === 0)
+					&& !empty($value))
 				{
 					$issaved = $issaved && Settings::set($key, implode(';', $value));
 				}

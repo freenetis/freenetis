@@ -1943,8 +1943,8 @@ class Export_Controller extends Controller
 		else
 			$data['domicile'] = $data['contract']->member->address_point;
 		
-		if($data['contract']->type == Contract_Model::TYPE_CONTRACT || $data['contract']->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
-		{
+		// if($data['contract']->type == Contract_Model::TYPE_CONTRACT || $data['contract']->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
+		// {
 			if(!$oku_code)
 			{
 				echo __('Missing OKU code.');
@@ -2026,8 +2026,8 @@ class Export_Controller extends Controller
 			
 			$data['fee_speeds']['min_up'] = intval($up_min); 
 			$data['fee_speeds']['min_down'] = intval($down_min); 
-		}
-		else if($data['contract']->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
+		// }
+		if($data['contract']->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
 		{
 			$uc_model = new Users_contacts_Model();
 

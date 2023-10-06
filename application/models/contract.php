@@ -59,6 +59,11 @@ class Contract_Model extends ORM
 	 * Type for amendment public IP
 	 */
 	const TYPE_AMENDMENT_PUBLIC_IP	= 4;
+	
+	/**
+	 * Type for amendment - tariff change
+	 */
+	const TYPE_AMENDMENT_TARIFF_CHANGE	= 5;
 
 
 	/**
@@ -109,12 +114,14 @@ class Contract_Model extends ORM
 	*/
 	const TEMPLATE_TYPE_INTERNET = 1;
 	const TEMPLATE_TYPE_PUBLIC_IP = 2;
+	const TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET = 3;
 	const TEMPLATE_TYPE_AMENDMENT_EDIT = 5;
 
 	public static $enum_template_types = array
 	(
 		self::TEMPLATE_TYPE_INTERNET     	=>  'Internet', 
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Public IP address',
+		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'Internet tariff change',
 		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment personal data change'
 	);
 
@@ -126,7 +133,8 @@ class Contract_Model extends ORM
 	public static function template_is_fee_based($template_type)
 	{
 		return $template_type == self::TEMPLATE_TYPE_INTERNET ||
-			$template_type == self::TEMPLATE_TYPE_PUBLIC_IP;
+			$template_type == self::TEMPLATE_TYPE_PUBLIC_IP || 
+			$template_type == self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET;
 	}
 
 	/**
@@ -161,8 +169,8 @@ class Contract_Model extends ORM
 				"SELECT f.*
 				FROM fees f
 				JOIN members_fees mf ON mf.fee_id = f.id AND mf.contract_id = ?
-				WHERE f.type_id IN (?)"
-			, array($contract->id, $templates[$k]))->current();
+				WHERE f.type_id IN (" . $templates[$k] . ")"
+			, array($contract->id))->current();
 
 			if($is_valid && $is_valid->id)
 			{
@@ -182,7 +190,8 @@ class Contract_Model extends ORM
 	(
 		self::TEMPLATE_TYPE_INTERNET     	=>  'contract_html_internet',  
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'contract_html_public_ip',
-		self::TEMPLATE_TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit'
+		self::TEMPLATE_TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit',
+		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'contract_html_tariff_change_internet'
 	);
 
 	/**
@@ -221,6 +230,7 @@ class Contract_Model extends ORM
 		self::TYPE_CONTRACT		=> 'Contract',
 		self::TYPE_AMENDMENT	=> 'Amendment',
 		self::TYPE_AMENDMENT_PUBLIC_IP	=> 'Amendment - public ip',
+		self::TYPE_AMENDMENT_TARIFF_CHANGE => 'Amendment - internet tariff change',
 		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment - personal data change"
 	);
 	

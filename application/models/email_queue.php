@@ -64,7 +64,7 @@ class Email_queue_Model	extends ORM
 	 * @param integer $count
 	 * @return Mysql_Result
 	 */
-	public function get_current_queue($count = 10)
+	public function get_current_queue($count = 50)
 	{		
 		return $this
 			->where('state <> ',self::STATE_OK)

@@ -727,7 +727,7 @@ class Contracts_Controller extends Controller
 					->rules('required');
 			}
 
-			if (in_array($type, [Contract_Model::TYPE_AMENDMENT, Contract_Model::TYPE_AMENDMENT_PUBLIC_IP]) && !$original_contract_id)
+			if ($type != Contract_Model::TYPE_CONTRACT && !$original_contract_id)
 			{
 				$contracts = array
 				(
@@ -1502,7 +1502,7 @@ class Contracts_Controller extends Controller
 			}
 			else
 			{
-				$title = __('Add new contract');
+				$title = __('Add new contract/amendment');
 			
 				$view = new View('main');
 				$view->title = $title;

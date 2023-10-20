@@ -259,7 +259,7 @@ class KO7_Debug
 		{
 			$file = 'DOCROOT'.DIRECTORY_SEPARATOR.substr($file, strlen(DOCROOT));
 		}
-
+		
 		return $file;
 	}
 

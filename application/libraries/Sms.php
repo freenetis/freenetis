@@ -124,7 +124,7 @@ abstract class Sms
             $driver = self::$DRIVERS[$selected_driver];
             $class_name = self::DRIVER_CLASS_PREFIX . $driver['class'];
 
-            if (Kohana::auto_load($class_name))
+            if (KO7::auto_load($class_name))
             {
                 /* @var $sms_driver_instance Sms */
                 $sms_driver_instance = new $class_name;
@@ -209,13 +209,13 @@ abstract class Sms
         $from = self::$CHAR_TRANSFORM['unicode'];
         $to = self::$CHAR_TRANSFORM['transformed'];
         
-        $text = str_replace($from, $to, $text);
+        $text = text::str_replace($from, $to, $text);
         
         //Uppercase transform
         $from = array_map('mb_strtoupper', $from);
         $to = array_map('mb_strtoupper', $to);
         
-        $text = str_replace($from, $to, $text);
+        $text = text::str_replace($from, $to, $text);
         
         return $text;
     }

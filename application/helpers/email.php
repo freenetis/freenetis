@@ -37,9 +37,9 @@ class email {
 				$conn_encryption = null;
 
 				switch (Settings::get('email_encryption')) {
-					case 'tsl':
+					case 'tls':
 						$conn_encryption = 'tls';
-						// break;
+						break;
 					case 'ssl':
 						$conn_encryption = 'ssl';
 						break;
@@ -50,7 +50,7 @@ class email {
 				(
 					Settings::get('email_hostname'),
 					Settings::get('email_port'),
-					Settings::get('email_encryption')
+					$conn_encryption
 				);
 
 				// Do authentication, if part of the DSN

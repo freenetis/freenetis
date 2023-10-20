@@ -576,8 +576,8 @@ class Json_Controller extends Controller
 				'id' => $fee->id,
 				'name' => $fee->name . " - ". $fee->fee." "
 					. Settings::get('currency')." ("
-					. str_replace('-','/', $fee->from)." - "
-					. str_replace('-','/', $fee->to).")"
+					. text::str_replace('-','/', $fee->from)." - "
+					. text::str_replace('-','/', $fee->to).")"
 			);
 		}
 
@@ -653,7 +653,7 @@ class Json_Controller extends Controller
 				
 				$url = text::object_format($vars, Settings::get('cgi_arp_url'));
 				
-				$mac_address = trim(@file_get_contents($url) ?? "");
+				$mac_address = text::trim(@file_get_contents($url) ?? "");
 			}
 			
 			// now try SNMP
@@ -1085,7 +1085,7 @@ class Json_Controller extends Controller
 	 */
 	public function mac_address_check()
 	{
-		$mac = trim($this->input->get('mac'));
+		$mac = text::trim($this->input->get('mac'));
 		$subnet = new Subnet_Model($this->input->get('subnet_id'));
 		$ip_address_id = $this->input->get('ip_address_id');
 		
@@ -1129,7 +1129,7 @@ class Json_Controller extends Controller
 	{
 		$edit_id = intval($this->input->get('ip_address_id'));
 		$subnet_id = intval($this->input->get('subnet_id'));
-		$ip_str = trim($this->input->get('ip_address') ?? "");
+		$ip_str = text::trim($this->input->get('ip_address') ?? "");
 		
 		if (!$subnet_id && !$ip_str)
 		{

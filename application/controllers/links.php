@@ -808,7 +808,7 @@ class Links_Controller extends Controller
 		$norm = $this->input->post('wireless_norm');
 		
 		if ($this->input->post('medium') == Link_Model::MEDIUM_AIR && $norm &&
-			($max_bitrate = Link_Model::get_wireless_max_bitrate($norm)))
+			($max_bitrate = ORM::factory('link')->get_wireless_max_bitrate($norm)))
 		{
 			$bitrate = $this->input->post('bitrate') * $this->input->post('bit_unit');
 			

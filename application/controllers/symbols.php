@@ -592,7 +592,7 @@ class Symbols_Controller extends Controller
 		}
 
 		$symbol_id = ORM::factory('symbol')
-			->get_symbol_id(trim($input->value), $this->_type);
+			->get_symbol_id(text::trim($input->value), $this->_type);
 
 		if ($symbol_id && $symbol_id != $this->_symbol_id)
 		{

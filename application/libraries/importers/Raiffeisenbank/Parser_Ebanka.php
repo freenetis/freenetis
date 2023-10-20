@@ -197,7 +197,7 @@ class Parser_Ebanka extends Parser_Html_Table
 			$this->find_tag_and_trim("\"RIGHT\">");
 			$raw_amount = substr($this->buffer, 0, strpos($this->buffer, "<"));
 		}
-		$this->opening_balance = str_replace(" ", "", $raw_amount);
+		$this->opening_balance = text::str_replace(" ", "", $raw_amount);
 		//echo $this->opening_balance;
 
 		$this->find_tags_and_trim(array(iconv("utf-8", "windows-1250", "Konečný zůstatek"), self::START_STRING));
@@ -208,7 +208,7 @@ class Parser_Ebanka extends Parser_Html_Table
 			$this->find_tag_and_trim("\"RIGHT\">");
 			$raw_amount = substr($this->buffer, 0, strpos($this->buffer, "<"));
 		}
-		$this->closing_balance = str_replace(" ", "", $raw_amount);
+		$this->closing_balance = text::str_replace(" ", "", $raw_amount);
 		//echo $this->closing_balance;
 		//echo $this->buffer;
 		//die();
@@ -224,7 +224,7 @@ class Parser_Ebanka extends Parser_Html_Table
 	protected function get_amount($field)
 	{
 		$field = strip_tags($field);
-		$field = str_replace(array(" ", " "), "", $field);
+		$field = text::str_replace(array(" ", " "), "", $field);
 		return strtr($field, ",", ".");
 	}
 
@@ -238,7 +238,7 @@ class Parser_Ebanka extends Parser_Html_Table
 	 */
 	protected function get_fee($field, $transparent)
 	{
-		$field = str_replace(array(" ", " "), "", $field);
+		$field = text::str_replace(array(" ", " "), "", $field);
 		$field = strtr($field, ",", ".");
 		
 		if ($transparent)
@@ -280,7 +280,7 @@ class Parser_Ebanka extends Parser_Html_Table
 		{
 			$status = $this->get_table_rows();
 			$nr = count($this->matches[1]);
-			$fields = str_replace(array("\r", "\n", "\t"), "", $this->matches[1]);
+			$fields = text::str_replace(array("\r", "\n", "\t"), "", $this->matches[1]);
 			
 			for ($i = 0; $i < $nr; $i++)
 			{
@@ -354,7 +354,7 @@ class Parser_Ebanka extends Parser_Html_Table
 			{
 
 				$nr = count($this->matches[1]);
-				$fields = str_replace(array("\r", "\n", "\t"), "", $this->matches[1]);
+				$fields = text::str_replace(array("\r", "\n", "\t"), "", $this->matches[1]);
 
 				if ($first)
 				{
@@ -372,7 +372,7 @@ class Parser_Ebanka extends Parser_Html_Table
 					$field = $fields[$i];
 					// odstraneni &nbsp;
 					$field = html_entity_decode($field, ENT_QUOTES, "UTF-8");
-					$field = str_replace(" ", "", $field);
+					$field = text::str_replace(" ", "", $field);
 					
 					switch ($field_nr)
 					{

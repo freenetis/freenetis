@@ -1323,7 +1323,7 @@ class Message_Model extends ORM
 
 		foreach ($object as $key => $value)
 		{
-			$text = str_replace('{'.$key.'}', $value, $text);
+			$text = text::str_replace('{'.$key.'}', $value, $text);
 		}
 
 		// if empty message or invalid number for sending SMS do not send

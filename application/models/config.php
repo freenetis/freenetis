@@ -38,7 +38,7 @@ class Config_Model extends Model
 				where name = ?
 			", $name);
 		}
-		catch (Kohana_Database_Exception $e)
+		catch (KO7_Database_Exception $e)
 		{
 			$result = NULL;
 		}

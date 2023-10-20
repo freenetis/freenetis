@@ -28,7 +28,7 @@ class url_lang
 	 * @param integer $format
 	 * @return string
 	 */
-	public static function lang($value = '', $args = '', $format = 0)
+	public static function lang($value = '', $args = [], $format = 0)
 	{
 		switch ($format)
 		{

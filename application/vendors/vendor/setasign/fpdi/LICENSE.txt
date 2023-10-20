@@ -1,10 +1,6 @@
 The MIT License (MIT)
 
-<<<<<<< HEAD
-Copyright (c) 2017 Setasign - Jan Slabon, https://www.setasign.com
-=======
 Copyright (c) 2020 Setasign GmbH & Co. KG, https://www.setasign.com
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

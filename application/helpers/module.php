@@ -101,7 +101,7 @@ class module
 				
 				$text_diff = $diff_text['days'].'d - '.$hours.'h '.$minutes.'m '.$seconds.'s';
 				
-				$result .= __(str_replace('_', ' ', $module)).' '.$text.' '
+				$result .= __(text::str_replace('_', ' ', $module)).' '.$text.' '
 						.$last_time_text.' ('.$text_diff.')';
 			}
 			

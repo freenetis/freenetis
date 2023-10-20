@@ -14,6 +14,8 @@
 /**
  * Manages all account assignments in system
  * 
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package	Controller
  */
@@ -336,7 +338,7 @@ class Account_assignments_Controller extends Controller
 				
 				foreach ((array) $_POST['external_ids'] as $external_id_type => $external_id_value)
 				{
-					$external_id_value = trim($external_id_value);
+					$external_id_value = text::trim($external_id_value);
 
 					if ($external_id_value == "")
 						continue;
@@ -543,7 +545,7 @@ class Account_assignments_Controller extends Controller
 				
 				foreach ((array) $_POST['external_ids'] as $external_id_type => $external_id_value)
 				{
-					$external_id_value = trim($external_id_value);
+					$external_id_value = text::trim($external_id_value);
 
 					if ($external_id_value == "")
 						continue;

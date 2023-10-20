@@ -19,7 +19,7 @@ class Arr extends KO7_Arr
 
 			// param,param
 			$params = preg_split('/(?<!\\\\),/', $match[2]);
-			$params = str_replace('\,', ',', $params);
+			$params = text::str_replace('\,', ',', $params);
 		}
 		else
 		{
@@ -574,5 +574,28 @@ class Arr extends KO7_Arr
 		}
 		
 		return $array;
+	}
+
+	/**
+	 * 
+	 * @param array $items
+	 * @return float
+	 */
+	public static function sum($items)
+	{
+		$sum = array();
+		
+		foreach ($items as $item)
+		{
+			foreach ($item as $key => $val)
+			{
+				if (!array_key_exists($key, $sum))
+					$sum[$key] = 0;
+				
+				$sum[$key] += (float) $val;
+			}
+		}
+		
+		return $sum;
 	}
 }

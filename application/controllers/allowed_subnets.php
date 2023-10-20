@@ -329,7 +329,7 @@ class Allowed_subnets_Controller extends Controller
 		// after reaching of deadlock and time of waiting between
 		// other attempt to make transaction (#254)
 		$transaction_attempt_counter = 0;
-		$max_attempts = max(1, abs(Settings::get('db_trans_deadlock_repeats_count')));
+		$max_attempts = max(1, abs(Settings::get('db_trans_deadlock_repeats_count')) ?? 0);
 		$timeout = abs(Settings::get('db_trans_deadlock_repeats_timeout') ?? 0);
 		
 		// try to delete

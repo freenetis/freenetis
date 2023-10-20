@@ -245,7 +245,7 @@ class Contacts_Controller extends Controller
 				$user_contact_model->verify_contact($user->id, $contact->id);
 
 				// If contacts are different, then make amendment with detail
-				if($email_or_phone && $prev_contact_val && trim(strval($prev_contact_val)) !== trim(strval($curr_contact_val)))
+				if($email_or_phone && $prev_contact_val && text::trim(strval($prev_contact_val)) !== text::trim(strval($curr_contact_val)))
 				{
 					$key = $contact->type === Contact_Model::TYPE_EMAIL ? 'email' : 'phone';
 					$changes = array

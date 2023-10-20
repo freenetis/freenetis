@@ -53,13 +53,7 @@ class FontCache
 
 	public function binaryWrite($filename, $data)
 	{
-<<<<<<< HEAD
-		$handle = fopen($this->tempFilename($filename), 'wb');
-		fwrite($handle, $data);
-		fclose($handle);
-=======
 		return $this->cache->write($filename, $data);
->>>>>>> 4fce2e3d... Added support of PHP8.1
 	}
 
 	public function jsonWrite($filename, $data)

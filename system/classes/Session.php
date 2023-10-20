@@ -158,7 +158,7 @@ class Session extends KO7_Session {
 				$driver = 'Session_' . ucfirst(self::$driver_name) . '_Driver';
 
 				// Load the driver
-				if (!Kohana::auto_load($driver))
+				if (!KO7::auto_load($driver))
 					throw new KO7_Exception('session.driver_not_supported', self::$config['driver']);
 
 				// Initialize the driver

@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -28,21 +21,13 @@ use setasign\Fpdi\PdfParser\Type\PdfIndirectObjectReference;
 use setasign\Fpdi\PdfParser\Type\PdfName;
 use setasign\Fpdi\PdfParser\Type\PdfNull;
 use setasign\Fpdi\PdfParser\Type\PdfNumeric;
-<<<<<<< HEAD
-=======
 use setasign\Fpdi\PdfParser\Type\PdfStream;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 use setasign\Fpdi\PdfParser\Type\PdfString;
 use setasign\Fpdi\PdfParser\Type\PdfToken;
 use setasign\Fpdi\PdfParser\Type\PdfType;
 
 /**
  * A PDF parser class
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class PdfParser
 {
@@ -71,11 +56,7 @@ class PdfParser
     protected $fileHeaderOffset;
 
     /**
-<<<<<<< HEAD
-     * @var CrossReference
-=======
      * @var CrossReference|null
->>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     protected $xref;
 
@@ -140,10 +121,6 @@ class PdfParser
         }
 
         $this->streamReader->reset(0);
-<<<<<<< HEAD
-        $offset = false;
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
         $maxIterations = 1000;
         while (true) {
             $buffer = $this->streamReader->getBuffer(false);
@@ -203,14 +180,10 @@ class PdfParser
 
         $catalog = $this->getCatalog();
         if (isset($catalog->value['Version'])) {
-<<<<<<< HEAD
-            $versionParts = \explode('.', PdfName::unescape(PdfType::resolve($catalog->value['Version'], $this)->value));
-=======
             $versionParts = \explode(
                 '.',
                 PdfName::unescape(PdfType::resolve($catalog->value['Version'], $this)->value)
             );
->>>>>>> 4fce2e3d... Added support of PHP8.1
             if (count($versionParts) === 2) {
                 list($major, $minor) = $versionParts;
             }
@@ -229,12 +202,7 @@ class PdfParser
      */
     public function getCatalog()
     {
-<<<<<<< HEAD
-        $xref = $this->getCrossReference();
-        $trailer = $xref->getTrailer();
-=======
         $trailer = $this->getCrossReference()->getTrailer();
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
         $catalog = PdfType::resolve(PdfDictionary::get($trailer, 'Root'), $this);
 
@@ -257,12 +225,7 @@ class PdfParser
             return $this->objects[$objectNumber];
         }
 
-<<<<<<< HEAD
-        $xref = $this->getCrossReference();
-        $object = $xref->getIndirectObject($objectNumber);
-=======
         $object = $this->getCrossReference()->getIndirectObject($objectNumber);
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
         if ($cache) {
             $this->objects[$objectNumber] = $object;
@@ -276,11 +239,7 @@ class PdfParser
      *
      * @param null|bool|string $token
      * @param null|string $expectedType
-<<<<<<< HEAD
-     * @return bool|PdfArray|PdfBoolean|PdfHexString|PdfName|PdfNull|PdfNumeric|PdfString|PdfToken|PdfIndirectObjectReference
-=======
      * @return false|PdfArray|PdfBoolean|PdfDictionary|PdfHexString|PdfIndirectObject|PdfIndirectObjectReference|PdfName|PdfNull|PdfNumeric|PdfStream|PdfString|PdfToken
->>>>>>> 4fce2e3d... Added support of PHP8.1
      * @throws Type\PdfTypeException
      */
     public function readValue($token = null, $expectedType = null)
@@ -322,39 +281,6 @@ class PdfParser
             default:
                 if (\is_numeric($token)) {
                     if (($token2 = $this->tokenizer->getNextToken()) !== false) {
-<<<<<<< HEAD
-                        if (\is_numeric($token2)) {
-                            if (($token3 = $this->tokenizer->getNextToken()) !== false) {
-                                switch ($token3) {
-                                    case 'obj':
-                                        if ($expectedType !== null && $expectedType !== PdfIndirectObject::class) {
-                                            throw new Type\PdfTypeException(
-                                                'Got unexpected token type.', Type\PdfTypeException::INVALID_DATA_TYPE
-                                            );
-                                        }
-
-                                        return PdfIndirectObject::parse(
-                                            $token,
-                                            $token2,
-                                            $this,
-                                            $this->tokenizer,
-                                            $this->streamReader
-                                        );
-                                    case 'R':
-                                        if ($expectedType !== null &&
-                                            $expectedType !== PdfIndirectObjectReference::class
-                                        ) {
-                                            throw new Type\PdfTypeException(
-                                                'Got unexpected token type.', Type\PdfTypeException::INVALID_DATA_TYPE
-                                            );
-                                        }
-
-                                        return PdfIndirectObjectReference::create($token, $token2);
-                                }
-
-                                $this->tokenizer->pushStack($token3);
-                            }
-=======
                         if (\is_numeric($token2) && ($token3 = $this->tokenizer->getNextToken()) !== false) {
                             switch ($token3) {
                                 case 'obj':
@@ -387,7 +313,6 @@ class PdfParser
                             }
 
                             $this->tokenizer->pushStack($token3);
->>>>>>> 4fce2e3d... Added support of PHP8.1
                         }
 
                         $this->tokenizer->pushStack($token2);
@@ -395,18 +320,11 @@ class PdfParser
 
                     if ($expectedType !== null && $expectedType !== PdfNumeric::class) {
                         throw new Type\PdfTypeException(
-<<<<<<< HEAD
-                            'Got unexpected token type.', Type\PdfTypeException::INVALID_DATA_TYPE
-                        );
-                    }
-                    return PdfNumeric::create($token);
-=======
                             'Got unexpected token type.',
                             Type\PdfTypeException::INVALID_DATA_TYPE
                         );
                     }
                     return PdfNumeric::create($token + 0);
->>>>>>> 4fce2e3d... Added support of PHP8.1
                 }
 
                 if ($token === 'true' || $token === 'false') {
@@ -421,12 +339,8 @@ class PdfParser
 
                 if ($expectedType !== null && $expectedType !== PdfToken::class) {
                     throw new Type\PdfTypeException(
-<<<<<<< HEAD
-                        'Got unexpected token type.', Type\PdfTypeException::INVALID_DATA_TYPE
-=======
                         'Got unexpected token type.',
                         Type\PdfTypeException::INVALID_DATA_TYPE
->>>>>>> 4fce2e3d... Added support of PHP8.1
                     );
                 }
 

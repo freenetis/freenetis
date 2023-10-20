@@ -18,11 +18,11 @@
  */
 
 // loading to access database password
-define('SYSPATH', str_replace('\\', '/', realpath('system')).'/');
+define('SYSPATH', text::str_replace('\\', '/', realpath('system')).'/');
 require '../config.php';
 // connect to database
 $link = mysqli_connect($config['db_host'], $config['db_user'], $config['db_password']) or die(mysqli_error($link));
-mysqli_query($link, "SET CHARACTER SET utf8") or die(mysqli_error());
+mysqli_query($link, "SET CHARACTER SET utf8") or die(mysqli_error($link));
 mysqli_query($link, "SET NAMES utf8") or die(mysqli_error($link));
 mysqli_select_db($link, $config['db_name']) or die(mysqli_error($link));
 // obtain remote ip address
@@ -138,7 +138,7 @@ $message = mysqli_fetch_array($message_result);
 $content = $message['text'];
 
 if ($redirect_to != '')
-	$content = str_replace('{{request_url}}', $redirect_to, $content);
+	$content = text::str_replace('{{request_url}}', $redirect_to, $content);
 
 // redirection logo url
 $suffix_query = "SELECT name, value FROM config WHERE name = 'suffix'";

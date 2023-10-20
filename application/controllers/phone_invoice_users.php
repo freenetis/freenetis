@@ -551,7 +551,7 @@ class Phone_invoice_users_Controller extends Controller
 		
 		// read only
 		if (!$phone_invoice_user->is_editable())
-			Controller::error (READONLY);
+			Controller::error (READ_ONLY);
 		
 		$form = new Forge();
 		

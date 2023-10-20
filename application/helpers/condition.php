@@ -352,7 +352,7 @@ class condition
 	 * @param object $item Data row
 	 * @return boolean
 	 */
-	public function is_infinity($item)
+	public static function is_infinity($item)
 	{
 		return date::is_infinity($item->deactivation_date);
 	}
@@ -364,7 +364,7 @@ class condition
 	 * @param object $item Data row
 	 * @return boolean
 	 */
-	public function is_not_infinity($item)
+	public static function is_not_infinity($item)
 	{
 		return !date::is_infinity($item->deactivation_date);
 	}

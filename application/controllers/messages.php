@@ -536,7 +536,7 @@ class Messages_Controller extends Controller
 				Message_Model::has_email_content($message->type))
 			{
 				// email text
-				$email_text = trim($form_data['email_text']);
+				$email_text = text::trim($form_data['email_text']);
 				// set var
 				$message->email_text = empty($email_text) ? NULL : $email_text;
 			}
@@ -545,7 +545,7 @@ class Messages_Controller extends Controller
 				Message_Model::has_sms_content($message->type))
 			{
 				// sms text
-				$sms_text = trim(text::cs_utf2ascii(strip_tags($form_data['sms_text'])));
+				$sms_text = text::trim(text::cs_utf2ascii(strip_tags($form_data['sms_text'])));
 				// set var
 				$message->sms_text = empty($sms_text) ? NULL : $sms_text;
 			}

@@ -1,13 +1,15 @@
 mPDF 8.1.x
 ===========================
 
-<<<<<<< HEAD
-=======
 New features
 ------------
 
 * Service container for internal services
 * Set /Lang entry for better accessibility when document language is available (@cuongmits, #1418)
+* More verbose helper methods for `Output`: `OutputBinaryData`, `OutputHttpInline`, `OutputHttpDownload`, `OutputFile` (since v8.1.2)
+* Set font-size to `auto` in textarea and input in active forms to resize the font-size (@ChrisB9, #1721)
+* PHP 8.2 support in mPDF 8.1.3
+* Added support for `psr/log` v3 without dropping v2. (@markdorison, @apotek, @greg-1-anderson, #1857)
 
 Bugfixes
 --------
@@ -17,7 +19,8 @@ Bugfixes
 * Testing and suppressing PNG file conversion errors
 * Prevent hyphenation of urls starting with https and e-mail addresses (@HKandulla, #1634)
 * Colorspace restrictor reads mode from Mpdf and works again (Fix for #1094)
-
+* Prevent exception when multiple columns wrap to next page
+* Update default `curlUserAgent` configuration variable from Firefox 13 to 108
 
 mPDF 8.0.x
 ===========================
@@ -29,28 +32,18 @@ mPDF 8.0.x
 * Use atomic cache writing. (@PATROMO, #1186)
 * Fix: "Undefined index: group" when calling MultiCell when using font without OTL data (@Kekos, #1213, #941)
 * Add C128RAW barcode type to create any barcode (ex: subtype change in middle of barcode) (#1124)
->>>>>>> 4fce2e3d... Added support of PHP8.1
 * Add proxy support to curl
 * Fixed date and time format in the informations dictionary (#1083, @peterdevpl)
 * Checking allowed stream wrappers in CssManager
 * PHP 7.4 support (until final 7.4 release with composer --ignore-platform-reqs)
 * Improve debugging of remote content issues (@ribeirobreno)
-<<<<<<< HEAD
-
-mPDF 8.0.x
-===========================
-
-=======
 * Added `exposeVersion` configuration variable allowing to hide mPDF version from Producer tag and HTTP headers
->>>>>>> 4fce2e3d... Added support of PHP8.1
 * Added the check for JPEG SOF header 0xFF 0xC1 (extended) (@jamiejones85)
 * Allows setting `none` as zoom mode in `SetDisplayMode` method, so that OpenAction is not written (#602)
 * Allowed image stream whitelist to be customised (#1005, thanks @jakejackson)
 * Fixed parsing of top-left-bottom-right CSS rules with !important (#1009)
 * Fixed skipping ordered list numbering with page-break-inside: avoid (#339)
 * Compound classes selector support, like `.one.two` or `div.message.special` (#538, @peterdevpl)
-<<<<<<< HEAD
-=======
 * Fixed CMYK colors in text-shadow (#1115, @lexilya)
 * Skip non supported wrappers when resolving paths (#1204, @MarkVaughn)
 * Fixed SVGs using a style tag, has styles ignored ( Requires ext-dom ) (#450, @antman3351)
@@ -68,7 +61,6 @@ mPDF 8.0.x
 * Fix: Using mpdf in phar package leads to weird errors (#1504, @sandreas)
 * WEBP images support (#1525)
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
 mPDF 8.0.0
 ===========================

@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -29,11 +22,6 @@ use setasign\Fpdi\PdfParser\Type\PdfTypeException;
  * Class CrossReference
  *
  * This class processes the standard cross reference of a PDF document.
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser\CrossReference
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class CrossReference
 {
@@ -42,11 +30,7 @@ class CrossReference
      *
      * @var int
      */
-<<<<<<< HEAD
-    static public $trailerSearchLength = 5500;
-=======
     public static $trailerSearchLength = 5500;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
     /**
      * @var int
@@ -221,11 +205,7 @@ class CrossReference
         $this->parser->getStreamReader()->reset($offset);
         $this->parser->getTokenizer()->clearStack();
         $initValue = $this->parser->readValue();
-<<<<<<< HEAD
-        
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
         return $this->initReaderInstance($initValue);
     }
 
@@ -254,10 +234,6 @@ class CrossReference
         }
 
         if ($initValue instanceof PdfIndirectObject) {
-<<<<<<< HEAD
-            // check for encryption
-            $stream = PdfStream::ensure($initValue->value);
-=======
             try {
                 $stream = PdfStream::ensure($initValue->value);
             } catch (PdfTypeException $e) {
@@ -267,7 +243,6 @@ class CrossReference
                     $e
                 );
             }
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
             $type = PdfDictionary::get($stream->value, 'Type');
             if ($type->value !== 'XRef') {

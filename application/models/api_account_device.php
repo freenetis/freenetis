@@ -191,7 +191,7 @@ class Api_account_device_Model extends ORM
 		$w .= ')';
 
 		// If empty, then clear
-		$w = str_replace('AND (0)', '', $w);
+		$w = text::str_replace('AND (0)', '', $w);
 
 		return $this->db->query(
 			"SELECT token 

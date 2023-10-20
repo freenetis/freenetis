@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over phone invoices.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */
@@ -508,7 +510,7 @@ class Phone_invoices_Controller extends Controller
 		
 		// read only
 		if ($phone_invoice->locked)
-			Controller::error (READONLY);
+			Controller::error (READ_ONLY);
 		
 		// access control
 		if (!$this->acl_check_delete(
@@ -665,8 +667,8 @@ class Phone_invoices_Controller extends Controller
 					{	
 						// remove country code from phone number
 						$phone_number = substr(
-							$services->number,
-							strlen($country->country_code)
+							$services->number ?? "",
+							strlen($country->country_code ?? "")
 						);
 					}
 					else
@@ -1173,7 +1175,7 @@ class Phone_invoices_Controller extends Controller
 					. '((?P<vat_rate>[\d]+)%)?\-? '
 					. '(?P<price>[\d\-,]+)' . $bs_delimeter . '/u';
 
-				$text = str_replace("\n", $delimeter, $form_data['text']);
+				$text = text::str_replace("\n", $delimeter, $form_data['text']);
 
 				// regexp test
 				if (!preg_match($pattern, $text, $data) ||
@@ -1308,7 +1310,7 @@ class Phone_invoices_Controller extends Controller
 		
 		// read only
 		if (!$phone_invoice->is_lockable())
-			Controller::error (READONLY);
+			Controller::error (READ_ONLY);
 		
 		// access control
 		if (!$this->acl_check_edit('Phone_invoices_Controller', 'lock'))
@@ -1358,7 +1360,7 @@ class Phone_invoices_Controller extends Controller
 		
 		// read only
 		if (!$phone_invoice->is_unlockable())
-			Controller::error (READONLY);
+			Controller::error (READ_ONLY);
 		
 		// access control
 		if (!$this->acl_check_edit('Phone_invoices_Controller', 'lock'))
@@ -1436,7 +1438,7 @@ class Phone_invoices_Controller extends Controller
 			Controller::error (ACCESS);
 		}
 		
-		$billing_period_to = new DateTime($phone_invoice->billing_period_to);
+		$billing_period_to = new DateTime($phone_invoice->billing_period_to ?? "");
 		
 		$year = $billing_period_to->format('Y');
 		$invoicing_period_number = floor(
@@ -1514,17 +1516,17 @@ class Phone_invoices_Controller extends Controller
 			->label('Order2');
 		
 		$form->date('date_inv')
-			->value(strtotime($date_inv))
+			->value(strtotime($date_inv ?? ""))
 			->label('Date of issue')
 			->rules('required');
 		
 		$form->date('date_due')
-			->value(strtotime($date_due))
+			->value(strtotime($date_due ?? ""))
 			->label('Due date')
 			->rules('required');
 		
 		$form->date('date_vat')
-			->value(strtotime($phone_invoice->billing_period_to))
+			->value(strtotime($phone_invoice->billing_period_to ?? ""))
 			->label('Date vat')
 			->rules('required');
 		
@@ -1710,12 +1712,12 @@ class Phone_invoices_Controller extends Controller
 			->label('Order2');
 		
 		$form->date('date_inv')
-			->value(strtotime($date_inv))
+			->value(strtotime($date_inv ?? ""))
 			->label('Date of issue')
 			->rules('required');
 		
 		$form->date('date_due')
-			->value(strtotime($date_due))
+			->value(strtotime($date_due ?? ""))
 			->label('Due date')
 			->rules('required');
 		
@@ -1936,7 +1938,7 @@ class Phone_invoices_Controller extends Controller
 			{
 				$files_count = (int) $files[$driver];
 				
-				$file_nr = (int) str_replace('file_', '', $input->name);
+				$file_nr = (int) text::str_replace('file_', '', $input->name);
 				
 				if ($file_nr <= $files_count && $input->value == "")
 				{
@@ -2003,7 +2005,7 @@ class Phone_invoices_Controller extends Controller
 	 * @return type
 	 * @author Filip Miskarik, Michal Kliment
 	 */
-	public function import_voipex($date)
+	public static function import_voipex($date)
 	{
 		$phone_invoice = new Phone_invoice_Model();
 		

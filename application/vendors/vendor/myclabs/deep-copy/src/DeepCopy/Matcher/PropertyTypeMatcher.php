@@ -41,15 +41,12 @@ class PropertyTypeMatcher implements Matcher
 
         $reflectionProperty->setAccessible(true);
 
-<<<<<<< HEAD
-=======
         // Uninitialized properties (for PHP >7.4)
         if (method_exists($reflectionProperty, 'isInitialized') && !$reflectionProperty->isInitialized($object)) {
             // null instanceof $this->propertyType
             return false;
         }
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
         return $reflectionProperty->getValue($object) instanceof $this->propertyType;
     }
 }

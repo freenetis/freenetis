@@ -68,6 +68,31 @@ class Search_Controller extends Controller
 	{
 		// trim and remove unrequired cars from keyword
 		$keyword = text::trim($keyword);
+
+		// Find smart tags on the beggining
+		$allowed_tags = '[' . implode('', $this->tags) . ']';
+		$tags = [];
+
+		if(preg_match("/^@$allowed_tags+/", $keyword, $matches))
+		{
+			// Remove tags from string
+			$keyword = preg_replace("/^@$allowed_tags+/", "", $keyword);
+			$keyword = text::trim($keyword);
+
+			if(count($matches))
+			{
+				$t = text::ltrim($matches[0], '@');
+				$t = str_split($t);
+				foreach($t as $tag)
+				{
+					if(in_array($tag, $this->tags))
+					{
+						$tags[] = array_search($tag, $this->tags);
+					}
+				}
+			} 
+		}
+
 		$mkeyword = preg_replace("/[\[\]!\"#$%&'()*+,\/:;<=>?@\^`{|}~-]/", ' ', $keyword);
 		
 		// separate keywords

@@ -50,7 +50,7 @@ class security {
 	 */
 	public static function encode_php_tags($str)
 	{
-		return str_replace(array('<?', '?>'),  array('&lt;?', '?&gt;'), $str);
+		return text::str_replace(array('<?', '?>'),  array('&lt;?', '?&gt;'), $str);
 	}
 
         /**

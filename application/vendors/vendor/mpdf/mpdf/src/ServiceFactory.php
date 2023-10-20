@@ -5,17 +5,6 @@ namespace Mpdf;
 use Mpdf\Color\ColorConverter;
 use Mpdf\Color\ColorModeConverter;
 use Mpdf\Color\ColorSpaceRestrictor;
-<<<<<<< HEAD
-
-use Mpdf\Fonts\FontCache;
-use Mpdf\Fonts\FontFileFinder;
-
-use Mpdf\Image\ImageProcessor;
-
-use Mpdf\Pdf\Protection;
-use Mpdf\Pdf\Protection\UniqidGenerator;
-
-=======
 use Mpdf\File\LocalContentLoader;
 use Mpdf\Fonts\FontCache;
 use Mpdf\Fonts\FontFileFinder;
@@ -24,7 +13,6 @@ use Mpdf\Http\SocketHttpClient;
 use Mpdf\Image\ImageProcessor;
 use Mpdf\Pdf\Protection;
 use Mpdf\Pdf\Protection\UniqidGenerator;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Writer\BaseWriter;
 use Mpdf\Writer\BackgroundWriter;
 use Mpdf\Writer\ColorWriter;
@@ -36,18 +24,12 @@ use Mpdf\Writer\JavaScriptWriter;
 use Mpdf\Writer\MetadataWriter;
 use Mpdf\Writer\OptionalContentWriter;
 use Mpdf\Writer\PageWriter;
-<<<<<<< HEAD
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Writer\ResourceWriter;
 use Psr\Log\LoggerInterface;
 
 class ServiceFactory
 {
 
-<<<<<<< HEAD
-=======
 	/**
 	 * @var \Mpdf\Container\ContainerInterface|null
 	 */
@@ -58,15 +40,10 @@ class ServiceFactory
 		$this->container = $container;
 	}
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 	public function getServices(
 		Mpdf $mpdf,
 		LoggerInterface $logger,
 		$config,
-<<<<<<< HEAD
-		$restrictColorSpace,
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
 		$languageToFont,
 		$scriptToLanguage,
 		$fontDescriptor,
@@ -79,25 +56,12 @@ class ServiceFactory
 		$colorModeConverter = new ColorModeConverter();
 		$colorSpaceRestrictor = new ColorSpaceRestrictor(
 			$mpdf,
-<<<<<<< HEAD
-			$colorModeConverter,
-			$restrictColorSpace
-=======
 			$colorModeConverter
->>>>>>> 4fce2e3d... Added support of PHP8.1
 		);
 		$colorConverter = new ColorConverter($mpdf, $colorModeConverter, $colorSpaceRestrictor);
 
 		$tableOfContents = new TableOfContents($mpdf, $sizeConverter);
 
-<<<<<<< HEAD
-		$cache = new Cache($config['tempDir']);
-		$fontCache = new FontCache(new Cache($config['tempDir'] . '/ttfontdata'));
-
-		$fontFileFinder = new FontFileFinder($config['fontDir']);
-
-		$cssManager = new CssManager($mpdf, $cache, $sizeConverter, $colorConverter);
-=======
 		$cacheBasePath = $config['tempDir'] . '/mpdf';
 
 		$cache = new Cache($cacheBasePath, $config['cacheCleanupInterval']);
@@ -120,7 +84,6 @@ class ServiceFactory
 		$assetFetcher = new AssetFetcher($mpdf, $localContentLoader, $httpClient, $logger);
 
 		$cssManager = new CssManager($mpdf, $cache, $sizeConverter, $colorConverter, $assetFetcher);
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
 		$otl = new Otl($mpdf, $fontCache);
 
@@ -136,11 +99,6 @@ class ServiceFactory
 
 		$hyphenator = new Hyphenator($mpdf);
 
-<<<<<<< HEAD
-		$remoteContentFetcher = new RemoteContentFetcher($mpdf, $logger);
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
 		$imageProcessor = new ImageProcessor(
 			$mpdf,
 			$otl,
@@ -151,11 +109,7 @@ class ServiceFactory
 			$cache,
 			$languageToFont,
 			$scriptToLanguage,
-<<<<<<< HEAD
-			$remoteContentFetcher,
-=======
 			$assetFetcher,
->>>>>>> 4fce2e3d... Added support of PHP8.1
 			$logger
 		);
 
@@ -213,13 +167,9 @@ class ServiceFactory
 			'sizeConverter' => $sizeConverter,
 			'colorConverter' => $colorConverter,
 			'hyphenator' => $hyphenator,
-<<<<<<< HEAD
-			'remoteContentFetcher' => $remoteContentFetcher,
-=======
 			'localContentLoader' => $localContentLoader,
 			'httpClient' => $httpClient,
 			'assetFetcher' => $assetFetcher,
->>>>>>> 4fce2e3d... Added support of PHP8.1
 			'imageProcessor' => $imageProcessor,
 			'protection' => $protection,
 
@@ -237,16 +187,10 @@ class ServiceFactory
 			'colorWriter' => $colorWriter,
 			'backgroundWriter' => $backgroundWriter,
 			'javaScriptWriter' => $javaScriptWriter,
-<<<<<<< HEAD
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
 			'resourceWriter' => $resourceWriter
 		];
 	}
 
-<<<<<<< HEAD
-=======
 	public function getServiceIds()
 	{
 		return [
@@ -287,5 +231,4 @@ class ServiceFactory
 		];
 	}
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 }

@@ -178,15 +178,19 @@ class Files_Controller extends Controller
 			Controller::Error(ACCESS);
 		
 		//get file data
-                if(file_exists($file->path))
-                {
-                        $data = file_get_contents($file->path);
-                }
-                else{
-                    
-                    status::error('file not exists.');
-                    url::redirect('files/show_all');
-                }
+		if(file_exists($file->path ?? ""))
+		{
+			$data = file_get_contents($file->path);
+		}
+		else if($file->data !== null)
+		{
+			$data = $file->data;
+		}
+		else{
+			
+			status::error('file not exists.');
+			url::redirect('files/show_all');
+		}
                 
 		//set headers
 		header('Content-Disposition: attachment; filename="' . $file->name . '"');

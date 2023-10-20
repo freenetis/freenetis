@@ -912,7 +912,7 @@ class Ifaces_Controller extends Controller
 				if ($type == Iface_Model::TYPE_WIRELESS)
 				{
 					$medium = Link_Model::MEDIUM_AIR;
-					$bitrate = Link_Model::get_wireless_max_bitrate(Link_Model::NORM_802_11_G) . 'M';
+					$bitrate = ORM::factory('link')->get_wireless_max_bitrate(Link_Model::NORM_802_11_G) . 'M';
 					$wnorm = Link_Model::NORM_802_11_G;
 				}
 

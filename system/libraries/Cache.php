@@ -37,7 +37,7 @@ class Cache extends KO7_Cache {
 		$driver = 'Cache_'.ucfirst($this->config['driver']).'_Driver';
 
 		// Load the driver
-		if ( ! Kohana::auto_load($driver))
+		if ( ! KO7::auto_load($driver))
 			throw new KO7_Exception('cache.driver_not_supported', $this->config['driver']);
 
 		// Initialize the driver

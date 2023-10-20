@@ -572,9 +572,9 @@ class Invoices_Controller extends Controller
 
 		$notifications_grid->field('date');
 
-    $notif_actions = $notifications_grid->grouped_action_field();
+		$notif_actions = $notifications_grid->grouped_action_field();
 
-    $notifications_grid->datasource($invoice_messages);
+		$notifications_grid->datasource($invoice_messages);
 
 
 		// access control
@@ -1615,7 +1615,7 @@ class Invoices_Controller extends Controller
 						$xpath = new DOMXPath($doc);
 
 						//add namespaces
-						$namespace = json_decode($invoice_template->namespace, true);
+						$namespace = json_decode($invoice_template->namespace ?? "", true);
 
 						if (count($namespace) != 0)
 							foreach ($namespace as $key => $value)
@@ -2668,7 +2668,7 @@ class Invoices_Controller extends Controller
 					$columns = explode(";", array_shift($data));
 
 					$columns = array_map(
-						"trim",
+						"text::trim",
 						$columns,
 						array_fill(0, count($columns), '"')
 					);
@@ -2711,14 +2711,14 @@ class Invoices_Controller extends Controller
 
 					foreach ($data as $line)
 					{
-						$values = explode(";", $line);
+						$values = explode(";", $line ?? "");
 
 						if(!isset($values[$invoice_nr_column_id]) || !isset($values[$debt_price_column_id]) || !isset($values[$date_payment_column_id]))
 							continue;
 
-						$invoice_nr = (int) trim($values[$invoice_nr_column_id], '"');
+						$invoice_nr = (int) text::trim($values[$invoice_nr_column_id], '"');
 
-						$debt_price = (float) trim($values[$debt_price_column_id], '"');
+						$debt_price = (float) text::trim($values[$debt_price_column_id], '"');
 
 						$date_payment = explode(
 							".",
@@ -3007,8 +3007,8 @@ class Invoices_Controller extends Controller
 					$phones = $member_info[$invoice->member_id]['phones'];
 
 					//Proccessing phones and emails from invoice detail
-					$invoice_emails = explode(";", $invoice->partner_email);
-					$invoice_phones = explode(";", $invoice->partner_phone_number);
+					$invoice_emails = explode(";", $invoice->partner_email ?? "");
+					$invoice_phones = explode(";", $invoice->partner_phone_number ?? "");
 
 					//Adding country code and deleting empty phones
 					for($i = 0; $i < count($invoice_phones); $i++)
@@ -3116,8 +3116,8 @@ class Invoices_Controller extends Controller
 
 					foreach ($invoice_data as $key => $value)
 					{
-						$email_text = str_replace('{'.$key.'}', $value, $email_text);
-						$sms_text = str_replace('{'.$key.'}', $value, $sms_text);
+						$email_text = text::str_replace('{'.$key.'}', $value, $email_text);
+						$sms_text = text::str_replace('{'.$key.'}', $value, $sms_text);
 					}
 
 					// Sending invoice message
@@ -3125,10 +3125,10 @@ class Invoices_Controller extends Controller
 					$invoice_message->user_id = $user_id;
 					$invoice_message->file_id = $file == NULL ? $file : $file->id;
 					$invoice_message->type = $message->type;
-					$invoice_message->emails = implode('; ', $emails);
+					$invoice_message->emails = implode('; ', $emails ?? "");
 					$invoice_message->email_text = $message->email_text;
 					$invoice_message->sms_text = $message->sms_text;
-					$invoice_message->phones = implode('; ', $phones);
+					$invoice_message->phones = implode('; ', $phones ?? "");
 
 					$invoice_message->save_throwable();
 
@@ -3202,7 +3202,7 @@ class Invoices_Controller extends Controller
 					//Process message
 					foreach ($message_data as $key => $value)
 					{
-						$email_message = str_replace('{'.$key.'}', $value, $email_message);
+						$email_message = text::str_replace('{'.$key.'}', $value ?? "", $email_message);
 					}
 
 					foreach ($aros as $aro)
@@ -3327,7 +3327,8 @@ class Invoices_Controller extends Controller
 		$form->group('Select type');
 
 		$form->dropdown('type')
-				->options($types)->rules('required');
+				->options($types)
+				->rules('required');
 
 		$form->submit('Do export');
 
@@ -4052,13 +4053,13 @@ class Invoices_Controller extends Controller
 
 				//Getting email addresses
 				$invoice_emails = array_map(
-						'trim', explode(';', $invoice->partner_email)
+					'text::trim', explode(';', $invoice->partner_email ?? "")
 				);
 
 				//Deleting empty email addresses
 				foreach($invoice_emails as $key => $em)
 				{
-					if(trim($em) == '')
+					if(text::trim($em) == '')
 					{
 						unset($invoice_emails[$key]);
 					}
@@ -4126,8 +4127,8 @@ class Invoices_Controller extends Controller
 
 						$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
 						$file->mime = upload::get_mime('pdf');
-						$file->size = strlen($file_data);
-						$file->hash = sha1($file_data, true);
+						$file->size = strlen($file_data ?? "");
+						$file->hash = sha1($file_data ?? "", true);
 						$file->data = NULL;
 						$file->path = $directory.$file_name;
 						$file->created = date("Y-m-d H:i:s");
@@ -4158,7 +4159,7 @@ class Invoices_Controller extends Controller
 						//Process messages
 						foreach ($invoice_data as $key => $value)
 						{
-							$email_message = str_replace('{'.$key.'}', $value, $email_message);
+							$email_message = text::str_replace('{'.$key.'}', $value ?? "", $email_message);
 						}
 
 						// change invoice status
@@ -4306,16 +4307,16 @@ class Invoices_Controller extends Controller
 
 					if(!file_exists($directory.$file_name))
 					{
-							status::Error('file was not created');
-							throw new Exception();
+						status::Error('file was not created');
+						throw new Exception();
 					}
 
 					$file = new File_Model();
 
 					$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
 					$file->mime = upload::get_mime('pdf');
-					$file->size = strlen($file_data);
-					$file->hash = sha1($file_data, true);
+					$file->size = strlen($file_data ?? "");
+					$file->hash = sha1($file_data ?? "", true);
 					$file->data = NULL;
 					$file->path = $directory.$file_name;
 					$file->created = date("Y-m-d H:i:s");
@@ -4350,7 +4351,7 @@ class Invoices_Controller extends Controller
 						//Proccess message
 						foreach ($invoice_data as $key => $value)
 						{
-							$email_text = str_replace('{'.$key.'}', $value, $email_text);
+							$email_text = text::str_replace('{'.$key.'}', $value, $email_text);
 						}
 
 						//Change invoice status
@@ -4642,8 +4643,8 @@ class Invoices_Controller extends Controller
 		{
 			$members_fee = new Members_fee_Model($mf->id);
 
-			$activation_time = max(strtotime($members_fee->activation_date), 0);
-			$deactivation_time = strtotime($members_fee->deactivation_date);
+			$activation_time = max(strtotime($members_fee->activation_date ?? ""), 0);
+			$deactivation_time = strtotime($members_fee->deactivation_date ?? "");
 
 			if (
 				$members_fee->invoicing &&

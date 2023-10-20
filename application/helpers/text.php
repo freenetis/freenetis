@@ -162,7 +162,7 @@ class text extends KO7_Text{
 	{
 		foreach ((array) $badwords as $key => $badword)
 		{
-			$badwords[$key] = str_replace('\*', '\S*?', preg_quote((string) $badword));
+			$badwords[$key] = text::str_replace('\*', '\S*?', preg_quote((string) $badword));
 		}
 
 		$regex = '('.implode('|', $badwords).')';
@@ -202,7 +202,7 @@ class text extends KO7_Text{
 		$format = ($format === NULL) ? '%01.2f %s' : (string) $format;
 
 		// IEC prefixes (binary)
-		if ($si == FALSE OR strpos($force_unit, 'i') !== FALSE)
+		if ($si == FALSE OR strpos($force_unit ?? "", 'i') !== FALSE)
 		{
 			$units = array('B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB');
 			$mod   = 1024;
@@ -233,7 +233,7 @@ class text extends KO7_Text{
 	public static function widont($str)
 	{
 		$str = text::rtrim($str);
-		$space = strrpos($str, ' ');
+		$space = strrpos($str ?? "", ' ');
 
 		if ($space !== FALSE)
 		{
@@ -260,7 +260,7 @@ class text extends KO7_Text{
 	public static function cs_win2ascii($s)
 	{
 		return strtr(
-				$s, "\xe1\xe4\xe8\xef\xe9\xec\xed\xbe\xe5\xf2\xf3\xf6\xf5" .
+				$s ?? "", "\xe1\xe4\xe8\xef\xe9\xec\xed\xbe\xe5\xf2\xf3\xf6\xf5" .
 				"\xf4\xf8\xe0\x9a\x9d\xfa\xf9\xfc\xfb\xfd\x9e\xc1\xc4\xc8\xcf\xc9" .
 				"\xcc\xcd\xbc\xc5\xd2\xd3\xd6\xd5\xd4\xd8\xc0\x8a\x8d\xda\xd9\xdc" .
 				"\xdb\xdd\x8e", "aacdeeillnoooorrstuuuuyzAACDEEILLNOOOORRSTUUUUYZ"
@@ -285,7 +285,7 @@ class text extends KO7_Text{
 	public static function cs_iso2ascii($s)
 	{
 		return strtr(
-				$s, "\xe1\xe4\xe8\xef\xe9\xec\xed\xb5\xe5\xf2\xf3\xf6\xf5\xf4" .
+				$s ?? "", "\xe1\xe4\xe8\xef\xe9\xec\xed\xb5\xe5\xf2\xf3\xf6\xf5\xf4" .
 				"\xf8\xe0\xb9\xbb\xfa\xf9\xfc\xfb\xfd\xbe\xc1\xc4\xc8\xcf\xc9" .
 				"\xcc\xcd\xa5\xc5\xd2\xd3\xd6\xd5\xd4\xd8\xc0\xa9\xab\xda\xd9" .
 				"\xdc\xdb\xdd\xae",
@@ -362,7 +362,7 @@ class text extends KO7_Text{
 			"\xc5\xbd"=>"Z"
 		);
 		
-		return strtr($s, $tbl);
+		return strtr($s ?? "", $tbl);
 	}
 
 	/**
@@ -381,18 +381,18 @@ class text extends KO7_Text{
 		if ($default_country->country_code != $country_code)
 			$val = '+' . $country_code . ' ';
 
-		$length = strlen($number);
+		$length = strlen($number ?? "");
 
 		$pointer = $length % 3;
 
 		if ($pointer)
 		{
-			$val .= substr($number, 0, $pointer).' ';
+			$val .= substr($number ?? "", 0, $pointer).' ';
 		}
 
 		while ($pointer < $length)
 		{
-			$val .= substr($number, $pointer, 3).' ';
+			$val .= substr($number ?? "", $pointer, 3).' ';
 			$pointer +=3;
 		}
 		
@@ -409,7 +409,7 @@ class text extends KO7_Text{
 	 */
 	public static function starts_with($str, $start)
 	{
-		return strncmp($str, $start, mb_strlen($start)) == 0;
+		return strncmp($str ?? "", $start ?? "", mb_strlen($start ?? "")) == 0;
 	}
 	
 	/**
@@ -454,7 +454,7 @@ class text extends KO7_Text{
 				}
 				
 				// replace all tags
-				$format = str_replace($search, $property_val, $format);
+				$format = text::str_replace($search, $property_val, $format);
 			}
 			
 			if (!empty($format))
@@ -531,10 +531,15 @@ class text extends KO7_Text{
 	 */
 	public static function highligth($what, $where)
 	{
-		// make every letter valid in regex
-		$what_letters = str_split($what ?? "");
-		
-		foreach ($what_letters as $i => $valid_what_letter)
+		// Each word separately
+		$what = text::trim($what);
+		$what = preg_replace('/\s+/', ' ', $what);
+		$e_what = explode(' ', $what);
+
+		$r = $where;
+		$regexp = '';
+
+		foreach($e_what as $e_word)
 		{
 			// make every letter valid in regex
 			$what_letters = str_split($e_word);
@@ -557,7 +562,7 @@ class text extends KO7_Text{
 		$r = preg_replace(
 				'/(' . $regexp . ')/i', 
 				'<span class="highlighted">$1</span>',
-				$where ?? ""
+				$r ?? ""
 		);
 
 		// an error occured, we will rather return old string
@@ -582,7 +587,7 @@ class text extends KO7_Text{
 	{
 		$parts = array();
 		
-		$words = explode(" ", str_replace("\n", " ", trim($str)));
+		$words = explode(" ", text::str_replace("\n", " ", text::trim($str)));
 		
 		$part = "";
 		while (true)
@@ -595,7 +600,7 @@ class text extends KO7_Text{
 				break;
 			}
 			
-			$word = trim(array_shift($words));
+			$word = text::trim(array_shift($words));
 			
 			if ((strlen($part) + strlen($word) + 1) <= $limit)
 			{

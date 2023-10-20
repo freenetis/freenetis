@@ -5,29 +5,19 @@ namespace Mpdf;
 use setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException;
 use setasign\Fpdi\PdfParser\Filter\AsciiHex;
 use setasign\Fpdi\PdfParser\Type\PdfArray;
-<<<<<<< HEAD
-use setasign\Fpdi\PdfParser\Type\PdfIndirectObjectReference;
-use setasign\Fpdi\PdfReader\PageBoundaries;
-use setasign\Fpdi\PdfParser\Type\PdfHexString;
-use setasign\Fpdi\PdfParser\Type\PdfIndirectObject;
-=======
 use setasign\Fpdi\PdfParser\Type\PdfDictionary;
 use setasign\Fpdi\PdfParser\Type\PdfHexString;
 use setasign\Fpdi\PdfParser\Type\PdfIndirectObject;
 use setasign\Fpdi\PdfParser\Type\PdfIndirectObjectReference;
 use setasign\Fpdi\PdfParser\Type\PdfName;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 use setasign\Fpdi\PdfParser\Type\PdfNull;
 use setasign\Fpdi\PdfParser\Type\PdfNumeric;
 use setasign\Fpdi\PdfParser\Type\PdfStream;
 use setasign\Fpdi\PdfParser\Type\PdfString;
 use setasign\Fpdi\PdfParser\Type\PdfType;
 use setasign\Fpdi\PdfParser\Type\PdfTypeException;
-<<<<<<< HEAD
-=======
 use setasign\Fpdi\PdfReader\DataStructure\Rectangle;
 use setasign\Fpdi\PdfReader\PageBoundaries;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
 /**
  * @mixin Mpdf
@@ -209,51 +199,6 @@ trait FpdiTrait
 		}
 
 		if ($annotations instanceof PdfArray) {
-<<<<<<< HEAD
-
-			$getAttribute = function ($array, $key) {
-				if (isset($array[$key]->value)) {
-					return $array[$key]->value;
-				}
-
-				return '';
-			};
-
-			foreach ($annotations->value as $annotation) {
-				$annotation = PdfType::resolve($annotation, $parser)->value;
-
-				/* Skip over any annotations that aren't links */
-				$type = $getAttribute($annotation, 'Type');
-				$subtype = $getAttribute($annotation, 'Subtype');
-				if ($type !== 'Annot' || $subtype !== 'Link' || !isset($annotation['A'])) {
-					continue;
-				}
-
-				/* Calculate the link positioning */
-				$position = $getAttribute($annotation, 'Rect');
-
-				if (count($position) !== 4) {
-					continue;
-				}
-
-				$x1 = $getAttribute($position, 0) / Mpdf::SCALE;
-				$y1 = $getAttribute($position, 1) / Mpdf::SCALE;
-				$x2 = $getAttribute($position, 2) / Mpdf::SCALE;
-				$y2 = $getAttribute($position, 3) / Mpdf::SCALE;
-				$width = $x2 - $x1;
-				$height = $y2 - $y1;
-
-				$link = $annotation['A'] instanceof PdfIndirectObjectReference ? PdfType::resolve($annotation['A'], $parser)->value : $getAttribute($annotation, 'A');
-
-				if (isset($link['URI'])) {
-					$links[] = [
-						'x' => $x1,
-						'y' => $y1,
-						'width' => $width,
-						'height' => $height,
-						'url' => $getAttribute($link, 'URI')
-					];
-=======
 			$annotations = PdfType::resolve($annotations, $parser);
 
 			foreach ($annotations->value as $annotation) {
@@ -283,7 +228,6 @@ trait FpdiTrait
 					];
 				} catch (PdfTypeException $e) {
 					continue;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 				}
 			}
 		}

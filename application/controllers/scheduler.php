@@ -398,7 +398,7 @@ class Scheduler_Controller extends Controller
 					}
 				}
 			}
-			
+
 			Log_queue_Model::error($text);
 			return;
 		}
@@ -474,9 +474,9 @@ class Scheduler_Controller extends Controller
 		{
 			$invoice_model->transaction_start();
 
-			foreach($unpaid_invoices as $unpaid_invoice)
+			foreach($unpaid_invoices->as_array() as $unpaid_invoice)
 			{
-				$invoice_message->clear();
+				$invoice_message = new Invoices_message_Model();
 
 				$invoice = $invoice_model
 					->where('id', $unpaid_invoice->id)
@@ -548,46 +548,46 @@ class Scheduler_Controller extends Controller
 				// Getting member emails and phones and checking validity
 				if(!array_key_exists($invoice->member_id, $member_info))
 				{
-						$member_emails = $users_contacts_model
-								->get_contacts_by_member_and_type(
-									$invoice->member_id,
-									Contact_Model::TYPE_EMAIL,
-									TRUE, TRUE, TRUE, TRUE);
+					$member_emails = $users_contacts_model
+							->get_contacts_by_member_and_type(
+								$invoice->member_id,
+								Contact_Model::TYPE_EMAIL,
+								TRUE, TRUE, TRUE, TRUE);
 
-						$emails = array();
-						foreach ($member_emails as $member_email)
-										$emails[] = $member_email->value;
+					$emails = array();
+					foreach ($member_emails as $member_email)
+									$emails[] = $member_email->value;
 
-						$phones = array();
-						$member_phones = $users_contacts_model
-												->get_contacts_by_member_and_type(
-													$invoice->member_id,
-													Contact_Model::TYPE_PHONE,
-													TRUE, TRUE, TRUE, TRUE);
+					$phones = array();
+					$member_phones = $users_contacts_model
+											->get_contacts_by_member_and_type(
+												$invoice->member_id,
+												Contact_Model::TYPE_PHONE,
+												TRUE, TRUE, TRUE, TRUE);
 
-						foreach ($member_phones as $member_phone)
-						{
-							if ($member_phone->country_code)
-								$country_code = $member_phone->country_code;
-							else
-								$country_code = $default_country_code;
+					foreach ($member_phones as $member_phone)
+					{
+						if ($member_phone->country_code)
+							$country_code = $member_phone->country_code;
+						else
+							$country_code = $default_country_code;
 
-							$phones[] = $country_code . $member_phone->value;
-						}
+						$phones[] = $country_code . $member_phone->value;
+					}
 
-						$member_info[$invoice->member_id] = array
-						(
-							'emails' => $emails,
-							'phones' => $phones
-						);
+					$member_info[$invoice->member_id] = array
+					(
+						'emails' => $emails,
+						'phones' => $phones
+					);
 				}
 
 				$emails = $member_info[$invoice->member_id]['emails'];
 				$phones = $member_info[$invoice->member_id]['phones'];
 
 				//Proccessing phones and emails from invoice detail
-				$invoice_emails = explode(";", $invoice->partner_email);
-				$invoice_phones = explode(";", $invoice->partner_phone_number);
+				$invoice_emails = explode(";", $invoice->partner_email ?? "");
+				$invoice_phones = explode(";", $invoice->partner_phone_number ?? "");
 
 				//Adding country code and deleting empty phones
 				for($i = 0; $i < count($invoice_phones); $i++)
@@ -657,8 +657,8 @@ class Scheduler_Controller extends Controller
 
 				$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
 				$file->mime = upload::get_mime('pdf');
-				$file->size = strlen($file_data);
-				$file->hash = sha1($file_data, true);
+				$file->size = strlen($file_data ?? "");
+				$file->hash = sha1($file_data ?? "", true);
 				$file->data = NULL;
 				$file->path = $directory . $file_name;
 				$file->created = date("Y-m-d H:i:s");
@@ -698,8 +698,8 @@ class Scheduler_Controller extends Controller
 
 				foreach ($invoice_data as $key => $value)
 				{
-					$email_text = str_replace('{'.$key.'}', $value, $email_text);
-					$sms_text = str_replace('{'.$key.'}', $value, $sms_text);
+					$email_text = text::str_replace('{'.$key.'}', $value, $email_text);
+					$sms_text = text::str_replace('{'.$key.'}', $value, $sms_text);
 				}
 
 				// Sending invoice message
@@ -711,20 +711,18 @@ class Scheduler_Controller extends Controller
 				$invoice_message->email_text = $message->email_text;
 				$invoice_message->sms_text = $message->sms_text;
 				$invoice_message->phones = implode('; ', $phones);
-
+				
 				$invoice_message->save_throwable();
-
+				
 				$unpaid_invoices_nrs[] = $invoice->invoice_nr;
 				$total_notif[$message->type]['sent']++;
 				$total_notif[$message->type]['id_members'][] = $invoice->member_id;;
-
+				
 				$total_sent++;
 			}
-
+			
 			$invoice_model->update_statuses(Invoice_Model::STATUS_SENT, $new_invoice_nrs);
 			$invoice_model->increase_count_notif($unpaid_invoices_nrs);
-
-			$invoice_model->transaction_commit();
 
 			$text = __('Invoice notifications were successfully sent.');
 
@@ -784,7 +782,7 @@ class Scheduler_Controller extends Controller
 				//Process message
 				foreach ($message_data as $key => $value)
 				{
-					$email_message = str_replace('{'.$key.'}', $value, $email_message);
+					$email_message = text::str_replace('{'.$key.'}', $value, $email_message);
 				}
 
 				foreach ($aros as $aro)
@@ -799,9 +797,11 @@ class Scheduler_Controller extends Controller
 			}
 
 			Log_queue_Model::info($text);
-
+			
 			// Save info about sending notifications
 			Settings::set('invoices_last_notif_sent', date('Y-m-d H:i:s'));
+
+			$invoice_model->transaction_commit();
 		}
 
 		catch(Exception $ex)
@@ -902,7 +902,7 @@ class Scheduler_Controller extends Controller
 
 						if($inv_date_pay)
 						{
-							$inv_date_pay = date('Y-m-d', strtotime($inv_date_pay));
+							$inv_date_pay = date('Y-m-d', strtotime($inv_date_pay ?? ""));
 
 							if(isset($days_pay[$inv_date_pay]))
 							{
@@ -1498,156 +1498,165 @@ class Scheduler_Controller extends Controller
 		
 		try
 		{
-			foreach($invoices as $invoice)
+			try
 			{
-				$invoice = new Invoice_Model($invoice->id);
-				
-				$user_id = $invoice->issuer_id;
-				
-				$emails = explode(";", $invoice->partner_email);
-				$phones = explode(";", $invoice->partner_phone_number);
-				
-				//Deleting empty email addresses
-				foreach($emails as $key => $em)
+				foreach($invoices as $invoice)
 				{
-					if(trim($em) == '')
+					$invoice = new Invoice_Model($invoice->id);
+					
+					$user_id = $invoice->issuer_id;
+					
+					$emails = explode(";", $invoice->partner_email);
+					$phones = explode(";", $invoice->partner_phone_number);
+					
+					//Deleting empty email addresses
+					foreach($emails as $key => $em)
 					{
-						unset($emails[$key]);
+						if(text::trim($em) == '')
+						{
+							unset($emails[$key]);
+						}
 					}
-				}
 
-					//Deleting empty phones
-				foreach($phones as $key => $phone)
-				{
-					if(trim($phone) == '')
+						//Deleting empty phones
+					foreach($phones as $key => $phone)
 					{
-						unset($phones[$key]);
+						if(text::trim($phone) == '')
+						{
+							unset($phones[$key]);
+						}
+					}		
+
+					if(!count($emails))
+					{
+						$total_unsent_invoices++;
+						continue;
 					}
-				}		
-
-				if(!count($emails))
-				{
-					$total_unsent_invoices++;
-					continue;
-				}
-				
-				for($i = 0; $i < count($phones); $i++)
-				{
-					$phones[$i] = $default_country_code . $phones[$i];
-				}
-				
-				$invoice_model->transaction_start();
-
-				$invoice_notify_message = ORM::factory('message')
-											->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
-											->find();
-				
-				
-				$data = Export_Controller::invoice_pdf_as_string($invoice);
-				
-				// create file attachment
-				
-				$directory = '';
-				
-				if (File_Model::check_path($invoice->member->id, 'invoices'))
-				{
-					$directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
-				}
-				else
-				{
-					status::error('Permission denied');
-					throw new Exception('Permission denied or other error');
-				}
-				
-				$file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
-
-				$new_file = fopen($directory.$file_name, 'wb');
-				fwrite($new_file, $data);
-				fclose($new_file); 
-				
-				if(!file_exists($directory.$file_name))
-				{
-					status::Error('file was not created');
-					throw new Exception();
-				}
-				
-				$file = new File_Model();
-				$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
-				$file->mime = upload::get_mime('pdf');
-				$file->size = strlen($data);
-				$file->hash = sha1($data, true);
-				$file->data = NULL;
-				$file->path = $directory.$file_name;
-				$file->created = date("Y-m-d H:i:s");
-				$file->creator_id = $user_id;
-				$file->file_category_id = NULL;
-				$file->save_throwable();
-
-				$subject = Settings::get('email_subject_prefix') . ' - ' .
-														__('Tax invoice no') . ' ' . $invoice->invoice_nr;
-
-				$invoice_data = $invoice->get_data();
-
-				foreach ($emails as $email)
-				{
-					$email_queue = Message_Model::send_email(
-							$invoice_notify_message,
-							$email,
-							$invoice_data,
-							FALSE,
-							$subject,
-							$file
-					);
-
-					$invoice->add($email_queue);
-				}
-
-
-				if(module::e('sms') && Settings::get('sms_enabled') && Sms::enabled())
-				{ 
-					foreach ($phones as $phone)
+					
+					for($i = 0; $i < count($phones); $i++)
 					{
-						Message_Model::send_sms_message(
-							$invoice_notify_message,
-							$phone,
-							$invoice_data,
-							$user_id
+						$phones[$i] = $default_country_code . $phones[$i];
+					}
+					
+					$invoice_model->transaction_start();
+
+					$invoice_notify_message = ORM::factory('message')
+												->where('type', Message_Model::INVOICE_NOTIFY_MESSAGE)
+												->find();
+					
+					
+					$data = Export_Controller::invoice_pdf_as_string($invoice);
+
+					$invoice = new Invoice_Model($invoice->id);
+					// create file attachment
+					
+					$directory = '';
+					
+					if (File_Model::check_path($invoice->member->id, 'invoices'))
+					{
+						$directory = DOCROOT . 'media/upload/members/'.$invoice->member->id.'/invoices/';
+					}
+					else
+					{
+						status::error('Permission denied');
+						throw new Exception('Permission denied or other error');
+					}
+					
+					$file_name = $invoice->invoice_nr.'_'.date("Y-m-d_H-i-s").'.pdf';
+
+					$new_file = fopen($directory.$file_name, 'wb');
+					fwrite($new_file, $data);
+					fclose($new_file); 
+					
+					if(!file_exists($directory.$file_name))
+					{
+						status::Error('file was not created');
+						throw new Exception();
+					}
+					
+					$file = new File_Model();
+					$file->name = __('Tax invoice no') . ' ' . $invoice->invoice_nr . '.pdf';
+					$file->mime = upload::get_mime('pdf');
+					$file->size = strlen($data);
+					$file->hash = sha1($data, true);
+					$file->data = NULL;
+					$file->path = $directory.$file_name;
+					$file->created = date("Y-m-d H:i:s");
+					$file->creator_id = $user_id;
+					$file->file_category_id = NULL;
+					$file->save_throwable();
+
+					$subject = Settings::get('email_subject_prefix') . ' - ' .
+															__('Tax invoice no') . ' ' . $invoice->invoice_nr;
+
+					$invoice_data = $invoice->get_data();
+
+					foreach ($emails as $email)
+					{
+						$email_queue = Message_Model::send_email(
+								$invoice_notify_message,
+								$email,
+								$invoice_data,
+								FALSE,
+								$subject,
+								$file
 						);
+
+						$invoice->add($email_queue);
 					}
+
+
+					if(module::e('sms') && Settings::get('sms_enabled') && Sms::enabled())
+					{ 
+						foreach ($phones as $phone)
+						{
+							Message_Model::send_sms_message(
+								$invoice_notify_message,
+								$phone,
+								$invoice_data,
+								$user_id
+							);
+						}
+					}
+					
+					$sms_message = $invoice_notify_message->sms_text;
+					$email_message = $invoice_notify_message->email_text;
+
+					//Process messages
+					foreach ($invoice_data as $key => $value)
+					{
+						$sms_message = text::str_replace('{'.$key.'}', $value, $sms_message);
+						$email_message = text::str_replace('{'.$key.'}', $value, $email_message);
+					}
+
+
+					// change invoice status
+					$invoice->status = Invoice_Model::STATUS_SENT;
+
+					//Save message info
+					$invoice_msg = new Invoices_message_Model();
+					$invoice_msg->file_id = $file->id;
+					$invoice_msg->date = date("Y-m-d H:i:s");
+					$invoice_msg->phones = implode(';', $phones);
+					$invoice_msg->emails = implode(';', $emails);
+					$invoice_msg->user_id = $user_id;
+					$invoice_msg->type = $invoice_notify_message->type;
+					$invoice_msg->invoice_id = $invoice->id;
+					$invoice_msg->email_text = $email_message;
+					$invoice_msg->sms_text = $sms_message;
+					
+					$invoice->save_throwable();
+					$invoice_msg->save_throwable();
+					
+					$total_sent_invoices++;
+
+					$invoice_model->transaction_commit();
 				}
-				
-				$sms_message = $invoice_notify_message->sms_text;
-				$email_message = $invoice_notify_message->email_text;
-
-				//Process messages
-				foreach ($invoice_data as $key => $value)
-				{
-					$sms_message = str_replace('{'.$key.'}', $value, $sms_message);
-					$email_message = str_replace('{'.$key.'}', $value, $email_message);
-				}
-
-
-				// change invoice status
-				$invoice->status = Invoice_Model::STATUS_SENT;
-
-				//Save message info
-				$invoice_msg = new Invoices_message_Model();
-				$invoice_msg->file_id = $file->id;
-				$invoice_msg->date = date("Y-m-d H:i:s");
-				$invoice_msg->phones = implode(';', $phones);
-				$invoice_msg->emails = implode(';', $emails);
-				$invoice_msg->user_id = $user_id;
-				$invoice_msg->type = $invoice_notify_message->type;
-				$invoice_msg->invoice_id = $invoice->id;
-				$invoice_msg->email_text = $email_message;
-				$invoice_msg->sms_text = $sms_message;
-				
-				$invoice->save_throwable();
-				$invoice_msg->save_throwable();
-				
-				$total_sent_invoices++;
-
-				$invoice_model->transaction_commit();
+			}
+			catch(Exception $e)
+			{
+				$invoice_model->transaction_rollback();
+				throw $e;
 			}
 			
 			if(Settings::get('notification_invoicing') &&
@@ -1675,7 +1684,7 @@ class Scheduler_Controller extends Controller
 				//Process message
 				foreach ($inv_nums as $key => $value)
 				{
-					$email_message = str_replace('{'.$key.'}', $value, $email_message);
+					$email_message = text::str_replace('{'.$key.'}', $value, $email_message);
 				}
 				
 				foreach ($aros as $aro)
@@ -1688,12 +1697,12 @@ class Scheduler_Controller extends Controller
 					);
 				}
 			}
-				
 		}                
 		
 		catch(Exception $e)
 		{
-			throw new Exception($e);
+			self::log_error('Cannot send invoices', $e, FALSE);
+			Log_queue_Model::error('Cannot send invoices', $e);
 		}
 	}
 		
@@ -1858,8 +1867,8 @@ class Scheduler_Controller extends Controller
 				{   
 					$phone_numbers = array
 					(
-						ltrim($driver_message->sender, '+'),
-						ltrim($driver_message->recipient, '+')
+						text::ltrim($driver_message->sender, '+'),
+						text::ltrim($driver_message->recipient, '+')
 					);
 
 					foreach ($phone_numbers as $phone_number)
@@ -1880,8 +1889,8 @@ class Scheduler_Controller extends Controller
 					$new_message = new Sms_message_Model();
 					$new_message->driver_message_id = $driver_message->index;
 					
-					$new_message->sender_number = str_replace("+", "", $driver_message->sender);
-					$new_message->receiver_number = str_replace("+", "", $driver_message->recipient);
+					$new_message->sender_number = text::str_replace("+", "", $driver_message->sender);
+					$new_message->receiver_number = text::str_replace("+", "", $driver_message->recipient);
 
 					$new_message->sender_id = $users[$new_message->sender_number];
 					$new_message->receiver_id = $users[$new_message->receiver_number];
@@ -2285,6 +2294,24 @@ class Scheduler_Controller extends Controller
 			$message->setFrom($email->from)
 				->setTo($recipients);
 			
+			// email has attachment
+			if (count($email->files))
+			{
+				// Add attachments
+				foreach ($email->files as $file)
+				{
+					// create attachment
+					$attachment = new Swift_Attachment(
+						$file->get_data(),
+						$file->name,
+						$file->mime
+					);
+
+					// attach to message
+					$message->attach($attachment);
+				}
+			}
+
 			// Send
 			if (Config::get('unit_tester') || 
 				$swift->send($message))
@@ -2296,7 +2323,7 @@ class Scheduler_Controller extends Controller
 				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 				
-			$email->access_time = date('Y-m-d H:i:s');
+			$email->send_time = date('Y-m-d H:i:s');
 			$email->save();
 		}
 	}

@@ -3,10 +3,6 @@
 namespace Mpdf\Writer;
 
 use Mpdf\Strict;
-<<<<<<< HEAD
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Mpdf;
 
 final class FormWriter

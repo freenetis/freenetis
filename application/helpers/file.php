@@ -22,7 +22,7 @@ class file {
 	public static function split($filename, $output_dir = FALSE, $piece_size = 10)
 	{
 		// Find output dir
-		$output_dir = ($output_dir == FALSE) ? pathinfo(str_replace('\\', '/', realpath($filename)), PATHINFO_DIRNAME) : str_replace('\\', '/', realpath($output_dir));
+		$output_dir = ($output_dir == FALSE) ? pathinfo(text::str_replace('\\', '/', realpath($filename)), PATHINFO_DIRNAME) : text::str_replace('\\', '/', realpath($output_dir));
 		$output_dir = text::rtrim($output_dir, '/').'/';
 
 		// Open files for writing
@@ -127,8 +127,9 @@ class file {
 		{
 			$size = substr($size, 0, -1);
 		}
-		
+
 		$last = substr($size, -1);
+		$size = (double) $size;
 		switch ($last)
 		{
 			case 't':

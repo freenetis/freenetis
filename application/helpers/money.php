@@ -28,7 +28,7 @@ class Money
 	 */
 	public static function format($amount)
 	{
-		return str_replace(' ', '&nbsp;', number_format(doubleval($amount), 2, ',', ' '));
+		return text::str_replace(' ', '&nbsp;', number_format(doubleval($amount), 2, ',', ' '));
 	}
 
 	/**

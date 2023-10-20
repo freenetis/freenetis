@@ -356,7 +356,7 @@ class Sms_operator extends Sms
         (
             'sender' => 'SMS operator',
             'sent' =>  True,
-            'recipient' => str_replace('+', '', $recipient),
+            'recipient' => text::str_replace('+', '', $recipient),
             'parts' => 1,
             'billed' => NULL,
         );

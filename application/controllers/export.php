@@ -1262,7 +1262,7 @@ class Export_Controller extends Controller
 //		echo $view;
 //	}
 	
-	public function get_detailed_listing_pdf($invoice, $view_path = NULL)
+	public static function get_detailed_listing_pdf($invoice, $view_path = NULL)
 	{
 		$page_width = '18cm';
 		$page_height = '25.5cm';
@@ -1322,7 +1322,7 @@ class Export_Controller extends Controller
 			$view = new View('export/detailed_listing_pdf');
 		}
 		
-		$items = '';
+		$items = [];
 		
 		foreach($users as $user)
 		{
@@ -1384,7 +1384,6 @@ class Export_Controller extends Controller
 	
 	public static function detailed_listing_pdf_as_string($invoice)
 	{   
-		echo 'test';
 		// include pdf library
 		require_once(APPPATH.'vendors/vendor/autoload.php');
 
@@ -1957,8 +1956,8 @@ class Export_Controller extends Controller
 				$data['phones'] .= $row->value . ", ";
 					
 			
-			$data['emails'] = rtrim(trim($data['emails']), ',');
-			$data['phones'] = rtrim(trim($data['phones']), ',');
+			$data['emails'] = text::rtrim(text::trim($data['emails']), ',');
+			$data['phones'] = text::rtrim(text::trim($data['phones']), ',');
 			
 			// Get active tarif (actually only internet tarifs)
 			$mem_fee_model = new Members_fee_Model();
@@ -2166,21 +2165,21 @@ class Export_Controller extends Controller
 		$html = self::get_contract_html($template_id,$contract_id);
 
 		// logo image change (cannot load image from export/logo)
-		$html = str_replace(
+		$html = text::str_replace(
 			url_lang::base() . 'export/logo',
 			Settings::get('registration_logo'),
 			$html
 		);
 
 		// stamp image change (cannot load image from export/stamp)
-		$html = str_replace(
+		$html = text::str_replace(
 			url_lang::base() . 'export/stamp',
 			Settings::get('registration_stamp'),
 			$html
 		);
 
 		// convert TinyMCE page break to mPDF pagebreak
-		$html = str_replace(
+		$html = text::str_replace(
 			"<!-- pagebreak -->",
 			"<pagebreak />",
 			$html
@@ -2506,7 +2505,7 @@ class Export_Controller extends Controller
 		$html = self::get_voucher_html($voucher);
 
 		// logo image change (cannot load image from export/logo)
-		$html = str_replace(
+		$html = text::str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html
@@ -3000,7 +2999,7 @@ class Export_Controller extends Controller
 												$to, $detail, $provider);
 
 		// logo image change (cannot load image from export/logo)
-		$html_logo_correct = str_replace(
+		$html_logo_correct = text::str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html

@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -22,11 +15,6 @@ use setasign\Fpdi\PdfParser\Tokenizer;
 
 /**
  * Class representing a PDF name object
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser\Type
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class PdfName extends PdfType
 {
@@ -39,11 +27,7 @@ class PdfName extends PdfType
      */
     public static function parse(Tokenizer $tokenizer, StreamReader $streamReader)
     {
-<<<<<<< HEAD
-        $v = new self;
-=======
         $v = new self();
->>>>>>> 4fce2e3d... Added support of PHP8.1
         if (\strspn($streamReader->getByte(), "\x00\x09\x0A\x0C\x0D\x20()<>[]{}/%") === 0) {
             $v->value = (string) $tokenizer->getNextToken();
             return $v;
@@ -59,15 +43,6 @@ class PdfName extends PdfType
      * @param string $value
      * @return string
      */
-<<<<<<< HEAD
-    static public function unescape($value)
-    {
-        if (strpos($value, '#') === false)
-            return $value;
-
-        return preg_replace_callback('/#[a-fA-F\d]{2}/', function($matches) {
-            return chr(hexdec($matches[0]));
-=======
     public static function unescape($value)
     {
         if (strpos($value, '#') === false) {
@@ -76,7 +51,6 @@ class PdfName extends PdfType
 
         return preg_replace_callback('/#([a-fA-F\d]{2})/', function ($matches) {
             return chr(hexdec($matches[1]));
->>>>>>> 4fce2e3d... Added support of PHP8.1
         }, $value);
     }
 
@@ -88,11 +62,7 @@ class PdfName extends PdfType
      */
     public static function create($string)
     {
-<<<<<<< HEAD
-        $v = new self;
-=======
         $v = new self();
->>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $string;
 
         return $v;

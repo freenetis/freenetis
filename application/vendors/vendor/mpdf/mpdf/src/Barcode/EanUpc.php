@@ -36,11 +36,7 @@ class EanUpc extends \Mpdf\Barcode\AbstractBarcode implements \Mpdf\Barcode\Barc
 	private function init($code, $length)
 	{
 		if (preg_match('/[\D]+/', $code)) {
-<<<<<<< HEAD
-			throw new \Mpdf\Barcode\BarcodeException('Invalid EAN UPC barcode value');
-=======
 			throw new \Mpdf\Barcode\BarcodeException(sprintf('Invalid EAN UPC barcode value "%s"', $code));
->>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 
 		$upce = false;
@@ -85,11 +81,7 @@ class EanUpc extends \Mpdf\Barcode\AbstractBarcode implements \Mpdf\Barcode\Barc
 			$checkdigit = $r;
 		} elseif ($r !== (int) $code[$dataLength]) {
 			// Wrong checkdigit
-<<<<<<< HEAD
-			throw new \Mpdf\Barcode\BarcodeException('Invalid EAN UPC barcode value');
-=======
 			throw new \Mpdf\Barcode\BarcodeException(sprintf('Invalid EAN UPC barcode value "%s"', $code));
->>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 
 		if ($length == 12) {
@@ -134,10 +126,7 @@ class EanUpc extends \Mpdf\Barcode\AbstractBarcode implements \Mpdf\Barcode\Barc
 					}
 				}
 			}
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 			if ($invalidUpce) {
 				throw new \Mpdf\Barcode\BarcodeException('UPC-A cannot produce a valid UPC-E barcode');
 			}

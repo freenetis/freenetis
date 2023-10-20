@@ -525,7 +525,7 @@ class Redirect_Controller extends Controller
 	 * @param integer $member_id
 	 * @param integer $message_id
 	 */
-	public function delete_from_member($member_id = null, $message_id = null) // OK
+	public function delete_from_member($member_id = null, $message_id = null)
 	{
 		// access rights
 		if (!$this->acl_check_delete('Redirect_Controller', 'redirect'))

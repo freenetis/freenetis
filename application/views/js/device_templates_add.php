@@ -74,7 +74,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 					$('<td>').html($('<label>').text('<?php echo __('Name') ?>:')).append(
 						$('<input>').attr({
 							'name'	: 'values[<?php echo Iface_Model::TYPE_ETHERNET ?>][items][' + i + '][name]',
-							'value'	: '<?php echo Iface_Model::get_default_name(Iface_Model::TYPE_ETHERNET) ?>' + (i + 1),
+							'value'	: '<?php echo ORM::factory("iface")->get_default_name(Iface_Model::TYPE_ETHERNET) ?>' + (i + 1),
 							'class'	: 'textbox',
 							'type'	: 'text'
 						}).css('margin', '4px 15px')
@@ -140,7 +140,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 					$('<td>').html($('<label>').text('<?php echo __('Name') ?>:')).append(
 						$('<input>').attr({
 							'name'	: 'values[<?php echo Iface_Model::TYPE_PORT ?>][items][' + i + '][name]',
-							'value'	: '<?php echo Iface_Model::get_default_name(Iface_Model::TYPE_PORT) ?> ' + (i + 1),
+							'value'	: '<?php $im = new Iface_Model(); echo $im->get_default_name(Iface_Model::TYPE_PORT) ?> ' + (i + 1),
 							'class'	: 'textbox',
 							'type'	: 'text'
 						}).css('margin', '4px 15px')
@@ -223,7 +223,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 					$('<td>').html($('<label>').text('<?php echo __('Name') ?>:')).append(
 						$('<input>').attr({
 							'name'	: 'values[<?php echo Iface_Model::TYPE_WIRELESS ?>][items][' + i + '][name]',
-							'value'	: '<?php echo Iface_Model::get_default_name(Iface_Model::TYPE_WIRELESS) ?>' + (i + 1),
+							'value'	: '<?php echo ORM::factory("iface")->get_default_name(Iface_Model::TYPE_WIRELESS) ?>' + (i + 1),
 							'class'	: 'textbox',
 							'type'	: 'text'
 						}).html(wiface_mode_options).css('margin', '4px 15px')
@@ -295,7 +295,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 					$('<td>').html($('<label>').text('<?php echo __('Name') ?>:')).append(
 						$('<input>').attr({
 							'name'	: 'values[<?php echo Iface_Model::TYPE_INTERNAL ?>][items][' + i + '][name]',
-							'value'	: '<?php echo Iface_Model::get_default_name(Iface_Model::TYPE_INTERNAL) ?>' + i,
+							'value'	: '<?php echo ORM::factory("iface")->get_default_name(Iface_Model::TYPE_INTERNAL) ?>' + i,
 							'class'	: 'textbox',
 							'type'	: 'text'
 						}).css('margin', '4px 15px')

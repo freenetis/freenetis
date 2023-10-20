@@ -128,11 +128,7 @@ class Img extends Tag
 			}
 
 			if (isset($properties['VERTICAL-ALIGN'])) {
-<<<<<<< HEAD
-				$objattr['vertical-align'] = self::ALIGN[strtolower($properties['VERTICAL-ALIGN'])];
-=======
 				$objattr['vertical-align'] = $this->getAlign($properties['VERTICAL-ALIGN']);
->>>>>>> 4fce2e3d... Added support of PHP8.1
 			}
 			$w = 0;
 			$h = 0;

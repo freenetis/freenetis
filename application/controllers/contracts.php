@@ -655,7 +655,7 @@ class Contracts_Controller extends Controller
 
 				if ($type == Contract_Model::TYPE_CONTRACT)
 				{
-					$start_date = strtotime($member->entrance_date);
+					$start_date = strtotime($member->entrance_date ?? "");
 
 					$contract_model = new Contract_Model();
 
@@ -755,7 +755,7 @@ class Contracts_Controller extends Controller
 
 			$form->date('end_date')
 				->label('End date')
-				->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? strtotime($original_contract->end_date) : NULL)
+				->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? strtotime($original_contract->end_date ?? "") : NULL)
 				->rules('required');
 
 			$form->input('duration')
@@ -1242,27 +1242,27 @@ class Contracts_Controller extends Controller
 							// street
 							if ($address_point_server_active)
 							{
-								$prev_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['prev_street']));
+								$prev_street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['prev_street']));
 
 								$prev_number = $match[0];
 							}
 							if ($address_point_server_active)
 							{
-								$curr_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['curr_street']));
+								$curr_street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['curr_street']));
 
 								$curr_number = $match[0];
 							}
 							if ($form_data['prev_use_domicile'] &&
 								$address_point_server_active)
 							{
-								$prev_domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['prev_domicile_street']));
+								$prev_domicile_street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['prev_domicile_street']));
 
 								$prev_domicile_number = $match2[0];
 							}
 							if ($form_data['curr_use_domicile'] &&
 								$address_point_server_active)
 							{
-								$curr_domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['curr_domicile_street']));
+								$curr_domicile_street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['curr_domicile_street']));
 
 								$curr_domicile_number = $match2[0];
 							}
@@ -1502,7 +1502,7 @@ class Contracts_Controller extends Controller
 		// Trim all data
 		foreach($data as $key => $val)
 		{
-			$data[$key] = trim($val);
+			$data[$key] = text::trim($val);
 		}
 
 		$keys = array
@@ -1569,13 +1569,13 @@ class Contracts_Controller extends Controller
 		if (!$contract->has_any_amendments())
 		{
 			$form->date('start_date')
-				->value(strtotime($contract->start_date))
+				->value(strtotime($contract->start_date ?? ""))
 				->label('Start date')
 				->rules('required')
 				->callback(array($this, 'valid_start_date'));
 
 			$form->date('end_date')
-				->value(strtotime($contract->end_date))
+				->value(strtotime($contract->end_date ?? ""))
 				->label('End date')
 				->rules('required');
 
@@ -1606,8 +1606,8 @@ class Contracts_Controller extends Controller
 
 				if (!$contract->has_any_amendments())
 				{
-					$contract->start_date = date('Y-m-d', $form_data['start_date']);
-					$contract->end_date = date('Y-m-d', $form_data['end_date']);
+					$contract->start_date = date('Y-m-d', $form_data['start_date'] ?? "");
+					$contract->end_date = date('Y-m-d', $form_data['end_date'] ?? "");
 					$contract->duration = $form_data['duration'];
 				}
 				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
@@ -1791,7 +1791,7 @@ class Contracts_Controller extends Controller
 
 		$contract = new Contract_Model($contract_id);
 
-		if (strtotime($_POST['start_date']) < strtotime($contract->start_date))
+		if (strtotime($_POST['start_date'] ?? "") < strtotime($contract->start_date ?? ""))
 		{
 			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
 		}

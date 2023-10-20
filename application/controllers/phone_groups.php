@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over phone groups.
  *
+ * PHP8.1-tested
+ * 
  * @author Jan Dubina
  * @package Controller
  */

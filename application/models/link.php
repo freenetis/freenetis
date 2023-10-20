@@ -159,7 +159,7 @@ class Link_Model extends ORM
 	 * @author Michal Kliment
 	 * @return array 
 	 */
-	public function get_wireless_norms ()
+	public static function get_wireless_norms ()
 	{		
 		return self::$wireless_norms;
 	}
@@ -192,7 +192,7 @@ class Link_Model extends ORM
 	 * @author Michal Kliment
 	 * @return array 
 	 */
-	public function get_wireless_polarizations()
+	public static function get_wireless_polarizations()
 	{
 		return array_map('__', self::$wireless_polarizations);
 	}
@@ -224,9 +224,9 @@ class Link_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $norm
-	 * @return integer 
+	 * @return array 
 	 */
-	public function get_wireless_max_bitrates()
+	public static function get_wireless_max_bitrates()
 	{
 		return self::$wireless_max_bitrates;
 	}

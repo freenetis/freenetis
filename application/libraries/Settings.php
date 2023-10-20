@@ -11,8 +11,6 @@
  * 
  */
 
-require_once Kohana::find_file('vendor', 'swift/Swift/Connection/SMTP');
-
 /**
  * Settings of whole FreenetIS.
  * Settings are cached except passwords because of security.
@@ -132,7 +130,7 @@ class Settings
 		// default email port
 		'email_port'						=> 25,
 		// default email encryption
-		'email_encryption'					=> Swift_Connection_SMTP::ENC_OFF,
+		'email_encryption'					=> "none",
 		// default value for prefix of subject of notification
 		// e-mails to members
 		'email_subject_prefix'				=> 'FreenetIS',
@@ -371,7 +369,6 @@ class Settings
 	 */
 	private static function init()
 	{
-		
 		// not connected? connect!
 		if (!self::$config_model)
 		{
@@ -379,9 +376,13 @@ class Settings
 			{
 				// create config model
 				self::$config_model = new Config_Model();
-			
+				
 				// get whole config table to memory
 				self::$cache = self::$config_model->get_all_values();
+			}
+			catch (mysqli_sql_exception $e)
+			{
+				return FALSE;
 			}
 			catch (KO7_Database_Exception $e)
 			{
@@ -403,7 +404,7 @@ class Settings
 	{
 		// init
 		self::init();
-		
+
 		// if cache is enabled, return it from it
 		if ($cache && isset(self::$cache[$key]))
 		{
@@ -416,6 +417,10 @@ class Settings
 			$value = self::$config_model->get_value_from_name($key);
 		}
 		catch (KO7_Database_Exception $e)
+		{
+			$value = '';
+		}
+		catch (mysqli_sql_exception $e)
 		{
 			$value = '';
 		}
@@ -484,4 +489,13 @@ class Settings
 		return FALSE;
 	}
 
+	/**
+	 * Enable/disable DB queries on get/set.
+	 *
+	 * @param bool $flag
+	 */
+	public static function set_offline_mode($flag)
+	{
+		self::$offline_mode = $flag;
+	}
 }

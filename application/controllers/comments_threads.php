@@ -58,7 +58,7 @@ class Comments_threads_Controller extends Controller
 			$object->save();
 		}
 		
-		Comments_Controller::add($object->comments_thread_id);
+		$this->redirect('comments/add/' . $object->comments_thread_id);
 	}
 
 }

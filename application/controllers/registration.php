@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-<<<<<<< HEAD
-=======
->>>>>>> b7075287... PHP 8.1.6 - Testing and final code improvements
 <?php defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
@@ -236,7 +232,7 @@ class Registration_Controller extends Controller
 			{
 				if ($address_point_server_active)
 				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					$street = text::trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
 					
 					$number = $match[0];
 				}
@@ -477,7 +473,7 @@ class Registration_Controller extends Controller
 		$user_model = new User_Model();
 		$username_regex = Settings::get('username_regex');
 		
-		if ($user_model->username_exist($input->value) && !trim($input->value) == '')
+		if ($user_model->username_exist($input->value) && !text::trim($input->value) == '')
 		{
 			$input->add_error('required', __('Username already exists in database'));
 		}
@@ -504,7 +500,7 @@ class Registration_Controller extends Controller
 		
 		$user_model = new User_Model();
 		
-		if ($user_model->phone_exist($input->value) && !trim($input->value) == '')
+		if ($user_model->phone_exist($input->value) && !text::trim($input->value) == '')
 		{
 			$input->add_error('required', __('Phone already exists in database.'));
 		}
@@ -524,7 +520,7 @@ class Registration_Controller extends Controller
 		}
 		
 		$user_model = new User_Model();
-		if ($user_model->email_exist($input->value) && !trim($input->value) == '')
+		if ($user_model->email_exist($input->value) && !text::trim($input->value) == '')
 		{
 			$input->add_error('required', __('Email already exists in database.'));
 		}

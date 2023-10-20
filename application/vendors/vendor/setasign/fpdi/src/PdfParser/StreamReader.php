@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -19,11 +12,6 @@ namespace setasign\Fpdi\PdfParser;
 
 /**
  * A stream reader class
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class StreamReader
 {
@@ -203,14 +191,9 @@ class StreamReader
     public function getByte($position = null)
     {
         $position = (int) ($position !== null ? $position : $this->offset);
-<<<<<<< HEAD
-        if ($position >= $this->bufferLength &&
-            (!$this->increaseLength() || $position >= $this->bufferLength)
-=======
         if (
             $position >= $this->bufferLength
             && (!$this->increaseLength() || $position >= $this->bufferLength)
->>>>>>> 4fce2e3d... Added support of PHP8.1
         ) {
             return false;
         }
@@ -243,14 +226,9 @@ class StreamReader
             $offset = $this->offset;
         }
 
-<<<<<<< HEAD
-        if ($offset >= $this->bufferLength &&
-            ((!$this->increaseLength()) || $offset >= $this->bufferLength)
-=======
         if (
             $offset >= $this->bufferLength
             && ((!$this->increaseLength()) || $offset >= $this->bufferLength)
->>>>>>> 4fce2e3d... Added support of PHP8.1
         ) {
             return false;
         }
@@ -268,11 +246,7 @@ class StreamReader
      *
      * @param int $length
      * @param int|null $position
-<<<<<<< HEAD
-     * @return string
-=======
      * @return string|false
->>>>>>> 4fce2e3d... Added support of PHP8.1
      */
     public function readBytes($length, $position = null)
     {
@@ -289,14 +263,9 @@ class StreamReader
             $offset = $this->offset;
         }
 
-<<<<<<< HEAD
-        if (($offset + $length) > $this->bufferLength &&
-            ((!$this->increaseLength($length)) || ($offset + $length) > $this->bufferLength)
-=======
         if (
             ($offset + $length) > $this->bufferLength
             && ((!$this->increaseLength($length)) || ($offset + $length) > $this->bufferLength)
->>>>>>> 4fce2e3d... Added support of PHP8.1
         ) {
             return false;
         }
@@ -466,12 +435,8 @@ class StreamReader
      */
     public function ensure($pos, $length)
     {
-<<<<<<< HEAD
-        if ($pos >= $this->position
-=======
         if (
             $pos >= $this->position
->>>>>>> 4fce2e3d... Added support of PHP8.1
             && $pos < ($this->position + $this->bufferLength)
             && ($this->position + $this->bufferLength) >= ($pos + $length)
         ) {

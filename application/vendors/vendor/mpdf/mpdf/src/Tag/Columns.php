@@ -47,11 +47,7 @@ class Columns extends Tag
 				if ($attr['VALIGN'] === 'J') {
 					$valign = 'J';
 				} else {
-<<<<<<< HEAD
-					$valign = self::ALIGN[$attr['VALIGN']];
-=======
 					$valign = $this->getAlign($attr['VALIGN']);
->>>>>>> 4fce2e3d... Added support of PHP8.1
 				}
 			} else {
 				$valign = '';

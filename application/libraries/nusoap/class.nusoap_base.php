@@ -326,7 +326,7 @@ class nusoap_base {
 		// it would be nice to use a memory stream here to use
 		// memory more efficiently
 		while (strpos($this->debug_str, '--')) {
-			$this->debug_str = str_replace('--', '- -', $this->debug_str);
+			$this->debug_str = text::str_replace('--', '- -', $this->debug_str);
 		}
 		$ret = "<!--\n" . $this->debug_str . "\n-->";
     	return $ret;
@@ -340,11 +340,11 @@ class nusoap_base {
 	*/
 	function expandEntities($val) {
 		if ($this->charencoding) {
-	    	$val = str_replace('&', '&amp;', $val);
-	    	$val = str_replace("'", '&apos;', $val);
-	    	$val = str_replace('"', '&quot;', $val);
-	    	$val = str_replace('<', '&lt;', $val);
-	    	$val = str_replace('>', '&gt;', $val);
+	    	$val = text::str_replace('&', '&amp;', $val);
+	    	$val = text::str_replace("'", '&apos;', $val);
+	    	$val = text::str_replace('"', '&quot;', $val);
+	    	$val = text::str_replace('<', '&lt;', $val);
+	    	$val = text::str_replace('>', '&gt;', $val);
 	    }
 	    return $val;
 	}

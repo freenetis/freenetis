@@ -18,6 +18,8 @@ require_once APPPATH."helpers/form.php";
 /**
  * Controller performs actions over CTO.
  *
+ * PHP8.1-tested
+ * 
  * @author Jakub Juračka
  * @package Controller
  */

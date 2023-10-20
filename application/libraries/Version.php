@@ -297,7 +297,7 @@ class Version
 			}
 			
 			// transform version to version which may be used at PHP functions
-			$f_version = str_replace(array('~', '.'), array('_', '_'), $version);
+			$f_version = text::str_replace(array('~', '.'), array('_', '_'), $version);
 			// function names
 			$f_before = 'upgrade_' . $f_version . '_before';
 			$f_after = 'upgrade_' . $f_version . '_after';

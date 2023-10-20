@@ -30,7 +30,7 @@ class Log extends KO7_Log
 	 */
 	public static function add_exception(Exception $e)
 	{
-		self::add('error', Kohana::lang(
+		self::add('error', KO7::lang(
 				'core.transaction_exception',
 				$e->getMessage(), $e->getFile(),
 				$e->getLine(), $e->getTraceAsString()

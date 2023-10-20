@@ -63,7 +63,7 @@ class gps
 	 */
 	public static function is_valid_degrees_coordinate($degrees_coordinate)
 	{
-		$degrees_coordinate = str_replace(
+		$degrees_coordinate = text::str_replace(
 				self::$STR_REPLACE_SUBJECT,
 				self::$STR_REPLACE_REPLACEMENT,
 				$degrees_coordinate
@@ -113,7 +113,7 @@ class gps
 	 */
 	public static function degrees2real($degrees_coordinate)
 	{
-		$degrees_coordinate = str_replace(
+		$degrees_coordinate = text::str_replace(
 				self::$STR_REPLACE_SUBJECT,
 				self::$STR_REPLACE_REPLACEMENT,
 				$degrees_coordinate

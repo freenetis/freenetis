@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -23,10 +16,6 @@ use setasign\Fpdi\PdfParser\Tokenizer;
 /**
  * Class representing a PDF array object
  *
-<<<<<<< HEAD
- * @package setasign\Fpdi\PdfParser\Type
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @property array $value The value of the PDF type.
  */
 class PdfArray extends PdfType
@@ -52,11 +41,7 @@ class PdfArray extends PdfType
             $result[] = $value;
         }
 
-<<<<<<< HEAD
-        $v = new self;
-=======
         $v = new self();
->>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $result;
 
         return $v;
@@ -70,11 +55,7 @@ class PdfArray extends PdfType
      */
     public static function create(array $values = [])
     {
-<<<<<<< HEAD
-        $v = new self;
-=======
         $v = new self();
->>>>>>> 4fce2e3d... Added support of PHP8.1
         $v->value = $values;
 
         return $v;

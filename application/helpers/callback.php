@@ -107,7 +107,7 @@ class callback
 	 */
 	public static function amendment_change_type_field($item, $name)
 	{
-		$type = str_replace('_', ' ', $item->$name);
+		$type = text::str_replace('_', ' ', $item->$name);
 		$type = substr($type, strlen($type)-2) == 'id' ? substr($type, 0, strlen($type)-2) : $type;
 		$type = trim($type);
 		echo __($type);
@@ -362,7 +362,7 @@ class callback
 		}
 
 		$price = number_format($price, 2, ',', ' ') . ' ';
-		$price = str_replace(' ', '&nbsp;', $price);
+		$price = text::str_replace(' ', '&nbsp;', $price);
 
 		// has currency?
 		if (property_exists($item, 'currency'))
@@ -410,7 +410,7 @@ class callback
 		else
 		{
 			$debt = number_format($debt, 2, ',', ' ') . ' ';
-			$debt = str_replace(' ', '&nbsp;', $debt);
+			$debt = text::str_replace(' ', '&nbsp;', $debt);
 		}
 
 		// has currency?
@@ -2507,7 +2507,7 @@ class callback
 	public static function price ($item, $name)
 	{
 		$price = number_format($item->$name, 2, ',', ' ') . ' ';
-		$price = str_replace(' ', '&nbsp;', $price);
+		$price = text::str_replace(' ', '&nbsp;', $price);
 
 		// has currency?
 		if (property_exists($item, 'currency'))
@@ -3419,7 +3419,7 @@ class callback
 		// replace {ip_address}
 		if ($ips->current() && $ips->current()->ip_address)
 		{
-			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern ?? "");
+			$url_pattern = text::str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern ?? "");
 			
 			$sm = new Subnet_Model();
 			$subnet = $sm->get_subnet_of_ip_address($ips->current()->ip_address);
@@ -3434,7 +3434,7 @@ class callback
 
 					if ($gw_ip->current() && $gw_ip->current()->ip_address)
 					{
-						$url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern ?? "");
+						$url_pattern = text::str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern ?? "");
 					}
 				}
 			}
@@ -3443,13 +3443,13 @@ class callback
 		if ($controller->acl_check_view('Devices_Controller', 'login') && 
 			$dm->login)
 		{
-			$url_pattern = str_replace('{login}', $dm->login, $url_pattern ?? "");
+			$url_pattern = text::str_replace('{login}', $dm->login, $url_pattern ?? "");
 		}
 		
 		if ($controller->acl_check_view('Devices_Controller', 'password') && 
 			$dm->password)
 		{
-			$url_pattern = str_replace('{password}', $dm->password, $url_pattern ?? "");
+			$url_pattern = text::str_replace('{password}', $dm->password, $url_pattern ?? "");
 		}
 
 		return $url_pattern;

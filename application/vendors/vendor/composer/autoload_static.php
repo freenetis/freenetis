@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitca2343799c8d994265b6580c29b1f6e4
+class ComposerStaticInit464c397b7e2e1f96b187404c93ac898c
 {
     public static $files = array (
         '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
@@ -52,11 +52,8 @@ class ComposerStaticInitca2343799c8d994265b6580c29b1f6e4
         ),
         'M' => 
         array (
+            'Mpdf\\PsrLogAwareTrait\\' => 22,
             'Mpdf\\' => 5,
-        ),
-        'H' => 
-        array (
-            'Http\\Message\\' => 13,
         ),
         'E' => 
         array (
@@ -143,13 +140,13 @@ class ComposerStaticInitca2343799c8d994265b6580c29b1f6e4
         array (
             0 => __DIR__ . '/..' . '/psr/container/src',
         ),
+        'Mpdf\\PsrLogAwareTrait\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/mpdf/psr-log-aware-trait/src',
+        ),
         'Mpdf\\' => 
         array (
             0 => __DIR__ . '/..' . '/mpdf/mpdf/src',
-        ),
-        'Http\\Message\\' => 
-        array (
-            0 => __DIR__ . '/..' . '/php-http/message-factory/src',
         ),
         'Egulias\\EmailValidator\\' => 
         array (
@@ -181,9 +178,9 @@ class ComposerStaticInitca2343799c8d994265b6580c29b1f6e4
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitca2343799c8d994265b6580c29b1f6e4::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitca2343799c8d994265b6580c29b1f6e4::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitca2343799c8d994265b6580c29b1f6e4::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit464c397b7e2e1f96b187404c93ac898c::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit464c397b7e2e1f96b187404c93ac898c::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit464c397b7e2e1f96b187404c93ac898c::$classMap;
 
         }, null, ClassLoader::class);
     }

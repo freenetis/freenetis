@@ -66,10 +66,10 @@ abstract class KO7_Controller {
 		$this->response = $response;
 
 		// Loader should always be available
-		$this->uri = new URI;
+		$this->uri = new URI();
 		
 		// Input should always be available
-		$this->input = new Input;
+		$this->input = new Input();
 
 		// Set the instance to the first controller loaded
 		KO7::init();

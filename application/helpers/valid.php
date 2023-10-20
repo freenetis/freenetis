@@ -15,12 +15,12 @@ class valid {
 	 * Checks whether string is valid aggregation (eg. in format 1:100)
 	 *
 	 * @author David Raška
-	 * @param type $str
-	 * @return type
+	 * @param string|null $str
+	 * @return boolean
 	 */
 	public static function aggregation ($str)
 	{
-		return (bool) preg_match('/^(?!\.)[-+_a-z0-9.]++(?<!\.)@(?![-.])[-a-z0-9.]+(?<!\.)\.[a-z]{2,6}$/iD', $email ?? "");
+		return preg_match ("/^1:([0-9]+)$/i", $str ?? "");
 	}
 
 	/**
@@ -345,8 +345,11 @@ class valid {
 	 */
 	public static function date_string($str)
 	{
-		if (!preg_match ("/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/", $str ?? "", $matches))
-			return false;
+		$date = date_parse($str);
+		
+		if ($date["error_count"] == 0 && 
+				checkdate($date["month"], $date["day"], $date["year"]))
+			return true;
 		else
 			return false;
 	}
@@ -372,7 +375,7 @@ class valid {
 	 */
 	public static function ip_address($str)
 	{
-		$str = str_replace("\n", ",", $str);
+		$str = text::str_replace("\n", ",", $str);
 		
 		return preg_match ("/^(((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]),?)+$/", $str ?? "");
 	}
@@ -398,7 +401,7 @@ class valid {
 	 */
 	public static function address_ranges ($str)
 	{
-		$str = str_replace("\n", ",", $str ?? "");
+		$str = text::str_replace("\n", ",", $str ?? "");
 		
 		if (!preg_match("/^((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])(\/([0-9]|([1-2][0-9])|(3[0-2])))?(,((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])(\/([0-9]|([1-2][0-9])|(3[0-2])))?)*$/",$str,$matches))
 			return false;

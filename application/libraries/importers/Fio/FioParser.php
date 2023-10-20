@@ -219,7 +219,7 @@ class FioParser
 				{
 					throw new Exception("Nemohu najít počáteční zůstatek.");
 				}
-				self::$opening_balance = self::normalizeAmount(str_replace("CZK", "", $line_arr[1])) / 100;
+				self::$opening_balance = self::normalizeAmount(text::str_replace("CZK", "", $line_arr[1])) / 100;
 			}
 			// 6th line, closing balance
 			if ($number == 5)
@@ -229,7 +229,7 @@ class FioParser
 				{
 					throw new Exception("Nemohu najít konečný zůstatek.");
 				}
-				self::$closing_balance = self::normalizeAmount(str_replace("CZK", "", $line_arr[1])) / 100;
+				self::$closing_balance = self::normalizeAmount(text::str_replace("CZK", "", $line_arr[1])) / 100;
 			}
 			// 10th line, checking column header names and count
 			if ($number == 9)
@@ -281,8 +281,8 @@ class FioParser
 	 */
 	private static function normalizeAmount($amount)
 	{
-		$amount = str_replace(" ", "", $amount);
-		$amount = str_replace(",", "", $amount);
+		$amount = text::str_replace(" ", "", $amount);
+		$amount = text::str_replace(",", "", $amount);
 
 		if (!is_numeric($amount))
 			throw new Exception('Chybný formát částky převodu.');

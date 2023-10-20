@@ -53,11 +53,6 @@ error_reporting(E_ALL | E_STRICT);
  * @link http://kohanaframework.org/guide/using.configuration
  */
 
-/**
- * Test to make sure that Kohana is running on PHP 5.1.3 or newer. Once you are
- * sure that your environment is compatible with Kohana, you can disable this.
- */
-version_compare(PHP_VERSION, '5.1.3', '<') and exit('Kohana requires PHP 5.1.3 or newer.');
 // Set the full path to the docroot
 define('DOCROOT', realpath(dirname(__FILE__)).DIRECTORY_SEPARATOR);
 

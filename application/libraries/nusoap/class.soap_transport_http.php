@@ -472,7 +472,7 @@ class soap_transport_http extends nusoap_base {
 		$this->appendDebug($this->varDump($certRequest));
 		// cf. RFC 2617
 		if ($authtype == 'basic') {
-			$this->setHeader('Authorization', 'Basic '.base64_encode(str_replace(':','',$username).':'.$password));
+			$this->setHeader('Authorization', 'Basic '.base64_encode(text::str_replace(':','',$username).':'.$password));
 		} elseif ($authtype == 'digest') {
 			if (isset($digestRequest['nonce'])) {
 				$digestRequest['nc'] = isset($digestRequest['nc']) ? $digestRequest['nc']++ : 1;
@@ -1064,13 +1064,13 @@ class soap_transport_http extends nusoap_base {
  			if (strstr($this->incoming_headers['www-authenticate'], "Digest ")) {
  				$this->debug('Server wants digest authentication');
  				// remove "Digest " from our elements
- 				$digestString = str_replace('Digest ', '', $this->incoming_headers['www-authenticate']);
+ 				$digestString = text::str_replace('Digest ', '', $this->incoming_headers['www-authenticate']);
  				
  				// parse elements into array
  				$digestElements = explode(',', $digestString);
  				foreach ($digestElements as $val) {
  					$tempElement = explode('=', trim($val), 2);
- 					$digestRequest[$tempElement[0]] = str_replace("\"", '', $tempElement[1]);
+ 					$digestRequest[$tempElement[0]] = text::str_replace("\"", '', $tempElement[1]);
  				}
 
 				// should have (at least) qop, realm, nonce
@@ -1200,7 +1200,7 @@ class soap_transport_http extends nusoap_base {
 	 * TODO: allow a Set-Cookie string to be parsed into multiple cookies
 	 */
 	function parseCookie($cookie_str) {
-		$cookie_str = str_replace('; ', ';', $cookie_str) . ';';
+		$cookie_str = text::str_replace('; ', ';', $cookie_str) . ';';
 		$data = preg_split('/;/', $cookie_str);
 		$value_str = $data[0];
 

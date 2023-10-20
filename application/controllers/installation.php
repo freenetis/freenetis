@@ -416,7 +416,6 @@ class Installation_Controller extends Controller
 				->value($currency);
 
 		// submit button
-
 		$form->submit('Install');
 
 		// valid post?
@@ -424,7 +423,7 @@ class Installation_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			// try to open mutex file
-			if (($f = @fopen(server::base_dir().'/upload/mutex', 'w')) === FALSE)
+			if (($f = @fopen(server::base_dir().'/upload/mute', 'w')) === FALSE)
 			{
 				// directory is not writeable
 				self::error(WRITABLE, server::base_dir().'/upload/');

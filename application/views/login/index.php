@@ -9,11 +9,11 @@
 <?php echo html::link('media/images/favicon_' . Settings::get('theme_color') . '.ico', 'shorcut icon', 'image/x-icon', FALSE); ?>
 <?php echo  html::stylesheet('media/css/installation_' . Settings::get('theme_color') . '.css', 'screen') ?>
 <?php echo html::stylesheet('media/css/m.installation.css', 'handheld, screen and (max-device-width: 640px)') ?>
-<style type="text/css"><!--
+<style type="text/css">
 	table.form th, table.form td {
 		border-bottom-width: 0px;
 	}
---></style>
+</style>
 </head>
 
 <body onload="document.getElementById('username').focus();">

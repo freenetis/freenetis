@@ -14,6 +14,8 @@
 /**
  * Manages all double-entry accounts in the system including accounting system.
  * 
+ * PHP8.1-tested
+ * 
  * @author Jiri Svitak
  * @package	Controller
  */
@@ -687,7 +689,7 @@ class Accounts_Controller extends Controller
 
 			$last_member_fee_transfer = substr($transfer_model->find_last_transfer_datetime_by_type(
 				Transfer_Model::DEDUCT_MEMBER_FEE
-			), 0, 10);
+			) ?? "", 0, 10);
 			
 			// find leaving date of former member
 			if ($account->member->type == Member_Model::TYPE_FORMER)
@@ -946,7 +948,7 @@ class Accounts_Controller extends Controller
 				
 				foreach ((array) $_POST['external_ids'] as $external_id_type => $external_id_value)
 				{
-					$external_id_value = trim($external_id_value);
+					$external_id_value = text::trim($external_id_value);
 
 					if ($external_id_value == "")
 						continue;

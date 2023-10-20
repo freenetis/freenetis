@@ -564,7 +564,7 @@ class Iface_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $mode
-	 * @return string 
+	 * @return array 
 	 */
 	public static function get_wireless_modes()
 	{
@@ -576,7 +576,7 @@ class Iface_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $mode
-	 * @return string 
+	 * @return array 
 	 */
 	public function get_wireless_antenna($antenna = NULL)
 	{
@@ -598,7 +598,7 @@ class Iface_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $mode
-	 * @return string 
+	 * @return array 
 	 */
 	public static function get_wireless_antennas()
 	{

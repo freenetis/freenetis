@@ -44,7 +44,7 @@ class html {
 			else
 			{
 				$str = preg_replace('/&(?!(?:#\d+|[a-z]+);)/i', '&amp;', $str);
-				$str = str_replace(array('<', '>', '\'', '"'), array('&lt;', '&gt;', '&#39;', '&quot;'), $str);
+				$str = text::str_replace(array('<', '>', '\'', '"'), array('&lt;', '&gt;', '&#39;', '&quot;'), $str);
 			}
 		}
 

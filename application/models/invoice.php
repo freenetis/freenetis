@@ -918,13 +918,13 @@ class Invoice_Model extends ORM
 	 * Returns total price without VAT of invoice
 	 *
 	 * @author Michal Kliment
-	 * @return integer
+	 * @return double
 	 */
 	public function get_total_price()
 	{
 		$total_price = 0;
 
-		foreach ($this->invoice_items as $invoice_item)
+		foreach ($this->invoice_items->as_array() as $invoice_item)
 		{
 			$total_price += $invoice_item->get_price();
 		}
@@ -936,7 +936,7 @@ class Invoice_Model extends ORM
 	 * Returns total price with VAT of invoice
 	 *
 	 * @author Michal Kliment
-	 * @return integer
+	 * @return double
 	 */
 	public function get_total_price_vat()
 	{
@@ -954,13 +954,13 @@ class Invoice_Model extends ORM
 	 * Returns total VAT of invoice
 	 *
 	 * @author Michal Kliment
-	 * @return integer
+	 * @return double
 	 */
 	public function get_total_vat()
 	{
 		$total_vat = 0;
 
-		foreach ($this->invoice_items as $invoice_item)
+		foreach ($this->invoice_items->as_array() as $invoice_item)
 		{
 			$total_vat += $invoice_item->get_vat();
 		}
@@ -995,7 +995,7 @@ class Invoice_Model extends ORM
 		if (!count($this->invoice_items))
 			return $prices;
 
-		foreach ($this->invoice_items as $invoice_item)
+		foreach ($this->invoice_items->as_array() as $invoice_item)
 		{
 			$prices[$invoice_item->vat_rate->type]['price'] += $invoice_item->get_price();
 			$prices[$invoice_item->vat_rate->type]['price_vat'] += $invoice_item->get_price_vat();
@@ -1040,7 +1040,7 @@ class Invoice_Model extends ORM
 	 * Returns all unpaid invoices
 	 *
 	 * @author Jakub Juracka, Michal Kliment
-	 * @return array
+	 * @return Mysql_Result
 	 */
 	public function get_all_unpaid_invoices()
 	{

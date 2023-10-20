@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -25,11 +18,6 @@ use setasign\Fpdi\PdfParser\StreamReader;
  *
  * This reader class read all cross-reference entries in a single run.
  * It supports reading cross-references with e.g. invalid data (e.g. entries with a length < or > 20 bytes).
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser\CrossReference
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class LineReader extends AbstractReader implements ReaderInterface
 {
@@ -54,6 +42,7 @@ class LineReader extends AbstractReader implements ReaderInterface
 
     /**
      * @inheritdoc
+     * @return int|false
      */
     public function getOffsetFor($objectNumber)
     {
@@ -83,20 +72,6 @@ class LineReader extends AbstractReader implements ReaderInterface
      */
     protected function extract(StreamReader $reader)
     {
-<<<<<<< HEAD
-        $cycles = -1;
-        $bytesPerCycle = 100;
-
-        $reader->reset(null, $bytesPerCycle);
-
-        while (
-            ($trailerPos = \strpos($reader->getBuffer(false), 'trailer', \max($bytesPerCycle * $cycles++, 0))) === false
-        ) {
-            if ($reader->increaseLength($bytesPerCycle) === false) {
-                break;
-            }
-        }
-=======
         $bytesPerCycle = 100;
         $reader->reset(null, $bytesPerCycle);
 
@@ -107,7 +82,6 @@ class LineReader extends AbstractReader implements ReaderInterface
             $trailerPos = \strpos($reader->getBuffer(false), 'trailer', $pos);
             $cycles++;
         } while ($trailerPos === false && $reader->increaseLength($bytesPerCycle) !== false);
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
         if ($trailerPos === false) {
             throw new CrossReferenceException(
@@ -151,46 +125,6 @@ class LineReader extends AbstractReader implements ReaderInterface
         }
 
         unset($differentLineEndings, $m);
-<<<<<<< HEAD
-        $linesCount = \count($lines);
-        $start = null;
-        $entryCount = 0;
-
-        $offsets = [];
-
-        /** @noinspection ForeachInvariantsInspection */
-        for ($i = 0; $i < $linesCount; $i++) {
-            $line = \trim($lines[$i]);
-            if ($line) {
-                $pieces = \explode(' ', $line);
-
-                $c = \count($pieces);
-                switch ($c) {
-                    case 2:
-                        $start = (int) $pieces[0];
-                        $entryCount += (int) $pieces[1];
-                        break;
-
-                    /** @noinspection PhpMissingBreakStatementInspection */
-                    case 3:
-                        switch ($pieces[2]) {
-                            case 'n':
-                                $offsets[$start] = [(int) $pieces[0], (int) $pieces[1]];
-                                $start++;
-                                break 2;
-                            case 'f':
-                                $start++;
-                                break 2;
-                        }
-                        // fall through if pieces doesn't match
-
-                    default:
-                        throw new CrossReferenceException(
-                            \sprintf('Unexpected data in xref table (%s)', \implode(' ', $pieces)),
-                            CrossReferenceException::INVALID_DATA
-                        );
-                }
-=======
         if (!\is_array($lines)) {
             $this->offsets = [];
             return;
@@ -226,7 +160,6 @@ class LineReader extends AbstractReader implements ReaderInterface
                         \sprintf('Unexpected data in xref table (%s)', \implode(' ', $pieces)),
                         CrossReferenceException::INVALID_DATA
                     );
->>>>>>> 4fce2e3d... Added support of PHP8.1
             }
         }
 

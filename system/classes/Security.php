@@ -41,7 +41,7 @@ class Security extends KO7_Security
 	 */
 	public static function encode_php_tags($str)
 	{
-		return str_replace(array('<?', '?>'),  array('&lt;?', '?&gt;'), $str);
+		return text::str_replace(array('<?', '?>'),  array('&lt;?', '?&gt;'), $str);
 	}
 
         /**

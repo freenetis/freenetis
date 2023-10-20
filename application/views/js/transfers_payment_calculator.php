@@ -48,8 +48,6 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				transfer_payment_calculator_cache[calculate] = amount;	
 			}
 
-			console.log('<?= $account_id ?>');
-				
 			$.ajax({
 				type:		'POST',
 				url:		'<?php echo url_lang::base() ?>transfers/payment_calculator/<?php echo $account_id ?>/1',

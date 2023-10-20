@@ -1,12 +1,5 @@
 {
     "name": "myclabs/deep-copy",
-<<<<<<< HEAD
-    "type": "library",
-    "description": "Create deep copies (clones) of your objects",
-    "keywords": ["clone", "copy", "duplicate", "object", "object graph"],
-    "license": "MIT",
-
-=======
     "description": "Create deep copies (clones) of your objects",
     "license": "MIT",
     "type": "library",
@@ -29,7 +22,6 @@
         "doctrine/collections": "<1.6.8",
         "doctrine/common": "<2.13.3 || >=3,<3.2.2"
     },
->>>>>>> 4fce2e3d... Added support of PHP8.1
     "autoload": {
         "psr-4": {
             "DeepCopy\\": "src/DeepCopy/"
@@ -44,22 +36,6 @@
             "DeepCopyTest\\": "tests/DeepCopyTest/"
         }
     },
-<<<<<<< HEAD
-
-    "require": {
-        "php": "^7.1"
-    },
-    "require-dev": {
-        "doctrine/collections": "^1.0",
-        "doctrine/common": "^2.6",
-        "phpunit/phpunit": "^7.1"
-    },
-    "replace": {
-        "myclabs/deep-copy": "self.version"
-    },
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
     "config": {
         "sort-packages": true
     }

@@ -567,7 +567,7 @@ class Fees_Controller extends Controller
 
 		// item is read only
 		if ($fee->readonly)
-			Controller::error(READONLY);
+			Controller::error(READ_ONLY);
 		
 		$types = array
 		(
@@ -855,7 +855,7 @@ class Fees_Controller extends Controller
 
 		// item is read only
 		if ($fee->readonly)
-			Controller::error(READONLY);
+			Controller::error(READ_ONLY);
 
 		try
 		{

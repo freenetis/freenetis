@@ -926,6 +926,8 @@ class Devices_Controller extends Controller
 			) + ORM::factory('device_template')->select_list();
 		}
 		
+		$link_model = new Link_Model();
+
 		// enum types for device
 		$enum_type_model = new Enum_type_Model();
 		$types = $enum_type_model->get_values(Enum_type_Model::DEVICE_TYPE_ID);
@@ -965,10 +967,10 @@ class Devices_Controller extends Controller
 		) + ORM::factory('town')->select_list_with_quater();
 		
 		// wireless norms
-		$arr_wireless_norms = Link_Model::get_wireless_norms();
+		$arr_wireless_norms = $link_model->get_wireless_norms();
 		
 		// wireless polarizations
-		$arr_wireless_polarizations = Link_Model::get_wireless_polarizations();
+		$arr_wireless_polarizations = $link_model->get_wireless_polarizations();
 		
 		// ports
 		$port_modes = array
@@ -3269,7 +3271,8 @@ class Devices_Controller extends Controller
 	 */
 	public function show_iface($iface_id = NULL)
 	{
-		Ifaces_Controller::show($iface_id);
+		$iface_controller = new Ifaces_Controller();
+		$iface_controller->show($iface_id);
 	}
 	
 	/**
@@ -3281,7 +3284,8 @@ class Devices_Controller extends Controller
 	 */
 	public function show_ip_address($ip_address_id = NULL)
 	{
-		Ip_addresses_Controller::show($ip_address_id);
+		$ip_addr_controller = new Ip_addresses_Controller();
+		$ip_addr_controller->show($ip_address_id);
 	}
 	
 	/**

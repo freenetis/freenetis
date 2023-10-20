@@ -47,24 +47,24 @@ class Contracts_scans_Controller extends Controller
 		
 		$form->group('Basic data');
 		
-		$filename = $contract_id."_".utf8::transliterate_to_ascii(str_replace(' ', '_', $contract->member->name)).date("Y-m-d_H-i-s");
+		$filename = $contract_id."_".utf8::transliterate_to_ascii(text::str_replace(' ', '_', $contract->member->name)).date("Y-m-d_H-i-s");
                 
-                $directory = '';
+		$directory = '';
 
-                if (File_Model::check_path($contract->member->id, 'contracts_scan'))
-                {
-                        $directory = 'media/upload/members/'.$contract->member->id.'/contracts_scan/';
-                }
-                else 
-                {
-                        status::error('permission denied');
-                        throw new Exception('Error - permission denied or other error');
-                }
+		if (File_Model::check_path($contract->member->id, 'contracts_scan'))
+		{
+			$directory = 'media/upload/members/'.$contract->member->id.'/contracts_scan/';
+		}
+		else 
+		{
+			status::error('permission denied');
+			throw new Exception('Error - permission denied or other error');
+		}
                 
 		$form->upload('file')
 			->rules('required')
-                        ->directory($directory)
-                        ->new_name($filename);
+			->directory($directory)
+			->new_name($filename);
                 
 		$form->submit('Upload');
 		
@@ -77,27 +77,27 @@ class Contracts_scans_Controller extends Controller
 			{
 				$contract->transaction_start();
                                 
-                                $suffix = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
-                                
-                                $file_path = DOCROOT . $directory . $filename;
-                                
-                                if (!(file_exists($file_path) 
-                                        && rename($file_path, $file_path . "." . $suffix)))
-                                {
-                                        throw new Exception('Error with saving file.');
-                                }
+				$suffix = pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+				
+				$file_path = DOCROOT . $directory . $filename;
+				
+				if (!(file_exists($file_path) 
+						&& rename($file_path, $file_path . "." . $suffix)))
+				{
+					throw new Exception('Error with saving file.');
+				}
 
 				$file = new File_Model();
 				
 				$file->mime = $_FILES['file']['type'];
-                                $file->path = $file_path. "." . $suffix;
-                                if($file->mime != 'application/pdf' && $file->mime != 'image/jpeg' && $file->mime != 'image/png')
-                                {
-                                    @unlink($file->path);
-                                    status::error('error with saving file unsupported file type');
-                                    throw new Exception();
-                                }
-				$file->name = $filename.'.'.ltrim(strstr($file->mime, '/'), '/');
+				$file->path = $file_path. "." . $suffix;
+				if($file->mime != 'application/pdf' && $file->mime != 'image/jpeg' && $file->mime != 'image/png')
+				{
+					@unlink($file->path);
+					status::error('error with saving file unsupported file type');
+					throw new Exception();
+				}
+				$file->name = $filename.'.'.text::ltrim(strstr($file->mime, '/'), '/');
 				$file->size = $_FILES['file']['size'];
 				$file->hash = sha1_file($file_path. "." . $suffix, true);
 				$file->created = date("Y-m-d H:i:s");
@@ -204,7 +204,7 @@ class Contracts_scans_Controller extends Controller
 			
 			$contract->save_throwable();
                         
-                        @unlink($file->path);
+			@unlink($file->path);
 			
 			$file->delete_throwable();
 			

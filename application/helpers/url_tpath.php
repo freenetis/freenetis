@@ -147,7 +147,7 @@ class url_tpath
                 $n_url_tpath
         );
         // build regex
-		return '@^' . str_replace(
+		return '@^' . text::str_replace(
 				array('*', '/@@', '/@', '@@', '@'),
 				array('@', '(|/[a-zA-Z0-9_\-/]*)', '(|/[a-zA-Z0-9_\-]*)', 
                     '([a-zA-Z0-9_\-/]*)', '([a-zA-Z0-9_\-]*)'),

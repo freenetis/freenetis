@@ -3,11 +3,7 @@
 namespace DeepCopy\Matcher\Doctrine;
 
 use DeepCopy\Matcher\Matcher;
-<<<<<<< HEAD
-use Doctrine\Common\Persistence\Proxy;
-=======
 use Doctrine\Persistence\Proxy;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
 /**
  * @final

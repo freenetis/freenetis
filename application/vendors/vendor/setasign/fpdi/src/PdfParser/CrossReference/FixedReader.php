@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -25,11 +18,6 @@ use setasign\Fpdi\PdfParser\StreamReader;
  *
  * This reader allows a very less overhead parsing of single entries of the cross-reference, because the main entries
  * are only read when needed and not in a single run.
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser\CrossReference
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class FixedReader extends AbstractReader implements ReaderInterface
 {
@@ -70,17 +58,15 @@ class FixedReader extends AbstractReader implements ReaderInterface
 
     /**
      * @inheritdoc
+     * @return int|false
      */
     public function getOffsetFor($objectNumber)
     {
         foreach ($this->subSections as $offset => list($startObject, $objectCount)) {
-<<<<<<< HEAD
-=======
             /**
              * @var int $startObject
              * @var int $objectCount
              */
->>>>>>> 4fce2e3d... Added support of PHP8.1
             if ($objectNumber >= $startObject && $objectNumber < ($startObject + $objectCount)) {
                 $position = $offset + 20 * ($objectNumber - $startObject);
                 $this->reader->ensure($position, 20);

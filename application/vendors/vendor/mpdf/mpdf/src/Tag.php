@@ -3,16 +3,8 @@
 namespace Mpdf;
 
 use Mpdf\Strict;
-<<<<<<< HEAD
-
-use Mpdf\Color\ColorConverter;
-
-use Mpdf\Image\ImageProcessor;
-
-=======
 use Mpdf\Color\ColorConverter;
 use Mpdf\Image\ImageProcessor;
->>>>>>> 4fce2e3d... Added support of PHP8.1
 use Mpdf\Language\LanguageToFontInterface;
 
 class Tag

@@ -15,7 +15,6 @@ function shutdown_function()
 								E_USER_DEPRECATED)) == 0
 		)
 	{
-
 		// get current content of page
 		ob_get_contents();
 		// clean content
@@ -285,24 +284,25 @@ class KO7_Core {
 			KO7::$profiling = (bool) $settings['profile'];
 		}
 
+		
 		// Start an output buffer
 		ob_start();
-
+		
 		if (isset($settings['errors']))
 		{
 			// Enable error handling
 			KO7::$errors = (bool) $settings['errors'];
 		}
-
+		
 		if (KO7::$errors === TRUE)
 		{
 			// Enable KO7 exception handling, adds stack traces and error source.
 			set_exception_handler(['KO7_Exception', 'handler']);
-
+			
 			// Enable KO7 error handling, converts all PHP errors to exceptions.
 			set_error_handler(['KO7', 'error_handler']);
 		}
-
+		// throw new KO7_Exception("awddw");
 		/**
 		 * Enable xdebug parameter collection in development mode to improve fatal stack traces.
 		 */
@@ -337,17 +337,18 @@ class KO7_Core {
 				{
 					// Create the cache directory
 					mkdir($settings['cache_dir'], 0755, TRUE);
-
+					
 					// Set permissions (must be manually set to fix umask issues)
 					chmod($settings['cache_dir'], 0755);
 				}
 				catch (Exception $e)
 				{
 					throw new KO7_Exception('Could not create cache directory :dir',
-						[':dir' => Debug::path($settings['cache_dir'])]);
+					[':dir' => Debug::path($settings['cache_dir'])]);
 				}
 			}
-
+			
+			
 			// Set the cache directory path
 			KO7::$cache_dir = realpath($settings['cache_dir']);
 		}
@@ -360,7 +361,7 @@ class KO7_Core {
 		if ( ! is_writable(KO7::$cache_dir))
 		{
 			throw new KO7_Exception('Directory %s must be writable',
-				[Debug::path(KO7::$cache_dir)]);
+			[Debug::path(KO7::$cache_dir)]);
 		}
 
 		if (isset($settings['cache_life']))
@@ -651,7 +652,6 @@ class KO7_Core {
 		$class     = ltrim($class ?? "", '\\');
 		$file      = '';
 		$namespace = '';
-
 		
 		static $prefix;
 		
@@ -1408,9 +1408,13 @@ class KO7_Core {
 		if (is_string($line) AND func_num_args() > 1)
 		{
 			$args = array_slice(func_get_args(), 1);
+			$args = is_array($args[0]) ? $args[0] : $args;
 
 			// Add the arguments into the line
-			$line = vsprintf($line, is_array($args[0]) ? $args[0] : $args);
+			if(count($args))
+			{
+				$line = vsprintf($line, $args);
+			}
 		}
 
 		return $line;

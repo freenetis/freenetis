@@ -2633,9 +2633,9 @@ class Members_Controller extends Controller
 				// Remove default country code from number
 				$country = new Country_Model(Settings::get('default_country'));
 
-				if(isset($import_data->phones[0]) && substr($import_data->phones[0], 0, strlen($country->country_code)) == $country->country_code)
+				if(isset($import_data->phones[0]) && substr($import_data->phones[0] ?? "", 0, strlen($country->country_code ?? "")) == $country->country_code)
 				{
-					$import_data->phones[0] = substr($import_data->phones[0], strlen($country->country_code));
+					$import_data->phones[0] = substr($import_data->phones[0] ?? "", strlen($country->country_code ?? ""));
 				}
 
 			} 
@@ -2703,7 +2703,7 @@ class Members_Controller extends Controller
 
 		// start entrance date
 		$association = new Member_Model(Member_Model::ASSOCIATION);
-		$entrace_start_year = date('Y', strtotime($association->entrance_date));
+		$entrace_start_year = date('Y', strtotime($association->entrance_date ?? ""));
 
 		// cannot add former member
 		unset($types[Member_Model::TYPE_FORMER]);
@@ -3168,7 +3168,7 @@ class Members_Controller extends Controller
 			->label('Birthday')
 			->years(date('Y')-100, date('Y'))
 			->rules('required')
-			->value(strtotime($import_data->user->birthday));
+			->value(strtotime($import_data->user->birthday ?? ""));
                 
 		$form->input('birth_certificate_number')
 			->label('Birth certificate number')
@@ -3307,7 +3307,7 @@ class Members_Controller extends Controller
 				$user->surname = $form_data['surname'];
 				$user->pre_title = $form_data['title1'];
 				$user->post_title = $form_data['title2'];
-				$user->birthday	= date("Y-m-d",$form_data['birthday']);
+				$user->birthday	= date("Y-m-d",$form_data['birthday'] ?? "");
 				$user->password	= sha1($form_data['password']);
 				$user->type = User_Model::MAIN_USER;
 				$user->application_password = security::generate_password();
@@ -3375,10 +3375,10 @@ class Members_Controller extends Controller
 						$contract->type = Contract_Model::TYPE_CONTRACT;
 						$contract->comment = $form_data['contract_comment'];
 
-						$contract->start_date = date('Y-m-d', $form_data['start_date']);
+						$contract->start_date = date('Y-m-d', $form_data['start_date'] ?? "");
 
 						if ($form_data["end_date"])
-							$contract->end_date = date("Y-m-d", $form_data["end_date"]);
+							$contract->end_date = date("Y-m-d", $form_data["end_date"] ?? "");
 						else
 							$contract->end_date = date::INFINITY_DATE;
 
@@ -3395,10 +3395,10 @@ class Members_Controller extends Controller
 					$members_fee->member_id = $member->id;
 					$members_fee->fee_id = $form_data["fee_id"];
 					$members_fee->contract_id = $contract->id ? $contract->id : NULL;
-					$members_fee->activation_date = date("Y-m-d", $form_data["fee_activation_date"]);
+					$members_fee->activation_date = date("Y-m-d", $form_data["fee_activation_date"] ?? "");
 
 					if ($form_data["fee_deactivation_date"])
-						$members_fee->deactivation_date = date("Y-m-d", $form_data["fee_deactivation_date"]);
+						$members_fee->deactivation_date = date("Y-m-d", $form_data["fee_deactivation_date"] ?? "");
 					else
 						$members_fee->deactivation_date = date::INFINITY_DATE;
 					
@@ -3698,9 +3698,9 @@ class Members_Controller extends Controller
 		if ($member->id != Member_Model::ASSOCIATION)
 		{
 			$association = new Member_Model(Member_Model::ASSOCIATION);
-			$entrace_start_year = date('Y', strtotime($association->entrance_date));
-			$entrace_start_month = date('m', strtotime($association->entrance_date));
-			$entrace_start_day = date('d', strtotime($association->entrance_date));
+			$entrace_start_year = date('Y', strtotime($association->entrance_date ?? ""));
+			$entrace_start_month = date('m', strtotime($association->entrance_date ?? ""));
+			$entrace_start_day = date('d', strtotime($association->entrance_date ?? ""));
 		}
 
 		// countries
@@ -3994,7 +3994,7 @@ class Members_Controller extends Controller
 					->months($entrace_start_month)
 					->days($entrace_start_day)
 					->rules('required')
-					->value(strtotime($member->entrance_date));
+					->value(strtotime($member->entrance_date ?? ""));
 		}
 
 		if ($member->id != 1 &&
@@ -4567,7 +4567,7 @@ class Members_Controller extends Controller
 			{
 				$member->transaction_start();
 
-				$member->leaving_date = date('Y-m-d', $form_data['leaving_date']);
+				$member->leaving_date = date('Y-m-d', $form_data['leaving_date'] ?? "");
 
 				// leaving date is in past or today
 				if ($member->leaving_date <= date('Y-m-d'))
@@ -4839,7 +4839,7 @@ class Members_Controller extends Controller
                                         $data = array
                                         (
                                                 'remote_address'    => Settings::get("protocol") . '://' . Settings::get("domain") . '/cs/members/applicant_form/' . $member->remote_access_hash,
-                                                'email'             => rtrim($emails, ';')
+                                                'email'             => text::rtrim($emails, ';')
                                         );
                                         
                                         $email_text = $message->email_text;
@@ -4848,8 +4848,8 @@ class Members_Controller extends Controller
                                         // Fill variables in message text
                                         foreach ($data as $key => $value)
                                         {
-                                                $email_text = str_replace('{'.$key.'}', $value, $email_text);
-                                                $sms_text = str_replace('{'.$key.'}', $value, $sms_text);
+                                                $email_text = text::str_replace('{'.$key.'}', $value ?? "", $email_text ?? "");
+                                                $sms_text = text::str_replace('{'.$key.'}', $value ?? "", $sms_text ?? "");
                                         }
                                         
                                         // Save log about sending message
@@ -5013,7 +5013,7 @@ class Members_Controller extends Controller
 			$data['member']->comp_name = '';
 		}
 		
-		$data['member']->birthday = date('d.m.Y', strtotime($data['member']->birthday));
+		$data['member']->birthday = date('d.m.Y', strtotime($data['member']->birthday ?? ""));
 		
 		
 		$arr_countries = ORM::factory('country')
@@ -5088,7 +5088,7 @@ class Members_Controller extends Controller
 				{
 					foreach($required_company as $param => $text)
 					{
-						if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+						if(!array_key_exists($param, $post_data) || text::trim($post_data[$param]) == '')
 						{
 							$missing_data[] = $text;
 						}
@@ -5099,7 +5099,7 @@ class Members_Controller extends Controller
 				{
 					foreach($required_person as $param => $text)
 					{
-						if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+						if(!array_key_exists($param, $post_data) || text::trim($post_data[$param]) == '')
 						{
 							$missing_data[] = $text;
 						}
@@ -5110,7 +5110,7 @@ class Members_Controller extends Controller
 				{
 					foreach($required_dom as $param)
 					{
-						if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+						if(!array_key_exists($param, $post_data) || text::trim($post_data[$param]) == '')
 						{
 							$missing_data[] = "Adresa trvalého bydliště";
 						}
@@ -5119,7 +5119,7 @@ class Members_Controller extends Controller
 
 				foreach($required_addr as $param)
 				{
-					if(!array_key_exists($param, $post_data) || trim($post_data[$param]) == '')
+					if(!array_key_exists($param, $post_data) || text::trim($post_data[$param]) == '')
 					{
 						$missing_data[] = "Adresa přípojného místa";
 					}
@@ -5130,7 +5130,7 @@ class Members_Controller extends Controller
 				{
 					if(property_exists($data['member'], $key))
 					{
-						$data['member']->$key = trim($value);
+						$data['member']->$key = text::trim($value);
 					}
 				}
 
@@ -5180,14 +5180,14 @@ class Members_Controller extends Controller
 						$phones = $post_data['phones'];
 
 						//Get birthday
-						if(strpos($data['member']->birth_certificate_number, "/") 
-								|| strpos($data['member']->birth_certificate_number, '.') === FALSE)
+						if(strpos($data['member']->birth_certificate_number ?? "", "/") 
+								|| strpos($data['member']->birth_certificate_number ?? "", '.') === FALSE)
 						{
 							$birthday = $user->get_birthday_from_certificate($data['member']->birth_certificate_number);
 						}
 						else
 						{
-							$temp = $data['member']->birth_certificate_number;
+							$temp = $data['member']->birth_certificate_number ?? "";
 							$Y = substr($temp, strrpos($temp, '.')+1);
 							$m = substr($temp, strpos($temp, '.')+1, strrpos($temp, '.') - strpos($temp, '.') -1 );
 							$d = substr($temp, 0, strpos($temp, '.'));
@@ -5559,7 +5559,7 @@ class Members_Controller extends Controller
 		$logo = Settings::get('registration_logo');
 		$page .= '<div style="width:' . $page_width . '">';
 
-		if (file_exists($logo))
+		if (file_exists($logo ?? ""))
 		{
 			$page .= '<div style="float:left; width: 50%">'.
 					'<img src="'.url_lang::base().'export/logo" width=274 height=101>'.
@@ -5882,7 +5882,7 @@ class Members_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$fee_deactivation_time = strtotime($this->input->post('fee_deactivation_date'));
+		$fee_deactivation_time = strtotime($this->input->post('fee_deactivation_date') ?? "");
 		
 		if ($fee_deactivation_time && $input->value > $fee_deactivation_time)
 		{
@@ -5898,7 +5898,7 @@ class Members_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$fee_activation_time = strtotime($this->input->post('fee_activation_date'));
+		$fee_activation_time = strtotime($this->input->post('fee_activation_date') ?? "");
 		
 		if ($input->value && $input->value < $fee_activation_time)
 		{
@@ -6083,7 +6083,7 @@ class Members_Controller extends Controller
 		}
 
 		$user_model=new User_Model();
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
 		if (!preg_match("/^[0-9]{9,9}$/",$value))
 		{
@@ -6143,7 +6143,7 @@ class Members_Controller extends Controller
 
 		$contract = new Contract_Model($contract_id);
 
-		if (strtotime($_POST['start_date']) < strtotime($contract->start_date))
+		if (strtotime($_POST['start_date']) < strtotime($contract->start_date ?? ""))
 		{
 			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
 		}
@@ -6241,16 +6241,16 @@ class Members_Controller extends Controller
 
 		$sequence_id = (int) $this->input->post('sequence_id');
 
-		$order_number = trim($input->value);
+		$order_number = text::trim($input->value);
                 
-                $member_model = new Member_Model();
-                
-                $member = $member_model->where('order_number', $order_number)->find();
-                
-                if($member->id && $this->_member_id != $member->id)
-                {
-                        $input->add_error('required', __('order number is allready exists'));
-                }
+		$member_model = new Member_Model();
+		
+		$member = $member_model->where('order_number', $order_number)->find();
+		
+		if($member->id && $this->_member_id != $member->id)
+		{
+			$input->add_error('required', __('order number is allready exists'));
+		}
 
 		if ($sequence_id)
 		{
@@ -6486,8 +6486,8 @@ class Members_Controller extends Controller
 			$member_model = new Member_Model();
 
 			// get vtiger field names from settings
-			$account_fields = json_decode(Settings::get('vtiger_member_fields'), true);
-			$contact_fields = json_decode(Settings::get('vtiger_user_fields'), true);
+			$account_fields = json_decode(Settings::get('vtiger_member_fields') ?? "", true);
+			$contact_fields = json_decode(Settings::get('vtiger_user_fields') ?? "", true);
 
 			//check fields in vtiger - accounts
 			$accounts_desc = $client->doDescribe($module_accounts);
@@ -6835,12 +6835,12 @@ class Members_Controller extends Controller
 							$record_vtiger[$account_fields['comment']] = $record->comment;
 
 						// update contact information - phone
-						$phone = explode(';', $record->phone);
+						$phone = explode(';', $record->phone ?? "");
 
 						$phone_vtiger = array(
-												$accounts_update_vtiger[$record->id][$account_fields['phone1']],
-												$accounts_update_vtiger[$record->id][$account_fields['phone2']],
-												$accounts_update_vtiger[$record->id][$account_fields['phone3']]
+							$accounts_update_vtiger[$record->id][$account_fields['phone1']],
+							$accounts_update_vtiger[$record->id][$account_fields['phone2']],
+							$accounts_update_vtiger[$record->id][$account_fields['phone3']]
 						);
 
 						$phone_vtiger_orig = $phone_vtiger;
@@ -6880,12 +6880,12 @@ class Members_Controller extends Controller
 						}
 
 						// update contact information - email
-						$email = explode(';', $record->email);
+						$email = explode(';', $record->email ?? "");
 
 						$email_vtiger = array(
-												$accounts_update_vtiger[$record->id][$account_fields['email1']],
-												$accounts_update_vtiger[$record->id][$account_fields['email2']],
-												$accounts_update_vtiger[$record->id][$account_fields['email3']]
+							$accounts_update_vtiger[$record->id][$account_fields['email1']],
+							$accounts_update_vtiger[$record->id][$account_fields['email2']],
+							$accounts_update_vtiger[$record->id][$account_fields['email3']]
 						);
 
 						$email_vtiger_orig = $email_vtiger;
@@ -7016,7 +7016,7 @@ class Members_Controller extends Controller
 						}
 
 						//update contact information - phone
-						$phone = explode(';', $record->phone);
+						$phone = explode(';', $record->phone ?? "");
 
 						$phone_vtiger = array(
 												$contacts_update_vtiger[$record->id][$contact_fields['phone1']],
@@ -7061,7 +7061,7 @@ class Members_Controller extends Controller
 						}
 
 						//update contact information - email
-						$email = explode(';', $record->email);
+						$email = explode(';', $record->email ?? "");
 
 						$email_vtiger = array(
 												$contacts_update_vtiger[$record->id][$contact_fields['email1']],
@@ -7459,7 +7459,7 @@ class Members_Controller extends Controller
 					$columns = explode(";", array_shift($data));
 					
 					$columns = array_map(
-									"trim",
+									"text::trim",
 									$columns,
 									array_fill(0, count($columns), '"')
 							);
@@ -7520,8 +7520,8 @@ class Members_Controller extends Controller
 							'app_pass'  => $values[$columns_inxs['app_pass']]
 						);
 						
-						$mem_data = array_map('trim', $mem_data);
-						$user_data = array_map('trim', $user_data);
+						$mem_data = array_map('text::trim', $mem_data);
+						$user_data = array_map('text::trim', $user_data);
 						
 						//Check transaction validity
 						if($mem_data['town'] == '' || $mem_data['quarter'] == '')
@@ -7550,27 +7550,27 @@ class Members_Controller extends Controller
 						//Proccess emails
 						foreach($emails as $key => $email)
 						{
-							if(trim($email) == '')
+							if(text::trim($email) == '')
 							{
 								unset($emails[$key]);
 								continue;
 							}
 							
-							$emails[$key] = trim($email);
+							$emails[$key] = text::trim($email);
 						}
 						
 						//Proccess phones
 						foreach($phones as $key => $phone)
 						{
-							if(trim($phone) == ''){
+							if(text::trim($phone) == ''){
 								unset($phones[$key]);
 								continue;
 							}
 							
-							$phones[$key] = trim($phone);  
+							$phones[$key] = text::trim($phone);  
 						}
 						
-						$subnet = trim(strtoupper($values[$columns_inxs['subnet_type']]));
+						$subnet = text::trim(strtoupper($values[$columns_inxs['subnet_type']]));
 						
 						if(!in_array($subnet, $allowed_subnets))
 						{       
@@ -7797,7 +7797,7 @@ class Members_Controller extends Controller
 		}
 
 		$symbol_id = ORM::factory('symbol')
-			->get_symbol_id(trim($input->value), Symbol_Model::TYPE_VARIABLE);
+			->get_symbol_id(text::trim($input->value), Symbol_Model::TYPE_VARIABLE);
 
 		if ($symbol_id)
 		{

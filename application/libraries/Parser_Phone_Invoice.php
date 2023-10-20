@@ -141,7 +141,7 @@ abstract class Parser_Phone_Invoice
 	/**
 	 * Gets parser input types
 	 * 
-	 * @return type
+	 * @return array
 	 */
 	public static function get_parser_input_types()
 	{

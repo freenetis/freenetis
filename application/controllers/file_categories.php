@@ -756,7 +756,7 @@ class File_categories_Controller extends Controller
 			if (Controller::instance()->acl_check_view('Files_Controller', 'files') ||
 					Files_Controller::file_acl_check_view($file->id))
 			{
-				$new_mime = str_replace('/', '-', $file->mime);
+				$new_mime = text::str_replace('/', '-', $file->mime);
 				
 				$return_arr[] = array(
 										'data' => $file->name,

@@ -164,8 +164,20 @@ class File_Model extends ORM
 		
 		if (empty($file_id))
 			$file_id = $this->id;
+
+		$f = new File_Model($file_id);
+
+		if($f->path && file_exists($f->path))
+		{
+			return file_get_contents($f->path);
+		}
+
+		if($f->data)
+		{
+			return $f->data;
+		}
 		
-		return file_get_contents($this->path);
+		return false;
 	}
 	
 	/**
@@ -291,9 +303,9 @@ class File_Model extends ORM
 	 */
 	public static function check_path($member_id, $file_type)
 	{
-		if(!is_dir('media/upload/members/'.$member_id.'/'.$file_type))
+		if(!is_dir(DOCROOT . 'media/upload/members/'.$member_id.'/'.$file_type))
 		{
-			mkdir('media/upload/members/'.$member_id.'/'.$file_type, 0777, true);
+			mkdir(DOCROOT . 'media/upload/members/'.$member_id.'/'.$file_type, 0755, true);
 		}
 		return true;
 	}

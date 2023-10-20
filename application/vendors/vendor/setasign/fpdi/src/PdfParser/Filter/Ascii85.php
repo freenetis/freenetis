@@ -1,17 +1,10 @@
 <?php
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
 /**
  * This file is part of FPDI
  *
  * @package   setasign\Fpdi
-<<<<<<< HEAD
- * @copyright Copyright (c) 2019 Setasign - Jan Slabon (https://www.setasign.com)
-=======
  * @copyright Copyright (c) 2020 Setasign GmbH & Co. KG (https://www.setasign.com)
->>>>>>> 4fce2e3d... Added support of PHP8.1
  * @license   http://opensource.org/licenses/mit-license The MIT License
  */
 
@@ -19,11 +12,6 @@ namespace setasign\Fpdi\PdfParser\Filter;
 
 /**
  * Class for handling ASCII base-85 encoded data
-<<<<<<< HEAD
- *
- * @package setasign\Fpdi\PdfParser\Filter
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
  */
 class Ascii85 implements FilterInterface
 {
@@ -40,11 +28,8 @@ class Ascii85 implements FilterInterface
         $state = 0;
         $chn = null;
 
-<<<<<<< HEAD
-=======
         $data = \preg_replace('/\s/', '', $data);
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
         $l = \strlen($data);
 
         /** @noinspection ForeachInvariantsInspection */
@@ -60,21 +45,12 @@ class Ascii85 implements FilterInterface
             if ($ch === 126 && isset($data[$k + 1]) && (\ord($data[$k + 1]) & 0xFF) === 62) {
                 break;
             }
-<<<<<<< HEAD
-            if (\preg_match('/^\s$/', \chr($ch))) {
-                continue;
-            }
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
             if ($ch === 122 /* z */ && $state === 0) {
                 $out .= \chr(0) . \chr(0) . \chr(0) . \chr(0);
                 continue;
             }
-<<<<<<< HEAD
-=======
 
->>>>>>> 4fce2e3d... Added support of PHP8.1
             if ($ch < 33 /* ! */ || $ch > 117 /* u */) {
                 throw new Ascii85Exception(
                     'Illegal character found while ASCII85 decode.',
@@ -110,18 +86,10 @@ class Ascii85 implements FilterInterface
         if ($state === 2) {
             $r = $chn[0] * 85 * 85 * 85 * 85 + ($chn[1] + 1) * 85 * 85 * 85;
             $out .= \chr($r >> 24);
-<<<<<<< HEAD
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($state === 3) {
             $r = $chn[0] * 85 * 85 * 85 * 85 + $chn[1] * 85 * 85 * 85 + ($chn[2] + 1) * 85 * 85;
             $out .= \chr($r >> 24);
             $out .= \chr($r >> 16);
-<<<<<<< HEAD
-
-=======
->>>>>>> 4fce2e3d... Added support of PHP8.1
         } elseif ($state === 4) {
             $r = $chn[0] * 85 * 85 * 85 * 85 + $chn[1] * 85 * 85 * 85 + $chn[2] * 85 * 85 + ($chn[3] + 1) * 85;
             $out .= \chr($r >> 24);

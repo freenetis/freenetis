@@ -307,7 +307,7 @@
     */
     function database_put($family, $key, $value)
     {
-      $value = str_replace("\n", '\n', addslashes($value));
+      $value = text::str_replace("\n", '\n', addslashes($value));
       return $this->evaluate("DATABASE PUT \"$family\" \"$key\" \"$value\"");
     }
 
@@ -650,7 +650,7 @@
     */
     function set_variable($variable, $value)
     {
-      $value = str_replace("\n", '\n', addslashes($value));
+      $value = text::str_replace("\n", '\n', addslashes($value));
       return $this->evaluate("SET VARIABLE $variable \"$value\"");
     }
 
@@ -702,7 +702,7 @@
     */
     function verbose($message, $level=1)
     {
-      foreach(explode("\n", str_replace("\r\n", "\n", print_r($message, true))) as $msg)
+      foreach(explode("\n", text::str_replace("\r\n", "\n", print_r($message, true))) as $msg)
       {
         @syslog(LOG_WARNING, $msg);
         $ret = $this->evaluate("VERBOSE \"$msg\" $level");

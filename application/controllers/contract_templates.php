@@ -214,8 +214,8 @@ class Contract_templates_Controller extends Controller
 		$view->content->headline = $title;
 		$view->content->links = $links;
 		$view->content->template = $contr =
-			str_replace('{logo}', url_lang::base()."export/logo",
-				str_replace('{stamp}', url_lang::base()."export/stamp", $template->template));
+			text::str_replace('{logo}', url_lang::base()."export/logo",
+				text::str_replace('{stamp}', url_lang::base()."export/stamp", $template->template));
 		$view->render(TRUE);
 	}
 	

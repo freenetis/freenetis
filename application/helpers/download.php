@@ -29,7 +29,7 @@ class download {
 		if (is_file($filename))
 		{
 			// Get the real path
-			$filepath = str_replace('\\', '/', realpath($filename));
+			$filepath = text::str_replace('\\', '/', realpath($filename));
 
 			// Get extension
 			$extension = pathinfo($filepath, PATHINFO_EXTENSION);

@@ -46,11 +46,7 @@ class EanExt extends \Mpdf\Barcode\AbstractBarcode implements \Mpdf\Barcode\Barc
 			$r = (3 * ($code[0] + $code[2] + $code[4])) + (9 * ($code[1] + $code[3]));
 			$r %= 10;
 		} else {
-<<<<<<< HEAD
-			throw new \Mpdf\Barcode\BarcodeException('Invalid EAN barcode value');
-=======
 			throw new \Mpdf\Barcode\BarcodeException(sprintf('Invalid EAN barcode value "%s"', $code));
->>>>>>> 4fce2e3d... Added support of PHP8.1
 		}
 
 		// Convert digits to bars

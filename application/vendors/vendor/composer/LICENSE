@@ -1,8 +1,4 @@
-<<<<<<< HEAD
-Format: http://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-=======
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
->>>>>>> 4fce2e3d... Added support of PHP8.1
 Upstream-Name: Composer
 Upstream-Contact: Jordi Boggiano <j.boggiano@seld.be>
 Source: https://github.com/composer/composer

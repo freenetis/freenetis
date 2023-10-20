@@ -975,7 +975,7 @@ class KO7_HTTP_Header extends ArrayObject {
 		{
 			$processed_headers['Set-Cookie'] = $cookies;
 		}
-
+		
 		if (is_callable($callback))
 		{
 			// Use the callback method to set header
@@ -1012,13 +1012,13 @@ class KO7_HTTP_Header extends ArrayObject {
 				{
 					Cookie::set($name, $value['value'], $value['expiration']);
 				}
-
+				
 				continue;
 			}
-
+		
 			header($line, $replace);
 		}
-
+		
 		return $this;
 	}
 

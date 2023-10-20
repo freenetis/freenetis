@@ -18,7 +18,7 @@
  */
 
 // loading to access database password
-define('SYSPATH', str_replace('\\', '/', realpath('system')).'/');
+define('SYSPATH', text::str_replace('\\', '/', realpath('system')).'/');
 require '../config.php';
 // connect to database
 $link = mysqli_connect($config['db_host'], $config['db_user'], $config['db_password']) or die(mysqli_error($link));
@@ -144,7 +144,7 @@ if ($message && count($message) > 0)
 		// and he should wait, but he is anxious and clicks on some given link
 		// but no redirection is available to him, so we redirect him again
 		// on canceling page
-        $request_uri = str_replace("?".$_SERVER['QUERY_STRING'],"",$_SERVER['REQUEST_URI']);
+        $request_uri = text::str_replace("?".$_SERVER['QUERY_STRING'],"",$_SERVER['REQUEST_URI']);
 		$header = 'Location: http://'.$_SERVER['SERVER_NAME'].$request_uri.'cancel.php?redirect_to='.$redirect_to;
 		//echo $header; die();
 		header($header, TRUE, 302);
@@ -239,12 +239,12 @@ foreach ($message as $key => $value)
 {	
 	if ($key != 'text')
 	{
-		$content = str_replace('{{'.$key.'}}', $value ?? "", $content);
-		$contact = str_replace('{{'.$key.'}}', $value ?? "", $contact);
+		$content = text::str_replace('{{'.$key.'}}', $value ?? "", $content);
+		$contact = text::str_replace('{{'.$key.'}}', $value ?? "", $contact);
 	}
 }
 
-$content = str_replace('{{request_url}}', $redirect_to, $content);
+$content = text::str_replace('{{request_url}}', $redirect_to, $content);
 
 // redirection logo url
 $suffix_query = "SELECT name, value FROM config WHERE name = 'suffix'";

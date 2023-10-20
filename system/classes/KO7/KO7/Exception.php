@@ -203,7 +203,6 @@ class KO7_KO7_Exception extends Exception {
                 extract(array_shift($trace));
             }
 
-
             if ($t instanceof ErrorException)
             {
                 /**

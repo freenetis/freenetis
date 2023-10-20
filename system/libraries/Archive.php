@@ -32,7 +32,7 @@ class Archive {
 		$driver = 'Archive_'.ucfirst($type).'_Driver';
 
 		// Load the driver
-		if ( ! Kohana::auto_load($driver))
+		if ( ! KO7::auto_load($driver))
 			throw new KO7_Exception('archive.driver_not_supported', $type);
 
 		// Initialize the driver

@@ -472,7 +472,7 @@ class Filter_form
 		}
 
 		// load data
-		if (count($values))
+		if (is_countable($values) && count($values))
 		{
 			$this->tables = $tables;
 			

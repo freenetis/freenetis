@@ -1,33 +1,15 @@
 <phpunit
 	bootstrap="tests/bootstrap.php"
 	colors="true"
-<<<<<<< HEAD
-	backupGlobals="false">
-
-	<testsuites>
-		<testsuite>
-=======
 	backupGlobals="false"
 	beStrictAboutTestsThatDoNotTestAnything="false">
 
 	<testsuites>
 		<testsuite name="Tests">
->>>>>>> 4fce2e3d... Added support of PHP8.1
-			<directory suffix=".php">./tests</directory>
+			<directory suffix="Test.php">./tests</directory>
 		</testsuite>
 	</testsuites>
 
-<<<<<<< HEAD
-	<filter>
-		<whitelist processUncoveredFilesFromWhitelist="true">
-			<directory suffix=".php">src</directory>
-		</whitelist>
-	</filter>
-
-	<listeners>
-		<listener class="\Mockery\Adapter\Phpunit\TestListener"></listener>
-	</listeners>
-=======
 	<coverage processUncoveredFiles="true">
 		<include>
 			<directory suffix=".php">src</directory>
@@ -37,6 +19,5 @@
 			<text outputFile="php://stdout" showOnlySummary="true"/>
 		</report>
 	</coverage>
->>>>>>> 4fce2e3d... Added support of PHP8.1
 
 </phpunit>

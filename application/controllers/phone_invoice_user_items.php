@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over items of users from phone invoices.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */
@@ -172,7 +174,7 @@ class Phone_invoice_user_items_Controller extends Controller
 		
 		// read only
 		if (!$phone_invoice_user_item->is_editable())
-			Controller::error (READONLY);
+			Controller::error (READ_ONLY);
 		
 		// get owner of phone number
 		$user = $phone_invoice_user_item

@@ -21,16 +21,17 @@ COPY .htaccess-sample .htaccess
 RUN a2enmod rewrite
 
 COPY . .
+
 RUN mkdir -p -m ugo+w upload 
 RUN mkdir -p -m ugo+w logs 
 RUN mkdir -p -m ugo+w media/upload
 
 RUN chmod ugo+w application/cache
 RUN chmod ugo+w media/upload
+RUN chmod ugo+w upload
 
 VOLUME /var/www/html/upload
 VOLUME /var/www/html/logs
-VOLUME /var/www/html/media/upload
 
 COPY docker-entrypoint.sh /usr/local/bin/
 ENTRYPOINT ["docker-entrypoint.sh"]

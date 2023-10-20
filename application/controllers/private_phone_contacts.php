@@ -175,7 +175,7 @@ class Private_phone_contacts_Controller extends Controller
 					if ($country_id > 0)
 					{
 						$country = new Country_Model($country_id);
-						$number_short = substr($number, strlen($country->country_code));
+						$number_short = substr($number, strlen($country->country_code ?? ""));
 					}
 					// switch to right action
 					if (isset($im_privates[$index]))
@@ -363,7 +363,7 @@ class Private_phone_contacts_Controller extends Controller
 			if ($country_id > 0)
 			{
 				$country = $country->find($country_id);
-				$number = substr($number, strlen($country->country_code));
+				$number = substr($number, strlen($country->country_code ?? ""));
 			}
 			// is contact already in database?
 			$contact_id = $contact->find_contact_id(Contact_Model::TYPE_PHONE, $number);
@@ -395,7 +395,7 @@ class Private_phone_contacts_Controller extends Controller
 			$private_user_contact = new Private_users_contact_Model();
 			$private_user_contact->contact_id = $contact_id;
 			$private_user_contact->user_id = $user_id;
-			$private_user_contact->description = htmlspecialchars($form->description->value);
+			$private_user_contact->description = htmlspecialchars($form->description->value ?? "");
 			
 			if (!$private_user_contact->save())
 			{

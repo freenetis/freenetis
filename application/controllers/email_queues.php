@@ -525,8 +525,7 @@ class Email_queues_Controller extends Controller
 		$swift = email::connect();
 		
 		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo($email_queue->to);
+		$recipients = [$email_queue->to];
 			
 		// E-mail hash
 		$hash = sha1($email_queue->id . $email_queue->to . $email_queue->body);
@@ -534,33 +533,33 @@ class Email_queues_Controller extends Controller
 
 		// Build the HTML message
 		$html_message = email::create_preview_link($hash) . $email_queue->body;
+		$message = new Swift_Message($email_queue->subject, $html_message, 'text/html');
 		
 		// email has attachment
 		if (count($email_queue->files))
 		{
-			$message = new Swift_Message($email_queue->subject);
-			$message->addChild(new Swift_Message_Part($html_message, "text/html"));
-			
 			// Add attachments
 			foreach ($email_queue->files as $file)
 			{
 				// create attachment
-				$attachment = new Swift_Message_Attachment($file->get_data(), $file->name, $file->mime);
+				$attachment = new Swift_Attachment(
+					$file->get_data(),
+					$file->name,
+					$file->mime
+				);
 
 				// attach to message
 				$message->attach($attachment);
 			}
 		}
-		else
-		{
-			// Build the HTML message
-			$message = new Swift_Message($email_queue->subject, $html_message, "text/html");
-		}
+
+		$message->setFrom($email_queue->from)
+				->setTo($recipients);
 		
 		// Send
 		$state = (
 				Config::get('unit_tester') ||
-				$swift->send($message, $recipients, $email_queue->from)
+				$swift->send($message)
 		);
 		
 		if ($state)
@@ -570,8 +569,6 @@ class Email_queues_Controller extends Controller
 		
 		$email_queue->send_time = date('Y-m-d H:i:s');
 		$email_queue->save();
-		
-		$swift->disconnect();
 		
 		if ($state)
 		{

@@ -152,7 +152,14 @@ class Member_Model extends ORM
 		if (isset(self::$types[$type]))
 			return __(self::$types[$type]);
 		else
-			return $type;
+		{
+			$et = ORM::factory('enum_type')->where('id', $type)->find();
+			if($et && $et->type_id == Enum_type_Model::MEMBER_TYPE_ID)
+			{
+				return __($et->value);
+			}	
+		}
+		return $type;
 	}
         
         

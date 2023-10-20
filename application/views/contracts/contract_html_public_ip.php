@@ -91,19 +91,22 @@
 	</head>
 
     <?php 
-        $has_same_domicile = $form_data['contract']->member->address_point_id == $form_data['domicile']->id;
-        
-        if($has_same_domicile)
+        if(isset($form_data['contract']))
         {
-            $domicile = $form_data['contract']->member->address_point;
-            $conn_place = $form_data['contract']->member->address_point;
-        }
-        else
-        {
-            $conn_place = $form_data['contract']->member->address_point;
-            $domicile = $form_data['domicile'];
-            $gps_result = ORM::factory('address_point')->get_gps_coordinates($conn_place->id);
-            $gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+            $has_same_domicile = $form_data['contract']->member->address_point_id == $form_data['domicile']->id;
+            
+            if($has_same_domicile)
+            {
+                $domicile = $form_data['contract']->member->address_point;
+                $conn_place = $form_data['contract']->member->address_point;
+            }
+            else
+            {
+                $conn_place = $form_data['contract']->member->address_point;
+                $domicile = $form_data['domicile'];
+                $gps_result = ORM::factory('address_point')->get_gps_coordinates($conn_place->id);
+                $gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+            }
         }
     ?>
 
@@ -113,18 +116,20 @@
             <div>
                 <div class="logo"><img src="/media/images/unartel_logo.jpg"/></div>
                 <div class="head_under">
-                    <div> Dodatek <?=$form_data['contract']->number ? "č. " . $form_data['contract']->number : ""?> smlouvy o poskytování služeb elektronických komunikací </div><div> Č.  <?=$form_data['contract']->contract->number?> 
-                    <input hidden id="member_id" value="<?= $form_data['contract']->member_id ?>"></div>
+                    <div> Dodatek č. <?=isset($form_data['contract']) && $form_data['contract']->number ?  $form_data['contract']->number : '<input style="border: none; width: 20px;" type="text">'?> smlouvy o poskytování služeb elektronických komunikací </div><div> Č.  <?= isset($form_data['contract']) ? $form_data['contract']->contract->number : '<input style="text-align:right; border: none; width: 100px;" type="text">'?> </div>
                 </div>
                 <div style="display: flex; flex-direction: row; justify-content:center;">
                     <div style="margin-left: 20px;">
                         <strong>Středisko:</strong> 
                         <?php foreach($form_data['sequences'] as $id => $name) : ?>
-                        <input type="checkbox" <?= $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= $form_data['contract']->member->sequence_id == $id ? 'checked' : '' ?>> 
-                        <label class="<?= $form_data['contract']->member->sequence_id == $id ? 'system-info' : '' ?>"><?=$name ?></label>
+                        <input name="strd" type="checkbox" <?= isset($form_data['valid_member_sequence']) && $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= isset($form_data['contract']) && $form_data['contract']->member->sequence_id == $id ? 'checked' : '' ?>> 
+                        <label class="<?= isset($form_data['contract'])  && $form_data['contract']->member->sequence_id == $id ? 'system-info' : '' ?>"><?=$name ?></label>
                         <?php endforeach ?>
                     </div>
                 </div>
+                <script>
+                    $('input[name="strd"]').on('change', function(){$('input[name="strd"]').not(this).prop('checked', false);});
+                </script>
                 
                 <div class="content">
                     <div class="main_table">
@@ -133,35 +138,69 @@
                             <div><?= !empty($form_data['oku_code']) ? 'Ověřovací kód: ' . $form_data['oku_code'] : '' ?></div>
                         </div>
                         <table>
-                            <tbody>
+                        <tbody>
                                 <tr>
                                     <td>Jméno a příjmení / Obchodní jméno</td>
-                                    <td class="system-info" colspan="3"><?= $form_data['contract']->member->organization_identifier == '' ?
+                                    <td class="system-info" colspan="3">
+                                        <?php if(isset($form_data['contract'])) : ?>
+                                            <?= $form_data['contract']->member->organization_identifier == '' ?
                                             $form_data['user'] :
-                                            $form_data['contract']->member->name?></td>
+                                            $form_data['contract']->member->name?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td>Jméno zástupce</td>
-                                    <td class="system-info"><?= $form_data['contract']->member->organization_identifier != '' ?
+                                    <td class="system-info">
+                                        <?php if(isset($form_data['contract'])) : ?>
+                                            <?= $form_data['contract']->member->organization_identifier != '' ?
                                             $form_data['user'] :
-                                                ''?></td>
+                                                ''?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                    </td>
                                     <td>Způsob oprávnění zástupce</td>
                                     <td><input style="border: none; width: 100%;" type="text"></td>
                                 </tr>
                                 <tr>
                                     <td>Rodné číslo / Datum narození / IČO</td>
-                                    <td class="system-info"><?= ($form_data['contract']->member->organization_identifier != '' ?
+                                    <td class="system-info">
+                                        <?php if(isset($form_data['contract'])) : ?>
+                                            <?= $form_data['contract']->member->organization_identifier != '' ?
                                             $form_data['contract']->member->organization_identifier :
-                                            ($form_data['contract']->member->birth_certificate_number != '' ? $form_data['contract']->member->birth_certificate_number : date("d.m.Y", strtotime($form_data['user']->birthday))))?></td>
+                                            ($form_data['contract']->member->birth_certificate_number != '' ? $form_data['contract']->member->birth_certificate_number : date("d.m.Y", strtotime($form_data['user']->birthday)))?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                        
+                                    </td>
                                     <td>DIČ</td>
-                                    <td class="system-info"> <?= $form_data['contract']->member->vat_organization_identifier ?></td>
+                                    <td class="system-info"> 
+                                        <?php if(isset($form_data['contract'])) : ?>
+                                            <?=$form_data['contract']->member->vat_organization_identifier ?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                   </td>
                                 </tr>
                                 <tr>
                                     <td>Telefon</td>
-                                    <td class="system-info"><?= $form_data['phones'] ?></td>
+                                    <td class="system-info">
+                                        <?php if(isset($form_data['phones'])) : ?>
+                                            <?=$form_data['phones'] ?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
                                     <td>Email</td>
-                                    <td class='small-text system-info'>
-                                        <?= $form_data['emails'] ?>
+                                    <td class='small-text "system-info'>
+                                        <?php if(isset($form_data['emails'])) : ?>
+                                            <?=$form_data['emails'] ?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
                                     </td>
                                 </tr>
                                 <tr>
@@ -169,15 +208,33 @@
                                 </tr>
                                 <tr>
                                     <td>Ulice a č.p.</td>
-                                    <td colspan="3" class='small-text system-info'><?= ($domicile->street->street != '' ?
+                                    <td colspan="3" class='small-text system-info'>
+                                        <?php if(isset($domicile)) : ?>
+                                            <?= ($domicile->street->street != '' ?
                                             $domicile->street->street :
-                                            $domicile->town->quarter) . " $domicile->street_number" ?></td>
+                                            $domicile->town->quarter) . " " . $domicile->street_number ?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td>Obec / město</td>
-                                    <td class="system-info"><?= $domicile->town->town  ?></td>
+                                    <td class="system-info">
+                                        <?php if(isset($domicile)) : ?>
+                                            <?= $domicile->town->town  ?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                    </td>
                                     <td>PSČ</td>
-                                    <td class="system-info"><?= $domicile->town->zip_code ?></td>
+                                    <td class="system-info">
+                                        <?php if(isset($domicile)) : ?>
+                                            <?= chunk_split($domicile->town->zip_code, 3, ' ') ?>
+                                        <?php else: ?>
+                                            <input style="border: none; width: 100%;" type="text">
+                                        <?php endif ?>
+                                    </td>
                                 </tr>
                                 <tr>
                                     <td colspan="4"><i>Korespondenční adresa</i> (vyplnit pouze, je-li odlišná od adresy trvalého bydliště / sídla)</td>
@@ -206,58 +263,70 @@
                             <strong>Předmět dodatku: &nbsp; </strong>
                             <table>
                                 <tr>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?> /> <label class="<?= $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? 'system-info' : '' ?>">zřízení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
-                                    <td><span><input type="checkbox" disabled <?= $form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?>/> <label class="<?= $form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? "system-info" : "" ?>">zrušení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input name="amendment_type" type="checkbox" <?= isset($form_data['type']) ? "disabled" : "" ?> <?= isset($form_data['type']) && $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?> /> <label class="<?= isset($form_data['type']) && $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? 'system-info' : '' ?>">zřízení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input name="amendment_type" type="checkbox" <?= isset($form_data['type']) ? "disabled" : "" ?> <?= isset($form_data['type']) && $form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?>/> <label class="<?= isset($form_data['type']) && $form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? "system-info" : "" ?>">zrušení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
                                 </tr>
                             </table>
                         </div>
                     </div>
+                    <script>
+                        $('input[name="amendment_type"]').on('change', function(){$('input[name="amendment_type"]').not(this).prop('checked', false);});
+                    </script>
                     <div class="bullet-point">
                         <div>
                             <strong>Specifikace služeb</strong> (dále jen <b>Služba</b>):</div>
                         </div>
                     <div class="level-2 bullet-point-2">
-                        <div>
+                    <div>
                             Místo připojení: <span style="margin-right: 40px;"></span>
-                            <input name="conn_place" required type="checkbox" <?= $has_same_domicile ? 'checked' : '' ?> disabled> <span class="<?= $has_same_domicile ? 'system-info' : '' ?>">adresa bydliště/sídla</span> <span style="margin-right: 40px;"></span>
-                            <input name="conn_place" required type="checkbox" disabled> korespondenční adresa <span style="margin-right: 40px;"></span>
-                            <input name="conn_place" required type="checkbox" <?= !$has_same_domicile ? 'checked' : '' ?> disabled> <span class="<?= !$has_same_domicile ? 'system-info' : '' ?>">jiné:</span>
+                            <input name="conn_place" required type="checkbox" <?= isset($domicile) && $has_same_domicile ? 'checked' : '' ?> <?= isset($domicile) ? "disabled" : "" ?>> <span class="<?= isset($domicile) && $has_same_domicile ? "system-info" : "" ?>"> adresa bydliště/sídla </span> <span style="margin-right: 40px;"></span>
+                            <input name="conn_place" required type="checkbox" <?= isset($domicile) ? "disabled" : "" ?>> korespondenční adresa <span style="margin-right: 40px;"></span>
+                            <input name="conn_place" required type="checkbox" <?= isset($domicile) && !$has_same_domicile ? 'checked' : '' ?> <?= isset($domicile) ? "disabled" : "" ?>> <span class="<?= isset($domicile) && !$has_same_domicile ? "system-info" : "" ?>"> jiné: </span>
                         </div>
-                        <div style="border-bottom: 1px dashed black; <?= !$has_same_domicile ? "" : "margin-top:20px;" ?>"><span class="<?= !$has_same_domicile ? 'system-info' : '' ?>"><?= !$has_same_domicile ? (
-                            $conn_place->to_str()
-                        ) : '' ?> <?= isset($gps) ? " - GPS: $gps" : '' ?></span></div>
+                        <script>
+                            $('input[name="conn_place"]').on('change', function(){$('input[name="conn_place"]').not(this).prop('checked', false);});
+                        </script>
+                        <div style="border-bottom: 1px dashed black;">
+                            <?php if(isset($domicile)) : ?>
+                                <span class="<?= !$has_same_domicile ? "system-info" : "" ?>"> <?= !$has_same_domicile ? (
+                                    $conn_place->to_str()
+                                ) : '' ?> <?= isset($gps) ? " - GPS: $gps" : '' ?></span>
+                            <?php else: ?>
+                                <input style="border: none; width: 100%;" type="text">
+                            <?php endif ?>
+                        </div>
                     </div>
                     
                     <div class="level-2 bullet-point-2">
                         <div style="margin-top: 10px;"></div>
                         <label>Veřejná IP:</label> 
-                        <input id="public_ip_text" class="system-info" disabled type="text" value="<?= $form_data['fee']->data ?>">
+                        <input id="public_ip_text" class="system-info" <?= isset($form_data['fee']) ? 'disabled' : '' ?> type="text" value="<?= isset($form_data['fee']) ? $form_data['fee']->data : '' ?>">
                     </div>
                         
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start;">
                             <strong>Měsíční platba za službu &nbsp;</strong>
-                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= $form_data['fee']->amount  ?></strong></div> &nbsp;<strong> Kč bez DPH,</strong> &nbsp;
-                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= ceil($form_data['fee']->amount * 1.21) ?></strong></div> &nbsp;<strong>Kč včetně DPH. </strong>
+                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? $form_data['fee']->amount : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong> Kč bez DPH,</strong> &nbsp;
+                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? ceil($form_data['fee']->amount * 1.21) : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong>Kč včetně DPH. </strong>
                         </div>
                     </div>
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start;">
                             <strong>Celková měsíční platba za poskytované služby &nbsp;</strong>
-                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= $form_data['parental_contract_total_fee']  ?></strong></div> &nbsp; <strong> Kč bez DPH, &nbsp;</strong>
-                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= ceil($form_data['parental_contract_total_fee'] * 1.21) ?></strong></div> &nbsp;<strong> Kč včetně DPH.</strong>
+                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['parental_contract_total_fee']) ? $form_data['parental_contract_total_fee'] : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">'  ?></strong></div> &nbsp; <strong> Kč bez DPH, &nbsp;</strong>
+                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['parental_contract_total_fee']) ? ceil($form_data['parental_contract_total_fee'] * 1.21) : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong> Kč včetně DPH.</strong>
                         </div>
                     </div>
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
                             <strong> Nabývá účinnosti dne:</strong>&nbsp;
-                            <input class="system-info" disabled type="text" style="width: 150px;" value="<?= date('d.m.Y', strtotime($form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? $form_data['contract']->end_date : $form_data['contract']->start_date)) ?>">
-                        </div>
+                            <input <?= isset($form_data['fee']) ? 'disabled' : '' ?> type="text" class="<?= isset($form_data['fee']) ? 'system-info' : '' ?>" style="width: 150px;" value="<?= isset($form_data['fee']) ? date('d.m.Y', strtotime($form_data['fee']->start_date)) : '' ?>">
+                         </div>
                     </div>
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
                             <strong> Poznámka:</strong> &nbsp;
-                            <input style="width: 100%" type="text" value="<?= $form_data['contract']->comment ?>">
+                            <input style="width: 100%" type="text" value="<?= isset($form_data['contract']) ? $form_data['contract']->comment : "" ?>">
                         </div>
                     </div>
                     <div class="">
@@ -314,16 +383,13 @@
     
     function download()
     {
-        // At first, validate form
-
-
         var scale = 'scale(1)';
         document.body.style.webkitTransform =  scale;    // Chrome, Opera, Safari
         document.body.style.msTransform =   scale;       // IE 9
         document.body.style.transform = scale; 
         
         html2canvas(document.querySelector("#contract"), {scale: 4}).then(canvas => {
-            var member_id = document.getElementById("member_id").value;
+            var member_id = '<?= isset($form_data['contract']) ? $form_data['contract']->member_id : '' ?>'
             canvas.toDataURL('image/png')
             var doc = new jsPDF();
             doc.addImage(canvas, 0, 0, 211, 298);

@@ -13,7 +13,8 @@
                     .logo img{width: 5cm; height: auto;} .logo{margin-left: -10px;}
                     .info, .info ul{list-style: none; text-align: right; font-size: 15px;  padding-right: 10px;}
                     .content{padding: 0 20px; font-size: 15px; margin-top: -25px;} .content>div{margin: 7px 0;}
-                    .head_under{margin-top: -10px; text-align: right;}
+                    .head_under{margin: -10px 20px 0 20px; display: flex; justify-content: space-between;}
+                    .head_under div {text-align: left; font-weight: bold; font-size: 16px !important; text-transform: uppercase;}
                     td{ -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;}
                     .main_table table td, .table-tarif table td{border: 1px solid black;} .main_table table, .table-tarif table{border-collapse:collapse; width: 100%;}
                     .main_table table thead td{font-weight: bold; padding: 1px 5px; font-size: 14px; width: 50%; max-width: 50%;}
@@ -30,12 +31,18 @@
                     .btn-download button{ margin-left: 150px; background: transparent; padding: 5px 10px; cursor: pointer; border: 2px solid #009fe3; border-radius: 10px; color: #666666; font-size: 25px; margin-top: 1cm;}
                     .btn-download button:focus, .btn-download button:active{border: 2px solid #009900; outline: 0;}
                     .orderNumber{position: absolute; top: 20px; right: 55px; font-size: 17px;}
+                    input[type="text"], textarea{
+                        border: none;
+                        outline: none;
+                        padding: 0;
+                        border-bottom: 1px dashed black; /* You can adjust the color and thickness of the outline */
+                    }
 		</STYLE>
 	</head>
 	<body>
 		<div id="contract" class='space-between' style="position:relative; flex-direction: column; padding: 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
                     <div class="orderNumber">
-                        <i><b><?= $form_data['contract']->member->order_number ?></b></i>
+                        <i><b><?= isset($form_data['contract']) ? $form_data['contract']->member->order_number : "" ?></b></i>
                     </div>
                     <div>
                         <div class="head space-between">
@@ -47,11 +54,11 @@
                                     <li>tel.: 571 110 963, 774 720 196</li>
                                 </ul>
                             </div>
-			</div>
+			            </div>
                         <div class="content">
-                            <div class="head_under">
-                                Dodatek je smlouvě o poskytování telekomunikačních služeb <b>č. <?=$form_data['contract']->number?></b>
-                            </div>
+                        <div class="head_under">
+                            <div> Smlouva o poskytování služeb elektronických komunikací </div><div> Č.  <?= isset($form_data['contract']) ? $form_data['contract']->number : '<input style="text-align:right; border: none; width: 120px;" type="text">'?></div> 
+                        </div>
                             <div>
                                 <h3 style="font-weight: normal;">Předmět dodatku: <strong>Změna údajů na smlouvě o poskytování služeb</strong></h3>
                             </div>
@@ -66,60 +73,60 @@
                                     <tbody>
                                         <tr>
                                             <td>Obchodní jméno / jméno a příjmení</td>
-                                            <td><?=$form_data['changes']['name']->previous_state?></td>
+                                            <td><?=isset($form_data['changes']) ? $form_data['changes']['name']->previous_state : ""?></td>
                                             <td>Obchodní jméno / jméno a příjmení</td>
-                                            <td><?=$form_data['changes']['name']->current_state?></td>
+                                            <td><?= isset($form_data['changes']) ? $form_data['changes']['name']->current_state : ""?></td>
                                         </tr>
                                         <tr>
                                             <td>Sídlo / bydliště</td>
-                                            <td class='small-text'><?=$form_data['changes']['address_point_domicile_id']->previous_state?></td>
+                                            <td class='small-text'><?= isset($form_data['changes']) ? $form_data['changes']['address_point_domicile_id']->previous_state : ""?></td>
                                             <td>Sídlo / bydliště</td>
-                                            <td class='small-text'><?=$form_data['changes']['address_point_domicile_id']->current_state?></td>
+                                            <td class='small-text'><?= isset($form_data['changes']) ? $form_data['changes']['address_point_domicile_id']->current_state : ""?></td>
                                         </tr>
                                         <tr>
                                             <td>Místo připojení</td>
-                                            <td class='small-text'><?=$form_data['changes']['address_point_id']->previous_state?></td>
+                                            <td class='small-text'><?= isset($form_data['changes']) ? $form_data['changes']['address_point_id']->previous_state : ""?></td>
                                             <td>Místo připojení</td>
-                                            <td class='small-text'><?=$form_data['changes']['address_point_id']->current_state?></td>
+                                            <td class='small-text'><?= isset($form_data['changes']) ? $form_data['changes']['address_point_id']->current_state : ""?></td>
                                         </tr>
-                                        <?php if($form_data['changes']['organization_identifier']->previous_state || $form_data['changes']['organization_identifier']->current_state) : ?>
+                                        <?php if(!isset($form_data['changes']) || $form_data['changes']['organization_identifier']->previous_state || $form_data['changes']['organization_identifier']->current_state) : ?>
                                             <tr>
                                                 <td>IČO</td>
-                                                <td><?=$form_data['changes']['organization_identifier']->previous_state?></td>
+                                                <td><?=isset($form_data['changes']) ? $form_data['changes']['organization_identifier']->previous_state : ""?></td>
                                                 <td>IČO</td>
-                                                <td><?=$form_data['changes']['organization_identifier']->current_state?></td>
+                                                <td><?=isset($form_data['changes']) ? $form_data['changes']['organization_identifier']->current_state : ""?></td>
                                             </tr>
                                         <?php endif ?>
-                                        <?php if($form_data['changes']['vat_organization_identifier']->previous_state || $form_data['changes']['vat_organization_identifier']->current_state) : ?>
+                                        <?php if(!isset($form_data['changes']) || $form_data['changes']['vat_organization_identifier']->previous_state || $form_data['changes']['vat_organization_identifier']->current_state) : ?>
                                             <tr>
                                                 <td>DIČ</td>
-                                                <td><?=$form_data['changes']['vat_organization_identifier']->previous_state?></td>
+                                                <td><?=isset($form_data['changes']) ? $form_data['changes']['vat_organization_identifier']->previous_state : ""?></td>
                                                 <td>DIČ</td>
-                                                <td><?=$form_data['changes']['vat_organization_identifier']->current_state?></td>
+                                                <td><?=isset($form_data['changes']) ? $form_data['changes']['vat_organization_identifier']->current_state : ""?></td>
                                             </tr>
                                         <?php endif ?>
-                                        <?php if($form_data['changes']['birth_certificate_number']->previous_state || $form_data['changes']['birth_certificate_number']->current_state) : ?>
+                                        <?php if(!isset($form_data['changes']) || $form_data['changes']['birth_certificate_number']->previous_state || $form_data['changes']['birth_certificate_number']->current_state) : ?>
                                             <tr>
                                                 <td>Rodné číslo</td>
-                                                <td><?=$form_data['changes']['birth_certificate_number']->previous_state?></td>
+                                                <td><?=isset($form_data['changes']) ? $form_data['changes']['birth_certificate_number']->previous_state : ""?></td>
                                                 <td>Rodné číslo</td>
-                                                <td><?=$form_data['changes']['birth_certificate_number']->current_state?></td>
+                                                <td><?=isset($form_data['changes']) ? $form_data['changes']['birth_certificate_number']->current_state : ""?></td>
                                             </tr>
                                         <?php endif ?>
                                         <tr>
                                             <td>Telefon</td>
-                                            <td><?=$form_data['changes']['phone']->previous_state?></td>
+                                            <td><?=isset($form_data['changes']) ? $form_data['changes']['phone']->previous_state : ""?></td>
                                             <td>Telefon</td>
                                             <td>
-                                            <?=$form_data['changes']['phone']->current_state?>
+                                            <?=isset($form_data['changes']) ? $form_data['changes']['phone']->current_state : ""?>
                                             </td>
                                         </tr>
                                         <tr>
                                             <td>E-mail</td>
-                                            <td><?=$form_data['changes']['email']->previous_state?></td>
+                                            <td><?=isset($form_data['changes']) ? $form_data['changes']['email']->previous_state : ""?></td>
                                             <td>E-mail</td>
                                             <td class='small-text'>
-                                            <?=$form_data['changes']['email']->current_state?>
+                                            <?=isset($form_data['changes']) ? $form_data['changes']['email']->current_state : ""?>
                                             </td>
                                         </tr>
                                     </tbody>
@@ -167,7 +174,7 @@
             canvas.toDataURL('image/png')
             var doc = new jsPDF();
             doc.addImage(canvas, 0, 0, 211, 298);
-            doc.save("Dodatek ke smlouve c.<?= $form_data['contract']->number ?>.pdf");
+            doc.save("Dodatek ke smlouve c.<?=isset($form_data['contract']) ?  $form_data['contract']->number : "" ?>.pdf");
         });
     }   
 

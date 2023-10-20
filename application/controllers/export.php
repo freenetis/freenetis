@@ -1931,17 +1931,19 @@ class Export_Controller extends Controller
 	{
 		$data['type'] = $type;
 		$data['oku_code'] = $oku_code;
-		$data['contract'] = new Contract_Model($contract_id);
-		$data['user'] = new User_Model($data['contract']->member->get_main_user());
 		$data['sequences'] = ORM::factory('sequence')->get_for_export();
-		
-		$domicile_model = new Members_domicile_Model();
-		$domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
-		
-		if($domicile->id)
-			$data['domicile'] = $data['contract']->member->members_domicile->address_point;
-		else
-			$data['domicile'] = $data['contract']->member->address_point;
+
+		if($contract_id)
+		{
+			$data['contract'] = new Contract_Model($contract_id);
+			$data['user'] = new User_Model($data['contract']->member->get_main_user());
+			$domicile_model = new Members_domicile_Model();
+			$domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
+			
+			if($domicile->id)
+				$data['domicile'] = $data['contract']->member->members_domicile->address_point;
+			else
+				$data['domicile'] = $data['contract']->member->address_point;
 		
 		// if($data['contract']->type == Contract_Model::TYPE_CONTRACT || $data['contract']->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 		// {
@@ -1965,7 +1967,7 @@ class Export_Controller extends Controller
 			foreach($phones as $row)
 				$data['phones'] .= chunk_split($row->value, 3, ' ') . ", ";
 					
-			
+				
 			$data['emails'] = rtrim(trim($data['emails']), ',');
 			$data['phones'] = rtrim(trim($data['phones']), ',');
 			
@@ -2026,153 +2028,153 @@ class Export_Controller extends Controller
 			
 			$data['fee_speeds']['min_up'] = intval($up_min); 
 			$data['fee_speeds']['min_down'] = intval($down_min); 
-		// }
-		if($data['contract']->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
-		{
-			$uc_model = new Users_contacts_Model();
-
-			// Get changes to the amendment
-			$valid_keys = array
-			(
-				'email', 'phone', 'name', 'address_point_id', 'address_point_domicile_id', 'order_number',
-				'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number'
-			);
-
-			$t_changes = $data['contract']->get_all_amendment_member_data($data['contract'], TRUE);
-			$missing = $valid_keys;
-			$changes = [];
-
-			foreach($t_changes as $ch)
+			// }
+			if($data['contract']->type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)
 			{
-				if(!in_array($ch->type, $missing))
+				$uc_model = new Users_contacts_Model();
+
+				// Get changes to the amendment
+				$valid_keys = array
+				(
+					'email', 'phone', 'name', 'address_point_id', 'address_point_domicile_id', 'order_number',
+					'organization_identifier', 'vat_organization_identifier', 'identity_card_number', 'birth_certificate_number'
+				);
+
+				$t_changes = $data['contract']->get_all_amendment_member_data($data['contract'], TRUE);
+				$missing = $valid_keys;
+				$changes = [];
+
+				foreach($t_changes as $ch)
 				{
-					continue;
+					if(!in_array($ch->type, $missing))
+					{
+						continue;
+					}
+
+					$index = array_search($ch->type, $missing);
+					unset($missing[$index]);
+					$changes[$ch->type] = $ch;
 				}
 
-				$index = array_search($ch->type, $missing);
-				unset($missing[$index]);
-				$changes[$ch->type] = $ch;
-			}
-
-			foreach($missing as $key)
-			{
-				switch($key)
+				foreach($missing as $key)
 				{
-					case 'email':
-						$email = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_EMAIL);
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $email,
-							'current_state' => $email
-						);
-						break;
-					case 'phone':
-						$phone = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_PHONE);
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $phone,
-							'current_state' => $phone
-						);
-						break;
-					case 'name':
-						$member = $data['contract']->member;
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $member->name,
-							'current_state' => $member->name
-						);
-						break;
-					case 'address_point_id':
-						$ap = $data['contract']->member->address_point;
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $ap->to_str(),
-							'current_state' => $ap->to_str()
-						);
-						break;
-					case 'address_point_domicile_id':
-						$ap = $domicile_model->where('member_id', $data['contract']->member_id)->find();
-						if($ap->id)
-						{
+					switch($key)
+					{
+						case 'email':
+							$email = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_EMAIL);
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $email,
+								'current_state' => $email
+							);
+							break;
+						case 'phone':
+							$phone = $uc_model->get_verified_contact($data['user']->id, Contact_Model::TYPE_PHONE);
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $phone,
+								'current_state' => $phone
+							);
+							break;
+						case 'name':
+							$member = $data['contract']->member;
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $member->name,
+								'current_state' => $member->name
+							);
+							break;
+						case 'address_point_id':
+							$ap = $data['contract']->member->address_point;
 							$changes[$key] = (object)array
 							(
 								'type' => $key,
 								'previous_state' => $ap->to_str(),
-								'current_state' =>  $ap->to_str() 
+								'current_state' => $ap->to_str()
 							);
-						}
-						else
-						{
+							break;
+						case 'address_point_domicile_id':
+							$ap = $domicile_model->where('member_id', $data['contract']->member_id)->find();
+							if($ap->id)
+							{
+								$changes[$key] = (object)array
+								(
+									'type' => $key,
+									'previous_state' => $ap->to_str(),
+									'current_state' =>  $ap->to_str() 
+								);
+							}
+							else
+							{
+								$changes[$key] = (object)array
+								(
+									'type' => $key,
+									'previous_state' => $changes['address_point_id']->previous_state,
+									'current_state' => $changes['address_point_id']->current_state
+								);
+							}
+							break;
+						case 'order_number':
 							$changes[$key] = (object)array
 							(
 								'type' => $key,
-								'previous_state' => $changes['address_point_id']->previous_state,
-								'current_state' => $changes['address_point_id']->current_state
+								'previous_state' => $data['contract']->member->order_number,
+								'current_state' => $data['contract']->member->order_number
 							);
-						}
-						break;
-					case 'order_number':
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $data['contract']->member->order_number,
-							'current_state' => $data['contract']->member->order_number
-						);
-						break;
-					case 'organization_identifier':
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $data['contract']->member->organization_identifier,
-							'current_state' => $data['contract']->member->organization_identifier
-						);
-						break;
-					case 'vat_organization_identifier':
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $data['contract']->member->vat_organization_identifier,
-							'current_state' => $data['contract']->member->vat_organization_identifier
-						);
-						break;
-					case 'identity_card_number':
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $data['contract']->member->identity_card_number,
-							'current_state' => $data['contract']->member->identity_card_number
-						);
-						break;
-					case 'birth_certificate_number':
-						$changes[$key] = (object)array
-						(
-							'type' => $key,
-							'previous_state' => $data['contract']->member->birth_certificate_number,
-							'current_state' => $data['contract']->member->birth_certificate_number
-						);
-						break;
+							break;
+						case 'organization_identifier':
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $data['contract']->member->organization_identifier,
+								'current_state' => $data['contract']->member->organization_identifier
+							);
+							break;
+						case 'vat_organization_identifier':
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $data['contract']->member->vat_organization_identifier,
+								'current_state' => $data['contract']->member->vat_organization_identifier
+							);
+							break;
+						case 'identity_card_number':
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $data['contract']->member->identity_card_number,
+								'current_state' => $data['contract']->member->identity_card_number
+							);
+							break;
+						case 'birth_certificate_number':
+							$changes[$key] = (object)array
+							(
+								'type' => $key,
+								'previous_state' => $data['contract']->member->birth_certificate_number,
+								'current_state' => $data['contract']->member->birth_certificate_number
+							);
+							break;
+					}
 				}
-			}
 
-			if($changes['address_point_domicile_id']->current_state == '')
-			{
-				$changes['address_point_domicile_id']->current_state = $changes['address_point_id']->current_state;
-			}
-			if($changes['address_point_domicile_id']->previous_state == '')
-			{
-				$changes['address_point_domicile_id']->previous_state = $changes['address_point_id']->previous_state;
-			}
+				if($changes['address_point_domicile_id']->current_state == '')
+				{
+					$changes['address_point_domicile_id']->current_state = $changes['address_point_id']->current_state;
+				}
+				if($changes['address_point_domicile_id']->previous_state == '')
+				{
+					$changes['address_point_domicile_id']->previous_state = $changes['address_point_id']->previous_state;
+				}
 
-			$data['changes'] = $changes;
-			$data['contract']->number = $data['contract']->contract->number;
-		}	
+				$data['changes'] = $changes;
+				$data['contract']->number = $data['contract']->contract->number;
+			}	
 
-		$data['valid_member_sequence'] = in_array($data['contract']->member->sequence_id, explode(';', Settings::get('contract_sequences')));
-		
+			$data['valid_member_sequence'] = in_array($data['contract']->member->sequence_id, explode(';', Settings::get('contract_sequences')));
+		}
 		///////////////
 
 		$view = new View($template_name);
@@ -2245,7 +2247,7 @@ class Export_Controller extends Controller
 	 * @param $template_view
 	 * @param $contract_id
 	 */
-	public function contract_html($template_view, $contract_id, $oku_code = NULL, $type = NULL)
+	public function contract_html($template_view, $contract_id = NULL, $oku_code = NULL, $type = NULL)
 	{
 		$template_view = 'contracts/' . $template_view;
 		
@@ -2254,27 +2256,27 @@ class Export_Controller extends Controller
 		
 		if(!$contract->id)
 		{
-			if (!$this->acl_check_view('Contracts_Controller', 'contract'))
-			{
-				Controller::error(ACCESS);
-			}
+			// if (!$this->acl_check_view('Contracts_Controller', 'contract'))
+			// {
+			// 	Controller::error(ACCESS);
+			// }
 
-			if (!$template_view ||
-				!$contract_id || 
-				!is_numeric($contract_id))
-			{
-				Controller::warning(PARAMETER);
-			}
+			// if (!$template_view ||
+			// 	!$contract_id || 
+			// 	!is_numeric($contract_id))
+			// {
+			// 	Controller::warning(PARAMETER);
+			// }
 
 			$contract = new Contract_Model($contract_id);
 
-			if (!$contract->id)
+			if ($contract_id && !$contract->id)
 			{
 				Controller::error(RECORD);
 			}
 		}
 
-		if($oku_code)
+		if($oku_code && $contract->id)
 		{
 			$exists = ORM::factory('members_fee')->where('oku_code', $oku_code)->find_all();
 			$contract_ids = arr::from_objects($exists, 'contract_id');

@@ -50,6 +50,9 @@ class Enum_type_Model extends ORM
 	
 	const READ_ONLY					= 1;
 	const READ_WRITE					= 0;
+
+	/** Special types */
+	const S_TYPE_PREAPPROVED_MEMBER = 1;
 	
 	protected $belongs_to = array
 	(

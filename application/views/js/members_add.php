@@ -78,8 +78,23 @@ if (FALSE) : ?><script type="text/javascript">
 
 		$("#sequence_id").trigger('change');
 
+		var preapproved_id = '<?= $preapproved_id ?>';
+			var path = '<?= $url_path ?>'.split('/');
+
 		$('#type').live('change', function() {
 			var value = $(this).val();
+
+			if(value == preapproved_id && (path.length < 2 ||  
+				(path.length > 1 && value != path[1])))
+			{
+				import_id = path.length > 0 && path[0].toString().length > 0 ? path[0] : '0';
+				window.location.href = '<?= url::base() . "/members/add/" ?>' + import_id + '/' + preapproved_id;
+			}
+			else if (value != preapproved_id && path.length > 1 && preapproved_id == path[1])
+			{
+				import_id = path.length > 0 && path[0].toString().length > 0 ? path[0] : '';
+				window.location.href = '<?= url::base() . "/members/add/" ?>' + import_id + '/' + value;
+			}
 
 			if (value == <?= Member_Model::TYPE_WAITING ?>) {
 				if (!($("#fee_add").is(':checked'))) {
@@ -87,6 +102,18 @@ if (FALSE) : ?><script type="text/javascript">
 					fee_add();
 				}
 			}
+		});
+
+		$('input[name="start_date"]').live('change', function(){
+			t_data.start_date = $(this).val();
+		});
+
+		$('input[name="end_date"]').live('change', function(){
+			t_data.end_date = $(this).val();
+		});
+
+		$('input[name="duration"]').live('change', function(){
+			t_data.duration = $(this).val();
 		});
 
 		$('#contract_add').live('change', function () {

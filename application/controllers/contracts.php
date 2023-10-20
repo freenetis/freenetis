@@ -244,6 +244,14 @@ class Contracts_Controller extends Controller
 				)
 			);
 		}
+
+		if(!count($contracts))
+		{
+			$grid->add_new_button(
+				'export/contract_html/contract_html_internet/0/' . oku::generate($member->id, Settings::get('default_fee_type_oku_generate')),
+				__('Generate empty contract')
+			);
+		}
 		
 		$grid->field('id')
 			->label('ID');
@@ -1880,7 +1888,7 @@ class Contracts_Controller extends Controller
 			->rules('required');
 
 		$oku_codes = $contract->get_assigned_oku_codes();
-
+		
 		$form_oku = [];
 
 		foreach($oku_codes as $oku)
@@ -1889,7 +1897,7 @@ class Contracts_Controller extends Controller
 		}
 
 		$form->dropdown('oku')
-			->label('OKU code')
+			->label('Tariff')
 			->options($form_oku)
 			->rules('required');
 
@@ -1913,7 +1921,10 @@ class Contracts_Controller extends Controller
 
 			$is_ok = True;
 
-			$suffix = '/' . $form_data['oku'];
+			if(isset($form_data['oku']))
+				$suffix = '/' . $form_data['oku'];
+			else
+				$suffix = '/0';
 
 			if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP && $form_data['amendment_type'] == self::AMENDMENT_IP_CANCEL)
 			{

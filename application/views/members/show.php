@@ -17,6 +17,12 @@
 		<th><?php echo __('Import ID')?></th>
 		<td><?php echo $member->import_id ?></td>
 	</tr>
+	<?php if($member->type == ORM::factory('enum_type')->get_type_id('Pre-approved member') && Settings::get('default_fee_type_oku_generate')) : ?>
+	<tr>
+		<th><?php echo __("Future OKU code") ?></th>
+		<td><?php echo oku::generate($member->id, Settings::get('default_fee_type_oku_generate')) . " [" . ORM::factory('enum_type', Settings::get('default_fee_type_oku_generate'))->value . ']' ?></td>
+	</tr>
+	<?php endif ?>
 	<tr>
 		<th><?php echo __('Sequence')?></th>
 		<td><?php echo html::anchor('sequences/show/'.$member->sequence_id, $member->sequence) ?></td>

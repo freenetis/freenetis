@@ -403,6 +403,8 @@ class Js_Controller extends Controller
 		$this->domicile_toogle();
 
 		$this->views['members_add'] = View::factory('js/members_add');
+		$this->views['members_add']->preapproved_id = ORM::factory('enum_type')->get_type_id('Pre-approved member');
+		$this->views['members_add']->url_path = trim(str_replace('members/add', '', substr(Url::current(), strpos(Url::current(), 'members/add'))), '/');
 	}
 
 	private function _js_members_approve_applicant($applicant_id)

@@ -94,7 +94,6 @@ class Contract_Model extends ORM
 		return __(self::$types[$type]);
 	}
 
-
 	/** AMENDMEMT MEMBER EDIT DATA TYPE = PREVIOUS */
 	const DATA_TYPE_PREVIOUS = 1;
 	/** AMENDMEMT MEMBER EDIT DATA TYPE = CURRENT */
@@ -119,10 +118,10 @@ class Contract_Model extends ORM
 
 	public static $enum_template_types = array
 	(
-		self::TEMPLATE_TYPE_INTERNET     	=>  'Internet', 
-		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Public IP address',
-		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'Internet tariff change',
-		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment personal data change'
+		self::TEMPLATE_TYPE_INTERNET     	=>  'Internet contract', 
+		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Amendment - public IP',
+		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'Amendment - internet tariff change',
+		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment - personal data change'
 	);
 
 	/**
@@ -365,7 +364,7 @@ class Contract_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param type $member_id
-	 * @return type
+	 * @return Mysql_Result
 	 */
 	public function get_all_contracts_by_member($member_id, $type)
 	{		

@@ -1459,16 +1459,20 @@ class Members_Controller extends Controller
 					$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
 				}
 			}
-		}
 
-		// query for GMaps
-		if (empty($gps))
-		{
-			$map_query = $address . ', ' .$town;
+			// query for GMaps
+			if (empty($gps))
+			{
+				$map_query = $address . ', ' .$town;
+			}
+			else
+			{
+				$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
+			}
 		}
 		else
 		{
-			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
+			$map_query = $address = '';
 		}
 
 		// gps domicile coordinates
@@ -2524,7 +2528,7 @@ class Members_Controller extends Controller
 	 * 
 	 * Added import from another Freenetis using REST API 
 	 */
-	public function add($import_id = NULL)
+	public function add($import_id = NULL, $type_id = null)
 	{
 		// access rights
 		if (!$this->acl_check_new(get_class($this),'members'))
@@ -2542,6 +2546,10 @@ class Members_Controller extends Controller
 			'emails'            => array(),
 			'phones'            => array()
 		);
+
+		$enum_types = new Enum_type_Model();
+
+		$allow_empty = $type_id == $enum_types->get_type_id('Pre-approved member');
 
 		// Load data from remote server
 		if($import_id)
@@ -2642,8 +2650,7 @@ class Members_Controller extends Controller
 					$this->redirect('members/add');
 			}
 		}
-
-		$enum_types = new Enum_type_Model();
+		
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
 		
@@ -2707,7 +2714,8 @@ class Members_Controller extends Controller
 		unset($types[Member_Model::TYPE_APPLICANT]);
 
 		// regular member by default
-		$type_id = $enum_types->get_type_id('Regular member');
+		if(!$type_id)
+			$type_id = $enum_types->get_type_id('Regular member');
 
 		/**
 		 * @todo Add new settings for entrance fee
@@ -2761,10 +2769,17 @@ class Members_Controller extends Controller
 		$form->input('order_number')
 			->label('Order number2')
 			->callback(array($this, 'valid_order_number'));
+
+		
+		$form->dropdown('type')
+			->options($types)
+			->rules('required')
+			->selected($type_id)
+			->class('combobox');
                 
 		$form->input('import_id')
 			->label('Import id')
-			->value($import_id);
+			->value($import_id ? $import_id : null);
                 
 		$form->input('title1')
 			->label('Pre title')
@@ -2772,7 +2787,7 @@ class Members_Controller extends Controller
 			->value($import_data->user->pre_title);
 
 		$form->input('name')
-			->rules('required|length[1,30]')
+			->rules(($allow_empty ? '' : 'required|') . 'length[1,30]')
 			->value($import_data->user->name);
 
 		$form->input('middle_name')
@@ -2780,19 +2795,13 @@ class Members_Controller extends Controller
 			->value($import_data->user->middle_name);
 
 		$form->input('surname')
-			->rules('required|length[1,60]')
+			->rules(($allow_empty ? '' : 'required|') . 'length[1,60]')
 			->value($import_data->user->surname);
 
 		$form->input('title2')
 			->label('Post title')
 			->rules('length[1,30]')
-			->value($import_data->user->pre_title);
-
-		$form->dropdown('type')
-			->options($types)
-			->rules('required')
-			->selected($type_id)
-			->class('combobox');			
+			->value($import_data->user->pre_title);			
 		
 		$form->input('membername')
 			->label('Name of organization')
@@ -2824,7 +2833,7 @@ class Members_Controller extends Controller
 
 		$contract_group->checkbox('contract_add')
 			->label('Add contract')
-			->checked(TRUE);
+			->checked(!$allow_empty);
 		
 		$contract_group->input('contract_num')
 			->label('Number')
@@ -2856,7 +2865,7 @@ class Members_Controller extends Controller
 		
 		$fee_group->checkbox('fee_add')
 			->label('Add fee')
-			->checked(TRUE);
+			->checked(!$allow_empty);
 		
 		$fee_group->dropdown('fee_id')
 			->options($fees)
@@ -2968,11 +2977,13 @@ class Members_Controller extends Controller
                 
 		$form->group('Login data');
 
+		$gen_login = 'u_' . strtotime('now');
+
 		$form->input('login')
 			->label('Username')
 			->rules('required|length[5,20]')
 			->callback(array($this, 'valid_username'))
-			->value($import_data->user->login);
+			->value(!$allow_empty ? $import_data->user->login : $gen_login);
 
 		$pass_min_len = Settings::get('security_password_length');
 
@@ -2980,17 +2991,19 @@ class Members_Controller extends Controller
 			->label('Password')
 			->help(help::hint('password'))
 			->rules('required|length['.$pass_min_len.',50]')
+			->value($allow_empty ? $gen_login : '')
 			->class('main_password');
 
 		$form->password('confirm_password')
 			->rules('required|length['.$pass_min_len.',50]')
+			->value($allow_empty ? $gen_login : '')
 			->matches($form->password);
 
 		$form->group('Address of connecting place');
 
 		$form->dropdown('town_id')
 			->label('Town')
-			->rules('required')
+			->rules($allow_empty ? '' : 'required')
 			->options($arr_towns)
 			->style('width:200px')
 			->add_button('towns')
@@ -3012,7 +3025,7 @@ class Members_Controller extends Controller
 
 		$form->dropdown('country_id')
 			->label('Country')
-			->rules('required')
+			->rules($allow_empty ? '' : 'required')
 			->options($arr_countries)
 			->style('width:200px')
 			->selected($import_data->address_point->country)
@@ -3075,14 +3088,14 @@ class Members_Controller extends Controller
 
 		$form->dropdown('phone_prefix')
 			->label('Phone')
-			->rules('required')
+			->rules($allow_empty ? '' : 'required')
 			->options($phone_prefixes)
 			->selected(Settings::get('default_country'))
 			->class('join1')
 			->style('width:70px');
 
 		$form->input('phone')
-			->rules('required|length[9,40]')
+			->rules(($allow_empty ? null : 'required|') . 'length[9,40]')
 			->callback(array($this, 'valid_phone'))
 			->class('join2')
 			->style('width:180px')
@@ -3164,7 +3177,7 @@ class Members_Controller extends Controller
 		$form->date('birthday')
 			->label('Birthday')
 			->years(date('Y')-100, date('Y'))
-			->rules('required')
+			->rules($allow_empty ? '' : 'required')
 			->value(strtotime($import_data->user->birthday));
                 
 		$form->input('birth_certificate_number')
@@ -3185,7 +3198,6 @@ class Members_Controller extends Controller
 		if($form->validate())
 		{
 			$form_data = $form->as_array();
-		
 
 			$member = new Member_Model();
 
@@ -3252,32 +3264,35 @@ class Members_Controller extends Controller
 					}
 				}
 
-				$address_point = $address_point_model->get_address_point(
-						$form_data['country_id'], $form_data['town_id'],
-						$form_data['street_id'], $form_data['street_number'],
-						$gpsx, $gpsy
-				);
+				if($form_data['town_id'])
+					$address_point = $address_point_model->get_address_point(
+							$form_data['country_id'], $form_data['town_id'],
+							$form_data['street_id'], $form_data['street_number'],
+							$gpsx, $gpsy
+					);
+				else
+					$address_point = new Address_point_Model();
 
 				// add address point if there is no such
-				if (!$address_point->id)
+				if ($address_point->id)
 				{
 					$address_point->save_throwable();
 				}
 
 				// add GPS
-				if (!empty($gpsx) && !empty($gpsy))
+				if (!empty($gpsx) && !empty($gpsy) && $address_point->id)
 				{ // save
 					$address_point->update_gps_coordinates(
 							$address_point->id, $gpsx, $gpsy
 					);
 				}
-				else
+				else if($address_point->id)
 				{ // delete gps
 					$address_point->gps = '';
 					$address_point->save_throwable();
 				}
 
-				$member->address_point_id = $address_point->id;
+				$member->address_point_id = $address_point->id ? $address_point->id : NULL;
 
 				$member->sequence_id = $form_data['sequence_id'];
 									
@@ -3296,6 +3311,11 @@ class Members_Controller extends Controller
 				else
 				{
 					$account->name = $form_data['membername'];
+				}
+
+				if (trim($account->name) == '')
+				{
+					$account->name = __('Unknown name') . ($form_data['import_id'] ? ' [import_id: ' . $form_data['import_id'] . ']' : '');
 				}
 
 				$user->name = $form_data['name'];
@@ -3320,6 +3340,11 @@ class Members_Controller extends Controller
 				else
 				{
 					$member->name = $form_data['membername'];
+				}
+
+				if (trim($member->name) == '')
+				{
+					$member->name = __('Unknown name') . ($form_data['import_id'] ? ' [import_id: ' . $form_data['import_id'] . ']' : '');
 				}
 
 				$member->type = $form_data['type'];
@@ -3447,31 +3472,34 @@ class Members_Controller extends Controller
 				$contact_model = new Contact_Model();
 
 				// search for contacts
-				$contact_id = $contact_model->find_contact_id(
-						Contact_Model::TYPE_PHONE, $form_data['phone']
-				);
-
-				if ($contact_id)
+				if(!empty($form_data['phone']))
 				{
-					$contact_model = ORM::factory('contact', $contact_id);
-					$contact_model->add($user);
-					$contact_model->save_throwable();
+					$contact_id = $contact_model->find_contact_id(
+							Contact_Model::TYPE_PHONE, $form_data['phone']
+					);
+
+					if ($contact_id)
+					{
+						$contact_model = ORM::factory('contact', $contact_id);
+						$contact_model->add($user);
+						$contact_model->save_throwable();
+					}
+					else
+					{ // add whole contact
+						$contact_model->type = Contact_Model::TYPE_PHONE;
+						$contact_model->value = $form_data['phone'];
+						$contact_model->save_throwable();
+
+						$contact_model->add($user);
+
+						$phone_country = new Country_Model($form_data['phone_prefix']);
+						$contact_model->add($phone_country);
+
+						$contact_model->save_throwable();
+					}
+
+					$contact_model->clear();
 				}
-				else
-				{ // add whole contact
-					$contact_model->type = Contact_Model::TYPE_PHONE;
-					$contact_model->value = $form_data['phone'];
-					$contact_model->save_throwable();
-
-					$contact_model->add($user);
-
-					$phone_country = new Country_Model($form_data['phone_prefix']);
-					$contact_model->add($phone_country);
-
-					$contact_model->save_throwable();
-				}
-
-				$contact_model->clear();
 
 				// email
 				if (!empty($form_data['email']))
@@ -3565,7 +3593,7 @@ class Members_Controller extends Controller
 				$allowed_subnets_count->save();
 
 				// address of connecting place is different than address of domicile
-				if ($form_data['use_domicile'])
+				if ($form_data['use_domicile'] && $form_data['domicile_town_id'])
 				{
 					$address_point = $address_point_model->get_address_point(
 							$form_data['domicile_country_id'],
@@ -3686,6 +3714,8 @@ class Members_Controller extends Controller
 			Controller::error(ACCESS);
 
 		$this->_member_id = $member->id;
+
+		$is_preapproved = $member->type == ORM::factory('enum_type')->get_type_id('Pre-approved member');
 
 		// start entrance date
 		$entrace_start_year = date('Y') - 100;
@@ -4036,6 +4066,27 @@ class Members_Controller extends Controller
 					->style('width:500px');
 		}
 
+		if($is_preapproved)
+		{
+			$main_user = new User_Model($member->get_main_user());
+
+			$form->group("Main user info");
+
+			$form->input('name')
+				->rules('length[1,30]')
+				->value($main_user->name);
+
+			$form->input('surname')
+				->rules('length[1,30]')
+				->value($main_user->surname);
+			
+			$form->date('birthday')
+				->label('Birthday')
+				->years(date('Y')-100, date('Y'))
+				->rules('required')
+				->value(strtotime($main_user->birthday));
+		}
+
 		// additional information
 		$form->group('Records of changes');
 
@@ -4059,9 +4110,6 @@ class Members_Controller extends Controller
 		if($form->validate())
 		{
 			$form_data = $form->as_array();
-
-			$match = array();
-			$match2 = array();
 
 			$contract_id = $form_data['amendment_contract_id'];
 			$log_changes = array();
@@ -4279,6 +4327,19 @@ class Members_Controller extends Controller
 
 				$member->order_number = $form_data['order_number'];
 
+				if($is_preapproved && isset($main_user) && $main_user->id)
+				{
+					if(!empty($form_data['name']) && !empty($form_data['surname']))
+					{
+						$main_user->name = $form_data['name'];
+						$main_user->surname = $form_data['surname'];
+					}
+
+					$main_user->birthday = date('Y-m-d', $form_data['birthday']);
+
+					$main_user->save_throwable();
+				}
+
 				// access control
 				if ($this->acl_check_edit('Members_Controller', 'organization_id', $member->id))
 				{
@@ -4369,7 +4430,8 @@ class Members_Controller extends Controller
 				}
 
 				// Save changes as new amendment
-				$contract_model->make_member_edit_amendment($member->id, $contract_id, $log_changes);
+				if($contract_id)
+					$contract_model->make_member_edit_amendment($member->id, $contract_id, $log_changes);
 
 				$member->transaction_commit();
 
@@ -6078,7 +6140,7 @@ class Members_Controller extends Controller
 		$user_model=new User_Model();
 		$value = trim($input->value);
 
-		if (!preg_match("/^[0-9]{9,9}$/",$value))
+		if ($value && !preg_match("/^[0-9]{9,9}$/",$value))
 		{
 			$input->add_error('required', __('Bad phone format.'));
 		}

@@ -78,6 +78,95 @@ class Files_Controller extends Controller
 	{
 		return self::file_acl_check($file_id, true);
 	}
+
+	/**
+	 * Exports empty contracts/amendments
+	 * 
+	 * @param int $contract_type_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function export_contract($template_type_id)
+	{
+		// access rights
+		if (!$this->acl_check_view('Files_Controller', 'files'))
+			Controller::Error(ACCESS);
+
+		if(!array_key_exists($template_type_id, Contract_Model::$templates))
+		{
+			Controller::error(RECORD);
+		}
+
+		$template = Contract_Model::$templates[$template_type_id];
+
+		$this->redirect("export/contract_html/$template/0/0");
+	}
+
+	/**
+	 * Shows all contracts/amendments files and should allow their export (without data)
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function contracts()
+	{
+			// access rights
+		if (!$this->acl_check_view('Files_Controller', 'files'))
+			Controller::Error(ACCESS);
+
+		$templates = Contract_Model::$enum_template_types;
+
+		$files = [];
+
+		foreach($templates as $id => $t)
+		{
+			if(!array_key_exists($id, Contract_Model::$templates))
+			{
+				continue;
+			}
+
+			$files[] = (object)array
+			(
+				'type' => $id,
+				'name' => __($t)
+			);
+		}
+
+		// get count
+		$total_files = count($templates);
+		
+		// create grid
+		$grid = new Grid('files', '', array
+		(
+				'use_paginator'				=> false,
+				'use_selector'				=> false,
+				'total_items'				=> $total_files
+		));
+		
+		$grid->field('type');
+		
+		$grid->field('name');
+		
+		// actions
+		$actions = $grid->grouped_action_field();
+		
+		// show
+		$actions->add_action('type')
+			->icon_action('import')
+			->label('Export empty template')
+			->url('files/export_contract');
+		
+		$grid->datasource($files);
+		
+		//view
+		$view = new View('main');
+		$view->title = __('Files');
+		$view->breadcrumbs = breadcrumbs::add()->text('Files')->text('Contracts and amendments'); 
+		$view->content = new View('files/contracts');
+		$view->content->headline = __('Contracts adn amendments');
+		$view->content->links = '';
+		$view->content->files_grid = $grid;
+		$view->render(TRUE);
+	}
 	
 	/**
 	 * Shows file details

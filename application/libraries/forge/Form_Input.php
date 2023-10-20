@@ -597,6 +597,11 @@ class Form_Input
 		{
 			foreach ($this->rules as $rule)
 			{
+				if($rule == '')
+				{
+					continue;
+				}
+
 				if (($offset = strpos($rule, '[')) !== FALSE)
 				{
 					// Get the args

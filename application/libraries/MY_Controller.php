@@ -970,6 +970,9 @@ class Controller extends Controller_Core
 		// files
 		$menu->addItem('files/show_all/', __('Files'), 'files');
 		
+		// files
+		$menu->addItem('files/contracts', __('Contracts'), 'files');
+		
 		/***********************     USERS     *************************/
 		
 		$menu->addGroup('users', __('Users'));

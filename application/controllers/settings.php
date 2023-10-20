@@ -1393,6 +1393,11 @@ class Settings_Controller extends Controller
 
 		$export_section = $this->form->group('Export - ' . strtolower(__('Contracts') . "/" . __("Amendments")));
 
+		$export_section->dropdown('default_fee_type_oku_generate')
+				->options($enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+				->selected(Settings::get('default_fee_type_oku_generate'))
+				->label('Default fee type for OKU');
+
 		// Get all templates
 		$templates = Contract_Model::get_all_template_types();
 

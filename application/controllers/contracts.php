@@ -780,13 +780,13 @@ class Contracts_Controller extends Controller
 				->rules('valid_numeric')
 				->class('increase_decrease_buttons');
 
-			if ($type == Contract_Model::TYPE_CONTRACT)
-			{
+			// if ($type == Contract_Model::TYPE_CONTRACT)
+			// {
 				$form->checkbox('auto_switch_to_indefinite')
 					->label('Automatically switch to indefinite period')
 					->help(help::hint('auto_switch_to_indefinite'))
 					->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? $original_contract->auto_switch_to_indefinite : 1);
-			}
+			// }
 
 			$form->checkbox('signature')
 				->label('Label amendment as signed')
@@ -1233,7 +1233,7 @@ class Contracts_Controller extends Controller
 						$contract->duration = $form_data['duration'];
 
 						$contract->number = $form_data['number'];
-						// $contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+						$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 
 						$contract->signed = $form_data['signature'];
 
@@ -1242,14 +1242,14 @@ class Contracts_Controller extends Controller
 							$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
 						}
 
-						if ($type == Contract_Model::TYPE_CONTRACT)
-						{
-							$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
-						}
-						else
-						{	
-							$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
-						}
+						// if ($type == Contract_Model::TYPE_CONTRACT)
+						// {
+						// 	$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+						// }
+						// else
+						// {	
+						// 	$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
+						// }
 
 						// Load diffs
 						if($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT)

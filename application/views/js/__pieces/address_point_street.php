@@ -46,7 +46,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		
 		prev_val = $street.val();
 		first_option_text = $street.find("option[value='']").text();
-		
+
 		$street.html('');
 
 		$.ajax({

@@ -1697,6 +1697,7 @@ $lang = array
 	'fill in at least one from prices' => 'Vyplňte alespoň jednu z cen.',
 	'fill in field' => 'Doplňte pole',
 	'fill in your e-mail or username' => 'Vyplňte Váš e-mail nebo přihlašovací jméno',
+	'fill missing data from remote server' => 'Doplnit chybějící data ze vzdáleného serveru',
 	'fill the existing attachment forms before adding new one' => 'Vyplňte exitující formuláře pro přílohy než přidáte nové.',
 	'filled' => 'Vyplněno',
 	'filter' => 'Filtrovat',

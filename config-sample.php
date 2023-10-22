@@ -4,7 +4,7 @@ $config['db_type'] = 'mysql';
 
 $config['db_name'] = 'freenetis';
 
-$config['db_host'] = 'localhost';
+$config['db_host'] = 'database';
 
 $config['db_user'] = 'freenetis';
 

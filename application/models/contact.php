@@ -147,110 +147,109 @@ class Contact_Model extends ORM
 		}
 	}
 
-        /**
+	/**
 	 * Delete old emails and phones and add new
 	 *
 	 * @param integer $user_id
 	 * @param array $emails
 	 */
-        public function update_contacts($user_id, $emails, $phones)
-        {
-                //Delete old emails and phones
-                $this->db->query('DELETE FROM users_contacts WHERE user_id = ?', 
-                        array($user_id));
-                
-                $user = new User_Model($user_id);
-                
-                $contact_model = new Contact_Model();
-                
-                //Add new
-                foreach($emails as $email)
-                {
-                        if(trim($email) == '')
-                                continue;
-                    
-                        $contact_model->clear();
-                        
-                        // search for contacts
+	public function update_contacts($user_id, $emails, $phones)
+	{
+		//Delete old emails and phones
+		$this->db->query('DELETE FROM users_contacts WHERE user_id = ?', 
+				array($user_id));
+		
+		$user = new User_Model($user_id);
+		
+		$contact_model = new Contact_Model();
+		
+		//Add new
+		foreach($emails as $email)
+		{
+			if(trim($email) == '')
+				continue;
+		
+			$contact_model->clear();
+			
+			// search for contacts
 			$contact_id = $contact_model->find_contact_id(
-                                    Contact_Model::TYPE_EMAIL, $email
-                                );
-                        
-                        if ($contact_id)
-                        {
-                                $contact_model = new Contact_Model($contact_id);
-                                $contact_model->add($user);
-                                $contact_model->save_throwable();
-                        }
-                        else
-                        { // add whole contact
-                                $contact_model->type = Contact_Model::TYPE_EMAIL;
-                                $contact_model->value = $email;
-                                $contact_model->save_throwable();
+				Contact_Model::TYPE_EMAIL, $email
+			);
+	
+			if ($contact_id)
+			{
+				$contact_model = new Contact_Model($contact_id);
+				$contact_model->add($user);
+				$contact_model->save_throwable();
+			}
+			else
+			{ // add whole contact
+				$contact_model->type = Contact_Model::TYPE_EMAIL;
+				$contact_model->value = $email;
+				$contact_model->save_throwable();
 
-                                $contact_model->add($user);
+				$contact_model->add($user);
 
-                                $contact_model->save_throwable();
-                        }
-                }
-                
-                foreach($phones as $phone)
-                {
-                        $phone = trim($phone);
-                    
-                        if($phone == '')
-                                continue;
-                        
-                        $countries = ORM::factory('country')->where('enabled', 1)->find_all();
-                        $active_country = NULL;
-                        
-                        
-                        //Set country id
-                        foreach($countries as $c)
-                        {
-                                $len = strlen($c->country_code);
-                                if(substr($phone, 0, $len) == $c->country_code || 
-                                        substr($phone, 0, $len+1) == '+' . $c->country_code)
-                                {
-                                        $active_country = $c;
-                                        $phone = ltrim(ltrim($phone, '+'), $c->country_code);
-                                        break;
-                                }
-                        }
-                        
-                        if(!$active_country)
-                        {
-                                $active_country = new Country_Model(Settings::get('default_country'));
-                        }
-                    
-                        $contact_model->clear();
-                        
-                        // search for contacts
+				$contact_model->save_throwable();
+			}
+		}
+
+		foreach($phones as $phone)
+		{
+			$phone = trim($phone);
+		
+			if($phone == '')
+				continue;
+			
+			$countries = ORM::factory('country')->where('enabled', 1)->find_all();
+			$active_country = NULL;
+			
+			
+			//Set country id
+			foreach($countries as $c)
+			{
+				$len = strlen($c->country_code);
+				if(substr($phone, 0, $len) == $c->country_code || 
+						substr($phone, 0, $len+1) == '+' . $c->country_code)
+				{
+					$active_country = $c;
+					$phone = ltrim(ltrim($phone, '+'), $c->country_code);
+					break;
+				}
+			}
+			
+			if(!$active_country)
+			{
+				$active_country = new Country_Model(Settings::get('default_country'));
+			}
+		
+			$contact_model->clear();
+			
+			// search for contacts
 			$contact_id = $contact_model->find_contact_id(
-                                    Contact_Model::TYPE_PHONE, $phone
-                                );
-                        
-                        if ($contact_id)
-                        {
-                                $contact_model = new Contact_Model($contact_id);
-                                $contact_model->add($user);
-                                $contact_model->save_throwable();
-                        }
-                        else
-                        { // add whole contact
-                                $contact_model->type = Contact_Model::TYPE_PHONE;
-                                $contact_model->value = $phone;
-                                $contact_model->save_throwable();
+				Contact_Model::TYPE_PHONE, $phone
+			);
+			
+			if ($contact_id)
+			{
+				$contact_model = new Contact_Model($contact_id);
+				$contact_model->add($user);
+				$contact_model->save_throwable();
+			}
+			else
+			{ // add whole contact
+				$contact_model->type = Contact_Model::TYPE_PHONE;
+				$contact_model->value = $phone;
+				$contact_model->save_throwable();
 
-                                $contact_model->add($user);
-                                $contact_model->add($active_country);
+				$contact_model->add($user);
+				$contact_model->add($active_country);
 
-                                $contact_model->save_throwable();
-                        }
-                }
-                
-                return;
-        }     
+				$contact_model->save_throwable();
+			}
+		}
+		return;
+	}     
         
 	/**
 	 * Search for relation between users and countacts (users_contacts)
@@ -325,7 +324,7 @@ class Contact_Model extends ORM
 
 	/**
 	 * Returns all user's contacts
-         * 
+	 * 
 	 *
 	 * @param int $user_id
 	 * @param int $type     Contacts type

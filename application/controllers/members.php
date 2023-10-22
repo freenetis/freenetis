@@ -3014,7 +3014,6 @@ class Members_Controller extends Controller
 			->label('Street')
 			->options($arr_streets)
 			->style('width:200px')
-			->style('width:200px')
 			->add_button('streets')
 			->selected($import_data->address_point->street)
 			->class('combobox');
@@ -3095,7 +3094,7 @@ class Members_Controller extends Controller
 			->style('width:70px');
 
 		$form->input('phone')
-			->rules(($allow_empty ? null : 'required|') . 'length[9,40]')
+			->rules(($allow_empty ? '' : 'required|') . 'length[9,40]')
 			->callback(array($this, 'valid_phone'))
 			->class('join2')
 			->style('width:180px')
@@ -3696,7 +3695,7 @@ class Members_Controller extends Controller
 	 *
 	 * @param integer $member_id	id of member to edit
 	 */
-	public function edit($member_id = NULL)
+	public function edit($member_id = NULL, $import_id = NULL)
 	{
 		// bad parameter
 		if (!isset($member_id) || !is_numeric($member_id))
@@ -3717,6 +3716,107 @@ class Members_Controller extends Controller
 
 		$is_preapproved = $member->type == ORM::factory('enum_type')->get_type_id('Pre-approved member');
 
+		// Load data from remote server
+		if($import_id)
+		{
+			$is_imported = ORM::factory('member')->where('import_id', $import_id)->find();
+
+			if($is_imported->id && $is_imported->id != $member->id)
+			{
+				status::error(__('Member(ID:%s) with [import_id = %s] is already in DB.', array($is_imported->id, $import_id)));
+				$this->redirect('members/edit/'.$member_id);
+			}
+
+			$endpoint_uri = '/export/member/' . $import_id;
+
+			try
+			{
+				$api = new API_request();
+
+				$loaded_data = $api->send_request($endpoint_uri);
+
+				$address_point_model = new Address_point_Model();
+
+				$import_data = $loaded_data;
+
+				if(json_encode($import_data) == 'null' || empty(json_encode($import_data)))
+						throw new Exception('No data recieved from remote server.');
+
+				// Get address point 
+				if(isset($import_data->address_point->country))
+				{
+					$country = ORM::factory('country')->where('country_name', $import_data->address_point->country)
+								->find();
+
+					if($country->id)
+					{
+						$address_point_id = $address_point_model->find_address_point(
+								$import_data->address_point->town, 
+								$import_data->address_point->quarter, 
+								$import_data->address_point->zip_code, 
+								$import_data->address_point->street, 
+								$import_data->address_point->street_number,
+								$country->country_iso);
+
+						$ap = new Address_point_Model($address_point_id);
+
+						$import_data->address_point->town = $ap->town_id;
+						$import_data->address_point->country = $ap->country_id;
+						$import_data->address_point->street = $ap->street_id;
+						$import_data->address_point->street_number = $ap->street_number;
+					}
+				}
+				else
+				{
+					$import_data->address_point = new Address_point_Model();
+				}	
+
+				// Get domicile address point
+				if(isset($import_data->address_point_dom->country))
+				{
+					$country = ORM::factory('country')->where('country_name', $import_data->address_point_dom->country)
+								->find();
+
+					if($country->id)
+					{
+						$address_point_id = $address_point_model->find_address_point(
+								$import_data->address_point_dom->town, 
+								$import_data->address_point_dom->quarter, 
+								$import_data->address_point_dom->zip_code, 
+								$import_data->address_point_dom->street, 
+								$import_data->address_point_dom->street_number,
+								$country->country_iso);
+
+								
+						$ap =  new Address_point_Model($address_point_id);
+
+						$import_data->address_point_dom->town = $ap->town_id;
+						$import_data->address_point_dom->country = $ap->country_id;
+						$import_data->address_point_dom->street = $ap->street_id;
+						$import_data->address_point_dom->street_number = $ap->street_number;
+					}
+				}
+				else
+				{
+					$import_data->address_point_dom = new Address_point_Model();
+				}
+
+				// Remove default country code from number
+				$country = new Country_Model(Settings::get('default_country'));
+
+				if(isset($import_data->phones[0]) && substr($import_data->phones[0], 0, strlen($country->country_code)) == $country->country_code)
+				{
+					$import_data->phones[0] = substr($import_data->phones[0], strlen($country->country_code));
+				}
+
+			} 
+			catch (Exception $ex) 
+			{
+					status::warning($ex->getMessage());
+					$this->redirect('members/edit/' . $member_id);
+			}
+		}
+
 		// start entrance date
 		$entrace_start_year = date('Y') - 100;
 		$entrace_start_month = 1;
@@ -3734,13 +3834,18 @@ class Members_Controller extends Controller
 		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
 		$arr_countries = $arr_countries + ORM::factory('country')->where('id', $member->address_point->country_id)->select_list('id', 'country_name');
 
+		// phone prefixes
+		$country_model = new Country_Model();
+		$phone_prefixes = $country_model->select_country_code_list();    
+
 		// streets
 		// loads all streets if GET parametr with name 'street_id' exists.
 		// otherwise it loads just streets for selected town (request #614)
+		// streets
 		$arr_streets = array
 		(
 			NULL => '--- ' . __('Without street') . ' ---'
-		);
+		) + ORM::factory('street')->select_list('id', 'street');
 
 		if (array_key_exists('street_id', $_GET))
 			$arr_streets += ORM::factory('street')->select_list('id', 'street');
@@ -3748,10 +3853,11 @@ class Members_Controller extends Controller
 			$arr_streets += $member->address_point->town->streets->select_list('id', 'street');
 
 		// streets
+		// streets
 		$arr_domicile_streets = array
 		(
 			NULL => '--- ' . __('Without street') . ' ---'
-		) + $member->members_domicile->address_point->town->streets->select_list('id', 'street');
+		) + ORM::factory('street')->select_list('id', 'street');
 
 		// towns with zip code and quarter
 		$arr_towns = array
@@ -3803,14 +3909,17 @@ class Members_Controller extends Controller
 
 		$form->input('import_id')
 				->label('Import ID')
-				->value($member->import_id);
-						
+				->value(isset($import_data) ? $import_id : $member->import_id)
+				->redirect_button('members/edit/' . $member->id, __('Fill missing data from remote server'));
+
 		if ($this->acl_check_edit(get_class($this),'name',$member->id))
 		{
 			$form->input('membername')
 					->label('Member name')
 					->rules('required|length[1,100]')
-					->value($member->name);
+					->value(!isset($import_data) || ($member->name && strpos($member->name, __('Unknown name')) !== 0) ? 
+							$member->name :
+							$import_data->member->name);
 		}
 
 		if ($this->acl_check_edit(get_class($this),'type',$member->id) &&
@@ -3833,7 +3942,9 @@ class Members_Controller extends Controller
 		{
 			$form->input('organization_identifier')
 					->rules('length[3,20]')
-					->value($member->organization_identifier);
+					->value(isset($import_data) && !$member->organization_identifier ?
+						$import_data->member->organization_identifier :
+					 	$member->organization_identifier);
 		}
 
 		// access control
@@ -3841,7 +3952,9 @@ class Members_Controller extends Controller
 		{
 			$form->input('vat_organization_identifier')
 					->rules('length[3,20]')
-					->value($member->vat_organization_identifier);
+					->value(isset($import_data) && !$member->vat_organization_identifier ?
+						$import_data->member->vat_organization_identifier :
+					 	$member->vat_organization_identifier);
 		}
 
 		$form->input('identity_card_number')
@@ -3892,26 +4005,34 @@ class Members_Controller extends Controller
 					->label('Town')
 					->rules('required')
 					->options($arr_towns)
-					->selected($member->address_point->town_id)
+					->selected(isset($import_data) && !$member->address_point_id ? 
+						$import_data->address_point->town :
+						$member->address_point->town_id)
 					->class('combobox')
 					->add_button('towns');
 
 			$form->dropdown('street_id')
 					->label('Street')
 					->options($arr_streets)
-					->selected($member->address_point->street_id)
+					->selected(isset($import_data) && !$member->address_point_id ? 
+						$import_data->address_point->street :
+						$member->address_point->street_id)
 					->class('combobox')
 					->add_button('streets');
 							
 			$form->input('street_number')
 					->rules('length[1,50]')
-					->value($member->address_point->street_number);
+					->value(isset($import_data) && !$member->address_point_id ? 
+						$import_data->address_point->street_number :
+						$member->address_point->street_number);
 
 			$form->dropdown('country_id')
 					->label('Country')
 					->rules('required')
 					->options($arr_countries)
-					->selected($member->address_point->country_id)
+					->selected(isset($import_data) && !$member->address_point_id ? 
+						$import_data->address_point->country :
+						$member->address_point->country_id)
 					->class('combobox');
 
 			$form->input('gpsx')
@@ -3928,32 +4049,43 @@ class Members_Controller extends Controller
 
 			$form->checkbox('use_domicile')
 					->label('Address of connecting place is different than address of domicile')
-					->checked((bool) $member->members_domicile->id);
+					->checked((bool) $member->members_domicile->id || (isset($import_data) && $import_data->address_point_dom->town != ''));
 				
 			$form->dropdown('domicile_town_id')
 					->label('Town')
 					->options($arr_towns)
-					->selected($member->members_domicile->address_point->town_id)
+					->selected(isset($import_data) && !$member->members_domicile->id ?
+						$import_data->address_point_dom->town :
+						$member->members_domicile->address_point->town_id)
 					->class('combobox')
 					->add_button('towns');
 
 			$form->dropdown('domicile_street_id')
 					->label('Street')
 					->options($arr_domicile_streets)
-					->selected($member->members_domicile->address_point->street_id)
+					->selected(isset($import_data) && !$member->members_domicile->id ?
+						$import_data->address_point_dom->street :
+						$member->members_domicile->address_point->street_id)
 					->class('combobox')
 					->add_button('streets');
 
 			$form->input('domicile_street_number')
 					->label('Street number')
 					->rules('length[1,50]')
-					->value($member->members_domicile->address_point->street_number)
+					->value(isset($import_data) && !$member->members_domicile->id ?
+						$import_data->address_point_dom->street_number :
+						$member->members_domicile->address_point->street_number)
 					->callback(array($this, 'valid_docimile_street_number'));
 
 			$form->dropdown('domicile_country_id')
 					->label('Country')
 					->options($arr_countries)
-					->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')))
+					->selected(
+						($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : (
+							isset($import_data) ? 
+							$import_data->address_point_dom->country : 
+							Settings::get('default_country')
+						)))
 					->class('combobox');
 
 			$form->input('domicile_gpsx')
@@ -4066,25 +4198,60 @@ class Members_Controller extends Controller
 					->style('width:500px');
 		}
 
+		$main_user = new User_Model($member->get_main_user());
+
 		if($is_preapproved)
 		{
-			$main_user = new User_Model($member->get_main_user());
-
 			$form->group("Main user info");
 
 			$form->input('name')
 				->rules('length[1,30]')
-				->value($main_user->name);
+				->value(isset($import_data) && !$main_user->name ?
+					$import_data->user->name :
+					$main_user->name);
 
 			$form->input('surname')
 				->rules('length[1,30]')
-				->value($main_user->surname);
+				->value(isset($import_data) && !$main_user->surname ?
+					$import_data->user->surname :
+					$main_user->surname);
 			
 			$form->date('birthday')
 				->label('Birthday')
 				->years(date('Y')-100, date('Y'))
 				->rules('required')
-				->value(strtotime($main_user->birthday));
+				->value(isset($import_data) && !$main_user->name ?
+					strtotime($import_data->user->birthday) :
+					strtotime($main_user->birthday));
+
+			$phones = ORM::factory('contact')->find_all_users_contacts($main_user->id, Contact_Model::TYPE_PHONE);
+			$emails = ORM::factory('contact')->find_all_users_contacts($main_user->id, Contact_Model::TYPE_EMAIL);
+			
+			if(count($phones) < 2 || count($emails) < 2)
+				$form->group('Contact information');
+
+			if(count($phones) < 2)
+			{
+				$form->dropdown('phone_prefix')
+					->label('Phone')
+					->rules($is_preapproved ? '' : 'required')
+					->options($phone_prefixes)
+					->selected(Settings::get('default_country'))
+					->class('join1')
+					->style('width:70px');
+
+				$form->input('phone')
+					->rules(($is_preapproved ? '' : 'required|') . 'length[9,40]')
+					->callback(array($this, 'valid_phone'))
+					->class('join2')
+					->style('width:180px')
+					->value(isset($phones[0]) ? $phones[0]->value : (isset($import_data->phones[0]) ? $import_data->phones[0] : ''));
+			}
+			if(count($emails) < 2)
+				$form->input('email')
+					->rules('valid_email')
+					->style('width:250px')
+					->value(isset($emails[0]) ? $emails[0]->value : (isset($import_data->emails[0]) ? $import_data->emails[0] : ''));
 		}
 
 		// additional information
@@ -4320,6 +4487,85 @@ class Members_Controller extends Controller
 						'curr' => $form_data['identity_card_number']
 					),
 				);
+
+				if($is_preapproved)
+				{
+					// telephone
+					$contact_model = new Contact_Model();
+
+					// search for contacts
+					if(!empty($form_data['phone']))
+					{
+						$contact_id = $contact_model->find_contact_id(
+								Contact_Model::TYPE_PHONE, $form_data['phone']
+						);
+
+						if(!isset($phones[0]) || $phones[0]->id !== $contact_id)
+						{
+							if(isset($phones[0]) && $contact_id !== $phones[0]->id)
+							{
+								$phones[0]->remove($main_user);
+								$phones[0]->save_throwable();
+							}
+
+							if ($contact_id)
+							{
+								$contact_model = ORM::factory('contact', $contact_id);
+								$contact_model->add($main_user);
+								$contact_model->save_throwable();
+							}
+							else
+							{ // add whole contact
+								$contact_model->type = Contact_Model::TYPE_PHONE;
+								$contact_model->value = $form_data['phone'];
+								$contact_model->save_throwable();
+
+								$contact_model->add($main_user);
+
+								$phone_country = new Country_Model($form_data['phone_prefix']);
+								$contact_model->add($phone_country);
+
+								$contact_model->save_throwable();
+							}
+						}
+
+						$contact_model->clear();
+					}
+
+					// email
+					if (!empty($form_data['email']))
+					{
+						$contact_id = $contact_model->find_contact_id(
+							Contact_Model::TYPE_EMAIL, $form_data['email']);
+
+						if(!isset($emails[0]) || $emails[0]->id !== $contact_id)
+						{
+							if(isset($emails[0]) && $contact_id !== $emails[0]->id)
+							{
+								$emails[0]->remove($main_user);
+								$emails[0]->save_throwable();
+							}
+
+							if ($contact_id)
+							{
+								$contact_model = ORM::factory('contact', $contact_id);
+								$contact_model->add($main_user);
+								$contact_model->save_throwable();
+							}
+							
+							else
+							{ // add whole contact
+								$contact_model->type = Contact_Model::TYPE_EMAIL;
+								$contact_model->value = $form_data['email'];
+								$contact_model->save_throwable();
+
+								$contact_model->add($main_user);
+								
+								$contact_model->save_throwable();
+							}
+						}
+					}
+				}
 
 				$member->sequence_id = $form_data['sequence_id'];
 

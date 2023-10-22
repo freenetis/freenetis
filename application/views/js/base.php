@@ -728,6 +728,25 @@ $(document).ready(function()
 			return false;
 		}
 	});
+
+	/**
+	 * Redirect button - add value from given form
+	 * 
+	 * @author Jakub Juracka
+	 */
+	$('.redirect_button').click(function(ev)
+	{
+		var anchor = $(this);
+		var parent = $(this).parent();
+		var input = $(parent).find('input');
+
+		let url = $(anchor).attr('href');
+		url = url.toString().replace('{value}', $(input).val());
+
+		window.location.replace(url);
+
+		return false; // No redirect by html
+	});
 	
 	/**
 	 * Submit of form in dialog

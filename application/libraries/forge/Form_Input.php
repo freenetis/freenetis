@@ -348,8 +348,28 @@ class Form_Input
 		}
 
 		$data['class'] = implode(' ', $data['class']);
+		
+		$redirect_button = arr::remove('redirect_button', $data);
+		$redirect_button_title = arr::remove('redirect_button_title', $data);
 
-		return form::input($data);
+		$html = form::input($data);
+
+		if ($redirect_button)
+		{
+			$html .= '&nbsp;' . html::anchor(
+				$redirect_button, html::image(array
+				(
+					'src'	=> 'media/images/icons/reload.png',
+					'id'	=> $this->data['name'] . '_redirect_button'
+				)), array
+				(
+					'class' => 'redirect_button',
+					'title' => $redirect_button_title
+				)
+			);
+		}
+
+		return $html;
 	}
 
 	/**
@@ -765,6 +785,36 @@ class Form_Input
 		}
 	}
 
+	/**
+	 * Button for redirecting to the url with value from given input.
+	 * 
+	 * @author Jakub Juracka
+	 * @param string $controller
+	 * @param string $method
+	 * @param string $args
+	 * @return \Form_Dropdown
+	 */
+	public function redirect_button($path = Null, $title = '')
+	{
+		if (empty($path))
+		{
+			return;
+		}
+		
+		$url = $path;
+		
+		if (!empty($args))
+		{
+			$url .= '/'.$args;
+		}
+
+		$url .= '/{value}';
+		
+		$this->data['redirect_button'] = $url;
+		$this->data['redirect_button_title'] = !empty($title) ? $title : __('Redirect to') . ' ' . $path;
+		
+		return $this;
+	}
 }
 
 // End Form Input

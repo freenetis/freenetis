@@ -506,6 +506,10 @@ class Devices_Controller extends Controller
 			$base_grid->field('subnet_name')
 					->label('Subnet');
 		}
+
+		$base_grid->link_field('speed_class_id')
+			->link('speed_classes/show', 'speed_class_name')
+			->label('Speed class');
 		
 		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -1003,6 +1007,11 @@ class Devices_Controller extends Controller
 			else
 				$active_links[$active_link->id] = $active_link->name.' ('.$active_link->title.')';
 		}
+
+		$speed_classes = array
+		(
+			NULL => '---- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
 		
 		// forge form
 		$form = new Forge();
@@ -1575,6 +1584,7 @@ class Devices_Controller extends Controller
 								$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
 								$ipm->gateway = $gateway;
 								$ipm->service = ($_POST['service'][$i] == 1);
+								$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
 								$ipm->save_throwable();
 
 								// expired subnet
@@ -1752,7 +1762,8 @@ class Devices_Controller extends Controller
 		$view->content->eth_mediums = $eth_mediums;
 		$view->content->wl_mediums = $wl_mediums;
 		$view->content->port_mediums = $port_mediums;
-		$view->content->filter = self::device_filter_form($default_filter_user); 
+		$view->content->speed_classes = $speed_classes;
+		$view->content->filter = self::device_filter_form($default_filter_user);
 		$view->render(TRUE);
 	} // end of function add
 
@@ -3325,6 +3336,10 @@ class Devices_Controller extends Controller
 							->link('ifaces/show', 'iface_name')
 							->label('Interface');
 				}
+
+				$grids['ip_addresses']->link_field('speed_class_id')
+							->link('speed_classes/show', 'speed_class_name')
+							->label('Speed class');
 
 				$actions = $grids['ip_addresses']->grouped_action_field();
 

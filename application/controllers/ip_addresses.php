@@ -107,6 +107,11 @@ class Ip_addresses_Controller extends Controller
 					->label('Whitelist')
 					->values(Ip_address_Model::get_whitelist_types());
 		}
+
+		$filter_form->add('speed_class_id')
+			->type('select')
+			->values(ORM::factory('speed_class')->select_list())
+			->label('Speed class');
 		
 		
 		$total_ip = $ip_model->count_all_ip_addresses($filter_form->as_sql());
@@ -179,6 +184,10 @@ class Ip_addresses_Controller extends Controller
 		$grid->order_callback_field('device_name')
 				->label('Device name')
 				->callback('callback::device_field');
+
+		$grid->order_link_field('speed_class_id')
+				->link('speed_classes/show', 'speed_class_name')
+				->label('Speed class');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -488,6 +497,15 @@ class Ip_addresses_Controller extends Controller
 				->help(help::hint('dns_server'))
 				->options(arr::rbool())
 				->selected('0');
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
+
+		$this->form->dropdown('speed_class_id')
+				->options($speed_classes)
+				->label('Speed class');
 		
 		$this->form->submit('Save');
 		
@@ -520,6 +538,7 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->gateway = $form_data['gateway'];
 					$ip_address->service = $form_data['service'];
 					$ip_address->dns = $form_data['dns'];
+					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 					$ip_address->save_throwable();
 					
@@ -648,6 +667,16 @@ class Ip_addresses_Controller extends Controller
 				->help(help::hint('dns_server'))
 				->options(arr::rbool())
 				->selected($dns_on || $ip_address->dns);
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
+
+		$this->form->dropdown('speed_class_id')
+				->options($speed_classes)
+				->selected($ip_address->speed_class_id)
+				->label('Speed class');
 		
 		$this->form->submit('Save');
 		
@@ -680,6 +709,7 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->gateway = $form_data['gateway'];
 					$ip_address->service = $form_data['service'];
 					$ip_address->dns = ($dns_on ? 1 : $form_data['dns']);
+					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 
 					$ip_address->save_throwable();
@@ -833,6 +863,7 @@ class Ip_addresses_Controller extends Controller
 				if ($ip_address->subnet->subnets_owner->id)
 				{
 					$ip_address->member_id = $ip_address->subnet->subnets_owner->member->id;
+					$ip_address->speed_class_id = $ip_address->subnet->speed_class_id;
 					$ip_address->iface_id = NULL;
 					$ip_address->gateway = 0;
 					

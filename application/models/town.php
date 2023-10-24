@@ -109,6 +109,63 @@ class Town_Model extends ORM
 	}
 
 	/**
+	 * Returns all towns assigned to given country id
+	 * 
+	 * @param int $country_id
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_country_towns($country_id)
+	{
+		return $this->db->query('
+			SELECT DISTINCT t.*
+			FROM towns t
+			JOIN address_points ap ON ap.town_id = t.id AND ap.country_id = ? 
+		', array($country_id));
+	}
+
+	/**
+	 * Returns all towns non-assigned to any address point
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_empty_towns()
+	{
+		return $this->db->query('
+			SELECT DISTINCT t.*
+			FROM towns t
+			LEFT JOIN address_points ap ON ap.town_id = t.id
+			LEFT JOIN streets s ON s.town_id = t.id
+			LEFT JOIN address_points ap2 ON ap2.street_id = s.id
+			WHERE ap.id IS NULL AND ap2.id IS NULL
+		');
+	}
+
+	/**
+	 * Returns all duplicities
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_duplicities()
+	{
+		$data = $this->db->query('
+			SELECT town, zip_code, quarter, count(*), group_concat(id) as ids
+			FROM towns
+			GROUP BY town,zip_code,quarter
+			HAVING count(*) > 1
+		');
+
+		$result = [];
+
+		foreach($data as $row)
+		{
+			$result[] = explode(',', $row->ids);
+		}
+
+		return $result;
+	}
+
+	/**
 	 *
 	 * @param integer $limit_from
 	 * @param integer $limit_results

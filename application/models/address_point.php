@@ -74,6 +74,72 @@ class Address_point_Model extends ORM
 	}
 
 	/**
+	 * Returns all duplicities by address points and GPS coordinates
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_duplicities()
+	{
+		return $this->db->query('
+			SELECT country_id, town_id, street_id, street_number, gps, count(*), group_concat(id) as ids
+			FROM address_points 
+			GROUP BY country_id, town_id, street_id, street_number
+			HAVING count(*) > 1 AND street_number != ""
+			
+			UNION
+
+			SELECT country_id, town_id, street_id, street_number, gps, count(*), group_concat(id) as ids
+					FROM address_points 
+					WHERE (street_number = "" OR street_number IS NULL) AND gps IS NOT NULL  AND gps != ""
+					GROUP BY gps
+					HAVING count(*) > 1  
+			ORDER BY `street_number` ASC
+		');
+	}
+
+	/**
+	 * Joins address points
+	 * 
+	 * @param int $ap1
+	 * @param int $ap2
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function join_address_points($ap1, $ap2)
+	{
+		// Check if exists
+		$address_point_1 = new Address_point_Model($ap1);
+		$address_point_2 = new Address_point_Model($ap2);
+
+		if(!$address_point_1->id || !$address_point_2->id)
+		{
+			throw new Exception('Invalid address point.');
+		}
+
+		// Get all tables with column 'address_point_id'
+		$tables = $this->db->query('
+			SELECT DISTINCT TABLE_NAME as name 
+			FROM INFORMATION_SCHEMA.COLUMNS 
+			WHERE COLUMN_NAME IN ("address_point_id") AND TABLE_SCHEMA="' . Settings::get('db_name') . '"
+		');
+
+		// Change all address_point_ids
+		foreach($tables as $t)
+		{
+			$table_name = $t->name;
+
+			$this->db->query('
+				UPDATE ' . $table_name . '
+				SET `address_point_id` = ?
+				WHERE `address_point_id` = ?
+			', array($ap1, $ap2));
+		}
+
+		// Finally delete old address_point
+		$address_point_2->delete_throwable();
+	}
+
+	/**
 	 * Get string value
 	 * 
 	 * @return string
@@ -86,9 +152,30 @@ class Address_point_Model extends ORM
 		}
 
 		$res = ($this->street && $this->street->street) ? $this->street->street : $this->town->quarter;
-		$res .= ' ' . $this->street_number . ', ' . $this->town->town;
 
-		$res .= $this->town->zip_code ? ", " . $this->town->zip_code : '';
+		if(!$res)
+		{
+			$res = $this->town->town;
+		}
+
+		if($this->street_number)
+		{
+			$res .= ' ' . $this->street_number;
+		}
+
+		$res .= ', ';
+
+		if($this->town->quarter && 
+			$this->street && $this->street->street && 
+			$this->town->quarter != $this->street->street &&
+			$this->town->quarter != $this->town->town)
+		{
+			$res .= $this->town->quarter . ', ';
+		}
+
+		$res .= $this->town->zip_code ? $this->town->zip_code . ' ' : '';
+
+		$res .= $this->town->town;
 
 		return $res;
 	}
@@ -834,124 +921,229 @@ class Address_point_Model extends ORM
 		
 		return $arr_address_points;
 	}
+
+	/**
+	 * Returns address point by given names
+	 * If not exists, then makes new one
+	 * 
+	 * 
+	 * @param string $town
+	 * @param string $district
+	 * @param string $street
+	 * @param string $street_number
+	 * @param string $zip_code
+	 * 
+	 * @return Address_point_Model
+	 */
+	public function get_by_string($town = null, $district = null, $street = null, $street_number = null, $zip_code = null, $country_id = NULL)
+	{
+		if(!$town)
+		{
+			throw new Exception('Invalid town.');
+		}
+
+		$country = new Country_Model($country_id);
+
+		if(!$country->id)
+		{
+			$country = new Country_Model(Settings::get('default_country'));
+		}
+
+		$town_params = array('town' => $town);
+
+		if($district)
+		{
+			$town_params['quarter'] = $district;
+		}
+		if($zip_code)
+		{
+			$town_params['zip_code'] = $zip_code;
+		}
+
+		// Find town
+		$town_o = ORM::factory('town')->where($town_params)->find();
+
+		// Make new record
+		if(!$town_o->id)
+		{
+			if(!$zip_code)
+			{
+				throw new Exception('Invalid zip code.');
+			}
+
+			$town_o = new Town_Model();
+
+			$town_o->town = $town;
+			$town_o->quarter = $district ? $district : null;
+			$town_o->zip_code = $zip_code;
+
+			$town_o->save_throwable();
+		}
+
+		if($street)
+		{
+			// Find street
+			$street_o = ORM::factory('street')->where(array
+			(
+				'town_id' 	=> $town_o->id,
+				'street' 	=> $street
+			))->find();
+
+			// Make new record
+			if(!$street_o->id)
+			{
+				$street_o = new Street_Model();
+
+				$street_o->town_id = $town_o->id;
+				$street_o->street = $street;
+
+				$street_o->save_throwable();
+			}
+		}
+
+
+		// Find address point
+		$ap = $this->where(array
+		(
+			'country_id' 	=> $country->id,
+			'town_id'		=> $town_o->id,
+			'street_id'		=> isset($street_o) && $street_o->id ? $street_o->id : null,
+			'street_number'	=> $street_number
+		))->find();
+
+		if(!$ap->id)
+		{
+			// Add new
+			$ap = new Address_point_Model();
+
+			$ap->country_id = $country->id;
+			$ap->town_id = $town_o->id;
+			$ap->street_id = isset($street_o) && $street_o->id ? $street_o->id : null;
+			$ap->street_number = $street_number;
+			
+			$ap->save_throwable();
+		}
+
+		return $ap;
+	}
         
         
-        public function convert_coordinates_JTSK_TO_WGS84($x, $y, $H = 200)
-        {              
-                if($x == 0 || $y == 0)
-                    return array('x' => NULL, 'y' => NULL);
-                
-                /*Vypocet zemepisnych souradnic z rovinnych souradnic*/
-                $a=6377397.15508; 
-                $e=0.081696831215303;
-                $n=0.97992470462083; 
-                $konst_u_ro=12310230.12797036;
-                $sinUQ=0.863499969506341; 
-                $cosUQ=0.504348889819882;
-                $sinVQ=0.420215144586493; 
-                $cosVQ=0.907424504992097;
-                $alfa=1.000597498371542; 
-                $k=1.003419163966575;
-                
-                $ro=sqrt($x*$x+$y*$y);
-                $epsilon=2*atan($y/($ro+$x));
-                $D=$epsilon/$n; 
-                $S=2*atan(exp(1/$n*log($konst_u_ro/$ro)))-M_PI_2;
-                $sinS=sin($S);
-                $cosS=cos($S);
-                $sinU=$sinUQ*$sinS-$cosUQ*$cosS*cos($D);
-                $cosU=sqrt(1-$sinU*$sinU);
-                $sinDV=sin($D)*$cosS/$cosU; 
-                $cosDV=sqrt(1-$sinDV*$sinDV);
-                $sinV=$sinVQ*$cosDV-$cosVQ*$sinDV; 
-                $cosV=$cosVQ*$cosDV+$sinVQ*$sinDV;
-                $Ljtsk=2*atan($sinV/(1+$cosV))/$alfa;
-                $t=exp(2/$alfa*log((1+$sinU)/$cosU/$k));
-                $pom=($t-1)/($t+1);
-                
-                do 
-                {
-                        $sinB=$pom;
-                        $pom=$t*exp($e*log((1+$e*$sinB)/(1-$e*$sinB))); 
-                        $pom=($pom-1)/($pom+1);
-                } 
-                while (abs($pom-$sinB)>0.000000000000001);
-                
-                $Bjtsk=atan($pom/sqrt(1-$pom*$pom));
+	public function convert_coordinates_JTSK_TO_WGS84($x, $y, $H = 200)
+	{              
+		if($x == 0 || $y == 0)
+			return array('x' => NULL, 'y' => NULL);
+		
+		/*Vypocet zemepisnych souradnic z rovinnych souradnic*/
+		$a=6377397.15508; 
+		$e=0.081696831215303;
+		$n=0.97992470462083; 
+		$konst_u_ro=12310230.12797036;
+		$sinUQ=0.863499969506341; 
+		$cosUQ=0.504348889819882;
+		$sinVQ=0.420215144586493; 
+		$cosVQ=0.907424504992097;
+		$alfa=1.000597498371542; 
+		$k=1.003419163966575;
+		
+		$ro=sqrt($x*$x+$y*$y);
+		$epsilon=2*atan($y/($ro+$x));
+		$D=$epsilon/$n; 
+		$S=2*atan(exp(1/$n*log($konst_u_ro/$ro)))-M_PI_2;
+		$sinS=sin($S);
+		$cosS=cos($S);
+		$sinU=$sinUQ*$sinS-$cosUQ*$cosS*cos($D);
+		$cosU=sqrt(1-$sinU*$sinU);
+		$sinDV=sin($D)*$cosS/$cosU; 
+		$cosDV=sqrt(1-$sinDV*$sinDV);
+		$sinV=$sinVQ*$cosDV-$cosVQ*$sinDV; 
+		$cosV=$cosVQ*$cosDV+$sinVQ*$sinDV;
+		$Ljtsk=2*atan($sinV/(1+$cosV))/$alfa;
+		$t=exp(2/$alfa*log((1+$sinU)/$cosU/$k));
+		$pom=($t-1)/($t+1);
+		
+		do 
+		{
+				$sinB=$pom;
+				$pom=$t*exp($e*log((1+$e*$sinB)/(1-$e*$sinB))); 
+				$pom=($pom-1)/($pom+1);
+		} 
+		while (abs($pom-$sinB)>0.000000000000001);
+		
+		$Bjtsk=atan($pom/sqrt(1-$pom*$pom));
 
 
-                /* Pravoúhlé souřadnice ve S-JTSK */   
-                $a=6377397.15508; 
-                $f_1=299.152812853;
-                $e2=1-(1-1/$f_1)*(1-1/$f_1); 
-                $ro=$a/sqrt(1-$e2*sin($Bjtsk)*sin($Bjtsk));
-                $x=($ro+$H)*cos($Bjtsk)*cos($Ljtsk);  
-                $y=($ro+$H)*cos($Bjtsk)*sin($Ljtsk);  
-                $z=((1-$e2)*$ro+$H)*sin($Bjtsk);
+		/* Pravoúhlé souřadnice ve S-JTSK */   
+		$a=6377397.15508; 
+		$f_1=299.152812853;
+		$e2=1-(1-1/$f_1)*(1-1/$f_1); 
+		$ro=$a/sqrt(1-$e2*sin($Bjtsk)*sin($Bjtsk));
+		$x=($ro+$H)*cos($Bjtsk)*cos($Ljtsk);  
+		$y=($ro+$H)*cos($Bjtsk)*sin($Ljtsk);  
+		$z=((1-$e2)*$ro+$H)*sin($Bjtsk);
 
-                /* Pravoúhlé souřadnice v WGS-84*/
-                $dx=570.69; 
-                $dy=85.69; 
-                $dz=462.84; 
-                $wz=-5.2611/3600*M_PI/180;
-                $wy=-1.58676/3600*M_PI/180;
-                $wx=-4.99821/3600*M_PI/180; 
-                $m=3.543*pow(10,-6); 
-                $xn=$dx+(1+$m)*($x+$wz*$y-$wy*$z); 
-                $yn=$dy+(1+$m)*(-$wz*$x+$y+$wx*$z); 
-                $zn=$dz+(1+$m)*($wy*$x-$wx*$y+$z);
-                
-                /* Geodetické souřadnice v systému WGS-84*/
-                $a=6378137.0; 
-                $f_1=298.257223563;
-                $a_b=$f_1/($f_1-1); 
-                $p=sqrt($xn*$xn+$yn*$yn); 
-                $e2=1-(1-1/$f_1)*(1-1/$f_1);
-                $theta=atan($zn*$a_b/$p); 
-                $st=sin($theta); 
-                $ct=cos($theta);
-                $t=($zn+$e2*$a_b*$a*$st*$st*$st)/($p-$e2*$a*$ct*$ct*$ct);
-                $B=atan($t);  
-                $L=2*atan($yn/($p+$xn));  
-                $H=sqrt(1+$t*$t)*($p-$a/sqrt(1+(1-$e2)*$t*$t));
+		/* Pravoúhlé souřadnice v WGS-84*/
+		$dx=570.69; 
+		$dy=85.69; 
+		$dz=462.84; 
+		$wz=-5.2611/3600*M_PI/180;
+		$wy=-1.58676/3600*M_PI/180;
+		$wx=-4.99821/3600*M_PI/180; 
+		$m=3.543*pow(10,-6); 
+		$xn=$dx+(1+$m)*($x+$wz*$y-$wy*$z); 
+		$yn=$dy+(1+$m)*(-$wz*$x+$y+$wx*$z); 
+		$zn=$dz+(1+$m)*($wy*$x-$wx*$y+$z);
+		
+		/* Geodetické souřadnice v systému WGS-84*/
+		$a=6378137.0; 
+		$f_1=298.257223563;
+		$a_b=$f_1/($f_1-1); 
+		$p=sqrt($xn*$xn+$yn*$yn); 
+		$e2=1-(1-1/$f_1)*(1-1/$f_1);
+		$theta=atan($zn*$a_b/$p); 
+		$st=sin($theta); 
+		$ct=cos($theta);
+		$t=($zn+$e2*$a_b*$a*$st*$st*$st)/($p-$e2*$a*$ct*$ct*$ct);
+		$B=atan($t);  
+		$L=2*atan($yn/($p+$xn));  
+		$H=sqrt(1+$t*$t)*($p-$a/sqrt(1+(1-$e2)*$t*$t));
 
-                /* Formát výstupních hodnot */   
-                $B=$B/M_PI*180;                   
-                //$sirka="N";
-                if ($B<0){
-                    $B=-$B; 
-                    //$sirka="S";
-                }
-                
-                $L=$L/M_PI*180;  
-                //$delka="E";         
-                if ($L<0){
-                    $L=-$L; 
-                    //$delka="W";
-                }
-                
-                return array
-                        ('y' => $B,
-                         'x' => $L
-                        );
-                
-                $stsirky=floor($B);  
-                $B=($B-$stsirky)*60; 
-                $minsirky=floor($B);
-                $B=($B-$minsirky)*60; 
-                $vtsirky=round($B*1000)/1000;
-                //$sirka=$sirka+$stsirky+"°"+$minsirky+"'"+$vtsirky;
+		/* Formát výstupních hodnot */   
+		$B=$B/M_PI*180;                   
+		//$sirka="N";
+		if ($B<0){
+			$B=-$B; 
+			//$sirka="S";
+		}
+		
+		$L=$L/M_PI*180;  
+		//$delka="E";         
+		if ($L<0){
+			$L=-$L; 
+			//$delka="W";
+		}
+		
+		return array
+				('y' => $B,
+					'x' => $L
+				);
+		
+		$stsirky=floor($B);  
+		$B=($B-$stsirky)*60; 
+		$minsirky=floor($B);
+		$B=($B-$minsirky)*60; 
+		$vtsirky=round($B*1000)/1000;
+		//$sirka=$sirka+$stsirky+"°"+$minsirky+"'"+$vtsirky;
 
-                
-                $stdelky=floor($L);  
-                //$L=($L-$stdelky)*60; 
-                $mindelky=floor($L);
-                $L=($L-$mindelky)*60; 
-                $vtdelky=round($L*1000)/1000;
-                //$delka=$delka+$stdelky+"°"+$mindelky+"'"+$vtdelky;
-                
-                $gps = $stsirky.' '.$minsirky.' '.$vtsirky . ' '.$stdelky.' '.$mindelky.' '.$vtdelky;
+		
+		$stdelky=floor($L);  
+		//$L=($L-$stdelky)*60; 
+		$mindelky=floor($L);
+		$L=($L-$mindelky)*60; 
+		$vtdelky=round($L*1000)/1000;
+		//$delka=$delka+$stdelky+"°"+$mindelky+"'"+$vtdelky;
+		
+		$gps = $stsirky.' '.$minsirky.' '.$vtsirky . ' '.$stdelky.' '.$mindelky.' '.$vtdelky;
 
-                return $gps;
-        }
+		return $gps;
+	}
 }

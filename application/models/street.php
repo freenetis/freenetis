@@ -100,4 +100,59 @@ class Street_Model extends ORM
 				LIMIT ".intval($limit_from).", ".intval($limit_results)."
 		");
 	}
+
+	/**
+	 * Returns all duplicities
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_duplicities()
+	{
+		$data = $this->db->query('
+			SELECT town_id, street, count(*), group_concat(id) as ids
+			FROM streets
+			GROUP BY town_id, street
+			HAVING count(*) > 1
+		');
+
+		$result = [];
+
+		foreach($data as $row)
+		{
+			$result[] = explode(',', $row->ids);
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Returns all streets assigned to given country id
+	 * 
+	 * @param int $country_id
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_country_streets($country_id)
+	{
+		return $this->db->query('
+			SELECT DISTINCT s.*
+			FROM streets s
+			JOIN address_points ap ON ap.street_id = s.id AND ap.country_id = ? 
+		', array($country_id));
+	}
+
+	/**
+	 * Returns all streets non-assigned to any address point
+	 * 
+	 * @return ORM_Iterator
+	 */
+	public function get_empty_streets()
+	{
+		return $this->db->query('
+			SELECT DISTINCT s.*
+			FROM streets s
+			LEFT JOIN address_points ap ON ap.street_id = s.id
+			WHERE ap.id IS NULL
+		');
+	}
 }

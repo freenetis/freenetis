@@ -160,7 +160,12 @@ class Address_points_Controller extends Controller
 				__('Automatically fill in GPS coordinates')
 		);
 
-                $grid->add_new_button('address_points/update_address_points', __('Update address points'));
+		$grid->add_new_button('address_points/update_address_points', __('Update address points'));
+
+		$grid->add_new_button(
+			'address_points/merge_duplicities',
+			__('Merge duplicities')
+		);
 
 
 		/*$grid->add_new_button(
@@ -257,6 +262,82 @@ class Address_points_Controller extends Controller
 		$view->content->form = $form;
 		$view->content->table = $grid;
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Merge all duplicity address points
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'address_point'))
+			Controller::error(ACCESS);
+
+		$ap_model = new Address_point_Model();
+
+		$duplicities = $ap_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_aps = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$ap_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				$ids = explode(',',$ids->ids);
+
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_ap = new Address_point_Model($final_id);
+				
+				if(!$final_ap->id)
+				{
+					continue;
+				}
+				
+				$names = [$final_ap->name];
+				// Proccess all APs
+				foreach($ids as $id)
+				{
+					$names[] = ORM::factory('address_point', $id)->name;
+					$ap_model->join_address_points($final_id, $id);
+					$total_aps++;
+				}
+
+				// At least one name should be persist
+				$names = array_unique($names);
+				$final_ap->name = count($names) && strlen($names[0]) ? $names[0] : NULL;
+				$final_ap->save_throwable();
+
+				$total_aps++;
+				$total_groups++;
+			}
+
+			status::success('Total %s address points merged to %s groups.', true, [$total_aps, $total_groups]);
+
+			$ap_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			$ap_model->transaction_rollback();
+			status::error('Cannot merge duplicities.', $e);
+		}
+
+		$this->redirect('show_all');
 	}
 
 	/**

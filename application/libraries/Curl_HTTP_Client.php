@@ -145,6 +145,16 @@ class Curl_HTTP_Client
 	}
 
 	/**
+	 * Set specific param to header
+	 * @param string parameter
+	 * @access public
+	 */
+	function set_header_params($parameters = array())
+	{
+		curl_setopt($this->ch, CURLOPT_HTTPHEADER, $parameters);
+	}
+
+	/**
 	 * Send post data to target URL
 	 * return data returned from url or false if error occured
 	 * @param string url

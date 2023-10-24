@@ -704,6 +704,14 @@ class Settings_Controller extends Controller
 					->multiple('multiple')
 					->size(10);
 
+		$this->form->input('ruian_url')
+					->label('Ruian server URL')
+					->value(Settings::get('ruian_url'));
+		
+		$this->form->input('cuzk_whisper_url')
+					->label('CUZK whisper server URL')
+					->value(Settings::get('cuzk_whisper_url'));
+
 		// load .htaccess sample file
 		if (($htaccessFile = @file('.htaccess-sample')) != FALSE)
 		{

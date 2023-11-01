@@ -1978,8 +1978,13 @@ class Export_Controller extends Controller
 
 			if(!$fee)
 			{
-				echo __("Active tarif not found.");
-				return;
+				$fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $data['contract']->contract_id, $oku_code);
+
+				if(!$fee)
+				{
+					echo __("Active tarif not found.");
+					return;
+				}
 			}
 
 			if($data['contract']->type != Contract_Model::TYPE_CONTRACT)
@@ -2249,8 +2254,20 @@ class Export_Controller extends Controller
 	 */
 	public function contract_html($template_view, $contract_id = NULL, $oku_code = NULL, $type = NULL)
 	{
-		$template_view = 'contracts/' . $template_view;
-		
+		if(array_key_exists($template_view, Contract_Model::$contract_shard_paths))
+		{
+			// Just show shard
+			$view = new View('contracts/shards/_base');
+			$view->content = Contract_Model::get_contract_shard($template_view);
+			$view->page_width = '210mm';
+			$view->page_height = '297mm';
+			$view->name = __(Contract_Model::$contract_shard_export[$template_view]);
+			$view->render(TRUE);
+			die;
+		}
+		else
+			$template_view = 'contracts/' . $template_view;
+
 		//Check remote access
 		$contract = ORM::factory('contract')->where('remote_access_hash', $contract_id)->find();
 		
@@ -2281,7 +2298,7 @@ class Export_Controller extends Controller
 			$exists = ORM::factory('members_fee')->where('oku_code', $oku_code)->find_all();
 			$contract_ids = arr::from_objects($exists, 'contract_id');
 
-			if(!in_array($contract->id, $contract_ids))
+			if(!in_array($contract->id, $contract_ids) && !in_array($contract->contract_id, $contract_ids))
 			{
 				Controller::warning(PARAMETER);
 			}

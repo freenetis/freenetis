@@ -1,0 +1,97 @@
+*{font-family:"Calibri", sans-serif; font-size: 15px;}
+.head{ width: 100%;}
+#printable{display:flex; flex-direction: column; margin:0;}
+.space-between{display:flex; justify-content: space-between;}
+.info, .info ul{list-style: none; text-align: right; font-size: 15px;  padding-right: 10px;}
+.content{padding: 0; font-size: 15px; } .content>div{margin: 7px 0;}
+.head_under{margin: -10px 0 0 0; display: flex; justify-content: space-between;}
+.head_under div {text-align: left; font-weight: bold; font-size: 17px !important; text-transform: uppercase;}
+td{ -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;}
+.content-text{text-align: justify; padding: 0; font-size: 13px !important;} .content-text strong {font-size: 14px !important;}
+.table-tarif table td{text-align: center; padding: 0 10px; font-size: 13px; min-width: 80px;} .table-tarif table thead{font-weight: bold;}
+.invoicing_period{padding: 0 20px;} .invoicing_period> div:first-child{font-weight: bold;} 
+.p_choices{font-style: italic; display: flex; justify-content: space-between; margin-top: 3px; font-size: 15px;} .p_choices > div {text-decoration: line-through;} .chosen{text-decoration: none !important;}
+.contract_info ul, .contract_info ul li{padding-left: 10px; text-align: justify;}
+.signature_container {display:flex; flex-direction: column; justify-content: flex-end; font-size: 15px; padding: 0 20px;}
+.signature div{border-top: 1px solid black; padding: 0 20px;} .signature{text-align: center; }
+body{display: flex; flex-direction: row; margin:0;}
+.btn-download button.download{ display:block; background: transparent; padding: 5px 10px; cursor: pointer; border: 2px solid #009fe3; border-radius: 10px; color: #666666; font-size: 25px; margin-top: 1cm;}
+.btn-download button.download:focus, .btn-download button.download:active{border: 2px solid #009900; outline: 0; }
+button.btn-param{ margin-left: 150px; background: transparent; padding: 2px 5px; cursor: pointer; border: 1px solid red; border-radius: 10px; color: black; font-size: 18px; margin-top: 1cm;}
+button.active{border: 1px solid #009900;}
+.orderNumber{position: absolute; top: 20px; right: 55px; font-size: 17px;}
+.page-delimiter{width: 100%; border-top: 1px dashed black; text-align: center;}
+.checkbox input[type="checkbox"]:checked + label::after {
+font-family: 'FontAwesome';
+content: "\f00d";
+}
+input.large {
+    font-weight: bold;
+    font-size: 17px;
+}
+.bullet-point{
+    display: list-item;
+    margin-left: 1em !important;
+}
+.bullet-point-2{
+    display: list-item;
+    list-style-type: circle;
+    margin-left: 1em !important;
+}
+.level-2{
+    margin: 0 0 0 3em !important;
+}
+.bottom-text{
+    font-size: 13px;
+}
+.bottom-text strong{
+    font-size: 14px;
+}
+
+.footer table{
+    width: 100%;
+}
+
+.footer table td:not(:nth-child(1)) {
+    border-left: 1px solid black;
+}
+
+.footer table td {
+    padding: 5px;
+    color: #888;
+}
+
+input[type="text"]{
+    border: none;
+    outline: none;
+    padding: 0;
+    border-bottom: 1px dashed black; /* You can adjust the color and thickness of the outline */
+}
+input[type="checkbox"]
+{
+    margin: 0 3px;
+    width: 11px;
+    height: 11px
+}
+input:disabled {
+    background-color: transparent;
+    color: black;
+}
+
+.system-info
+{
+    font-weight: bold !important;
+}
+
+textarea{
+    width: 100%;
+    height: 50px;
+    border: 0;
+    outline: 0;
+    padding: 0;
+    overflow: hidden;
+    resize: none;
+    line-height: 24px;
+    background-image: linear-gradient(transparent, transparent 23px, black 0px);
+    background-size: 100% 24px;
+}

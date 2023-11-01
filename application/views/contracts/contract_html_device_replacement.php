@@ -1,0 +1,201 @@
+<!doctype html>
+<html>
+	<head>
+		<title><?php echo __('Contract') ?></title>
+                
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/1.5.3/jspdf.debug.js" integrity="sha384-NaWTHo/8YCBYJ59830LTz/P4aQZK1sS0SneOgAvhsIl3zBu8r9RevNg5lHCHAuQ/" crossorigin="anonymous"></script>
+        <?php echo html::script('media/js/jquery.min', FALSE) ?>
+        <script src="/media/js/html2canvas.js"></script>
+        <meta name=”viewport” content=”width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no” />
+		<STYLE type="text/css">
+            <?= file_get_contents(APPPATH . "views/contracts/shards/style.css") ?>
+		</STYLE>
+	</head>
+
+    <?php 
+        if(isset($form_data['contract']))
+        {
+            $has_same_domicile = $form_data['contract']->member->address_point_id == $form_data['domicile']->id;
+            
+            if($has_same_domicile)
+            {
+                $domicile = $form_data['contract']->member->address_point;
+                $conn_place = $form_data['contract']->member->address_point;
+            }
+            else
+            {
+                $conn_place = $form_data['contract']->member->address_point;
+                $domicile = $form_data['domicile'];
+                $gps_result = ORM::factory('address_point')->get_gps_coordinates($conn_place->id);
+                $gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+            }
+        }
+    ?>
+
+	<body>
+        <div id="printable">
+            <div id="contract" class='space-between' style="position:relative; flex-direction: column; padding: 0.5cm 1.2cm 0.5cm 1.2cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
+                <!-- <form method="post" id="main_form"> -->
+                <div>
+                    <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_LOGO, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                    
+                    <div class="head_under">
+                        <div> Dodatek č. <?=isset($form_data['contract']) && $form_data['contract']->number ?  $form_data['contract']->number : '<input class="large" style="border: none; width: 20px;" type="text">'?> smlouvy o poskytování služeb elektronických komunikací </div><div> č.  <?= isset($form_data['contract']) ? $form_data['contract']->contract->number : '<input class="large" style="text-align:right; border: none; width: 120px;" type="text">'?> </div>
+                    </div>
+                    <div style="display: flex; flex-direction: row; justify-content:center;">
+                    <div style="margin-left: 20px;">
+                            <strong>Středisko:</strong> 
+                            <?php foreach($form_data['sequences'] as $id => $name) : ?>
+                            <input type="checkbox" name="sequence" <?= isset($form_data['valid_member_sequence']) && $form_data['valid_member_sequence'] ? 'disabled' : '' ?> <?= isset($form_data['contract']) && $form_data['contract']->member->sequence_id == $id ? 'checked' : '' ?>> 
+                            <label class="<?= isset($form_data['contract']) && $form_data['contract']->member->sequence_id == $id ? 'system-info' : '' ?>"><?=$name ?></label>
+                            <?php endforeach ?>
+                        </div>
+                    </div>
+                    <script>$('input[name="sequence"]').on('change', function(){$('input[name="sequence"]').not(this).prop('checked', false);});</script>
+                    
+                    <div class="content">
+                        <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_INFOTABLE, ['form_data' => $form_data]) ?>
+                        <div class="content-text">
+                            <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TEXT_1, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                        </div>
+
+                        <div class="bullet-point">
+                            <div><strong>Předmět dodatku:</strong> výměna zařízení</div>
+                        </div>
+                        <div class="bullet-point">
+                            <div style="display: flex; flex-direction: row;"><strong>Specifikace služeb (dále je <strong>Služba</strong>):</strong></div>
+                        </div>
+                        <div class="level-2 bullet-point-2">
+                            <div>
+                                Místo připojení: <span style="margin-right: 40px;"></span>
+                                <input name="conn_place" required type="checkbox" <?= isset($domicile) && $has_same_domicile ? 'checked' : '' ?> <?= isset($domicile) ? "disabled" : "" ?>> <span class="<?= isset($domicile) && $has_same_domicile ? "system-info" : "" ?>"> adresa bydliště/sídla </span> <span style="margin-right: 40px;"></span>
+                                <input name="conn_place" required type="checkbox" <?= isset($domicile) ? "disabled" : "" ?>> korespondenční adresa <span style="margin-right: 40px;"></span>
+                                <input name="conn_place" required type="checkbox" <?= isset($domicile) && !$has_same_domicile ? 'checked' : '' ?> <?= isset($domicile) ? "disabled" : "" ?>> <span class="<?= isset($domicile) && !$has_same_domicile ? "system-info" : "" ?>"> jiné: </span>
+                            </div>
+                            <script>$('input[name="conn_place"]').on('change', function(){$('input[name="conn_place"]').not(this).prop('checked', false);});</script>
+                            <div style="border-bottom: 1px dashed black; height: 1.5em;">
+                                <?php if(isset($domicile)) : ?>
+                                    <span class="<?= !$has_same_domicile ? "system-info" : "" ?>"> <?= !$has_same_domicile ? (
+                                        $conn_place->to_str()
+                                    ) : '' ?> <?= isset($gps) ? " - GPS: $gps" : '' ?></span>
+                                <?php else: ?>
+                                    <input style="border: none; width: 100%;" type="text">
+                                <?php endif ?>
+                            </div>
+                        </div>
+                        
+                        <div class="bullet-point">
+                            <div style="display: flex; flex-direction: row; justify-content: flex-start;">
+                                <strong>Měsíční platba za zvolený tarif &nbsp;</strong>
+                                <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? $form_data['fee']->amount : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong> Kč bez DPH,</strong> &nbsp;
+                                <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? ceil($form_data['fee']->amount * 1.21) : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong>Kč včetně DPH. </strong>
+                            </div>
+                        </div>
+                        <div id="device_change_add">
+                            <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_INSTALL_PRICE, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                        </div>
+                        <div class="bullet-point">
+                            <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
+                                <strong>Doba trvání smlouvy: &nbsp; </strong>
+                                <table>
+                                    <tr>
+                                        <td><span><input type="checkbox" name="duration" <?= isset($form_data['contract']) ? "disabled" : "" ?> <?= isset($form_data['contract']) && (!is_numeric($form_data['contract']->duration) || $form_data['contract']->duration < 1) ? "checked" : "" ?> /> <label class="<?= isset($form_data['contract']) && (!is_numeric($form_data['contract']->duration) || $form_data['contract']->duration) < 1 ? "system-info" : "" ?>">na dobu neurčitou</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                        <td><span><input type="checkbox" name="duration" <?= isset($form_data['contract']) ? "disabled" : "" ?> <?= isset($form_data['contract']) && $form_data['contract']->duration == 24 ? "checked" : "" ?>/> <label class="<?= isset($form_data['contract']) && $form_data['contract']->duration == 24 ? "system-info" : "" ?>">na dobu 2 let</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                        <td><div style="display: flex; justify-content: flex-start;"><input type="checkbox" name="duration" <?= isset($form_data['contract']) ? "disabled" : "" ?> <?= isset($form_data['contract']) && is_numeric($form_data['contract']->duration) && $form_data['contract']->duration > 0 && $form_data['contract']->duration != 24 ? "checked" : "" ?> />
+                                        <label class="<?= isset($form_data['contract']) && is_numeric($form_data['contract']->duration) && $form_data['contract']->duration > 0 && $form_data['contract']->duration != 24 ? "system-info" : "" ?>">jiná: </label> <input style="text-align:right; width: 30px;" <?= isset($form_data['contract']) ? 'disabled' : '' ?> type="text" value="<?= isset($form_data['contract']) && is_numeric($form_data['contract']->duration) && $form_data['contract']->duration > 0 && $form_data['contract']->duration != 24 ? $form_data['contract']->duration : "" ?>"><label> měsíců</label> </div> </td>
+                                    </tr>
+                                </table>
+                                <script>$('input[name="duration"]').on('change', function(){$('input[name="duration"]').not(this).prop('checked', false);});</script>
+                            </div>
+                        </div>
+                        <div class="bullet-point">
+                            <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
+                                <strong> Nabývá účinnosti dne:</strong>&nbsp;
+                                <input <?= isset($form_data['contract']) ? 'disabled' : '' ?> type="text" class="<?= isset($form_data['contract']) ? 'system-info' : '' ?>" style="width: 150px;" value="<?= isset($form_data['contract']) ? date('d.m.Y', strtotime($form_data['contract']->start_date)) : '' ?>">
+                            </div>
+                        </div>
+                        <div class="bullet-point">
+                            <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
+                                <strong> Poznámka:</strong> &nbsp;
+                                <input style="width: 100%" type="text" value="<?= isset($form_data['contract']) ? $form_data['contract']->comment : "" ?>">
+                            </div>
+                        </div>
+                        <div>
+                            <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TEXT_2, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                        </div>
+                    </div>
+                </div>
+                <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_FOOTER, ['page' => 1]) ?>
+            </div>
+            <div class="page-delimiter">
+                Strana 2
+            </div>
+            <div id="vop" class='space-between' style="position:relative; flex-direction: column; padding: 0.5cm 1cm 0.5cm 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
+                <div>
+                    <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_LOGO,[], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                    <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TERMS_AND_CONDITIONS, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                </div>
+                <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_FOOTER, ['page' => 2]) ?>
+            </div>
+            <div class="page-delimiter">
+                Strana 3
+            </div>
+            <div id="protocol" class='space-between' style="position:relative; flex-direction: column; padding: 0.5cm 1cm 0.5cm 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
+                <div>
+                    <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_LOGO,[], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                    <?= Contract_Model::get_contract_shard(
+                            Contract_Model::TEMPLATE_SHARD_PROTOCOL, 
+                            isset($form_data['contract']) ? [
+                                'amendment_nr' => $form_data['contract']->number,
+                                'contract_nr'  => $form_data['contract']->contract->number
+                            ] : [], 
+                            Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                </div>
+                <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_FOOTER, ['page' => 3]) ?>
+            </div>
+            </div>
+        </div>
+        <div class="btn-download">
+            <button type="submit" class="download" onclick="download()">Stáhnout smlouvu</button>
+        </div>
+            <!-- </form> -->
+	</body>
+</html>
+
+
+
+<script>    
+    function download()
+    {
+        window.scrollTo(0, 0);
+        var scale = 'scale(1)';
+        document.body.style.webkitTransform =  scale;    // Chrome, Opera, Safari
+        document.body.style.msTransform =   scale;       // IE 9
+        document.body.style.transform = scale; 
+        
+        html2canvas(document.querySelector("#contract"), {scale: 4}).then(async canvas => {
+            var member_id = '<?= isset($form_data['contract']) ?  $form_data['contract']->member_id : '' ?>';
+            var t = '<?= isset($form_data['contract']) ?  $form_data['contract']->number : '' ?>';
+            canvas.toDataURL('image/png')
+            var doc = new jsPDF();
+            doc.addImage(canvas, 0, 0, 211, 298);
+            doc.addPage();
+            // Add VOP
+            var vop = await html2canvas(document.querySelector("#vop"), {scale: 4});
+            vop.toDataURL('image/png');
+            doc.addImage(vop, 0, 0, 211, 298);
+            doc.addPage();
+            // Add protocol
+            var vop = await html2canvas(document.querySelector("#protocol"), {scale: 4});
+            vop.toDataURL('image/png');
+            doc.addImage(vop, 0, 0, 211, 298);
+    
+            if(member_id && t)
+                doc.save("Dodatek c." + t + "_" + member_id + ".pdf");
+            else
+                doc.save("Dodatek.pdf");
+            
+        });
+    }   
+
+</script>

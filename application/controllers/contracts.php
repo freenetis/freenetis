@@ -117,7 +117,7 @@ class Contracts_Controller extends Controller
 			);
 			
 			$grid->add_new_button(
-				'contracts/add/' . Contract_Model::TYPE_AMENDMENT,
+				'contracts/add/0',
 				__('Add new amendment')
 			);
 		}
@@ -227,17 +227,8 @@ class Contracts_Controller extends Controller
 		if ($this->acl_check_new('Contracts_Controller', 'contract', $member->id))
 		{	
 			$grid->add_new_button(
-				'contracts/add/' . Contract_Model::TYPE_CONTRACT . '/' . $member->id,
-				__('Add new contract'),
-				array
-				(
-					'class' => 'popup_link'
-				)
-			);
-			
-			$grid->add_new_button(
-				'contracts/add/' . Contract_Model::TYPE_AMENDMENT . '/' . $member->id,
-				__('Add new amendment'),
+				'contracts/add/0/' . $member->id,
+				__('Add new contract/amendment'),
 				array
 				(
 					'class' => 'popup_link'
@@ -362,7 +353,7 @@ class Contracts_Controller extends Controller
 		}
 		else
 		{
-			$title = __('Detail of amendment');
+			$title = "Detail: " . __($contract->get_contract_type($contract->type));
 		}
 
 		// Fill missing OKU codes if any
@@ -1857,7 +1848,6 @@ class Contracts_Controller extends Controller
                 
 		$template_types = $contract->get_valid_templates();
 		$form_contracts = [];
-
 		
 		foreach($template_types as $tt)
 		{
@@ -1869,6 +1859,10 @@ class Contracts_Controller extends Controller
 			status::error(__('Cannot export contract/amendment.') . " " . __("No applicable contract template found based on contract assigned tariffs."));
 			$this->redirect(Path::instance()->previous());
 		}
+
+		$form_contracts = [
+			null => '--- ' . __('Select template') .' ---'
+		] + $form_contracts;
 
 		// Fill missing OKU codes if any
 		ORM::factory('members_fee')->fill_missing_oku_codes($contract->member_id);
@@ -1888,6 +1882,11 @@ class Contracts_Controller extends Controller
 			->rules('required');
 
 		$oku_codes = $contract->get_assigned_oku_codes();
+
+		if(!count($oku_codes) && $contract->contract_id) // Get parent contract OKU codes if no exists
+		{
+			$oku_codes = $contract->contract->get_assigned_oku_codes();
+		}
 		
 		$form_oku = [];
 
@@ -1896,10 +1895,15 @@ class Contracts_Controller extends Controller
 			$form_oku[$oku->oku_code] = $oku->description; 
 		}
 
-		$form->dropdown('oku')
-			->label('Tariff')
-			->options($form_oku)
-			->rules('required');
+		$form_oku = [
+			null => '--- ' . __('Select tariff') .' ---'
+		] + $form_oku;
+
+		if(count($form_oku) > 1)
+			$form->dropdown('oku')
+				->label('Tariff')
+				->options($form_oku)
+				->rules('required');
 
 		if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 		{

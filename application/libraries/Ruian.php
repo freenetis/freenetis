@@ -138,7 +138,7 @@ class Ruian
         $curl->set_header_params($header);
 
         $url = $url . 'city?city';
-        $result = $curl->fetch_url($url);
+        $result = $curl->fetch_url($url, null, 2);
 
         return $result !== false;
     }

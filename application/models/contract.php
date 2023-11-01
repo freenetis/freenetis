@@ -64,6 +64,11 @@ class Contract_Model extends ORM
 	 * Type for amendment - tariff change
 	 */
 	const TYPE_AMENDMENT_TARIFF_CHANGE	= 5;
+	
+	/**
+	 * Type for amendment - device replacement
+	 */
+	const TYPE_AMENDMENT_DEVICE_REPLACEMENT	= 6;
 
 
 	/**
@@ -115,13 +120,15 @@ class Contract_Model extends ORM
 	const TEMPLATE_TYPE_PUBLIC_IP = 2;
 	const TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET = 3;
 	const TEMPLATE_TYPE_AMENDMENT_EDIT = 5;
+	const TEMPLATE_TYPE_DEVICE_REPLACEMENT = 6;
 
 	public static $enum_template_types = array
 	(
 		self::TEMPLATE_TYPE_INTERNET     	=>  'Internet contract', 
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Amendment - public IP',
 		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'Amendment - internet tariff change',
-		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment - personal data change'
+		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment - personal data change',
+		self::TEMPLATE_TYPE_DEVICE_REPLACEMENT => 'Amendment - device replacement'
 	);
 
 	/**
@@ -133,7 +140,8 @@ class Contract_Model extends ORM
 	{
 		return $template_type == self::TEMPLATE_TYPE_INTERNET ||
 			$template_type == self::TEMPLATE_TYPE_PUBLIC_IP || 
-			$template_type == self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET;
+			$template_type == self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET || 
+			$template_type == self::TEMPLATE_TYPE_DEVICE_REPLACEMENT;
 	}
 
 	/**
@@ -159,10 +167,16 @@ class Contract_Model extends ORM
 		}
 
 		$templates = array_filter(self::$enum_template_types, function($a) {return Contract_Model::template_is_fee_based($a);}, ARRAY_FILTER_USE_KEY);
+
 		$result = [];
 		foreach($templates as $k => $v)
 		{
 			$templates[$k] = str_replace(';', ',', Settings::get('contract_template_' . $k . '_fees'));
+
+			if (empty($templates[$k]))
+			{
+				continue;
+			}
 
 			$is_valid = $this->db->query(
 				"SELECT f.*
@@ -171,10 +185,18 @@ class Contract_Model extends ORM
 				WHERE f.type_id IN (" . $templates[$k] . ")"
 			, array($contract->id))->current();
 
-			if($is_valid && $is_valid->id)
+			if(($is_valid && $is_valid->id))
 			{
 				$result[] = $k;
 			}
+		}
+
+		if(!count($result))
+		{
+			// Add non-fee based if not found
+			return array_keys(array_filter(self::$enum_template_types, function($a) {
+				return !Contract_Model::template_is_fee_based($a) && $a != self::TEMPLATE_TYPE_AMENDMENT_EDIT;
+			}, ARRAY_FILTER_USE_KEY));
 		}
 
 		return $result;
@@ -190,7 +212,8 @@ class Contract_Model extends ORM
 		self::TEMPLATE_TYPE_INTERNET     	=>  'contract_html_internet',  
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'contract_html_public_ip',
 		self::TEMPLATE_TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit',
-		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'contract_html_tariff_change_internet'
+		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'contract_html_tariff_change_internet',
+		self::TEMPLATE_TYPE_DEVICE_REPLACEMENT => 'contract_html_device_replacement'
 	);
 
 	/**
@@ -230,7 +253,8 @@ class Contract_Model extends ORM
 		self::TYPE_AMENDMENT	=> 'Amendment',
 		self::TYPE_AMENDMENT_PUBLIC_IP	=> 'Amendment - public ip',
 		self::TYPE_AMENDMENT_TARIFF_CHANGE => 'Amendment - internet tariff change',
-		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment - personal data change"
+		self::TYPE_AMENDMENT_MEMBER_EDIT => "Amendment - personal data change",
+		self::TYPE_AMENDMENT_DEVICE_REPLACEMENT => "Amendment - device replacement"
 	);
 	
 	/**
@@ -242,6 +266,61 @@ class Contract_Model extends ORM
 	(
 		self::TYPE_AMENDMENT_MEMBER_EDIT
 	);
+
+	/**
+	 * Defines contract shards, such as "Terms and conditions", ...
+	 */
+	const TEMPLATE_SHARD_FEES					= 'fees';
+	const TEMPLATE_SHARD_FOOTER					= 'footer';
+	const TEMPLATE_SHARD_INFOTABLE				= 'infotable';
+	const TEMPLATE_SHARD_INSTALL_PRICE			= 'install_price';
+	const TEMPLATE_SHARD_LOGO					= 'logo';
+	const TEMPLATE_SHARD_PROTOCOL				= 'protocol';
+	const TEMPLATE_SHARD_TERMS_AND_CONDITIONS 	= 'terms_conditions';
+	const TEMPLATE_SHARD_TEXT_1 				= 'text_1';
+	const TEMPLATE_SHARD_TEXT_2 				= 'text_2';
+
+	/**
+	 * Valid shard?
+	 */
+	private static $valid_contract_shards = array
+	(
+		self::TEMPLATE_SHARD_FEES,
+		self::TEMPLATE_SHARD_FOOTER,
+		self::TEMPLATE_SHARD_INFOTABLE,
+		self::TEMPLATE_SHARD_INSTALL_PRICE,
+		self::TEMPLATE_SHARD_LOGO,
+		self::TEMPLATE_SHARD_PROTOCOL,
+		self::TEMPLATE_SHARD_TERMS_AND_CONDITIONS,
+		self::TEMPLATE_SHARD_TEXT_1,
+		self::TEMPLATE_SHARD_TEXT_2,
+	);
+
+	/**
+	 * Contract shard paths
+	 */
+	public static $contract_shard_paths = array
+	(
+		self::TEMPLATE_SHARD_FEES => 'shards/fees',
+		self::TEMPLATE_SHARD_FOOTER => 'shards/footer',
+		self::TEMPLATE_SHARD_INFOTABLE => 'shards/detail_table',
+		self::TEMPLATE_SHARD_INSTALL_PRICE => 'shards/install_price',
+		self::TEMPLATE_SHARD_LOGO => 'shards/logo',
+		self::TEMPLATE_SHARD_PROTOCOL => 'shards/protocol',
+		self::TEMPLATE_SHARD_TERMS_AND_CONDITIONS => 'shards/terms_and_conditions',
+		self::TEMPLATE_SHARD_TEXT_1 => "shards/text_1",
+		self::TEMPLATE_SHARD_TEXT_2 => "shards/text_2"
+	);
+
+	/**
+	 * Shards, which can be exported independently
+	 */
+	public static $contract_shard_export = array
+	(
+		self::TEMPLATE_SHARD_TERMS_AND_CONDITIONS 	=> 'General terms and conditions',
+		self::TEMPLATE_SHARD_PROTOCOL				=> 'Installation protocol'
+	);
+
 
 	/**
 	 * Returns all types
@@ -472,7 +551,8 @@ class Contract_Model extends ORM
 		foreach($data as $key => $vals)
 		{
 			if(!in_array($key, $valid_keys) || !is_array($vals) ||
-				!array_key_exists('prev', $vals) || !array_key_exists('curr', $vals))
+				!array_key_exists('prev', $vals) || !array_key_exists('curr', $vals) ||
+				($vals['prev'] == $vals['curr']))
 			{
 				continue;
 			}
@@ -789,6 +869,33 @@ class Contract_Model extends ORM
 		$data->end_date = date::pretty($this->end_date);
 		
 		return $data;
+	}
+
+	/**
+	 * Returns contract HTML shards
+	 * 
+	 * @param int $shard_type
+	 * 
+	 * @return string
+	 */
+	public static function get_contract_shard($shard_type, $var_data = [], $contract_type = self::TYPE_CONTRACT)
+	{
+		if(!in_array($shard_type, self::$valid_contract_shards))
+		{
+			return '';
+		}
+
+		$path = self::$contract_shard_paths[$shard_type];
+
+		$v = new View('contracts/'.$path);
+		$v->contract_type = $contract_type;
+
+		foreach($var_data as $key => $val)
+		{
+			$v->$key = $val;
+		}
+
+		return $v->__toString();
 	}
 
 	/**

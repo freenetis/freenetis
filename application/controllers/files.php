@@ -92,12 +92,16 @@ class Files_Controller extends Controller
 		if (!$this->acl_check_view('Files_Controller', 'files'))
 			Controller::Error(ACCESS);
 
-		if(!array_key_exists($template_type_id, Contract_Model::$templates))
+		if(!array_key_exists($template_type_id, Contract_Model::$templates) && 
+			!array_key_exists($template_type_id, Contract_Model::$contract_shard_export))
 		{
 			Controller::error(RECORD);
 		}
 
-		$template = Contract_Model::$templates[$template_type_id];
+		if(array_key_exists($template_type_id, Contract_Model::$templates))
+			$template = Contract_Model::$templates[$template_type_id];
+		else
+			$template = $template_type_id;
 
 		$this->redirect("export/contract_html/$template/0/0");
 	}
@@ -115,11 +119,15 @@ class Files_Controller extends Controller
 
 		$templates = Contract_Model::$enum_template_types;
 
+		// Add shards, which can be exported independently
+		$templates += Contract_Model::$contract_shard_export;
+
 		$files = [];
 
 		foreach($templates as $id => $t)
 		{
-			if(!array_key_exists($id, Contract_Model::$templates))
+			if(!array_key_exists($id, Contract_Model::$templates) && 
+				!array_key_exists($id, Contract_Model::$contract_shard_export))
 			{
 				continue;
 			}
@@ -133,7 +141,7 @@ class Files_Controller extends Controller
 
 		// get count
 		$total_files = count($templates);
-		
+
 		// create grid
 		$grid = new Grid('files', '', array
 		(

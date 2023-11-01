@@ -7,86 +7,8 @@
         <?php echo html::script('media/js/jquery.min', FALSE) ?>
         <script src="/media/js/html2canvas.js"></script>
         <meta name=”viewport” content=”width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no” />
-                
 		<STYLE type="text/css">
-                    *{font-family:"Calibri", sans-serif; font-size: 15px;}
-                    .head{ width: 100%;}
-                    .space-between{display:flex; justify-content: space-between;}
-                    .logo img{width: 5cm; height: auto;} .logo{margin-left: -6px;}
-                    .info, .info ul{list-style: none; text-align: right; font-size: 15px;  padding-right: 10px;}
-                    .content{padding: 0 20px; font-size: 15px; } .content>div{margin: 7px 0;}
-                    .head_under{margin: -10px 20px 0 20px; display: flex; justify-content: space-between;}
-                    .head_under div {text-align: left; font-weight: bold; font-size: 18px !important; text-transform: uppercase;}
-                    td{ -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;}
-                    .main_table table td, .table-tarif table td{border: 1px solid black;} .main_table table, .table-tarif table{border-collapse:collapse; width: 100%;}
-                    .main_table table thead td{font-weight: bold; padding: 1px 5px; font-size: 14px; width: 50%; max-width: 50%;}
-                    .main_table table tbody tr td:nth-child(odd){width: 15%; max-width: 15%; padding: 5px; font-size: 14px;} 
-                    .main_table table tbody tr td:nth-child(even){width: 28%; max-width: 28%; padding: 5px 3px; font-size: 14px;}
-                    .content-text{text-align: justify; padding: 0 3px; font-size: 13px !important;}
-                    .table-tarif table td{text-align: center; padding: 0 10px; font-size: 13px; min-width: 80px;;} .table-tarif table thead{font-weight: bold;}
-                    .invoicing_period{padding: 0 20px;} .invoicing_period> div:first-child{font-weight: bold;} 
-                    .p_choices{font-style: italic; display: flex; justify-content: space-between; margin-top: 3px; font-size: 15px;} .p_choices > div {text-decoration: line-through;} .chosen{text-decoration: none !important;}
-                    .contract_info ul, .contract_info ul li{padding-left: 10px; text-align: justify;}
-                    .signature_container {display:flex; flex-direction: column; justify-content: flex-end; font-size: 15px; padding: 0 20px;}
-                    .signature div{border-top: 1px solid black; padding: 0 20px;} .signature{text-align: center; }
-                    body{display: flex; flex-direction: row; margin:0;}
-                    .btn-download button{ margin-left: 150px; background: transparent; padding: 5px 10px; cursor: pointer; border: 2px solid #009fe3; border-radius: 10px; color: #666666; font-size: 25px; margin-top: 1cm;}
-                    .btn-download button:focus, .btn-download button:active{border: 2px solid #009900; outline: 0;}
-                    .orderNumber{position: absolute; top: 20px; right: 55px; font-size: 17px;}
-                    .checkbox input[type="checkbox"]:checked + label::after {
-                    font-family: 'FontAwesome';
-                    content: "\f00d";
-                    }
-                    .bullet-point{
-                        display: list-item;
-                        margin-left: 1em;
-                    }
-                    .bullet-point-2{
-                        display: list-item;
-                        list-style-type: circle;
-                        margin-left: 1em;
-                    }
-                    .level-2{
-                        margin: 0 0 0 3em !important;
-                    }
-                    .bottom-text{
-                        font-size: 13px;
-                    }
-
-                    .footer table{
-                        width: 100%;
-                    }
-
-                    .footer table td:not(:nth-child(1)) {
-                        border-left: 1px solid black;
-                    }
-
-                    .footer table td {
-                        padding: 5px;
-                        color: #888;
-                    }
-
-                    input[type="text"], textarea{
-                        border: none;
-                        outline: none;
-                        padding: 0;
-                        border-bottom: 1px dashed black; /* You can adjust the color and thickness of the outline */
-                    }
-                    input[type="checkbox"]
-                    {
-                        margin: 0 3px;
-                        width: 11px;
-                        height: 11px
-                    }
-                    input:disabled {
-                        background-color: transparent;
-                        color: black;
-                    }
-
-                    .system-info
-                    {
-                        font-weight: bold;
-                    }
+            <?= file_get_contents(APPPATH . "views/contracts/shards/style.css") ?>
 		</STYLE>
 	</head>
 
@@ -110,13 +32,14 @@
         }
     ?>
 
-	<body>
+<body>  
+    <div id="printable">
         <div id="contract" class='space-between' style="position:relative; flex-direction: column; padding: 0.5cm 1cm 0.5cm 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
             <!-- <form method="post" id="main_form"> -->
             <div>
-                <div class="logo"><img src="/media/images/unartel_logo.jpg"/></div>
+                <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_LOGO, [], Contract_Model::TYPE_AMENDMENT_PUBLIC_IP) ?>
                 <div class="head_under">
-                    <div> Dodatek č. <?=isset($form_data['contract']) && $form_data['contract']->number ?  $form_data['contract']->number : '<input style="border: none; width: 20px;" type="text">'?> smlouvy o poskytování služeb elektronických komunikací </div><div> Č.  <?= isset($form_data['contract']) ? $form_data['contract']->contract->number : '<input style="text-align:right; border: none; width: 100px;" type="text">'?> </div>
+                    <div> Dodatek č. <?=isset($form_data['contract']) && $form_data['contract']->number ?  $form_data['contract']->number : '<input class="large" style="border: none; width: 20px;" type="text">'?> smlouvy o poskytování služeb elektronických komunikací </div><div> Č.  <?= isset($form_data['contract']) ? $form_data['contract']->contract->number : '<input class="large" style="text-align:right; border: none; width: 100px;" type="text">'?> </div>
                 </div>
                 <div style="display: flex; flex-direction: row; justify-content:center;">
                     <div style="margin-left: 20px;">
@@ -132,130 +55,9 @@
                 </script>
                 
                 <div class="content">
-                    <div class="main_table">
-                        <div style="display: flex; flex-direction: row; justify-content:space-between;">
-                            <div><strong class="bullet-point">Zákazník</strong></div>
-                            <div><?= !empty($form_data['oku_code']) ? 'Ověřovací kód: ' . $form_data['oku_code'] : '' ?></div>
-                        </div>
-                        <table>
-                        <tbody>
-                                <tr>
-                                    <td>Jméno a příjmení / Obchodní jméno</td>
-                                    <td class="system-info" colspan="3">
-                                        <?php if(isset($form_data['contract'])) : ?>
-                                            <?= $form_data['contract']->member->organization_identifier == '' ?
-                                            $form_data['user'] :
-                                            $form_data['contract']->member->name?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Jméno zástupce</td>
-                                    <td class="system-info">
-                                        <?php if(isset($form_data['contract'])) : ?>
-                                            <?= $form_data['contract']->member->organization_identifier != '' ?
-                                            $form_data['user'] :
-                                                ''?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    </td>
-                                    <td>Způsob oprávnění zástupce</td>
-                                    <td><input style="border: none; width: 100%;" type="text"></td>
-                                </tr>
-                                <tr>
-                                    <td>Rodné číslo / Datum narození / IČO</td>
-                                    <td class="system-info">
-                                        <?php if(isset($form_data['contract'])) : ?>
-                                            <?= $form_data['contract']->member->organization_identifier != '' ?
-                                            $form_data['contract']->member->organization_identifier :
-                                            ($form_data['contract']->member->birth_certificate_number != '' ? $form_data['contract']->member->birth_certificate_number : date("d.m.Y", strtotime($form_data['user']->birthday)))?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                        
-                                    </td>
-                                    <td>DIČ</td>
-                                    <td class="system-info"> 
-                                        <?php if(isset($form_data['contract'])) : ?>
-                                            <?=$form_data['contract']->member->vat_organization_identifier ?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                   </td>
-                                </tr>
-                                <tr>
-                                    <td>Telefon</td>
-                                    <td class="system-info">
-                                        <?php if(isset($form_data['phones'])) : ?>
-                                            <?=$form_data['phones'] ?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    <td>Email</td>
-                                    <td class='small-text "system-info'>
-                                        <?php if(isset($form_data['emails'])) : ?>
-                                            <?=$form_data['emails'] ?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td colspan="4"><i>Adresa trvalého bydliště / sídlo</i></td>
-                                </tr>
-                                <tr>
-                                    <td>Ulice a č.p.</td>
-                                    <td colspan="3" class='small-text system-info'>
-                                        <?php if(isset($domicile)) : ?>
-                                            <?= ($domicile->street->street != '' ?
-                                            $domicile->street->street :
-                                            $domicile->town->quarter) . " " . $domicile->street_number ?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>Obec / město</td>
-                                    <td class="system-info">
-                                        <?php if(isset($domicile)) : ?>
-                                            <?= $domicile->town->town  ?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    </td>
-                                    <td>PSČ</td>
-                                    <td class="system-info">
-                                        <?php if(isset($domicile)) : ?>
-                                            <?= chunk_split($domicile->town->zip_code, 3, ' ') ?>
-                                        <?php else: ?>
-                                            <input style="border: none; width: 100%;" type="text">
-                                        <?php endif ?>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td colspan="4"><i>Korespondenční adresa</i> (vyplnit pouze, je-li odlišná od adresy trvalého bydliště / sídla)</td>
-                                </tr>
-                                <tr>
-                                    <td>Ulice a č.p.</td>
-                                    <td colspan="3"><input style="border: none; width: 100%;" type="text"></td>
-                                </tr>
-                                <tr>
-                                    <td>Obec / město</td>
-                                    <td><input style="border: none; width: 100%;" type="text"></td>
-                                    <td>PSČ</td>
-                                    <td><input style="border: none; width: 100%;" type="text"></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_INFOTABLE, ['form_data' => $form_data]) ?>
                     <div class="content-text">
-                        uzavírá dnešního dne tento Dodatek smlouvy o poskytování služeb elektronických komunikací (dále jen "<strong>Dodatek</strong>") 
-                        se společností UnArtel s.r.o., Dlouhá 300, 763 21, Slavičín, IČ: 29284074, DIČ: CZ29284074, tel: 571 110 963,
-                        e-mail: info@unartel.cz, zapsaná u KS v Brně pod sp. zn. C&nbsp;70903 (dále jen "<strong>Poskytovatel</strong>") za následujících podmínek:
+                        <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TEXT_1, [], Contract_Model::TYPE_AMENDMENT_PUBLIC_IP) ?>
                     </div>
 
                     <div class="bullet-point">
@@ -263,7 +65,7 @@
                             <strong>Předmět dodatku: &nbsp; </strong>
                             <table>
                                 <tr>
-                                    <td><span><input name="amendment_type" type="checkbox" <?= isset($form_data['type']) ? "disabled" : "" ?> <?= isset($form_data['type']) && $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?> /> <label class="<?= isset($form_data['type']) && $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? 'system-info' : '' ?>">zřízení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
+                                    <td><span><input name="amendment_type" type="checkbox" <?= isset($form_data['type']) ? "disabled" : "" ?> <?= !isset($form_data['type']) ||  $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?> /> <label class="<?= isset($form_data['type']) && $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? 'system-info' : '' ?>">zřízení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
                                     <td><span><input name="amendment_type" type="checkbox" <?= isset($form_data['type']) ? "disabled" : "" ?> <?= isset($form_data['type']) && $form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? "checked" : "" ?>/> <label class="<?= isset($form_data['type']) && $form_data['type'] == Contracts_Controller::AMENDMENT_IP_CANCEL ? "system-info" : "" ?>">zrušení veřejné IP adresy</label> </span> <span style="margin-right: 10px;"></span> </td>
                                 </tr>
                             </table>
@@ -277,16 +79,14 @@
                             <strong>Specifikace služeb</strong> (dále jen <b>Služba</b>):</div>
                         </div>
                     <div class="level-2 bullet-point-2">
-                    <div>
+                        <div>
                             Místo připojení: <span style="margin-right: 40px;"></span>
                             <input name="conn_place" required type="checkbox" <?= isset($domicile) && $has_same_domicile ? 'checked' : '' ?> <?= isset($domicile) ? "disabled" : "" ?>> <span class="<?= isset($domicile) && $has_same_domicile ? "system-info" : "" ?>"> adresa bydliště/sídla </span> <span style="margin-right: 40px;"></span>
                             <input name="conn_place" required type="checkbox" <?= isset($domicile) ? "disabled" : "" ?>> korespondenční adresa <span style="margin-right: 40px;"></span>
                             <input name="conn_place" required type="checkbox" <?= isset($domicile) && !$has_same_domicile ? 'checked' : '' ?> <?= isset($domicile) ? "disabled" : "" ?>> <span class="<?= isset($domicile) && !$has_same_domicile ? "system-info" : "" ?>"> jiné: </span>
                         </div>
-                        <script>
-                            $('input[name="conn_place"]').on('change', function(){$('input[name="conn_place"]').not(this).prop('checked', false);});
-                        </script>
-                        <div style="border-bottom: 1px dashed black;">
+                        <script>$('input[name="conn_place"]').on('change', function(){$('input[name="conn_place"]').not(this).prop('checked', false);});</script>
+                        <div style="border-bottom: 1px dashed black; height: 1.5em;">
                             <?php if(isset($domicile)) : ?>
                                 <span class="<?= !$has_same_domicile ? "system-info" : "" ?>"> <?= !$has_same_domicile ? (
                                     $conn_place->to_str()
@@ -329,52 +129,26 @@
                             <input style="width: 100%" type="text" value="<?= isset($form_data['contract']) ? $form_data['contract']->comment : "" ?>">
                         </div>
                     </div>
-                    <div class="">
-                        <div class="bullet-point-2 bottom-text">
-                            Bližší specifikaci Služby obsahuje Ceník připojení k síti internet Poskytovatele.
-                        </div>
-                        <div class="bullet-point-2 bottom-text">
-                            Forma vyúčtování: Faktury jsou vystaveny a zaslány elektronicky (e-mailem). V případně zaslání poštou bude účtován poplatek 50 Kč + DPH.
-                        </div>
-                        <div class="bullet-point-2 bottom-text">
-                            Způsob platby: Bankovním převodem (platební údaje jako číslo účtu a variabilní symbol jsou součástí zasílané faktury).
-                        </div>
-                        <div class="bullet-point-2 bottom-text">
-                            Dodatek pokračuje na další straně.
-                        </div>
-                    </div>
+                        <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TEXT_2, [], Contract_Model::TYPE_AMENDMENT_PUBLIC_IP) ?>
                 </div>
             </div>
-            <div class="footer">
-                <table>
-                    <tr>
-                        <td>
-                            <div>Strana: 1</div>
-                        </td>
-                        <td>
-                            <div>UnArtel s.r.o</div>
-                            <div>Dlouhá 300</div>
-                            <div>763 21, Slavičín</div>
-                        </td>
-                        <td>
-                            <div>IČO: 29284074</div>
-                            <div>DIČ: CZ29284074</div>
-                            <div>Sp. zn. C 70903, Kr. soud v Brně</div>
-                        </td>
-                        <td>
-                            <div>+420 774 720 196</div>
-                            <div>+420 571 110 963</div>
-                            <div>info@unartel.cz</div>
-                        </td>
-                    </tr>
-                </table>
+            <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_FOOTER, ['page' => 1]) ?>
+        </div>
+        <div class="page-delimiter">
+            Strana 2
+        </div>
+        <div id="vop" class='space-between' style="position:relative; flex-direction: column; padding: 0.5cm 1cm 0.5cm 1cm; min-width: <?php echo $page_width ?>; width: <?php echo $page_width ?>; height: <?php echo $page_height ?>; min-height: <?php echo $page_height ?>">
+            <div>
+                <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_LOGO,[], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
+                <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TERMS_AND_CONDITIONS, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>
             </div>
+            <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_FOOTER, ['page' => 2]) ?>
         </div>
-        <div class="btn-download">
-            <button type="submit" onclick="download()">Stáhnout smlouvu</button>
-        </div>
-            <!-- </form> -->
-	</body>
+    </div>
+    <div class="btn-download">
+        <button type="submit" class="download" onclick="download()">Stáhnout smlouvu</button>
+    </div>
+</body>
 </html>
 
 
@@ -383,16 +157,22 @@
     
     function download()
     {
+        window.scrollTo(0, 0);
         var scale = 'scale(1)';
         document.body.style.webkitTransform =  scale;    // Chrome, Opera, Safari
         document.body.style.msTransform =   scale;       // IE 9
         document.body.style.transform = scale; 
         
-        html2canvas(document.querySelector("#contract"), {scale: 4}).then(canvas => {
+        html2canvas(document.querySelector("#contract"), {scale: 4}).then(async canvas => {
             var member_id = '<?= isset($form_data['contract']) ? $form_data['contract']->member_id : '' ?>'
             canvas.toDataURL('image/png')
             var doc = new jsPDF();
             doc.addImage(canvas, 0, 0, 211, 298);
+            doc.addPage();
+            // Add VOP
+            var vop = await html2canvas(document.querySelector("#vop"), {scale: 4});
+            vop.toDataURL('image/png');
+            doc.addImage(vop, 0, 0, 211, 298);
             doc.save("Dodatek - ver. IP c." + member_id + ".pdf");
         });
     }   

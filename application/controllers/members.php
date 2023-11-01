@@ -3040,6 +3040,11 @@ class Members_Controller extends Controller
 		}
 		else
 		{
+			if(!empty(Settings::get('ruian_url')))
+			{
+				status::warning('Cannot connect to RUIAN server.');
+			}
+			
 			$form->dropdown('town_id')
 				->label('Town')
 				->rules($allow_empty ? '' : 'required')
@@ -4216,6 +4221,11 @@ class Members_Controller extends Controller
 			}
 			else
 			{
+				if(!empty(Settings::get('ruian_url')))
+				{
+					status::warning('Cannot connect to RUIAN server.');
+				}
+
 				$form->dropdown('town_id')
 						->label('Town')
 						->rules($is_preapproved ? '' : 'required')

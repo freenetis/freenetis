@@ -8,6 +8,7 @@
                 <meta name=”viewport” content=”width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no” />
                 
 		<STYLE type="text/css">
+                    *{font-family:"Calibri", sans-serif; font-size: 15px;}
                     .head{ width: 100%;}
                     .space-between{display:flex; justify-content: space-between;}
                     .logo img{width: 5cm; height: auto;} .logo{margin-left: -10px;}
@@ -57,7 +58,7 @@
 			            </div>
                         <div class="content">
                         <div class="head_under">
-                            <div> Smlouva o poskytování služeb elektronických komunikací </div><div> Č.  <?= isset($form_data['contract']) ? $form_data['contract']->number : '<input style="text-align:right; border: none; width: 120px;" type="text">'?></div> 
+                            <div> Dodatek ke smlouvě o poskytování služeb elektronických komunikací </div><div> Č.  <?= isset($form_data['contract']) ? $form_data['contract']->number : '<input style="text-align:right; border: none; width: 120px;" type="text">'?></div> 
                         </div>
                             <div>
                                 <h3 style="font-weight: normal;">Předmět dodatku: <strong>Změna údajů na smlouvě o poskytování služeb</strong></h3>
@@ -165,6 +166,7 @@
     
     function download()
     {
+        window.scrollTo(0, 0);
         var scale = 'scale(1)';
         document.body.style.webkitTransform =  scale;    // Chrome, Opera, Safari
         document.body.style.msTransform =   scale;       // IE 9

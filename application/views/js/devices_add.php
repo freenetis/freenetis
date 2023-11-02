@@ -37,6 +37,11 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 	<?php foreach ($arr_subnet_speed_classes as $subnet_id => $speed_class_id): ?>
 	subnet_speed_classes[<?php echo $subnet_id ?>] = '<?php echo $speed_class_id ?>';
 	<?php endforeach ?>
+
+	var subnet_speed_groups = new Array();
+	<?php foreach ($arr_subnet_speed_groups as $subnet_id => $speed_group_id): ?>
+	subnet_speed_groups[<?php echo $subnet_id ?>] = '<?php echo $speed_group_id ?>';
+	<?php endforeach ?>
 	
 	/**
 	 * Opens dialog for specifing of details of IP address of iface. Data
@@ -50,6 +55,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		// set form with current values
 		$('#gateway_input').val($td.find('input[name^="gateway["]').val());
 		$('#service_input').val($td.find('input[name^="service["]').val());
+		$('#speed_group_input').val($td.find('input[name^="speed_group["]').val());
 		$('#speed_class_input').val($td.find('input[name^="speed_class["]').val());
 		
 		// dialog button action submit
@@ -60,6 +66,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				// fill in hidden fields
 				$td.find('input[name^="gateway["]').val($('#gateway_input').val())
 				$td.find('input[name^="service["]').val($('#service_input').val())
+				$td.find('input[name^="speed_group["]').val($('#speed_group_input').val())
 				$td.find('input[name^="speed_class["]').val($('#speed_class_input').val())
 				// close dialog
 				$('#dialog_ip_address_detail').dialog('close');
@@ -819,6 +826,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				ip_hidden_a['dhcp[' + i + ']'] = 0;
 				ip_hidden_a['gateway[' + i + ']'] = 0;
 				ip_hidden_a['service[' + i + ']'] = 0;
+				ip_hidden_a['speed_group[' + i + ']'] = 0;
 				ip_hidden_a['speed_class[' + i + ']'] = 0;
 				var ip_hiddden = create_hidden_inputs(ip_hidden_a);
 			}

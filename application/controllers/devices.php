@@ -1008,6 +1008,11 @@ class Devices_Controller extends Controller
 				$active_links[$active_link->id] = $active_link->name.' ('.$active_link->title.')';
 		}
 
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
 		$speed_classes = array
 		(
 			NULL => '---- ' . __('Select class') . ' -----'
@@ -1584,6 +1589,7 @@ class Devices_Controller extends Controller
 								$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
 								$ipm->gateway = $gateway;
 								$ipm->service = ($_POST['service'][$i] == 1);
+								$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
 								$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
 								$ipm->save_throwable();
 
@@ -1762,6 +1768,7 @@ class Devices_Controller extends Controller
 		$view->content->eth_mediums = $eth_mediums;
 		$view->content->wl_mediums = $wl_mediums;
 		$view->content->port_mediums = $port_mediums;
+		$view->content->speed_groups = $speed_groups;
 		$view->content->speed_classes = $speed_classes;
 		$view->content->filter = self::device_filter_form($default_filter_user);
 		$view->render(TRUE);

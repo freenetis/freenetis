@@ -74,5 +74,62 @@ class Speed_class_Model extends ORM
 			ORDER BY m.id, ip.id
 		", $class_id);
 	}
+
+	/**
+	 * Returns all speed classes which belongs to given speed group
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $speed_group_id
+	 * @return Mysql_Result
+	 */
+	public function get_speed_classes_by_speed_group($speed_group_id)
+	{
+		return $this->db->query("
+			SELECT
+				ip.member_id,
+				m.name AS member_name,
+				ip.speed_class_id,
+				sc.name AS speed_class_name,
+				sc.d_ceil,
+				sc.u_ceil,
+				sc.d_rate,
+				sc.u_rate,
+				GROUP_CONCAT(
+					ip.ip_address
+					ORDER BY INET_ATON(ip.ip_address)
+				) AS ip_addresses
+			FROM
+			(
+				SELECT
+					ip.ip_address,
+					u.member_id,
+					ip.subnet_id,
+					ip.speed_class_id,
+					ip.speed_group_id
+				FROM ip_addresses ip
+				JOIN ifaces i ON ip.iface_id = i.id
+				JOIN devices d ON i.device_id = d.id
+				JOIN users u ON d.user_id = u.id
+				WHERE ip.speed_class_id IS NOT NULL
+				UNION
+				SELECT
+					ip.ip_address,
+					ip.member_id,
+					ip.subnet_id,
+					ip.speed_class_id,
+					ip.speed_group_id
+				FROM ip_addresses ip
+				WHERE
+					ip.speed_class_id IS NOT NULL AND
+					ip.member_id IS NOT NULL
+			) ip
+			JOIN subnets s ON ip.subnet_id = s.id
+			JOIN members m ON ip.member_id = m.id
+			JOIN speed_classes sc ON ip.speed_class_id = sc.id
+			WHERE IFNULL(ip.speed_group_id, s.speed_group_id) = ?
+			GROUP BY ip.member_id, ip.speed_class_id
+			ORDER BY sc.d_ceil DESC
+		", array($speed_group_id));
+	}
 }
 

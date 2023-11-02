@@ -403,7 +403,8 @@ class Speed_groups_Controller extends Controller
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
-				->callback(array($this, 'valid_qos_ceil'));
+				->callback(array($this, 'valid_qos_ceil'))
+				->value($speed_group_id ? Speed_group_Model::get_ceil($speed_group) : '');
 
 		$subnets = array();
 		if ($speed_group_id)
@@ -526,13 +527,6 @@ class Speed_groups_Controller extends Controller
 		// record doesn't exis
 		if (!$speed_group->id)
 			Controller::error(RECORD);
-		
-		$ceil = network::speed($speed_group->d_ceil);
-		
-		if ($speed_group->d_ceil != $speed_group->u_ceil)
-		{
-			$ceil = network::speed($speed_group->u_ceil) . '/' . network::speed($speed_group->d_ceil);
-		}
 
 		$this->_speed_group_id = $speed_group_id;
 		
@@ -560,7 +554,7 @@ class Speed_groups_Controller extends Controller
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
 				->callback(array($this, 'valid_qos_ceil'))
-				->value($ceil);
+				->value(Speed_group_Model::get_ceil($speed_group));
 
 		$subnets = array();
 		foreach ($speed_group->subnets as $subnet)
@@ -711,6 +705,11 @@ class Speed_groups_Controller extends Controller
 		url::redirect('speed_groups/show_all');
 	}
 
+	/**
+	 * Callback function to validate ceil of speed group
+	 * 
+	 * @author Michal Kliment
+	 */
 	public function valid_qos_ceil($input = NULL)
 	{
 		// validators cannot be accessed

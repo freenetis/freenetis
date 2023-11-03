@@ -90,7 +90,7 @@ class Speed_group_Model extends ORM
 			FROM speed_groups sg
 			LEFT JOIN speed_groups psg ON sg.speed_group_id = psg.id
 			$where
-			ORDER BY sg.d_ceil DESC
+			ORDER BY sg.name
 		");
 	}
 
@@ -112,7 +112,7 @@ class Speed_group_Model extends ORM
 				CONCAT(network_address,'/', 32-log2((~inet_aton(netmask) & 0xffffffff) + 1)) AS cidr_address
 			FROM subnets s
 			WHERE s.speed_group_id = ?
-			ORDER BY INET_ATON(s.network_address)
+			ORDER BY s.name
 		", $speed_group_id);
 	}
 
@@ -259,7 +259,8 @@ class Speed_group_Model extends ORM
 	 */
 	public function get_classes()
 	{
-		$speed_class_model = new Speed_class_Model();
+		$speed_classes = ORM::factory('speed_class')
+			->get_grouped_speed_classes();
 
 		$speed_groups = $this->get_tree();
 
@@ -292,10 +293,10 @@ class Speed_group_Model extends ORM
 				'u_rate' => 0
 			);
 
-			$speed_classes = $speed_class_model
-				->get_speed_classes_by_speed_group($speed_group_id);
+			if (!array_key_exists($speed_group_id, $speed_classes))
+				continue;
 
-			foreach ($speed_classes as $speed_class)
+			foreach ($speed_classes[$speed_group_id] as $speed_class)
 			{
 				$class_id = count($classes) + 1;
 

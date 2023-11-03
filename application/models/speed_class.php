@@ -76,16 +76,16 @@ class Speed_class_Model extends ORM
 	}
 
 	/**
-	 * Returns all speed classes which belongs to given speed group
+	 * Returns all speed classes grouped to speed groups
 	 * 
 	 * @author Michal Kliment
-	 * @param integer $speed_group_id
 	 * @return Mysql_Result
 	 */
-	public function get_speed_classes_by_speed_group($speed_group_id)
+	public function get_grouped_speed_classes()
 	{
-		return $this->db->query("
+		$result = $this->db->query("
 			SELECT
+				IFNULL(ip.speed_group_id, s.speed_group_id) AS speed_group_id,
 				ip.member_id,
 				m.name AS member_name,
 				ip.speed_class_id,
@@ -126,10 +126,22 @@ class Speed_class_Model extends ORM
 			JOIN subnets s ON ip.subnet_id = s.id
 			JOIN members m ON ip.member_id = m.id
 			JOIN speed_classes sc ON ip.speed_class_id = sc.id
-			WHERE IFNULL(ip.speed_group_id, s.speed_group_id) = ?
-			GROUP BY ip.member_id, ip.speed_class_id
-			ORDER BY sc.d_ceil DESC
-		", array($speed_group_id));
+			WHERE IFNULL(ip.speed_group_id, s.speed_group_id) IS NOT NULL
+			GROUP BY IFNULL(ip.speed_group_id, s.speed_group_id), ip.member_id, ip.speed_class_id
+			ORDER BY IFNULL(ip.speed_group_id, s.speed_group_id), sc.d_ceil DESC
+		");
+
+		$speed_classes = array();
+
+		foreach ($result as $speed_class)
+		{
+			if (!array_key_exists($speed_class->speed_group_id, $speed_classes))
+				$speed_classes[$speed_class->speed_group_id] = array();
+
+			$speed_classes[$speed_class->speed_group_id][] = $speed_class;
+		}
+
+		return $speed_classes;
 	}
 }
 

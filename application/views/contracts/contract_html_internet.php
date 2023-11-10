@@ -137,8 +137,9 @@
                         <div class="bullet-point">
                             <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
                                 <strong> Poznámka:</strong> &nbsp;
-                                <input style="width: 100%" type="text" value="<?= isset($form_data['contract']) ? $form_data['contract']->comment : "" ?>">
+                                <input style="width: 100%; line-height: 1.5em;" type="text" value="<?= isset($form_data['contract']) ? $form_data['contract']->comment : "" ?>">
                             </div>
+                                <input type="text" style=" width: 100%; padding-left: 5px; line-height: 1.5em;">
                         </div>
                         <div>
                             <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TEXT_2, [], Contract_Model::TYPE_CONTRACT) ?>

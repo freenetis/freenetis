@@ -119,6 +119,7 @@
                                 <strong> Poznámka:</strong> &nbsp;
                                 <input style="width: 100%" type="text" value="<?= isset($form_data['contract']) ? $form_data['contract']->comment : "" ?>">
                             </div>
+                            <input type="text" style=" width: 100%; padding-left: 5px; line-height: 1.5em;">
                         </div>
                         <div>
                             <?= Contract_Model::get_contract_shard(Contract_Model::TEMPLATE_SHARD_TEXT_2, [], Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT) ?>

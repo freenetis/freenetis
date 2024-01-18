@@ -2141,7 +2141,7 @@ class Member_Model extends ORM
 					'' AS partner_name,
 					IF(d.address_point_id IS NOT NULL, IFNULL(ds.street, dt.quarter), IFNULL(s.street, t.quarter)) AS partner_street,
 					IF(d.address_point_id IS NOT NULL, dap.street_number, ap.street_number) AS partner_street_number,
-					IF(d.address_point_id IS NOT NULL, dt.post_office, t.post_office) AS partner_town,
+					IF(d.address_point_id IS NOT NULL, IFNULL(dt.post_office, dt.town), IFNULL(t.post_office, t.town)) AS partner_town,
 					IF(d.address_point_id IS NOT NULL, dt.zip_code, t.zip_code) AS partner_zip_code,
 					IF(d.address_point_id IS NOT NULL, dap.country_id, ap.country_id) AS partner_country_id,
 					m.organization_identifier AS partner_organization_identifier,

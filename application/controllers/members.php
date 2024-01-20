@@ -4549,6 +4549,7 @@ class Members_Controller extends Controller
 
 			$contract_id = $form_data['amendment_contract_id'];
 			$log_changes = array();
+			$no_error = false;
 
 			// validate address
 			try
@@ -4560,6 +4561,9 @@ class Members_Controller extends Controller
 				$simple_domicile_address = isset($form_data['domicile_simple_address']) ? $form_data['domicile_simple_address'] : null;
 				$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
 				$use_domicile_simple_address = isset($form_data['domicile_simple_adress_format']) ? $form_data['domicile_simple_adress_format'] : false;
+				
+				// Update type status
+				$is_preapproved = $form_data['type'] == ORM::factory('enum_type')->get_type_id('Pre-approved member');
 
 				// validate address
 				$ruian_error = null;
@@ -4615,16 +4619,17 @@ class Members_Controller extends Controller
 					}
 				}
 
-				if($ruian_error)
+				if($ruian_error && !$is_preapproved)
 				{
 					$form->simple_address->add_error('required', __($ruian_error));
 				}
-				else if($ruian_dom_error)
+				else if($ruian_dom_error && !$is_preapproved)
 				{
 					$form->domicile_simple_address->add_error('required', __($ruian_dom_error));
 				}
 				else
 				{
+					$no_error = true;
 					// gps
 					$gpsx = NULL;
 					$gpsy = NULL;
@@ -4665,8 +4670,6 @@ class Members_Controller extends Controller
 						}
 					}
 
-
-
 					// access control
 					if ($this->acl_check_edit(get_class($this),'address',$member_id))
 					{
@@ -4693,13 +4696,13 @@ class Members_Controller extends Controller
 							$address_point = new Address_point_Model();
 
 						// add address point if there is no such
-						if (!$address_point->id)
+						if (!$address_point->id && $address_point->town_id)
 						{
 							// save
 							$address_point->save_throwable();
 						}
 						// new address point
-						if ($address_point->id != $member->address_point_id)
+						if ($address_point->id && $address_point->id != $member->address_point_id)
 						{
 							// Save log changes - CANNOT BE DELETED OLD ADDRESS POINT!
 							$log_changes['address_point_id'] = array
@@ -4715,13 +4718,13 @@ class Members_Controller extends Controller
 						}
 
 						// add GPS
-						if (!empty($gpsx) && !empty($gpsy))
+						if ($address_point->id && !empty($gpsx) && !empty($gpsy))
 						{ // save
 							$address_point->update_gps_coordinates(
 									$address_point->id, $gpsx, $gpsy
 							);
 						}
-						else
+						else if ($address_point->id)
 						{ // delete gps
 							$address_point->gps = '';
 							$address_point->save();
@@ -4751,13 +4754,13 @@ class Members_Controller extends Controller
 							}
 
 							// add address point if there is no such
-							if (!$address_point->id)
+							if (!$address_point->id && $address_point->town_id)
 							{
 								// save
 								$address_point->save();
 							}
 							// new address point
-							if ($address_point->id != $member->members_domicile->address_point_id)
+							if ($address_point->id && $address_point->id != $member->members_domicile->address_point_id)
 							{
 								// Save log changes - CANNOT BE DELETED OLD ADDRESS POINT!
 								$log_changes['address_point_domicile_id'] = array
@@ -4773,13 +4776,13 @@ class Members_Controller extends Controller
 							}
 
 							// add GPS
-							if (!empty($domicile_gpsx) && !empty($domicile_gpsy))
+							if ($address_point->id && !empty($domicile_gpsx) && !empty($domicile_gpsy))
 							{ // save
 								$address_point->update_gps_coordinates(
 										$address_point->id, $domicile_gpsx, $domicile_gpsy
 								);
 							}
-							else
+							else if($address_point->id)
 							{ // delete gps
 								$address_point->gps = '';
 								$address_point->save();
@@ -5058,7 +5061,8 @@ class Members_Controller extends Controller
 				status::error('Error - cant update member.', $e);
 			}
 
-			$this->redirect('members/show/', $member_id);
+			if($no_error)
+				$this->redirect('members/show/', $member_id);
 		}
 
 		$headline = __('Edit member');

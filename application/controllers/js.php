@@ -468,6 +468,8 @@ class Js_Controller extends Controller
 		}
 
 		$this->domicile_toogle();
+		$this->views['members_edit'] = View::factory('js/members_edit');
+		$this->views['members_edit']->preapproved_id = ORM::factory('enum_type')->get_type_id('Pre-approved member');
 	}
 
 	private function _js_fees_add()

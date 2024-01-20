@@ -81,6 +81,14 @@ class Search_Model extends Model
 		),
 		array
 		(
+			'method' => 'member_oku',
+			'model' => self::MODEL_MEMBER,
+			'weight' => 1,
+			'limit_weight' => 1,
+			'access' => array('Members_Controller', 'members')
+		),
+		array
+		(
 			'method' => 'member_contract_number',
 			'model' => 'member',
 			'weight' => 0.1,
@@ -390,6 +398,38 @@ class Search_Model extends Model
 		".$sql_limit, array
 		(
 			"%$keyword%"
+		));
+	}
+
+	/**
+	 * Searchs in members by oku
+	 *
+	 * @author Michal Kliment
+	 * @param string $keyword
+	 * @return MySQL_Result object
+	 */
+	public function member_oku($oku, $limit = null)
+	{
+		// Deciphre and try to find
+		$deciphred = oku::deciphre($oku);
+		$id = 0;
+
+		if(is_array($deciphred) && count($deciphred) > 1)
+		{
+			$id = $deciphred['member_id'];
+		}
+
+		// Find in DB
+		return $this->db->query("
+			SELECT m.id as id, m.name as value, 
+				CONCAT('OKU: ', ?) AS `return_value`,
+				m.name AS `desc`,
+				'members/show/' AS link 
+			FROM members m
+			WHERE m.id = ?
+		", array(
+			$oku,
+			$id
 		));
 	}
 

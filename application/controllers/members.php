@@ -2542,7 +2542,13 @@ class Members_Controller extends Controller
 			'member'            => new Member_Model(),
 			'user'              => new User_Model(),
 			'address_point'     => new Address_point_Model(),
+			'address_point_str' => '',
+			'ap_gpsx' => '',
+			'ap_gpsy' => '',
 			'address_point_dom' => new Address_point_Model(),
+			'ap_dom_gpsx' => '',
+			'ap_dom_gpsy' => '',
+			'address_point_dom_str' => '',
 			'emails'            => array(),
 			'phones'            => array()
 		);
@@ -2601,6 +2607,16 @@ class Members_Controller extends Controller
 						$import_data->address_point->country = $ap->country_id;
 						$import_data->address_point->street = $ap->street_id;
 						$import_data->address_point->street_number = $ap->street_number;
+						$import_data->address_point_str = $ap->to_str();
+
+						// Find GPS if exists
+						$candidates = $ruian->find_candidates($ap->to_str());
+
+						if(count($candidates) == 1 && isset($candidates[0]['gps']))
+						{
+							$import_data->ap_gpsx = $candidates[0]['gps']['y'];
+							$import_data->ap_gpsy = $candidates[0]['gps']['x'];
+						}
 					}
 				}
 				else
@@ -2630,6 +2646,16 @@ class Members_Controller extends Controller
 						$import_data->address_point_dom->country = $ap->country_id;
 						$import_data->address_point_dom->street = $ap->street_id;
 						$import_data->address_point_dom->street_number = $ap->street_number;
+						$import_data->address_point_dom_str = $ap->to_str();
+
+						// Find GPS if exists
+						$candidates = $ruian->find_candidates($ap->to_str());
+
+						if(count($candidates) == 1 && isset($candidates[0]['gps']))
+						{
+							$import_data->ap_dom_gpsx = $candidates[0]['gps']['y'];
+							$import_data->ap_dom_gpsy = $candidates[0]['gps']['x'];
+						}
 					}
 				}
 				else
@@ -3015,6 +3041,7 @@ class Members_Controller extends Controller
 
 			$form->input('simple_address')
 				->label('Address point')
+				->value($import_data->address_point_str)
 				->style('width: 400px;');
 
 			$form->dropdown('town_id')
@@ -3077,10 +3104,12 @@ class Members_Controller extends Controller
 
 		$form->input('gpsx')
 			->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+			->value($import_data->ap_gpsx)
 			->rules('gps');
 
 		$form->input('gpsy')
 			->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+			->value($import_data->ap_gpsy)
 			->rules('gps');
 
 		$form->group('Address of domicile');
@@ -3102,6 +3131,7 @@ class Members_Controller extends Controller
 
 			$form->input('domicile_simple_address')
 				->label('Address point')
+				->value($import_data->address_point_dom_str)
 				->style('width: 400px;');
 
 			$form->dropdown('domicile_town_id')
@@ -3162,10 +3192,12 @@ class Members_Controller extends Controller
 
 		$form->input('domicile_gpsx')
 			->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+			->value($import_data->ap_dom_gpsx)
 			->rules('gps');
 
 		$form->input('domicile_gpsy')
 			->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+			->value($import_data->ap_dom_gpsy)
 			->rules('gps');		
 
 		$form->group('Contact information');

@@ -239,8 +239,9 @@ class Ip_address_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT ip_address
-			FROM ip_addresses
-			WHERE id NOT IN (SELECT ip_address_id FROM messages_ip_addresses)
+			FROM ip_addresses ip
+			JOIN subnets s ON ip.subnet_id = s.id AND s.redirect = 1
+			WHERE ip.id NOT IN (SELECT ip_address_id FROM messages_ip_addresses)
 			ORDER BY INET_ATON(ip_address)
 		");
 	}

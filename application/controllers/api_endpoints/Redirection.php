@@ -41,6 +41,13 @@ class Redirection_Api
 			$items[] = $range->subnet_range;
 		}
 
+		$summary = filter_input(INPUT_GET, 'summary');
+
+		if ($summary)
+		{
+			$items = network::summary_ranges($items);
+		}
+
 		// set state of module (last activation time)
 		Settings::set('redirection_state', date('Y-m-d H:i:s'));
 
@@ -63,6 +70,13 @@ class Redirection_Api
 		foreach ($allowed_ip_addresses as $ip_address)
 		{
 			$items[] = $ip_address->ip_address;
+		}
+
+		$summary = filter_input(INPUT_GET, 'summary');
+
+		if ($summary)
+		{
+			$items = network::summary($items);
 		}
 
 		// set state of module (last activation time)

@@ -238,10 +238,10 @@ class Ip_address_Model extends ORM
 	public function get_allowed_ip_addresses()
 	{
 		return $this->db->query("
-			SELECT DISTINCT ip.ip_address
-			FROM ip_addresses ip
-			LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-			WHERE mip.ip_address_id IS NULL
+			SELECT ip_address
+			FROM ip_addresses
+			WHERE id NOT IN (SELECT ip_address_id FROM messages_ip_addresses)
+			ORDER BY INET_ATON(ip_address)
 		");
 	}
 	
@@ -515,20 +515,21 @@ class Ip_address_Model extends ORM
     public function get_ip_addresses_with_self_cancel()
     {
         return $this->db->query("
-            SELECT * FROM
-            (
-                SELECT * FROM
-                (
-                    SELECT ip.*, IFNULL(m.self_cancel, 0) AS self_cancel
-                    FROM ip_addresses ip
-                    JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-                    JOIN messages m ON mip.message_id = m.id
-                    ORDER BY self_cancel ASC
-                ) ip
-                GROUP BY ip.id
-            ) ip
-            WHERE self_cancel > ?
-        ", Message_Model::SELF_CANCEL_DISABLED);
+            SELECT DISTINCT ip.ip_address
+			FROM ip_addresses ip
+			JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
+			JOIN messages m ON mip.message_id = m.id AND m.self_cancel > ?
+			WHERE ip.id NOT IN (
+				SELECT ip_address_id
+				FROM messages_ip_addresses mip
+				JOIN messages m ON mip.message_id = m.id AND m.self_cancel = ?
+			)
+			ORDER BY INET_ATON(ip.ip_address);
+        ", array
+		(
+			Message_Model::SELF_CANCEL_DISABLED,
+			Message_Model::SELF_CANCEL_DISABLED
+		));
     }
 
 	/**

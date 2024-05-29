@@ -334,10 +334,10 @@ class Settings
         'invoice_notification_minimial_debt' => 0,
     
         'invoice_notification_first_reminder_days' => 0,
-        'invoice_notification_second_reminder_days' => 6,
-        'invoice_notification_third_reminder_days' => 13,
-        'invoice_notification_fourth_reminder_days' => 20,
-        'invoice_notification_last_reminder_days' => 27,
+        'invoice_notification_second_reminder_days' => 7,
+        'invoice_notification_third_reminder_days' => 14,
+        'invoice_notification_fourth_reminder_days' => 21,
+        'invoice_notification_last_reminder_days' => 28,
         'invoice_notification_limit_days' => 60
 	);
 	

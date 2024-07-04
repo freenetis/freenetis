@@ -3041,7 +3041,7 @@ class Members_Controller extends Controller
 
 			$form->input('simple_address')
 				->label('Address point')
-				->value($import_data->address_point_str)
+				->value(property_exists($import_data, 'address_point_str') ? $import_data->address_point_str : "")
 				->style('width: 400px;');
 
 			$form->dropdown('town_id')
@@ -3104,12 +3104,12 @@ class Members_Controller extends Controller
 
 		$form->input('gpsx')
 			->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-			->value($import_data->ap_gpsx)
+			->value(property_exists($import_data, 'ap_gpsx') ? $import_data->ap_gpsx : "")
 			->rules('gps');
 
 		$form->input('gpsy')
 			->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-			->value($import_data->ap_gpsy)
+			->value(property_exists($import_data, 'ap_gpsy') ? $import_data->ap_gpsy : "")
 			->rules('gps');
 
 		$form->group('Address of domicile');
@@ -3131,7 +3131,7 @@ class Members_Controller extends Controller
 
 			$form->input('domicile_simple_address')
 				->label('Address point')
-				->value($import_data->address_point_dom_str)
+				->value(property_exists($import_data, 'address_point_dom_str') ? $import_data->address_point_dom_str : "")
 				->style('width: 400px;');
 
 			$form->dropdown('domicile_town_id')
@@ -3192,12 +3192,12 @@ class Members_Controller extends Controller
 
 		$form->input('domicile_gpsx')
 			->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-			->value($import_data->ap_dom_gpsx)
+			->value(property_exists($import_data, 'ap_dom_gpsx') ? $import_data->ap_dom_gpsx : "")
 			->rules('gps');
 
 		$form->input('domicile_gpsy')
 			->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-			->value($import_data->ap_dom_gpsy)
+			->value(property_exists($import_data, 'ap_dom_gpsy') ? $import_data->ap_dom_gpsy : "")
 			->rules('gps');		
 
 		$form->group('Contact information');

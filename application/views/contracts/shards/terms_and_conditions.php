@@ -44,19 +44,19 @@
             <br/>
             <br/>Nedílnou součást <?= $contract_type == Contract_Model::TYPE_CONTRACT ? "Smlouvy" : "Dodatku" ?> tvoří Všeobecné podmínky pro poskytování služeb elektronických komunikací (VP), Ceník připojení k síti internet, Ceník služeb a Shrnutí Smlouvy v případě, že je Zákazníkovi poskytováno. Veškeré dokumenty, s výjimkou posledního uvedeného, naleznete rovněž na internetových stránkách www.unartel.cz v sekci www.unartel.cz/ke-stazeni.
         </p>
-        <div style="display:flex; margin-top:30px;">
-            Podepsáno v/ve:<div style="border-bottom: 1px dashed black; width: 12cm; margin-right:5px;"></div> dne <div style="border-bottom: 1px dashed black; width: 6cm;"></div>
+        <div style="display:flex; align-items: baseline; margin-top:30px;">
+            <div style="padding-right: 10px;">Podepsáno&nbsp;v/ve:</div><input style="width: 100%; line-height: 1.5em;" type="text"> <div style="padding: 0 10px;">dne</div> <input style="width: 100%; line-height: 1.5em;" type="text">
         </div>
     </div>
     <div style="margin-top: 2.5cm">
         <div class="space-between">
             <div>
                 <div style="border-bottom: 1px dashed black; width: 8cm; margin-bottom: 10px;"></div>
-                <div>Podpis Zákazníka (oprávněného zástupce + razítko)</div>
+                <div style="text-align: center;">Podpis Zákazníka (oprávněného zástupce + razítko)</div>
             </div>
             <div>
              <div style="border-bottom: 1px dashed black; width: 5cm; margin-bottom: 10px;"></div>
-                <div>Podpis zástupce UnArtel s.r.o.</div>
+                <div style="text-align: center;">Podpis zástupce UnArtel s.r.o.</div>
             </div>
         </div>
     </div>

@@ -1448,8 +1448,8 @@ class Members_fees_Controller extends Controller
 				$cont = new Contract_Model($members_fee->contract_id);
 				
 				// Check activation and deactivation date validity
-				if(($cont->end_date && $members_fee->deactivation_date == date::INFINITY_DATE) || 
-					($cont->end_date && strtotime($cont->end_date) < $form_data["deactivation_date"]))
+				if($cont->end_date && strtotime($cont->end_date) <= strtotime('+3 years') && 
+					($members_fee->deactivation_date == date::INFINITY_DATE || strtotime($cont->end_date) < $form_data["deactivation_date"]))
 				{
 					status::error(__('Deactivation date of the tarif must be after end date of the contract.') . ' ' . 
 						__('Please correct the deactivation date of a new tarif.'));

@@ -121,6 +121,7 @@ class Contract_Model extends ORM
 	const TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET = 3;
 	const TEMPLATE_TYPE_AMENDMENT_EDIT = 5;
 	const TEMPLATE_TYPE_DEVICE_REPLACEMENT = 6;
+	const TEMPLATE_TYPE_CONTRACT_TERMINATION = 7;
 
 	public static $enum_template_types = array
 	(
@@ -128,7 +129,8 @@ class Contract_Model extends ORM
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Amendment - public IP',
 		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'Amendment - internet tariff change',
 		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment - personal data change',
-		self::TEMPLATE_TYPE_DEVICE_REPLACEMENT => 'Amendment - device replacement'
+		self::TEMPLATE_TYPE_DEVICE_REPLACEMENT => 'Amendment - device replacement',
+		self::TEMPLATE_TYPE_CONTRACT_TERMINATION => 'Contract termination'
 	);
 
 	/**
@@ -141,7 +143,8 @@ class Contract_Model extends ORM
 		return $template_type == self::TEMPLATE_TYPE_INTERNET ||
 			$template_type == self::TEMPLATE_TYPE_PUBLIC_IP || 
 			$template_type == self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET || 
-			$template_type == self::TEMPLATE_TYPE_DEVICE_REPLACEMENT;
+			$template_type == self::TEMPLATE_TYPE_DEVICE_REPLACEMENT || 
+			$template_type == self::TEMPLATE_TYPE_CONTRACT_TERMINATION;
 	}
 
 	/**
@@ -166,7 +169,14 @@ class Contract_Model extends ORM
 			return [self::TEMPLATE_TYPE_AMENDMENT_EDIT];
 		}
 
-		$templates = array_filter(self::$enum_template_types, function($a) {return Contract_Model::template_is_fee_based($a);}, ARRAY_FILTER_USE_KEY);
+		$templates = array_filter(self::$enum_template_types, 
+			function($a) {return Contract_Model::template_is_fee_based($a);}, 
+			ARRAY_FILTER_USE_KEY);
+
+		if(!$contract->end_date && isset($templates[self::TEMPLATE_TYPE_CONTRACT_TERMINATION]))
+		{
+			unset($templates[self::TEMPLATE_TYPE_CONTRACT_TERMINATION]);
+		}
 
 		$result = [];
 		foreach($templates as $k => $v)
@@ -213,7 +223,8 @@ class Contract_Model extends ORM
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'contract_html_public_ip',
 		self::TEMPLATE_TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit',
 		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'contract_html_tariff_change_internet',
-		self::TEMPLATE_TYPE_DEVICE_REPLACEMENT => 'contract_html_device_replacement'
+		self::TEMPLATE_TYPE_DEVICE_REPLACEMENT => 'contract_html_device_replacement',
+		self::TEMPLATE_TYPE_CONTRACT_TERMINATION => 'contract_html_contract_termination'
 	);
 
 	/**
@@ -826,6 +837,12 @@ class Contract_Model extends ORM
 		", array($this->id, $this->id));
 	}
 
+	/**
+	 * Checks, if given contract has any amendments
+	 *
+	 * @param int $contract_id description
+	 * @return boolean
+	 */
 	public function has_any_amendments($contract_id = NULL)
 	{
 		if (empty($contract_id)  && isset($this) && $this->id)
@@ -838,6 +855,19 @@ class Contract_Model extends ORM
 		return $amendments->count() > 0;
 	}
 
+	/**
+	 * @return Contract_Model[]
+	 */
+	public function get_all_assigned_amendments($contract_id = NULL)
+	{
+		if (empty($contract_id)  && isset($this) && $this->id)
+		{
+			$contract_id = $this->id;
+		}
+
+		return $this->where('contract_id', $contract_id)->orderby('start_date', 'desc')->find_all();
+	}
+
 	public function get_end_date($contract_id = NULL)
 	{
 		if (empty($contract_id)  && isset($this) && $this->id)
@@ -845,9 +875,13 @@ class Contract_Model extends ORM
 			$contract_id = $this->id;
 		}
 
-		$amendments = $this->where('contract_id', $contract_id)->orderby('start_date', 'desc')->find_all();
+		$amendments = $this->where('contract_id', $contract_id)->orderby('end_date', 'desc')->find_all();
+		$contract = $this->find($contract_id);
 
-		if ($amendments->count() == 0)
+		if($amendments->count() == 0 || (
+			$contract->end_date && $contract->end_date !== '2033-12-31' &&
+			strtotime($amendments->current()->end_date) < strtotime($contract->end_date))
+			)
 		{
 			return $this->find($contract_id)->end_date;
 		}

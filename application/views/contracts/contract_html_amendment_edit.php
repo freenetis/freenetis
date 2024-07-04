@@ -13,7 +13,7 @@
                     .space-between{display:flex; justify-content: space-between;}
                     .logo img{width: 5cm; height: auto;} .logo{margin-left: -10px;}
                     .info, .info ul{list-style: none; text-align: right; font-size: 15px;  padding-right: 10px;}
-                    .content{padding: 0 20px; font-size: 15px; margin-top: -25px;} .content>div{margin: 7px 0;}
+                    .content{padding: 0 20px; font-size: 15px; margin-top: -15px;} .content>div{margin: 7px 0;}
                     .head_under{margin: -10px 20px 0 20px; display: flex; justify-content: space-between;}
                     .head_under div {text-align: left; font-weight: bold; font-size: 16px !important; text-transform: uppercase;}
                     td{ -webkit-box-sizing: border-box; -moz-box-sizing: border-box; box-sizing: border-box;}

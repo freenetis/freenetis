@@ -1971,20 +1971,27 @@ class Export_Controller extends Controller
 			$data['emails'] = rtrim(trim($data['emails']), ',');
 			$data['phones'] = rtrim(trim($data['phones']), ',');
 			
-			// Get active tarif (actually only internet tarifs)
+			// Get valid tarif (actually only internet tarifs)
 			$mem_fee_model = new Members_fee_Model();
 
-			$fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $contract_id, $oku_code);
+			$fee = $mem_fee_model->get_fee_to_contract($data['contract']->member_id, $contract_id, $oku_code);
 
 			if(!$fee)
 			{
-				$fee = $mem_fee_model->get_active_fee_to_contract($data['contract']->member_id, $data['contract']->contract_id, $oku_code);
+				$fee = $mem_fee_model->get_fee_to_contract($data['contract']->member_id, $data['contract']->contract_id, $oku_code);
 
 				if(!$fee)
 				{
-					echo __("Active tarif not found.");
+					echo __("Active tarif not found - exported contract or amendment must be assigned to selected tarif.");
 					return;
 				}
+			}
+
+			if($template_name == Contract_Model::$templates[Contract_Model::TEMPLATE_TYPE_CONTRACT_TERMINATION] && 
+				!$data['contract']->end_date || strtotime($data['contract']->end_date) > strtotime('+1 year'))
+			{
+				echo __('Contract terminates in more than 1 year - please, change contract end date for export.');
+				return;
 			}
 
 			if($data['contract']->type != Contract_Model::TYPE_CONTRACT)

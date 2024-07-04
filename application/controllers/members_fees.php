@@ -1044,6 +1044,7 @@ class Members_fees_Controller extends Controller
 			$form_data = $form->as_array();
 			
 			$members_fee = new Members_fee_Model();
+			$contract = new Contract_Model($form_data["contract_id"]);
 
 			$fee = new Fee_Model($form_data["fee_id"]);
 			
@@ -1069,6 +1070,26 @@ class Members_fees_Controller extends Controller
 					$members_fee->deactivation_date = date("Y-m-d", $form_data["deactivation_date"]);
 				else
 					$members_fee->deactivation_date = date::INFINITY_DATE;
+
+				// Check activation and deactivation dates validity
+				if($contract->id && $contract->end_date && $contract->end_date !== date::INFINITY_DATE && $contract->end_date !== '2033-12-31')
+				{
+					if($members_fee->deactivation_date == date::INFINITY_DATE )
+					{
+						$members_fee->deactivation_date = $contract->end_date;
+						status::warning(__("Tarif deactivation date was automatically set to %s as parent contract ends.", array($contract->end_date)));
+					}
+
+					if(strtotime($contract->end_date) < $form_data['deactivation_date'])
+					{
+						throw new Exception(__('Cannot set deactivation date (%s) after the assigned contract planned end (%s).', 
+							array(
+								date('Y-m-d', $form_data['deactivation_date']), 
+								$contract->end_date
+							)
+						));
+					}
+				}
 				
 				$members_fee->amount = $form_data["amount"];
 				$members_fee->comment = $form_data["comment"];
@@ -1080,8 +1101,6 @@ class Members_fees_Controller extends Controller
 					$members_fee->speed_class_id = $form_data["speed_class_id"];
 					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
 				}
-
-				$contract = new Contract_Model($form_data["contract_id"]);
 
 				if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 				{
@@ -1426,6 +1445,16 @@ class Members_fees_Controller extends Controller
 				else
 					$members_fee->deactivation_date = date::INFINITY_DATE;
 
+				$cont = new Contract_Model($members_fee->contract_id);
+				
+				// Check activation and deactivation date validity
+				if(($cont->end_date && $members_fee->deactivation_date == date::INFINITY_DATE) || 
+					($cont->end_date && strtotime($cont->end_date) < $form_data["deactivation_date"]))
+				{
+					status::error(__('Deactivation date of the tarif must be after end date of the contract.') . ' ' . 
+						__('Please correct the deactivation date of a new tarif.'));
+				}
+
 				$members_fee->amount = $form_data["amount"];
 				$members_fee->comment = $form_data["comment"];
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
@@ -1442,7 +1471,7 @@ class Members_fees_Controller extends Controller
 					$members_fee->cto_connection_type = NULL;
 				}
 
-				$cont = new Contract_Model($members_fee->contract_id);
+				
 
 				if($cont->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 				{

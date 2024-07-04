@@ -36,9 +36,7 @@
                 <td>Jméno a příjmení / Obchodní jméno</td>
                 <td class="system-info" colspan="3">
                     <?php if(isset($form_data['contract'])) : ?>
-                        <?= $form_data['contract']->member->organization_identifier == '' ?
-                        $form_data['user'] :
-                        $form_data['contract']->member->name?>
+                        <?= $form_data['contract']->member->name?>
                     <?php else: ?>
                         <input style="border: none; width: 100%;" type="text">
                     <?php endif ?>
@@ -134,13 +132,33 @@
             </tr>
             <tr>
                 <td>Ulice a č.p.</td>
-                <td colspan="3"><input style="border: none; width: 100%;" type="text"></td>
+                <td colspan="3" class='small-text system-info'>
+                    <?php if(isset($conn_place)) : ?>
+                        <?= ($conn_place->street->street != '' ?
+                        $conn_place->street->street :
+                        $conn_place->town->quarter) . " " . $conn_place->street_number ?>
+                    <?php else: ?>
+                        <input style="border: none; width: 100%;" type="text">
+                    <?php endif ?>
+                </td>
             </tr>
             <tr>
                 <td>Obec / město</td>
-                <td><input style="border: none; width: 100%;" type="text"></td>
+                <td class="system-info">
+                    <?php if(isset($conn_place)) : ?>
+                        <?= $conn_place->town->town  ?>
+                    <?php else: ?>
+                        <input style="border: none; width: 100%;" type="text">
+                    <?php endif ?>
+                </td>
                 <td>PSČ</td>
-                <td><input style="border: none; width: 100%;" type="text"></td>
+                <td class="system-info">
+                    <?php if(isset($conn_place)) : ?>
+                        <?= chunk_split($conn_place->town->zip_code, 3, ' ') ?>
+                    <?php else: ?>
+                        <input style="border: none; width: 100%;" type="text">
+                    <?php endif ?>
+                </td>
             </tr>
         </tbody>
     </table>

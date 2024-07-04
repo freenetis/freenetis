@@ -203,6 +203,25 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Returns contract activation and deactivation dates for given contract_id
+	 * 
+	 * @author Jakub Juracka
+	 * @param int $contract_id
+	 */
+	public function get_contract_limits($contract_id = 0)
+	{
+		$contract = new Contract_Model($contract_id);
+
+		if(!$contract->id)
+			return;
+
+		echo json_encode([
+			'start_date' => $contract->start_date, 
+			'end_date' => $contract->end_date && $contract->end_date !== '2033-12-31' ? $contract->end_date : null
+		]);
+	} 
+	
+	/**
 	 * Returns double-booking accounts suitable for voucher.
 	 * 
 	 * @author Jan Dubina

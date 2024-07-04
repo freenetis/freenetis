@@ -33,8 +33,8 @@
  * @property Speed_class_Model $speed_class
  * @property integer $phone_group_id
  * @property Phone_group_Model $phone_group
- * @property date $activation_date
- * @property date $deactivation_date
+ * @property string $activation_date
+ * @property string $deactivation_date
  * @property double $amount
  * @property integer $priority
  * @property boolean $invoicing
@@ -483,7 +483,57 @@ class Members_fee_Model extends ORM
 		));
 	}
 
-        /**
+	/**
+	 * Returns all members_fees belonging to contract - including amendment related ones
+	 *
+	 * @author Jakub Juračka
+	 * @param numeric $member_id
+	 * @return Mysql_Result object
+	 */
+	public function get_all_fees_by_contract($contract_id, $states)
+	{
+		return $this->db->query("
+			SELECT *
+			FROM
+			(
+				SELECT 
+					mf.id,
+					mf.amount,
+					IF(activation_date <= CURDATE() AND deactivation_date >= CURDATE(), 1, 0) AS state,
+					IF(
+						deactivation_date < CURDATE(),
+						?,
+						IF(activation_date > CURDATE(), ?, ?)
+					) AS activation_state,
+					mf.contract_id,
+					f.type_id AS type,
+					f.name,
+					mf.activation_date,
+					mf.deactivation_date,
+					mf.invoicing,
+					mf.invoicing_auto,
+					mf.invoicing_period,
+					mf.invoicing_type,
+					mf.oku_code
+				FROM members_fees mf
+				JOIN fees f ON mf.fee_id = f.id
+				WHERE contract_id IN (
+					SELECT id FROM contracts WHERE id = ? OR contract_id = ?
+				)
+			) mf
+			WHERE activation_state IN (". implode(',', $states) .")
+			ORDER BY activation_date DESC
+		", array
+		(
+			self::ACTIVATION_STATE_PAST,
+			self::ACTIVATION_STATE_FUTURE,
+			self::ACTIVATION_STATE_PRESENT,
+			$contract_id,
+			$contract_id,
+		));
+	}
+
+	/**
 	 * Return active fee detail for contract export
 	 *
 	 * @author Jakub Juračka
@@ -495,14 +545,39 @@ class Members_fee_Model extends ORM
         {
 			return $this->db->query('
 					SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.d_normal as download_normal,
-					sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
-					f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
+						sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
+						f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
 					FROM members_fees mf
 					JOIN fees f ON mf.fee_id = f.id
 					LEFT JOIN speed_classes sc ON sc.id = mf.speed_class_id
 					JOIN contracts as c ON c.id = mf.contract_id
 					WHERE mf.member_id = ? AND mf.contract_id = ? AND mf.oku_code LIKE ?
 						AND (mf.deactivation_date >= CURDATE() OR mf.deactivation_date IS NULL)
+					ORDER BY mf.activation_date DESC
+					LIMIT 1
+					', array($member_id, $contract_id, $oku_code))
+					->current();
+        }
+
+	/**
+	 * Return active fee detail for contract export
+	 *
+	 * @author Jakub Juračka
+	 * @param numeric $member_id
+	 * @param numeric $contract_id
+	 * @return Database_Result object
+	 */
+        public function get_fee_to_contract($member_id, $contract_id, $oku_code)
+        {
+			return $this->db->query('
+					SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.d_normal as download_normal,
+						sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
+						f.id as tarif_id,  f.name as tarif, c.start_date, c.end_date, c.duration
+					FROM members_fees mf
+					JOIN fees f ON mf.fee_id = f.id
+					LEFT JOIN speed_classes sc ON sc.id = mf.speed_class_id
+					JOIN contracts as c ON c.id = mf.contract_id
+					WHERE mf.member_id = ? AND mf.contract_id = ? AND mf.oku_code LIKE ?
 					ORDER BY mf.activation_date DESC
 					LIMIT 1
 					', array($member_id, $contract_id, $oku_code))

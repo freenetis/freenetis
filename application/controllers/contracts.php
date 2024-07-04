@@ -431,6 +431,19 @@ class Contracts_Controller extends Controller
 			);
 		}
 
+		// access control
+		if ($contract->type == Contract_Model::TYPE_CONTRACT && $this->acl_check_edit('Contracts_Controller', 'contract'))
+		{
+			$links[] = html::anchor(
+				'contracts/terminate/'.$contract->id,
+				__('Plan a contract termination'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+		}
+
 		$links[] = html::anchor(
 			'contracts/export/'.$contract->id,
 			__('Export')
@@ -447,8 +460,8 @@ class Contracts_Controller extends Controller
 			));
 
 			$amendments_grid->add_new_button(
-				'contracts/add/' . Contract_Model::TYPE_AMENDMENT . '/' . $contract->member_id . '/' . $contract->id,
-				'Add basic amendment',
+				'contracts/add/0/' . $contract->member_id . '/' . $contract->id,
+				'Add amendment',
 				array
 				(
 					'class' => 'popup_link'
@@ -759,12 +772,13 @@ class Contracts_Controller extends Controller
 				->label('Start date')
 				->rules('required')
 				->value($start_date)
-				->callback(array($this, 'valid_start_date'));;
+				->callback(array($this, 'valid_start_date'));
 
 			$form->date('end_date')
 				->label('End date')
 				->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? strtotime($original_contract->end_date) : NULL)
-				->rules('required');
+				->rules('required')
+				->callback(array($this, 'valid_end_date'));
 
 			$form->input('duration')
 				->value($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT ? $original_contract->duration : 0)
@@ -1233,6 +1247,22 @@ class Contracts_Controller extends Controller
 							$contract->contract_id = $original_contract_id ? $original_contract_id : $form_data['contract_id'];
 						}
 
+						if($contract->contract_id)
+						{
+							// Check start and end date validity
+							$parent_contract = new Contract_Model($contract->contract_id);
+							if($parent_contract->end_date && 
+								strtotime($parent_contract->end_date) < $form_data['end_date'])
+							{
+								throw new Exception(__("Cannot set end date to %s - parent contract ends in %s.", array(date('Y-m-d', $form_data['end_date']), $parent_contract->end_date)));
+							}
+							if($parent_contract->start_date &&
+								strtotime($parent_contract->start_date) > $form_data['start_date'])
+							{
+								throw new Exception(__("Cannot set start date to %s - parent contract starts in %s.", array(date('Y-m-d', $form_data['start_date']), $parent_contract->start_date)));
+							}
+						}
+
 						// if ($type == Contract_Model::TYPE_CONTRACT)
 						// {
 						// 	$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
@@ -1483,6 +1513,12 @@ class Contracts_Controller extends Controller
 				NULL => '----- ' . __('Select type') . ' -----'
 			) + Contract_Model::get_types(false);
 			
+			if($original_contract_id && isset($types[Contract_Model::TYPE_CONTRACT]))
+			{
+				// Adding amendment? Cannot add new contract
+				unset($types[Contract_Model::TYPE_CONTRACT]);
+			}
+
 			$form = new Forge();
 			
 			$form->group('Basic data');
@@ -1497,7 +1533,7 @@ class Contracts_Controller extends Controller
 			{
 				$form_data = $form->as_array();
 				
-				url::redirect("contracts/add/" . $form_data["type"] . "/" . $member_id);
+				url::redirect("contracts/add/" . $form_data["type"] . "/" . $member_id . "/" . $original_contract_id);
 			}
 			else
 			{
@@ -1625,30 +1661,40 @@ class Contracts_Controller extends Controller
 			try
 			{
 				$contract->transaction_start();
-				
-				$contract->number = $form_data['number'];
-				$contract->comment = $form_data['comment'];
 
-				if (!$contract->has_any_amendments())
+				$parent_contract = $contract->contract;
+
+				if($parent_contract && $parent_contract->end_date && 
+					strtotime($parent_contract->end_date) < $form_data['end_date'])
 				{
-					$contract->start_date = date('Y-m-d', $form_data['start_date']);
-					$contract->end_date = date('Y-m-d', $form_data['end_date']);
-					$contract->duration = $form_data['duration'];
+					status::error("Cannot set end date to %s - parent contract ends in %s.", NULL, true, array(date('Y-m-d', $form_data['end_date']), $parent_contract->end_date));
+					$contract->transaction_rollback();
 				}
-				$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
-				
-				$contract->save_throwable();
-				
-				$contract->transaction_commit();
-				status::success('Contract has been successfully updated.');
+				else
+				{
+					$contract->number = $form_data['number'];
+					$contract->comment = $form_data['comment'];
+
+					if (!$contract->has_any_amendments())
+					{
+						$contract->start_date = date('Y-m-d', $form_data['start_date']);
+						$contract->end_date = date('Y-m-d', $form_data['end_date']);
+						$contract->duration = $form_data['duration'];
+					}
+					$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
+
+					$contract->save_throwable();
+					$contract->transaction_commit();
+
+					status::success('Contract has been successfully updated.');
+					$this->redirect(Path::instance()->previous());
+				}
 			}
 			catch (Exception $e)
 			{
 				$contract->transaction_rollback();
 				status::error('Error - cannot update contract.');
 			}
-			
-			$this->redirect(Path::instance()->previous());
 		}
 		else
 		{
@@ -1761,6 +1807,153 @@ class Contracts_Controller extends Controller
 	}
 	
 	/**
+	 * Deletes given contract
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $contract_id
+	 */
+	public function terminate($contract_id = NULL)
+	{
+		// bad parameter
+		if (!$contract_id)
+			Controller::warning (PARAMETER);
+		
+		$contract = new Contract_Model($contract_id);
+		
+		// record doesn't exist
+		if (!$contract->id)
+			Controller::error(RECORD);
+		
+		// access control
+		if (!$this->acl_check_edit('Contracts_Controller', 'contract'))
+			Controller::error(ACCESS);
+
+		$form = new Forge();
+	
+		$form->date('end_date')
+			->value(strtotime($contract->end_date))
+			->label(__('Future contract end date'))
+			->rules('required');
+
+		$form->checkbox('auto_update_amendments')
+			->checked(true)
+			->label('Automatically update assigned amendments and tarifs')
+			->disabled('disabled')
+			->help(help::hint('auto_update_amendments_end_date'));
+		
+		$form->submit('Submit');
+		
+		try
+		{
+			if ($form->validate())
+			{
+				$form_data = $form->as_array();
+
+				$contract->transaction_start();
+
+				$mf_model = new Members_fee_Model();
+
+				$end_date = $form_data['end_date'];
+
+				if(!$end_date || $end_date < strtotime($contract->start_date))
+				{
+					$form->end_date->add_error('required', __('End date cannot be lower than start date %s.', [$contract->start_date]));
+				}
+				else
+				{
+					$end_date = date('Y-m-d', $end_date);
+
+					$total_amendments = $total_fees = 0;
+
+					// Find all assigned ammendments and check their end date
+					$amendments = $contract->get_all_assigned_amendments();
+
+					foreach($amendments as $amendment)
+					{
+						$t = $amendment->end_date;
+						$original_end_date = $amendment->duration > 0 ? date("Y-m-d", strtotime('+'.$amendment->duration.'months', strtotime('-1 day', strtotime($amendment->start_date)))) : $amendment->end_date;
+
+						if(!$original_end_date || strtotime($original_end_date) > strtotime($end_date) || 
+							!$amendment->duration)
+						{
+							$amendment->end_date = $end_date;
+						}
+						else 
+						{
+							$amendment->end_date = $original_end_date;
+						}
+
+						$total_amendments += $amendment->end_date !== $t ? 1 : 0;
+
+						$amendment->save_throwable();
+					}
+
+					// Find all active assigned tarifs and update their end dates
+					$members_fees = $mf_model->get_all_fees_by_contract($contract->id, [$mf_model::ACTIVATION_STATE_PRESENT, $mf_model::ACTIVATION_STATE_FUTURE, $mf_model::ACTIVATION_STATE_PAST]);
+
+					foreach($members_fees as $_mf)
+					{
+						$mf = new Members_fee_Model($_mf->id);
+						$t = $mf->deactivation_date;
+
+						if(!$mf->deactivation_date || strtotime($mf->deactivation_date) > strtotime($end_date))
+						{
+							$mf->deactivation_date = $end_date;
+						}
+						
+						$total_fees += $mf->deactivation_date !== $t ? 1 : 0;
+
+						$mf->save_throwable();
+					}
+
+					// Change end date for contract
+					$contract->end_date = $end_date;
+					$contract->duration = $contract->duration ? $contract->duration : date::diff_month($end_date, $contract->start_date);
+					$contract->save_throwable();
+				}
+
+				$contract->transaction_commit();
+				status::success(__('Contract has been successfully terminated.') . " " . 
+					__("In total %s amendment(s) and %s fee(s) were updated.", [$total_amendments, $total_fees]));
+				$this->redirect('contracts/show/'.$contract->id);
+			}
+		}
+		catch (Exception $e)
+		{
+			$contract->transaction_rollback();
+			status::error('Error - Cannot terminate contract.');
+		}
+
+		$title = __('Terminate contract');
+
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+					$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/'.$contract->member->id,
+					$contract->member,
+					$this->acl_check_view(
+						'Members_Controller', 'members', $contract->member->id
+					)
+				)
+				->enable_translation()
+				->link('contracts/show_by_member/'.$contract->member_id, 'Contracts',
+					$this->acl_check_view('Contracts_Controller', 'contract', $contract->member->id))
+				->disable_translation()
+				->link('contracts/show/'.$contract->id, $contract,
+						$this->acl_check_view('Contracts_Controller', 'contract', $contract->member_id))
+				->text($title);
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->title = $title;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+	
+	/**
 	 * Creates filter form for contracts
 	 * 
 	 * @author Michal Kliment
@@ -1819,6 +2012,35 @@ class Contracts_Controller extends Controller
 		if (strtotime($_POST['start_date']) < strtotime($contract->start_date))
 		{
 			$input->add_error('required', __('Amendment start date cannot be before contract start date.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate start date of amendment
+	 *
+	 * @author David Raška
+	 * @param type $input
+	 */
+	public function valid_end_date ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!isset($_POST['contract_id']) || empty($_POST['contract_id']))
+		{
+			return;
+		}
+
+		$contract_id = intval($_POST['contract_id']);
+
+		$contract = new Contract_Model($contract_id);
+
+		if (strtotime($_POST['end_date']) > strtotime($contract->end_date))
+		{
+			$input->add_error('required', __('Amendment end date cannot be after contract end date.'));
 		}
 	}
 

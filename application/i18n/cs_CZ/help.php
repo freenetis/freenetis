@@ -58,6 +58,7 @@ $lang = array
 	'approval_type_min_suggested_amount' => 'Tento hlasovací typ je pouze aplikován pokud navrhovaná částka u předmětu hlasování je vyšší nebo stejná.',
 	'aro_groups' => 'Jedná se o skupiny ARO objektů přiřazených k pravidlu. Ke každé skupině ARO objektů je přiřazena určitá skupina uživatelů.',
 	'aro_groups_count' => 'Jedná se o počet skupin ARO objektů přiřazených k pravidlu. Ke každé skupině ARO objektů je přiřazena určitá skupina uživatelů.',
+	'auto_update_amendments_end_date' => 'Aktualizací dojde ke změně data ukončení všech dodatků a poplatků vázaných na smlouvu, které by jinak překračovaly datum ukončení smlouvy.',
 	'auto_switch_to_indefinite' => 'Pokud je tato možnost zapnuta, smlouva se po uplynutí doby určité automaticky prodlouží na dobu neurčitou.',
 	'axo' => 'AXO objekt označuje objekty, nad kterými lze provádět operace.',
 	'axo_count' => 'Jedná se o počet položek AXO objektů přiřazených k pravidlu. AXO objekt označuje objekty, nad kterými lze provádět operace.',

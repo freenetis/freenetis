@@ -105,7 +105,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 			var isInvoicingOn = $("#invoicing").is(":checked");
 
-			var isInternet = (['<?php echo implode("','", explode(';', Settings::get('fee_types_internet'))) ?>'].includes(data.type_id));
+			var isInternet = ([<?php echo implode(",", explode(';', Settings::get('fee_types_internet'))) ?>].includes(data.type_id));
 			var hasPhoneGroup = (
 					data.type_id == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
 					data.type_id == <?php echo (int) Settings::get('fee_type_voip') ?>

@@ -13,7 +13,7 @@
             <td><span><input name="install_price" type="checkbox"/> <label>7.000 Kč</label> </span> <span style="margin-right: 10px;"></span> </td>
             <td><span><input name="install_price" type="checkbox"/> <label>12.000 Kč</label> </span> <span style="margin-right: 10px;"></span> </td>
             <td><div style="display: flex; justify-content: flex-start; align-items: center;"><input name="install_price" id="install_price_custom" required type="checkbox"/><input disabled id="install_price_custom_value" style=" text-align:right; width: 50px; height: 1em;" type="text"> <label>&nbsp;Kč</label> <span style="margin-right: 10px;"></span> </div> </td>
-            <td><span><input type="checkbox" /> <label>100% sleva na poplatek</label> </span> </td>
+            <td><span><input type="checkbox" checked /> <label>100% sleva na poplatek</label> </span> </td>
         </tr>
     </table>
 </div>

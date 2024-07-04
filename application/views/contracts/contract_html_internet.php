@@ -63,7 +63,7 @@
                         </div>
 
                         <div class="bullet-point">
-                            <div style="display: flex; flex-direction: row;"><strong>Specifikace Služeb - předmět Smlouvy:</strong> <div style="margin-left: 20px;"><input type="checkbox"/><label>na samostatné příloze</label></div></div>
+                            <div style="display: flex; flex-direction: row;"><strong>Specifikace Služeb - předmět Smlouvy:</strong> <div style="margin-left: 20px;"><input type="checkbox" checked/><label>na samostatné příloze</label></div></div>
                         </div>
                         <div class="level-2 bullet-point-2">
                             <div>

@@ -133,31 +133,17 @@
             <tr>
                 <td>Ulice a č.p.</td>
                 <td colspan="3" class='small-text system-info'>
-                    <?php if(isset($conn_place)) : ?>
-                        <?= ($conn_place->street->street != '' ?
-                        $conn_place->street->street :
-                        $conn_place->town->quarter) . " " . $conn_place->street_number ?>
-                    <?php else: ?>
-                        <input style="border: none; width: 100%;" type="text">
-                    <?php endif ?>
+                    <input style="border: none; width: 100%;" type="text">
                 </td>
             </tr>
             <tr>
                 <td>Obec / město</td>
                 <td class="system-info">
-                    <?php if(isset($conn_place)) : ?>
-                        <?= $conn_place->town->town  ?>
-                    <?php else: ?>
-                        <input style="border: none; width: 100%;" type="text">
-                    <?php endif ?>
+                    <input style="border: none; width: 100%;" type="text">
                 </td>
                 <td>PSČ</td>
                 <td class="system-info">
-                    <?php if(isset($conn_place)) : ?>
-                        <?= chunk_split($conn_place->town->zip_code, 3, ' ') ?>
-                    <?php else: ?>
-                        <input style="border: none; width: 100%;" type="text">
-                    <?php endif ?>
+                    <input style="border: none; width: 100%;" type="text">
                 </td>
             </tr>
         </tbody>

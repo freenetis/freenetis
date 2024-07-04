@@ -1988,7 +1988,7 @@ class Export_Controller extends Controller
 			}
 
 			if($template_name == Contract_Model::$templates[Contract_Model::TEMPLATE_TYPE_CONTRACT_TERMINATION] && 
-				!$data['contract']->end_date || strtotime($data['contract']->end_date) > strtotime('+1 year'))
+				(!$data['contract']->end_date || strtotime($data['contract']->end_date) > strtotime('+1 year')))
 			{
 				echo __('Contract terminates in more than 1 year - please, change contract end date for export.');
 				return;

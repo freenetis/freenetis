@@ -140,7 +140,7 @@ class Network_Link_Api
      * @POST
      * @Path(/dhcp_leases)
      */
-    public function add_dhcp_leases($data)
+    public function update_dhcp_leases($leases)
     {
         $dhcp_lease = new Dhcp_lease_Model();
 
@@ -148,33 +148,21 @@ class Network_Link_Api
         {
             $dhcp_lease->transaction_start();
             
+            $dhcp_lease->delete_all();
+
             $count = 0;
-            foreach ($data['leases'] as $lease)
+            foreach ($leases as $lease)
             {
-                $dhcp_lease
-                    ->where(array
-                    (
-                        'device_id' => $data['device_id'],
-                        'ip_address' => $lease['ip_address'],
-                        'mac' => $lease['mac'],
-                        'hostname' => $lease['hostname'],
-                        'start' => $lease['start'],
-                        'end' => $lease['end']
-                    ))
-                    ->find();
-
-                if ($dhcp_lease->id)
-                    continue;
-
                 $count ++;
 
                 $dhcp_lease->clear();
-                $dhcp_lease->device_id = $data['device_id'];
+                $dhcp_lease->device_id = $lease['device_id'];
                 $dhcp_lease->ip_address = $lease['ip_address'];
-                $dhcp_lease->mac = $lease['mac'];
+                $dhcp_lease->mac_address = $lease['mac_address'];
                 $dhcp_lease->hostname = $lease['hostname'];
                 $dhcp_lease->start = $lease['start'];
                 $dhcp_lease->end = $lease['end'];
+                $dhcp_lease->count = $lease['count'];
                 $dhcp_lease->save_throwable();
             }
 

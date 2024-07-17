@@ -2324,6 +2324,7 @@ $lang = array
 	'request has been successfully updated' => 'Požadavek byl úspěšně aktualizován.',
 	'reguest is invalid or expired' => 'Žádost je neplatná nebo expirovala',
 	'requests' => 'Požadavky',
+	'requests count' => 'Počet žádostí',
 	'require module' => 'Vyžaduje modul',
 	'require mysql %s and higher' => 'potřebuje MySQL ve verzi %s nebo vyšší',
 	'reset_filters' => 'Vynulování filtrů',

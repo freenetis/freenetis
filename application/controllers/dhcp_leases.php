@@ -47,8 +47,8 @@ class Dhcp_leases_Controller extends Controller
 	 */
 	public function show_all(
 		$limit_results = 50,
-		$order_by = 'start',
-		$order_by_direction = 'DESC',
+		$order_by = 'member_id',
+		$order_by_direction = 'ASC',
 		$page_word = null,
 		$page = 1
 	)
@@ -67,8 +67,8 @@ class Dhcp_leases_Controller extends Controller
 		$filter_form->add('subnet_name')
 			->callback('json/subnet_name');
 
-		$filter_form->add('mac')
-			->label('MAC')
+		$filter_form->add('mac_address')
+			->label('MAC address')
 			->class('mac')
 			->callback('json/iface_mac');
 
@@ -77,6 +77,10 @@ class Dhcp_leases_Controller extends Controller
 
 		$filter_form->add('end')
 			->type('date');
+
+		$filter_form->add('count')
+		    ->type('number')
+			->label('Requests count');
 
 		$filter_form->add('member_name')
 			->callback('json/member_name');
@@ -153,12 +157,16 @@ class Dhcp_leases_Controller extends Controller
 			->link('subnets/show', 'subnet_name')
 			->label('Subnet');
 
-		$grid->order_field('mac')
-			->label('MAC');
+		$grid->order_field('mac_address')
+			->label('MAC address');
 
 		$grid->order_field('start');
 
 		$grid->order_field('end');
+
+		$grid->order_field('count')
+			->label('Requests count')
+			->class('center');
 
 		$grid->order_link_field('member_id')
 			->link('members/show', 'member_name')

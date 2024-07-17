@@ -68,21 +68,22 @@ class Dhcp_lease_Model extends ORM
 					dl.device_id AS dhcp_server_id,
 					d.name AS dhcp_server_name,
 					dl.ip_address,
-					dl.mac,
+					dl.mac_address,
 					dl.hostname,
 					dl.start,
 					dl.end,
+					dl.count,
 					IFNULL(i.device_id, oi.device_id) AS device_id,
-					cd.name AS device_name,
+					IFNULL(cd.name, '') AS device_name,
 					IFNULL(u.member_id, ip.member_id) AS member_id,
-					IFNULL(m.name, mip.name) AS member_name,
+					IFNULL(IFNULL(m.name, mip.name), '') AS member_name,
 					s.id AS subnet_id,
 					s.name AS subnet_name
 				FROM dhcp_leases dl
 				JOIN devices d ON dl.device_id = d.id
 				LEFT JOIN subnets s ON INET_ATON(s.netmask) & INET_ATON(dl.ip_address) = INET_ATON(s.network_address)
 				LEFT JOIN ip_addresses ip ON ip.ip_address = dl.ip_address
-				LEFT JOIN ifaces oi ON oi.mac = dl.mac
+				LEFT JOIN ifaces oi ON oi.mac = dl.mac_address
 				LEFT JOIN ifaces i ON ip.iface_id = i.id
 				LEFT JOIN devices cd ON IFNULL(i.device_id, oi.device_id) = cd.id
 				LEFT JOIN users u ON cd.user_id = u.id
@@ -139,7 +140,7 @@ class Dhcp_lease_Model extends ORM
 		}
 		
 		$iface = ORM::factory('iface')
-			->where('mac', $this->mac)
+			->where('mac', $this->mac_address)
 			->find();
 
 		if ($iface->id)
@@ -163,7 +164,7 @@ class Dhcp_lease_Model extends ORM
 			return $ip_address->iface->device;
 		
 		$iface = ORM::factory('iface')
-			->where('mac', $this->mac)
+			->where('mac', $this->mac_address)
 			->find();
 
 		if ($iface->id)

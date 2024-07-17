@@ -22,8 +22,8 @@
 	</tr>
     <?php endif ?>
     <tr>
-		<th><?php echo __('MAC') ?></th>
-		<td><?php echo $dhcp_lease->mac ?></td>
+		<th><?php echo __('MAC address') ?></th>
+		<td><?php echo $dhcp_lease->mac_address ?></td>
 	</tr>
     <tr>
 		<th><?php echo __('Start') ?></th>
@@ -33,6 +33,10 @@
 		<th><?php echo __('End') ?></th>
 		<td><?php echo $dhcp_lease->end ?></td>
 	</tr>
+	<tr>
+        <th><?php echo __('Requests count') ?></th>
+        <td><?php echo $dhcp_lease->count ?></td>
+        </tr>
     <?php if ($member): ?>
     <tr>
 		<th><?php echo __('Member') ?></th>

@@ -191,4 +191,36 @@ class Dhcp_lease_Model extends ORM
 		else
 			return array();
 	}
+
+	/**
+	* Update leases
+	* First truncate table and than insert new leases
+	*
+	* @author Michal Kliment
+	* @return int|bool
+	*/
+	public function update_leases($leases)
+	{
+		$count = 0;
+
+		try
+		{
+			$this->transaction_start();
+			$this->delete_all();
+
+			foreach ($leases as $lease)
+			{
+				$this->db->insert("dhcp_leases", $lease);
+				$count += 1;
+			}
+
+			$this->transaction_commit();
+			return $count;
+		}
+		catch (Exception $e)
+		{
+			$this->transaction_rollback();
+			return FALSE;
+		}
+	}
 }

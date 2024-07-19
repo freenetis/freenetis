@@ -140,46 +140,21 @@ class Network_Link_Api
      * @POST
      * @Path(/dhcp_leases)
      */
-    public function update_dhcp_leases($leases)
-    {
-        $dhcp_lease = new Dhcp_lease_Model();
+	public function update_dhcp_leases($leases)
+	{
+		$dhcp_lease_model = new Dhcp_lease_Model();
+		$count = $dhcp_lease_model->update_leases($leases);
 
-        try
-        {
-            $dhcp_lease->transaction_start();
-            
-            $dhcp_lease->delete_all();
-
-            $count = 0;
-            foreach ($leases as $lease)
-            {
-                $count ++;
-
-                $dhcp_lease->clear();
-                $dhcp_lease->device_id = $lease['device_id'];
-                $dhcp_lease->ip_address = $lease['ip_address'];
-                $dhcp_lease->mac_address = $lease['mac_address'];
-                $dhcp_lease->hostname = $lease['hostname'];
-                $dhcp_lease->start = $lease['start'];
-                $dhcp_lease->end = $lease['end'];
-                $dhcp_lease->count = $lease['count'];
-                $dhcp_lease->save_throwable();
-            }
-
-            $dhcp_lease->transaction_commit();
-            
-            return array
-            (
-                'count' => $count
-            );
-        }
-        catch (Exception $e)
-        {
-            $dhcp_lease->transaction_rollback();
-            
-            return ResponseBuilder::bad_request($e->getMessage());
-        }
-    }
-
-
+		if ($count)
+		{
+			return array
+			(
+				'count' => $count
+			);
+		}
+		else
+		{
+			return ResponseBuilder::bad_request("Invalid data");
+		}
+	}
 }

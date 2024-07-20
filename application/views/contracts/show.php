@@ -37,6 +37,10 @@
 		<td><?php echo $contract->start_date ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Commitment termination date') ?></th>
+		<td><?php echo $contract->end_date ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('End date') ?></th>
 		<td><?php echo $contract->get_end_date() ?></td>
 	</tr>

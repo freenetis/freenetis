@@ -1251,7 +1251,7 @@ class Contracts_Controller extends Controller
 						{
 							// Check start and end date validity
 							$parent_contract = new Contract_Model($contract->contract_id);
-							if($parent_contract->end_date && 
+							if(!$parent_contract->auto_switch_to_indefinite && $parent_contract->end_date && 
 								strtotime($parent_contract->end_date) < $form_data['end_date'])
 							{
 								throw new Exception(__("Cannot set end date to %s - parent contract ends in %s.", array(date('Y-m-d', $form_data['end_date']), $parent_contract->end_date)));
@@ -1398,7 +1398,7 @@ class Contracts_Controller extends Controller
 
 						$contract->transaction_commit();
 
-						if (strpos(Path::instance()->previous(), "contracts/show") !== FALSE) 
+						if ($contract->contract_id) 
 						{
 							status::success('Amendment has been successfully added.');
 							$this->redirect('show', $contract->contract_id);
@@ -1664,7 +1664,7 @@ class Contracts_Controller extends Controller
 
 				$parent_contract = $contract->contract;
 
-				if($parent_contract && $parent_contract->end_date && 
+				if($parent_contract && $parent_contract->end_date && !$parent_contract->auto_switch_to_indefinite &&
 					strtotime($parent_contract->end_date) < $form_data['end_date'])
 				{
 					status::error("Cannot set end date to %s - parent contract ends in %s.", NULL, true, array(date('Y-m-d', $form_data['end_date']), $parent_contract->end_date));
@@ -1683,10 +1683,54 @@ class Contracts_Controller extends Controller
 					}
 					$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 
+					if($contract->auto_switch_to_indefinite && $parent_contract && $parent_contract->id)
+					{
+						status::warning(__('The validity of amendment is limited by the validity of the contract.') . " " . 
+							__('After the expiration of the commitment, the end date of the amendment will be set according to the date of termination of the contract.'));
+					}
+
+					if(!$parent_contract->id && !$form_data['auto_switch_to_indefinite'] && $contract->has_any_amendments())
+					{
+						$amendments = $contract->get_all_assigned_amendments();
+
+						foreach($amendments as $amendment)
+						{
+							if($amendment->end_date && $contract->end_date && 
+								strtotime($amendment->end_date) > strtotime($contract->end_date))
+							{
+								status::error('Cannot disable auto-switching to indefinite period - the end date of the amendment (id: %s) is later than the end date of the contract.', null, true, array($amendment->id));
+								throw new Exception();
+							}
+						}
+					}
+
+					$mf_model = new Members_fee_Model();
+
+					if(!$contract->auto_switch_to_indefinite)
+					{
+						// Find all active assigned tarifs and check their end dates
+						$members_fees = $mf_model->get_all_fees_by_contract($contract->id, [$mf_model::ACTIVATION_STATE_PRESENT, $mf_model::ACTIVATION_STATE_FUTURE, $mf_model::ACTIVATION_STATE_PAST]);
+
+						foreach($members_fees as $_mf)
+						{
+							$mf = new Members_fee_Model($_mf->id);
+
+							if(!$mf->deactivation_date || strtotime($mf->deactivation_date) > strtotime($contract->end_date))
+							{
+								status::error('End date of the %s is later than the end date of the amendment.', null, true, 
+									array(html::anchor('members_fees/show/'.$mf->id, __('assigned tarif'))));
+								throw new Exception();
+							}
+						}
+					}
+
 					$contract->save_throwable();
 					$contract->transaction_commit();
 
-					status::success('Contract has been successfully updated.');
+					if($contract->contract_id)
+						status::success('Amendment has been successfully updated.');
+					else
+						status::success('Contract has been successfully updated.');
 					$this->redirect(Path::instance()->previous());
 				}
 			}
@@ -1885,6 +1929,7 @@ class Contracts_Controller extends Controller
 
 						$total_amendments += $amendment->end_date !== $t ? 1 : 0;
 
+						$amendment->auto_switch_to_indefinite = 0;
 						$amendment->save_throwable();
 					}
 
@@ -1909,12 +1954,14 @@ class Contracts_Controller extends Controller
 					// Change end date for contract
 					$contract->end_date = $end_date;
 					$contract->duration = $contract->duration ? $contract->duration : date::diff_month($end_date, $contract->start_date);
+					$contract->auto_switch_to_indefinite = 0;
 					$contract->save_throwable();
 				}
 
 				$contract->transaction_commit();
 				status::success(__('Contract has been successfully terminated.') . " " . 
 					__("In total %s amendment(s) and %s fee(s) were updated.", [$total_amendments, $total_fees]));
+				status::warning(__('Auto-switch to indefinite period was automatically disabled.'));
 				$this->redirect('contracts/show/'.$contract->id);
 			}
 		}
@@ -2038,7 +2085,7 @@ class Contracts_Controller extends Controller
 
 		$contract = new Contract_Model($contract_id);
 
-		if (strtotime($_POST['end_date']) > strtotime($contract->end_date))
+		if (!$contract->auto_switch_to_indefinite && strtotime($_POST['end_date']) > strtotime($contract->end_date))
 		{
 			$input->add_error('required', __('Amendment end date cannot be after contract end date.'));
 		}

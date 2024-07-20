@@ -2100,7 +2100,17 @@ class Scheduler_Controller extends Controller
 
 				foreach ($ending_contracts as $contract)
 				{
-					$contract->end_date = Settings::get('fee_default_date_to');
+					$parent = new Contract_Model($contract->contract_id);
+					// Find maximum possible end date
+					if($parent->id && !$parent->auto_switch_to_indefinite && $parent->end_date)
+					{
+						$contract->end_date = $parent->end_date;
+					}
+					else
+					{
+						$contract->end_date = Settings::get('fee_default_date_to');
+					}
+
 					$contract->duration = 0;
 					$contract->save_throwable();
 				}

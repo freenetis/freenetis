@@ -1074,13 +1074,13 @@ class Members_fees_Controller extends Controller
 				// Check activation and deactivation dates validity
 				if($contract->id && $contract->end_date && $contract->end_date !== date::INFINITY_DATE && $contract->end_date !== '2033-12-31')
 				{
-					if($members_fee->deactivation_date == date::INFINITY_DATE )
+					if(!$contract->auto_switch_to_indefinite && $members_fee->deactivation_date == date::INFINITY_DATE )
 					{
 						$members_fee->deactivation_date = $contract->end_date;
 						status::warning(__("Tarif deactivation date was automatically set to %s as parent contract ends.", array($contract->end_date)));
 					}
 
-					if(strtotime($contract->end_date) < $form_data['deactivation_date'])
+					if(!$contract->auto_switch_to_indefinite && strtotime($contract->end_date) < $form_data['deactivation_date'])
 					{
 						throw new Exception(__('Cannot set deactivation date (%s) after the assigned contract planned end (%s).', 
 							array(
@@ -1448,10 +1448,10 @@ class Members_fees_Controller extends Controller
 				$cont = new Contract_Model($members_fee->contract_id);
 				
 				// Check activation and deactivation date validity
-				if($cont->end_date && strtotime($cont->end_date) <= strtotime('+3 years') && 
+				if(!$cont->auto_switch_to_indefinite && $cont->end_date && strtotime($cont->end_date) <= strtotime('+3 years') && 
 					($members_fee->deactivation_date == date::INFINITY_DATE || strtotime($cont->end_date) < $form_data["deactivation_date"]))
 				{
-					status::error(__('Deactivation date of the tarif must be after end date of the contract.') . ' ' . 
+					status::error(__('Deactivation date of the tarif must not be after end date of the contract.') . ' ' . 
 						__('Please correct the deactivation date of a new tarif.'));
 				}
 

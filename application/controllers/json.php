@@ -217,7 +217,7 @@ class Json_Controller extends Controller
 
 		echo json_encode([
 			'start_date' => $contract->start_date, 
-			'end_date' => $contract->end_date && $contract->end_date !== '2033-12-31' ? $contract->end_date : null
+			'end_date' => !$contract->auto_switch_to_indefinite && $contract->end_date && $contract->end_date !== '2033-12-31' ? $contract->end_date : null
 		]);
 	} 
 	

@@ -1937,6 +1937,7 @@ class Export_Controller extends Controller
 		{
 			$data['contract'] = new Contract_Model($contract_id);
 			$data['user'] = new User_Model($data['contract']->member->get_main_user());
+			$data['address_point'] = $data['contract']->get_assigned_address_point();
 			$domicile_model = new Members_domicile_Model();
 			$domicile = $domicile_model->where('member_id', $data['contract']->member_id)->find();
 			

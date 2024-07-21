@@ -15,19 +15,19 @@
     <?php 
         if(isset($form_data['contract']))
         {
-            $has_same_domicile = $form_data['contract']->member->address_point_id == $form_data['domicile']->id;
-            
+            $has_same_domicile = $form_data['address_point']->id == $form_data['domicile']->id;
+        
             if($has_same_domicile)
             {
-                $domicile = $form_data['contract']->member->address_point;
-                $conn_place = $form_data['contract']->member->address_point;
+                $domicile = $form_data['address_point'];
+                $conn_place = $form_data['address_point'];
             }
             else
             {
-                $conn_place = $form_data['contract']->member->address_point;
+                $conn_place = $form_data['address_point'];
                 $domicile = $form_data['domicile'];
                 $gps_result = ORM::factory('address_point')->get_gps_coordinates($conn_place->id);
-                $gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+                $gps = $gps_result ? gps::degrees($gps_result->gpsx, $gps_result->gpsy, true) : null;
             }
         }
     ?>
@@ -120,7 +120,8 @@
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start; align-items: center;">
                             <strong> Nabývá účinnosti dne:</strong>&nbsp;
-                            <input <?= isset($form_data['fee']) ? 'disabled' : '' ?> type="text" class="<?= isset($form_data['fee']) ? 'system-info' : '' ?>" style="width: 150px;" value="<?= isset($form_data['fee']) ? date('d.m.Y', strtotime($form_data['fee']->start_date)) : '' ?>">
+                            <input <?= isset($form_data['fee']) ? 'disabled' : '' ?> type="text" class="<?= isset($form_data['fee']) ? 'system-info' : '' ?>" style="width: 150px;" value="<?= isset($form_data['fee']) ? 
+                                date('d.m.Y', strtotime(!isset($form_data['type']) ||  $form_data['type'] != Contracts_Controller::AMENDMENT_IP_CANCEL ? $form_data['fee']->start_date : $form_data['fee']->end_date)) : '' ?>">
                          </div>
                     </div>
                     <div class="bullet-point">

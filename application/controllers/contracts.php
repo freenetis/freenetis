@@ -489,6 +489,10 @@ class Contracts_Controller extends Controller
 			$amendments_grid->field('start_date');
 			
 			$amendments_grid->field('end_date');
+
+			$amendments_grid->callback_field('address_point_id')
+				->label('Address point')
+				->callback('callback::address_point_field');
 			
 			// actions
 			$actions = $amendments_grid->grouped_action_field();
@@ -588,6 +592,71 @@ class Contracts_Controller extends Controller
 					->class('delete_link');
 		}
 
+		// Address
+		// finds address of member
+		$address_point = $contract->get_assigned_address_point();
+		if ($address_point->id)
+		{
+			$address = '';
+
+			if ($address_point->street_id &&
+				$address_point->street->id)
+			{
+				$address = $address_point->street->street;
+			}
+
+			if ($address_point->street_number)
+			{
+				$address .= ' '.$address_point->street_number;
+			}
+
+			if ($address_point->town_id &&
+				$address_point->town->id)
+			{
+				$town = $address_point->town->town;
+
+				if ($address_point->town->quarter)
+				{
+					$town .= '-'.$address_point->town->quarter;
+				}
+
+				$town .= ', '.$address_point->town->zip_code;
+			}
+
+			if ($address_point->country_id &&
+				$address_point->country->id)
+			{
+				$country = $address_point->country->country_name;
+			}
+
+			// gps coordinates
+			if (!empty($address_point->gps))
+			{
+				$gps_result = ORM::factory('address_point')->get_gps_coordinates(
+						$address_point->id
+				);
+
+				if (! empty($gps_result))
+				{
+					$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+				}
+			}
+
+			// query for GMaps
+			if (empty($gps))
+			{
+				$map_query = $address . ', ' .$town;
+			}
+			else
+			{
+				$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
+			}
+		}
+		else
+		{
+			$map_query = $address = '';
+		}
+
 		// Get all assigned OKU codes
 		$oku_codes = $contract->get_assigned_oku_codes();
 		
@@ -605,6 +674,13 @@ class Contracts_Controller extends Controller
 		$view->content->amendments_grid = isset($amendments_grid) ? $amendments_grid : '';
 		$view->content->scans_grid = $scans_grid;
 		$view->content->changes_grid = $changes_grid;
+		$view->content->address = (isset($address)) ? $address : '';
+		$view->content->map_query = $map_query;
+		$view->content->lang = Config::get('lang');
+		$view->content->gps = isset($gps) ? $gps : '';
+		$view->content->town = (isset($town)) ? $town : '';
+		$view->content->country = (isset($country)) ? $country : '';
+
 		$view->render(TRUE);
 	}
 	
@@ -1150,6 +1226,111 @@ class Contracts_Controller extends Controller
 							->style('width:200px');
 				}
 			}
+			else
+			{
+				$form->group(__('Address point') . ' ' . help::hint('contract_address_point'));
+
+				$form->checkbox('set_address_point')
+				->label(__(
+					'Assign address point'
+				))
+				->value('1')
+				->checked(false);
+			
+				// towns with zip code and quarter
+				$arr_towns = array
+				(
+					NULL => '--- ' . __('Select town') . ' ---'
+				) + ORM::factory('town')->select_list_with_quater();
+
+				$arr_streets = array
+				(
+					NULL => '--- ' . __('Without street') . ' ---'
+				) + ORM::factory('street')->select_list('id', 'street');
+
+				if (array_key_exists('street_id', $_GET))
+					$arr_streets += ORM::factory('street')->select_list('id', 'street');
+
+				$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
+
+				$ruian = new Ruian();
+			
+				// If address database application is set show new form
+				if($ruian->is_connected())
+				{
+					$form->checkbox('simple_adress_format')
+						->label(__(
+							'Use simple address format'
+						))
+						->value('1')
+						->checked(true);
+
+					$form->input('simple_address')
+						->label('Address point')
+						->style('width: 400px;');
+
+					$form->dropdown('town_id')
+						->label('Town')
+						->options($arr_towns)
+						->style('width:200px')
+						->add_button('towns');
+
+					$form->dropdown('street_id')
+						->label('Street')
+						->options($arr_streets)
+						->style('width:200px')
+						->add_button('streets');
+
+					$form->input('street_number')
+						->rules('length[1,50]');
+
+					$form->dropdown('country_id')
+						->label('Country')
+						->options($arr_countries)
+						->style('width:200px');
+				}
+				else
+				{
+					if(!empty(Settings::get('ruian_url')))
+					{
+						status::warning('Cannot connect to RUIAN server.');
+					}
+
+					$form->dropdown('town_id')
+							->label('Town')
+							->options($arr_towns)
+							->class('combobox')
+							->add_button('towns');
+
+					$form->dropdown('street_id')
+							->label('Street')
+							->options($arr_streets)
+							->class('combobox')
+							->add_button('streets');
+									
+					$form->input('street_number')
+							->rules('length[1,50]');
+
+					$form->dropdown('country_id')
+							->label('Country')
+							->options($arr_countries)
+							->class('combobox');
+				}
+
+				
+				$gpsx = '';
+				$gpsy = '';
+
+				$form->input('gpsx')
+						->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+						->rules('gps')
+						->value($gpsx);
+
+				$form->input('gpsy')
+						->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+						->rules('gps')
+						->value($gpsy);
+			}
 
 			$form->submit('Add');
 
@@ -1159,6 +1340,39 @@ class Contracts_Controller extends Controller
 				$form_data = $form->as_array();
 
 				$contract = new Contract_Model();
+
+				// RUAIN ADDRESS INPUTS
+				$simple_address = isset($form_data['simple_address']) ? $form_data['simple_address'] : null;
+				$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
+
+				// validate address
+				$ruian_error = null;
+				$ruian_dom_error = null;
+
+				if($form_data['set_address_point'] && $use_simple_address)
+				{
+					$parsed_addr = $ruian->parse_address($simple_address, false, true);
+
+					// If not found, try to check on ruian server and parse manually
+					if(!$parsed_addr || (isset($parsed_addr['town']) && empty($parsed_addr['town'])))
+					{
+						$candidates = $ruian->find_candidates($simple_address, [], true);
+
+						// is unique?
+						if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+						{
+							$parsed_addr = $candidates[0]['address_point'];
+						}
+						else if(count($candidates) > 1)
+						{
+							$ruian_error = 'Specify address from the list.';
+						}
+						else
+						{
+							$ruian_error = 'Address point not found on remote server.';
+						}
+					}
+				}
 
 				// validate address
 				if ($type == Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
@@ -1223,6 +1437,10 @@ class Contracts_Controller extends Controller
 				{
 					$form->curr_domicile_street->add_error('required', __('Invalid address point.'));
 				}
+				else if($ruian_error)
+				{
+					$form->simple_address->add_error('required', __($ruian_error));
+				}
 				else
 				{
 					try
@@ -1241,6 +1459,61 @@ class Contracts_Controller extends Controller
 						$contract->auto_switch_to_indefinite = $form_data['auto_switch_to_indefinite'];
 
 						$contract->signed = $form_data['signature'];
+
+						// gps
+						$gpsx = NULL;
+						$gpsy = NULL;
+
+						if ($form_data['set_address_point'] && !empty($form_data['gpsx']) && !empty($form_data['gpsy']))
+						{
+							$gpsx = doubleval($form_data['gpsx']);
+							$gpsy = doubleval($form_data['gpsy']);
+
+							if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
+							{
+								$gpsx = gps::degrees2real($form_data['gpsx']);
+							}
+
+							if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
+							{
+								$gpsy = gps::degrees2real($form_data['gpsy']);
+							}
+						}
+
+						// find his address point
+						$address_point_model = new Address_point_Model();
+
+						if($form_data['set_address_point'])
+						{
+						
+							if($use_simple_address && $parsed_addr['town'])
+							{
+								$address_point = $address_point_model->get_by_string(
+									$parsed_addr['town'], 
+									$parsed_addr['district'], 
+									$parsed_addr['street'], 
+									$parsed_addr['street_number'], 
+									$parsed_addr['zip_code'],
+									Settings::get('default_country')); // Only for czech republic
+							}
+							else if($form_data['town_id'])
+								$address_point = $address_point_model->get_address_point(
+										$form_data['country_id'], $form_data['town_id'],
+										$form_data['street_id'], $form_data['street_number'],
+										$gpsx, $gpsy
+								);
+							else
+								$address_point = new Address_point_Model();
+
+							// add address point if there is no such
+							if (!$address_point->id && $address_point->town_id)
+							{
+								// save
+								$address_point->save_throwable();
+							}
+						}
+
+						$contract->address_point_id = isset($address_point) ? $address_point->id : null;
 
 						if($type !== Contract_Model::TYPE_CONTRACT)
 						{
@@ -1650,6 +1923,133 @@ class Contracts_Controller extends Controller
 			->checked($contract->auto_switch_to_indefinite)
 			->label('Automatically switch to indefinite period')
 			->help(help::hint('auto_switch_to_indefinite'));
+
+		$form->group(__('Address point') . ' ' . help::hint('contract_address_point'));
+			
+		// towns with zip code and quarter
+		$arr_towns = array
+		(
+			NULL => '--- ' . __('Select town') . ' ---'
+		) + ORM::factory('town')->select_list_with_quater();
+
+		$arr_streets = array
+		(
+			NULL => '--- ' . __('Without street') . ' ---'
+		) + ORM::factory('street')->select_list('id', 'street');
+
+		if (array_key_exists('street_id', $_GET))
+			$arr_streets += ORM::factory('street')->select_list('id', 'street');
+		else if($contract->address_point_id)
+			$arr_streets += $contract->address_point->town->streets->select_list('id', 'street');
+
+		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
+		if ($contract->address_point_id)
+			$arr_countries = $arr_countries + ORM::factory('country')->where('id', $contract->address_point->country_id)->select_list('id', 'country_name');
+
+		$ruian = new Ruian();
+
+		$form->checkbox('set_address_point')
+				->label(__(
+					'Assign address point'
+				))
+				->value('1')
+				->checked($contract->address_point_id ? true : false);
+	
+		// If address database application is set show new form
+		if($ruian->is_connected())
+		{
+			$form->checkbox('simple_adress_format')
+				->label(__(
+					'Use simple address format'
+				))
+				->value('1')
+				->checked(true);
+
+			$form->input('simple_address')
+				->label('Address point')
+				->value($contract->address_point->to_str())
+				->style('width: 400px;');
+
+			$form->dropdown('town_id')
+				->label('Town')
+				->options($arr_towns)
+				->selected($contract->address_point->town_id)
+				->style('width:200px')
+				->add_button('towns');
+
+			$form->dropdown('street_id')
+				->label('Street')
+				->options($arr_streets)
+				->selected($contract->address_point->street_id)
+				->style('width:200px')
+				->add_button('streets');
+
+			$form->input('street_number')
+				->rules('length[1,50]')
+				->value($contract->address_point->street_number);
+
+			$form->dropdown('country_id')
+				->label('Country')
+				->options($arr_countries)
+				->selected($contract->address_point->country_id)
+				->style('width:200px');
+		}
+		else
+		{
+			if(!empty(Settings::get('ruian_url')))
+			{
+				status::warning('Cannot connect to RUIAN server.');
+			}
+
+			$form->dropdown('town_id')
+					->label('Town')
+					->options($arr_towns)
+					->selected($contract->address_point->town_id)
+					->class('combobox')
+					->add_button('towns');
+
+			$form->dropdown('street_id')
+					->label('Street')
+					->options($arr_streets)
+					->selected($contract->address_point->street_id)
+					->class('combobox')
+					->add_button('streets');
+							
+			$form->input('street_number')
+					->rules('length[1,50]')
+					->value($contract->address_point->street_number);
+
+			$form->dropdown('country_id')
+					->label('Country')
+					->options($arr_countries)
+					->selected($contract->address_point->country_id)
+					->class('combobox');
+		}
+
+		$gps_result = $contract->address_point->get_gps_coordinates(
+				$contract->address_point->id
+		);
+
+		if (!empty($gps_result))
+		{
+			$gpsx = gps::real2degrees($gps_result->gpsx, false);
+			$gpsy = gps::real2degrees($gps_result->gpsy, false);
+		}
+		else
+		{
+			$gpsx = '';
+			$gpsy = '';
+		}
+
+		$form->input('gpsx')
+				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+				->rules('gps')
+				->value($gpsx);
+
+		$form->input('gpsy')
+				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+				->rules('gps')
+				->value($gpsy);
 		
 		$form->submit('Submit');
 		
@@ -1662,9 +2062,46 @@ class Contracts_Controller extends Controller
 			{
 				$contract->transaction_start();
 
+				// RUAIN ADDRESS INPUTS
+				$simple_address = isset($form_data['simple_address']) ? $form_data['simple_address'] : null;
+				$use_simple_address = isset($form_data['simple_adress_format']) ? $form_data['simple_adress_format'] : false;
+
 				$parent_contract = $contract->contract;
 
-				if($parent_contract && $parent_contract->end_date && !$parent_contract->auto_switch_to_indefinite &&
+				// validate address
+				$ruian_error = null;
+				$ruian_dom_error = null;
+
+				if($form_data['set_address_point'] && $use_simple_address)
+				{
+					$parsed_addr = $ruian->parse_address($simple_address, false, true);
+
+					// If not found, try to check on ruian server and parse manually
+					if(!$parsed_addr || (isset($parsed_addr['town']) && empty($parsed_addr['town'])))
+					{
+						$candidates = $ruian->find_candidates($simple_address, [], true);
+
+						// is unique?
+						if(count($candidates) == 1 && $candidates[0]['address_point']['street_number'])
+						{
+							$parsed_addr = $candidates[0]['address_point'];
+						}
+						else if(count($candidates) > 1)
+						{
+							$ruian_error = 'Specify address from the list.';
+						}
+						else
+						{
+							$ruian_error = 'Address point not found on remote server.';
+						}
+					}
+				}
+
+				if($ruian_error)
+				{
+					$form->simple_address->add_error('required', __($ruian_error));
+				}
+				else if($parent_contract && $parent_contract->end_date && !$parent_contract->auto_switch_to_indefinite &&
 					strtotime($parent_contract->end_date) < $form_data['end_date'])
 				{
 					status::error("Cannot set end date to %s - parent contract ends in %s.", NULL, true, array(date('Y-m-d', $form_data['end_date']), $parent_contract->end_date));
@@ -1672,6 +2109,61 @@ class Contracts_Controller extends Controller
 				}
 				else
 				{
+					// gps
+					$gpsx = NULL;
+					$gpsy = NULL;
+
+					if ($form_data['set_address_point'] && !empty($form_data['gpsx']) && !empty($form_data['gpsy']))
+					{
+						$gpsx = doubleval($form_data['gpsx']);
+						$gpsy = doubleval($form_data['gpsy']);
+
+						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
+						{
+							$gpsx = gps::degrees2real($form_data['gpsx']);
+						}
+
+						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
+						{
+							$gpsy = gps::degrees2real($form_data['gpsy']);
+						}
+					}
+
+					// find his address point
+					$address_point_model = new Address_point_Model();
+
+					if($form_data['set_address_point'])
+					{
+					
+						if($use_simple_address && $parsed_addr['town'])
+						{
+							$address_point = $address_point_model->get_by_string(
+								$parsed_addr['town'], 
+								$parsed_addr['district'], 
+								$parsed_addr['street'], 
+								$parsed_addr['street_number'], 
+								$parsed_addr['zip_code'],
+								Settings::get('default_country')); // Only for czech republic
+						}
+						else if($form_data['town_id'])
+							$address_point = $address_point_model->get_address_point(
+									$form_data['country_id'], $form_data['town_id'],
+									$form_data['street_id'], $form_data['street_number'],
+									$gpsx, $gpsy
+							);
+						else
+							$address_point = new Address_point_Model();
+
+						// add address point if there is no such
+						if (!$address_point->id && $address_point->town_id)
+						{
+							// save
+							$address_point->save_throwable();
+						}
+					}
+
+					$contract->address_point_id = isset($address_point) ? $address_point->id : null;
+
 					$contract->number = $form_data['number'];
 					$contract->comment = $form_data['comment'];
 
@@ -2208,6 +2700,19 @@ class Contracts_Controller extends Controller
 				}
 
 				$suffix .= '/' . self::AMENDMENT_IP_CANCEL;
+			}
+
+			if($contract->type != Contract_Model::TYPE_CONTRACT && $form_data['template'] == Contract_Model::TEMPLATE_TYPE_CONTRACT_TERMINATION)
+			{
+				status::error('Contract termination template cannot be applied to amendments.');
+				$is_ok = False;
+			}
+
+			if($contract->type == Contract_Model::TYPE_CONTRACT && $form_data['template'] == Contract_Model::TEMPLATE_TYPE_CONTRACT_TERMINATION && 
+				(!$contract->end_date || $contract->end_date > date('Y-m-d', strtotime('+1 year')) || $contract->auto_switch_to_indefinite))
+			{
+				status::error('First, plan a contract end date.');
+				$is_ok = False;
 			}
 		
 			if($is_ok)

@@ -617,6 +617,23 @@ class callback
 	}
 
 	/**
+	 * Callback function to print address point
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function address_point_field($item, $name)
+	{
+		$ap = new Address_point_Model($item->$name);
+
+		if($ap->id)
+		{
+			echo $ap->to_str();
+		}
+	}
+
+	/**
 	 * Callback to print amendments count with amendments as title
 	 *
 	 * @author Michal Kliment

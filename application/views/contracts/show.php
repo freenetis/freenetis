@@ -4,7 +4,7 @@
 
 <br><br>
 
-<table class="extended" cellspacing="0" style="float:left; width:360px;">
+<table class="extended"  style="float:left; width:460px;">
 	<tr>
 		<th colspan="2"><?php echo  __('Basic information') ?></th>
 	</tr>
@@ -56,6 +56,59 @@
 		<th><?php echo __('Comment') ?></th>
 		<td><?php echo $contract->comment ?></td>
 	</tr>
+	<tr>
+		<th><?php echo  __('Address point') . ' ' . help::hint("contract_address_point") ?></th>
+		<th>
+			<table style="float: right">
+				<tr>
+					<td style="border: none; padding: 0;">
+						<a href="http://maps.google.com/maps?f=q&hl=<?php echo $lang ?>&geocode=&q=<?php echo $map_query ?>&z=18&t=h&ie=UTF8" target="_blank" style="float: right; text-decoration: none;">
+							<?php echo html::image(array
+								(
+									'width'		=> 16,
+									'height'	=> 16,
+									'alt'		=> 'Map ico',
+									'src'		=> 'media/images/icons/map_icon.gif',
+									'style'		=> 'margin-right: 5px; vertical-align:middle; border: none;'
+								)) . __('Map') ?>
+						</a>
+					</td>
+					<?php if ($this->acl_check_view('Address_points_Controller', 'address_point')): ?>
+					<td style="border: none; padding: 0 0 0 10px;">
+						<a href="<?php echo url_lang::base() ?>address_points/show/<?php echo $contract->address_point->id ?>" style="float: right; text-decoration: none;" class="popup_link">
+							<?php echo html::image(array
+								(
+									'width'		=> 16,
+									'height'	=> 16,
+									'alt'		=> 'Address point ico',
+									'src'		=> 'media/images/icons/address_point.png',
+									'style'		=> 'margin-right: 5px; vertical-align:middle; border: none;'
+								)) . __('Address point') ?>
+						</a>
+					</td>
+					<?php endif; ?>
+				</tr>
+			</table>
+		</th>
+	</tr>
+	<tr>
+		<th><?php echo __('Street') ?></th>
+		<td><?php echo  $address ?></td>
+	</tr>
+	<tr>
+		<th><?php echo  __('Town') ?></th>
+		<td><?php echo  $town ?></td>
+	</tr>
+	<tr>
+		<th><?php echo  __('Country') ?></th>
+		<td><?php echo  $country ?></td>
+	</tr>
+	<?php if (!empty($gps)): ?>
+	<tr>
+		<th><?php echo  __('GPS') ?></th>
+		<td><?php echo  $gps ?></td>
+	</tr>
+	<?php endif ?>
 </table>
 
 <div class="clear"></div>

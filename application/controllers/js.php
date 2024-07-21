@@ -134,6 +134,50 @@ class Js_Controller extends Controller
 		}
 	}
 
+	private function _js_contracts_add()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
+		{
+			$this->address_point_whisperer_gps();
+			$this->address_point_whisperer();
+		}
+		else
+		{
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+
+		$this->views['contracts_add'] = View::factory('js/contracts_edit');
+	}
+
+	private function _js_contracts_edit()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+		else if (Address_points_Controller::is_address_point_server_active())
+		{
+			$this->address_point_whisperer_gps();
+			$this->address_point_whisperer();
+		}
+		else
+		{
+			$this->address_point_streets();
+			$this->address_point_gps();
+		}
+
+		$this->views['contracts_edit'] = View::factory('js/contracts_edit');
+	}
+
 	private function _js_devices()
 	{
 		$this->ip_addresses_complete();

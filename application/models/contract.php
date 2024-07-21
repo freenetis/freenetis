@@ -26,6 +26,8 @@ defined('SYSPATH') or die('No direct script access.');
  * @property Member_Model $member
  * @property integer $contract_id
  * @property Contract_Model $contract
+ * @property integer $address_point_id
+ * @property Address_point_Model $address_point
  * @property integer $type
  * @property string $number
  * @property int $signed
@@ -104,7 +106,7 @@ class Contract_Model extends ORM
 	/** AMENDMEMT MEMBER EDIT DATA TYPE = CURRENT */
 	const DATA_TYPE_CURRENT = 2;
 	
-	protected $belongs_to = array('member', 'contract');
+	protected $belongs_to = array('member', 'contract', 'address_point');
 	
 	protected $has_many = array('contracts');
 	
@@ -504,6 +506,35 @@ class Contract_Model extends ORM
 			$member_id,
 			$type
 		));
+	}
+
+	/**
+	 * Returns address point assigned to current contract
+	 * Following options are returned based on priority corresponding to following order:
+	 * - 1) Contract assigned address point
+	 * - 2) Address point of parent contract (if exists)
+	 * - 3) Member's address point
+	 * 
+	 * @return Address_point_Model
+	 */
+	public function get_assigned_address_point()
+	{
+		if(!$this->id)
+		{
+			return new Address_point_Model();
+		}
+
+		if($this->address_point_id)
+		{
+			return $this->address_point;
+		}
+
+		if($this->contract_id && $this->contract->address_point_id)
+		{
+			return $this->contract->address_point;
+		}
+
+		return $this->member->address_point;
 	}
 
 	/**

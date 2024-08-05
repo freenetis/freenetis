@@ -740,6 +740,8 @@ class Devices_Controller extends Controller
 				$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
 		    }
 		}
+		$monitor_host_model = new Monitor_host_Model();
+		$monitor_host = $monitor_host_model->get_host($device_id);
 		
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -794,6 +796,7 @@ class Devices_Controller extends Controller
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
         $view->content->lang = Config::get('lang');
 		$view->content->active_links = $active_links;
+		$view->content->monitor_host = $monitor_host;
 		$view->render(TRUE);
 	} // end of show
 	
@@ -2961,10 +2964,13 @@ class Devices_Controller extends Controller
 		$formats = array
 		(
 			'debian-etc-dhcp-dhcpd'				=> 'Debian /etc/dhcp/dhcpd.conf',
+			'debian-etc-kea-kea-dhcp4'			=> 'Debian /etc/kea/kea-dhcp4.conf',
 			'debian-etc-network-interfaces'		=> 'Debian /etc/network/interfaces',
+			'linux-tc'							=> 'Linux TC',
 			'mikrotik-all'						=> 'Mikrotik',
 			'mikrotik-ip-dhcp-server'			=> 'Mikrotik /ip dhcp-server',
 			'mikrotik-ip-dhcp-server-lease'		=> 'Mikrotik /ip dhcp-server lease',
+			'mikrotik-queue-simple'				=> 'Mikrotik /queue simple'
 		);
 		
 		// type of outputs

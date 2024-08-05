@@ -2036,15 +2036,6 @@ class Members_Controller extends Controller
 							'class' => 'popup_link'
 						)
 				);
-
-				$user_links[] = html::anchor(
-						'users/generate_password/'.$user->id, __('Generate onetime password'),
-						array
-						(
-							'title' => strtolower(__('Generate onetime password')),
-							'class' => 'confirm_link'
-						)
-				);
 			}
 
 			// change application password link
@@ -2895,7 +2886,7 @@ class Members_Controller extends Controller
 						$groups_aro_map->save_throwable();
 
 						$password_message = '';
-						if ($form_data['autogen_pass'] == 1)
+						if ($form_data['autogen_pass'] == "1")
 						{
 							$password_message = '<br />'.__('Generated password of user is: %s', $raw_password);
 						}

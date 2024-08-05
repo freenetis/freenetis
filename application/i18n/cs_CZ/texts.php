@@ -2817,6 +2817,7 @@ $lang = array
 	'turn off' => 'Vypnout',
 	'turned on' => 'Zapnuto',
 	'turned off' => 'Vypnuto',
+	'twig syntax error' => 'Chyba v syntaxi šablony Twigu',
 	'ucp' => 'NPM',
 	'unconfirmed works' => 'Nepotvrzené práce',
 	'undecided' => 'Nerozhodnuto',

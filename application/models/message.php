@@ -1097,8 +1097,7 @@ class Message_Model extends ORM
 		}
 		
 		$subject = $message->name;
-		$text = $message->email_text;
-		$text = htmlspecialchars_decode($text);	
+		$text = htmlspecialchars_decode($message->email_text);	
 
 		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
 		$loader = new Twig\Loader\ChainLoader([$array_loader]);

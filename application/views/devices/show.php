@@ -47,7 +47,9 @@ echo implode(' | ', $links)
 <br />
 <br />
 
-<table class="extended" cellspacing="0" style="float:left; width: 400px; word-wrap: break-word;">
+<div style="display: grid; grid-column-gap: 50px; grid-template-columns: 400px auto;">
+
+<table class="extended" cellspacing="0" style="word-wrap: break-word;">
 	<tr>
 		<th><?php echo __('Device ID') ?></th>
 		<td><?php echo $device->id ?></td>
@@ -139,16 +141,27 @@ echo implode(' | ', $links)
 </table>
 
 <?php if (!empty($gps)): ?>
-<div id="ap_gmap" style="float: <?php echo ($this->popup ? 'left' : 'right');?>">
-	<a class="gmap" href="http://maps.google.com/maps?f=q&hl=<?php echo $lang ?>&geocode=&q=<?php echo $gpsx ?>,<?php echo $gpsy ?>&z=18&t=h&ie=UTF8" target="_blank">
-		<img alt="<?php echo __('Address point detail') ?>" src="http://maps.google.com/maps/api/staticmap?center=<?php echo $gpsx ?>,<?php echo $gpsy ?>&zoom=18&maptype=hybrid&size=300x300&markers=color:red%7C<?php echo $gpsx ?>,<?php echo $gpsy ?>&sensor=false" style="float: right; margin-right: 10px;" />
-	</a>
+<div id="ap_gmap">
 </div>
+<script type="text/javascript">
+	$(document).ready(function () {
+		(function map_async_loader() {
+			if ('Loader' in window) {
+				Loader.async = true;
+				Loader.load(null, null, function () {
+					mapycz_dev('ap_gmap', <?php echo $gpsx ?>, <?php echo $gpsy ?>);
+				});
+			} else {
+				setTimeout(map_async_loader, 1000);
+			}
+		})();
+	});
+</script>
 <?php endif; ?>
 
-<br class="clear" />
-<br />
+</div>
 
+<br />
 <br />
 
 <?php if ($this->acl_check_view('Ifaces_Controller', 'iface', $device->user->member_id)): ?>

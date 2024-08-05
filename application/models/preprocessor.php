@@ -54,23 +54,24 @@ class Preprocessor_Model extends Model
 			WHERE pi.user_id = ? AND pi.locked = 0 AND p.locked = 0
 		", $user_id)->current()->count;
 	}
-	
+
 	/**
-	 * Check if given user has any VoIP sips
-	 * 
-	 * Moved from Voip_sip_Model
+	 * Gets count of former members that can be deleted.
 	 *
-	 * @author Ondřej Fibich
-	 * @param integer $user_id	User
-	 * @return bool				Has?
+	 * constant 15 equals Member_Model::TYPE_FORMER - memory consumption hack
+	 *
+	 * @param integer $limit_years former member limit years
+	 * @return integer
 	 */
-	public function has_voip_sips($user_id)
+	public function count_of_former_members_to_delete($limit_years)
 	{
+		$time_Xyears_before = strtotime('-' . intval($limit_years) . ' years');
+		$date_Xyears_before = date('Y-m-d', $time_Xyears_before);
 		return $this->db->query("
-			SELECT COUNT(id) AS count
-			FROM voip_sips
-			WHERE user_id = ?
-		", $user_id)->current()->count > 0;
+				SELECT COUNT(m.id) AS count
+				FROM members m
+				WHERE m.type = ? && m.leaving_date <= ?
+		", 15, $date_Xyears_before)->current()->count;
 	}
 
 	/**

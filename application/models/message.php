@@ -136,6 +136,11 @@ class Message_Model extends ORM
 	 * when the end membership begins
 	 */
 	const FORMER_MEMBER_MESSAGE											= 19;
+
+	/**
+	 * content of page for big debtors, this redirection can be set in system
+	 */
+	const BIG_DEBTOR_MESSAGE											= 20;
 	
 	/**
 	 * content of e-mail for contact verification
@@ -174,6 +179,7 @@ class Message_Model extends ORM
 		self::UNKNOWN_DEVICE_MESSAGE						=> 'Unknown device',
 		self::INTERRUPTED_MEMBERSHIP_MESSAGE				=> 'Interrupted membership message',
 		self::DEBTOR_MESSAGE								=> 'Debtor message',
+		self::BIG_DEBTOR_MESSAGE							=> 'Big debtor message',
 		self::PAYMENT_NOTICE_MESSAGE						=> 'Payment notice',
 		self::UNALLOWED_CONNECTING_PLACE_MESSAGE			=> 'Unallowed connecting place',
 		self::RECEIVED_PAYMENT_NOTICE_MESSAGE				=> 'Received payment notice',
@@ -262,6 +268,7 @@ class Message_Model extends ORM
 			$type == self::USER_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_MESSAGE ||
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::UNALLOWED_CONNECTING_PLACE_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
@@ -292,6 +299,22 @@ class Message_Model extends ORM
 			$type == self::CONNECTION_TEST_EXPIRED ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE
+		);
+	}
+
+	/**
+	 * Check if message is from finance module.
+	 *
+	 * @author Ondřej Fibich
+	 * @param integer $type	Type of message
+	 * @return boolean
+	 */
+	public static function is_finance_message($type)
+	{
+		return (
+			$type == self::BIG_DEBTOR_MESSAGE ||
+			$type == self::DEBTOR_MESSAGE ||
+			$type == self::PAYMENT_NOTICE_MESSAGE
 		);
 	}
 	
@@ -331,6 +354,7 @@ class Message_Model extends ORM
 		return (
 			$type == self::USER_MESSAGE || 
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::RECEIVED_PAYMENT_NOTICE_MESSAGE ||
 			$type == self::APPLICANT_APPROVE_MEMBERSHIP ||
@@ -360,6 +384,7 @@ class Message_Model extends ORM
 		return (
 			$type == self::USER_MESSAGE || 
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::RECEIVED_PAYMENT_NOTICE_MESSAGE ||
 			$type == self::CONNECTION_REQUEST_APPROVE ||
@@ -412,6 +437,7 @@ class Message_Model extends ORM
 	{
 		return (
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE
 		);
 	}
@@ -541,7 +567,14 @@ class Message_Model extends ORM
 		// order by check
 		if (!$this->has_column($order_by))
 		{
-			$order_by = 'id';
+			if ($order_by == 'message')
+			{
+				$order_by = 'name';
+			}
+			else
+			{
+				$order_by = 'id';
+			}
 		}
 		// order by direction check
 		if (strtolower($order_by_direction) != 'desc')
@@ -555,7 +588,12 @@ class Message_Model extends ORM
 		{
 			$where[] = "m.type <> " . intval(self::PAYMENT_NOTICE_MESSAGE);
 			$where[] = "m.type <> " . intval(self::DEBTOR_MESSAGE);
+			$where[] = "m.type <> " . intval(self::BIG_DEBTOR_MESSAGE);
 			$where[] = "m.type <> " . intval(self::RECEIVED_PAYMENT_NOTICE_MESSAGE);
+		}
+		else if (!is_numeric(Settings::get('big_debtor_boundary')))
+		{
+			$where[] = "m.type <> " . intval(self::BIG_DEBTOR_MESSAGE);
 		}
 		
 		if (!Settings::get('membership_interrupt_enabled'))
@@ -951,8 +989,7 @@ class Message_Model extends ORM
 		$email_count = 0;
 		
 		// if default email ans subject prefix is set
-		if (!Settings::get('email_default_email') ||
-			!Settings::get('email_subject_prefix'))
+		if (!Settings::get('email_default_email'))
 		{
 			throw new Exception('Email not configured properly');
 		}
@@ -989,8 +1026,23 @@ class Message_Model extends ORM
 				}
 
 				// subject
-				$subject = Settings::get('email_subject_prefix')
-						 . ': ' . __($message->name);
+				$subject = '';
+				if (Settings::get('notification_email_message_name_in_subject'))
+				{
+					$subject = __($message->name);
+				}
+				$email_subject_prefix = Settings::get('email_subject_prefix');
+				if ($email_subject_prefix)
+				{
+					if ($subject)
+					{
+						$subject = $email_subject_prefix . ':' . $subject;
+					}
+					else
+					{
+						$subject = $email_subject_prefix;
+					}
+				}
 
 				// add Email to queue				
 				$eq_model->clear();

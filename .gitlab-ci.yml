@@ -1,0 +1,27 @@
+stages:
+  - test
+  - deploy
+
+deb_package_check:
+  image: debian:jessie
+  script: tests/deb_package_check.sh
+  before_script:
+    - apt-get update -q >/dev/null
+    - apt-get install -q -y fakeroot lintian >/dev/null
+  stage: test
+  tags:
+    - deb_check
+  only:
+    - tags
+    - master
+    - develop
+
+deb_package_deploy_develop_tag:
+  script: "~/ci-scripts/freenetis/freenetis/deb_package_deploy_develop.sh"
+  stage: deploy
+  tags:
+    - deb_repository
+  only:
+    - /^1[.]2[.]0[~_](alpha|beta|rc)[0-9]+$/
+  except:
+    - branches

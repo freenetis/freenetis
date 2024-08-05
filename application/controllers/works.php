@@ -323,7 +323,11 @@ class Works_Controller extends Controller
 					{
 						if ($new_vote != '' && $new_vote == $vote->vote)
 							continue;
-						
+
+						// skip for already paied work
+						if ($vote->transfer_id)
+							continue;
+
 						// new vote is not empty and different to old, change old
 						if ($new_vote != '')
 						{
@@ -1489,9 +1493,11 @@ class Works_Controller extends Controller
 			try
 			{
 				// calculate suggested amount
-				$suggest_amount =
-					$form_data['hours'] * $form_data['payment_per_hour'] +
-					$form_data['km'] * $form_data['price_per_kilometre'];
+				$suggest_amount = $form_data['hours'] * $form_data['payment_per_hour'];
+				if (!empty($form_data['km']) && !empty($form_data['price_per_kilometre']))
+				{
+					$suggest_amount += $form_data['km'] * $form_data['price_per_kilometre'];
+				}
 
 				// creates new work
 				$work = new Job_Model();

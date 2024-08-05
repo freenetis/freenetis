@@ -37,8 +37,6 @@
  * @property datetime $applicant_registration_datetime
  * @property date $applicant_connected_from
  * @property integer $locked
- * @property integer $voip_billing_limit
- * @property integer $voip_billing_type
  * @property string $comment
  * @property User_Model $user
  * @property Address_point_Model $address_point
@@ -249,6 +247,9 @@ class Member_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
+		
+		$account_type_credit = Account_attribute_Model::CREDIT;
+		
 		// query
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
@@ -288,7 +289,8 @@ class Member_Model extends ORM
 							m.organization_identifier, m.vat_organization_identifier,
 							m.comment, m.entrance_date, m.leaving_date,
 							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
-							m.notification_by_email, m.notification_by_sms, applicant_connected_from
+							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
+							m.user_id AS added_by_user_id
 						FROM members m
 						LEFT JOIN enum_types e ON m.type = e.id
 						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -301,10 +303,11 @@ class Member_Model extends ORM
 						) mi ON mi.member_id = m.id
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
+					LEFT JOIN users ua ON ua.id = m.added_by_user_id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id
-					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
+					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1 AND a.account_attribute_id = ?
 					LEFT JOIN variable_symbols vs ON vs.account_id = a.id
 					LEFT JOIN
 					(
@@ -358,6 +361,7 @@ class Member_Model extends ORM
 			__('Yes'),
 			__('No'),
 			Config::get('lang'),
+			$account_type_credit,
 			Config::get('lang'),
 			// redir shortcuts
 			__('IM'),
@@ -505,7 +509,8 @@ class Member_Model extends ORM
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.organization_identifier, m.vat_organization_identifier,
 								m.comment, m.entrance_date, m.leaving_date,
-								m.entrance_fee, m.speed_class_id, m.applicant_connected_from
+								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
+								m.user_id AS added_by_user_id
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -518,6 +523,7 @@ class Member_Model extends ORM
 							) mi ON mi.member_id = m.id
 						) AS m
 						LEFT JOIN users u ON u.member_id = m.id
+						LEFT JOIN users ua ON ua.id = m.added_by_user_id
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
 						LEFT JOIN streets s ON ap.street_id = s.id
 						LEFT JOIN towns t ON ap.town_id = t.id
@@ -673,7 +679,8 @@ class Member_Model extends ORM
 								m.name,
 								m.address_point_id,
 								registration,
-							type, entrance_fee,
+								type, entrance_fee,
+								speed_class_id,
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.comment,	m.entrance_date, m.leaving_date,
 								organization_identifier, vat_organization_identifier
@@ -719,6 +726,13 @@ class Member_Model extends ORM
 							LEFT JOIN users u ON d.user_id = u.id
 							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
 						) cl ON cl.member_id = m.id
+						LEFT JOIN
+						(
+							SELECT m2.id AS mw_member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
+							FROM members m2
+							LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
+								AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+						) ip ON ip.mw_member_id = m.id
 						$filter_sql
 					) AS q
 					GROUP BY q.id
@@ -843,13 +857,27 @@ class Member_Model extends ORM
 				$where = "AND mi.id IS NOT NULL";
 				$order_by = 'whitelisted ASC, interrupt DESC';
 				break;
-			
-			case Message_Model::DEBTOR_MESSAGE:
+
+			case Message_Model::BIG_DEBTOR_MESSAGE:
 				// without interrupted members, former members, applicants
-				$where = "AND mi.id IS NULL " 
+				$where = "AND mi.id IS NULL "
 						. " AND m.type <> " . intval(Member_Model::TYPE_APPLICANT)
 						. " AND m.type <> " . Member_Model::TYPE_FORMER
-						. " AND a.balance < ".intval(Settings::get('debtor_boundary'))
+						. " AND a.balance < ".intval(Settings::get('big_debtor_boundary'))
+						." AND DATEDIFF(CURDATE(), m.entrance_date) >= ".intval(Settings::get('initial_debtor_immunity'));
+				$order_by = "whitelisted ASC, balance ASC, m.name ASC";
+				break;
+			
+			case Message_Model::DEBTOR_MESSAGE:
+				// without interrupted members, former members, applicants, big debtors (if enabled)
+				$where = "AND mi.id IS NULL " 
+						. " AND m.type <> " . intval(Member_Model::TYPE_APPLICANT)
+						. " AND m.type <> " . Member_Model::TYPE_FORMER;
+				if (is_numeric(Settings::get('big_debtor_boundary')))
+				{
+					$where .= " AND a.balance >= ".intval(Settings::get('big_debtor_boundary'));
+				}
+				$where .= " AND a.balance < ".intval(Settings::get('debtor_boundary'))
 						." AND DATEDIFF(CURDATE(), m.entrance_date) >= ".intval(Settings::get('initial_debtor_immunity'));
 				$order_by = "whitelisted ASC, balance ASC, m.name ASC";
 				break;
@@ -1411,8 +1439,7 @@ class Member_Model extends ORM
 			$member_id = $this->id;
 		
 		$mw = new Members_whitelist_Model();
-		
-		return $mw->get_member_whitelists($member_id)->count() > 0;
+		return $mw->is_whitelisted_now($member_id);
 	}
 	
 	/**
@@ -1451,6 +1478,11 @@ class Member_Model extends ORM
 		
 		if (Settings::get('finance_enabled'))
 		{
+			$big_debtor_message_id = $message_model
+				->get_message_id_by_type(
+						Message_Model::BIG_DEBTOR_MESSAGE
+				);
+
 			$debtor_message_id = $message_model
 				->get_message_id_by_type(
 						Message_Model::DEBTOR_MESSAGE
@@ -1533,33 +1565,41 @@ class Member_Model extends ORM
 				continue; // no other messages for applicants
 			}
 			
-			// variables
-			$idi = Settings::get('initial_debtor_immunity');
-			$ii = Settings::get('initial_immunity');
-			$ed_diff = (time() - strtotime($member->entrance_date)) / 86400;
-			
-			// member is debtor
-			if (Settings::get('finance_enabled') && !$has_membership_interrupt &&
-				$balance < Settings::get('debtor_boundary') &&
-				($ed_diff >= $idi))
+			// finance redirections
+			if (Settings::get('finance_enabled') && !$has_membership_interrupt)
 			{
-				$messages_ip_addresses_model
-					->add_redirection_to_ip_address(
-							$debtor_message_id, $ip_address->id, ''
-					);
-			}
-			
-			// member is almost debtor
-			if (Settings::get('finance_enabled') && !$has_membership_interrupt &&
-				$balance < Settings::get('payment_notice_boundary') && (
-						$balance >= Settings::get('debtor_boundary') &&
-						($ed_diff >= $idi)
-				) || (($ed_diff < $idi) && ($ed_diff >= $ii)))
-			{
-				$messages_ip_addresses_model
-					->add_redirection_to_ip_address(
-							$payment_notice_message_id, $ip_address->id, ''
-					);
+				$idi = Settings::get('initial_debtor_immunity');
+				$ii = Settings::get('initial_immunity');
+				$ed_diff = (time() - strtotime($member->entrance_date)) / 86400;
+
+				if (is_numeric(Settings::get('big_debtor_boundary')) &&
+					$balance < Settings::get('big_debtor_boundary') &&
+					($ed_diff >= $idi))
+				{ // member is big debtor
+					$messages_ip_addresses_model
+						->add_redirection_to_ip_address(
+								$big_debtor_message_id, $ip_address->id, ''
+						);
+				}
+				else if ($balance < Settings::get('debtor_boundary') &&
+					($ed_diff >= $idi))
+				{ // member is debtor
+					$messages_ip_addresses_model
+						->add_redirection_to_ip_address(
+								$debtor_message_id, $ip_address->id, ''
+						);
+				}
+				else if ($balance < Settings::get('payment_notice_boundary') &&
+					$member->notification_by_redirection && (
+							$balance >= Settings::get('debtor_boundary') &&
+							($ed_diff >= $idi)
+					) || (($ed_diff < $idi) && ($ed_diff >= $ii)))
+				{ // member is almost debtor
+					$messages_ip_addresses_model
+						->add_redirection_to_ip_address(
+								$payment_notice_message_id, $ip_address->id, ''
+						);
+				}
 			}
 		}
 		

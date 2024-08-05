@@ -68,12 +68,15 @@ rm -rf usr/share/${NAME}/application/vendors/phpwhois/testsuite.php
 # remove hidden
 rm -rf usr/share/${NAME}/.htaccess
 rm -rf usr/share/${NAME}/config.php
-rm -rf usr/share/${NAME}/upload/*
+rm -rf usr/share/${NAME}/upload
 rm -rf usr/share/${NAME}/logs
 rm -rf usr/share/${NAME}/doc
 rm -rf usr/share/${NAME}/tests
 # remove .svn
 rm -rf `find usr/share/${NAME} -type d -name .svn`
+# remove .git
+rm -rf usr/share/${NAME}/.git
+rm -rf usr/share/${NAME}/.gitignore
 
 # change permissions
 find usr/share/${NAME} -type d -exec chmod 0755 {} \;
@@ -126,18 +129,22 @@ find * -type f ! -regex '^DEBIAN/.*' -exec md5sum {} \; >> DEBIAN/md5sums
 echo "Package: ${NAME}" >> DEBIAN/control
 echo "Version: ${VERSION}-${DEBIAN}" >> DEBIAN/control
 echo "Installed-Size: ${SIZE}" >> DEBIAN/control
-cat ../../${NAME}/control >> DEBIAN/control
+if [ -f ../../${NAME}/control.${DEBIAN} ]; then
+    cat ../../${NAME}/control.${DEBIAN} >> DEBIAN/control
+else
+    cat ../../${NAME}/control >> DEBIAN/control
+fi
 
 # scripts ######################################################################
 
 cp -a -f ../../${NAME}/preinst DEBIAN/preinst
-if [ $DEBIAN = "jessie" ]; then
+if [ $DEBIAN = "jessie" ] || [ $DEBIAN = "stretch" ] || [ $DEBIAN = "buster" ]; then
     cp -a -f ../../${NAME}/postinst.jessie DEBIAN/postinst
 else
     cp -a -f ../../${NAME}/postinst DEBIAN/postinst
 fi
 cp -a -f ../../${NAME}/prerm DEBIAN/prerm
-if [ $DEBIAN = "jessie" ]; then
+if [ $DEBIAN = "jessie" ] || [ $DEBIAN = "stretch" ] || [ $DEBIAN = "buster" ]; then
     cp -a -f ../../${NAME}/postrm.jessie DEBIAN/postrm
 else
     cp -a -f ../../${NAME}/postrm DEBIAN/postrm

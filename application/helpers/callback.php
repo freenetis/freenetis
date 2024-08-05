@@ -451,37 +451,24 @@ class callback
 	 * @param $item
 	 * @param $name
 	 */
-	public static function amount_after_transfer_field($item, $name , $args = array())
+	public static function amount_after_transfer_field($item, $name)
 	{
-		static $tm = null;
 
-		if ($tm == null)
-		{
-			$tm = new Transfer_Model();
-		}
-
-		if (!isset($args[0]))
-		{
-			return;
-		}
-
-		$sum = $tm->sum_transfers_to_id($args[0], $item->id);
-
-		if ($sum > 0)
+		if ($item->subtotal > 0)
 		{
 			echo  '<span style="color:green">'
-				. number_format((float)$sum, 2, ',', ' ')
+				. number_format((float)$item->subtotal, 2, ',', ' ')
 				. '</span>';
 		}
-		else if ($sum < 0)
+		else if ($item->subtotal < 0)
 		{
 			echo  '<span style="color:red">'
-				. number_format((float)$sum, 2, ',', ' ')
+				. number_format((float)$item->subtotal, 2, ',', ' ')
 				. '</span>';
 		}
 		else
 		{
-			echo $sum;
+			echo $item->subtotal;
 		}
 	}
 	
@@ -1442,9 +1429,22 @@ class callback
 		{
 			switch ($message->type)
 			{
+				case Message_Model::BIG_DEBTOR_MESSAGE:
+
+					if ($item->balance < Settings::get('big_debtor_boundary')
+						&& !$item->interrupt
+						&& ($item->type != Member_Model::TYPE_FORMER)
+						&& (!$item->whitelisted || $message->ignore_whitelist))
+					{
+						$selected = Notifications_Controller::ACTIVATE;
+					}
+
+					break;
+
 				case Message_Model::DEBTOR_MESSAGE:
 
-					if ($item->balance < Settings::get('debtor_boundary')
+					if ($item->balance >= Settings::get('big_debtor_boundary')
+						&& $item->balance < Settings::get('debtor_boundary')
 						&& !$item->interrupt
 						&& ($item->type != Member_Model::TYPE_FORMER)
 						&& (!$item->whitelisted || $message->ignore_whitelist))
@@ -1576,15 +1576,15 @@ class callback
 	{
 		if ($item->member_id)
 		{
-            if ($item->member_name)
-            {
-                $title = $item->member_name . ' (' . $item->member_id . ')';
-            }
-            else
-            {
-                $title = $item->member_id;
-            }
-            echo html::anchor("members/show/$item->member_id", $title);
+			if ($item->member_name)
+			{
+				$title = $item->member_name . ' (' . $item->member_id . ')';
+			}
+			else
+			{
+				$title = $item->member_id;
+			}
+			echo html::anchor("members/show/$item->member_id", $title);
 		}
 		else
 		{
@@ -1601,12 +1601,19 @@ class callback
 	 */
 	public static function member_type_field ($item, $name)
 	{
-		echo Member_Model::get_type($item->$name);
-        // redirection flag
-        if (property_exists($item, 'interrupt') && $item->interrupt)
-        {
-            echo ' (' . __('I') . ')';
-        }
+		if (property_exists($item, 'type_name'))
+		{
+			echo $item->type_name;
+		}
+		else
+		{
+			echo Member_Model::get_type($item->$name);
+		}
+		// redirection flag
+		if (property_exists($item, 'interrupt') && $item->interrupt)
+		{
+			echo ' (' . __('I') . ')';
+		}
 	}
 	
 	/**
@@ -1743,7 +1750,7 @@ class callback
 	 * @param object $item
 	 * @param string $name
 	 */
-	public function message_auto_setting_type($item, $name)
+	public static function message_auto_setting_type($item, $name)
 	{
 		echo strtolower(Messages_automatical_activation_Model::get_type_message($item->$name));
 	}
@@ -1754,7 +1761,7 @@ class callback
 	 * @param object $item
 	 * @param string $name
 	 */
-	public function message_auto_setting_attribute($item, $name)
+	public static function message_auto_setting_attribute($item, $name)
 	{
 		$ats = Messages_automatical_activation_Model::get_type_attributes($item->type);
 		$attrs = explode('/', $item->attribute);
@@ -2591,40 +2598,6 @@ class callback
 			echo '<span class="help" title="'.$item->vlans.'">'.$item->vlans_count.'</span>';
 		else
 			echo $item->vlans_count;
-	}
-
-	/**
-	 * Callback to print caller
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 * @param array $args
-	 */
-	public static function voip_caller($item, $name, $args = array())
-	{
-		$number = VoIP_calls_Controller::parse_number(
-				substr($item->caller, 4, strlen($item->caller) - 4)
-		);
-
-		echo VoIP_calls_Controller::number($number, $args[0], $args[1]);
-	}
-
-	/**
-	 * Callback to print called
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 * @param array $args
-	 */
-	public static function voip_callcon($item, $name, $args = array())
-	{
-		$number = VoIP_calls_Controller::parse_number(
-				substr($item->callcon, 4, strlen($item->callcon) - 4), $item->area
-		);
-
-		echo VoIP_calls_Controller::number($number, $args[0], $args[1]);
 	}
 
 	/**

@@ -118,10 +118,13 @@ class Web_interface_Controller extends Controller
 	
 	/**
 	 * Prints all unallowed ip addresses, otherwise same as previous method
-	 * 
-	 * @author Michal Kliments
+	 *
+	 * @param int $message_type message type to filter only IP redirected with
+	 *                          the specified type or NULL for all types
+	 * @author Michal Kliment
+	 * @author Ondřej Fibich
 	 */
-	public function unallowed_ip_addresses()
+	public function unallowed_ip_addresses($message_type = NULL)
 	{
 		// if gateway set uped - anly allow to access this page from it
 		// also if redirection is not enabled
@@ -131,8 +134,17 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
-		$ip_adresses = ORM::factory('ip_address')->get_unallowed_ip_addresses();
+
+		$ipm = new Ip_address_Model();
+		$mt_num = intval($message_type);
+		if ($message_type != NULL && $mt_num >= 0)
+		{
+			$ip_adresses = $ipm->get_unallowed_ip_addresses_by_type($mt_num);
+		}
+		else
+		{
+			$ip_adresses = $ipm->get_unallowed_ip_addresses();
+		}
 		
 		$items = array();
 		
@@ -204,73 +216,6 @@ class Web_interface_Controller extends Controller
 		}
 		
 		echo implode("\n", $items)."\n";
-	}
-
-	/**
-	 * Function is used for VoIP callback.
-	 * 
-	 * @see http://www.voip-info.org/wiki/index.php?page=Asterisk+Manager+API+Action+Originate
-	 * @param integer $user
-	 * @param string $pass
-	 * @param integer $number
-	 */
-	public function voip_callback($user = null, $pass = null, $number = null)
-	{
-		// only enabled if IP address that requested for this page is from
-		// one of allowed ranges in the FreenetIS
-		if (!network::ip_address_in_ranges(server::remote_addr()))
-		{
-			@header('HTTP/1.0 403 Forbidden');
-			die();
-		}
-		
-		// VoIP is not enabled, quit
-		if (!Settings::get('voip_enabled'))
-		    return;
-	    
-		if ($user == null || $pass == null || $number == null)
-		{
-			die('No input data');
-		}
-
-		if (!valid::digit($user) || !valid::digit($number))
-		{
-			die('Not valid input data');
-		}
-
-		$voip = ORM::factory('voip_sip')->get_voip_sip_by_name($user);
-
-		if (count($voip) == 0 || $voip->current()->secret != $pass)
-		{
-			die('Bad user or password');
-		}
-		else
-		{
-			$asm = new AsteriskManager();
-
-			$ahostname = Settings::get('voip_asterisk_hostname');
-			$auser = Settings::get('voip_asterisk_user');
-			$apass = Settings::get('voip_asterisk_pass');
-
-			if (empty($ahostname) || empty($auser) || empty($apass))
-			{
-				die('Error. Check FreenetIS settings.');
-			}
-
-			if ($asm->connect($ahostname, $auser, $apass))
-			{
-				$asm->Originate(
-						'SIP/' . $user, $number, 'internal', 1,
-						NULL, NULL, 30000, $user, NULL, NULL, 'Async', NULL
-				);
-				$asm->disconnect();
-				echo 'Success';
-			}
-			else
-			{
-				die('Error. Could not connect to server.');
-			}
-		}
 	}
 
 	/**

@@ -62,6 +62,7 @@ class Controller extends Controller_Core
 	(
 		/* login, scheduler, instalation */
 		'login',
+		'login/change_password',
 		'forgotten_password',
 		'scheduler/run',
 		'installation',
@@ -227,10 +228,10 @@ class Controller extends Controller_Core
                 $this->upgrade_db();
             }
 
-			$this->preprocessor_if_enabled();
+            	$this->preprocessor_if_enabled();
 
-			// Singleton instance
-			self::$instance = $this;
+				// Singleton instance
+				self::$instance = $this;
 		}
 		else // copy resources from singleton in order to be capable to initiate another controller
 		{

@@ -20,7 +20,7 @@
 $upgrade_sql['1.2.0~alpha15'] = array
 (
 	// sequences
-	"CREATE TABLE sequences
+	"CREATE TABLE IF NOT EXISTS sequences
 	(
 		id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
 		name VARCHAR(100) NOT NULL,

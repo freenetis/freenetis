@@ -2,50 +2,41 @@
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
- * 
+ *
  * More info about licence can be found:
  * http://www.gnu.org/licenses/gpl-3.0.html
- * 
+ *
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
+ *
  */
 
-
 /**
- * Add sequences
- * 
- * @author Jan Dubina, Michal Kliment
+ * - Address point contacts.
+ *
+ * @author Filip Miskarik
  */
 $upgrade_sql['1.2.0~alpha12'] = array
 (
-	// sequences
-	"CREATE TABLE sequences
-	(
-		id INT(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-		name VARCHAR(100) NOT NULL,
-		prefix VARCHAR(20) NOT NULL, 
-		starting_value INT(11) NOT NULL DEFAULT '0',
-		num_length TINYINT NOT NULL DEFAULT '5',
-		active TINYINT(1) NOT NULL DEFAULT '1',
-		type TINYINT(4) NOT NULL
-	) ENGINE = InnoDB;",
+	/* Address points contacts */
+	"CREATE TABLE `address_points_contacts` (
+	`address_point_id` int(10) NOT NULL,
+	`contact_id` int(10) NOT NULL,
+	`comment` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;",
 	
-	// access rights
-	"INSERT INTO axo_sections (id, value, name)
-		SELECT MAX(id)+1, 'Sequences_Controller', 'Manages sequences' FROM axo_sections;",
+	"ALTER TABLE `address_points_contacts` ADD PRIMARY KEY (`address_point_id`, `contact_id`) USING BTREE;",
 
-	"INSERT INTO axo (id, section_value, value, name)
-		SELECT MAX(id)+1, 'Sequences_Controller', 'sequences', 'Sequences' FROM axo;",
+	"ALTER TABLE `address_points_contacts`
+		ADD CONSTRAINT `address_points_contacts_ibfk_1` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`) ON DELETE CASCADE,
+		ADD CONSTRAINT `address_points_contacts_ibfk_2` FOREIGN KEY (`contact_id`) REFERENCES `contacts` (`id`) ON DELETE CASCADE;",
+	/* Comments for contacts */
+	"ALTER TABLE `users_contacts` ADD `comment` VARCHAR(255) NULL DEFAULT NULL AFTER `mail_redirection`;",
+	/* Access rights for Contact of address point, system admins only */
+	"INSERT INTO axo (id, section_value, value, name) SELECT MAX(id)+1, 'Address_points_Controller', 'contact', 'Contact of address point' FROM axo;",
+	/* Assigned only to system administator by default */
+	"INSERT INTO axo_map (acl_id, section_value, value) VALUES (38, 'Address_points_Controller', 'contact');",
 
-	"INSERT INTO axo_map (acl_id, section_value, value) VALUES
-		(38, 'Sequences_Controller', 'sequences');",
-
-	"ALTER TABLE `invoices`
-		ADD `sequence_id` INT(11) AFTER `member_id`,
-		ADD INDEX(`sequence_id`),
-		ADD CONSTRAINT `invoice_sequence`
-			FOREIGN KEY (`sequence_id`)
-			REFERENCES `sequences`(`id`) ON DELETE CASCADE ON UPDATE RESTRICT;",
-
-); // end of $upgrade_sql['1.2.0~alpha12']
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'Address_points_contacts_Controller', 'comments');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'User_contacts_Controller', 'comments')",
+);

@@ -1347,6 +1347,14 @@ class Controller extends Controller_Core
 				'administration');
 		}
 
+		// list of sequences
+		if ($this->acl_check_view('Sequences_Controller', 'sequences'))
+		{
+			$menu->addItem(
+				'sequences/show_all', __('Sequences'),
+				'administration');
+		}
+
 		// list of phone invoices
 		if (Settings::get('phone_invoices_enabled') &&
 			$this->acl_check_view('Phone_invoices_Controller', 'invoices'))

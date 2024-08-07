@@ -371,13 +371,15 @@ class Device_Model extends ORM
 			SELECT d.*, i.id AS iface_id, i.mac, ip.id AS ip_address_id,
 				ip.ip_address, s.id AS subnet_id, s.name AS subnet_name,
 				IFNULL(t.translated_term,e.value) AS type,
-				GROUP_CONCAT(IF(ip.ip_address IS NULL, '', CONCAT(ip.ip_address, ',\\n')) SEPARATOR '') AS ip_addresses
+				GROUP_CONCAT(IF(ip.ip_address IS NULL, '', CONCAT(ip.ip_address, ',\\n')) SEPARATOR '') AS ip_addresses,
+				ip.speed_class_id, sc.name AS speed_class_name
 			FROM devices d
 			LEFT JOIN enum_types e ON d.type = e.id
 			LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
 			LEFT JOIN ifaces i ON d.id = i.device_id
 			LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
 			LEFT JOIN subnets s ON ip.subnet_id = s.id
+			LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 			WHERE user_id = ? $display_empty_sql
 			GROUP BY d.id
 			ORDER BY $order_by $order_by_direction

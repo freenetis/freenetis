@@ -12,6 +12,10 @@
 				<th><label><?php echo __('Service') ?>:&nbsp;<?php echo help::hint('service') ?></label></th>
 				<td><?php echo form::dropdown('service_input', $yes_no_option) ?></td>
 			</tr>
+			<tr>
+				<th><label><?php echo __('Speed class') ?>:</label></th>
+				<td><?php echo form::dropdown('speed_class_input', $speed_classes, array()) ?></td>
+			</tr>
 		</table>
 		<button class="submit" type="button"><?php echo __('Save') ?></button>
 	</form>

@@ -1619,7 +1619,8 @@ class Notifications_Controller extends Controller
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
-				// send email
+
+				// send sms
 				$added_sms = Message_Model::send_sms_messages(
 						$message, $contacts, $user_id, $comment
 				);

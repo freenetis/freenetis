@@ -33,6 +33,12 @@ class Address_point_Model extends ORM
 	protected $has_many = array('members', 'devices');
 	protected $belongs_to = array('town', 'street', 'country');
 	
+	protected $has_and_belongs_to_many = array
+	(
+		'address_points_contacts'	=> 'contacts',
+	);
+
+	
 	/**
 	 * @author Ondrej Fibich
 	 * @return	string reprezentation of address point

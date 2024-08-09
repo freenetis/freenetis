@@ -359,7 +359,7 @@ class Email_queue_Model	extends ORM
 	public function push($from, $to, $subject, $body)
 	{
 		return $this->db->query("
-			INSERT INTO email_queues
+			INSERT INTO email_queues (`id`, `from`, `to`, `subject`, `body`, `state`, `access_time`, `hash`)
 			SELECT
 				NULL, ?, ?, ?, ?, ?,
 				FROM_UNIXTIME(UNIX_TIMESTAMP(MIN(access_time))-1),

@@ -204,9 +204,13 @@ class Devices_Controller extends Controller
 		
 		$grid->order_field('type_name')
 				->label('Type');
+
+		$grid->order_link_field('member_id')
+				->link('members/show', 'member_name');
 		
-		$grid->order_link_field('user_id')
-				->link('users/show', 'user_login');
+		$grid->order_field('service_ip_address')
+				->label('Service IP address')
+				->help(help::hint('service_ip_address'));
 		
 		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -1591,6 +1595,8 @@ class Devices_Controller extends Controller
 								$ipm->service = ($_POST['service'][$i] == 1);
 								$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
 								$ipm->save_throwable();
+
+								$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
 
 								// expired subnet
 								$expired_subnets[] = $ipm->subnet_id;
@@ -3344,6 +3350,16 @@ class Devices_Controller extends Controller
 							->link('ifaces/show', 'iface_name')
 							->label('Interface');
 				}
+
+				$grids['ip_addresses']->callback_field('gateway')
+					->callback('boolean')
+					->class('center');
+
+				$grids['ip_addresses']->callback_field('service')
+					->callback('boolean')
+					->label('Service IP address')
+					->help(help::hint('service_ip_address'))
+					->class('center');
 
 				$grids['ip_addresses']->link_field('speed_class_id')
 							->link('speed_classes/show', 'speed_class_name')

@@ -37,16 +37,12 @@
  * @property datetime $applicant_registration_datetime
  * @property date $applicant_connected_from
  * @property integer $locked
- * @property integer $voip_billing_limit
- * @property integer $voip_billing_type
  * @property string $comment
  * @property User_Model $user
  * @property Address_point_Model $address_point
  * @property Allowed_subnets_count_Model $allowed_subnets_count
  * @property Members_traffic_Model $members_traffic
  * @property Members_domicile_Model $members_domicile
- * @property integer $speed_class_id
- * @property Speed_class_Model $speed_class
  * @property ORM_Iterator $allowed_subnets
  * @property ORM_Iterator $invoices
  * @property ORM_Iterator $users
@@ -108,7 +104,7 @@ class Member_Model extends ORM
 		'connection_requests', 'members_whitelists'
 	);
 	
-	protected $belongs_to = array('address_point', 'user', 'speed_class');
+	protected $belongs_to = array('address_point', 'user');
 	
 	/**
 	 * Returns type in string from integer
@@ -249,6 +245,9 @@ class Member_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
+		
+		$account_type_credit = Account_attribute_Model::CREDIT;
+		
 		// query
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
@@ -287,7 +286,7 @@ class Member_Model extends ORM
 							IF(mi.id IS NOT NULL, 1, 0) AS interrupt,
 							m.organization_identifier, m.vat_organization_identifier,
 							m.comment, m.entrance_date, m.leaving_date,
-							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
+							m.entrance_fee, m.notification_by_redirection,
 							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
 							m.user_id AS added_by_user_id
 						FROM members m
@@ -306,7 +305,7 @@ class Member_Model extends ORM
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id
-					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
+					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1 AND a.account_attribute_id = ?
 					LEFT JOIN variable_symbols vs ON vs.account_id = a.id
 					LEFT JOIN
 					(
@@ -360,6 +359,7 @@ class Member_Model extends ORM
 			__('Yes'),
 			__('No'),
 			Config::get('lang'),
+			$account_type_credit,
 			Config::get('lang'),
 			// redir shortcuts
 			__('IM'),
@@ -507,7 +507,7 @@ class Member_Model extends ORM
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.organization_identifier, m.vat_organization_identifier,
 								m.comment, m.entrance_date, m.leaving_date,
-								m.entrance_fee, m.speed_class_id, m.applicant_connected_from,
+								m.entrance_fee, m.applicant_connected_from,
 								m.user_id AS added_by_user_id
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
@@ -678,7 +678,6 @@ class Member_Model extends ORM
 								m.address_point_id,
 								registration,
 								type, entrance_fee,
-								speed_class_id,
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.comment,	m.entrance_date, m.leaving_date,
 								organization_identifier, vat_organization_identifier
@@ -1144,7 +1143,7 @@ class Member_Model extends ORM
 		$result = $this->db->query("
 				SELECT COUNT(m.id) AS total
 				FROM members m
-				WHERE m.type <> ? AND m.speed_class_id IS NULL AND
+				WHERE m.type <> ? AND
 					m.id NOT IN
 					(
 						SELECT mi.member_id
@@ -1647,7 +1646,11 @@ class Member_Model extends ORM
 		return $this->db->query("
 			SELECT m.id, sc.d_ceil, sc.d_rate, sc.u_ceil, sc.u_rate
 			FROM members m
-			JOIN speed_classes sc ON sc.id = m.speed_class_id
+			JOIN users u ON u.member_id = m.id
+			JOIN devices d ON d.user_id = u.id
+			JOIN ifaces i ON i.device_id = d.id
+			JOIN ip_addresses ip ON ip.iface_id = i.id
+			JOIN speed_classes sc ON sc.id = ip.speed_class_id
 			ORDER BY m.id
 		");
 	}

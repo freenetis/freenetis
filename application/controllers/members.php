@@ -606,16 +606,6 @@ class Members_Controller extends Controller
 				->rules('required')
 				->value(time());
 		
-		$speed_class = new Speed_class_Model();
-		$speed_classes = array(NULL => '') + $speed_class->select_list();
-		$def_speed_class = $speed_class->get_members_default_class();
-
-		$form->dropdown('speed_class')
-				->options($speed_classes)
-				->selected($def_speed_class ? $def_speed_class->id : NULL)
-				->add_button('speed_classes')
-				->style('width:200px');
-		
 		$form->submit('Approve');
 		
 		//description
@@ -672,8 +662,7 @@ class Members_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 		
-		if (!isset($_POST) || !isset($_POST['toapprove']) || !isset($_POST['entrance_date']) ||
-				!isset($_POST['speed_class']))
+		if (!isset($_POST) || !isset($_POST['toapprove']) || !isset($_POST['entrance_date']))
 		{
 			Controller::error(PARAMETER);
 		}
@@ -681,7 +670,6 @@ class Members_Controller extends Controller
 		$approved_count = 0;
 		$selected = @$_POST['toapprove'];
 		$date = @$_POST['entrance_date'];
-		$speed_class = @$_POST['speed_class'];
 		
 		// approve selected applicants
 		foreach ($selected AS $applicant_id)
@@ -722,9 +710,6 @@ class Members_Controller extends Controller
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
 				}
-				
-				// set speed class
-				$member->speed_class_id = $speed_class;
 				
 				// unlock and set to Regular member
 				$member->type = Member_Model::TYPE_REGULAR;
@@ -880,20 +865,6 @@ class Members_Controller extends Controller
 			}
 		}
 		
-		if ($this->acl_check_edit(get_class($this), 'qos_ceil') &&
-			$this->acl_check_edit(get_class($this), 'qos_rate'))
-		{
-			$speed_class = new Speed_class_Model();
-			$speed_classes = array(NULL => '') + $speed_class->select_list();
-			$def_speed_class = $speed_class->get_members_default_class();
-			
-			$form->dropdown('speed_class')
-					->options($speed_classes)
-					->selected($def_speed_class ? $def_speed_class->id : $member->id)
-					->add_button('speed_classes')
-					->style('width:200px');
-		}
-		
 		if ($this->acl_check_edit(get_class($this), 'comment'))
 		{
 			$form->textarea('comment')
@@ -920,7 +891,7 @@ class Members_Controller extends Controller
 		
 		// sended
 		if ($form->validate())
-		{			
+		{
 			try
 			{
 				$member->transaction_start();
@@ -979,12 +950,6 @@ class Members_Controller extends Controller
 						$vs->variable_symbol = $var_sym;
 						$vs->save_throwable();
 					}
-				}
-				
-				if ($this->acl_check_edit(get_class($this), 'qos_ceil') &&
-					$this->acl_check_edit(get_class($this), 'qos_rate'))
-				{
-					$member->speed_class_id = $form_data['speed_class'];
 				}
 				
 				$member->type = Member_Model::TYPE_REGULAR;
@@ -1515,79 +1480,6 @@ class Members_Controller extends Controller
 			}
 		}
 		
-		/********              VoIP         ***********/
-             
-		if (Settings::get('voip_enabled'))
-		{
-			// VoIP SIP model
-			$voip_sip = new Voip_sip_Model();
-			// Gets sips
-			$voip = $voip_sip->get_all_record_by_member_limited($member->id);
-			// Has driver?
-			$has_driver = Billing::instance()->has_driver();
-			// Account
-			$b_account = null;
-			// Check account only if have SIP
-			if ($voip->count())
-			{
-				$b_account = Billing::instance()->get_account($member->id);
-			}
-
-			$voip_grid = new Grid('members', null, array
-			(
-				'separator'		   		=> '<br /><br />',
-				'use_paginator'	   		=> false,
-				'use_selector'	   		=> false
-			));
-
-			$voip_grid->field('id')
-					->label('ID');
-
-			$voip_grid->field('callerid')
-					->label(__('Number'));
-
-			$actions = $voip_grid->grouped_action_field();
-
-			if ($this->acl_check_view('VoIP_Controller', 'voip', $member->id))
-			{
-				$actions->add_action('user_id')
-						->icon_action('phone')
-						->url('voip/show')
-						->label('Show VoIP account');
-			}
-
-			if ($this->acl_check_view('Users_Controller', 'users', $member->id))
-			{
-				$actions->add_action('user_id')
-						->icon_action('member')
-						->url('users/show')
-						->label('Show user who own this VoIP account');
-			}
-			
-			$voip_grid->datasource($voip);
-
-			if ($has_driver && $b_account)
-			{
-				if ($this->acl_check_view('VoIP_Controller', 'voip', $member->id))
-				{
-					$voip_grid->add_new_button(
-							'voip_calls/show_by_member/'.$member->id,
-							__('List of all calls')
-					);
-				}
-
-				if (Settings::get('finance_enabled') &&
-					$this->acl_check_new('Accounts_Controller', 'transfers', $member->id) &&
-					!$is_association)
-				{
-					$voip_grid->add_new_button(
-							'transfers/add_voip/'.$account->id,
-							__('Recharge VoIP credit')
-					);
-				}
-			}
-		}
-		
 		// finds date of expiration of member fee
 		$expiration_info = NULL;
 		
@@ -1646,6 +1538,69 @@ class Members_Controller extends Controller
 		{
 			$users_grid->add_new_button('users/add/'.$member->id, __('Add new user'));
 		}
+
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('user_contacts/edit_comment/'. $user->id);
+		}
+
+		if (Settings::get('email_enabled') && $this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if (Settings::get('sms_enabled') && $this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('contacts/edit/'. $user->id);
+		}
+
+		if ($this->acl_check_delete('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('contacts/delete/' . $user->id);
+		}
+
+		$contacts_grid->datasource($contacts);
 		
 		$users_grid->field('id')
 				->label('ID');
@@ -2146,15 +2101,6 @@ class Members_Controller extends Controller
 							'class' => 'popup_link'
 						)
 				);
-
-				$user_links[] = html::anchor(
-						'users/generate_password/'.$user->id, __('Generate onetime password'),
-						array
-						(
-							'title' => strtolower(__('Generate onetime password')),
-							'class' => 'confirm_link'
-						)
-				);
 			}
 
 			// change application password link
@@ -2192,9 +2138,9 @@ class Members_Controller extends Controller
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
+		$view->content->contacts_grid = $contacts_grid;
 		$view->content->redir_grid = Settings::get('redirection_enabled') ? $redir_grid : '';
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
-		$view->content->voip_grid = (Settings::get('voip_enabled')) ? $voip_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
 		$view->content->contacts = $contacts;
@@ -2217,9 +2163,6 @@ class Members_Controller extends Controller
 		$view->content->domicile_gps = $domicile_gps;
 		$view->content->town = (isset($town)) ? $town : '';
 		$view->content->country = (isset($country)) ? $country : '';
-		$view->content->billing_has_driver = (Settings::get('voip_enabled')) ? $has_driver : FALSE;
-		$view->content->billing_account = (Settings::get('voip_enabled')) ? $b_account : NULL;
-		$view->content->count_voip = (Settings::get('voip_enabled')) ? count($voip) : 0;
 		$view->content->total_traffic = @$total_traffic;
 		$view->content->today_traffic = @$today_traffic;
 		$view->content->month_traffic = @$month_traffic;
@@ -2548,16 +2491,6 @@ class Members_Controller extends Controller
 		}
 		
 		$form->group('Additional information');
-		
-		$speed_class = new Speed_class_Model();
-		$speed_classes = array(NULL => '') + $speed_class->select_list();
-		$default_speed_class = $speed_class->get_members_default_class();
-			
-		$form->dropdown('speed_class')
-				->options($speed_classes)
-				->selected($default_speed_class ? $default_speed_class->id : NULL)
-				->add_button('speed_classes')
-				->style('width:200px');
 
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
@@ -2809,8 +2742,6 @@ class Members_Controller extends Controller
 							$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
 						}
 
-						$member->speed_class_id = $form_data['speed_class'];
-
 						if (Settings::get('finance_enabled'))
 						{
 							$member->entrance_fee = $form_data['entrance_fee'];
@@ -3008,7 +2939,7 @@ class Members_Controller extends Controller
 						$groups_aro_map->save_throwable();
 
 						$password_message = '';
-						if ($form_data['autogen_pass'] == 1)
+						if ($form_data['autogen_pass'] == "1")
 						{
 							$password_message = '<br />'.__('Generated password of user is: %s', $raw_password);
 						}
@@ -3408,18 +3339,6 @@ class Members_Controller extends Controller
 		// additional information
 		$form->group('Additional information');
 		
-		if ($this->acl_check_edit(get_class($this), 'qos_ceil', $member->id) &&
-			$this->acl_check_edit(get_class($this), 'qos_rate', $member->id))
-		{
-			$speed_classes = array(NULL => '') + ORM::factory('speed_class')->select_list();
-			
-			$form->dropdown('speed_class')
-					->options($speed_classes)
-					->selected($member->speed_class_id)
-					->add_button('speed_classes')
-					->style('width:200px');
-		}
-		
 		$form->input('allowed_subnets_count')
 				->label('Count of allowed subnets')
 				->help(help::hint('allowed_subnets_count'))
@@ -3781,10 +3700,6 @@ class Members_Controller extends Controller
 
 					if ($this->acl_check_edit(get_class($this),'name',$member->id))
 						$member->name = $form_data['membername'];
-
-					if ($this->acl_check_edit(get_class($this), 'qos_ceil',$member->id) &&
-						$this->acl_check_edit(get_class($this), 'qos_rate',$member->id))
-						$member->speed_class_id = $form_data['speed_class'];
 
 					if (Settings::get('finance_enabled'))
 					{
@@ -4196,10 +4111,12 @@ class Members_Controller extends Controller
 		if (!$member->id)
 			Controller::error(RECORD);
 		
-		// acess
-		if ($member->type != Member_Model::TYPE_FORMER ||
+		// access
+		if ($member->leaving_date == '0000-00-00' ||
 			!$this->acl_check_edit(get_class($this), 'members', $member_id))
+		{
 			Controller::error(ACCESS);
+		}
 		
 		try
 		{
@@ -4976,12 +4893,6 @@ class Members_Controller extends Controller
 					->table('ip')
 					->values(Ip_address_Model::get_whitelist_types());
 		}
-		
-		$filter_form->add('speed_class_id')
-				->table('m')
-				->label('Speed class')
-				->type('select')
-				->values(ORM::factory('speed_class')->select_list());
 		
 		if (Settings::get('networks_enabled'))
 		{

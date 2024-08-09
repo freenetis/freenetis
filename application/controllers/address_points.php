@@ -327,6 +327,74 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
+		
+		$contact_model = new Contact_Model();
+
+		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
+
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('address_points_contacts/edit_comment/'. $address_point_id);
+		}
+
+		if ($this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if ($this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('address_points_contacts/edit/'. $address_point_id);
+		}
+
+
+		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('address_points_contacts/delete/' . $address_point_id);
+		}
+
+		$contacts_grid->datasource($contacts);
 
 		// Tickets
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
@@ -466,6 +534,8 @@ class Address_points_Controller extends Controller
 		$view->content->gpsx = !empty($gps) ? $gps_result->gpsx : '';
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
         $view->content->lang = Config::get('lang');
+		$view->content->contacts = $contacts;
+		$view->content->contacts_grid = $contacts_grid;
 		$view->render(TRUE);
 	}
 	

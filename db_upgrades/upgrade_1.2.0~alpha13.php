@@ -12,20 +12,23 @@
  */
 
 /**
- * Update DHCP leases
- *
- * @author Michal Kliment
+ * Removes columns from monitor_host table, adds indexes on columns in same table
+ * 
+ * @author Filip Miskarik
  */
 $upgrade_sql['1.2.0~alpha13'] = array
 (
-	"ALTER TABLE `dhcp_leases`
-    CHANGE `mac` `mac_address` VARCHAR(20) CHARACTER SET utf8 COLLATE utf8_czech_ci NOT NULL,
-    CHANGE `start` `start` DATETIME NOT NULL,
-    CHANGE `end` `end` DATETIME NOT NULL,
-    ADD INDEX(`mac_address`),
-    ADD INDEX(`start`),
-    ADD INDEX(`end`),
-    ADD `count` INT(11) NOT NULL DEFAULT '1' AFTER `end`,
-    ADD INDEX (`count`),
-    DROP INDEX `mac`;",
+	"ALTER TABLE `monitor_hosts` CHANGE `last_attempt_date` `last_attempt_date` DATETIME on update CURRENT_TIMESTAMP NOT NULL;",
+	"ALTER TABLE `monitor_hosts` CHANGE `last_attempt_date` `last_attempt_date` DATETIME on update CURRENT_TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP;",
+	"ALTER TABLE `monitor_hosts` 
+		DROP `latency_current`, 
+		DROP `latency_min`,
+		DROP `latency_max`, 
+		DROP `latency_avg`, 
+		DROP `polls_total`, 
+		DROP `polls_failed`, 
+		DROP `availability`, 
+		DROP `priority`;",
+	"ALTER TABLE `monitor_hosts` ADD INDEX(`state`);",
+	"ALTER TABLE `monitor_hosts` ADD INDEX(`state_changed`);"
 );

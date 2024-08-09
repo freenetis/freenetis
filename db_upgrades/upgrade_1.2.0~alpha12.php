@@ -12,29 +12,31 @@
  */
 
 /**
- * Add DHCP leases
+ * - Address point contacts.
  *
- * @author Michal Kliment
+ * @author Filip Miskarik
  */
 $upgrade_sql['1.2.0~alpha12'] = array
 (
-	"CREATE TABLE `dhcp_leases` (
-	`id` int(11) NOT NULL AUTO_INCREMENT PRIMARY KEY,
-	`device_id` int(11) NOT NULL,
-	`ip_address` varchar(15) COLLATE utf8_czech_ci NOT NULL,
-	`mac` varchar(20) COLLATE utf8_czech_ci NOT NULL,
-	`hostname` varchar(255) COLLATE utf8_czech_ci NOT NULL DEFAULT '''''',
-	`start` datetime NOT NULL,
-	`end` datetime NOT NULL,
-	KEY `ip_address` (`ip_address`),
-	KEY `mac` (`mac`),
-	KEY `device_id` (`device_id`),
-	FOREIGN KEY (`device_id`) REFERENCES `devices` (`id`) ON DELETE CASCADE
+	/* Address points contacts */
+	"CREATE TABLE `address_points_contacts` (
+	`address_point_id` int(10) NOT NULL,
+	`contact_id` int(10) NOT NULL,
+	`comment` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL
 	) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;",
+	
+	"ALTER TABLE `address_points_contacts` ADD PRIMARY KEY (`address_point_id`, `contact_id`) USING BTREE;",
 
-	"INSERT INTO axo
-	SELECT MAX(id) + 1, 'Dhcp_leases_Controller', 'dhcp_leases', 'DHCP leases' FROM axo",
+	"ALTER TABLE `address_points_contacts`
+		ADD CONSTRAINT `address_points_contacts_ibfk_1` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`) ON DELETE CASCADE,
+		ADD CONSTRAINT `address_points_contacts_ibfk_2` FOREIGN KEY (`contact_id`) REFERENCES `contacts` (`id`) ON DELETE CASCADE;",
+	/* Comments for contacts */
+	"ALTER TABLE `users_contacts` ADD `comment` VARCHAR(255) NULL DEFAULT NULL AFTER `mail_redirection`;",
+	/* Access rights for Contact of address point, system admins only */
+	"INSERT INTO axo (id, section_value, value, name) SELECT MAX(id)+1, 'Address_points_Controller', 'contact', 'Contact of address point' FROM axo;",
+	/* Assigned only to system administator by default */
+	"INSERT INTO axo_map (acl_id, section_value, value) VALUES (38, 'Address_points_Controller', 'contact');",
 
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`)
-	VALUES ('38', 'Dhcp_leases_Controller', 'dhcp_leases');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'Address_points_contacts_Controller', 'comments');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'User_contacts_Controller', 'comments')",
 );

@@ -43,10 +43,9 @@ class Monitoring_Controller extends Controller
 	 * Shows all monitored hosts
 	 * 
 	 * @author Michal Kliment
-	 * @param type $priority
 	 * @param string $group_by 
 	 */
-	public function show_all($priority = 1, $group_by = '')
+	public function show_all($group_by = '')
 	{	
 		// access control
 		if (!$this->acl_check_view('Monitoring_Controller', 'monitoring'))
@@ -68,17 +67,6 @@ class Monitoring_Controller extends Controller
 		$monitor_host_model = new Monitor_host_Model();
 		
 		$form = new Forge();
-		
-		$priorities = arr::from_objects(
-				$monitor_host_model->get_all_priorities(), 'priority'
-		);
-		
-		if (count($priorities))
-		{
-			$form->dropdown('priority')
-				->options($priorities)
-				->selected($priority);
-		}
 		
 		$group_by_options_values = array
 		(
@@ -120,19 +108,19 @@ class Monitoring_Controller extends Controller
 		
 		$form->submit('Group by');
 		
-		// redirect to this method with new priority or group by option
-		if ($form->validate() && $form->priority
-			&& $form->priority->value && $form->group_by->value)
+		// redirect to this method group by option
+		if ($form->validate() &&  $form->group_by->value)
 		{
 			$this->redirect(
-				'show_all/',
-				$form->priority->value.'/'.$form->group_by->value
+				'monitoring/show_all/'.$form->group_by->value
 			);
 		}
 		
 		// default group by option
 		if (!isset($group_by_options[$group_by]))
+		{
 			$group_by = 'all';
+		}
 		
 		// filter
 		$filter_form = new Filter_form('mh');
@@ -175,9 +163,7 @@ class Monitoring_Controller extends Controller
 				Filter_form::OPER_NETWORK_IS_NOT_IN => 'cidr',
 			));
 		
-		$hosts = $monitor_host_model->get_all_monitored_hosts(
-					$priority, 'device_name', $filter_form->as_sql()
-		);
+		$hosts = $monitor_host_model->get_all_monitored_hosts('state_changed_date', $filter_form->as_sql());
 			
 		$devices = array();
 		$labels = array();
@@ -225,42 +211,27 @@ class Monitoring_Controller extends Controller
 			
 			$grids[$group]->callback_field('state')
 					->callback('callback::monitor_state_field')
-					->class('center');
+					->class('center')
+					->order(false);
 			
 			$grids[$group]->callback_field('state_changed_date')
 					->callback('callback::datetime_diff', 'short')
 					->label('Uptime / Downtime')
+					->class('center')
+					->order(false);
+			
+			$grids[$group]->callback_field('state_changed_date')
 					->class('center');
 			
-			$grids[$group]->callback_field('latency_avg')
-					->callback('callback::latency_field')
-					->label('Latency')
+			$actions = $grids[$group]->grouped_action_field()
 					->class('center');
-			
-			$grids[$group]->callback_field('availability')
-					->callback('callback::percent')
-					->class('center');
-			
-			$actions = $grids[$group]->grouped_action_field();
-			
-			$actions->add_action('id')
-					->icon_action('show')
-					->url('monitoring/show')
-					->label('Show monitoring detail of device')
-					->class('popup_link');
-			
-			$actions->add_action('id')
-					->icon_action('edit')
-					->url('monitoring/edit')
-					->label('Edit monitoring parameter of device')
-					->class('popup_link');
-			
+	
 			$actions->add_action('id')
 					->icon_action('delete')
 					->url('monitoring/delete')
 					->label('Remove device from monitoring')
 					->class('delete_link');
-			
+					
 			$grids[$group]->datasource($devices[$group]);
 			
 			// adds extra buttons
@@ -299,113 +270,6 @@ class Monitoring_Controller extends Controller
 		$view->content->labels = $labels;
 		$view->content->title = $title;
 		$view->render(TRUE);
-	}
-	
-	/**
-	 * Shows detail of monitored device
-	 * 
-	 * @author Michal Kliment
-	 * @param type $monitor_host_id 
-	 */
-	public function show ($monitor_host_id = NULL)
-	{
-		// bad parameter
-		if (!$monitor_host_id || !is_numeric($monitor_host_id))
-			Controller::warning (PARAMETER);
-		
-		$monitor_host = new Monitor_host_Model($monitor_host_id);
-		
-		// record doesn't exist
-		if (!$monitor_host->id)
-			Controller::error (RECORD);
-		
-		// access control
-		if (!$this->acl_check_view('Monitoring_Controller', 'monitoring',
-			$monitor_host->device->user->member_id))
-		{
-			Controller::error(ACCESS);
-		}
-		
-		$title = __('Monitoring detail of device').' '.$monitor_host->device->name;
-		
-		$view = new View('main');
-		$view->title = $title;
-		$view->content = new View('monitoring/show');
-		$view->content->monitor_host = $monitor_host;
-		$view->render(TRUE);
-	}
-	
-	/**
-	 * Edits notification settings of host
-	 * 
-	 * @author Michal Kliment
-	 * @param type $monitor_host_id 
-	 */
-	public function edit($monitor_host_id = NULL)
-	{
-		// bad parameter
-		if (!$monitor_host_id || !is_numeric($monitor_host_id))
-			Controller::warning(PARAMETER);
-		
-		$monitor_host = new Monitor_host_Model($monitor_host_id);
-		
-		// record doesn't exist
-		if (!$monitor_host->id)
-			Controller::error(RECORD);
-		
-		// access control
-		if (!$this->acl_check_edit('Monitoring_Controller', 'monitoring',
-			$monitor_host->device->user->member_id))
-		{
-			Controller::error(ACCESS);
-		}
-
-		$form = new Forge();
-
-		$form->set_attr('nopopup');
-		
-		$form->input('priority')
-			->rules('valid_numeric')
-			->value($monitor_host->priority);
-
-		$form->submit('submit');
-
-		// form is validate
-		if ($form->validate())
-		{
-			$form_data = $form->as_array();
-		
-			// do everything in transaction
-			try
-			{
-				$monitor_host->transaction_start();
-				
-				$monitor_host->priority = $form_data['priority'];
-
-				$monitor_host->save_throwable();
-
-				$monitor_host->transaction_commit();
-			}
-			catch(Exception $e)
-			{
-				$monitor_host->transaction_rollback();
-				Log::add_exception($e);
-				status::error('Error - Cannot update monitoring.', $e);
-			}
-
-			$this->redirect(Path::instance()->previous());
-		}
-		else
-		{
-			$title = __('Monitoring');
-
-			$view = new View('main');
-			$view->title = $title;
-			$view->content = new View('form');
-			$view->content->headline = $title;
-			$view->content->form = $form;
-			$view->render(TRUE);
-		}
 	}
 	
 	/**
@@ -452,157 +316,101 @@ class Monitoring_Controller extends Controller
 
 		$this->redirect(Path::instance()->previous());
 	}
+	/**
+	 * Function for enable monitoring on device
+	 * @param type $device_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function enable_monitoring($device_id)
+	{
+		// bad parameter
+		if (!$device_id || !is_numeric($device_id))
+		{
+			Controller::warning (PARAMETER);
+		}
+
+		$device = new Device_Model($device_id);
+
+		// record doesn't exist
+		if (!$device->id)
+		{
+			Controller::error (RECORD);
+		}
+
+		$device_ids = array($device->id);
+
+		$monitor_host = new Monitor_host_Model();
+		
+		try
+		{
+			$monitor_host->transaction_start();
+			
+			$device_ids = array_diff(
+				$device_ids,
+				arr::from_objects(
+					$monitor_host->get_all_monitored_hosts(),
+					'device_id'
+				)
+			);
+			
+			$monitor_host->insert_hosts($device_ids);
+			status::success('Monitoring has been successfully activated.');
+			
+			$monitor_host->transaction_commit();
+		} 
+		catch (Exception $e) 
+		{
+			$monitor_host->transaction_rollback();
+			Log::add_exception($e);
+			status::error('Error - Cannot update monitoring.', $e);
+		}
+		
+		$this->redirect(Path::instance()->previous());
+	}
 	
 	/**
-	 * Performs adding/editing/deleteing hosts
+	 * Function disable monitoring on device
+	 * @param type $device_id
 	 * 
-	 * @author Michal Kliment
-	 * @param type $parameter
+	 * @author Filip Miskarik
 	 */
-	public function action($parameter = NULL)
+	public function disable_monitoring($device_id)
 	{
-		$action = NULL;
-		
-		$device_id = NULL;
-		
-		$actions = array('add', 'edit', 'delete');
-		
-		if (in_array($parameter, $actions))
-			$action = $parameter;
-		else
-			$device_id = $parameter;
-		
-		$filter_form = new Filter_form();
-		
-		if ($filter_form->autoload())
+		// bad parameter
+		if (!$device_id || !is_numeric($device_id))
 		{
-			$device_model = new Device_Model();
-
-			$devices = $device_model->get_all_devices(array
-			(
-				'filter_sql' => $filter_form->as_sql()
-			));
-
-			$device_ids = array_keys(arr::from_objects($devices));
-		}
-		else
-		{
-			// bad parameter
-			if (!$device_id || !is_numeric($device_id))
-				Controller::warning (PARAMETER);
-			
-			$device = new Device_Model($device_id);
-			
-			// record doesn't exist
-			if (!$device->id)
-				Controller::error (RECORD);
-			
-			$device_ids = array($device->id);
+			Controller::warning (PARAMETER);
 		}
 
-		$form = new Forge();
+		$device = new Device_Model($device_id);
 
-		$form->set_attr('nopopup');
-
-		if (!$action)
+		// record doesn't exist
+		if (!$device->id)
 		{
-			$action_options = array();
-			$do_id = isset($device) ? $device->user->member_id : NULL;
+			Controller::error (RECORD);
+		}
+
+		$device_ids = array($device->id);
+		$monitor_host = new Monitor_host_Model();
+		
+		try
+		{
+			$monitor_host->transaction_start();
 			
-			// access control
-			if ($this->acl_check_new('Monitoring_Controller', 'monitoring', $do_id))
-			{
-				$action_options['add'] = __('Add');
-			}
+			$monitor_host->delete_hosts($device_ids);
 			
-			if ($this->acl_check_edit('Monitoring_Controller', 'monitoring', $do_id))
-			{
-				$action_options['edit'] = __('Edit');
-			}
+			status::success('Monitoring has been successfully deactivated.');
 			
-			if ($this->acl_check_delete('Monitoring_Controller', 'monitoring', $do_id))
-			{
-				$action_options['delete'] = __('Delete');
-			}
-			
-			$form->dropdown('action')
-				->options($action_options);
+			$monitor_host->transaction_commit();
+		} 
+		catch (Exception $e) 
+		{
+			$monitor_host->transaction_rollback();
+			Log::add_exception($e);
+			status::error('Error - Cannot update monitoring.', $e);
 		}
 		
-		if (!$action || ($action && $action != 'delete'))
-		{
-			$form->input('priority')
-				->rules('valid_numeric');
-		}
-
-		$form->submit('submit');
-
-		// form is validate
-		if ($form->validate())
-		{
-			$form_data = $form->as_array();
-			
-			$monitor_host_model = new Monitor_host_Model();
-
-			// do everything in transaction
-			try
-			{
-				$monitor_host_model->transaction_start();
-				
-				if (!$action)
-					$action = $form_data['action'];
-
-				switch ($action)
-				{
-					// adds device(s) to monitoring
-					case 'add':
-						// removes already monitored devices
-						$device_ids = array_diff(
-							$device_ids,
-							arr::from_objects(
-								$monitor_host_model->get_all_monitored_hosts(),
-								'device_id'
-							)
-						);
-						
-						$result = $monitor_host_model->insert_hosts($device_ids, $form_data['priority']);
-						status::success('Monitoring has been successfully activated.');
-						break;
-
-					// edits priority of monitored devices
-					case 'edit':
-						$result = $monitor_host_model->update_hosts($device_ids, $form_data['priority']);
-						status::success('Monitoring has been successfully updated.');
-						break;
-
-					// deletes devices from monitoring
-					case 'delete':
-						$result = $monitor_host_model->delete_hosts($device_ids);
-						status::success('Monitoring has been successfully deactivated.');
-						break;
-				}
-
-				$monitor_host_model->transaction_commit();
-			}
-			catch(Exception $e)
-			{
-				$monitor_host_model->transaction_rollback();
-				Log::add_exception($e);
-				status::error('Error - Cannot update monitoring.', $e);
-			}
-
-			$this->redirect(Path::instance()->previous());
-		}
-		else
-		{
-			$title = __('Monitoring');
-
-			$view = new View('main');
-			$view->title = $title;
-			$view->content = new View('form');
-			$view->content->headline = $title;
-			$view->content->form = $form;
-			$view->render(TRUE);
-		}
+		$this->redirect(Path::instance()->previous());
 	}
 }

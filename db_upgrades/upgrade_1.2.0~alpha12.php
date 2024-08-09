@@ -12,52 +12,31 @@
  */
 
 /**
- * Mandatory service IP address
+ * - Address point contacts.
  *
- * @author Michal Kliment
+ * @author Filip Miskarik
  */
 $upgrade_sql['1.2.0~alpha12'] = array
 (
+	/* Address points contacts */
+	"CREATE TABLE `address_points_contacts` (
+	`address_point_id` int(10) NOT NULL,
+	`contact_id` int(10) NOT NULL,
+	`comment` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;",
 	
-	"UPDATE ip_addresses SET gateway = 0 WHERE gateway IS NULL;",
-	"UPDATE ip_addresses SET dhcp = 0 WHERE dhcp IS NULL;",
+	"ALTER TABLE `address_points_contacts` ADD PRIMARY KEY (`address_point_id`, `contact_id`) USING BTREE;",
 
-	"ALTER TABLE `ip_addresses`
-	CHANGE `gateway` `gateway` TINYINT(4) NOT NULL DEFAULT '0',
-	CHANGE `dhcp` `dhcp` TINYINT(4) NOT NULL DEFAULT '0';",
+	"ALTER TABLE `address_points_contacts`
+		ADD CONSTRAINT `address_points_contacts_ibfk_1` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`) ON DELETE CASCADE,
+		ADD CONSTRAINT `address_points_contacts_ibfk_2` FOREIGN KEY (`contact_id`) REFERENCES `contacts` (`id`) ON DELETE CASCADE;",
+	/* Comments for contacts */
+	"ALTER TABLE `users_contacts` ADD `comment` VARCHAR(255) NULL DEFAULT NULL AFTER `mail_redirection`;",
+	/* Access rights for Contact of address point, system admins only */
+	"INSERT INTO axo (id, section_value, value, name) SELECT MAX(id)+1, 'Address_points_Controller', 'contact', 'Contact of address point' FROM axo;",
+	/* Assigned only to system administator by default */
+	"INSERT INTO axo_map (acl_id, section_value, value) VALUES (38, 'Address_points_Controller', 'contact');",
 
-	"ALTER TABLE `ip_addresses`
-	ADD INDEX(`dhcp`),
-	ADD INDEX(`gateway`),
-	ADD INDEX(`service`);",
-
-	"ALTER TABLE `devices`
-	ADD `service` INT(11) NOT NULL AFTER `comment`,
-	ADD INDEX(`service`);",
-
-	"UPDATE devices d
-	JOIN
-	(
-		SELECT
-			i.device_id,
-			SUBSTRING_INDEX(
-				GROUP_CONCAT(
-					ip.id
-					ORDER BY ip.service DESC, INET_ATON(ip.ip_address)),
-				',',
-				1
-			) AS service
-		FROM ifaces i
-		JOIN ip_addresses ip ON ip.iface_id = i.id
-		GROUP BY i.device_id
-	) i ON i.device_id = d.id
-	SET d.service = i.service;",
-
-	"UPDATE ip_addresses SET service = 0;",
-
-	"UPDATE ip_addresses
-	SET service = 1
-	WHERE id IN (SELECT service FROM devices WHERE service > 0);",
-
-	"ALTER TABLE `devices` DROP `service`;",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'Address_points_contacts_Controller', 'comments');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'User_contacts_Controller', 'comments')",
 );

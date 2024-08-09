@@ -35,11 +35,14 @@ $links[] = html::anchor('devices/topology/'.$device->id, __('Show topology'));
 
 if (Settings::get('monitoring_enabled'))
 {
-	$links[] = html::anchor('monitoring/action/'.$device->id, __('Monitoring'), array
-	(
-		'title' => __('Monitoring'),
-		'class' => 'popup_link'
-	));
+	if($monitor_host == NULL)
+	{
+		$links[] = html::anchor('monitoring/enable_monitoring/' . $device->id, __('Enable monitoring'));
+	}
+	else
+	{
+		$links[] = html::anchor('monitoring/disable_monitoring/' . $device->id, __('Disable monitoring'));
+	}
 }
 
 echo implode(' | ', $links)
@@ -138,10 +141,16 @@ echo implode(' | ', $links)
 		</td>
 	</tr>
 	<?php endif; ?>
+	<?php if($monitor_host != NULL): ?>
 	<tr>
-		<th><?php echo __('Service IP address') ?></th>
-		<td><?php echo $device->get_service_ip_address() ?></td>
+		<th>
+			<?php echo __('Monitoring')?>
+		</th>
+		<td>
+			<?php callback::device_monitoring_state($device);?>
+		</td>
 	</tr>
+	<?php endif;?>
 </table>
 
 <?php if (!empty($gps)): ?>

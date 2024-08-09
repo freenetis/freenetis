@@ -220,6 +220,11 @@ class Json_Controller extends Controller
 
 		if ($gateway && $gateway->id && valid::ip($ip_address))
 		{
+			$iface = new Iface_Model($gateway->iface_id);
+			$service_ip_address = $iface->device->get_service_ip_address();
+
+			$gateway_ip_address = $service_ip_address ? $service_ip_address : $gateway->ip_address;
+
 			$mac_address = '';
 			
 			// first try CGI scripts
@@ -227,7 +232,7 @@ class Json_Controller extends Controller
 			{
 				$vars = arr::to_object(array
 				(
-					'GATEWAY_IP_ADDRESS'	=> $gateway->ip_address,
+					'GATEWAY_IP_ADDRESS'	=> $gateway_ip_address,
 					'IP_ADDRESS'			=> $ip_address
 				));
 				
@@ -241,7 +246,7 @@ class Json_Controller extends Controller
 			{
 				try
 				{
-					$snmp = Snmp_Factory::factoryForDevice($gateway->ip_address);
+					$snmp = Snmp_Factory::factoryForDevice($gateway_ip_address);
 
 					// try find MAC address in DHCP
 					$mac_address = $snmp->getDHCPMacAddressOf($ip_address);
@@ -742,6 +747,26 @@ class Json_Controller extends Controller
 		}
 		
 		echo json_encode(array('state' => true));
+	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for IP addresses
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function ip_addresses()
+	{
+		$term = $this->input->get('term');
+
+		$ip_address_model = new Ip_address_Model();
+
+		$ip_addresses = $ip_address_model->like('ip_address', $term)
+			->groupby('ip_address')
+			->orderby('ip_address')
+			->find_all()
+			->select_list('id', 'ip_address');
+
+		echo json_encode(array_values($ip_addresses));
 	}
 
 	/**
@@ -2183,6 +2208,24 @@ class Json_Controller extends Controller
 		}
 		
 		die(json_encode($result));
+	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for hostnames from DHCP leases
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function dhcp_lease_hostnames()
+	{
+		$term = $this->input->get('term');
+
+		$dhcp_lease_model = new Dhcp_lease_Model();
+
+		$hostnames = $dhcp_lease_model
+			->like('hostname', $term)
+			->select_list('id', 'hostname');
+
+		die(json_encode(array_values($hostnames)));
 	}
 
 	/**

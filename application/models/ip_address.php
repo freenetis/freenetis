@@ -25,13 +25,15 @@
  * @property bool $dhcp	 	 	 	 	 
  * @property bool $gateway	 	 	 	 	 	 
  * @property bool $service
+ * @property integer $speed_class_id
+ * @property Speed_class_Model $speed_class
  * @property integer $member_id
  * @property Member_Model $member
  * @property ORM_Iterator $dns_zones
  */
 class Ip_address_Model extends ORM
 {
-	protected $belongs_to = array('iface', 'subnet', 'member');
+	protected $belongs_to = array('iface', 'subnet', 'speed_class', 'member');
 	protected $has_many = array('dns_zones');
 	
 	/**
@@ -135,7 +137,8 @@ class Ip_address_Model extends ORM
 				SELECT ip.*, ip.id AS ip_address_id,
 					i.name AS iface_name, s.name as subnet_name,
 					d.id AS device_id, d.name AS device_name,
-					IF(mw.id IS NULL, 0, 2-mw.permanent) AS whitelisted
+					IF(mw.id IS NULL, 0, 2-mw.permanent) AS whitelisted,
+					sc.name AS speed_class_name
 				FROM ip_addresses ip
 				LEFT JOIN ifaces i ON i.id = ip.iface_id 
 				LEFT JOIN ifaces_vlans iv ON iv.iface_id = i.id
@@ -144,6 +147,7 @@ class Ip_address_Model extends ORM
 				LEFT JOIN users u ON u.id = d.user_id
 				LEFT JOIN members_whitelists mw ON mw.member_id = u.member_id
 					AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 				WHERE ip.member_id IS NULL
 				GROUP BY ip.id
 			) ip
@@ -419,10 +423,12 @@ class Ip_address_Model extends ORM
 					32-log2((~inet_aton(netmask) & 0xffffffff) + 1) AS subnet_range,
 					s.network_address AS subnet_network,
 					s.netmask AS subnet_netmask,
-					i.name AS iface_name
+					i.name AS iface_name,
+					sc.name AS speed_class_name
 				FROM ip_addresses ip
 				LEFT JOIN subnets s ON s.id = ip.subnet_id
 				JOIN ifaces i ON i.id = ip.iface_id
+				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 				WHERE i.device_id = ?
 				ORDER BY INET_ATON(ip_address)
 		", $device_id);		
@@ -728,8 +734,9 @@ class Ip_address_Model extends ORM
 				LEFT JOIN ifaces i ON ip.iface_id = i.id
 				LEFT JOIN devices d ON i.device_id = d.id
 				LEFT JOIN users u ON d.user_id = u.id
+				WHERE ip.speed_class_id IS NOT NULL
 			) ip
-			JOIN members m ON ip.member_id = m.id AND m.speed_class_id IS NOT NULL
+			JOIN members m ON ip.member_id = m.id
 			ORDER BY m.id
 		");
 	}

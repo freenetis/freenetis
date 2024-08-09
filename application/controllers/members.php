@@ -606,16 +606,6 @@ class Members_Controller extends Controller
 				->rules('required')
 				->value(time());
 		
-		$speed_class = new Speed_class_Model();
-		$speed_classes = array(NULL => '') + $speed_class->select_list();
-		$def_speed_class = $speed_class->get_members_default_class();
-
-		$form->dropdown('speed_class')
-				->options($speed_classes)
-				->selected($def_speed_class ? $def_speed_class->id : NULL)
-				->add_button('speed_classes')
-				->style('width:200px');
-		
 		$form->submit('Approve');
 		
 		//description
@@ -672,8 +662,7 @@ class Members_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 		
-		if (!isset($_POST) || !isset($_POST['toapprove']) || !isset($_POST['entrance_date']) ||
-				!isset($_POST['speed_class']))
+		if (!isset($_POST) || !isset($_POST['toapprove']) || !isset($_POST['entrance_date']))
 		{
 			Controller::error(PARAMETER);
 		}
@@ -681,7 +670,6 @@ class Members_Controller extends Controller
 		$approved_count = 0;
 		$selected = @$_POST['toapprove'];
 		$date = @$_POST['entrance_date'];
-		$speed_class = @$_POST['speed_class'];
 		
 		// approve selected applicants
 		foreach ($selected AS $applicant_id)
@@ -722,9 +710,6 @@ class Members_Controller extends Controller
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
 				}
-				
-				// set speed class
-				$member->speed_class_id = $speed_class;
 				
 				// unlock and set to Regular member
 				$member->type = Member_Model::TYPE_REGULAR;
@@ -880,20 +865,6 @@ class Members_Controller extends Controller
 			}
 		}
 		
-		if ($this->acl_check_edit(get_class($this), 'qos_ceil') &&
-			$this->acl_check_edit(get_class($this), 'qos_rate'))
-		{
-			$speed_class = new Speed_class_Model();
-			$speed_classes = array(NULL => '') + $speed_class->select_list();
-			$def_speed_class = $speed_class->get_members_default_class();
-			
-			$form->dropdown('speed_class')
-					->options($speed_classes)
-					->selected($def_speed_class ? $def_speed_class->id : $member->id)
-					->add_button('speed_classes')
-					->style('width:200px');
-		}
-		
 		if ($this->acl_check_edit(get_class($this), 'comment'))
 		{
 			$form->textarea('comment')
@@ -920,7 +891,7 @@ class Members_Controller extends Controller
 		
 		// sended
 		if ($form->validate())
-		{			
+		{
 			try
 			{
 				$member->transaction_start();
@@ -979,12 +950,6 @@ class Members_Controller extends Controller
 						$vs->variable_symbol = $var_sym;
 						$vs->save_throwable();
 					}
-				}
-				
-				if ($this->acl_check_edit(get_class($this), 'qos_ceil') &&
-					$this->acl_check_edit(get_class($this), 'qos_rate'))
-				{
-					$member->speed_class_id = $form_data['speed_class'];
 				}
 				
 				$member->type = Member_Model::TYPE_REGULAR;
@@ -2426,16 +2391,6 @@ class Members_Controller extends Controller
 		}
 		
 		$form->group('Additional information');
-		
-		$speed_class = new Speed_class_Model();
-		$speed_classes = array(NULL => '') + $speed_class->select_list();
-		$default_speed_class = $speed_class->get_members_default_class();
-			
-		$form->dropdown('speed_class')
-				->options($speed_classes)
-				->selected($default_speed_class ? $default_speed_class->id : NULL)
-				->add_button('speed_classes')
-				->style('width:200px');
 
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
@@ -2686,8 +2641,6 @@ class Members_Controller extends Controller
 						{
 							$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
 						}
-
-						$member->speed_class_id = $form_data['speed_class'];
 
 						if (Settings::get('finance_enabled'))
 						{
@@ -3286,18 +3239,6 @@ class Members_Controller extends Controller
 		// additional information
 		$form->group('Additional information');
 		
-		if ($this->acl_check_edit(get_class($this), 'qos_ceil', $member->id) &&
-			$this->acl_check_edit(get_class($this), 'qos_rate', $member->id))
-		{
-			$speed_classes = array(NULL => '') + ORM::factory('speed_class')->select_list();
-			
-			$form->dropdown('speed_class')
-					->options($speed_classes)
-					->selected($member->speed_class_id)
-					->add_button('speed_classes')
-					->style('width:200px');
-		}
-		
 		$form->input('allowed_subnets_count')
 				->label('Count of allowed subnets')
 				->help(help::hint('allowed_subnets_count'))
@@ -3659,10 +3600,6 @@ class Members_Controller extends Controller
 
 					if ($this->acl_check_edit(get_class($this),'name',$member->id))
 						$member->name = $form_data['membername'];
-
-					if ($this->acl_check_edit(get_class($this), 'qos_ceil',$member->id) &&
-						$this->acl_check_edit(get_class($this), 'qos_rate',$member->id))
-						$member->speed_class_id = $form_data['speed_class'];
 
 					if (Settings::get('finance_enabled'))
 					{
@@ -4856,12 +4793,6 @@ class Members_Controller extends Controller
 					->table('ip')
 					->values(Ip_address_Model::get_whitelist_types());
 		}
-		
-		$filter_form->add('speed_class_id')
-				->table('m')
-				->label('Speed class')
-				->type('select')
-				->values(ORM::factory('speed_class')->select_list());
 		
 		if (Settings::get('networks_enabled'))
 		{

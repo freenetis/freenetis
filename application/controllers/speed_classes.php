@@ -77,29 +77,14 @@ class Speed_classes_Controller extends Controller
 				->help(help::hint('qos_rate'))
 				->callback('callback::speed_class_rate_field');
 		
-		$grid->callback_field('members_count')
-				->callback('callback::count_field', 'members_names')
-				->class('center');
-		
-		$grid->callback_field('regular_member_default')
-				->label('MD')
-				->help(help::hint(__('Default for member')))
-				->callback(
-					'callback::enabled_field',
-					$this->acl_check_edit('Speed_classes_Controller', 'speed_classes') ?
-						'speed_classes/set_default/0/' : NULL
-				)->class('center');
-		
-		$grid->callback_field('applicant_default')
-				->label('AD')
-				->help(help::hint(__('Default for membership applicant')))
-				->callback(
-					'callback::enabled_field',
-					$this->acl_check_edit('Speed_classes_Controller', 'speed_classes') ?
-						'speed_classes/set_default/1/' : NULL
-				)->class('center');
-		
 		$actions = $grid->grouped_action_field();
+
+		if ($this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
+		{
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('speed_classes/show');
+		}
 		
 		if ($this->acl_check_edit('Speed_classes_Controller', 'speed_classes'))
 		{
@@ -136,7 +121,48 @@ class Speed_classes_Controller extends Controller
 	 */
 	public function show($speed_class_id = NULL)
 	{
-		url::redirect('speed_classes/show_all');
+		// access
+		if (!$this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
+			self::error(ACCESS);
+
+		// bad paremeter
+		if (!$speed_class_id || !is_numeric($speed_class_id))
+			Controller::warning (PARAMETER);
+		
+		$speed_class = new Speed_class_Model($speed_class_id);
+		
+		// record doesn't exis
+		if (!$speed_class->id)
+			Controller::error(RECORD);
+
+		$title = __('Detail of speed class') . ' ' . $speed_class->name;
+
+		$links = array();
+
+		// access
+		if ($this->acl_check_edit('Speed_classes_Controller', 'speed_classes'))
+		{
+			$links[] = html::anchor('speed_classes/edit/' . $speed_class_id, __('Edit'));
+		}
+
+		// access
+		if ($this->acl_check_delete('Speed_classes_Controller', 'speed_classes'))
+		{
+			$links[] = html::anchor('speed_classes/delete/' . $speed_class_id, __('Delete'));
+		}
+
+		$breadcrumbs = breadcrumbs::add()
+			->link('speed_classes/show_all', 'Speed classes')
+			->text($speed_class->name);
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $title;
+		$view->content = new View('speed_classes/show');
+		$view->content->headline = $title;
+		$view->content->links = $links;
+		$view->content->speed_class = $speed_class;
+		$view->render(TRUE);
 	}
 	
 	/**
@@ -357,94 +383,6 @@ class Speed_classes_Controller extends Controller
 			$view->content->link_back = '';
 			$view->render(TRUE);
 		}
-	}
-	
-	/**
-	 * Update default regular member and applicant flag for speed class
-	 * 
-	 * @param boolean $is_applicant TRUE on applicant FALSE on member
-	 * @param integer $speed_class_id 
-	 */
-	public function set_default($is_applicant = FALSE, $speed_class_id = NULL)
-	{
-		// access
-		if (!$this->acl_check_edit('Speed_classes_Controller', 'speed_classes'))
-			self::error(ACCESS);
-		
-		// bad paremeter
-		if (!$speed_class_id || !is_numeric($speed_class_id))
-			Controller::warning (PARAMETER);
-		
-		$speed_class = new Speed_class_Model($speed_class_id);
-		
-		// record doesn't exis
-		if (!$speed_class->id)
-			Controller::error(RECORD);
-		
-		if ($is_applicant)
-		{
-			$is_default = $speed_class->applicant_default;
-		}
-		else
-		{
-			$is_default = $speed_class->regular_member_default;
-		}
-		
-		// prevent database exception
-		try
-		{
-			$speed_class->transaction_start();
-			
-			if ($is_applicant)
-			{
-				$speed_class->applicant_default = !$is_default;
-			}
-			else
-			{
-				$speed_class->regular_member_default = !$is_default;
-			}
-			
-			$speed_class->save_throwable();
-			
-			if (!$is_default)
-			{
-				if ($is_applicant)
-				{
-					$speed_class->repair_applicant_default();
-				}
-				else
-				{
-					$speed_class->repair_regular_member_default();
-				}
-			}
-			
-			$speed_class->transaction_commit();
-			
-			if ($is_default)
-			{
-				status::success('Speed class has been successfully unset as default.');
-			}
-			else
-			{
-				status::success('Speed class has been successfully set as default.');
-			}
-		}
-		catch (Exception $e)
-		{
-			$speed_class->transaction_rollback();
-			Log::add_exception($e);
-			
-			if ($is_default)
-			{
-				status::error('Error - Cannot unset speed class as default.', $e);
-			}
-			else
-			{
-				status::error('Error - Cannot set speed class as default.', $e);
-			}
-		}
-		
-		url::redirect('speed_classes/show_all');
 	}
 	
 	/**

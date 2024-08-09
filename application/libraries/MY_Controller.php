@@ -62,6 +62,7 @@ class Controller extends Controller_Core
 	(
 		/* login, scheduler, instalation */
 		'login',
+		'login/change_password',
 		'forgotten_password',
 		'scheduler/run',
 		'installation',
@@ -227,10 +228,10 @@ class Controller extends Controller_Core
                 $this->upgrade_db();
             }
 
-			$this->preprocessor_if_enabled();
+            	$this->preprocessor_if_enabled();
 
-			// Singleton instance
-			self::$instance = $this;
+				// Singleton instance
+				self::$instance = $this;
 		}
 		else // copy resources from singleton in order to be capable to initiate another controller
 		{
@@ -1343,6 +1344,14 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'enum_types/show_all', __('Enumerations'),
+				'administration');
+		}
+
+		// list of sequences
+		if ($this->acl_check_view('Sequences_Controller', 'sequences'))
+		{
+			$menu->addItem(
+				'sequences/show_all', __('Sequences'),
 				'administration');
 		}
 

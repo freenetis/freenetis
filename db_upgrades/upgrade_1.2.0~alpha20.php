@@ -17,7 +17,7 @@
  * 
  * @author Filip Miskarik
  */
-$upgrade_sql['1.2.0~alpha12'] = array
+$upgrade_sql['1.2.0~alpha20'] = array
 	(
 	"CREATE TABLE `files` 
 		(

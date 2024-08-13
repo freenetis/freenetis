@@ -33,6 +33,11 @@
  */
 class Subnet_Model extends ORM
 {
+	protected $belongs_to = array
+	(
+		'regular_member_speed_class' => 'speed_class',
+		'applicant_speed_class' => 'speed_class'
+	);
 	protected $has_one = array('subnets_owner');
 	protected $has_many = array('ip_addresses', 'allowed_subnets', 'connection_requests');
 	protected $has_and_belongs_to_many = array('clouds');
@@ -242,10 +247,14 @@ class Subnet_Model extends ORM
 						FROM ip_addresses
 						WHERE subnet_id = s.id
 					)/((~inet_aton(s.netmask) & 0xffffffff)+1)*100,1),0) AS used,
-					m.id AS member_id, m.name AS member_name, dhcp, dns, qos
+					m.id AS member_id, m.name AS member_name, dhcp, dns, qos,
+					s.regular_member_speed_class_id, rc.name AS regular_member_speed_class_name,
+					s.applicant_speed_class_id, ac.name AS applicant_speed_class_name
 				FROM subnets s
 				LEFT JOIN subnets_owners so ON s.id = so.subnet_id
 				LEFT JOIN members m ON so.member_id = m.id
+				LEFT JOIN speed_classes rc ON s.regular_member_speed_class_id = rc.id
+				LEFT JOIN speed_classes ac ON s.applicant_speed_class_id = ac.id
 			) s
 			$where
 			ORDER BY $order_by $order_by_direction

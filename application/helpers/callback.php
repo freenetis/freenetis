@@ -134,7 +134,7 @@ class callback
 		}
 		
 		// return result
-		echo implode(', ',$pieces);
+		echo implode(', ', array_slice($pieces, 0, 3));
 	}
 	
 	/**
@@ -451,37 +451,24 @@ class callback
 	 * @param $item
 	 * @param $name
 	 */
-	public static function amount_after_transfer_field($item, $name , $args = array())
+	public static function amount_after_transfer_field($item, $name)
 	{
-		static $tm = null;
 
-		if ($tm == null)
-		{
-			$tm = new Transfer_Model();
-		}
-
-		if (!isset($args[0]))
-		{
-			return;
-		}
-
-		$sum = $tm->sum_transfers_to_id($args[0], $item->id);
-
-		if ($sum > 0)
+		if ($item->subtotal > 0)
 		{
 			echo  '<span style="color:green">'
-				. number_format((float)$sum, 2, ',', ' ')
+				. number_format((float)$item->subtotal, 2, ',', ' ')
 				. '</span>';
 		}
-		else if ($sum < 0)
+		else if ($item->subtotal < 0)
 		{
 			echo  '<span style="color:red">'
-				. number_format((float)$sum, 2, ',', ' ')
+				. number_format((float)$item->subtotal, 2, ',', ' ')
 				. '</span>';
 		}
 		else
 		{
-			echo $sum;
+			echo $item->subtotal;
 		}
 	}
 	
@@ -1589,15 +1576,15 @@ class callback
 	{
 		if ($item->member_id)
 		{
-            if ($item->member_name)
-            {
-                $title = $item->member_name . ' (' . $item->member_id . ')';
-            }
-            else
-            {
-                $title = $item->member_id;
-            }
-            echo html::anchor("members/show/$item->member_id", $title);
+			if ($item->member_name)
+			{
+				$title = $item->member_name . ' (' . $item->member_id . ')';
+			}
+			else
+			{
+				$title = $item->member_id;
+			}
+			echo html::anchor("members/show/$item->member_id", $title);
 		}
 		else
 		{
@@ -1614,12 +1601,19 @@ class callback
 	 */
 	public static function member_type_field ($item, $name)
 	{
-		echo Member_Model::get_type($item->$name);
-        // redirection flag
-        if (property_exists($item, 'interrupt') && $item->interrupt)
-        {
-            echo ' (' . __('I') . ')';
-        }
+		if (property_exists($item, 'type_name'))
+		{
+			echo $item->type_name;
+		}
+		else
+		{
+			echo Member_Model::get_type($item->$name);
+		}
+		// redirection flag
+		if (property_exists($item, 'interrupt') && $item->interrupt)
+		{
+			echo ' (' . __('I') . ')';
+		}
 	}
 	
 	/**
@@ -2325,6 +2319,18 @@ class callback
 			break;
 		}
 	}
+
+	/**
+	 * Callback function to print type of sequence
+	 *
+	 * @author Jan Dubina, Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function sequence_type_field ($item, $name)
+	{
+		echo Sequence_Model::get_type($item->$name);
+	}
 	
 	/**
 	 * Callback function to print SMS receiver
@@ -2604,40 +2610,6 @@ class callback
 			echo '<span class="help" title="'.$item->vlans.'">'.$item->vlans_count.'</span>';
 		else
 			echo $item->vlans_count;
-	}
-
-	/**
-	 * Callback to print caller
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 * @param array $args
-	 */
-	public static function voip_caller($item, $name, $args = array())
-	{
-		$number = VoIP_calls_Controller::parse_number(
-				substr($item->caller, 4, strlen($item->caller) - 4)
-		);
-
-		echo VoIP_calls_Controller::number($number, $args[0], $args[1]);
-	}
-
-	/**
-	 * Callback to print called
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 * @param array $args
-	 */
-	public static function voip_callcon($item, $name, $args = array())
-	{
-		$number = VoIP_calls_Controller::parse_number(
-				substr($item->callcon, 4, strlen($item->callcon) - 4), $item->area
-		);
-
-		echo VoIP_calls_Controller::number($number, $args[0], $args[1]);
 	}
 
 	/**
@@ -3051,7 +3023,67 @@ class callback
 				}
 			}
 		}
-		
 		echo implode($links);
+	}
+	
+	/**
+	 * Function displaying device state with down time
+	 * 
+	 * @param type $device
+	 * @author Filip Miskarik
+	 */
+	public static function device_monitoring_state($device)
+	{
+		$monitor_host_model = new Monitor_host_Model();
+		$monitor_host = $monitor_host_model->get_host($device->id);
+		
+		$interval = date::interval(date('Y-m-d H:i:s'), $monitor_host->state_changed_date);
+		// don't print days
+		unset($interval['days']);
+		
+		$units = array
+		(
+				'y' => 'year',
+				'm' => 'month',
+				'd' => 'day',
+				'h' => 'hour',
+				'i' => 'minute',
+				's' => 'second'
+		);
+		
+		// short output?
+		$short = (isset($args[0]) && $args[0] == 'short');
+					
+		$pieces = array();
+		foreach ($interval as $unit => $val)
+		{
+			// do not work with empty values (fixes #412)
+			if (empty($val))
+			{
+				continue;
+			}
+			
+			// make plural (if needed) and translate
+			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')));
+
+			// create short output (if needed)
+			if ($short)
+			{
+				$unit = substr($unit,0,1);
+			}
+			
+			$pieces[] = $val.' '.$unit;
+		}
+		
+		if($monitor_host->state == 1)
+		{
+			echo '<span style="color: green">Online</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
+		}
+		else
+		{
+			echo '<span style="color: red">Offline</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
+		}
 	}
 }

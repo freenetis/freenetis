@@ -31,13 +31,13 @@
 class Address_point_Model extends ORM
 {
 	protected $has_many = array('members', 'devices');
-	protected $belongs_to = array('town', 'street', 'country');
-	
+	protected $belongs_to = array('town', 'street', 'country', 'files');
 	protected $has_and_belongs_to_many = array
 	(
+		'address_points_files' => 'files',
 		'address_points_contacts'	=> 'contacts',
 	);
-
+	
 	
 	/**
 	 * @author Ondrej Fibich
@@ -472,7 +472,7 @@ class Address_point_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $street_id
-	 * @param integer $sreet_number
+	 * @param integer $street_number
 	 * @param integer $town_id
 	 * @param integer $country_id
 	 * @return Address_point_Model
@@ -585,4 +585,23 @@ class Address_point_Model extends ORM
 		
 		return $arr_address_points;
 	}
+	
+	/**
+	 * 
+	 * @param type $address_points_id
+	 * @return MySQL_result
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function get_photos_by_address_point($address_points_id)
+	{
+		return $this->db->query("
+				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id   
+				FROM address_points_files apf
+				JOIN files f ON apf.file_id = f.id
+				LEFT JOIN files t ON f.file_id = t.id
+				WHERE apf.address_point_id = ?
+				", $address_points_id);
+	}
 }
+

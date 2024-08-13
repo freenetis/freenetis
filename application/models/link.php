@@ -354,8 +354,9 @@ class Link_Model extends ORM
 		
 		return $this->db->query("
 			SELECT i.*, d.name AS device_name, m.name AS member_name,
-				m.id AS member_id, i.wireless_mode
+				m.id AS member_id, i.wireless_mode, ip.ip_address
 			FROM ifaces i
+                        JOIN ip_addresses ip ON ip.iface_id = i.id
 			JOIN devices d ON i.device_id = d.id
 			JOIN users u ON d.user_id = u.id
 			JOIN members m ON u.member_id = m.id

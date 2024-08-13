@@ -1399,3 +1399,8 @@ div.map_zoom_out {
 	top: calc(40%);
 	background: white;
 }
+
+#contacts_grid{
+	padding-left: 370px;
+>>>>>>> develop
+}

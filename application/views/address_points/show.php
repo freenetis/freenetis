@@ -79,8 +79,16 @@ else
 
 <h3><?php echo __('Members on this address') ?></h3>
 <?php echo $members_grid ?>
-
 <br /><br />
+
+<h3> <?php echo __('Contacts')?> </h3>
+<?php 
+echo html::anchor('address_points_contacts/add/' . $address_point->id, __('Add contact'), array('title' => __('Add contact'), 'class' => 'popup_link')) . "<br /><br />";
+?> 
+<?php echo $contacts_grid ?>
+
+<br class = "clear" />
+<br/>
 
 <h3><?php echo __('Devices on this address') ?></h3>
 <?php echo $devices_grid ?>

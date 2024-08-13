@@ -32,6 +32,11 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 	
 	// connecting suggestions
 	var suggest_connected_to = new Array();
+
+	var subnet_speed_classes = new Array();
+	<?php foreach ($arr_subnet_speed_classes as $subnet_id => $speed_class_id): ?>
+	subnet_speed_classes[<?php echo $subnet_id ?>] = '<?php echo $speed_class_id ?>';
+	<?php endforeach ?>
 	
 	/**
 	 * Opens dialog for specifing of details of IP address of iface. Data
@@ -45,6 +50,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		// set form with current values
 		$('#gateway_input').val($td.find('input[name^="gateway["]').val());
 		$('#service_input').val($td.find('input[name^="service["]').val());
+		$('#speed_class_input').val($td.find('input[name^="speed_class["]').val());
 		
 		// dialog button action submit
 		$('#dialog_ip_address_detail form button').unbind('click').click(function ()
@@ -54,6 +60,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				// fill in hidden fields
 				$td.find('input[name^="gateway["]').val($('#gateway_input').val())
 				$td.find('input[name^="service["]').val($('#service_input').val())
+				$td.find('input[name^="speed_class["]').val($('#speed_class_input').val())
 				// close dialog
 				$('#dialog_ip_address_detail').dialog('close');
 			}
@@ -244,6 +251,8 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		$('#port_mode_input').val($td.find('input[name^="port_mode["]').val());
 		$('#wireless_mode_input').val($td.find('input[name^="wireless_mode["]').val());
 		$('#wireless_antenna_input').val($td.find('input[name^="wireless_antenna["]').val());
+		$('#wireless_antenna_gain_input').val($td.find('input[name^="wireless_antenna_gain["]').val());
+		$('#wireless_antenna_azimuth_input').val($td.find('input[name^="wireless_antenna_azimuth["]').val());
 		
 		// dialog button action submit
 		$('#dialog_iface_detail form button').unbind('click').click(function ()
@@ -257,6 +266,8 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				$td.find('input[name^="port_mode["]').val($('#port_mode_input').val());
 				$td.find('input[name^="wireless_mode["]').val($('#wireless_mode_input').val());
 				$td.find('input[name^="wireless_antenna["]').val($('#wireless_antenna_input').val());
+				$td.find('input[name^="wireless_antenna_gain["]').val($('#wireless_antenna_gain_input').val());
+				$td.find('input[name^="wireless_antenna_azimuth["]').val($('#wireless_antenna_azimuth_input').val());
 				
 				// update connected to device
 				$td.find('select[name^="connected["]').trigger('change', $td.find('select[name^="connected_iface["]').val());
@@ -280,6 +291,8 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		$('#port_mode_input').parent().parent().show();
 		$('#wireless_mode_input').parent().parent().show();
 		$('#wireless_antenna_input').parent().parent().show();
+		$('#wireless_antenna_gain_input').parent().parent().show();
+		$('#wireless_antenna_azimuth_input').parent().parent().show();
 
 		switch (parseInt($td.find('input[name^="type["]').val()))
 		{
@@ -292,16 +305,22 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				$('#port_mode_input').parent().parent().hide();
 				$('#wireless_mode_input').parent().parent().hide();
 				$('#wireless_antenna_input').parent().parent().hide();
+				$('#wireless_antenna_gain_input').parent().parent().hide();
+				$('#wireless_antenna_azimuth_input').parent().parent().hide();
 				break;
 			case <?php echo Iface_Model::TYPE_PORT ?>:
 				$('#wireless_mode_input').parent().parent().hide();
 				$('#wireless_antenna_input').parent().parent().hide();
+				$('#wireless_antenna_gain_input').parent().parent().hide();
+				$('#wireless_antenna_azimuth_input').parent().parent().hide();
 				break;
 			case <?php echo Iface_Model::TYPE_INTERNAL ?>:
 				$('#port_number_input').parent().parent().hide();
 				$('#port_mode_input').parent().parent().hide();
 				$('#wireless_mode_input').parent().parent().hide();
 				$('#wireless_antenna_input').parent().parent().hide();
+				$('#wireless_antenna_gain_input').parent().parent().hide();
+				$('#wireless_antenna_azimuth_input').parent().parent().hide();
 				break;
 		};
 		
@@ -804,6 +823,8 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 			iface_hidden_a['type[' + i + ']'] = data['type'];
 			iface_hidden_a['wireless_mode[' + i + ']'] = (item.wireless_mode == undefined) ? null : item.wireless_mode;
 			iface_hidden_a['wireless_antenna[' + i + ']'] = (item.wireless_antenna == undefined) ? null : item.wireless_antenna;
+			iface_hidden_a['wireless_antenna_gain[' + i + ']'] = (item.wireless_antenna_gain == undefined) ? null : item.wireless_antenna_gain;
+			iface_hidden_a['wireless_antenna_azimuth[' + i + ']'] = (item.wireless_antenna_azimuth == undefined) ? null : item.wireless_antenna_azimuth;
 			var iface_hid = create_hidden_inputs(iface_hidden_a);
 
 			if (data['has_ip'])
@@ -812,6 +833,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				ip_hidden_a['dhcp[' + i + ']'] = 0;
 				ip_hidden_a['gateway[' + i + ']'] = 0;
 				ip_hidden_a['service[' + i + ']'] = 0;
+				ip_hidden_a['speed_class[' + i + ']'] = 0;
 				var ip_hiddden = create_hidden_inputs(ip_hidden_a);
 			}
 
@@ -1283,6 +1305,9 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		}, function (d)
 		{
 			create_form_from_device_template(d);
+
+			$('select[name^="subnet["]').trigger('change');
+
 			// change button
 			$this.find('.submit').text('<?php echo __('Save') ?>');
 			// remove this action
@@ -1495,6 +1520,8 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		{
 			$(this).parent().parent().find('.load_mac').hide();
 		}
+
+		$(this).parent().find('input[name^="speed_class["]').val(subnet_speed_classes[subnet_id]);
 	});
 	
 	<?php if (!empty($connection_request_model)): ?>

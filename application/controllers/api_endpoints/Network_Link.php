@@ -155,4 +155,25 @@ class Network_Link_Api
         
     }
 
+    /**
+     * @POST
+     * @Path(/dhcp_leases)
+     */
+	public function update_dhcp_leases($leases)
+	{
+		$dhcp_lease_model = new Dhcp_lease_Model();
+		$count = $dhcp_lease_model->update_leases($leases);
+
+		if ($count)
+		{
+			return array
+			(
+				'count' => $count
+			);
+		}
+		else
+		{
+			return ResponseBuilder::bad_request("Invalid data");
+		}
+	}
 }

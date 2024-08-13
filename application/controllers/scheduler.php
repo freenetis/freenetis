@@ -1200,12 +1200,14 @@ class Scheduler_Controller extends Controller
 				$down_hosts = $monitor_host_model->get_all_hosts_by_state(
 						Monitor_host_Model::STATE_DOWN);
 
-				foreach ($down_hosts as $down_host)
+				if(count($down_hosts))
 				{
 					Message_Model::send_email(
-							$monitoring_host_down_message,
-							Settings::get('monitoring_email_to'),
-							$down_host
+						$monitoring_host_down_message,
+						Settings::get('monitoring_email_to'),
+						NULL,
+						FALSE,
+						array('hosts' => $down_hosts->as_array())
 					);
 				}
 
@@ -1217,12 +1219,14 @@ class Scheduler_Controller extends Controller
 				$up_hosts = $monitor_host_model->get_all_hosts_by_state(
 						Monitor_host_Model::STATE_UP);
 
-				foreach ($up_hosts as $up_host)
+				if(count($up_hosts))
 				{
 					Message_Model::send_email(
 							$monitoring_host_up_message,
 							Settings::get('monitoring_email_to'),
-							$up_host
+							NULL,
+							FALSE,
+							array('hosts' => $up_hosts->as_array())
 					);
 				}
 

@@ -135,6 +135,25 @@ class Network_Link_Api
             'count' => ORM::factory('link')->count_all()
         );
     }
+    
+    /**
+     * @GET
+     * @Path(/devices/{id:\d+})
+     */
+    public function get_connected_devices($id)
+    {
+        $link = new Link_Model($id);
+        
+        if(!$link->id)
+        {
+            return ResponseBuilder::bad_request('Link was not found.');
+        }
+        
+        $devices = $link->get_items();
+        
+        return $devices->as_array();
+        
+    }
 
     /**
      * @POST

@@ -133,8 +133,17 @@ class Curl_HTTP_Client
 	{
 		curl_setopt($this->ch, CURLOPT_PROXY, $proxy);
 	}
-
-
+        
+        
+        /**
+	 * Set specific param to header
+	 * @param string parameter
+	 * @access public
+	 */
+	function set_header_params($parameters = array())
+	{
+		curl_setopt($this->ch, CURLOPT_HTTPHEADER, $parameters);
+	}
 
 	/**
 	 * Send post data to target URL	 
@@ -193,14 +202,13 @@ class Curl_HTTP_Client
 		{
 			$post_string = $postdata;
 		}
-
+                
 		// set post string
 		curl_setopt($this->ch, CURLOPT_POSTFIELDS, $post_string);
 
-
 		//and finally send curl request
 		$result = curl_exec($this->ch);
-
+                
 		if(curl_errno($this->ch))
 		{
 			if($this->debug)

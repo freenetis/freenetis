@@ -16,7 +16,7 @@
  *
  * @author Michal Kliment
  */
-$upgrade_sql['1.2.0~alpha13'] = array
+$upgrade_sql['1.2.0~alpha21'] = array
 (
 	"CREATE TABLE `speed_groups` (
 		`id` INT(11) NOT NULL AUTO_INCREMENT ,

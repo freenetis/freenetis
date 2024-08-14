@@ -3,7 +3,7 @@
  * Invoice contact information javascript view.
  * Hides/Shows contact information in invoice form.
  * 
- * @author Jan Dubina
+ * @author Jan Dubina, Michal Kliment
  */
 
 // IDE complementation
@@ -39,3 +39,12 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			$('th.email').parent().show();
 		}
 	}).change();
+
+	$("#sequence_id").live('change', function (){
+		
+		$.getJSON('<?php echo url_lang::base() ?>/json/get_sequence_number/', {sequence_id: $(this).val()}, function (data)
+		{	
+			$("#invoice_nr").val(data);
+		});
+
+	});

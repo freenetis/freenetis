@@ -71,6 +71,11 @@ class Snmp_Factory
 		(
 			'version'	=> 2,
 			'class'		=> 'HP_Snmp'
+		),
+		'juniper'		=> array
+		(
+			'version'	=> 2,
+			'class'		=> 'Juniper_Snmp'
 		)
 	);
 	

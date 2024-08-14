@@ -177,6 +177,7 @@ class Speed_group_Model extends ORM
 
 				$group->depth = 0;
 				$group->parents = array();
+				$group->children = array();
 
 				foreach ($parents as $parent)
 				{
@@ -186,6 +187,7 @@ class Speed_group_Model extends ORM
 					$group->depth++;
 
 					$group->parents[] = $parent;
+					$tree[$parent]->children[] = $group_id;
 				}
 
 				$tree[$group_id] = $group;
@@ -269,6 +271,9 @@ class Speed_group_Model extends ORM
 
 		foreach ($speed_groups as $speed_group_id => $speed_group)
 		{
+			if (!count($speed_group->children) && !array_key_exists($speed_group_id, $speed_classes))
+				continue;
+
 			$class_id = count($classes) + 1;
 
 			$ids[$speed_group_id] = $class_id;
@@ -286,9 +291,9 @@ class Speed_group_Model extends ORM
 			(
 				'parent' => $parent,
 				'children' => array(),
-				'name' => $speed_group->name,
-				'd_ceil' => (int) $speed_group->d_ceil,
-				'u_ceil' => (int) $speed_group->u_ceil,
+				'name' => self::get_text($speed_group),
+				'd_ceil' => $speed_group->d_ceil,
+				'u_ceil' => $speed_group->u_ceil,
 				'd_rate' => 0,
 				'u_rate' => 0,
 				'ip_addresses' => array()

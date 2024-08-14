@@ -107,6 +107,15 @@ class Js_Controller extends Controller
 		$this->address_point_streets();
 		$this->address_point_gps();
 	}
+        
+        private function _js_api_accounts_show($api_account_id = NULL)
+        {
+            $api_account = new Api_account_Model($api_account_id);
+            
+            $view = View::factory('js/api_accounts_show');
+            $view->api_account = $api_account;
+            $this->views['api_accounts_show'] = $view->render();
+        }
 	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
@@ -154,11 +163,19 @@ class Js_Controller extends Controller
 		
 		$subnet = new Subnet_Model();
 		$device = new Device_Model();
+
+		if ($user->id && $user->member->type == Member_Model::TYPE_APPLICANT)
+		{
+			$speed_classes = $subnet->select_list('id', 'applicant_speed_class_id');
+		}
+		else
+			$speed_classes = $subnet->select_list('id', 'regular_member_speed_class_id');
 		
 		$this->views['devices_add'] = View::factory('js/devices_add');
 		$this->views['devices_add']->arr_subnets = $subnet->select_list_by_net();
 		$this->views['devices_add']->arr_gateway_subnets = arr::from_objects($subnet->get_all_subnets_with_gateway());
 		$this->views['devices_add']->arr_devices = $device->select_list_device_with_user($user_id);
+		$this->views['devices_add']->arr_subnet_speed_classes = $speed_classes;
 		$this->views['devices_add']->connection_request_model = ($cr_model->loaded) ? $cr_model : NULL;
 	}
 	
@@ -345,7 +362,7 @@ class Js_Controller extends Controller
 		
 		$this->domicile_toogle();
 
-		$this->views['members_add'] = View::factory('js/members_add');
+		$this->views['members_add'] = View::factory('js/__pieces/autogen_password');
 	}
 	
 	private function _js_members_approve_applicant($applicant_id)
@@ -561,7 +578,12 @@ class Js_Controller extends Controller
 		$this->application_password($user_id);
 		$this->views['users_show'] = View::factory('js/users_show')->render();
 	}
-	
+
+	private function _js_users_change_password($user_id = NULL)
+	{
+		$this->views['users_change_password'] = View::factory('js/__pieces/autogen_password');
+	}
+
 	private function _js_users_show_work_report($work_id = NULL)
 	{
 		$this->views['users_show_work_report'] = View::factory('js/work_reports_show')->render();

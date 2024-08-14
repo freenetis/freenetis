@@ -35,6 +35,17 @@
 
     $(document).ready(function()
 	{
+		var values = {}
+		$("input").each(function (){
+			values[$(this).attr('name')] = $(this).val();
+		});
+
+		setTimeout(function(){
+			$("input").each(function (){
+				$(this).val(values[$(this).attr('name')]);
+			});
+		}, 1000);
+
 		$.validator.passwordRating.messages = {
 			"too-short": "<?php echo __('Too short') ?>",
 			"very-weak": "<?php echo __('Very weak') ?>",

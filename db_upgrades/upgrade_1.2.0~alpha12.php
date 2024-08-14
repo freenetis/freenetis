@@ -12,66 +12,31 @@
  */
 
 /**
- * Move speed class from member to IP address
+ * - Address point contacts.
  *
- * @author Michal Kliment
+ * @author Filip Miskarik
  */
 $upgrade_sql['1.2.0~alpha12'] = array
 (
-	"ALTER TABLE `ip_addresses`
-	ADD `speed_class_id` INT(11) NULL DEFAULT NULL AFTER `subnet_id`, 
-	ADD INDEX (`speed_class_id`);",
+	/* Address points contacts */
+	"CREATE TABLE `address_points_contacts` (
+	`address_point_id` int(10) NOT NULL,
+	`contact_id` int(10) NOT NULL,
+	`comment` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL
+	) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;",
+	
+	"ALTER TABLE `address_points_contacts` ADD PRIMARY KEY (`address_point_id`, `contact_id`) USING BTREE;",
 
-	"ALTER TABLE `ip_addresses`
-	ADD FOREIGN KEY (`speed_class_id`)
-	REFERENCES `speed_classes`(`id`)
-	ON DELETE SET NULL ON UPDATE RESTRICT;",
+	"ALTER TABLE `address_points_contacts`
+		ADD CONSTRAINT `address_points_contacts_ibfk_1` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`) ON DELETE CASCADE,
+		ADD CONSTRAINT `address_points_contacts_ibfk_2` FOREIGN KEY (`contact_id`) REFERENCES `contacts` (`id`) ON DELETE CASCADE;",
+	/* Comments for contacts */
+	"ALTER TABLE `users_contacts` ADD `comment` VARCHAR(255) NULL DEFAULT NULL AFTER `mail_redirection`;",
+	/* Access rights for Contact of address point, system admins only */
+	"INSERT INTO axo (id, section_value, value, name) SELECT MAX(id)+1, 'Address_points_Controller', 'contact', 'Contact of address point' FROM axo;",
+	/* Assigned only to system administator by default */
+	"INSERT INTO axo_map (acl_id, section_value, value) VALUES (38, 'Address_points_Controller', 'contact');",
 
-	"UPDATE ip_addresses ip, ifaces i, devices d, users u, members m
-	SET ip.speed_class_id = m.speed_class_id
-	WHERE ip.iface_id = i.id AND i.device_id = d.id AND d.user_id = u.id AND u.member_id = m.id;",
-
-	"UPDATE ip_addresses ip, members m
-	SET ip.speed_class_id = m.speed_class_id
-	WHERE ip.member_id = m.id;",
-
-	"ALTER TABLE `subnets`
-	ADD `regular_member_speed_class_id` INT(11) NULL DEFAULT NULL AFTER `id`,
-	ADD `applicant_speed_class_id` INT(11) NULL DEFAULT NULL AFTER `regular_member_speed_class_id`,
-	ADD INDEX (`regular_member_speed_class_id`),
-	ADD INDEX (`applicant_speed_class_id`); ",
-
-	"ALTER TABLE `subnets`
-	ADD FOREIGN KEY (`regular_member_speed_class_id`)
-	REFERENCES `speed_classes`(`id`)
-	ON DELETE SET NULL ON UPDATE RESTRICT,
-	ADD FOREIGN KEY (`applicant_speed_class_id`)
-	REFERENCES `speed_classes`(`id`)
-	ON DELETE SET NULL ON UPDATE RESTRICT;",
-
-	"UPDATE subnets s, speed_classes sc
-	SET s.regular_member_speed_class_id = sc.id
-	WHERE sc.regular_member_default = 1 AND s.qos = 1;",
-
-	"UPDATE subnets s, speed_classes sc
-	SET s.applicant_speed_class_id = sc.id
-	WHERE sc.applicant_default = 1 AND s.qos = 1;",
-
-	"ALTER TABLE members
-	DROP FOREIGN KEY members_ibfk_3,
-	DROP `speed_class_id`;",
-
-	"INSERT INTO config
-	SELECT 'default_regular_member_speed_class', sc.id
-	FROM speed_classes sc
-	WHERE sc.regular_member_default = 1;",
-
-	"INSERT INTO config
-	SELECT 'default_applicant_speed_class', sc.id
-	FROM speed_classes sc
-	WHERE sc.applicant_default = 1;",
-
-	"ALTER TABLE `speed_classes`
-	DROP `regular_member_default`,
-	DROP `applicant_default`;"
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'Address_points_contacts_Controller', 'comments');",
+	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES ('38', 'User_contacts_Controller', 'comments')",
 );

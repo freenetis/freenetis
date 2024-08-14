@@ -22,6 +22,13 @@
 						echo $invoice->partner_name; ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Sequence') ?></th>
+		<td><?php echo html::anchor(
+			'sequences/show/' . $invoice->sequence_id,
+			$invoice->sequence->name
+		) ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Invoice number') ?></th>
 		<td><?php echo $invoice->invoice_nr ?></td>
 	</tr>

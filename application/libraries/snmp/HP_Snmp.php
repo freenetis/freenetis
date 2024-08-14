@@ -49,7 +49,7 @@ class HP_Snmp extends Abstract_Snmp
 			return FALSE;
 		}
 		
-		return (text::starts_with($row, 'HP '));
+		return (text::starts_with($row, 'HP ') || text::starts_with($row, 'HPE '));
 	}
 	
 	/**

@@ -554,7 +554,7 @@ class Web_interface_Controller extends Controller
 	 * @author Michal Kliment
 	 * @param type $priority 
 	 */
-	public function monitoring_hosts($priority = NULL)
+	public function monitoring_hosts()
 	{
 		if (!Settings::get('monitoring_enabled') ||
 			(server::remote_addr() != Settings::get('monitoring_server_ip_address')))
@@ -565,7 +565,7 @@ class Web_interface_Controller extends Controller
 		
 		$monitor_host_model = new Monitor_host_Model();
 		
-		$hosts = $monitor_host_model->get_all_monitored_hosts($priority);
+		$hosts = $monitor_host_model->get_all_monitored_hosts();
 		
 		foreach ($hosts as $host)
 		{
@@ -593,21 +593,35 @@ class Web_interface_Controller extends Controller
 		
 		$ips	= $this->input->post('ip');
 		$states = $this->input->post('state');
-		$lats	= $this->input->post('lat');
+		
+		$up_ips = array();
+		$down_ips = array();
 		
 		$monitor_host_model = new Monitor_host_Model();
 		
-		if (is_array($ips) && is_array($states) && is_array($lats))
+		if(is_array($ips) && is_array($states))
 		{
 			foreach ($ips as $i => $ip)
-			{			
-				if (isset($states[$i]) && isset($lats[$i]))
-				$monitor_host_model->update_host($ip, Monitor_host_Model::get_state($states[$i]), $lats[$i]);
+			{
+				if(isset($states[$i]))
+				{
+					if($states[$i] == 'alive')
+					{
+						$up_ips[] = $ip;
+					}
+					else if($states[$i] == 'unreachable')
+					{
+						$down_ips[] = $ip;
+					}
+				}
 			}
-
-			// set state of module (last activation time)
-			Settings::set('monitoring_state', date('Y-m-d H:i:s'));
 		}
+		$monitor_host_model->update_hosts($up_ips, Monitor_host_Model::STATE_UP);
+
+		$monitor_host_model->update_hosts($down_ips, Monitor_host_Model::STATE_DOWN);
+		// set state of module (last activation time)
+		Settings::set('monitoring_state', date('Y-m-d H:i:s'));
+	
 	}
 	
 	/**

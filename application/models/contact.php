@@ -23,6 +23,7 @@
  * @property int $type
  * @property string $value
  * @property int $verify
+ * @property string $comment Comment assigned to contact
  * @property ORM_Iterator $countries
  * @property ORM_Iterator $users_contacts
  * @property ORM_Iterator $private_users_contacts
@@ -45,7 +46,7 @@ class Contact_Model extends ORM
 	
 	protected $has_and_belongs_to_many = array
 	(
-		'users_contacts' => 'users', 'countries'
+		'users_contacts' => 'users', 'countries', 'address_points_contacts' => 'address_points'
 	);
 
 	/**
@@ -151,8 +152,14 @@ class Contact_Model extends ORM
 						FROM private_users_contacts
 						WHERE contact_id = ?
 					)
+					+
+					(
+						SELECT COUNT(contact_id)
+						FROM address_points_contacts
+						WHERE contact_id = ?
+					)
 				) AS count
-		", $this->id, $this->id)->current()->count;
+		", $this->id, $this->id, $this->id)->current()->count;
 	}
 
 	/**
@@ -185,14 +192,44 @@ class Contact_Model extends ORM
 		return $this->db->query("
 				SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
 					CONCAT(n.country_code, c.value)) AS value, c.verify,
-					u.user_id
+					u.user_id, u.comment,
+					IFNULL(f.translated_term, e.value) AS type_name
 				FROM contacts c
 				LEFT JOIN users_contacts u ON u.contact_id = c.id
 				LEFT JOIN contacts_countries o ON o.contact_id = c.id
 				LEFT JOIN countries n ON n.id = o.country_id
+				LEFT JOIN enum_types e ON c.type = e.id
+				LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
 				WHERE u.user_id = ?" . ($type ? " AND c.type = ?" : "") . "
 				ORDER BY c.type, c.value
-		", $user_id, $type);
+		", Config::get('lang'), $user_id, $type);
+	}
+	
+	/**
+	 * Returns contacts of address point with specified ID and optional type
+	 * 
+	 * @param int $ap_id
+	 * @return Mysql_Result
+	 * 
+	 * @author Filip Miskarik
+	 */	
+	public function find_all_address_point_contacts($ap_id, $type = NULL)
+	{
+		return $this->db->query("
+			SELECT c.id, c.type, IF(n.country_code IS NULL, c.value,
+				CONCAT(n.country_code, c.value)) AS value, c.verify,
+				apc.address_point_id, apc.comment,
+				IFNULL(f.translated_term, e.value) AS type_name
+			FROM contacts c
+			LEFT JOIN address_points_contacts apc ON apc.contact_id = c.id
+			LEFT JOIN contacts_countries o ON o.contact_id = c.id
+			LEFT JOIN countries n ON n.id = o.country_id
+			LEFT JOIN enum_types e ON c.type = e.id
+			LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
+			WHERE apc.address_point_id = ?"
+				. ($type ? " AND c.type = " . intval($type) : "") . "
+			ORDER BY c.type, c.value
+		", Config::get('lang'), $ap_id);
 	}
 
 	/**

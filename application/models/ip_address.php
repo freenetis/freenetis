@@ -244,10 +244,11 @@ class Ip_address_Model extends ORM
 	public function get_allowed_ip_addresses()
 	{
 		return $this->db->query("
-			SELECT DISTINCT ip.ip_address
+			SELECT ip_address
 			FROM ip_addresses ip
-			LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-			WHERE mip.ip_address_id IS NULL
+			JOIN subnets s ON ip.subnet_id = s.id AND s.redirect = 1
+			WHERE ip.id NOT IN (SELECT ip_address_id FROM messages_ip_addresses)
+			ORDER BY INET_ATON(ip_address)
 		");
 	}
 	
@@ -523,20 +524,21 @@ class Ip_address_Model extends ORM
     public function get_ip_addresses_with_self_cancel()
     {
         return $this->db->query("
-            SELECT * FROM
-            (
-                SELECT * FROM
-                (
-                    SELECT ip.*, IFNULL(m.self_cancel, 0) AS self_cancel
-                    FROM ip_addresses ip
-                    JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-                    JOIN messages m ON mip.message_id = m.id
-                    ORDER BY self_cancel ASC
-                ) ip
-                GROUP BY ip.id
-            ) ip
-            WHERE self_cancel > ?
-        ", Message_Model::SELF_CANCEL_DISABLED);
+            SELECT DISTINCT ip.ip_address
+			FROM ip_addresses ip
+			JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
+			JOIN messages m ON mip.message_id = m.id AND m.self_cancel > ?
+			WHERE ip.id NOT IN (
+				SELECT ip_address_id
+				FROM messages_ip_addresses mip
+				JOIN messages m ON mip.message_id = m.id AND m.self_cancel = ?
+			)
+			ORDER BY INET_ATON(ip.ip_address);
+        ", array
+		(
+			Message_Model::SELF_CANCEL_DISABLED,
+			Message_Model::SELF_CANCEL_DISABLED
+		));
     }
 
 	/**
@@ -887,4 +889,32 @@ class Ip_address_Model extends ORM
 		return $arr_ip_addresses;
 	}
 	
+	/**
+	 * Returns DHCP ip addresses
+	 * 
+	 * @author Michal Kliment, Filip Miskarik
+	 * @return Mysql_Result
+	 */
+
+	public function get_all_dhcp_addresses()
+	{
+		return $this->db->query("
+			SELECT 
+				ip.id,
+				ip.subnet_id, 
+				INET_ATON(ip.ip_address) AS ip_address,
+				IFNULL(i.mac, pi.mac) AS mac,
+				CONCAT('ID ', m.id, ' - ', m.name, ' - ', d.name) AS comment
+			FROM ip_addresses ip  
+			JOIN subnets s ON s.id = ip.subnet_id
+			JOIN ifaces i ON i.id = ip.iface_id
+			JOIN devices d ON d.id = i.device_id
+			JOIN users u ON u.id = d.user_id
+			JOIN members m ON m.id = u.member_id
+			LEFT JOIN ifaces_relationships ir ON ir.iface_id = i.id
+			LEFT JOIN ifaces pi ON ir.parent_iface_id = pi.id
+			WHERE s.dhcp = 1
+			ORDER BY INET_ATON(ip.ip_address)
+		");
+	}
 }

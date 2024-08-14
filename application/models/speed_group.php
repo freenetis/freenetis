@@ -295,7 +295,8 @@ class Speed_group_Model extends ORM
 				'd_ceil' => $speed_group->d_ceil,
 				'u_ceil' => $speed_group->u_ceil,
 				'd_rate' => 0,
-				'u_rate' => 0
+				'u_rate' => 0,
+				'ip_addresses' => array()
 			);
 
 			if (!array_key_exists($speed_group_id, $speed_classes))
@@ -312,10 +313,11 @@ class Speed_group_Model extends ORM
 					'parent' => $parent,
 					'children' => array(),
 					'name' => text::object_format($speed_class, "ID {member_id} - {member_name} - {speed_class_name}"),
-					'd_ceil' => $speed_class->d_ceil,
-					'u_ceil' => $speed_class->u_ceil,
-					'd_rate' => $speed_class->d_rate,
-					'u_rate' => $speed_class->u_rate
+					'd_ceil' => (int) $speed_class->d_ceil,
+					'u_ceil' => (int) $speed_class->u_ceil,
+					'd_rate' => (int) $speed_class->d_rate,
+					'u_rate' => (int) $speed_class->u_rate,
+					'ip_addresses' => explode(',', $speed_class->ip_addresses)
 				);
 				
 				$classes[$parent]->d_rate += $speed_class->d_rate;

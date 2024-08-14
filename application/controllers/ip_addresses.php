@@ -161,8 +161,8 @@ class Ip_addresses_Controller extends Controller
 				->class('center');
 		
 		$grid->order_callback_field('service')
-				->label('Service')
-				->help(help::hint('service'))
+				->label('Service IP address')
+				->help(help::hint('service_ip_address'))
 				->callback('boolean')
 				->class('center');
 		
@@ -488,7 +488,7 @@ class Ip_addresses_Controller extends Controller
 				->callback(array($this, 'valid_gateway'));
 		
 		$this->form->dropdown('service')
-				->label(__('Service').':&nbsp;'.help::hint('service'))
+				->label(__('Service IP address').':&nbsp;'.help::hint('service_ip_address'))
 				->options(arr::rbool())
 				->selected('0');
 		
@@ -545,12 +545,13 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->ip_address = $form_data['ip_address'];
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
-					$ip_address->service = $form_data['service'];
 					$ip_address->dns = $form_data['dns'];
 					$ip_address->speed_group_id = $form_data['speed_group_id'];
 					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 					$ip_address->save_throwable();
+
+					$ip_address->iface->device->set_service_ip_address($form_data['service'] ? $ip_address->id : NULL);
 					
 					// expired subnets (#465)
 					ORM::factory('subnet')->set_expired_subnets($ip_address->subnet_id);
@@ -663,7 +664,7 @@ class Ip_addresses_Controller extends Controller
 				->callback(array($this, 'valid_gateway'));
 		
 		$this->form->dropdown('service')
-				->label(__('Service').':&nbsp;'.help::hint('service'))
+				->label(__('Service IP address').':&nbsp;'.help::hint('service_ip_address'))
 				->options(arr::rbool())
 				->selected($ip_address->service);
 		
@@ -727,13 +728,14 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->ip_address = $form_data['ip_address'];
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
-					$ip_address->service = $form_data['service'];
 					$ip_address->dns = ($dns_on ? 1 : $form_data['dns']);
 					$ip_address->speed_group_id = $form_data['speed_group_id'];
 					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 
 					$ip_address->save_throwable();
+
+					$device->set_service_ip_address($form_data['service'] ? $ip_address->id : NULL);
 
 					// expired subnets (#465)
 					ORM::factory('subnet')->set_expired_subnets($ip_address->subnet_id);
@@ -839,6 +841,7 @@ class Ip_addresses_Controller extends Controller
 			Controller::error(RECORD);
 		}
 		
+		$device = $ip_address->iface->device;
 		$member_id = $ip_address->iface->device->user->member_id;
 		$subnet_id = $ip_address->subnet_id;
 
@@ -914,6 +917,8 @@ class Ip_addresses_Controller extends Controller
 						status::warning('Error - cannot update allowed subnets of member.');
 					}
 				}
+
+				$device->set_service_ip_address();
 				
 				// redirect
 				status::success('IP address has been successfully deleted.');

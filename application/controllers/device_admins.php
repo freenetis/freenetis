@@ -123,7 +123,7 @@ class Device_admins_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller', 'members'))
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
 						$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
@@ -239,7 +239,7 @@ class Device_admins_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller', 'members'))
 				->link('members/show/' . $user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view('Members_Controller', 'members', $user->member->id))
 				->link('users/show_by_member/' . $user->member_id, 'Users',
 						$this->acl_check_view('Users_Controller', 'users', $user->member_id))

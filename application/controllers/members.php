@@ -65,7 +65,8 @@ class Members_Controller extends Controller
 			'id', 'registration', 'name', 'street','redirect',  'street_number',
 			'town', 'quarter', 'ZIP_code', 'entrance_fee',
 			'debt_payment_rate', 'current_credit', 'entrance_date', 'comment',
-			'balance', 'type_name', 'redirect', 'whitelisted'
+			'balance', 'type_name', 'redirect', 'whitelisted',
+			'sequence_id', 'sequence_number'
 		);
 		
 		// order by check
@@ -213,6 +214,16 @@ class Members_Controller extends Controller
 
 		$grid->order_field('id')
 				->label('ID');
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$grid->order_link_field('sequence_id')
+					->link('sequences/show', 'sequence_name')
+					->label('Sequence');
+
+			$grid->order_field('sequence_number')
+					->label('Sequence number');
+		}
 
 		if ($regs)
 		{
@@ -605,6 +616,20 @@ class Members_Controller extends Controller
 				->years(date('Y', strtotime($association->entrance_date)), date('Y'))
 				->rules('required')
 				->value(time());
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->callback(array($this, 'valid_sequence'));
+		}
 		
 		$form->submit('Approve');
 		
@@ -670,6 +695,9 @@ class Members_Controller extends Controller
 		$approved_count = 0;
 		$selected = @$_POST['toapprove'];
 		$date = @$_POST['entrance_date'];
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+			$sequence = new Sequence_Model(@$_POST['sequence_id']);
 		
 		// approve selected applicants
 		foreach ($selected AS $applicant_id)
@@ -709,6 +737,12 @@ class Members_Controller extends Controller
 					$vs->account_id = $account->id;
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
+				}
+
+				if (Settings::get('member_sequence_numbers_enabled') && $sequence->id)
+				{
+					$member->sequence_id = $sequence->id;
+					$member->sequence_number = $sequence->get_sequence_number();
 				}
 				
 				// unlock and set to Regular member
@@ -838,6 +872,24 @@ class Members_Controller extends Controller
 				->years(date('Y', strtotime($association->entrance_date)), date('Y'))
 				->rules('required')
 				->value(time());
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->callback(array($this, 'valid_sequence'));
+
+			$form->input('sequence_number')
+					->label('Sequence number')
+					->callback(array($this, 'valid_sequence_number'));
+		}
 		
 		if ($this->acl_check_edit(get_class($this), 'registration'))
 		{
@@ -954,6 +1006,12 @@ class Members_Controller extends Controller
 				
 				$member->type = Member_Model::TYPE_REGULAR;
 				$member->locked = 0;
+
+				if (Settings::get('member_sequence_numbers_enabled'))
+				{
+					$member->sequence_id = $form_data['sequence_id'];
+					$member->sequence_number = $form_data['sequence_number'];
+				}
 				
 				$member->save_throwable();
 				
@@ -1054,7 +1112,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this), 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(get_class($this), 'members', $member->id)
 				)->text($headline);
 
@@ -2023,7 +2081,7 @@ class Members_Controller extends Controller
 				->link('members/show_all', 'Members',
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
-				->text("ID $member->id - $member->name");
+				->text($member);
 		
 		
 		// view
@@ -2147,6 +2205,24 @@ class Members_Controller extends Controller
 		$form->input('title2')
 				->label('Post title')
 				->rules('length[1,30]');
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->callback(array($this, 'valid_sequence'));
+
+			$form->input('sequence_number')
+					->label('Sequence number')
+					->callback(array($this, 'valid_sequence_number'));
+		}
 		
 		$form->dropdown('type')
 				->options($types)
@@ -2630,6 +2706,12 @@ class Members_Controller extends Controller
 
 						$member->type = $form_data['type'];
 
+						if (Settings::get('member_sequence_numbers_enabled'))
+						{
+							$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
+							$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
+						}
+
 						// access control
 						if ($this->acl_check_new('Members_Controller', 'organization_id'))
 						{
@@ -2988,6 +3070,26 @@ class Members_Controller extends Controller
 					->label('Member name')
 					->rules('required|length[1,100]')
 					->value($member->name);
+		}
+
+		if (Settings::get('member_sequence_numbers_enabled') && $member->type != Member_Model::TYPE_APPLICANT)
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE);
+
+			$form->dropdown('sequence_id')
+					->options($sequences)
+					->label('Sequence')
+					->selected($member->sequence_id)
+					->callback(array($this, 'valid_sequence'));
+
+			$form->input('sequence_number')
+					->label('Sequence number')
+					->value($member->sequence_number)
+					->callback(array($this, 'valid_sequence_number'));
 		}
 		
 		if ($this->acl_check_edit(get_class($this),'type',$member->id) &&
@@ -3552,6 +3654,12 @@ class Members_Controller extends Controller
 						$form_data['type'] != Member_Model::TYPE_APPLICANT)
 					{
 						$member->type = $form_data['type'];
+
+						if (Settings::get('member_sequence_numbers_enabled'))
+						{
+							$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
+							$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
+						}
 					}
 
 					// access control
@@ -3665,7 +3773,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this),'members', $member->id
 						)
@@ -3835,7 +3943,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this), 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this), 'members', $member->id
 						)
@@ -3976,7 +4084,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this),'members', $member->id
 						)
@@ -4130,7 +4238,7 @@ class Members_Controller extends Controller
 						$this->acl_check_view(get_class($this),'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								get_class($this),'members', $member->id
 						)
@@ -4664,6 +4772,69 @@ class Members_Controller extends Controller
 			$input->add_error('required', __('This information is required.'));
 		}
 	}
+
+	/**
+	 * Callback function to validate sequence
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_sequence ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$sequence_number = $this->input->post('sequence_number');
+		
+		if ($sequence_number != '' && $input->value == '')
+		{
+			$input->add_error('required', __('This information is required.'));
+		}
+	}
+
+	/**
+	 * Callback function to validate sequence number
+	 *
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_sequence_number ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$sequence_id = (int) $this->input->post('sequence_id');
+		
+		if ($sequence_id)
+		{
+			if ($input->value == '')
+			{
+				$input->add_error('required', __('This information is required.'));
+			}
+
+			$member = ORM::factory('member')
+				->where('sequence_number', $input->value)
+				->find();
+
+			if ($member->id && $member->id != $this->_member_id)
+			{
+				$input->add_error('required', __('Sequence number already exists.'));
+			}
+
+			$sequence = new Sequence_Model($sequence_id);
+
+			if (!$sequence->test_sequence_number($input->value))
+			{
+				$input->add_error('required', __('Invalid sequence number.'));
+			}
+		}
+	}
 	
 	/**
 	 * Static function for creating filter form
@@ -4685,6 +4856,15 @@ class Members_Controller extends Controller
 		
 		$filter_form->add('id')
 				->type('number');
+
+		if (Settings::get('member_sequence_numbers_enabled'))
+		{
+			$filter_form->add('sequence_id')
+				->label('Sequence')
+				->type('select')
+				->values(ORM::factory('sequence')
+					->filter_select_list(Sequence_Model::TYPE_MEMBER, TRUE));
+		}
 
 		$filter_form->add('type')
 				->type('select')

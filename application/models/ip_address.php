@@ -887,4 +887,32 @@ class Ip_address_Model extends ORM
 		return $arr_ip_addresses;
 	}
 	
+	/**
+	 * Returns DHCP ip addresses
+	 * 
+	 * @author Michal Kliment, Filip Miskarik
+	 * @return Mysql_Result
+	 */
+
+	public function get_all_dhcp_addresses()
+	{
+		return $this->db->query("
+			SELECT 
+				ip.id,
+				ip.subnet_id, 
+				INET_ATON(ip.ip_address) AS ip_address,
+				IFNULL(i.mac, pi.mac) AS mac,
+				CONCAT('ID ', m.id, ' - ', m.name, ' - ', d.name) AS comment
+			FROM ip_addresses ip  
+			JOIN subnets s ON s.id = ip.subnet_id
+			JOIN ifaces i ON i.id = ip.iface_id
+			JOIN devices d ON d.id = i.device_id
+			JOIN users u ON u.id = d.user_id
+			JOIN members m ON m.id = u.member_id
+			LEFT JOIN ifaces_relationships ir ON ir.iface_id = i.id
+			LEFT JOIN ifaces pi ON ir.parent_iface_id = pi.id
+			WHERE s.dhcp = 1
+			ORDER BY INET_ATON(ip.ip_address)
+		");
+	}
 }

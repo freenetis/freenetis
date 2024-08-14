@@ -13,6 +13,10 @@
 				<td><?php echo form::dropdown('service_input', $yes_no_option) ?></td>
 			</tr>
 			<tr>
+				<th><label><?php echo __('Speed group') ?>:</label></th>
+				<td><?php echo form::dropdown('speed_group_input', $speed_groups, array()) ?></td>
+			</tr>
+			<tr>
 				<th><label><?php echo __('Speed class') ?>:</label></th>
 				<td><?php echo form::dropdown('speed_class_input', $speed_classes, array()) ?></td>
 			</tr>

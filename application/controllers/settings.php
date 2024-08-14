@@ -1121,11 +1121,6 @@ class Settings_Controller extends Controller
 		$this->form = new Forge('settings/qos');
 		
 		$this->form->group('Variables for QoS');
-
-		$this->form->input('qos_total_speed')
-				->rules('valid_speed_size')
-				->label(__('Total speed') . ': '.help::hint('qos_total_speed'))
-				->value(Settings::get('qos_total_speed'));
 		
 		if (Settings::get('ulogd_enabled'))
 		{
@@ -1144,6 +1139,16 @@ class Settings_Controller extends Controller
 				->rules('valid_ip_address')
 				->label(__('High priority IP addresses'). ': '.help::hint('qos_high_priority_ip_addresses'))
 				->value(str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
+
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select speed group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$this->form->dropdown('default_speed_group')
+				->options($speed_groups)
+				->selected(Settings::get('default_speed_group'))
+				->label('Default speed group');
 
 		$speed_classes = array
 		(

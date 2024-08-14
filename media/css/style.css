@@ -1208,6 +1208,34 @@ div.map_zoom_out {
 	font-weight: normal;
 }
 
+ul.tree {
+	padding-left: 50px;
+}
+
+ul.tree div.parent {
+	cursor: pointer;
+}
+
+ul.tree div.class {
+	display: flex;
+	flex-direction: row;
+}
+
+ul.tree div.name {
+	flex: 1 1 auto;
+}
+
+ul.tree div.rate {
+	width: 150px;
+}
+
+ul.tree div.ceil {
+	width: 150px;
+}
+||||||| merged common ancestors
+}
+}
+
 .contact-item{
 	text-align: center;
 	line-height: 19px;
@@ -1402,5 +1430,4 @@ div.map_zoom_out {
 
 #contacts_grid{
 	padding-left: 370px;
->>>>>>> develop
 }

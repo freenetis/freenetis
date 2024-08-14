@@ -25,6 +25,8 @@
  * @property bool $dhcp	 	 	 	 	 
  * @property bool $gateway	 	 	 	 	 	 
  * @property bool $service
+ * @property integer $speed_group_id
+ * @property Speed_group_Model $speed_group
  * @property integer $speed_class_id
  * @property Speed_class_Model $speed_class
  * @property integer $member_id
@@ -33,7 +35,7 @@
  */
 class Ip_address_Model extends ORM
 {
-	protected $belongs_to = array('iface', 'subnet', 'speed_class', 'member');
+	protected $belongs_to = array('iface', 'subnet', 'speed_group', 'speed_class', 'member');
 	protected $has_many = array('dns_zones');
 	
 	/**

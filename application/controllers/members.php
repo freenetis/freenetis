@@ -1438,6 +1438,69 @@ class Members_Controller extends Controller
 		{
 			$users_grid->add_new_button('users/add/'.$member->id, __('Add new user'));
 		}
+
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('user_contacts/edit_comment/'. $user->id);
+		}
+
+		if (Settings::get('email_enabled') && $this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if (Settings::get('sms_enabled') && $this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('contacts/edit/'. $user->id);
+		}
+
+		if ($this->acl_check_delete('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('contacts/delete/' . $user->id);
+		}
+
+		$contacts_grid->datasource($contacts);
 		
 		$users_grid->field('id')
 				->label('ID');
@@ -1938,15 +2001,6 @@ class Members_Controller extends Controller
 							'class' => 'popup_link'
 						)
 				);
-
-				$user_links[] = html::anchor(
-						'users/generate_password/'.$user->id, __('Generate onetime password'),
-						array
-						(
-							'title' => strtolower(__('Generate onetime password')),
-							'class' => 'confirm_link'
-						)
-				);
 			}
 
 			// change application password link
@@ -1984,6 +2038,7 @@ class Members_Controller extends Controller
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
+		$view->content->contacts_grid = $contacts_grid;
 		$view->content->redir_grid = Settings::get('redirection_enabled') ? $redir_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
@@ -2784,7 +2839,7 @@ class Members_Controller extends Controller
 						$groups_aro_map->save_throwable();
 
 						$password_message = '';
-						if ($form_data['autogen_pass'] == 1)
+						if ($form_data['autogen_pass'] == "1")
 						{
 							$password_message = '<br />'.__('Generated password of user is: %s', $raw_password);
 						}

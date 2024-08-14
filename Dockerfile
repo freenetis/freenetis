@@ -1,8 +1,6 @@
 FROM php:5.6-apache
 
-RUN sed -i -e 's/deb.debian.org/archive.debian.org/g' \
-    -e 's|security.debian.org|archive.debian.org/|g' \
-    -e '/stretch-updates/d' /etc/apt/sources.list
+RUN sed -i 's/deb.debian.org/archive.debian.org/g;s|security.debian.org|archive.debian.org/|g;/stretch-updates/d' /etc/apt/sources.list
 
 RUN apt-get update && apt-get install -y --no-install-recommends locales libzip-dev zip libpng-dev libsnmp-dev
 

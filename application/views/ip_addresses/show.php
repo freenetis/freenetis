@@ -75,7 +75,7 @@ echo implode(' | ', $links);
 		<td><?php echo  $ip_address->gateway ? __('Yes') : __('No') ?></td>
 	</tr>
 	<tr>
-		<th><?php echo  __('Service').'&nbsp;'.help::hint('service') ?></th>
+		<th><?php echo  __('Service IP address').'&nbsp;'.help::hint('service_ip_address') ?></th>
 		<td><?php echo  $ip_address->service ? __('Yes') : __('No') ?></td>
 	</tr>
 	<tr>

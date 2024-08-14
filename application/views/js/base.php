@@ -13,6 +13,34 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 // After document load
 $(document).ready(function()
 {
+	var values = {}
+	$("input").each(function (){
+
+		var input_id = $(this).attr('id');
+
+		// generate ID attribute if ID is missing
+		if (!input_id)
+		{
+			parts = []
+
+			$(this).attr('name').replace(/]/g, "").split("[").forEach(part => {
+				if (part)
+					parts.push(part);
+			});
+			
+			input_id = parts.join('_');
+		}
+
+		values[input_id] = $(this).val();
+	});
+
+	setTimeout(function(){
+		$("input").each(function (){
+			if ($(this).attr('id') in values)
+				$(this).val(values[$(this).attr('id')]);
+		});
+	}, 1000);
+
 	/* Form additional functionality ******************************************/
 	
 	/**
@@ -1482,6 +1510,12 @@ $(document).ready(function()
 	$.validator.addMethod('speed_size', function(value)
 	{
 		return (value == '' || value.match(/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i));
+	}, '<?php echo __('Bad format.') ?>');
+
+	$.validator.addMethod('azimuth', function(value)
+	{
+		var azimuth = parseInt(value);
+		return (value == '' || (azimuth >= 0 && azimuth < 360));
 	}, '<?php echo __('Bad format.') ?>');
 	
 	// set up for password checker

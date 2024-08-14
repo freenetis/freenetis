@@ -1650,6 +1650,29 @@ class Json_Controller extends Controller
 		
 		echo json_encode($emails);
 	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for email
+	 */
+	public function get_speed_group()
+	{
+		$speed_group_id = (int) $this->input->get('speed_group_id');
+		$speed_group = new Speed_group_Model($speed_group_id);
+
+		if ($speed_group->id)
+		{
+			$data = $speed_group->as_array();
+
+			$data["ceil"] = network::speed($speed_group->d_ceil);
+			
+			if ($speed_group->d_ceil != $speed_group->u_ceil)
+			{
+				$data["ceil"] = network::speed($speed_group->u_ceil) . '/' . network::speed($speed_group->d_ceil);
+			}
+
+			echo json_encode($data);
+		}
+	}
 	
 	/**
 	 * Callback AJAX funxtion to get device and iface to which is device connected.

@@ -1198,6 +1198,14 @@ class Controller extends Controller_Core
 					'redirection');
 			}
 		}
+		
+		/***********************     FILES     *************************/
+		
+		$menu->addGroup('files', __('Files'));
+		
+		$menu->addItem('files/show_all', __('Files'), 'files');
+			
+		$menu->addItem('file_categories/show_all', __('File Categories'), 'files');
 
 		/****************       ADMINISTRATION       *******************/
 
@@ -1371,6 +1379,14 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'phone_invoices/show_all', __('Phone invoices'),
+				'administration');
+		}
+
+		// list of speed groups
+		if ($this->acl_check_view('Speed_groups_Controller', 'speed_groups'))
+		{
+			$menu->addItem(
+				'speed_groups/show_all', __('Speed groups'),
 				'administration');
 		}
 

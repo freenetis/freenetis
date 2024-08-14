@@ -156,6 +156,92 @@ class Network_Link_Api
     }
 
     /**
+     * @GET
+     * @Path(/dhcp_subnets)
+     */
+    public function get_dhcp_subnets()
+    {
+        $subnet_model = new Subnet_Model();
+        $ip_address_model = new Ip_address_Model();
+        $subnets = $subnet_model->get_all_dhcp_subnets();
+        $ip_addresses = $ip_address_model->get_all_dhcp_addresses();
+        $ips = array();
+        $data = array();
+        $dns_servers = explode("\n", Settings::get('dns_servers'));
+
+        foreach($subnets as $subnet)
+        {   
+            $data[$subnet->id] = array
+            (
+                'id' => $subnet->id,
+                'name' => $subnet->name,
+                'network_address' => $subnet->network_address,
+                'netmask' => $subnet->netmask,
+                'broadcast' => $subnet->broadcast,
+                'subnet' => $subnet->subnet_address,
+                'gateway' => $subnet->gateway,
+                'dns_servers' => $subnet->dns_servers ? array_merge(array($subnet->dns_servers), $dns_servers) : $dns_servers,
+                'ranges' => array(),
+                'hosts' => array()
+            );
+            $ips[$subnet->id] = array();
+
+            for($i = $subnet->network_start; $i <= $subnet->network_end; $i++)
+            {
+                $ips[$subnet->id][$i] = 0;
+            }
+        }
+
+        foreach($ip_addresses as $ip_address)
+        {
+            $ips[$ip_address->subnet_id][$ip_address->ip_address] = 1;
+            $data[$ip_address->subnet_id]['hosts'][] = array
+            (
+                'id' => $ip_address->id,
+                'ip_address' => long2ip($ip_address->ip_address),
+                'mac_address' => $ip_address->mac,
+                'comment' => $ip_address->comment
+            );
+        }
+        
+        foreach($subnets as $subnet)
+        {
+            $pool = array();
+            $pools = array();
+            
+            foreach($ips[$subnet->id] as $ip_address => $exists)
+            {
+                if(!$exists)
+                {
+                    $pool[] = long2ip($ip_address);
+                }
+                else
+                {
+                    if(count($pool))
+                    {
+                        $pools[] = $pool;
+                        $pool = array();
+                    }
+                }
+            }
+            if(count($pool))
+            {
+                $pools[] = $pool;
+            }
+            foreach($pools as $pool)
+            {
+                $data[$subnet->id]['ranges'][] = array
+                (
+                    'start' => $pool[0], 
+                    'end' => $pool[count($pool)-1]
+                );
+            }
+        }
+
+        return array_values($data);
+    }
+
+    /**
      * @POST
      * @Path(/dhcp_leases)
      */

@@ -135,6 +135,25 @@ class Network_Link_Api
             'count' => ORM::factory('link')->count_all()
         );
     }
+    
+    /**
+     * @GET
+     * @Path(/devices/{id:\d+})
+     */
+    public function get_connected_devices($id)
+    {
+        $link = new Link_Model($id);
+        
+        if(!$link->id)
+        {
+            return ResponseBuilder::bad_request('Link was not found.');
+        }
+        
+        $devices = $link->get_items();
+        
+        return $devices->as_array();
+        
+    }
 
     /**
      * @GET
@@ -221,4 +240,26 @@ class Network_Link_Api
 
         return array_values($data);
     }
+
+    /**
+     * @POST
+     * @Path(/dhcp_leases)
+     */
+	public function update_dhcp_leases($leases)
+	{
+		$dhcp_lease_model = new Dhcp_lease_Model();
+		$count = $dhcp_lease_model->update_leases($leases);
+
+		if ($count)
+		{
+			return array
+			(
+				'count' => $count
+			);
+		}
+		else
+		{
+			return ResponseBuilder::bad_request("Invalid data");
+		}
+	}
 }

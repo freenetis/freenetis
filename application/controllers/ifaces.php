@@ -328,7 +328,7 @@ class Ifaces_Controller extends Controller
 				)
 				->link(
 					'members/show/'.$iface->device->user->member_id,
-					'ID '.$iface->device->user->member->id.' - '.$iface->device->user->member->name,
+					$iface->device->user->member,
 					$this->acl_check_view(
 						'Members_Controller', 'members',
 						$iface->device->user->member_id
@@ -583,7 +583,7 @@ class Ifaces_Controller extends Controller
 					$this->acl_check_view('Members_Controller', 'members')
 				)->link(
 					'members/show/'.$device->user->member_id,
-					'ID '.$device->user->member->id.' - '.$device->user->member->name,
+					$device->user->member,
 					$this->acl_check_view(
 						'Members_Controller', 'members', $device->user->member_id
 					)
@@ -2122,8 +2122,7 @@ class Ifaces_Controller extends Controller
 				)
 				->link(
 					'members/show/'.$iface->device->user->member_id,
-					'ID '.$iface->device->user->member->id.
-					' - '.$iface->device->user->member->name,
+					$iface->device->user->member,
 					$this->acl_check_view(
 						'Members_Controller', 'members',
 						$iface->device->user->member_id

@@ -72,7 +72,7 @@ class Votes_Controller extends Controller
 									$this->acl_check_view('Members_Controller', 'members'))
 							->disable_translation()
 							->link('members/show/' . $object->user->member->id,
-									'ID ' . $object->user->member->id . ' - ' . $object->user->member->name,
+									$object->user->member,
 									$this->acl_check_view('Members_Controller', 'members', $object->user->member->id))
 							->enable_translation()
 							->link('users/show_by_member/' . $object->user->member_id, 'Users',
@@ -120,7 +120,7 @@ class Votes_Controller extends Controller
 									$this->acl_check_view('Members_Controller', 'members'))
 							->disable_translation()
 							->link('members/show/' . $object->user->member->id,
-									'ID ' . $object->user->member->id . ' - ' . $object->user->member->name,
+									$object->user->member,
 									$this->acl_check_view('Members_Controller', 'members', $object->user->member->id))
 							->enable_translation()
 							->link('users/show_by_member/' . $object->user->member_id, 'Users',
@@ -429,7 +429,7 @@ class Votes_Controller extends Controller
 									$this->acl_check_view('Members_Controller', 'members'))
 							->disable_translation()
 							->link('members/show/' . $object->user->member->id,
-									'ID ' . $object->user->member->id . ' - ' . $object->user->member->name,
+									$object->user->member,
 									$this->acl_check_view('Members_Controller', 'members', $object->user->member->id))
 							->enable_translation()
 							->link('users/show_by_member/' . $object->user->member_id, 'Users',
@@ -479,7 +479,7 @@ class Votes_Controller extends Controller
 									$this->acl_check_view('Members_Controller', 'members'))
 							->disable_translation()
 							->link('members/show/' . $object->user->member->id,
-									'ID ' . $object->user->member->id . ' - ' . $object->user->member->name,
+									$object->user->member,
 									$this->acl_check_view('Members_Controller', 'members', $object->user->member->id))
 							->enable_translation()
 							->link('users/show_by_member/' . $object->user->member_id, 'Users',

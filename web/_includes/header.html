@@ -3,6 +3,12 @@
 		<title>{{ page.title }} | FreenetIS</title>
 		<link rel='stylesheet' href='/style.css' type='text/css' media='all' />
 		<link rel="shorcut icon" type="image/x-icon" href="https://www.freenetis.org/wp-content/themes/freenetis/favicon.ico" />
+		<script>
+		if (window.location.protocol + "//" + window.location.host != "{{ site.url }}")
+		{
+			window.location = "{{ site.url }}";
+		}
+		</script>
 	</head>
 	<body>
 		<div id="main">

@@ -25,3 +25,13 @@ deb_package_deploy_develop_tag:
     - /^1[.]2[.]0[~_](alpha|beta|rc)[0-9]+$/
   except:
     - branches
+
+pages:
+  image: ruby:3.2.3
+  stage: deploy
+  script:
+    - bundle update --gemfile web/Gemfile
+    - bundle exec --gemfile web/Gemfile jekyll build -s web -d public
+  artifacts:
+    paths:
+      - public

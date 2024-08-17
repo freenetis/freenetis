@@ -1,30 +1,28 @@
 stages:
-  - test
+  - build
   - deploy
+  
+variables:
+  IMAGE_COMMIT: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:$CI_COMMIT_SHA
+  IMAGE_LATEST: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:latest
+  
+image: docker:17.06
 
-deb_package_check:
-  image: debian:jessie
-  script: tests/deb_package_check.sh
-  before_script:
-    - apt-get update -q >/dev/null
-    - apt-get install -q -y fakeroot lintian >/dev/null
-  stage: test
-  tags:
-    - deb_check
-  only:
-    - tags
-    - master
-    - develop
-
-deb_package_deploy_develop_tag:
-  script: "~/ci-scripts/freenetis/freenetis/deb_package_deploy_develop.sh"
+before_script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
+  
+build:
+  stage: build
+  script:
+    - docker build -t $IMAGE_COMMIT .
+    - docker push $IMAGE_COMMIT
+    
+push:
   stage: deploy
-  tags:
-    - deb_repository
-  only:
-    - /^1[.]2[.]0[~_](alpha|beta|rc)[0-9]+$/
-  except:
-    - branches
+  script:
+    - docker pull $IMAGE_COMMIT
+    - docker tag $IMAGE_COMMIT $IMAGE_LATEST
+    - docker push $IMAGE_LATEST
 
 pages:
   image: ruby:3.2.3

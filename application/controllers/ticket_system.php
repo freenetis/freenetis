@@ -2438,13 +2438,13 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 			
 			// Get planned datetime
-			$planned_date = date("Y-m-d H:i:s", $form_data['planned_date']);
+			$planned_date = @date("Y-m-d H:i:s", $form_data['planned_date']);
 
 			// Get upper limit date
-			$upper_limit_date = date("Y-m-d", $form_data['upper_limit_date']);
+			$upper_limit_date = @date("Y-m-d", $form_data['upper_limit_date']);
 
 			// Get datetime of done work
-			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
+			$done_date = @date('Y-m-d  H:i:s', $form_data['done_date']);
 			
 			// validate address
 			if ($address_point_server_active &&

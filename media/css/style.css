@@ -267,6 +267,13 @@ input.join2.checkbox {
 	-moz-border-radius: 2px;
 	border-radius: 2px;
 }
+.status_message_success ul, .status_message_warning ul, .status_message_error ul, .status_message_info ul {
+	color:inherit;
+}
+.status_message_success li, .status_message_warning li, .status_message_error li, .status_message_info li {
+	margin-left: 10px;
+	color:inherit;
+}
 .status_message_info {
 	background: url(../images/icons/status/info.png) 6px 6px no-repeat;
 	background-color: #cdd2fe;

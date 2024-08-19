@@ -1476,6 +1476,7 @@ $lang = array
 	'foreign download' => 'Zahraniční download',
 	'foreign upload' => 'Zahraniční upload',
 	'forgotten password' => 'Zapomenuté heslo',
+	'form contains incorrect data at %s out of the total %s fields:<ul>%s</ul>please fix fields and send form again' => 'Formulář obsahuje chybná data u %s z celkových %s položek:<ul>%s</ul>Opravte prosím položky a odešlete formulář znovu.',
 	'format' => 'Formát',
 	'former member' => 'Bývalý člen',
 	'former member message' => 'Zpráva pro bývalého člena',

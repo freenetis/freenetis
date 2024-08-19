@@ -28,6 +28,9 @@ class Sequence_Model extends ORM
 {	
 	/* Type: invoice */
 	const TYPE_INVOICE = 1;
+
+	/* Type: member */
+	const TYPE_MEMBER = 2;
 	
 	/**
 	* Types for sequence
@@ -36,7 +39,8 @@ class Sequence_Model extends ORM
 	*/
 	private static $types = array
 	(
-		self::TYPE_INVOICE => 'Invoice'
+		self::TYPE_INVOICE => 'Invoice',
+		self::TYPE_MEMBER => 'Member'
 	);
 	
 	/**
@@ -142,14 +146,21 @@ class Sequence_Model extends ORM
 	 * Returns sequence number
 	 * 
 	 * @author Jan Dubina
+	 * @param $sequence_number Current number (will not skip, for edit function)
 	 */
-	public function get_sequence_number()
+	public function get_sequence_number($sequence_number = NULL)
 	{	
 		//get all existing numbers
 		if ($this->type == Sequence_Model::TYPE_INVOICE)
 			$sequence_numbers = array_values(ORM::factory('invoice')
 												->where('sequence_id', $this->id)
 												->select_list('id', 'invoice_nr', 'invoice_nr')
+											);
+
+		elseif ($this->type == Sequence_Model::TYPE_MEMBER)
+			$sequence_numbers = array_values(ORM::factory('member')
+												->where('sequence_id', $this->id)
+												->select_list('id', 'sequence_number', 'sequence_number')
 											);
 		
 		$value = $this->starting_value;
@@ -173,6 +184,9 @@ class Sequence_Model extends ORM
 		do
 		{
 			$number = $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+
+			if ($sequence_number && $number == $sequence_number)
+				return $number;
 			
 			if (strlen(strval($value)) > $this->num_length)
 				return false;
@@ -187,6 +201,27 @@ class Sequence_Model extends ORM
 		
 		//no gaps - return last number
 		return $this->prefix . str_pad($value, $this->num_length, "0", STR_PAD_LEFT);
+	}
+
+	/**
+	 * Test sequence number
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function test_sequence_number($sequence_number = NULL)
+	{
+		if (!text::starts_with($sequence_number, $this->prefix))
+			return FALSE;
+		
+		$number = str_replace($this->prefix, '', $sequence_number);
+
+		if (strlen($number) != $this->num_length)
+			return FALSE;
+
+		if (!valid::numeric($number))
+			return FALSE;
+
+		return ((int) $number >= $this->starting_value);
 	}
 	
 }

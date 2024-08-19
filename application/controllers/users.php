@@ -344,7 +344,7 @@ class Users_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $member->id, 
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								'Members_Controller', 'members', $member->id
 						)
@@ -557,7 +557,7 @@ class Users_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/' . $user->member->id, 
-							"ID ".$user->member->id." - ".$user->member->name,
+							$user->member,
 							$this->acl_check_view(
 									'Members_Controller','members', $user->member->id
 							)
@@ -732,7 +732,7 @@ class Users_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id, 
-						"ID ".$user->member->id." - ".$user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $user->member->id
 						)
@@ -898,7 +898,7 @@ class Users_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/' . $member->id, 
-							"ID ".$member->id." - ".$member->name,
+							$member,
 							$this->acl_check_view(
 									'Members_Controller','members', $member->id
 							)
@@ -1066,28 +1066,28 @@ class Users_Controller extends Controller
 
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
-				->link('members/show_all', 'Members',
-						$this->acl_check_view('Members_Controller','members'))
-				->disable_translation()
-				->link('members/show/' . $user->member->id,
-						"ID ".$user->member->id." - ".$user->member->name,
-						$this->acl_check_view(
-								'Members_Controller','members',
-								$user->member->id
-						)
-				)->enable_translation()
-				->link('users/show_by_member/' . $user->member_id, 'Users',
-						$this->acl_check_view(
-								get_class($this), 'users', $user->member_id
-						)
-				)->disable_translation()
-				->link('users/show/'.$user->id,
-						"$user->name $user->surname ($user->login)",
-						$this->acl_check_view(
-								get_class($this),'users', $user->member_id
-						)
-				)->enable_translation()
-				->text('Change password');
+			->link('members/show_all', 'Members',
+					$this->acl_check_view('Members_Controller','members'))
+			->disable_translation()
+			->link('members/show/' . $user->member->id, 
+					$user->member,
+					$this->acl_check_view(
+							'Members_Controller','members',
+							$user->member->id
+					)
+			)->enable_translation()
+			->link('users/show_by_member/' . $user->member_id, 'Users',
+					$this->acl_check_view(
+							get_class($this), 'users', $user->member_id
+					)
+			)->disable_translation()
+			->link('users/show/'.$user->id,
+					"$user->name $user->surname ($user->login)",
+					$this->acl_check_view(
+							get_class($this),'users', $user->member_id
+					)
+			)->enable_translation()
+			->text('Change password');
 
 		$view = new View('main');
 		$view->title = __('Change password');
@@ -1166,7 +1166,7 @@ class Users_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/' . $user->member->id, 
-							"ID ".$user->member->id." - ".$user->member->name,
+							$user->member,
 							$this->acl_check_view(
 									'Members_Controller','members',
 									$user->member->id

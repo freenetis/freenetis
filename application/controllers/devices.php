@@ -598,7 +598,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view('Members_Controller','members', $user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $user->member_id, 'Users',
@@ -858,7 +858,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller','members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -1117,6 +1117,11 @@ class Devices_Controller extends Controller
 			else
 				$active_links[$active_link->id] = $active_link->name.' ('.$active_link->title.')';
 		}
+
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
 
 		$speed_classes = array
 		(
@@ -1696,6 +1701,7 @@ class Devices_Controller extends Controller
 								$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
 								$ipm->gateway = $gateway;
 								$ipm->service = ($_POST['service'][$i] == 1);
+								$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
 								$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
 								$ipm->save_throwable();
 
@@ -1837,7 +1843,7 @@ class Devices_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/' . $um->member->id,
-							'ID ' . $um->member->id . ' - ' . $um->member->name,
+							$um->member,
 							$this->acl_check_view('Members_Controller', 'members', $um->member->id))
 					->enable_translation()
 					->link('users/show_by_member/' . $um->member_id, 'Users',
@@ -1876,6 +1882,7 @@ class Devices_Controller extends Controller
 		$view->content->eth_mediums = $eth_mediums;
 		$view->content->wl_mediums = $wl_mediums;
 		$view->content->port_mediums = $port_mediums;
+		$view->content->speed_groups = $speed_groups;
 		$view->content->speed_classes = $speed_classes;
 		$view->content->filter = self::device_filter_form($default_filter_user);
 		$view->render(TRUE);
@@ -2305,7 +2312,7 @@ class Devices_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/' . $um->member->id,
-							'ID ' . $um->member->id . ' - ' . $um->member->name,
+							$um->member,
 							$this->acl_check_view('Members_Controller', 'members', $um->member->id))
 					->enable_translation()
 					->link('users/show_by_member/' . $um->member_id, 'Users',
@@ -2845,7 +2852,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -3218,7 +3225,7 @@ class Devices_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/' . $device->user->member->id,
-							'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+							$device->user->member,
 							$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 					->enable_translation()
 					->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4242,7 +4249,7 @@ class Devices_Controller extends Controller
 					$this->acl_check_view('Members_Controller','members'))
 			->disable_translation()
 			->link('members/show/' . $device->user->member->id,
-					'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+					$device->user->member,
 					$this->acl_check_view('Members_Controller','members', $device->user->member->id))
 			->enable_translation()
 			->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4452,7 +4459,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4703,7 +4710,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4922,7 +4929,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -5152,7 +5159,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -5276,7 +5283,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -5514,7 +5521,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',

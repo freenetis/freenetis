@@ -642,6 +642,9 @@ class Files_Controller extends Controller
 				->label('File category')
 				->callback('callback::file_category');
 
+		$grid->order_field('file_target')
+				->label('Assignment');
+
 		$grid->order_callback_field('size')
 				->callback('callback::filesize_field');
 

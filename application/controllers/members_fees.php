@@ -187,7 +187,7 @@ class Members_fees_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								'Members_Controller', 'members', $member->id
 						)
@@ -260,8 +260,8 @@ class Members_fees_Controller extends Controller
 					str_replace('-', '/', $member->leaving_date) : '';
 
 			// stores member to array
-			$arr_members[$member->id] = $member->surname.' '.
-					$member->name. ' (ID '.$member->id.') - '.$entrance_date;
+			$arr_members[$member->id] = $member->user_surname.' '.
+					$member->user_name. ' (ID '.$member->id.') - '.$entrance_date;
 
 			// it's former member
 			if ($leaving_date!='')
@@ -272,7 +272,7 @@ class Members_fees_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$member->id,
-							"ID $member->id - $member->name $member->surname",
+							$member,
 							$this->acl_check_view(
 									'Members_Controller', 'members', $member->id
 							)
@@ -303,7 +303,7 @@ class Members_fees_Controller extends Controller
 						str_replace('-', '/', $member->leaving_date) : '';
 
 				// stores member to array
-				$arr_members[$member->id] = $member->surname.' '.$member->name
+				$arr_members[$member->id] = $member->user_surname.' '.$member->user_name
 						. ' (ID '.$member->id.') - '.$entrance_date;
 
 				// it's former member
@@ -485,11 +485,11 @@ class Members_fees_Controller extends Controller
 					// writes title with member name and fee type name
 					$title = __('Add new tariff of type %s to member',
 							$arr_fee_types[$fee_type_id]
-					).' '.$member->member_name;
+					).' '.$member->name;
 				else
 					// writes title with only member name
 					$title = __('Add new tariff to member')
-						. ' '.$member->member_name;
+						. ' '.$member->name;
 			}
 			else
 				// writes general title
@@ -650,8 +650,7 @@ class Members_fees_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$members_fee->member->id,
-							'ID ' . $members_fee->member->id . ' - ' . 
-							$members_fee->member->name,
+							$members_fee->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$members_fee->member->id

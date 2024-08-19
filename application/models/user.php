@@ -29,6 +29,7 @@
  * @property string $login
  * @property string $password
  * @property string $password_request
+ * @property integer $password_is_onetime
  * @property integer $type
  * @property string $comment
  * @property string $application_password
@@ -660,7 +661,9 @@ class User_Model extends ORM
 	 * @param integer $user_id
 	 */
 	public function delete_depends_items($user_id)
-	{		
+	{
+		$this->delete_watchers($user_id);
+
 		$this->db->query("
 				DELETE FROM devices
 				WHERE user_id = ?
@@ -693,14 +696,37 @@ class User_Model extends ORM
 	}
 
 	/**
+	 * Function searches for user watchers and delete them.
+	 *
+	 * @param integer $user_id
+	 */
+	public function delete_watchers($user_id)
+	{
+		$this->db->query("
+				DELETE FROM watchers
+				WHERE user_id = ?
+		", $user_id);
+	}
+
+	/**
 	 * Selects all users emails
 	 * 
 	 * @author Ondřej Fibich
 	 * @param integer $user_id
 	 * @return unknown_type Mysql result
 	 */
-	public function get_user_emails($user_id)
+	public function get_user_emails($user_id = NULL)
 	{
+		if(!$user_id && $this)
+		{
+			$user_id = $this->id;
+		}
+
+		if($user_id)
+		{
+			return array();
+		}
+
 		return $this->db->query("
 				SELECT c.value as email
 				FROM users_contacts u
@@ -799,7 +825,43 @@ class User_Model extends ORM
 		
 		return $list;
 	}
-	
+        
+        
+        /**
+	 * Gets array of users for selectbox
+	 * Returns only relevant users + sorting by frequency of selection and name
+         * 
+         * 
+	 * @return array[string]
+	 */
+	public function select_list_to_ticket()
+	{
+		$list = $res = array();
+		
+                $list = $this->db->query("
+                            SELECT u.id, CONCAT(
+				COALESCE(u.surname, ''), ' ',
+				COALESCE(u.name, ''), ' - ',
+				COALESCE(u.login, '')) as name, t.c as cnt
+                            FROM users u
+                            LEFT JOIN
+                            	(SELECT user_id, COUNT(*) as c FROM tickets_users tu GROUP BY tu.user_id) as t ON t.user_id = u.id
+                            WHERE u.id IN 
+                                (SELECT gam.aro_id
+                                 FROM groups_aro_map gam
+                                 JOIN aro_groups_map agm ON agm.group_id = gam.group_id
+                                 JOIN axo_map am ON am.acl_id = agm.acl_id
+                                 WHERE am.value = 'ticket')
+                                 
+                            ORDER BY cnt DESC, name ASC");
+                
+                foreach($list as $row)
+                {
+                        $res[$row->id] = $row->name; 
+                }
+                
+		return $res;
+	}
 	
 	/**
 	 * Function gets all records, which are in given aro group by id of group

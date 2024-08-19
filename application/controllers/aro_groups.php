@@ -385,7 +385,7 @@ class Aro_groups_Controller extends Controller
 		
 		$user_model = new User_Model();
 		$users = $user_model->select_list_grouped(FALSE);
-		
+                
 		$sel_aros = array();
 		foreach ($aro_group->get_aros() as $aro)
 			$sel_aros[] = $aro->id;
@@ -532,7 +532,7 @@ class Aro_groups_Controller extends Controller
 				$this->acl_check_view('Members_Controller','members'))
 			->disable_translation()
 			->link('members/show/' . $user->member->id,
-				"ID ".$user->member->id." - ".$user->member->name,
+				$user->member,
 				$this->acl_check_view(
 					'Members_Controller','members', $user->member->id
 				)

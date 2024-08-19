@@ -38,7 +38,6 @@ require_once dirname(__FILE__) . '/grid/Order_form_field.php';
  */
 class Grid
 {
-
 	protected $fields;
 	protected $action_fields;
 	protected $add_button = FALSE;

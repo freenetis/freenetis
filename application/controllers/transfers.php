@@ -257,7 +257,7 @@ class Transfers_Controller extends Controller
 	 * @param string $order_by_direction
 	 */
 	public function show_by_account(
-			$account_id = NULL, $limit_results = 500, $order_by = 'id',
+			$account_id = NULL, $limit_results = 40, $order_by = 'datetime',
 			$order_by_direction = 'desc', $page_word = null, $page = 1)
 	{
 		if (!isset($account_id))
@@ -303,10 +303,10 @@ class Transfers_Controller extends Controller
 		{
 			$order_by = 'datetime';
 		}
-
+		
 		if (strtolower($order_by_direction) != 'desc')
 		{
-			$order_by_direction = 'desc';
+			$order_by_direction = 'asc';
 		}
 
 		// creates fields for filtering
@@ -338,10 +338,7 @@ class Transfers_Controller extends Controller
 		// transfers on account
 		$transfer_model = new Transfer_Model();
 		$total_transfers = $transfer_model->count_transfers($account_id,
-				$filter_form->as_sql(array
-					(
-						'name', 'datetime', 'amount', 'text'
-					)),
+				$filter_form->as_sql(array('name', 'datetime', 'amount', 'text')),
 				$filter_form->as_array()
 		);
 		
@@ -350,38 +347,72 @@ class Transfers_Controller extends Controller
 			$sql_offset = 0;
 		}
 
-		$transfers = $transfer_model->get_transfers(
+		$transfers_list = $transfer_model->get_transfers(
 				$account_id, $sql_offset, (int) $limit_results, $order_by,
 				$order_by_direction,
-				$filter_form->as_sql(array
-					(
-						'name', 'datetime', 'amount', 'text'
-					)),
+				$filter_form->as_sql(array('name', 'datetime', 'amount', 'text')),
 				$filter_form->as_array()
 		);
+		
+		//counting subtotal
+		$transfers_list_with_subtotal = array();
+
+		$is_credit_account = $account->account_attribute_id == Account_attribute_Model::CREDIT;
+
+		if ($is_credit_account)
+		{
+			$count_transfers = $transfer_model->count_transfers($account_id);
+			$temp_transfers = $transfer_model->get_transfers(
+					$account_id, 0, $count_transfers, 'datetime', 'ASC'
+			);
+
+			$temp_res = array();
+			$temp_subtotal = 0;
+
+			foreach ($temp_transfers as $transfer)
+			{
+				$temp_subtotal += doubleval($transfer->amount);
+				$temp_res[$transfer->id] = $temp_subtotal;
+			}
+
+			for ($i = 0; $i < count($transfers_list); $i++)
+			{
+				$transfers_list_with_subtotal[$i] = (object) array
+				(
+					'id' => $transfers_list[$i]->id,
+					'name' => $transfers_list[$i]->name,
+					'datetime' => $transfers_list[$i]->datetime,
+					'amount' => $transfers_list[$i]->amount,
+					'text' => $transfers_list[$i]->text,
+					'variable_symbol' => $transfers_list[$i]->variable_symbol,
+					'subtotal' => $temp_res[$transfers_list[$i]->id]
+				);
+			}
+		}
 
 		// total amount of inbound and outbound transfers and total balance
 		$balance = $inbound = $outbound = 0;
-		if (count($transfers) > 0)
+		if (count($transfers_list) > 0)
 		{
 			// inbound and outbound amount of money are calculated from transfers of account
-			$inbound = $transfers->current()->inbound;
-			$outbound = $transfers->current()->outbound;
+			$inbound = $transfers_list->current()->inbound;
+			$outbound = $transfers_list->current()->outbound;
 			// balance is not calculated, fast redundant value from account itself is used
 			$balance = $account->balance;
 		}
+                
 		// headline
 		$headline = __('Transfers of double-entry account');
 		// grid of transfers
 		$transfers_grid = new Grid('transfers', null, array
 		(
 			'current'					=> $limit_results,
-			'selector_increace'			=> 500,
-			'selector_min'				=> 500,
+			'selector_increace'			=> 40,
+			'selector_min'				=> 40,
 			'selector_max_multiplier'	=> 10,
 			'base_url'					=> Config::get('lang') . '/transfers/show_by_account/'
-										. $account_id . '/' . $limit_results . '/'
-										. $order_by . '/' . $order_by_direction,
+											. $account_id . '/' . $limit_results . '/'
+											. $order_by . '/' . $order_by_direction,
 			'uri_segment'				=> 'page',
 			'total_items'				=> $total_transfers,
 			'items_per_page'			=> $limit_results,
@@ -412,15 +443,6 @@ class Transfers_Controller extends Controller
 			);
 
 			$account = ORM::factory('account')->where('id', $account_id)->find();
-
-			if (Billing::instance()->has_driver() &&
-				Billing::instance()->get_account($account->member_id))
-			{
-				$transfers_grid->add_new_button(
-						'transfers/add_voip/' . $account_id,
-						__('Recharge VoIP credit')
-				);
-			}
 		}
 		if ($account->account_attribute_id == Account_attribute_Model::CREDIT)
 		{
@@ -446,11 +468,15 @@ class Transfers_Controller extends Controller
 		$transfers_grid->order_callback_field('amount')
 				->label(__('Amount'))
 				->callback('callback::amount_field');
-
-		$transfers_grid->callback_field('id')
-				->label('Current credit')
-				->callback('callback::amount_after_transfer_field', $account_id);
 		
+        if ($is_credit_account)
+		{
+			$transfers_grid->callback_field('subtotal')
+				->label('Subtotal')
+				->help(help::hint('account_subtotal'))
+				->callback('callback::amount_after_transfer_field');
+		}
+
 		$transfers_grid->order_field('text')
 				->label(__('Text'));
 		
@@ -466,7 +492,14 @@ class Transfers_Controller extends Controller
 					->label('Show transfer');
 		}
 		
-		$transfers_grid->datasource($transfers);
+		if($is_credit_account)
+		{
+			$transfers_grid->datasource($transfers_list_with_subtotal);
+		}
+		else
+		{
+			$transfers_grid->datasource($transfers_list);
+		}
 
 		if ($this->acl_check_view('Members_Controller', 'comment', $account->member_id))
 		{
@@ -516,15 +549,17 @@ class Transfers_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('members/show_all', 'Members',
 						$this->acl_check_view('Members_Controller', 'members')
-				)->disable_translation()
-				->link('members/show/' . $account->member_id,
-						'ID ' . $account->member->id . ' - ' . $account->member->name,
-						$this->acl_check_view(
-								'Members_Controller', 'members',
-								$account->member_id
-						)
-				)->enable_translation()
-				->text('Transfers');
+				)->disable_translation();
+		if ($account->member_id) {
+			$breadcrumbs->link('members/show/' . $account->member_id,
+					$account->member,
+					$this->acl_check_view(
+							'Members_Controller', 'members',
+							$account->member_id
+					)
+			);
+		}
+		$breadcrumbs->enable_translation()->text('Transfers');
 
 		$view = new View('main');
 		$view->title = $headline;
@@ -540,7 +575,9 @@ class Transfers_Controller extends Controller
 		if ($account->member->type != Member_Model::TYPE_APPLICANT &&
 			$account->member->type != Member_Model::TYPE_FORMER)
 		{
-			$view->content->expiration_date = Members_Controller::get_expiration_date($account);
+			$view->content->expiration_info = $this->services
+					->injectMemberExpirationCalc()
+					->get_expiration_info($account);
 		}
 		
 		$view->content->transfers_grid = $transfers_grid;
@@ -667,19 +704,6 @@ class Transfers_Controller extends Controller
 		// array with only one origin account
 		$arr_orig_accounts[$oa->id] = $oa->name . ' (' . $oa->id . ', '
                 . $oa->account_attribute_id . ', ' . $oa->member_id . ')';
-		// account attributes for types of accounts
-		$aa_model = new Account_attribute_Model();
-		$account_attributes = $aa_model->get_account_attributes();
-		
-		foreach ($account_attributes as $aattr)
-		{
-			$arr_attributes[$aattr->id] = $aattr->id . ' ' . $aattr->name;
-		}
-		
-		$arr_attributes = arr::merge(array
-		(
-			NULL => '----- ' . __('Select account type') . ' -----'
-		), $arr_attributes);
 		
 		// form
 		$form = new Forge('transfers/add_from_account/' . $origin_account_id);
@@ -695,10 +719,6 @@ class Transfers_Controller extends Controller
 		
 		// destination account
 		$form->group('Destination account');
-		
-		$form->dropdown('account_type')
-				->options($arr_attributes)
-				->style('width:450px');
 		
 		$form->dropdown('aname')
 				->label('Destination account (name, ID, type, member ID)')
@@ -766,7 +786,7 @@ class Transfers_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members')
 				)->disable_translation()
 				->link('members/show/' . $oa->member_id,
-						'ID ' . $oa->member->id . ' - ' . $oa->member->name,
+						$oa->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$oa->member_id
@@ -889,128 +909,6 @@ class Transfers_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $headline;
 		$view->content->form = $form->html();
-		$view->render(TRUE);
-	}
-
-	/**
-	 * Function adds VoIP transfers.
-	 * 
-	 * @author Roman Sevcik
-	 * @param integer $origin_account
-	 */
-	public function add_voip($origin_account = NULL)
-	{
-		if (!isset($origin_account))
-		{
-			self::warning(PARAMETER);
-		}
-		
-		$origin_acc = new Account_Model($origin_account);
-		
-		if (!$origin_acc->id)
-		{
-			self::error(RECORD);
-		}
-		
-		if (!$this->acl_check_new('Accounts_Controller', 'transfers', $origin_acc->member_id))
-		{	// does the user have rights for this?
-			self::error(ACCESS);
-		}
-		
-		if (!Billing::instance()->has_driver() ||
-			!Billing::instance()->get_account($origin_acc->member_id))
-		{
-			self::error(RECORD);
-		}
-		
-		$arr_orig_accounts[$origin_acc->id] =
-			$origin_acc->name . ' - ' . __('Account ID') . ' ' . $origin_acc->id .
-			' - ' . __('Member ID') . ' ' . $origin_acc->member_id;
-		
-		// form
-		$form = new Forge('transfers/add_voip/' . $origin_account);
-		
-		$form->group('Transfer');
-		
-		$form->dropdown('oname')
-				->label('Origin account')
-				->options($arr_orig_accounts)
-				->style('width:450px');
-		
-		$form->date('datetime')
-				->label('Date and time')
-				->years(date('Y') - 20, date('Y'))
-				->rules('required');
-		
-		$form->input('amount')
-				->label('Amount')
-				->rules('required|valid_numeric')
-				->callback(array($this, 'valid_amount_to_send'));
-		
-		$form->submit('Send');
-		
-		if ($form->validate())
-		{
-			// default destination account
-			$operating = ORM::factory('account')->where(
-					'account_attribute_id', Account_attribute_Model::OPERATING
-			)->find();
-			
-			$text = __('Recharging of VoIP credit');
-			
-			$form_data = $form->as_array();
-			
-			try
-			{
-				$db = new Transfer_Model();
-				$db->transaction_start();
-				
-				Transfer_Model::insert_transfer(
-						$form_data['oname'], $operating->id, null, null,
-						$this->session->get('user_id'),
-						Transfer_Model::DEDUCT_VOIP_UNNACCOUNTED_FEE,
-						date('Y-m-d', $form_data['datetime']), date('Y-m-d H:i:s'),
-						$text, $form_data['amount']
-				);
-				
-				$db->transaction_commit();
-				status::success('Transfer has been successfully added.');
-			}
-			catch (Exception $e)
-			{
-				$db->transaction_rollback();
-				Log::add_exception($e);
-				status::success('Transfer has not been successfully added');
-			}
-			url::redirect('transfers/show_by_account/' . $origin_account);
-		}
-		
-		$headline = __('Add new VoIP transfer');
-		
-		// breadcrumbs navigation
-		$breadcrumbs = breadcrumbs::add()
-				->link('members/show_all', 'Members',
-						$this->acl_check_view('Members_Controller', 'members')
-				)->disable_translation()
-				->link('members/show/' . $origin_acc->member->id,
-						'ID ' . $origin_acc->member->id . ' - ' . $origin_acc->member->name,
-						$this->acl_check_view(
-								'Members_Controller', 'members',
-								$origin_acc->member->id
-						)
-				)->enable_translation()
-				->link('transfers/show_by_account/' . $origin_account,
-						'Transfers', $origin_account)
-				->text($headline);
-		
-		$info[] = __('Information') . ' : ' . __('Transfer will be effected within 15 minutes.');
-		$view = new View('main');
-		$view->title = $headline;
-		$view->content = new View('form');
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->content->headline = $headline;
-		$view->content->form = $form->html();
-		$view->content->aditional_info = $info;
 		$view->render(TRUE);
 	}
 
@@ -1571,7 +1469,7 @@ class Transfers_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members')
 					)->disable_translation()
 					->link('members/show/' . $member->id,
-							'ID ' . $member->id . ' - ' . $member->name,
+							$member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$member->id

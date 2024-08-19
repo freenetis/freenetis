@@ -107,6 +107,15 @@ class Js_Controller extends Controller
 		$this->address_point_streets();
 		$this->address_point_gps();
 	}
+        
+        private function _js_api_accounts_show($api_account_id = NULL)
+        {
+            $api_account = new Api_account_Model($api_account_id);
+            
+            $view = View::factory('js/api_accounts_show');
+            $view->api_account = $api_account;
+            $this->views['api_accounts_show'] = $view->render();
+        }
 	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
@@ -154,11 +163,22 @@ class Js_Controller extends Controller
 		
 		$subnet = new Subnet_Model();
 		$device = new Device_Model();
+
+		if ($user->id && $user->member->type == Member_Model::TYPE_APPLICANT)
+		{
+			$speed_classes = $subnet->select_list('id', 'applicant_speed_class_id');
+		}
+		else
+			$speed_classes = $subnet->select_list('id', 'regular_member_speed_class_id');
+
+		$speed_groups = ORM::factory('speed_group')->tree_select_list();
 		
 		$this->views['devices_add'] = View::factory('js/devices_add');
 		$this->views['devices_add']->arr_subnets = $subnet->select_list_by_net();
 		$this->views['devices_add']->arr_gateway_subnets = arr::from_objects($subnet->get_all_subnets_with_gateway());
 		$this->views['devices_add']->arr_devices = $device->select_list_device_with_user($user_id);
+		$this->views['devices_add']->arr_subnet_speed_groups = $speed_groups;
+		$this->views['devices_add']->arr_subnet_speed_classes = $speed_classes;
 		$this->views['devices_add']->connection_request_model = ($cr_model->loaded) ? $cr_model : NULL;
 	}
 	
@@ -304,17 +324,21 @@ class Js_Controller extends Controller
 		// load users for autocomplete
 		$um = new User_Model();
 		
-		$user_list = $um
-				->select_list('login', "CONCAT(surname, ' ', COALESCE(name,''), ' - ', login)", 'surname');
-		
 		$result = array();
-		
-		foreach ($user_list AS $login => $user)
+
+		if ($this->acl_check_view('Users_Controller', 'users'))
 		{
-			$result[] = array(
-				'login' => $login,
-				'value' => $user
-			);
+			$user_list = $um->select_list('login',
+					"CONCAT(surname, ' ', COALESCE(name,''), ' - ', login)",
+					'surname');
+
+			foreach ($user_list AS $login => $user)
+			{
+				$result[] = array(
+					'login' => $login,
+					'value' => $user
+				);
+			}
 		}
 
 		$this->views['mail_write_message'] = View::factory('js/mail_write_message');
@@ -340,6 +364,9 @@ class Js_Controller extends Controller
 		}
 		
 		$this->domicile_toogle();
+		$this->members_sequence_number();
+
+		$this->views['members_add'] = View::factory('js/__pieces/autogen_password');
 	}
 	
 	private function _js_members_approve_applicant($applicant_id)
@@ -351,6 +378,8 @@ class Js_Controller extends Controller
 			$this->views['members_approve_applicant'] = View::factory('js/members_approve_applicant');
 			$this->views['members_approve_applicant']->applicant_connected_from = $applicant->applicant_connected_from;
 		}
+
+		$this->members_sequence_number();
 	}
 	
 	private function _js_members_edit()
@@ -367,6 +396,7 @@ class Js_Controller extends Controller
 		}
 		
 		$this->domicile_toogle();
+		$this->members_sequence_number();
 	}
 	
 	private function _js_members_fees_add($member_id = NULL, $fee_type_id = NULL)
@@ -508,15 +538,36 @@ class Js_Controller extends Controller
 		$this->views['settings_system']->modules = $modules;
 	}
 	
+	private function _js_settings_ticket_system()
+	{
+		$this->google_api();
+	}
+	
 	private function _js_sms_send()
 	{
 		$this->views['sms_send'] = View::factory('js/__pieces/sms_message_counter');
 	}
-	
-	private function _js_transfers_add_from_account($origin_account_id = NULL)
+        
+	private function _js_ticket_system_add()
 	{
-		$this->views['transfers_add_from_account'] = View::factory('js/transfers_add_from_account');
-		$this->views['transfers_add_from_account']->origin_account_id = $origin_account_id;
+		$this->address_point_streets();
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_change_ticket_state()
+	{
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_edit()
+	{
+		$this->address_point_streets();
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_map()
+	{
+		$this->ticket_form();
 	}
 
 	private function _js_transfers_payment_calculator($account_id = NULL)
@@ -561,21 +612,16 @@ class Js_Controller extends Controller
 		$this->application_password($user_id);
 		$this->views['users_show'] = View::factory('js/users_show')->render();
 	}
-	
+
+	private function _js_users_change_password($user_id = NULL)
+	{
+		$this->views['users_change_password'] = View::factory('js/__pieces/autogen_password');
+	}
+
 	private function _js_users_show_work_report($work_id = NULL)
 	{
 		$this->views['users_show_work_report'] = View::factory('js/work_reports_show')->render();
-	}
-	
-	private function _js_voip_show($user_id = NULL)
-	{
-		$this->voip_calculator($user_id);
-	}
-	
-	private function _js_voip_calls_show_by_user($user_id = NULL)
-	{
-		$this->voip_calculator($user_id);
-	}
+	}	
 	
 	private function _js_work_reports_add()
 	{
@@ -644,7 +690,7 @@ class Js_Controller extends Controller
 		$this->views['__pieces_dns_records'] =
 				View::factory('js/__pieces/dns_records')->render();
 	}
-	
+
 	/**
 	 * Adds javascript for toogling domicicles
 	 */
@@ -652,6 +698,15 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_domicile'] =
 				View::factory('js/__pieces/domicile')->render();
+	}
+	
+	/**
+	 * 
+	 */
+	private function google_api()
+	{
+		$this->views['__pieces_ticket_system'] =
+				View::factory('js/__pieces/google_api')->render();
 	}
 	
 	/**
@@ -664,6 +719,17 @@ class Js_Controller extends Controller
 		$this->views['__pieces_invoice'] =
 				View::factory('js/__pieces/invoice')->render();
 	}
+        
+        /**
+	 * Adds javascript for adding or editing tickets.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function ticket_form() 
+	{
+		$this->views['__pieces_ticket'] =
+				View::factory('js/__pieces/ticket')->render();
+	}
 	
 	/**
 	 * Adds javascript for handling of time activity rule attributes.
@@ -674,33 +740,6 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_time_activity_rule'] =
 				View::factory('js/__pieces/time_activity_rule')->render();
-	}
-	
-	/**
-	 * Calculator for VoIP calls
-	 *
-	 * @param integer $user_id 
-	 */
-	private function voip_calculator($user_id = NULL)
-	{
-		if ($user_id && is_numeric($user_id))
-		{
-			$user = new User_Model($user_id);
-			
-			if ($user && $user->id)
-			{
-				$sip = ORM::factory('voip_sip')
-						->where('user_id', $user->id)
-						->find();
-				
-				if ($sip && $sip->id)
-				{
-					$view = View::factory('js/__pieces/voip_calculator');
-					$view->sip_name = $sip->name;
-					$this->views['__pieces_voip_calculator'] = $view->render();
-				}
-			}
-		}
 	}
 	
 	/**
@@ -739,6 +778,15 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_members_ares'] =
 				View::factory('js/__pieces/members_ares')->render();
+	}
+
+	/**
+	 * Adds javascript for sequence number of members
+	 */
+	private function members_sequence_number()
+	{
+		$this->views['__pieces_members_sequence_number'] =
+				View::factory('js/__pieces/members_sequence_number')->render();
 	}
 	
 }

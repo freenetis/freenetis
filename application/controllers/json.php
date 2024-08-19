@@ -220,6 +220,11 @@ class Json_Controller extends Controller
 
 		if ($gateway && $gateway->id && valid::ip($ip_address))
 		{
+			$iface = new Iface_Model($gateway->iface_id);
+			$service_ip_address = $iface->device->get_service_ip_address();
+
+			$gateway_ip_address = $service_ip_address ? $service_ip_address : $gateway->ip_address;
+
 			$mac_address = '';
 			
 			// first try CGI scripts
@@ -227,7 +232,7 @@ class Json_Controller extends Controller
 			{
 				$vars = arr::to_object(array
 				(
-					'GATEWAY_IP_ADDRESS'	=> $gateway->ip_address,
+					'GATEWAY_IP_ADDRESS'	=> $gateway_ip_address,
 					'IP_ADDRESS'			=> $ip_address
 				));
 				
@@ -241,7 +246,7 @@ class Json_Controller extends Controller
 			{
 				try
 				{
-					$snmp = Snmp_Factory::factoryForDevice($gateway->ip_address);
+					$snmp = Snmp_Factory::factoryForDevice($gateway_ip_address);
 
 					// try find MAC address in DHCP
 					$mac_address = $snmp->getDHCPMacAddressOf($ip_address);
@@ -290,6 +295,20 @@ class Json_Controller extends Controller
 				'message' => __('Invalid input data')
 			)));
 		}
+	}
+	
+	/**
+	 * Callback AJAX function for getting URL 
+	 * for authorizing Google API
+	 */
+	public function get_google_auth_url()
+	{
+		$api_handler = new Google_API(TRUE);
+
+		echo json_encode(array
+		(
+			'url' => $api_handler->get_auth_url()
+		));
 	}
 	
 	/**
@@ -742,6 +761,26 @@ class Json_Controller extends Controller
 		}
 		
 		echo json_encode(array('state' => true));
+	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for IP addresses
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function ip_addresses()
+	{
+		$term = $this->input->get('term');
+
+		$ip_address_model = new Ip_address_Model();
+
+		$ip_addresses = $ip_address_model->like('ip_address', $term)
+			->groupby('ip_address')
+			->orderby('ip_address')
+			->find_all()
+			->select_list('id', 'ip_address');
+
+		echo json_encode(array_values($ip_addresses));
 	}
 
 	/**
@@ -1205,6 +1244,195 @@ class Json_Controller extends Controller
 		
 		echo json_encode($arr_members);
 	}
+        
+        
+	/**
+	 * Returns member detail by ID
+	 * 
+	 * @param integer $id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function get_member_detail()
+	{
+        $id = (int) $this->input->get('id');
+		
+		if(!$id)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$member = new Member_Model($id);
+
+		if(!$member->id)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$us_cont_model = new Users_contacts_Model();
+
+		$phones = $emails = array();
+
+		$phones_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE);
+		$emails_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE);
+
+		foreach($phones_db as $phone)
+		{
+			$phones[] = $phone->value;
+		}
+
+		foreach($emails_db as $email)
+		{
+			$emails[] = $email->value;
+		}
+
+		$phones = array_unique($phones);
+		$emails = array_unique($emails);
+
+		$data = array
+		(
+			'id'            => $member->id,
+			'name'          => $member->name,
+			'street_id'     => $member->address_point->street_id,
+			'street'        => $member->address_point->street->street,
+			'street_number' => $member->address_point->street_number,
+			'town_id'       => $member->address_point->town_id,
+			'town'          => $member->address_point->town->town,
+			'quarter'       => $member->address_point->town->quarter,
+			'zip_code'      => $member->address_point->town->zip_code,
+			'phones'        => $phones,
+			'emails'        => $emails
+		);
+
+		echo json_encode($data);
+	}
+	
+	/**
+	 * 
+	 * @return bool
+	 */
+	public function set_ticket_datetime()
+	{
+		$start = $this->input->post('start'); 
+		$end = $this->input->post('end'); 
+		$ticket_id = $this->input->post('ticket_id');
+		
+		$ticket = new Ticket_Model($ticket_id);
+
+		if(!$ticket_id || !$ticket->id || ($start && !$end) || ($end && !$start))
+		{
+			echo 'false';
+			return;
+		}
+
+		// Not set START AND END -> set as NEW
+		if($start == 'null' && $end == 'null')
+		{
+			try
+			{
+				$ticket->transaction_start();
+
+				$ticket->planned_date = NULL;
+				$ticket->done_date = NULL;
+				$ticket->state = Ticket_Model::STATE_NEW;
+
+				// Save ticket changes
+				$ticket_changes = $ticket->get_ticket_changes();
+
+				if (count($ticket_changes)) 
+				{
+					$ticket_changes_model = new Tickets_change_Model();
+					$ticket_changes_model->ticket_id = $ticket->id;
+					$ticket_changes_model->user_id = $this->session->get('user_id');
+
+					$ticket_changes_model->save_throwable();
+
+					// Save changes detail
+					foreach ($ticket_changes as $attr => $values)
+					{
+						$ticket_change_detail = new Tickets_changes_detail_Model();
+
+						$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+						$ticket_change_detail->attribute = $attr;
+						$ticket_change_detail->old_value = $values['old'];
+						$ticket_change_detail->new_value = $values['new'];
+
+						$ticket_change_detail->save_throwable();
+					}
+				}
+
+				$ticket->save_throwable();
+
+				$ticket->transaction_commit();
+
+				echo 'true';
+				return;
+			}
+			catch(Exception $ex)
+			{
+				$ticket->transaction_rollback();
+				echo($ex->getMessage());
+				return;
+			}
+		}
+		
+		$start_time = strtotime($start);
+		$end_time	= strtotime($end);
+		
+		
+		if($end_time < $start_time)
+		{
+			echo 'false';
+			return;
+		}
+		
+		try
+		{
+			$ticket->transaction_start();
+			
+			$ticket->planned_date = date('Y-m-d H:i', $start_time);
+			$ticket->done_date = NULL;
+			$ticket->state = $start_time < strtotime('now') ? Ticket_Model::STATE_IN_PROGRESS : Ticket_Model::STATE_PLANNED;
+			$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+
+			// Save ticket changes
+			$ticket_changes = $ticket->get_ticket_changes();
+
+			if (count($ticket_changes)) {
+				$ticket_changes_model = new Tickets_change_Model();
+				$ticket_changes_model->ticket_id = $ticket->id;
+				$ticket_changes_model->user_id = $this->session->get('user_id');
+
+				$ticket_changes_model->save_throwable();
+
+				// Save changes detail
+				foreach ($ticket_changes as $attr => $values) {
+					$ticket_change_detail = new Tickets_changes_detail_Model();
+
+					$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+					$ticket_change_detail->attribute = $attr;
+					$ticket_change_detail->old_value = $values['old'];
+					$ticket_change_detail->new_value = $values['new'];
+
+					$ticket_change_detail->save_throwable();
+				}
+			}
+
+			$ticket->save_throwable();
+			
+			$ticket->transaction_commit();
+		} 
+		catch (Exception $ex) {
+			$ticket->transaction_rollback();
+			echo($ex->getMessage());
+			return;
+		}
+		
+		
+		echo 'true';
+	}
 	
 	/**
 	 * Returns all devices of member in JSON format
@@ -1625,6 +1853,29 @@ class Json_Controller extends Controller
 		
 		echo json_encode($emails);
 	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for email
+	 */
+	public function get_speed_group()
+	{
+		$speed_group_id = (int) $this->input->get('speed_group_id');
+		$speed_group = new Speed_group_Model($speed_group_id);
+
+		if ($speed_group->id)
+		{
+			$data = $speed_group->as_array();
+
+			$data["ceil"] = network::speed($speed_group->d_ceil);
+			
+			if ($speed_group->d_ceil != $speed_group->u_ceil)
+			{
+				$data["ceil"] = network::speed($speed_group->u_ceil) . '/' . network::speed($speed_group->d_ceil);
+			}
+
+			echo json_encode($data);
+		}
+	}
 	
 	/**
 	 * Callback AJAX funxtion to get device and iface to which is device connected.
@@ -1800,34 +2051,39 @@ class Json_Controller extends Controller
 	/**
 	 * Sends request to ARES API
 	 * 
-	 * @author Michal Kliment
+	 * The new API is REST from 2023
+	 * 
+	 * @author Michal Kliment & Lukáš Dulík
 	 * @param type $type
 	 * @param type $params
 	 * @return type
 	 */
 	private function send_ares_request($type, $params)
 	{
+		$data = array(
+			'start' => 0, 'pocet' => 1,
+			'razeni' => array('ico')
+		);
+		$url = 'https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/vyhledat' ;
 		switch ($type)
 		{
+			// find by name and optionally town
 			case 'standard':
-			
-				$url = 'http://wwwinfo.mfcr.cz/cgi-bin/ares/darv_std.cgi?obchodni_firma=' .
-					urlencode(text::cs_utf2ascii($params['name']));
-				
+
+				$data["obchodniJmeno"] = $params['name'];
+
 				if (isset($params['town']))
-					$url .= '&nazev_obce=' . urlencode($params['town']);
-				
-				$url .= '&diakritika=false&max_pocet=1&czk=utf';
-				
+					$data["sidlo"] = array('textovaAdresa' => $params['town']);
+
 				break;
-			
+
+			// find by organization identifier
 			case 'basic':
-				
-				$url = 'http://wwwinfo.mfcr.cz/cgi-bin/ares/darv_bas.cgi?ico=' .
-					$params['organization_identifier'];
-				
+
+				$data["ico"] = array($params['organization_identifier']);
+
 				break;
-			
+
 			default:
 				return array
 				(
@@ -1835,25 +2091,32 @@ class Json_Controller extends Controller
 					'Unknown ARES request type'
 				);
 		}
-		
-		$file = @file_get_contents($url);
-			
-		if ($file)
+
+		$options = array(
+		  'http' => array(
+			'method'  => 'POST',
+			'content' => json_encode( $data ),
+			'header'=>  "Content-Type: application/json\r\n" .
+						"Accept: application/json\r\n"
+			)
+		);
+
+		$context  = stream_context_create( $options );
+		$result = file_get_contents( $url, false, $context );
+
+
+		if ($result)
 		{
-			$xml = @simplexml_load_string($file);
+			$response = json_decode( $result );
 
-			if ($xml)
+			if ($response)
 			{
-				$ns = $xml->getDocNamespaces();
-
-				$data = $xml->children($ns['are']);
 
 				// return data
 				return array
 				(
 					'state' => 1,
-					'ns'	=> $ns,
-					'data'	=> $data
+					'data'	=> $response
 				);
 			}
 			else
@@ -1914,6 +2177,89 @@ class Json_Controller extends Controller
 		
 		echo json_encode(array('state' => true));
 	}
+
+	/**
+	 * Reads all the info from the decoded JSON array - adresses etc.
+	 * Saves it into our data structure - result variable
+	 *
+	 * @author Lukas Dulik
+	 * @param result $result // decoded json response
+	 * @param es $es // ekonomical subject
+	 * @return result
+	 */
+	private function parse_ares_response($result, $es)
+	{
+		$result['name'] = $es->obchodniJmeno;
+		// found record is person
+		if ($es->pravniForma == "101")
+		{
+			// split name in firstname and surname
+			$names = explode(" ", $result['name']);
+
+			$result['firstname'] = array_shift($names);
+			$result['lastname'] = array_pop($names);
+		}
+		else if (property_exists($es, "dic"))
+		{
+			$result['vat_organization_identifier'] = strval($es->dic);
+		}
+
+		$result['organization_identifier'] = strval($es->ico);
+
+		$hq = $es->sidlo;
+		// address
+		$result['zip_code'] = strval($hq->psc);
+		$result['town'] = strval($hq->nazevObce);
+		$result['quarter'] = strval($hq->nazevCastiObce);
+
+		if (property_exists($hq, 'nazevUlice'))
+		{
+			$result['street'] = strval($hq->nazevUlice);
+		}
+		else
+		{
+			$result['street'] = "";
+		}
+
+		$result['street_number'] = strval($hq->cisloDomovni);
+		$result['other_street_number'] = strval("");
+		return $result;
+	}
+
+	/**
+	 * Modifies the ares result to mark an error
+	 *
+	 * @author Lukas Dulik
+	 * @param result $result // decoded json response
+	 * @return result
+	 */
+	private function modify_ares_response_not_found($result)
+	{
+		$result['state'] = 0;
+		$result['text'] = __('Item not found');
+		return $result;
+	}
+
+	/**
+	 * Checks if Ares found an entry
+	 *
+	 * @author Lukas Dulik
+	 * @param result $result // decoded json response
+	 * @return result
+	 */
+	private function check_ares_response($result)
+	{
+		// no error in request
+		if ($result['state'])
+		{
+			if (count($result['data']->ekonomickeSubjekty) == 0)
+		   	{
+				$result = $this->modify_ares_response_not_found($result);
+			}
+
+		}
+		return $result;
+	}
 	
 	/**
 	 * Loads data about member from ARES
@@ -1927,164 +2273,84 @@ class Json_Controller extends Controller
 			'state' => 0,
 			'text'	=> __('Invalid input data')
 		);
-		
+
 		$organization_identifier = $this->input->get('organization_identifier');
-		
-		// organization identifier is set
+
+		// option 1) organization identifier is set
+
+		$req = array();
 		if ($organization_identifier != '')
-		{	
+		{
+			$req['organization_identifier'] = $organization_identifier;
+
 			// find data by organization identifier
-			$result = $this->send_ares_request('basic', array
-			(
-				'organization_identifier' => $organization_identifier
-			));
+			$result = $this->send_ares_request('basic', $req);
+			// check if the request was successful
+			$result = $this->check_ares_response($result);
 
 			// no error in request
 			if ($result['state'])
 			{
-				$el = $result['data']->children($result['ns']['D'])->VBAS;
+				// the subject
+				$es = $result['data']->ekonomickeSubjekty[0];
 
 				// record was found
-				if (strval($el->ICO) == $organization_identifier)
+				if ($es->ico == $organization_identifier)
 				{
-					$result['name'] = strval($el->OF);
-
-					// found record is person
-					if ($el->PF->KPF == 101)
-					{
-						// split name in firstname and surname
-						$names = explode(" ", $result['name']);
-
-						$result['firstname'] = array_shift($names);
-						$result['lastname'] = array_pop($names);
-					}
-
-					$result['organization_identifier'] = strval($el->ICO);
-					$result['vat_organization_identifier'] = strval($el->DIC);
-					
-					// address
-					$result['zip_code'] = strval($el->AA->PSC);
-					$result['town'] = strval($el->AA->N);
-					$result['quarter'] = strval($el->AA->NCO);
-					$result['street'] = strval($el->AA->NU);
-					$result['street_number'] = strval($el->AA->CD);
-					$result['other_street_number'] = strval($el->AA->CA);
+					$result = $this->parse_ares_response($result, $es);
 				}
 				else
 				{
 					// record not found
-					$result['state'] = 0;
-					$result['text'] = __('Item not found');
+					$result = $this->modify_ares_response_not_found($result);
 				}
 			}
 		}
+
+		// option 2) search by name and town
+
 		else
 		{
 			$name = $this->input->get('name');
 			$town = new Town_Model((int) $this->input->get('town_id'));
-		
 			// name is set
 			if ($name != '')
 			{
 				// town is set
 				if ($town && $town->id)
 				{
-					// try find by name and town
-					$result = $this->send_ares_request('standard', array
-					(
-						'name' => $name,
-						'town' => $town->town
-					));
+
+					$req['name'] = $name;
+					$req['town'] = $town->town;
+
+					// find data by name and town
+					$result = $this->send_ares_request('standard', $req);
+					$result = $this->check_ares_response($result);
 
 					// no error in request
 					if ($result['state'])
 					{
-						// record was found
-						if (strval($result['data']->Odpoved->Pocet_zaznamu))
-						{
-							$el = $result['data']->Odpoved->Zaznam;
-
-							$result['name'] = strval($el->Obchodni_firma);
-
-							// found record is person
-							if ($el->Pravni_forma->children($result['ns']['dtt'])->Kod_PF == 101)
-							{
-								// split name in firstname and surname
-								$names = explode(" ", $result['name']);
-
-								$result['firstname'] = array_shift($names);
-								$result['lastname'] = array_pop($names);
-							}
-
-							$result['organization_identifier'] = strval($el->ICO);
-							$result['vat_organization_identifier'] = strval($el->DIC);
-
-							// address
-							$result['zip_code'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->PSC);
-							$result['town'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_obce);
-							$result['quarter'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_casti_obce);
-							$result['street'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_ulice);
-							$result['street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_domovni);
-							$result['other_street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_do_adresy);
-						}
-						else
-						{
-							// record not found
-							$result['state'] = 0;
-							$result['text'] = __('Item not found');
-						}
+						$es = $result['data']->ekonomickeSubjekty[0];
+						$result = $this->parse_ares_response($result, $es);
 					}
 				}
-				
-				// record not found by name and town, try only by name
+
+				// option 3) record not found by name and town, try only by name
 				if (!$result['state'])
 				{
-					$result = $this->send_ares_request('standard', array
-					(
-						'name' => $name
-					));
+					$req = array('name' => $name);
+					$result = $this->send_ares_request('standard', $req);
+					$result = $this->check_ares_response($result);
 
+					// no error in request
 					if ($result['state'])
 					{
-						// record was found
-						if (strval($result['data']->Odpoved->Pocet_zaznamu) > 0)
-						{
-							$el = $result['data']->Odpoved->Zaznam;
-
-							$result['name'] = strval($el->Obchodni_firma);
-
-							// found record is person
-							if ($el->Pravni_forma->children($result['ns']['dtt'])->Kod_PF == 101)
-							{
-								// split name in firstname and surname
-								$names = explode(" ", $result['name']);
-
-								$result['firstname'] = array_shift($names);
-								$result['lastname'] = array_pop($names);
-							}
-
-							$result['organization_identifier'] = strval($el->ICO);
-							$result['vat_organization_identifier'] = strval($el->DIC);
-
-							// address
-							$result['zip_code'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->PSC);
-							$result['town'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_obce);				
-							$result['quarter'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_casti_obce);
-							$result['street'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Nazev_ulice);
-							$result['street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_domovni);
-							$result['other_street_number'] = strval($el->Identifikace->Adresa_ARES->children($result['ns']['dtt'])->Cislo_do_adresy);
-						}
-						else
-						{
-							// record not found
-							$result['state'] = 0;
-							$result['text'] = __('Item not found');
-						}
+						$es = $result['data']->ekonomickeSubjekty[0];
+						$result = $this->parse_ares_response($result, $es);
 					}
 				}
 			}
 		}
-		
 		// record was found
 		if ($result['state'])
 		{
@@ -2168,5 +2434,48 @@ class Json_Controller extends Controller
 		}
 		
 		die(json_encode($result));
+	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for hostnames from DHCP leases
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function dhcp_lease_hostnames()
+	{
+		$term = $this->input->get('term');
+
+		$dhcp_lease_model = new Dhcp_lease_Model();
+
+		$hostnames = $dhcp_lease_model
+			->like('hostname', $term)
+			->select_list('id', 'hostname');
+
+		die(json_encode(array_values($hostnames)));
+	}
+
+	/**
+	 * Returns sequence number to given sequence ID
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_sequence_number()
+	{
+		$number = NULL;
+		
+		$sequence_id = (int) $this->input->get('sequence_id');
+		$sequence_number = $this->input->get('sequence_number');
+		
+		if ($sequence_id)
+		{
+			$sequence = new Sequence_Model($sequence_id);
+
+			if ($sequence->id)
+			{
+				$number = $sequence->get_sequence_number($sequence_number);
+			}
+		}
+		
+		die(json_encode($number));
 	}
 }

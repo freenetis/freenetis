@@ -104,6 +104,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'sms_enabled',
 			'dependencies'	=> array()
 		),
+		'ticket_system'		=> array
+		(
+			'name'			=> 'ticket_system_enabled',
+			'dependencies'	=> array()
+		),
 		'api'					=> array
 		(
 			'name'			=> 'api_enabled',
@@ -127,11 +132,6 @@ class Settings_Controller extends Controller
 		'users'					=> array
 		(
 			'name'			=> 'users_enabled',
-			'dependencies'	=> array()
-		),
-		'voip'					=> array
-		(
-			'name'			=> 'voip_enabled',
 			'dependencies'	=> array()
 		),
 		'vtiger'			=> array
@@ -228,11 +228,6 @@ class Settings_Controller extends Controller
 			$this->acl_check_edit('Settings_Controller', 'sms_settings'))
 			$this->sections['sms'] 			= __('SMS');
 
-		// is voip enabled
-		if (self::isModuleEnabled('voip') &&
-			$this->acl_check_edit('Settings_Controller', 'voip_settings'))
-			$this->sections['voip'] 		= __('VoIP');
-
 		// is notification enabled
 		if (self::isModuleEnabled('notification') &&
 			$this->acl_check_edit('Settings_Controller', 'notification_settings'))
@@ -247,6 +242,11 @@ class Settings_Controller extends Controller
 		if (self::isModuleEnabled('monitoring') &&
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
 			$this->sections['monitoring'] 	= __('Monitoring');
+		
+		// is ticket system enabled
+		if (self::isModuleEnabled('ticket_system')) #&&
+			#$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
+			$this->sections['ticket_system'] 	= __('Ticket system');
 
 		// is vtiger integration enabled
 		if (self::isModuleEnabled('vtiger') &&
@@ -281,8 +281,6 @@ class Settings_Controller extends Controller
 			$this->email();
 		else if ($this->acl_check_edit('Settings_Controller', 'sms_settings'))
 			$this->sms();
-		else if ($this->acl_check_edit('Settings_Controller', 'voip_settings'))
-			$this->voip();
 		else if ($this->acl_check_edit('Settings_Controller', 'notification_settings'))
 			$this->notifications();
 		else if ($this->acl_check_edit('Settings_Controller', 'qos_settings'))
@@ -450,6 +448,12 @@ class Settings_Controller extends Controller
 				->options(arr::bool())
 				->default(Settings::get('membership_interrupt_enabled'));
 		
+		// ticket system		
+		$form_modules['ticket_system'] = $this->form->radio('ticket_system_enabled')
+				->label('Ticket system')
+				->options(arr::bool())
+				->default(Settings::get('ticket_system_enabled'));
+		
 		// finance
 		$form_modules['finance'] = $this->form->radio('finance_enabled')
 				->label('Finance')
@@ -485,12 +489,6 @@ class Settings_Controller extends Controller
 				->label('SMS')
 				->options(arr::bool())
 				->default(Settings::get('sms_enabled'));
-		
-		// VoIP
-		$form_modules['voip'] = $this->form->radio('voip_enabled')
-				->label('VoIP')
-				->options(arr::bool())
-				->default(Settings::get('voip_enabled'));
 		
 		// Network
 		$form_modules['networks'] = $this->form->radio('networks_enabled')
@@ -849,12 +847,29 @@ class Settings_Controller extends Controller
         $this->form->checkbox('user_email_duplicities_enabled')
                 ->label('Enable multiple users to have assigned same e-mail contact')
 				->checked(Settings::get('user_email_duplicities_enabled'));
+
+		$this->form->checkbox('member_sequence_numbers_enabled')
+                ->label('Enable order numbers of members')
+				->checked(Settings::get('member_sequence_numbers_enabled'));
+
+		$this->form->group('Members - date of born');
+
+		$this->form->checkbox('users_birthday_empty_enabled')
+			->label('Users birthday can be empty')
+			->checked(Settings::get('users_birthday_empty_enabled'));
+
+		$this->form->input('members_age_min_limit')
+			->label('Minimum age of main user')
+			->rules('valid_digit')
+			->class('increase_decrease_buttons')
+			->style('width:30px')
+			->value(Settings::get('members_age_min_limit'));
 		
 		$this->form->group('Security');
 		
 		$this->form->input('security_password_length')
 				->label('Minimal password length')
-				->rules('required|valid_numeric')
+				->rules('required|valid_digit')
 				->class('increase_decrease_buttons')
 				->style('width:30px')
 				->value(Settings::get('security_password_length'));
@@ -880,12 +895,16 @@ class Settings_Controller extends Controller
 
 			$this->form->input('membership_interrupt_minimum')
 					->label('Minimum membership interrupt period (months)')
-					->rules('valid_numeric')
+					->rules('valid_digit')
+					->class('increase_decrease_buttons')
+					->style('width:35px')
 					->value(Settings::get('membership_interrupt_minimum'));
 
 			$this->form->input('membership_interrupt_maximum')
 					->label('Maximum membership interrupt period (months)')
-					->rules('valid_numeric')
+					->rules('valid_digit')
+					->class('increase_decrease_buttons')
+					->style('width:35px')
 					->value(Settings::get('membership_interrupt_maximum'));
 		}
 		
@@ -1122,11 +1141,6 @@ class Settings_Controller extends Controller
 		$this->form = new Forge('settings/qos');
 		
 		$this->form->group('Variables for QoS');
-
-		$this->form->input('qos_total_speed')
-				->rules('valid_speed_size')
-				->label(__('Total speed') . ': '.help::hint('qos_total_speed'))
-				->value(Settings::get('qos_total_speed'));
 		
 		if (Settings::get('ulogd_enabled'))
 		{
@@ -1145,6 +1159,34 @@ class Settings_Controller extends Controller
 				->rules('valid_ip_address')
 				->label(__('High priority IP addresses'). ': '.help::hint('qos_high_priority_ip_addresses'))
 				->value(str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
+
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select speed group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$this->form->dropdown('default_speed_group')
+				->options($speed_groups)
+				->selected(Settings::get('default_speed_group'))
+				->label('Default speed group');
+
+		$speed_classes = array
+		(
+			NULL => '---- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
+
+		$this->form->dropdown('default_regular_member_speed_class')
+				->options($speed_classes)
+				->selected(Settings::get('default_regular_member_speed_class'))
+				->label('Default speed class for regular members');
+
+		if (Settings::get('self_registration'))
+		{
+				$this->form->dropdown('default_applicant_speed_class')
+						->options($speed_classes)
+						->selected(Settings::get('default_applicant_speed_class'))
+						->label('Default speed class for applicants');
+		}
 
 		$this->form->submit('Save');
 
@@ -1175,24 +1217,9 @@ class Settings_Controller extends Controller
 			);
 
 			$issaved = true;
-			
-			if (isset($form_data['qos_enabled']) &&
-				$form_data['qos_enabled'] == 1)
-			{
-				$qos_enabled = '1';
-			}
-			else
-			{
-				$qos_enabled = '0';
-			}
-			
-			$issaved = $issaved && Settings::set('qos_enabled', $qos_enabled);
 
 			foreach ($form_data as $name => $value)
-			{
-				if ($name == 'qos_enabled')
-					continue;
-				
+			{	
 				$issaved = $issaved && Settings::set($name, $value);
 			}
 			
@@ -1265,6 +1292,16 @@ class Settings_Controller extends Controller
 				->label('Port')
 				->rules('valid_numeric')
 				->value(Settings::get('email_port'))
+				->help(__('For SMTP settings only.'));
+
+		$this->form->dropdown('email_encryption')
+				->label('Connection encryption')
+				->options(array
+				(
+					'none'	=> __('none'),
+					'tsl'	=> __('TSL'),
+					'ssl'	=> __('SSL')
+				))->selected(Settings::get('email_encryption'))
 				->help(__('For SMTP settings only.'));
 
 		$this->form->input('email_username')
@@ -1566,186 +1603,6 @@ class Settings_Controller extends Controller
 	}
 
 	/**
-	 * VOIP settings
-	 */
-	public function voip()
-	{
-		// access control
-		if (!module::e('voip') ||
-			!$this->acl_check_edit(get_class($this), 'voip_settings'))
-			Controller::error(ACCESS);
-
-		// creating of new forge
-		$this->form = new Forge('settings/voip');
-
-		$this->form->group('VoIP settings');
-
-		// page title
-		$this->form->input('voip_number_interval')
-				->label('Number interval')
-				->rules('length[19,19]|required')
-				->value(addslashes(Settings::get('voip_number_interval')))
-				->callback(array($this, 'valid_voip_number_interval'));
-		
-		$this->form->input('voip_number_exclude')
-				->label('Exclude numbers')
-				->rules('length[9,100]')
-				->value(addslashes(Settings::get('voip_number_exclude')))
-				->callback(array($this, 'valid_voip_number_exclude'));
-		
-		$this->form->input('voip_sip_server')
-				->label('SIP server')
-				->rules('length[1,30]|required')
-				->value(addslashes(Settings::get('voip_sip_server')));
-
-		$this->form->group('Asterisk manager settings');
-		
-		$this->form->input('voip_asterisk_hostname')
-				->label('Hostname')
-				->rules('length[1,50]')
-				->value(Settings::get('voip_asterisk_hostname'));
-		
-		$this->form->input('voip_asterisk_user')
-				->label('User')
-				->rules('length[1,50]')
-				->value(Settings::get('voip_asterisk_user'));
-		
-		$this->form->input('voip_asterisk_pass')
-				->label('Password')
-				->rules('length[1,50]')
-				->value(Settings::get('voip_asterisk_pass'));
-
-
-		$this->form->group('Billing settings');
-		
-		$this->form->dropdown('voip_billing_driver')
-				->label('Driver')
-				->rules('required')
-				->options(array
-				(
-					Billing::INACTIVE		=> __('Inactive'),
-					Billing::NFX_LBILLING	=> 'lBilling - NFX'
-				))->selected(Settings::get('voip_billing_driver'));
-		
-		$this->form->input('voip_billing_partner')
-				->label('Partner')
-				->rules('length[1,50]')
-				->value(Settings::get('voip_billing_partner'));
-		
-		$this->form->input('voip_billing_password')
-				->label('Password')
-				->rules('length[1,50]')
-				->value(Settings::get('voip_billing_password'));
-		
-
-		$this->form->group('Actual price of calls');
-		
-		$this->form->input('voip_tariff_fixed')
-				->label('Fixed line number')
-				->rules('valid_numeric')
-				->value(Settings::get('voip_tariff_fixed'));
-		
-		$this->form->input('voip_tariff_cellphone')
-				->label('Cellphone number')
-				->rules('valid_numeric')
-				->value(Settings::get('voip_tariff_cellphone'));
-		
-		$this->form->input('voip_tariff_voip')
-				->label('VoIP number')
-				->rules('valid_numeric')
-				->value(Settings::get('voip_tariff_voip'));
-
-		$this->form->submit('Save');
-
-		// form validate
-		if ($this->form->validate())
-		{
-			$form_data = $this->form->as_array(FALSE);
-			$issaved = true;
-			$driver = true;
-			
-			// enable VoIP driver
-			if ($form_data['voip_billing_driver'] != Billing::INACTIVE)
-			{
-				$voip_sip = new Voip_sip_Model();
-				
-				// Check pre requirements of VoIP  
-				if (!$voip_sip->check_pre_requirements())
-				{
-					// Make pre requirements
-					try
-					{
-						// creates helper functions
-						Voip_sip_Model::create_functions();
-						// create views
-						Voip_sip_Model::create_views();
-					}
-					catch (Exception $e)
-					{
-						// unset driver
-						Settings::set('voip_billing_driver', Billing::INACTIVE);
-						// don't change in next foreach
-						unset($form_data['voip_billing_driver']);
-						// error flad
-						$driver = false;
-					}
-				}
-			}
-
-			foreach ($form_data as $name => $value)
-			{
-				$issaved = $issaved && Settings::set($name, $value);
-			}
-			
-			if (!$driver)
-			{ // driver error
-				status::error(__(
-						'Cannot enable VoIP driver, allow `%s` rights for MySQL user',
-						array('CREATE ROUTINE')
-				) . '.',NULL,  FALSE);
-			}
-			else if ($issaved)
-			{
-				status::success('System variables have been successfully updated.');
-			}
-			else
-			{
-				status::success('System variables havent been successfully updated.');
-			}
-
-			url::redirect('settings/voip');
-		}
-
-		// drover informations
-		$ai = null;
-
-		if (Billing::instance()->has_driver())
-		{
-			if (Billing::instance()->test_conn())
-			{
-				$ai = __('Testing driver');
-				$ai .= ': lBilling - NFX......<span style="color:green">OK</span>';
-			}
-			else
-			{
-				$ai = __('Testing driver');
-				$ai .= ': lBilling - NFX......<span style="color:red">';
-				$ai .= __('Failed') . '</span>';
-			}
-		}
-
-		// create view for this template
-		$view = new View('main');
-		$view->title = __('Settings') . ' - ' . __('VoIP');
-		$view->content = new View('settings/main');
-		$view->content->current = 'voip';
-		$view->content->content = $this->form->html();
-		$view->content->headline = __('VoIP');
-		$view->content->additional_info = $ai;
-		$view->render(TRUE);
-	}
-
-	/**
 	 * SMS settings
 	 */
 	public function sms()
@@ -1917,6 +1774,342 @@ class Settings_Controller extends Controller
 		$view->content->additional_info = $aditional_info;
 		$view->render(TRUE);
 	}
+	/**
+	 * Ticket system settings
+	 */
+	public function ticket_system()
+	{
+		// access control
+		if (!module::e('ticket_system') || 
+			!$this->acl_check_edit(get_class($this), 'sms_settings'))
+		{
+			Controller::error(ACCESS);
+		}
+		
+		$ticket_model = new Ticket_Model();
+
+		// Get enum types
+		$enum_type_model = new Enum_type_Model();
+
+		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+		asort($types);
+		
+		// Get members to dropdown
+		$members = array
+		(
+			0 => '--- ' . __('Non-member') . ' ---'
+		) + ORM::factory('member')->select_list('id', 'name');
+
+		// Get all aro groups with access to ticket system
+		$aro_groups = $ticket_model->get_all_aros_with_access();
+
+		// Get all ticket watching types
+		$watcher = new Watcher_Model();
+
+		$watching_types = $watcher->get_all_ticket_watching_types();
+
+		// Get selected watching types
+		$selected_watching_types = array();
+
+		if(Settings::get("ticket_watching_comments"))
+		{
+			$selected_watching_types[] = Watcher_Model::TICKET_ADD_COMMENT;
+		}
+
+		if(Settings::get("ticket_watching_edit"))
+		{
+			$selected_watching_types[] = Watcher_Model::TICKET_EDIT;
+		}
+
+		if(Settings::get("ticket_watching_add"))
+		{
+			$selected_watching_types[] = Watcher_Model::TICKET_NEW;
+		}
+		
+		// creating of new forge
+		$this->form = new Forge('settings/ticket_system');
+
+		/** Prepared for sync with google calendar */
+		// $this->form->group('Google API settings');
+		
+		// $this->form->input('auth_token')
+		// 		->label('Authorization token');
+		
+		// $this->form->input('calendar_id')
+		// 		->label('Calendar ID')
+		// 		->value(Settings::get('google_calendar_id'))
+		// 		->rules('required');
+
+		$this->form->group('Default values for adding ticket');
+		
+		$this->form->dropdown('default_member')
+				->label('Default ticket for member')
+				->options($types)
+				->selected(Settings::get('default_ticket_member'));
+		
+		$this->form->dropdown('default_device')
+				->label('Default ticket for device')
+				->options($types)
+				->selected(Settings::get('default_ticket_device'));
+		
+		$this->form->dropdown('default_address_point')
+				->label('Default ticket for address point')
+				->options($types)
+				->selected(Settings::get('default_ticket_address_point'));
+
+		$this->form->dropdown('default_fast_add')
+				->label('Default ticket for fast add')
+				->options($types)
+				->selected(Settings::get('default_ticket_fast_add'));
+
+		$this->form->dropdown('default_member_fast_add')
+				->label('Default member for fast add')
+				->options($members)
+				->selected(Settings::get('default_member_fast_add'));
+				
+		$this->form->group('Tickets watching');
+
+		$this->form->checkbox('ticket_watching')
+				->label('Turn on tickets watching')
+				->value('1')
+				->checked(Settings::get('ticket_watching_enabled'))
+				->help(help::hint('tickets_watching'));
+		
+		$this->form->dropdown('watching_group')
+				->label('Set up group')
+				->options($aro_groups)
+				->selected(Settings::get('ticket_watching_aro_group_id'))
+				->help(help::hint('tickets_watching_group'));
+
+		$this->form->dropdown('watching_types[]')
+				->label('Set up watching')
+				->options($watching_types)
+				->selected($selected_watching_types)
+				->multiple('multiple')
+				->size(10);
+
+		$this->form->group('Notifications');
+
+		$this->form->checkbox('tech_notifications')
+				->label('Turn on notifications for technicians')
+				->value('1')
+				->checked(Settings::get('ticket_notification_technicians'))
+				->help(help::hint('tickets_technicians_notifications'));
+
+		$this->form->checkbox('tech_auto_watcher')
+				->label('Automatically turn on watching ticket to technician')
+				->value('1')
+				->checked(Settings::get('ticket_technicians_autowatch'));
+		
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+			
+			// $auth_code = $form_data['auth_token'];
+			
+			try
+			{
+				// if(!empty($auth_code))
+				// {
+				// 	// Save auth code
+				// 	$google_api = new Google_API(True);
+				// 	$google_api->save_auth_code($auth_code);
+				// }
+				// else
+				// {
+				// 	status::warning('Authorization token was not saved.');
+				// }
+				// Settings::set('google_calendar_id', $form_data['calendar_id']);
+
+				// Set default tickets
+				Settings::set('default_ticket_member', $form_data['default_member']);
+				Settings::set('default_ticket_address_point', $form_data['default_address_point']);
+				Settings::set('default_ticket_device', $form_data['default_device']);
+				Settings::set('default_ticket_fast_add', $form_data['default_fast_add']);
+				Settings::set('default_member_fast_add', $form_data['default_member_fast_add']);
+
+				// Set notifications
+				$tech_notif = isset($form_data['tech_notifications']) ? $form_data['tech_notifications'] : FALSE;
+
+				if($tech_notif)
+				{
+					Settings::set('ticket_notification_technicians', "1");
+				}
+				else
+				{
+					Settings::set('ticket_notification_technicians', "0");
+				}
+
+				// Set auto watching
+				$auto_watch_tech = isset($form_data['tech_auto_watcher']) ? $form_data['tech_auto_watcher'] : FALSE;
+
+				if($auto_watch_tech)
+				{
+					Settings::set('ticket_technicians_autowatch', "1");
+				}
+				else
+				{
+					Settings::set('ticket_technicians_autowatch', "0");
+				}
+
+			}
+			catch (Exception $ex) 
+			{
+				status::error('Error ocurred during saving ticket system settings.', $ex);
+			}
+
+			// Set ticket watching
+			try
+			{
+				$set_watching = isset($form_data['ticket_watching']) ? $form_data['ticket_watching'] : False;
+
+				$ticket_model->transaction_start();
+
+				$tickets = $ticket_model->get_all_tickets(0, False);
+				$watcher = new Watcher_Model();
+
+				$old_aro = Settings::get("ticket_watching_aro_group_id");
+
+				if($set_watching)
+				{
+					$aro_group_id = $form_data['watching_group'];
+
+					$aro = new Aro_group_Model($aro_group_id);
+
+					if(!$aro->id)
+					{
+						throw new Exception('Aro group not found.');
+					}
+
+					$watching_types = isset($form_data['watching_types']) ? $form_data['watching_types'] : array();
+
+					if(empty($watching_types))
+					{
+						status::warning(__('Ticket watching was not set up. You must set some watching type.'));
+						$this->redirect('settings/ticket_system');
+					}
+
+					Settings::set('ticket_watching_enabled', "1");
+					Settings::set("ticket_watching_aro_group_id", $aro_group_id);
+
+					if(in_array(Watcher_Model::TICKET_ADD_COMMENT, $watching_types))
+					{
+						// Check if exists message for sending notification emails
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_ADD_COMMENT);
+
+						if(!$message)
+						{
+							Settings::set("ticket_watching_comments", "0");
+							throw new Exception('Cannot set watcher. No message template is defined. Please, contact your administrator.');
+						}
+
+						Settings::set("ticket_watching_comments", "1");
+					}
+					else
+					{
+						Settings::set("ticket_watching_comments", "0");
+					}
+
+					if(in_array(Watcher_Model::TICKET_EDIT, $watching_types))
+					{
+						// Check if exists message for sending notification emails
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
+
+						if(!$message)
+						{
+							Settings::set("ticket_watching_edit", "0");
+							throw new Exception('Cannot set watcher. No message template for ticket editing is defined. Please, contact your administrator.');
+						}
+
+						Settings::set("ticket_watching_edit", "1");
+					}
+					else
+					{
+						Settings::set("ticket_watching_edit", "0");
+					}
+
+					if(in_array(Watcher_Model::TICKET_NEW, $watching_types))
+					{
+						// Check if exists message for sending notification emails
+						$message_model = new Message_Model();
+						$message = $message_model->get_message_by_type(Message_Model::TICKET_NEW);
+
+						if(!$message)
+						{
+							Settings::set("ticket_watching_add", "0");
+							throw new Exception('Cannot set watcher. No message template for new tickets is defined. Please, contact your administrator.');
+						}
+
+						Settings::set("ticket_watching_add", "1");
+					}
+					else
+					{
+						Settings::set("ticket_watching_add", "0");
+					}
+
+					// Change watchers if group is changed
+					if(intval($old_aro) !== intval($aro_group_id))
+					{
+						// Delete old watchers
+						$watcher->delete_watchers_by_aro($old_aro, Watcher_Model::ARO_GROUP, $watcher::TICKET);
+
+						// Save watcher records
+						foreach($tickets as $ticket)
+						{
+							if($watcher->is_set_watcher($aro_group_id, Watcher_Model::ARO_GROUP, Watcher_Model::TICKET, $ticket->id))
+							{
+								continue;
+							}
+
+							$watcher->add_group_to_object($aro_group_id, Watcher_Model::TICKET, $ticket->id);
+						}
+					}
+				}
+				else
+				{
+					if(!empty($form_data['watching_types']) && !Settings::get('ticket_watching_enabled'))
+					{
+						status::warning('Turn on watching tickets before setting it.');
+					}
+
+					// Delete old watchers
+					$watcher->delete_watchers_by_aro($old_aro, Watcher_Model::ARO_GROUP, $watcher::TICKET);
+
+					Settings::set('ticket_watching_enabled', "0");
+					Settings::set("ticket_watching_add", "0");
+					Settings::set("ticket_watching_edit", "0");
+					Settings::set("ticket_watching_comments", "0");
+					Settings::set("ticket_watching_aro_group_id", "0");
+				}
+
+				$ticket_model->transaction_commit();
+
+				status::success('Saved.');
+			} 
+			catch (Exception $ex) 
+			{
+				$ticket_model->transaction_rollback();
+				status::error('Error during saving ticket watching settings.', $ex);
+			}
+
+			url::redirect('settings/ticket_system');
+		}
+
+		// create view for this template
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('Ticket system');
+		$view->content = new View('settings/main');
+		$view->content->current = 'ticket_system';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('Ticket system');
+		$view->content->link_back = $this->links;
+		$view->render(TRUE);
+	}
 
 	/**
 	 * Shows notification settings and enables their editing.
@@ -1939,13 +2132,22 @@ class Settings_Controller extends Controller
 				->label(__('Payment notice boundary')." (".
 						Settings::get('currency')."):&nbsp;".
 						help::hint('payment_notice_boundary'))
+				->rules('valid_numeric')
 				->value(Settings::get('payment_notice_boundary'));
 		
 		$this->form->input('debtor_boundary')
 				->label(__('Debtor boundary')." (".
 						Settings::get('currency')."):&nbsp;".
 						help::hint('debtor_boundary'))
+				->rules('valid_numeric')
 				->value(Settings::get('debtor_boundary'));
+
+		$this->form->input('big_debtor_boundary')
+				->label(__('Big debtor boundary')." (".
+						Settings::get('currency')."):&nbsp;".
+						help::hint('big_debtor_boundary'))
+				->rules('valid_numeric')
+				->value(Settings::get('big_debtor_boundary'));
 		
 		$this->form->input('initial_immunity')
 				->label(__('Initial immunity').': '.
@@ -2035,6 +2237,10 @@ class Settings_Controller extends Controller
 		$this->form->input('email_subject_prefix')
 				->label(__('E-mail subject prefix').':')
 				->value(Settings::get('email_subject_prefix'));
+
+		$this->form->checkbox('notification_email_message_name_in_subject')
+				->label(__('Append notification message name to e-mail message subject'))
+				->checked(Settings::get('notification_email_message_name_in_subject'));
 		
 		$this->form->submit('submit')->value(__('Save'));
 		
@@ -2383,6 +2589,12 @@ class Settings_Controller extends Controller
 				->label('Maximum period of notification from host functionality again')
 				->value(Settings::get('monitoring_notification_up_host_interval'))
 				->help('monitoring_notification_up_host_interval')
+				->class('number increase_decrease_buttons');
+		
+		$this->form->input('monitoring_notification_minimum_down_host_time')
+				->label('Minimum period of notification from host failure')
+				->value(Settings::get('monitoring_notification_minimum_down_host_time'))
+				->help('monitoring_notification_minimum_down_host_time')
 				->class('number increase_decrease_buttons');
 
 		$this->form->submit('Save');
@@ -2752,96 +2964,6 @@ class Settings_Controller extends Controller
 		$view->render(TRUE);
 	}
 
-	// start of validation function
-
-	/**
-	 * Check if intervals of VoIP numbers are valid
-	 * 
-	 * @author Michal Kliment
-	 * @param object $input input to validation
-	 */
-	public function valid_voip_number_interval($input = NULL)
-	{
-		// validators cannot be accessed
-		if (empty($input) || !is_object($input))
-		{
-			self::error(PAGE);
-		}
-		
-		// parse interval to array of VoIP numbers
-		$numbers = explode('-', $input->value);
-		// check if count of numbers is smaller or longer than 2 
-		// (123456789, 987654321; NOT 123456,654321,987654)
-		if (count($numbers) != 2)
-		{
-			$input->add_error('required', __('Bad VoIP number interval format'));
-		}
-		else
-		{
-			// check if first and second number are 9 characters long (123456789, NOT 1234567890)
-			if (strlen($numbers[0]) != 9 || strlen($numbers[1]) != 9)
-			{
-				$input->add_error('required', __(
-						'VoIP number must be 9 characters long'
-				));
-			}
-			// check if first and second number are numbers :-) (123456789, NOT abcdefghi)
-			if (!is_numeric($numbers[0]) || !is_numeric($numbers[1]))
-			{
-				$input->add_error('required', __('VoIP number must be a number'));
-			}
-			// check if first number are not larger than second number
-			if ($numbers[0] > $numbers[1])
-			{
-				$input->add_error('required', __(
-						'First number mustn\'t be larger then second number'
-				));
-			}
-		}
-	}
-
-	/**
-	 * Validator
-	 *
-	 * @param object $input 
-	 */
-	public function valid_voip_number_exclude($input = NULL)
-	{
-		// validators cannot be accessed
-		if (empty($input) || !is_object($input))
-		{
-			self::error(PAGE);
-		}
-
-        $value = $input->value;
-
-        // do not check empty
-        if (empty($value)) {
-            return;
-        }
-		
-		// parse interval to array of VoIP numbers
-		$numbers = explode(';', $input->value);
-		// check if count of numbers is smaller or longer than 2 
-		// (123456789, 987654321; NOT 123456,654321,987654)
-
-		foreach ($numbers as $number)
-		{
-			// check if first and second number are 9 characters long (123456789, NOT 1234567890)
-			if (strlen($number) != 9)
-			{
-				$input->add_error('required', __('VoIP number must be 9 characters long'));
-				break;
-			}
-			// check if first and second number are numbers :-) (123456789, NOT abcdefghi)
-			if (!is_numeric($number))
-			{
-				$input->add_error('required', __('VoIP number must be a number'));
-				break;
-			}
-		}
-	}// end of validatation function
-	
 	/**
 	 * Validates suffix
 	 * 
@@ -2874,7 +2996,7 @@ class Settings_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if (!preg_match ("/^[A-Za-z0-9\-_\.]+$/", $input->value))
+		if (!preg_match ("/^[A-Za-z0-9\-_\.:]+$/", $input->value))
 		{
 			$input->add_error('required', __("Domain has to contain only a-z, 0-9, -, / and dot characters"));
 		}

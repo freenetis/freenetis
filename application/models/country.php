@@ -154,7 +154,7 @@ class Country_Model extends ORM
 		{
 			if (is_array($countries) && count($countries) > 0)
 			{
-				$countries = array_map('mysql_real_escape_string', $countries);
+				$countries = array_map('intval', $countries);
 
 				$in = implode(', ', $countries);
 
@@ -176,5 +176,20 @@ class Country_Model extends ORM
 		{
 			return FALSE;
 		}
+	}
+
+	/**
+	 * Function for finding country id by country code
+	 * 
+	 * @param type $country_code
+	 * @author Filip Miskarik
+	 */
+	public function find_country_id($country_code)
+	{
+		return $this->db->query("
+			SELECT id
+			FROM countries
+			WHERE country_code = ?
+		", array($country_code))->current();
 	}
 }

@@ -59,6 +59,7 @@ class Device_Model extends ORM
 		'username'	  => 'concat(u.name,\' \',u.surname)',
 		'device_type' => 'd.type',
 		'member_id'	  => 'users.member_id',
+		'service_ip_address' => 'INET_ATON(service_ip_address)'
 	);
 	
 	/**
@@ -134,16 +135,22 @@ class Device_Model extends ORM
 					d.name, d.name AS device_name, u.id AS user_id,
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
 					d.login, d.password, d.price, d.trade_name, d.payment_rate,
-					d.buy_date, m.name AS member_name, s.street, t.town, t.quarter,
-					ap.street_number, d.comment $select_cloud_iface
+					d.buy_date, m.id AS member_id, m.name AS member_name, s.street, t.town, t.quarter,
+					ap.street_number, d.comment, sip.ip_address AS service_ip_address $select_cloud_iface
 				FROM devices d
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id
-				LEFT JOIN address_points ap ON d.address_point_id = ap.id
+				JOIN address_points ap ON d.address_point_id = ap.id
+				JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN streets s ON ap.street_id = s.id
-				LEFT JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN enum_types e ON d.type = e.id
 				LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
+				LEFT JOIN
+				(
+					SELECT i.device_id, ip.ip_address
+					FROM ifaces i
+					JOIN ip_addresses ip ON ip.iface_id = i.id AND ip.service = 1
+				) sip ON sip.device_id = d.id
 				$join_cloud_iface
 			) d
 			$where
@@ -371,13 +378,15 @@ class Device_Model extends ORM
 			SELECT d.*, i.id AS iface_id, i.mac, ip.id AS ip_address_id,
 				ip.ip_address, s.id AS subnet_id, s.name AS subnet_name,
 				IFNULL(t.translated_term,e.value) AS type,
-				GROUP_CONCAT(IF(ip.ip_address IS NULL, '', CONCAT(ip.ip_address, ',\\n')) SEPARATOR '') AS ip_addresses
+				GROUP_CONCAT(IF(ip.ip_address IS NULL, '', CONCAT(ip.ip_address, ',\\n')) SEPARATOR '') AS ip_addresses,
+				ip.speed_class_id, sc.name AS speed_class_name
 			FROM devices d
 			LEFT JOIN enum_types e ON d.type = e.id
 			LEFT JOIN translations t ON e.value LIKE t.original_term AND t.lang = ?
 			LEFT JOIN ifaces i ON d.id = i.device_id
 			LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
 			LEFT JOIN subnets s ON ip.subnet_id = s.id
+			LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 			WHERE user_id = ? $display_empty_sql
 			GROUP BY d.id
 			ORDER BY $order_by $order_by_direction
@@ -836,6 +845,46 @@ class Device_Model extends ORM
 		", $device_id, Iface_Model::TYPE_PORT, $port_number)->current()->total > 0;
 	}
 	
+        /** Function for fulltext device searchnig
+         * 
+         * @param string $searchText
+         * @Return Mysql_Result
+         */
+        public function search_fulltext($query, $limit = 0)
+        {
+            
+            $searchText = "%" . $query . "%";
+            
+            $limit = $limit ? " LIMIT $limit " : '';
+            
+                return $this->db->query(
+                        "SELECT DISTINCT * FROM (
+                            (SELECT DISTINCT d.id, d.name, IF(d.name LIKE ?, d.name, d.trade_name) pattern
+                            FROM devices d 
+                            WHERE d.name LIKE ? OR d.trade_name LIKE ? OR id LIKE ?)
+                            
+                            UNION
+                            
+                            (SELECT DISTINCT d.id, d.name, ip.ip_address pattern
+                            FROM devices d 
+                            JOIN ifaces i ON (d.id = i.device_id)
+                            JOIN ip_addresses ip ON (ip.iface_id = i.id)
+                            WHERE ip.ip_address LIKE ?)
+                            
+                            UNION
+                            
+                            (SELECT DISTINCT d.id, d.name, IF(i.mac LIKE ?, i.mac, i.name) pattern
+                            FROM devices d 
+                            JOIN ifaces i ON (d.id = i.device_id)
+                            JOIN ip_addresses ip ON (ip.iface_id = i.id)
+                            WHERE i.mac LIKE ? OR i.name LIKE ?)) tab
+                            $limit",
+                        array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText)
+                        );
+        }
+        
+        
+        
 	/**
 	 * Gets next available port number for new port of device
 	 * 
@@ -919,6 +968,17 @@ class Device_Model extends ORM
 				__('Device has not been exported: DNS servers are not set')
 			);
 		}
+		
+		// QoS queues
+		$qos_queues = array();
+		
+		$default_speed_class = ORM::factory('speed_class')
+			->where('regular_member_default', TRUE)
+			->find();
+			
+		$qos_ifaces = array();
+		$qos_members = array();
+		$qos_ip_addresses = array();
 		
 		// all device's interfaces
 		foreach ($device->ifaces as $iface)
@@ -1099,44 +1159,96 @@ class Device_Model extends ORM
 						// hosts addresses (for sorting)
 						$hosts_addresses = array();
 						
-						// find all hosts in subnets
-						foreach ($ip_address->subnet->ip_addresses as $dhcp_ip_address)
+						array_multisort($hosts_addresses, $dhcp_server->hosts);
+						
+						$dhcp_servers[] = $dhcp_server;
+						
+						$dhcp_servers_addresses[] = ip2long($dhcp_server->network);
+					}
+					
+					if ($ip_address->subnet->qos)
+					{
+						if ($iface->type == Iface_Model::TYPE_VLAN)
+							$qos_iface = $iface->ifaces_relationships->current()->parent_iface;
+						else
+							$qos_iface = $iface;
+						
+						if (!array_key_exists($qos_iface->id, $qos_ifaces))
 						{
-							// not device itself
-							if ($dhcp_ip_address->ip_address == $ip_address->ip_address ||
-								!$dhcp_ip_address->iface_id)
+							$qos_iface_queue_id = count($qos_queues);
+							
+							$qos_queues[$qos_iface_queue_id] = arr::to_object(
+								array
+								(
+									'interface' => $qos_iface->name,
+									'parent' => NULL,
+									'member_id' => NULL,
+									'member_name' => NULL,
+									'upload_ceil' => network::speed($qos_iface->link->bitrate),
+									'download_ceil' => network::speed($qos_iface->link->bitrate),
+									'upload_rate' => network::speed($qos_iface->link->bitrate),
+									'download_rate' => network::speed($qos_iface->link->bitrate),
+									'ip_addresses' => array(),
+									'comment' => '{interface}',
+								), 'stdClass', FALSE
+							);
+							
+							$qos_ip_addresses[$qos_iface_queue_id] = array();
+							
+							$qos_ifaces[$qos_iface->id] = $qos_iface_queue_id;
+						}
+						else
+						{
+							$qos_iface_queue_id = $qos_ifaces[$qos_iface->id];
+						}
+						
+						$qos_queues[$qos_iface_queue_id]->ip_addresses[] = $cidr;
+						$qos_ip_addresses[$qos_iface_queue_id][] = ip2long($ip_address->subnet->network_address);
+					}
+					
+					// find all hosts in subnet
+					foreach ($ip_address->subnet->ip_addresses as $subnet_ip_address)
+					{
+						// not device itself
+						if ($subnet_ip_address->ip_address == $ip_address->ip_address ||
+							!$subnet_ip_address->iface->device->user->member_id
+						)
+						{
+							continue;
+						}
+						
+						// for VLAN interface get MAC from parent interface
+						if ($subnet_ip_address->iface->type == Iface_Model::TYPE_VLAN)
+						{
+							if (!$subnet_ip_address->iface->ifaces_relationships->count())
 							{
-								continue;
+								throw new Exception(
+									__('Error').': '.__('Cannot find parent interface of VLAN interface '.$subnet_ip_address->iface)
+								);
 							}
 							
-							// for VLAN interface get MAC from parent interface
-							if ($dhcp_ip_address->iface->type == Iface_Model::TYPE_VLAN)
-							{
-								if (!$dhcp_ip_address->iface->ifaces_relationships->count())
-								{
-									throw new Exception(
-										__('Error').': '.__('Cannot find parent interface of VLAN interface '.$dhcp_ip_address->iface)
-									);
-								}
-								
-								$mac = $dhcp_ip_address->iface->ifaces_relationships->current()->parent_iface->mac;
-							}
-							else
-								$mac = $dhcp_ip_address->iface->mac;
-							
-							$host = arr::to_object(array
-							(
-								'id'			=> $dhcp_ip_address->id,
-								'server'		=> $dhcp_server->name,
-								'ip_address'	=> $dhcp_ip_address->ip_address,
-								'mac'			=> $mac,
-								'device_name'	=> $dhcp_ip_address->iface->device->name,
-								'device_type'	=> $dhcp_ip_address->iface->device->type,
-								'member_id'		=> $dhcp_ip_address->iface->device->user->member->id,
-								'member_name'	=> $dhcp_ip_address->iface->device->user->member->name,
-								'member_type'	=> $dhcp_ip_address->iface->device->user->member->type,
-								'comment'		=> 'ID {member_id} - {member_name} - {device_name}'
-							), 'stdClass', FALSE);
+							$mac = $subnet_ip_address->iface->ifaces_relationships->current()->parent_iface->mac;
+						}
+						else
+							$mac = $subnet_ip_address->iface->mac;
+						
+						$host = arr::to_object(array
+						(
+							'id'			=> $subnet_ip_address->id,
+							'ip_address'	=> $subnet_ip_address->ip_address,
+							'mac'			=> $mac,
+							'device_name'	=> $subnet_ip_address->iface->device->name,
+							'device_type'	=> $subnet_ip_address->iface->device->type,
+							'member_id'		=> $subnet_ip_address->iface->device->user->member->id,
+							'member_name'	=> $subnet_ip_address->iface->device->user->member->name,
+							'member_type'	=> $subnet_ip_address->iface->device->user->member->type,
+							'comment'		=> 'ID {member_id} - {member_name} - {device_name}'
+						), 'stdClass', FALSE);
+						
+						// DHCP server on subnet is running
+						if ($ip_address->subnet->dhcp)
+						{
+							$host->server = $dhcp_server->name;
 							
 							// mac is not valid
 							if (!valid::mac_address($host->mac))
@@ -1162,7 +1274,6 @@ class Device_Model extends ORM
 								$mac_addresses[] = $host->mac;
 								
 								$ranges = array();
-								
 								
 								foreach ($dhcp_server->ranges as $i => $range)
 								{
@@ -1202,11 +1313,57 @@ class Device_Model extends ORM
 							}
 						}
 						
-						array_multisort($hosts_addresses, $dhcp_server->hosts);
+						if ($ip_address->subnet->qos)
+						{
+							if (!array_key_exists($host->member_id, $qos_members))
+							{
+								if ($subnet_ip_address->iface->device->user->member->speed_class_id)
+									$speed_class = $subnet_ip_address->iface->device->user->member->speed_class;
+								else
+									$speed_class = $default_speed_class;
+								
+								$qos_member_queue_id = count($qos_queues);
 						
-						$dhcp_servers[] = $dhcp_server;
+								$qos_queues[$qos_member_queue_id] = arr::to_object(
+									array
+									(
+										'interface' => $qos_iface->name,
+										'parent' => $qos_iface_queue_id,
+										'member_id' => $host->member_id,
+										'member_name' => $host->member_name,
+										'upload_ceil' => network::speed($speed_class->u_ceil),
+										'download_ceil' => network::speed($speed_class->d_ceil),
+										'upload_rate' => network::speed($speed_class->u_rate),
+										'download_rate' => network::speed($speed_class->d_rate),
+										'ip_addresses' => array(),
+										'comment'	=> 'ID {member_id} - {member_name}'
+									), 'stdClass', FALSE
+								);
 						
-						$dhcp_servers_addresses[] = ip2long($dhcp_server->network);
+								$qos_ip_addresses[$qos_member_queue_id] = array();
+								
+								$qos_members[$host->member_id] = $qos_member_queue_id;
+							}
+							else
+							{
+								$qos_member_queue_id = $qos_members[$host->member_id];
+							}
+						
+							foreach ($subnet_ip_address->iface->ip_addresses as $host_ip_address)
+							{
+								if ($host_ip_address->gateway)
+									continue;
+						
+								$qos_queues[$qos_member_queue_id]->ip_addresses[] = $host_ip_address->ip_address;
+								$qos_ip_addresses[$qos_member_queue_id][] = ip2long($host_ip_address->ip_address);
+						
+								if ($host_ip_address->ip_address != $host->ip_address)
+								{
+									$qos_queues[$qos_iface_queue_id]->ip_addresses[] = $host_ip_address->ip_address;
+									$qos_ip_addresses[$qos_iface_queue_id][] = ip2long($host_ip_address->ip_address);
+								}
+							}
+						}
 					}
 				}
 				else
@@ -1231,6 +1388,15 @@ class Device_Model extends ORM
 		}
 		
 		array_multisort($dhcp_servers_addresses, $dhcp_servers);
+		ksort($qos_queues);
+		
+		foreach ($qos_queues as $queue_id => $queue)
+		{
+			array_multisort(
+				$qos_ip_addresses[$queue_id],
+				$queue->ip_addresses
+			);
+		}
 		
 		// finally return result
 		return arr::to_object(array
@@ -1241,7 +1407,8 @@ class Device_Model extends ORM
 			'ip_addresses'	=> $addresses,
 			'dhcp_servers'	=> $dhcp_servers,
 			'dns_servers'	=> $system_dns_servers,
-			'gateways'		=> array_unique($gateways)
+			'gateways'		=> array_unique($gateways),
+			'qos_queues' 	=> $qos_queues
 		), 'stdClass', FALSE);
 	}
 	
@@ -1308,6 +1475,49 @@ class Device_Model extends ORM
 		{
 			return FALSE;
 		}
+	}
+
+	/**
+	 * Sets given IP adress of device as service IP address
+	 * 
+	 * @author Michal Kliment
+	 * @param integer $ip_address_id ID of IP address to set as service, if empty use first IP adress of device
+	 * @param integer $device_id ID of device to
+	 */
+	public function set_service_ip_address($ip_address_id = NULL, $device_id = NULL)
+	{
+		if (!$device_id && $this->id)
+			$device_id = $this->id;
+
+		if (!$ip_address_id)
+		{
+			$ip_address_id = $this->db->query("
+				SELECT
+					SUBSTRING_INDEX(
+						GROUP_CONCAT(
+							ip.id
+							ORDER BY ip.service DESC, INET_ATON(ip.ip_address) ASC
+						),
+						',',
+						1
+					) AS id
+				FROM ip_addresses ip
+				JOIN ifaces i ON ip.iface_id = i.id
+				WHERE i.device_id = ?
+			", $device_id)->current()->id;
+		}
+
+		$this->db->query("
+			UPDATE ip_addresses ip, ifaces i
+			SET ip.service = 0
+			WHERE ip.iface_id = i.id AND i.device_id = ?
+		", $device_id);
+
+		$this->db->query("
+			UPDATE ip_addresses ip
+			SET ip.service = 1
+			WHERE ip.id = ?
+		", $ip_address_id);
 	}
 	
 	/**

@@ -485,6 +485,42 @@ class Bank_transfer_Model extends ORM
 	}
 
 	/**
+	 * Returns duplicities in table for given bank account
+	 * Used in Tatra banka importer
+	 *
+	 * @author David Raska
+	 * @param $bank_account_id
+	 * @return array
+	 */
+	public function get_transactions_duplicities($bank_account_id)
+	{
+		$duplicities = $this->db->query("
+				SELECT t.datetime, t.amount, oba.name, CONCAT(oba.account_nr, '/', oba.bank_nr) AS bank_account, COUNT(bt.id) AS count
+				FROM `bank_transfers` bt
+				LEFT JOIN `transfers` t ON t.id = bt.transfer_id
+				LEFT JOIN bank_statements bs ON bs.id = bt.bank_statement_id
+				LEFT JOIN bank_accounts ba ON ba.id = bs.bank_account_id
+				LEFT JOIN bank_accounts oba ON oba.id = bt.origin_id
+				WHERE ba.id = ?
+				GROUP BY t.datetime, t.amount, bt.origin_id
+				HAVING count > 1
+		", $bank_account_id);
+
+		$dupl_array = array();
+
+		foreach ($duplicities as $duplicity)
+		{
+			$dupl_array[] =
+				$duplicity->datetime . ", " .
+				$duplicity->amount. " " . Settings::get('currency') . ", " .
+				__('Origin bank account: ') .
+				$duplicity->bank_account;
+		}
+
+		return $dupl_array;
+	}
+	
+	/**
 	 * Gets last transaction code of the given bank account.
 	 *
 	 * @see Fio_Bank_Statement_Importer
@@ -506,6 +542,35 @@ class Bank_transfer_Model extends ORM
 		}
 
 		return NULL;
+	}
+
+	/**
+	 * Deletes all bank transactions that has specified bank account set as
+	 * origin.
+	 *
+	 * @param int $bank_account_id
+	 */
+	public function delete_all_with_origin($bank_account_id)
+	{
+		$this->db->query("
+				DELETE FROM bank_transfers
+				WHERE origin_id = ?
+		", intval($bank_account_id));
+	}
+
+	/**
+	 * Deletes all bank transactions that is bound to transfer with assigned
+	 * specified member.
+	 *
+	 * @param int $member_id
+	 */
+	public function delete_all_with_transfer_to($member_id)
+	{
+		$this->db->query("
+				DELETE bank_transfers FROM bank_transfers
+				INNER JOIN transfers ON bank_transfers.transfer_id = transfers.id
+				WHERE transfers.member_id = ?
+		", intval($member_id));
 	}
 
 }

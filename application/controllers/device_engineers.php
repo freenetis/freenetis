@@ -110,7 +110,7 @@ class Device_engineers_Controller extends Controller
 					->link('members/show_all', 'Members',
 							$this->acl_check_view('Members_Controller', 'members'))
 					->link('members/show/' . $device->user->member->id,
-							'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+							$device->user->member,
 							$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 					->link('users/show_by_member/' . $device->user->member_id, 'Users',
 							$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))

@@ -29,7 +29,9 @@ class Email_Controller extends Controller
 		parent::__construct();
 		
 		if (!module::e('email'))
-			Controller::error (ACCESS);
+		{
+			self::error(ACCESS);
+		}
 	}
 	
 	/**
@@ -37,81 +39,85 @@ class Email_Controller extends Controller
 	 */
 	public function index()
 	{
-		if ($this->input->post('address') == NULL ||
-			$this->input->post('email_member_id') == NULL)
-		{
-			Controller::warning(PARAMETER);
-		}
-
-		$te = new TextEditor();
-		$te->setWidth(656);
-		$te->setHeight(480);
-		$te->setFieldName('editor');
-		$te->setContent(
-				($this->input->post('editor') == NULL)
-				? '' : $this->input->post('editor')
-		);
-
-		$view = new View('main');
-		$view->title = __('Write email');
-		$view->content = new View('email/write');
-		$view->content->editorFieldName = $te->getFieldName();
-		$view->content->email_from = Settings::get('email_default_email');
-		$view->content->email_to = $this->input->post('address');
-		$view->content->subject = ($this->input->post('subject') == NULL) ? '' : $this->input->post('subject');
-		$view->content->editor = $te->getHtml();
-		$view->content->email_member_id = $this->input->post('email_member_id');
-		$view->render(TRUE);
+		$this->redirect('send');
 	}
-
+	
 	/**
-	 * Sends email
+	 * Sends email to contact
+	 * 
+	 * @param type $contact_id
+	 * @author Filip Miskarik
 	 */
-	public function send()
-	{
-		if ($this->input->post('email_from') == NULL ||
-			$this->input->post('email_to') == NULL ||
-			$this->input->post('email_member_id') == NULL)
+	public function send($contact_id = NULL){
+		if (empty($contact_id) || !is_numeric($contact_id))
 		{
-			Controller::warning(PARAMETER);
+			Controller::error(RECORD);
 		}
-
-		// Use connect() method to load Swiftmailer and connect
-		// using the parameters set in the email config file
-		$swift = email::connect();
-
-		// From, subject and HTML message
-		$from = $this->input->post('email_from');
-		$subject = 'FreenetIS - ' . $this->input->post('subject');
-
-		$message = '<html><body>' . $this->input->post('editor') . '</body></html>';
-		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo($this->input->post('email_to'));
-
-		// Build the HTML message
-		$message = new Swift_Message($subject, $message, "text/html");
-
-		if ($swift->send($message, $recipients, $from))
+		
+		$previous_controller = Path::instance()->previous(4,1);
+		
+		$contact = new Contact_Model($contact_id);
+		
+		$form = new Forge();
+		
+		$form->input('from')
+				->value(Settings::get('email_default_email'));
+		
+		$form->input('to')
+				->value($contact->value);
+		
+		$form->input('subject');
+		
+		$form->html_textarea('body')
+					->label(__('Content of the message for E-mail').':&nbsp;')
+					->rows(5)
+					->cols(100);
+		
+		$form->submit('Send');
+		
+		if ($form->validate())
 		{
-			url::redirect('members/show/' . $this->input->post('email_member_id'));
+			$form_data = $form->as_array(FALSE);
+			$email_queue = new Email_queue_Model();
+			
+			try
+			{
+				$email_queue->transaction_start();
+
+				$email_queue->from = $form_data['from'];
+				$email_queue->to = 	$form_data['to'];
+				$email_queue->subject = $form_data['subject'];
+				$email_queue->body = $form_data['body'];
+				$email_queue->state = Email_queue_Model::STATE_NEW;
+				$email_queue->save_throwable();
+				
+				$email_queue->transaction_commit();	
+				status::success('Email was successfully sent');
+			}
+			catch (Exception $ex)
+			{
+				$email_queue->transaction_rollback();
+				status::error('Error - cannot send email.', $ex);
+				Log::add_exception($ex);
+			}
+			$this->redirect('email_queues/show_all_unsent/');
 		}
 		else
 		{
-			$content = form::open(url_lang::base() . 'email');
-			$content.= form::hidden('email_member_id', $this->input->post('email_member_id'));
-			$content.= form::hidden('address', $this->input->post('email_to'));
-			$content.= form::hidden('email_from', $this->input->post('email_from'));
-			$content.= form::hidden('subject', $this->input->post('subject'));
-			$content.= form::hidden('editor', $this->input->post('editor'));
-			$content.= form::submit('submit', __('Back'), 'class="submit"');
-			$content.= form::close();
+			$breadcrumbs = breadcrumbs::add()
+				->link('email_queues/show_all_unsent', 'Show all unsent e-mails',
+					$this->acl_check_view('Email_queues_Controller', 'email_queue'))
+				->enable_translation()
+				->text('Write email');
 
-			Controller::error(EMAIL, $content);
+			$view = new View('main');
+			$view->content = new View('Form');
+			$view->breadcrumbs = $breadcrumbs;
+			$view->title = __('Write email');
+			$view->content->headline = __('Write email');
+			$view->content->form = $form->html();
+			$view->render(TRUE);
 		}
-
-		// Disconnect
-		$swift->disconnect();
 	}
 
 	/**

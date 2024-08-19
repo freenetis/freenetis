@@ -17,6 +17,7 @@
  * @see Notifications_Controller
  * @package Controller
  */
+require_once APPPATH.'vendors/vendor/autoload.php';
 class Messages_Controller extends Controller
 {
 	/**
@@ -62,7 +63,7 @@ class Messages_Controller extends Controller
 		
 		$allowed_order_type = array
 		(
-			'id', 'from', 'to', 'extension', 'opening_balance', 'closing_balance'
+			'id', 'message'
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -137,7 +138,6 @@ class Messages_Controller extends Controller
 				'order_by'					=> $order_by,
 				'order_by_direction'		=> $order_by_direction,
 				'limit_results'				=> $limit_results,
-				'url_array_ofset'			=> 1,
 				'filter'					=> $filter_form
 		));
 		
@@ -303,6 +303,20 @@ class Messages_Controller extends Controller
 					Message_Model::has_redirection_content($message->type))
 				{
 					$message->text = $form_data['text'];
+
+					$text = htmlspecialchars_decode($message->text);
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
 				}
 			
 				// email text
@@ -311,6 +325,21 @@ class Messages_Controller extends Controller
 				{
 					$email_text = trim($form_data['email_text']);
 					$message->email_text = empty($email_text) ? NULL : $email_text;
+
+					$text = htmlspecialchars_decode($email_text);	
+
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
 				}
 				
 				// sms text
@@ -319,12 +348,28 @@ class Messages_Controller extends Controller
 				{
 					$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
 					$message->sms_text = empty($sms_text) ? NULL : $sms_text;
+
+					$text = htmlspecialchars_decode($sms_text);
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
 				}
 				
 				$message->save_throwable();
 				
 				$message->transaction_commit();
 				status::success('Message has been successfully added.');
+
+				$this->redirect('messages/show_all');
 			}
 			catch (Exception $e)
 			{
@@ -332,27 +377,23 @@ class Messages_Controller extends Controller
 				status::error('Error - cannot add message.', $e);
 				Log::add_exception($e);
 			}
-			
-			$this->redirect('messages/show_all');
 		}
-		else
-		{
-			$headline = __('Add notification message');
-			
-			$breadcrumbs = breadcrumbs::add()
-					->link('messages/show_all', 'Messages',
-							$this->acl_check_view('Messages_Controller', 'message')
-					)->disable_translation()
-					->text($headline);
-			
-			$view = new View('main');
-			$view->title = $headline;
-			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('form');
-			$view->content->headline = $headline;
-			$view->content->form = $form->html();
-			$view->render(TRUE);
-		}
+		
+		$headline = __('Add notification message');
+		
+		$breadcrumbs = breadcrumbs::add()
+				->link('messages/show_all', 'Messages',
+						$this->acl_check_view('Messages_Controller', 'message')
+				)->disable_translation()
+				->text($headline);
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $headline;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	} // end of add
 	
 	/**
@@ -374,9 +415,8 @@ class Messages_Controller extends Controller
 		if (!$message->id)
 			Controller::error(RECORD);
 		
-		if (($message->id == Message_Model::PAYMENT_NOTICE_MESSAGE ||
-			$message->id == Message_Model::DEBTOR_MESSAGE ||
-			$message->id == Message_Model::RECEIVED_PAYMENT_NOTICE_MESSAGE) && !Settings::get('finance_enabled'))
+		if (!Settings::get('finance_enabled') &&
+			Message_Model::is_finance_message($message->type))
 		{
 			Controller::error(ACCESS);
 		}
@@ -429,11 +469,9 @@ class Messages_Controller extends Controller
 		// record doesn't exist
 		if (!$message->id)
 			Controller::error(RECORD);
-		
-		if (($message->id == Message_Model::PAYMENT_NOTICE_MESSAGE ||
-			$message->id == Message_Model::DEBTOR_MESSAGE ||
-			$message->id == Message_Model::RECEIVED_PAYMENT_NOTICE_MESSAGE) &&
-			!Settings::get('finance_enabled'))
+
+		if (!Settings::get('finance_enabled') &&
+			Message_Model::is_finance_message($message->type))
 		{
 			Controller::error(ACCESS);
 		}
@@ -510,94 +548,143 @@ class Messages_Controller extends Controller
 		
 		if ($form->validate())
 		{
-			$form_data = $form->as_array(FALSE);
-			
-			if ($message->type == 0)
+			try
 			{
-				$message->name = $form_data['name'];
+				$message->transaction_start();
+
+				$form_data = $form->as_array(FALSE);
+				
+				if ($message->type == 0)
+				{
+					$message->name = $form_data['name'];
+				}
+				
+				if (Message_Model::is_self_cancable($message->type))
+				{
+					$message->self_cancel = htmlspecialchars($form_data['self_cancel']);
+				}
+				
+				if (Message_Model::is_white_list_ignorable($message->type) &&
+					Message_Model::USER_MESSAGE == $message->type)
+				{
+					$message->ignore_whitelist = htmlspecialchars($form_data['ignore_whitelist']);
+				}
+				
+				if (module::e('redirection') &&
+					Message_Model::has_redirection_content($message->type))
+				{
+					$message->text = $form_data['text'];
+
+					$text = htmlspecialchars_decode($message->text);	
+					
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
+				}
+				
+				if (module::e('email') &&
+					Message_Model::has_email_content($message->type))
+				{
+					// email text
+					$email_text = trim($form_data['email_text']);
+					// set var
+					$message->email_text = empty($email_text) ? NULL : $email_text;
+
+					$text = htmlspecialchars_decode($email_text);	
+					
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
+				}
+				
+				if (module::e('sms') &&
+					Message_Model::has_sms_content($message->type))
+				{
+					// sms text
+					$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
+					// set var
+					$message->sms_text = empty($sms_text) ? NULL : $sms_text;
+
+					$text = htmlspecialchars_decode($sms_text);	
+					
+					try
+					{
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+						$stream = $twig->tokenize(new Twig\Source($text, ''));
+						$nodes = $twig->parse($stream);
+					}
+					catch(Exception $e)
+					{
+						throw new Exception('Twig syntax error');
+					}
+				}
+				
+				// saving message
+				$message->save_throwable();
+
+				$message->transaction_commit();
+
+				status::success("Message was successfully edited.");
+				
+				url::redirect('messages/show_all');
 			}
-			
-			if (Message_Model::is_self_cancable($message->type))
+			catch (Exception $e)
 			{
-				$message->self_cancel = htmlspecialchars($form_data['self_cancel']);
+				$message->transaction_rollback();
+				status::error('Error - cannot add message.', $e);
+				Log::add_exception($e);
 			}
-			
-			if (Message_Model::is_white_list_ignorable($message->type) &&
-				Message_Model::USER_MESSAGE == $message->type)
-			{
-				$message->ignore_whitelist = htmlspecialchars($form_data['ignore_whitelist']);
-			}
-			
-			if (module::e('redirection') &&
-				Message_Model::has_redirection_content($message->type))
-			{
-				$message->text = $form_data['text'];
-			}
-			
-			if (module::e('email') &&
-				Message_Model::has_email_content($message->type))
-			{
-				// email text
-				$email_text = trim($form_data['email_text']);
-				// set var
-				$message->email_text = empty($email_text) ? NULL : $email_text;
-			}
-			
-			if (module::e('sms') &&
-				Message_Model::has_sms_content($message->type))
-			{
-				// sms text
-				$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
-				// set var
-				$message->sms_text = empty($sms_text) ? NULL : $sms_text;
-			}
-			
-			unset($form_data);
-			
-			// saving message
-			if ($message->save())
-			{
-				status::success('Message has been successfully updated.');
-			}
-			else
-			{
-				status::error('Error - cannot update message.');
-			}
-			
-			url::redirect('messages/show_all');
+		}
+
+		$headline = __('Edit notification message');
+		
+		$breadcrumbs = breadcrumbs::add()
+			->link('messages/show_all', 'Messages',
+					$this->acl_check_view(
+							'Messages_Controller', 'message'
+					)
+			);
+		
+		if ($message->type > 0)
+		{
+			$breadcrumbs->text($message->name);
 		}
 		else
 		{
-			$headline = __('Edit notification message');
-			
-			$breadcrumbs = breadcrumbs::add()
-				->link('messages/show_all', 'Messages',
-						$this->acl_check_view(
-								'Messages_Controller', 'message'
-						)
-				);
-			
-			if ($message->type > 0)
-			{
-				$breadcrumbs->text($message->name);
-			}
-			else
-			{
-				$breadcrumbs
-					->disable_translation()
-					->text($message->name . ' (' . $message->id . ')');
-			}
-			
-			$breadcrumbs->text($headline);
-			
-			$view = new View('main');
-			$view->title = $headline;
-			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('form');
-			$view->content->headline = $headline;
-			$view->content->form = $form->html();
-			$view->render(TRUE);
+			$breadcrumbs
+				->disable_translation()
+				->text($message->name . ' (' . $message->id . ')');
 		}
+		
+		$breadcrumbs->text($headline);
+		
+		$view = new View('main');
+		$view->title = $headline;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = $headline;
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	}
 
 	/**
@@ -628,9 +715,8 @@ class Messages_Controller extends Controller
 			Controller::error(RECORD);
 		}
 		
-		if (($message->id == Message_Model::PAYMENT_NOTICE_MESSAGE ||
-			$message->id == Message_Model::DEBTOR_MESSAGE) &&
-			!Settings::get('finance_enabled'))
+		if (!Settings::get('finance_enabled') &&
+			Message_Model::is_finance_message($message->type))
 		{
 			Controller::error(ACCESS);
 		}
@@ -641,7 +727,8 @@ class Messages_Controller extends Controller
 		
 		// shows beetween page only for interrupt payment notice and debtor
 		if ($message->type == Message_Model::PAYMENT_NOTICE_MESSAGE ||
-			$message->type == Message_Model::DEBTOR_MESSAGE)
+			$message->type == Message_Model::DEBTOR_MESSAGE ||
+			$message->type == Message_Model::BIG_DEBTOR_MESSAGE)
 		{
 			if (!isset($_POST) || !isset($_POST['ids']))
 			{
@@ -1025,7 +1112,8 @@ class Messages_Controller extends Controller
 		{
 			$message = new Message_Model($this->message_id);
 			
-			if ($message->type != Message_Model::DEBTOR_MESSAGE &&
+			if ($message->type != Message_Model::BIG_DEBTOR_MESSAGE &&
+				$message->type != Message_Model::DEBTOR_MESSAGE &&
 				$message->type != Message_Model::PAYMENT_NOTICE_MESSAGE &&
 				$message->type != Message_Model::USER_MESSAGE)
 			{

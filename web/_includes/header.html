@@ -1,0 +1,48 @@
+<html>
+	<head>
+		<title>{{ page.title }} | FreenetIS</title>
+		<link rel='stylesheet' href='/style.css' type='text/css' media='all' />
+		<link rel="shorcut icon" type="image/x-icon" href="https://www.freenetis.org/wp-content/themes/freenetis/favicon.ico" />
+		<script>
+		if (window.location.protocol + "//" + window.location.host != "{{ site.url }}")
+		{
+			window.location = "{{ site.url }}";
+		}
+		</script>
+	</head>
+	<body>
+		<div id="main">
+			
+			<div id="header">
+				
+				<div id="langs">
+				{% for lang in site.data.navigation %}
+				<a href="{% link {{ lang[1][0].file }} %}">{{ lang[0] }}</a>
+				{% endfor %}
+				</div>
+			
+				<a href="/" title="FreenetIS">
+					<h1><span>FreenetIS</span></h1>
+				</a>
+
+				<div id="description">
+					{{ site.descriptions[page.lang] }}
+				</div>
+				
+			</div>
+			
+			<div id="menu">
+				<ul class="menu">
+				{% for lang in site.data.navigation %}
+				{% if lang[0] == page.lang %}
+				{% for item in lang[1] %}
+				<li>
+					<a href="{% link {{ item.file }} %}" title="{{ item.title }}">{{ item.title }}</a>
+				</li>
+				{% endfor %}
+				{% endif %}
+				{% endfor %}
+				</ul>
+			</div>
+
+			<div id="content">

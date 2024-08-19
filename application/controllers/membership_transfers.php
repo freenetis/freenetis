@@ -247,7 +247,7 @@ class Membership_transfers_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/'.$from_member->id,
-							"ID $from_member->id - $from_member->name",
+							$from_member,
 							$this->acl_check_view(
 									'Members_Controller','members', $from_member->id
 							)
@@ -480,7 +480,7 @@ class Membership_transfers_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/'.$membership_transfer->from_member->id,
-							"ID ".$membership_transfer->from_member->id." - ".$membership_transfer->from_member->name,
+							$membership_transfer->from_member,
 							$this->acl_check_view(
 									'Members_Controller','members', $membership_transfer->from_member->id
 							)

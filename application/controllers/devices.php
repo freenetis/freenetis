@@ -204,9 +204,13 @@ class Devices_Controller extends Controller
 		
 		$grid->order_field('type_name')
 				->label('Type');
+
+		$grid->order_link_field('member_id')
+				->link('members/show', 'member_name');
 		
-		$grid->order_link_field('user_id')
-				->link('users/show', 'user_login');
+		$grid->order_field('service_ip_address')
+				->label('Service IP address')
+				->help(help::hint('service_ip_address'));
 		
 		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -506,6 +510,10 @@ class Devices_Controller extends Controller
 			$base_grid->field('subnet_name')
 					->label('Subnet');
 		}
+
+		$base_grid->link_field('speed_class_id')
+			->link('speed_classes/show', 'speed_class_name')
+			->label('Speed class');
 		
 		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -590,7 +598,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view('Members_Controller','members', $user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $user->member_id, 'Users',
@@ -689,6 +697,107 @@ class Devices_Controller extends Controller
 		$active_links_model = new Device_active_link_Model();
 		
 		$active_links = $active_links_model->get_device_active_links($device_id);
+
+		// Tickets
+		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
+				&& Settings::get('ticket_system_enabled');
+
+		if($show_tickets_grid)
+		{
+			$ticket_model = new Ticket_Model();
+			
+			//Get all member's tickets
+			$tickets = $ticket_model->get_tickets_by_address_point($device->address_point_id, 5);
+			
+			$tickets_total = $ticket_model->count_tickets_by_address_point($device->address_point_id);
+			
+			$tickets_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> $tickets_total	
+			));
+			
+			$tickets_grid->add_new_button(
+						'ticket_system/show_by_address_point/'. $device->address_point_id,
+						__('Show all tickets'),
+						array
+						(
+							'title' => __('Show all tickets'),
+							'class' => 'popup_link'
+						)
+				);
+
+			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
+			{
+				$tickets_grid->add_new_button(
+						'ticket_system/add/'. $device->id . '/' . Ticket_system_Controller::T_DEVICE,
+						__('Add new ticket'),
+						array
+						(
+							'title' => __('Add new ticket'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$tickets_grid->order_field('id')
+					->label('ID');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+			
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+			
+			$tickets_grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+			
+			$tickets_grid->order_callback_field('state')
+				->label('Status')
+				->callback('callback::ticket_state_field');
+			
+			$tickets_grid->order_callback_field('priority')
+				->label('Priority')
+				->callback('callback::ticket_priority_field');
+				
+			$tickets_grid->order_callback_field('member_id')
+				->label('Member')
+				->callback('callback::member_field');
+
+			$tickets_grid->order_callback_field('user_id')
+				->label('Added by')
+				->callback('callback::user_field');
+			
+			// action fields
+			$actions = $tickets_grid->grouped_action_field();
+			
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'))
+				->class("popup_link");
+			
+			if($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+				$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+			}
+			
+			$tickets_grid->datasource($tickets);
+		}
 		
 		// device admins
 		$device_admin_model = new Device_admin_Model();
@@ -731,7 +840,7 @@ class Devices_Controller extends Controller
 
 		$gps = '';
 
-		if (!empty($device->address_point->gps))
+		if ($device->address_point->gps != NULL)
 		{
 		    $gps_result = $device->address_point->get_gps_coordinates();
 
@@ -740,6 +849,8 @@ class Devices_Controller extends Controller
 				$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
 		    }
 		}
+		$monitor_host_model = new Monitor_host_Model();
+		$monitor_host = $monitor_host_model->get_host($device_id);
 		
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -747,7 +858,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller','members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -770,9 +881,12 @@ class Devices_Controller extends Controller
 		$view->title = __('Device').' '.$device->name;
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->action_logs = action_logs::object_last_modif($device, $device_id);
+		$view->mapycz_enabled = TRUE;
 		$view->content = new View('devices/show');
 		$view->content->device = $device;
 		$view->content->device_type = $device_type;
+		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
+		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->count_engineers = count($de);
 		$view->content->count_admins = count($da);
 		$view->content->ifaces = $device->ifaces;
@@ -793,6 +907,7 @@ class Devices_Controller extends Controller
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
         $view->content->lang = Config::get('lang');
 		$view->content->active_links = $active_links;
+		$view->content->monitor_host = $monitor_host;
 		$view->render(TRUE);
 	} // end of show
 	
@@ -1002,6 +1117,16 @@ class Devices_Controller extends Controller
 			else
 				$active_links[$active_link->id] = $active_link->name.' ('.$active_link->title.')';
 		}
+
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$speed_classes = array
+		(
+			NULL => '---- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
 		
 		// forge form
 		$form = new Forge();
@@ -1358,7 +1483,7 @@ class Devices_Controller extends Controller
 						}
 						else
 						{ // delete gps
-							$ap->gps = '';
+							$ap->gps = NULL;
 							$ap->save_throwable();
 						}
 
@@ -1404,6 +1529,8 @@ class Devices_Controller extends Controller
 							if ($im->type == Iface_Model::TYPE_WIRELESS)
 							{
 								$im->wireless_antenna = intval($_POST['wireless_antenna'][$i]);
+								$im->wireless_antenna_gain = intval($_POST['wireless_antenna_gain'][$i]);
+								$im->wireless_antenna_azimuth = intval($_POST['wireless_antenna_azimuth'][$i]);
 								$im->wireless_mode = intval($_POST['wireless_mode'][$i]);
 							}
 
@@ -1574,7 +1701,11 @@ class Devices_Controller extends Controller
 								$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
 								$ipm->gateway = $gateway;
 								$ipm->service = ($_POST['service'][$i] == 1);
+								$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
+								$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
 								$ipm->save_throwable();
+
+								$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
 
 								// expired subnet
 								$expired_subnets[] = $ipm->subnet_id;
@@ -1712,7 +1843,7 @@ class Devices_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/' . $um->member->id,
-							'ID ' . $um->member->id . ' - ' . $um->member->name,
+							$um->member,
 							$this->acl_check_view('Members_Controller', 'members', $um->member->id))
 					->enable_translation()
 					->link('users/show_by_member/' . $um->member_id, 'Users',
@@ -1751,7 +1882,9 @@ class Devices_Controller extends Controller
 		$view->content->eth_mediums = $eth_mediums;
 		$view->content->wl_mediums = $wl_mediums;
 		$view->content->port_mediums = $port_mediums;
-		$view->content->filter = self::device_filter_form($default_filter_user); 
+		$view->content->speed_groups = $speed_groups;
+		$view->content->speed_classes = $speed_classes;
+		$view->content->filter = self::device_filter_form($default_filter_user);
 		$view->render(TRUE);
 	} // end of function add
 
@@ -2153,7 +2286,7 @@ class Devices_Controller extends Controller
 					}
 					else
 					{ // delete gps
-						$ap->gps = '';
+						$ap->gps = NULL;
 						$ap->save_throwable();
 					}
 
@@ -2179,7 +2312,7 @@ class Devices_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/' . $um->member->id,
-							'ID ' . $um->member->id . ' - ' . $um->member->name,
+							$um->member,
 							$this->acl_check_view('Members_Controller', 'members', $um->member->id))
 					->enable_translation()
 					->link('users/show_by_member/' . $um->member_id, 'Users',
@@ -2265,7 +2398,7 @@ class Devices_Controller extends Controller
 		$gpsx = '';
 		$gpsy = '';
 		
-		if (!empty($device->address_point->gps))
+		if ($device->address_point->gps != NULL)
 		{
 		    $gps_result = $device->address_point->get_gps_coordinates();
 
@@ -2644,7 +2777,7 @@ class Devices_Controller extends Controller
 					}
 					else
 					{ // delete gps
-						$ap->gps = '';
+						$ap->gps = NULL;
 						$ap->save_throwable();
 					}
 
@@ -2719,7 +2852,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -2958,10 +3091,13 @@ class Devices_Controller extends Controller
 		$formats = array
 		(
 			'debian-etc-dhcp-dhcpd'				=> 'Debian /etc/dhcp/dhcpd.conf',
+			'debian-etc-kea-kea-dhcp4'			=> 'Debian /etc/kea/kea-dhcp4.conf',
 			'debian-etc-network-interfaces'		=> 'Debian /etc/network/interfaces',
+			'linux-tc'							=> 'Linux TC',
 			'mikrotik-all'						=> 'Mikrotik',
 			'mikrotik-ip-dhcp-server'			=> 'Mikrotik /ip dhcp-server',
 			'mikrotik-ip-dhcp-server-lease'		=> 'Mikrotik /ip dhcp-server lease',
+			'mikrotik-queue-simple'				=> 'Mikrotik /queue simple'
 		);
 		
 		// type of outputs
@@ -3089,7 +3225,7 @@ class Devices_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/' . $device->user->member->id,
-							'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+							$device->user->member,
 							$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 					->enable_translation()
 					->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -3324,6 +3460,20 @@ class Devices_Controller extends Controller
 							->link('ifaces/show', 'iface_name')
 							->label('Interface');
 				}
+
+				$grids['ip_addresses']->callback_field('gateway')
+					->callback('boolean')
+					->class('center');
+
+				$grids['ip_addresses']->callback_field('service')
+					->callback('boolean')
+					->label('Service IP address')
+					->help(help::hint('service_ip_address'))
+					->class('center');
+
+				$grids['ip_addresses']->link_field('speed_class_id')
+							->link('speed_classes/show', 'speed_class_name')
+							->label('Speed class');
 
 				$actions = $grids['ip_addresses']->grouped_action_field();
 
@@ -4099,7 +4249,7 @@ class Devices_Controller extends Controller
 					$this->acl_check_view('Members_Controller','members'))
 			->disable_translation()
 			->link('members/show/' . $device->user->member->id,
-					'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+					$device->user->member,
 					$this->acl_check_view('Members_Controller','members', $device->user->member->id))
 			->enable_translation()
 			->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4309,7 +4459,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4560,7 +4710,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -4779,7 +4929,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -5009,7 +5159,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -5133,7 +5283,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -5198,6 +5348,30 @@ class Devices_Controller extends Controller
 		
 		$iface_model = new Iface_Model();
 		$ip_address_model = new Ip_address_Model();
+
+		try
+		{
+		 	$snmp = Snmp_Factory::factoryForDevice($service_ip_address);
+		
+			// load MAC table from SNMP
+			$items = $snmp->getMacTable();
+		}
+		catch (Exception $e)
+		{
+			Controller::error(RECORD);
+		}
+
+		$ports = array();
+		foreach ($items as $item)
+		{
+			if ($item->port_nr)
+				$ports[$item->port_nr] = $item->port_nr;
+
+			elseif (property_exists($item, 'port_name'))
+				$ports[$item->port_name] = $item->port_name;
+		}
+
+		ksort($ports);
 		
 		$filter_form = new Filter_form();
 		
@@ -5214,21 +5388,9 @@ class Devices_Controller extends Controller
 		$filter_form->add('member_name')
 			->callback('json/member_name');
 		
-		$filter_form->add('port_nr')
-			->type('number')
-			->label('Port number');
-		
-		try
-		{
-			$snmp = Snmp_Factory::factoryForDevice($service_ip_address);
-		
-			// load MAC table from SNMP
-			$items = $snmp->getMacTable();
-		}
-		catch (Exception $e)
-		{
-			Controller::error(RECORD);
-		}
+		$filter_form->add('port')
+			->type('select')
+			->values($ports);
 		
 		$ports = $ip_addresses = array();
 		foreach ($items as $i => $item)
@@ -5266,25 +5428,40 @@ class Devices_Controller extends Controller
 				$item->member_name = $iface->device->user->member->name;
 			}
 			
-			// try find iface of device in database
-			$device_iface = $iface_model
-				->where(array
-				(
-				    'number'	=> $item->port_nr,
-				    'device_id'	=> $device->id
-				))
-				->find();
-			
-			if ($device_iface->id)
+			if ($item->port_nr)
 			{
+				// try find iface of device in database
+				$device_iface = $iface_model
+					->where(array
+					(
+						'number'	=> $item->port_nr,
+						'device_id'	=> $device->id
+					))
+					->find();
+
 				$item->iface_id = $device_iface->id;
+				$item->port = $item->port_nr;
+			}
+			elseif (property_exists($item, 'port_name'))
+			{
+				// try find iface of device in database
+				$device_iface = $iface_model
+					->where(array
+					(
+						'name'	=> $item->port_name,
+						'device_id'	=> $device->id
+					))
+					->find();
+
+				$item->iface_id = $device_iface->id;
+				$item->port = $item->port_name;
 			}
 			
 			// evaluate item against filter form
 			if ($filter_form->evaluate($item))
 			{
 				$items[$i] = $item;
-				$ports[$i] = $item->port_nr;
+				$ports[$i] = $item->port;
 				$ip_addresses[$i] = ip2long($item->ip_address);
 			}
 			else
@@ -5322,8 +5499,8 @@ class Devices_Controller extends Controller
 			->class('popup_link');
 		
 		$grid->link_field('iface_id')
-			->link('ifaces/show', 'port_nr')
-			->label('Port number')
+			->link('ifaces/show', 'port')
+			->label('Port')
 			->class('popup_link');
 		
 		$actions = $grid->grouped_action_field();
@@ -5344,7 +5521,7 @@ class Devices_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $device->user->member->id,
-						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$device->user->member,
 						$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
 				->enable_translation()
 				->link('users/show_by_member/' . $device->user->member_id, 'Users',

@@ -114,13 +114,13 @@ class Subnets_Controller extends Controller
 			->label('DNS')
 			->values(arr::bool());
 		
-		$filter_form->add('qos')
-			->type('select')
-			->label('QoS')
-			->values(arr::bool());
-		
 		$filter_form->add('used')
 			->type('number');
+
+		$filter_form->add('speed_group_id')
+			->type('select')
+			->label('Speed group')
+			->values(ORM::factory('speed_group')->tree_select_list());
 		
 		// get new selector
 		if (is_numeric($this->input->post('record_per_page')))
@@ -190,6 +190,24 @@ class Subnets_Controller extends Controller
 		$grid->order_callback_field('cidr')
 				->label(__('Network address'))
 				->callback('callback::cidr_field');
+
+		if (Settings::get('qos_enabled'))
+		{
+			$grid->order_link_field('speed_group_id')
+					->link('speed_groups/show', 'speed_group_name')
+					->label('Speed group');
+
+			$grid->order_link_field('regular_member_speed_class_id')
+					->link('speed_classes/show', 'regular_member_speed_class_name')
+					->label('Default speed class');
+
+			if (Settings::get('self_registration'))
+			{
+				$grid->order_link_field('applicant_speed_class_id')
+						->link('speed_classes/show', 'applicant_speed_class_name')
+						->label('Default speed class for applicants');
+			}
+		}
 		
 		$grid->order_callback_field('member_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
@@ -222,16 +240,6 @@ class Subnets_Controller extends Controller
 					->callback('callback::boolean')
 					->class('center')
 					->help(help::hint('subnet_dns'));
-		}
-		
-		// access control
-		if ($this->acl_check_view('Subnets_Controller', 'qos'))
-		{
-			$grid->order_callback_field('qos')
-					->label(__('QoS'))
-					->callback('callback::boolean')
-					->class('center')
-					->help(help::hint('subnet_qos'));
 		}
 		
 		$grid->order_callback_field('used')
@@ -310,8 +318,8 @@ class Subnets_Controller extends Controller
 		
 		// subnet has gateway
 		$has_gateway = $subnet->has_gateway();
-		
-		if ($has_gateway)
+
+		if ($has_gateway && $total_available != 2) // not for CIDR /31
 		{
 			$total_available = $total_available - 2;
 			
@@ -352,6 +360,8 @@ class Subnets_Controller extends Controller
 				'iface_id'		=> NULL,
 				'iface_name'	=> NULL,
 				'gateway'		=> 0,
+				'speed_class_id' => NULL,
+				'speed_class_name' => NULL,
 			));
 		}
 		
@@ -384,7 +394,9 @@ class Subnets_Controller extends Controller
 				'mac'			=> ($ip->iface->mac != '') ? $ip->iface->mac : '-',
 				'iface_id'		=> $ip->iface_id,
 				'iface_name'	=> $ip->iface->name,
-				'gateway'		=> $ip->gateway
+				'gateway'		=> $ip->gateway,
+				'speed_class_id' => $ip->speed_class_id,
+				'speed_class_name' => $ip->speed_class->name,
 			));
 		}
 
@@ -416,6 +428,10 @@ class Subnets_Controller extends Controller
 		
 		$grid->link_field('member_id')
 				->link('members/show', 'member_name');
+
+		$grid->link_field('speed_class_id')
+				->link('speed_classes/show', 'speed_class_name')
+				->label('Speed class');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -468,7 +484,7 @@ class Subnets_Controller extends Controller
 	 * 
 	 * @param integer $cloud_id
 	 */
-	public function add($cloud_id = null) 
+	public function add($cloud_id = null, $speed_group_id = NULL) 
 	{		
 		// access check
 		if (!$this->acl_check_new('Subnets_Controller', 'subnet'))
@@ -533,12 +549,38 @@ class Subnets_Controller extends Controller
 		}
 		
 		// access control
-        if ($this->acl_check_new('Subnets_Controller', 'qos'))
+        if (Settings::get('qos_enabled') && $this->acl_check_new('Subnets_Controller', 'qos'))
 		{
-			$form->dropdown('qos')
-					->label('QoS')
-					->help(help::hint('subnet_qos'))
-					->options(arr::rbool());
+			$speed_groups = array
+			(
+				NULL => '---- ' . __('Select speed group') . ' -----'
+			) + ORM::factory('speed_group')->tree_select_list();
+
+			if (!$speed_group_id)
+				$speed_group_id = Settings::get('default_speed_group');
+
+			$form->dropdown('speed_group_id')
+					->options($speed_groups)
+					->selected($speed_group_id)
+					->label('Speed group');
+
+			$speed_classes = array
+			(
+				NULL => '---- ' . __('Select class') . ' -----'
+			) + ORM::factory('speed_class')->select_list();
+
+			$form->dropdown('regular_member_speed_class_id')
+					->options($speed_classes)
+					->selected(Settings::get('default_regular_member_speed_class'))
+					->label('Default speed class');
+
+			if (Settings::get('self_registration'))
+			{
+				$form->dropdown('applicant_speed_class_id')
+					->options($speed_classes)
+					->selected(Settings::get('default_applicant_speed_class'))
+					->label('Default speed class for applicants');
+			}
 		}
 
 		$form->dropdown('owner_id')
@@ -550,7 +592,7 @@ class Subnets_Controller extends Controller
 		$cloud = new Cloud_Model();
 		
 		// add from cloud
-		if (isset($cloud_id))
+		if ($cloud_id)
 		{
 			$cloud->find($cloud_id);
 			
@@ -607,9 +649,15 @@ class Subnets_Controller extends Controller
 				}
 				
 				// access control
-				if ($this->acl_check_new('Subnets_Controller', 'qos'))
+				if (Settings::get('qos_enabled') && $this->acl_check_new('Subnets_Controller', 'qos'))
 				{
-					$subnet_model->qos = $form_data['qos'];
+					$subnet_model->speed_group_id = $form_data['speed_group_id'];
+					$subnet_model->regular_member_speed_class_id = $form_data['regular_member_speed_class_id'];
+
+					if (Settings::get('self_registration'))
+					{
+						$subnet_model->applicant_speed_class_id = $form_data['applicant_speed_class_id'];
+					}
 				}
 				
 				if ($subnet_model->dhcp)
@@ -648,6 +696,7 @@ class Subnets_Controller extends Controller
 						$ip_address_model->ip_address = $ip;
 						$ip_address_model->member_id = $owner_id;
 						$ip_address_model->subnet_id = $subnet_model->id;
+						$ip_address_model->speed_class_id = $subnet_model->regular_member_speed_class_id;
 						$ip_address_model->save_throwable();
 					}
 				}
@@ -801,11 +850,33 @@ class Subnets_Controller extends Controller
 		// access control
 		if ($this->acl_check_edit('Subnets_Controller', 'qos'))
 		{
-			$form->dropdown('qos')
-					->label('QoS')
-					->help(help::hint('subnet_qos'))
-					->options(arr::rbool())
-					->selected($subnet_model->qos);
+			$speed_groups = array
+			(
+				NULL => '---- ' . __('Select speed group') . ' -----'
+			) + ORM::factory('speed_group')->tree_select_list();
+
+			$form->dropdown('speed_group_id')
+					->options($speed_groups)
+					->selected($subnet_model->speed_group_id)
+					->label('Speed group');
+
+			$speed_classes = array
+			(
+				NULL => '---- ' . __('Select class') . ' -----'
+			) + ORM::factory('speed_class')->select_list();
+
+			$form->dropdown('regular_member_speed_class_id')
+					->options($speed_classes)
+					->selected($subnet_model->regular_member_speed_class_id)
+					->label('Default speed class');
+
+			if (Settings::get('self_registration'))
+			{
+				$form->dropdown('applicant_speed_class_id')
+					->options($speed_classes)
+					->selected($subnet_model->applicant_speed_class_id)
+					->label('Default speed class for applicants');
+			}
 		}
 
 		$form->dropdown('owner_id')
@@ -854,7 +925,13 @@ class Subnets_Controller extends Controller
 				// access control
 				if ($this->acl_check_edit('Subnets_Controller', 'qos'))
 				{
-					$subnet_model->qos = $form_data['qos'];
+					$subnet_model->speed_group_id = $form_data['speed_group_id'];
+					$subnet_model->regular_member_speed_class_id = $form_data['regular_member_speed_class_id'];
+					
+					if (Settings::get('self_registration'))
+					{
+						$subnet_model->applicant_speed_class_id = $form_data['applicant_speed_class_id'];
+					}
 				}
 
 				$subnet_model->save_throwable();
@@ -874,7 +951,7 @@ class Subnets_Controller extends Controller
 					if (!$count)
 					{
 						Allowed_subnets_Controller::update_enabled(
-								$member_id, NULL, NULL, array($subnet_model->id)
+							$member_id, NULL, NULL, array($subnet_model->id)
 						);
 					}
 				}
@@ -899,6 +976,7 @@ class Subnets_Controller extends Controller
 						$ip_address_model->ip_address = $ip;
 						$ip_address_model->member_id = $owner_id;
 						$ip_address_model->subnet_id = $subnet_model->id;
+						$ip_address_model->speed_class_id = $subnet_model->regular_member_speed_class_id;
 						$ip_address_model->save_throwable();
 					}
 

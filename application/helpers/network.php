@@ -98,6 +98,34 @@ class network
 
 		return ($size) ? $size . ' ' . $unit : '0 ' . $unit;
 	}
+	
+	public static function size2($size, $byte = TRUE, $def_unit = '')
+	{
+		$found = empty($def_unit);
+		$prev_unit = '';
+
+		foreach (self::$sizes as $u => $s)
+		{
+			if (!$found)
+				$found = $u === strtoupper($def_unit);
+			else
+			{
+				if ($size >= 1000)
+					$size = $size / 1000;
+				else
+					break;
+			}
+
+			$prev_unit = $u;
+		}
+
+		if ($prev_unit === 'K')
+			$prev_unit = 'k';
+
+		$prev_unit .= ($byte) ? 'B' : 'b';
+
+		return ($size) ? round($size, 2) . ' ' . $prev_unit : '0 ' . $prev_unit;
+	}
 
 	/**
 	 * Formats speed
@@ -348,5 +376,72 @@ class network
 		);
 		
 		return implode(':', $pieces);
+	}
+
+	/**
+	 * Summary given IPs
+	 * 
+	 * @param array $ips
+	 * @return array
+	 */
+	public static function summary($ips)
+	{
+		$items = array();
+
+		$ips = array_map('ip2long', $ips);
+
+		while (count($ips) > 1)
+		{
+			$ip = array_shift($ips);
+
+			$mask = 32;
+
+			for($i=1;$i<=32;$i++)
+			{
+				$p = pow(2, $i);
+
+				if ($ip % pow(2, $i))
+					break;
+
+				for($j=1;$j<$p;$j++)
+				{
+					if (!in_array(($ip + $j), $ips))
+						break 2;
+				}
+
+				$mask--;
+			}
+
+			$ips = array_slice($ips, pow(2, 32-$mask)-1);
+
+			$items[] = long2ip($ip) .'/'. $mask;
+		}
+
+		return $items;
+	}
+
+	/**
+	 * Summary given ranges
+	 * 
+	 * @param array $ranges
+	 * @return array
+	 */
+	public static function summary_ranges($ranges)
+	{
+		$ips = array();
+
+		foreach($ranges as $range)
+		{
+			list($network, $mask) = explode('/', $range);
+
+			$network = ip2long($network);
+
+			for($i=0;$i<pow(2, 32 - (int) $mask); $i++)
+			{
+				$ips[] = long2ip($network + $i);
+			}
+		}
+
+		return self::summary($ips);
 	}
 }

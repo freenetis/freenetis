@@ -118,10 +118,13 @@ class Web_interface_Controller extends Controller
 	
 	/**
 	 * Prints all unallowed ip addresses, otherwise same as previous method
-	 * 
-	 * @author Michal Kliments
+	 *
+	 * @param int $message_type message type to filter only IP redirected with
+	 *                          the specified type or NULL for all types
+	 * @author Michal Kliment
+	 * @author Ondřej Fibich
 	 */
-	public function unallowed_ip_addresses()
+	public function unallowed_ip_addresses($message_type = NULL)
 	{
 		// if gateway set uped - anly allow to access this page from it
 		// also if redirection is not enabled
@@ -131,8 +134,17 @@ class Web_interface_Controller extends Controller
 			@header('HTTP/1.0 403 Forbidden');
 			die();
 		}
-		
-		$ip_adresses = ORM::factory('ip_address')->get_unallowed_ip_addresses();
+
+		$ipm = new Ip_address_Model();
+		$mt_num = intval($message_type);
+		if ($message_type != NULL && $mt_num >= 0)
+		{
+			$ip_adresses = $ipm->get_unallowed_ip_addresses_by_type($mt_num);
+		}
+		else
+		{
+			$ip_adresses = $ipm->get_unallowed_ip_addresses();
+		}
 		
 		$items = array();
 		
@@ -204,73 +216,6 @@ class Web_interface_Controller extends Controller
 		}
 		
 		echo implode("\n", $items)."\n";
-	}
-
-	/**
-	 * Function is used for VoIP callback.
-	 * 
-	 * @see http://www.voip-info.org/wiki/index.php?page=Asterisk+Manager+API+Action+Originate
-	 * @param integer $user
-	 * @param string $pass
-	 * @param integer $number
-	 */
-	public function voip_callback($user = null, $pass = null, $number = null)
-	{
-		// only enabled if IP address that requested for this page is from
-		// one of allowed ranges in the FreenetIS
-		if (!network::ip_address_in_ranges(server::remote_addr()))
-		{
-			@header('HTTP/1.0 403 Forbidden');
-			die();
-		}
-		
-		// VoIP is not enabled, quit
-		if (!Settings::get('voip_enabled'))
-		    return;
-	    
-		if ($user == null || $pass == null || $number == null)
-		{
-			die('No input data');
-		}
-
-		if (!valid::digit($user) || !valid::digit($number))
-		{
-			die('Not valid input data');
-		}
-
-		$voip = ORM::factory('voip_sip')->get_voip_sip_by_name($user);
-
-		if (count($voip) == 0 || $voip->current()->secret != $pass)
-		{
-			die('Bad user or password');
-		}
-		else
-		{
-			$asm = new AsteriskManager();
-
-			$ahostname = Settings::get('voip_asterisk_hostname');
-			$auser = Settings::get('voip_asterisk_user');
-			$apass = Settings::get('voip_asterisk_pass');
-
-			if (empty($ahostname) || empty($auser) || empty($apass))
-			{
-				die('Error. Check FreenetIS settings.');
-			}
-
-			if ($asm->connect($ahostname, $auser, $apass))
-			{
-				$asm->Originate(
-						'SIP/' . $user, $number, 'internal', 1,
-						NULL, NULL, 30000, $user, NULL, NULL, 'Async', NULL
-				);
-				$asm->disconnect();
-				echo 'Success';
-			}
-			else
-			{
-				die('Error. Could not connect to server.');
-			}
-		}
 	}
 
 	/**
@@ -609,7 +554,7 @@ class Web_interface_Controller extends Controller
 	 * @author Michal Kliment
 	 * @param type $priority 
 	 */
-	public function monitoring_hosts($priority = NULL)
+	public function monitoring_hosts()
 	{
 		if (!Settings::get('monitoring_enabled') ||
 			(server::remote_addr() != Settings::get('monitoring_server_ip_address')))
@@ -620,7 +565,7 @@ class Web_interface_Controller extends Controller
 		
 		$monitor_host_model = new Monitor_host_Model();
 		
-		$hosts = $monitor_host_model->get_all_monitored_hosts($priority);
+		$hosts = $monitor_host_model->get_all_monitored_hosts();
 		
 		foreach ($hosts as $host)
 		{
@@ -648,21 +593,35 @@ class Web_interface_Controller extends Controller
 		
 		$ips	= $this->input->post('ip');
 		$states = $this->input->post('state');
-		$lats	= $this->input->post('lat');
+		
+		$up_ips = array();
+		$down_ips = array();
 		
 		$monitor_host_model = new Monitor_host_Model();
 		
-		if (is_array($ips) && is_array($states) && is_array($lats))
+		if(is_array($ips) && is_array($states))
 		{
 			foreach ($ips as $i => $ip)
-			{			
-				if (isset($states[$i]) && isset($lats[$i]))
-				$monitor_host_model->update_host($ip, Monitor_host_Model::get_state($states[$i]), $lats[$i]);
+			{
+				if(isset($states[$i]))
+				{
+					if($states[$i] == 'alive')
+					{
+						$up_ips[] = $ip;
+					}
+					else if($states[$i] == 'unreachable')
+					{
+						$down_ips[] = $ip;
+					}
+				}
 			}
-
-			// set state of module (last activation time)
-			Settings::set('monitoring_state', date('Y-m-d H:i:s'));
 		}
+		$monitor_host_model->update_hosts($up_ips, Monitor_host_Model::STATE_UP);
+
+		$monitor_host_model->update_hosts($down_ips, Monitor_host_Model::STATE_DOWN);
+		// set state of module (last activation time)
+		Settings::set('monitoring_state', date('Y-m-d H:i:s'));
+	
 	}
 	
 	/**

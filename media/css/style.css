@@ -1211,6 +1211,31 @@ div.map_zoom_out {
 	font-weight: normal;
 }
 
+ul.tree {
+	padding-left: 50px;
+}
+
+ul.tree div.parent {
+	cursor: pointer;
+}
+
+ul.tree div.class {
+	display: flex;
+	flex-direction: row;
+}
+
+ul.tree div.name {
+	flex: 1 1 auto;
+}
+
+ul.tree div.rate {
+	width: 150px;
+}
+
+ul.tree div.ceil {
+	width: 150px;
+}
+
 .contact-item{
 	text-align: center;
 	line-height: 19px;

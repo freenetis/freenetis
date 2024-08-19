@@ -1429,6 +1429,14 @@ class Controller extends Controller_Core
 				'administration');
 		}
 
+		// list of speed groups
+		if ($this->acl_check_view('Speed_groups_Controller', 'speed_groups'))
+		{
+			$menu->addItem(
+				'speed_groups/show_all', __('Speed groups'),
+				'administration');
+		}
+
 		// list of speed classes
 		if ($this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
 		{

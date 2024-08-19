@@ -327,6 +327,9 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
+	
+		// Get photos
+		$photos = $ap->get_photos_by_address_point($ap->id);
 		
 		$contact_model = new Contact_Model();
 
@@ -555,7 +558,6 @@ class Address_points_Controller extends Controller
 
 		if (File_Model::check_path($address_point_id, 'address_points_photos'))
 		{
-
 			$directory = 'address_points_photos/' . $address_point_id . '/';
 		}
 		else

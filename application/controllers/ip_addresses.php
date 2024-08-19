@@ -272,7 +272,7 @@ class Ip_addresses_Controller extends Controller
 						'Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$ip_address->member_id,
-					"ID ".$ip_address->member->id." - ".$ip_address->member->name,
+					$ip_address->member,
 						$this->acl_check_view(
 							'Members_Controller', 'members', $ip_address->member_id));
 		}
@@ -296,8 +296,7 @@ class Ip_addresses_Controller extends Controller
 					->disable_translation()
 					->link('members/show/' .
 						$iface->device->user->member->id,
-						'ID ' . $iface->device->user->member->id .
-						' - ' . $iface->device->user->member->name,
+						$iface->device->user->member,
 						$this->acl_check_view(
 							'Members_Controller',
 							'members',
@@ -498,6 +497,15 @@ class Ip_addresses_Controller extends Controller
 				->options(arr::rbool())
 				->selected('0');
 
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select speed group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$this->form->dropdown('speed_group_id')
+				->options($speed_groups)
+				->label('Speed group');
+
 		$speed_classes = array
 		(
 			NULL => '----- ' . __('Select class') . ' -----'
@@ -537,6 +545,7 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
 					$ip_address->dns = $form_data['dns'];
+					$ip_address->speed_group_id = $form_data['speed_group_id'];
 					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 					$ip_address->save_throwable();
@@ -669,6 +678,16 @@ class Ip_addresses_Controller extends Controller
 				->options(arr::rbool())
 				->selected($dns_on || $ip_address->dns);
 
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select speed group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$this->form->dropdown('speed_group_id')
+				->options($speed_groups)
+				->selected($ip_address->speed_group_id)
+				->label('Speed group');
+
 		$speed_classes = array
 		(
 			NULL => '----- ' . __('Select class') . ' -----'
@@ -709,6 +728,7 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
 					$ip_address->dns = ($dns_on ? 1 : $form_data['dns']);
+					$ip_address->speed_group_id = $form_data['speed_group_id'];
 					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 

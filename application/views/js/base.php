@@ -1611,6 +1611,11 @@ $(document).ready(function()
 	
 	// trigger autosize by default
 	$('textarea.autosize').trigger('keyup');
+
+	// hide children in tree
+	$("ul.tree .parent").live('click', function (){
+		$(this).next().toggle();
+	});
 	
 	// Function shows menu and hides content on mobile device
 	function cellphone_show_menu()

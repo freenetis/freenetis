@@ -114,13 +114,13 @@ class Subnets_Controller extends Controller
 			->label('DNS')
 			->values(arr::bool());
 		
-		$filter_form->add('qos')
-			->type('select')
-			->label('QoS')
-			->values(arr::bool());
-		
 		$filter_form->add('used')
 			->type('number');
+
+		$filter_form->add('speed_group_id')
+			->type('select')
+			->label('Speed group')
+			->values(ORM::factory('speed_group')->tree_select_list());
 		
 		// get new selector
 		if (is_numeric($this->input->post('record_per_page')))
@@ -193,6 +193,10 @@ class Subnets_Controller extends Controller
 
 		if (Settings::get('qos_enabled'))
 		{
+			$grid->order_link_field('speed_group_id')
+					->link('speed_groups/show', 'speed_group_name')
+					->label('Speed group');
+
 			$grid->order_link_field('regular_member_speed_class_id')
 					->link('speed_classes/show', 'regular_member_speed_class_name')
 					->label('Default speed class');
@@ -236,15 +240,6 @@ class Subnets_Controller extends Controller
 					->callback('callback::boolean')
 					->class('center')
 					->help(help::hint('subnet_dns'));
-		}
-		
-		if (Settings::get('qos_enabled') && $this->acl_check_view('Subnets_Controller', 'qos'))
-		{
-			$grid->order_callback_field('qos')
-					->label(__('QoS'))
-					->callback('callback::boolean')
-					->class('center')
-					->help(help::hint('subnet_qos'));
 		}
 		
 		$grid->order_callback_field('used')
@@ -489,7 +484,7 @@ class Subnets_Controller extends Controller
 	 * 
 	 * @param integer $cloud_id
 	 */
-	public function add($cloud_id = null) 
+	public function add($cloud_id = null, $speed_group_id = NULL) 
 	{		
 		// access check
 		if (!$this->acl_check_new('Subnets_Controller', 'subnet'))
@@ -556,10 +551,18 @@ class Subnets_Controller extends Controller
 		// access control
         if (Settings::get('qos_enabled') && $this->acl_check_new('Subnets_Controller', 'qos'))
 		{
-			$form->dropdown('qos')
-					->label('QoS')
-					->help(help::hint('subnet_qos'))
-					->options(arr::rbool());
+			$speed_groups = array
+			(
+				NULL => '---- ' . __('Select speed group') . ' -----'
+			) + ORM::factory('speed_group')->tree_select_list();
+
+			if (!$speed_group_id)
+				$speed_group_id = Settings::get('default_speed_group');
+
+			$form->dropdown('speed_group_id')
+					->options($speed_groups)
+					->selected($speed_group_id)
+					->label('Speed group');
 
 			$speed_classes = array
 			(
@@ -589,7 +592,7 @@ class Subnets_Controller extends Controller
 		$cloud = new Cloud_Model();
 		
 		// add from cloud
-		if (isset($cloud_id))
+		if ($cloud_id)
 		{
 			$cloud->find($cloud_id);
 			
@@ -648,7 +651,7 @@ class Subnets_Controller extends Controller
 				// access control
 				if (Settings::get('qos_enabled') && $this->acl_check_new('Subnets_Controller', 'qos'))
 				{
-					$subnet_model->qos = $form_data['qos'];
+					$subnet_model->speed_group_id = $form_data['speed_group_id'];
 					$subnet_model->regular_member_speed_class_id = $form_data['regular_member_speed_class_id'];
 
 					if (Settings::get('self_registration'))
@@ -847,11 +850,15 @@ class Subnets_Controller extends Controller
 		// access control
 		if ($this->acl_check_edit('Subnets_Controller', 'qos'))
 		{
-			$form->dropdown('qos')
-					->label('QoS')
-					->help(help::hint('subnet_qos'))
-					->options(arr::rbool())
-					->selected($subnet_model->qos);
+			$speed_groups = array
+			(
+				NULL => '---- ' . __('Select speed group') . ' -----'
+			) + ORM::factory('speed_group')->tree_select_list();
+
+			$form->dropdown('speed_group_id')
+					->options($speed_groups)
+					->selected($subnet_model->speed_group_id)
+					->label('Speed group');
 
 			$speed_classes = array
 			(
@@ -918,7 +925,7 @@ class Subnets_Controller extends Controller
 				// access control
 				if ($this->acl_check_edit('Subnets_Controller', 'qos'))
 				{
-					$subnet_model->qos = $form_data['qos'];
+					$subnet_model->speed_group_id = $form_data['speed_group_id'];
 					$subnet_model->regular_member_speed_class_id = $form_data['regular_member_speed_class_id'];
 					
 					if (Settings::get('self_registration'))

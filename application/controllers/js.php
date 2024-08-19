@@ -107,6 +107,15 @@ class Js_Controller extends Controller
 		$this->address_point_streets();
 		$this->address_point_gps();
 	}
+        
+        private function _js_api_accounts_show($api_account_id = NULL)
+        {
+            $api_account = new Api_account_Model($api_account_id);
+            
+            $view = View::factory('js/api_accounts_show');
+            $view->api_account = $api_account;
+            $this->views['api_accounts_show'] = $view->render();
+        }
 	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
@@ -161,11 +170,14 @@ class Js_Controller extends Controller
 		}
 		else
 			$speed_classes = $subnet->select_list('id', 'regular_member_speed_class_id');
+
+		$speed_groups = ORM::factory('speed_group')->tree_select_list();
 		
 		$this->views['devices_add'] = View::factory('js/devices_add');
 		$this->views['devices_add']->arr_subnets = $subnet->select_list_by_net();
 		$this->views['devices_add']->arr_gateway_subnets = arr::from_objects($subnet->get_all_subnets_with_gateway());
 		$this->views['devices_add']->arr_devices = $device->select_list_device_with_user($user_id);
+		$this->views['devices_add']->arr_subnet_speed_groups = $speed_groups;
 		$this->views['devices_add']->arr_subnet_speed_classes = $speed_classes;
 		$this->views['devices_add']->connection_request_model = ($cr_model->loaded) ? $cr_model : NULL;
 	}
@@ -352,6 +364,7 @@ class Js_Controller extends Controller
 		}
 		
 		$this->domicile_toogle();
+		$this->members_sequence_number();
 
 		$this->views['members_add'] = View::factory('js/__pieces/autogen_password');
 	}
@@ -365,6 +378,8 @@ class Js_Controller extends Controller
 			$this->views['members_approve_applicant'] = View::factory('js/members_approve_applicant');
 			$this->views['members_approve_applicant']->applicant_connected_from = $applicant->applicant_connected_from;
 		}
+
+		$this->members_sequence_number();
 	}
 	
 	private function _js_members_edit()
@@ -381,6 +396,7 @@ class Js_Controller extends Controller
 		}
 		
 		$this->domicile_toogle();
+		$this->members_sequence_number();
 	}
 	
 	private function _js_members_fees_add($member_id = NULL, $fee_type_id = NULL)
@@ -762,6 +778,15 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_members_ares'] =
 				View::factory('js/__pieces/members_ares')->render();
+	}
+
+	/**
+	 * Adds javascript for sequence number of members
+	 */
+	private function members_sequence_number()
+	{
+		$this->views['__pieces_members_sequence_number'] =
+				View::factory('js/__pieces/members_sequence_number')->render();
 	}
 	
 }

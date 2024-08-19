@@ -105,7 +105,7 @@ class Users_contacts_Model extends Model
 						AND mf.deactivation_date >= CURDATE()
 				) ";
 		}
-		
+                
 		/* query */
 		return $this->db->query("
 			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,

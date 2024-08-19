@@ -322,7 +322,13 @@
 	<?php } ?>
 </table>
 
-<br class="clear" /><br />
+<br class="clear" /><br /><br />
+
+<?php if($ticket_grid != '') : ?>
+	<h3><?php echo __('Recent tickets')?></h3>
+	<?= $ticket_grid ?>
+	<br class="clear" /><br />
+<?php endif ?>
 
 <h3><?php echo __('Information about main user')?></h3>
 <br />

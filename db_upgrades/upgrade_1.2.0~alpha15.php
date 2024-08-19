@@ -48,4 +48,4 @@ $upgrade_sql['1.2.0~alpha15'] = array
 			FOREIGN KEY (`sequence_id`)
 			REFERENCES `sequences`(`id`) ON DELETE CASCADE ON UPDATE RESTRICT;",
 
-); // end of $upgrade_sql['1.2.0~alpha12']
+); // end of $upgrade_sql['1.2.0~alpha15']

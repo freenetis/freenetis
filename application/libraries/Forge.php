@@ -24,6 +24,7 @@
  * @method Form_Checkbox checkbox(string $name)
  * @method Form_Checklist checklist(string $name)
  * @method Form_Date date(string $name)
+ * @method Form_Datetime datetime(string $name)
  * @method Form_Dateselect dateselect(string $name)
  * @method Form_Dropdown dropdown(string $name)
  * @method Form_Group group(string $name)

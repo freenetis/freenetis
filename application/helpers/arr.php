@@ -387,10 +387,18 @@ class arr {
 		if ( ! is_array($objects) && ! is_object($objects))
 			return array();
 		
-        $array = array();
+		$array = array();
+		
         foreach ($objects as $object)
         {
-            $array[$object->id] = $object->$attribute;
+			if(property_exists($object, 'id'))
+			{
+				$array[$object->id] = $object->$attribute;
+			}
+			else
+			{
+				$array[] = $object->$attribute;
+			}
         }
 
         return $array;

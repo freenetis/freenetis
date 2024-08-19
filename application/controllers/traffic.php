@@ -1033,7 +1033,7 @@ class Traffic_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								'Members_Controller','members', $member->id
 						)

@@ -1,0 +1,88 @@
+<?php defined('SYSPATH') or die('No direct script access.');
+/*
+ * This file is part of open source system FreenetIS
+ * and it is released under GPLv3 licence.
+ * 
+ * More info about licence can be found:
+ * http://www.gnu.org/licenses/gpl-3.0.html
+ * 
+ * More info about project can be found:
+ * http://www.freenetis.org/
+ * 
+ */
+
+/**
+ * Ticket changes model.
+ * 
+ * @package Model
+ * 
+ * @property integer $id
+ * @property integer $ticket_id
+ * @property integer $user_id
+ * @property datetime $create_date
+ * @property ORM_Iterator $tickets_changes_details
+ * @property ORM_Iterator $user
+ * @property ORM_Iterator $ticket
+ */
+
+class Tickets_change_Model extends ORM
+{       
+	protected $belongs_to = array
+	(
+		'user', 
+		'ticket'
+	);
+	
+	protected $has_many = array('tickets_changes_details');
+	
+	
+	/**
+	 * Returns ticket changes as string for user-friendly displaying
+	 * Summarize all change details to the one string
+	 * 
+	 * @param integer $change_id
+	 * @return string
+	 */
+	public function get_ticket_changes_as_text($change_id = NULL)
+	{
+		// Validate
+		$detail = new Tickets_change_Model($change_id);
+		
+		if($detail->id == NULL)
+		{
+			if($this)
+			{
+				$detail = $this;
+			}
+			else
+			{
+				return '';
+			}
+		}
+		
+		$ticket_model = new Ticket_Model();
+		
+		// Get translated attribute names
+		$attribute_names = array_map('__', $ticket_model->get_enum_attributes());
+		
+		$result = '';
+		
+		// Iterate over details of change
+		foreach($detail->tickets_changes_details as $detail)
+		{
+			$attr = $detail->attribute;
+			$from = $detail->old_value != '' ? $ticket_model->call_attribute_callback($attr, $detail->old_value) : '[' . __('Empty') . ']';
+			$to = $detail->new_value != '' ? $ticket_model->call_attribute_callback($attr, $detail->new_value) : '[' . __('Empty') . ']';
+
+			if(array_key_exists($attr, $attribute_names))
+			{
+				$attr = $attribute_names[$attr];
+			}
+
+			$result .= "<p><b>" . $attr . 
+					"</b>: $from => $to</p>";
+		}
+		
+		return $result;
+	}
+}   

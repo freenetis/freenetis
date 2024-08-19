@@ -344,7 +344,7 @@ class Users_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/' . $member->id, 
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								'Members_Controller', 'members', $member->id
 						)
@@ -398,7 +398,9 @@ class Users_Controller extends Controller
 			status::warning('User cannot be deleted, he has some dependent items in database.');
 			url::redirect($linkback);	
 		}
-		
+
+		$user_model->delete_watchers($user_id);
+
 		if ($user_model->delete())
 		{
 			status::success('User has been successfully deleted.');
@@ -484,12 +486,20 @@ class Users_Controller extends Controller
 		
 		$form->group('Additional information');
 		
+		$empty_birthday = Settings::get('users_birthday_empty_enabled');
+		$min_age = Settings::get('members_age_min_limit');
+
 		$form->date('birthday')
-				->label('Birthday')
-				->years(date('Y')-100, date('Y'))
-				->rules('required')
-				->value(strtotime($user->birthday));
-		
+			->label('Birthday')
+			->years(date('Y') - 100, date('Y'))
+			->value($user->birthday === NULL ? '' : strtotime($user->birthday));
+
+		if ($empty_birthday == 0)
+		{
+			$form->inputs['birthday']
+				->rules('required');
+		}
+
 		if ($this->acl_check_edit(get_class($this), 'comment', $user->member_id))
 		{
 			$form->textarea('comment')
@@ -512,7 +522,14 @@ class Users_Controller extends Controller
 			{
 				$user_data->login = $form_data['username'];
 			}
-			$user_data->birthday = date("Y-m-d",$form_data['birthday']);
+			$user_data->birthday = (empty($form_data['birthday']) ? NULL : date("Y-m-d",$form_data['birthday']));
+
+			if ($user->type != User_Model::MAIN_USER &&
+				$this->acl_check_edit(get_class($this), 'member', $user->member_id))
+			{
+				$user_data->member_id = $form_data['member_id'];
+			}
+
 			$user_data->pre_title = $form_data['pre_title'];
 			$user_data->name = $form_data['name'];
 			$user_data->middle_name = $form_data['middle_name'];
@@ -540,7 +557,7 @@ class Users_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/' . $user->member->id, 
-							"ID ".$user->member->id." - ".$user->member->name,
+							$user->member,
 							$this->acl_check_view(
 									'Members_Controller','members', $user->member->id
 							)
@@ -596,26 +613,6 @@ class Users_Controller extends Controller
 		foreach($contacts as $i => $contact)
 		{
 			$arr_contact_types[$i] = $enum_type_model->get_value($contact->type);
-		}
-		
-		// voip is enabled
-		if (Settings::get('voip_enabled'))
-		{
-		    $voip_sip = new Voip_sip_Model();
-		    $voip = $voip_sip->get_record_by_user_limited($user_id);
-
-		    if ($voip->count() == 0)
-		    {
-			    $voip = '<span style="color:red;">'.__('Nonactive').'</span>  - '
-					    .html::anchor('voip/add/'.$user_id, __('Activate'));
-		    }
-		    else
-		    {
-			    $voip = html::anchor(
-					    'voip/show/'.$voip->current()->user_id,
-					    $voip->current()->name
-			    );
-		    }
 		}
 		
 		$aro_groups = $user->get_aro_groups_of_user($user_id);
@@ -735,7 +732,7 @@ class Users_Controller extends Controller
 						$this->acl_check_view('Members_Controller','members'))
 				->disable_translation()
 				->link('members/show/' . $user->member->id, 
-						"ID ".$user->member->id." - ".$user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller','members', $user->member->id
 						)
@@ -754,7 +751,6 @@ class Users_Controller extends Controller
 		$view->content->user_data = $user;
 		$view->content->contacts = $contacts;
 		$view->content->contact_types = $arr_contact_types;
-		$view->content->voip = Settings::get('voip_enabled') ? $voip : '';
 		$view->content->aro_groups = $aro_groups;
 		$view->content->admin_devices_grid = @$admin_devices_grid;
 		$view->content->engineer_devices_grid = @$engineer_devices_grid;
@@ -817,10 +813,23 @@ class Users_Controller extends Controller
 
 		$form->group('Additional information');
 
+		$empty_birthday = Settings::get('users_birthday_empty_enabled');
+		$min_age = Settings::get('members_age_min_limit');
+
 		$form->date('birthday')
-				->label('Birthday')
-				->years(date('Y')-100, date('Y'))
+			->label('Birthday')
+			->years(date('Y') - 100, date('Y'));
+
+		if ($empty_birthday == 0)
+		{
+			$form->inputs['birthday']
 				->rules('required');
+		}
+		else
+		{
+			$form->inputs['birthday']
+				->value('');
+		}
 
 		if ($this->acl_check_new(get_class($this),'comment',$member_id))
 		{
@@ -838,7 +847,7 @@ class Users_Controller extends Controller
 			$form_data = $form->as_array();
 
 			$user_data = new User_Model;
-			$user_data->birthday = date("Y-m-d",$form_data['birthday']);
+			$user_data->birthday = (empty($form_data['birthday']) ? NULL : date("Y-m-d",$form_data['birthday']));
 			$user_data->login = $form_data['username'];
 			$user_data->password = sha1($form_data['password']);
 			$user_data->pre_title = $form_data['pre_title'];
@@ -853,6 +862,7 @@ class Users_Controller extends Controller
 			$user_data->type = User_Model::USER;
 			$user_data->member_id = $member_id;
 			$user_data->application_password = security::generate_password();
+			$user_data->settings = '';
 			$saved = $user_data->save();
 
 			// insert users access rights
@@ -888,7 +898,7 @@ class Users_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/' . $member->id, 
-							"ID ".$member->id." - ".$member->name,
+							$member,
 							$this->acl_check_view(
 									'Members_Controller','members', $member->id
 							)
@@ -919,7 +929,8 @@ class Users_Controller extends Controller
 	 */
 	public function show_work ($work_id = NULL)
 	{
-		Works_Controller::show ($work_id);
+		$controller = new Works_Controller();
+		$controller->show($work_id);
 	}
 	
 	/**
@@ -930,7 +941,8 @@ class Users_Controller extends Controller
 	 */
 	public function show_work_report ($work_report_id = NULL)
 	{
-		Work_reports_Controller::show ($work_report_id);
+		$controller = new Work_reports_Controller();
+		$controller->show($work_report_id);
 	}
 	
 	/**
@@ -941,7 +953,8 @@ class Users_Controller extends Controller
 	 */
 	public function show_request ($request_id = NULL)
 	{
-		Requests_Controller::show ($request_id);
+		$controller = new Requests_Controller();
+		$controller->show($request_id);
 	}
 
 	/**
@@ -990,67 +1003,100 @@ class Users_Controller extends Controller
 		$form->password('confirm_password')
 				->label(__('Confirm new password') . ':')
 				->rules('required|length['.$pass_min_len.',50]')
+				->class('join1')
 				->matches($form->password);
+
+		if ($this->acl_check_edit(get_class($this), 'password') &&
+			$user_id != $this->user_id)
+		{
+			$form->checkbox('autogen_pass')
+				->label('Generate onetime password')
+				->class('join2')
+				->style('width: initial; margin-left: 15px;');
+		}
 		
 		$form->submit('submit')
 				->value(__('Change'));
 		
 		special::required_forge_style($form, ' *', 'required');
 
-		if ($form->validate())
+		if ($_POST)
 		{
-			$form_data = $form->as_array(FALSE);
-			$user = new User_Model($user_id);
-			$user->set_logger(FALSE);
-			$user->password = sha1($form_data['password']);
-
-			if ($user->save())
+			if (@$_POST['autogen_pass'] == "1")
 			{
-				status::success('Password has been successfully changed.');
+				$form->inputs['password']->rules('-length[' . $pass_min_len . ',50]')->rules('-required');
+				$form->inputs['confirm_password']->rules('-length[' . $pass_min_len . ',50]')->rules('-required');
 			}
-			else
-			{
-				status::error('Error - cant change password.');
-			}
-			
-			$this->redirect('users/change_password/' . $user->id);
-		}
-		else
-		{
-			// breadcrumbs navigation
-			$breadcrumbs = breadcrumbs::add()
-					->link('members/show_all', 'Members',
-							$this->acl_check_view('Members_Controller','members'))
-					->disable_translation()
-					->link('members/show/' . $user->member->id, 
-							"ID ".$user->member->id." - ".$user->member->name,
-							$this->acl_check_view(
-									'Members_Controller','members',
-									$user->member->id
-							)
-					)->enable_translation()
-					->link('users/show_by_member/' . $user->member_id, 'Users',
-							$this->acl_check_view(
-									get_class($this), 'users', $user->member_id
-							)
-					)->disable_translation()
-					->link('users/show/'.$user->id,
-							"$user->name $user->surname ($user->login)",
-							$this->acl_check_view(
-									get_class($this),'users', $user->member_id
-							)
-					)->enable_translation()
-					->text('Change password');
 
-			$view = new View('main');
-			$view->title = __('Change password');
-			$view->breadcrumbs = $breadcrumbs->html();
-			$view->content = new View('form');
-			$view->content->headline = __('Change password');
-			$view->content->link_back = '';
-			$view->content->form = $form->html();
-			$view->render(TRUE);
+			if ($form->validate())
+			{
+				$form_data = $form->as_array(FALSE);
+
+				$user = new User_Model($user_id);
+
+				if (@$form_data['autogen_pass'] == "1")
+				{
+					// generate random password
+					$raw_password = security::generate_password(6);
+					$user->password_is_onetime = 1;
+				}
+				else
+				{
+					$raw_password = $form_data['password'];
+					$user->password_is_onetime = 0;
+				}
+
+				$user->set_logger(FALSE);
+				$user->password = sha1($raw_password);
+
+				if ($user->save())
+				{
+					$m = (@$form_data['autogen_pass'] == "1" ? '<br />'.__('Generated password of user is: %s', $raw_password) : '');
+
+					status::success(__('Password has been successfully changed.').$m, FALSE);
+				}
+				else
+				{
+					status::error('Error - cant change password.');
+				}
+
+				$this->redirect('users/change_password/' . $user->id);
+			}
 		}
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+			->link('members/show_all', 'Members',
+					$this->acl_check_view('Members_Controller','members'))
+			->disable_translation()
+			->link('members/show/' . $user->member->id, 
+					$user->member,
+					$this->acl_check_view(
+							'Members_Controller','members',
+							$user->member->id
+					)
+			)->enable_translation()
+			->link('users/show_by_member/' . $user->member_id, 'Users',
+					$this->acl_check_view(
+							get_class($this), 'users', $user->member_id
+					)
+			)->disable_translation()
+			->link('users/show/'.$user->id,
+					"$user->name $user->surname ($user->login)",
+					$this->acl_check_view(
+							get_class($this),'users', $user->member_id
+					)
+			)->enable_translation()
+			->text('Change password');
+
+		$view = new View('main');
+		$view->title = __('Change password');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Change password');
+		$view->content->link_back = '';
+		$view->content->form = $form->html();
+		$view->render(TRUE);
 	} // end of change password function
 
 	/**
@@ -1120,7 +1166,7 @@ class Users_Controller extends Controller
 							$this->acl_check_view('Members_Controller','members'))
 					->disable_translation()
 					->link('members/show/' . $user->member->id, 
-							"ID ".$user->member->id." - ".$user->member->name,
+							$user->member,
 							$this->acl_check_view(
 									'Members_Controller','members',
 									$user->member->id

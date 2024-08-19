@@ -36,6 +36,7 @@
  * @property int $id
  * @property string $username Auth username
  * @property string $token Auth token
+ * @property string $notification_token token for sending notifications
  * @property bool $enabled Is account enabled?
  * @property bool $readonly Account is allowed to make only readonly requests?
  * @property string $allowed_paths list of allowed paths that are delimited by
@@ -45,7 +46,7 @@
  */
 class Api_account_Model extends ORM
 {
-	protected $has_many = array('api_account_logs');
+	protected $has_many = array('api_account_logs', 'api_notification_tokens');
 	protected $belongs_to = array('creator' => 'user');
 	
 	/**

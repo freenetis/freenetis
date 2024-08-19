@@ -1,0 +1,35 @@
+stages:
+  - build
+  - deploy
+  
+variables:
+  IMAGE_COMMIT: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:$CI_COMMIT_SHA
+  IMAGE_LATEST: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:latest
+  
+image: docker:17.06
+
+before_script:
+  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
+  
+build:
+  stage: build
+  script:
+    - docker build -t $IMAGE_COMMIT .
+    - docker push $IMAGE_COMMIT
+    
+push:
+  stage: deploy
+  script:
+    - docker pull $IMAGE_COMMIT
+    - docker tag $IMAGE_COMMIT $IMAGE_LATEST
+    - docker push $IMAGE_LATEST
+
+pages:
+  image: ruby:3.2.3
+  stage: deploy
+  script:
+    - bundle update --gemfile web/Gemfile
+    - bundle exec --gemfile web/Gemfile jekyll build -s web -d public
+  artifacts:
+    paths:
+      - public

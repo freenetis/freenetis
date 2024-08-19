@@ -62,6 +62,7 @@ class Controller extends Controller_Core
 	(
 		/* login, scheduler, instalation */
 		'login',
+		'login/change_password',
 		'forgotten_password',
 		'scheduler/run',
 		'installation',
@@ -91,8 +92,6 @@ class Controller extends Controller_Core
 	public $dialog = 0;
 	/** @var boolean */
 	public $noredirect = FALSE;
-	/** @var boolean */
-	public $user_has_voip = 0;
 	/** @var string */
 	public $ip_address_span = '';
 	/** @var integer */
@@ -128,6 +127,24 @@ class Controller extends Controller_Core
 		// This part only needs to be run once
 		if (self::$instance === NULL)
 		{
+			// init settings
+			$this->settings = new Settings();
+
+			$not_setup = !file_exists('config.php') || !file_exists('.htaccess');
+
+			// change setting for non-setup in order to prevent database init
+			// in Settings
+			if ($not_setup)
+			{
+				Settings::set_offline_mode(TRUE);
+
+				$this->settings->set('index_page', !file_exists('.htaccess'));
+				// Choose all automatically for setup (see url helper)
+				$this->settings->set('domain', '');
+				$this->settings->set('suffix', '');
+				$this->settings->set('protocol', '');
+			}
+
 			// init sessions
 			$this->session = Session::instance();
 
@@ -169,9 +186,6 @@ class Controller extends Controller_Core
 				die();
 			}
 
-			// init settings
-			$this->settings = new Settings();
-
 			// if true, freenetis will run in popup mode (without header and menu)
 			$this->popup = (isset($_GET['popup']) && $_GET['popup']) ? 1 : 0;
 
@@ -182,16 +196,11 @@ class Controller extends Controller_Core
 			$this->noredirect = ($this->input->get('noredirect') || $this->input->post('noredirect'));
 
 			// config file doesn't exist, we must create it
-			if (!file_exists('config.php') || !file_exists('.htaccess'))
+			if ($not_setup)
 			{
 				// protection before loop
 				if (url_lang::current(1) == 'setup_config')
 					return;
-
-				if (!file_exists('.htaccess'))
-				{
-					Settings::set('index_page', 1);
-				}
 
 				url::redirect('setup_config');
 			}
@@ -219,22 +228,23 @@ class Controller extends Controller_Core
                 $this->upgrade_db();
             }
 
-			// load these variables only if preprocessor is enabled and user is logged
-			if ($this->is_preprocesor_enabled() && $this->user_id)
-			{
-				// for preprocessing some variable
-				try
-				{
-					$this->preprocessor();
-				}
-				catch(Exception $e)
-				{
-					Log::add_exception($e);
-				}
-			}
+            	$this->preprocessor_if_enabled();
 
-			// Singleton instance
-			self::$instance = $this;
+				// Singleton instance
+				self::$instance = $this;
+		}
+		else // copy resources from singleton in order to be capable to initiate another controller
+		{
+			$this->settings = self::$instance->settings;
+			$this->session = self::$instance->session;
+			$this->services = self::$instance->services;
+			$this->user_id = self::$instance->user_id;
+			$this->member_id = self::$instance->member_id;
+			$this->popup = self::$instance->popup;
+			$this->dialog = self::$instance->dialog;
+			$this->noredirect = self::$instance->noredirect;
+
+			$this->preprocessor_if_enabled();
 		}
 	}
 
@@ -437,7 +447,7 @@ class Controller extends Controller_Core
         }
         catch (InvalidArgumentException $iaex)
         {
-            self::error(WRITABLE, server::base_dir() . 'upload');
+            self::error(WRITABLE, server::base_dir() . '/upload');
         }
         catch (NotEnabledDbUpgradeException $neu)
         {
@@ -576,6 +586,35 @@ class Controller extends Controller_Core
 	}
 
 	/**
+	 * Loads variables only if preprocessor is enabled and user is logged.
+	 */
+	private function preprocessor_if_enabled()
+	{
+		if ($this->is_preprocesor_enabled() && $this->user_id)
+		{
+			try
+			{
+				$user_model = new User_Model($this->user_id);
+				if ($user_model->id &&
+					$user_model->password_is_onetime &&
+					url_lang::current(2) != 'login/change_password' &&
+					url_lang::current(2) != 'login/logout')
+				{
+					url::redirect('login/change_password');
+				}
+				else
+				{
+					$this->preprocessor();
+				}
+			}
+			catch(Exception $e)
+			{
+				Log::add_exception($e);
+			}
+		}
+	}
+
+	/**
 	 * Function to preprocessing of some useful variables
 	 *
 	 * @author Michal Kliment
@@ -585,9 +624,6 @@ class Controller extends Controller_Core
 		// helper class
 		$pm = new Preprocessor_Model();
 		$ra_ip = server::remote_addr();
-
-		// boolean variable if user has active voip number (for menu rendering)
-		$this->user_has_voip = (bool) $pm->has_voip_sips($this->user_id);
 
 		// count of unread mail messages of user
 		$this->unread_user_mails = $pm->count_all_unread_inbox_messages_by_user_id($this->user_id);
@@ -817,20 +853,26 @@ class Controller extends Controller_Core
 					'count' => $pm->count_unfilled_phone_invoices($this->user_id)
 				));
 		}
-
-		// my VoIP calls
-		if (Settings::get('voip_enabled') && $this->user_has_voip)
-		{
-			$menu->addItem(
-				'voip_calls/show_by_user/'.$this->user_id,
-				__('My VoIP calls'), 'account');
-		}
-
+		
 		//  my mail
 		$menu->addItem('mail/inbox', __('My mail'), 'account', array
 		(
 			'count' => $this->unread_user_mails
 		));
+
+		// my tickets
+		if(Settings::get('ticket_system_enabled') &&
+				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			$menu->addItem(
+				'ticket_system/show_by_user/' . $this->user_id,
+				__('My tickets'), 'account',
+				array
+				(
+					'count' => $pm->count_my_unfinished_tickets($this->user_id) ,
+					'color' => 'red'
+				));
+		}
 
 		/***********************     USERS     *************************/
 
@@ -843,6 +885,24 @@ class Controller extends Controller_Core
 				'members/show_all', __('Members'), 'users');
 		}
 
+		// list of former members to delete
+		if ($this->acl_check_delete('Members_Controller', 'members'))
+		{
+			$Xyears = intval(Settings::get('member_former_limit_years'));
+			$date_Xyears_before = date('Y-m-d', strtotime('-' . $Xyears . ' years'));
+			// TODO: add support for building link in Filter_form library
+			$menu->addItem(
+				'members/show_all?on[0]=1&types[0]=type&opers[0]=3&values[0][]=15'
+				. '&tables[type]=m&tables[leaving_date]=m&on[1]=1'
+				. '&types[1]=leaving_date&opers[1]=8&values[1][0]=' . $date_Xyears_before
+				. '&types[2]=type&opers[2]=3&values[2][0]=1',
+				__('Former members (%d years)', array($Xyears)), 'users', array
+				(
+					'count' => $pm->count_of_former_members_to_delete($Xyears),
+					'color' => 'red'
+				));
+		}
+		
 		/**
 		 * @todo Add own AXO
 		 */
@@ -885,7 +945,40 @@ class Controller extends Controller_Core
 				'users/show_all', __('Users'),
 				'users');
 		}
+                
+		/**************************     TICKET SYSTEM      *****************/
 
+		if(Settings::get('ticket_system_enabled') &&
+				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			$menu->addGroup('ticket', __('Ticket system'));
+
+			// List of all tickets
+			$menu->addItem(
+				'ticket_system/show_all/',
+				__('Tickets'), 'ticket',
+				array
+				(
+					'count' => $pm->count_unfinished_tickets() ,
+					'color' => 'red'
+				));
+
+			$menu->addItem(
+				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
+				__('Fast ticket add'), 'ticket'
+			);
+			
+			// Ticket calendar
+			$menu->addItem(
+				'ticket_system/show_calendar/',
+				__('Calendar'), 'ticket');
+			
+			// Tickets map
+			$menu->addItem(
+				'ticket_system/map/',
+				__('Map'), 'ticket');
+		}
+		
 		/**************************     FINANCES      *****************/
 
 		$menu->addGroup('transfer', __('Finances'));
@@ -948,40 +1041,40 @@ class Controller extends Controller_Core
 		$menu->addGroup('approval', __('Approval'));
 
 		// list of works
-		if (Settings::get('works_enabled') &&
-		    $this->acl_check_view('Works_Controller', 'work'))
-		{
-			$menu->addItem(
-				'works/show_all', __('Works'), 'approval',
-				array
-				(
-					'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
-				));
-		}
+		// if (Settings::get('works_enabled') &&
+		//     $this->acl_check_view('Works_Controller', 'work'))
+		// {
+		// 	$menu->addItem(
+		// 		'works/show_all', __('Works'), 'approval',
+		// 		array
+		// 		(
+		// 			'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
+		// 		));
+		// }
 
-		// list of work reports
-		if (Settings::get('works_enabled') &&
-		    $this->acl_check_view('Work_reports_Controller', 'work_report'))
-		{
-			$menu->addItem(
-				'work_reports/show_all', __('Work reports'),
-				'approval', array
-				(
-					'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
-				));
-		}
+		// // list of work reports
+		// if (Settings::get('works_enabled') &&
+		//     $this->acl_check_view('Work_reports_Controller', 'work_report'))
+		// {
+		// 	$menu->addItem(
+		// 		'work_reports/show_all', __('Work reports'),
+		// 		'approval', array
+		// 		(
+		// 			'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
+		// 		));
+		// }
 
-		// list of requests
-		if (Settings::get('approval_enabled') &&
-			$this->acl_check_view('Requests_Controller', 'request'))
-		{
-			$menu->addItem(
-				'requests/show_all', __('Requests'),
-				'approval', array
-				(
-					'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
-				));
-		}
+		// // list of requests
+		// if (Settings::get('approval_enabled') &&
+		// 	$this->acl_check_view('Requests_Controller', 'request'))
+		// {
+		// 	$menu->addItem(
+		// 		'requests/show_all', __('Requests'),
+		// 		'approval', array
+		// 		(
+		// 			'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
+		// 		));
+		// }
 
 		/***********************      NETWORKS       ********************/
 
@@ -1051,14 +1144,6 @@ class Controller extends Controller_Core
 				'vlans/show_all', __('Vlans'), 'networks');
 		}
 
-		// list of VoIP numbers
-		if (Settings::get('voip_enabled') &&
-		    $this->acl_check_view('VoIP_Controller', 'voip'))
-		{
-			$menu->addItem(
-				'voip/show_all', __('VoIP'), 'networks');
-		}
-
 		// list of clouds
 		if (Settings::get('networks_enabled') &&
 			$this->acl_check_view('Clouds_Controller', 'clouds'))
@@ -1111,6 +1196,16 @@ class Controller extends Controller_Core
 				));
 		}
 
+		// list of DHCP servers
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Dhcp_leases_Controller', 'dhcp_leases'))
+		{
+			$menu->addItem(
+				'dhcp_leases/show_all', __('DHCP leases'),
+				'networks'
+			);
+		}
+
 		// dns server
 		if (module::e('networks') &&
 			$this->acl_check_view('Dns_Controller', 'zone'))
@@ -1150,6 +1245,14 @@ class Controller extends Controller_Core
 					'redirection');
 			}
 		}
+		
+		/***********************     FILES     *************************/
+		
+		$menu->addGroup('files', __('Files'));
+		
+		$menu->addItem('files/show_all', __('Files'), 'files');
+			
+		$menu->addItem('file_categories/show_all', __('File Categories'), 'files');
 
 		/****************       ADMINISTRATION       *******************/
 
@@ -1177,7 +1280,6 @@ class Controller extends Controller_Core
 			$this->acl_check_edit('Settings_Controller', 'networks_settings') ||
 			$this->acl_check_edit('Settings_Controller', 'email_settings') ||
 			$this->acl_check_edit('Settings_Controller', 'sms_settings') ||
-			$this->acl_check_edit('Settings_Controller', 'voip_settings') ||
 			$this->acl_check_edit('Settings_Controller', 'notification_settings') ||
 			$this->acl_check_edit('Settings_Controller', 'qos_settings') ||
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings') ||
@@ -1310,12 +1412,28 @@ class Controller extends Controller_Core
 				'administration');
 		}
 
+		// list of sequences
+		if ($this->acl_check_view('Sequences_Controller', 'sequences'))
+		{
+			$menu->addItem(
+				'sequences/show_all', __('Sequences'),
+				'administration');
+		}
+
 		// list of phone invoices
 		if (Settings::get('phone_invoices_enabled') &&
 			$this->acl_check_view('Phone_invoices_Controller', 'invoices'))
 		{
 			$menu->addItem(
 				'phone_invoices/show_all', __('Phone invoices'),
+				'administration');
+		}
+
+		// list of speed groups
+		if ($this->acl_check_view('Speed_groups_Controller', 'speed_groups'))
+		{
+			$menu->addItem(
+				'speed_groups/show_all', __('Speed groups'),
 				'administration');
 		}
 

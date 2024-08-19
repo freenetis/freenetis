@@ -69,6 +69,13 @@ class Login_Controller extends Controller
 						$error = __('Your accout has been locked.').' '
 								.__('Please contact administrator.');
 					}
+					elseif ($user->password_is_onetime)
+					{
+						$this->session->set('onetime_username', $this->input->post('username'));
+						$this->session->set('onetime_logintime', time());
+
+						url::redirect('login/change_password');
+					}
 					else
 					{
 						$this->session->set('username', $this->input->post('username'));
@@ -182,4 +189,71 @@ class Login_Controller extends Controller
 		$this->index(FALSE, __('You have been successfully logged out.'));
 	}
 
+	/**
+	 * Function shows page for changing one time password
+	 */
+	public function change_password()
+	{
+		$error = '';
+
+		if (@$_SESSION['onetime_username'] == NULL ||
+			@$_SESSION['onetime_logintime'] == NULL ||
+			@$_SESSION['onetime_logintime'] < time() - 60*60)
+		{
+			$this->session->set('err_message', __('Error - cant change password').' <br/> '.url_lang::lang('states.Access denied'));
+			url::redirect('login');
+		}
+
+		$user_model = ORM::factory('user')->where(array
+		(
+			'login' => $_SESSION['onetime_username']
+		))->find();
+
+		if ($user_model->password_is_onetime != 1)
+		{
+			url::redirect('login');
+		}
+
+		if ($this->input->post('submit') != '')
+		{
+			if ($this->input->post('password') == $this->input->post('confirm_password'))
+			{
+				try
+				{
+					$user_model->transaction_start();
+
+					$user_model->password_is_onetime = 0;
+					$user_model->password = sha1($this->input->post('password'));
+
+					$user_model->save_throwable();
+
+					$user_model->transaction_commit();
+
+					// Clean up $_SESSION data
+					$this->session->del(array('onetime_username', 'onetime_logintime'));
+
+					// Clean up $_POST data
+					$_POST = array();
+
+					$this->index(FALSE, __('Password has been successfully changed'));
+					die;
+				}
+				catch (Exception $e)
+				{
+					$user_model->transaction_rollback();
+
+					throw $e;
+				}
+			}
+			else
+			{
+				$error = url_lang::lang('validation.matches', array(__('Password'), __('Confirm password')));
+			}
+		}
+
+		$view = new View('login/change_password');
+		$view->title = __('New password');
+		$view->error = (!$error) ? $this->session->get_once('err_message') : $error;
+		$view->render(TRUE);
+	}
 }

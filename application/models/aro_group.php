@@ -31,7 +31,7 @@ class Aro_group_Model extends ORM
 	const REGULAR_MEMBERS						= 22;
 	const REGISTERED_APPLICANTS					= 23;
 	const ENGINEERS								= 26;
-	const ADMINS									= 32;
+	const ADMINS								= 32;
 	const TELEPHONISTS							= 44;
 	// <= ARO groups
 	

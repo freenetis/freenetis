@@ -1,4 +1,8 @@
 /.htaccess
 /config.php
 /upload/
+/media/upload/
 /logs/
+/tests/config.ini
+/nbproject/private/
+/docker-compose.yml

@@ -26,6 +26,7 @@
  * @property integer $self_cancel
  * @property boolean $ignore_whitelist
  */
+require_once APPPATH.'vendors/vendor/autoload.php';
 class Message_Model extends ORM
 {
 	
@@ -136,12 +137,38 @@ class Message_Model extends ORM
 	 * when the end membership begins
 	 */
 	const FORMER_MEMBER_MESSAGE											= 19;
+
+	/**
+	 * content of page for big debtors, this redirection can be set in system
+	 */
+	const BIG_DEBTOR_MESSAGE											= 20;
 	
 	/**
 	 * content of e-mail for contact verification
 	 */
 	const VERIFY_CONTACT_MESSAGE										= 20;
+
+	/**
+	 * Content of email for Notification on new ticket adding
+	 */
+	const TICKET_NEW													= 21;
+
+	/**
+	 * Content of email for Notification on ticket editing
+	 */
+	const TICKET_EDIT													= 22;
+
+	/**
+	 * Content of email for Notification on ticket new comment adding
+	 */
+	const TICKET_ADD_COMMENT											= 23;
+
+	/**
+	 * Content of email for Notification of technicians on new ticket assigned to them
+	 */
+	const TICKET_NOTIF_TECHS											= 24;
 	
+
 	// self-cancel constants
 	
 	/**
@@ -174,6 +201,7 @@ class Message_Model extends ORM
 		self::UNKNOWN_DEVICE_MESSAGE						=> 'Unknown device',
 		self::INTERRUPTED_MEMBERSHIP_MESSAGE				=> 'Interrupted membership message',
 		self::DEBTOR_MESSAGE								=> 'Debtor message',
+		self::BIG_DEBTOR_MESSAGE							=> 'Big debtor message',
 		self::PAYMENT_NOTICE_MESSAGE						=> 'Payment notice',
 		self::UNALLOWED_CONNECTING_PLACE_MESSAGE			=> 'Unallowed connecting place',
 		self::RECEIVED_PAYMENT_NOTICE_MESSAGE				=> 'Received payment notice',
@@ -188,7 +216,11 @@ class Message_Model extends ORM
 		self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE	=> 'Membership interrupt begins notification',
 		self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE		=> 'Membership interrupt ends notification',
 		self::FORMER_MEMBER_MESSAGE							=> 'Former member message',
-		self::VERIFY_CONTACT_MESSAGE							=> 'Verify contact message'
+		self::VERIFY_CONTACT_MESSAGE						=> 'Verify contact message',
+		self::TICKET_NEW									=> 'New ticket notification',
+		self::TICKET_EDIT									=> 'Ticket edited notification',
+		self::TICKET_ADD_COMMENT							=> 'New comment to ticket notification',
+		self::TICKET_NOTIF_TECHS							=> 'Ticket assigned to technician notification',
 	);
 	
 	/**
@@ -262,6 +294,7 @@ class Message_Model extends ORM
 			$type == self::USER_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_MESSAGE ||
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::UNALLOWED_CONNECTING_PLACE_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
@@ -292,6 +325,22 @@ class Message_Model extends ORM
 			$type == self::CONNECTION_TEST_EXPIRED ||
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE
+		);
+	}
+
+	/**
+	 * Check if message is from finance module.
+	 *
+	 * @author Ondřej Fibich
+	 * @param integer $type	Type of message
+	 * @return boolean
+	 */
+	public static function is_finance_message($type)
+	{
+		return (
+			$type == self::BIG_DEBTOR_MESSAGE ||
+			$type == self::DEBTOR_MESSAGE ||
+			$type == self::PAYMENT_NOTICE_MESSAGE
 		);
 	}
 	
@@ -331,6 +380,7 @@ class Message_Model extends ORM
 		return (
 			$type == self::USER_MESSAGE || 
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::RECEIVED_PAYMENT_NOTICE_MESSAGE ||
 			$type == self::APPLICANT_APPROVE_MEMBERSHIP ||
@@ -344,7 +394,11 @@ class Message_Model extends ORM
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
 			$type == self::FORMER_MEMBER_MESSAGE ||
-			$type == self::VERIFY_CONTACT_MESSAGE
+			$type == self::VERIFY_CONTACT_MESSAGE ||
+			$type == self::TICKET_NEW ||
+			$type == self::TICKET_EDIT ||
+			$type == self::TICKET_ADD_COMMENT ||
+			$type == self::TICKET_NOTIF_TECHS
 		);
 	}
 	
@@ -360,6 +414,7 @@ class Message_Model extends ORM
 		return (
 			$type == self::USER_MESSAGE || 
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::RECEIVED_PAYMENT_NOTICE_MESSAGE ||
 			$type == self::CONNECTION_REQUEST_APPROVE ||
@@ -412,6 +467,7 @@ class Message_Model extends ORM
 	{
 		return (
 			$type == self::DEBTOR_MESSAGE ||
+			$type == self::BIG_DEBTOR_MESSAGE ||
 			$type == self::PAYMENT_NOTICE_MESSAGE
 		);
 	}
@@ -541,7 +597,14 @@ class Message_Model extends ORM
 		// order by check
 		if (!$this->has_column($order_by))
 		{
-			$order_by = 'id';
+			if ($order_by == 'message')
+			{
+				$order_by = 'name';
+			}
+			else
+			{
+				$order_by = 'id';
+			}
 		}
 		// order by direction check
 		if (strtolower($order_by_direction) != 'desc')
@@ -555,7 +618,12 @@ class Message_Model extends ORM
 		{
 			$where[] = "m.type <> " . intval(self::PAYMENT_NOTICE_MESSAGE);
 			$where[] = "m.type <> " . intval(self::DEBTOR_MESSAGE);
+			$where[] = "m.type <> " . intval(self::BIG_DEBTOR_MESSAGE);
 			$where[] = "m.type <> " . intval(self::RECEIVED_PAYMENT_NOTICE_MESSAGE);
+		}
+		else if (!is_numeric(Settings::get('big_debtor_boundary')))
+		{
+			$where[] = "m.type <> " . intval(self::BIG_DEBTOR_MESSAGE);
 		}
 		
 		if (!Settings::get('membership_interrupt_enabled'))
@@ -941,6 +1009,7 @@ class Message_Model extends ORM
 	public static function send_emails(
 			Message_Model $message, $contacts, $comment = NULL)
 	{
+		$text = htmlspecialchars_decode($message->email_text);	
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -951,12 +1020,15 @@ class Message_Model extends ORM
 		$email_count = 0;
 		
 		// if default email ans subject prefix is set
-		if (!Settings::get('email_default_email') ||
-			!Settings::get('email_subject_prefix'))
+		if (!Settings::get('email_default_email'))
 		{
 			throw new Exception('Email not configured properly');
 		}
-		
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+
 		// continue
 		try
 		{
@@ -968,36 +1040,42 @@ class Message_Model extends ORM
 			// for each contact
 			foreach ($contacts as $contact)
 			{
-				// text of message
-				$text = $message->email_text;
-
-				// replace tags
-				foreach ($contact as $key => $value)
-				{
-					if ($key != 'email_text' && $key != 'country_code')
-					{
-						$text = str_replace('{'.$key.'}', $value, $text);
-					}
-				}
-				// replace comment
-				$text = str_replace('{comment}', $comment, $text);
-
 				// if empty message do not send
 				if (empty($text))
 				{
 					continue;
 				}
 
+				$variables = (array) $contacts->current();
+				$variables += ['comment' => $comment];
+
+				$rendered_text = $twig->render('index', $variables);
+
 				// subject
-				$subject = Settings::get('email_subject_prefix')
-						 . ': ' . __($message->name);
+				$subject = '';
+				if (Settings::get('notification_email_message_name_in_subject'))
+				{
+					$subject = __($message->name);
+				}
+				$email_subject_prefix = Settings::get('email_subject_prefix');
+				if ($email_subject_prefix)
+				{
+					if ($subject)
+					{
+						$subject = $email_subject_prefix . ':' . $subject;
+					}
+					else
+					{
+						$subject = $email_subject_prefix;
+					}
+				}
 
 				// add Email to queue				
 				$eq_model->clear();
 				$eq_model->from = Settings::get('email_default_email');
 				$eq_model->to = $contact->value;
 				$eq_model->subject = $subject;
-				$eq_model->body = $text;
+				$eq_model->body = $rendered_text;
 				$eq_model->state = Email_queue_Model::STATE_NEW;
 				$eq_model->save_throwable();
 				
@@ -1028,7 +1106,7 @@ class Message_Model extends ORM
 	 * @param boolean $push Whether message will be push on top of queue
 	 * @throws Exception
 	 */
-	public static function send_email (Message_Model $message, $email, $object = NULL, $push = FALSE)
+	public static function send_email (Message_Model $message, $email, $object = NULL, $push = FALSE, $variables = NULL)
 	{
 		if (!Settings::get('email_enabled'))
 		{
@@ -1048,14 +1126,13 @@ class Message_Model extends ORM
 		}
 		
 		$subject = $message->name;
-		$text = $message->email_text;
-		
-		foreach ($object as $key => $value)
-		{
-			$subject	= str_replace('{'.$key.'}', $value, $subject);
-			$text		= str_replace('{'.$key.'}', $value, $text);
-		}
-		
+		$text = htmlspecialchars_decode($message->email_text);	
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+		$text = $twig->render('index', $variables);
+
 		try
 		{
 			$email_queue_model = new Email_queue_Model();
@@ -1103,6 +1180,7 @@ class Message_Model extends ORM
 	public static function send_sms_messages(
 			Message_Model $message, $contacts, $user_id = NULL, $comment = NULL)
 	{
+		$text = strip_tags(str_replace("<br />", "\n", $message->sms_text));
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1132,7 +1210,11 @@ class Message_Model extends ORM
 		{
 			return 0;
 		}
-		
+
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
+
 		// continue
 		try
 		{
@@ -1144,22 +1226,14 @@ class Message_Model extends ORM
 			// for each contact
 			foreach ($contacts as $contact)
 			{
-				// text of message
-				$text = $message->sms_text;
-				
 				// number
 				$number = $contact->country_code . $contact->value;
 
-				// replace tags
-				foreach ($contact as $key => $value)
-				{
-					if ($key != 'sms_text' && $key != 'country_code')
-					{
-						$text = str_replace('{'.$key.'}', $value, $text);
-					}
-				}
-				// replace comment
-				$text = str_replace('{comment}', $comment, $text);
+				//replace {{ }} 
+				$variables = (array) $contact;
+				$variables += ['comment' => $comment];
+
+				$rendered_text = $twig->render('index', $variables);
 
 				// if empty message or invalid number for sending SMS do not send
 				if (empty($text) || !Phone_operator_Model::is_sms_enabled_for($number))
@@ -1173,7 +1247,7 @@ class Message_Model extends ORM
 				$sms->sms_message_id = NULL;
 				$sms->stamp = $datetime;
 				$sms->send_date = $datetime;
-				$sms->text = text::cs_utf2ascii($text);
+				$sms->text = text::cs_utf2ascii($rendered_text);
 				$sms->sender = Settings::get('sms_sender_number');
 				$sms->receiver = $number;
 				$sms->driver = Settings::get('sms_driver');

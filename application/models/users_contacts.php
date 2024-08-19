@@ -105,7 +105,7 @@ class Users_contacts_Model extends Model
 						AND mf.deactivation_date >= CURDATE()
 				) ";
 		}
-		
+                
 		/* query */
 		return $this->db->query("
 			SELECT c.value, a.balance, m.id AS member_id, m.name AS member_name,
@@ -270,4 +270,35 @@ class Users_contacts_Model extends Model
 		return null;
 	}
 	
+	/**
+	 * Function for set comment to contact
+	 * 
+	 * @param type $user_id
+	 * @param type $contact_id
+	 * @param type $comment
+	 * @author Filip Miskarik
+	 */
+	public function set_comment_for_contact($user_id, $contact_id, $comment)
+	{
+		return $this->db->query("
+			UPDATE users_contacts 
+			SET comment = ? 
+			WHERE contact_id = ? AND user_id = ?
+			",$comment, $contact_id, $user_id);
+	}
+	
+	/**
+	 * Function getting comment of contact
+	 * 
+	 * @param type $user_id
+	 * @param type $contact_id
+	 * @author Filip Miskarik
+	 */
+	public function get_comment($user_id, $contact_id) {
+		return $this->db->query('
+			SELECT comment 
+			FROM users_contacts
+			WHERE user_id = ? AND contact_id = ? 
+			', $user_id, $contact_id)->current()->comment;
+	}
 }

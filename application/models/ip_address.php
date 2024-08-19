@@ -25,13 +25,17 @@
  * @property bool $dhcp	 	 	 	 	 
  * @property bool $gateway	 	 	 	 	 	 
  * @property bool $service
+ * @property integer $speed_group_id
+ * @property Speed_group_Model $speed_group
+ * @property integer $speed_class_id
+ * @property Speed_class_Model $speed_class
  * @property integer $member_id
  * @property Member_Model $member
  * @property ORM_Iterator $dns_zones
  */
 class Ip_address_Model extends ORM
 {
-	protected $belongs_to = array('iface', 'subnet', 'member');
+	protected $belongs_to = array('iface', 'subnet', 'speed_group', 'speed_class', 'member');
 	protected $has_many = array('dns_zones');
 	
 	/**
@@ -135,7 +139,8 @@ class Ip_address_Model extends ORM
 				SELECT ip.*, ip.id AS ip_address_id,
 					i.name AS iface_name, s.name as subnet_name,
 					d.id AS device_id, d.name AS device_name,
-					IF(mw.id IS NULL, 0, 2-mw.permanent) AS whitelisted
+					IF(mw.id IS NULL, 0, 2-mw.permanent) AS whitelisted,
+					sc.name AS speed_class_name
 				FROM ip_addresses ip
 				LEFT JOIN ifaces i ON i.id = ip.iface_id 
 				LEFT JOIN ifaces_vlans iv ON iv.iface_id = i.id
@@ -144,6 +149,7 @@ class Ip_address_Model extends ORM
 				LEFT JOIN users u ON u.id = d.user_id
 				LEFT JOIN members_whitelists mw ON mw.member_id = u.member_id
 					AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 				WHERE ip.member_id IS NULL
 				GROUP BY ip.id
 			) ip
@@ -238,10 +244,11 @@ class Ip_address_Model extends ORM
 	public function get_allowed_ip_addresses()
 	{
 		return $this->db->query("
-			SELECT DISTINCT ip.ip_address
+			SELECT ip_address
 			FROM ip_addresses ip
-			LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-			WHERE mip.ip_address_id IS NULL
+			JOIN subnets s ON ip.subnet_id = s.id AND s.redirect = 1
+			WHERE ip.id NOT IN (SELECT ip_address_id FROM messages_ip_addresses)
+			ORDER BY INET_ATON(ip_address)
 		");
 	}
 	
@@ -259,6 +266,26 @@ class Ip_address_Model extends ORM
 			FROM ip_addresses ip
 			JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
 		");
+	}
+
+	/**
+	 * Same as previous method, but return unallowed ip addresses for a specific
+	 * message type
+	 *
+	 * @author Ondrej Fibich
+	 * @see Web_interface_Controller#unallowed_ip_addresses
+	 * @param int $type message type constant
+	 * @return type
+	 */
+	public function get_unallowed_ip_addresses_by_type($type)
+	{
+		return $this->db->query("
+			SELECT DISTINCT ip.ip_address
+			FROM ip_addresses ip
+			JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
+			JOIN messages m ON m.id = mip.message_id
+			WHERE m.type = ?
+		", $type);
 	}
 	
 	/**
@@ -398,10 +425,12 @@ class Ip_address_Model extends ORM
 					32-log2((~inet_aton(netmask) & 0xffffffff) + 1) AS subnet_range,
 					s.network_address AS subnet_network,
 					s.netmask AS subnet_netmask,
-					i.name AS iface_name
+					i.name AS iface_name,
+					sc.name AS speed_class_name
 				FROM ip_addresses ip
 				LEFT JOIN subnets s ON s.id = ip.subnet_id
 				JOIN ifaces i ON i.id = ip.iface_id
+				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 				WHERE i.device_id = ?
 				ORDER BY INET_ATON(ip_address)
 		", $device_id);		
@@ -495,20 +524,21 @@ class Ip_address_Model extends ORM
     public function get_ip_addresses_with_self_cancel()
     {
         return $this->db->query("
-            SELECT * FROM
-            (
-                SELECT * FROM
-                (
-                    SELECT ip.*, IFNULL(m.self_cancel, 0) AS self_cancel
-                    FROM ip_addresses ip
-                    JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-                    JOIN messages m ON mip.message_id = m.id
-                    ORDER BY self_cancel ASC
-                ) ip
-                GROUP BY ip.id
-            ) ip
-            WHERE self_cancel > ?
-        ", Message_Model::SELF_CANCEL_DISABLED);
+            SELECT DISTINCT ip.ip_address
+			FROM ip_addresses ip
+			JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
+			JOIN messages m ON mip.message_id = m.id AND m.self_cancel > ?
+			WHERE ip.id NOT IN (
+				SELECT ip_address_id
+				FROM messages_ip_addresses mip
+				JOIN messages m ON mip.message_id = m.id AND m.self_cancel = ?
+			)
+			ORDER BY INET_ATON(ip.ip_address);
+        ", array
+		(
+			Message_Model::SELF_CANCEL_DISABLED,
+			Message_Model::SELF_CANCEL_DISABLED
+		));
     }
 
 	/**
@@ -706,8 +736,9 @@ class Ip_address_Model extends ORM
 				LEFT JOIN ifaces i ON ip.iface_id = i.id
 				LEFT JOIN devices d ON i.device_id = d.id
 				LEFT JOIN users u ON d.user_id = u.id
+				WHERE ip.speed_class_id IS NOT NULL
 			) ip
-			JOIN members m ON ip.member_id = m.id AND m.speed_class_id IS NOT NULL
+			JOIN members m ON ip.member_id = m.id
 			ORDER BY m.id
 		");
 	}
@@ -858,4 +889,32 @@ class Ip_address_Model extends ORM
 		return $arr_ip_addresses;
 	}
 	
+	/**
+	 * Returns DHCP ip addresses
+	 * 
+	 * @author Michal Kliment, Filip Miskarik
+	 * @return Mysql_Result
+	 */
+
+	public function get_all_dhcp_addresses()
+	{
+		return $this->db->query("
+			SELECT 
+				ip.id,
+				ip.subnet_id, 
+				INET_ATON(ip.ip_address) AS ip_address,
+				IFNULL(i.mac, pi.mac) AS mac,
+				CONCAT('ID ', m.id, ' - ', m.name, ' - ', d.name) AS comment
+			FROM ip_addresses ip  
+			JOIN subnets s ON s.id = ip.subnet_id
+			JOIN ifaces i ON i.id = ip.iface_id
+			JOIN devices d ON d.id = i.device_id
+			JOIN users u ON u.id = d.user_id
+			JOIN members m ON m.id = u.member_id
+			LEFT JOIN ifaces_relationships ir ON ir.iface_id = i.id
+			LEFT JOIN ifaces pi ON ir.parent_iface_id = pi.id
+			WHERE s.dhcp = 1
+			ORDER BY INET_ATON(ip.ip_address)
+		");
+	}
 }

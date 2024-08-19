@@ -323,7 +323,11 @@ class Works_Controller extends Controller
 					{
 						if ($new_vote != '' && $new_vote == $vote->vote)
 							continue;
-						
+
+						// skip for already paied work
+						if ($vote->transfer_id)
+							continue;
+
 						// new vote is not empty and different to old, change old
 						if ($new_vote != '')
 						{
@@ -726,7 +730,7 @@ class Works_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$user->member->id,
-						'ID ' . $user->member->id . ' - ' . $user->member->name,
+						$user->member,
 						$this->acl_check_view(
 								'Members_Controller', 'members',
 								$user->member->id
@@ -811,8 +815,7 @@ class Works_Controller extends Controller
 								$this->acl_check_view('Members_Controller', 'members'))
 						->disable_translation()
 						->link('members/show/'.$work->user->member->id,
-								'ID ' . $work->user->member->id . ' - ' .
-								$work->user->member->name,
+								$work->user->member,
 								$this->acl_check_view(
 										'Members_Controller', 'members',
 										$work->user->member->id
@@ -1323,7 +1326,7 @@ class Works_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$user->member->id,
-							'ID ' . $user->member->id . ' - ' . $user->member->name,
+							$user->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members',
 									$user->member->id
@@ -1489,9 +1492,11 @@ class Works_Controller extends Controller
 			try
 			{
 				// calculate suggested amount
-				$suggest_amount =
-					$form_data['hours'] * $form_data['payment_per_hour'] +
-					$form_data['km'] * $form_data['price_per_kilometre'];
+				$suggest_amount = $form_data['hours'] * $form_data['payment_per_hour'];
+				if (!empty($form_data['km']) && !empty($form_data['price_per_kilometre']))
+				{
+					$suggest_amount += $form_data['km'] * $form_data['price_per_kilometre'];
+				}
 
 				// creates new work
 				$work = new Job_Model();
@@ -1798,8 +1803,7 @@ class Works_Controller extends Controller
 								$this->acl_check_view('Members_Controller', 'members'))
 						->disable_translation()
 						->link('members/show/'.$work->user->member->id,
-								'ID ' . $work->user->member->id . ' - ' .
-								$work->user->member->name,
+								$work->user->member,
 								$this->acl_check_view(
 										'Members_Controller', 'members',
 										$work->user->member->id

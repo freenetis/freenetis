@@ -134,9 +134,39 @@ class callback
 		}
 		
 		// return result
-		echo implode(', ',$pieces);
+		echo implode(', ', array_slice($pieces, 0, 3));
+	}
+	/**
+	* Callback field for filesize
+	*
+	* @author Jan Dubina
+	* @param object $item
+	* @param string $name
+	*/
+	public static function filesize_field($item, $name)
+	{
+		echo network::size2($item->$name);
+	}
+
+	public static function file_category($item, $name)
+	{
+		$file_cat_model = new File_category_model();
+
+		echo $file_cat_model->get_enum_type($item->$name);
 	}
 	
+	/**
+	* Callback field for hash
+	*
+	* @author Jan Dubina
+	* @param object $item
+	* @param string $name
+	*/
+	public static function hash_field($item, $name)
+	{
+		echo bin2hex($item->$name);
+	}
+
 	/**
 	 * Callback for display GPS
 	 * 
@@ -451,37 +481,24 @@ class callback
 	 * @param $item
 	 * @param $name
 	 */
-	public static function amount_after_transfer_field($item, $name , $args = array())
+	public static function amount_after_transfer_field($item, $name)
 	{
-		static $tm = null;
 
-		if ($tm == null)
-		{
-			$tm = new Transfer_Model();
-		}
-
-		if (!isset($args[0]))
-		{
-			return;
-		}
-
-		$sum = $tm->sum_transfers_to_id($args[0], $item->id);
-
-		if ($sum > 0)
+		if ($item->subtotal > 0)
 		{
 			echo  '<span style="color:green">'
-				. number_format((float)$sum, 2, ',', ' ')
+				. number_format((float)$item->subtotal, 2, ',', ' ')
 				. '</span>';
 		}
-		else if ($sum < 0)
+		else if ($item->subtotal < 0)
 		{
 			echo  '<span style="color:red">'
-				. number_format((float)$sum, 2, ',', ' ')
+				. number_format((float)$item->subtotal, 2, ',', ' ')
 				. '</span>';
 		}
 		else
 		{
-			echo $sum;
+			echo $item->subtotal;
 		}
 	}
 	
@@ -1442,9 +1459,22 @@ class callback
 		{
 			switch ($message->type)
 			{
+				case Message_Model::BIG_DEBTOR_MESSAGE:
+
+					if ($item->balance < Settings::get('big_debtor_boundary')
+						&& !$item->interrupt
+						&& ($item->type != Member_Model::TYPE_FORMER)
+						&& (!$item->whitelisted || $message->ignore_whitelist))
+					{
+						$selected = Notifications_Controller::ACTIVATE;
+					}
+
+					break;
+
 				case Message_Model::DEBTOR_MESSAGE:
 
-					if ($item->balance < Settings::get('debtor_boundary')
+					if ($item->balance >= Settings::get('big_debtor_boundary')
+						&& $item->balance < Settings::get('debtor_boundary')
 						&& !$item->interrupt
 						&& ($item->type != Member_Model::TYPE_FORMER)
 						&& (!$item->whitelisted || $message->ignore_whitelist))
@@ -1576,15 +1606,15 @@ class callback
 	{
 		if ($item->member_id)
 		{
-            if ($item->member_name)
-            {
-                $title = $item->member_name . ' (' . $item->member_id . ')';
-            }
-            else
-            {
-                $title = $item->member_id;
-            }
-            echo html::anchor("members/show/$item->member_id", $title);
+			if ($item->member_name)
+			{
+				$title = $item->member_name . ' (' . $item->member_id . ')';
+			}
+			else
+			{
+				$title = $item->member_id;
+			}
+			echo html::anchor("members/show/$item->member_id", $title);
 		}
 		else
 		{
@@ -1601,12 +1631,19 @@ class callback
 	 */
 	public static function member_type_field ($item, $name)
 	{
-		echo Member_Model::get_type($item->$name);
-        // redirection flag
-        if (property_exists($item, 'interrupt') && $item->interrupt)
-        {
-            echo ' (' . __('I') . ')';
-        }
+		if (property_exists($item, 'type_name'))
+		{
+			echo $item->type_name;
+		}
+		else
+		{
+			echo Member_Model::get_type($item->$name);
+		}
+		// redirection flag
+		if (property_exists($item, 'interrupt') && $item->interrupt)
+		{
+			echo ' (' . __('I') . ')';
+		}
 	}
 	
 	/**
@@ -1743,7 +1780,7 @@ class callback
 	 * @param object $item
 	 * @param string $name
 	 */
-	public function message_auto_setting_type($item, $name)
+	public static function message_auto_setting_type($item, $name)
 	{
 		echo strtolower(Messages_automatical_activation_Model::get_type_message($item->$name));
 	}
@@ -1754,7 +1791,7 @@ class callback
 	 * @param object $item
 	 * @param string $name
 	 */
-	public function message_auto_setting_attribute($item, $name)
+	public static function message_auto_setting_attribute($item, $name)
 	{
 		$ats = Messages_automatical_activation_Model::get_type_attributes($item->type);
 		$attrs = explode('/', $item->attribute);
@@ -2312,6 +2349,18 @@ class callback
 			break;
 		}
 	}
+
+	/**
+	 * Callback function to print type of sequence
+	 *
+	 * @author Jan Dubina, Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function sequence_type_field ($item, $name)
+	{
+		echo Sequence_Model::get_type($item->$name);
+	}
 	
 	/**
 	 * Callback function to print SMS receiver
@@ -2354,6 +2403,148 @@ class callback
 		}
 		else
 			echo $item->sender;
+	}
+        
+        /**
+	 * Callback field for member name. Leaves blank name if needed.
+	 * 
+	 * @author Jiri Svitak
+	 * @param object $item
+	 * @param string $name 
+	 */
+	public static function ticket_member_field($item, $name)
+	{
+		if ($item->member_id)
+		{
+			echo html::anchor("members/show/$item->member_id", $item->$name);
+		}
+		else
+		{
+			echo $item->$name;
+		}
+	}
+        
+        
+        /**
+	 * Callback function to print priority of ticket
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name 
+	 */
+	public static function ticket_priority_field ($item, $name)
+	{
+		$id_priority = $item->$name;
+
+		$ticket_model = new Ticket_Model();
+
+		$priority = $ticket_model->get_ticket_priority($id_priority);
+
+		if($id_priority == Ticket_Model::PRIORITY_HIGH)
+		{
+				echo '<span style="color: #f00;">' . __($priority) . '</span>';
+		}
+		elseif($id_priority == Ticket_Model::PRIORITY_MEDIUM)
+		{
+				echo '<span style="color: #c9bc00;">' . __($priority) . '</span>';
+		}
+		else
+		{
+				echo '<span>' . __($priority) . '</span>';
+		}
+	}
+        
+        /**
+	 * Callback function to print state of ticket
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name 
+	 */
+	public static function ticket_state_field ($item, $name)
+	{
+                $id_state = $item->$name;
+                
+                $ticket_model = new Ticket_Model();
+
+                $state = $ticket_model->get_ticket_state($id_state);
+
+                switch($id_state)
+                {
+                    case Ticket_Model::STATE_NEW:
+                        echo '<span style="color: #000">' . __($state) . '</span>';
+                        break;
+
+                    case Ticket_Model::STATE_PLANNED:
+                        echo '<span style="color: #005cf0">' . __($state) . '</span>';
+                        break;
+
+                    case Ticket_Model::STATE_IN_PROGRESS:
+                        echo '<span style="color: #f00">' . __($state) . '</span>';
+                        break;
+					
+                    case Ticket_Model::STATE_DONE:
+                        echo '<span style="color: #009c29">' . __($state) . '</span>';
+						break;
+
+					case Ticket_Model::STATE_FOR_INVOICING:
+						echo '<span style="color: #000">' . __($state) . '</span>';
+						break;
+
+                    default:
+                        echo($id_state);
+                        break;
+                }
+	}
+        
+    /**
+	 * Callback function to print type of ticket
+	 * 
+	 * @author Jakub Juračka
+	 * @param type $item
+	 * @param type $name 
+	 */
+	public static function ticket_type_field ($item, $name)
+	{
+		$enum_model = new Enum_type_Model();
+		echo $enum_model->get_value($item->$name);
+	}
+        
+    /**
+	 * Callback function to show colored datetime in human format
+	 * 
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function ticket_upper_limit_datetime($item, $name)
+	{
+		if($item->state == Ticket_Model::STATE_DONE)
+		{
+			echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
+			return;
+		}
+	
+		$secToDaysMultiply = 60*60*24;
+
+		$current = strtotime("now");
+		$datetime = strtotime($item->$name);
+		$diff = $datetime - $current;
+		
+		$days = (int) ($diff / $secToDaysMultiply);
+
+		if($days < 3)
+		{
+			echo '<span style="color: #f00">' . date::pretty($item->$name).' '.date::pretty_time($item->$name) . '</span>';
+		}
+		elseif($days >= 0 && $days <= 7)
+		{
+			echo '<span style="color: #c9bc00">' . date::pretty($item->$name).' '.date::pretty_time($item->$name) . '</span>';
+		}
+		else
+		{
+			echo '<span style="color: #009c29">' . date::pretty($item->$name).' '.date::pretty_time($item->$name) . '</span>';
+		}
 	}
 
 	/**
@@ -2591,40 +2782,6 @@ class callback
 			echo '<span class="help" title="'.$item->vlans.'">'.$item->vlans_count.'</span>';
 		else
 			echo $item->vlans_count;
-	}
-
-	/**
-	 * Callback to print caller
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 * @param array $args
-	 */
-	public static function voip_caller($item, $name, $args = array())
-	{
-		$number = VoIP_calls_Controller::parse_number(
-				substr($item->caller, 4, strlen($item->caller) - 4)
-		);
-
-		echo VoIP_calls_Controller::number($number, $args[0], $args[1]);
-	}
-
-	/**
-	 * Callback to print called
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 * @param array $args
-	 */
-	public static function voip_callcon($item, $name, $args = array())
-	{
-		$number = VoIP_calls_Controller::parse_number(
-				substr($item->callcon, 4, strlen($item->callcon) - 4), $item->area
-		);
-
-		echo VoIP_calls_Controller::number($number, $args[0], $args[1]);
 	}
 
 	/**
@@ -3038,7 +3195,91 @@ class callback
 				}
 			}
 		}
-		
 		echo implode($links);
+	}
+
+	public static function get_comment_ap($address_point_id, $contact_id)
+	{
+		$address_points_contact_model = new Address_points_contact_Model();
+		return $comment = $address_points_contact_model->get_comment($address_point_id, $contact_id);
+	}
+	
+	public static function get_comment_user($user_id, $contact_id)
+	{
+		$users_contacts_model = new Users_contacts_Model();
+		return $comment = $users_contacts_model->get_comment($user_id, $contact_id);
+	}
+
+	public static function permission_edit($edit)
+	{
+		if($edit->edit == '1')
+		{
+			echo __('Enabled');
+		}
+		else if ($edit->edit == '0')
+		{
+			echo __('denied');
+		}
+	}
+	
+	/**
+	 * Function displaying device state with down time
+	 * 
+	 * @param type $device
+	 * @author Filip Miskarik
+	 */
+	public static function device_monitoring_state($device)
+	{
+		$monitor_host_model = new Monitor_host_Model();
+		$monitor_host = $monitor_host_model->get_host($device->id);
+		
+		$interval = date::interval(date('Y-m-d H:i:s'), $monitor_host->state_changed_date);
+		// don't print days
+		unset($interval['days']);
+		
+		$units = array
+		(
+				'y' => 'year',
+				'm' => 'month',
+				'd' => 'day',
+				'h' => 'hour',
+				'i' => 'minute',
+				's' => 'second'
+		);
+		
+		// short output?
+		$short = (isset($args[0]) && $args[0] == 'short');
+					
+		$pieces = array();
+		foreach ($interval as $unit => $val)
+		{
+			// do not work with empty values (fixes #412)
+			if (empty($val))
+			{
+				continue;
+			}
+			
+			// make plural (if needed) and translate
+			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')));
+
+			// create short output (if needed)
+			if ($short)
+			{
+				$unit = substr($unit,0,1);
+			}
+			
+			$pieces[] = $val.' '.$unit;
+		}
+		
+		if($monitor_host->state == 1)
+		{
+			echo '<span style="color: green">Online</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
+		}
+		else
+		{
+			echo '<span style="color: red">Offline</span>';
+			echo ' | ' . implode(' ', array_slice($pieces, 0, 3));
+		}
 	}
 }

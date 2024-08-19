@@ -19,6 +19,8 @@
  * @property integer $id
  * @property integer $member_id
  * @property Member_Model $partner
+ * @property integer $sequence_id
+ * @property Sequence_Model $sequence
  * @property string $partner_company
  * @property string $partner_name
  * @property string $partner_street
@@ -62,7 +64,7 @@ class Invoice_Model extends ORM
 		self::TYPE_RECEIVED		=> 'Received'
 	);
 
-	protected $belongs_to = array('partner' => 'member');
+	protected $belongs_to = array('partner' => 'member', 'sequence');
 	protected $has_many = array('invoice_items');
 
 	/**
@@ -192,10 +194,12 @@ class Invoice_Model extends ORM
 						COUNT(it.id) AS comments_count,
 						GROUP_CONCAT(DISTINCT it.name ORDER BY it.name SEPARATOR '\n') AS comments,
 						SUM(it.price * it.quantity) AS price, 
-						SUM(it.price * it.quantity * (1 + it.vat)) AS price_vat
+						SUM(it.price * it.quantity * (1 + it.vat)) AS price_vat,
+						sequence_id, s.name AS sequence_name
 						$select_phone
 						$select_email
 					FROM invoices iv
+					JOIN sequences s ON iv.sequence_id = s.id
 					LEFT JOIN 
 					(
 						SELECT m.id, m.name, m.organization_identifier,
@@ -430,7 +434,8 @@ class Invoice_Model extends ORM
 						invoice_nr, invoice_type, var_sym, con_sym, date_inv, date_due, 
 						date_vat, iv.vat, order_nr, currency, note,
 						SUM(it.price * it.quantity) AS price, 
-						SUM(it.price * it.quantity * (1 + it.vat)) AS price_vat
+						SUM(it.price * it.quantity * (1 + it.vat)) AS price_vat,
+						sequence_id
 						$select_phone
 						$select_email
 					FROM invoices iv

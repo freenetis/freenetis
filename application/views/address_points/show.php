@@ -95,6 +95,15 @@ echo html::anchor('address_points_contacts/add/' . $address_point->id, __('Add c
 
 <br /><br />
 
+<?php if($show_ticket_grid) : ?>
+
+<h3><?php echo __('Recent tickets on that address point')?></h3>
+<?= $ticket_grid ?>
+
+<br class="clear" />
+<br />
+<?php endif ?>
+
 <h3><?php echo __('Device photos on this address') ?></h3>
 <?php
 if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS))
@@ -104,7 +113,6 @@ if (File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_D
 		<br />	
 <?php } ?>
 <br />
-
 
 <div class="table">
 	<div class="table-header">

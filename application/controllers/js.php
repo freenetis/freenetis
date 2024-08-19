@@ -538,9 +538,36 @@ class Js_Controller extends Controller
 		$this->views['settings_system']->modules = $modules;
 	}
 	
+	private function _js_settings_ticket_system()
+	{
+		$this->google_api();
+	}
+	
 	private function _js_sms_send()
 	{
 		$this->views['sms_send'] = View::factory('js/__pieces/sms_message_counter');
+	}
+        
+	private function _js_ticket_system_add()
+	{
+		$this->address_point_streets();
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_change_ticket_state()
+	{
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_edit()
+	{
+		$this->address_point_streets();
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_map()
+	{
+		$this->ticket_form();
 	}
 
 	private function _js_transfers_payment_calculator($account_id = NULL)
@@ -663,7 +690,7 @@ class Js_Controller extends Controller
 		$this->views['__pieces_dns_records'] =
 				View::factory('js/__pieces/dns_records')->render();
 	}
-	
+
 	/**
 	 * Adds javascript for toogling domicicles
 	 */
@@ -671,6 +698,15 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_domicile'] =
 				View::factory('js/__pieces/domicile')->render();
+	}
+	
+	/**
+	 * 
+	 */
+	private function google_api()
+	{
+		$this->views['__pieces_ticket_system'] =
+				View::factory('js/__pieces/google_api')->render();
 	}
 	
 	/**
@@ -682,6 +718,17 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_invoice'] =
 				View::factory('js/__pieces/invoice')->render();
+	}
+        
+        /**
+	 * Adds javascript for adding or editing tickets.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function ticket_form() 
+	{
+		$this->views['__pieces_ticket'] =
+				View::factory('js/__pieces/ticket')->render();
 	}
 	
 	/**

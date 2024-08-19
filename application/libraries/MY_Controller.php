@@ -860,6 +860,20 @@ class Controller extends Controller_Core
 			'count' => $this->unread_user_mails
 		));
 
+		// my tickets
+		if(Settings::get('ticket_system_enabled') &&
+				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			$menu->addItem(
+				'ticket_system/show_by_user/' . $this->user_id,
+				__('My tickets'), 'account',
+				array
+				(
+					'count' => $pm->count_my_unfinished_tickets($this->user_id) ,
+					'color' => 'red'
+				));
+		}
+
 		/***********************     USERS     *************************/
 
 		$menu->addGroup('users', __('Users'));
@@ -931,7 +945,40 @@ class Controller extends Controller_Core
 				'users/show_all', __('Users'),
 				'users');
 		}
+                
+		/**************************     TICKET SYSTEM      *****************/
 
+		if(Settings::get('ticket_system_enabled') &&
+				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+		{
+			$menu->addGroup('ticket', __('Ticket system'));
+
+			// List of all tickets
+			$menu->addItem(
+				'ticket_system/show_all/',
+				__('Tickets'), 'ticket',
+				array
+				(
+					'count' => $pm->count_unfinished_tickets() ,
+					'color' => 'red'
+				));
+
+			$menu->addItem(
+				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
+				__('Fast ticket add'), 'ticket'
+			);
+			
+			// Ticket calendar
+			$menu->addItem(
+				'ticket_system/show_calendar/',
+				__('Calendar'), 'ticket');
+			
+			// Tickets map
+			$menu->addItem(
+				'ticket_system/map/',
+				__('Map'), 'ticket');
+		}
+		
 		/**************************     FINANCES      *****************/
 
 		$menu->addGroup('transfer', __('Finances'));
@@ -994,40 +1041,40 @@ class Controller extends Controller_Core
 		$menu->addGroup('approval', __('Approval'));
 
 		// list of works
-		if (Settings::get('works_enabled') &&
-		    $this->acl_check_view('Works_Controller', 'work'))
-		{
-			$menu->addItem(
-				'works/show_all', __('Works'), 'approval',
-				array
-				(
-					'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
-				));
-		}
+		// if (Settings::get('works_enabled') &&
+		//     $this->acl_check_view('Works_Controller', 'work'))
+		// {
+		// 	$menu->addItem(
+		// 		'works/show_all', __('Works'), 'approval',
+		// 		array
+		// 		(
+		// 			'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
+		// 		));
+		// }
 
-		// list of work reports
-		if (Settings::get('works_enabled') &&
-		    $this->acl_check_view('Work_reports_Controller', 'work_report'))
-		{
-			$menu->addItem(
-				'work_reports/show_all', __('Work reports'),
-				'approval', array
-				(
-					'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
-				));
-		}
+		// // list of work reports
+		// if (Settings::get('works_enabled') &&
+		//     $this->acl_check_view('Work_reports_Controller', 'work_report'))
+		// {
+		// 	$menu->addItem(
+		// 		'work_reports/show_all', __('Work reports'),
+		// 		'approval', array
+		// 		(
+		// 			'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
+		// 		));
+		// }
 
-		// list of requests
-		if (Settings::get('approval_enabled') &&
-			$this->acl_check_view('Requests_Controller', 'request'))
-		{
-			$menu->addItem(
-				'requests/show_all', __('Requests'),
-				'approval', array
-				(
-					'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
-				));
-		}
+		// // list of requests
+		// if (Settings::get('approval_enabled') &&
+		// 	$this->acl_check_view('Requests_Controller', 'request'))
+		// {
+		// 	$menu->addItem(
+		// 		'requests/show_all', __('Requests'),
+		// 		'approval', array
+		// 		(
+		// 			'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
+		// 		));
+		// }
 
 		/***********************      NETWORKS       ********************/
 

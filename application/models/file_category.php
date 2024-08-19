@@ -60,6 +60,8 @@ class File_category_Model extends ORM
 	const T_CONTRACT = 4;
 	// Thumbnail category
 	const T_IMAGE_THUMBNAILS = 5;
+	// Tickets attachments
+	const T_TICKET_ATTACHMENTS = 6;
 
 	private $valid_types = array
 	(
@@ -67,7 +69,8 @@ class File_category_Model extends ORM
 		self::T_DEVICE_PHOTOS,
 		self::T_CONTRACT_SCANS, 
 		self::T_CONTRACT,
-		self::T_IMAGE_THUMBNAILS
+		self::T_IMAGE_THUMBNAILS,
+		self::T_TICKET_ATTACHMENTS
 	);
 
 	private $enum_types = array
@@ -76,7 +79,8 @@ class File_category_Model extends ORM
 		self::T_DEVICE_PHOTOS		=> 'Device photos',
 		self::T_CONTRACT_SCANS		=> 'Contract scans',
 		self::T_CONTRACT			=> 'Contracts',
-		self::T_IMAGE_THUMBNAILS	=> 'Thumbnails'
+		self::T_IMAGE_THUMBNAILS	=> 'Thumbnails',
+		self::T_TICKET_ATTACHMENTS	=> 'Ticket attachments'
 	);
 
 

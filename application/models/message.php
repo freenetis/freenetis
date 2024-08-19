@@ -147,7 +147,28 @@ class Message_Model extends ORM
 	 * content of e-mail for contact verification
 	 */
 	const VERIFY_CONTACT_MESSAGE										= 20;
+
+	/**
+	 * Content of email for Notification on new ticket adding
+	 */
+	const TICKET_NEW													= 21;
+
+	/**
+	 * Content of email for Notification on ticket editing
+	 */
+	const TICKET_EDIT													= 22;
+
+	/**
+	 * Content of email for Notification on ticket new comment adding
+	 */
+	const TICKET_ADD_COMMENT											= 23;
+
+	/**
+	 * Content of email for Notification of technicians on new ticket assigned to them
+	 */
+	const TICKET_NOTIF_TECHS											= 24;
 	
+
 	// self-cancel constants
 	
 	/**
@@ -195,7 +216,11 @@ class Message_Model extends ORM
 		self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE	=> 'Membership interrupt begins notification',
 		self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE		=> 'Membership interrupt ends notification',
 		self::FORMER_MEMBER_MESSAGE							=> 'Former member message',
-		self::VERIFY_CONTACT_MESSAGE							=> 'Verify contact message'
+		self::VERIFY_CONTACT_MESSAGE						=> 'Verify contact message',
+		self::TICKET_NEW									=> 'New ticket notification',
+		self::TICKET_EDIT									=> 'Ticket edited notification',
+		self::TICKET_ADD_COMMENT							=> 'New comment to ticket notification',
+		self::TICKET_NOTIF_TECHS							=> 'Ticket assigned to technician notification',
 	);
 	
 	/**
@@ -369,7 +394,11 @@ class Message_Model extends ORM
 			$type == self::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE ||
 			$type == self::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE ||
 			$type == self::FORMER_MEMBER_MESSAGE ||
-			$type == self::VERIFY_CONTACT_MESSAGE
+			$type == self::VERIFY_CONTACT_MESSAGE ||
+			$type == self::TICKET_NEW ||
+			$type == self::TICKET_EDIT ||
+			$type == self::TICKET_ADD_COMMENT ||
+			$type == self::TICKET_NOTIF_TECHS
 		);
 	}
 	

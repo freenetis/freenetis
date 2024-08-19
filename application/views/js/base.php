@@ -209,7 +209,7 @@ $(document).ready(function()
 	});
 	
 	// sort unordered grids
-	$('table').tablesorter();
+	$('.tablesorter').tablesorter();
 
 	// jQuery tabs
 	$('#tabs, .tabs').tabs();

@@ -1,0 +1,172 @@
+<h2><?php echo $headline ?></h2>
+<?php echo html::anchor('ticket_system/edit/' . $ticket->id, __('Edit')) . ' | ' ?>
+<?= "\t" . html::anchor('ticket_system/change_ticket_state/' . $ticket->id, __('Change state'), array('class' => 'popup_link')) . ' | ' ?>
+<?php if($is_active_watching) : ?>
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn off ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/active.png')?>" title='<?=__('Active') ?>'>
+<?php else : ?>
+	<?= html::anchor('ticket_system/toggle_watcher/' . $ticket->id, __('Turn on ticket watching'))?> <img src="<?=(url::base() . 'media/images/states/inactive.png')?>" title='<?=__('Inactive') ?>'>
+<?php endif ?>
+<br /><br />
+
+<table class="extended" cellspacing="0" style="float:left; width:360px; margin-right: 10px;">
+	<tr>
+		<th colspan="2"><?php echo  __('Basic information') ?></th>
+	</tr>
+	<tr>
+		<th><?php echo __('ID') ?></th>
+		<td><?php echo $ticket->id ?></td>
+	</tr>
+        <tr>
+		<th><?php echo __('State') ?></th>
+                <td><?php echo callback::ticket_state_field($ticket, 'state') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Priority') ?></th>
+		<?php if($ticket->priority === Ticket_Model::PRIORITY_HIGH) : ?>
+		<td><b style="color: red;"><?php echo $priority ?></b></td>
+		<?php else : ?>
+		<td><b><?php echo $priority ?></b></td>
+		<?php endif ?>
+	</tr>
+	<tr>
+		<th><?php echo __('Type') ?></th>
+                <td><b><?php echo callback::ticket_type_field($ticket, 'type') ?></b></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Comment') ?></th>
+		<td><?php echo $ticket->comment ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Added by') ?></th>
+		<td><?php echo $ticket->user->name . " " . $ticket->user->surname ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Duration') ?></th>
+		<td><?php echo $ticket->duration ? $ticket->duration . 'h' : '' ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Created') ?></th>
+		<td><?php echo callback::datetime($ticket, 'create_date') ?></td>
+	</tr>
+	<?php if($ticket->state === Ticket_Model::STATE_DONE) : ?>
+	<tr>
+		<th><?php echo __('Planned for');?></th>
+		<td><?php echo callback::datetime($ticket, 'planned_date') ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Date of completion'); ?></th>
+		<td><?php echo callback::datetime($ticket, 'done_date') ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if($ticket->state === Ticket_Model::STATE_PLANNED
+			|| $ticket->state === Ticket_Model::STATE_IN_PROGRESS) : ?>
+	<tr>
+		<th><?php echo __('Planned for');?></th>
+		<td><?php echo callback::datetime($ticket, 'planned_date') ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if($ticket->state !== Ticket_Model::STATE_DONE) : ?>
+	<tr>
+		<th><?php echo __('Finish by') ?></th>
+		<td><?php echo callback::datetime($ticket, 'upper_limit_date') ?></td>
+	</tr>
+        <?php endif ?>
+</table> 
+
+<table class="extended" cellspacing="0" style="float:left; width:360px;">
+	<tr>
+		<th><?php echo  __('Contact information') ?></th>
+                <th>
+                        <table style="float: right">
+				<tr>
+					<td style="border: none; padding: 0;">
+						<a href="http://mapy.cz?q=<?php echo urlencode($map_query) ?>&z=18" target="_blank" style="float: right; text-decoration: none;">
+							<?php echo html::image(array
+								(
+									'width'		=> 16,
+									'height'	=> 16,
+									'alt'		=> 'Map ico',
+									'src'		=> 'media/images/icons/map_icon.gif',
+									'style'		=> 'margin-right: 5px; vertical-align:middle; border: none;'
+								)) . __('Map') ?>
+						</a>
+					</td>
+					<?php if ($this->acl_check_view('Address_points_Controller', 'address_point')): ?>
+					<td style="border: none; padding: 0 0 0 10px;">
+						<a href="<?php echo url_lang::base() ?>address_points/show/<?php echo $ticket->address_point->id ?>" style="float: right; text-decoration: none;" class="popup_link">
+							<?php echo html::image(array
+								(
+									'width'		=> 16,
+									'height'	=> 16,
+									'alt'		=> 'Address point ico',
+									'src'		=> 'media/images/icons/address_point.png',
+									'style'		=> 'margin-right: 5px; vertical-align:middle; border: none;'
+								)) . __('Address point') ?>
+						</a>
+					</td>
+					<?php endif; ?>
+				</tr>
+			</table>
+                </th>
+	</tr>
+        <tr>
+		<th><?php echo __('Name and surname') ?></th>
+		<td><?php echo $ticket->member_id != NULL ? html::anchor("members/show/" . $ticket->member_id, $ticket->name) : $ticket->name ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Street') ?></th>
+		<td><?php echo $ticket->address_point->street->street ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Street number') ?></th>
+		<td><?php echo $ticket->address_point->street_number ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Quarter') ?></th>
+		<td><?php echo $ticket->address_point->town->quarter ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Town') ?></th>
+		<td><?php echo $ticket->address_point->town->town ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Zip code') ?></th>
+		<td><?php echo $ticket->address_point->town->zip_code ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Country') ?></th>
+		<td><?php echo $ticket->address_point->country->country_name ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Phone') ?></th>
+		<td><?php echo $ticket->phone ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Email') ?></th>
+		<td><?php echo $ticket->email ?></td>
+	</tr>
+</table>
+
+<br class="clear">
+<br/>
+<h3><?=__('Assigned technicians')?></h3>
+<?= $assigned_technicians ?>
+
+<br class="clear">
+</br>
+<h3><?= __('Comments and changes') ?></h3>
+<?php echo html::anchor('ticket_system/add_comment/' . $ticket->id, __('Add comment'), array('class' => 'popup_link')) ?>
+<br/><br/>
+<?= $comments ?>
+
+<br class="clear">
+</br>
+<h3><?php echo __('Attachments')?></h3>
+<?php
+	if($count_attachments < 10)
+	{
+		echo html::anchor('ticket_system/add_attachment/' . $ticket->id, __('Add attachment'), array('class' => 'popup_link'));
+		?><br/><br/><?php
+	} 
+?>
+<?php echo $attachments;?>

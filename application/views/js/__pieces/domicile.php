@@ -14,16 +14,14 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	// toogle domicile fields on member editing/adding
 	function update_domicile_fields()
 	{
-		if ($("#use_domicile:checked").val() != null)
-		{
-			$("[id^='domicile']").parent().parent().show();
-			$("#toggle_addresses_button").show();
-		}
-		else
-		{
-			$("[id^='domicile']").parent().parent().hide();
-			$("#toggle_addresses_button").hide();
-		}
+		var use_domicile = $("#use_domicile:checked").val() != null;
+
+		$("[id^='domicile']").parent().parent().toggle(use_domicile);
+		$("#toggle_addresses_button").toggle(use_domicile);
+		$("#domicile_town_id").toggleClass('required', use_domicile);
+		$("#domicile_town_id").parent().parent().find('label').toggleClass('label_required', use_domicile);
+		$("#domicile_country_id").toggleClass('required', use_domicile);
+		$("#domicile_country_id").parent().parent().find('label').toggleClass('label_required', use_domicile);
 	}
 	
 	// toggle address with domicile
@@ -34,6 +32,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var street_id = $("#street_id").val();
 		var street = $("#street").val();
 		var street_number = $("#street_number").val();
+		var country_id = $("#country_id").val();
 		var zip = $("#zip").val();
 		var gpsx = $("#gpsx").val();
 		var gpsy = $("#gpsy").val();
@@ -43,6 +42,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var domicile_street_id = $("#domicile_street_id").val();
 		var domicile_street = $("#domicile_street").val();
 		var domicile_street_number = $("#domicile_street_number").val();
+		var domicile_country_id = $("#domicile_country_id").val();
 		var domicile_gpsx = $("#domicile_gpsx").val();
 		var domicile_gpsy = $("#domicile_gpsy").val();
 		var domicile_zip = $("#domicile_zip").val();
@@ -76,6 +76,9 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		
 		$("#street_number").val(domicile_street_number);
 		$("#domicile_street_number").val(street_number);
+
+		$("#country_id").val(domicile_country_id);
+		$("#domicile_country_id").val(country_id);
 		
 		$("#street_id").trigger('change');
 		$("#domicile_street_id").trigger('change');

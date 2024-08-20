@@ -1744,17 +1744,17 @@ class Address_points_Controller extends Controller
 					->style('width:300px')
 					->options($named_address_points)
 					->selected(($address_point !== NULL ? $address_point->id : NULL));
+
+		if (Controller::instance()->member_id !== 0 && Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point'))
+		{
+			$form->checkbox($prefix.'allow_invalid')
+				->label('Allow invalid address point');
+			
+		}
 		
 		// If address database application is set show new form
 		if ($address_point_server_active)
-		{
-			if (Controller::instance()->member_id !== 0 && Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point'))
-			{
-				$form->checkbox($prefix.'allow_invalid')
-					->label('Allow invalid address point');
-				
-			}
-			
+		{			
 			$form->dropdown($prefix.'country_id')
 					->label('Country')
 					->rules($required)
@@ -1987,7 +1987,7 @@ class Address_points_Controller extends Controller
 		{
 			if (!preg_match(self::STREET_NUMBER_MATCH_REGEX, $street_number))
 			{
-				throw new InvalidArgumentException();
+				throw new InvalidArgumentException("Invalid address point");
 			}		
 		}
 

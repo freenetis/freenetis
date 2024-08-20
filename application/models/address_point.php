@@ -31,7 +31,13 @@
 class Address_point_Model extends ORM
 {
 	protected $has_many = array('members', 'devices');
-	protected $belongs_to = array('town', 'street', 'country');
+	protected $belongs_to = array('town', 'street', 'country', 'files');
+	protected $has_and_belongs_to_many = array
+	(
+		'address_points_files' => 'files',
+		'address_points_contacts'	=> 'contacts',
+	);
+	
 	
 	/**
 	 * @author Ondrej Fibich
@@ -136,11 +142,7 @@ class Address_point_Model extends ORM
 					. " AND Y(gps) > " . $this->db->escape($gpsy - 0.000001)
 					. " AND Y(gps) < " . $this->db->escape($gpsy + 0.000001);
 		}
-		else
-		{
-			$where .= " AND (gps IS NULL OR gps LIKE '')";
-		}
-		
+
 		// query
 		$result = $this->db->query("
 				SELECT id
@@ -466,7 +468,7 @@ class Address_point_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $street_id
-	 * @param integer $sreet_number
+	 * @param integer $street_number
 	 * @param integer $town_id
 	 * @param integer $country_id
 	 * @return Address_point_Model
@@ -504,14 +506,14 @@ class Address_point_Model extends ORM
 		$country_id, $town, $district, $street, $number, $zip)
 	{
 		$where = " AND country_id = '".intval($country_id).
-				"' AND town LIKE '".mysql_real_escape_string($town)."'".
-				" AND street LIKE '".mysql_real_escape_string($street)."'".
-				" AND street_number LIKE '".mysql_real_escape_string($number)."'".
-				" AND t.zip_code LIKE '".mysql_real_escape_string($zip)."'";
+				"' AND town LIKE '".$this->db->escape_str($town)."'".
+				" AND street LIKE '".$this->db->escape_str($street)."'".
+				" AND street_number LIKE '".$this->db->escape_str($number)."'".
+				" AND t.zip_code LIKE '".$this->db->escape_str($zip)."'";
 		
 		if ($district)
 		{
-			$where .= " AND quarter LIKE '".mysql_real_escape_string($district)."'";
+			$where .= " AND quarter LIKE '".$this->db->escape_str($district)."'";
 		}
 		else
 		{
@@ -578,4 +580,23 @@ class Address_point_Model extends ORM
 		
 		return $arr_address_points;
 	}
+	
+	/**
+	 * 
+	 * @param type $address_points_id
+	 * @return MySQL_result
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function get_photos_by_address_point($address_points_id)
+	{
+		return $this->db->query("
+				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id   
+				FROM address_points_files apf
+				JOIN files f ON apf.file_id = f.id
+				LEFT JOIN files t ON f.file_id = t.id
+				WHERE apf.address_point_id = ?
+				", $address_points_id);
+	}
 }
+

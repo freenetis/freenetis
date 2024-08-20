@@ -36,7 +36,20 @@ class Registration_Controller extends Controller
 		
 		// countries
 		$country_model = new Country_Model();
-
+		$arr_countries = $country_model->where('enabled', 1)->select_list('id', 'country_name');
+		
+		// streets
+		$arr_streets = array
+		(
+			NULL => '--- ' . __('Without street') . ' ---'
+		) + ORM::factory('street')->select_list('id', 'street');
+		
+		// towns with zip code and quarter
+		$arr_towns = array
+		(
+			NULL => '--- ' . __('Select town') . ' ---'
+		) + ORM::factory('town')->select_list_with_quater();
+		
 		// list for phone prefixes
 		$phone_prefixes = $country_model->select_country_code_list();
 
@@ -80,11 +93,33 @@ class Registration_Controller extends Controller
 		$form->input('title2')
 				->label('Post title')
 				->rules('length[3,30]');
-		
-		$form->date('birthday')
+
+		$empty_birthday = Settings::get('users_birthday_empty_enabled');
+		$min_age = Settings::get('members_age_min_limit');
+
+		if ($empty_birthday == 0)
+		{
+			$form->date('birthday')
 				->label('Birthday')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required');
+		}
+		else
+		{
+			if (empty($min_age))
+			{
+				$form->date('birthday')
+					->label('Birthday')
+					->years(date('Y') - 100, date('Y'))
+					->value('');
+			}
+			else
+			{
+				$form->checkbox('older_than')
+					->label(__("I'm older than %d years", array($min_age)))
+					->rules('required');
+			}
+		}
 		
 		$legalp_group = $form->group('Legal person innformation')->visible(FALSE);
 		
@@ -98,7 +133,60 @@ class Registration_Controller extends Controller
 
 		$form->group('Address');
 		
-		Address_points_Controller::create_address_point_form($form);
+		$form->dropdown('country_id')
+				->label('Country')
+				->rules('required')
+				->options($arr_countries)
+				->selected(Settings::get('default_country'))
+				->style('width:200px');
+		
+		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
+		
+		// If address database application is set show new form
+		if ($address_point_server_active)
+		{	
+			$form->input('town')
+				->label(__('Town').' - '.__('District'))
+				->rules('required')
+				->class('join1');
+			
+			$form->input('district')
+				->class('join2');
+
+			$form->input('street')
+				->label('Street')
+				->rules('required');
+						
+			$form->input('zip')
+				->label('Zip code')
+				->rules('required');
+		}
+		else
+		{
+			$form->dropdown('town_id')
+				->label('Town')
+				->rules('required')
+				->options($arr_towns)
+				->style('width:200px');
+		
+			$form->dropdown('street_id')
+					->label('Street')
+					->options($arr_streets)
+					->style('width:200px');
+
+			$form->input('street_number')
+					->rules('length[1,50]');
+		}
+		
+		$form->input('gpsx')
+				->label(__('GPS').'&nbsp;X:')
+				->help(help::hint('gps_coordinates'))
+				->rules('gps');
+		
+		$form->input('gpsy')
+				->label(__('GPS').'&nbsp;Y:')
+				->help(help::hint('gps_coordinates'))
+				->rules('gps');
 		
 		$form->group('Contact information');
 		
@@ -143,37 +231,58 @@ class Registration_Controller extends Controller
 			
 			$form_data = $form->as_array();
 			
-			$ap_valid = false;
-			$address_point_id = NULL;
+			$match = array();
 			
-			try
+			// validate address
+			if ($address_point_server_active &&
+				(
+					!Address_points_Controller::is_address_point_valid(
+						$form_data['country_id'],
+						$form_data['town'],
+						$form_data['district'],
+						$form_data['street'],
+						$form_data['zip']
+					) ||
+					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
+				))
 			{
-				$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
-				$ap_valid = true;
+				$form->street->add_error('required', __('Invalid address point.'));
 			}
-			catch (InvalidArgumentException $e)		// REGEX validation failed
+			else
 			{
-				$group_address->street->add_error('required', __('Invalid address point.'));
-			}
-			catch (Invalid_Address_Exception $e)	// Address point server validation failed
-			{
-				$group_address->street->add_error('required', __('Invalid address point.'));
-			}
-			catch (Duplicate_Town_Database_Exception $e)	// Duplicate town
-			{
-				Log_queue_Model::error('Duplicate town in database', $e);
-			}
-			catch (Duplicate_Street_Database_Exception $e)	// Duplicate street
-			{
-				Log_queue_Model::error('Duplicate street in database', $e);
-			}
-			
-			if ($ap_valid)
-			{
+				if ($address_point_server_active)
+				{
+					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					
+					$number = $match[0];
+				}
+				
 				try
 				{
 					// start transaction
 					$user->transaction_start();
+
+					$form_data = $form->as_array();
+
+					// gps
+					$gpsx = NULL;
+					$gpsy = NULL;
+
+					if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
+					{
+						$gpsx = doubleval($form_data['gpsx']);
+						$gpsy = doubleval($form_data['gpsy']);
+
+						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
+						{
+							$gpsx = gps::degrees2real($form_data['gpsx']);
+						}
+
+						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
+						{
+							$gpsy = gps::degrees2real($form_data['gpsy']);
+						}
+					}
 
 					$member = new Member_Model;
 					$enum_type = new Enum_type_Model();
@@ -185,7 +294,7 @@ class Registration_Controller extends Controller
 					$user->surname = $form_data['surname'];
 					$user->pre_title = $form_data['title1'];
 					$user->post_title = $form_data['title2'];
-					$user->birthday = date('Y-m-d', $form_data['birthday']);
+					$user->birthday = (empty($form_data['birthday']) ? NULL : date("Y-m-d",$form_data['birthday']));
 					$user->type = User_Model::MAIN_USER;
 
 					// entrance fee
@@ -201,18 +310,56 @@ class Registration_Controller extends Controller
 						$entrance_fee = 0;
 					}
 
-					// speed class
-					$speed_class_model = new Speed_class_Model();
-					$default_speed_class = $speed_class_model->get_applicants_default_class();
+					$address_point_model = new Address_point_Model();
 
-					if ($default_speed_class)
+					if ($address_point_server_active)
 					{
-						$member->speed_class_id = $default_speed_class->id;
+						$t = new Town_Model();
+						$s = new Street_Model();
+						$ap = new Address_point_Model();
+						$district = $form_data['district'];
+						
+						if ($form_data['town'] == $form_data['district'])
+						{
+							$district = '';
+						}
+						
+						$t_id = $t->get_town($form_data['zip'], $form_data['town'], $district)->id;
+						$s_id = $s->get_street($street, $t_id)->id;
+						
+						$address_point = $ap->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
+					}
+					else
+					{
+						$address_point = $address_point_model->get_address_point(
+							$form_data['country_id'], $form_data['town_id'],
+							$form_data['street_id'], $form_data['street_number'],
+							$gpsx, $gpsy
+						);
+					}
+
+					// address point doesn't exist exist, create it
+					if (!$address_point->id)
+					{
+						$address_point->save_throwable();
+					}
+
+					// add GPS
+					if (!empty($gpsx) && !empty($gpsy))
+					{ // save
+						$address_point->update_gps_coordinates(
+								$address_point->id, $gpsx, $gpsy
+						);
+					}
+					else
+					{ // delete gps
+						$address_point->gps = NULL;
+						$address_point->save_throwable();
 					}
 
 					$member->name = ($form_data['membername'] != '') ?
 							$form_data['membername'] : $user->name . ' ' . $user->surname;
-					$member->address_point_id = $address_point_id;
+					$member->address_point_id = $address_point->id;
 					$member->type = Member_Model::TYPE_APPLICANT;
 					$member->organization_identifier = $form_data['organization_identifier'];
 					$member->entrance_fee = $entrance_fee;

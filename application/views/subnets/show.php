@@ -85,10 +85,22 @@ echo implode(' | ', $links);
 		<td><?php echo ($subnet->dns == 1) ? __('Yes') : __('No') ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if ($this->acl_check_view('Subnets_Controller', 'qos')): ?>
+	<?php if ($this->acl_check_view('Subnets_Controller', 'qos') && $subnet->speed_group_id): ?>
 	<tr>
-		<th><?php echo __('QoS') ?> <?php echo help::hint('subnet_qos') ?></th>
-		<td><?php echo ($subnet->qos == 1) ? __('Yes') : __('No') ?></td>
+		<th><?php echo __('Speed group') ?></th>
+		<td><?php echo html::anchor('speed_groups/show/' . $subnet->speed_group_id, $subnet->speed_group->name) ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if ($subnet->regular_member_speed_class_id): ?>
+	<tr>
+		<th><?php echo __('Default speed class') ?></th>
+		<td><?php echo html::anchor('speed_classes/show/' . $subnet->regular_member_speed_class_id, $subnet->regular_member_speed_class->name) ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if (Settings::get('self_registration') && $subnet->applicant_speed_class_id): ?>
+	<tr>
+		<th><?php echo __('Default speed class for applicants') ?></th>
+		<td><?php echo html::anchor('speed_classes/show/' . $subnet->applicant_speed_class_id, $subnet->applicant_speed_class->name) ?></td>
 	</tr>
 	<?php endif ?>
 	<tr>

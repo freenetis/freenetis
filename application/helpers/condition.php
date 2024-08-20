@@ -124,6 +124,18 @@ class condition
 		return ($item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT);
 	}
 	
+        /**
+	 * Check if current row status is DONE
+	 *
+	 * @author Jakub Juračka
+	 * @param object $item	Data row
+	 * @return boolean
+	 */
+	public static function is_not_ticket_status_done($item)
+	{
+		return ($item->status != Ticket_Model::STATUS_DONE);
+	}
+        
 	/**
 	 * Check if current row is default vlan.
 	 *
@@ -247,6 +259,20 @@ class condition
 			return FALSE;
 		}
 	}
+
+	/**
+	 * Checks whether given member is former and has left before X years.
+	 *
+	 * @param object $item member query item
+	 * @return boolean
+	 */
+	public static function is_former_for_more_than_limit_years($item)
+	{
+		$Xyears = Settings::get('member_former_limit_years');
+		$date_Xyears_before = date('Y-m-d', strtotime('-' . $Xyears . ' years'));
+		return ($item->type == Member_Model::TYPE_FORMER)
+			&& ($item->leaving_date <= $date_Xyears_before);
+	}
 	
 	/**
 	 * Checks if user contact is verifiable by sending verify code or link
@@ -259,4 +285,23 @@ class condition
 		return ($item->verify != 1 && $item->type == Contact_Model::TYPE_EMAIL);
 	}
 	
+	/**
+	 * Checks if contact is phone
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public static function is_contact_phone($item)
+	{
+		return ($item->type == Contact_Model::TYPE_PHONE);
+	}
+
+	/**
+	 * Checks if contact is email
+	 * 
+	 * @author Filip Miskarik 
+	 */
+	public static function is_contact_email($item)
+	{
+		return ($item->type == Contact_Model::TYPE_EMAIL);
+	}
 }

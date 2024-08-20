@@ -16,6 +16,43 @@
 </script>
 
 <?php echo $open; ?>
+<?php $errors = array(); ?>
+<?php $total_inputs = 0; ?>
+<?php $incorrect_inputs = 0; ?>
+<?php foreach($inputs as $input):
+	if($input->type == 'group'):
+		$input = $input->inputs;
+	elseif($input->type == 'submit'):
+		continue;
+	else:
+		$input = array($input);
+	endif;
+
+	foreach ($input as $i):
+		$total_inputs++;
+		if ($i->error_messages()):
+			$incorrect_inputs++;
+		endif;
+		foreach ($i->error_messages() as $error):
+			$errors[] = "<li>$error</li>";
+		endforeach;
+	endforeach;
+endforeach; ?>
+<?php
+	if (empty($errors)):
+		echo '';
+	else:
+		echo "<div class='status_message_error'>".
+			__('Form contains incorrect data at %s out of the total %s fields:<ul>%s</ul>Please fix fields and send form again.',
+			array
+			(
+				$incorrect_inputs,
+				$total_inputs,
+				implode('',$errors)
+			)).
+			"</div>";
+	endif;
+?>
 <table cellspacing="0" class="form" id="form_table">
 <?php if ($title != ''): ?>
 <caption><?php echo $title ?></caption>

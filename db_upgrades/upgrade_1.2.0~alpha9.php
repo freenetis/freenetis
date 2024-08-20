@@ -13,16 +13,12 @@
 
 
 /**
- * Allows administrator to add invalid address points
- *
- * @author David Raöka <jeffraska@gmail.com>
+ * Adds flag column for indicating onetime password of user
+ * 
+ * @author David Ra≈°ka <jeffraska@gmail.com>
  */
 $upgrade_sql['1.2.0~alpha9'] = array
 (
-	"INSERT INTO `axo` (`id`, `section_value`, `value`, `name`)
-		SELECT MAX(`id`)+1, 'Address_points_Controller', 'invalid_address_point', 'Invalid address points' FROM `axo`;",
-
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
-		(38, 'Address_points_Controller', 'invalid_address_point');"
-
+	"ALTER TABLE `users` ADD `password_is_onetime` TINYINT( 1 ) NOT NULL AFTER `password_request` ",
+	
 ); // end of $upgrade_sql['1.2.0~alpha9']

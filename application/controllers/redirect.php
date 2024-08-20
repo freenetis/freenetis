@@ -92,6 +92,7 @@ class Redirect_Controller extends Controller
 			(
 				Message_Model::INTERRUPTED_MEMBERSHIP_MESSAGE => __('Membership interrupt'),
 				Message_Model::DEBTOR_MESSAGE => __('Debtor'),
+				Message_Model::BIG_DEBTOR_MESSAGE => __('Big debtor'),
 				Message_Model::PAYMENT_NOTICE_MESSAGE => __('Payment notice'),
 				Message_Model::UNALLOWED_CONNECTING_PLACE_MESSAGE => __('Unallowed connecting place'),
 				Message_Model::CONNECTION_TEST_EXPIRED => __('Connection test expired'),
@@ -271,8 +272,7 @@ class Redirect_Controller extends Controller
 				->disable_translation()
 				->link('members/show/' .
 					$iface->device->user->member->id,
-					'ID ' . $iface->device->user->member->id .
-					' - ' . $iface->device->user->member->name,
+					$iface->device->user->member,
 					$this->acl_check_view(
 						'Members_Controller',
 						'members',
@@ -502,7 +502,7 @@ class Redirect_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$member->id,
-							"ID $member->id - $member->name",
+							$member,
 							$this->acl_check_view(
 									'Members_Controller' ,'members', $member->id
 							)

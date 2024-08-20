@@ -18,6 +18,9 @@
  * 
  * @property integer $id
  * @property integer $user_id
+ * @property integer $sequence_id
+ * @property Sequence_Model $sequence
+ * @property string $sequence_number
  * @property boolean $registration
  * @property string $name
  * @property integer $address_point_id
@@ -37,16 +40,12 @@
  * @property datetime $applicant_registration_datetime
  * @property date $applicant_connected_from
  * @property integer $locked
- * @property integer $voip_billing_limit
- * @property integer $voip_billing_type
  * @property string $comment
  * @property User_Model $user
  * @property Address_point_Model $address_point
  * @property Allowed_subnets_count_Model $allowed_subnets_count
  * @property Members_traffic_Model $members_traffic
  * @property Members_domicile_Model $members_domicile
- * @property integer $speed_class_id
- * @property Speed_class_Model $speed_class
  * @property ORM_Iterator $allowed_subnets
  * @property ORM_Iterator $invoices
  * @property ORM_Iterator $users
@@ -108,7 +107,7 @@ class Member_Model extends ORM
 		'connection_requests', 'members_whitelists'
 	);
 	
-	protected $belongs_to = array('address_point', 'user', 'speed_class');
+	protected $belongs_to = array('address_point', 'user', 'sequence');
 	
 	/**
 	 * Returns type in string from integer
@@ -122,6 +121,21 @@ class Member_Model extends ORM
 			return __(self::$types[$type]);
 		else
 			return $type;
+	}
+
+	/**
+	 * Prints member object as string
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function __toString()
+	{
+		if (Settings::get('member_sequence_numbers_enabled') && $this->sequence_number)
+		{
+			return "$this->sequence_number - $this->name";
+		}
+		else
+			return "ID $this->id - $this->name";
 	}
 	
 	/**
@@ -138,9 +152,9 @@ class Member_Model extends ORM
 		}
 		
 		return $this->select(
-					'members.id, members.name as member_name, users.name as name,' .
-					'users.surname as surname, members.entrance_date,' .
-					'members.leaving_date'
+					'members.id, members.name, users.name as user_name,' .
+					'users.surname as user_surname, members.entrance_date,' .
+					'members.leaving_date, members.sequence_number'
 				)->join('users', array
 				(
 					'users.member_id' => 'members.id',
@@ -163,9 +177,9 @@ class Member_Model extends ORM
 		}
 		
 		return $this->select(
-					'members.id, members.name as member_name, users.name as name,' .
-					'users.surname as surname, members.entrance_date, ' .
-					'members.leaving_date'
+					'members.id, members.name, users.name as user_name,' .
+					'users.surname as user_surname, members.entrance_date, ' .
+					'members.leaving_date, members.sequence_number'
 				)->join('users', array
 				(
 					'users.member_id' => 'members.id',
@@ -194,6 +208,54 @@ class Member_Model extends ORM
 			WHERE mt.active = 1 AND mt.date = ? AND ip.ip_address IS NOT NULL
 		", $day);
 	}
+        
+        /** Function for fulltext device searchnig
+         * 
+         * @param string $searchText
+         * @Return Mysql_Result
+         */
+        public function search_fulltext($query, $limit = 0)
+        {
+            //Remove special chars and multispaces
+            $query = preg_replace('/ +/', " ", $query);
+            $query = preg_replace('/[().,;:><\-]/', '', $query);
+            
+            $parts = explode(' ', $query);
+            
+            if(!count($parts) || trim($parts[0]) == '')
+            {
+                return array();
+            }
+                        
+            $select = 'SELECT *, (';
+            
+            foreach($parts as $part)
+            {
+                $select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+            }
+            
+            $select = rtrim(rtrim($select), '+') . ') cnt' ;
+            
+            $limit = $limit ? " LIMIT $limit " : '';
+            
+            return $this->db->query(
+                    "SELECT * FROM
+                        ($select FROM
+                            (SELECT DISTINCT m.id, m.name, t.quarter, t.town, s.street, ap.street_number, t.zip_code, 
+                                CONCAT(m.id, ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ', 
+                                    IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+                                    ' ', IFNULL(t.zip_code, '')) text
+                            FROM members m
+                            LEFT JOIN address_points ap ON m.address_point_id = ap.id
+                            LEFT JOIN towns t ON t.id = ap.town_id
+                            LEFT JOIN streets s ON s.id = ap.street_id) tab
+                        ) tab2
+                        WHERE cnt > 0
+                        ORDER BY cnt DESC
+                        $limit");
+        }
+        
+        
 
 	/**
 	 * Function gets list of all members from database.
@@ -249,6 +311,9 @@ class Member_Model extends ORM
 		{
 			$order_by_direction = 'asc';
 		}
+		
+		$account_type_credit = Account_attribute_Model::CREDIT;
+		
 		// query
 		return $this->db->query("
 				SELECT id, id AS member_id, name AS member_name, registration, registrations,
@@ -259,7 +324,7 @@ class Member_Model extends ORM
 					GROUP_CONCAT(DISTINCT redirect_type_text SEPARATOR ', \n') AS redirect_text,
 					notification_by_redirection, notification_by_email, notification_by_sms,
 					applicant_connected_from, whitelisted, interrupt, 1 AS redirection,
-					1 AS email, 1 AS sms $select_cloud
+					1 AS email, 1 AS sms, sequence_id, sequence_name, sequence_number $select_cloud
 				FROM
 				(
 					SELECT
@@ -273,7 +338,7 @@ class Member_Model extends ORM
 						m.applicant_connected_from, redirect_type,
 						redirect_type_id, redirect_type_text, whitelisted,
 						m.notification_by_redirection, m.notification_by_email,
-						m.notification_by_sms, interrupt $select_cloud
+						m.notification_by_sms, interrupt, sequence_id, sequence_name, sequence_number $select_cloud
 					FROM 
 					(
 						SELECT m.id,
@@ -287,8 +352,10 @@ class Member_Model extends ORM
 							IF(mi.id IS NOT NULL, 1, 0) AS interrupt,
 							m.organization_identifier, m.vat_organization_identifier,
 							m.comment, m.entrance_date, m.leaving_date,
-							m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
-							m.notification_by_email, m.notification_by_sms, applicant_connected_from
+							m.entrance_fee, m.notification_by_redirection,
+							m.notification_by_email, m.notification_by_sms, applicant_connected_from,
+							m.user_id AS added_by_user_id, m.sequence_id, s.name AS sequence_name,
+							m.sequence_number
 						FROM members m
 						LEFT JOIN enum_types e ON m.type = e.id
 						LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -299,12 +366,14 @@ class Member_Model extends ORM
 							LEFT JOIN members_fees mf ON mi.members_fee_id = mf.id
 							WHERE  mf.activation_date <= CURDATE() AND mf.deactivation_date >= CURDATE()
 						) mi ON mi.member_id = m.id
+						LEFT JOIN sequences s ON m.sequence_id = s.id
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
+					LEFT JOIN users ua ON ua.id = m.added_by_user_id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id
-					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1
+					LEFT JOIN accounts a ON a.member_id = m.id AND m.id <> 1 AND a.account_attribute_id = ?
 					LEFT JOIN variable_symbols vs ON vs.account_id = a.id
 					LEFT JOIN
 					(
@@ -358,6 +427,7 @@ class Member_Model extends ORM
 			__('Yes'),
 			__('No'),
 			Config::get('lang'),
+			$account_type_credit,
 			Config::get('lang'),
 			// redir shortcuts
 			__('IM'),
@@ -505,7 +575,9 @@ class Member_Model extends ORM
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.organization_identifier, m.vat_organization_identifier,
 								m.comment, m.entrance_date, m.leaving_date,
-								m.entrance_fee, m.speed_class_id, m.applicant_connected_from
+								m.entrance_fee, m.applicant_connected_from,
+								m.user_id AS added_by_user_id,
+								m.sequence_id
 							FROM members m
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -518,6 +590,7 @@ class Member_Model extends ORM
 							) mi ON mi.member_id = m.id
 						) AS m
 						LEFT JOIN users u ON u.member_id = m.id
+						LEFT JOIN users ua ON ua.id = m.added_by_user_id
 						LEFT JOIN address_points ap ON m.address_point_id = ap.id
 						LEFT JOIN streets s ON ap.street_id = s.id
 						LEFT JOIN towns t ON ap.town_id = t.id
@@ -673,7 +746,7 @@ class Member_Model extends ORM
 								m.name,
 								m.address_point_id,
 								registration,
-							type, entrance_fee,
+								type, entrance_fee,
 								IF(mi.id IS NOT NULL, 1, 0) AS membership_interrupt,
 								m.comment,	m.entrance_date, m.leaving_date,
 								organization_identifier, vat_organization_identifier
@@ -719,6 +792,13 @@ class Member_Model extends ORM
 							LEFT JOIN users u ON d.user_id = u.id
 							GROUP BY c.id, IFNULL(u.member_id, c.member_id)
 						) cl ON cl.member_id = m.id
+						LEFT JOIN
+						(
+							SELECT m2.id AS mw_member_id, IF(mw.member_id IS NULL, 0, 2 - mw.permanent) AS whitelisted
+							FROM members m2
+							LEFT JOIN members_whitelists mw ON mw.member_id = m2.id
+								AND mw.since <= CURDATE() AND mw.until >= CURDATE()
+						) ip ON ip.mw_member_id = m.id
 						$filter_sql
 					) AS q
 					GROUP BY q.id
@@ -843,13 +923,27 @@ class Member_Model extends ORM
 				$where = "AND mi.id IS NOT NULL";
 				$order_by = 'whitelisted ASC, interrupt DESC';
 				break;
-			
-			case Message_Model::DEBTOR_MESSAGE:
+
+			case Message_Model::BIG_DEBTOR_MESSAGE:
 				// without interrupted members, former members, applicants
-				$where = "AND mi.id IS NULL " 
+				$where = "AND mi.id IS NULL "
 						. " AND m.type <> " . intval(Member_Model::TYPE_APPLICANT)
 						. " AND m.type <> " . Member_Model::TYPE_FORMER
-						. " AND a.balance < ".intval(Settings::get('debtor_boundary'))
+						. " AND a.balance < ".intval(Settings::get('big_debtor_boundary'))
+						." AND DATEDIFF(CURDATE(), m.entrance_date) >= ".intval(Settings::get('initial_debtor_immunity'));
+				$order_by = "whitelisted ASC, balance ASC, m.name ASC";
+				break;
+			
+			case Message_Model::DEBTOR_MESSAGE:
+				// without interrupted members, former members, applicants, big debtors (if enabled)
+				$where = "AND mi.id IS NULL " 
+						. " AND m.type <> " . intval(Member_Model::TYPE_APPLICANT)
+						. " AND m.type <> " . Member_Model::TYPE_FORMER;
+				if (is_numeric(Settings::get('big_debtor_boundary')))
+				{
+					$where .= " AND a.balance >= ".intval(Settings::get('big_debtor_boundary'));
+				}
+				$where .= " AND a.balance < ".intval(Settings::get('debtor_boundary'))
 						." AND DATEDIFF(CURDATE(), m.entrance_date) >= ".intval(Settings::get('initial_debtor_immunity'));
 				$order_by = "whitelisted ASC, balance ASC, m.name ASC";
 				break;
@@ -1118,7 +1212,7 @@ class Member_Model extends ORM
 		$result = $this->db->query("
 				SELECT COUNT(m.id) AS total
 				FROM members m
-				WHERE m.type <> ? AND m.speed_class_id IS NULL AND
+				WHERE m.type <> ? AND
 					m.id NOT IN
 					(
 						SELECT mi.member_id
@@ -1411,8 +1505,7 @@ class Member_Model extends ORM
 			$member_id = $this->id;
 		
 		$mw = new Members_whitelist_Model();
-		
-		return $mw->get_member_whitelists($member_id)->count() > 0;
+		return $mw->is_whitelisted_now($member_id);
 	}
 	
 	/**
@@ -1451,6 +1544,11 @@ class Member_Model extends ORM
 		
 		if (Settings::get('finance_enabled'))
 		{
+			$big_debtor_message_id = $message_model
+				->get_message_id_by_type(
+						Message_Model::BIG_DEBTOR_MESSAGE
+				);
+
 			$debtor_message_id = $message_model
 				->get_message_id_by_type(
 						Message_Model::DEBTOR_MESSAGE
@@ -1533,33 +1631,41 @@ class Member_Model extends ORM
 				continue; // no other messages for applicants
 			}
 			
-			// variables
-			$idi = Settings::get('initial_debtor_immunity');
-			$ii = Settings::get('initial_immunity');
-			$ed_diff = (time() - strtotime($member->entrance_date)) / 86400;
-			
-			// member is debtor
-			if (Settings::get('finance_enabled') && !$has_membership_interrupt &&
-				$balance < Settings::get('debtor_boundary') &&
-				($ed_diff >= $idi))
+			// finance redirections
+			if (Settings::get('finance_enabled') && !$has_membership_interrupt)
 			{
-				$messages_ip_addresses_model
-					->add_redirection_to_ip_address(
-							$debtor_message_id, $ip_address->id, ''
-					);
-			}
-			
-			// member is almost debtor
-			if (Settings::get('finance_enabled') && !$has_membership_interrupt &&
-				$balance < Settings::get('payment_notice_boundary') && (
-						$balance >= Settings::get('debtor_boundary') &&
-						($ed_diff >= $idi)
-				) || (($ed_diff < $idi) && ($ed_diff >= $ii)))
-			{
-				$messages_ip_addresses_model
-					->add_redirection_to_ip_address(
-							$payment_notice_message_id, $ip_address->id, ''
-					);
+				$idi = Settings::get('initial_debtor_immunity');
+				$ii = Settings::get('initial_immunity');
+				$ed_diff = (time() - strtotime($member->entrance_date)) / 86400;
+
+				if (is_numeric(Settings::get('big_debtor_boundary')) &&
+					$balance < Settings::get('big_debtor_boundary') &&
+					($ed_diff >= $idi))
+				{ // member is big debtor
+					$messages_ip_addresses_model
+						->add_redirection_to_ip_address(
+								$big_debtor_message_id, $ip_address->id, ''
+						);
+				}
+				else if ($balance < Settings::get('debtor_boundary') &&
+					($ed_diff >= $idi))
+				{ // member is debtor
+					$messages_ip_addresses_model
+						->add_redirection_to_ip_address(
+								$debtor_message_id, $ip_address->id, ''
+						);
+				}
+				else if ($balance < Settings::get('payment_notice_boundary') &&
+					$member->notification_by_redirection && (
+							$balance >= Settings::get('debtor_boundary') &&
+							($ed_diff >= $idi)
+					) || (($ed_diff < $idi) && ($ed_diff >= $ii)))
+				{ // member is almost debtor
+					$messages_ip_addresses_model
+						->add_redirection_to_ip_address(
+								$payment_notice_message_id, $ip_address->id, ''
+						);
+				}
 			}
 		}
 		
@@ -1609,7 +1715,11 @@ class Member_Model extends ORM
 		return $this->db->query("
 			SELECT m.id, sc.d_ceil, sc.d_rate, sc.u_ceil, sc.u_rate
 			FROM members m
-			JOIN speed_classes sc ON sc.id = m.speed_class_id
+			JOIN users u ON u.member_id = m.id
+			JOIN devices d ON d.user_id = u.id
+			JOIN ifaces i ON i.device_id = d.id
+			JOIN ip_addresses ip ON ip.iface_id = i.id
+			JOIN speed_classes sc ON sc.id = ip.speed_class_id
 			ORDER BY m.id
 		");
 	}

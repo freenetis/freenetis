@@ -40,6 +40,12 @@ input {
 	width:194px;
 	padding:2px;
 }
+
+input.time{
+        width: 65px;
+        margin-left: 5px;
+}
+
 input[type="submit"] {
 	width:auto;
 }

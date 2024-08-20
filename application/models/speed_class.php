@@ -40,13 +40,9 @@ class Speed_class_Model extends ORM
 	{
 		return $this->db->query("
 			SELECT
-				sc.*,
-				COUNT(m.id) AS members_count,
-				GROUP_CONCAT(m.name SEPARATOR '\n') AS members_names
+				sc.*
 			FROM speed_classes sc
-			LEFT JOIN members m ON m.speed_class_id = sc.id
 			GROUP BY sc.id
-			ORDER BY members_count DESC
 		");
 	}
 	
@@ -73,86 +69,79 @@ class Speed_class_Model extends ORM
 			LEFT JOIN devices d ON d.user_id = u.id
 			LEFT JOIN ifaces i ON i.device_id = d.id
 			JOIN ip_addresses ip ON ip.iface_id = i.id OR ip.member_id = m.id
-			WHERE m.speed_class_id = ? $assoc
+			WHERE ip.speed_class_id = ? $assoc
 			GROUP BY ip.ip_address
 			ORDER BY m.id, ip.id
 		", $class_id);
 	}
 
+	/**
+	 * Returns all speed classes grouped to speed groups
+	 * 
+	 * @author Michal Kliment
+	 * @return Mysql_Result
+	 */
+	public function get_grouped_speed_classes()
+	{
+		$result = $this->db->query("
+			SELECT
+				IFNULL(ip.speed_group_id, s.speed_group_id) AS speed_group_id,
+				ip.member_id,
+				m.name AS member_name,
+				ip.speed_class_id,
+				sc.name AS speed_class_name,
+				sc.d_ceil,
+				sc.u_ceil,
+				sc.d_rate,
+				sc.u_rate,
+				GROUP_CONCAT(
+					ip.ip_address
+					ORDER BY INET_ATON(ip.ip_address)
+				) AS ip_addresses
+			FROM
+			(
+				SELECT
+					ip.ip_address,
+					u.member_id,
+					ip.subnet_id,
+					ip.speed_class_id,
+					ip.speed_group_id
+				FROM ip_addresses ip
+				JOIN ifaces i ON ip.iface_id = i.id
+				JOIN devices d ON i.device_id = d.id
+				JOIN users u ON d.user_id = u.id
+				WHERE ip.speed_class_id IS NOT NULL
+				UNION
+				SELECT
+					ip.ip_address,
+					ip.member_id,
+					ip.subnet_id,
+					ip.speed_class_id,
+					ip.speed_group_id
+				FROM ip_addresses ip
+				WHERE
+					ip.speed_class_id IS NOT NULL AND
+					ip.member_id IS NOT NULL
+			) ip
+			JOIN subnets s ON ip.subnet_id = s.id
+			JOIN members m ON ip.member_id = m.id
+			JOIN speed_classes sc ON ip.speed_class_id = sc.id
+			WHERE IFNULL(ip.speed_group_id, s.speed_group_id) IS NOT NULL
+			GROUP BY IFNULL(ip.speed_group_id, s.speed_group_id), ip.member_id, ip.speed_class_id
+			ORDER BY IFNULL(ip.speed_group_id, s.speed_group_id), sc.d_ceil DESC
+		");
 
-	/**
-	 * Get default speed class for members.
-	 * 
-	 * @return Speed_class_Model|null
-	 */
-	public function get_members_default_class()
-	{
-		$classes = $this->where('regular_member_default', 1)->find_all();
-		
-		if ($classes->count())
+		$speed_classes = array();
+
+		foreach ($result as $speed_class)
 		{
-			return $classes->current();
+			if (!array_key_exists($speed_class->speed_group_id, $speed_classes))
+				$speed_classes[$speed_class->speed_group_id] = array();
+
+			$speed_classes[$speed_class->speed_group_id][] = $speed_class;
 		}
-		
-		return NULL;
+
+		return $speed_classes;
 	}
-	
-	/**
-	 * Get default speed class for applicants.
-	 * 
-	 * @return Speed_class_Model|null
-	 */
-	public function get_applicants_default_class()
-	{
-		$classes = $this->where('applicant_default', 1)->find_all();
-		
-		if ($classes->count())
-		{
-			return $classes->current();
-		}
-		
-		return NULL;
-	}
-	
-	/**
-	 * Repair applicant default flag - disable it for other items
-	 * 
-	 * @param integer $speed_class_id
-	 */
-	public function repair_applicant_default($speed_class_id = NULL)
-	{
-		// if id is not given, it uses current object
-		if (!$speed_class_id && $this->id)
-		{
-			$speed_class_id = $this->id;
-		}
-		
-		$this->db->query("
-			UPDATE speed_classes
-			SET applicant_default = 0
-			WHERE id <> ?
-		", $speed_class_id);
-	}
-	
-	/**
-	 * Repair regular member default flag - disable it for other items
-	 * 
-	 * @param integer $speed_class_id
-	 */
-	public function repair_regular_member_default($speed_class_id = NULL)
-	{
-		// if id is not given, it uses current object
-		if (!$speed_class_id && $this->id)
-		{
-			$speed_class_id = $this->id;
-		}
-		
-		$this->db->query("
-			UPDATE speed_classes
-			SET regular_member_default = 0
-			WHERE id <> ?
-		", $speed_class_id);
-	}
-	
 }
 

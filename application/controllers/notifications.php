@@ -151,29 +151,27 @@ class Notifications_Controller extends Controller
 			// params			
 			$comment = $form_data['comment'];
 			$user_id = $this->user_id;
-			$redirection = $email = $sms = array();
+			$redirections = $emails = $smss = array();
 
 			if (isset($form_data['redirection']) && module::e('redirection'))
 			{
-				$redirection = $_POST['redirection'];
+				$redirections = array($member->id => intval($form_data['redirection']));
 			}
 
 			if (isset($form_data['email']) && module::e('email'))
 			{
-				$email = $form_data['email'];
+				$emails = array($member->id => intval($form_data['email']));
 			}
 
 			if (isset($form_data['sms']) && module::e('sms'))
 			{
-				$sms = $form_data['sms'];
+				$smss = array($member->id => intval($form_data['sms']));
 			}
 
 			// notify
 			$stats = Notifications_Controller::notify_from_form(
 					$message, $user_id, $comment,
-					array($member->id => $redirection),
-					array($member->id => $email),
-					array($member->id => $sms)
+					$redirections, $emails, $smss
 			);
 			// info messages
 			$info_messages = notification::build_stats_string(
@@ -200,7 +198,7 @@ class Notifications_Controller extends Controller
 								$this->acl_check_view('Members_Controller','members'))
 						->disable_translation()
 						->link('members/show/'.$member->id,
-								"ID $member->id - $member->name",
+								$member,
 								$this->acl_check_view(
 									'Members_Controller', 'members', $member->id
 								)
@@ -1107,7 +1105,7 @@ class Notifications_Controller extends Controller
 								$this->acl_check_view('Members_Controller','members'))
 						->disable_translation()
 						->link('members/show/' . $device->user->member->id,
-								'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+								$device->user->member,
 								$this->acl_check_view('Members_Controller','members', $device->user->member->id))
 						->enable_translation()
 						->link('users/show_by_member/' . $device->user->member_id, 'Users',
@@ -1621,7 +1619,8 @@ class Notifications_Controller extends Controller
 							$notify_interrupted_members, $ignore_mnotif_settings
 					);
 				}
-				// send email
+
+				// send sms
 				$added_sms = Message_Model::send_sms_messages(
 						$message, $contacts, $user_id, $comment
 				);

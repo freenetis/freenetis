@@ -107,6 +107,11 @@ class Ip_addresses_Controller extends Controller
 					->label('Whitelist')
 					->values(Ip_address_Model::get_whitelist_types());
 		}
+
+		$filter_form->add('speed_class_id')
+			->type('select')
+			->values(ORM::factory('speed_class')->select_list())
+			->label('Speed class');
 		
 		
 		$total_ip = $ip_model->count_all_ip_addresses($filter_form->as_sql());
@@ -156,8 +161,8 @@ class Ip_addresses_Controller extends Controller
 				->class('center');
 		
 		$grid->order_callback_field('service')
-				->label('Service')
-				->help(help::hint('service'))
+				->label('Service IP address')
+				->help(help::hint('service_ip_address'))
 				->callback('boolean')
 				->class('center');
 		
@@ -179,6 +184,10 @@ class Ip_addresses_Controller extends Controller
 		$grid->order_callback_field('device_name')
 				->label('Device name')
 				->callback('callback::device_field');
+
+		$grid->order_link_field('speed_class_id')
+				->link('speed_classes/show', 'speed_class_name')
+				->label('Speed class');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -263,7 +272,7 @@ class Ip_addresses_Controller extends Controller
 						'Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$ip_address->member_id,
-					"ID ".$ip_address->member->id." - ".$ip_address->member->name,
+					$ip_address->member,
 						$this->acl_check_view(
 							'Members_Controller', 'members', $ip_address->member_id));
 		}
@@ -287,8 +296,7 @@ class Ip_addresses_Controller extends Controller
 					->disable_translation()
 					->link('members/show/' .
 						$iface->device->user->member->id,
-						'ID ' . $iface->device->user->member->id .
-						' - ' . $iface->device->user->member->name,
+						$iface->device->user->member,
 						$this->acl_check_view(
 							'Members_Controller',
 							'members',
@@ -479,7 +487,7 @@ class Ip_addresses_Controller extends Controller
 				->callback(array($this, 'valid_gateway'));
 		
 		$this->form->dropdown('service')
-				->label(__('Service').':&nbsp;'.help::hint('service'))
+				->label(__('Service IP address').':&nbsp;'.help::hint('service_ip_address'))
 				->options(arr::rbool())
 				->selected('0');
 		
@@ -488,6 +496,24 @@ class Ip_addresses_Controller extends Controller
 				->help(help::hint('dns_server'))
 				->options(arr::rbool())
 				->selected('0');
+
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select speed group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$this->form->dropdown('speed_group_id')
+				->options($speed_groups)
+				->label('Speed group');
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
+
+		$this->form->dropdown('speed_class_id')
+				->options($speed_classes)
+				->label('Speed class');
 		
 		$this->form->submit('Save');
 		
@@ -518,10 +544,13 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->ip_address = $form_data['ip_address'];
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
-					$ip_address->service = $form_data['service'];
 					$ip_address->dns = $form_data['dns'];
+					$ip_address->speed_group_id = $form_data['speed_group_id'];
+					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 					$ip_address->save_throwable();
+
+					$ip_address->iface->device->set_service_ip_address($form_data['service'] ? $ip_address->id : NULL);
 					
 					// expired subnets (#465)
 					ORM::factory('subnet')->set_expired_subnets($ip_address->subnet_id);
@@ -634,7 +663,7 @@ class Ip_addresses_Controller extends Controller
 				->callback(array($this, 'valid_gateway'));
 		
 		$this->form->dropdown('service')
-				->label(__('Service').':&nbsp;'.help::hint('service'))
+				->label(__('Service IP address').':&nbsp;'.help::hint('service_ip_address'))
 				->options(arr::rbool())
 				->selected($ip_address->service);
 		
@@ -648,6 +677,26 @@ class Ip_addresses_Controller extends Controller
 				->help(help::hint('dns_server'))
 				->options(arr::rbool())
 				->selected($dns_on || $ip_address->dns);
+
+		$speed_groups = array
+		(
+			NULL => '---- ' . __('Select speed group') . ' -----'
+		) + ORM::factory('speed_group')->tree_select_list();
+
+		$this->form->dropdown('speed_group_id')
+				->options($speed_groups)
+				->selected($ip_address->speed_group_id)
+				->label('Speed group');
+
+		$speed_classes = array
+		(
+			NULL => '----- ' . __('Select class') . ' -----'
+		) + ORM::factory('speed_class')->select_list();
+
+		$this->form->dropdown('speed_class_id')
+				->options($speed_classes)
+				->selected($ip_address->speed_class_id)
+				->label('Speed class');
 		
 		$this->form->submit('Save');
 		
@@ -678,11 +727,14 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->ip_address = $form_data['ip_address'];
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
-					$ip_address->service = $form_data['service'];
 					$ip_address->dns = ($dns_on ? 1 : $form_data['dns']);
+					$ip_address->speed_group_id = $form_data['speed_group_id'];
+					$ip_address->speed_class_id = $form_data['speed_class_id'];
 					$ip_address->member_id = NULL;
 
 					$ip_address->save_throwable();
+
+					$device->set_service_ip_address($form_data['service'] ? $ip_address->id : NULL);
 
 					// expired subnets (#465)
 					ORM::factory('subnet')->set_expired_subnets($ip_address->subnet_id);
@@ -788,6 +840,7 @@ class Ip_addresses_Controller extends Controller
 			Controller::error(RECORD);
 		}
 		
+		$device = $ip_address->iface->device;
 		$member_id = $ip_address->iface->device->user->member_id;
 		$subnet_id = $ip_address->subnet_id;
 
@@ -833,6 +886,7 @@ class Ip_addresses_Controller extends Controller
 				if ($ip_address->subnet->subnets_owner->id)
 				{
 					$ip_address->member_id = $ip_address->subnet->subnets_owner->member->id;
+					$ip_address->speed_class_id = $ip_address->subnet->speed_class_id;
 					$ip_address->iface_id = NULL;
 					$ip_address->gateway = 0;
 					
@@ -862,6 +916,8 @@ class Ip_addresses_Controller extends Controller
 						status::warning('Error - cannot update allowed subnets of member.');
 					}
 				}
+
+				$device->set_service_ip_address();
 				
 				// redirect
 				status::success('IP address has been successfully deleted.');
@@ -920,7 +976,7 @@ class Ip_addresses_Controller extends Controller
 						'IP address does not match the subnet/mask.'
 				));
 			}
-			else if ($size > 1 && ($ip == $net || $ip == ($net + $size - 1)))
+			else if ($size > 2 && ($ip == $net || $ip == ($net + $size - 1)))
 			{
 				$input->add_error('required', __('Invalid IP address'));
 			}

@@ -20,7 +20,9 @@ if ($user_data->id <> Member_Model::ASSOCIATION && Settings::get('approval_enabl
 	$links[] = html::anchor('requests/show_by_user/'.$user_data->id,__('Show requests'));
 }
 if ($this->acl_check_edit('Users_Controller','password',$user_data->member_id) &&	!($user_data->is_user_in_aro_group($user_data->id, Aro_group_Model::ADMINS) && $user_data->id != $this->user_id	))
+{
 	$links[] = html::anchor('users/change_password/'.$user_data->id,__('Change password'), array('class' => 'popup_link'));
+}
 if ($this->acl_check_edit('Users_Controller', 'application_password', $user_data->member_id))
 	$links[] = html::anchor('users/change_application_password/'.$user_data->id, __('Change application password'), array('class' => 'popup_link'));
 
@@ -95,15 +97,6 @@ echo implode (' | ', $links);
 </table>
 
 <table class="extended" cellspacing="0" style="float:left; margin-left:10px; width:360px;">
-<?php if (Settings::get('voip_enabled') && $user_data->id != 1) { ?>
-	<tr>
-		<th colspan="2"><?php echo  __('VoIP') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo __('Phone number') ?></th>
-		<td><?php echo $voip ?></td>
-	</tr>
-<?php } ?>
 	<tr>
 		<th colspan="2"><?php echo  __('Access rights') ?></th>
 	</tr>

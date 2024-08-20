@@ -19,7 +19,7 @@
 class Address_points_Controller extends Controller
 {
 
-	const METHOD_GOOGLE = 1;
+	const METHOD_OSM_NOMINATIM = 1;
 	
 	const STREET_NUMBER_MATCH_REGEX = '/((ev\.č\.)?[1-9][0-9]*(\/[1-9][0-9]*[a-zA-Z]*)*)$/m';
 	
@@ -270,7 +270,7 @@ class Address_points_Controller extends Controller
 
 		$gps = "";
 
-		if (! empty ($ap->gps))
+		if ($ap->gps != NULL)
 		{
 		    $gps_result = $ap->get_gps_coordinates($ap->id);
 
@@ -329,7 +329,192 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
+	
+		// Get photos
+		$photos = $ap->get_photos_by_address_point($ap->id);
+		
+		$contact_model = new Contact_Model();
 
+		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
+
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('address_points_contacts/edit_comment/'. $address_point_id);
+		}
+
+		if ($this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if ($this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('address_points_contacts/edit/'. $address_point_id);
+		}
+
+
+		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('address_points_contacts/delete/' . $address_point_id);
+		}
+
+		$contacts_grid->datasource($contacts);
+
+		// Tickets
+		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
+				&& Settings::get('ticket_system_enabled');
+
+		if($show_tickets_grid)
+		{
+			$ticket_model = new Ticket_Model();
+			
+			//Get all member's tickets
+			$tickets = $ticket_model->get_tickets_by_address_point($ap->id, 5);
+			
+			$tickets_total = $ticket_model->count_tickets_by_address_point($ap->id);
+			
+			$tickets_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> $tickets_total	
+			));
+			
+			$tickets_grid->add_new_button(
+						'ticket_system/show_by_address_point/'. $ap->id,
+						__('Show all tickets'),
+						array
+						(
+							'title' => __('Show all tickets'),
+							'class' => 'popup_link'
+						)
+				);
+
+			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
+			{
+				$tickets_grid->add_new_button(
+						'ticket_system/add/'. $ap->id . '/' . Ticket_system_Controller::T_ADDRESS_POINT,
+						__('Add new ticket'),
+						array
+						(
+							'title' => __('Add new ticket'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$tickets_grid->order_field('id')
+					->label('ID');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime');
+			
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+			
+			$tickets_grid->order_callback_field('comment')
+				->label('Comment')
+				->callback('callback::limited_text');
+			
+			$tickets_grid->order_callback_field('state')
+				->label('Status')
+				->callback('callback::ticket_state_field');
+
+			$tickets_grid->order_callback_field('member_id')
+				->label('Member')
+				->callback('callback::member_field');
+
+			$tickets_grid->order_callback_field('user_id')
+				->label('Added by')
+				->callback('callback::user_field');
+			
+			// action fields
+			$actions = $tickets_grid->grouped_action_field();
+			
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'))
+				->class("popup_link");
+			
+			if($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+				$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+			}
+			
+			$tickets_grid->datasource($tickets);
+		}
+		
+		$enum_type_model = new Enum_type_Model();
+	
+		// Get photos
+		$photos = $ap->get_photos_by_address_point($ap->id);
+
+		// check access rights
+		$photos_array = array();
+		if (!$this->acl_check_view('Files_Controller', 'files'))
+		{
+			foreach ($photos as $photo)
+			{
+				if (Files_Controller::file_acl_check_view($photo->id))
+				{
+					$photos_array[] = $photo;
+				}
+			}
+		}
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('address_points/show_all', 'Address points',
@@ -342,15 +527,420 @@ class Address_points_Controller extends Controller
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->title = __('Address point detail');
+		$view->mapycz_enabled = TRUE;
 		$view->content = new View('address_points/show');
 		$view->content->address_point = $ap;
+		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
+		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->members_grid = $members_grid;
 		$view->content->devices_grid = $devices_grid;
+		$view->content->photos = $photos_array;
 		$view->content->gps = $gps;
 		$view->content->gpsx = !empty($gps) ? $gps_result->gpsx : '';
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
         $view->content->lang = Config::get('lang');
+		$view->content->contacts = $contacts;
+		$view->content->contacts_grid = $contacts_grid;
 		$view->render(TRUE);
+	}
+	
+	/**
+	 * Adds new photo to given photo
+	 * 
+	 * @param integer $address_point_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function add_photo($address_point_id)
+	{
+		$ap = new Address_point_Model($address_point_id);
+		$title = __('Add new photo of address point');
+
+		$directory = '';
+
+		if (File_Model::check_path($address_point_id, 'address_points_photos'))
+		{
+			$directory = 'address_points_photos/' . $address_point_id . '/';
+		}
+		else
+		{
+			status::error('Permission denied');
+			$this->redirect('address_points/show/' . $address_point_id);
+		}
+
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->group('Basic data');
+
+		$form->input('name')
+				->rules('required|length[0,200]');
+
+		$form->input('comment')
+				->rules('length[0,200]');
+
+		$form->upload('file')
+				->rules('required')
+				->directory(Config::get('files_basepath') . $directory)
+				->rules('allow[png,jpg,bmp,gif]');
+
+		$form->submit('Upload');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			try
+			{
+				$ap->transaction_start();
+				$file = new File_Model();
+
+				$file_name = text::cs_utf2ascii($form_data['name']);
+
+				$suffix = '.' . pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION);
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($directory . $file_name . $file_append . $suffix);
+
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+
+				$file_name = $file_name . $file_append;
+
+				$file_path = Config::get('files_basepath') . $directory . $_FILES['file']['name'];
+
+				$new_file_path = Config::get('files_basepath') . $directory . $file_name . $suffix;
+
+				$newWidth = 120;
+				$info = getimagesize(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
+				$mime = $info['mime'];
+
+				if ($info['1'] != 0)
+				{
+					$newHeight = round(120 * $info['1'] / $info['0']);
+				}
+				else
+				{
+					throw new Exception('Unable to create thumbnail');
+				}
+
+				switch ($mime)
+				{
+					case 'image/jpeg':
+						$image_create_func = 'imagecreatefromjpeg';
+						$image_save_func = 'imagejpeg';
+						$new_image_ext = 'jpg';
+						break;
+
+					case 'image/png':
+						$image_create_func = 'imagecreatefrompng';
+						$image_save_func = 'imagepng';
+						$new_image_ext = 'png';
+						break;
+
+					case 'image/gif':
+						$image_create_func = 'imagecreatefromgif';
+						$image_save_func = 'imagegif';
+						$new_image_ext = 'gif';
+						break;
+
+					default:
+						throw new Exception('Unknown image type.');
+				}
+
+				$img = $image_create_func(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
+				list($width, $height) = getimagesize(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
+
+				$newHeight = ($height / $width) * $newWidth;
+				$tmp = imagecreatetruecolor($newWidth, $newHeight);
+				imagecopyresampled($tmp, $img, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
+
+				$image_save_func($tmp, Config::get('files_basepath') . $directory . $file_name . '_thumbnail' . $suffix);
+
+				$new_file_thumbnail_path = Config::get('files_basepath') . $directory . $file_name . '_thumbnail' . $suffix;
+
+				if (!(file_exists($file_path) && rename($file_path, $new_file_path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+
+				$file_thumbnail = new File_Model();
+				$file_thumbnail->comment = $form_data['comment'];
+				$file_thumbnail->mime = $_FILES['file']['type'];
+				$file_thumbnail->path = $directory . $file_name . '_thumbnail' . $suffix;
+				$file_thumbnail->name = $file_name . '_thumbnail' . $suffix;
+				$file_thumbnail->size = filesize($new_file_thumbnail_path);
+				$file_thumbnail->hash = sha1_file($new_file_thumbnail_path, true);
+				$file_thumbnail->created = date("Y-m-d H:i:s");
+				$file_thumbnail->creator_id = $_SESSION['user_id'];
+				$file_thumbnail->file_category_id = File_category_Model::T_IMAGE_THUMBNAILS;
+
+				$file_thumbnail->save_throwable();
+
+
+				$file->comment = $form_data['comment'];
+				$file->mime = $_FILES['file']['type'];
+				$file->file_id = $file_thumbnail->id;
+				$file->path = $directory . $file_name . $suffix;
+				$file->name = $file_name . $suffix;
+				$file->size = $_FILES['file']['size'];
+				$file->hash = sha1_file($new_file_path, true);
+				$file->created = date("Y-m-d H:i:s");
+				$file->creator_id = $_SESSION['user_id'];
+				$file->file_category_id = File_category_Model::T_DEVICE_PHOTOS;
+
+				$file->save_throwable();
+				
+				$ap->add($file);	
+
+				$ap->save_throwable();
+				
+				$ap->transaction_commit();
+
+				status::success('Photo has been successfully added');
+			}
+			catch (Exception $e)
+			{
+				$ap->transaction_rollback();
+				status::error($e->getMessage());
+			}
+			url::redirect('address_points/show/' . $ap->id);
+
+		}
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('address_points/show_all', 'Address points',
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->disable_translation()
+				->link('address_points/show/' . $ap->id, $ap->__toString(),
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->enable_translation()
+				->text('Add photo')
+				->html();
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for edit comment and name of photo
+	 * 
+	 * @param integer $file_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function edit_photo($file_id, $thumbnail_id, $address_point_id)
+	{
+		$ap = new Address_point_Model($address_point_id);
+		
+		$file_model = new File_Model();
+
+		if (!$file_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$file = new File_Model($file_id);
+		$thumbnail = new File_Model($thumbnail_id);
+
+		// file doesn't exist
+		if (!$file->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$file_name = substr($file->name, 0, -4);
+		$file_suffix = substr($file->name, -4);
+
+		$form = new Forge();
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->group('Basic data');
+
+		$form->input('name')
+				->rules('required|length[0,200]')
+				->value($file_name);
+
+		$form->input('comment')
+				->rules('length[0,200]')
+				->value($file->comment);
+
+		$form->submit('Save');
+
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+			try
+			{
+				$file_model->transaction_start();
+
+				$old_path = $file->path;
+				$old_thumb_path = $thumbnail->path;
+
+				$temp_path = substr($file->path, 0, strrpos($file->path, '/'));
+				$temp_thumb_path = substr($thumbnail->path, 0, strrpos($thumbnail->path, '/'));
+				
+				$path_info = pathinfo($file->path);
+				$suffix = $path_info['extension'];
+
+				$iterator = 1;
+				$file_append = '';
+				do
+				{
+					$exists = $file->file_path_exists($temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix);
+					if($exists)
+					{
+						$file_append = '('. $iterator . ')';
+					}
+
+					$iterator++;
+				}
+				while ($exists);
+				
+				$file_name = $form_data['name'] . $file_append;
+				
+				$file->name = $file_name . $file_suffix;
+				$file->comment = $form_data['comment'];
+				$file->path = $temp_path . '/' . $file_name . $file_suffix;
+
+				echo Config::get('files_basepath') . $old_path . '<br>';
+				echo Config::get('files_basepath') . $file->path;
+				
+				if (!(file_exists(Config::get('files_basepath') . $old_path) && rename(Config::get('files_basepath') . $old_path, Config::get('files_basepath') . $file->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+				
+				$file->save_throwable();
+
+				$thumbnail->name = $file_name . '_thumbnail' . $file_suffix;
+				$thumbnail->path = $temp_thumb_path . '/' . $file_name . '_thumbnail' . '.' . $suffix;
+				$thumbnail->save_throwable();
+
+				if (!(file_exists(Config::get('files_basepath') . $old_thumb_path) && rename(Config::get('files_basepath') . $old_thumb_path, Config::get('files_basepath') . $thumbnail->path)))
+				{
+					throw new Exception('Error with saving file.');
+				}
+
+				$file_model->transaction_commit();
+
+				status::success('Photo has been successfully edited');
+			}
+			catch (Exception $ex)
+			{
+				status::error('Error ocurred during editing photo detail.');
+				$this->redirect('address_points/show' . $ap->id);
+			}
+
+			url::redirect('address_points/show/' . $ap->id);
+		}
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('address_points/show_all', 'Address points',
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->disable_translation()
+				->link('address_points/show/' . $ap->id, $ap->__toString(),
+						$this->acl_check_view(get_class($this), 'address_point'))
+				->enable_translation()
+				->text('Edit photo')
+				->html();
+
+		$title = __('Editing photo informations') . " " . $file->name;
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->content = new View('form');
+		$view->content->headline = $title;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function deleting photo assigned to address point
+	 * 
+	 * @param integer $file_id
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function delete_photo($file_id, $thumbnail_id)
+	{
+		// bad parameter
+		if (!$file_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$file = new File_Model($file_id);
+
+		$thumbnail = new File_Model($thumbnail_id);
+
+		// file doesn't exist
+		if (!$file->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$ap = $file->address_points->current();
+
+		try
+		{
+			$file->transaction_start();
+
+			$ap->remove($file);
+
+			$ap->save_throwable();
+
+			@unlink(Config::get('files_basepath') . $file->path);
+
+			$thumbnail_file_path = substr_replace($file->path, '_thumbnail', strrpos($file->path, '.'), 0);
+
+			@unlink(Config::get('files_basepath') . $thumbnail_file_path);
+
+			$file->delete_throwable();
+			$thumbnail->delete_throwable();
+
+			$file->transaction_commit();
+
+			status::success('photo has been successfully deleted');
+		}
+		catch (Exception $e)
+		{
+			$file->transaction_rollback();
+			status::error('Error - Cannot delete photo.');
+		}
+
+		$this->redirect('address_points/show/', $ap->id);
 	}
 
 	/**
@@ -533,7 +1123,7 @@ class Address_points_Controller extends Controller
 		$gpsx = NULL;
 		$gpsy = NULL;
 
-		if (!empty($ap->gps))
+		if ($ap->gps != NULL)
 		{
 		    $gps_result = $ap->get_gps_coordinates($ap->id);
 
@@ -714,10 +1304,7 @@ class Address_points_Controller extends Controller
 		// success, we end
 		if ($address_point && strlen($address_point->gps))
 		{
-			$gps = explode(' ', $address_point->gps);
-			echo gps::real2degrees($gps[0], FALSE) . ' ';
-			echo gps::real2degrees($gps[1], FALSE);
-
+			echo $address_point->gps;
 			return;
 		}
 		
@@ -744,21 +1331,19 @@ class Address_points_Controller extends Controller
 		if (!$street_number || $town == '' || $country == '')
 			return;
 		
-		$data = self::get_geocode_from_google ($street, $street_number, $town, $country);
+		$data = self::get_geocode_from_nomanatim ($street, $street_number, $town, $country);
 
 		if (!$data)
 			return;
-		
+
 		/* return only precise GPS coordinates
-		 * 
-		 * Valid location types: ROOFTOP
+		 *
+		 * Valid location types: class=place
 		 */
-		$type = $data->results[0]->geometry->location_type;
-		if ($type != "ROOFTOP")
+		if ($data[0]->class != "place")
 			return;
 		
-		echo gps::real2degrees(num::decimal_point($data->results[0]->geometry->location->lat), FALSE)." ".
-			gps::real2degrees(num::decimal_point($data->results[0]->geometry->location->lng), FALSE);
+		echo num::decimal_point($data[0]->lat)." ".num::decimal_point($data[0]->lon);
 	}
 	
 	/**
@@ -798,10 +1383,7 @@ class Address_points_Controller extends Controller
 			// success, we end
 			if ($address_point && strlen($address_point->gps))
 			{
-				$gps = explode(' ', $address_point->gps);
-				echo gps::real2degrees($gps[0], FALSE) . ' ';
-				echo gps::real2degrees($gps[1], FALSE);
-
+				echo $address_point->gps;
 				return;
 			}
 			
@@ -827,21 +1409,19 @@ class Address_points_Controller extends Controller
 			if (!$number || $town == '' || $country == '')
 				return;
 
-			$data = self::get_geocode_from_google ($street, $number, $town, $country);
+			$data = self::get_geocode_from_nomanatim ($street, $number, $town, $country);
 
 			if (!$data)
 				return;
-			
-			/* return only precise GPS coordinates
-			 * 
-			 * Valid location types: ROOFTOP
-			 */
-			$type = $data->results[0]->geometry->location_type;
-			if ($type != "ROOFTOP")
-				return;
 
-			echo gps::real2degrees(num::decimal_point($data->results[0]->geometry->location->lat), FALSE)." ".
-				gps::real2degrees(num::decimal_point($data->results[0]->geometry->location->lng), FALSE);
+			/* return only precise GPS coordinates
+			 *
+			 * Valid location types: class=place
+			 */
+			if ($data[0]->class != "place")
+				return;
+			
+			echo num::decimal_point($data[0]->lat)." ".num::decimal_point($data[0]->lon);
 		}
 	}
 	
@@ -855,21 +1435,32 @@ class Address_points_Controller extends Controller
 	 * @param type $country
 	 * @return type 
 	 */
-	private function get_geocode_from_google($street, $street_number, $town, $country)
+	private function get_geocode_from_nomanatim($street, $street_number, $town, $country)
 	{
 		$address = $street." ".$street_number.",".$town.",".$country;
-		
-		$URL = "http://maps.googleapis.com/maps/api/geocode/json?address="
-			.urlencode($address)."&sensor=false";
-		
-		$json = file_get_contents($URL);
+
+		$opts = array(
+			"http" => array(
+				"method" => "GET",
+				"header" => "Referer: " . url_lang::current() . "\r\n"
+			)
+		);
+
+		$context = stream_context_create($opts);
+
+		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($address)
+				."&format=json&limit=1";
+
+		$json = file_get_contents($URL, FALSE, $context);
 		
 		$data = json_decode($json);
 		
 		if (!$data ||
-			!is_object($data) ||
-			$data->status != 'OK' ||
-			!isset($data->results[0]))
+			!is_array($data) ||
+			count($data) == 0 ||
+			!is_object($data[0]) ||
+			!isset($data[0]->lat) ||
+			!isset($data[0]->lon))
 		{
 			return FALSE;
 		}
@@ -932,7 +1523,7 @@ class Address_points_Controller extends Controller
 		$form->dropdown('method')
 				->options(array
 				(
-					self::METHOD_GOOGLE => __('Google API')
+					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim')
 				));
 		
 		$form->submit('Update');
@@ -945,7 +1536,7 @@ class Address_points_Controller extends Controller
 			// Google method
 			switch ($form_data['method'])
 			{
-				case self::METHOD_GOOGLE:
+				case self::METHOD_OSM_NOMINATIM:
 					
 					$address_point_model = new Address_point_Model();
 					
@@ -963,8 +1554,8 @@ class Address_points_Controller extends Controller
 						
 						$town .= ', '.$address_point->zip_code;
 						
-						// finds gps from google
-						$data = self::get_geocode_from_google (
+						// finds gps from Nominatim
+						$data = self::get_geocode_from_nomanatim (
 								$address_point->street,
 								$address_point->street_number,
 								$town,
@@ -973,12 +1564,19 @@ class Address_points_Controller extends Controller
 		
 						if (!$data)
 							continue;
+
+						/* return only precise GPS coordinates
+						 *
+						 * Valid location types: class=place
+						 */
+						if ($data[0]->class != "place")
+							continue;
 						
 						// updates GPS coords
 						$address_point_model->update_gps_coordinates(
 								$address_point->id,
-								num::decimal_point($data->results[0]->geometry->location->lat),
-								num::decimal_point($data->results[0]->geometry->location->lng)
+								num::decimal_point($data[0]->lat),
+								num::decimal_point($data[0]->lon)
 						);	
 						$updated++;
 		

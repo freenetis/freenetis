@@ -14,11 +14,25 @@
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>
 <?php echo html::stylesheet('media/css/jquery.jstree.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
+<?php echo html::stylesheet('media/css/calendar/core.min') ?>
+<?php echo html::stylesheet('media/css/calendar/daygrid.min') ?>
+<?php echo html::stylesheet('media/css/calendar/list.min') ?>
+<?php echo html::stylesheet('media/css/calendar/timegrid.min') ?>
+<?php echo html::script('media/js/wheelzoom', FALSE) ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.ui.datepicker-cs', FALSE) ?>
 <?php echo html::script('media/js/jquery.validate.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.cookie.min', FALSE) ?>
+<?php if(isset($calendar_enabled) && $calendar_enabled) : ?>
+	<?php echo html::script('media/js/calendar/core/locales-all', FALSE) ?>
+	<?php echo html::script('media/js/calendar/core/main', FALSE) ?>
+	<?php echo html::script('media/js/calendar/core/moment', FALSE) ?>
+	<?php echo html::script('media/js/calendar/daygrid/main', FALSE) ?>
+	<?php echo html::script('media/js/calendar/interaction/main', FALSE) ?>
+	<?php echo html::script('media/js/calendar/timegrid/main', FALSE) ?>
+	<?php echo html::script('media/js/calendar/list/main', FALSE) ?>
+<?php endif ?>
 <script type="text/javascript"><!--
 	// settings for jquery.validate.password
 	var security_password_level = <?php echo Settings::get('security_password_level') ?>;
@@ -34,6 +48,7 @@
 <?php echo html::script('media/js/messages_cs', FALSE) ?>
 <?php echo html::script('media/js/php.min', FALSE) ?>
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
+<?php if (isset($mapycz_enabled)): ?><script type="text/javascript" src="https://api.mapy.cz/loader.js" async="async" defer="defer"></script><?php endif ?>
 <?php if (TextEditor::$instance_counter): ?>
 <?php echo html::script('media/js/tinymce/tiny_mce', FALSE) ?>
 <script type="text/javascript"><!--

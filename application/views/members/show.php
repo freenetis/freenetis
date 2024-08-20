@@ -1,3 +1,7 @@
+<style>
+
+</style>
+
 <h2><?php echo $title ?></h2>
 <br />
 
@@ -52,7 +56,19 @@
 	<?php if ($this->acl_check_view('Members_Controller', 'leaving_date', $member->id)  &&  $member->leaving_date != '0000-00-00') { ?>
 	<tr>
 		<th><?php echo  __('Leaving date') ?></th>
-		<td><?php echo  $member->leaving_date ?></td>
+		<td>
+		<?php 
+			echo $member->leaving_date;
+			if ($member->type != Member_Model::TYPE_FORMER)
+			{
+				echo html::anchor(url_lang::base().'members/restore_membership/'.$member->id, html::image(array
+				(
+					'src' => url::base().'media/images/icons/grid_action/delete.png',
+					'style' => 'vertical-align:middle'
+				)), array('title' => __('Restore membership'), 'class' => 'action-icon popup_link'));
+			}
+		?>
+		</td>
 	</tr>
 	<?php } ?>
 	<?php if ($this->acl_check_view('Membership_transfers_Controller', 'membership_transfer', $member->id) && $membership_transfer_from_member): ?>
@@ -83,7 +99,7 @@
 			<table style="float: right">
 				<tr>
 					<td style="border: none; padding: 0;">
-						<a href="http://maps.google.com/maps?f=q&hl=<?php echo $lang ?>&geocode=&q=<?php echo $map_query ?>&z=18&t=h&ie=UTF8" target="_blank" style="float: right; text-decoration: none;">
+						<a href="http://mapy.cz?q=<?php echo urlencode($map_query) ?>&z=18" target="_blank" style="float: right; text-decoration: none;">
 							<?php echo html::image(array
 								(
 									'width'		=> 16,
@@ -137,7 +153,7 @@
 			<table style="float: right">
 				<tr>
 					<td style="border: none; padding: 0;">
-						<a href="http://maps.google.com/maps?f=q&hl=<?php echo $lang ?>&geocode=&q=<?php echo $map_domicile_query ?>&z=18&t=h&ie=UTF8" target="_blank" style="float: right; text-decoration: none;">
+						<a href="http://mapy.cz?q=<?php echo urlencode($map_domicile_query) ?>" target="_blank" style="float: right; text-decoration: none;">
 							<?php echo html::image(array
 								(
 									'width'		=> 16,
@@ -237,10 +253,15 @@
 		</td>
 	</tr>
 	<?php if ($member->type != Member_Model::TYPE_APPLICANT) { ?>
-	<?php if (isset($expiration_date) && ($entrance_fee_paid == $member->entrance_fee)) { ?>
+	<?php if ($expiration_info && ($entrance_fee_paid == $member->entrance_fee)) { ?>
 	<tr>
 		<th><?php echo __('Payed to').'&nbsp;'.help::hint('payed_to') ?></th>
-		<td><?php echo $expiration_date ?></td>
+		<td><span style="color: <?php echo ($account->balance < 0) ? 'red' : 'green' ?>">
+                        <?php 
+                                if ($expiration_info->shortened): ?>&gt; <?php endif;
+
+                                echo $expiration_info->expiration_date ?>
+                </span></td>
 	</tr>
 	<?php } ?>
 	<?php if (isset($fee)) { ?>
@@ -273,59 +294,6 @@
 	<?php endif ?>
 	<?php } ?>
 	<?php } ?>
-	<?php if (Settings::get('voip_enabled') && $billing_has_driver && ($billing_account != null))
-	{ ?>
-	<tr>
-		<th colspan="2"><?php echo  __('VoIP information') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo  __('State') ?></th>
-		<td><?php echo ($billing_account->state == 'active') ? '<b style="color:green">'.__('Active').'</b>' : '<b style="color:red">'.__('Inactive').'</b>' ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Current credit') ?></th>
-		<td><?php echo $billing_account->ballance.' '.$billing_account->currency.((!$is_association)? '&nbsp;&nbsp;-&nbsp;&nbsp;'.html::anchor(url_lang::base().'transfers/add_voip/'.$account->id, __('Recharge')):''); ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Limit') ?></th>
-		<td><?php echo $billing_account->limit.' '.$billing_account->currency.'&nbsp;&nbsp;-&nbsp;&nbsp;'.html::anchor(url_lang::base().'voip/change_member_limit/'.$member->id, __('Change')); ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('Type') ?></th>
-		<td><?php echo ($billing_account->type == 'prepaid') ? __('Prepaid') : __('Postpaid') ?></td>
-	</tr>
-	<?php }
-	elseif ($count_voip != 0)
-	{ ?>
-	<tr>
-		<th colspan="2"><?php echo  __('VoIP information') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo  __('State') ?></th>
-		<td><?php echo '<b style="color:darkorange" title="'.__('Registration will be activated after midnight.').'">'.__('Waiting for registration').'</b>' ?></td>
-	</tr>
-	<?php } ?>
-	<?php if ($this->acl_check_view('Members_Controller', 'qos_ceil', $member->id) &&
-			$this->acl_check_view('Members_Controller', 'qos_rate', $member->id) &&
-			$member->speed_class_id
-		)
-	{ ?>
-	<tr>
-		<th colspan="2"><?php echo  __('QoS') ?></th>
-	</tr>
-	<tr>
-		<th><?php echo  __('Speed class') ?></th>
-		<td><?php echo $member->speed_class->name ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('QoS ceil') ?>&nbsp;<?php echo help::hint('qos_ceil') ?></th>
-		<td><?php callback::speed_class_ceil_field($member->speed_class, 'ceil') ?></td>
-	</tr>
-	<tr>
-		<th><?php echo  __('QoS rate') ?>&nbsp;<?php echo help::hint('qos_rate') ?></th>
-		<td><?php callback::speed_class_rate_field($member->speed_class, 'rate') ?></td>
-	</tr>
-	<?php } ?>
 	<?php if (Settings::get('ulogd_enabled') && $this->acl_check_view('Ulogd_Controller', 'member', $member->id)) { ?>
 	<tr>
 		<th colspan="2"><?php echo  __('Traffic') ?></th>
@@ -354,7 +322,13 @@
 	<?php } ?>
 </table>
 
-<br class="clear" /><br />
+<br class="clear" /><br /><br />
+
+<?php if($ticket_grid != '') : ?>
+	<h3><?php echo __('Recent tickets')?></h3>
+	<?= $ticket_grid ?>
+	<br class="clear" /><br />
+<?php endif ?>
 
 <h3><?php echo __('Information about main user')?></h3>
 <br />
@@ -399,60 +373,19 @@
 	</tr>
 	<?php } ?>
 </table>
-<table class="extended" cellspacing="0" style="float:left; margin-left:10px; width:360px;">
-	<tr>
-		<th colspan="2"><?php echo  __('Contact information') ?></th>
-	</tr>
-	<?php foreach ($contacts as $i => $contact):?>
-	<tr>
-		<?php if ($contact->type == Contact_Model::TYPE_PHONE): ?>
-		<th><table class="picturebox"><tr>
-		<td><?php echo  __('Phone') ?></td>
-		<td>
-	        <?php
-			if (Settings::get('sms_enabled') && $this->acl_check_new('Sms_Controller', 'sms') && valid::phone($contact->value))
-			{
-				echo html::anchor('sms/send/'.$contact->value, html::image(array('src' => 'media/images/icons/send_sms.png', 'alt' => __('Send SMS'), 'title' => __('Send SMS'))), array('title' => __('Send SMS')));
-			}
-	        ?>
-		</td></tr></table></th>
-		<td><?php echo  $contact->value ?></td>
-		<?php elseif ($contact->type == Contact_Model::TYPE_EMAIL): ?>
-		<th>
-    		<table class="picturebox">
-    			<tr>
-        			<td><?php echo  __('E-mail') ?></td>
-        			<td><?php if (Settings::get('email_enabled')):
-						echo  form::open(url_lang::base().'email') ;
-						echo  form::hidden('email_member_id', $member->id );
-						echo  form::hidden('address', $contact->value );
-						echo  form::imagebutton('submit', url::base().'media/images/icons/write_email.png', array('title' => __('Send e-mail'), 'style' => 'width:16px; height:16px; border-width: 0px 0px 0px 0px; border-spacing: 0px;'));
-						echo  form::close();
-					endif ?></td>
-				</tr>
-			</table>
-		</th>
-		<td><?php if ($contact->verify == 1): ?>
-				<span class="more" title="<?php echo __('Contact verified')?>"><?php echo $contact->value ?></span>
-			<?php else: ?>
-				<span class="more notverified" title="<?php echo __('Contact not verified')?>"><?php echo $contact->value ?></span>
-				<?php echo html::anchor('contacts/verify/'.$contact->id, html::image(array('src' => 'media/images/icons/grid_action/approve.png'), array('alt' => __('Verify contact'), 'title' => __('Verify contact'))), array('title' => __('Verify contact'), 'class' => 'popup_link action_field_icon')); ?>
-			<?php endif;?>
-		</td>
-		<?php else: ?>
-		<th><?php echo  $contact_types[$i] ?></th>
-		<td><?php echo  $contact->value ?></td>
-		<?php endif; ?>
-	</tr>
-	<?php endforeach; ?>
-	<?php if ($this->acl_check_view('Users_Controller', 'additional_contacts') || ($member->id == $this->session->get('user_id') && $this->acl_check_view('Users_Controller', 'additional_contacts', $member->id))) { ?>
-	<tr>
-		<td colspan="2"><?php echo  html::anchor(url_lang::base().'contacts/show_by_user/'.$user->id,__('Administrate additional contacts')) ?></td>
-	</tr>
-	<?php }	?>
-</table>
+<div id="contacts_grid">
+	<?php if (!empty($contacts_grid)): ?>
+		<h3><?php echo __('Contacts')?></h3>
+		<?php 
+		echo html::anchor('contacts/add/' . $user->id, __('Add contact'), array('title' => __('Add contact'), 'class' => 'popup_link')) . "<br /><br />";
+		?>
+		<?php echo $contacts_grid ?>
+		<br />
+	<?php endif ?>
+</div>
 <br class = "clear" />
 <br/>
+
 
 <?php if (!empty($users_grid)): ?>
 <h3><?php echo __('Users')?></h3>
@@ -463,12 +396,6 @@
 <?php if (!empty($redir_grid)): ?>
 <h3><?php echo __('IP addresses')?></h3>
 <?php echo $redir_grid ?>
-<br />
-<?php endif ?>
-
-<?php if (Settings::get('voip_enabled') && !empty($voip_grid)): ?>
-<h3><?php echo __('VoIP')?></h3>
-<?php echo $voip_grid ?>
 <br />
 <?php endif ?>
 

@@ -87,7 +87,7 @@ class Database {
 	 */
 	public function __construct($config = array())
 	{
-		if (!is_array($config) && count($config))
+		if (!is_array($config) && is_string($config) && strlen($config))
 		{
 			// Parse the DSN, creating an array to hold the connection parameters
 			$db = array
@@ -104,9 +104,7 @@ class Database {
 			// Reset the connection array to the database config
 			$this->config['connection'] = $db;
 
-			if (Config::get('db_type') != '')
-				$this->config['connection']['type'] = Config::get('db_type');
-
+			$this->config['connection']['type'] = (defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 60000) ? 'mysqli' : 'mysql';
 			$this->config['connection']['user'] = Config::get('db_user');
 			$this->config['connection']['pass'] = Config::get('db_password');
 			$this->config['connection']['host'] = Config::get('db_host');

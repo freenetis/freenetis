@@ -24,14 +24,6 @@
  * @property string $state_changed_date
  * @property string $last_attempt_date
  * @property string $last_notification_date
- * @property float $latency_current
- * @property float $latency_min
- * @property float $latency_max
- * @property float $latency_avg
- * @property integer $polls_total
- * @property integer $polls_failed
- * @property float $availability
- * @property integer $priority 
  */
 class Monitor_host_Model extends ORM
 {
@@ -142,13 +134,9 @@ class Monitor_host_Model extends ORM
 	 * @return type 
 	 */
 	public function get_all_monitored_hosts(
-		$priority = NULL, $order_by = NULL, $filter_sql = '')
+		 $order_by = NULL, $filter_sql = '')
 	{
 		$where = '';
-		
-		// return only hosts with given priority
-		if ($priority)
-			$where = 'WHERE priority = '.intval($priority);
 		
 		// filter
 		if ($filter_sql != '')
@@ -159,7 +147,7 @@ class Monitor_host_Model extends ORM
 			$order_by = 'INET_ATON(ip_address)';
 		
 		return $this->db->query("
-			SELECT mh.*
+			SELECT mh.*, SUBSTRING_INDEX(GROUP_CONCAT(ip_address ORDER BY service DESC), ',', 1) AS ip_address
 			FROM
 			(
 			SELECT
@@ -211,11 +199,10 @@ class Monitor_host_Model extends ORM
 			LEFT JOIN translations tr ON et.value = tr.original_term AND lang = 'cs'
 			LEFT JOIN users u ON d.user_id = u.id
 			LEFT JOIN members m ON u.member_id = m.id
-			ORDER BY service DESC, INET_ATON(ip_address)
 			) mh
 			$where
 			GROUP BY mh.device_id
-			ORDER BY $order_by
+			ORDER BY $order_by DESC
 		", array(self::STATE_UNKNOWN, self::STATE_UP, __('Offline'), __('Online'), __('Unknown')));
 	}
 	
@@ -228,6 +215,8 @@ class Monitor_host_Model extends ORM
 	 */
 	public function get_all_hosts_by_state($state)
 	{	
+		$minimum_interval = Settings::get('monitoring_notification_minimum_down_host_time');
+		
 		return $this->db->query("
 			SELECT * FROM
 			(
@@ -255,106 +244,9 @@ class Monitor_host_Model extends ORM
 				WHERE state = ? 
 				GROUP BY d.id
 			) h
-			WHERE last_notification_date > NOW()
+			WHERE last_notification_date > NOW() AND state_changed_diff > " . intval($minimum_interval) . "
 			ORDER BY state_changed_diff
 		", array($state));
-	}
-	
-	/**
-	 * Return maximum diff between state changed date and last attempt date
-	 * 
-	 * @author Michal Kliment
-	 * @param type $state
-	 * @return type 
-	 */
-	public function get_max_state_changed_diff($state)
-	{
-		return $this->db->query("
-			SELECT
-				MAX(CEIL(
-					(
-						UNIX_TIMESTAMP(last_attempt_date)
-						- UNIX_TIMESTAMP(state_changed_date)
-					)/60
-				)) AS state_changed_diff
-			FROM monitor_hosts mh
-			WHERE state = ?
-		", array($state))->current()->state_changed_diff;
-	}
-	
-	/**
-	 * Return all priorities
-	 * 
-	 * @author Michal Kliment
-	 */
-	public function get_all_priorities()
-	{
-		return $this->db->query("
-			SELECT priority AS id, priority
-			FROM monitor_hosts
-			GROUP BY priority
-		");
-	}
-	
-	/**
-	 * Update host with data from fping
-	 * 
-	 * @author Michal Kliment
-	 * @param type $ip_address
-	 * @param type $state
-	 * @param null $latency
-	 * @return type 
-	 */
-	public function update_host($ip_address, $state, $latency)
-	{		
-		// host is down
-		if ($state != self::STATE_UP)
-		{
-			$failed = 1;
-			$latency = NULL;
-			$interval = Settings::get('monitoring_notification_down_host_interval');
-		}
-		else
-		{
-			$failed = 0;
-			$interval = Settings::get('monitoring_notification_up_host_interval');
-		}
-		
-		return $this->db->query("
-			UPDATE monitor_hosts mh
-			SET
-				state_changed = IF(state <> ?, 1, 0),
-				state_changed_date = IF(state <> ?, NOW(), state_changed_date),
-				last_notification_date = IF(state <> ?, NOW() + INTERVAL ".intval($interval)." MINUTE, last_notification_date),
-				state = ?,
-				last_attempt_date = NOW(),
-				latency_current = ?,
-				latency_min = IF(? IS NOT NULL AND (latency_min IS NULL OR latency_min > ?), ?, latency_min),
-				latency_max = IF(? IS NOT NULL AND (latency_max IS NULL OR latency_max < ?), ?, latency_max),
-				latency_avg = (IFNULL(latency_avg,0) * (polls_total - polls_failed) + ?)/(polls_total + 1 - polls_failed - ?),
-				polls_total = polls_total + 1,
-				polls_failed = polls_failed + ?,
-				availability = ROUND((polls_total + 1 - polls_failed - ?)/(polls_total + 1)*100, 2)
-			WHERE mh.device_id IN
-			(
-				SELECT i.device_id
-				FROM ip_addresses ip
-				JOIN ifaces i ON ip.iface_id = i.id
-				WHERE ip_address = ?
-			)
-		", array
-		(
-			$state,
-			$state,
-			$state,
-			$state,
-			$latency,
-			$latency, $latency, $latency, 
-			$latency, $latency, $latency,
-			$latency, $failed,
-			$failed, $failed,
-			$ip_address
-		));
 	}
 	
 	/**
@@ -362,47 +254,24 @@ class Monitor_host_Model extends ORM
 	 * 
 	 * @author Michal Kliment
 	 * @param type $ids
-	 * @param type $priority
 	 * @return type 
 	 */
-	public function insert_hosts($ids = array(), $priority = 0)
+	public function insert_hosts($ids = array())
 	{
-		if (!count($ids))
+		if (!count($ids)){
 			return;
+		}
 		
 		$rows = array();
 		foreach ($ids as $id)
 		{
-			$rows[] = '('.$this->db->escape($id).', '.$this->db->escape($priority).', NOW())';
+			$rows[] = '('.$this->db->escape($id).', NOW(), NOW())';
 		}
 		
 		return $this->db->query("
-			INSERT INTO monitor_hosts (device_id, priority, state_changed_date) VALUES
+			INSERT INTO monitor_hosts (device_id, state_changed_date, last_notification_date) VALUES
 			".implode(', ',$rows)
 		);
-	}
-	
-	/**
-	 * Updates given hosts by IDs
-	 * 
-	 * @author Michal Kliment <kliment@freenetis.org>
-	 * @param array $ids
-	 * @param integer $priority
-	 * @return MySQL_Result
-	 */
-	public function update_hosts($ids = array(), $priority = 0)
-	{
-		if (!count($ids))
-			return;
-		
-		return $this->db->query("
-			UPDATE monitor_hosts
-			SET priority = ?
-			WHERE device_id IN
-			(
-				".implode(', ', $ids)."
-			)
-		", $priority);
 	}
 	
 	/**
@@ -428,5 +297,60 @@ class Monitor_host_Model extends ORM
 				".implode(', ', $ids)."
 			)
 		");
+	}
+	
+	/**
+	 * Function updates host in monitoring_host table
+	 * 
+	 * @param type $host_ips
+	 * @param type $state
+	 * @return type
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function update_hosts($host_ips, $state)
+	{
+		// host is down
+		if ($state != self::STATE_UP)
+		{
+			$interval = Settings::get('monitoring_notification_down_host_interval');
+		}
+		else
+		{
+			$interval = Settings::get('monitoring_notification_up_host_interval');
+		}
+		
+		return $this->db->query("
+			UPDATE monitor_hosts mh 
+				JOIN devices d ON d.id = mh.device_id 
+				JOIN ifaces i ON i.device_id = d.id 
+				JOIN ip_addresses ip ON ip.iface_id = i.id 
+			SET 
+				mh.state = ?, 
+				mh.state_changed = ( mh.state != ? ), 
+				mh.state_changed_date = IF( mh.state != ?, CURRENT_TIMESTAMP, mh.state_changed_date ),
+				mh.last_attempt_date = CURRENT_TIMESTAMP,
+				mh.last_notification_date = IF(state <> ?, NOW() + INTERVAL ".intval($interval)." MINUTE, last_notification_date)
+			WHERE 
+				ip.ip_address IN ('" . implode("','", $host_ips) . "')
+
+		", $state, $state, $state, $state);
+	}
+	
+	/**
+	 * Function selecting host from monitor host table
+	 * 
+	 * @param type $device_id
+	 * @return type
+	 * 
+	 * @author Filip Miskarik
+	 */
+	public function get_host($device_id)
+	{
+		return $this->db->query("
+			SELECT *
+			FROM monitor_hosts mh
+			WHERE mh.device_id = ?
+		", array($device_id))->current();
 	}
 }

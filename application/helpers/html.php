@@ -80,7 +80,11 @@ class html {
 		}
 		else
 		{
-			if (strpos($uri, '://') === FALSE)
+			if(strpos($uri, 'tel:') !== FALSE || strpos($uri, 'mailto:') !== FALSE)
+			{
+				$site_url = $uri;
+			}
+			else if (strpos($uri, '://') === FALSE)
 			{
 				$site_url = url_lang::site($uri, FALSE, $protocol);
 			}

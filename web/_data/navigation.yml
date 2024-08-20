@@ -1,0 +1,26 @@
+cs:
+- title: O FreenetISu
+  file: index.md
+- title: Novinky
+  file: news.md
+- title: Ke stažení
+  file: downloads.md
+- title: Dokumentace
+  file: docs.md
+- title: Vývoj
+  file: development.md
+- title: Demo instalace
+  file: demo.md
+en:
+- title: About FreenetIS
+  file: en/index.md
+- title: News
+  file: en/news.md
+- title: Downloads
+  file: en/downloads.md
+- title: Docs
+  file: en/docs.md
+- title: Development
+  file: en/development.md
+- title: Demo installation
+  file: en/demo.md

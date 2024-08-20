@@ -261,7 +261,7 @@ class Members_whitelists_Controller extends Controller
 						$this->acl_check_view('Members_Controller', 'members'))
 				->disable_translation()
 				->link('members/show/'.$member->id,
-						"ID $member->id - $member->name",
+						$member,
 						$this->acl_check_view(
 								'Members_Controller', 'members', $member->id
 						)
@@ -382,7 +382,7 @@ class Members_whitelists_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$member_id,
-							"ID $member->id - $member->name",
+							$member,
 							$this->acl_check_view(
 									'Members_Controller', 'members', $member_id
 							)
@@ -511,7 +511,7 @@ class Members_whitelists_Controller extends Controller
 							$this->acl_check_view('Members_Controller', 'members'))
 					->disable_translation()
 					->link('members/show/'.$mw->member_id,
-							"ID $mw->member_id - $mw->member->name",
+							$mw->member,
 							$this->acl_check_view(
 									'Members_Controller', 'members', $mw->member_id
 							)

@@ -13,6 +13,34 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 // After document load
 $(document).ready(function()
 {
+	var values = {}
+	$("input").each(function (){
+
+		var input_id = $(this).attr('id');
+
+		// generate ID attribute if ID is missing
+		if (!input_id)
+		{
+			parts = []
+
+			$(this).attr('name').replace(/]/g, "").split("[").forEach(part => {
+				if (part)
+					parts.push(part);
+			});
+			
+			input_id = parts.join('_');
+		}
+
+		values[input_id] = $(this).val();
+	});
+
+	setTimeout(function(){
+		$("input").each(function (){
+			if ($(this).attr('id') in values)
+				$(this).val(values[$(this).attr('id')]);
+		});
+	}, 1000);
+
 	/* Form additional functionality ******************************************/
 	
 	/**
@@ -181,7 +209,7 @@ $(document).ready(function()
 	});
 	
 	// sort unordered grids
-	$('table').tablesorter();
+	$('.tablesorter').tablesorter();
 
 	// jQuery tabs
 	$('#tabs, .tabs').tabs();
@@ -1483,6 +1511,12 @@ $(document).ready(function()
 	{
 		return (value == '' || value.match(/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i));
 	}, '<?php echo __('Bad format.') ?>');
+
+	$.validator.addMethod('azimuth', function(value)
+	{
+		var azimuth = parseInt(value);
+		return (value == '' || (azimuth >= 0 && azimuth < 360));
+	}, '<?php echo __('Bad format.') ?>');
 	
 	// set up for password checker
 	$.validator.passwordRating.messages = {
@@ -1561,8 +1595,20 @@ $(document).ready(function()
 		};
 	})(jQuery.validator.prototype.showErrors);
 	
+	// asking before action
+	$('.confirm_link').live('click', function(e)
+	{
+		var action = $(this).attr('title');
+		var confirm = window.confirm('<?php echo __('Do you really want to') ?> '+action+'?');
+
+		if (!confirm)
+			e.stopImmediatePropagation();
+
+		return confirm;
+	});
+	
 	// validate all form and filters
-	$('.form, #filter_form').each(function() {
+	$('form.form, #filter_form').each(function() {
 		$(this).validate({
 			ignore: "",		// validate also elements in closed groups
 			errorPlacement: function(error, el)
@@ -1589,6 +1635,11 @@ $(document).ready(function()
 	
 	// trigger autosize by default
 	$('textarea.autosize').trigger('keyup');
+
+	// hide children in tree
+	$("ul.tree .parent").live('click', function (){
+		$(this).next().toggle();
+	});
 	
 	// Function shows menu and hides content on mobile device
 	function cellphone_show_menu()
@@ -1699,6 +1750,36 @@ function status_exception_expander(anchor)
 {
 	$(anchor).parent().find('.status-message-exception-body').slideDown('slow');
 	$(anchor).hide('slow');
+}
+
+/*
+ * This function returns the GPS coordinate conversion string in DD to DMS.
+ */
+function gps_dms(lat, lng)
+{
+	var flat = parseFloat(lat),
+		flng = parseFloat(lng),
+		latResult = gps_dms_coord(flat) + ((flat >= 0) ? 'N' : 'S'),
+		lngResult = gps_dms_coord(flng) + ((flng >= 0) ? 'E' : 'W');
+	return latResult + ' ' + lngResult;
+}
+
+function gps_dms_coord(val)
+{
+	var valDeg, valMin, valSec, result;
+
+	val = Math.abs(val);
+
+	valDeg = Math.floor(val);
+	result = valDeg + "°";
+
+	valMin = Math.floor((val - valDeg) * 60);
+	result += valMin + "′";
+
+	valSec = Math.round((val - valDeg - valMin / 60) * 3600 * 1000) / 1000;
+	result += valSec + '″';
+
+	return result;
 }
 
 <?php

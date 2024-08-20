@@ -71,7 +71,7 @@ class SetupService extends AbstractService
             $s_id = NULL;
             if (!empty($d->street))
             {
-                $s_id = $street_model->get_street($d->street, $town->id);
+                $s_id = $street_model->get_street($d->street, $town->id)->id;
             }
 
             $address_point_model = new \Address_point_Model();

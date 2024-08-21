@@ -11,6 +11,12 @@
  * 
  */
 
+require_once APPPATH . '/vendors/proj4php/vendor/autoload.php';
+
+use proj4php\Point;
+use proj4php\Proj;
+use proj4php\Proj4php;
+
 /**
  * GPS coordinate helper
  *
@@ -20,6 +26,9 @@
 class gps
 {
 	const REGEX = "/^([0-9]+)°([0-9]+)′([0-9]+(\.[0-9]+)?)″$/";
+
+	const CO_WGS84 = 'EPSG:4326';
+    const CO_KROVAK = 'EPSG:5514';
 
 	private static $STR_REPLACE_SUBJECT = array(',', '"', '\'');
 	private static $STR_REPLACE_REPLACEMENT = array('.', '″', '′');
@@ -126,5 +135,40 @@ class gps
 
 		return -1.0;
 	}
+
+	/**
+	 * Transforms gps coordinates from one coordinate system to another.
+	 *
+	 * @author Michal Kliment
+	 * @link http://en.wikipedia.org/wiki/Transverse_Mercator_projection
+	 * @param float $gpsx The x-coordinate of the point to transform.
+	 * @param float $gpsy The y-coordinate of the point to transform.
+	 * @param string $from The name of the projection of the point to transform.
+	 * @param string $to The name of the projection to transform the point to.
+	 * @return object|false An object with the new x and y coordinates of the point if successful, false otherwise.
+	 */
+	public static function transform($gpsx, $gpsy, $from, $to)
+    {
+        $proj4 = new Proj4php();
+		$from = new Proj($from, $proj4);
+        $to = new Proj($to, $proj4);
+
+        try
+        {
+            $pointSrc = new Point($gpsx, $gpsy);
+
+            $p = $proj4->transform($to, $from, $pointSrc);
+            
+            return (object) array
+            (
+                'x' => $p->x,
+                'y' => $p->y
+            );
+        }
+        catch(Exception $e)
+        {
+            return FALSE;
+        }
+    }
 
 }

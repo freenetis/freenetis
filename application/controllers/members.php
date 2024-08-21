@@ -2364,13 +2364,14 @@ class Members_Controller extends Controller
 		Address_points_Controller::create_address_point_form($form);
 
 		$form->group('Address of domicile');
-		
-		$form->checkbox('use_domicile')
-				->label(__(
-						'Address of connecting place is different than address of domicile'
-				));
 
-		Address_points_Controller::create_address_point_form($form, NULL, FALSE, 'domicile');
+		Address_points_Controller::create_address_point_form(
+			$form,
+			NULL,
+			FALSE,
+			'domicile',
+			__('Address of connecting place is different than address of domicile')
+		);
 
 		$form->group('Contact information');
 		
@@ -2484,7 +2485,6 @@ class Members_Controller extends Controller
 			if($form->validate())
 			{
 				$form_data = $form->as_array();
-
 				
 				$member = new Member_Model();
 
@@ -2495,7 +2495,6 @@ class Members_Controller extends Controller
 
 					$user = new User_Model();
 					$account = new Account_Model();
-					$address_point_model = new Address_point_Model();
 
 					$member->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 
@@ -2588,7 +2587,7 @@ class Members_Controller extends Controller
 					// saving member
 					$member->save_throwable();
 
-					if ($form_data['use_domicile'])
+					if ($form_data['domicile_use'])
 					{
 						$domicile_address_point_id = Address_points_Controller::get_address_point_from_form($form_data, 'domicile');
 
@@ -2704,7 +2703,7 @@ class Members_Controller extends Controller
 					$allowed_subnets_count = new Allowed_subnets_count_Model();
 					$allowed_subnets_count->member_id = $member->id;
 					$allowed_subnets_count->count = Settings::get('allowed_subnets_default_count');
-					$allowed_subnets_count->save();
+					$allowed_subnets_count->save_throwable();
 
 					// insert regular member access rights
 					$groups_aro_map = new Groups_aro_map_Model();
@@ -2893,11 +2892,13 @@ class Members_Controller extends Controller
 
 			$form->group('Address of domicile');
 			
-			$form->checkbox('use_domicile')
-					->label('Address of connecting place is different than address of domicile')
-					->checked((bool) $member->members_domicile->id);
-			
-			Address_points_Controller::create_address_point_form($form, $member->members_domicile->address_point, FALSE, 'domicile');
+			Address_points_Controller::create_address_point_form(
+				$form,
+				$member->members_domicile->address_point,
+				FALSE,
+				'domicile',
+				__('Address of connecting place is different than address of domicile')
+			);
 		}
 		
 		if (Settings::get('finance_enabled'))
@@ -2998,8 +2999,6 @@ class Members_Controller extends Controller
 				{
 					$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 
-					debug::printr($address_point_id);
-
 					// new address point
 					if ($address_point_id != $member->address_point_id)
 					{
@@ -3018,7 +3017,7 @@ class Members_Controller extends Controller
 					}
 
 					// address of connecting place is different than address of domicile
-					if ($form_data['use_domicile'])
+					if ($form_data['domicile_use'])
 					{
 						$domicile_address_point_id = Address_points_Controller::get_address_point_from_form($form_data, 'domicile');
 

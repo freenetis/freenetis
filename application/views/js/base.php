@@ -85,6 +85,36 @@ $(document).ready(function()
 			}
 		});
 	}
+
+	/**
+	 * Reload given select element from given URL
+	 * 
+	 * @author Michal Kliment
+	 * @param name Name of select
+	 * @param url URL to load
+	 * @param data Additional data
+	 */
+	function reload_options(name, url, data={})
+	{
+		$.ajax({
+			url: '<?php echo url_lang::base() ?>' + url,
+			data: data,
+			async: false,
+			dataType: 'json',
+			success: function (data) {
+				var first_option_text = $('#'+name).children().first().text();
+				
+				$('#'+name).html('');
+				$('#'+name).append('<option>'+first_option_text+'</option>');
+
+				$.each(data, function (i, item) {
+					var o = $('<option></option>').attr('value', item.value).text(item.text)
+
+					$('#'+name).append(o);
+				});
+			}
+		});
+	}
 	
 	/**
 	 * Adds increase and decrease button after an input and set their events

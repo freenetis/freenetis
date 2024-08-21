@@ -12,110 +12,66 @@
  */
 
 /**
- * Add speed groups
+ * Move speed class from member to IP address
  *
  * @author Michal Kliment
  */
 $upgrade_sql['1.2.0~alpha21'] = array
 (
-	"CREATE TABLE `speed_groups` (
-		`id` INT(11) NOT NULL AUTO_INCREMENT ,
-		`speed_group_id` INT(11) NULL DEFAULT NULL,
-		`name` VARCHAR(255) NOT NULL,
-		`d_ceil` BIGINT(11) NOT NULL ,
-		`u_ceil` BIGINT(11) NOT NULL ,
-		PRIMARY KEY (`id`),
-		INDEX (`speed_group_id`)
-	) ENGINE = InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;",
-
-	"ALTER TABLE `speed_groups`
-	ADD CONSTRAINT `parent_speed_group`
-	FOREIGN KEY (`speed_group_id`)
-	REFERENCES `speed_groups`(`id`)
-	ON DELETE SET NULL ON UPDATE RESTRICT;",
-
-	"INSERT INTO axo
-	SELECT MAX(id)+1, 'Speed_groups_Controller', 'speed_groups', 'Speed groups' FROM axo;",
-
-	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`)
-	VALUES ('38', 'Speed_groups_Controller', 'speed_groups');",
-
-	"ALTER TABLE `subnets`
-	ADD `speed_group_id` INT(11) NULL DEFAULT NULL AFTER `id`,
-	ADD INDEX (`speed_group_id`),
-	ADD CONSTRAINT `subnets_speed_group`
-		FOREIGN KEY (`speed_group_id`)
-		REFERENCES `speed_groups`(`id`)
-		ON DELETE SET NULL ON UPDATE RESTRICT;",
+	"ALTER TABLE `ip_addresses`
+	ADD `speed_class_id` INT(11) NULL DEFAULT NULL AFTER `subnet_id`, 
+	ADD INDEX (`speed_class_id`);",
 
 	"ALTER TABLE `ip_addresses`
-	ADD `speed_group_id` INT(11) NULL DEFAULT NULL AFTER `subnet_id`,
-	ADD INDEX (`speed_group_id`),
-	ADD CONSTRAINT `ip_addresses_speed_group`
-		FOREIGN KEY (`speed_group_id`)
-		REFERENCES `speed_groups`(`id`)
-		ON DELETE SET NULL ON UPDATE RESTRICT;",
+	ADD FOREIGN KEY (`speed_class_id`)
+	REFERENCES `speed_classes`(`id`)
+	ON DELETE SET NULL ON UPDATE RESTRICT;",
 
-	"INSERT INTO speed_groups
-	SELECT
-		NULL,
-		NULL,
-		'" . __('Total') . "',
-		REPLACE(
-			REPLACE(
-				REPLACE(
-					REPLACE(
-						download,
-						'T', ''
-					),
-					'G', ''
-				),
-				'M', ''
-			),
-			'k', ''
-		) * IF(
-			download LIKE '%T', 1099511627776, 1
-		) * IF(
-			download LIKE '%G', 1073741824, 1
-		) * IF(
-			download LIKE '%M', 1048576, 1
-		) * IF(
-			download LIKE '%k', 1024, 1
-		),
-		REPLACE(
-			REPLACE(
-				REPLACE(
-					REPLACE(
-						upload,
-						'T', ''
-					),
-					'G', ''
-				),
-				'M', ''
-			),
-			'k', ''
-		) * IF(
-			upload LIKE '%T', 1099511627776, 1
-		) * IF(
-			upload LIKE '%G', 1073741824, 1
-		) * IF(
-			upload LIKE '%M', 1048576, 1
-		) * IF(
-			upload LIKE '%k', 1024, 1
-		)
-	FROM
-	(
-		SELECT
-			REPLACE(value, CONCAT(SUBSTRING_INDEX(value, '/', 1), '/'), '') AS download,
-			SUBSTRING_INDEX(value, '/', 1) AS upload
-		FROM config WHERE name LIKE 'qos_total_speed'
-	) c;",
+	"UPDATE ip_addresses ip, ifaces i, devices d, users u, members m
+	SET ip.speed_class_id = m.speed_class_id
+	WHERE ip.iface_id = i.id AND i.device_id = d.id AND d.user_id = u.id AND u.member_id = m.id;",
 
-	"DELETE FROM config WHERE name LIKE 'qos_total_speed'",
+	"UPDATE ip_addresses ip, members m
+	SET ip.speed_class_id = m.speed_class_id
+	WHERE ip.member_id = m.id;",
 
-	"UPDATE subnets s, speed_groups sg
-	SET s.speed_group_id = sg.id
-	WHERE s.qos = 1 AND sg.name LIKE '" . __('Total') . "'",
+	"ALTER TABLE `subnets`
+	ADD `regular_member_speed_class_id` INT(11) NULL DEFAULT NULL AFTER `id`,
+	ADD `applicant_speed_class_id` INT(11) NULL DEFAULT NULL AFTER `regular_member_speed_class_id`,
+	ADD INDEX (`regular_member_speed_class_id`),
+	ADD INDEX (`applicant_speed_class_id`); ",
 
-	"ALTER TABLE `subnets` DROP `qos`;"
+	"ALTER TABLE `subnets`
+	ADD FOREIGN KEY (`regular_member_speed_class_id`)
+	REFERENCES `speed_classes`(`id`)
+	ON DELETE SET NULL ON UPDATE RESTRICT,
+	ADD FOREIGN KEY (`applicant_speed_class_id`)
+	REFERENCES `speed_classes`(`id`)
+	ON DELETE SET NULL ON UPDATE RESTRICT;",
+
+	"UPDATE subnets s, speed_classes sc
+	SET s.regular_member_speed_class_id = sc.id
+	WHERE sc.regular_member_default = 1 AND s.qos = 1;",
+
+	"UPDATE subnets s, speed_classes sc
+	SET s.applicant_speed_class_id = sc.id
+	WHERE sc.applicant_default = 1 AND s.qos = 1;",
+
+	"ALTER TABLE members
+	DROP FOREIGN KEY speed_class_id_fk,
+	DROP `speed_class_id`;",
+
+	"INSERT INTO config
+	SELECT 'default_regular_member_speed_class', sc.id
+	FROM speed_classes sc
+	WHERE sc.regular_member_default = 1;",
+
+	"INSERT INTO config
+	SELECT 'default_applicant_speed_class', sc.id
+	FROM speed_classes sc
+	WHERE sc.applicant_default = 1;",
+
+	"ALTER TABLE `speed_classes`
+	DROP `regular_member_default`,
+	DROP `applicant_default`;"
 );

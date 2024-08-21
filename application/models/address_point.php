@@ -483,14 +483,11 @@ class Address_point_Model extends ORM
 		else
 			$where .= " AND street_id IS NULL";
 		
-		if ($street_number)
-			$where .= " AND street_number = ".intval($street_number);
-		else
-			$where .= " AND street_number IS NULL";
+		$where .= " AND street_number = ".intval($street_number);
 		
 		$result = $this->db->query("
 			SELECT
-				ap.*, CONCAT(X(ap.gps), ' ', Y(ap.gps)) AS gps
+				ap.*, X(ap.gps) AS gpsx, Y(ap.gps) AS gpsy
 			FROM address_points ap
 			WHERE CONCAT(X(ap.gps), ' ', Y(ap.gps)) IS NOT NULL
 			$where

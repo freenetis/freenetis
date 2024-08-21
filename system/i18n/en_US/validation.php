@@ -42,4 +42,5 @@ $lang = array
 	'numeric'       => 'numeric',
 	'gps'			=> 'Wrong format of GPS coordinate',
 	'preg_regex'	=> 'Wrong regular expresion format',
+	'street_number'	=> 'Wrong street number format',
 );

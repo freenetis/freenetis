@@ -1179,6 +1179,7 @@ $lang = array
 	'enable automatic fio import' => 'Povolit automatický import Fio',
 	'enable automatic loading of "connected to" field during adding of device' => 'Povolit automatické doplňování pole "připojeno k" během přidávání zařízení',
 	'enable automatical deletion of devices of former members' => 'Povolit automatické mazání zařízení bývalých členů',
+	'enable cuzk whisper' => 'Povolit našeptávač ČÚZK',
 	'enable download of statements automatically' => 'Povolit automatické stahování výpisů',
 	'enable financial module before approving applicants' => 'Povolte finanční modul před tím než budete přijímat členy.',
 	'enable integrity test (all numbers in invoice has to be in extended statement)' => 'Povolit test na celistvost (každé číslo ve faktuře musí být v podrobném výpisu)',

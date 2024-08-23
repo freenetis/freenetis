@@ -49,38 +49,66 @@ class SetupService extends AbstractService
     public function association(AssociationSetupData $d)
     {
         // data
-        $town_model = new \Town_Model();
-        $street_model = new \Street_Model();
+        $member = new \Member_Model();
 
         try
         {
-            $town_model->transaction_start();
+            $member->transaction_start();
 
             // set deduct day
             Settings::set('deduct_day', max(1, min(31, $d->deduct_day)));
 
             // first member is special, it represents association
-            $member = new \Member_Model();
             $member->id = \Member_Model::ASSOCIATION;
             $member->registration = NULL;
             $member->name = $d->name;
 
-            // address
-            $town = $town_model->get_town($d->zip_code, $d->town, $d->quarter);
+            // town
+            $town = new \Town_Model();
+            $town->zip_code = $d->zip_code;
+            $town->town = $d->town;
+            $town->quarter = $d->quarter;
+            $town->save_throwable();
 
-            $street = $street_model->get_street($d->street, $town->id);
+            $street_id = NULL;
+            $street = '';
+            if (!empty($d->street))
+            {
+                $street = new \Street_Model();
+                $street->street = $d->street;
+                $street->town_id = $town->id;
+                $street->save_throwable();
 
-            $address_point_model = new \Address_point_Model();
+                $street_id = $street->id;
+                $street = $street->street;
+            }
 
-            $address_point = $address_point_model->get_address_point(
-                    $d->default_country, $town->id, $street->id,
-                    $d->street_number
+            $address_point = new \Address_point_Model();
+
+            $address_point->country_id = $d->default_country;
+            $address_point->town_id = $town->id;
+            $address_point->street_id = $street_id;
+            $address_point->street_number = $d->street_number;
+            $address_point->save_throwable();
+
+            $country = new \Country_Model($d->default_country);
+
+            // get gps coordinates from nominatim
+            $data = \Address_points_Controller::get_geocode_from_nomanatim (
+                $street,
+                $d->street_number,
+                $town->town,
+                $town->quarter,
+                $town->zip_code,
+                $country->country_name
             );
 
-            // address point doesn't exist exist, create it
-            if (!$address_point->id)
+            // gps coordinates found
+            if ($data)
             {
-                $address_point->save_throwable();
+                $address_point->update_gps_coordinates(
+                    $address_point->id, $data[0]->lat, $data[0]->lon
+                );
             }
 
             $member->address_point_id = $address_point->id;
@@ -327,11 +355,11 @@ class SetupService extends AbstractService
             Settings::set('index_page', $d->index_page);
 
             // commit changes
-            $town_model->transaction_commit();
+            $member->transaction_commit();
         }
         catch (Exception $ex)
         {
-            $town_model->transaction_rollback();
+            $member->transaction_rollback();
             throw $ex;
         }
     }

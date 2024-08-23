@@ -838,17 +838,10 @@ class Devices_Controller extends Controller
 		// iface grids
 		$grids = $this->create_device_grids($device);
 
-		$gps = '';
+		$address_point_data = Address_points_Controller::get_address_point_data(
+			$device->address_point
+		);
 
-		if ($device->address_point->gps != NULL)
-		{
-		    $gps_result = $device->address_point->get_gps_coordinates();
-
-		    if (! empty($gps_result))
-		    {
-				$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
-		    }
-		}
 		$monitor_host_model = new Monitor_host_Model();
 		$monitor_host = $monitor_host_model->get_host($device_id);
 		
@@ -902,9 +895,7 @@ class Devices_Controller extends Controller
 		$view->content->wireless_ifaces = $grids['wireless_ifaces'];
 		$view->content->bridge_ifaces = $grids['bridge_ifaces'];
 		$view->content->special_ifaces = $grids['special_ifaces'];
-		$view->content->gps = $gps;
-		$view->content->gpsx = !empty($gps) ? $gps_result->gpsx : '';
-		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';
+		$view->content->address_point_data = $address_point_data;
         $view->content->lang = Config::get('lang');
 		$view->content->active_links = $active_links;
 		$view->content->monitor_host = $monitor_host;
@@ -921,9 +912,6 @@ class Devices_Controller extends Controller
 	public function add($user_id = null, $connection_request_id = NULL)
 	{
 		$selected_engineer = $this->session->get('user_id');
-			
-		$gpsx = '';
-		$gpsy = '';
 		
 		if (isset($user_id))
 		{
@@ -943,39 +931,6 @@ class Devices_Controller extends Controller
 			
 			$device_name = $um->surname;
 			$selected = $um->id;
-			$selected_country_id = $um->member->address_point->country_id;
-			$selected_street_id = $um->member->address_point->street_id;
-			$selected_street_number = $um->member->address_point->street_number;
-			$selected_town_id = $um->member->address_point->town_id;
-			
-			$selected_street = ($um->member->address_point->street != NULL ? 
-								$um->member->address_point->street->street." " :
-								"");
-			$selected_street .= $selected_street_number;
-			
-			if ($um->member->address_point->town != NULL)
-			{
-				$selected_town = $um->member->address_point->town->town;
-				$selected_district = ($um->member->address_point->town->quarter != NULL ?
-										$um->member->address_point->town->quarter :
-										""
-									);
-				$selected_zip = $um->member->address_point->town->zip_code;
-			}
-			else
-			{
-				$selected_town = "";
-				$selected_district = "";
-				$selected_zip = "";
-			}
-			
-			$gps = $um->member->address_point->get_gps_coordinates();
-			
-			if ($gps)
-			{
-				$gpsx = gps::real2degrees($gps->gpsx, FALSE);
-				$gpsy = gps::real2degrees($gps->gpsy, FALSE);
-			}
 			
 			$arr_users[$um->id] = $um->get_name_with_login();
 			
@@ -1017,10 +972,7 @@ class Devices_Controller extends Controller
 			
 			$um = new User_Model();
 			$selected = 0;
-			$selected_country_id = Settings::get('default_country');
-			$selected_street_id = 0;
-			$selected_street_number = '';
-			$selected_town_id = 0;
+
 			$device_name = '';
 			
 			$arr_users = array
@@ -1057,21 +1009,6 @@ class Devices_Controller extends Controller
 		(
 			NULL => '----- '.__('Select antenna').' -----'
 		) + Iface_Model::get_wireless_antennas();
-		
-		// country
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-			   		
-		// streets
-		$arr_streets = array
-		(
-			NULL => '----- '.__('Without street').' -----'
-		)  + ORM::factory('street')->select_list('id', 'street');
-		
-		// towns
-		$arr_towns = array
-		(
-			NULL => '----- '.__('Select town').' -----'
-		) + ORM::factory('town')->select_list_with_quater();
 		
 		// wireless norms
 		$arr_wireless_norms = Link_Model::get_wireless_norms();
@@ -1225,76 +1162,7 @@ class Devices_Controller extends Controller
 			$group_address->visible(!$um->id);
 		}
 		
-		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-		
-		// If address database application is set show new form
-		if ($address_point_server_active)
-		{	
-			$group_address->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(($selected_country_id != NULL ? $selected_country_id : Settings::get('default_country')));
-			
-			$group_address->input('town')
-				->label(__('Town').' - '.__('District'))
-				->rules('required')
-				->class('join1')
-				->value((isset($selected_town) ? $selected_town : ''));
-			
-			$group_address->input('district')
-				->class('join2')
-				->value((isset($selected_district) ? $selected_district : ''));
-
-			$group_address->input('street')
-				->label('Street')
-				->rules('required')
-				->value((isset($selected_street) ? $selected_street : ''));
-						
-			$group_address->input('zip')
-				->label('Zip code')
-				->rules('required')
-				->value((isset($selected_zip) ? $selected_zip : ''));
-		}
-		else
-		{
-			$group_address->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->selected($selected_town_id)
-					->style('width: 200px')
-					->add_button('towns');
-
-			$group_address->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->selected($selected_street_id)
-					->add_button('streets')
-					->style('width: 200px');
-
-			$group_address->input('street_number')
-					->rules('length[1,50]')
-					->value($selected_street_number);
-
-			$group_address->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->selected(Settings::get('default_country'))
-					->style('width: 200px');
-		}
-		
-		$group_address->input('gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps')
-				->value($gpsx);
-		
-		$group_address->input('gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps')
-				->value($gpsy);
+		Address_points_Controller::create_address_point_form($group_address, $um->member->address_point);
 
 		$form->group(html::image(array
 		(
@@ -1346,491 +1214,405 @@ class Devices_Controller extends Controller
 			$max_attempts = max(1, abs(Settings::get('db_trans_deadlock_repeats_count')));
 			$timeout = abs(Settings::get('db_trans_deadlock_repeats_timeout'));
 			
-			$match = array();
-			
-			// validate address
-			if ($address_point_server_active &&
-				(
-					!Address_points_Controller::is_address_point_valid(
-						$form_data['country_id'],
-						$form_data['town'],
-						$form_data['district'],
-						$form_data['street'],
-						$form_data['zip']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-				))
+			// try to delete
+			while (TRUE)
 			{
-				$group_address->street->add_error('required', __('Invalid address point.'));
-			}
-			else
-			{
-				// street
-				if ($address_point_server_active)
+				try
 				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					$dm->transaction_start();
 
-					$number = $match[0];
-				}
-				
-				// try to delete
-				while (TRUE)
-				{
-					try
+					// device //////////////////////////////////////////////////////
+					$device = new Device_Model();
+					$device->user_id = $form_data['user_id'];
+
+					if (!isset($user_id))
 					{
-						$dm->transaction_start();
+						$um = new User_Model($device->user_id);
+					}
 
-						// device //////////////////////////////////////////////////////
-						$device = new Device_Model();
-						$device->user_id = $form_data['user_id'];
+					if (empty($form_data['device_name']))
+					{
+						$device->name = $um->login.'_'.$types[$form_data['device_type']];
+					}
+					else 
+					{
+						$device->name = $form_data['device_name'];
+					}
 
-						if (!isset($user_id))
+					$device_template = new Device_template_Model($form_data['device_template_id']);
+
+					if ($device_template && $device_template->id)
+					{
+						$device->trade_name = $device_template->name;
+					}
+
+					$device->type = $form_data['device_type'];
+					$device->PPPoE_logging_in = $form_data['PPPoE_logging_in'];
+
+					if ($this->acl_check_new('Devices_Controller', 'login'))
+					{
+						$device->login = $form_data['login'];
+					}
+
+					if ($this->acl_check_new('Devices_Controller', 'password'))
+					{
+						$device->password = $form_data['login_password'];
+					}
+
+					if (Settings::get('finance_enabled'))
+					{
+						$device->price = $form_data['price'];	
+						$device->payment_rate = $form_data['payment_rate'];
+						$device->buy_date = date('Y-m-d', $form_data['buy_date']);	
+					}
+
+					$device->comment = $group_device_details->device_comment->value; // not escaped
+
+					// address point ///////////////////////////////////////////////////
+
+					$device->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
+					$device->save_throwable();
+
+					// device engineer ////////////////////////////////////////////
+
+					$device_engineer = new Device_engineer_Model();
+					$device_engineer->device_id = $device->id;
+					$device_engineer->user_id = $form_data['first_engineer_id'];
+					$device_engineer->save_throwable();
+
+					// ifaces //////////////////////////////////////////////////////
+
+					$update_allowed_params = array();// reset
+					$post_use = isset($_POST['use']) ? $_POST['use'] : array();
+
+					foreach ($post_use as $i => $v)
+					{
+						// skip not used
+						if ($v != 1)
 						{
-							$um = new User_Model($device->user_id);
+							continue;
 						}
+						// save iface
+						$im = new Iface_Model();
+						$im->device_id = $device->id;
+						$im->name = htmlspecialchars($_POST['name'][$i]);
+						$im->comment = htmlspecialchars($_POST['comment'][$i]);
+						$im->type = intval($_POST['type'][$i]);
 
-						if (empty($form_data['device_name']))
+						if ($im->type == Iface_Model::TYPE_PORT)
 						{
-							$device->name = $um->login.'_'.$types[$form_data['device_type']];
-						}
-						else 
-						{
-							$device->name = $form_data['device_name'];
-						}
-
-						$device_template = new Device_template_Model($form_data['device_template_id']);
-
-						if ($device_template && $device_template->id)
-						{
-							$device->trade_name = $device_template->name;
-						}
-
-						$device->type = $form_data['device_type'];
-						$device->PPPoE_logging_in = $form_data['PPPoE_logging_in'];
-
-						if ($this->acl_check_new('Devices_Controller', 'login'))
-						{
-							$device->login = $form_data['login'];
-						}
-
-						if ($this->acl_check_new('Devices_Controller', 'password'))
-						{
-							$device->password = $form_data['login_password'];
-						}
-
-						if (Settings::get('finance_enabled'))
-						{
-							$device->price = $form_data['price'];	
-							$device->payment_rate = $form_data['payment_rate'];
-							$device->buy_date = date('Y-m-d', $form_data['buy_date']);	
-						}
-
-						$device->comment = $group_device_details->device_comment->value; // not escaped
-
-						// address point ///////////////////////////////////////////////////
-
-						// gps
-						$gpsx = NULL;
-						$gpsy = NULL;
-
-						if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
-						{
-							$gpsx = doubleval($form_data['gpsx']);
-							$gpsy = doubleval($form_data['gpsy']);
-
-							if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
-							{
-								$gpsx = gps::degrees2real($form_data['gpsx']);
-							}
-
-							if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
-							{
-								$gpsy = gps::degrees2real($form_data['gpsy']);
-							}
-						}
-
-						$address_point_model = new Address_point_Model();
-
-						if ($address_point_server_active)
-						{
-							$t = new Town_Model();
-							$s = new Street_Model();
-							$t_id = $t->get_town($form_data['zip'], $form_data['town'], $form_data['district'])->id;
-							$s_id = $s->get_street($street, $t_id)->id;
-
-							$ap = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number,
-									$gpsx, $gpsy);
+							$im->number = intval($_POST['number'][$i]);
+							$im->port_mode = intval($_POST['port_mode'][$i]);
 						}
 						else
 						{
-							$ap = $address_point_model->get_address_point(
-									$form_data['country_id'], $form_data['town_id'],
-									$form_data['street_id'], $form_data['street_number'],
-									$gpsx, $gpsy
-							);
+							$im->mac = htmlspecialchars($_POST['mac'][$i]);
 						}
 
-						// add address point if there is no such
-						if (!$ap->id)
+						if ($im->type == Iface_Model::TYPE_WIRELESS)
 						{
-							$ap->save_throwable();
+							$im->wireless_antenna = intval($_POST['wireless_antenna'][$i]);
+							$im->wireless_antenna_gain = intval($_POST['wireless_antenna_gain'][$i]);
+							$im->wireless_antenna_azimuth = intval($_POST['wireless_antenna_azimuth'][$i]);
+							$im->wireless_mode = intval($_POST['wireless_mode'][$i]);
 						}
 
-						// add GPS
-						if (!empty($gpsx) && !empty($gpsy))
-						{ // save
-							$ap->update_gps_coordinates($ap->id, $gpsx, $gpsy);
-						}
-						else
-						{ // delete gps
-							$ap->gps = NULL;
-							$ap->save_throwable();
-						}
+						// can autosave?
+						$autosave_may = TRUE;
 
-						$device->address_point_id = $ap->id;
-						$device->save_throwable();
-
-						// device engineer ////////////////////////////////////////////
-
-						$device_engineer = new Device_engineer_Model();
-						$device_engineer->device_id = $device->id;
-						$device_engineer->user_id = $form_data['first_engineer_id'];
-						$device_engineer->save_throwable();
-
-						// ifaces //////////////////////////////////////////////////////
-
-						$update_allowed_params = array();// reset
-						$post_use = isset($_POST['use']) ? $_POST['use'] : array();
-
-						foreach ($post_use as $i => $v)
+						if (isset($_POST['connected_iface'][$i]))
 						{
-							// skip not used
-							if ($v != 1)
+							// restrict blank fields
+							if (!(Iface_Model::type_has_ip_address($im->type) &&
+								Iface_Model::type_has_mac_address($im->type) &&
+								empty($im->mac) && (
+										!isset($_POST['ip'][$i]) ||
+										empty($_POST['ip'][$i]) ||
+										!valid::ip_address($_POST['ip'][$i])
+								)))
 							{
-								continue;
-							}
-							// save iface
-							$im = new Iface_Model();
-							$im->device_id = $device->id;
-							$im->name = htmlspecialchars($_POST['name'][$i]);
-							$im->comment = htmlspecialchars($_POST['comment'][$i]);
-							$im->type = intval($_POST['type'][$i]);
+								// connected iface
+								$im_connect_to = new Iface_Model($_POST['connected_iface'][$i]);
 
-							if ($im->type == Iface_Model::TYPE_PORT)
-							{
-								$im->number = intval($_POST['number'][$i]);
-								$im->port_mode = intval($_POST['port_mode'][$i]);
-							}
-							else
-							{
-								$im->mac = htmlspecialchars($_POST['mac'][$i]);
-							}
-
-							if ($im->type == Iface_Model::TYPE_WIRELESS)
-							{
-								$im->wireless_antenna = intval($_POST['wireless_antenna'][$i]);
-								$im->wireless_antenna_gain = intval($_POST['wireless_antenna_gain'][$i]);
-								$im->wireless_antenna_azimuth = intval($_POST['wireless_antenna_azimuth'][$i]);
-								$im->wireless_mode = intval($_POST['wireless_mode'][$i]);
-							}
-
-							// can autosave?
-							$autosave_may = TRUE;
-
-							if (isset($_POST['connected_iface'][$i]))
-							{
-								// restrict blank fields
-								if (!(Iface_Model::type_has_ip_address($im->type) &&
-									Iface_Model::type_has_mac_address($im->type) &&
-									empty($im->mac) && (
-											!isset($_POST['ip'][$i]) ||
-											empty($_POST['ip'][$i]) ||
-											!valid::ip_address($_POST['ip'][$i])
-									)))
+								// save link
+								if (Iface_Model::type_has_link($im->type) &&
+									$im_connect_to && $im_connect_to->id)
 								{
-									// connected iface
-									$im_connect_to = new Iface_Model($_POST['connected_iface'][$i]);
+									// disable autosave
+									$autosave_may = FALSE;
 
-									// save link
-									if (Iface_Model::type_has_link($im->type) &&
-										$im_connect_to && $im_connect_to->id)
+									$roaming = new Link_Model();
+									$link_id = $_POST['link_id'][$i];
+									$roaming_id = $roaming->get_roaming();
+									$roaming = $roaming->find($roaming_id);
+									$name = $_POST['link_name'][$i];
+									$medium = $_POST['medium'][$i];
+
+									// don not connect to roaming
+									if ($link_id == $roaming_id)
 									{
-										// disable autosave
-										$autosave_may = FALSE;
-
-										$roaming = new Link_Model();
-										$link_id = $_POST['link_id'][$i];
-										$roaming_id = $roaming->get_roaming();
-										$roaming = $roaming->find($roaming_id);
-										$name = $_POST['link_name'][$i];
-										$medium = $_POST['medium'][$i];
-
-										// don not connect to roaming
-										if ($link_id == $roaming_id)
+										$link_id = NULL;
+										// fix name
+										if (trim($name) == trim($roaming->name))
 										{
-											$link_id = NULL;
-											// fix name
-											if (trim($name) == trim($roaming->name))
+											if ($im->type == Iface_Model::TYPE_WIRELESS)
+											{
+												$name = __('air') . ' ';
+											}
+											else
+											{
+												$name = __('cable') . ' ';
+											}
+
+											if ($im_connect_to->type == Iface_Model::TYPE_WIRELESS &&
+												$im_connect_to->wireless_mode == Iface_Model::WIRELESS_MODE_AP)
+											{
+												$name .= $im_connect_to->device->name;
+												$name .= ' - ' . $device->name;
+											}
+											else
+											{
+												$name .= $device->name . ' - ';
+												$name .= $im_connect_to->device->name;
+											}
+
+											// fix medium
+											if ($medium == Link_Model::MEDIUM_ROAMING)
 											{
 												if ($im->type == Iface_Model::TYPE_WIRELESS)
 												{
-													$name = __('air') . ' ';
+													$medium = Link_Model::MEDIUM_AIR;
 												}
 												else
 												{
-													$name = __('cable') . ' ';
-												}
-
-												if ($im_connect_to->type == Iface_Model::TYPE_WIRELESS &&
-													$im_connect_to->wireless_mode == Iface_Model::WIRELESS_MODE_AP)
-												{
-													$name .= $im_connect_to->device->name;
-													$name .= ' - ' . $device->name;
-												}
-												else
-												{
-													$name .= $device->name . ' - ';
-													$name .= $im_connect_to->device->name;
-												}
-
-												// fix medium
-												if ($medium == Link_Model::MEDIUM_ROAMING)
-												{
-													if ($im->type == Iface_Model::TYPE_WIRELESS)
-													{
-														$medium = Link_Model::MEDIUM_AIR;
-													}
-													else
-													{
-														$medium = Link_Model::MEDIUM_CABLE;
-													}
+													$medium = Link_Model::MEDIUM_CABLE;
 												}
 											}
 										}
-
-										$lm = new Link_Model($link_id);
-										$lm->name = htmlspecialchars($name);
-										$lm->medium = intval($medium);
-										$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
-										$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
-										$lm->duplex = ($_POST['duplex'][$i] == 1);
-
-										if ($im->type == Iface_Model::TYPE_WIRELESS)
-										{
-											$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
-											$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
-											$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
-											$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
-											$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
-											$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
-										}
-
-										$lm->save_throwable();
-
-										// restrict count of connected devices to link
-										$max = Link_Model::get_max_ifaces_count($im->type);
-
-										if ($lm->id != $roaming_id &&
-											$max <= 2) // delete connected (port, eth)
-										{
-											foreach ($lm->ifaces as $i_del)
-											{
-												$i_del->link_id = null;
-												$i_del->save_throwable();
-											}
-										}
-
-										$im->link_id = $lm->id;
-										$im_connect_to->link_id = $lm->id;
-										$im_connect_to->save_throwable();
 									}
+
+									$lm = new Link_Model($link_id);
+									$lm->name = htmlspecialchars($name);
+									$lm->medium = intval($medium);
+									$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
+									$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
+									$lm->duplex = ($_POST['duplex'][$i] == 1);
+
+									if ($im->type == Iface_Model::TYPE_WIRELESS)
+									{
+										$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
+										$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
+										$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
+										$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
+										$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
+										$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
+									}
+
+									$lm->save_throwable();
+
+									// restrict count of connected devices to link
+									$max = Link_Model::get_max_ifaces_count($im->type);
+
+									if ($lm->id != $roaming_id &&
+										$max <= 2) // delete connected (port, eth)
+									{
+										foreach ($lm->ifaces as $i_del)
+										{
+											$i_del->link_id = null;
+											$i_del->save_throwable();
+										}
+									}
+
+									$im->link_id = $lm->id;
+									$im_connect_to->link_id = $lm->id;
+									$im_connect_to->save_throwable();
 								}
 							}
+						}
 
-							// autosave (add) link
-							if (isset($_POST['link_autosave'][$i]) &&
-								$_POST['link_autosave'][$i] && $autosave_may)
+						// autosave (add) link
+						if (isset($_POST['link_autosave'][$i]) &&
+							$_POST['link_autosave'][$i] && $autosave_may)
+						{
+							$lm = new Link_Model();
+							$lm->name = htmlspecialchars($_POST['link_name'][$i]);
+							$lm->medium = intval($_POST['medium'][$i]);
+							$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
+							$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
+							$lm->duplex = ($_POST['duplex'][$i] == 1);
+
+							if ($im->type == Iface_Model::TYPE_WIRELESS)
 							{
-								$lm = new Link_Model();
-								$lm->name = htmlspecialchars($_POST['link_name'][$i]);
-								$lm->medium = intval($_POST['medium'][$i]);
-								$lm->comment = htmlspecialchars($_POST['link_comment'][$i]);
-								$lm->bitrate = network::str2bytes($_POST['bitrate'][$i]);
-								$lm->duplex = ($_POST['duplex'][$i] == 1);
-
-								if ($im->type == Iface_Model::TYPE_WIRELESS)
-								{
-									$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
-									$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
-									$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
-									$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
-									$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
-									$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
-								}
-
-								$lm->save_throwable();
-								$im->link_id = $lm->id;
+								$lm->wireless_ssid = htmlspecialchars($_POST['wireless_ssid'][$i]);
+								$lm->wireless_norm = intval($_POST['wireless_norm'][$i]);
+								$lm->wireless_frequency = intval($_POST['wireless_frequency'][$i]);
+								$lm->wireless_channel = intval($_POST['wireless_channel'][$i]);
+								$lm->wireless_channel_width = intval($_POST['wireless_channel_width'][$i]);
+								$lm->wireless_polarization = intval($_POST['wireless_polarization'][$i]);
 							}
 
-							$im->save_throwable();
+							$lm->save_throwable();
+							$im->link_id = $lm->id;
+						}
 
-							if (isset($_POST['ip'][$i]) && valid::ip_address($_POST['ip'][$i]))
+						$im->save_throwable();
+
+						if (isset($_POST['ip'][$i]) && valid::ip_address($_POST['ip'][$i]))
+						{
+							$subnet_id = intval($_POST['subnet'][$i]);
+
+							$gateway = ($_POST['gateway'][$i] == 1);
+
+							// ip address is gatewayof subnet
+							if ($gateway)
 							{
-								$subnet_id = intval($_POST['subnet'][$i]);
+								$subnet = new Subnet_Model($subnet_id);
 
-								$gateway = ($_POST['gateway'][$i] == 1);
+								$gateway = $subnet->get_gateway();
 
-								// ip address is gatewayof subnet
-								if ($gateway)
-								{
-									$subnet = new Subnet_Model($subnet_id);
-
-									$gateway = $subnet->get_gateway();
-
-									// subnet has already have gateway
-									if ($gateway && $gateway->id)
-										throw new Exception(__('Error').': '.__('Subnet has already have gateway'));
-								}
-
-								// save IP address
-								$ipm = new Ip_address_Model();
-								$ipm->iface_id = $im->id;
-								$ipm->subnet_id = $subnet_id;
-								$ipm->member_id = NULL;
-								$ipm->ip_address = htmlspecialchars($_POST['ip'][$i]);
-								$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
-								$ipm->gateway = $gateway;
-								$ipm->service = ($_POST['service'][$i] == 1);
-								$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
-								$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
-								$ipm->save_throwable();
-
-								$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
-
-								// expired subnet
-								$expired_subnets[] = $ipm->subnet_id;
-								// allowed subnet to added IP
-								$update_allowed_params[] = array
-								(
-									'member_id' => $device->user->member_id,
-									'to_enable' => array($ipm->subnet_id)
-								);
+								// subnet has already have gateway
+								if ($gateway && $gateway->id)
+									throw new Exception(__('Error').': '.__('Subnet has already have gateway'));
 							}
-						}
 
-						// connection request //////////////////////////////////////////
+							// save IP address
+							$ipm = new Ip_address_Model();
+							$ipm->iface_id = $im->id;
+							$ipm->subnet_id = $subnet_id;
+							$ipm->member_id = NULL;
+							$ipm->ip_address = htmlspecialchars($_POST['ip'][$i]);
+							$ipm->dhcp = ($_POST['dhcp'][$i] == 1);
+							$ipm->gateway = $gateway;
+							$ipm->service = ($_POST['service'][$i] == 1);
+							$ipm->speed_group_id = $_POST['speed_group'][$i] ? $_POST['speed_group'][$i] : NULL;
+							$ipm->speed_class_id = $_POST['speed_class'][$i] ? $_POST['speed_class'][$i] : NULL;
+							$ipm->save_throwable();
 
-						if (isset($cr_model))
-						{
-							// change connection request
-							$cr_model->state = Connection_request_Model::STATE_APPROVED;
-							$cr_model->decided_user_id = $this->user_id;
-							$cr_model->device_id = $device->id;
-							$cr_model->decided_at = date('Y-m-d H:i:s');
-							$cr_model->save_throwable();
-						}
+							$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
 
-						// change connected from if member is applicant and if 
-						// he is not connected yet
-						if ($device->user->member->type == Member_Model::TYPE_APPLICANT && (
-								empty($device->user->member->applicant_connected_from) ||
-								$device->user->member->applicant_connected_from == '0000-00-00'
-							))
-						{
-							// connected from now
-							$device->user->member->applicant_connected_from = date('Y-m-d');
-							$device->user->member->save_throwable();
-						}
-
-						// expired subnets (#465)
-						ORM::factory('subnet')->set_expired_subnets($expired_subnets);
-
-						// connection request - notice /////////////////////////////////
-
-						// only if request made by owner of device and ovner not
-						// decided the request by him self
-						if (module::e('notification') && isset($cr_model) &&
-							$cr_model->member_id == $cr_model->added_user->member_id &&
-							$cr_model->member_id != $this->member_id)
-						{
-							// create comment for user
-							$link = html::anchor('devices/show/' . $cr_model->device_id,
-												 $cr_model->device->name);
-							$comment = '<table>'
-									 . '<tr><th>' . __('Approved by') . ':</th>'
-									 . '<td>' . $cr_model->decided_user->get_full_name() . '</td></tr>'
-									 . '<tr><th>' . __('Date') . ':</th>'
-									 . '<td>' . $cr_model->decided_at . '</td></tr>'
-									 . '<tr><th>' . __('Device') . ':</th>'
-									 . '<td>' . $link . '</td></tr>'
-									 . '</table>';
-
-							// trigger notice for member
-							Message_Model::activate_special_notice(
-									Message_Model::CONNECTION_REQUEST_APPROVE,
-									$cr_model->member_id, $this->session->get('user_id'),
-									Notifications_Controller::ACTIVATE,
-									Notifications_Controller::KEEP, $comment
+							// expired subnet
+							$expired_subnets[] = $ipm->subnet_id;
+							// allowed subnet to added IP
+							$update_allowed_params[] = array
+							(
+								'member_id' => $device->user->member_id,
+								'to_enable' => array($ipm->subnet_id)
 							);
 						}
-
-						// saves active links
-						if ($form_data['active_links'])
-						{
-							$active_links = $form_data['active_links'];
-
-							foreach ($active_links AS $al)
-							{
-								$device_active_links_model->map_devices_to_active_link(array($device->id), $al);
-							}
-						}
-
-						// done ////////////////////////////////////////////////////
-						$dm->transaction_commit();
-
-						// Update allowed subnets after transaction is successfully commited
-						$error_added = TRUE; // throw error?
-
-						foreach ($update_allowed_params as $params)
-						{
-							try
-							{
-								Allowed_subnets_Controller::update_enabled(
-										$params['member_id'], $params['to_enable'],
-										array(), array(), $error_added
-								);
-							}
-							catch (Exception $e)
-							{
-								$error_added = FALSE;
-								status::warning('Error - cannot update allowed subnets of member.');
-							}
-						}
-
-						if (isset($cr_model))
-						{
-							status::success('Connection request has been succesfully approved.');
-						}
-						else
-						{
-							status::success('Device has been successfully saved.');
-						}
-
-						url::redirect('devices/show/'.$device->id);
 					}
-					catch (Exception $e) // failed => rollback and wait 100ms before next attempt
+
+					// connection request //////////////////////////////////////////
+
+					if (isset($cr_model))
 					{
-						$dm->transaction_rollback();
-
-						if (++$transaction_attempt_counter >= $max_attempts) // this was last attempt?
-						{
-							Log::add_exception($e);
-							status::error('Device has not been successfully saved.', $e);
-							break;
-						}
-
-						usleep($timeout);
+						// change connection request
+						$cr_model->state = Connection_request_Model::STATE_APPROVED;
+						$cr_model->decided_user_id = $this->user_id;
+						$cr_model->device_id = $device->id;
+						$cr_model->decided_at = date('Y-m-d H:i:s');
+						$cr_model->save_throwable();
 					}
+
+					// change connected from if member is applicant and if 
+					// he is not connected yet
+					if ($device->user->member->type == Member_Model::TYPE_APPLICANT && (
+							empty($device->user->member->applicant_connected_from) ||
+							$device->user->member->applicant_connected_from == '0000-00-00'
+						))
+					{
+						// connected from now
+						$device->user->member->applicant_connected_from = date('Y-m-d');
+						$device->user->member->save_throwable();
+					}
+
+					// expired subnets (#465)
+					ORM::factory('subnet')->set_expired_subnets($expired_subnets);
+
+					// connection request - notice /////////////////////////////////
+
+					// only if request made by owner of device and ovner not
+					// decided the request by him self
+					if (module::e('notification') && isset($cr_model) &&
+						$cr_model->member_id == $cr_model->added_user->member_id &&
+						$cr_model->member_id != $this->member_id)
+					{
+						// create comment for user
+						$link = html::anchor('devices/show/' . $cr_model->device_id,
+												$cr_model->device->name);
+						$comment = '<table>'
+									. '<tr><th>' . __('Approved by') . ':</th>'
+									. '<td>' . $cr_model->decided_user->get_full_name() . '</td></tr>'
+									. '<tr><th>' . __('Date') . ':</th>'
+									. '<td>' . $cr_model->decided_at . '</td></tr>'
+									. '<tr><th>' . __('Device') . ':</th>'
+									. '<td>' . $link . '</td></tr>'
+									. '</table>';
+
+						// trigger notice for member
+						Message_Model::activate_special_notice(
+								Message_Model::CONNECTION_REQUEST_APPROVE,
+								$cr_model->member_id, $this->session->get('user_id'),
+								Notifications_Controller::ACTIVATE,
+								Notifications_Controller::KEEP, $comment
+						);
+					}
+
+					// saves active links
+					if ($form_data['active_links'])
+					{
+						$active_links = $form_data['active_links'];
+
+						foreach ($active_links AS $al)
+						{
+							$device_active_links_model->map_devices_to_active_link(array($device->id), $al);
+						}
+					}
+
+					// done ////////////////////////////////////////////////////
+					$dm->transaction_commit();
+
+					// Update allowed subnets after transaction is successfully commited
+					$error_added = TRUE; // throw error?
+
+					foreach ($update_allowed_params as $params)
+					{
+						try
+						{
+							Allowed_subnets_Controller::update_enabled(
+									$params['member_id'], $params['to_enable'],
+									array(), array(), $error_added
+							);
+						}
+						catch (Exception $e)
+						{
+							$error_added = FALSE;
+							status::warning('Error - cannot update allowed subnets of member.');
+						}
+					}
+
+					if (isset($cr_model))
+					{
+						status::success('Connection request has been succesfully approved.');
+					}
+					else
+					{
+						status::success('Device has been successfully saved.');
+					}
+
+					url::redirect('devices/show/'.$device->id);
+				}
+				catch (Exception $e) // failed => rollback and wait 100ms before next attempt
+				{
+					$dm->transaction_rollback();
+
+					if (++$transaction_attempt_counter >= $max_attempts) // this was last attempt?
+					{
+						Log::add_exception($e);
+						status::error('Device has not been successfully saved.', $e);
+						break;
+					}
+
+					usleep($timeout);
 				}
 			}
 		}
@@ -1902,9 +1684,6 @@ class Devices_Controller extends Controller
 		}
 		
 		$selected_engineer = $this->session->get('user_id');
-			
-		$gpsx = '';
-		$gpsy = '';
 		
 		if (isset($user_id))
 		{
@@ -1916,39 +1695,6 @@ class Devices_Controller extends Controller
 			}
 			
 			$selected = $um->id;
-			$selected_country_id = $um->member->address_point->country_id;
-			$selected_street_id = $um->member->address_point->street_id;
-			$selected_street_number = $um->member->address_point->street_number;
-			$selected_town_id = $um->member->address_point->town_id;
-			
-			$selected_street = ($um->member->address_point->street != NULL ? 
-								$um->member->address_point->street->street." " :
-								"");
-			$selected_street .= $selected_street_number;
-			
-			if ($um->member->address_point->town != NULL)
-			{
-				$selected_town = $um->member->address_point->town->town;
-				$selected_district = ($um->member->address_point->town->quarter != NULL ?
-										$um->member->address_point->town->quarter :
-										""
-									);
-				$selected_zip = $um->member->address_point->town->zip_code;
-			}
-			else
-			{
-				$selected_town = "";
-				$selected_district = "";
-				$selected_zip = "";
-			}
-			
-			$gps = $um->member->address_point->get_gps_coordinates();
-			
-			if ($gps)
-			{
-				$gpsx = gps::real2degrees($gps->gpsx, FALSE);
-				$gpsy = gps::real2degrees($gps->gpsy, FALSE);
-			}
 			
 			$found_engineer = ORM::factory('device_engineer')->get_engineer_of_user($um->id);
 			
@@ -1961,10 +1707,6 @@ class Devices_Controller extends Controller
 		{
 			$um = new User_Model();
 			$selected = 0;
-			$selected_country_id = Settings::get('default_country');
-			$selected_street_id = 0;
-			$selected_street_number = '';
-			$selected_town_id = 0;
 		}
 		
 		$arr_users = array
@@ -1977,21 +1719,6 @@ class Devices_Controller extends Controller
 		$types = $enum_type_model->get_values(Enum_type_Model::DEVICE_TYPE_ID);
 		$types[NULL] = '----- '.__('select type').' -----';
 		asort($types);
-		
-		// country
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-			   		
-		// streets
-		$arr_streets = array
-		(
-			NULL => '----- '.__('without street').' -----'
-		)  + ORM::factory('street')->select_list('id', 'street');
-		
-		// towns
-		$arr_towns = array
-		(
-			NULL => '----- '.__('select town').' -----'
-		) + ORM::factory('town')->select_list_with_quater();
 		
 		// list of engineers
 		if ($this->acl_check_edit('Devices_Controller', 'engineer'))
@@ -2085,76 +1812,7 @@ class Devices_Controller extends Controller
 			$group_address->visible(!$um->id);
 		}
 		
-		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-		
-		// If address database application is set show new form
-		if ($address_point_server_active)
-		{	
-			$group_address->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(($selected_country_id != NULL ? $selected_country_id : Settings::get('default_country')));
-			
-			$group_address->input('town')
-				->label(__('Town').' - '.__('District'))
-				->rules('required')
-				->class('join1')
-				->value((isset($selected_town) ? $selected_town : ''));
-			
-			$group_address->input('district')
-				->class('join2')
-				->value((isset($selected_district) ? $selected_district : ''));
-
-			$group_address->input('street')
-				->label('Street')
-				->rules('required')
-				->value((isset($selected_street) ? $selected_street : ''));
-						
-			$group_address->input('zip')
-				->label('Zip code')
-				->rules('required')
-				->value((isset($selected_zip) ? $selected_zip : ''));
-		}
-		else
-		{
-			$group_address->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->selected($selected_town_id)
-					->style('width: 200px')
-					->add_button('towns');
-
-			$group_address->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->selected($selected_street_id)
-					->add_button('streets')
-					->style('width: 200px');
-
-			$group_address->input('street_number')
-					->rules('length[1,50]')
-					->value($selected_street_number);
-
-			$group_address->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->selected(Settings::get('default_country'))
-					->style('width: 200px');
-		}
-		
-		$group_address->input('gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps')
-				->value($gpsx);
-		
-		$group_address->input('gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps')
-				->value($gpsy);
+		Address_points_Controller::create_address_point_form($group_address, $um->member->address_point);
 		
 		$form->submit('Send');
 		
@@ -2162,145 +1820,45 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			$dm = new Device_Model();
-			
-			$match = array();
-			
-			// validate address
-			if ($address_point_server_active &&
-				(
-					!Address_points_Controller::is_address_point_valid(
-						$form_data['country_id'],
-						$form_data['town'],
-						$form_data['district'],
-						$form_data['street'],
-						$form_data['zip']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-				))
+		
+			try
 			{
-				$group_address->street->add_error('required', __('Invalid address point.'));
-			}
-			else
-			{
-				// street
-				if ($address_point_server_active)
-				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
-
-					$number = $match[0];
-				}
+				$dm->transaction_start();
 				
-				try
+				$dm->user_id = $form_data['user_id'];
+				$dm->name = $form_data['device_name'];
+				$dm->type = $form_data['device_type'];
+				$dm->trade_name = $form_data['trade_name'];
+				$dm->PPPoE_logging_in = $form_data['PPPoE_logging_in'];
+
+				if ($this->acl_check_new('Devices_Controller', 'login'))
 				{
-					$dm->transaction_start();
-					// gps
-					$gpsx = NULL;
-					$gpsy = NULL;
-
-					if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
-					{
-						$gpsx = doubleval($form_data['gpsx']);
-						$gpsy = doubleval($form_data['gpsy']);
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
-						{
-							$gpsx = gps::degrees2real($form_data['gpsx']);
-						}
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
-						{
-							$gpsy = gps::degrees2real($form_data['gpsy']);
-						}
-					}
-
-					$dm->user_id = $form_data['user_id'];
-					$dm->name = $form_data['device_name'];
-					$dm->type = $form_data['device_type'];
-					$dm->trade_name = $form_data['trade_name'];
-					$dm->PPPoE_logging_in = $form_data['PPPoE_logging_in'];
-
-					if ($this->acl_check_new('Devices_Controller', 'login'))
-					{
-						$dm->login = $form_data['login'];
-					}
-
-					if ($this->acl_check_new('Devices_Controller', 'password'))
-					{
-						$dm->password = $form_data['login_password'];
-					}
-
-					$dm->comment = $group_device_details->device_comment->value; // not escaped
-					$dm->price = $form_data['price'];
-					$dm->payment_rate = $form_data['payment_rate'];
-					$dm->buy_date = date('Y-m-d', $form_data['buy_date']);
-
-					$address_point_model = new Address_point_Model();
-
-					if ($address_point_server_active)
-					{
-						$t = new Town_Model();
-						$s = new Street_Model();
-						$t_id = $t->get_town($form_data['zip'], $form_data['town'], $form_data['district'])->id;
-						$s_id = $s->get_street($street, $t_id)->id;
-
-						$ap = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number,
-								$gpsx, $gpsy);
-					}
-					else
-					{
-						$ap = $address_point_model->get_address_point(
-								$form_data['country_id'], $form_data['town_id'],
-								$form_data['street_id'], $form_data['street_number'],
-								$gpsx, $gpsy
-						);
-					}
-
-					$dm->save_throwable();
-
-					// add address point if there is no such
-					if (!$ap->id)
-					{
-						// save
-						$ap->save_throwable();
-					}
-					// new addresspoint
-					if ($ap->id != $dm->address_point_id)
-					{
-						// delete old?
-						$addr_id = $dm->address_point->id;
-						// add to device
-						$dm->address_point_id = $ap->id;
-						$dm->save_throwable();
-						// change just for this device?
-						if ($ap->count_all_items_by_address_point_id($addr_id) < 1)
-						{
-							$addr = new Address_point_Model($addr_id);
-							$addr->delete();
-						}
-					}
-
-					// add GPS
-					if (!empty($gpsx) && !empty($gpsy))
-					{ // save
-						$ap->update_gps_coordinates($ap->id, $gpsx, $gpsy);
-					}
-					else
-					{ // delete gps
-						$ap->gps = NULL;
-						$ap->save_throwable();
-					}
-
-					unset($form_data);
-
-					$dm->transaction_commit();
-
-					$this->redirect('devices/show/', $dm->id);
+					$dm->login = $form_data['login'];
 				}
-				catch (Exception $e)
+
+				if ($this->acl_check_new('Devices_Controller', 'password'))
 				{
-					$dm->transaction_rollback();
-					Log::add_exception($e);
+					$dm->password = $form_data['login_password'];
 				}
+
+				$dm->comment = $group_device_details->device_comment->value; // not escaped
+				$dm->price = $form_data['price'];
+				$dm->payment_rate = $form_data['payment_rate'];
+				$dm->buy_date = date('Y-m-d', $form_data['buy_date']);
+
+				$dm->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
+				$dm->save_throwable();
+
+				unset($form_data);
+
+				$dm->transaction_commit();
+
+				$this->redirect('devices/show/', $dm->id);
+			}
+			catch (Exception $e)
+			{
+				$dm->transaction_rollback();
+				Log::add_exception($e);
 			}
 		}
 		
@@ -2417,22 +1975,6 @@ class Devices_Controller extends Controller
 		
 		// types
 		$arr_types = ORM::factory('enum_type')->get_values(Enum_type_Model::DEVICE_TYPE_ID);
-
-		// country
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-		$arr_countries = $arr_countries + ORM::factory('country')->where('id', $device->address_point->country_id)->select_list('id', 'country_name');
-		
-		// streets
-		$arr_streets = array
-		(
-			NULL => '----- '.__('without street').' -----'
-		) + $device->address_point->town->streets->select_list('id', 'street');
-		
-		// towns
-		$arr_towns = array
-		(
-			NULL => '----- '.__('select town').' -----'
-		) + ORM::factory('town')->select_list_with_quater();
 		
 		// Device active links
 		$device_active_links_model = new Device_active_link_Model();
@@ -2550,79 +2092,7 @@ class Devices_Controller extends Controller
 		
 		$group_address = $form->group('Address');
 		
-		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-		
-		// If address database application is set show new form
-		if ($address_point_server_active)
-		{	
-			$group_address->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
-			
-			$group_address->input('town')
-				->label(__('Town').' - '.__('District'))
-				->rules('required')
-				->class('join1')
-				->value($device->address_point->town->town);
-			
-			$group_address->input('district')
-				->class('join2')
-				->value(($device->address_point->town->quarter !== NULL ? $device->address_point->town->quarter : $device->address_point->town->town));
-
-			$group_address->input('street')
-				->label('Street')
-				->rules('required')
-				->value(($device->address_point->street != NULL ?
-						$device->address_point->street->street." ".$device->address_point->street_number :
-						$device->address_point->street_number)
-					);
-						
-			$group_address->input('zip')
-				->label('Zip code')
-				->rules('required')
-				->value($device->address_point->town->zip_code);
-		}
-		else
-		{
-			$group_address->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->selected($device->address_point->town_id)
-					->add_button('towns')
-					->style('width: 200px');
-
-			$group_address->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->selected($device->address_point->street_id)
-					->add_button('streets')
-					->style('width: 200px');
-
-			$group_address->input('street_number')
-					->rules('length[1,50]')
-					->value($device->address_point->street_number);
-
-			$group_address->dropdown('country_id')
-					->label('country')
-					->rules('required')
-					->options($arr_countries)
-					->selected($device->address_point->country_id)
-					->style('width: 200px');
-		}
-		
-		$group_address->input('gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->value($gpsx)
-				->rules('gps');
-		
-		$group_address->input('gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->value($gpsy)
-				->rules('gps');
+		Address_points_Controller::create_address_point_form($group_address, $device->address_point);
 		
 		$form->submit('Edit');
 		
@@ -2631,218 +2101,111 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			
-			$match = array();
-			
-			// validate address
-			if ($address_point_server_active &&
-				(
-					!Address_points_Controller::is_address_point_valid(
-						$form_data['country_id'],
-						$form_data['town'],
-						$form_data['district'],
-						$form_data['street'],
-						$form_data['zip']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-				))
+			try
 			{
-				$group_address->street->add_error('required', __('Invalid address point.'));
-			}
-			else
-			{
-				// street
-				if ($address_point_server_active)
-				{
-					$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+				$device->transaction_start();
 
-					$number = $match[0];
-				}
+				$old_user_id = $device->user_id;
 				
-				try
+				$device->user_id = $form_data['user_id'];
+				$device->name = $form_data['device_name'];
+				$device->type = $form_data['type'];
+				$device->trade_name = $form_data['trade_name'];
+				$device->PPPoE_logging_in = $form_data['PPPoE_logging_in'];
+
+				if ($this->acl_check_new('Devices_Controller', 'login'))
 				{
-					$device->transaction_start();
+					$device->login = $form_data['login'];
+				}
 
-					// gps
-					$gpsx = NULL;
-					$gpsy = NULL;
+				if ($this->acl_check_new('Devices_Controller', 'password'))
+				{
+					$device->password = $form_data['login_password'];
+				}
 
-					if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
+				$device->comment = $group_device_details->comment->value; // not escaped
+
+				if (Settings::get('finance_enabled'))
+				{
+					$device_payment_changed = FALSE;
+
+					if ($device->price != $form_data['price'] || 
+						$device->payment_rate != $form_data['payment_rate'] || 
+						$device->buy_date != date('Y-m-d', $form_data['buy_date']))
 					{
-						$gpsx = doubleval($form_data['gpsx']);
-						$gpsy = doubleval($form_data['gpsy']);
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
-						{
-							$gpsx = gps::degrees2real($form_data['gpsx']);
-						}
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
-						{
-							$gpsy = gps::degrees2real($form_data['gpsy']);
-						}
+						$device_payment_changed = TRUE;
 					}
 
-					$old_user_id = $device->user_id;
-					
-					$device->user_id = $form_data['user_id'];
-					$device->name = $form_data['device_name'];
-					$device->type = $form_data['type'];
-					$device->trade_name = $form_data['trade_name'];
-					$device->PPPoE_logging_in = $form_data['PPPoE_logging_in'];
+					$device->price = $form_data['price'];
+					$device->payment_rate = $form_data['payment_rate'];
+					$device->buy_date = date('Y-m-d', $form_data['buy_date']);
+				}
 
-					if ($this->acl_check_new('Devices_Controller', 'login'))
+				$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
+
+				Address_point_Model::update_address_point($device, $address_point_id);
+
+				if ($old_user_id != $device->user_id)
+				{
+					$old_user = new User_Model($old_user_id);
+
+					$ip_address_model = new Ip_address_Model();
+					$ip_addresses = $ip_address_model->get_ip_addresses_of_device($device_id);
+
+					foreach ($ip_addresses as $ip_address)
 					{
-						$device->login = $form_data['login'];
-					}
-
-					if ($this->acl_check_new('Devices_Controller', 'password'))
-					{
-						$device->password = $form_data['login_password'];
-					}
-
-					$device->comment = $group_device_details->comment->value; // not escaped
-
-					if (Settings::get('finance_enabled'))
-					{
-						$device_payment_changed = FALSE;
-
-						if ($device->price != $form_data['price'] || 
-							$device->payment_rate != $form_data['payment_rate'] || 
-							$device->buy_date != date('Y-m-d', $form_data['buy_date']))
-						{
-							$device_payment_changed = TRUE;
-						}
-
-						$device->price = $form_data['price'];
-						$device->payment_rate = $form_data['payment_rate'];
-						$device->buy_date = date('Y-m-d', $form_data['buy_date']);
-					}
-
-					$address_point_model = new Address_point_Model();
-					
-					if ($address_point_server_active)
-					{
-						$t = new Town_Model();
-						$s = new Street_Model();
-						$t_id = $t->get_town($form_data['zip'], $form_data['town'], $form_data['district'])->id;
-						$s_id = $s->get_street($street, $t_id)->id;
-
-						$ap = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number,
-								$gpsx, $gpsy);
-					}
-					else
-					{
-						$ap = $address_point_model->get_address_point(
-								$form_data['country_id'], $form_data['town_id'],
-								$form_data['street_id'], $form_data['street_number'],
-								$gpsx, $gpsy
-						);
-					}
-
-					$device->save_throwable();
-					
-					// must be reloaded some sub object may changed
-					$device->reload();
-
-					// add address point if there is no such
-					if (!$ap->id)
-					{
-						// save
-						$ap->save_throwable();
-					}
-					// new address point
-					if ($ap->id != $device->address_point_id)
-					{
-						// delete old?
-						$addr_id = $device->address_point->id;
-						// add to device
-						$device->address_point_id = $ap->id;
-						$device->save_throwable();
-						// change just for this device?
-						if ($ap->count_all_items_by_address_point_id($addr_id) < 1)
-						{
-							$addr = new Address_point_Model($addr_id);
-
-							if ($addr && $addr->id)
-							{
-								$addr->delete_throwable();
-							}
-						}
-					}
-
-					// add GPS
-					if (!empty($gpsx) && !empty($gpsy))
-					{ // save
-						$ap->update_gps_coordinates($ap->id, $gpsx, $gpsy);
-					}
-					else
-					{ // delete gps
-						$ap->gps = NULL;
-						$ap->save_throwable();
-					}
-
-					if ($old_user_id != $device->user_id)
-					{
-						$old_user = new User_Model($old_user_id);
-
-						$ip_address_model = new Ip_address_Model();
-						$ip_addresses = $ip_address_model->get_ip_addresses_of_device($device_id);
-
-						foreach ($ip_addresses as $ip_address)
-						{
-							// ip address was the only one of this member
-							// from this subnet -> deletes subnet from allowed subnets of member
-							if (!$ip_address_model->count_all_ip_addresses_by_member_and_subnet(
-									$old_user->member_id, $ip_address->subnet_id
-								))
-							{
-								Allowed_subnets_Controller::update_enabled(
-									$old_user->member_id, NULL, NULL, array($ip_address->subnet_id)
-								);
-							}
-
-							Allowed_subnets_Controller::update_enabled(
-								$device->user->member_id, array($ip_address->subnet_id)
-							);
-						}
-						
-						// change connected from if owner has changed to an applicant 
-						// and if he is not connected yet
-						if ($device->user->member->type == Member_Model::TYPE_APPLICANT && (
-								empty($device->user->member->applicant_connected_from) ||
-								$device->user->member->applicant_connected_from == '0000-00-00'
+						// ip address was the only one of this member
+						// from this subnet -> deletes subnet from allowed subnets of member
+						if (!$ip_address_model->count_all_ip_addresses_by_member_and_subnet(
+								$old_user->member_id, $ip_address->subnet_id
 							))
 						{
-							// connected from now
-							$device->user->member->applicant_connected_from = date('Y-m-d');
-							$device->user->member->save_throwable();
+							Allowed_subnets_Controller::update_enabled(
+								$old_user->member_id, NULL, NULL, array($ip_address->subnet_id)
+							);
 						}
-					}
 
-					// device's payment has been changed
-					if (Settings::get('finance_enabled') && $device_payment_changed)
-					{
-						Accounts_Controller::recalculate_device_fees(
-							$device->user->member->get_credit_account()->id
+						Allowed_subnets_Controller::update_enabled(
+							$device->user->member_id, array($ip_address->subnet_id)
 						);
 					}
-
-					// update device active links
-					$device_active_links_model->unmap_device_from_active_links($device_id);
-					$device_active_links_model->map_device_to_active_links($device_id, $form_data['active_links']);
-
-					unset($form_data);
-
-					$device->transaction_commit();
-					status::success('Device has been successfully updated.');
-					url::redirect(Path::instance()->previous());
+					
+					// change connected from if owner has changed to an applicant 
+					// and if he is not connected yet
+					if ($device->user->member->type == Member_Model::TYPE_APPLICANT && (
+							empty($device->user->member->applicant_connected_from) ||
+							$device->user->member->applicant_connected_from == '0000-00-00'
+						))
+					{
+						// connected from now
+						$device->user->member->applicant_connected_from = date('Y-m-d');
+						$device->user->member->save_throwable();
+					}
 				}
-				catch (Exception $e)
+
+				// device's payment has been changed
+				if (Settings::get('finance_enabled') && $device_payment_changed)
 				{
-					$device->transaction_rollback();
-					Log::add_exception($e);
-					status::error('Device has not been updated.', $e);
+					Accounts_Controller::recalculate_device_fees(
+						$device->user->member->get_credit_account()->id
+					);
 				}
+
+				// update device active links
+				$device_active_links_model->unmap_device_from_active_links($device_id);
+				$device_active_links_model->map_device_to_active_links($device_id, $form_data['active_links']);
+
+				unset($form_data);
+
+				$device->transaction_commit();
+				status::success('Device has been successfully updated.');
+				url::redirect(Path::instance()->previous());
+			}
+			catch (Exception $e)
+			{
+				$device->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Device has not been updated.', $e);
 			}
 		} // end of validation
 		
@@ -2915,42 +2278,8 @@ class Devices_Controller extends Controller
 			$linkback = 'devices/show_all';
 		}
 		
-		// delete
-		try
-		{
-			self::delete_device($device_id);
-			status::success('Device has been successfully deleted.');
-		}
-		catch (Exception $e)
-		{
-			Log::add_exception($e);
-			status::error(__($e->getMessage()), $e);
-		}
-		
-		$this->redirect($linkback);
-	}
-	
-	/**
-	 * Deletes device including all its interfaces and ip adresses, etc. (using FK)
-	 * 
-	 * @author Ondrej Fibich, Jan Dubina
-	 * @param integer $device_id
-	 * @return boolean Done?
-	 */
-	public static function delete_device($device_id)
-	{
-		$device = new Device_Model($device_id);
-		
-		if ($device->id == 0)
-		{
-			throw new Exception('Error - cant delete device');
-		}
-		
-		$mid = $device->user->member_id;
-		
-		$subnet_model = new Subnet_Model();
-		
-		$all_subnets = $subnet_model->get_all_unique_subnets_by_device($device->id);
+		$all_subnets = ORM::factory('subnet')
+			->get_all_unique_subnets_by_device($device->id);
 		
 		$subnets = array();
 		
@@ -2960,12 +2289,17 @@ class Devices_Controller extends Controller
 		}
 		
 		$subnets = array_unique($subnets);
-		
-		if (!Controller::instance()->acl_check_delete('Devices_Controller', 'devices', $mid))
+
+		// expired subnets (#465)
+		$expired = array();
+		foreach ($device->ifaces as $i)
 		{
-			throw new Exception('Error - cant delete device');
+			foreach ($i->ip_addresses as $ip)
+			{
+				$expired[] = $ip->subnet_id;
+			}
 		}
-	
+
 		// gets number of maximum of acceptable repeating of operation
 		// after reaching of deadlock and time of waiting between
 		// other attempt to make transaction (#254)
@@ -2976,22 +2310,14 @@ class Devices_Controller extends Controller
 		// try to delete
 		while (TRUE)
 		{
-			try // try to make DB transction
+			try // try to make DB transaction
 			{
 				$device->transaction_start();
 				
 				// expired subnets (#465)
-				$expired = array();
-				foreach ($device->ifaces as $i)
-				{
-					foreach ($i->ip_addresses as $ip)
-					{
-						$expired[] = $ip->subnet_id;
-					}
-				}
 				ORM::factory('subnet')->set_expired_subnets($expired);
 				
-				$device->delete_throwable();
+				Address_point_Model::update_address_point($device, NULL);
 				
 				try
 				{
@@ -3003,22 +2329,26 @@ class Devices_Controller extends Controller
 				}
 				
 				$device->transaction_commit();
+				status::success('Device has been successfully deleted.');
+
+				break;
 				
-				return TRUE; // done
 			}
 			catch (Exception $e) // failed => rollback and wait 100ms before next attempt
 			{
 				$device->transaction_rollback();
 				if (++$transaction_attempt_counter >= $max_attempts) // this was last attempt?
 				{
-					throw $e;
+					Log::add_exception($e);
+					status::error(__($e->getMessage()), $e);
+					break;
 				}
 				
 				usleep($timeout);
 			}
 		}
 		
-		return FALSE;
+		$this->redirect($linkback);
 	}
 	
 	/**

@@ -21,6 +21,8 @@ class Address_points_Controller extends Controller
 
 	const METHOD_OSM_NOMINATIM = 1;
 	
+	const STREET_NUMBER_MATCH_REGEX = '/((ev\.č\.)?[1-9][0-9]*(\/[1-9][0-9]*[a-zA-Z]*)*)$/m';
+	
 	/**
 	 * Index redirects to show all
 	 */
@@ -152,11 +154,6 @@ class Address_points_Controller extends Controller
 				'address_points/autocomplete_gps',
 				__('Automatically fill in GPS coordinates')
 		);
-		
-		/*$grid->add_new_button(
-				'address_points/import',
-				__('Import addresses')
-		);*/
 
 		$grid->order_field('id')
 				->label('ID');
@@ -174,10 +171,12 @@ class Address_points_Controller extends Controller
 		
 		$grid->order_field('quarter');
 		
-		$grid->order_field('zip_code');
+		$grid->order_field('zip_code')
+			->label('Zip code');
 		
 		$grid->order_callback_field('gps')
-				->callback('callback::gps_field');
+				->callback('callback::gps_field')
+				->label('GPS coordinates');
 		
 		$grid->order_callback_field('items_count')
 				->callback('callback::items_count_field');
@@ -951,114 +950,39 @@ class Address_points_Controller extends Controller
 		// access rights
 		if (!$this->acl_check_new(get_class($this),'address_point'))
 			Controller::error(ACCESS);
-		
-		// country
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-			   		
-		// streets
-		$arr_streets = array
-		(
-				NULL => '----- '.__('without street').' -----'
-		) + ORM::factory('street')->select_list('id', 'street');
-		
-		// towns
-		$arr_towns = array
-		(
-				NULL => '----- '.__('select town').' -----'
-		) + ORM::factory('town')->select_list_with_quater();
 
 		// creates new form
 		$form = new Forge('address_points/add/');
-		
-		$form->dropdown('country_id')
-				->label('Country')
-				->rules('required')
-				->options($arr_countries)
-				->selected(Settings::get('default_country'))
-				->style('width:200px');
 
-		$form->dropdown('town_id')
-				->label('Town')
-				->rules('required')
-				->options($arr_towns)
-				->style('width:200px');
-		
-		$form->dropdown('street_id')
-				->label('Street')
-				->options($arr_streets)
-				->style('width:200px');
-		
-		$form->input('street_number')
-				->rules('length[1,50]');
-		
-		$form->input('gpsx')
-				->label(__('GPS').' X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
-		
-		$form->input('gpsy')
-				->label(__('GPS').' Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+		$form->group('Basic data');
+
+		Address_points_Controller::create_address_point_form($form);
 
 		$form->submit('Add');
 
-		// form is validate
-		if ($form->validate())
+		// validation
+		if($form->validate())
 		{
 			$form_data = $form->as_array();
 
-			$use_gps = !empty($form_data['gpsx']) && !empty($form_data['gpsy']);
-
 			$address_point_model = new Address_point_Model();
-
-			// check if address point just exist
-			$address_point = $address_point_model->get_address_point(
-					$form_data['country_id'], $form_data['town_id'], 
-					$form_data['street_id'], $form_data['street_number'],
-					$form_data['gpsx'], $form_data['gpsy']
-			);
-
-			$issaved = TRUE;
-
-			// address point is already in database?
-			if ($address_point->id)
+			
+			try
 			{
-				// check if it is not same as origin
-				status::warning('Address point already in database.');
-				$issaved = FALSE;
-			}
-			else
-			{
-				// address point doesn't exist
-				$issaved = $issaved && $address_point->save();
+				$address_point_model->transaction_start();
 
-				// save GPS if it is set
-				if ($use_gps)
-				{
-					$gpsx = doubleval($form_data["gpsx"]);
-					$gpsy = doubleval($form_data["gpsy"]);
+				$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 
-					if (gps::is_valid_degrees_coordinate($form->gpsx->value))
-					{
-						$gpsx = gps::degrees2real($form->gpsx->value);
-					}
-
-					if (gps::is_valid_degrees_coordinate($form->gpsy->value))
-					{
-			    		$gpsy = gps::degrees2real($form->gpsy->value);
-					}
-
-			    	// save
-					$issaved = $issaved && $address_point->update_gps_coordinates(
-							$address_point->id, $gpsx, $gpsy
-					);
-				}
-			}
-
-			// success
-			if ($issaved)
-			{
+				$address_point_model->transaction_commit();
 				status::success('Address point has been successfully added.');
-				url::redirect('address_points/show/' . $address_point->id);
+				$this->redirect('show', $address_point_id);
+			}
+			catch (Exception $e)
+			{
+				$address_point_model->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Address point has not been added.', $e);
+				$this->redirect('show_all');
 			}
 		}
 
@@ -1091,133 +1015,46 @@ class Address_points_Controller extends Controller
 		if (!$address_point_id)
 			Controller::warning(PARAMETER);
 
-		$ap = new Address_point_Model($address_point_id);
+		$address_point = new Address_point_Model($address_point_id);
 
 		// record doesn't exist
-		if (!$ap->id)
+		if (!$address_point->id)
 			Controller::error(RECORD);
 
 		// access rights
 		if (!$this->acl_check_edit(get_class($this),'address_point'))
 			Controller::error(ACCESS);
 
-		// country
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-		$arr_countries = $arr_countries + ORM::factory('country')->where('id', $ap->country_id)->select_list('id', 'country_name');
-		
-		// streets
-		$arr_streets = array
-		(
-				NULL => '----- '.__('without street').' -----'
-		) + ORM::factory('street')->select_list('id', 'street');
-		
-		// towns
-		$arr_towns = array
-		(
-				NULL => '----- '.__('select town').' -----'
-		) + ORM::factory('town')->select_list_with_quater();
-
-		// gps
-		$gpsx = NULL;
-		$gpsy = NULL;
-
-		if ($ap->gps != NULL)
-		{
-		    $gps_result = $ap->get_gps_coordinates($ap->id);
-
-		    if (! empty($gps_result))
-		    {
-				$gpsx = gps::real2degrees($gps_result->gpsx, false);
-				$gpsy = gps::real2degrees($gps_result->gpsy, false);
-		    }
-		}
-
 		// creates new form
 		$form = new Forge('address_points/edit/'.$address_point_id);
 		
-		$form->input('name')
-				->label(__('Name').': '.help::hint('address_point_name'))
-				->value($ap->name);
+		$form->group('Basic data');
 
-		$form->dropdown('country_id')
-				->label('Country')
-				->options($arr_countries)
-				->selected($ap->country_id)
-				->disabled('disabled')
-				->style('width:200px');
-		
-		$form->dropdown('street_id')
-				->label('Street')
-				->options($arr_streets)
-				->selected($ap->street_id)
-				->disabled('disabled')
-				->style('width:200px');
-		
-		$form->input('street_number')
-				->label('Street number')
-				->value($ap->street_number)
-				->disabled('disabled')
-				->style('width:200px');
-		
-		$form->dropdown('town_id')
-				->label('Town')
-				->options($arr_towns)
-				->selected($ap->town_id)
-				->disabled('disabled')
-				->style('width:200px');
-		
-		$form->input('gpsx')
-				->label(__('GPS').' X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('required|gps')
-				->value($gpsx);
-		
-		$form->input('gpsy')
-				->label(__('GPS').' Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('required|gps')
-				->value($gpsy);
+		Address_points_Controller::create_address_point_form($form, $address_point);
 		
 		$form->submit('Edit');
 
-		// form is validate
-		if ($form->validate())
+		// validation
+		if($form->validate())
 		{
 			$form_data = $form->as_array();
-
-			$use_gps = !empty($form_data['gpsx']) && !empty($form_data['gpsy']);
-
-			$issaved = TRUE;
-
-			// save GPS if it is set
-			if ($use_gps)
-			{
-			    $gpsx = doubleval($form_data["gpsx"]);
-			    $gpsy = doubleval($form_data["gpsy"]);
-
-			    if (gps::is_valid_degrees_coordinate($form->gpsx->value))
-			    {
-					$gpsx = gps::degrees2real($form->gpsx->value);
-			    }
-
-			    if (gps::is_valid_degrees_coordinate($form->gpsy->value))
-			    {
-					$gpsy = gps::degrees2real($form->gpsy->value);
-			    }
-
-			    // save
-			    $issaved = $issaved && $ap->update_gps_coordinates(
-						$ap->id, $gpsx, $gpsy
-				);
-			}
 			
-			$ap->name = $form_data['name'];
-
-			// success
-			if ($issaved && $ap->save())
+			try
 			{
+				$address_point->transaction_start();
+
+				$address_point_id = Address_points_Controller::get_address_point_from_form($form_data, NULL, $address_point);
+
+				$address_point->transaction_commit();
 				status::success('Address point has been successfully updated.');
 			}
-			
-			$this->redirect('address_points/show/', $ap->id);
+			catch (Exception $e)
+			{
+				$address_point->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Address point has not been updated.', $e);
+			}
+			$this->redirect('show', $address_point_id);
 		}
 		else
 		{
@@ -1226,7 +1063,7 @@ class Address_points_Controller extends Controller
 					->link('address_points/show_all', 'Address points',
 							$this->acl_check_view(get_class($this), 'address_point'))
 					->disable_translation()
-					->link('address_points/show/' . $ap->id, $ap->__toString(),
+					->link('address_points/show/' . $address_point->id, $address_point->__toString(),
 							$this->acl_check_view(get_class($this), 'address_point'))
 					->enable_translation()
 					->text('Fill in GPS')
@@ -1235,7 +1072,7 @@ class Address_points_Controller extends Controller
 			// view
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs;
-			$view->title = __('Add address point');
+			$view->title = __('Edit address point');
 			$view->content = new View('form');
 			$view->content->headline = __('Editing of address point');
 			$view->content->form = $form->html();
@@ -1281,150 +1118,14 @@ class Address_points_Controller extends Controller
 	}
 
 	/**
-	 * Help AJAX function to fill GPS by street, street_id, town and country
-	 *
-	 * @author Michal Kliment, Ondřej Fibich
-	 */
-	public function get_gps_by_address()
-	{
-		$street_id = (int) $this->input->get('street_id');
-		$street_number = (int) $this->input->get('street_number');
-		$town_id = (int) $this->input->get('town_id');
-		$country_id = (int) $this->input->get('country_id');
-
-		// first try find in already exist address points
-		$address_point = ORM::factory('address_point')
-				->get_address_point_with_gps_by_street_street_number_town_country
-		(
-				$street_id, $street_number, $town_id, $country_id
-		);
-
-		// success, we end
-		if ($address_point && strlen($address_point->gps))
-		{
-			echo $address_point->gps;
-			return;
-		}
-		
-		// try find by google API
-		$street_model = new Street_Model($street_id);
-		$town_model= new Town_Model($town_id);
-		$country_model = new Country_Model($country_id);
-
-		$street = ($street_model) ? $street_model->street : '';
-
-		$town = '';
-		if ($town_model && $town_model->id)
-		{
-			$town = $town_model->town;
-
-			if ($town_model->quarter != '')
-				$town .= " - ".$town_model->quarter;
-
-			$town .= ", ".$town_model->zip_code;
-		}
-
-		$country = ($country_model) ? $country_model->country_name : '';
-
-		if (!$street_number || $town == '' || $country == '')
-			return;
-		
-		$data = self::get_geocode_from_nomanatim ($street, $street_number, $town, $country);
-
-		if (!$data)
-			return;
-
-		/* return only precise GPS coordinates
-		 *
-		 * Valid location types: class=place
-		 */
-		if ($data[0]->class != "place")
-			return;
-		
-		echo num::decimal_point($data[0]->lat)." ".num::decimal_point($data[0]->lon);
-	}
-	
-	/**
-	 * Help AJAX function to fill GPS by street, town, district, zip and country
-	 *
-	 * @author David Raška
-	 */
-	public function get_gps_by_address_string()
-	{
-		$country_id = (int) $this->input->get('country_id');
-		$town = $this->input->get('town');
-		$district = $this->input->get('district');
-		$street = $this->input->get('street');
-		$zip = $this->input->get('zip');
-		
-		$match = array();
-		
-		if (preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $street, $match))
-		{
-			// street
-			$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $street));
-
-			$number = $match[0];
-
-
-			// first try find in already exist address points
-			$address_point = ORM::factory('address_point')
-					->get_address_point_with_gps_by_country_id_town_district_street_zip
-			(
-					$country_id, $town, $district, $street, $number, $zip
-			);
-
-			// success, we end
-			if ($address_point && strlen($address_point->gps))
-			{
-				echo $address_point->gps;
-				return;
-			}
-
-			// try find by google API
-			$country_model = new Country_Model($country_id);
-			$country = ($country_model) ? $country_model->country_name : '';
-
-			if ($district)
-			{
-				$town .= ", $district";
-			}
-			
-			$town .= ", $zip";
-
-			if (!$number || $town == '' || $country == '')
-				return;
-
-			$data = self::get_geocode_from_nomanatim ($street, $number, $town, $country);
-
-			if (!$data)
-				return;
-
-			/* return only precise GPS coordinates
-			 *
-			 * Valid location types: class=place
-			 */
-			if ($data[0]->class != "place")
-				return;
-			
-			echo num::decimal_point($data[0]->lat)." ".num::decimal_point($data[0]->lon);
-		}
-	}
-	
-	/**
-	 * Helper function to get geocode data from Google Map API
+	 * Sends a request to Nominatim and returns response
 	 * 
 	 * @author Michal Kliment
-	 * @param type $street
-	 * @param type $street_number
-	 * @param type $town
-	 * @param type $country
-	 * @return type 
+	 * @param string $data
+	 * @return stdClass
 	 */
-	private function get_geocode_from_nomanatim($street, $street_number, $town, $country)
+	private static function send_nomanatim_request($data)
 	{
-		$address = $street." ".$street_number.",".$town.",".$country;
-
 		$opts = array(
 			"http" => array(
 				"method" => "GET",
@@ -1434,24 +1135,67 @@ class Address_points_Controller extends Controller
 
 		$context = stream_context_create($opts);
 
-		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($address)
-				."&format=json&limit=1";
+		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data)
+				."&format=json";
 
 		$json = file_get_contents($URL, FALSE, $context);
 		
-		$data = json_decode($json);
-		
-		if (!$data ||
-			!is_array($data) ||
-			count($data) == 0 ||
-			!is_object($data[0]) ||
-			!isset($data[0]->lat) ||
-			!isset($data[0]->lon))
+		return json_decode($json);
+	}
+	
+	
+	/**
+	 * Finds geocode from Nominatim by given street, street_number, town, quarter, zip_code and country
+	 * 
+	 * @author Michal Kliment
+	 * @param string $street
+	 * @param string $street_number
+	 * @param string $town
+	 * @param string $quarter
+	 * @param string $zip_code
+	 * @param string $country
+	 * @return stdClass|FALSE
+	 */
+	public static function get_geocode_from_nomanatim($street, $street_number, $town, $quarter, $zip_code, $country)
+	{
+		if ($street == $quarter)
+			$address = $street." ".$street_number.",".$zip_code.",".$country;
+		else
+			$address = $street." ".$street_number.",".$town.",".$country;
+
+		$data = self::send_nomanatim_request($address);
+
+		if (count($data))
+		{
+			return $data[0];
+		}
+		else
 		{
 			return FALSE;
 		}
-		
-		return $data;
+	}
+
+	/**
+	 * Finds quarter from Nominatim by given street and town
+	 * 
+	 * @author Michal Kliment
+	 * @param string $street
+	 * @param string $town
+	 * @return string
+	 */
+	public static function get_quarter_from_nomanatim($street, $town)
+	{
+		$data = self::send_nomanatim_request($street);
+
+		foreach ($data as $item)
+		{
+			$parts = explode(', ', $item->display_name);
+
+			if ($parts[1] == $town)
+				return $street;
+		}
+
+		return $town;
 	}
 	
 	/**
@@ -1547,76 +1291,445 @@ class Address_points_Controller extends Controller
 	}
 	
 	/**
-	 * Test if address point server is active
+	 * Generates address point input form
 	 * 
-	 * @return boolean
+	 * @author David Raška
+	 * @param Forge $form
+	 * @param Address_point_Model $address_point
+	 * @param boolean $required
+	 * @param string $prefix
 	 */
-	public static function is_address_point_server_active()
-	{
-		static $address_point_server_active = NULL;
+	public static function create_address_point_form(
+		&$form,
+		$address_point = NULL,
+		$required = TRUE,
+		$prefix = NULL,
+		$label = ''
+	)
+	{	// countries
+		$arr_countries = array
+		(
+			NULL => '--- ' . __('Select country') . ' ---'
+		) + ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
 		
-		if ($address_point_server_active === NULL)
+		$named_address_points = array
+		(
+			NULL => '--- ' . __('Select named address point') . ' ---'
+		) + ORM::factory('address_point')->where('name IS NOT NULL')->where('NAME NOT LIKE ""')->select_list('id', 'name');
+		
+		// streets
+		// loads all streets if GET parametr with name 'street_id' exists.
+		// otherwise it loads just streets for selected town (request #614)
+		$arr_streets = array
+		(
+			NULL => '--- ' . __('Without street') . ' ---'
+		);
+		
+		if ((array_key_exists('street_id', $_GET) && $prefix === NULL) || $address_point === NULL)
+			$arr_streets += ORM::factory('street')->select_list('id', 'street');
+		else 
+			$arr_streets += $address_point->town->streets->select_list('id', 'street');
+		
+		// towns with zip code and quarter
+		$arr_towns = array
+		(
+			NULL => '--- ' . __('Select town') . ' ---'
+		) + ORM::factory('town')->select_list_with_quater();
+		
+		// gps
+		$gpsx = '';
+		$gpsy = '';
+
+		if (!empty($address_point->gps))
 		{
-			if (Settings::get('address_point_url'))
+			$gps_result = $address_point->get_gps_coordinates($address_point->id);
+
+			if (!empty($gps_result))
 			{
-				$curl = new Curl_HTTP_Client();
-				$result = $curl->fetch_url(Settings::get('address_point_url').'?mode=test');
-
-				if ($curl->get_http_response_code() == 200 && $result !== FALSE)
-				{
-					// Address point server responses
-					$result = json_decode($result);
-
-					$address_point_server_active = ($result && $result->state);
-				}
-				else	// Address point server is not active
-				{
-					Log_queue_Model::error(
-							'Error in address point validation: Server is not active'
-					);
-
-					$address_point_server_active = FALSE;
-				}
-			}
-			else	// Address point server not set
-			{
-				$address_point_server_active = FALSE;
+				$gpsx = gps::real2degrees($gps_result->gpsx, false);
+				$gpsy = gps::real2degrees($gps_result->gpsy, false);
 			}
 		}
 		
-		return $address_point_server_active;
+		if ($prefix !== NULL)
+		{
+			$prefix .= "_";
+		}
+		
+		$use = $form->checkbox($prefix.'use')
+			->label($label)
+			->checked($required || ($address_point && $address_point->id));
+		
+		if ($required)
+			$use->class('dispNone');
+		
+		$required = ($required ? 'required': '-required');
+
+		// If address database application is set show new form
+		if (Settings::get('cuzk_whisper_enabled'))
+		{
+			$form->input($prefix.'whisper_address')
+				->label('Whisper address')
+				->style('width: 400px;');
+		}
+
+		$form->dropdown($prefix.'named_address_point')
+					->label('Named address point')
+					->style('width:300px')
+					->options($named_address_points)
+					->selected($address_point && $address_point->id ? $address_point->id : NULL);
+
+		if (Controller::instance()->member_id !== 0 && Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point'))
+		{
+			$form->checkbox($prefix.'allow_invalid')
+				->label('Allow invalid address point')
+				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number));
+		}
+
+		$form->input($prefix.'address_point_name')
+				->label('Address point name')
+				->value($address_point && $address_point->id ? $address_point->name : NULL)
+				->style('width:200px');
+
+		$form->dropdown($prefix.'town_id')
+				->label('Town')
+				->rules($required)
+				->callback(array('Address_points_Controller', 'valid_address_point_town'))
+				->options($arr_towns)
+				->selected($address_point && $address_point->id ? $address_point->town_id : NULL)
+				->style('width:200px')
+				->add_button('towns');
+
+		$form->dropdown($prefix.'street_id')
+				->label('Street')
+				->options($arr_streets)
+				->callback(array('Address_points_Controller', 'valid_address_point_street'))
+				->selected($address_point && $address_point->id ? $address_point->street_id : NULL)
+				->style('width:200px')
+				->add_button('streets', 'add', $address_point && $address_point->id ? $address_point->town_id : NULL);
+
+		$form->input($prefix.'street_number')
+				->label('Street number')
+				->rules('length[1,50]')
+				->callback(array('Address_points_Controller', 'valid_address_point_street_number'))
+				->value($address_point && $address_point->id ? $address_point->street_number : NULL);
+
+		$form->dropdown($prefix.'country_id')
+				->label('Country')
+				->rules($required)
+				->callback(array('Address_points_Controller', 'valid_address_point_country'))
+				->options($arr_countries)
+				->selected($address_point && $address_point->id ? $address_point->country_id : Settings::get('default_country'))
+				->style('width:200px');
+		
+		$form->input($prefix.'gpsx')
+				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
+				->rules('gps')
+				->callback(array('Address_points_Controller', 'valid_address_point_gpsx'))
+				->value($gpsx);
+
+		$form->input($prefix.'gpsy')
+				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
+				->rules('gps')
+				->callback(array('Address_points_Controller', 'valid_address_point_gpsy'))
+				->value($gpsy);
 	}
 	
 	/**
-	 * Test if given address point is valid
+	 * Returns address point ID from received form POST data
+	 * Address point exist - returns ID
+	 * Address point doesnt exist - creates it and returns ID
 	 * 
-	 * @return boolean
+	 * @author David Raška, Michal Kliment
+	 * @param array $form_data 
+	 * @param string $prefix
+	 * @return integer Address point ID
 	 */
-	public static function is_address_point_valid($country = NULL, $town = '', $district = '', $street = '', $zip = '')
+	public static function get_address_point_from_form($form_data, $prefix = NULL, $address_point = NULL)
 	{
-		$country = urlencode($country);
-		$town = urlencode($town);
-		$district = urlencode($district);
-		$street = urlencode($street);
-		$zip = urlencode($zip);
-		
-		$curl = new Curl_HTTP_Client();
-		$result = $curl->fetch_url(Settings::get('address_point_url')."?country=$country&town=$town&street=$street&zip=$zip&district=$district&mode=validate");
-		
-		if ($curl->get_http_response_code() == 200 && $result !== FALSE)
+		if ($prefix !== NULL)
 		{
-			$result = json_decode($result);
+			$prefix .= "_";
+		}
+		
+		$allow_invalid = (Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point') && 
+			isset($form_data[$prefix.'allow_invalid']) &&
+			$form_data[$prefix.'allow_invalid'] == "1"
+		);
+		
+		if (!$allow_invalid)
+		{
+			if (!preg_match(self::STREET_NUMBER_MATCH_REGEX, $form_data[$prefix.'street_number']))
+			{
+				throw new InvalidArgumentException("Invalid address point");
+			}		
+		}
+
+		// gps
+		$gpsx = NULL;
+		$gpsy = NULL;
+
+		if (!empty($form_data[$prefix.'gpsx']) && !empty($form_data[$prefix.'gpsy']))
+		{
+			$gpsx = doubleval($form_data[$prefix.'gpsx']);
+			$gpsy = doubleval($form_data[$prefix.'gpsy']);
+
+			if (gps::is_valid_degrees_coordinate($form_data[$prefix.'gpsx']))
+			{
+				$gpsx = gps::degrees2real($form_data[$prefix.'gpsx']);
+			}
+
+			if (gps::is_valid_degrees_coordinate($form_data[$prefix.'gpsy']))
+			{
+				$gpsy = gps::degrees2real($form_data[$prefix.'gpsy']);
+			}
+		}
+
+		if (!$address_point)
+		{
+			$address_point_model = new Address_point_Model();
 			
-			return ($result && $result->state);
+			$address_point = $address_point_model->get_address_point(
+				$form_data[$prefix.'country_id'],
+				$form_data[$prefix.'town_id'],
+				$form_data[$prefix.'street_id'],
+				$form_data[$prefix.'street_number'],
+				$gpsx,
+				$gpsy
+			);
+		}
+
+		// add address point if there is no such
+		if (!$address_point)
+		{
+			$address_point = new Address_point_Model();
+		}
+
+		$address_point->name = $form_data[$prefix.'address_point_name'];
+		$address_point->country_id = $form_data[$prefix.'country_id'];
+		$address_point->town_id = $form_data[$prefix.'town_id'];
+		$address_point->street_id = $form_data[$prefix.'street_id'] ? $form_data[$prefix.'street_id'] : NULL;
+		$address_point->street_number = $form_data[$prefix.'street_number'];
+
+		$address_point->save_throwable();
+
+		$address_point->update_gps_coordinates(
+			$address_point->id, $gpsx, $gpsy
+		);
+	
+		return $address_point->id;
+	}
+
+/**
+ * Returns address point data in array format.
+ *
+ * Array contains:
+ *  - address: address of member
+ *  - town: name of town
+ *  - country: name of country
+ *  - gps: GPS coordinates in format "49.123456, 16.123456"
+ *  - gpsx: GPS coordinate X
+ *  - gpsy: GPS coordinate Y
+ *  - map_query: query for Google Maps
+ *
+ * If GPS coordinates are not set, gps, gpsx, gpsy are set to empty strings.
+ *
+ * @author Michal Kliment
+ * @param Address_point_Model $address_point
+ * @return array
+ */
+	public static function get_address_point_data($address_point)
+	{
+		$data = array();
+		// gps coordinates
+		$data['gps'] = '';
+
+		// finds address of member
+		if (!$address_point->id)
+			return $data;
+		
+		$data['address'] = '';
+		
+		if ($address_point->street_id &&
+			$address_point->street->id)
+		{
+			$data['address'] = $address_point->street->street;
+		}
+		
+		if ($address_point->street_number)
+		{
+			$data['address'] .= ' '.$address_point->street_number;
+		}
+
+		if ($address_point->town_id &&
+			$address_point->town->id)
+		{
+			$data['town'] = $address_point->town->town;
+			
+			if ($address_point->town->quarter)
+			{
+				$data['town'] .= '-'.$address_point->town->quarter;
+			}
+			
+			$data['town'] .= ', '.$address_point->town->zip_code;
+		}
+
+		if ($address_point->country_id &&
+			$address_point->country->id)
+		{
+			$data['country'] = $address_point->country->country_name;
+		}
+		
+		// gps coordinates
+		if ($address_point->gps != NULL)
+		{
+			$gps_result = $address_point->get_gps_coordinates(
+				$address_point->id
+			);
+
+			if (!empty($gps_result))
+			{
+				$data['gps'] = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
+				$data['gpsx'] = $gps_result->gpsx;
+				$data['gpsy'] = $gps_result->gpsy;
+			}
+		}
+
+		// query for GMaps
+		if (empty($data['gps']))
+		{
+			$data['map_query'] = $data['address'] . ', ' .$data['town'];
 		}
 		else
 		{
-			Log_queue_Model::error(
-					'Error in address point validation: Cannot validate'
-			);
-			
-			return FALSE;
+			$data['map_query'] = $gps_result->gpsx . ', ' . $gps_result->gpsy;
+		}
+
+		return $data;
+	}
+
+	/**
+	 * Validates town for address point form.
+	 *
+	 * If use checkbox is checked and town is empty, it adds an error for required field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $input Validation input object
+	 * @return void
+	 */
+	public function valid_address_point_town($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$prefix = str_replace("town_id", "", $input->name);
+
+		$use = (bool) Input::instance()->post($prefix."use");
+
+		if ($use && trim($input->value) == "")
+		{
+			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
+	public function valid_address_point_street($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$prefix = str_replace("street_id", "", $input->name);
+
+		$use = (bool) Input::instance()->post($prefix."use");
+		$allow_invalid = (bool) Input::instance()->post($prefix."allow_invalid");
+
+		if ($use && !$allow_invalid && trim($input->value) == "")
+		{
+			$input->add_error('required', url_lang::lang('validation.required'));
+		}
+	}
+
+	public function valid_address_point_street_number($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$prefix = str_replace("street_number", "", $input->name);
+
+		$use = (bool) Input::instance()->post($prefix."use");
+		$allow_invalid = (bool) Input::instance()->post($prefix."allow_invalid");
+
+		if ($use && !$allow_invalid && !preg_match(self::STREET_NUMBER_MATCH_REGEX, trim($input->value)))
+		{
+			$input->add_error('required', url_lang::lang('validation.street_number'));
+		}
+	}
+
+	public function valid_address_point_country($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$prefix = str_replace("country_id", "", $input->name);
+
+		$use = (bool) Input::instance()->post($prefix."use");
+
+		if ($use && trim($input->value) == "")
+		{
+			$input->add_error('required', url_lang::lang('validation.required'));
+		}
+	}
+
+	public function valid_address_point_gpsx($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$value = trim($input->value);
+
+		$prefix = str_replace("gpsx", "", $input->name);
+
+		$use = (bool) Input::instance()->post($prefix."use");
+		$gpsy = trim(Input::instance()->post($prefix."gpsy"));
+
+		if ($use && $gpsy != "" && !gps::is_valid_degrees_coordinate(gps::real2degrees($value, FALSE)))
+		{
+			$input->add_error('required', url_lang::lang('validation.required'));
+		}
+	}
+
+	public function valid_address_point_gpsy($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		$value = trim($input->value);
+
+		$prefix = str_replace("gpsy", "", $input->name);
+
+		$use = (bool) Input::instance()->post($prefix."use");
+		$gpsx = trim(Input::instance()->post($prefix."gpsx"));
+
+		if ($use && $gpsx != "" && !gps::is_valid_degrees_coordinate(gps::real2degrees($value, FALSE)))
+		{
+			$input->add_error('required', url_lang::lang('validation.required'));
+		}
+	}
 }

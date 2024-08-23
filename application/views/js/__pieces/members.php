@@ -28,7 +28,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	/**
 	 * Loads inputs from ARES data
 	 * 
-	 * @author Michal Kliment
+	 * @author Lukáš Dulík, Michal Kliment
 	 * @param {type} parameters
 	 * @param {type} button
 	 * @returns {Boolean}
@@ -43,52 +43,39 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var oldSrc = button.attr('src');
 		button.attr('src', loader);
 		
-		$.getJSON('<?php echo url_lang::base() ?>/json/load_member_data_from_ares/', parameters, function (data)
-		{
-			if (data.state)
-			{				
-				$("#membername").val(data.name);
-				$("#partner_name").val(data.name);
-				$("#name").val(data.firstname);
-				$("#surname").val(data.lastname);
-				$("#organization_identifier").val(data.organization_identifier);
-				$("#vat_organization_identifier").val(data.vat_organization_identifier);
+		$.ajax({
+			url: '<?php echo url_lang::base() ?>/json/load_member_data_from_ares/',
+			dataType: 'json',
+			async: false,
+			data: parameters,
+			success:  function(data) {
+				if (data.state)
+				{
+					$("#membername").val(data.name);
+					$("#name").val(data.firstname);
+					$("#surname").val(data.lastname);
+					$("#organization_identifier").val(data.organization_identifier);
+					$("#vat_organization_identifier").val(data.vat_organization_identifier);
 
-				var exists = false;
-				$('#town_id option').each(function(){
-					if (this.value == data.town_id) {
-						exists = true;
-						return false;
-					}
-				});
-				if (!exists) {
-					$('#town_id').append($('<option>', {
-					    value: data.town_id,
-						text: data.town+', '+data.zip_code
-					}));
+					update_address(
+						data.town,
+						data.quarter,
+						data.street,
+						data.street_number,
+						data.zip_code
+					);
 				}
-
-				$("#town_id").val(data.town_id);
-				$("#town_id").trigger('change');
-				$("#street_id").val(data.street_id);
-				$("#street_number").val(data.street_number);
-				$("#street_number").trigger('change');
-
-				// for invoice
-				$("#partner_street").val(data.street);
-				$("#partner_street_number").val(data.street_number);
-				$("#partner_town").val(data.town);
-				$("#partner_zip_code").val(data.zip_code);
-			}
-			else
-			{
-				alert (data.text);
-			}
 			
-			button.attr('src', oldSrc);
-		});
+				button.attr('src', oldSrc);
+			}
+		});		
 	}
 	
+	/**
+	 * Loads inputs from ARES data
+	 * 
+	 * @author Lukáš Dulík, Michal Kliment
+	*/
 	$("#load-from-ares-button").live('click', function (){
 		
 		var organization_identifier = $("#organization_identifier").val();
@@ -100,12 +87,19 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		if (organization_identifier != '')
 		{	
 			// try find data by organization identifier
-			load_inputs_from_ares_data ({'organization_identifier':organization_identifier}, $this);
+			load_inputs_from_ares_data ({'organization_identifier': organization_identifier}, $this);
 		}
 		else
 		{
 			// try find data by name and town
-			load_inputs_from_ares_data({'name':name, 'town_id':town_id}, $this);	
+			load_inputs_from_ares_data({'name': name, 'town_id': town_id}, $this);	
 		}
 		
 	});
+
+	// toggle address with domicile
+	$("#domicile_toggle_addresses").live('click', function (){
+		toggle_addresses('', 'domicile_');
+	});
+	
+	$("#domicile_use").parent().append("<button id='domicile_toggle_addresses' type='button' class='submit' title='<?php echo __('Toggle address of connecting place with domicile') ?>'><img src='<?php echo url::base() ?>media/images/icons/reload.png'><?php echo __('Toggle addresses') ?></button>");

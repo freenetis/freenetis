@@ -592,10 +592,11 @@ class Settings_Controller extends Controller
 		
 		$this->form->group(__('Address points'));
 		
-		$this->form->input('address_point_url')
-				->label('Address point URL')
-				->help('address_point_url')
-				->value(Settings::get('address_point_url'));
+		$this->form->checkbox('cuzk_whisper_enabled')
+				->label('Enable CUZK whisper')
+				->value(1)
+				->checked(Settings::get('cuzk_whisper_enabled'));
+
 		
 		$selected_countries = ORM::factory('country')->select('id')->where('enabled', 1)->find_all()->as_array();
 		

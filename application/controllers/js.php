@@ -104,8 +104,7 @@ class Js_Controller extends Controller
 	
 	private function _js_address_points_add()
 	{
-		$this->address_point_streets();
-		$this->address_point_gps();
+		$this->address_points();
 	}
         
         private function _js_api_accounts_show($api_account_id = NULL)
@@ -150,16 +149,8 @@ class Js_Controller extends Controller
 		
 		$cr_model = new Connection_request_Model($connection_request_id);
 		
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$this->address_point_whisperer();
-			$this->address_point_whisperer_gps();
-		}
-		else
-		{
-			$this->address_point_streets();
-			$this->address_point_gps();
-		}
+		$this->address_points();
+		$this->devices();
 		
 		$subnet = new Subnet_Model();
 		$device = new Device_Model();
@@ -184,16 +175,7 @@ class Js_Controller extends Controller
 	
 	private function _js_devices_add_simple()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$this->address_point_whisperer();
-			$this->address_point_whisperer_gps();
-		}
-		else
-		{
-			$this->address_point_streets();
-			$this->address_point_gps();
-		}
+		$this->address_points();
 	}
 	
 	private function _js_devices_add_filter()
@@ -204,16 +186,8 @@ class Js_Controller extends Controller
 	
 	private function _js_devices_edit()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$this->address_point_whisperer_gps();
-			$this->address_point_whisperer();
-		}
-		else
-		{
-			$this->address_point_streets();
-			$this->address_point_gps();
-		}
+		$this->address_points();
+		$this->devices();
 	}
 	
 	private function _js_devices_ports_vlans_settings ($device_id = NULL, $vlan_id = NULL)
@@ -306,7 +280,7 @@ class Js_Controller extends Controller
 	private function _js_invoices_add()
 	{
 		$this->invoice_form();
-		$this->members_ares();
+		$this->members();
 	}
 	
 	private function _js_invoices_edit()
@@ -347,23 +321,12 @@ class Js_Controller extends Controller
 	
 	private function _js_members()
 	{
-		$this->members_ares();
+		$this->members();
 	}
 
 	private function _js_members_add()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$this->address_point_whisperer_gps();
-			$this->address_point_whisperer();
-		}
-		else
-		{
-			$this->address_point_streets();
-			$this->address_point_gps();
-		}
-		
-		$this->domicile_toogle();
+		$this->address_points();
 		$this->members_sequence_number();
 
 		$this->views['members_add'] = View::factory('js/__pieces/autogen_password');
@@ -384,18 +347,7 @@ class Js_Controller extends Controller
 	
 	private function _js_members_edit()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$this->address_point_whisperer_gps();
-			$this->address_point_whisperer();
-		}
-		else
-		{
-			$this->address_point_streets();
-			$this->address_point_gps();
-		}
-		
-		$this->domicile_toogle();
+		$this->address_points();
 		$this->members_sequence_number();
 	}
 	
@@ -504,16 +456,7 @@ class Js_Controller extends Controller
 	
 	private function _js_registration()
 	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$this->address_point_whisperer();
-			$this->address_point_whisperer_gps();
-		}
-		else
-		{
-			$this->address_point_streets();
-			$this->address_point_gps();
-		}
+		$this->address_points();
 	}
 	
 	private function _js_settings_system()
@@ -550,7 +493,7 @@ class Js_Controller extends Controller
         
 	private function _js_ticket_system_add()
 	{
-		$this->address_point_streets();
+		$this->address_points();
 		$this->ticket_form();
 	}
 
@@ -561,7 +504,7 @@ class Js_Controller extends Controller
 
 	private function _js_ticket_system_edit()
 	{
-		$this->address_point_streets();
+		$this->address_points();
 		$this->ticket_form();
 	}
 
@@ -640,46 +583,26 @@ class Js_Controller extends Controller
 	 */
 	private function application_password()
 	{
-		$this->views['__pieces_gps'] =
+		$this->views['__pieces_application_password'] =
 				View::factory('js/__pieces/application_password')->render();
 	}
-	
-	/**
-	 * Adds javascript for GPS filling in address point
-	 */
-	private function address_point_gps()
-	{
-		$this->views['__pieces_gps'] =
-				View::factory('js/__pieces/gps')->render();
-	}
-	
-	/**
-	 * Adds javascript for town streets interaction
-	 */
-	private function address_point_streets()
-	{
-		$this->views['__pieces_address_point_street'] =
-				View::factory('js/__pieces/address_point_street')->render();
-	}
-	
-	/**
-	 * Adds javascript for GPS filling in address point
-	 */
-	private function address_point_whisperer_gps()
-	{
-		$this->views['__pieces_gps'] =
-				View::factory('js/__pieces/whisperer_gps')->render();
-	}
-	
+
 	/**
 	 * Adds javascript for loading address points using json
 	 */
-	private function address_point_whisperer()
+	private function address_points()
 	{
-		$this->views['__pieces_address_point_database'] =
-				View::factory('js/__pieces/address_point_database');
-		
-		$this->views['__pieces_address_point_database']->url = Settings::get('address_point_url');
+		$this->views['__pieces_address_points'] =
+				View::factory('js/__pieces/address_points')->render();
+	}
+
+	/**
+	 * Adds javascript for devices
+	 */
+	private function devices()
+	{
+		$this->views['__pieces_devices'] =
+				View::factory('js/__pieces/devices')->render();
 	}
 	
 	/**
@@ -689,15 +612,6 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_dns_records'] =
 				View::factory('js/__pieces/dns_records')->render();
-	}
-
-	/**
-	 * Adds javascript for toogling domicicles
-	 */
-	private function domicile_toogle()
-	{
-		$this->views['__pieces_domicile'] =
-				View::factory('js/__pieces/domicile')->render();
 	}
 	
 	/**
@@ -772,12 +686,12 @@ class Js_Controller extends Controller
 	}
 	
 	/**
-	 * Adds javascript for loading member's data from ARES
+	 * Adds javascript for loading member's data
 	 */
-	private function members_ares()
+	private function members()
 	{
-		$this->views['__pieces_members_ares'] =
-				View::factory('js/__pieces/members_ares')->render();
+		$this->views['__pieces_members'] =
+				View::factory('js/__pieces/members')->render();
 	}
 
 	/**

@@ -30,7 +30,7 @@
  */
 class Address_point_Model extends ORM
 {
-	protected $has_many = array('members', 'devices');
+	protected $has_many = array('members', 'members_domiciles', 'devices');
 	protected $belongs_to = array('town', 'street', 'country', 'files');
 	protected $has_and_belongs_to_many = array
 	(
@@ -156,14 +156,7 @@ class Address_point_Model extends ORM
 			return new Address_point_Model($result->current()->id);
 		}
 		
-		/* @var $ap Address_point_Model */
-		$ap = new Address_point_Model();
-		$ap->country_id = $country_id;
-		$ap->town_id = $town_id;
-		$ap->street_id = $street_id;
-		$ap->street_number = $street_number;
-		
-		return $ap;
+		return FALSE;
 	}
 
 	/**
@@ -185,14 +178,27 @@ class Address_point_Model extends ORM
 	 * @return Mysql_Result
 	 */
 	public function get_all_address_points(
-			$limit_from = 0, $limit_results = 50,
-			$order_by = 'id', $order_by_direction = 'asc',
+			$limit_from = NULL, $limit_results = NULL,
+			$order_by = NULL, $order_by_direction = NULL,
 			$member_id = NULL, $filter_sql = '')
 	{
-		// order by direction check
-		if (strtolower($order_by_direction) != 'desc')
+		$order = "";
+		$limit = "";
+		
+		if (!is_null($order_by) && !is_null($order_by_direction))
 		{
-			$order_by_direction = 'asc';
+			// order by direction check
+			if (strtolower($order_by_direction) != 'desc')
+			{
+				$order_by_direction = 'asc';
+			}
+
+			$order = "ORDER BY " . $this->db->escape_column($order_by)." $order_by_direction";
+		}
+
+		if (!is_null($limit_from) && !is_null($limit_results))
+		{
+			$limit  = "LIMIT " . intval($limit_from) . ", " . intval($limit_results);
 		}
 		
 		// filter
@@ -206,51 +212,56 @@ class Address_point_Model extends ORM
 		
 		// query
 		return $this->db->query("
-			SELECT * FROM
+			SELECT *
+			FROM
 			(
 				SELECT
-						ap.id,
-						ap.name,
-						s.street,
-						ap.street_number,
-						t.town, t.quarter,
-						t.zip_code,
-						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
-						c.country_name,
-						COUNT(ap.id) AS items_count,
-						GROUP_CONCAT(item_name SEPARATOR ', \n') AS items_count_title
-				FROM
-				(
-					SELECT ap.*, m.id AS member_id, CONCAT(?,' ',m.name) AS item_name
-					FROM address_points ap
-					JOIN members m ON m.address_point_id = ap.id
-					UNION ALL
-					SELECT ap.*, md.member_id, CONCAT(?,' ',m.name) AS item_name
-					FROM address_points ap
-					JOIN members_domiciles md ON md.address_point_id = ap.id
-					JOIN members m ON md.member_id = m.id
-					UNION ALL
-					SELECT ap.*, u.member_id, CONCAT(?,' ',d.name) AS item_name
-					FROM address_points ap
-					JOIN devices d ON d.address_point_id = ap.id
-					JOIN users u ON d.user_id = u.id
-					ORDER BY item_name
-				) ap
-				LEFT JOIN countries c ON ap.country_id = c.id
+					ap.id,
+					ap.name,
+					COUNT(i.id) AS items_count,
+					GROUP_CONCAT(
+						i.title
+						ORDER BY i.title
+						SEPARATOR '\n'
+					) AS items_count_title,
+					c.country_name,
+					t.town,
+					t.quarter,
+					t.zip_code,
+					s.street,
+					ap.street_number,
+					CONCAT(X(ap.gps), ' ', Y(ap.gps)) AS gps
+				FROM address_points ap
+				JOIN countries c ON ap.country_id = c.id
+				JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN streets s ON ap.street_id = s.id
-				LEFT JOIN towns t ON ap.town_id = t.id
-				LEFT JOIN members m ON ap.member_id = m.id
+				LEFT JOIN
+				(
+					SELECT m.address_point_id, m.id, CONCAT(?, ' ', m.name) AS title
+					FROM members m
+					UNION
+					SELECT d.address_point_id, m.id, CONCAT(?, ' ', m.name) AS title
+					FROM members m
+					JOIN members_domiciles d ON d.member_id = m.id
+					UNION
+					SELECT d.address_point_id, d.id, CONCAT(?, ' ', d.name) AS title
+					FROM devices d
+					UNION
+					SELECT t.address_point_id, t.id, CONCAT(?, ' ', t.id) AS title
+					FROM tickets t
+				) i ON i.address_point_id = ap.id
 				$member_where
 				GROUP BY ap.id
 			) ap
 			$where
-			ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction
-			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
+			$order
+			$limit
 		", array
 		(
-			url_lang::lang('texts.Member'),
-			url_lang::lang('texts.Member'),
-			url_lang::lang('texts.Device')
+			__('Member'),
+			__('Member'),
+			__('Device'),
+			__('Ticket')
 		));
 	}
 	
@@ -270,60 +281,14 @@ class Address_point_Model extends ORM
 	 */
 	public function count_all_address_points($member_id = NULL, $filter_sql = '')
 	{
-		// filter
-		$where = '';
-		if ($filter_sql != '')
-			$where = "WHERE $filter_sql";
-		
-		$member_where = '';
-		if ($member_id && is_numeric($member_id))
-			$member_where = "WHERE member_id = ".intval($member_id);
-		
-		// optimalization
-		if (empty($where) && empty($member_where))
-		{
-			return $this->count_all();
-		}
-		
-		// query
-		return $this->db->query("
-			SELECT COUNT(*) AS total FROM
-			(
-				SELECT
-						ap.id,
-						ap.name,
-						s.street,
-						ap.street_number,
-						t.town, t.quarter,
-						t.zip_code,
-						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
-						c.country_name,
-						COUNT(ap.id) AS items_count
-				FROM
-				(
-					SELECT ap.*, m.id AS member_id
-					FROM address_points ap
-					JOIN members m ON m.address_point_id = ap.id
-					UNION ALL
-					SELECT ap.*, md.member_id
-					FROM address_points ap
-					JOIN members_domiciles md ON md.address_point_id = ap.id
-					JOIN members m ON md.member_id = m.id
-					UNION ALL
-					SELECT ap.*, u.member_id
-					FROM address_points ap
-					JOIN devices d ON d.address_point_id = ap.id
-					JOIN users u ON d.user_id = u.id
-				) ap
-				LEFT JOIN countries c ON ap.country_id = c.id
-				LEFT JOIN streets s ON ap.street_id = s.id
-				LEFT JOIN towns t ON ap.town_id = t.id
-				LEFT JOIN members m ON ap.member_id = m.id
-				$member_where
-				GROUP BY ap.id
-			) ap
-			$where
-		")->current()->total;
+		return $this->get_all_address_points(
+			NULL,
+			NULL,
+			NULL,
+			NULL,
+			$member_id,
+			$filter_sql
+		)->count();
 	}
 
 	/**
@@ -336,7 +301,7 @@ class Address_point_Model extends ORM
 	public function count_all_items_by_address_point_id($address_point_id)
 	{
 		$result = $this->db->query("
-				SELECT (member_count+device_count+members_domicile_count) AS count FROM
+				SELECT (member_count+device_count+members_domicile_count+ticket_count) AS count FROM
 				(
 						SELECT count(id) AS member_count
 						FROM members m
@@ -351,8 +316,13 @@ class Address_point_Model extends ORM
 						SELECT COUNT(id) AS members_domicile_count
 						FROM members_domiciles
 						WHERE address_point_id = ?
-				) AS c
-		", array($address_point_id, $address_point_id, $address_point_id));
+				) AS c,
+				 (
+						SELECT COUNT(id) AS ticket_count
+						FROM tickets
+						WHERE address_point_id = ?
+				) AS t
+		", array($address_point_id, $address_point_id, $address_point_id, $address_point_id));
 
 		return ($result && $result->current()) ? $result->current()->count : 0;
 	}
@@ -483,14 +453,11 @@ class Address_point_Model extends ORM
 		else
 			$where .= " AND street_id IS NULL";
 		
-		if ($street_number)
-			$where .= " AND street_number = ".intval($street_number);
-		else
-			$where .= " AND street_number IS NULL";
+		$where .= " AND street_number = ".intval($street_number);
 		
 		$result = $this->db->query("
 			SELECT
-				ap.*, CONCAT(X(ap.gps), ' ', Y(ap.gps)) AS gps
+				ap.*, X(ap.gps) AS gpsx, Y(ap.gps) AS gpsy
 			FROM address_points ap
 			WHERE CONCAT(X(ap.gps), ' ', Y(ap.gps)) IS NOT NULL
 			$where
@@ -548,12 +515,11 @@ class Address_point_Model extends ORM
 			SELECT ap.id, s.street, ap.street_number, t.town, t.quarter,
 				t.zip_code, c.country_name
 			FROM address_points ap
-			JOIN streets s ON ap.street_id = s.id
+			LEFT JOIN streets s ON ap.street_id = s.id
 			JOIN towns t ON ap.town_id = t.id
 			JOIN countries c ON ap.country_id = c.id
 			WHERE country_id IS NOT NULL
 				AND ap.town_id IS NOT NULL
-				AND street_id IS NOT NULL
 				AND street_number IS NOT NULL
 				AND X(ap.gps) IS NULL
 				AND Y(ap.gps) IS NULL
@@ -598,6 +564,45 @@ class Address_point_Model extends ORM
 				LEFT JOIN files t ON f.file_id = t.id
 				WHERE apf.address_point_id = ?
 				", $address_points_id);
+	}
+
+	/**
+	 * Updates address point of given model. If new address point id is different than current one,
+	 * it saves the model and if there are no items with the old address point, it deletes the old
+	 * address point.
+	 * 
+	 * @author Michal Kliment
+	 * @param ORM $model model to update the address point
+	 * @param integer $new_address_point_id new address point id
+	 * @return boolean whether the model was updated or not
+	 */
+	public static function update_address_point($model, $new_address_point_id)
+	{
+		$old_address_point_id = $model->address_point_id;
+
+		// address point not changed
+		if ($new_address_point_id == $old_address_point_id)
+			return FALSE;
+
+		// update address point
+		if ($new_address_point_id)
+		{
+			// add to object
+			$model->address_point_id = $new_address_point_id;
+			$model->save_throwable();
+		}
+		// delete object
+		else
+			$model->delete_throwable();
+
+		// if address point has no items, delete it
+		if ($old_address_point_id && ORM::factory('address_point')->count_all_items_by_address_point_id($old_address_point_id) < 1)
+		{
+			$old_address_point = new Address_point_Model($old_address_point_id);
+			$old_address_point->delete_throwable();
+		}
+
+		return TRUE;
 	}
 }
 

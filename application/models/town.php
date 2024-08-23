@@ -68,10 +68,9 @@ class Town_Model extends ORM
 			$zip_code_where = ' AND LOWER(zip_code) = ' . $this->db->escape(strtolower($zip_code));
 		}
 		
-		// prevent saving address point in City-City format
-		if ($quarter == $town)
+		if ($quarter == "")
 		{
-			$quarter = NULL;
+			$quarter = $town;
 		}
 		
 		if (empty($quarter))

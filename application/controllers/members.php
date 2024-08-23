@@ -1414,129 +1414,13 @@ class Members_Controller extends Controller
 			$entrance_fee_left = $member->entrance_fee - $entrance_fee_paid;
 		}
 		
-		// gps coordinates
-		$gps = '';
-
-		// finds address of member
-		if ($member->address_point_id &&
-			$member->address_point->id)
-		{
-			$address = '';
-			
-			if ($member->address_point->street_id &&
-				$member->address_point->street->id)
-			{
-				$address = $member->address_point->street->street;
-			}
-			
-			if ($member->address_point->street_number)
-			{
-				$address .= ' '.$member->address_point->street_number;
-			}
-
-			if ($member->address_point->town_id &&
-				$member->address_point->town->id)
-			{
-				$town = $member->address_point->town->town;
-				
-				if ($member->address_point->town->quarter)
-				{
-					$town .= '-'.$member->address_point->town->quarter;
-				}
-				
-				$town .= ', '.$member->address_point->town->zip_code;
-			}
-
-			if ($member->address_point->country_id &&
-				$member->address_point->country->id)
-			{
-				$country = $member->address_point->country->country_name;
-			}
-			
-			// gps coordinates
-			if ($member->address_point->gps != NULL)
-			{
-				$gps_result = ORM::factory('address_point')->get_gps_coordinates(
-						$member->address_point->id
-				);
-
-				if (! empty($gps_result))
-				{
-					$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
-				}
-			}
-		}
+		$address_point_data = Address_points_Controller::get_address_point_data(
+			$member->address_point
+		);
 		
-		// query for GMaps
-		if (empty($gps))
-		{
-			$map_query = $address . ', ' .$town;
-		}
-		else
-		{
-			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
-		}
-		
-		// gps domicile coordinates
-		$domicile_gps = '';
-		
-		if ($member->members_domicile->address_point->id)
-		{
-			$domicile_address = '';
-			
-			if ($member->members_domicile->address_point->street_id &&
-				$member->members_domicile->address_point->street->id)
-			{
-				$domicile_address = $member->members_domicile->address_point->street->street;
-			}
-			
-			if ($member->members_domicile->address_point->street_number)
-			{
-				$domicile_address .= ' '.$member->members_domicile->address_point->street_number;
-			}
-
-			if ($member->members_domicile->address_point->town_id &&
-				$member->members_domicile->address_point->town->id)
-			{
-				$domicile_town = $member->members_domicile->address_point->town->town;
-				
-				if ($member->members_domicile->address_point->town->quarter)
-				{
-					$domicile_town .= '-'.$member->members_domicile->address_point->town->quarter;
-				}
-				
-				$domicile_town .= ', '.$member->members_domicile->address_point->town->zip_code;
-			}		
-
-			if ($member->members_domicile->address_point->country_id &&
-				$member->members_domicile->address_point->country->id)
-			{
-				$domicile_country = $member->members_domicile->address_point->country->country_name;
-			}
-			
-			// gps coordinates
-			if ($member->members_domicile->address_point->gps != NULL)
-			{
-				$gps_result = ORM::factory('address_point')->get_gps_coordinates(
-						$member->members_domicile->address_point->id
-				);
-
-				if (! empty($gps_result))
-				{
-					$domicile_gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
-				}
-			}
-			
-			// query for GMaps domicile
-			if (empty($domicile_gps))
-			{
-				$map_d_query = $domicile_address . ', ' .$domicile_town;
-			}
-			else
-			{
-				$map_d_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
-			}
-		}
+		$domicile_address_point_data = Address_points_Controller::get_address_point_data(
+			$member->members_domicile->address_point
+		);
 		
 		// finds date of expiration of member fee
 		$expiration_info = NULL;
@@ -1881,8 +1765,7 @@ class Members_Controller extends Controller
 					__('Edit'),
 					array
 					(
-						'title' => __('Edit'),
-						'class' => 'popup_link'
+						'title' => __('Edit')
 					)
 			);
 		}
@@ -2061,8 +1944,6 @@ class Members_Controller extends Controller
 			}
 		}
 		
-		
-		
 		// user show link
 		if ($this->acl_check_view('Users_Controller', 'users', $member->id))
 		{
@@ -2210,17 +2091,9 @@ class Members_Controller extends Controller
 		$view->content->account = (isset($account)) ? $account : NULL;
 		$view->content->fee = (isset($fee)) ? $fee : NULL;
 		$view->content->comments = (isset($account)) ? $account->get_comments() : '';
-		$view->content->address = (isset($address)) ? $address : '';
-		$view->content->map_query = $map_query;
-		$view->content->map_domicile_query = isset($map_d_query) ? $map_d_query : '';
+		$view->content->address_point_data = $address_point_data;
+		$view->content->domicile_address_point_data = $domicile_address_point_data;
         $view->content->lang = Config::get('lang');
-		$view->content->gps = $gps;
-		$view->content->domicile_address = (isset($domicile_address)) ? $domicile_address : '';
-		$view->content->domicile_town = (isset($domicile_town)) ? $domicile_town : '';
-		$view->content->domicile_country = (isset($domicile_country)) ? $domicile_country : '';
-		$view->content->domicile_gps = $domicile_gps;
-		$view->content->town = (isset($town)) ? $town : '';
-		$view->content->country = (isset($country)) ? $country : '';
 		$view->content->total_traffic = @$total_traffic;
 		$view->content->today_traffic = @$today_traffic;
 		$view->content->month_traffic = @$month_traffic;
@@ -2265,21 +2138,6 @@ class Members_Controller extends Controller
 			$entrance_fee = $fee->fee;
 		else
 			$entrance_fee = 0;
-		
-		// countries
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-		
-		// streets
-		$arr_streets = array
-		(
-			NULL => '--- ' . __('Without street') . ' ---'
-		) + ORM::factory('street')->select_list('id', 'street');
-		
-		// towns with zip code and quarter
-		$arr_towns = array
-		(
-			NULL => '--- ' . __('Select town') . ' ---'
-		) + ORM::factory('town')->select_list_with_quater();
 
 		// phone prefixes
 		$country_model = new Country_Model();
@@ -2334,7 +2192,8 @@ class Members_Controller extends Controller
 		$form->input('membername')
 				->label('Name of organization')
 				->help(help::hint('member_name'))
-				->rules('length[1,100]');
+				->rules('length[1,100]')
+				->style('width: 400px;');
 		
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'organization_id'))
@@ -2376,132 +2235,18 @@ class Members_Controller extends Controller
 				->style('width: initial; margin-left: 15px;');
 
 		$form->group('Address of connecting place');
-		
-		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-		
-		// If address database application is set show new form
-		if ($address_point_server_active)
-		{	
-			$form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
-			
-			$form->input('town')
-				->label(__('Town').' - '.__('District'))
-				->rules('required')
-				->class('join1');
-			
-			$form->input('district')
-				->class('join2');
 
-			$form->input('street')
-				->label('Street')
-				->rules('required');
-						
-			$form->input('zip')
-				->label('Zip code')
-				->rules('required');
-		}
-		else
-		{
-			$form->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->style('width:200px')
-					->add_button('towns');
-
-			$form->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->style('width:200px')
-					->add_button('streets');
-
-			$form->input('street_number')
-					->rules('length[1,50]');
-
-			$form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
-		}
-		
-		$form->input('gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
-		
-		$form->input('gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+		Address_points_Controller::create_address_point_form($form);
 
 		$form->group('Address of domicile');
-		
-		$form->checkbox('use_domicile')
-				->label(__(
-						'Address of connecting place is different than address of domicile'
-				));
-		
-		// If address database application is set show new form
-		if ($address_point_server_active)
-		{	
-			$form->dropdown('domicile_country_id')
-					->label('Country')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
-			
-			$form->input('domicile_town')
-				->label(__('Town').' - '.__('District'))
-				->class('join1');
-			
-			$form->input('domicile_district')
-				->class('join2');
 
-			$form->input('domicile_street')
-				->label('Street');
-						
-			$form->input('domicile_zip')
-				->label('Zip code');
-		}
-		else
-		{
-			$form->dropdown('domicile_town_id')
-					->label('Town')
-					->options($arr_towns)
-					->style('width:200px')
-					->add_button('towns');
-
-			$form->dropdown('domicile_street_id')
-					->label('Street')
-					->options($arr_streets)
-					->style('width:200px')
-					->add_button('streets');
-
-			$form->input('domicile_street_number')
-					->label('Street number')
-					->rules('length[1,50]')
-					->callback(array($this, 'valid_docimile_street_number'))
-					->style('width:200px');
-
-			$form->dropdown('domicile_country_id')
-					->label('Country')
-					->options($arr_countries)
-					->selected(Settings::get('default_country'))
-					->style('width:200px');
-		}
-		
-		$form->input('domicile_gpsx')
-				->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
-		
-		$form->input('domicile_gpsy')
-				->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-				->rules('gps');
+		Address_points_Controller::create_address_point_form(
+			$form,
+			NULL,
+			FALSE,
+			'domicile',
+			__('Address of connecting place is different than address of domicile')
+		);
 
 		$form->group('Contact information');
 		
@@ -2615,446 +2360,266 @@ class Members_Controller extends Controller
 			if($form->validate())
 			{
 				$form_data = $form->as_array();
+				
+				$member = new Member_Model();
 
-				$match = array();
-				$match2 = array();
-
-				// validate address
-				if ($address_point_server_active &&
-					(
-						!Address_points_Controller::is_address_point_valid(
-							$form_data['country_id'],
-							$form_data['town'],
-							$form_data['district'],
-							$form_data['street'],
-							$form_data['zip']
-						) ||
-						!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-					))
+				try
 				{
-					$form->street->add_error('required', __('Invalid address point.'));
-				}
-				else if ($form_data['use_domicile'] &&
-					$address_point_server_active &&
-					(
-						!Address_points_Controller::is_address_point_valid(
-							$form_data['domicile_country_id'],
-							$form_data['domicile_town'],
-							$form_data['domicile_district'],
-							$form_data['domicile_street'],
-							$form_data['domicile_zip']
-						) ||
-						!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['domicile_street'], $match2)
-					))
-				{
-					$form->domicile_street->add_error('required', __('Invalid address point.'));
-				}
-				else
-				{
-					// street
-					if ($address_point_server_active)
-					{
-						$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+					// let's start safe transaction processing
+					$member->transaction_start();
 
-						$number = $match[0];
+					$user = new User_Model();
+					$account = new Account_Model();
+
+					$member->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
+
+					$account->account_attribute_id = Account_attribute_Model::CREDIT;
+
+					if ($form_data['membername'] == '')
+					{
+						$account->name = $form_data['surname'] . ' ' . $form_data['name'];
 					}
-					if ($form_data['use_domicile'] &&
-						$address_point_server_active)
+					else
 					{
-						$domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['domicile_street']));
-
-						$domicile_number = $match2[0];
+						$account->name = $form_data['membername'];
 					}
 
-					// gps
-					$gpsx = NULL;
-					$gpsy = NULL;
-
-					if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
+					if ($form_data['autogen_pass'] == "1")
 					{
-						$gpsx = doubleval($form_data['gpsx']);
-						$gpsy = doubleval($form_data['gpsy']);
+						// generate random password
+						$raw_password = security::generate_password(6);
+						$user->password_is_onetime = 1;
+					}
+					else
+					{
+						$raw_password = $form_data['password'];
+					}
 
-						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
-						{
-							$gpsx = gps::degrees2real($form_data['gpsx']);
-						}
+					$user->name = $form_data['name'];
+					$user->middle_name = $form_data['middle_name'];
+					$user->login = $form_data['login'];
+					$user->surname = $form_data['surname'];
+					$user->pre_title = $form_data['title1'];
+					$user->post_title = $form_data['title2'];
+					$user->birthday = (empty($form_data['birthday']) ? NULL : date("Y-m-d",$form_data['birthday']));
+					$user->password = sha1($raw_password);
+					$user->type = User_Model::MAIN_USER;
+					$user->application_password = security::generate_password();
 
-						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
+					// id of user who added member
+					$member->user_id = $this->session->get('user_id');
+					$member->comment = $form_data['comment'];
+
+					if ($form_data['membername'] == '')
+					{
+						$member->name = $form_data['name'] . ' ' . $form_data['surname'];
+					}
+					else
+					{
+						$member->name = $form_data['membername'];
+					}
+
+					$member->type = $form_data['type'];
+
+					if (Settings::get('member_sequence_numbers_enabled'))
+					{
+						$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
+						$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
+					}
+
+					// access control
+					if ($this->acl_check_new('Members_Controller', 'organization_id'))
+					{
+						$member->organization_identifier = $form_data['organization_identifier'];
+					}
+
+					// access control
+					if ($this->acl_check_new('Members_Controller', 'vat_organization_identifier'))
+					{
+						$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
+					}
+
+					if (Settings::get('finance_enabled'))
+					{
+						$member->entrance_fee = $form_data['entrance_fee'];
+						$member->debt_payment_rate = $form_data['debt_payment_rate'];
+					}
+
+					if ($member->type == Member_Model::TYPE_APPLICANT)
+					{
+						$member->entrance_date = NULL;
+					}
+					else
+					{
+						$member->entrance_date = date('Y-m-d', $form_data['entrance_date']);
+					}
+
+					if ($this->acl_check_edit('Members_Controller', 'registration'))
+					{
+						$member->registration = $form_data['registration'];
+					}
+
+					// saving member
+					$member->save_throwable();
+
+					if ($form_data['domicile_use'])
+					{
+						$domicile_address_point_id = Address_points_Controller::get_address_point_from_form($form_data, 'domicile');
+
+						if ($domicile_address_point_id != $member->address_point_id)
 						{
-							$gpsy = gps::degrees2real($form_data['gpsy']);
+							$members_domicile = new Members_domicile_Model();
+							$members_domicile->member_id = $member->id;
+							$members_domicile->address_point_id = $domicile_address_point_id;
+							$members_domicile->save_throwable();
 						}
 					}
 
-					// gps domicicle
-					$domicile_gpsx = NULL;
-					$domicile_gpsy = NULL;
+					// saving user
+					$user->member_id = $member->id;
+					$user->save_throwable();
 
-					if (!empty($form_data['domicile_gpsx']) && !empty($form_data['domicile_gpsy']))
+					// telephone
+					$contact_model = new Contact_Model();
+
+					// search for contacts
+					$p_contact_id = $contact_model->find_contact_id(
+						Contact_Model::TYPE_PHONE, $form_data['phone']
+					);
+
+					if ($p_contact_id)
 					{
-						$domicile_gpsx = doubleval($form_data['domicile_gpsx']);
-						$domicile_gpsy = doubleval($form_data['domicile_gpsy']);
+						$contact_model = ORM::factory('contact', $p_contact_id);
+						$contact_model->add($user);
+						$contact_model->save_throwable();
+					}
+					else
+					{ // add whole contact
+						$contact_model->type = Contact_Model::TYPE_PHONE;
+						$contact_model->value = $form_data['phone'];
+						$contact_model->save_throwable();
 
-						if (gps::is_valid_degrees_coordinate($form_data['domicile_gpsx']))
-						{
-							$domicile_gpsx = gps::degrees2real($form_data['domicile_gpsx']);
-						}
+						$contact_model->add($user);
 
-						if (gps::is_valid_degrees_coordinate($form_data['domicile_gpsy']))
-						{
-							$domicile_gpsy = gps::degrees2real($form_data['domicile_gpsy']);
-						}
+						$phone_country = new Country_Model($form_data['phone_prefix']);
+						$contact_model->add($phone_country);
+
+						$contact_model->save_throwable();
 					}
 
-					$member = new Member_Model();
+					$contact_model->clear();
 
-					try
+					// email
+					if (!empty($form_data['email']))
 					{
-						//$profiler = new Profiler();
-						// let's start safe transaction processing
-						$member->transaction_start();
-
-						$user = new User_Model();
-						$account = new Account_Model();
-						$address_point_model = new Address_point_Model();
-
-						if ($address_point_server_active)
-						{
-							$t = new Town_Model();
-							$s = new Street_Model();
-							$t_id = $t->get_town($form_data['zip'], $form_data['town'], $form_data['district'])->id;
-							$s_id = $s->get_street($street, $t_id)->id;
-
-							$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number,
-								$gpsx, $gpsy);
-						}
-						else
-						{
-							$address_point = $address_point_model->get_address_point(
-								$form_data['country_id'], $form_data['town_id'],
-								$form_data['street_id'], $form_data['street_number'],
-								$gpsx, $gpsy
-							);
-						}
-
-						// add address point if there is no such
-						if (!$address_point->id)
-						{
-							$address_point->save_throwable();
-						}
-
-						// add GPS
-						if (!empty($gpsx) && !empty($gpsy))
-						{ // save
-							$address_point->update_gps_coordinates(
-								$address_point->id, $gpsx, $gpsy
-							);
-						}
-						else
-						{ // delete gps
-							$address_point->gps = NULL;
-							$address_point->save_throwable();
-						}
-
-						$member->address_point_id = $address_point->id;
-
-						$account->account_attribute_id = Account_attribute_Model::CREDIT;
-
-						if ($form_data['membername'] == '')
-						{
-							$account->name = $form_data['surname'] . ' ' . $form_data['name'];
-						}
-						else
-						{
-							$account->name = $form_data['membername'];
-						}
-
-						if ($form_data['autogen_pass'] == "1")
-						{
-							// generate random password
-							$raw_password = security::generate_password(6);
-							$user->password_is_onetime = 1;
-						}
-						else
-						{
-							$raw_password = $form_data['password'];
-						}
-
-						$user->name = $form_data['name'];
-						$user->middle_name = $form_data['middle_name'];
-						$user->login = $form_data['login'];
-						$user->surname = $form_data['surname'];
-						$user->pre_title = $form_data['title1'];
-						$user->post_title = $form_data['title2'];
-						$user->birthday = (empty($form_data['birthday']) ? NULL : date("Y-m-d",$form_data['birthday']));
-						$user->password = sha1($raw_password);
-						$user->type = User_Model::MAIN_USER;
-						$user->application_password = security::generate_password();
-
-						// id of user who added member
-						$member->user_id = $this->session->get('user_id');
-						$member->comment = $form_data['comment'];
-
-						if ($form_data['membername'] == '')
-						{
-							$member->name = $form_data['name'] . ' ' . $form_data['surname'];
-						}
-						else
-						{
-							$member->name = $form_data['membername'];
-						}
-
-						$member->type = $form_data['type'];
-
-						if (Settings::get('member_sequence_numbers_enabled'))
-						{
-							$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
-							$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
-						}
-
-						// access control
-						if ($this->acl_check_new('Members_Controller', 'organization_id'))
-						{
-							$member->organization_identifier = $form_data['organization_identifier'];
-						}
-
-						// access control
-						if ($this->acl_check_new('Members_Controller', 'vat_organization_identifier'))
-						{
-							$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
-						}
-
-						if (Settings::get('finance_enabled'))
-						{
-							$member->entrance_fee = $form_data['entrance_fee'];
-							$member->debt_payment_rate = $form_data['debt_payment_rate'];
-						}
-
-						if ($member->type == Member_Model::TYPE_APPLICANT)
-						{
-							$member->entrance_date = NULL;
-						}
-						else
-						{
-							$member->entrance_date = date('Y-m-d', $form_data['entrance_date']);
-						}
-
-						if ($this->acl_check_edit('Members_Controller', 'registration'))
-						{
-							$member->registration = $form_data['registration'];
-						}
-
-						// saving member
-						$member->save_throwable();
-
-						// saving user
-						$user->member_id = $member->id;
-						$user->save_throwable();
-
-						// telephone
-						$contact_model = new Contact_Model();
-
 						// search for contacts
-						$p_contact_id = $contact_model->find_contact_id(
-							Contact_Model::TYPE_PHONE, $form_data['phone']
+						$e_contact_id = $contact_model->find_contact_id(
+							Contact_Model::TYPE_EMAIL, $form_data['email']
 						);
 
-						if ($p_contact_id)
+						if ($e_contact_id)
 						{
-							$contact_model = ORM::factory('contact', $p_contact_id);
+							$contact_model = ORM::factory('contact', $e_contact_id);
 							$contact_model->add($user);
 							$contact_model->save_throwable();
+						} else
+						{ // add whole contact
+							$contact_model->type = Contact_Model::TYPE_EMAIL;
+							$contact_model->value = $form_data['email'];
+							$contact_model->save_throwable();
+							$contact_model->add($user);
+							$contact_model->save_throwable();
+						}
+
+						if ($form_data['send_verify_email'])
+						{
+							try
+							{
+								Contacts_Controller::send_verify_message($contact_model->id);
+								status::success('Verification message have been successfully sent.');
+							}
+							catch (Exception $ex)
+							{
+								status::error('Error - cant send Verification message', $ex);
+								Log::add_exception($ex);
+							}
+						}
+					}
+
+					// saving account
+					$account->member_id = $member->id;
+					$account->save_throwable();
+
+					if (Settings::get('finance_enabled'))
+					{
+						// saving variable symbol
+						if (!isset($form_data['variable_symbol_generate']) ||
+							!$form_data['variable_symbol_generate'])
+						{
+							$var_sym = $form_data['variable_symbol'];
 						}
 						else
-						{ // add whole contact
-							$contact_model->type = Contact_Model::TYPE_PHONE;
-							$contact_model->value = $form_data['phone'];
-							$contact_model->save_throwable();
-
-							$contact_model->add($user);
-
-							$phone_country = new Country_Model($form_data['phone_prefix']);
-							$contact_model->add($phone_country);
-
-							$contact_model->save_throwable();
-						}
-
-						$contact_model->clear();
-
-						// email
-						if (!empty($form_data['email']))
 						{
-							// search for contacts
-							$e_contact_id = $contact_model->find_contact_id(
-								Contact_Model::TYPE_EMAIL, $form_data['email']
-							);
-
-							if ($e_contact_id)
-							{
-								$contact_model = ORM::factory('contact', $e_contact_id);
-								$contact_model->add($user);
-								$contact_model->save_throwable();
-							} else
-							{ // add whole contact
-								$contact_model->type = Contact_Model::TYPE_EMAIL;
-								$contact_model->value = $form_data['email'];
-								$contact_model->save_throwable();
-								$contact_model->add($user);
-								$contact_model->save_throwable();
-							}
-
-							if ($form_data['send_verify_email'])
-							{
-								try
-								{
-									Contacts_Controller::send_verify_message($contact_model->id);
-									status::success('Verification message have been successfully sent.');
-								}
-								catch (Exception $ex)
-								{
-									status::error('Error - cant send Verification message', $ex);
-									Log::add_exception($ex);
-								}
-							}
+							$var_sym = Variable_Key_Generator::factory()->generate($member->id);
 						}
 
-						// saving account
-						$account->member_id = $member->id;
-						$account->save_throwable();
-
-						if (Settings::get('finance_enabled'))
+						if (empty($var_sym))
 						{
-							// saving variable symbol
-							if (!isset($form_data['variable_symbol_generate']) ||
-								!$form_data['variable_symbol_generate'])
-							{
-								$var_sym = $form_data['variable_symbol'];
-							}
-							else
-							{
-								$var_sym = Variable_Key_Generator::factory()->generate($member->id);
-							}
-
-							if (empty($var_sym))
-							{
-								throw new Exception(__('Empty variable symbol.'));
-							}
-
-							$variable_symbol_model = new Variable_Symbol_Model();
-							$variable_symbol_model->account_id = $account->id;
-							$variable_symbol_model->variable_symbol = $var_sym;
-							$variable_symbol_model->save_throwable();
+							throw new Exception(__('Empty variable symbol.'));
 						}
 
-						// save allowed subnets count of member
-						$allowed_subnets_count = new Allowed_subnets_count_Model();
-						$allowed_subnets_count->member_id = $member->id;
-						$allowed_subnets_count->count = Settings::get('allowed_subnets_default_count');
-						$allowed_subnets_count->save();
-
-						// address of connecting place is different than address of domicile
-						if ($form_data['use_domicile'])
-						{
-							if ($address_point_server_active)
-							{
-								$t = new Town_Model();
-								$s = new Street_Model();
-								$t_id = $t->get_town($form_data['domicile_zip'],
-									$form_data['domicile_town'],
-									$form_data['domicile_district'])->id;
-								$s_id = $s->get_street($domicile_street, $t_id)->id;
-
-								$address_point = $address_point_model->get_address_point(
-									$form_data['domicile_country_id'],
-									$t_id,
-									$s_id,
-									$domicile_number,
-									$domicile_gpsx, $domicile_gpsy
-								);
-							}
-							else
-							{
-								$address_point = $address_point_model->get_address_point(
-									$form_data['domicile_country_id'],
-									$form_data['domicile_town_id'],
-									$form_data['domicile_street_id'],
-									$form_data['domicile_street_number'],
-									$domicile_gpsx, $domicile_gpsy
-								);
-							}
-
-							// add address point if there is no such
-							if (!$address_point->id)
-							{
-								$address_point->save_throwable();
-							}
-
-							// test if address of connecting place is really
-							// different than address of domicile
-							if ($member->address_point_id != $address_point->id)
-							{
-								// add GPS
-								if (!empty($domicile_gpsx) && !empty($domicile_gpsy))
-								{ // save
-									$address_point->update_gps_coordinates(
-										$address_point->id, $domicile_gpsx,
-										$domicile_gpsy
-									);
-								}
-								else
-								{ // delete gps
-									$address_point->gps = NULL;
-									$address_point->save_throwable();
-								}
-								// add domicicle
-								$members_domicile = new Members_domicile_Model();
-								$members_domicile->member_id = $member->id;
-								$members_domicile->address_point_id = $address_point->id;
-								$members_domicile->save_throwable();
-							}
-						}
-
-						// insert regular member access rights
-						$groups_aro_map = new Groups_aro_map_Model();
-						$groups_aro_map->aro_id = $user->id;
-						$groups_aro_map->group_id = Aro_group_Model::REGULAR_MEMBERS;
-						$groups_aro_map->save_throwable();
-
-						$password_message = '';
-						if ($form_data['autogen_pass'] == "1")
-						{
-							$password_message = '<br />'.__('Generated password of user is: %s', $raw_password);
-						}
-
-						// reset post
-						unset($form_data);
-
-						// send welcome message to member
-						Mail_message_Model::create(
-							Member_Model::ASSOCIATION, $user->id,
-							mail_message::format('welcome_subject'),
-							mail_message::format('welcome'), 1
-						);
-
-						// commit transaction
-						$member->transaction_commit();
-						status::success(__('Member has been successfully added.').$password_message, FALSE);
-
-						// add information about last added member by logged user
-						// for selecting member in dropdown for connection request
-						$this->session->set('last_added_member_id', $member->id);
-
-						// redirect
-						url::redirect('members/show/' . $member->id);
+						$variable_symbol_model = new Variable_Symbol_Model();
+						$variable_symbol_model->account_id = $account->id;
+						$variable_symbol_model->variable_symbol = $var_sym;
+						$variable_symbol_model->save_throwable();
 					}
-					catch (Exception $e)
+
+					// save allowed subnets count of member
+					$allowed_subnets_count = new Allowed_subnets_count_Model();
+					$allowed_subnets_count->member_id = $member->id;
+					$allowed_subnets_count->count = Settings::get('allowed_subnets_default_count');
+					$allowed_subnets_count->save_throwable();
+
+					// insert regular member access rights
+					$groups_aro_map = new Groups_aro_map_Model();
+					$groups_aro_map->aro_id = $user->id;
+					$groups_aro_map->group_id = Aro_group_Model::REGULAR_MEMBERS;
+					$groups_aro_map->save_throwable();
+
+					$password_message = '';
+					if ($form_data['autogen_pass'] == "1")
 					{
-						// rollback transaction
-						$member->transaction_rollback();
-						Log::add_exception($e);
-						status::error('Error - cant add new member.', $e);
-						$this->redirect('members/show_all');
+						$password_message = '<br />'.__('Generated password of user is: %s', $raw_password);
 					}
+
+					// reset post
+					unset($form_data);
+
+					// send welcome message to member
+					Mail_message_Model::create(
+						Member_Model::ASSOCIATION, $user->id,
+						mail_message::format('welcome_subject'),
+						mail_message::format('welcome'), 1
+					);
+
+					// commit transaction
+					$member->transaction_commit();
+					status::success(__('Member has been successfully added.').$password_message, FALSE);
+
+					// add information about last added member by logged user
+					// for selecting member in dropdown for connection request
+					$this->session->set('last_added_member_id', $member->id);
+
+					// redirect
+					url::redirect('members/show/' . $member->id);
+				}
+				catch (Exception $e)
+				{
+					// rollback transaction
+					$member->transaction_rollback();
+					Log::add_exception($e);
+					status::error('Error - cant add new member.', $e);
+					$this->redirect('members/show_all');
 				}
 			}
 		}
@@ -3116,35 +2681,6 @@ class Members_Controller extends Controller
 			$entrace_start_day = date('d', strtotime($association->entrance_date));
 		}
 
-		// countries
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-		$arr_countries = $arr_countries + ORM::factory('country')->where('id', $member->address_point->country_id)->select_list('id', 'country_name');
-		
-		// streets
-		// loads all streets if GET parametr with name 'street_id' exists.
-		// otherwise it loads just streets for selected town (request #614)
-		$arr_streets = array
-		(
-			NULL => '--- ' . __('Without street') . ' ---'
-		);
-		
-		if (array_key_exists('street_id', $_GET))
-			$arr_streets += ORM::factory('street')->select_list('id', 'street');
-		else 
-			$arr_streets += $member->address_point->town->streets->select_list('id', 'street');
-		
-		// streets
-		$arr_domicile_streets = array
-		(
-			NULL => '--- ' . __('Without street') . ' ---'
-		) + $member->members_domicile->address_point->town->streets->select_list('id', 'street');
-		
-		// towns with zip code and quarter
-		$arr_towns = array
-		(
-			NULL => '--- ' . __('Select town') . ' ---'
-		) + ORM::factory('town')->select_list_with_quater();
-
 		// engineers
 		$concat = "CONCAT(
 				COALESCE(surname, ''), ' ',
@@ -3169,7 +2705,8 @@ class Members_Controller extends Controller
 			$form->input('membername')
 					->label('Member name')
 					->rules('required|length[1,100]')
-					->value($member->name);
+					->value($member->name)
+					->style('width: 400px;');
 		}
 
 		if (Settings::get('member_sequence_numbers_enabled') && $member->type != Member_Model::TYPE_APPLICANT)
@@ -3224,197 +2761,20 @@ class Members_Controller extends Controller
 		}
 			
 		if ($this->acl_check_edit(get_class($this), 'address', $member->id))
-		{	
-			// gps
-			$gpsx = '';
-			$gpsy = '';
-
-			if ($member->address_point->gps != NULL)
-			{
-				$gps_result = $member->address_point->get_gps_coordinates(
-						$member->address_point->id
-				);
-
-				if (!empty($gps_result))
-				{
-					$gpsx = gps::real2degrees($gps_result->gpsx, false);
-					$gpsy = gps::real2degrees($gps_result->gpsy, false);
-				}
-			}
-			
-			// gps
-			$domicile_gpsx = '';
-			$domicile_gpsy = '';
-
-			if ($member->members_domicile->address_point->gps != NULL)
-			{
-				$gps_result = $member->address_point->get_gps_coordinates(
-						$member->members_domicile->address_point->id
-				);
-
-				if (!empty($gps_result))
-				{
-					$domicile_gpsx = gps::real2degrees($gps_result->gpsx, false);
-					$domicile_gpsy = gps::real2degrees($gps_result->gpsy, false);
-				}
-			}
-			
+		{		
 			$form->group('Address of connecting place');
 			
-			$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-		
-			// If address database application is set show new form
-			if ($address_point_server_active)
-			{	
-				$form->dropdown('country_id')
-						->label('Country')
-						->rules('required')
-						->options($arr_countries)
-						->style('width:200px')
-						->selected($member->address_point->country_id);
-
-				$form->input('town')
-					->label(__('Town').' - '.__('District'))
-					->rules('required')
-					->class('join1')
-					->value($member->address_point->town->town);
-
-				$form->input('district')
-					->class('join2')
-					->value(($member->address_point->town->quarter !== NULL ? $member->address_point->town->quarter : $member->address_point->town->town));
-
-				$form->input('street')
-					->label('Street')
-					->rules('required')
-					->value(($member->address_point->street != NULL ?
-						$member->address_point->street->street." ".$member->address_point->street_number :
-						$member->address_point->street_number)
-					);
-
-				$form->input('zip')
-					->label('Zip code')
-					->rules('required')
-					->value($member->address_point->town->zip_code);
-			}
-			else
-			{
-				$form->dropdown('town_id')
-						->label('Town')
-						->rules('required')
-						->options($arr_towns)
-						->selected($member->address_point->town_id)
-						->style('width:200px')
-						->add_button('towns');
-
-				$form->dropdown('street_id')
-						->label('Street')
-						->options($arr_streets)
-						->selected($member->address_point->street_id)
-						->style('width:200px')
-						->add_button('streets');
-
-				$form->input('street_number')
-						->rules('length[1,50]')
-						->value($member->address_point->street_number);
-
-				$form->dropdown('country_id')
-						->label('Country')
-						->rules('required')
-						->options($arr_countries)
-						->selected($member->address_point->country_id)
-						->style('width:200px');
-			}
-		
-			$form->input('gpsx')
-					->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-					->rules('gps')
-					->value($gpsx);
-
-			$form->input('gpsy')
-					->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-					->rules('gps')
-					->value($gpsy);
+			Address_points_Controller::create_address_point_form($form, $member->address_point);
 
 			$form->group('Address of domicile');
 			
-			$form->checkbox('use_domicile')
-					->label('Address of connecting place is different than address of domicile')
-					->checked((bool) $member->members_domicile->id);
-			
-			// If address database application is set show new form
-			if ($address_point_server_active)
-			{
-				$form->dropdown('domicile_country_id')
-						->label('Country')
-						->options($arr_countries)
-						->style('width:200px')
-						->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')));
-
-				$form->input('domicile_town')
-					->label(__('Town').' - '.__('District'))
-					->class('join1')
-					->value($member->members_domicile->address_point->town->town);
-
-				$form->input('domicile_district')
-					->class('join2')
-					->value(($member->members_domicile->address_point->town->quarter !== NULL ?
-						$member->members_domicile->address_point->town->quarter :
-						$member->members_domicile->address_point->town->town)
-					);
-
-				$form->input('domicile_street')
-					->label('Street')
-					->value(($member->members_domicile->address_point->street != NULL ?
-							$member->members_domicile->address_point->street->street .
-								($member->members_domicile->address_point->street_number != NULL ?
-								" ".$member->members_domicile->address_point->street_number :
-								""
-								) :
-							$member->members_domicile->address_point->street_number)
-					);
-
-				$form->input('domicile_zip')
-					->label('Zip code')
-					->value($member->members_domicile->address_point->town->zip_code);
-			}
-			else
-			{
-				$form->dropdown('domicile_town_id')
-						->label('Town')
-						->options($arr_towns)
-						->selected($member->members_domicile->address_point->town_id)
-						->style('width:200px')
-						->add_button('towns');
-
-				$form->dropdown('domicile_street_id')
-						->label('Street')
-						->options($arr_domicile_streets)
-						->selected($member->members_domicile->address_point->street_id)
-						->style('width:200px')
-						->add_button('streets');
-
-				$form->input('domicile_street_number')
-						->label('Street number')
-						->rules('length[1,50]')
-						->value($member->members_domicile->address_point->street_number)
-						->callback(array($this, 'valid_docimile_street_number'));
-
-				$form->dropdown('domicile_country_id')
-						->label('Country')
-						->options($arr_countries)
-						->selected(($member->members_domicile->id != 0 ? $member->members_domicile->address_point->country_id : Settings::get('default_country')))
-						->style('width:200px');
-			}
-
-			$form->input('domicile_gpsx')
-					->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
-					->rules('gps')
-					->value($domicile_gpsx);
-
-			$form->input('domicile_gpsy')
-					->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
-					->rules('gps')
-					->value($domicile_gpsy);
+			Address_points_Controller::create_address_point_form(
+				$form,
+				$member->members_domicile->address_point,
+				FALSE,
+				'domicile',
+				__('Address of connecting place is different than address of domicile')
+			);
 		}
 		
 		if (Settings::get('finance_enabled'))
@@ -3506,358 +2866,152 @@ class Members_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 			
-			$match = array();
-			$match2 = array();
-			
-			// validate address
-			if ($address_point_server_active &&
-				(
-					!Address_points_Controller::is_address_point_valid(
-						$form_data['country_id'],
-						$form_data['town'],
-						$form_data['district'],
-						$form_data['street'],
-						$form_data['zip']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-				))
-			{
-				$form->street->add_error('required', __('Invalid address point.'));
-			}
-			else if ($form_data['use_domicile'] &&
-					$address_point_server_active &&
-					(
-					!Address_points_Controller::is_address_point_valid(
-						$form_data['domicile_country_id'],
-						$form_data['domicile_town'],
-						$form_data['domicile_district'],
-						$form_data['domicile_street'],
-						$form_data['domicile_zip']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['domicile_street'], $match2)
-					))
-			{
-				$form->domicile_street->add_error('required', __('Invalid address point.'));
-			}
-			else
-			{
-				try
+			try
+			{	
+				$member->transaction_start();
+
+				// access control
+				if ($this->acl_check_edit(get_class($this),'address',$member_id))
 				{
-					// street
-					if ($address_point_server_active)
+					$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
+
+					Address_point_Model::update_address_point($member, $address_point_id);
+
+					// address of connecting place is different than address of domicile
+					if ($form_data['domicile_use'])
 					{
-						$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
+						$domicile_address_point_id = Address_points_Controller::get_address_point_from_form($form_data, 'domicile');
 
-						$number = $match[0];
+						if (!$member->members_domicile->id)
+						{
+							$member->members_domicile->clear();
+							$member->members_domicile->member_id = $member->id;
+						}
+
+						Address_point_Model::update_address_point($member->members_domicile, $domicile_address_point_id);
 					}
-					if ($form_data['use_domicile'] &&
-						$address_point_server_active)
+					// address of connecting place is same as address of domicile
+					else if ($member->members_domicile->address_point_id)
 					{
-						$domicile_street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['domicile_street']));
-
-						$domicile_number = $match2[0];
+						// delete address point if it has no items
+						Address_point_Model::update_address_point($member->members_domicile, NULL);
 					}
-					
-					$member->transaction_start();
-
-					// gps
-					$gpsx = NULL;
-					$gpsy = NULL;
-
-					if (!empty($form_data['gpsx']) && !empty($form_data['gpsy']))
+					// removes duplicity
+					if (($member->members_domicile->address_point_id == $member->address_point_id) &&
+						$member->members_domicile)
 					{
-						$gpsx = doubleval($form_data['gpsx']);
-						$gpsy = doubleval($form_data['gpsy']);
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsx']))
-						{
-							$gpsx = gps::degrees2real($form_data['gpsx']);
-						}
-
-						if (gps::is_valid_degrees_coordinate($form_data['gpsy']))
-						{
-							$gpsy = gps::degrees2real($form_data['gpsy']);
-						}
+						$member->members_domicile->delete_throwable();
 					}
-
-					// gps domicicle
-					$domicile_gpsx = NULL;
-					$domicile_gpsy = NULL;
-
-					if (!empty($form_data['domicile_gpsx']) && !empty($form_data['domicile_gpsy']))
-					{
-						$domicile_gpsx = doubleval($form_data['domicile_gpsx']);
-						$domicile_gpsy = doubleval($form_data['domicile_gpsy']);
-
-						if (gps::is_valid_degrees_coordinate($form_data['domicile_gpsx']))
-						{
-							$domicile_gpsx = gps::degrees2real($form_data['domicile_gpsx']);
-						}
-
-						if (gps::is_valid_degrees_coordinate($form_data['domicile_gpsy']))
-						{
-							$domicile_gpsy = gps::degrees2real($form_data['domicile_gpsy']);
-						}
-					}
-
-					// access control
-					if ($this->acl_check_edit(get_class($this),'address',$member_id))
-					{
-						// find his address point
-						$address_point_model = new Address_point_Model();
-
-						if ($address_point_server_active)
-						{
-							$t = new Town_Model();
-							$s = new Street_Model();
-							$t_id = $t->get_town($form_data['zip'], $form_data['town'], $form_data['district'])->id;
-							$s_id = $s->get_street($street, $t_id)->id;
-
-							$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number,
-									$gpsx, $gpsy);
-						}
-						else
-						{
-							$address_point = $address_point_model->get_address_point(
-									$form_data['country_id'], $form_data['town_id'],
-									$form_data['street_id'], $form_data['street_number'],
-									$gpsx, $gpsy
-							);
-						}
-
-						// add address point if there is no such
-						if (!$address_point->id)
-						{
-							// save
-							$address_point->save();
-						}
-						// new address point
-						if ($address_point->id != $member->address_point_id)
-						{
-							// delete old?
-							$addr_id = $member->address_point->id;
-							// add to member
-							$member->address_point_id = $address_point->id;
-							$member->save();
-							// change just for this device?
-							if ($address_point->count_all_items_by_address_point_id($addr_id) < 1)
-							{
-								$addr = new Address_point_Model($addr_id);
-								$addr->delete();
-							}
-						}
-
-						// add GPS
-						if (!empty($gpsx) && !empty($gpsy))
-						{ // save
-							$address_point->update_gps_coordinates(
-									$address_point->id, $gpsx, $gpsy
-							);
-						}
-						else
-						{ // delete gps
-							$address_point->gps = NULL;
-							$address_point->save();
-						}
-
-						// address of connecting place is different than address of domicile
-						if ($form_data['use_domicile'])
-						{
-							if ($address_point_server_active)
-							{
-								$t = new Town_Model();
-								$s = new Street_Model();
-								$t_id = $t->get_town($form_data['domicile_zip'],
-													$form_data['domicile_town'],
-													$form_data['domicile_district'])->id;
-								$s_id = $s->get_street($domicile_street, $t_id)->id;
-
-								$address_point = $address_point_model->get_address_point(
-									$form_data['domicile_country_id'],
-									$t_id,
-									$s_id,
-									$domicile_number,
-									$domicile_gpsx, $domicile_gpsy
-								);
-							}
-							else
-							{
-								$address_point = $address_point_model->get_address_point(
-										$form_data['domicile_country_id'],
-										$form_data['domicile_town_id'],
-										$form_data['domicile_street_id'],
-										$form_data['domicile_street_number'],
-										$domicile_gpsx, $domicile_gpsy
-								);
-							}
-
-							// add address point if there is no such
-							if (!$address_point->id)
-							{
-								// save
-								$address_point->save();
-							}
-							// new address point
-							if ($address_point->id != $member->members_domicile->address_point_id)
-							{
-								// delete old?
-								$addr_id = $member->members_domicile->address_point->id;
-								// add to memeber
-								$member->members_domicile->member_id = $member->id;
-								$member->members_domicile->address_point_id = $address_point->id;
-								$member->members_domicile->save();
-								// change just for this device?
-								if (!empty($addr_id) &&
-									$address_point->count_all_items_by_address_point_id($addr_id) < 1)
-								{
-									ORM::factory('address_point')->delete($addr_id);
-								}
-							}
-
-							// add GPS
-							if (!empty($domicile_gpsx) && !empty($domicile_gpsy))
-							{ // save
-								$address_point->update_gps_coordinates(
-										$address_point->id, $domicile_gpsx, $domicile_gpsy
-								);
-							}
-							else
-							{ // delete gps
-								$address_point->gps = NULL;
-								$address_point->save();
-							}
-						}
-						// address of connecting place is same as address of domicile
-						else if ($member->members_domicile)
-						{
-							$addrp_id = $member->members_domicile->address_point_id;
-							$member->members_domicile->delete();
-
-							// delete orphan address point
-							if ($address_point_model->count_all_items_by_address_point_id(
-									$addrp_id
-								) < 1)
-							{
-								ORM::factory('address_point')->delete($addrp_id);
-							}
-						}
-						// removes duplicity
-						if (($member->members_domicile->address_point_id == $member->address_point_id) &&
-							$member->members_domicile)
-						{
-							$member->members_domicile->delete();
-						}
-					}
-
-					if ($this->acl_check_edit(get_class($this),'type',$member->id) &&
-						$member->type != Member_Model::TYPE_APPLICANT &&
-						$form_data['type'] != Member_Model::TYPE_APPLICANT)
-					{
-						$member->type = $form_data['type'];
-
-						if (Settings::get('member_sequence_numbers_enabled'))
-						{
-							$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
-							$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
-						}
-					}
-
-					// access control
-					if ($this->acl_check_edit('Members_Controller', 'organization_id', $member->id))
-					{
-						$member->organization_identifier = $form_data['organization_identifier'];
-					}
-
-					// access control
-					if ($this->acl_check_edit('Members_Controller', 'vat_organization_identifier', $member->id))
-					{
-						$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
-					}
-
-					if ($this->acl_check_edit(get_class($this),'locked',$member->id) && 
-						$member->id != Member_Model::ASSOCIATION)
-					{
-						$member->locked = $form_data['locked'];
-					}
-
-					if ($member->id != Member_Model::ASSOCIATION &&
-						$this->acl_check_edit('Members_Controller', 'registration', $member->id))
-					{
-						$member->registration = $form_data['registration'];
-					}
-
-					if ($this->acl_check_edit('Members_Controller', 'user_id'))
-						$member->user_id = $form_data['added_by_user_id'];
-
-					if ($this->acl_check_edit(get_class($this),'comment',$member->id))
-						$member->comment = $form_data['comment'];
-
-					$entrance_date_changed = FALSE;
-
-					// member data
-					if ($this->acl_check_edit(get_class($this),'entrance_date',$member->id))
-					{
-						if ($member->type != Member_Model::TYPE_APPLICANT)
-						{
-							$entrance_date_changed = ($member->entrance_date != date("Y-m-d",$form_data['entrance_date']));
-							$member->entrance_date = date("Y-m-d",$form_data['entrance_date']);
-						}
-						else
-							$member->entrance_date = NULL;
-					}
-
-					if ($this->acl_check_edit(get_class($this),'name',$member->id))
-						$member->name = $form_data['membername'];
-
-					if (Settings::get('finance_enabled'))
-					{
-						$entrance_fee_changed = FALSE;
-
-						if ($this->acl_check_edit(get_class($this),'en_fee',$member->id))
-						{
-							$entrance_fee_changed = ($member->entrance_fee != $form_data['entrance_fee']);
-
-							$member->entrance_fee = $form_data['entrance_fee'];
-						}
-
-						$debt_payment_rate_changed = FALSE;
-
-						if ($this->acl_check_edit(get_class($this),'debit',$member->id))
-						{
-							$debt_payment_rate_changed = ($member->debt_payment_rate != $form_data['debt_payment_rate']);
-
-							$member->debt_payment_rate = $form_data['debt_payment_rate'];
-						}
-					}
-
-					$member->save_throwable();
-
-					// entrance date, fee or debt payment has been changed => recalculate entrance fee's transfers
-					if (Settings::get('finance_enabled') && ($entrance_date_changed || $entrance_fee_changed || $debt_payment_rate_changed))
-					{
-						Accounts_Controller::recalculate_entrance_fees($member->get_credit_account()->id);
-					}
-
-					// entrance date has been changed => recalculate member fee's transfers
-					if (Settings::get('finance_enabled') && $entrance_date_changed)
-					{
-						Accounts_Controller::recalculate_member_fees($member->get_credit_account()->id);
-					}
-
-					$member->transaction_commit();
-
-					ORM::factory('member')->reactivate_messages($member->id);
-
-					status::success('Member has been successfully updated.');
-				}
-				catch (Exception $e)
-				{
-					$member->transaction_rollback();
-					status::error('Error - cant update member.', $e);
 				}
 
-				$this->redirect('members/show/', $member_id);
+				if ($this->acl_check_edit(get_class($this),'type',$member->id) &&
+					$member->type != Member_Model::TYPE_APPLICANT &&
+					$form_data['type'] != Member_Model::TYPE_APPLICANT)
+				{
+					$member->type = $form_data['type'];
+
+					if (Settings::get('member_sequence_numbers_enabled'))
+					{
+						$member->sequence_id = $form_data['sequence_id'] ? $form_data['sequence_id'] : NULL;
+						$member->sequence_number = $form_data['sequence_number'] ? $form_data['sequence_number'] : NULL;
+					}
+				}
+
+				// access control
+				if ($this->acl_check_edit('Members_Controller', 'organization_id', $member->id))
+				{
+					$member->organization_identifier = $form_data['organization_identifier'];
+				}
+
+				// access control
+				if ($this->acl_check_edit('Members_Controller', 'vat_organization_identifier', $member->id))
+				{
+					$member->vat_organization_identifier = $form_data['vat_organization_identifier'];
+				}
+
+				if ($this->acl_check_edit(get_class($this),'locked',$member->id) && 
+					$member->id != Member_Model::ASSOCIATION)
+				{
+					$member->locked = $form_data['locked'];
+				}
+
+				if ($member->id != Member_Model::ASSOCIATION &&
+					$this->acl_check_edit('Members_Controller', 'registration', $member->id))
+				{
+					$member->registration = $form_data['registration'];
+				}
+
+				if ($this->acl_check_edit('Members_Controller', 'user_id'))
+					$member->user_id = $form_data['added_by_user_id'];
+
+				if ($this->acl_check_edit(get_class($this),'comment',$member->id))
+					$member->comment = $form_data['comment'];
+
+				$entrance_date_changed = FALSE;
+
+				// member data
+				if ($this->acl_check_edit(get_class($this),'entrance_date',$member->id))
+				{
+					if ($member->type != Member_Model::TYPE_APPLICANT)
+					{
+						$entrance_date_changed = ($member->entrance_date != date("Y-m-d",$form_data['entrance_date']));
+						$member->entrance_date = date("Y-m-d",$form_data['entrance_date']);
+					}
+					else
+						$member->entrance_date = NULL;
+				}
+
+				if ($this->acl_check_edit(get_class($this),'name',$member->id))
+					$member->name = $form_data['membername'];
+
+				if (Settings::get('finance_enabled'))
+				{
+					$entrance_fee_changed = FALSE;
+
+					if ($this->acl_check_edit(get_class($this),'en_fee',$member->id))
+					{
+						$entrance_fee_changed = ($member->entrance_fee != $form_data['entrance_fee']);
+
+						$member->entrance_fee = $form_data['entrance_fee'];
+					}
+
+					$debt_payment_rate_changed = FALSE;
+
+					if ($this->acl_check_edit(get_class($this),'debit',$member->id))
+					{
+						$debt_payment_rate_changed = ($member->debt_payment_rate != $form_data['debt_payment_rate']);
+
+						$member->debt_payment_rate = $form_data['debt_payment_rate'];
+					}
+				}
+
+				$member->save_throwable();
+
+				// entrance date, fee or debt payment has been changed => recalculate entrance fee's transfers
+				if (Settings::get('finance_enabled') && ($entrance_date_changed || $entrance_fee_changed || $debt_payment_rate_changed))
+				{
+					Accounts_Controller::recalculate_entrance_fees($member->get_credit_account()->id);
+				}
+
+				// entrance date has been changed => recalculate member fee's transfers
+				if (Settings::get('finance_enabled') && $entrance_date_changed)
+				{
+					Accounts_Controller::recalculate_member_fees($member->get_credit_account()->id);
+				}
+
+				$member->transaction_commit();
+
+				ORM::factory('member')->reactivate_messages($member->id);
+
+				status::success('Member has been successfully updated.');
 			}
+			catch (Exception $e)
+			{
+				$member->transaction_rollback();
+				status::error('Error - cant update member.', $e);
+			}
+
+			$this->redirect('members/show/', $member_id);
 		}
 		
 		$headline = __('Edit member');

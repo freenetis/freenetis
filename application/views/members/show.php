@@ -99,7 +99,7 @@
 			<table style="float: right">
 				<tr>
 					<td style="border: none; padding: 0;">
-						<a href="http://mapy.cz?q=<?php echo urlencode($map_query) ?>&z=18" target="_blank" style="float: right; text-decoration: none;">
+						<a href="http://mapy.cz?q=<?php echo urlencode($address_point_data['map_query']) ?>&z=18" target="_blank" style="float: right; text-decoration: none;">
 							<?php echo html::image(array
 								(
 									'width'		=> 16,
@@ -130,30 +130,30 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Street') ?></th>
-		<td><?php echo  $address ?></td>
+		<td><?php echo  $address_point_data['address'] ?></td>
 	</tr>
 	<tr>
 		<th><?php echo  __('Town') ?></th>
-		<td><?php echo  $town ?></td>
+		<td><?php echo  $address_point_data['town'] ?></td>
 	</tr>
 	<tr>
 		<th><?php echo  __('Country') ?></th>
-		<td><?php echo  $country ?></td>
+		<td><?php echo  $address_point_data['country'] ?></td>
 	</tr>
-	<?php if (!empty($gps)): ?>
+	<?php if (!empty($address_point_data['gps'])): ?>
 	<tr>
 		<th><?php echo  __('GPS') ?></th>
-		<td><?php echo  $gps ?></td>
+		<td><?php echo  $address_point_data['gps'] ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if (isset($domicile_address) && $domicile_address != ''): ?>
+	<?php if ($member->members_domicile->id): ?>
 	<tr>
 		<th><?php echo __('Address of domicile').'&nbsp;'.help::hint('address_point_member_domicile') ?></th>
 		<th>
 			<table style="float: right">
 				<tr>
 					<td style="border: none; padding: 0;">
-						<a href="http://mapy.cz?q=<?php echo urlencode($map_domicile_query) ?>" target="_blank" style="float: right; text-decoration: none;">
+						<a href="http://mapy.cz?q=<?php echo urlencode($domicile_address_point_data['map_query']) ?>" target="_blank" style="float: right; text-decoration: none;">
 							<?php echo html::image(array
 								(
 									'width'		=> 16,
@@ -184,20 +184,20 @@
 	</tr>
 	<tr>
 		<th><?php echo __('Street') ?></th>
-		<td><?php echo  $domicile_address ?></td>
+		<td><?php echo  $domicile_address_point_data['address'] ?></td>
 	</tr>
 	<tr>
 		<th><?php echo  __('Town') ?></th>
-		<td><?php echo  $domicile_town ?></td>
+		<td><?php echo  $domicile_address_point_data['town'] ?></td>
 	</tr>
 	<tr>
 		<th><?php echo  __('Country') ?></th>
-		<td><?php echo  $domicile_country ?></td>
+		<td><?php echo  $domicile_address_point_data['country'] ?></td>
 	</tr>
-	<?php if (!empty($domicile_gps)): ?>
+	<?php if (!empty($domicile_address_point_data['gps'])): ?>
 	<tr>
 		<th><?php echo  __('GPS') ?></th>
-		<td><?php echo  $domicile_gps ?></td>
+		<td><?php echo  $domicile_address_point_data['gps'] ?></td>
 	</tr>
 	<?php endif ?>
 	<?php endif ?>

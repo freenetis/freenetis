@@ -150,6 +150,7 @@ class Js_Controller extends Controller
 		$cr_model = new Connection_request_Model($connection_request_id);
 		
 		$this->address_points();
+		$this->devices();
 		
 		$subnet = new Subnet_Model();
 		$device = new Device_Model();
@@ -186,6 +187,7 @@ class Js_Controller extends Controller
 	private function _js_devices_edit()
 	{
 		$this->address_points();
+		$this->devices();
 	}
 	
 	private function _js_devices_ports_vlans_settings ($device_id = NULL, $vlan_id = NULL)
@@ -278,7 +280,7 @@ class Js_Controller extends Controller
 	private function _js_invoices_add()
 	{
 		$this->invoice_form();
-		$this->members_ares();
+		$this->members();
 	}
 	
 	private function _js_invoices_edit()
@@ -319,7 +321,7 @@ class Js_Controller extends Controller
 	
 	private function _js_members()
 	{
-		$this->members_ares();
+		$this->members();
 	}
 
 	private function _js_members_add()
@@ -491,7 +493,7 @@ class Js_Controller extends Controller
         
 	private function _js_ticket_system_add()
 	{
-		$this->address_point_streets();
+		$this->address_points();
 		$this->ticket_form();
 	}
 
@@ -502,7 +504,7 @@ class Js_Controller extends Controller
 
 	private function _js_ticket_system_edit()
 	{
-		$this->address_point_streets();
+		$this->address_points();
 		$this->ticket_form();
 	}
 
@@ -594,6 +596,14 @@ class Js_Controller extends Controller
 				View::factory('js/__pieces/address_points')->render();
 	}
 
+	/**
+	 * Adds javascript for devices
+	 */
+	private function devices()
+	{
+		$this->views['__pieces_devices'] =
+				View::factory('js/__pieces/devices')->render();
+	}
 	
 	/**
 	 * Adds javascript for editing DNS records
@@ -676,12 +686,12 @@ class Js_Controller extends Controller
 	}
 	
 	/**
-	 * Adds javascript for loading member's data from ARES
+	 * Adds javascript for loading member's data
 	 */
-	private function members_ares()
+	private function members()
 	{
-		$this->views['__pieces_members_ares'] =
-				View::factory('js/__pieces/members_ares')->render();
+		$this->views['__pieces_members'] =
+				View::factory('js/__pieces/members')->render();
 	}
 
 	/**

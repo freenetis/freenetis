@@ -1414,129 +1414,13 @@ class Members_Controller extends Controller
 			$entrance_fee_left = $member->entrance_fee - $entrance_fee_paid;
 		}
 		
-		// gps coordinates
-		$gps = '';
-
-		// finds address of member
-		if ($member->address_point_id &&
-			$member->address_point->id)
-		{
-			$address = '';
-			
-			if ($member->address_point->street_id &&
-				$member->address_point->street->id)
-			{
-				$address = $member->address_point->street->street;
-			}
-			
-			if ($member->address_point->street_number)
-			{
-				$address .= ' '.$member->address_point->street_number;
-			}
-
-			if ($member->address_point->town_id &&
-				$member->address_point->town->id)
-			{
-				$town = $member->address_point->town->town;
-				
-				if ($member->address_point->town->quarter)
-				{
-					$town .= '-'.$member->address_point->town->quarter;
-				}
-				
-				$town .= ', '.$member->address_point->town->zip_code;
-			}
-
-			if ($member->address_point->country_id &&
-				$member->address_point->country->id)
-			{
-				$country = $member->address_point->country->country_name;
-			}
-			
-			// gps coordinates
-			if ($member->address_point->gps != NULL)
-			{
-				$gps_result = ORM::factory('address_point')->get_gps_coordinates(
-						$member->address_point->id
-				);
-
-				if (! empty($gps_result))
-				{
-					$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
-				}
-			}
-		}
+		$address_point_data = Address_points_Controller::get_address_point_data(
+			$member->address_point
+		);
 		
-		// query for GMaps
-		if (empty($gps))
-		{
-			$map_query = $address . ', ' .$town;
-		}
-		else
-		{
-			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
-		}
-		
-		// gps domicile coordinates
-		$domicile_gps = '';
-		
-		if ($member->members_domicile->address_point->id)
-		{
-			$domicile_address = '';
-			
-			if ($member->members_domicile->address_point->street_id &&
-				$member->members_domicile->address_point->street->id)
-			{
-				$domicile_address = $member->members_domicile->address_point->street->street;
-			}
-			
-			if ($member->members_domicile->address_point->street_number)
-			{
-				$domicile_address .= ' '.$member->members_domicile->address_point->street_number;
-			}
-
-			if ($member->members_domicile->address_point->town_id &&
-				$member->members_domicile->address_point->town->id)
-			{
-				$domicile_town = $member->members_domicile->address_point->town->town;
-				
-				if ($member->members_domicile->address_point->town->quarter)
-				{
-					$domicile_town .= '-'.$member->members_domicile->address_point->town->quarter;
-				}
-				
-				$domicile_town .= ', '.$member->members_domicile->address_point->town->zip_code;
-			}		
-
-			if ($member->members_domicile->address_point->country_id &&
-				$member->members_domicile->address_point->country->id)
-			{
-				$domicile_country = $member->members_domicile->address_point->country->country_name;
-			}
-			
-			// gps coordinates
-			if ($member->members_domicile->address_point->gps != NULL)
-			{
-				$gps_result = ORM::factory('address_point')->get_gps_coordinates(
-						$member->members_domicile->address_point->id
-				);
-
-				if (! empty($gps_result))
-				{
-					$domicile_gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
-				}
-			}
-			
-			// query for GMaps domicile
-			if (empty($domicile_gps))
-			{
-				$map_d_query = $domicile_address . ', ' .$domicile_town;
-			}
-			else
-			{
-				$map_d_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
-			}
-		}
+		$domicile_address_point_data = Address_points_Controller::get_address_point_data(
+			$member->members_domicile->address_point
+		);
 		
 		// finds date of expiration of member fee
 		$expiration_info = NULL;
@@ -2060,8 +1944,6 @@ class Members_Controller extends Controller
 			}
 		}
 		
-		
-		
 		// user show link
 		if ($this->acl_check_view('Users_Controller', 'users', $member->id))
 		{
@@ -2209,17 +2091,9 @@ class Members_Controller extends Controller
 		$view->content->account = (isset($account)) ? $account : NULL;
 		$view->content->fee = (isset($fee)) ? $fee : NULL;
 		$view->content->comments = (isset($account)) ? $account->get_comments() : '';
-		$view->content->address = (isset($address)) ? $address : '';
-		$view->content->map_query = $map_query;
-		$view->content->map_domicile_query = isset($map_d_query) ? $map_d_query : '';
+		$view->content->address_point_data = $address_point_data;
+		$view->content->domicile_address_point_data = $domicile_address_point_data;
         $view->content->lang = Config::get('lang');
-		$view->content->gps = $gps;
-		$view->content->domicile_address = (isset($domicile_address)) ? $domicile_address : '';
-		$view->content->domicile_town = (isset($domicile_town)) ? $domicile_town : '';
-		$view->content->domicile_country = (isset($domicile_country)) ? $domicile_country : '';
-		$view->content->domicile_gps = $domicile_gps;
-		$view->content->town = (isset($town)) ? $town : '';
-		$view->content->country = (isset($country)) ? $country : '';
 		$view->content->total_traffic = @$total_traffic;
 		$view->content->today_traffic = @$today_traffic;
 		$view->content->month_traffic = @$month_traffic;
@@ -2318,7 +2192,8 @@ class Members_Controller extends Controller
 		$form->input('membername')
 				->label('Name of organization')
 				->help(help::hint('member_name'))
-				->rules('length[1,100]');
+				->rules('length[1,100]')
+				->style('width: 400px;');
 		
 		// access control
 		if ($this->acl_check_new('Members_Controller', 'organization_id'))
@@ -2830,7 +2705,8 @@ class Members_Controller extends Controller
 			$form->input('membername')
 					->label('Member name')
 					->rules('required|length[1,100]')
-					->value($member->name);
+					->value($member->name)
+					->style('width: 400px;');
 		}
 
 		if (Settings::get('member_sequence_numbers_enabled') && $member->type != Member_Model::TYPE_APPLICANT)
@@ -2999,22 +2875,7 @@ class Members_Controller extends Controller
 				{
 					$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 
-					// new address point
-					if ($address_point_id != $member->address_point_id)
-					{
-						// delete old?
-						$addr_id = $member->address_point->id;
-						// add to member
-						$member->address_point_id = $address_point_id;
-						$member->save_throwable();
-						
-						// change just for this member?
-						if (ORM::factory('address_point')->count_all_items_by_address_point_id($addr_id) < 1)
-						{
-							$addr = new Address_point_Model($addr_id);
-							$addr->delete_throwable();
-						}
-					}
+					Address_point_Model::update_address_point($member, $address_point_id);
 
 					// address of connecting place is different than address of domicile
 					if ($form_data['domicile_use'])
@@ -3027,36 +2888,13 @@ class Members_Controller extends Controller
 							$member->members_domicile->member_id = $member->id;
 						}
 
-						// new address point
-						if ($domicile_address_point_id != $member->members_domicile->address_point_id)
-						{
-							// delete old?
-							$addr_id = $member->members_domicile->address_point->id;
-							// add to member
-							$member->members_domicile->address_point_id = $domicile_address_point_id;
-							$member->members_domicile->save_throwable();
-
-							// change just for this device?
-							if (!empty($addr_id) &&
-								ORM::factory('address_point')->count_all_items_by_address_point_id($addr_id) < 1)
-							{
-								$addr = new Address_point_Model($addr_id);
-								$addr->delete_throwable();
-							}
-						}
+						Address_point_Model::update_address_point($member->members_domicile, $domicile_address_point_id);
 					}
 					// address of connecting place is same as address of domicile
 					else if ($member->members_domicile->address_point_id)
 					{
-						$addr_id = $member->members_domicile->address_point_id;
-						$member->members_domicile->delete_throwable();
-
-						// delete orphan address point
-						if (ORM::factory('address_point')->count_all_items_by_address_point_id($addr_id) < 1)
-						{
-							$addr = new Address_point_Model($addr_id);
-							$addr->delete_throwable();
-						}
+						// delete address point if it has no items
+						Address_point_Model::update_address_point($member->members_domicile, NULL);
 					}
 					// removes duplicity
 					if (($member->members_domicile->address_point_id == $member->address_point_id) &&

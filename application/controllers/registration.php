@@ -231,9 +231,8 @@ class Registration_Controller extends Controller
 					$entrance_fee = 0;
 				}
 
-				$member->name = ($form_data['membername'] != '') ?
-						$form_data['membername'] : $user->name . ' ' . $user->surname;
-						$member->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
+				$member->name = ($form_data['membername'] != '') ? $form_data['membername'] : $user->name . ' ' . $user->surname;
+				$member->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 				$member->type = Member_Model::TYPE_APPLICANT;
 				$member->organization_identifier = $form_data['organization_identifier'];
 				$member->entrance_fee = $entrance_fee;

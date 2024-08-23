@@ -43,7 +43,7 @@ class Json_Controller extends Controller
 	public function __construct()
 	{
 		parent::__construct();
-		self::send_json_headers();
+		// self::send_json_headers();
 	}
 	
 	/**
@@ -90,76 +90,6 @@ class Json_Controller extends Controller
 		}
 
 		echo json_encode($arr_accounts);
-	}
-	
-	/**
-	 * Validates address point
-	 *
-	 * @author David Ra�ka
-	 */
-	public function validate_address()
-	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$curl = new Curl_HTTP_Client();
-			$result = $curl->fetch_url(Settings::get('address_point_url').server::query_string().'&mode=validate');
-
-			if ($curl->get_http_response_code() == 200 && $result !== FALSE)
-				
-				if ($result !== FALSE)
-				{
-					echo $result;
-				}
-				else
-				{
-					echo json_encode(array('state' => FALSE));
-				}
-		}
-		else
-		{
-			echo json_encode(array('state' => FALSE));
-		}
-	}
-	
-	/**
-	 * Returns address point details of given ID
-	 * 
-	 * @author David Ra�ka
-	 */
-	public function get_named_address_point()
-	{
-		$id = (int) $this->input->get('id');
-		
-		$apm = new Address_point_Model($id);
-
-		$gps_result = $apm->get_gps_coordinates($apm->id);
-
-		if (!empty($gps_result))
-		{
-			$gpsx = gps::real2degrees($gps_result->gpsx, false);
-			$gpsy = gps::real2degrees($gps_result->gpsy, false);
-		}
-		else
-		{
-			$gpsx = '';
-			$gpsy = '';
-		}
-		
-		$result = array(
-			'name' => $apm->name,
-			'town' => ($apm->town_id !== NULL ? $apm->town->town : ''),
-			'town_id' => $apm->town_id,
-			'quarter' => ($apm->town_id !== NULL ? $apm->town->quarter : ''),
-			'zip' => ($apm->town_id !== NULL ? $apm->town->zip_code : ''),
-			'street' => ($apm->street_id !== NULL ? $apm->street->street : ''),
-			'street_id' => $apm->street_id,
-			'street_number' => ($apm->street_number !== NULL ? $apm->street_number : ''),
-			'country_id' => $apm->country_id,
-			'gpsx' => $gpsx,
-			'gpsy' => $gpsy,
-		);
-		
-		echo json_encode($result);
 	}
 	
 	/**
@@ -1313,6 +1243,104 @@ class Json_Controller extends Controller
 		else
 			die(json_encode(array()));
 	}
+	 
+	/**
+	 * Returns address point data in JSON format.
+	 *
+	 * Takes one of three parameters:
+	 * 	- id: address point ID
+	 *  - member_id: member ID
+	 *  - user_id: user ID
+	 *
+	 * Returns address point data which includes:
+	 * 	- name: address point name
+	 *  - town: name of town
+	 *  - town_id: town ID
+	 *  - quarter: name of quarter
+	 *  - zip: zip code
+	 *  - street: street name
+	 *  - street_id: street ID
+	 *  - street_number: street number
+	 *  - country_id: country ID
+	 *  - gpsx: GPS coordinates X
+	 *  - gpsy: GPS coordinates Y
+	 *
+	 * If GPS coordinates are not set, gpsx and gpsy are set to empty strings.
+	 *
+	 * @author David Raška, Michal Kliment
+	 */
+	public function get_address_point()
+	{
+		$id = (int) $this->input->get('id');
+		$member_id = (int) $this->input->get('member_id');
+		$user_id = (int) $this->input->get('user_id');
+		$country_id = (int) $this->input->get('country_id');
+		$town_id = (int) $this->input->get('town_id');
+		$street_id = (int) $this->input->get('street_id');
+		$street_number = $this->input->get('street_number');
+		$gpsx = $this->input->get('gpsx') ? gps::degrees2real($this->input->get('gpsx')) : NULL;
+		$gpsy = $this->input->get('gpsy') ? gps::degrees2real($this->input->get('gpsy')) : NULL;
+
+		$apm = new Address_point_Model($id);
+
+		if($member_id)
+		{
+			$member = new Member_Model($member_id);
+			$apm = $member->address_point;
+		}
+		elseif($user_id)
+		{
+			$user = new User_Model($user_id);
+			$apm = $user->member->address_point;
+		}
+		elseif($country_id)
+		{
+			$address_point_model = new Address_point_Model();
+
+			$apm = $address_point_model->get_address_point(
+				$country_id,
+				$town_id,
+				$street_id,
+				$street_number,
+				$gpsx,
+				$gpsy
+			);
+
+			if (!$apm)
+				$apm = new Address_point_Model();
+		}
+
+		$gps_result = $apm->get_gps_coordinates($apm->id);
+
+		if (!empty($gps_result))
+		{
+			$gpsx = gps::real2degrees($gps_result->gpsx, false);
+			$gpsy = gps::real2degrees($gps_result->gpsy, false);
+		}
+		else
+		{
+			$gpsx = '';
+			$gpsy = '';
+		}
+		
+		$result = array
+		(
+			'id' => $apm->id,
+			'name' => $apm->name,
+			'town' => ($apm->town_id !== NULL ? $apm->town->town : ''),
+			'town_id' => $apm->town_id,
+			'quarter' => ($apm->town_id !== NULL ? $apm->town->quarter : ''),
+			'zip' => ($apm->town_id !== NULL ? $apm->town->zip_code : ''),
+			'street' => ($apm->street_id !== NULL ? $apm->street->street : ''),
+			'street_id' => $apm->street_id,
+			'street_number' => ($apm->street_number !== NULL ? $apm->street_number : ''),
+			'country_id' => $apm->country_id ? $apm->country_id : Settings::get('default_country'),
+			'gpsx' => $gpsx,
+			'gpsy' => $gpsy,
+		);
+		
+		echo json_encode($result);
+	}
 
 	/**
 	 * Help AJAX function to fill GPS by street, street_id, town and country
@@ -1350,20 +1378,11 @@ class Json_Controller extends Controller
 		$town_model= new Town_Model($town_id);
 		$country_model = new Country_Model($country_id);
 
-		$street = ($street_model) ? $street_model->street : '';
-
-		$town = '';
-		if ($town_model && $town_model->id)
-		{
-			$town = $town_model->town;
-
-			if ($town_model->quarter != '')
-				$town .= " - ".$town_model->quarter;
-
-			$town .= ", ".$town_model->zip_code;
-		}
-
-		$country = ($country_model) ? $country_model->country_name : '';
+		$street = $street_model ? $street_model->street : '';
+		$town = $town_model ? $town_model->town : '';
+		$quarter = $town_model ? $town_model->quarter : '';
+		$zip_code = $town_model ? $town_model->zip_code : '';
+		$country = $country_model ? $country_model->country_name : '';
 
 		if (!$street_number || $town == '' || $country == '')
 			return;
@@ -1372,6 +1391,8 @@ class Json_Controller extends Controller
 			$street,
 			$street_number,
 			$town,
+			$quarter,
+			$zip_code,
 			$country
 		);
 
@@ -1382,13 +1403,11 @@ class Json_Controller extends Controller
 		 *
 		 * Valid location types: class=place
 		 */
-		if ($data[0]->class != "place")
-			return;
 		
 		die(json_encode(array
 		(
-			'gpsx' => gps::real2degrees($data[0]->lat, false),
-			'gpsy' => gps::real2degrees($data[0]->lon, false),
+			'gpsx' => gps::real2degrees($data->lat, false),
+			'gpsy' => gps::real2degrees($data->lon, false),
 		)));
 	}
 
@@ -1457,17 +1476,12 @@ class Json_Controller extends Controller
 		$street = $this->input->get('street');
 		$zip_code = $this->input->get('zip_code');
 
-		if (Settings::get('cuzk_whisper_enabled') && $district == $town)
+		if ($district == $town)
 		{
-			$district_data = $this->cuzk_whisper(
+			$quarter = Address_points_Controller::get_quarter_from_nomanatim(
 				$street,
-				self::CUZK_WHISPER_TYPE_DISTRICT
+				$town
 			);
-
-			if (count($district_data))
-				$quarter = $street;
-			else
-				$quarter = $town;
 		}
 		else
 			$quarter = $district;
@@ -2558,13 +2572,22 @@ class Json_Controller extends Controller
 		{
 			$result['street'] = strval($hq->nazevUlice);
 		}
+		elseif(property_exists($hq, 'nazevCastiObce'))
+		{
+			$result['street'] = strval($hq->nazevCastiObce);	
+		}
 		else
 		{
 			$result['street'] = "";
 		}
 
 		$result['street_number'] = strval($hq->cisloDomovni);
-		$result['other_street_number'] = strval("");
+		
+		if (property_exists($hq, 'cisloOrientacni'))
+		{
+			$result['street_number'] .= '/' . strval($hq->cisloOrientacni);
+		}
+
 		return $result;
 	}
 
@@ -2693,78 +2716,10 @@ class Json_Controller extends Controller
 				}
 			}
 		}
+
 		// record was found
 		if ($result['state'])
-		{
-			$town_model = new Town_Model();
-			$street_model = new Street_Model();
-			
-			// try find town in db
-			$town = $town_model->where(array
-			(
-				'town'		=> $result['town'],
-				'zip_code'	=> $result['zip_code'],
-				'quarter'	=> $result['quarter']
-			))->find();
-			
-			// not exist, create it
-			if (!$town->id && $result['town'] != '')
-			{
-				try
-				{
-					$town->transaction_start();
-					$town->clear();
-					$town->town = $result['town'];
-					$town->zip_code = $result['zip_code'];
-					$town->quarter = $result['quarter'];
-					$town->save_throwable();
-					$town->transaction_commit();
-				}
-				catch (Exception $e)
-				{
-					$town->transaction_rollback();
-				}
-				
-			}
-			
-			$result['town_id'] = $town->id;
-			
-			// try find street in db
-			$street = $street_model->where(array
-			(
-				'town_id'	=> $result['town_id'],
-				'street'	=> $result['street']
-			))->find();
-			
-			// not exist, create it
-			if (!$street->id && $result['street'] != '')
-			{
-				try
-				{
-					$street->transaction_start();
-					$street->clear();
-					$street->town_id = $result['town_id'];
-					$street->street = $result['street'];
-					$street->save_throwable();
-					$street->transaction_commit();
-				}
-				catch (Exception $e)
-				{
-					$street->transaction_rollback();
-				}
-				
-			}
-			
-			$result['street_id'] = $street->id;
-			
-			if ($result['street_number'] !== '' && $result['orientation_street_number'] !== '')
-			{
-				$result['street_number'] .= '/'.$result['orientation_street_number'];
-			}
-
-			if ($result['street_number'] == '' && $result['other_street_number'] != '')
-				$result['street_number'] = $result['other_street_number'];
-			
+		{	
 			// unset useless variables
 			unset($result['ns']);
 			unset($result['data']);

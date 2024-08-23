@@ -1612,33 +1612,33 @@ class Ticket_system_Controller extends Controller
 			Controller::Error(ACCESS);
 		}
 
-		$member_id = NULL;
-		$address_point_id = NULL;
+		$address_point = NULL;
+		$member = NULL;
 		$default_type = NULL;
 
 		if($type == self::T_ADDRESS_POINT)
 		{
-			$address_point_id = $spec_id;
+			$address_point = new Address_point_Model($spec_id);
 			$default_type = Settings::get('default_ticket_address_point');
 		}
 		else if($type == self::T_MEMBER)
 		{
-			$member_id = $spec_id;
+			$member = new Member_Model($spec_id);
+			$address_point = $member->address_point;
 			$default_type = Settings::get('default_ticket_member');
 		}
 		else if($type == self::T_DEVICE)
 		{
 			$device = new Device_Model($spec_id);
-			$address_point_id = $device->address_point_id;
-			$member_id = $device->user->member_id;
+			$address_point = $device->address_point;
+			$member = $device->user->member;
 			
 			$default_type = Settings::get('default_ticket_device');
 		}
 		else if($type == self::T_FAST_TICKET)
 		{
-			$member_id = Settings::get('default_member_fast_add');
-			$member_model = new Member_Model($member_id);
-			$address_point_id = $member_model->address_point->id;
+			$member = new Member_Model(Settings::get('default_member_fast_add'));
+			$address_point = $member->address_point;
 			$default_type = Settings::get('default_ticket_fast_add');
 		}
 
@@ -1648,21 +1648,6 @@ class Ticket_system_Controller extends Controller
 			0 => '--- ' . __('Non-member') . ' ---'
 		) + ORM::factory('member')->select_list('id', 'name');
 
-		// towns with zip code and quarter
-		$arr_towns = array
-		(
-			NULL => '--- ' . __('Select town') . ' ---'
-		) + ORM::factory('town')->select_list_with_quater();
-
-		// countries
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-
-		// streets
-		$arr_streets = array
-		(
-			NULL => '--- ' . __('Without street') . ' ---'
-		) + ORM::factory('street')->select_list('id', 'street');
-
 		$states = array
 		(
 			0 => '--- ' . __('Choose state') . ' ---'
@@ -1671,20 +1656,12 @@ class Ticket_system_Controller extends Controller
 		// Get priorities
 		$priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
 
-		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
-
 		/* Get users
 		 * For speed improvment are loaded only users
 		 * with access rights
 		 */
 		$user_model = new User_Model();
 		$users = $user_model->select_list_to_ticket();
-
-		$member = new Member_Model($member_id);
-		if(!$address_point_id)
-		{
-			$address_point_id = $member->address_point_id;
-		}
 
 		// Get enum types
 		$enum_type_model = new Enum_type_Model();
@@ -1694,20 +1671,23 @@ class Ticket_system_Controller extends Controller
 
 		// Get phones/emails
 		$us_cont_model = new Users_contacts_Model();
-
-		$phones_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE);
-		$emails_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE);
-
+		
 		$phones = $emails = array();
 
-		foreach($phones_db as $phone)
+		if ($member)
 		{
-			$phones[] = $phone->value;
-		}
-		
-		foreach($emails_db as $email)
-		{
-			$emails[] = $email->value;
+			$phones_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE);
+			$emails_db = $us_cont_model->get_contacts_by_member_and_type($member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE);
+
+			foreach($phones_db as $phone)
+			{
+				$phones[] = $phone->value;
+			}
+			
+			foreach($emails_db as $email)
+			{
+				$emails[] = $email->value;
+			}
 		}
 
 		$phones = array_unique($phones);
@@ -1745,71 +1725,13 @@ class Ticket_system_Controller extends Controller
 		$this->form->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
-				->selected($member->id)
+				->selected($member ? $member->id : NULL)
 				->style('width:200px')
 				->filter_button('members');
 
 		$this->form->input('name')
 				->label('Name and surname')
-				->value($member->name);
-
-		if (!$address_point_server_active)
-		{
-			$ap = new Address_point_Model($address_point_id);
-
-			$this->form->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->selected($ap->town_id)
-					->style('width:200px')
-					->add_button('towns');
-
-			$this->form->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->selected($ap->street_id)
-					->style('width:200px')
-					->add_button('streets');
-
-			$this->form->input('street_number')
-					->value($ap->street_number)
-					->rules('length[1,50]');
-
-			$this->form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->selected($ap->country_id)
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
-		}
-		else
-		{
-			$this->form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected(Settings::get('default_country'));
-
-			$this->form->input('town')
-					->label('Town')
-					->rules('required')
-					->style('width:200px');
-
-			$this->form->input('district')
-					->label('District')
-					->rules('required')
-					->style('width:200px');
-
-			$this->form->input('street')
-					->label('Street');
-
-			$this->form->input('zip_code')
-					->label('Zip code')
-					->rules('required');
-		}
+				->value($member ? $member->name : '');
 
 		$this->form->input('phone')
 				->label('phone')
@@ -1818,6 +1740,10 @@ class Ticket_system_Controller extends Controller
 		$this->form->input('email')
 				->label('email')
 				->value(isset($emails[0]) ? $emails[0] : '');
+
+		$address_group = $this->form->group('Address');
+
+		Address_points_Controller::create_address_point_form($address_group, $address_point);
 
 		$this->form->group('')
 				->label(__('State info'));
@@ -1899,61 +1825,12 @@ class Ticket_system_Controller extends Controller
 			// Get datetime of done work
 			$done_date = date('Y-m-d H:i', $form_data['done_date']);
 
-			// validate address
-			if ($address_point_server_active &&
-					(
-						!Address_points_Controller::is_address_point_valid(
-								$form_data['country_id'],
-								$form_data['town'],
-								$form_data['district'],
-								$form_data['street'],
-								$form_data['zip_code']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-					))
-			{
-				$this->form->street->add_error('required', __('Invalid address point.'));
-			}
-
-			// street
-			if ($address_point_server_active)
-			{
-				$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
-
-				$number = $match[0];
-			}
-
 			// Make new ticket
 			$ticket = new Ticket_Model();
 
 			try
 			{
 				$ticket->transaction_start();
-
-				$address_point_model = new Address_point_Model();
-
-				if ($address_point_server_active)
-				{
-					$t = new Town_Model();
-					$s = new Street_Model();
-					$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
-					$s_id = $s->get_street($street, $t_id)->id;
-
-					$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
-				}
-				else
-				{
-					$address_point = $address_point_model->get_address_point(
-							$form_data['country_id'], $form_data['town_id'],
-							$form_data['street_id'], $form_data['street_number']
-					);
-				}
-
-				// add address point if there is no such
-				if (!$address_point->id)
-				{
-					$address_point->save_throwable();
-				}
 
 				// Save dates by state
 				if ($state == Ticket_Model::STATE_NEW)
@@ -1992,7 +1869,7 @@ class Ticket_system_Controller extends Controller
 				}
 
 				$ticket->user_id = $this->session->get('user_id');
-				$ticket->address_point_id = $address_point->id;
+				$ticket->address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 				$ticket->comment = $form_data['comment'];
 				$ticket->type = $form_data['type'];
 				$ticket->member_id = $form_data['member_id'] == 0 ? NULL : $form_data['member_id'];
@@ -2202,21 +2079,6 @@ class Ticket_system_Controller extends Controller
 			0 => '--- ' . __('Non-member') . ' ---'
 		) + ORM::factory('member')->select_list('id', 'name');
 
-		// towns with zip code and quarter
-		$arr_towns = array
-		(
-			NULL => '--- ' . __('Select town') . ' ---'
-		) + ORM::factory('town')->select_list_with_quater();
-
-		// countries
-		$arr_countries = ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name');
-
-		// streets
-		$arr_streets = array
-		(
-			NULL => '--- ' . __('Without street') . ' ---'
-		) + ORM::factory('street')->select_list('id', 'street');
-
 		$states = array
 		(
 			0 => '--- ' . __('Choose state') . ' ---'
@@ -2233,8 +2095,6 @@ class Ticket_system_Controller extends Controller
 
 		// Get priorities
 		$priorities = array_map('__', Ticket_Model::get_all_ticket_priorities());
-
-		$address_point_server_active = Address_points_Controller::is_address_point_server_active();
 
 		// Get enum types
 		$enum_type_model = new Enum_type_Model();
@@ -2295,65 +2155,6 @@ class Ticket_system_Controller extends Controller
 				->label('Name and surname')
 				->value($ticket->name);
 
-		if (!$address_point_server_active)
-		{
-			$form->dropdown('town_id')
-					->label('Town')
-					->rules('required')
-					->options($arr_towns)
-					->style('width:200px')
-					->add_button('towns')
-					->selected($ticket->address_point->town_id);
-
-			$form->dropdown('street_id')
-					->label('Street')
-					->options($arr_streets)
-					->style('width:200px')
-					->add_button('streets')
-					->selected($ticket->address_point->street_id);
-
-			$form->input('street_number')
-					->rules('length[1,50]')
-					->value($ticket->address_point->street_number);
-
-			$form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected($ticket->address_point->country_id);
-		}
-		else
-		{
-			$form->dropdown('country_id')
-					->label('Country')
-					->rules('required')
-					->options($arr_countries)
-					->style('width:200px')
-					->selected($ticket->address_point->country_id);
-
-			$form->input('town')
-					->label('Town')
-					->rules('required')
-					->style('width:200px')
-					->value($ticket->address_point->town->town);
-
-			$form->input('district')
-					->label('District')
-					->rules('required')
-					->style('width:200px')
-					->value($ticket->address_point->town->quarter);
-
-			$form->input('street')
-					->label('Street')
-					->value($ticket->address_point->street->street);
-
-			$form->input('zip_code')
-					->label('Zip code')
-					->rules('required')
-					->value($ticket->address_point->town->zip_code);
-		}
-
 
 		$form->input('phone')
 				->label('phone')
@@ -2363,6 +2164,9 @@ class Ticket_system_Controller extends Controller
 				->label('email')
 				->value($ticket->email);
 
+		$address_group = $form->group('Address');
+
+		Address_points_Controller::create_address_point_form($address_group, $ticket->address_point);
 
 		$form->group('')
 				->label(__('State info'));
@@ -2445,30 +2249,6 @@ class Ticket_system_Controller extends Controller
 
 			// Get datetime of done work
 			$done_date = @date('Y-m-d  H:i:s', $form_data['done_date']);
-			
-			// validate address
-			if ($address_point_server_active &&
-					(
-					!Address_points_Controller::is_address_point_valid(
-							$form_data['country_id'],
-							$form_data['town'],
-							$form_data['district'],
-							$form_data['street'],
-							$form_data['zip_code']
-					) ||
-					!preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
-					))
-			{
-				$form->street->add_error('required', __('Invalid address point.'));
-			}
-
-			// street
-			if ($address_point_server_active)
-			{
-				$street = trim(preg_replace(' ((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', '', $form_data['street']));
-
-				$number = $match[0];
-			}
 
 			try
 			{
@@ -2476,32 +2256,9 @@ class Ticket_system_Controller extends Controller
 
 				$old_ticket = clone $ticket;
 
-				$old_adp = new Address_point_Model($ticket->address_point_id);
+				$address_point_id = Address_points_Controller::get_address_point_from_form($form_data);
 
-				$address_point_model = new Address_point_Model();
-
-				if ($address_point_server_active)
-				{
-					$t = new Town_Model();
-					$s = new Street_Model();
-					$t_id = $t->get_town($form_data['zip_code'], $form_data['town'], $form_data['district'])->id;
-					$s_id = $s->get_street($street, $t_id)->id;
-
-					$address_point = $address_point_model->get_address_point($form_data['country_id'], $t_id, $s_id, $number);
-				}
-				else
-				{
-					$address_point = $address_point_model->get_address_point(
-							$form_data['country_id'], $form_data['town_id'],
-							$form_data['street_id'], $form_data['street_number']
-					);
-				}
-
-				// add address point if there is no such
-				if (!$address_point->id)
-				{
-					$address_point->save_throwable();
-				}
+				Address_point_Model::update_address_point($ticket, $address_point_id);
 				
 				// Save dates by state
 				if ($state == Ticket_Model::STATE_NEW)
@@ -2537,7 +2294,6 @@ class Ticket_system_Controller extends Controller
 					throw new Exception("Wrong ticket state.");
 				}
 
-				$ticket->address_point_id = $address_point->id;
 				$ticket->comment = $form_data['comment'];
 				$ticket->type = $form_data['type'];
 				$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
@@ -2662,10 +2418,10 @@ class Ticket_system_Controller extends Controller
 					$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
 
 					// Get and compare address points
-					$old_ap = ($old_adp->street ? $old_adp->street->street : $old_adp->town->quarter)
-							. ' ' . $old_adp->street_number . ', ' . $old_adp->town->town;
-					$new_ap = ($address_point->street ? $address_point->street->street : $address_point->town->quarter)
-							. ' ' . $address_point->street_number . ', ' . $address_point->town->town;
+					$old_ap = ($old_ticket->address_point->street_id ? $old_ticket->address_point->street->street : $old_ticket->address_point->town->quarter)
+							. ' ' . $old_ticket->address_point->street_number . ', ' . $old_ticket->address_point->town->town;
+					$new_ap = ($ticket->address_point->street_id ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+							. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
 
 					$message_data = $this->get_ticket_changes_to_message($old_ticket, $ticket, $old_techs, $techs);
 					$message_data['address'] = self::compare_changes($old_ap, $new_ap);
@@ -2944,18 +2700,9 @@ class Ticket_system_Controller extends Controller
 		
 		$assigned_techs->datasource($assigned_technicians);
 
-		// Check gps
-		if ($ticket->address_point->gps != NULL)
-		{
-			$gps_result = ORM::factory('address_point')->get_gps_coordinates(
-					$ticket->address_point->id
-			);
-
-			if (!empty($gps_result))
-			{
-				$gps = gps::degrees($gps_result->gpsx, $gps_result->gpsy, true);
-			}
-		}
+		$address_point_data = Address_points_Controller::get_address_point_data(
+			$ticket->address_point
+		);
 
 		$attachments = $ticket->get_ticket_attachments($ticket->id);
 
@@ -3029,16 +2776,6 @@ class Ticket_system_Controller extends Controller
 				->callback('callback::datetime');
 
 		$comments_grid->datasource($comments_changes);
-
-		// query for GMaps
-		if (empty($gps))
-		{
-			$map_query = $address;
-		}
-		else
-		{
-			$map_query = $gps_result->gpsx . ', ' . $gps_result->gpsy;
-		}
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
@@ -3058,7 +2795,7 @@ class Ticket_system_Controller extends Controller
 		$view->content->attachments = $attachments_grid;
 		$view->content->count_attachments = $count_attachments;
 		$view->content->assigned_technicians = $assigned_techs;
-		$view->content->map_query = $map_query;
+		$view->content->address_point_data = $address_point_data;
 		$view->render(TRUE);
 	}
 

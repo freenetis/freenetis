@@ -20,6 +20,10 @@
  */
 class Json_Controller extends Controller
 {
+	const CUZK_WHISPER_URL = "http://ags.cuzk.cz/arcgis/rest/services/RUIAN/Vyhledavaci_sluzba_nad_daty_RUIAN/MapServer/exts/GeocodeSOE/findAddressCandidates";
+	const CUZK_WHISPER_TYPE_ADDRESS_POINT = 'AdresniMisto';
+    const CUZK_WHISPER_TYPE_PARCEL_POINT = 'ParcelaDefinicniBod';
+    const CUZK_WHISPER_TYPE_DISTRICT = 'CastObce';
 	
 	/**
 	 * Send headers for JSON
@@ -39,7 +43,7 @@ class Json_Controller extends Controller
 	public function __construct()
 	{
 		parent::__construct();
-		//self::send_json_headers();
+		// self::send_json_headers();
 	}
 	
 	/**
@@ -86,35 +90,6 @@ class Json_Controller extends Controller
 		}
 
 		echo json_encode($arr_accounts);
-	}
-	
-	/**
-	 * Returns address from address server
-	 *
-	 * @author David Raška
-	 */
-	public function get_address()
-	{
-		if (Address_points_Controller::is_address_point_server_active())
-		{
-			$curl = new Curl_HTTP_Client();
-			$result = $curl->fetch_url(Settings::get('address_point_url').server::query_string());
-
-			if ($curl->get_http_response_code() == 200 && $result !== FALSE)
-			
-			if ($result !== FALSE)
-			{
-				echo $result;
-			}
-			else
-			{
-				json_encode(array());
-			}
-		}
-		else
-		{
-			json_encode(array());
-		}
 	}
 	
 	/**
@@ -1162,21 +1137,402 @@ class Json_Controller extends Controller
 		
 		echo json_encode($arr_types);
 	}
+
+	/**
+     * Finds candidate addresses for given string
+     * 
+     * @param string $value
+     * 
+     * @return array
+     */
+    private function cuzk_whisper($value, $type=self::CUZK_WHISPER_TYPE_ADDRESS_POINT)
+    {
+		// Proccess data
+		$data = array();
+
+		if (Settings::get('cuzk_whisper_enabled'))
+		{
+			$params = array
+			(
+				'f' => 'pjson',
+				'SingleLine' => $value,
+			);
+			
+			$curl = new Curl_HTTP_Client();
+			$curl->set_header_params(array
+			(
+				'Content-Type: application/json',
+			));
+
+			$result = $curl->fetch_url(self::CUZK_WHISPER_URL . "?" . http_build_query($params));
+
+			if($result === false)
+			{
+				return [];
+			}
+
+			$result = json_decode($result);
+
+			if(!$result || !property_exists($result, 'candidates'))
+			{
+				return [];
+			}
+
+			$result = $result->candidates;
+
+			foreach($result as $item)
+			{
+				if($item->attributes->Type != $type)
+					continue;
+
+				$gps = gps::transform(
+					$item->location->x,
+					$item->location->y,
+					gps::CO_WGS84,
+					gps::CO_KROVAK
+				);
+
+				$address = explode(", ", $item->address);
+				$street = explode(" ", array_shift($address));
+
+				$street_number = count($street) > 1 ? array_pop($street) : '';
+
+				if (count($street) && in_array($street[count($street)-1], array('č.p.', 'ev.č.', 'č.ev.')))
+				{
+					$part = array_pop($street);
+					
+					if (in_array($part, array('ev.č.', 'č.ev.')))
+						$street_number = $part . " " . $street_number;
+				}
+
+				$town = explode(" ", array_pop($address));
+				$zip_code = array_shift($town);
+				$town = implode(" ", $town);
+
+				$data[] = array
+				(
+					'address' => $item->address,
+					'street' => count($street) ? implode(" ", $street) : $town,
+					'street_number' => $street_number,
+					'town' => $town,
+					'district' => count($address) ? $address[0] : $town,
+					'zip_code' => $zip_code,
+					'gpsx' => $gps ? gps::real2degrees($gps->x, false) : '',
+					'gpsy' => $gps ? gps::real2degrees($gps->y, false) : '',
+				);
+			}
+		}
+
+        return $data;
+    }
 	
 	/**
-	 * Callback AJAX function to get only streets of choosen town to dropdown
-	 * 
-	 * @author Ondřej Fibich
+	 * Returns address from address server
+	 *
+	 * @author David Raška, Jakub Juračka, Michal Kliment
 	 */
-	public function get_streets_by_town()
+	public function get_address()
 	{
-		// H@ck: key is swaped with value because of sorting asociative array
-		// by street name in JavaScript coause by auto sorting in jQuery AJAX fnc.
-		$streets = ORM::factory('street')
-				->where('town_id', $this->input->get('town_id'))
-				->select_list('street', 'id', 'street');
+		if (Settings::get('cuzk_whisper_enabled'))
+		{
+			$ap = trim($this->input->get('ap'));
+
+			$data = $this->cuzk_whisper($ap);
+			die(json_encode($data));
+		}
+		else
+			die(json_encode(array()));
+	}
+	 
+	/**
+	 * Returns address point data in JSON format.
+	 *
+	 * Takes one of three parameters:
+	 * 	- id: address point ID
+	 *  - member_id: member ID
+	 *  - user_id: user ID
+	 *
+	 * Returns address point data which includes:
+	 * 	- name: address point name
+	 *  - town: name of town
+	 *  - town_id: town ID
+	 *  - quarter: name of quarter
+	 *  - zip: zip code
+	 *  - street: street name
+	 *  - street_id: street ID
+	 *  - street_number: street number
+	 *  - country_id: country ID
+	 *  - gpsx: GPS coordinates X
+	 *  - gpsy: GPS coordinates Y
+	 *
+	 * If GPS coordinates are not set, gpsx and gpsy are set to empty strings.
+	 *
+	 * @author David Raška, Michal Kliment
+	 */
+	public function get_address_point()
+	{
+		$id = (int) $this->input->get('id');
+		$member_id = (int) $this->input->get('member_id');
+		$user_id = (int) $this->input->get('user_id');
+		$country_id = (int) $this->input->get('country_id');
+		$town_id = (int) $this->input->get('town_id');
+		$street_id = (int) $this->input->get('street_id');
+		$street_number = $this->input->get('street_number');
+		$gpsx = $this->input->get('gpsx') ? gps::degrees2real($this->input->get('gpsx')) : NULL;
+		$gpsy = $this->input->get('gpsy') ? gps::degrees2real($this->input->get('gpsy')) : NULL;
+
+		$apm = new Address_point_Model($id);
+
+		if($member_id)
+		{
+			$member = new Member_Model($member_id);
+			$apm = $member->address_point;
+		}
+		elseif($user_id)
+		{
+			$user = new User_Model($user_id);
+			$apm = $user->member->address_point;
+		}
+		elseif($country_id)
+		{
+			$address_point_model = new Address_point_Model();
+
+			$apm = $address_point_model->get_address_point(
+				$country_id,
+				$town_id,
+				$street_id,
+				$street_number,
+				$gpsx,
+				$gpsy
+			);
+
+			if (!$apm)
+				$apm = new Address_point_Model();
+		}
+
+		$gps_result = $apm->get_gps_coordinates($apm->id);
+
+		if (!empty($gps_result))
+		{
+			$gpsx = gps::real2degrees($gps_result->gpsx, false);
+			$gpsy = gps::real2degrees($gps_result->gpsy, false);
+		}
+		else
+		{
+			$gpsx = '';
+			$gpsy = '';
+		}
 		
-		echo json_encode($streets);
+		$result = array
+		(
+			'id' => $apm->id,
+			'name' => $apm->name,
+			'town' => ($apm->town_id !== NULL ? $apm->town->town : ''),
+			'town_id' => $apm->town_id,
+			'quarter' => ($apm->town_id !== NULL ? $apm->town->quarter : ''),
+			'zip' => ($apm->town_id !== NULL ? $apm->town->zip_code : ''),
+			'street' => ($apm->street_id !== NULL ? $apm->street->street : ''),
+			'street_id' => $apm->street_id,
+			'street_number' => ($apm->street_number !== NULL ? $apm->street_number : ''),
+			'country_id' => $apm->country_id ? $apm->country_id : Settings::get('default_country'),
+			'gpsx' => $gpsx,
+			'gpsy' => $gpsy,
+		);
+		
+		echo json_encode($result);
+	}
+
+	/**
+	 * Help AJAX function to fill GPS by street, street_id, town and country
+	 *
+	 * @author Michal Kliment, Ondřej Fibich
+	 */
+	public function get_gps_by_address()
+	{
+		$street_id = (int) $this->input->get('street_id');
+		$street_number = (int) $this->input->get('street_number');
+		$town_id = (int) $this->input->get('town_id');
+		$country_id = (int) $this->input->get('country_id');
+
+		// first try find in already exist address points
+		$address_point = ORM::factory('address_point')
+			->get_address_point_with_gps_by_street_street_number_town_country(
+				$street_id,
+				$street_number,
+				$town_id,
+				$country_id
+			);
+
+		// success, we end
+		if ($address_point && strlen($address_point->gps))
+		{
+			die(json_encode(array
+			(
+				'gpsx' => gps::real2degrees($address_point->gpsx, false),
+				'gpsy' => gps::real2degrees($address_point->gpsy, false)
+			)));
+		}
+		
+		// try find by google API
+		$street_model = new Street_Model($street_id);
+		$town_model= new Town_Model($town_id);
+		$country_model = new Country_Model($country_id);
+
+		$street = $street_model ? $street_model->street : '';
+		$town = $town_model ? $town_model->town : '';
+		$quarter = $town_model ? $town_model->quarter : '';
+		$zip_code = $town_model ? $town_model->zip_code : '';
+		$country = $country_model ? $country_model->country_name : '';
+
+		if (!$street_number || $town == '' || $country == '')
+			return;
+		
+		$data = Address_points_Controller::get_geocode_from_nomanatim (
+			$street,
+			$street_number,
+			$town,
+			$quarter,
+			$zip_code,
+			$country
+		);
+
+		if (!$data)
+			return;
+
+		/* return only precise GPS coordinates
+		 *
+		 * Valid location types: class=place
+		 */
+		
+		die(json_encode(array
+		(
+			'gpsx' => gps::real2degrees($data->lat, false),
+			'gpsy' => gps::real2degrees($data->lon, false),
+		)));
+	}
+
+	/**
+	 * Callback AJAX function to get all towns to dropdown
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_towns()
+	{	
+		$towns = ORM::factory('town')
+			->orderby('town')
+			->find_all();
+
+		$result = array();
+
+		foreach ($towns as $town)
+		{
+			$result[] = array
+			(
+				'value' => $town->id,
+				'text' => $town->town . ($town->quarter ? ' - ' : '') . $town->quarter . ', ' . $town->zip_code
+			);
+		}
+		
+		echo json_encode($result);
+	}
+
+	/**
+	 * Callback AJAX function to get all streets to dropdown
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function get_streets()
+	{	
+		$town_id = (int) $this->input->get('town_id');
+		
+		$streets = ORM::factory('street')
+			->where('town_id', $town_id)
+			->find_all();
+
+		$result = array();
+
+		foreach ($streets as $street)
+		{
+			$result[] = array
+			(
+				'value' => $street->id,
+				'text' => $street->street,
+			);
+		}
+		
+		echo json_encode($result);
+	}
+
+	/**
+	 * Callback AJAX function to get or create town
+	 * 
+	 * @author Michal Kliment
+	 * @param bool $create If TRUE, create town if not exists
+	 */
+	public function get_town($create = FALSE)
+	{
+		$town = $this->input->get('town');
+		$district = $this->input->get('district');
+		$street = $this->input->get('street');
+		$zip_code = $this->input->get('zip_code');
+
+		if ($district == $town)
+		{
+			$quarter = Address_points_Controller::get_quarter_from_nomanatim(
+				$street,
+				$town
+			);
+		}
+		else
+			$quarter = $district;
+
+		$town_model = new Town_Model();
+		$town_model->where(array
+		(
+			'town' => $town,
+			'quarter' => $quarter,
+			'zip_code' => $zip_code,
+		))->find();
+
+		if (!$town_model->id && $create)
+		{
+			$town_model->clear();
+			$town_model->town = $town;
+			$town_model->quarter = $quarter;
+			$town_model->zip_code = $zip_code;
+			$town_model->save_throwable();
+		}
+
+		echo json_encode($town_model->as_array());
+	}
+
+
+	/**
+	 * Get or create street by town ID and street name.
+	 *
+	 * @param bool $create If TRUE, create street if not exists
+	 */
+	public function get_street($create = FALSE)
+	{
+		$town_id = (int) $this->input->get('town_id');
+		$street = $this->input->get('street');
+
+		$street_model = new Street_Model();
+		$street_model->where(array
+		(
+			'town_id' => $town_id,
+			'street' => $street
+		))->find();
+
+		if (!$street_model->id && $create)
+		{
+			$street_model->clear();
+			$street_model->town_id = $town_id;
+			$street_model->street = $street;
+			$street_model->save_throwable();
+		}
+
+		echo json_encode($street_model->as_array());
 	}
 	
 	/**
@@ -2216,13 +2572,22 @@ class Json_Controller extends Controller
 		{
 			$result['street'] = strval($hq->nazevUlice);
 		}
+		elseif(property_exists($hq, 'nazevCastiObce'))
+		{
+			$result['street'] = strval($hq->nazevCastiObce);	
+		}
 		else
 		{
 			$result['street'] = "";
 		}
 
 		$result['street_number'] = strval($hq->cisloDomovni);
-		$result['other_street_number'] = strval("");
+		
+		if (property_exists($hq, 'cisloOrientacni'))
+		{
+			$result['street_number'] .= '/' . strval($hq->cisloOrientacni);
+		}
+
 		return $result;
 	}
 
@@ -2351,84 +2716,11 @@ class Json_Controller extends Controller
 				}
 			}
 		}
+
 		// record was found
 		if ($result['state'])
-		{
-			$town_model = new Town_Model();
-			$street_model = new Street_Model();
-			
-			if ($result['quarter'] == $result['town'] || $result['quarter'] == '')
-				$result['quarter'] = NULL;
-			
-			// if street is empty, use town as street
-			if ($result['street'] == '')
-			{
-				$result['street'] = ($result['quarter'] !== NULL) ? $result['quarter'] : $result['town'];
-			}
-			
-			// try find town in db
-			$town = $town_model->where(array
-			(
-				'town'		=> $result['town'],
-				'zip_code'	=> $result['zip_code'],
-				'quarter'	=> $result['quarter']
-			))->find();
-			
-			// not exist, create it
-			if (!$town->id && $result['town'] != '')
-			{
-				try
-				{
-					$town->transaction_start();
-					$town->clear();
-					$town->town = $result['town'];
-					$town->zip_code = $result['zip_code'];
-					$town->quarter = $result['quarter'];
-					$town->save_throwable();
-					$town->transaction_commit();
-				}
-				catch (Exception $e)
-				{
-					$town->transaction_rollback();
-				}
-				
-			}
-			
-			$result['town_id'] = $town->id;
-			
-			// try find street in db
-			$street = $street_model->where(array
-			(
-				'town_id'	=> $result['town_id'],
-				'street'	=> $result['street']
-			))->find();
-			
-			// not exist, create it
-			if (!$street->id && $result['street'] != '')
-			{
-				try
-				{
-					$street->transaction_start();
-					$street->clear();
-					$street->town_id = $result['town_id'];
-					$street->street = $result['street'];
-					$street->save_throwable();
-					$street->transaction_commit();
-				}
-				catch (Exception $e)
-				{
-					$street->transaction_rollback();
-				}
-				
-			}
-			
-			$result['street_id'] = $street->id;
-			
-			if ($result['street_number'] == '' && $result['other_street_number'] != '')
-				$result['street_number'] = $result['other_street_number'];
-			
+		{	
 			// unset useless variables
-			unset($result['quarter']);
 			unset($result['ns']);
 			unset($result['data']);
 		}

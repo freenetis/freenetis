@@ -1087,6 +1087,10 @@ button#toggle_addresses_button img {
 	margin-left: 10px;
 }
 
+#town + b {
+	margin-right: 20px;
+}
+
 table.languages td {
 	padding-right: 5px;
 }
@@ -1109,7 +1113,9 @@ table.languages img {
 }
 
 #ap_map div.no_map,
-#domicile_ap_map div.no_map {
+#domicile_ap_map div.no_map,
+#ap_map img,
+#domicile_ap_map img {
 	background: url('../images/icons/map_icon.gif') #F1F1F1 no-repeat center center;
 	width: 233px;
 	height: 104px;
@@ -1655,4 +1661,8 @@ ul.tree div.ceil {
 
 #contacts_grid{
 	padding-left: 370px;
+}
+
+#domicile_toggle_addresses {
+	margin-left: 5px;
 }

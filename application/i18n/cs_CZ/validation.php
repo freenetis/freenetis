@@ -53,6 +53,7 @@ $lang = array
 	'numeric'       => 'číslo',
 	'gps'			=> 'Chybný formát GPS souřadnice',
 	'preg_regex'	=> 'Chybný formát regulárního výrazu',
+	'street_number'	=> 'Chybný formát ČP',
 
 	'phone'   => 'číslo ve středoevropském tvaru',
 	'suffix' => 'příponu',

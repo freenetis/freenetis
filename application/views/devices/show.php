@@ -117,10 +117,10 @@ echo implode(' | ', $links)
 			<?php endif ?>
 		</td>
 	</tr>
-	<?php if ($gps != ''): ?>
+	<?php if ($address_point_data['gps'] != ''): ?>
 	<tr>
 		<th><?php echo __('GPS') ?></th>
-		<td><?php echo $gps ?></td>
+		<td><?php echo $address_point_data['gps'] ?></td>
 	</tr>
 	<?php endif ?>
 	<?php if ($device->connection_requests->count()): $cr_model = $device->connection_requests->current(); ?>
@@ -153,7 +153,7 @@ echo implode(' | ', $links)
 	<?php endif;?>
 </table>
 
-<?php if (!empty($gps)): ?>
+<?php if (!empty($address_point_data['gps'])): ?>
 <div id="ap_gmap">
 </div>
 <script type="text/javascript">
@@ -162,7 +162,7 @@ echo implode(' | ', $links)
 			if ('Loader' in window) {
 				Loader.async = true;
 				Loader.load(null, null, function () {
-					mapycz_dev('ap_gmap', <?php echo $gpsx ?>, <?php echo $gpsy ?>);
+					mapycz_dev('ap_gmap', <?php echo $address_point_data['gpsx'] ?>, <?php echo $address_point_data['gpsy'] ?>);
 				});
 			} else {
 				setTimeout(map_async_loader, 1000);

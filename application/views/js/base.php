@@ -85,6 +85,37 @@ $(document).ready(function()
 			}
 		});
 	}
+
+	/**
+	 * Reload given select element from given URL
+	 * 
+	 * @author Michal Kliment
+	 * @param name Name of select
+	 * @param url URL to load
+	 * @param data Additional data
+	 */
+	function reload_options(name, url, data={})
+	{
+		$.ajax({
+			url: '<?php echo url_lang::base() ?>' + url,
+			data: data,
+			async: false,
+			dataType: 'json',
+			success: function (data) {
+				var first_option_text = $('#'+name).children().first().text();
+				var first_option_val = $('#'+name).children().first().val();
+				
+				$('#'+name).html('');
+				$('#'+name).append('<option value="' + first_option_val + '">' + first_option_text + '</option>');
+
+				$.each(data, function (i, item) {
+					var o = $('<option></option>').attr('value', item.value).text(item.text)
+
+					$('#'+name).append(o);
+				});
+			}
+		});
+	}
 	
 	/**
 	 * Adds increase and decrease button after an input and set their events
@@ -1572,6 +1603,29 @@ $(document).ready(function()
 		return confirm;
 	});
 
+	// replace jQuery validator internal function
+	(function(showErrors) {
+		jQuery.validator.prototype.showErrors = function()
+		{
+			// call original function
+			var result = showErrors.apply(this, arguments);
+			
+			// disable for #filter_form
+			if ($('input.error:first').parents('form').attr('id') !== 'filter_form')
+			{
+				$('input.error').each(function(){
+					// open group if element is in closed group
+					var input_tr = $(this).parent().parent();
+					if (input_tr.attr('class').indexOf('group-') !== -1 && input_tr.is(':hidden'))
+					{
+						input_tr.prevAll('.group_title:first').find('img').click();
+					}
+				});
+			}
+			return result;
+		};
+	})(jQuery.validator.prototype.showErrors);
+	
 	// asking before action
 	$('.confirm_link').live('click', function(e)
 	{
@@ -1587,6 +1641,7 @@ $(document).ready(function()
 	// validate all form and filters
 	$('form.form, #filter_form').each(function() {
 		$(this).validate({
+			ignore: "",		// validate also elements in closed groups
 			errorPlacement: function(error, el)
 			{
 				// if element has multiple inputs in row, insert error message after

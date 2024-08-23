@@ -1,4 +1,4 @@
-	<?php
+<?php
 /**
  * Ticket information javascript view.
  * Autofill contact information in ticket form.
@@ -10,32 +10,46 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 ?>
 
+	/**
+	 * Update address point with member address
+	 * 
+	 * @author Jakub Juračka, Michal Kliment
+	 * @param {type} member_id
+	 * @return void
+	*/
 	$('#member_id').change(function (){
-		var val = $(this).val();
-                
-                if(val == 0)
-                {       
-                        return;
-                }
-                
-                var param = {id: val};
-                
-                $.getJSON('<?php echo url_lang::base() ?>/json/get_member_detail/', param, function (data)
-		{
-			$('#name').val(data.name);
-			$('#town_id').val(data.town_id);
-			$('#town_id').trigger('change');
-			$('#quarter').val(data.quarter);
-			$('#zip_code').val(data.zip_code);
-			$('#street_id').val(data.street_id);
-			$('#street_number').val(data.street_number);
-			$('#phone').val(data.phones[0] ? data.phones[0] : "");
-			$('#email').val(data.emails[0] ? data.emails[0] : "");
-                        
+
+		var member_id = $(this).val();
+
+		$.ajax({
+			url: '<?php echo url::base() ?>cs/json/get_member_detail',
+			dataType: 'json',
+			async: false,
+			data: {
+				'id': member_id
+			},
+			success: function (data) {
+				// set inputs
+				$('#name').val(data.name);
+				$('#phone').val(data.phones[0] ? data.phones[0] : "");
+				$('#email').val(data.emails[0] ? data.emails[0] : "");
+			}
 		});
+
+		if (confirm("<?php echo __('Do you want to update address with member address') ?>?"))
+		{
+			load_address_point({'member_id': member_id});
+		}
                 
 	});
 
+	/**
+	 * Update ticket state
+	 * 
+	 * @author Jakub Juračka
+	 * @param {type} id
+	 * @return void
+	*/
 	$('#state').live("change", function (){
 			var id = $(this).val();
 			var STATUS_NEW = <?= Ticket_Model::STATE_NEW?>;
@@ -216,6 +230,12 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 	}).change();
 
+	/**
+	 * On change of add attachment
+	 * 
+	 * @author Jakub Juračka
+	 * @return void
+	*/
 	$('#add_attachment').live('change', function () 
 	{
 		var obj = $('#add_attachment');
@@ -259,6 +279,12 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	}).change();
 
+	/**
+	 * On change of attachment change state
+	 * 
+	 * @author Jakub Juračka
+	 * @return void
+	*/
 	$('#add_attachment_change_state').live('change', function () 
 	{
 		var obj = $('#add_attachment_change_state');

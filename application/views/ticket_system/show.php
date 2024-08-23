@@ -75,12 +75,27 @@
 
 <table class="extended" cellspacing="0" style="float:left; width:360px;">
 	<tr>
-		<th><?php echo  __('Contact information') ?></th>
+		<th colspan=2><?php echo  __('Contact information') ?></th>
+	</tr>
+        <tr>
+		<th><?php echo __('Name and surname') ?></th>
+		<td><?php echo $ticket->member_id != NULL ? html::anchor("members/show/" . $ticket->member_id, $ticket->name) : $ticket->name ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Phone') ?></th>
+		<td><?php echo $ticket->phone ?></td>
+	</tr>
+	<tr>
+		<th><?php echo __('Email') ?></th>
+		<td><?php echo $ticket->email ?></td>
+	</tr>
+	<tr>
+		<th><?php echo  __('Location address') ?></th>
                 <th>
                         <table style="float: right">
 				<tr>
 					<td style="border: none; padding: 0;">
-						<a href="http://mapy.cz?q=<?php echo urlencode($map_query) ?>&z=18" target="_blank" style="float: right; text-decoration: none;">
+						<a href="http://mapy.cz?q=<?php echo urlencode($address_point_data['map_query']) ?>&z=18" target="_blank" style="float: right; text-decoration: none;">
 							<?php echo html::image(array
 								(
 									'width'		=> 16,
@@ -109,42 +124,24 @@
 			</table>
                 </th>
 	</tr>
-        <tr>
-		<th><?php echo __('Name and surname') ?></th>
-		<td><?php echo $ticket->member_id != NULL ? html::anchor("members/show/" . $ticket->member_id, $ticket->name) : $ticket->name ?></td>
-	</tr>
 	<tr>
 		<th><?php echo __('Street') ?></th>
-		<td><?php echo $ticket->address_point->street->street ?></td>
+		<td><?php echo  $address_point_data['address'] ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Street number') ?></th>
-		<td><?php echo $ticket->address_point->street_number ?></td>
+		<th><?php echo  __('Town') ?></th>
+		<td><?php echo  $address_point_data['town'] ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Quarter') ?></th>
-		<td><?php echo $ticket->address_point->town->quarter ?></td>
+		<th><?php echo  __('Country') ?></th>
+		<td><?php echo  $address_point_data['country'] ?></td>
 	</tr>
+	<?php if (!empty($address_point_data['gps'])): ?>
 	<tr>
-		<th><?php echo __('Town') ?></th>
-		<td><?php echo $ticket->address_point->town->town ?></td>
+		<th><?php echo  __('GPS') ?></th>
+		<td><?php echo  $address_point_data['gps'] ?></td>
 	</tr>
-	<tr>
-		<th><?php echo __('Zip code') ?></th>
-		<td><?php echo $ticket->address_point->town->zip_code ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Country') ?></th>
-		<td><?php echo $ticket->address_point->country->country_name ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Phone') ?></th>
-		<td><?php echo $ticket->phone ?></td>
-	</tr>
-	<tr>
-		<th><?php echo __('Email') ?></th>
-		<td><?php echo $ticket->email ?></td>
-	</tr>
+	<?php endif ?>
 </table>
 
 <br class="clear">

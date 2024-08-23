@@ -1301,107 +1301,16 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		{
 			return false;
 		}
-
-		var new_submit = function(d)
-		{
-			if ($('#town').length > 0 && 
-				!$('#allow_invalid').is(':checked') &&
-				(
-					typeof d.state === "undefined" ||
-					d.state.length === 0 ||
-					!d.state
-				))
-			{
-				$('#device_add_form').validate().showErrors({'street': '<?php echo __('Invalid address point.')?>'});
-				// hide loader
-				$('#da_loader').hide();
-				return false;
-			}
-
-			// disable previous fields
-			disable_solid_fields();
-			$('#named_address_point').parent().parent().remove();
-			// remove add buttons
-			$this.find('a.popup_link').remove();
-			// build form
-			$.getJSON('<?php echo url_lang::base() ?>json/get_device_template_value', {
-				device_template_id: $('#device_template_id').val()
-			}, function (d)
-			{
-				create_form_from_device_template(d);
-				// change button
-				$this.find('.submit').text('<?php echo __('Save') ?>');
-				// remove this action
-				$this.unbind('submit');
-				// add new
-				$this.submit(function ()
-				{
-					if ($(this).validate().form())
-					{
-						var isValid = true;
-						// check if all IP addresses are unique
-						var ips = [];
-						$.each($('input[name^="ip["]'), function (i, v)
-						{
-							var ip = trim($(v).val());
-							if (ip.length)
-							{
-								if (ips.indexOf(ip) == -1)
-								{
-									ips.push(trim($(v).val()));
-								}
-								else
-								{
-									alert('<?php echo __('Some IP addresses are same, please change them') ?>!');
-									isValid = false;
-								}
-							
-								var gateway = $(v).parent().children('input[name^="gateway["]').val();
-							
-								var subnet_id = $(v).parent().children('select[name^="subnet["]').val();
-							
-								// subnet has already have gateway
-								if (in_array(subnet_id, gateway_subnets) && gateway == 1)
-								{
-									alert('<?php echo __('Subnet has already have gateway') ?>');
-									isValid = false;
-								}
-							}
-						});
-						// check if all MAC addresses are unique
-						var macs = [];
-						$.each($('input[name^="mac["]'), function (i, v)
-						{
-							var mac = trim($(v).val());
-							if (mac.length)
-							{
-								if (macs.indexOf(mac) == -1)
-								{
-									macs.push(trim($(v).val()));
-								}
-								else
-								{
-									alert('<?php echo __('Some MAC addresses are same, please change them') ?>!');
-									isValid = false;
-								}
-							}
-						});
-								
-						// send form
-						return isValid;
-					}
-				
-					return false;
-				});
-				// hide loader
-				$('#da_loader').hide();
-			});
-		}
-
+		// disable previous fields
+		disable_solid_fields();
+		// remove add buttons
+		$this.find('a.popup_link').remove();
 		// loader
 		$this.after('<?php echo html::image(array('src' => 'media/images/icons/animations/ajax-loader.gif', 'id' => 'da_loader', 'class' => 'ajax-loader')); ?>');
-
-		if ($('#town').length > 0)
+		// build form
+		$.getJSON('<?php echo url_lang::base() ?>json/get_device_template_value', {
+			device_template_id: $('#device_template_id').val()
+		}, function (d)
 		{
 			create_form_from_device_template(d);
 

@@ -4,7 +4,9 @@
 <?php foreach ($inputs as $input): ?>
 	<?php if ($input->type == 'group'): ?>
 		<?php foreach ($input->inputs AS $i): ?>
+		<?php if ($i->autocomplete != ''): ?>
 			$("#<?php echo $i->name ?>").autocomplete({source: "<?php echo url_lang::base().$i->autocomplete ?>"});
+		<?php endif ?>
 		<?php endforeach ?>
 	<?php else: ?>
 		<?php if ($input->autocomplete != ''): ?>

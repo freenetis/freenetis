@@ -103,9 +103,10 @@ $(document).ready(function()
 			dataType: 'json',
 			success: function (data) {
 				var first_option_text = $('#'+name).children().first().text();
+				var first_option_val = $('#'+name).children().first().val();
 				
 				$('#'+name).html('');
-				$('#'+name).append('<option>'+first_option_text+'</option>');
+				$('#'+name).append('<option value="' + first_option_val + '">' + first_option_text + '</option>');
 
 				$.each(data, function (i, item) {
 					var o = $('<option></option>').attr('value', item.value).text(item.text)

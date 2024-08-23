@@ -76,8 +76,7 @@ class Controller extends Controller_Core
 		'registration',
 		'registration/complete',
 		'js/registration',
-		'json/get_address',
-		'address_points/get_gps_by_address',
+		'json/get_address'
 	);
 
 	/** @var unknown_type */

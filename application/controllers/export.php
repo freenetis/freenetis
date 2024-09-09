@@ -192,6 +192,8 @@ class Export_Controller extends Controller
 			if (!count($items))
 			{
 				status::error('Invalid data - no data available');
+				$this->noredirect = false;
+				$this->redirect(Path::instance()->previous());
 			}
 			else
 			{

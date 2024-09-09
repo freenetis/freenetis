@@ -89,6 +89,7 @@ class Export_Controller extends Controller
 					}
 					catch (Exception $e)
 					{
+						status::error(__('Cannot export members.', $e));
 						$items = array();
 					}
 

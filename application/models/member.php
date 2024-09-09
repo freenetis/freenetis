@@ -482,8 +482,8 @@ class Member_Model extends ORM
 	                    IFNULL(order_number, '') AS order_number, sequence_id, s.name AS sequence,
 	                    IF(mm.count > 0, mm.count, 0) as applicant_notif_count, f.name AS fee_name
 	                FROM members m
-					LEFT JOIN members_fees mf ON mf.member_id = m.id
-					LEFT JOIN fees f ON f.id = mf.fee_id
+					LEFT JOIN members_fees mf ON mf.member_id = m.id AND NOW() BETWEEN mf.activation_date AND mf.deactivation_date
+					LEFT JOIN fees f ON f.id = mf.fee_id 
 	                LEFT JOIN enum_types e ON m.type = e.id
 	                LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
 	                LEFT JOIN
@@ -722,7 +722,7 @@ class Member_Model extends ORM
 								IF(mm.count > 0, mm.count, 0) as applicant_notif_count,
 								f.name AS fee_name
 							FROM members m
-							LEFT JOIN members_fees mf ON mf.member_id = m.id
+							LEFT JOIN members_fees mf ON mf.member_id = m.id AND NOW() BETWEEN mf.activation_date AND mf.deactivation_date
 							LEFT JOIN fees f ON f.id = mf.fee_id
 							LEFT JOIN enum_types e ON m.type = e.id
 							LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
@@ -981,8 +981,8 @@ class Member_Model extends ORM
 								IF(mm.count > 0, mm.count, 0) as applicant_notif_count,
 								f.name AS fee_name
 							FROM members m
-							LEFT JOIN members_fees mf ON mf.member_id = m.id
-							LEFT JOIN fees f ON f.id = mf.fee_id
+							LEFT JOIN members_fees mf ON mf.member_id = m.id AND NOW() BETWEEN mf.activation_date AND mf.deactivation_date
+							LEFT JOIN fees f ON f.id = mf.fee_id 
 							LEFT JOIN enum_types e ON m.type = e.id
 	                		LEFT JOIN translations t ON e.value = t.original_term AND lang = ?
 							LEFT JOIN

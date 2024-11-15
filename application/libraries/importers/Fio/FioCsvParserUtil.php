@@ -36,7 +36,8 @@ final class FioCsvParserUtil
      */
     public static function parseAmount($amount)
     {
-        $norm_amount = str_replace(array(' ', ','), array('', '.'), $amount);
+        $amount_no_ws = preg_replace('/\s+/u', '', $amount);
+        $norm_amount = str_replace(',', '.', $amount_no_ws);
         if (!is_numeric($norm_amount))
         {
             $m = __('Invalid amount format') . ': ' . $amount;

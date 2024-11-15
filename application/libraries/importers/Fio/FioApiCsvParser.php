@@ -15,21 +15,33 @@
 require_once __DIR__ . '/FioCsvParserUtil.php';
 
 /**
- * Auxiliary class for parsing CSV bank account listings from czech bank
+ * Auxiliary class for parsing CSV API bank account listings from czech bank
  * "FIO banka". Listing may be obtain from from the ebanking web application
  * of FIO bank.
  * 
  * The CSV format looks like this:
- * "Datum";"ID operace";"ID pokynu";"KS";"Název banky";"Název protiúčtu";
- *      "Objem";"Měna";"Protiúčet";"Kód banky";"Zadal";"SS";"Typ";"Poznámka";
- *      "VS";"Upřesnění - objem";"Upřesnění - měna";"Zpráva pro příjemce"
- * "Suma";"";"";"";"";"";"-188170,4";"CZK";"";"";"";"";"";"";"";"";"";""
+ * ﻿"accountId";"4561093331"
+ * "bankId";"2010"
+ * "currency";"CZK"
+ * "iban";"CZ4920100000004561093331"
+ * "bic";"FIOBCZPPXXX"
+ * "openingBalance";"18 204,70"
+ * "closingBalance";"30 154,48"
+ * "dateStart";"01.10.2024"
+ * "dateEnd";"12.11.2024"
+ * "idFrom";"26714150488"
+ * "idTo";"26778821144"
+ * 
+ * "ID operace";"Datum";"Objem";"Měna";"Protiúčet";"Název protiúčtu";
+ *      "Kód banky";"Název banky";"KS";"VS";"SS";"Poznámka";
+ *      "Zpráva pro příjemce";"Typ";"Provedl";"Upřesnění";"Poznámka";"BIC";
+ *      "ID pokynu"
  *
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  * @todo i18n of error messages
  */
-class NewFioCsvParser
+class FioApiCsvParser
 {
     /**
      * CSV column separator.
@@ -42,14 +54,29 @@ class NewFioCsvParser
     const CSV_COL_WRAPPER = '"';
 
     /**
-     * Last line date string that is used for end of statement detection.
-     */
-    const HEADER_LINE_DATE_VALUE = 'Suma';
-
-    /**
      * Default CSV file encoding.
      */
     const DEFAULT_CHARSET = 'UTF-8';
+
+    /**
+     * Mandatory header fields.
+     *
+     * @var array[string]
+     */
+    private static $header_fields = array
+    (
+        'accountId',
+        'bankId',
+        'currency',
+        'iban',
+        'bic',
+        'openingBalance',
+        'closingBalance',
+        'dateStart',
+        'dateEnd',
+        'idFrom',
+        'idTo',
+    );
 
     /**
      * All fields available must be used and sorted alphabetically
@@ -58,24 +85,25 @@ class NewFioCsvParser
      */
     private static $fields = array
     (
-        'datum' => 'Datum',
         'id_pohybu' => 'ID operace',
-        'id_pokynu' => 'ID pokynu',
-        'ks' => 'KS',
-        'nazev_banky' => 'Název banky',
-        'nazev_protiuctu' => 'Název protiúčtu',
+        'datum' => 'Datum',
         'castka' => 'Objem',
         'mena' => 'Měna',
         'protiucet' => 'Protiúčet',
+        'nazev_protiuctu' => 'Název protiúčtu',
         'kod_banky' => 'Kód banky',
-        'provedl' => 'Zadal',
-        'ss' => 'SS',
-        'typ' => 'Typ',
-        'identifikace' => 'Poznámka',
+        'nazev_banky' => 'Název banky',
+        'ks' => 'KS',
         'vs' => 'VS',
-        'upresneni_objem' => 'Upřesnění - objem',
-        'upresneni_mena' => 'Upřesnění - měna',
-        'zprava' => 'Zpráva pro příjemce'
+        'ss' => 'SS',
+        'identifikace' => 'Poznámka',
+        'zprava' => 'Zpráva pro příjemce',
+        'typ' => 'Typ',
+        'provedl' => 'Provedl',
+        'upresneni' => 'Upřesnění',
+        'identifikace2' => 'Poznámka',
+        'bic' => 'BIC',
+        'id_pokynu' => 'ID pokynu',
     );
 
     /**
@@ -103,33 +131,26 @@ class NewFioCsvParser
         $keys = array_keys(self::$fields);
         $lines = FioCsvParserUtil::transformFileToLineArray($csv, $charset);
         $result = new FioCsvStatement;
+        
+        $i = $this->parseHeader($lines, $result);
+    
         // check each line of CSV
-        for ($i = 0; $i < count($lines); $i++)
+        while ($i < count($lines))
         {
-            $line = trim($lines[$i]);
-            // header
-            if ($i == 0) 
-            {
-                $this->checkHeaders($line);
-            }
-            else if ($i == 1)
-            {
-                $total_sum = $this->parseHeaderLine($line);
-            }
-            else if (empty($line)) // empty last line?
+            $line = trim($lines[$i++]);
+            if (empty($line)) // empty last line?
             {
                 break;
             }
-            else
-            {
-                // data lines
-                $cols = $this->parseLine($line, $keys);
-                // add data row
-                $sum += $cols['castka'];
-                $result->items[] = $cols;
-            }
+            // data lines
+            $cols = $this->parseLine($line, $keys);
+            // add data row
+            $sum += $cols['castka'];
+            $result->items[] = $cols;
         }
-        $this->checkIntegrity($total_sum, $sum);
+        
+        $this->checkIntegrity($result, $sum);
+        
         return $result;
     }
     
@@ -143,14 +164,9 @@ class NewFioCsvParser
     public function accept_file($csv, $charset = self::DEFAULT_CHARSET)
     {
         $lines = FioCsvParserUtil::transformFileToLineArray($csv, $charset);
-        if (count($lines) < 3)
-        {
-            return FALSE;
-        }
         try
         {
-            $this->checkHeaders(trim($lines[0]));
-            $this->parseHeaderLine(trim($lines[1]));
+            $this->parseHeader($lines, NULL);
             return TRUE;
         }
         catch (Exception $ex)
@@ -158,25 +174,66 @@ class NewFioCsvParser
             return FALSE;
         }
     }
-
+    
     /**
-     * Parse statement header line with total sum.
+     * Parse bank statement header.
      *
-     * @param string $line_str raw CSV line
+     * @param array[string] $lines lines of statement
+     * @param FioCsvStatement|null $result output
+     * @return int read lines count
+     * @throws Exception
      */
-    private function parseHeaderLine($line_str)
+    private function parseHeader($lines, $result)
     {
-        $fields_keys = array_keys(self::$fields);
-        $columns = $this->parseLine($line_str, $fields_keys, FALSE);
-        if ($columns['datum'] != self::HEADER_LINE_DATE_VALUE)
+        $header = array();
+        $i = 0;
+        
+        if (count(self::$header_fields) + 2 >= count($lines))
         {
-            throw new Exception('Chybná hlavička výpisu.');
+            throw new Exception('Výpis neobsahuje hlavičku.');
         }
-        if (empty($columns['castka']))
+        
+        foreach (self::$header_fields as $header_field)
         {
-            throw new Exception('Chybná hlavička výpisu (suma).');
+            $line = trim($lines[$i++]);
+            // first column has issue with some UTF-8 characters
+            if ($i == 1)
+            {
+                $line = preg_replace('/^[\x00-\x1F\x80-\xFF]+/', '', $line);
+            }
+            
+            $cols = str_getcsv($line, self::CSV_COL_DELIM, self::CSV_COL_WRAPPER);
+            
+            if (count($cols) != 2)
+            {
+                throw new Exception('Hlavička neobsahuje dva sloupce.');
+            }
+            if ($cols[0] != $header_field)
+            {
+                throw new Exception('Hlavička obsahuje neočekávaný sloupec.');
+            }
+            
+            $header[$header_field] = $cols[1];
         }
-        return $columns['castka'];
+        
+        if (trim($lines[$i++]) != '')
+        {
+            throw new Exception('Chybí oddělovač hlaviček.');
+        }
+        
+        $this->checkHeaders($lines[$i++]);
+        
+        if ($result != NULL)
+        {
+            $result->account_nr = intval($header['accountId']);
+            $result->bank_nr = intval($header['bankId']);
+            $result->from = FioCsvParserUtil::parseDate($header['dateStart']);
+            $result->to = FioCsvParserUtil::parseDate($header['dateEnd']);
+            $result->opening_balance = FioCsvParserUtil::parseAmount($header['openingBalance']);
+            $result->closing_balance = FioCsvParserUtil::parseAmount($header['closingBalance']);
+        }
+        
+        return $i;
     }
 
     /**
@@ -187,31 +244,26 @@ class NewFioCsvParser
      */
     private function checkHeaders($header_line)
     {
-        $em = __("Nelze parsovat hlavičku Fio výpisu. Ujistěte se, že jste "
-                . "zvolili všech " . count(self::$fields) . " sloupců k importu "
-                . "v internetovém bankovnictví.");
         $expected_header_cols = array_values(self::$fields);
-        // first column has issue with some UTF-8 characters
-        $fix_hl = preg_replace('/^[\x00-\x1F\x80-\xFF]+/', '', $header_line);
         // extract header
-        $header_cols = str_getcsv($fix_hl, self::CSV_COL_DELIM,
+        $header_cols = str_getcsv($header_line, self::CSV_COL_DELIM,
                 self::CSV_COL_WRAPPER);
         // check if extracted
         if (empty($header_cols))
         {
-            throw new Exception($em);
+            throw new Exception('Hlavička výpisu je prázdná.');
         }
         // check if count match
         if (count($header_cols) != count($expected_header_cols))
         {
-            throw new Exception($em);
+            throw new Exception('Počet položek hlavičky výpisu neodpovídá.');
         }
         // check each column
         for ($i = count($header_cols) - 1; $i >= 0; $i--)
         {
             if ($header_cols[$i] != $expected_header_cols[$i])
             {
-                throw new Exception($em);
+                throw new Exception('Hlavičky výpisu neopovídají.');
             }
         }
     }
@@ -249,10 +301,6 @@ class NewFioCsvParser
         // Trim leading zeros from VS
         $assoc_cols['vs'] = ltrim($assoc_cols['vs'], '0');
         
-        // join both "upresneni"
-        $assoc_cols['upresneni'] = trim($assoc_cols['upresneni_objem'] . ' ' .
-                $assoc_cols['upresneni_mena']);
-        
         // column prevod N/A
         $assoc_cols['prevod'] = NULL;
 
@@ -262,12 +310,13 @@ class NewFioCsvParser
     /**
      * Checks parsed money amount agains data from integrity line.
      *
-     * @param array $sum
+     * @param FioCsvStatement $st
      * @param integer $calculated_sum total counted sum
      * @throws Exception on integrity error
      */
-    private function checkIntegrity($sum, $calculated_sum)
+    private function checkIntegrity(FioCsvStatement $st, $calculated_sum)
     {
+        $sum = $st->closing_balance - $st->opening_balance;
         if (abs($sum - $calculated_sum) > 0.0001)
         {
             throw new Exception("Chybný kontrolní součet částky "

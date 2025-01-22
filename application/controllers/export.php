@@ -2117,6 +2117,7 @@ class Export_Controller extends Controller
 							$ap = $domicile_model->where('member_id', $data['contract']->member_id)->find();
 							if($ap->id)
 							{
+								$ap = $ap->address_point;
 								$changes[$key] = (object)array
 								(
 									'type' => $key,

@@ -1503,7 +1503,12 @@ class callback
 	 */
 	public static function invoice_status_field ($item, $name)
 	{
-		if ($item->$name == Invoice_Model::STATUS_SENT)
+		if(property_exists($item, 'debt') && property_exists($item, 'price_vat') && 
+			$item->debt > 0 && round($item->debt) < round($item->price_vat))
+			echo '<span style="color: DarkOrange">' .
+					Invoice_Model::get_status(Invoice_Model::STATUS_PARTIALLY_PAID) . '</span>';
+
+		else if ($item->$name == Invoice_Model::STATUS_SENT)
 			echo '<span style="color: green">' .
 					Invoice_Model::get_status($item->$name) . '</span>';
 		else

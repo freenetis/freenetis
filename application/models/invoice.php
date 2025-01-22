@@ -162,7 +162,8 @@ class Invoice_Model extends ORM
 	private static $statuses = array
 	(
 		self::STATUS_CREATED => 'Created',
-		self::STATUS_SENT => 'Sent'
+		self::STATUS_SENT => 'Sent',
+		self::STATUS_PARTIALLY_PAID => 'Partially paid',
 	);
 
 	/**
@@ -406,6 +407,12 @@ class Invoice_Model extends ORM
 		if ($filter_sql != '')
 		{
 			$where = "WHERE $filter_sql";
+		}
+
+		$regexp = '/`iv`\.`status`\sLIKE\s\'' . Invoice_Model::STATUS_PARTIALLY_PAID . '\'\s.*OR/';
+		if(preg_match($regexp, $filter_sql))
+		{
+			$where = preg_replace($regexp, '(`debt` > 0 AND `debt` < `price`) OR ', $where);
 		}
 
 		if (!is_null($limit_from) && !is_null($limit_results))

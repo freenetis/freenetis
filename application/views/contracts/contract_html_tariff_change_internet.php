@@ -90,8 +90,8 @@
                     <div class="bullet-point">
                         <div style="display: flex; flex-direction: row; justify-content: flex-start;">
                             <strong>Měsíční platba za zvolený tarif &nbsp;</strong>
-                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? $form_data['fee']->amount : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong> Kč bez DPH,</strong> &nbsp;
-                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? ceil($form_data['fee']->amount * 1.21) : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong>Kč včetně DPH. </strong>
+                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? Invoice_Model::get_rounded_price($form_data['fee']->amount, Settings::get('default_rounding')) : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong> Kč bez DPH,</strong> &nbsp;
+                            <div style="height: 1em; border-bottom: 1px dashed black; width: 45px; text-align: right;"><strong><?= isset($form_data['fee']) ? Invoice_Model::get_rounded_price($form_data['fee']->amount * (1+$form_data['vat_rate']), Settings::get('default_rounding')) : '<input style="text-align:right; border: none; border-bottom: 1px dashed black; width: 100%;" type="text">' ?></strong></div> &nbsp;<strong>Kč včetně DPH. </strong>
                         </div>
                     </div>
                     <div id="device_change_add">

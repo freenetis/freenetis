@@ -1935,6 +1935,7 @@ class Export_Controller extends Controller
 		$data['type'] = $type;
 		$data['oku_code'] = $oku_code;
 		$data['sequences'] = ORM::factory('sequence')->get_for_export();
+		$data['vat_rate'] = floatval(ORM::factory('vat_rate')->get_active_vat_rates(date('Y-m-h'), Vat_rate_Model::STANDARD_RATE)->current()->vat_rate);
 
 		if($contract_id)
 		{

@@ -488,7 +488,7 @@
                                 </tr>
                                 <tr>
                                     <td>Cena za měsíc<br/> (včetně 21% DPH)</td>
-                                    <td><?= ceil($form_data['fee']->amount * 1.21)?>,- Kč</td>
+                                    <td><?= Invoice_Model::get_rounded_price($form_data['fee']->amount * 1.21, Settings::get('default_rounding'))?>,- Kč</td>
                                 </tr>
                                 <tr>
                                     <td>Fakturace</td>

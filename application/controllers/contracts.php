@@ -781,6 +781,8 @@ class Contracts_Controller extends Controller
 			{
 				if ($type != Contract_Model::TYPE_AMENDMENT && 
 					$type != Contract_Model::TYPE_AMENDMENT_MEMBER_EDIT &&
+					$type != Contract_Model::TYPE_AMENDMENT_DEVICE_REPLACEMENT &&
+					$type != Contract_Model::TYPE_AMENDMENT_TARIFF_CHANGE &&
 					$type != Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 					Controller::error (RECORD);
 

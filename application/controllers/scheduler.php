@@ -1608,8 +1608,7 @@ class Scheduler_Controller extends Controller
 				$invoice_notify_message->add_payment_table(
 					$invoice_data['var_sym'],
 					$invoice_data['total_payment'],
-					$invoice->date_due,
-					$invoice_data['debt']
+					$invoice->date_due
 				);
 
 				$invoice_notify_message->add_standing_payment_table(

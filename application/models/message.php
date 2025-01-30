@@ -308,9 +308,10 @@ class Message_Model extends ORM
 	 * Adds payment detail table to the message text
 	 * 	- must be included {payment_table_detail} in the text
 	 */
-	public function add_payment_table($var_symbol, $invoiced_price, $due_date, $debt)
+	public function add_payment_table($var_symbol, $invoiced_price, $due_date, $debt = NULL)
 	{
-		$debt = Invoice_Model::get_rounded_price($debt, Settings::get('default_rounding_type'));
+		if($debt !== NULL)
+			$debt = Invoice_Model::get_rounded_price($debt, Settings::get('default_rounding_type'));
 
 		$view = new View('messages/invoices/payment_detail_table');
 		$view->variable_symbol = $var_symbol;

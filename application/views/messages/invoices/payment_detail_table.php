@@ -9,19 +9,23 @@
     <thead>
         <tr>
             <th><?= __("Variable symbol") ?></th>
-            <th><?= __("Invoiced price") ?></th>
             <th><?=__("Due date")?></th>
+            <th><?= __("Invoiced price") ?></th>
+            <?php if($debt !== NULL) : ?>
             <th><?=__("Remains to pay")?></th>
+            <?php endif ?>
         </tr>
     </thead>
     <tbody>
         <tr>
             <td><?= isset($variable_symbol) ? $variable_symbol : "" ?></td>
-            <td><?= isset($invoiced_price) ? $invoiced_price . "&nbsp;" . __("CZK") : "" ?></td>
             <td style="<?= isset($due_date) && $due_date && strtotime($due_date) < time() ? "color: red !important;" : "" ?>">
                 <?= isset($due_date) && $due_date ? date("d.m.Y", strtotime($due_date)) : "" ?>
             </td>
+            <td><?= isset($invoiced_price) ? $invoiced_price . "&nbsp;" . __("CZK") : "" ?></td>
+            <?php if($debt !== NULL) : ?>
             <td style="font-weight: bold !important;"><?= isset($debt) ? $debt . "&nbsp;" . __("CZK") : "" ?></td>
+            <?php endif ?>
         </tr>
     </tbody>
 </table>

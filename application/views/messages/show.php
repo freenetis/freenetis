@@ -1,5 +1,8 @@
 <h2><?php echo $headline ?></h2>
 
+<?php echo implode(' | ', $links) ?>
+
+<br />
 <br />
 <table class="extended">
 	<tr>
@@ -17,8 +20,16 @@
 		<th><?php echo __('Ignore whitelist') ?></th>
 		<td><?php echo callback::boolean($message, 'ignore_whitelist') ?></td>
 	</tr>
+	<tr>
+		<th><?php echo __('Modern design') ?></th>
+		<td><?php echo callback::boolean($message, 'include_envelope') ?></td>
+	</tr>
 </table>
 <br>
+
+<?php 
+	if($message->include_envelope) $message->add_envelope();
+?>
 
 <table class="extended">
 	<?php if (module::e('redirection') && $message->text): ?>

@@ -381,6 +381,10 @@ class Invoice_Model extends ORM
 				'rounding' => round($total_payment - $total_price_vat, 2),
 				'total_payment' => $total_payment,
 				'member_variable_symbol' => $member_variable_symbol,
+				'debt' => self::get_rounded_price(
+					$this->debt,
+					$this->rounding_type
+				)
 			)
 		);
 	}

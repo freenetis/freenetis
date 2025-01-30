@@ -180,7 +180,7 @@ class Messages_Controller extends Controller
 		if ($this->acl_check_view('Messages_Controller', 'message'))
 		{
 			$actions->add_conditional_action()
-					->condition('is_activatable_directlty')
+					// ->condition('is_activatable_directlty') # Commented: Allow showing all messages
 					->icon_action('show')
 					->url('messages/show');
 		}
@@ -373,6 +373,10 @@ class Messages_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
+
+		$links = [
+			html::anchor('messages/edit/' . $message->id, __('Edit'))
+		];
 		
 		$headline = __('Show notification message');
 			
@@ -399,6 +403,7 @@ class Messages_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('messages/show');
 		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->message = $message;
 		$view->render(TRUE);
 	}
@@ -482,6 +487,12 @@ class Messages_Controller extends Controller
 				->rows(5)
 				->cols(100)
 				->value($message->email_text);
+
+			$form->checkbox('include_envelope')
+				->label(__('Modern design'))
+				->help('email_include_envelope')
+				->value(1)
+				->checked($message->include_envelope);
 		}
 		
 		if (module::e('sms') &&
@@ -534,6 +545,7 @@ class Messages_Controller extends Controller
 				$email_text = trim($form_data['email_text']);
 				// set var
 				$message->email_text = empty($email_text) ? NULL : $email_text;
+				$message->include_envelope = $form_data['include_envelope'] ? 1 : 0;
 			}
 			
 			if (module::e('sms') &&
@@ -556,8 +568,12 @@ class Messages_Controller extends Controller
 			{
 				status::error('Error - cannot update message.');
 			}
+
+			// if($this->acl_check_view('Messages_Controller', 'message') && Message_Model::can_be_activate_directly($message->type))
+			// Show message detail after edit
+			url::redirect('messages/show/'.$message->id);
 			
-			url::redirect('messages/show_all');
+			// url::redirect('messages/show_all');
 		}
 		else
 		{

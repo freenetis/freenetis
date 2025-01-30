@@ -21,6 +21,7 @@
  * @property string $name
  * @property string $text
  * @property string $email_text
+ * @property string $include_envelope
  * @property string $sms_text
  * @property integer $type
  * @property integer $self_cancel
@@ -230,6 +231,9 @@ class Message_Model extends ORM
 		self::INVOICE_NOTIF_ADMINS                      	=> 'Autosent invoices notification message'
 	);
 
+	/** Holds info if envelope was already added */
+	private $with_envelope = FALSE;
+
 	/**
 	 * Self cancel messages
 	 *
@@ -286,6 +290,60 @@ class Message_Model extends ORM
 			$type == self::PAYMENT_NOTICE_MESSAGE ||
 			$type == self::RECEIVED_PAYMENT_NOTICE_MESSAGE
 		);
+	}
+
+	/**
+	 * Makes envelope around the message text
+	 */
+	public function add_envelope()
+	{
+		if($this->with_envelope) return;
+		$view = new View('messages/envelope_1');
+		$view->content = $this->email_text;
+		$this->email_text = $view->render(false);
+		$this->with_envelope = TRUE;
+	}
+
+	/**
+	 * Adds payment detail table to the message text
+	 * 	- must be included {payment_table_detail} in the text
+	 */
+	public function add_payment_table($var_symbol, $invoiced_price, $due_date, $debt)
+	{
+		$debt = Invoice_Model::get_rounded_price($debt, Settings::get('default_rounding_type'));
+
+		$view = new View('messages/invoices/payment_detail_table');
+		$view->variable_symbol = $var_symbol;
+		$view->invoiced_price = $invoiced_price;
+		$view->due_date = $due_date;
+		$view->debt = $debt;
+		$this->email_text = str_replace('{payment_table_detail}', $view->render(false), $this->email_text);
+	}
+
+	/**
+	 * Adds payment detail table to the message text
+	 * 	- must be included {standing_payment_table_detail} in the text
+	 */
+	public function add_standing_payment_table($account_nr, $var_symbol, $invoiced_price)
+	{
+		$view = new View('messages/invoices/standing_payment_detail_table');
+		$view->variable_symbol = $var_symbol;
+		$view->invoiced_price = $invoiced_price;
+		$view->account_nr = $account_nr;
+		$this->email_text = str_replace('{standing_payment_table_detail}', $view->render(false), $this->email_text);
+	}
+
+	/**
+	 * Adds payment QR code to the message text
+	 * - must be included {qr_code} in the text
+	 * 
+	 * @param Invoice_Model $invoice
+	 */
+	public function add_qr_code($invoice)
+	{
+		$view = new View('messages/invoices/qr_code');
+		$view->qr_code = url_lang::base() . 'export/invoice_qrcode/'. $invoice->id;
+		$this->email_text = str_replace('{qr_code}', $view->render(false), $this->email_text);
 	}
 
 	/**
@@ -1114,6 +1172,12 @@ class Message_Model extends ORM
 		if (is_null($subject))
 		{
 			$subject = $message->name;
+		}
+
+		// Add envelope
+		if($message->include_envelope)
+		{
+			$message->add_envelope();
 		}
 
 		$text = $message->email_text;

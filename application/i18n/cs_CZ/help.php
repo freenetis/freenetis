@@ -92,6 +92,7 @@ $lang = array
 	'domain_nfx' => 'Doména by měla být ve formátu: http://<IP adresa ústředny>/lBilling/',
 	'dns_zone' => 'Tečka se automaticky doplní za absolutní adresu zóny.',
 	'dns_zone_sn' => 'Sériové číslo zóny se inkrementuje automaticky.',
+	'email_include_envelope' => 'Vloží obsah emailu do moderního rozvržení zahrnující logo firmy a kontaktní informace. Po výběru bude náhled zprávy již obsahovat toto rozvržení.',
 	'engineer' => 'Technik, který provedl instalaci zařízení.',
 	'engineers' => 'Technici, kteří provedli instalaci, výměnu nebo opravu zařízení.',
 	'entrance_date' => 'Datum vstupu do sdružení. Se vstupem do sdružení je člen povinen platit členské příspěvky. V případě, že člen vstoupil do %d. dne v měsíci včetně, tak již tento měsíc se započítává k placení.',

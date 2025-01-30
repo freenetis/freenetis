@@ -117,8 +117,10 @@ class email {
 			return '';
 		}
 		
-		return '<a href="' . url_lang::base() . 'email/preview?id='. $hash. '">' . __('Show e-mail in browser') .
-				'</a><br /><br /><img src="' . url_lang::base() . 'email/displayed/?id=' . $hash . '" /><br />';
+		// return '<a href="' . url_lang::base() . 'email/preview?id='. $hash. '">' . __('Show e-mail in browser') .
+		// 		'</a><br /><br /><img style="width:0; height:0;" src="' . url_lang::base() . 'email/displayed/?id=' . $hash . '" /><br />';
+		// Hidden preview
+		return '<img alt="_" style="width:0; height:0;" src="' . url_lang::base() . 'email/displayed/?id=' . $hash . '" /><br />';
 	}
 
 } // End email

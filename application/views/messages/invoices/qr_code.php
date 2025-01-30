@@ -1,0 +1,1 @@
+<img style="width: 163px; height: 163px;" src="<?= $qr_code ?>" />

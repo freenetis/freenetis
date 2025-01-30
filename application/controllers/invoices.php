@@ -3071,6 +3071,22 @@ class Invoices_Controller extends Controller
 						throw new Exception();
 					}
 
+					// Add message details
+					$message->add_payment_table(
+						$invoice_data['var_sym'],
+						$invoice_data['total_payment'],
+						$invoice->date_due,
+						$invoice_data['debt']
+					);
+
+					// $message->add_standing_payment_table(
+					// 	$invoice_data['account_nr'],
+					// 	$invoice_data['member_variable_symbol'],
+					// 	$invoice_data['total_payment']
+					// );
+
+					$message->add_qr_code($invoice);
+
 					// create file attachment
 					$file = new File_Model();
 
@@ -4137,6 +4153,22 @@ class Invoices_Controller extends Controller
 						$subject = Settings::get('email_subject_prefix') . ' - ' .
 																__('Tax invoice no') . ' ' . $invoice->invoice_nr;
 						$invoice_data = $invoice->get_data();
+
+						// Add message details
+						$invoice_notify_message->add_payment_table(
+							$invoice_data['var_sym'],
+							$invoice_data['total_payment'],
+							$invoice->date_due,
+							$invoice_data['debt']
+						);
+
+						$invoice_notify_message->add_standing_payment_table(
+							$invoice_data['account_nr'],
+							$invoice_data['member_variable_symbol'],
+							$invoice_data['total_payment']
+						);
+
+						$invoice_notify_message->add_qr_code($invoice);
 
 						foreach ($emails as $email)
 						{

@@ -147,6 +147,7 @@ class Controller extends Controller_Core
 				url_lang::current(2) != 'devices/export' &&
                                 url_lang::current(2) != 'members/applicant_form' &&
                                 url_lang::current(2) != 'export/contract_html' &&
+                                url_lang::current(2) != 'export/invoice_qrcode' &&
 				!$this->user_id)
 			{
 				// Not logged in - redirect to login page

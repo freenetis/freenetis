@@ -79,6 +79,7 @@
  * @property ORM_Iterator $invoice_items
  * @property ORM_Iterator $email_queues
  * @property integer $notification_count
+ * @property integer $hash
  */
 class Invoice_Model extends ORM
 {
@@ -314,6 +315,30 @@ class Invoice_Model extends ORM
 			self::RT_UP2ONE => __('Up to one'),
 			self::RT_DOWN2ONE => __('Down to one'),
 		);
+	}
+
+	/**
+	 * Returns Invoice by hash
+	 * 
+	 * @return Invoice_Model
+	 */
+	public static function get_by_hash($hash)
+	{
+		return ORM::factory('invoice')->where(array('hash' => $hash))->find();
+	}
+
+	/**
+	 * Returns hash or creates new if not exists
+	 * @return string
+	 */
+	public function hash()
+	{
+		if (!$this->hash)
+		{
+			$this->hash = sha1($this->id . $this->member_id . $this->var_sym . $this->partner_company);
+			$this->save_throwable();
+		}
+		return $this->hash;
 	}
 
 	/**

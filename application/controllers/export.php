@@ -1540,13 +1540,26 @@ class Export_Controller extends Controller
 			Controller::error(PARAMETER);
 
 		$invoice = new Invoice_Model($invoice_id);
+		$found_by_hash = false;
 
 		if (!$invoice->id)
-			Controller::error (RECORD);
+		{
+			$invoice = Invoice_Model::get_by_hash($invoice_id);
+			$found_by_hash = true;
+		}
+
+		if (!$invoice->id)
+		{
+			header('HTTP/1.1 404 Not Found', true, 404);
+			die;
+		}
 
 		// access rights
-		if (!$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id))
-			Controller::Error(ACCESS);
+		if (!$found_by_hash && (!isset($_SESSION['member_id']) || !$this->acl_check_view('Invoices_Controller', 'invoices', $invoice->member_id)))
+		{
+			header('HTTP/1.1 403 Forbidden', true, 403);
+			die;
+		}
 
 		$spayd = money::spayd (
 			$invoice->iban,

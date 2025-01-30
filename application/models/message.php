@@ -343,7 +343,7 @@ class Message_Model extends ORM
 	public function add_qr_code($invoice)
 	{
 		$view = new View('messages/invoices/qr_code');
-		$view->qr_code = url_lang::base() . 'export/invoice_qrcode/'. $invoice->id;
+		$view->qr_code = url_lang::base() . 'export/invoice_qrcode/'. $invoice->hash();
 		$this->email_text = str_replace('{qr_code}', $view->render(false), $this->email_text);
 	}
 

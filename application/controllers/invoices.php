@@ -4361,6 +4361,21 @@ class Invoices_Controller extends Controller
 
 						$invoice_data = $invoice->get_data();
 
+						// Add message details
+						$invoice_notify_message->add_payment_table(
+							$invoice_data['var_sym'],
+							$invoice_data['total_payment'],
+							$invoice->date_due
+						);
+
+						$invoice_notify_message->add_standing_payment_table(
+							$invoice_data['account_nr'],
+							$invoice_data['member_variable_symbol'],
+							$invoice_data['total_payment']
+						);
+
+						$invoice_notify_message->add_qr_code($invoice);
+
 						foreach ($emails as $email)
 						{
 							$email_queue = Message_Model::send_email(

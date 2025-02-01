@@ -1538,8 +1538,8 @@ class Export_Controller extends Controller
 
 		if (!$invoice_id)
 			Controller::error(PARAMETER);
-
-		$invoice = new Invoice_Model($invoice_id);
+			
+		$invoice = new Invoice_Model(is_numeric($invoice_id) ? $invoice_id : null);
 		$found_by_hash = false;
 
 		if (!$invoice->id)

@@ -1671,6 +1671,7 @@ $lang = array
 	'favourite page has not been saved' => 'Oblíbená stránka nebyla uložena',
 	'february' => 'Únor',
 	'fee' => 'Poplatek',
+	'fee activation state' => 'Stav aktivace tarifu',
 	'fee comment' => 'Komentář k poplatku',
 	'fee for subnet %s was not found' => 'Nebyl nalezen tarif pro podsíť %s.',
 	'fee-free regular member' => 'Neplatící řádný člen',

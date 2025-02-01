@@ -7154,6 +7154,11 @@ class Members_Controller extends Controller
 		$filter_form->add('fee_name')
 			->name('Fee name');
 
+		$filter_form->add('activation_state')
+			->type('select')
+			->label('Fee activation state')
+			->values(Members_fee_Model::get_activation_states());
+
 		return $filter_form;
 	}
 

@@ -283,6 +283,29 @@ class Fee_Model extends ORM
 	}
 
 	/**
+	 * Returns all enabled fee names
+	 * 
+	 * @return array
+	 */
+	public static function get_all_fee_names($enabled_only = TRUE)
+	{
+		$fees = ORM::factory('fee');
+		if ($enabled_only)
+		{
+			$fees->where('enabled', 1);
+		}
+		$fee_data = $fees->find_all();
+		$result = [];
+
+		foreach($fee_data as $fee)
+		{
+			$result[$fee->id] = $fee->get_name();
+		}
+		return $result;
+
+	}
+
+	/**
 	 * Returns given fee as string
 	 * 
 	 * @author Michal Kliment

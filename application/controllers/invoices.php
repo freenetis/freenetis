@@ -3515,6 +3515,12 @@ class Invoices_Controller extends Controller
 		$filter_form->add('debt')
 				->type('number');
 
+		$fees = Fee_Model::get_all_fee_names(TRUE);
+		$filter_form->add('items_count_title')
+				->type('select')
+				->label('Invoice item')
+				->values(array_combine($fees, $fees));
+
 		$filter_form->add('partner_company')
 				->label('Company')
 				->callback('json/invoice_company');

@@ -445,6 +445,19 @@ class Invoice_Model extends ORM
 			$where = preg_replace($regexp, '(`debt` > 0 AND `debt` < `price`) OR ', $where);
 		}
 
+		$re = '/`iv`\.`items_count_title`\sLIKE\s\'([^\']*)\'\s/';
+		preg_match_all($re, $where, $fee_names);
+
+		if (count($fee_names) > 1)
+		{
+			$fee_names = array_map('trim', array_unique($fee_names[1]));
+
+			foreach($fee_names as $fee_name)
+			{
+				$where = preg_replace('/`iv`\.`items_count_title`\sLIKE\s\'' . $fee_name . '\'\s/', "`iv`.`items_count_title` LIKE '%$fee_name%' ", $where);
+			}
+		}
+
 		if (!is_null($limit_from) && !is_null($limit_results))
 		{
 			$limit = 'LIMIT ' . intval($limit_from) . ', '. intval($limit_results);

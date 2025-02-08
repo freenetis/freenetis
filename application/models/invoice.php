@@ -473,7 +473,7 @@ class Invoice_Model extends ORM
 						partner_vat_organization_identifier, partner_phone_number,
 						partner_email,invoice_nr, invoice_type, account_nr,
 						var_sym, con_sym, spec_sym, date_inv, date_due, date_vat, date_pay,
-						vat, order_nr, currency, text, note, automatically_generated,
+						vat, order_nr, currency, text, note, note_internal, automatically_generated,
 						status, debt, payment_method, discount, rounding_type, notification_count,
 						1 AS redirection, 1 AS email, 1 AS sms, COUNT(it.id) AS items_count,
 						GROUP_CONCAT(

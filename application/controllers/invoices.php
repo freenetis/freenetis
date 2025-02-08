@@ -3557,6 +3557,9 @@ class Invoices_Controller extends Controller
 
 		$filter_form->add('note');
 
+		$filter_form->add('note_internal')
+			->label('Internal note');
+
 		return $filter_form;
 	}
 

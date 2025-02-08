@@ -76,6 +76,7 @@
  * @property double $order_nr
  * @property string $currency
  * @property string $note
+ * @property string $note_internal
  * @property ORM_Iterator $invoice_items
  * @property ORM_Iterator $email_queues
  * @property integer $notification_count

@@ -160,6 +160,19 @@
 	<tr>
 		<td colspan="2"><?php echo $invoice->note ?></th>
 	</tr>
+	<tr>
+		<th colspan="2">
+			<?php echo  __('Internal note') ?> <?= help::hint('internal_note') ?>
+			<div style="float: right; text-align: right;">
+				<?php echo html::anchor('/invoices/comment/'.$invoice->id, __("Edit note"),
+															array('id' => 'invoice_comment', 'class' => 'popup_link')
+						) ?>
+			</div>
+		</th>
+	</tr>
+	<tr>
+		<td colspan="2"><?php echo str_replace("\n", "<br/>", $invoice->note_internal) ?></th>
+	</tr>
 </table>
 
 <table class="extended" cellspacing="0" style="float:left; margin-left:10px; width:360px;">

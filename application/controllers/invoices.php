@@ -1056,6 +1056,64 @@ class Invoices_Controller extends Controller
 	}
 
 	/**
+	 * Adds internal comment to invoice
+	 * 
+	 * @param int $invoice_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function comment($invoice_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_edit('Invoices_Controller', 'invoices'))
+			Controller::Error(ACCESS);
+
+		$invoice = new Invoice_Model($invoice_id);
+
+		if (!$invoice_id || !$invoice->id)
+			Controller::error (PARAMETER);
+
+		$form = new Forge();
+
+		$form->textarea('note_internal')
+			->label('Internal note')
+			->value($invoice->note_internal);
+
+		$form->submit('Save');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$form_data = $form->as_array();
+
+				$invoice->note_internal = $form_data['note_internal'];
+				$invoice->save_throwable();
+				status::success('Internal note was successfuly updated.');
+				Controller::redirect('show', $invoice->id);
+			}
+			catch (Exception $e)
+			{
+				status::error('Error - cannot update internal note.', $e);
+			}
+		}
+
+		$breadcrumbs = breadcrumbs::add()
+				->link('invoices/show_all', 'Invoices',
+						$this->acl_check_view('Invoices_Controller', 'invoices'))
+				->link('invoices/show/'.$invoice_id, $invoice->invoice_nr)
+				->text('Change internal note');
+
+		$view = new View('main');
+		$view->title = __('Change internal note');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('form');
+		$view->content->headline = __('Change internal note');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+	/**
 	 * Edits invoice
 	 *
 	 * @param integer $invoice_id	id of invoice to edit

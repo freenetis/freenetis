@@ -1080,6 +1080,12 @@ class Message_Model extends ORM
 			throw new Exception('Email not configured properly');
 		}
 
+		// Add envelope
+		if($message->include_envelope)
+		{
+			$message->add_envelope();
+		}
+
 		// continue
 		try
 		{

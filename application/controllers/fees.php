@@ -237,10 +237,6 @@ class Fees_Controller extends Controller
 		
 		$grid->callback_field('deactivation_date');
 		
-		$grid->link_field('speed_class_id')
-			->link('speed_classes/show', 'speed_class_name')
-			->label('Speed class');
-		
 		$grid->callback_field('invoicing')
 			->callback('enabled_field')
 			->class('center');

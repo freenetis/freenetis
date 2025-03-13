@@ -677,6 +677,56 @@ class Fee_groups_Controller extends Controller
 	}
 	
 	/**
+	* Removes fee from a fee group.
+	* 
+	* @author Michal Kliment 
+	* @param integer $fee_group_id ID of fee group to remove fee from
+	* @param integer $fee_id ID of fee to remove
+	*/
+	public function remove_fee($fee_group_id = NULL, $fee_id = NULL)
+	{
+		// wrong parameter
+		if (!$fee_group_id || !$fee_id)
+			Controller::warning(PARAMETER);
+
+		// access control
+		if (!$this->acl_check_delete('Fee_groups_Controller', 'fee_groups'))
+			Controller::error(ACCESS);
+
+		$fee_group = new Fee_group_Model($fee_group_id);
+
+		// fee group doesn't exist
+		if (!$fee_group->id)
+			Controller::error(RECORD);
+		
+		$fee = new Fee_Model($fee_id);
+		
+		// fee group doesn't exist
+		if (!$fee->id)
+			Controller::error(RECORD);
+			
+		try
+		{
+			$fee_group->transaction_start();
+			
+			$fee_group->remove($fee);
+			$fee_group->save_throwable();
+			
+			$fee_group->transaction_commit();
+			
+			status::success('Fee has been successfully removed from this group');
+		}
+		catch (Exception $e)
+		{
+			$fee_group->transaction_rollback();
+			status::error('Error - cannot remove fee from this group.');
+			Log::add_exception($e);
+		}
+
+		url::redirect(url_lang::base() . 'fee_groups/show/' . $fee_group_id);
+	}
+	
+	/**
 	* Validates that all selected fees have the same connection type as the fee group.
 	* Called as a form validation callback.
 	*

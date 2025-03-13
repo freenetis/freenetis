@@ -754,10 +754,11 @@ class Members_fees_Controller extends Controller
 			if (!$members_fee->id)
 				Controller::error (RECORD);
 
+			$type_id = $members_fee->fee->type_id;
 			$minimal_invoice_amount = $members_fee->minimal_invoice_amount;
 			$minimal_fulfilment_amount = $members_fee->minimal_fulfilment_amount;				
-			$speed_class_id = $members_fee->speed_class_id;
-			$cto_connection_type = $members_fee->cto_connection_type;
+			$speed_class_id = $members_fee->fee->speed_class_id;
+			$cto_connection_type_id = $members_fee->fee->cto_connection_type_id;
 			$phone_group_id = $members_fee->phone_group_id;
 			$contract_id = $members_fee->contract_id;
 			$comment = $members_fee->comment;
@@ -792,11 +793,12 @@ class Members_fees_Controller extends Controller
 		}
 		else
 		{
+			$type_id = NULL;
 			$minimal_invoice_amount = NULL;
 			$minimal_fulfilment_amount = NULL;
 			$activation_date = time();
 			$speed_class_id = NULL;
-			$cto_connection_type = NULL;
+			$cto_connection_type_id = NULL;
 			$phone_group_id = NULL;
 			$contract_id = NULL;
 			$comment = NULL;
@@ -850,6 +852,11 @@ class Members_fees_Controller extends Controller
 		$members_default_class = $speed_class_model->get_members_default_class();
 		
 		$members_default_class_id = $members_default_class ? $members_default_class->id : NULL;
+		
+		$types = array
+		(
+			NULL => '-----' . __('Select type') . ' -----'
+		) + ORM::factory('enum_type')->get_values(Enum_type_Model::FEE_TYPE_ID);
 
 		$members = array
 		(
@@ -859,17 +866,17 @@ class Members_fees_Controller extends Controller
 		$fees = array
 		(
 			NULL => '----- ' . __('Select fee') . ' -----'
-		) + ORM::factory('fee')->select_list_enabled('count', 'DESC');
+		) + ORM::factory('fee')->select_list();
 		
 		$speed_classes = array
 		(
 			NULL => '----- ' . __('Select speed class') . ' -----'
-		) + $speed_class_model->select_list();
+		) + $speed_class_model->orderby('d_ceil', 'DESC')->select_list();
 
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
+		) + ORM::factory('cto_connection_type')->select_list('id', 'short_name');
 		
 		$phone_groups = array
 		(
@@ -911,6 +918,28 @@ class Members_fees_Controller extends Controller
 			->label('Member')
 			->class('combobox')
 			->rules('required');
+			
+		$form->dropdown('type_id')
+			->label('Type')
+			->class('combobox')
+			->options($types)
+			->selected($type_id)
+			->rules('required');
+
+		$form->dropdown('cto_connection_type_id')
+			->label('Connection type according to CTO')
+			->class('combobox')
+			->options($cto_connection_types)
+			->selected($cto_connection_type_id)
+			->callback(array($this, 'valid_cto_connection_type'));
+	
+		$form->dropdown('speed_class_id')
+			->label('Speed class')
+			->class('combobox')
+			->options($speed_classes)
+			->selected($speed_class_id)
+			->callback(array($this, 'valid_speed_class'))
+			->add_button('speed_classes');
 
 		$form->dropdown('fee_id')
 			->options($fees)
@@ -942,21 +971,6 @@ class Members_fees_Controller extends Controller
 			->label('Deactivation date')
 			->value(0)
 			->callback(array($this, 'valid_deactivation_date'));
-
-		$form->dropdown('speed_class_id')
-			->label('Speed class')
-			->class('combobox')
-			->options($speed_classes)
-			->selected($speed_class_id)
-			->callback(array($this, 'valid_speed_class'))
-			->add_button('speed_classes');
-
-		$form->dropdown('cto_connection_type')
-			->label('Connection type according to CTO')
-			->class('combobox')
-			->options($cto_connection_types)
-			->selected($cto_connection_type)
-			->callback(array($this, 'valid_cto_connection_type'));
 
 		$form->dropdown('phone_group_id')
 			->label('Phone group')
@@ -1096,12 +1110,6 @@ class Members_fees_Controller extends Controller
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
 				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
 
-				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
-				{
-					$members_fee->speed_class_id = $form_data["speed_class_id"];
-					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
-				}
-
 				if($contract->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 				{
 					$members_fee->data = $form_data["ip_address"];
@@ -1225,6 +1233,11 @@ class Members_fees_Controller extends Controller
 			NULL => '----- ' . __('Select member') . ' -----'
 		) + ORM::factory('member')->select_list_grouped();
 		
+		$types = array
+		(
+			NULL => '-----' . __('Select type') + ' -----'
+		) + ORM::factory('enum_type')->get_values(Enum_type_Model::FEE_TYPE_ID);
+		
 		$fees = array
 		(
 			NULL => '----- ' . __('Select fee') . ' -----'
@@ -1233,12 +1246,12 @@ class Members_fees_Controller extends Controller
 		$speed_classes = array
 		(
 			NULL => '----- ' . __('Select speed class') . ' -----'
-		) + ORM::factory('speed_class')->select_list();
+		) + ORM::factory('speed_class')->orderby('d_ceil', 'DESC')->select_list();
 
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
+		) + ORM::factory('cto_connection_type')->select_list('id', 'short_name');
 		
 		$phone_groups = array
 		(
@@ -1284,6 +1297,28 @@ class Members_fees_Controller extends Controller
 			->label('Member')
 			->class('combobox')
 			->rules('required');
+			
+		$form->dropdown('type_id')
+			->label('Type')
+			->class('combobox')
+			->options($types)
+			->selected($members_fee->fee->type_id)
+			->rules('required');
+			
+		$form->dropdown('speed_class_id')
+			->label('Speed class')
+			->class('combobox')
+			->options($speed_classes)
+			->selected($members_fee->fee->speed_class_id)
+			->callback(array($this, 'valid_speed_class'))
+			->add_button('speed_classes');
+
+		$form->dropdown('cto_connection_type_id')
+			->label('Connection type according to CTO')
+			->class('combobox')
+			->options($cto_connection_types)
+			->selected($members_fee->fee->cto_connection_type_id)
+			->callback(array($this, 'valid_cto_connection_type'));
 		
 		$form->dropdown('fee_id')
 			->options($fees)
@@ -1317,21 +1352,6 @@ class Members_fees_Controller extends Controller
 			->label('Deactivation date')
 			->value(!date::is_infinity($members_fee->deactivation_date) ? strtotime($members_fee->deactivation_date) : 0)
 			->callback(array($this, 'valid_deactivation_date'));
-
-		$form->dropdown('speed_class_id')
-			->label('Speed class')
-			->class('combobox')
-			->options($speed_classes)
-			->selected($members_fee->speed_class_id)
-			->callback(array($this, 'valid_speed_class'))
-			->add_button('speed_classes');
-
-		$form->dropdown('cto_connection_type')
-			->label('Connection type according to CTO')
-			->class('combobox')
-			->options($cto_connection_types)
-			->selected($members_fee->cto_connection_type)
-			->callback(array($this, 'valid_cto_connection_type'));
 
 		$form->dropdown('phone_group_id')
 			->label('Phone group')
@@ -1459,19 +1479,6 @@ class Members_fees_Controller extends Controller
 				$members_fee->comment = $form_data["comment"];
 				$members_fee->minimal_invoice_amount = $form_data["minimal_invoice_amount"];
 				$members_fee->minimal_fulfilment_amount = $form_data["minimal_fulfilment_amount"];
-
-				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
-				{
-					$members_fee->speed_class_id = $form_data["speed_class_id"];
-					$members_fee->cto_connection_type = $form_data["cto_connection_type"];
-				}
-				else
-				{
-					$members_fee->speed_class_id = NULL;
-					$members_fee->cto_connection_type = NULL;
-				}
-
-				
 
 				if($cont->type == Contract_Model::TYPE_AMENDMENT_PUBLIC_IP)
 				{
@@ -2017,11 +2024,11 @@ class Members_fees_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$cto_connection_type = (int) $input->value;
+		$cto_connection_type_id = (int) $input->value;
 		
 		$fee = new Fee_Model((int) $this->input->post('fee_id'));
 		
-		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type)
+		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type_id)
 		{
 			$input->add_error('required', __('This field is required.'));
 		}

@@ -85,7 +85,8 @@ class Speed_class_Model extends ORM
 				COUNT(m.id) AS members_count,
 				GROUP_CONCAT(m.name SEPARATOR '\n') AS members_names
 			FROM speed_classes sc
-			LEFT JOIN members_fees mf ON mf.speed_class_id = sc.id
+			LEFT JOIN fees f ON f.speed_class_id = sc.id
+			LEFT JOIN members_fees mf ON mf.fee_id = f.id
 			LEFT JOIN members m ON m.id = mf.member_id
 			GROUP BY sc.id
 			ORDER BY members_count DESC
@@ -197,5 +198,10 @@ class Speed_class_Model extends ORM
 		", $speed_class_id);
 	}
 	
+	public function select_ordered_list($order_by = 'name', $order_by_direction = 'ASC')
+	{
+		return $this->orderby($order_by, $order_by_direction)
+			->select_list();
+	}
+	
 }
-

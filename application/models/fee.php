@@ -48,29 +48,15 @@ class Fee_Model extends ORM
 	(
 		'default_account_assignment' => 'account_assignment',
 		'default_order' => 'order',
-		'default_speed_class' => 'speed_class',
+		'speed_class',
 		'type' => 'enum_type',
+		'cto_connection_type'
 	);
 
 	protected $has_many = array
 	(
-		'members_fees'
+		'members_fees',
 	);
-
-	/** Czech telecommunication Office communication types */
-	const CTO_ADSL = 1;
-	const CTO_VDSL = 2;
-	const CTO_xDSL = 3;
-	const CTO_WIFI = 4;
-	const CTO_FWA  = 5;
-	const CTO_CABEL = 6;
-	const CTO_FTTH = 8;
-	const CTO_FTTB = 9;
-	const CTO_FTTCab = 10;
-	const CTO_SAT = 11;
-	const CTO_PLC = 12;
-	const CTO_OTHER = 13;
-	
 	
 	/** Czech telecommunication Office form data types */
 	const CTO_TYPE_ALL = 1;
@@ -88,86 +74,6 @@ class Fee_Model extends ORM
 		self::MINIOPT,
 		self::WIFI16,
 		self::OPT30
-	);
-        
-
-	/**
-	 * Czech telecommunication office connection types
-	 *
-	 * @var array
-	 */
-	private static $cto_connection_types = array
-	(
-		self::CTO_ADSL => 'CTO_ADSL',
-		self::CTO_VDSL => 'CTO_VDSL',
-		self::CTO_xDSL => 'CTO_xDSL',
-		self::CTO_WIFI => 'CTO_WIFI',
-		self::CTO_FWA  => 'CTO_FWA',
-		self::CTO_CABEL => 'CTO_CABEL',
-		self::CTO_FTTH => 'CTO_FTTH',
-		self::CTO_FTTB => 'CTO_FTTB',
-		self::CTO_FTTCab => 'CTO_FTTCab',
-		self::CTO_SAT => 'CTO_SAT',
-		self::CTO_PLC => 'CTO_PLC',
-		self::CTO_OTHER => 'CTO_OTHER'
-	);
-	
-	private static $cto_adm_flags = array
-	(
-		self::CTO_ADSL => 's2_xdsl',
-		self::CTO_VDSL => 's2_xdsl',
-		self::CTO_xDSL => 's2_xdsl',
-		self::CTO_WIFI => 's2_wifi',
-		self::CTO_FWA  => 's2_fwa',
-		self::CTO_CABEL => 's2_catv',
-		self::CTO_FTTH => 's2_ftth',
-		self::CTO_FTTB => 's2_fttb',
-		self::CTO_FTTCab => 's2_xdsl',
-		self::CTO_SAT => 's2_other',
-		self::CTO_PLC => 's2_other',
-		self::CTO_OTHER => 's2_other'
-	);
-
-	/**
-	 * Czech telecommunication office - VHCN
-	 * 
-	 * @var array
-	 */
-	private static $cto_is_vhcn = array
-	(
-		self::CTO_ADSL => FALSE,
-		self::CTO_VDSL => FALSE,
-		self::CTO_xDSL => FALSE,
-		self::CTO_WIFI => FALSE,
-		self::CTO_FWA  => FALSE,
-		self::CTO_CABEL => FALSE,
-		self::CTO_FTTH => TRUE,
-		self::CTO_FTTB => TRUE,
-		self::CTO_FTTCab => FALSE,
-		self::CTO_SAT => FALSE,
-		self::CTO_PLC => FALSE,
-		self::CTO_OTHER => FALSE
-	);
-
-	/**
-	 * Czech telecommunication office - DOCSIS
-	 * 
-	 * @var array
-	 */
-	private static $cto_is_docsis = array
-	(
-		self::CTO_ADSL => FALSE,
-		self::CTO_VDSL => FALSE,
-		self::CTO_xDSL => FALSE,
-		self::CTO_WIFI => FALSE,
-		self::CTO_FWA  => FALSE,
-		self::CTO_CABEL => FALSE,
-		self::CTO_FTTH => FALSE,
-		self::CTO_FTTB => FALSE,
-		self::CTO_FTTCab => FALSE,
-		self::CTO_SAT => FALSE,
-		self::CTO_PLC => FALSE,
-		self::CTO_OTHER => FALSE
 	);
 
 	/**
@@ -195,83 +101,6 @@ class Fee_Model extends ORM
 	}
 
 	/**
-	 * Returns array with translated CTO connection types
-	 *
-	 * @author David Raška
-	 * @return array
-	 */
-	public static function get_cto_connection_type($cto_connection_type)
-	{
-		if (array_key_exists($cto_connection_type, self::$cto_connection_types))
-		{
-			return __(self::$cto_connection_types[$cto_connection_type]);
-		}
-		else
-		{
-			return $cto_connection_type;
-		}
-	}
-	
-	/**
-	 * Returns array with translated CTO connection types
-	 *
-	 * @author David Raška
-	 * @return array
-	 */
-	public static function get_cto_connection_types()
-	{
-		return array_map('__', self::$cto_connection_types);
-	}
-	
-	/**
-	 * Returns array with translated CTO connection types
-	 *
-	 * @author David Raška
-	 * @return array
-	 */
-	public static function get_cto_adm_flag($cto_type)
-	{
-		if(!array_key_exists($cto_type, self::$cto_adm_flags))
-		{
-			return NULL;
-		}
-		
-		return self::$cto_adm_flags[$cto_type];
-	}
-
-	/**
-	 * Returns whether given connection type is VHCN
-	 *
-	 * @author Michal Kliment
-	 * @return bool
-	 */
-	public static function get_cto_is_vhcn($cto_type)
-	{
-		if(!array_key_exists($cto_type, self::$cto_is_vhcn))
-		{
-			return NULL;
-		}
-		
-		return self::$cto_is_vhcn[$cto_type];
-	}
-
-	/**
-	 * Returns whether given connection type is DOCSIS
-	 *
-	 * @author Michal Kliment
-	 * @return bool
-	 */
-	public static function get_cto_is_docsis($cto_type)
-	{
-		if(!array_key_exists($cto_type, self::$cto_is_docsis))
-		{
-			return NULL;
-		}
-		
-		return self::$cto_is_docsis[$cto_type];
-	}
-
-	/**
 	 * Prints object as string
 	 *
 	 * @author Michal Kliment
@@ -280,6 +109,19 @@ class Fee_Model extends ORM
 	public function __toString()
 	{
 		return Fee_Model::get_fee_string($this);
+	}
+	
+	public function is_internet()
+	{
+		return self::is_fee_internet($this);
+	}
+	
+	public static function is_fee_internet($fee)
+	{
+		return in_array(
+			$fee->type_id,
+			explode(';', Settings::get('fee_types_internet'))
+		);
 	}
 
 	/**
@@ -312,11 +154,33 @@ class Fee_Model extends ORM
 	 */
 	public static function get_fee_string($fee)
 	{
-		$text = self::get_fee_name($fee)
-			. " (". $fee->type . ", " . $fee->default_amount ." "
-			. Settings::get('currency') . ")";
-
-		return $text;
+		if (self::is_fee_internet($fee))
+		{
+			return vsprintf(
+				"%s (%s, %s, %s, %d %s)",
+				array
+				(
+					self::get_fee_name($fee),
+					$fee->type->value,
+					$fee->cto_connection_type->short_name,
+					$fee->speed_class->name,
+					$fee->default_amount,
+					Settings::get('currency')
+				)
+			);
+		}
+		else
+		{
+			return vsprintf(
+				"%s (%d %s)",
+				array
+				(
+					self::get_fee_name($fee),
+					$fee->default_amount,
+					Settings::get('currency')
+				)
+			);
+		}
 	}
 
 	/**
@@ -355,295 +219,6 @@ class Fee_Model extends ORM
 
 		return $name;
 	}
-	
-	/**
-	 * Returns CTO data
-	 * 
-	 * @param string $from datetime
-	 * @param string $to datetime
-	 * @param integer $data_type
-	 * @return array
-	 */
-	public function get_cto_data($from, $to, $data_type = self::CTO_TYPE_ALL)
-	{
-		$cto_types = self::get_cto_connection_types();
-		
-		// Speeds
-		$M2 = network::transfer_unit(2, 'M', 1);
-		$M10 = network::transfer_unit(10, 'M', 1);
-		$M30 = network::transfer_unit(30, 'M', 1);
-		$M100 = network::transfer_unit(100, 'M', 1);
-		$G1 = network::transfer_unit(1, 'G', 1);
-		
-		$result = array();
-		
-		if($data_type === self::CTO_TYPE_ALL)
-		{
-			foreach($cto_types as $type_id => $cto_type)
-			{
-				$result[] = $this->db->query(
-					"SELECT SUM(s.d_normal > 0) as total, SUM(s.d_normal < ?) as t2, SUM(s.d_normal = ?) as e2,
-						SUM(s.d_normal > ? AND s.d_normal < ?) as f2t10, SUM(s.d_normal >= ? AND s.d_normal < ?) as f10t30,
-						SUM(s.d_normal >= ? AND s.d_normal < ?) as f30t100, SUM(s.d_normal >= ? AND s.d_normal < ?) as f100t1000,
-						SUM(s.d_normal >= ?) as f1000, '" . $type_id . "' as cto_type
-					FROM address_points ap 
-					JOIN 
-					(
-						SELECT DISTINCT s.d_normal, ap.adm_code, ap.id as address_point_id, m.id
-							FROM address_points ap
-							JOIN members m ON m.address_point_id = ap.id
-							JOIN members_fees mf ON mf.member_id = m.id
-							JOIN fees f ON f.id = mf.fee_id
-							JOIN speed_classes s ON (s.id = mf.speed_class_id)
-							WHERE adm_code IS NOT NULL AND mf.cto_connection_type = ? 
-								AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-					) as s ON s.address_point_id = ap.id
-					WHERE ap.adm_code IS NOT NULL  
-					", array
-					(
-						$M2, $M2, $M2, $M10, $M10, $M30, $M30, $M100,
-						$M100, $G1, $G1,
-						$type_id,
-						$from, 
-						$to
-					)
-				)->current();
-			}
-		}
-		
-		elseif($data_type === self::CTO_TYPE_NON_BUSINESS)
-		{
-			foreach($cto_types as $type_id => $cto_type)
-			{
-				$result[] = $this->db->query(
-					"SELECT DISTINCT SUM(s.d_normal < ?) as t30,
-						SUM(s.d_normal >= ? AND s.d_normal < ?) as f30t100, SUM(s.d_normal >= ?) as f100,
-						'" . $type_id . "' as cto_type, SUM(s.d_normal > 0) as total
-					FROM address_points ap
-					JOIN 
-					(
-						SELECT DISTINCT s.d_normal, ap.adm_code, ap.id as address_point_id, m.id
-							FROM address_points ap
-							JOIN members m ON m.address_point_id = ap.id
-							JOIN members_fees mf ON mf.member_id = m.id
-							JOIN fees f ON f.id = mf.fee_id
-							JOIN speed_classes s ON (s.id = mf.speed_class_id)
-							WHERE adm_code IS NOT NULL AND mf.cto_connection_type = ? 
-								AND mf.deactivation_date >= ? AND mf.activation_date <= ?
-								AND (m.organization_identifier = '' OR m.organization_identifier IS NULL) 
-					) as s ON s.address_point_id = ap.id
-					WHERE ap.adm_code IS NOT NULL  
-					",
-					array(
-						$M30, $M30, $M100, $M100,
-						$type_id,
-						$from,
-						$to
-					)
-				)->current();
-			}
-		}
-		
-		return $result;
-	}
-	
-	/**
-	 * @author Jakub Juračka
-	 * 
-	 * @param integer $cto_type
-	 * @param string $from datetime
-	 * @param string $to datetime
-	 * @return Mysql_Result
-	 */
-	public function get_cto_address_point_data($cto_type, $from, $to)
-	{
-		// Speeds
-		$M2 = network::transfer_unit(2, 'M', 1);
-		$M10 = network::transfer_unit(10, 'M', 1);
-		$M30 = network::transfer_unit(30, 'M', 1);
-		$M100 = network::transfer_unit(100, 'M', 1);
-		$M300 = network::transfer_unit(300, 'M', 1);
-		$M1000 = network::transfer_unit(1000, 'M', 1);
-		
-		return $this->db->query("
-			SELECT
-				ap.id,
-				ap.adm_code,
-				SUM(mf.active_download_l30) AS active_download_l30,
-				SUM(mf.active_download_ge30_l100) AS active_download_ge30_l100,
-				SUM(mf.active_download_ge100) AS active_download_ge100,
-				SUM(mf.nonbusiness) AS active_nonbusiness,
-				GREATEST(ap.dwelling_count, COUNT(mf.id)) AS total,
-				IF(
-					GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
-					IF(
-						GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
-						IF(
-							GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
-							IF(
-								GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
-								IF(
-									GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
-									IF(
-										GREATEST(MAX(mf.d_normal), sc.d_normal) >= ?,
-										'1000',
-										'300_1000'
-									),
-									'100_300'
-								),
-								'30_100'
-							),
-							'10_30'
-						),
-						'2_10'
-					),
-					''
-				) AS total_download,
-				IF(
-					GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
-					IF(
-						GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
-						IF(
-							GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
-							IF(
-								GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
-								IF(
-									GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
-									IF(
-										GREATEST(MAX(mf.u_normal), sc.u_normal) >= ?,
-										'1000',
-										'300_1000'
-									),
-									'100_300'
-								),
-								'30_100'
-							),
-							'10_30'
-						),
-						'2_10'
-					),
-					''
-				) AS total_upload,
-				IF(
-					GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
-					IF(
-						GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
-						IF(
-							GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
-							IF(
-								GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
-								IF(
-									GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
-									IF(
-										GREATEST(MAX(mf.d_ceil), sc.d_ceil) >= ?,
-										'1000',
-										'300_1000'
-									),
-									'100_300'
-								),
-								'30_100'
-							),
-							'10_30'
-						),
-						'2_10'
-					),
-					''
-				) AS total_max_download,
-				IF(
-					GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
-					IF(
-						GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
-						IF(
-							GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
-							IF(
-								GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
-								IF(
-									GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
-									IF(
-										GREATEST(MAX(mf.u_ceil), sc.u_ceil) >= ?,
-										'1000',
-										'300_1000'
-									),
-									'100_300'
-								),
-								'30_100'
-							),
-							'10_30'
-						),
-						'2_10'
-					),
-					''
-				) AS total_max_upload,
-				CONCAT(
-					IFNULL(s.street, t.quarter), ' ', ap.street_number, ', ',
-					t.town, IF(t.town <> t.quarter, CONCAT(' - ', t.quarter), ''), ' ',
-					t.zip_code
-				) AS address
-			FROM address_points ap
-			JOIN
-			(
-				SELECT
-					mf.id,
-					m.address_point_id,
-					(sc.d_normal < ?) AS active_download_l30,
-					(sc.d_normal >= ? AND sc.d_normal < ?) AS active_download_ge30_l100,
-					(sc.d_normal >= ?) AS active_download_ge100,
-					(IFNULL(m.organization_identifier, '') = '') AS nonbusiness,
-					sc.d_normal,
-					sc.u_normal,
-					sc.d_ceil,
-					sc.u_ceil
-				FROM members_fees mf
-				JOIN speed_classes sc ON mf.speed_class_id = sc.id
-				JOIN fees f ON mf.fee_id = f.id
-				JOIN members m ON mf.member_id = m.id
-				WHERE
-					mf.activation_date <= ? AND
-					mf.deactivation_date >= ? AND
-					mf.cto_connection_type = ?
-				GROUP BY m.address_point_id, m.id, sc.d_normal
-			) mf ON mf.address_point_id = ap.id
-			JOIN towns t ON ap.town_id = t.id
-			LEFT JOIN streets s ON ap.street_id = s.id
-			LEFT JOIN speed_classes sc ON sc.regular_member_default = 1
-			WHERE ap.adm_code IS NOT NULL
-			GROUP BY ap.id
-			ORDER BY ap.adm_code
-		", array
-		(
-			$M2,
-			$M10,
-			$M30,
-			$M100,
-			$M300,
-			$M1000,
-			$M2,
-			$M10,
-			$M30,
-			$M100,
-			$M300,
-			$M1000,
-			$M2,
-			$M10,
-			$M30,
-			$M100,
-			$M300,
-			$M1000,
-			$M2,
-			$M10,
-			$M30,
-			$M100,
-			$M300,
-			$M1000,
-			$M30,
-			$M30, $M100,
-			$M100,
-			$to,
-			$from,
-			$cto_type,
-		));
-		
-	}
 
 	/**
 	 * Returns all fees with translated type names
@@ -679,7 +254,11 @@ class Fee_Model extends ORM
 		}
 
 		return $this->db->query("
-				SELECT *
+				SELECT
+					f.*,
+					COUNT(member_fee_id) AS count,
+					GROUP_CONCAT(DISTINCT sc.name) AS speed_classes,
+					GROUP_CONCAT(DISTINCT cct.short_name) AS cto_connection_types
 				FROM
 				(
 					SELECT
@@ -699,18 +278,22 @@ class Fee_Model extends ORM
 						f.default_invoicing_with_date,
 						f.default_account_assignment_id,
 						f.default_order_id,
-						f.default_speed_class_id,
-						f.default_cto_connection_type,
 						enabled,
-						COUNT(mf.id) AS count
+						mf.id AS member_fee_id,
+						f.speed_class_id,
+						f.cto_connection_type_id
 					FROM fees f
 					LEFT JOIN members_fees mf ON mf.fee_id = f.id
 					LEFT JOIN enum_types et on et.id = f.type_id
 					LEFT JOIN translations t on t.original_term = et.value
 						and t.lang = ?
-					GROUP BY f.id
+					LEFT JOIN speed_classes sc ON f.speed_class_id = sc.id
+					LEFT JOIN cto_connection_types cct ON f.cto_connection_type_id = cct.id
+					$where
 				) f
-				$where
+				LEFT JOIN speed_classes sc ON f.speed_class_id = sc.id
+				LEFT JOIN cto_connection_types cct ON f.cto_connection_type_id = cct.id
+				GROUP BY f.id
 				$order
 				$limit
 		", Config::get('lang'));
@@ -995,33 +578,36 @@ class Fee_Model extends ORM
 	/**
 	 * Return select list only from enabled fees
 	 * 
+	 * @param string $order_by Column name by which data are sorted
+	 * @param boolean $ascending_direction Direction of order in ascending way (Default: TRUE)
+	 * @param array|NULL $types Array of type IDs
+	 * @return array returned array containing fee ID as key and string data as value
 	 * @author Michal Kliment
 	 */
-	public function select_list_enabled($order_by = 'name', $order_by_direction = 'ASC')
+	public function select_list_enabled($order_by = 'name', $ascending_direction = TRUE, $types = NULL)
 	{
-		$fees = $this->db->query("
-			SELECT
-				f.id,
-				f.readonly,
-				f.name,
-				IFNULL(t.translated_term, et.value) as type,
-				f.default_amount,
-				COUNT(mf.id) AS count
-			FROM fees f
-			LEFT JOIN members_fees mf ON mf.fee_id = f.id
-			LEFT JOIN enum_types et on et.id = f.type_id
-			LEFT JOIN translations t on t.original_term = et.value and t.lang = ?
-			WHERE enabled = 1
-			GROUP BY f.id
-			ORDER BY $order_by $order_by_direction
-		", array(Config::get('lang')));
-
-		$list = array();
+		$order_by_direction = $ascending_direction ? 'ASC' : 'DESC';
+		
+		$query = $this->where('enabled', TRUE)
+			->orderby($order_by, $order_by_direction)
+			->join('members_fees', 'members_fees.fee_id', 'fees.id')
+			->select('fees.*', 'COUNT(members_fees.id) AS count')
+			->groupby('id');
+			
+		if (is_array($types))
+		{
+			$query->in('type_id', $types);
+		}
+		
+		$fees = $query->find_all();
+		
+		$list = [];
 		foreach ($fees as $fee)
 		{
-			$list[$fee->id] = Fee_Model::get_fee_string($fee);
+			$list[$fee->id] = (string) $fee;
 		}
-
+		
 		return $list;
-	}
+	}	
+	
 }

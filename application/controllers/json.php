@@ -660,25 +660,75 @@ class Json_Controller extends Controller
 		if (!$this->acl_check_view('Fees_Controller', 'fees'))
 			Controller::Error(ACCESS);
 		
-		$type = (int) $this->input->get('type');
+		$type_id = (int) $this->input->get('type_id');
+		$speed_class_id = (int) $this->input->get('speed_class_id');
+		$cto_connection_type_id = (int) $this->input->get('cto_connection_type_id');
 		
 		$fee_model = new Fee_Model();
 		
-		$fees = $fee_model->select_list_without_membership_interrupt($type);
+		$where = array
+		(
+			'enabled' => TRUE,
+			'type_id' => $type_id
+		);
+		
+		if ($speed_class_id)
+			$where['speed_class_id'] = $speed_class_id;
+			
+		if ($cto_connection_type_id)
+			$where['cto_connection_type_id'] = $cto_connection_type_id;
+		
+		$fees = $fee_model->where($where)
+			->orderby('name')
+			->find_all();
 		
 		$data = array();
 		
-		foreach ($fees as $fee_id => $fee)
+		foreach ($fees as $fee)
 		{
 			$data[] = array
 			(
-				'id'	=> $fee_id,
+				'id'	=> $fee->id,
 				'name'	=> (string) $fee
 			);
 		};
 		
 		echo json_encode($data);
 	}
+	
+	/**
+	 * Returns all fees belongs to CTO connection type in json format
+	 *
+	 * @author Michal Kliment
+	 */
+	public function get_fees_by_cto_connection_type()
+	{
+		// access control
+		if (!$this->acl_check_view('Fees_Controller', 'fees'))
+			Controller::Error(ACCESS);
+		
+		$cto_connection_type_id = (int) $this->input->get('cto_connection_type_id');
+		
+		$fees = ORM::factory('fee')
+			->where('cto_connection_type_id', $cto_connection_type_id)
+			->orderby('name')
+			->find_all();
+		
+		$data = array();
+		
+		foreach ($fees as $fee)
+		{
+			$data[] = array
+			(
+				'id'	=> $fee->id,
+				'name'	=> (string) $fee
+			);
+		};
+		
+		echo json_encode($data);
+	}
+	
+	
 
 	/**
 	 * Returns all fees with given fee amount

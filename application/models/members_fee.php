@@ -61,7 +61,8 @@ class Members_fee_Model extends ORM
 		'member',
 		'order',
 		'phone_group',
-		'speed_class'
+		'speed_class',
+		'cto_connection_type'
 	);
 
 	protected $has_many = array
@@ -185,14 +186,40 @@ class Members_fee_Model extends ORM
 	 */
 	public function __toString()
 	{
-		return vsprintf(
-			"%s (%d %s)",
-			array
-			(
-				$this->fee->name,
-				$this->amount,
-				Settings::get('currency')
-			)
+		if ($this->is_internet())
+		{
+			return vsprintf(
+				"%s (%s, %s, %s, %d %s)",
+				array
+				(
+					$this->fee->name,
+					$this->fee->type->value,
+					$this->fee->cto_connection_type->short_name,
+					$this->fee->speed_class->name,
+					$this->amount,
+					Settings::get('currency')
+				)
+			);
+		}
+		else
+		{
+			return vsprintf(
+				"%s (%d %s)",
+				array
+				(
+					$this->fee->name,
+					$this->amount,
+					Settings::get('currency')
+				)
+			);
+		}
+	}
+	
+	public function is_internet()
+	{
+		return in_array(
+			$this->fee->type_id,
+			explode(';', Settings::get('fee_types_internet'))
 		);
 	}
 

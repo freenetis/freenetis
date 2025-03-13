@@ -24,14 +24,6 @@
 		<th><?php echo __('Type') ?></th>
 		<td><?php echo $fee_type ?></td>
 	</tr>
-	<?php if (!is_null($fee->default_cto_connection_type)): ?>
-	<tr>
-		<th><?php echo __('Default connection type according to CTO') ?></th>
-		<td><?php echo Fee_Model::get_cto_connection_type(
-			$fee->default_cto_connection_type
-		) ?></td>
-	</tr>
-	<?php endif ?>
 	<tr>
 		<th><?php echo __('Default amount') ?> <?php echo help::hint('fees_default_amount') ?></th>
 		<td><?php echo $fee->default_amount ?> <?php echo Settings::get('currency') ?></td>
@@ -40,15 +32,6 @@
 		<th><?php echo __('Default duration') ?> <?php echo help::hint('fees_default_duration') ?></th>
 		<td><?php echo $fee->default_duration ?></td>
 	</tr>
-	<?php if ($fee->default_speed_class_id): ?>
-	<tr>
-		<th><?php echo __('Default speed class') ?> <?php echo help::hint('fees_default_speed_class') ?></th>
-		<td><?php echo html::anchor(
-			'speed_classes/show/' . $fee->default_speed_class_id,
-			$fee->default_speed_class
-		) ?></td>
-	</tr>
-	<?php endif ?>
 	<tr>
 		<th><?php echo __('Default invoicing') ?> <?php echo help::hint('fees_default_invoicing') ?></th>
 		<td><?php echo callback::boolean($fee, 'default_invoicing') ?></td>
@@ -109,7 +92,23 @@
 </table>
 <div class="clear"></div>
 <br /><br />
+
+<?php if ($speed_classes_grid): ?>
+<h3><?php echo __('Speed classes') ?></h3>
+<br />
+<?php echo $speed_classes_grid ?>
+<br /><br />
+<?php endif ?>
+
+<?php if ($cto_connection_types_grid): ?>
+<h3><?php echo __('Connection types according to CTO') ?></h3>
+<br />
+<?php echo $cto_connection_types_grid ?>
+<br /><br />
+<?php endif ?>
+
 <?php if ($grid): ?>
 <h3><?php echo __('List of all tariffs') ?></h3>
+<br />
 <?php echo $grid ?>
 <?php endif ?>

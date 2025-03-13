@@ -1,11 +1,19 @@
 <h2><?php echo __('Address point detail') . ' ' . $address_point->name ?></h2><br />
 
 <?php
-if ($gps == '' && $this->acl_check_edit('Address_points_Controller', 'address_point'))
-	echo html::anchor('address_points/edit/' . $address_point->id, __('Fill in GPS'));
-else
-	echo html::anchor('address_points/edit/' . $address_point->id, __('Edit'), array('title' => __('Edit'), 'class' => 'popup_link'));
 
+$links = [];
+
+if ($gps == '' && $this->acl_check_edit('Address_points_Controller', 'address_point'))
+	$links[] = html::anchor('address_points/edit/' . $address_point->id, __('Fill in GPS'));
+else
+	$links[] =  html::anchor('address_points/edit/' . $address_point->id, __('Edit'), array('title' => __('Edit'), 'class' => 'popup_link'));
+	
+if ($this->acl_check_delete('Address_points_Controller', 'address_point'))
+	$links[] = html::anchor('address_points/delete/' . $address_point->id, __('Delete'), array('title' => __('Delete'), 'class' => 'delete_link'));
+	
+echo implode(" | ", $links);
+	
 ?>
 <br /><br />
 <table class="extended" style="float:left; margin-bottom: 20px;" cellspacing="0">
@@ -47,24 +55,18 @@ else
 			<td><?php echo $address_point->street_number ?></td>
 		</tr>
 	<?php endif; ?>
-	<?php if (!empty($address_point->dwelling_count)): ?>
-		<tr>
-			<th><?php echo __('Dwelling count') ?></th>
-			<td><?php echo $address_point->dwelling_count ?></td>
-		</tr>
-	<?php endif; ?>
-	<?php if (!empty($address_point->cto_connection_type)): ?>
-		<tr>
-			<th><?php echo __('Connection type according to CTO') ?></th>
-			<td><?php echo Fee_Model::get_cto_connection_type($address_point->cto_connection_type) ?></td>
-		</tr>
-	<?php endif; ?>
 	<?php if (!empty($gps)): ?>
 		<tr>
 			<th><?php echo __('GPS') ?></th>
 			<td><?php echo $gps ?></td>
 		</tr>
 	<?php endif ?>
+	<?php if (!empty($address_point->fee_group_id)): ?>
+		<tr>
+			<th><?php echo __('Fee group') ?></th>
+			<td><?php echo html::anchor('fee_groups/show/' . $address_point->fee_group_id, $address_point->fee_group) ?></td>
+		</tr>
+	<?php endif; ?>
 </table>
 
 <?php if (!empty($gps)): ?>

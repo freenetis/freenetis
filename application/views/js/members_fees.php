@@ -49,6 +49,68 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("th.due_days").toggleClass("label_required", isInvoicingOn);
 		$("#due_days").parent().parent().toggle(isInvoicingOn);
 	});
+	
+	$("#type_id, #speed_class_id, #cto_connection_type_id").live('change', function (){
+		var type_id = $("#type_id").val();
+		var speed_class_id = $("#speed_class_id").val();
+		var cto_connection_type_id = $("#cto_connection_type_id").val();
+		
+		var isInternet = (['<?php echo implode("','", explode(';', Settings::get('fee_types_internet'))) ?>'].includes(type_id));
+		
+		var hasPhoneGroup = (
+				type_id == '<?php echo (int) Settings::get('fee_type_vpn') ?>' ||
+				type_id == '<?php echo (int) Settings::get('fee_type_voip') ?>'
+		);
+		
+		var isInvoicingOn = $("#invoicing").is(":checked");
+		
+		$("#speed_class_id").toggleClass("required", isInternet);
+		$("th.speed_class_id").toggleClass("label_required", isInternet);
+		$("#speed_class_id").parent().parent().toggle(isInternet);
+
+		$("#cto_connection_type_id").toggleClass("required", isInternet);
+		$("th.cto_connection_type_id").toggleClass("label_required", isInternet);
+		$("#cto_connection_type_id").parent().parent().toggle(isInternet);
+		
+		$("#phone_group_id").toggleClass("required", hasPhoneGroup);
+		$("th.phone_group_id").toggleClass("label_required", hasPhoneGroup);
+		$("#phone_group_id").parent().parent().toggle(hasPhoneGroup);
+		$("#phone_group_id").trigger('change');
+		
+		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
+		
+		$.getJSON("<?php echo url_lang::base() ?>json/get_fees_by_type/", {
+			'type_id': type_id,
+			'speed_class_id': speed_class_id,
+			'cto_connection_type_id': cto_connection_type_id
+		}, function(data) {
+			
+			var $first_option = $("#fee_id").find("option[value='']").clone();
+			
+			var fee_id = parseInt($("#fee_id").val());
+			
+			$("#fee_id").html("");
+			$first_option.appendTo($("#fee_id"));
+			
+			var found = false;
+			
+			for (id in data)
+			{
+				$("<option>")
+					.attr('value', data[id].id)
+					.text(data[id].name)
+					.appendTo($("#fee_id"));
+				
+					if (data[id].id == fee_id)
+						found = true;
+			}
+			
+			if (found)
+				$("#fee_id").val(fee_id);
+			else
+				$("#fee_id").trigger("change");
+		});
+	});
 
 	$("#fee_id").live('change', function (){
 		
@@ -56,12 +118,18 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 
 			if (amount_editable && data.default_amount)
 				$("#amount").val(data.default_amount);
-
-			if (data.default_speed_class_id)
-				$("#speed_class_id").val(data.default_speed_class_id);
-
-			if (data.default_cto_connection_type)
-				$("#cto_connection_type").val(data.default_cto_connection_type);
+			
+			if (data.speed_class_id)
+			{
+				$("#speed_class_id").val(data.speed_class_id);
+				$("#speed_class_id").trigger('change');
+			}
+			
+			if (data.cto_connection_type_id)
+			{
+				$("#cto_connection_type_id").val(data.cto_connection_type_id);
+				$("#cto_connection_type_id").trigger('change');
+			}
 			
 			if (fee_empty && data.default_invoicing)
 			{
@@ -102,31 +170,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				
 				$("#invoicing_with_date").prop('checked', data.default_invoicing_with_date);
 			}
-
-			var isInvoicingOn = $("#invoicing").is(":checked");
-
-			var isInternet = ([<?php echo implode(",", explode(';', Settings::get('fee_types_internet'))) ?>].includes(data.type_id));
-			var hasPhoneGroup = (
-					data.type_id == <?php echo (int) Settings::get('fee_type_vpn') ?> ||
-					data.type_id == <?php echo (int) Settings::get('fee_type_voip') ?>
-			);
-
-			$("#speed_class_id").toggleClass("required", isInternet);
-			$("th.speed_class_id").toggleClass("label_required", isInternet);
-			$("#speed_class_id").parent().parent().toggle(isInternet);
-			$("#speed_class_id").trigger('change');
-
-			$("#cto_connection_type").toggleClass("required", isInternet);
-			$("th.cto_connection_type").toggleClass("label_required", isInternet);
-			$("#cto_connection_type").parent().parent().toggle(isInternet);
-			$("#cto_connection_type").trigger('change');
-			
-			$("#phone_group_id").toggleClass("required", hasPhoneGroup);
-			$("th.phone_group_id").toggleClass("label_required", hasPhoneGroup);
-			$("#phone_group_id").parent().parent().toggle(hasPhoneGroup);
-			$("#phone_group_id").trigger('change');
-			
-			$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
 		});
 		
 	});
@@ -171,4 +214,4 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});
 	});
 	
-	$("#fee_id, #invoicing").trigger("change");
+	$("#type_id, fee_id, #invoicing").trigger("change");

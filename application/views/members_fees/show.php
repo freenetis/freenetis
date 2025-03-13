@@ -71,19 +71,19 @@ echo implode(' | ', $links);
 		<td><?php echo $members_fee->deactivation_date ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if ($members_fee->speed_class_id): ?>
+	<?php if ($members_fee->fee->speed_class_id): ?>
 	<tr>
 		<th><?php echo __('Speed class') ?></th>
 		<td><?php echo html::anchor(
-			'speed_classes/show/'.$members_fee->speed_class_id,
-			$members_fee->speed_class
+			'speed_classes/show/'.$members_fee->fee->speed_class_id,
+			$members_fee->fee->speed_class
 		) ?></td>
 	</tr>
 	<?php endif ?>
-	<?php if ($members_fee->cto_connection_type): ?>
+	<?php if ($members_fee->fee->cto_connection_type): ?>
 	<tr>
 		<th><?php echo __('Connection type according to CTO') ?></th>
-		<td><?php echo Fee_Model::get_cto_connection_type($members_fee->cto_connection_type) ?></td>
+		<td><?php echo $members_fee->fee->cto_connection_type->name ?></td>
 	</tr>
 	<?php endif ?>
 	<?php if ($members_fee->phone_group_id): ?>

@@ -140,31 +140,43 @@ class Filter_form
 		(
 			'name' => 'contains',
 			'sql' => "LIKE '%{VALUE}%' COLLATE utf8_general_ci",
+			'orm' => 'like',
+			'orm_param' => TRUE
 		),
 		self::OPER_CONTAINS_NOT => array
 		(
 			'name' => 'contains not',
 			'sql' => "NOT LIKE '%{VALUE}%' COLLATE utf8_general_ci",
+			'orm' => 'notlike',
+			'orm_param' => TRUE
 		),
 		self::OPER_IS => array
 		(
 			'name' => 'is',
-			'sql' => "LIKE '{VALUE}' COLLATE utf8_general_ci"
+			'sql' => "LIKE '{VALUE}' COLLATE utf8_general_ci",
+			'orm' => 'like',
+			'orm_param' => FALSE
 		),
 		self::OPER_IS_NOT => array
 		(
 			'name' => 'is not',
 			'sql' => "NOT LIKE '{VALUE}' COLLATE utf8_general_ci" ,
+			'orm' => 'notlike',
+			'orm_param' => FALSE
 		),
 		self::OPER_EQUAL => array
 		(
 			'name' => '=',
 			'sql' => "= '{VALUE}'",
+			'orm' => 'where',
+			'orm_param' => TRUE
 		),
 		self::OPER_EQUAL_NOT => array
 		(
 			'name' => '!=',
 			'sql' => "<> '{VALUE}'",
+			'orm' => 'notwhere',
+			'orm_param' => TRUE
 		),
 		self::OPER_SMALLER => array
 		(
@@ -508,10 +520,6 @@ class Filter_form
 		if (!$table)
 		{
 			$table = $this->table;
-		}
-		else
-		{
-			$name .= '/'.$table;
 		}
 		
 		$filter = new Filter($name, $table);
@@ -947,6 +955,57 @@ class Filter_form
 		}
 		
 		return $cond;
+	}
+	
+	/**
+	* Updates ORM object with filter conditions.
+	* 
+	* Takes filter values and applies them to update the provided ORM query object 
+	* with the appropriate where conditions based on filter operations.
+	*
+	* @author Michal Kliment
+	* @param ORM $query Database query object to update with filter conditions
+	* @throws InvalidArgumentException If an invalid filter type is specified
+	*/
+	public function update_query($query)
+	{
+		// loads default filter's values
+		$this->load_default();
+		
+		foreach ($this->types as $i => $type)
+		{
+			if (!array_key_exists($type, $this->filters))
+			{
+				throw new InvalidArgumentException('Invalid option: ' . $type);
+			}
+			
+			$filter = $this->filters[$type];
+			
+			$values = array();
+			if ($this->returns[$filter->type] == 'key')
+			{
+				foreach ($this->values[$i] as $value)
+				{
+					$values[] = $value;
+					
+					if (isset($filter->values[$value]))
+						$values[] = $filter->values[$value];
+				}
+			}
+			else
+				$values = $this->values[$i];
+			
+			foreach ($values as $value)
+			{
+				if (!isset($this->opers[$this->operations[$i]]))
+					continue;
+					
+				$orm = $this->opers[$this->operations[$i]]['orm'];
+				$orm_param = $this->opers[$this->operations[$i]]['orm_param'];
+					
+				$query->$orm($filter->table . '.' .$filter->name, $value, $orm_param);
+			}
+		}
 	}
 	
 	/**

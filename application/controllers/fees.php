@@ -138,6 +138,11 @@ class Fees_Controller extends Controller
 		
 		$grid->order_field('default_duration');
 		
+		$grid->field('speed_classes');
+		
+		$grid->field('cto_connection_types')
+			->label('Connection types according to cto');
+		
 		$actions = $grid->grouped_action_field();
 		
 		// check if logged user have access right to show this enum types
@@ -209,7 +214,8 @@ class Fees_Controller extends Controller
 		
 		$grid = new Grid(NULL, '', array
 		(
-			'use_paginator' => FALSE
+			'use_paginator' => FALSE,
+			'use_selector' => FALSE
 		));
 		
 		$grid->field('id')
@@ -282,6 +288,55 @@ class Fees_Controller extends Controller
 		
 		$grid->datasource($members_fees);
 		
+		$speed_classes_grid = new Grid(NULL, '', array
+		(
+			'use_paginator' => FALSE,
+			'use_selector' => FALSE
+		));
+		
+		$speed_classes_grid->field('id')
+			->label('ID');
+		
+		$speed_classes_grid->field('name');
+		
+		$speed_classes_grid->callback_field('ceil')
+			->label('Maximal speed')
+			->help(help::hint('qos_ceil'))
+			->callback('callback::speed_class_ceil_field');
+		
+		$speed_classes_grid->callback_field('normal_speed')
+			->label('Normal speed')
+			->help(help::hint('qos_normal'))
+			->callback('callback::speed_class_normal_speed_field');
+		
+		$speed_classes_grid->callback_field('rate')
+			->label('Minimal speed')
+			->help(help::hint('qos_rate'))
+			->callback('callback::speed_class_rate_field');
+		
+		$speed_classes_grid->datasource($fee->speed_classes);
+		
+		$cto_connection_types_grid = new Grid(NULL, '', array
+		(
+			'use_paginator' => FALSE,
+			'use_selector' => FALSE
+		));
+		
+		$cto_connection_types_grid->field('id')
+			->label('ID');
+		
+		$cto_connection_types_grid->field('name');
+		
+		$cto_connection_types_grid->callback_field('vhcn')
+			->callback('boolean')
+			->label('VHCN');
+		
+		$cto_connection_types_grid->callback_field('docsis')
+			->callback('boolean')
+			->label('DOCSIS');
+		
+		$cto_connection_types_grid->datasource($fee->cto_connection_types);
+		
 		if ($fee->type->read_only)
 		{
 			$fee_type = ORM::factory('translation')
@@ -324,6 +379,8 @@ class Fees_Controller extends Controller
 		$view->content->fee = $fee;
 		$view->content->fee_type = $fee_type;
 		$view->content->grid = $grid;
+		$view->content->speed_classes_grid = $speed_classes_grid;
+		$view->content->cto_connection_types_grid = $cto_connection_types_grid;
 		$view->render(TRUE);
 	}
 
@@ -356,16 +413,6 @@ class Fees_Controller extends Controller
 			NULL => '----- ' . __('Select type') . ' -----'
 		) + ORM::factory('enum_type')
 			->get_values(Enum_type_Model::FEE_TYPE_ID);
-		
-		$cto_connection_types = array
-		(
-			NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
-		
-		$speed_classes = array
-		(
-			NULL => '---- ' .__('Select speed class') . ' -----'
-		) + ORM::factory('speed_class')->select_list();
 		
 		$invoicing_periods = array
 		(
@@ -411,12 +458,6 @@ class Fees_Controller extends Controller
 			->label('Name')
 			->rules('required');
 		
-		$form->dropdown('default_cto_connection_type')
-			->label('Default connection type according to CTO')
-			->options($cto_connection_types)
-			->callback(array($this, 'valid_cto_connection_type'))
-			->style('width: 320px');
-		
 		$form->input('default_amount')
 			->rules('valid_numeric')
 			->help('fees_default_amount');
@@ -426,12 +467,17 @@ class Fees_Controller extends Controller
 			->class('increase_decrease_buttons')
 			->help('fees_default_duration');
 		
-		$form->dropdown('default_speed_class_id')
-			->label('Default speed class')
-			->style('width: 320px')
-			->options($speed_classes)
-			->add_button('speed_classes')
-			->help('fees_default_speed_class');
+		$form->dropdown('speed_class_ids[]')
+			->label('Speed classes')
+			->options(ORM::factory('speed_class')->select_list())
+			->multiple('multiple')
+			->size(20);
+			
+		$form->dropdown('cto_connection_type_ids[]')
+			->label('Connection types according to CTO')
+			->options(ORM::factory('cto_connection_type')->select_list())
+			->multiple('multiple')
+			->size(20);
 		
 		$form->checkbox('default_invoicing')
 			->label('Default invoicing')
@@ -504,8 +550,17 @@ class Fees_Controller extends Controller
 				
 				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
 				{
-					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
-					$fee->default_cto_connection_type = $form_data["default_cto_connection_type"];
+					foreach ($form_data["speed_class_ids"] as $speed_class_id)
+					{
+						$speed_class = new Speed_class_Model($speed_class_id);
+						$fee->add($speed_class);
+					}
+					
+					foreach ($form_data["cto_connection_type_ids"] as $cto_connection_type_id)
+					{
+						$cto_connection_type = new Cto_connection_type_Model($cto_connection_type_id);
+						$fee->add($cto_connection_type);
+					}
 				}
 				
 				$fee->save_throwable();
@@ -573,16 +628,6 @@ class Fees_Controller extends Controller
 		) + ORM::factory('enum_type')
 			->get_values(Enum_type_Model::FEE_TYPE_ID);
 		
-		$cto_connection_types = array
-		(
-			NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
-		
-		$speed_classes = array
-		(
-			NULL => '---- ' .__('Select speed class') . ' -----'
-		) + ORM::factory('speed_class')->select_list();
-		
 		$invoicing_periods = array
 		(
 			NULL => '----- ' . __('Select period') . ' -----'
@@ -628,13 +673,6 @@ class Fees_Controller extends Controller
 			->rules('required')
 			->value($fee->name);
 		
-		$form->dropdown('default_cto_connection_type')
-			->label('Default connection type according to CTO')
-			->options($cto_connection_types)
-			->selected($fee->default_cto_connection_type)
-			->callback(array($this, 'valid_cto_connection_type'))
-			->style('width: 320px');
-		
 		$form->input('default_amount')
 			->rules('valid_numeric')
 			->value($fee->default_amount)
@@ -646,13 +684,19 @@ class Fees_Controller extends Controller
 			->value($fee->default_duration)
 			->help('fees_default_duration');
 		
-		$form->dropdown('default_speed_class_id')
-			->label('Default speed class')
-			->style('width: 320px')
-			->options($speed_classes)
-			->selected($fee->default_speed_class_id)
-			->add_button('speed_classes')
-			->help('fees_default_speed_class');
+		$form->dropdown('speed_class_ids[]')
+			->label('Speed classes')
+			->options(ORM::factory('speed_class')->select_list())
+			->selected($fee->speed_classes->select_list('id', 'id'))
+			->multiple('multiple')
+			->size(20);
+			
+		$form->dropdown('cto_connection_type_ids[]')
+			->label('Connection types according to CTO')
+			->options(ORM::factory('cto_connection_type')->select_list())
+			->selected($fee->cto_connection_types->select_list('id', 'id'))
+			->multiple('multiple')
+			->size(20);
 		
 		$form->checkbox('default_invoicing')
 			->checked($fee->default_invoicing)
@@ -739,15 +783,25 @@ class Fees_Controller extends Controller
 					$fee->default_order_id = NULL;
 				}
 				
+				foreach ($fee->speed_classes as $speed_class)
+					$fee->remove($speed_class);
+					
+				foreach ($fee->cto_connection_types as $cto_connection_type)
+					$fee->remove($cto_connection_type);
+				
 				if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
 				{
-					$fee->default_speed_class_id = $form_data["default_speed_class_id"];
-					$fee->default_cto_connection_type = $form_data["default_cto_connection_type"];
-				}
-				else
-				{
-					$fee->default_speed_class_id = NULL;
-					$fee->default_cto_connection_type = NULL;
+					foreach ($form_data["speed_class_ids"] as $speed_class_id)
+					{
+						$speed_class = new Speed_class_Model($speed_class_id);
+						$fee->add($speed_class);
+					}
+					
+					foreach ($form_data["cto_connection_type_ids"] as $cto_connection_type_id)
+					{
+						$cto_connection_type = new Cto_connection_type_Model($cto_connection_type_id);
+						$fee->add($cto_connection_type);
+					}
 				}
 				
 				$fee->save_throwable();
@@ -1003,15 +1057,15 @@ class Fees_Controller extends Controller
 			->type('select')
 			->values(ORM::factory('order')->select_list());
 		
-		$filter_form->add('default_speed_class_id')
-			->label('Default speed class')
+		$filter_form->add('speed_class_id')
+			->label('Speed class')
 			->type('select')
 			->values(ORM::factory('speed_class')->select_list());
 		
-		$filter_form->add('default_cto_connection_type')
-			->label('Default connection type according to CTO')
+		$filter_form->add('cto_connection_type_id')
+			->label('Connection type according to CTO')
 			->type('select')
-			->values(Fee_Model::get_cto_connection_types());
+			->values(ORM::factory('cto_connection_type')->select_list());
 		
 		return $filter_form;
 	}

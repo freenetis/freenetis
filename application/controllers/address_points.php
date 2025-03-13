@@ -55,7 +55,7 @@ class Address_points_Controller extends Controller
 		$allowed_order_type = array
 		(
 			'id', 'name', 'street', 'street_number', 'town', 'quarter',
-			'zip_code', 'gps', 'items_count', 'adm_code', 'dwelling_count'
+			'zip_code', 'gps', 'items_count', 'adm_code', 'fee_id', 'cto_connection_type'
 
 		);
 
@@ -113,9 +113,18 @@ class Address_points_Controller extends Controller
 		$filter_form->add('items_count')
 			->type('number');
 
-		$filter_form->add('dwelling_count')
-			->type('number');
+		$filter_form->add('fee_id')
+			->type('select')
+			->values(
+				ORM::factory('fee')
+					->select_list_enabled('count', 'DESC', explode(';', Settings::get('fee_types_internet')))
+			)
+			->label('Default fee');
 
+		$filter_form->add('cto_connection_type')
+			->type('select')
+			->values(ORM::factory('cto_connection_type')->select_list('id', 'short_name'))
+			->label('Connection type according to CTO');
 
 		$address_point_model = new Address_point_Model();
 
@@ -199,8 +208,10 @@ class Address_points_Controller extends Controller
 
 		$grid->order_callback_field('items_count')
 				->callback('callback::items_count_field');
-
-		$grid->order_callback_field('dwelling_count');
+		
+		$grid->order_link_field('fee_group_id')
+			->link('fee_groups/show', 'fee_group_name')
+			->label('Fee group');		
 
 		$actions = $grid->grouped_action_field();
 
@@ -757,22 +768,6 @@ class Address_points_Controller extends Controller
 			$form->input('street_number')
 					->label('Street number');
 
-			$form->input('dwelling_count')
-					->label('Dwelling count')
-	        ->value(1)
-					->rules('required|valid_numeric');
-
-			$cto_connection_types = array
-			(
-					NULL => '----- ' . __('Select type') . ' -----'
-			) + Fee_Model::get_cto_connection_types();
-
-			$form->dropdown('cto_connection_type')
-					->options($cto_connection_types)
-					->label('Connection type according to CTO')
-	        ->selected(Fee_Model::CTO_WIFI)
-					->rules('required');
-
 			$form->input('gpsx')
 					->label(__('GPS').' X:&nbsp;'.help::hint('gps_coordinates'))
 					->rules('required|gps');
@@ -780,6 +775,15 @@ class Address_points_Controller extends Controller
 			$form->input('gpsy')
 					->label(__('GPS').' Y:&nbsp;'.help::hint('gps_coordinates'))
 					->rules('required|gps');
+					
+			$fee_groups = array
+			(
+				NULL => '----- ' . __('Select group') . ' -----'
+			) + ORM::factory('fee_group')->select_list();
+							
+			$form->dropdown('fee_group_id')
+				->options($fee_groups)
+				->label('Fee group');
 
 			$form->submit('Add');
 
@@ -822,13 +826,12 @@ class Address_points_Controller extends Controller
 	      $ap->street_id = $form_data['street_id'];
 	      $ap->street_number = $form_data['street_number'];
 	      $ap->town_id = $form_data['town_id'];
-	      $ap->dwelling_count = $form_data['dwelling_count'];
-				$ap->cto_connection_type = $form_data['cto_connection_type'];
+				$ap->fee_group_id = $form_data['fee_group_id'];
 
 				// success
 				if ($issaved && $ap->save_throwable())
 				{
-					status::success('Address point has been successfully updated.');
+					status::success('Address point has been successfully added.');
 				}
 
 				$this->redirect('address_points/show/', $ap->id);
@@ -939,22 +942,6 @@ class Address_points_Controller extends Controller
 				->label('Street number')
 				->value($ap->street_number);
 
-		$form->input('dwelling_count')
-				->label('Dwelling count')
-        ->value($ap->dwelling_count)
-				->rules('required|valid_numeric');
-
-		$cto_connection_types = array
-		(
-				NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
-
-		$form->dropdown('cto_connection_type')
-				->options($cto_connection_types)
-				->label('Connection type according to CTO')
-        ->selected($ap->cto_connection_type)
-				->rules('required');
-
 		$form->input('gpsx')
 				->label(__('GPS').' X:&nbsp;'.help::hint('gps_coordinates'))
 				->rules('required|gps')
@@ -964,6 +951,17 @@ class Address_points_Controller extends Controller
 				->label(__('GPS').' Y:&nbsp;'.help::hint('gps_coordinates'))
 				->rules('required|gps')
 				->value($gpsy);
+				
+		$fee_groups = array
+		(
+			NULL => '----- ' . __('Select group') . ' -----'
+		) + ORM::factory('fee_group')
+			->select_list();
+				
+		$form->dropdown('fee_group_id')
+			->options($fee_groups)
+			->label('Fee group')
+			->selected($ap->fee_group_id);
 
 		$form->submit('Edit');
 
@@ -1004,8 +1002,7 @@ class Address_points_Controller extends Controller
       $ap->street_id = $form_data['street_id'];
       $ap->street_number = $form_data['street_number'];
       $ap->town_id = $form_data['town_id'];
-      $ap->dwelling_count = $form_data['dwelling_count'];
-			$ap->cto_connection_type = $form_data['cto_connection_type'];
+			$ap->fee_group_id = $form_data['fee_group_id'];
 
 			// success
 			if ($issaved && $ap->save_throwable())
@@ -1031,7 +1028,7 @@ class Address_points_Controller extends Controller
 			// view
 			$view = new View('main');
 			$view->breadcrumbs = $breadcrumbs;
-			$view->title = __('Add address point');
+			$view->title = __('Edit address point');
 			$view->content = new View('form');
 			$view->content->headline = __('Editing of address point');
 			$view->content->form = $form->html();
@@ -1405,5 +1402,59 @@ class Address_points_Controller extends Controller
 
 			return FALSE;
 		}
+	}
+	
+	/**
+	* Creates filter form for address points
+	* 
+	* @author Michal Kliment
+	* @return Filter_form Filter form with defined fields
+	*/
+	public static function create_filter_form()
+	{
+		$town_model = new Town_Model();
+		$street_model = new Street_Model();
+
+		$filter_form = new Filter_form('address_points');
+
+		$filter_form->add('name')
+			->callback('json/address_point_name');
+		
+		$filter_form->add('adm_code')
+			->label('ADM code');
+
+		$filter_form->add('country_name', 'countries')
+			->label('Country')
+			->callback('json/country_name');
+
+		$filter_form->add('street', 'streets')
+			->type('select')
+			->values(
+				array_unique(
+					$street_model->select_list('street', 'street')
+				)
+			);
+
+		$filter_form->add('street_number')
+			->type('number');
+
+		$filter_form->add('town', 'towns')
+			->type('select')
+			->values(
+				array_unique(
+					$town_model->select_list('town', 'town')
+				)
+			);
+
+		$filter_form->add('quarter', 'towns')
+			->callback('json/quarter_name');
+
+		$filter_form->add('zip_code', 'towns')
+			->callback('json/zip_code');
+
+		$filter_form->add('gps')
+			->callback('json/gps');
+			
+		return $filter_form;
 	}
 }

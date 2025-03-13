@@ -34,7 +34,7 @@
 class Address_point_Model extends ORM
 {
 	protected $has_many = array('members', 'devices');
-	protected $belongs_to = array('town', 'street', 'country');        
+	protected $belongs_to = array('town', 'street', 'country', 'fee_group');
         
 	/**
 	 * @author Ondrej Fibich
@@ -69,6 +69,34 @@ class Address_point_Model extends ORM
 		$str .= ($this->town->quarter!='') ? '-'.$this->town->quarter.', ' : ', ';
 		$str .= $this->town->zip_code;
 		$str .= ', ' . $this->country->country_name;
+		
+		return $str;
+	}
+	
+	public static function str($name, $street, $street_number, $town, $quarter, $zip_code)
+	{
+		$str = $street ? $street : $quarter;
+
+		if(!$str)
+		{
+			$str = $town;
+		}
+
+		if($street_number)
+		{
+			$str .= ' ' . $street_number;
+		}
+
+		$str .= ', ';
+
+		if($quarter && $street && $quarter != $street && $quarter != $town)
+		{
+			$str .= $quarter . ', ';
+		}
+
+		$str .= $zip_code ? $zip_code . ' ' : '';
+
+		$str .= $town;
 		
 		return $str;
 	}
@@ -538,14 +566,15 @@ class Address_point_Model extends ORM
 						ap.name,
 						s.street,
 						ap.street_number,
-                                                ap.dwelling_count,
 						t.town, t.quarter,
 						t.zip_code,
 						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
 						c.country_name,
 						COUNT(ap.id) AS items_count,
 						GROUP_CONCAT(item_name SEPARATOR ', \n') AS items_count_title,
-						ap.adm_code
+						ap.adm_code,
+						IFNULL(ap.fee_group_id, 0) AS fee_group_id,
+						CONCAT(fg.name) AS fee_group_name
 				FROM
 				(
 					SELECT ap.*, m.id AS member_id, CONCAT(?,' ',m.name) AS item_name
@@ -567,6 +596,7 @@ class Address_point_Model extends ORM
 				LEFT JOIN streets s ON ap.street_id = s.id
 				LEFT JOIN towns t ON ap.town_id = t.id
 				LEFT JOIN members m ON ap.member_id = m.id
+				LEFT JOIN fee_groups fg ON ap.fee_group_id = fg.id
 				$member_where
 				GROUP BY ap.id
 			) ap
@@ -575,6 +605,7 @@ class Address_point_Model extends ORM
 			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
 		", array
 		(
+			settings::get('currency'),
 			url_lang::lang('texts.Member'),
 			url_lang::lang('texts.Member'),
 			url_lang::lang('texts.Device')
@@ -622,12 +653,12 @@ class Address_point_Model extends ORM
 						ap.adm_code,
 						s.street,
 						ap.street_number,
-                                                ap.dwelling_count,
 						t.town, t.quarter,
 						t.zip_code,
 						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
 						c.country_name,
-						COUNT(ap.id) AS items_count
+						COUNT(ap.id) AS items_count,
+						IFNULL(ap.fee_group_id, 0) AS fee_group_id
 				FROM
 				(
 					SELECT ap.*, m.id AS member_id
@@ -1145,5 +1176,36 @@ class Address_point_Model extends ORM
 		$gps = $stsirky.' '.$minsirky.' '.$vtsirky . ' '.$stdelky.' '.$mindelky.' '.$vtdelky;
 
 		return $gps;
+	}
+	
+	public function select_list_with_adm($fee_group_id = NULL)
+	{
+		$where = array('adm_code IS NOT' => NULL);
+		
+		if ($fee_group_id)
+			$where['fee_group_id'] = (int) $fee_group_id;
+		
+		$address_points = $this->where($where)
+			->join('streets', 'streets.id', 'address_points.street_id', 'LEFT')
+			->join('towns', 'towns.id', 'address_points.town_id', 'LEFT')
+			->select('address_points.id', 'name', 'street', 'CAST(street_number AS signed) AS street_number', 'town', 'quarter', 'zip_code')
+			->orderby(array('town' => 'ASC', 'quarter' => 'ASC', 'street_number' => 'ASC'))
+			->find_all();
+		
+		$list = [];
+		
+		foreach ($address_points as $address_point)
+		{
+			$list[$address_point->id] = self::str(
+				$address_point->name,
+				$address_point->street,
+				$address_point->street_number,
+				$address_point->town,
+				$address_point->quarter,
+				$address_point->zip_code
+			);
+		}
+		
+		return $list;
 	}
 }

@@ -1293,14 +1293,6 @@ class Controller extends Controller_Core
 				'dns', __('DNS'), 'networks');
 		}
 		
-		// CTU
-		if (Settings::get('networks_enabled') &&
-			$this->acl_check_view('Cto_Controller', 'cto'))
-		{
-			$menu->addItem(
-				'cto/show_all', __('CTO'), 'networks');
-		}
-		
 		/*****************     NOTIFICATIONS      *********************/
 		
 		if (module::e('notification'))
@@ -1453,6 +1445,15 @@ class Controller extends Controller_Core
 				'administration');
 		}
 		
+		// list of fee groups
+		if (Settings::get('finance_enabled') &&
+			$this->acl_check_view('Fee_groups_Controller', 'fee_groups'))
+		{
+			$menu->addItem(
+				'fee_groups/show_all', __('Fee groups'),
+				'administration');
+		}
+		
 		// list of tariffs
 		if (Settings::get('finance_enabled') &&
 			$this->acl_check_view('Members_Controller', 'fees'))
@@ -1480,6 +1481,15 @@ class Controller extends Controller_Core
 		{
 			$menu->addItem(
 				'contract_templates/show_all', __('Contract templates'),
+				'administration');
+		}
+		
+		// CTO
+		if ($this->acl_check_view('Cto_connection_types_Controller', 'cto_connection_types'))
+		{
+			$menu->addItem(
+				'cto_connection_types/show_all',
+				__('Connection types according to CTO'),
 				'administration');
 		}
 		

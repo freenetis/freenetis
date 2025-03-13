@@ -278,7 +278,7 @@ class Fee_Model extends ORM
 						f.default_invoicing_with_date,
 						f.default_account_assignment_id,
 						f.default_order_id,
-						enabled,
+						f.enabled,
 						mf.id AS member_fee_id,
 						f.speed_class_id,
 						f.cto_connection_type_id

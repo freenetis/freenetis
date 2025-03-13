@@ -995,7 +995,7 @@ class Fees_Controller extends Controller
 	 */
 	private static function create_filter_form()
 	{
-		$filter_form = new Filter_form();
+		$filter_form = new Filter_form('f');
 
 		$filter_form->add('enabled')
 			->type('select')

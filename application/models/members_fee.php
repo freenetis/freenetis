@@ -843,9 +843,10 @@ class Members_fee_Model extends ORM
 				) AS state,
 				sc.name AS speed_class_name
 			FROM members_fees mf
+			JOIN fees f ON mf.fee_id = f.id
 			JOIN members m ON mf.member_id = m.id
-			LEFT JOIN speed_classes sc ON mf.speed_class_id = sc.id
-			WHERE mf.fee_id = ?
+			LEFT JOIN speed_classes sc ON f.speed_class_id = sc.id
+			WHERE f.id = ?
 		", $fee_id);
 	}
 

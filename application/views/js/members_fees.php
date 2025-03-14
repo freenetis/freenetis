@@ -78,24 +78,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		$("#phone_group_id").trigger('change');
 		
 		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
-		
-		$.getJSON("<?php echo url_lang::base() ?>json/get_speed_classes_by_cto_connection_type/", {
-			'cto_connection_type_id': cto_connection_type_id
-		}, function(data) {
-
-			var $first_option = $("#speed_class_id").find("option[value='']").clone();
-
-			$("#speed_class_id").html("");
-			$first_option.appendTo($("#speed_class_id"));
-
-			for (id in data)
-			{
-				$("<option>")
-					.attr('value', data[id].id)
-					.text(data[id].name)
-					.appendTo($("#speed_class_id"));
-			}
-		});
 
 		$.getJSON("<?php echo url_lang::base() ?>json/get_fees_by_type/", {
 			'type_id': type_id,
@@ -129,6 +111,32 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 				$("#fee_id").trigger("change");
 		});
 	});
+	
+	$("#cto_connection_type_id").live('change', function (){
+		
+		var cto_connection_type_id = $(this).val();
+		var speed_class_id = $("#speed_class_id").val();
+		
+		$.getJSON("<?php echo url_lang::base() ?>json/get_speed_classes_by_cto_connection_type/", {
+			'cto_connection_type_id': cto_connection_type_id
+		}, function(data) {
+
+			var $first_option = $("#speed_class_id").find("option[value='']").clone();
+
+			$("#speed_class_id").html("");
+			$first_option.appendTo($("#speed_class_id"));
+
+			for (id in data)
+			{
+				$("<option>")
+					.attr('value', data[id].id)
+					.text(data[id].name)
+					.appendTo($("#speed_class_id"));
+			}
+			
+			$("#speed_class_id").val(speed_class_id);
+		});
+	});
 
 	$("#fee_id").live('change', function (){
 		
@@ -137,13 +145,13 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 			if (amount_editable && data.default_amount)
 				$("#amount").val(data.default_amount);
 			
-			if (data.speed_class_id)
+			if (data.speed_class_id && !$("#speed_class_id").val())
 			{
 				$("#speed_class_id").val(data.speed_class_id);
 				$("#speed_class_id").trigger('change');
 			}
 			
-			if (data.cto_connection_type_id)
+			if (data.cto_connection_type_id && !$("#cto_connection_type_id").val())
 			{
 				$("#cto_connection_type_id").val(data.cto_connection_type_id);
 				$("#cto_connection_type_id").trigger('change');
@@ -232,4 +240,4 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		});
 	});
 	
-	$("#type_id, fee_id, #invoicing").trigger("change");
+	$("#type_id, #cto_connection_type_id, #fee_id, #invoicing").trigger("change");

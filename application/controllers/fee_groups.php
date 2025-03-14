@@ -442,11 +442,14 @@ class Fee_groups_Controller extends Controller
 				$fee_group->cto_connection_type_id = $form_data["cto_connection_type_id"];
 				$fee_group->save_throwable();
 				
-				foreach ($form_data["address_points"] as $address_point_id)
+				if ($form_data["address_points"])
 				{
-					$address_point = new Address_point_Model($address_point_id);
-					$address_point->fee_group_id = $fee_group->id;
-					$address_point->save_throwable();
+					foreach ($form_data["address_points"] as $address_point_id)
+					{
+						$address_point = new Address_point_Model($address_point_id);
+						$address_point->fee_group_id = $fee_group->id;
+						$address_point->save_throwable();
+					}
 				}
 				
 				if ($form_data["fees"])
@@ -575,8 +578,15 @@ class Fee_groups_Controller extends Controller
 				foreach ($fee_group->fees as $fee)
 					$fee_group->remove($fee);
 					
-				$remove = array_diff($fee_group_address_points, $form_data["address_points"]);
-				$add = array_diff($form_data["address_points"], $fee_group_address_points);
+				$remove = array_diff(
+					$fee_group_address_points,
+					$form_data["address_points"] ? $form_data["address_points"] : array()
+				);
+
+				$add = array_diff(
+					$form_data["address_points"] ? $form_data["address_points"] : array(),
+					$fee_group_address_points
+				);
 				
 				$total = array_merge(array_values($remove), array_values($add));
 				

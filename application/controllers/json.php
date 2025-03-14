@@ -710,7 +710,11 @@ class Json_Controller extends Controller
 		$cto_connection_type_id = (int) $this->input->get('cto_connection_type_id');
 		
 		$fees = ORM::factory('fee')
-			->where('cto_connection_type_id', $cto_connection_type_id)
+			->where(array
+			(
+				'cto_connection_type_id' => $cto_connection_type_id,
+				'enabled' => TRUE
+			))
 			->orderby('name')
 			->find_all();
 		

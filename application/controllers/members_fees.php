@@ -876,7 +876,9 @@ class Members_fees_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + ORM::factory('cto_connection_type')->select_list('id', 'short_name');
+		) + ORM::factory('cto_connection_type')
+			->where('enabled', TRUE)
+			->select_list('id', 'short_name');
 		
 		$phone_groups = array
 		(
@@ -1251,7 +1253,9 @@ class Members_fees_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + ORM::factory('cto_connection_type')->select_list('id', 'short_name');
+		) + ORM::factory('cto_connection_type')
+			->where('enabled', TRUE)
+			->select_list('id', 'short_name');
 		
 		$phone_groups = array
 		(
@@ -1304,14 +1308,6 @@ class Members_fees_Controller extends Controller
 			->options($types)
 			->selected($members_fee->fee->type_id)
 			->rules('required');
-			
-		$form->dropdown('speed_class_id')
-			->label('Speed class')
-			->class('combobox')
-			->options($speed_classes)
-			->selected($members_fee->fee->speed_class_id)
-			->callback(array($this, 'valid_speed_class'))
-			->add_button('speed_classes');
 
 		$form->dropdown('cto_connection_type_id')
 			->label('Connection type according to CTO')
@@ -1319,6 +1315,14 @@ class Members_fees_Controller extends Controller
 			->options($cto_connection_types)
 			->selected($members_fee->fee->cto_connection_type_id)
 			->callback(array($this, 'valid_cto_connection_type'));
+
+		$form->dropdown('speed_class_id')
+			->label('Speed class')
+			->class('combobox')
+			->options($speed_classes)
+			->selected($members_fee->fee->speed_class_id)
+			->callback(array($this, 'valid_speed_class'))
+			->add_button('speed_classes');
 		
 		$form->dropdown('fee_id')
 			->options($fees)

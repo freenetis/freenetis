@@ -79,6 +79,24 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		
 		$('#invoicing_with_number').parent().parent().parent().toggle(isInvoicingOn && hasPhoneGroup);
 		
+		$.getJSON("<?php echo url_lang::base() ?>json/get_speed_classes_by_cto_connection_type/", {
+			'cto_connection_type_id': cto_connection_type_id
+		}, function(data) {
+
+			var $first_option = $("#speed_class_id").find("option[value='']").clone();
+
+			$("#speed_class_id").html("");
+			$first_option.appendTo($("#speed_class_id"));
+
+			for (id in data)
+			{
+				$("<option>")
+					.attr('value', data[id].id)
+					.text(data[id].name)
+					.appendTo($("#speed_class_id"));
+			}
+		});
+
 		$.getJSON("<?php echo url_lang::base() ?>json/get_fees_by_type/", {
 			'type_id': type_id,
 			'speed_class_id': speed_class_id,

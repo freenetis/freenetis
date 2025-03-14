@@ -732,7 +732,40 @@ class Json_Controller extends Controller
 		echo json_encode($data);
 	}
 	
-	
+	/**
+	 * Returns all speed classes used in fees belongs to CTO connection type in json format
+	 *
+	 * @author Michal Kliment
+	 */
+	public function get_speed_classes_by_cto_connection_type()
+	{
+		// access control
+		if (!$this->acl_check_view('Speed_classes_Controller', 'speed_classes'))
+			Controller::Error(ACCESS);
+
+		$where = array('enabled' => TRUE);
+
+		$cto_connection_type_id = (int) $this->input->get('cto_connection_type_id');
+
+		if ($cto_connection_type_id)
+			$where['cto_connection_type_id'] = $cto_connection_type_id;
+
+		$speed_classes = ORM::factory('speed_class')
+			->join('fees', 'fees.speed_class_id', 'speed_classes.id')
+			->groupby('speed_classes.id')
+			->orderby('d_ceil', 'DESC')
+			->where($where)
+			->find_all();
+
+		$data = array();
+
+		foreach ($speed_classes as $speed_class)
+		{
+			$data[] = $speed_class->as_array();
+		};
+
+		echo json_encode($data);
+	}
 
 	/**
 	 * Returns all fees with given fee amount

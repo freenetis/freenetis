@@ -417,7 +417,7 @@ class Members_fee_Model extends ORM
 						ROUND(d_ceil/1048576) AS max_speed,
 						ROUND(d_rate/1048576) AS min_speed
 					FROM speed_classes
-				) sc ON mf.speed_class_id = sc.id
+				) sc ON f.speed_class_id = sc.id
 			) mf
 			WHERE mf.invoicing = 1 AND mf.amount > 0 $where
 		");
@@ -576,7 +576,7 @@ class Members_fee_Model extends ORM
 						f.id as tarif_id,  f.name as tarif, c.start_date, c.duration
 					FROM members_fees mf
 					JOIN fees f ON mf.fee_id = f.id
-					LEFT JOIN speed_classes sc ON sc.id = mf.speed_class_id
+					LEFT JOIN speed_classes sc ON sc.id = f.speed_class_id
 					JOIN contracts as c ON c.id = mf.contract_id
 					WHERE mf.member_id = ? AND mf.contract_id = ? AND mf.oku_code LIKE ?
 						AND (mf.deactivation_date >= CURDATE() OR mf.deactivation_date IS NULL)
@@ -602,7 +602,7 @@ class Members_fee_Model extends ORM
 						f.id as tarif_id,  f.name as tarif, c.start_date, c.end_date, c.duration
 					FROM members_fees mf
 					JOIN fees f ON mf.fee_id = f.id
-					LEFT JOIN speed_classes sc ON sc.id = mf.speed_class_id
+					LEFT JOIN speed_classes sc ON sc.id = f.speed_class_id
 					JOIN contracts as c ON c.id = mf.contract_id
 					WHERE mf.member_id = ? AND mf.contract_id = ? AND mf.oku_code LIKE ?
 					ORDER BY mf.activation_date DESC

@@ -105,8 +105,7 @@ class Members_fees_Controller extends Controller
 		{
 			$grid->add_new_button(
 				'members_fees/add',
-				'Add new tariff',
-				array('class' => 'popup_link')
+				'Add new tariff'
 			);
 		}
 		
@@ -174,8 +173,7 @@ class Members_fees_Controller extends Controller
 			$actions->add_action('id')
 				->icon_action('edit')
 				->url('members_fees/edit')
-				->label('Edit')
-				->class('popup_link');
+				->label('Edit');
 		}
 		
 		// access control
@@ -195,8 +193,7 @@ class Members_fees_Controller extends Controller
 				->condition('is_infinity')
 				->icon_action('new')
 				->url('members_fees/add')
-				->label('Duplicate tariff')
-				->class('popup_link');
+				->label('Duplicate tariff');
 		}
 
 		// access control
@@ -206,8 +203,7 @@ class Members_fees_Controller extends Controller
 				->condition('is_not_infinity')
 				->icon_action('new')
 				->url('members_fees/add')
-				->label('Append tariff')
-				->class('popup_link');
+				->label('Append tariff');
 		}
 
 		// access control
@@ -217,8 +213,7 @@ class Members_fees_Controller extends Controller
 				->condition('is_infinity')
 				->icon_action('disconnect')
 				->url('members_fees/end')
-				->label('End tariff')
-				->class('popup_link');
+				->label('End tariff');
 		}
 
 		// access control
@@ -228,8 +223,7 @@ class Members_fees_Controller extends Controller
 				->condition('is_not_infinity')
 				->icon_action('disconnect')
 				->url('members_fees/restore')
-				->label('Restore tariff')
-				->class('popup_link');
+				->label('Restore tariff');
 		}
 
 		$grid->datasource($members_fees);
@@ -310,8 +304,7 @@ class Members_fees_Controller extends Controller
 			{
 				$grids[$group['label']]->add_new_button(
 					'members_fees/add/0/' . $member_id,
-					'Add new tariff',
-					array('class' => 'popup_link')
+					'Add new tariff'
 				);
 			}
 			
@@ -379,8 +372,7 @@ class Members_fees_Controller extends Controller
 				$actions->add_action('id')
 					->icon_action('edit')
 					->url('members_fees/edit')
-					->label('Edit')
-					->class('popup_link');
+					->label('Edit');
 			}
 			
 			// access control
@@ -400,8 +392,7 @@ class Members_fees_Controller extends Controller
 					->condition('is_infinity')
 					->icon_action('new')
 					->url('members_fees/add')
-					->label('Duplicate tariff')
-					->class('popup_link');
+					->label('Duplicate tariff');
 			}
 
 			// access control
@@ -411,8 +402,7 @@ class Members_fees_Controller extends Controller
 					->condition('is_not_infinity')
 					->icon_action('new')
 					->url('members_fees/add')
-					->label('Append tariff')
-					->class('popup_link');
+					->label('Append tariff');
 			}
 
 			// access control
@@ -422,8 +412,7 @@ class Members_fees_Controller extends Controller
 					->condition('is_infinity')
 					->icon_action('disconnect')
 					->url('members_fees/end')
-					->label('End tariff')
-					->class('popup_link');
+					->label('End tariff');
 			}
 
 			// access control
@@ -433,8 +422,7 @@ class Members_fees_Controller extends Controller
 					->condition('is_not_infinity')
 					->icon_action('disconnect')
 					->url('members_fees/restore')
-					->label('Restore tariff')
-					->class('popup_link');
+					->label('Restore tariff');
 			}
 			
 			$grids[$group['label']]->datasource($members_fees);

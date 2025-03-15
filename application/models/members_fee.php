@@ -373,7 +373,7 @@ class Members_fee_Model extends ORM
 	* @author Michal Kliment
 	* @param string $filter_sql
 	*/
-	public function get_all_invoicing_member_fees($filter_sql = '')
+	public function get_all_invoicing_member_fees($start_date, $end_date, $filter_sql = '')
 	{
 		$where = "";
 
@@ -419,8 +419,8 @@ class Members_fee_Model extends ORM
 					FROM speed_classes
 				) sc ON f.speed_class_id = sc.id
 			) mf
-			WHERE mf.invoicing = 1 AND mf.amount > 0 $where
-		");
+			WHERE mf.invoicing = 1 AND mf.amount > 0 AND ? BETWEEN mf.activation_date AND mf.deactivation_date AND ? BETWEEN mf.activation_date AND mf.deactivation_date $where
+		", array($start_date, $end_date));
 	}
 
 	/**

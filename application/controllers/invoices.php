@@ -4731,7 +4731,7 @@ class Invoices_Controller extends Controller
 		$filter_form->add('deactivation_date')
 			->type('date');
 
-		$filter_form->add('cto_connection_type')
+		$filter_form->add('cto_connection_type_id')
 			->label('Connection type according to CTO')
 			->type('select')
 			->values(ORM::factory('cto_connection_type')
@@ -4748,7 +4748,7 @@ class Invoices_Controller extends Controller
 			->type('number');
 
 		$members_fees = ORM::factory('members_fee')
-			->get_all_invoicing_member_fees($filter_form->as_sql());
+			->get_all_invoicing_member_fees($start_date, $end_date, $filter_form->as_sql());
 
 		$total_count = 0;
 		$total_amount = 0;

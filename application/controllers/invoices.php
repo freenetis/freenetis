@@ -4734,7 +4734,10 @@ class Invoices_Controller extends Controller
 		$filter_form->add('cto_connection_type')
 			->label('Connection type according to CTO')
 			->type('select')
-			->values(Fee_Model::get_cto_connection_types());
+			->values(ORM::factory('cto_connection_type')
+				->where('enabled', TRUE)
+				->select_list()
+			);
 
 		$filter_form->add('max_speed')
 			->label('Maximal speed in Mb')

@@ -1000,6 +1000,7 @@ $lang = array
 	'default e-mail' => 'Výchozí e-mail',
 	'default fee' => 'Výchozí poplatek',
 	'default fee for date %s have not been set!' => 'Výchozí příspěvek pro datum %s není nastaven!',
+	'default fee type in adding of new member' => 'Výchozí typ poplatku při přidávání nového člena',
 	'default fee type for oku' => 'Výchozí typ poplatku pro generování OKU',
 	'default for member' => 'Výchozí pro člena',
 	'default for membership applicant' => 'Výchozí pro čekatele na členství',

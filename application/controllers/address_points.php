@@ -123,7 +123,11 @@ class Address_points_Controller extends Controller
 
 		$filter_form->add('cto_connection_type')
 			->type('select')
-			->values(ORM::factory('cto_connection_type')->select_list('id', 'short_name'))
+			->values(
+				ORM::factory('cto_connection_type')
+					->where('enabled', TRUE)
+					->select_list('id', 'short_name')
+			)
 			->label('Connection type according to CTO');
 
 		$address_point_model = new Address_point_Model();

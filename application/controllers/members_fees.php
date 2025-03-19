@@ -865,8 +865,8 @@ class Members_fees_Controller extends Controller
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
 		) + ORM::factory('cto_connection_type')
-			->where('enabled', TRUE)
-			->select_list('id', 'short_name');
+				->where('enabled', TRUE)
+				->select_list('id', 'short_name');
 		
 		$phone_groups = array
 		(
@@ -1242,8 +1242,8 @@ class Members_fees_Controller extends Controller
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
 		) + ORM::factory('cto_connection_type')
-			->where('enabled', TRUE)
-			->select_list('id', 'short_name');
+				->where('enabled', TRUE)
+				->select_list('id', 'short_name');
 		
 		$phone_groups = array
 		(

@@ -2706,7 +2706,9 @@ class Members_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + Fee_Model::get_cto_connection_types();
+		) + ORM::factory('cto_connection_type')
+				->where('enabled', TRUE)
+				->select_list('id', 'short_name');
 
 		$phone_group_types = array
 		(
@@ -2894,6 +2896,25 @@ class Members_Controller extends Controller
 		$fee_group->checkbox('fee_add')
 			->label('Add fee')
 			->checked(!$allow_empty);
+			
+		$fee_group->dropdown('fee_type_id')
+			->label('Fee type')
+			->class('combobox')
+			->options($fee_types)
+			->selected(Settings::get('default_fee_type_member_add'));
+			
+		$fee_group->dropdown('cto_connection_type_id')
+			->label('Connection type according to CTO')
+			->class('combobox')
+			->options($cto_connection_types)
+			->callback(array($this, 'valid_cto_connection_type'));
+	
+		$fee_group->dropdown('speed_class_id')
+			->label('Speed class')
+			->class('combobox')
+			->options($speed_classes)
+			->callback(array($this, 'valid_speed_class'))
+			->add_button('speed_classes');
 		
 		$fee_group->dropdown('fee_id')
 			->options($fees)
@@ -2923,20 +2944,6 @@ class Members_Controller extends Controller
 			->label('Deactivation date')
 			->value(0)
 			->callback(array($this, 'valid_fee_deactivation_date'));
-
-		$fee_group->dropdown('fee_speed_class_id')
-			->label('Speed class')
-			->options($speed_classes)
-			->selected($members_default_class_id)
-			->callback(array($this, 'valid_fee_speed_class'))
-			->class('combobox')
-			->add_button('speed_classes');
-
-		$fee_group->dropdown('fee_cto_connection_type')
-			->label('Connection type according to CTO')
-			->options($cto_connection_types)
-			->callback(array($this, 'valid_fee_cto_connection_type'))
-			->class('combobox');
 
 		$fee_group->textarea('fee_comment')
 			->label('Comment');
@@ -3623,12 +3630,6 @@ class Members_Controller extends Controller
 						$members_fee->comment = $form_data["fee_comment"];
 						$members_fee->minimal_invoice_amount = $form_data["fee_minimal_invoice_amount"];
 						$members_fee->minimal_fulfilment_amount = $form_data["fee_minimal_fulfilment_amount"];
-
-						if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))))
-						{
-							$members_fee->speed_class_id = $form_data["fee_speed_class_id"];
-							$members_fee->cto_connection_type = $form_data["fee_cto_connection_type"];
-						}
 
 						if ($has_phone_group)
 						{
@@ -6972,6 +6973,54 @@ class Members_Controller extends Controller
 			{
 				$input->add_error('required', __('This information is required.'));
 			}
+		}
+	}
+	
+	/**
+	* Check validity of speed class
+	* 
+	* @author Michal Kliment
+	* @param object $input Input object; NULL value cannot be used for direct calling
+	*/
+	public function valid_speed_class ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$speed_class_id = (int) $input->value;
+		
+		$fee = new Fee_Model((int) $this->input->post('fee_id'));
+		
+		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$speed_class_id)
+		{
+			$input->add_error('required', __('This field is required.'));
+		}
+	}
+
+	/**
+	 * Validates value of connection type according to CTO
+	 * 
+	 * @author Michal Kliment
+	 * @param object $input
+	 */
+	public function valid_cto_connection_type ($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$cto_connection_type_id = (int) $input->value;
+		
+		$fee = new Fee_Model((int) $this->input->post('fee_id'));
+		
+		if (in_array($fee->type_id, explode(';', Settings::get('fee_types_internet'))) && !$cto_connection_type_id)
+		{
+			$input->add_error('required', __('This field is required.'));
 		}
 	}
 

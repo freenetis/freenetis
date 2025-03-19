@@ -425,7 +425,9 @@ class Fees_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + ORM::factory('cto_connection_type')->where('enabled', TRUE)->select_list();
+		) + ORM::factory('cto_connection_type')
+			->where('enabled', TRUE)
+			->select_list('id', 'short_name');
 			
 		$form->dropdown('cto_connection_type_id')
 			->label('Connection type according to CTO')
@@ -642,7 +644,9 @@ class Fees_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + ORM::factory('cto_connection_type')->where('enabled', TRUE)->select_list();
+		) + ORM::factory('cto_connection_type')
+			->where('enabled', TRUE)
+			->select_list('id', 'short_name');
 			
 		$form->dropdown('cto_connection_type_id')
 			->label('Connection type according to CTO')
@@ -1025,7 +1029,11 @@ class Fees_Controller extends Controller
 		$filter_form->add('cto_connection_type_id')
 			->label('Connection type according to CTO')
 			->type('select')
-			->values(ORM::factory('cto_connection_type')->select_list());
+			->values(
+				ORM::factory('cto_connection_type')
+					->where('enabled', TRUE)
+					->select_list('id', 'short_name')
+			);
 		
 		return $filter_form;
 	}

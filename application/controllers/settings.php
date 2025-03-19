@@ -961,6 +961,16 @@ class Settings_Controller extends Controller
 			->label('Registrations enabled')
 			->value(1)
 			->checked(Settings::get('registrations_enabled'));
+			
+		$fee_types = array
+		(
+			NULL => '----- ' . __('Select type') . ' -----'
+		) + ORM::factory('enum_type')->get_values(Enum_type_Model::FEE_TYPE_ID);
+			
+		$this->form->dropdown('default_fee_type_member_add')
+			->options($fee_types)
+			->selected(Settings::get('default_fee_type_member_add'))
+			->label('Default fee type in adding of new member');
 
 		$this->form->group('Security');
 

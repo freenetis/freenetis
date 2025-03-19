@@ -387,7 +387,9 @@ class Fee_groups_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + ORM::factory('cto_connection_type')->select_list('id', 'short_name');
+		) + ORM::factory('cto_connection_type')
+			->where('enabled', TRUE)
+			->select_list('id', 'short_name');
 		
 		$internet_fees = ORM::factory('fee')->select_list_enabled(
 			'name',
@@ -517,7 +519,9 @@ class Fee_groups_Controller extends Controller
 		$cto_connection_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
-		) + ORM::factory('cto_connection_type')->select_list('id', 'short_name');
+		) + ORM::factory('cto_connection_type')
+			->where('enabled', TRUE)
+			->select_list('id', 'short_name');
 		
 		$internet_fees = ORM::factory('fee')->select_list_enabled(
 			'name',
@@ -801,7 +805,7 @@ class Fee_groups_Controller extends Controller
 			->values(
 				ORM::factory('cto_connection_type')
 					->where('enabled', TRUE)
-					->select_list()
+					->select_list('id', 'short_name')
 				)
 			->label('Connection type according to CTO');
 		

@@ -1,4 +1,46 @@
-Create docker-compose.yml:
+# Installation
+
+This installation guide shows two setup methods: simple installation with only Freenetis container and complete installation with Nginx proxy server, TLS (Let's Encrypt) and MariaDB database.
+
+## Simple installation
+
+### Create docker-compose.yml:
+
+```yaml
+services:
+  freenetis:
+    image: registry.slavicin.unart.cz/freenetis/freenetis/enterprise
+    container_name: freenetis
+    volumes:
+    - ./upload/:/var/www/html/upload/
+    - ./logs/:/var/www/html/logs/
+    - ./media/upload/:/var/www/html/media/upload/
+    env_file: .env
+```
+
+### Create .env file (change values):
+
+```bash
+FREENETIS_DB_HOST=host
+FREENETIS_DB_NAME=freenetis
+FREENETIS_DB_USER=freenetis
+FREENETIS_DB_PASSWORD=freenetis
+FREENETIS_PHP_UPLOAD_MAX_FILESIZE=1024M
+FREENETIS_PHP_POST_MAX_SIZE=1024M
+FREENETIS_PHP_MEMORY_LIMIT=1024M
+FREENETIS_PHP_MAX_EXECUTION_TIME=300
+FREENETIS_PHP_MAX_INPUT_VARS=100000
+FREENETIS_PHP_DISPLAY_STARTUP_ERRORS=On
+```
+
+### Run:
+```bash
+sudo docker compose up -d
+```
+
+## Complete installation with Nginx proxy, Let's encrypt and Mariadb
+
+### Create docker-compose.yml:
 
 ```yaml
 services:
@@ -48,7 +90,7 @@ volumes:
   acme:
 ```
 
-Create .env file (change values):
+### Create .env file (change values):
 
 ```bash
 FREENETIS_DOMAIN=freenetis.example.com
@@ -63,4 +105,9 @@ FREENETIS_PHP_MAX_EXECUTION_TIME=300
 FREENETIS_PHP_MAX_INPUT_VARS=100000
 FREENETIS_PHP_DISPLAY_STARTUP_ERRORS=On
 MYSQL_ROOT_PASSWORD=1234
+```
+
+### Run:
+```bash
+sudo docker compose up -d
 ```

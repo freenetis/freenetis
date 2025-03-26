@@ -52,6 +52,7 @@ Create .env file (change values):
 
 ```bash
 FREENETIS_DOMAIN=freenetis.example.com
+FREENETIS_EMAIL=freenetis@example.com
 FREENETIS_DB_NAME=freenetis
 FREENETIS_DB_USER=freenetis
 FREENETIS_DB_PASSWORD=freenetis

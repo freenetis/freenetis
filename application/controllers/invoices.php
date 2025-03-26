@@ -1275,7 +1275,8 @@ class Invoices_Controller extends Controller
 				->value($invoice->text);
 
 		$this->form->textarea('note')
-				->value($invoice->note);
+			->value($invoice->note)
+			->style('width: 500px; height: 150px;');
 
 		$users = array
 		(
@@ -3715,13 +3716,14 @@ class Invoices_Controller extends Controller
 	public static function worker_generate_invoice(
 		Member_Model $member,
 		array $items,
-		$sequence_id,
 		$user_id,
 		$date_inv,
 		$date_due,
 		$date_vat,
 		$text,
 		$note = '',
+		$sequence_id = NULL,
+		$bank_account_id = NULL,
 		$account_assignment_id = NULL,
 		$order_id = NULL
 	)
@@ -3739,11 +3741,16 @@ class Invoices_Controller extends Controller
 
 			if (!$member_data)
 				throw new Exception ('Error - invalid member data');
-
-			$sequence = new Sequence_Model($sequence_id);
+			
+			$sequence = $sequence_id ? new Sequence_Model($sequence_id) : $member->get_invoice_sequence();
 
 			if (!$sequence->id)
 				throw new Exception('Error - cannot find sequence');
+			
+			$bank_account = $bank_account_id ? new Bank_account_Model($bank_account_id) : $member->get_bank_account();
+
+			if (!$bank_account->id)
+				throw new Exception('Error - cannot find bank account');
 
 			//get sequence number
 			$invoice_nr = $sequence->get_sequence_number();
@@ -3755,14 +3762,6 @@ class Invoices_Controller extends Controller
 
 			if (!$user->id)
 				throw new Exception ('Error - cannot find user');
-
-			// get bank account
-			$bank_account = new Bank_account_Model(
-				Settings::get('default_bank_account')
-			);
-
-			if (!$bank_account->id)
-				throw new Exception('Error - cannot find bank account');
 				
 			// try to find existing unsent generated invoice
 			$invoice->where(array
@@ -3794,7 +3793,7 @@ class Invoices_Controller extends Controller
 				$invoice->automatically_generated = TRUE;
 				$invoice->status = Invoice_Model::STATUS_CREATED;
 				$invoice->payment_method = Invoice_Model::PM_TRANSFER;
-				$invoice->bank = $bank_account->name;
+				$invoice->bank = Bank_account_Model::get_type_name($bank_account->type);
 				$invoice->swift = $bank_account->SWIFT;
 				$invoice->iban = $bank_account->IBAN;
 				$invoice->account_nr = $bank_account->account_nr . '/' . $bank_account->bank_nr;
@@ -3942,6 +3941,9 @@ class Invoices_Controller extends Controller
 					);
 				}
 				
+				if ($members_fee->fee->note)
+					$note .= ($note ? "\n\n" : "") . $members_fee->fee->note;
+				
 				if (array_key_exists($members_fee->member_id, $data))
 				{
 					$data[$members_fee->member_id]['note'] .= $note;
@@ -3980,7 +3982,6 @@ class Invoices_Controller extends Controller
 				self::worker_generate_invoice(
 					new Member_Model($member_id),
 					$member_data['items'],
-					Settings::get('automatic_invoicing_sequence'),
 					Settings::get('automatic_invoicing_issuer'),
 					$date_inv,
 					$member_data['date_due'],

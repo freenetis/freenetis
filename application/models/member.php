@@ -136,10 +136,46 @@ class Member_Model extends ORM
 	protected $belongs_to = array
 	(
 		'address_point',
+		'bank_account',
 		'sequence',
 		'speed_class',
-		'user'
+		'user',
+		'invoice_sequence' => 'sequence',
 	);
+	
+	/**
+	* Returns invoice sequence for current member
+	* 
+	* @author Michal Kliment
+	* @return mixed Returns invoice sequence if exists otherwise FALSE
+	*/
+	public function get_invoice_sequence()
+	{
+		if ($this->invoice_sequence_id)
+			return $this->invoice_sequence;
+			
+		if ($this->sequence->sequence_id)
+			return $this->sequence->sequence;
+			
+		return new Sequence_Model(Settings::get('automatic_invoicing_sequence'));
+	}
+	
+	/**
+	* Returns bank account for current member
+	* 
+	* @author Michal Kliment
+	* @return mixed Returns bank account if exists otherwise FALSE
+	*/
+	public function get_bank_account()
+	{
+		if ($this->bank_account_id)
+			return $this->bank_account;
+			
+		if ($this->sequence->bank_account_id)
+			return $this->sequence->bank_account;
+			
+			return new Bank_account_Model(Settings::get('default_bank_account'));
+	}
 
 	/**
 	 * Returns type in string from integer
@@ -454,7 +490,7 @@ class Member_Model extends ORM
 	            SELECT
 	                m.id, m.registration, m.registrations, m.name, m.import_id,
 	                u.surname, u.name AS firstname, applicant_notif_count,
-	                contract_number, order_number, sequence_id, sequence,
+	                contract_number, order_number, m.sequence_id, sequence,
 	                s.street, ap.street_number, t.town, t.quarter,
 	                vs.variable_symbol, a.id AS aid,
 	                a.balance, a_comment, m.remote_access_hash,
@@ -479,7 +515,7 @@ class Member_Model extends ORM
 	                    m.entrance_fee, m.speed_class_id, m.notification_by_redirection,
 	                    m.notification_by_email, m.notification_by_sms, applicant_connected_from,
 	                    IFNULL(ct.number, '') AS contract_number,
-	                    IFNULL(order_number, '') AS order_number, sequence_id, s.name AS sequence,
+	                    IFNULL(order_number, '') AS order_number, m.sequence_id, s.name AS sequence,
 	                    IF(mm.count > 0, mm.count, 0) as applicant_notif_count, f.name AS fee_name,
 							IF(
 								mf.deactivation_date < CURDATE(),

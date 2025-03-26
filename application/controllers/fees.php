@@ -64,7 +64,7 @@ class Fees_Controller extends Controller
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
 
-		$allowed_order_type = array('id', 'type', 'name', 'default_amount', 'enabled');
+		$allowed_order_type = array('id', 'type', 'name', 'default_amount', 'enabled', 'speed_class_id', 'cto_connection_type_id');
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'type';
@@ -138,9 +138,12 @@ class Fees_Controller extends Controller
 		
 		$grid->order_field('default_duration');
 		
-		$grid->field('speed_classes');
+		$grid->order_link_field('speed_class_id')
+			->link('speed_classes/show', 'speed_class_name')
+			->label('Speed class');
 		
-		$grid->field('cto_connection_types')
+		$grid->order_link_field('cto_connection_type_id')
+			->link('cto_connection_types/show', 'cto_connection_type_name')
 			->label('Connection types according to cto');
 		
 		$actions = $grid->grouped_action_field();
@@ -699,6 +702,11 @@ class Fees_Controller extends Controller
 			->selected($fee->default_order_id)
 			->add_button('orders')
 			->help('fees_default_order');
+			
+		$form->textarea('note')
+			->label('Note')
+			->value($fee->note)
+			->style('width: 500px; height: 150px;');
 		
 		$form->submit('Edit');
 
@@ -749,6 +757,8 @@ class Fees_Controller extends Controller
 					$fee->speed_class_id = NULL;
 					$fee->cto_connection_type_id = NULL;
 				}
+				
+				$fee->note = $form_data["note"];
 				
 				$fee->save_throwable();
 				

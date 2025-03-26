@@ -25,7 +25,15 @@
  * @property integer $type
  */
 class Sequence_Model extends ORM
-{	
+{
+	protected $belongs_to = array
+	(
+		'bank_account',
+		'sequence'
+	);
+	
+	protected $has_and_belongs_to_many = array('external_ids');
+	
 	/* Type: invoice */
 	const TYPE_INVOICE = 1;
 	/* Type: voucher */
@@ -43,6 +51,30 @@ class Sequence_Model extends ORM
 		self::TYPE_INVOICE => 'Invoice',
 		self::TYPE_VOUCHER => 'Voucher',
 		self::TYPE_MEMBER => 'Member'
+	);
+	
+	/**
+	* Array which indicates if sequence type has another sequence
+	* 
+	* @var array
+	*/
+	private static $has_another_sequence = array
+	(
+		self::TYPE_INVOICE => FALSE,
+		self::TYPE_VOUCHER => FALSE,
+		self::TYPE_MEMBER => self::TYPE_INVOICE
+	);
+	
+	/**
+	* Array which indicates if sequence type has to fill out bank account
+	* 
+	* @var array
+	*/
+	private static $has_bank_account = array
+	(
+		self::TYPE_INVOICE => FALSE,
+		self::TYPE_VOUCHER => FALSE,
+		self::TYPE_MEMBER => TRUE
 	);
 	
 	/**
@@ -69,6 +101,51 @@ class Sequence_Model extends ORM
 	public static function get_types ()
 	{
 		return array_map('__', self::$types);
+	}
+
+	/**
+	* Returns another sequence if sequence type has another sequence, otherwise returns FALSE
+	* 
+	* @author Michal Kliment
+	* @param integer $type
+	* @return integer|boolean 
+	*/
+	public static function has_another_sequence ($type)
+	{
+		if (isset(self::$has_another_sequence[$type]))
+			return self::$has_another_sequence[$type];
+		else
+			return FALSE;
+	}
+	
+	/**
+	* Returns array children types of other sequences
+	*
+	* @author Michal Kliment
+	* @return array Array of unique sequence type IDs that are children of other sequences
+	*/
+	public static function child_types()
+	{
+		return array_unique(
+			array_filter(
+				array_values(self::$has_another_sequence)
+			)
+		);
+	}
+	
+	/**
+	* Returns TRUE if sequence type has bank account
+	* 
+	* @author Michal Kliment
+	* @param integer $type
+	* @return boolean 
+	*/
+	public static function has_bank_account ($type)
+	{
+		if (isset(self::$has_bank_account[$type]))
+			return self::$has_bank_account[$type];
+		else
+			return FALSE;
 	}
 	
 	/**
@@ -112,7 +189,7 @@ class Sequence_Model extends ORM
 	 */
 	public function __toString()
 	{	
-		return $this->name;
+		return $this->name . ' (' . $this->prefix . ')';
 	}
 	
     /**
@@ -136,8 +213,14 @@ class Sequence_Model extends ORM
 		}
 		// query
         return $this->db->query("
-				SELECT *
-				FROM sequences 
+				SELECT
+					s.*,
+					ss.id AS another_sequence_id,
+					ss.name AS another_sequence_name,
+					ba.name AS bank_account
+				FROM sequences s
+				LEFT JOIN sequences ss ON s.sequence_id = ss.id
+				LEFT JOIN bank_accounts ba ON s.bank_account_id = ba.id
 				ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
 				LIMIT " . intval($limit_from) . ", " . intval($limit_results)
 		);

@@ -257,8 +257,10 @@ class Fee_Model extends ORM
 				SELECT
 					f.*,
 					COUNT(member_fee_id) AS count,
-					GROUP_CONCAT(DISTINCT sc.name) AS speed_classes,
-					GROUP_CONCAT(DISTINCT cct.short_name) AS cto_connection_types
+					f.speed_class_id,
+					f.speed_class_name,
+					f.cto_connection_type_id,
+					f.cto_connection_type_name
 				FROM
 				(
 					SELECT
@@ -281,7 +283,9 @@ class Fee_Model extends ORM
 						f.enabled,
 						mf.id AS member_fee_id,
 						f.speed_class_id,
-						f.cto_connection_type_id
+						sc.name AS speed_class_name,
+						f.cto_connection_type_id,
+						cct.short_name AS cto_connection_type_name
 					FROM fees f
 					LEFT JOIN members_fees mf ON mf.fee_id = f.id
 					LEFT JOIN enum_types et on et.id = f.type_id

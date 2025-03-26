@@ -4,7 +4,7 @@
 
 <br /><br />
 
-<table class="extended" cellspacing="0" style="float:left; width:360px;">
+<table class="extended" cellspacing="0" style="float:left; width:100%;">
 	<tr>
 		<th colspan="2"><?php echo __('Basic information') ?></th>
 	</tr>
@@ -105,6 +105,12 @@
 			'orders/show/' . $fee->default_order_id,
 			$fee->default_order
 		) ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if ($fee->note): ?>
+	<tr>
+		<th><?php echo __('Note') ?></th>
+		<td><?php echo str_replace("\n", "<br>", $fee->note) ?></td>
 	</tr>
 	<?php endif ?>
 </table>

@@ -33,6 +33,8 @@ class Pohoda_invoice
     public $pohoda_accounting = null;
     public $pohoda_contract_id = null;
     public $pohoda_contract = null;
+    public $pohoda_centre_id = null;
+    public $pohoda_centre = null;
     public $pohoda_classification_vat = "UD";
 
     public $partner_pohoda_id = null;
@@ -146,6 +148,8 @@ class Pohoda_invoice
             $this->pohoda_accounting_id = $this->get_child_value($header, 'inv:accounting->typ:ids');
             $this->pohoda_contract = $this->get_child_value($header, 'inv:contract->typ:id');
             $this->pohoda_contract_id = $this->get_child_value($header, 'inv:contract->typ:ids');
+            $this->pohoda_centre = $this->get_child_value($header, 'inv:centre->typ:id');
+            $this->pohoda_centre_id = $this->get_child_value($header, 'inv:centre->typ:ids');
             $this->pohoda_classification_vat = $this->get_child_value($header, 'inv:classificationVAT->typ:ids');
 
             $this->date_inv = $this->get_child_value($header, 'inv:date');
@@ -270,6 +274,7 @@ class Pohoda_invoice
 
             $this->pohoda_accounting_id = $data->pohoda_accounting;
             $this->pohoda_contract_id = $data->pohoda_contract;
+            $this->pohoda_centre_id = $data->pohoda_centre;
             $this->pohoda_classification_vat = 'UD';
 
             $this->date_inv = $data->date_inv;
@@ -440,6 +445,16 @@ class Pohoda_invoice
                 $acc->addChild('typ:id', $this->pohoda_contract, Pohoda::NS_INV);
             }
             $acc->addChild('typ:ids', $this->pohoda_contract_id, Pohoda::NS_INV);
+        }
+        
+        if($this->pohoda_centre_id)
+        {
+            $acc = $header->addChild('inv:centre');
+            if($this->pohoda_centre)
+            {
+                $acc->addChild('typ:id', $this->pohoda_centre, Pohoda::NS_INV);
+            }
+            $acc->addChild('typ:ids', $this->pohoda_centre_id, Pohoda::NS_INV);
         }
 
         if($this->pohoda_classification_vat)

@@ -26,7 +26,8 @@ class External_id_Model extends ORM
 	(
 		'accounts',
 		'account_assignments',
-		'orders'
+		'orders',
+		'sequences'
 	);
 	
 	/**
@@ -133,4 +134,3 @@ class External_id_Model extends ORM
 		return $external_id;
 	}
 }
-

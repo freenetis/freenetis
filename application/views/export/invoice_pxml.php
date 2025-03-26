@@ -40,6 +40,11 @@ foreach ($invoices as $invoice)
 				<typ:ids><?php echo $invoice->pohoda_contract ?></typ:ids>
 			</inv:contract>
 	<?php } ?>
+	<?php if (!empty($invoice->pohoda_centre)) { ?>
+			<inv:centre>
+				<typ:ids><?php echo $invoice->pohoda_centre ?></typ:ids>
+			</inv:centre>
+	<?php } ?>
 			<inv:classificationVAT>
 				<typ:ids>UD</typ:ids>
 			</inv:classificationVAT>
@@ -140,7 +145,7 @@ foreach ($invoices as $invoice)
 				<typ:bankCode><?php echo $bank_code ?></typ:bankCode>
 			</inv:paymentAccount>
 		<?php } ?>
-			<inv:note><?php echo $invoice->note ?></inv:note>
+			<inv:note><?php echo str_replace("\n", "&lt;BR&gt;", $invoice->note) ?></inv:note>
 			<inv:intNote>Import XML z FreenetISu.</inv:intNote>
 		</inv:invoiceHeader>
 		<inv:invoiceDetail>

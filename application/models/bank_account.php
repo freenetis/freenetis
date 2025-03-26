@@ -48,7 +48,7 @@ class Bank_account_Model extends ORM
 	private static $type_name = array
 	(
 		self::TYPE_OTHER			=> '',
-		self::TYPE_FIO				=> 'FIO',
+		self::TYPE_FIO				=> 'Fio banka, a.s.',
 		self::TYPE_UNICREDIT		=> 'UniCredit',
 		self::TYPE_RAIFFEISENBANK	=> 'Raiffeisebank'
 	);
@@ -56,6 +56,18 @@ class Bank_account_Model extends ORM
 	// db relations
 	protected $belongs_to = array('member');
 	protected $has_and_belongs_to_many = array('accounts');
+	
+	/**
+	* Magic method to convert object to string.
+	* Returns bank account name and number in format: name (account_nr/bank_nr)
+	* 
+	* @author Michal Kliment
+	* @return string String representation of bank account
+	*/
+	public function __toString()
+	{
+		return $this->name . ' (' . $this->account_nr . '/' . $this->bank_nr . ')';
+	}
 	
 	/**
 	 * Get settings driver for managing of bank account settings.

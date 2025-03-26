@@ -54,7 +54,7 @@ class Sequences_Controller extends Controller
 		// parameters control
 		$allowed_order_type = array
 		(
-			'id', 'name', 'type', 'prefix', 'starting_value', 'num_length', 'active'
+			'id', 'name', 'type', 'prefix', 'starting_value', 'num_length', 'active', 'bank_account'
 		);
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -121,6 +121,12 @@ class Sequences_Controller extends Controller
 		
 		$grid->order_callback_field('active')
 				->callback('callback::boolean');
+				
+		$grid->order_link_field('another_sequence_id')
+				->link('sequences/show', 'another_sequence_name')
+				->label('Another sequence');
+				
+		$grid->order_field('bank_account');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -234,7 +240,8 @@ class Sequences_Controller extends Controller
 		{
 			$this->form->dropdown('type')
 					->rules('required')
-					->options($types);
+					->options($types)
+					->class('combobox');
 		}
 		
 		$this->form->input('prefix')
@@ -249,6 +256,46 @@ class Sequences_Controller extends Controller
 		$this->form->input('num_length')
 				->rules('required|length[1,5]|valid_numeric')
 				->label('Length');
+				
+		if (!$type || Sequence_Model::has_another_sequence($type))
+		{
+			$sequences = array
+			(
+				NULL => '----- ' . __('Select sequence') . ' -----'
+			) + ORM::factory('sequence')
+				->where('active', TRUE)
+				->in('type', Sequence_Model::child_types())
+				->select_list();
+					
+			$this->form->dropdown('sequence_id')
+				->options($sequences)
+				->label('Sequence')
+				->class('combobox');
+		}
+		
+		if (!$type || Sequence_Model::has_bank_account($type))
+		{
+			$bank_accounts = array
+			(
+				NULL => '----- ' . __('Select account') . ' -----'
+			) + ORM::factory('bank_account')
+				->where('member_id', Member_Model::ASSOCIATION)
+				->select_list();
+					
+			$this->form->dropdown('bank_account_id')
+					->options($bank_accounts)
+					->selected(Settings::get('default_bank_account'))
+					->label('Bank account')
+					->class('combobox');
+		}
+		
+		$this->form->group('External IDs');
+		
+		foreach (External_id_Model::get_types(External_id_Model::GROUP_FINANCE) as $external_id_type => $external_id_type_label)
+		{
+			$this->form->input('external_ids['.$external_id_type.']')
+				->label($external_id_type_label);
+		}
 
 		$this->form->submit('Add');
 		
@@ -270,7 +317,31 @@ class Sequences_Controller extends Controller
 				$sequence->starting_value = $form_data['starting_value'];
 				$sequence->num_length = $form_data['num_length'];
 				
+				if (Sequence_Model::has_another_sequence($sequence->type))
+					$sequence->sequence_id = $form_data['sequence_id'];
+				
+				if (Sequence_Model::has_bank_account($sequence->type))
+					$sequence->bank_account_id = $form_data['bank_account_id'];
+				
 				$sequence->save_throwable();
+				
+				foreach ((array) $_POST['external_ids'] as $external_id_type => $external_id_value)
+				{
+					$external_id_value = trim($external_id_value);
+
+					if ($external_id_value == "")
+						continue;
+					
+					$external_id = External_id_Model::insert(
+						$external_id_type,
+						$external_id_value
+					);
+
+					$sequence->add($external_id);
+
+					$sequence->save_throwable();
+				}
+				
 				$sequence->transaction_commit();
 				
 				status::success('Sequence has been successfully added.');
@@ -338,7 +409,8 @@ class Sequences_Controller extends Controller
 		$this->form->dropdown('type')
 				->rules('required')
 				->options($types)
-				->selected($sequence->type);
+				->selected($sequence->type)
+				->class('combobox');
 		
 		$this->form->input('prefix')
 				->rules('required|length[3,20]')
@@ -358,6 +430,50 @@ class Sequences_Controller extends Controller
 		$this->form->radio('active')
 				->options(arr::bool())
 				->default($sequence->active);
+				
+		$sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		) + ORM::factory('sequence')
+			->where('active', TRUE)
+			->in('type', Sequence_Model::child_types())
+			->select_list();
+				
+		$this->form->dropdown('sequence_id')
+			->options($sequences)
+			->selected($sequence->sequence_id)
+			->label('Sequence')
+			->class('combobox');
+				
+		$bank_accounts = array
+		(
+			NULL => '----- ' . __('Select account') . ' -----'
+		) + ORM::factory('bank_account')
+			->where('member_id', Member_Model::ASSOCIATION)
+			->select_list();
+				
+		$this->form->dropdown('bank_account_id')
+			->options($bank_accounts)
+			->selected($sequence->bank_account_id)
+			->label('Bank account')
+			->class('combobox');
+			
+		$this->form->group('External ID');
+		
+		$external_ids = array();
+		foreach ($sequence->external_ids as $external_id)
+		{
+			$external_ids[$external_id->type] = $external_id->value;
+		}
+		
+		foreach (External_id_Model::get_types(External_id_Model::GROUP_FINANCE) as $external_id_type => $external_id_type_label)
+		{
+			$value = (array_key_exists($external_id_type, $external_ids)) ? $external_ids[$external_id_type] : '';
+			
+			$this->form->input('external_ids['.$external_id_type.']')
+				->label($external_id_type_label)
+				->value($value);
+		}
 
 		$this->form->submit('Edit');
 
@@ -378,7 +494,43 @@ class Sequences_Controller extends Controller
 				$sequence->num_length = $form_data['num_length'];
 				$sequence->active = $form_data['active'];
 				
+				if (Sequence_Model::has_another_sequence($sequence->type))
+					$sequence->sequence_id = $form_data['sequence_id'];
+				else
+					$sequence->sequence_id = NULL;
+				
+				if (Sequence_Model::has_bank_account($sequence->type))
+					$sequence->bank_account_id = $form_data['bank_account_id'];
+				else
+					$sequence->bank_account_id = NULL;
+				
+				// first delete old external IDs
+				foreach ($sequence->external_ids as $external_id)
+				{
+					$sequence->remove($external_id);
+					
+					$external_id->delete_throwable();
+				}
+				
 				$sequence->save_throwable();
+				
+				foreach ((array) $_POST['external_ids'] as $external_id_type => $external_id_value)
+				{
+					$external_id_value = trim($external_id_value);
+
+					if ($external_id_value == "")
+						continue;
+					
+					$external_id = External_id_Model::insert(
+						$external_id_type,
+						$external_id_value
+					);
+
+					$sequence->add($external_id);
+
+					$sequence->save_throwable();
+				}
+				
 				$sequence->transaction_commit();
 				
 				status::success('Sequence has been successfully updated.');

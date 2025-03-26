@@ -353,6 +353,21 @@ class Members_Controller extends Controller
 					->url('transfers/show_by_account')
 					->label('Show transfers');
 			}
+			
+			$actions->add_action('id')
+				->icon_action('dumps')
+				->url('contracts/show_by_member')
+				->label('Show contracts');
+			
+			$actions->add_action('id')
+				->icon_action('transfer')
+				->url('members_fees/show_by_member')
+				->label('Show tariffs');
+			
+			$actions->add_action('id')
+				->icon_action('money')
+				->url('invoices/show_by_member')
+				->label('Show invoices');
 		}
 
 		if (!$hide_grid)
@@ -2347,6 +2362,8 @@ class Members_Controller extends Controller
 		$view->content->member_links = implode(' | ', $member_links);
 		$view->content->user_links = implode(' | ', $user_links);
 		$view->content->is_association = $is_association;
+		$view->content->invoice_sequence = $member->get_invoice_sequence();
+		$view->content->bank_account = $member->get_bank_account();
 		$view->render(TRUE);
 	} // end of show function
 
@@ -2682,6 +2699,13 @@ class Members_Controller extends Controller
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
 		
+		$bank_accounts = array
+		(
+			NULL => '----- ' . __('Select account') . ' -----'
+		) + ORM::factory('bank_account')
+			->where('member_id', Member_Model::ASSOCIATION)
+			->select_list();
+		
 		$fee_types = array
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
@@ -2779,14 +2803,28 @@ class Members_Controller extends Controller
 		$form->group('Basic information');
 
 		$sequence_model = new Sequence_Model();
-		$active_sequences = $sequence_model->get_active_sequences(
-			Sequence_Model::TYPE_MEMBER
-		);
 
 		$sequences = array
 		(
 			NULL => '----- ' . __('Select sequence') . ' -----'
-		) + arr::from_objects($active_sequences);
+		) + $sequence_model
+			->where(array
+			(
+				'active' => TRUE,
+				'type' => Sequence_Model::TYPE_MEMBER
+			))
+			->select_list();
+			
+		$invoice_sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		) + $sequence_model
+			->where(array
+			(
+				'active' => TRUE,
+				'type' => Sequence_Model::TYPE_INVOICE
+			))
+			->select_list();
 
 		$form->dropdown('sequence_id')
 			->options($sequences)
@@ -2799,7 +2837,6 @@ class Members_Controller extends Controller
 		$form->input('order_number')
 			->label('Order number2')
 			->callback(array($this, 'valid_order_number'));
-
 		
 		$form->dropdown('type')
 			->options($types)
@@ -2965,6 +3002,16 @@ class Members_Controller extends Controller
 
 		$invoicing_group->checkbox('invoicing')
 			->label('Invoicing');
+			
+		$invoicing_group->dropdown('invoice_sequence_id')
+			->options($invoice_sequences)
+			->label('Sequence for invoices')
+			->class('combobox');
+			
+		$invoicing_group->dropdown('bank_account_id')
+			->options($bank_accounts)
+			->label('Bank account')
+			->class('combobox');
 
 		$invoicing_group->checkbox('invoicing_auto')
 			->label('Automatic invoicing');
@@ -3503,6 +3550,10 @@ class Members_Controller extends Controller
 					$member->birth_certificate_number = $form_data['birth_certificate_number'];
 
 					$member->order_number = $form_data['order_number'];
+					
+					$member->invoice_sequence_id = $form_data['invoice_sequence_id'];
+					
+					$member->bank_account_id = $form_data['bank_account_id'];
 
 					$account->account_attribute_id = Account_attribute_Model::CREDIT;
 
@@ -4089,20 +4140,41 @@ class Members_Controller extends Controller
 
 		$allowed_subnets_count = ($member->allowed_subnets_count) ?
 				$member->allowed_subnets_count->count : 0;
+				
+		$bank_accounts = array
+		(
+			NULL => '----- ' . __('Select account') . ' -----'
+		) + ORM::factory('bank_account')
+			->where('member_id', Member_Model::ASSOCIATION)
+			->select_list();
 
 		$form = new Forge('members/edit/'.$member->id);
 
 		$form->group('Basic information');
 
 		$sequence_model = new Sequence_Model();
-		$active_sequences = $sequence_model->get_active_sequences(
-			Sequence_Model::TYPE_MEMBER
-		);
-
+		
 		$sequences = array
 		(
 			NULL => '----- ' . __('Select sequence') . ' -----'
-		) + arr::from_objects($active_sequences);
+		) + $sequence_model
+			->where(array
+			(
+				'active' => TRUE,
+				'type' => Sequence_Model::TYPE_MEMBER
+			))
+			->select_list();
+			
+		$invoice_sequences = array
+		(
+			NULL => '----- ' . __('Select sequence') . ' -----'
+		) + $sequence_model
+			->where(array
+			(
+				'active' => TRUE,
+				'type' => Sequence_Model::TYPE_INVOICE
+			))
+			->select_list();
 
 		$form->dropdown('sequence_id')
 				->options($sequences)
@@ -4425,6 +4497,22 @@ class Members_Controller extends Controller
 				}
 			}
 		}
+		
+		$invoicing_group = $form->group('Invoicing')
+			->visible($member->invoice_sequence_id || $member->bank_account_id);
+		
+		$invoicing_group->dropdown('invoice_sequence_id')
+			->options($invoice_sequences)
+			->selected($member->invoice_sequence_id)
+			->label('Sequence for invoices')
+			->class('combobox');
+				
+		$invoicing_group->dropdown('bank_account_id')
+			->options($bank_accounts)
+			->selected($member->bank_account_id)
+			->label('Bank account')
+			->class('combobox');
+		
 		// additional information
 		$form->group('Additional information');
 
@@ -4974,6 +5062,10 @@ class Members_Controller extends Controller
 					$member->import_id = $form_data['import_id'];
 
 					$member->order_number = $form_data['order_number'];
+					
+					$member->invoice_sequence_id = $form_data['invoice_sequence_id'];
+					
+					$member->bank_account_id = $form_data['bank_account_id'];
 
 					if($is_preapproved && isset($main_user) && $main_user->id)
 					{

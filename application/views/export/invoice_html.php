@@ -307,7 +307,7 @@
 					<td colspan="2">
 						<table class="note">
 							<tr>
-								<td><?php echo $invoice->note ?></td>
+								<td><?php echo str_replace("\n", "<br>", $invoice->note) ?></td>
 							</tr>
 						</table>
 					</td>

@@ -158,7 +158,7 @@
 		<th colspan="2"><?php echo  __('Note') ?></th>
 	</tr>
 	<tr>
-		<td colspan="2"><?php echo $invoice->note ?></th>
+		<td colspan="2"><?php echo str_replace("\n", "<br>", $invoice->note) ?></th>
 	</tr>
 	<tr>
 		<th colspan="2">

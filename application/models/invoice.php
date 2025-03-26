@@ -700,8 +700,10 @@ class Invoice_Model extends ORM
 								)* (1 - discount),
 							2) AS price_vat,
 						paei.value AS pohoda_accounting,
-						poei.value AS pohoda_contract
+						poei.value AS pohoda_contract,
+						psei.value AS pohoda_centre
 					FROM invoices iv
+					JOIN members m ON iv.member_id = m.id
 					JOIN
 					(
 						SELECT it.id, it.name, price, quantity, vat_included,
@@ -716,10 +718,12 @@ class Invoice_Model extends ORM
 					LEFT JOIN external_ids paei ON aai.external_id_id = paei.id AND paei.type = ?
 					LEFT JOIN external_ids_orders oi ON iv.order_id = oi.order_id
 					LEFT JOIN external_ids poei ON oi.external_id_id = poei.id AND poei.type = ?
+					LEFT JOIN external_ids_sequences si ON m.sequence_id = si.sequence_id
+					LEFT JOIN external_ids psei ON si.external_id_id = psei.id AND psei.type = ?
 					GROUP BY iv.id
 				) iv $where
 				ORDER BY iv.id
-			", array(External_id_Model::TYPE_POHODA, External_id_Model::TYPE_POHODA));
+			", array(External_id_Model::TYPE_POHODA, External_id_Model::TYPE_POHODA, External_id_Model::TYPE_POHODA));
 	}
 
 	/**

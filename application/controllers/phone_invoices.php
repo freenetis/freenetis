@@ -1455,7 +1455,20 @@ class Phone_invoices_Controller extends Controller
 		$sequences = array
 		(
 			NULL => '----- ' . __('Select sequence') . ' -----'
-		) + ORM::factory('sequence')->select_list();
+		) + ORM::factory('sequence')
+			->where(array
+			(
+				'active' => TRUE,
+				'type' => Sequence_Model::TYPE_INVOICE
+			))
+			->select_list();
+			
+		$bank_accounts = array
+		(
+			NULL => '----- ' . __('Select account') . ' -----'
+		) + ORM::factory('bank_account')
+			->where('member_id', Member_Model::ASSOCIATION)
+			->select_list();
 		
 		$account_assignments = array
 		(
@@ -1498,20 +1511,25 @@ class Phone_invoices_Controller extends Controller
 		
 		$form->dropdown('sequence_id')
 			->options($sequences)
-			->selected(Settings::get('automatic_invoicing_sequence'))
-			->rules('required')
 			->label('sequence')
-			->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
+			->class('combobox');
+			
+		$form->dropdown('bank_account_id')
+			->options($bank_accounts)
+			->label('Bank account')
+			->class('combobox');
 		
 		$form->dropdown('account_assignment_id')
 			->options($account_assignments)
 			->selected($members_fee->account_assignment_id)
-			->label('Account assignment');
+			->label('Account assignment')
+			->class('combobox');
 		
 		$form->dropdown('order_id')
 			->options($orders)
 			->selected($members_fee->order_id)
-			->label('Order2');
+			->label('Order2')
+			->class('combobox');
 		
 		$form->date('date_inv')
 			->value(strtotime($date_inv))
@@ -1532,7 +1550,8 @@ class Phone_invoices_Controller extends Controller
 			->options($users)
 			->selected(Settings::get('automatic_invoicing_issuer'))
 			->rules('required')
-			->label('Issued by');
+			->label('Issued by')
+			->class('combobox');
 		
 		$form->textarea('text')
 			->value(Settings::get('invoice_text'))
@@ -1559,16 +1578,17 @@ class Phone_invoices_Controller extends Controller
 			{			
 				try
 				{
-					$invoice = Invoices_Controller::worker_generate_invoice(
+					$invoice = Invoices_Controller::worker_generate_invoice(						
 						$members_fee->member,
 						$items,
-						$form_data['sequence_id'],
 						$form_data['user_id'],
 						date('Y-m-d', $form_data['date_inv']),
 						date('Y-m-d', $form_data['date_due']),
 						date('Y-m-d', $form_data['date_vat']),
 						$form_data['text'],
 						$form_data['note'],
+						$form_data['sequence_id'],
+						$form_data['bank_account_id'],
 						$form_data['account_assignment_id'],
 						$form_data['order_id']
 					);
@@ -1594,7 +1614,7 @@ class Phone_invoices_Controller extends Controller
 			}
 
 			$this->redirect(
-				'phone_invoices/show_group/'
+				'phone_invoices/show/'
 					. $phone_invoice->id . '/' . $phone_group->id
 			);
 		}
@@ -1673,7 +1693,20 @@ class Phone_invoices_Controller extends Controller
 		$sequences = array
 		(
 			NULL => '----- ' . __('Select sequence') . ' -----'
-		) + ORM::factory('sequence')->select_list();
+		) + ORM::factory('sequence')
+			->where(array
+			(
+				'active' => TRUE,
+				'type' => Sequence_Model::TYPE_INVOICE
+			))
+			->select_list();
+			
+		$bank_accounts = array
+		(
+			NULL => '----- ' . __('Select account') . ' -----'
+		) + ORM::factory('bank_account')
+			->where('member_id', Member_Model::ASSOCIATION)
+			->select_list();
 		
 		$account_assignments = array
 		(
@@ -1696,18 +1729,23 @@ class Phone_invoices_Controller extends Controller
 		
 		$form->dropdown('sequence_id')
 			->options($sequences)
-			->selected(Settings::get('automatic_invoicing_sequence'))
-			->rules('required')
 			->label('sequence')
-			->add_button('sequences', 'add', Sequence_Model::TYPE_INVOICE);
+			->class('combobox');
+			
+		$form->dropdown('bank_account_id')
+			->options($bank_accounts)
+			->label('Bank account')
+			->class('combobox');
 		
 		$form->dropdown('account_assignment_id')
 			->options($account_assignments)
-			->label('Account assignment');
+			->label('Account assignment')
+			->class('combobox');
 		
 		$form->dropdown('order_id')
 			->options($orders)
-			->label('Order2');
+			->label('Order2')
+			->class('combobox');
 		
 		$form->date('date_inv')
 			->value(strtotime($date_inv))
@@ -1727,7 +1765,8 @@ class Phone_invoices_Controller extends Controller
 			->options($users)
 			->selected(Settings::get('automatic_invoicing_issuer'))
 			->rules('required')
-			->label('Issued by');
+			->label('Issued by')
+			->class('combobox');
 		
 		$form->textarea('text')
 			->value(Settings::get('invoice_text'))
@@ -1757,13 +1796,14 @@ class Phone_invoices_Controller extends Controller
 					Invoices_Controller::worker_generate_invoice(
 						$member,
 						$items,
-						$form_data['sequence_id'],
 						$form_data['user_id'],
 						date('Y-m-d', $form_data['date_inv']),
 						date('Y-m-d', $form_data['date_due']),
 						date('Y-m-d', $form_data['date_vat']),
 						$form_data['text'],
 						$form_data['note'],
+						$form_data['sequence_id'],
+						$form_data['bank_account_id'],
 						$form_data['account_assignment_id'],
 						$form_data['order_id']
 					);

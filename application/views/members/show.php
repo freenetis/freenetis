@@ -266,6 +266,21 @@
 	<?php } ?>
 </table>
 <table class="extended" cellspacing="0" style="float:left; margin-left:10px; width:360px;">
+	<tr>
+		<th colspan="2"><?php echo  __('Invoicing') ?></th>
+	</tr>
+	<?php if ($invoice_sequence): ?>
+	<tr>
+		<th><?php echo  __('Sequence for invoices') ?></th>
+		<td><?php echo html::anchor('sequences/show/'. $invoice_sequence->id, $invoice_sequence) ?></td>
+	</tr>
+	<?php endif ?>
+	<?php if ($bank_account): ?>
+	<tr>
+		<th><?php echo  __('Bank account') ?></th>
+		<td><?php echo html::anchor('bank_accounts/show/'. $bank_account->id, $bank_account) ?></td>
+	</tr>
+	<?php endif ?>
 	<?php if (!$is_association && isset($account)) { ?>
 	<tr>
 		<th colspan="2"><?php echo  __('Account information') ?></th>

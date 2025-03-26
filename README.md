@@ -9,7 +9,18 @@ services:
     - 80:80
     - 443:443
     volumes:
+    - html:/usr/share/nginx/html
+    - certs:/etc/nginx/certs:ro
     - /var/run/docker.sock:/tmp/docker.sock:ro
+  acme:
+    image: nginxproxy/acme-companion
+    container_name: freenetis_acme
+    volumes_from:
+      - proxy
+    volumes:
+      - certs:/etc/nginx/certs:rw
+      - acme:/etc/acme.sh
+      - /var/run/docker.sock:/var/run/docker.sock:ro
   freenetis:
     image: registry.slavicin.unart.cz/freenetis/freenetis/enterprise
     container_name: freenetis
@@ -20,6 +31,8 @@ services:
     environment:
       FREENETIS_DB_HOST: database
       VIRTUAL_HOST: ${FREENETIS_DOMAIN}
+      LETSENCRYPT_HOST: ${FREENETIS_DOMAIN}
+      LETSENCRYPT_EMAIL: ${FREENETIS_EMAIL}
     env_file: .env
   database:
     image: mariadb:10.1
@@ -29,6 +42,10 @@ services:
       MYSQL_DATABASE: ${FREENETIS_DB_NAME}
       MYSQL_USER: ${FREENETIS_DB_USER}
       MYSQL_PASSWORD: ${FREENETIS_DB_PASSWORD}
+volumes:
+  html:
+  certs:
+  acme:
 ```
 
 Create .env file (change values):

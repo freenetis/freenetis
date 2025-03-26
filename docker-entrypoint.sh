@@ -34,8 +34,12 @@ do
 	fi
 done
 
-echo >&2 "Create file $FREENETIS_HTACCESS from file $FREENETIS_HTACCESS_SAMPLE"
-grep -v "php_value" $FREENETIS_HTACCESS_SAMPLE > $FREENETIS_HTACCESS
+# create htaccess file only if environment contains at least one php variable which start with our prefix
+if [ ! -z "`printenv | grep \"^$FREENETIS_PHP_PREFIX\"`" ];
+then
+	echo >&2 "Create file $FREENETIS_HTACCESS from file $FREENETIS_HTACCESS_SAMPLE"
+	grep -v "php_value" $FREENETIS_HTACCESS_SAMPLE > $FREENETIS_HTACCESS
+fi
 
 # find only PHP variables which start with our prefix
 for line in `printenv | grep "^"$FREENETIS_PHP_PREFIX`;

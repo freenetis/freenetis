@@ -1,6 +1,6 @@
 <?php defined('SYSPATH') or die('No direct script access.');
 
-$config['db_type'] = 'mysql';
+$config['db_type'] = 'mysqli';
 
 $config['db_name'] = 'freenetis';
 

@@ -5,6 +5,8 @@
 /config.php
 /upload/
 /logs/
-/media/upload/*
-/.docker-compose.yml
-/.Dockerfile
+/media/upload/
+/docker-compose.yml
+/.env
+/.zed
+*.sql

@@ -1,6 +1,6 @@
 Create docker-compose.yml:
 
-```
+```yaml
 services:
   proxy:
     image: nginxproxy/nginx-proxy
@@ -33,7 +33,7 @@ services:
 
 Create .env file (change values):
 
-```
+```bash
 FREENETIS_DOMAIN=freenetis.example.com
 FREENETIS_DB_NAME=freenetis
 FREENETIS_DB_USER=freenetis

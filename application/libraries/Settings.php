@@ -338,7 +338,8 @@ class Settings
         'invoice_notification_third_reminder_days' => 14,
         'invoice_notification_fourth_reminder_days' => 21,
         'invoice_notification_last_reminder_days' => 28,
-        'invoice_notification_limit_days' => 60
+        'invoice_notification_limit_days' => 60,
+        'cron_allowed_addresses' => '127.0.0.1,::1'
 	);
 	
 	/**

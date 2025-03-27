@@ -236,14 +236,20 @@ class network
 	 * @param string  $ip_address
 	 * @return boolean
 	 */
-	public static function ip_address_in_ranges($ip_address)
+	public static function ip_address_in_ranges($ip_address, $ranges = NULL)
 	{
-		// default address range is not set, return true
-		if (($ranges = Settings::get('address_ranges')) == '')
-			return true;
+		if (!$ranges)
+		{
+			// default address range is not set, return true
+			if (($ranges = Settings::get('address_ranges')) == '')
+				return true;
+		}
 
 		// transform ip to long
 		$ip_address = ip2long($ip_address);
+		
+		if (!$ip_address)
+			return false;
 
 		// transform string to array
 		$ranges = explode(',', $ranges);

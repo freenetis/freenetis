@@ -667,6 +667,12 @@ class Settings_Controller extends Controller
 				->value($timeout)
 				->style('width:30px')
 				->help('Time threshold in minutes, before module is shown as inactive');
+				
+		$this->form->group(__('CRON (scheduler) settings'));
+		
+		$this->form->textarea('cron_allowed_addresses')
+			->value(implode("\n", explode(",", Settings::get('cron_allowed_addresses'))))
+			->label('Allowed IP addresses for running CRON (scheduler)');
 
 		$this->form->group(__('URL settings') . ' ' . help::hint('url_settings'));
 
@@ -868,6 +874,10 @@ class Settings_Controller extends Controller
 				else if ($name == 'security_password_length')
 				{
 					$value = min(50, max(1, $value)); // <1..50>
+				}
+				elseif ($name == 'cron_allowed_addresses')
+				{
+					$value = implode(",", explode("\n", $value));
 				}
 
 				$issaved = $issaved && Settings::set($name, $value);

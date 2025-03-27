@@ -11,7 +11,7 @@ RUN docker-php-ext-configure gd --with-jpeg-dir && docker-php-ext-install mysqli
 WORKDIR /var/www/html
 
 COPY .htaccess-sample .htaccess
-RUN a2enmod rewrite
+RUN echo "RemoteIPHeader X-Real-IP\nRemoteIPInternalProxy 172.0.0.0/8" > /etc/apache2/conf-enabled/remoteip.conf && a2enmod rewrite remoteip
 
 COPY . .
 RUN mkdir -m ugo+w upload logs media/upload

@@ -104,7 +104,7 @@ class Scheduler_Controller extends Controller
 	 */
 	public function run()
 	{
-		if (server::remote_addr() != server::server_addr() && network::ip_address_in_ranges(server::remote_addr(), Settings::get('cron_allowed_addresses')))
+		if (server::remote_addr() != server::server_addr() && !network::ip_address_in_ranges(server::remote_addr(), Settings::get('cron_allowed_addresses')))
 		{
 			die(__('CRON (scheduler) can be run only from server or from allowed IP addresses.') . ' ' . __('Add IP address %s to allowed addresses.',  server::remote_addr()));
 		}

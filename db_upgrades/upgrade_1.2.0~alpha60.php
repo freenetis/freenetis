@@ -31,7 +31,7 @@ $upgrade_sql['1.2.0~alpha60'] = array
 	"ALTER TABLE `members`
 	ADD `invoice_sequence_id` INT(11) NULL DEFAULT NULL AFTER `sequence_id`,
 	ADD `bank_account_id` INT(11) NULL DEFAULT NULL AFTER `invoice_sequence_id`,
-	ADD INDEX (`invoice_sequence_id`)
+	ADD INDEX (`invoice_sequence_id`),
 	ADD INDEX (`bank_account_id`),
 	ADD CONSTRAINT `members_invoice_sequence` FOREIGN KEY (`invoice_sequence_id`) REFERENCES `sequences`(`id`) ON DELETE SET NULL ON UPDATE RESTRICT,
 	ADD CONSTRAINT `members_bank_account` FOREIGN KEY (`bank_account_id`) REFERENCES `bank_accounts`(`id`) ON DELETE SET NULL ON UPDATE RESTRICT;",

@@ -4761,58 +4761,54 @@ class Invoices_Controller extends Controller
 
 			$activation_time = max(strtotime($members_fee->activation_date), 0);
 			$deactivation_time = strtotime($members_fee->deactivation_date);
+			
+			if ($activation_time > $deactivation_time)
+				continue;
 
-			if (
-				$members_fee->invoicing &&
-				$activation_time < $end_time &&
-				$deactivation_time > $start_time
-			)
+			$invoicing_periods = date::invoicing_periods(
+				$members_fee->invoicing_period,
+				$members_fee->invoicing_type,
+				$members_fee->activation_date,
+				$members_fee->deactivation_date,
+				$start_date,
+				$end_date
+			);
+
+			foreach ($invoicing_periods as $invoicing_period)
 			{
-				$invoicing_periods = date::invoicing_periods(
-					$members_fee->invoicing_period,
-					$members_fee->invoicing_type,
-					$members_fee->activation_date,
-					$members_fee->deactivation_date,
-					$start_date,
-					$end_date
+				if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
+				{
+					$invoicing_date = $invoicing_period['from'];
+				}
+				else
+				{
+					$invoicing_date = $invoicing_period['to'];
+				}
+
+				if (!array_key_exists($invoicing_date, $dates))
+					continue;
+
+				$months = $members_fee->get_invoicing_period_months(
+					$invoicing_period['year'],
+					$invoicing_period['number']
 				);
 
-				foreach ($invoicing_periods as $invoicing_period)
+				$amount = 0;
+
+				foreach ($months as $month => $month_data)
 				{
-					if ($members_fee->invoicing_type == Members_fee_Model::TYPE_FORWARD)
-					{
-						$invoicing_date = $invoicing_period['from'];
-					}
-					else
-					{
-						$invoicing_date = $invoicing_period['to'];
-					}
-
-					if (!array_key_exists($invoicing_date, $dates))
-						continue;
-
-					$months = $members_fee->get_invoicing_period_months(
-						$invoicing_period['year'],
-						$invoicing_period['number']
+					$amount += round(
+						$month_data['days_count'] /
+						date::days_of_month($month, $invoicing_period['year']) *
+						$members_fee->amount, 2
 					);
 
-					$amount = 0;
-
-					foreach ($months as $month => $month_data)
-					{
-						$amount += round(
-							$month_data['days_count'] /
-							date::days_of_month($month, $invoicing_period['year']) *
-							$members_fee->amount, 2
-						);
-
-					}
-
-					$dates[$invoicing_date]->amount += $amount;
-					$dates[$invoicing_date]->count += 1;
-					$total_count += 1;
-					$total_amount += $amount;
 				}
+
+				$dates[$invoicing_date]->amount += $amount;
+				$dates[$invoicing_date]->count += 1;
+				$total_count += 1;
+				$total_amount += $amount;
 			}
 		}
 

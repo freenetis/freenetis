@@ -419,7 +419,7 @@ class Members_fee_Model extends ORM
 					FROM speed_classes
 				) sc ON f.speed_class_id = sc.id
 			) mf
-			WHERE mf.invoicing = 1 AND mf.amount > 0 AND ? BETWEEN mf.activation_date AND mf.deactivation_date AND ? BETWEEN mf.activation_date AND mf.deactivation_date $where
+			WHERE mf.invoicing = 1 AND mf.amount > 0 AND mf.deactivation_date >= ? AND mf.activation_date <= ? $where
 		", array($start_date, $end_date));
 	}
 

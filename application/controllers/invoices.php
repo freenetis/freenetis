@@ -3767,7 +3767,7 @@ class Invoices_Controller extends Controller
 			$invoice->where(array
 			(
 				'member_id' => $member->id,
-				'sequence_id' => $sequence_id,
+				'sequence_id' => $sequence->id,
 				'date_vat' => $date_vat,
 				'invoice_type' => Invoice_Model::TYPE_ISSUED,
 				'automatically_generated' => TRUE,

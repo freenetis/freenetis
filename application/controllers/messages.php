@@ -263,6 +263,12 @@ class Messages_Controller extends Controller
 						help::hint('content_of_message'))
 				->rows(5)
 				->cols(100);
+			
+			$form->checkbox('include_envelope')
+				->label(__('Modern design'))
+				->help('email_include_envelope')
+				->value(1)
+				->checked(TRUE);
 		}
 
 		if (module::e('sms'))
@@ -304,6 +310,7 @@ class Messages_Controller extends Controller
 				{
 					$email_text = trim($form_data['email_text']);
 					$message->email_text = empty($email_text) ? NULL : $email_text;
+					$message->include_envelope = $form_data['include_envelope'] ? 1 : 0;
 				}
 				
 				// sms text
@@ -318,6 +325,8 @@ class Messages_Controller extends Controller
 				
 				$message->transaction_commit();
 				status::success('Message has been successfully added.');
+				
+				$this->redirect('messages/show', $message->id);
 			}
 			catch (Exception $e)
 			{
@@ -585,17 +594,25 @@ class Messages_Controller extends Controller
 								'Messages_Controller', 'message'
 						)
 				);
-			
-			if ($message->type > 0)
+				
+			if (!$message->type)
 			{
-				$breadcrumbs->text($message->name);
+				$breadcrumbs
+					->disable_translation();
+					
+				$text = $message->name . ' (' . $message->id . ')';
 			}
 			else
 			{
-				$breadcrumbs
-					->disable_translation()
-					->text($message->name . ' (' . $message->id . ')');
+				$text = $message->name;
 			}
+			
+			$breadcrumbs
+				->link(
+					'messages/show/' . $message->id,
+					$text,
+					$this->acl_check_view('Messages_Controller', 'message')
+				);
 			
 			$breadcrumbs->text($headline);
 			

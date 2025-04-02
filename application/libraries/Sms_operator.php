@@ -357,7 +357,7 @@ class Sms_operator extends Sms
             'sender' => 'SMS operator',
             'sent' =>  True,
             'recipient' => str_replace('+', '', $recipient),
-            'parts' => 1,
+            'parts' => ceil(strlen($message) / self::MAX_LENGTH),
             'billed' => NULL,
         );
     }

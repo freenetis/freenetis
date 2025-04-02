@@ -33,6 +33,9 @@ abstract class Sms
     const SMS_TYPE_NEW_COMPOSED = 2;
     const SMS_TYPE_DELIVERED = 7;
     const SMS_TYPE_ERR = 8;
+
+    // maximum length of SMS message
+    const MAX_LENGTH = 160;
     
     //Arrays defining special chars transformations for $unicode = FALSE
     private static $CHAR_TRANSFORM = array

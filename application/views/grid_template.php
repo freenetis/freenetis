@@ -19,7 +19,7 @@
 }
 ?>
 
-<?php echo ($label) ? $label.$separator : '' ?>
+<?php echo (count($labels)) ? implode(' | ', $labels) . $separator : '' ?>
 <table<?php echo (empty($id) ? '' : ' id="' . $id . '"') ?> class="main grid_table tablesorter" cellspacing="0">
 <?php if ($show_labels): ?>
     <thead>

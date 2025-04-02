@@ -46,7 +46,7 @@ class Grid
 	protected $base_uri;
 	protected $template = 'grid_template';
 	protected $title;
-	protected $label = NULL;
+	protected $labels = array();
 	protected $use_paginator = true;
 	protected $use_selector = true;
 	protected $separator = '<br /><br />';
@@ -100,7 +100,18 @@ class Grid
 		$this->template = new View($this->template);
 		$this->template->base_uri = $this->base_uri = $base_uri;
 		$this->template->title = $title;
-		$this->template->label = (isset($config['total_items'])) ? __('Total items') . ': ' . $config['total_items'] : '';
+		
+		$labels = array();
+		
+		if (isset($config['total_items']))
+			$labels[] = __('Total items') . ': ' . $config['total_items'];
+		
+		if (isset($config['labels']))
+		{
+			$labels = array_merge($labels, $config['labels']);
+		}
+		
+		$this->template->labels = $labels;
 		
 		if (is_array($config))
 		{

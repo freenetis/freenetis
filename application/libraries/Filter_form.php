@@ -296,6 +296,15 @@ class Filter_form
 			self::OPER_GREATER,
 			self::OPER_GREATER_OR_EQUAL
 		),
+		'datetime' => array
+		(
+			self::OPER_CONTAINS,
+			self::OPER_CONTAINS_NOT,
+			self::OPER_SMALLER,
+			self::OPER_SMALLER_OR_EQUAL,
+			self::OPER_GREATER,
+			self::OPER_GREATER_OR_EQUAL
+		),
 		'select_number' => array
 		(
 			self::OPER_IS,
@@ -334,6 +343,7 @@ class Filter_form
 		'text' => 1,
 		'bit' => 0,
 		'date' => 1,
+		'datetime' => 1,
 		'select_number' => 0,
 		'network_address' => 1,
                 'is_in' => 1
@@ -351,6 +361,7 @@ class Filter_form
 		'bit' => 'key',
 		'number' => 'value',
 		'date' => 'value',
+		'datetime' => 'value',
 		'select_number' => 'key',
 		'network_address' => 'value',
                 'is_in' => 'value'

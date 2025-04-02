@@ -1286,7 +1286,7 @@ $(document).ready(function()
 	});
 
 	// activate date picker on class .date after focus
-	$('.date').live('focus', function ()
+	$('.date, .datetime').live('focus', function ()
 	{
 		var date_input = $(this);
 		$(this).datepicker({

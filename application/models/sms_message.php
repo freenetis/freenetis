@@ -197,10 +197,12 @@ class Sms_message_Model extends ORM
 				SELECT
 					s.*,
 					CONCAT(su.name,' ',su.surname) AS sender_name,
-					CONCAT(ru.name,' ',ru.surname) AS receiver_name
+					CONCAT(ru.name,' ',ru.surname) AS receiver_name,
+					CONCAT(au.name,' ',au.surname) AS user_name
 				FROM sms_messages s
 				LEFT JOIN users su ON s.sender_id = su.id
 				LEFT JOIN users ru ON s.receiver_id = ru.id
+				LEFT JOIN users au ON s.user_id = au.id
 			) s
 			$where
 			GROUP BY s.id
@@ -220,6 +222,38 @@ class Sms_message_Model extends ORM
 		return $this
 			->get_all_sms_messages(NULL, NULL, NULL, NULL, $filter_sql)
 			->count();
+	}
+	
+	/**
+	 * Sum the total number of parts in all messages.
+	 * 
+	 * @author Michal Kliment
+	 * @param string $filter_sql
+	 * @return integer
+	 */
+	public function sum_all_parts($filter_sql = '')
+	{
+		$where = '';
+		
+		if ($filter_sql)
+			$where = 'WHERE ' . $filter_sql;
+		
+		return $this->db->query("
+			SELECT IFNULL(SUM(parts), 0) AS total_parts
+			FROM
+			(
+				SELECT
+					s.*,
+					CONCAT(su.name,' ',su.surname) AS sender_name,
+					CONCAT(ru.name,' ',ru.surname) AS receiver_name,
+					CONCAT(au.name,' ',au.surname) AS user_name
+				FROM sms_messages s
+				LEFT JOIN users su ON s.sender_id = su.id
+				LEFT JOIN users ru ON s.receiver_id = ru.id
+				LEFT JOIN users au ON s.user_id = au.id
+			) s
+			$where
+		")->current()->total_parts;
 	}
         
         
@@ -292,6 +326,30 @@ class Sms_message_Model extends ORM
 			Sms_message_Model::RECEIVED,
 			Sms_message_Model::RECEIVED_UNREAD
 		))->current()->count;
+	}
+	
+	/**
+	 * Gets a list of all authors of SMS messages
+	 *
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public function select_list_authors()
+	{
+		$authors = ORM::factory('user')
+			->join('sms_messages', 'sms_messages.user_id', 'users.id')
+			->groupby('user_id')
+			->orderby('users.surname')
+			->select('users.*')
+			->find_all();
+		
+		$list = array();
+		foreach ($authors as $author)
+		{
+			$list[$author->id] = (string) $author;
+		}
+		
+		return $list;
 	}
 
 }

@@ -70,8 +70,8 @@ class Sms_messages_Controller extends Controller
 	    // parameters control
 	    $allowed_order_type = array
 		(
-			'id', 'sender_id', 'receiver_id', 'send_date', 'text', 'type',
-			'state'
+			'id', 'user_id', 'sender_id', 'receiver_id', 'send_date', 'text', 'type',
+			'state', 'parts'
 		);
 
 	    if (!in_array(strtolower($order_by), $allowed_order_type))
@@ -91,6 +91,10 @@ class Sms_messages_Controller extends Controller
 	    $sms_message_model = new Sms_message_Model();
 
 	    $total_sms_messages = $sms_message_model->count_all_messages(
+			$filter_sql
+		);
+		
+		$total_sum_sms_messages_parts = $sms_message_model->sum_all_parts(
 			$filter_sql
 		);
 
@@ -124,7 +128,11 @@ class Sms_messages_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
-			'filter'					=> $filter_form
+			'filter'					=> $filter_form,
+			'labels'					=> array
+			(
+				__('Total sum of parts') . ': ' . $total_sum_sms_messages_parts
+			)
 	    ));
 
 	    if ($this->acl_check_new('Sms_messages_Controller', 'sms_message'))
@@ -152,6 +160,10 @@ class Sms_messages_Controller extends Controller
 
 	    $grid->order_field('id')
 				->label('ID');
+				
+		$grid->order_link_field('user_id')
+			->link('users/show', 'user_name')
+			->label('Author');
 
 		$grid->order_callback_field('sender_id')
 				->label('Sender')
@@ -170,6 +182,10 @@ class Sms_messages_Controller extends Controller
 
 	    $grid->order_callback_field('text')
 				->callback('callback::limited_text');
+				
+		$grid->order_field('parts')
+			->label('Count of parts')
+			->class('center');
 
 	    $grid->order_callback_field('type')
 				->callback('callback::sms_type')
@@ -643,7 +659,7 @@ class Sms_messages_Controller extends Controller
 				->values(Sms_message_Model::get_states());
 
 		$filter_form->add('send_date')
-				->type('date');
+				->type('datetime');
 
 		$filter_form->add('sender_number')
 				->label('Telephone number of sender')
@@ -669,6 +685,11 @@ class Sms_messages_Controller extends Controller
 
 		$filter_form->add('billed')
 				->type('number');
+
+		$filter_form->add('user_id')
+			->type('select')
+			->values(ORM::factory('sms_message')->select_list_authors())
+			->label('Author');
 
 		return $filter_form;
 	}

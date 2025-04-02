@@ -3659,6 +3659,7 @@ Příklad vyhledávání: `@f 758` => Najde všechny faktury s číslem nebo ID 
 	'total price with vat' => 'Celková cena s DPH',
 	'total price without vat' => 'Celková cena bez DPH',
 	'total speed' => 'Celková rychlost',
+	'total sum of parts' => 'Celkový součet částí',
 	'total traffic' => 'Celkový provoz',
 	'total upload' => 'Celkový upload',
 	'total with tax in' => 'Celkem s DPH v',

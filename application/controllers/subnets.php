@@ -51,7 +51,7 @@ class Subnets_Controller extends Controller
 	 * @param intereg $page
 	 */
 	public function show_all(
-			$limit_results = 50, $order_by = 'cidr',
+			$limit_results = 50, $order_by = 'network_address',
 			$order_by_direction = 'ASC', $page_word = null, $page = 1)
 	{
 		// access check
@@ -77,6 +77,10 @@ class Subnets_Controller extends Controller
 		
 		
 		$filter_form = new Filter_form('s');
+		
+		$filter_form->add('type')
+			->type('select')
+			->values(Subnet_Model::get_types());
 		
 		$filter_form->add('subnet_name')
 			->callback('json/subnet_name');
@@ -183,13 +187,20 @@ class Subnets_Controller extends Controller
 		
 		$grid->order_field('id')
 				->label(__('ID'));
+				
+		$grid->order_callback_field('type')
+				->callback('subnet_type_field');
 		
 		$grid->order_field('subnet_name')
 				->label('Subnet');
 		
-		$grid->order_callback_field('cidr')
+		$grid->order_callback_field('network_address')
 				->label(__('Network address'))
-				->callback('callback::cidr_field');
+				->callback('callback::network_address_field');
+				
+		$grid->order_field('prefix_length')
+				->label('Prefix length')
+				->class('center');
 
 		if (Settings::get('qos_enabled'))
 		{
@@ -314,91 +325,106 @@ class Subnets_Controller extends Controller
 			Controller::error(RECORD);
 		}
 		
-		$total_available = (~ip2long($subnet->netmask) & 0xffffffff)+1;
+		// $subnet->network_address = network::str2bin("2a05:2100:87a0::");
+		// $subnet->prefix_length = 64;
+		$min_length = 32;
 		
-		// subnet has gateway
-		$has_gateway = $subnet->has_gateway();
-
-		if ($has_gateway && $total_available != 2) // not for CIDR /31
+		$net = hexdec(substr(bin2hex($subnet->network_address), floor($subnet->prefix_length / 4)));
+		$to = ($net + pow(2, $min_length - $subnet->prefix_length)) - 1;
+		
+		$empty = [(object) [
+			'from' => $net,
+			'to' => $to
+		]];
+		
+		$used = [];
+		$used_prefixes = [];
+		
+		$ip_addresses = ORM::factory('ip_address')->get_ip_addresses_of_subnet($subnet_id);
+		
+		foreach ($ip_addresses as $ip_address)
 		{
-			$total_available = $total_available - 2;
+			$host = hexdec(substr(bin2hex($ip_address->ip_address), floor($subnet->prefix_length / 4)));
 			
-			$from = 1;
-			$to = $total_available;
-		}
-		else
-		{
-			$from = 0;
-			$to = $total_available - 1;
-		}
-		
-		// clouds of subnet
-		$clouds = $subnet->get_clouds_of_subnet($subnet_id);
+			$last = $empty[count($empty) - 1];
 			
-		// ip addresses of subnet
-		$ips = $subnet->ip_addresses;
-
-		$used = round(count($ips)/$total_available*100,1);
-		
-		$network = ip2long($subnet->network_address);
-
-		$ip_addresses = array();
-
-		for ($i=$from; $i <= $to; $i++)
-		{
-			$ip_addresses[$i] = arr::to_object(array
-			(
-				'ip_address_id'	=> NULL,
-				'id'			=> NULL,
-				'device_id'		=> NULL,
-				'device_name'	=> NULL,
-				'device_type'	=> NULL,
-				'member_id'		=> NULL,
-				'member_name'	=> NULL,
-				'ip_address'	=> long2ip($network+$i),
-				'mac'			=> NULL,
-				'iface_id'		=> NULL,
-				'iface_name'	=> NULL,
-				'gateway'		=> 0,
-				'speed_class_id' => NULL,
-				'speed_class_name' => NULL,
-			));
-		}
-		
-		$enum_type_model = new Enum_type_Model();
-
-		foreach ($ips as $ip)
-		{
-			if ($ip->iface_id)
+			if($last->from < $host)
 			{
-				$id = $ip->id;
-				$member_id = $ip->iface->device->user->member_id;
-				$member_name = $ip->iface->device->user->member->name;
+				$last->to = $host - 1;
+				
+				$empty[] = (object) [
+					'from' => $host + 1,
+					'to' => $to
+				];
+				
+				$used[] = (object) [
+					'from' => $host,
+					'to' => $host
+				];
 			}
 			else
 			{
-				$id = NULL;
-				$member_id = $ip->member_id;
-				$member_name = $ip->member->name;
+				$last->from = $host + 1;
+				// $last->prefixes[0]->net = $host + 1;
+				
+				if (!count($used))
+				{
+					$used[] = (object) [
+						'from' => $host,
+						'to' => $host
+					];
+				}
+				else
+					$used[count($used)-1]->to = $host;
+				// debug::printr($used);
 			}
-			
-			$ip_addresses[ip2long($ip->ip_address)-$network] = arr::to_object(array
-			(
-				'id'			=> $id,
-				'device_id'		=> $ip->iface->device_id,
-				'device_name'	=> $ip->iface->device->name,
-				'device_type'	=> $enum_type_model->get_value($ip->iface->device->type),
-				'member_id'		=> $member_id,
-				'member_name'	=> $member_name,
-				'ip_address'	=> $ip->ip_address,
-				'mac'			=> ($ip->iface->mac != '') ? $ip->iface->mac : '-',
-				'iface_id'		=> $ip->iface_id,
-				'iface_name'	=> $ip->iface->name,
-				'gateway'		=> $ip->gateway,
-				'speed_class_id' => $ip->speed_class_id,
-				'speed_class_name' => $ip->speed_class->name,
-			));
 		}
+		
+		foreach ($empty as $item)
+		{
+			$from = $item->from;
+			
+			while ($from <= $item->to)
+			{
+				for ($i=0; $i<=$min_length-$subnet->prefix_length; $i++)
+				{					
+					// debug::printr($from . " " . $item->to . " " . $net);
+					// 
+					$net = pow(2, $i);
+					
+					$cond = (fmod($from, $net) == 0) && ($from + $net <= ($item->to + 1));
+					
+					// debug::printr($from . " " .  $item->to . " " . $net . " " . (fmod($from, $net) == 0) . " " . ($from + $net <= $item->to));
+					
+					// if (!$cond)
+					// 	break;
+					// 
+					if ($cond)
+					{
+						$length = $min_length - $i;
+						$size = pow(2, $i);
+					}
+					else
+					{
+						// debug::printr($from . " " .  $item->to . " " . $net . " " . (fmod($from, $net) == 0) . " " . ($from + $net <= $item->to));
+					}
+					
+				}
+				
+				debug::printr($from . " " . $length);
+				
+				$from += $size;
+			}
+		}
+		
+		// die();
+		
+		$total_available = pow(2, 32 - $subnet->prefix_length);
+		
+		// clouds of subnet
+		$clouds = $subnet->get_clouds_of_subnet($subnet_id);
+		
+		$used = round(count($ip_addresses) / $total_available * 100, 1);
 
 		// grid
 		$grid = new Grid('subnets/show/'.$subnet_id, __('IP addresses'), array
@@ -407,8 +433,9 @@ class Subnets_Controller extends Controller
 				'use_selector'	=> false
 		));
 		
-		$grid->field('ip_address')
-				->label('IP address');
+		$grid->callback_field('ip_address')
+				->label('IP address')
+				->callback('ip_address_field', FALSE, FALSE, FALSE);
 		
 		$grid->callback_field('gateway')
 				->help(help::hint('gateway'))
@@ -459,8 +486,7 @@ class Subnets_Controller extends Controller
 		// bread crumbs
 		$breadcrumbs[] = ($this->acl_check_view('Subnets_Controller','subnet')) ?
 				html::anchor('subnets/show_all',__('Subnets')) : __('Subnets');
-		$breadcrumbs[] = $subnet->name." ($subnet->network_address/"
-						. network::netmask2cidr($subnet->netmask) .")";
+		$breadcrumbs[] = $subnet;
 	
 		// view
 		$view = new View('main');
@@ -468,13 +494,11 @@ class Subnets_Controller extends Controller
 		$view->title = $headline = __('Subnet').' '.$subnet->name;
 		$view->content = new View('subnets/show');
 		$view->content->subnet = $subnet;
-		$view->content->owner_id = $subnet->subnets_owner->member->id;
-		$view->content->owner = $subnet->subnets_owner->member->name;
 		$view->content->clouds = $clouds;
 		$view->content->grid = $grid;
 		$view->content->headline = $headline;
 		$view->content->total_available = $total_available;
-		$view->content->total_used = count($ips);
+		$view->content->total_used = count($ip_addresses);
 		$view->content->used = $used;
 		$view->render(TRUE);
 	} // end of show
@@ -583,7 +607,7 @@ class Subnets_Controller extends Controller
 			}
 		}
 
-		$form->dropdown('owner_id')
+		$form->dropdown('member_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
 				->options($arr_members)
 				->filter_button('members');
@@ -636,6 +660,8 @@ class Subnets_Controller extends Controller
 				$subnet_model->netmask = $form_data['netmask'];
 				$subnet_model->OSPF_area_id = $form_data['OSPF_area_id'];
 				
+				$subnet_model->member_id = (int) $form_data['member_id'];
+				
 				// access control
 				if ($this->acl_check_new('Subnets_Controller', 'dhcp'))
 				{
@@ -674,33 +700,6 @@ class Subnets_Controller extends Controller
 				// save
 				$subnet_model->save_throwable();
 				
-				$owner_id = (int) $form_data['owner_id'];
-				
-				// subnet owner
-				if ($owner_id)
-				{
-					$subnets_owner = new Subnets_owner_Model();
-					$subnets_owner->subnet_id = $subnet_model->id;
-					$subnets_owner->member_id = $owner_id;
-					$subnets_owner->redirect = 0;
-
-					$subnets_owner->save_throwable();
-					
-					$ips = $subnet_model->get_free_ip_addresses();
-					
-					$ip_address_model = new Ip_address_Model();
-		
-					foreach ($ips as $ip)
-					{
-						$ip_address_model->clear();
-						$ip_address_model->ip_address = $ip;
-						$ip_address_model->member_id = $owner_id;
-						$ip_address_model->subnet_id = $subnet_model->id;
-						$ip_address_model->speed_class_id = $subnet_model->regular_member_speed_class_id;
-						$ip_address_model->save_throwable();
-					}
-				}
-				
 				$cloud = (int) $form_data['cloud'];
 				
 				// cloud		
@@ -722,7 +721,7 @@ class Subnets_Controller extends Controller
 				status::success('Subnet has been successfully saved.');
 				// update anabled
 				Allowed_subnets_Controller::update_enabled(
-						$form_data['owner_id'], array($subnet_model->id)
+					$subnet_model->member_id, array($subnet_model->id)
 				);
 				
 				$this->redirect('show', $subnet_model->id);
@@ -786,6 +785,11 @@ class Subnets_Controller extends Controller
 		}
 		
 		$this->subnet_id = $subnet_model->id;
+		
+		$types = array
+		(
+			NULL => '----- ' .__('Select type') . ' -----'
+		) + Subnet_Model::get_types();
 
 		$arr_members = arr::merge(
 				array(NULL => '----- '.__('Select member').' -----'),
@@ -801,17 +805,23 @@ class Subnets_Controller extends Controller
 				->label(__('Subnet name').':')
 				->rules('required|length[3,250]')
 				->value($subnet_model->name);
+				
+		$form->dropdown('type')
+				->options($types)
+				->selected($subnet_model->type)
+				->rules('required');
 		
         $form->input('network_address')
 				->label(__('Network address').':')
 				->rules('required|valid_ip_address')
-				->callback(array($this, 'valid_netip'))
-				->value($subnet_model->network_address);
+				->callback(array($this, 'valid_network_address'))
+				->value(network::bin2str($subnet_model->network_address));
 		
-        $form->input('netmask')
-				->label(__('Netmask').':')
-				->rules('required|valid_ip_address')
-				->value($subnet_model->netmask);
+        $form->input('prefix_length')
+				->label(__('Prefix length').':')
+				->rules('required')
+				->callback(array($this, 'valid_prefix_length'))
+				->value($subnet_model->prefix_length);
 		
         $form->input('OSPF_area_id')
 				->label(__('OSPF area ID').':')
@@ -879,10 +889,10 @@ class Subnets_Controller extends Controller
 			}
 		}
 
-		$form->dropdown('owner_id')
+		$form->dropdown('member_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
 				->options($arr_members)
-				->selected($subnet_model->subnets_owner->member->id)
+				->selected($subnet_model->member->id)
 				->filter_button('members');
 		
         $form->submit('Update');
@@ -898,11 +908,15 @@ class Subnets_Controller extends Controller
 			{
 				$subnet_model->transaction_start();
 				
+				$old_member_id = $subnet_model->member_id;
+				
 				$subnet_model->name = $form_data['name'];
-				$subnet_model->network_address = $form_data['network_address'];
-				$subnet_model->netmask = $form_data['netmask'];
+				$subnet_model->network_address = network::str2bin($form_data['network_address']);
+				$subnet_model->prefix_length = $form_data['prefix_length'];
 				$subnet_model->OSPF_area_id = $form_data['OSPF_area_id'];
 				$subnet_model->dhcp_expired = 1;
+				
+				$subnet_model->member_id = $form_data["member_id"];
 				
 				// access control
 				if ($this->acl_check_edit('Subnets_Controller', 'redirect'))
@@ -936,59 +950,13 @@ class Subnets_Controller extends Controller
 
 				$subnet_model->save_throwable();
 				
-				// deletes all IP addresses with owner
-				$ip_address_model->delete_ip_addresses_of_subnet_with_owner($subnet_model->id);
+				Allowed_subnets_Controller::update_enabled(
+					$subnet_model->member_id, array($subnet_model->id)
+				);
 				
-				// owner has been set and will be changed
-				if ($subnet_model->subnets_owner->id && $subnet_model->subnets_owner->member_id != $form_data['owner_id'])
-				{
-					$member_id = $subnet_model->subnets_owner->member->id;
-					
-					$count = $ip_address_model->count_all_ip_addresses_by_member_and_subnet(
-							$member_id, $subnet_model->id
-					);
-
-					if (!$count)
-					{
-						Allowed_subnets_Controller::update_enabled(
-							$member_id, NULL, NULL, array($subnet_model->id)
-						);
-					}
-				}
-				
-				// owner is set
-				$owner_id = (int) $form_data['owner_id'];
-				
-				if ($owner_id)
-				{	
-					$subnet_model->subnets_owner->subnet_id = $subnet_model->id;
-					$subnet_model->subnets_owner->member_id = $owner_id;
-					$subnet_model->subnets_owner->redirect = 0;
-
-					$subnet_model->subnets_owner->save_throwable();
-
-					// find all free IP addresses
-					$ips = $subnet_model->get_free_ip_addresses();
-
-					foreach ($ips as $ip)
-					{
-						$ip_address_model->clear();
-						$ip_address_model->ip_address = $ip;
-						$ip_address_model->member_id = $owner_id;
-						$ip_address_model->subnet_id = $subnet_model->id;
-						$ip_address_model->speed_class_id = $subnet_model->regular_member_speed_class_id;
-						$ip_address_model->save_throwable();
-					}
-
-					Allowed_subnets_Controller::update_enabled(
-							$form_data['owner_id'], array($subnet_model->id)
-					);
-					
-				}
-				else if ($subnet_model->subnets_owner->id)
-				{	
-					$subnet_model->subnets_owner->delete_throwable();
-				}
+				Allowed_subnets_Controller::update_enabled(
+					$old_member_id, NULL, NULL, array($subnet_model->id)
+				);
 				
 				$subnet_model->transaction_commit();
 				
@@ -1005,22 +973,18 @@ class Subnets_Controller extends Controller
 		}
 		else
 		{
-			// bread crumbs
-			$subnet_text = $subnet_model->name." ($subnet_model->network_address/"
-					. network::netmask2cidr($subnet_model->netmask) .")";
-
 			$breadcrumbs = breadcrumbs::add()
 					->link('subnets/show_all', 'Subnets',
 							$this->acl_check_view('Subnets_Controller','subnet'))
 					->disable_translation()
-					->link('subnets/show/'.$subnet_model->id, $subnet_text,
+					->link('subnets/show/'.$subnet_model->id, $subnet_model,
 							$this->acl_check_view('Subnets_Controller','subnet'))
 					->enable_translation()
 					->text('Edit');
 
 			// view
 			$view = new View('main');
-			$view->title = $headline = __('Edit subnet').' - '.$subnet_model->name;
+			$view->title = $headline = __('Edit subnet').' - '. $subnet_model->name;
 			$view->breadcrumbs = $breadcrumbs->html();
 			$view->content = new View('form');
 			$view->content->form = $form->html();
@@ -1198,7 +1162,7 @@ class Subnets_Controller extends Controller
 	 * 
 	 * @param object $input
 	 */
-	public function valid_netip($input = NULL)
+	public function valid_network_address($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1206,57 +1170,63 @@ class Subnets_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$netmask = $this->input->post('netmask');
-		if ($netmask == '')
-			return;
+		$network_address = network::str2bin($input->value);
 		
-		$netip = ip2long($input->value);
-		$mask = (int) ip2long($_POST['netmask']);
-		
-		$net_start = ip2long($input->value);
-		$net_end = $net_start + (~ip2long($netmask) & 0xffffffff) + 1;
-		
-		$ip_address_model = new Ip_address_Model();
-		
-		// try to find first IP address of subnet
-		$first_ip_address = $ip_address_model->get_first_ip_address_of_subnet(
-			$this->subnet_id, TRUE
-		);
-		
-		// first IP address exist
-		if ($first_ip_address)
+		// check if network address is valid
+		if ($network_address === FALSE)
 		{
-			// trasnsform to long
-			$first_ip_address = ip2long($first_ip_address->ip_address);
-
-			// first IP address is not in subnet range 
-			if ($first_ip_address < $net_start || $first_ip_address > $net_end)
-			{
-				$input->add_error('required', __(
-					'There is at least one ip address of subnet which not belong to subnet range'
-				));
-			}
+			$input->add_error('required', __('Invalid network address'));
+			return false;
 		}
 		
-		// try to find last IP address of subnet
-		$last_ip_address = $ip_address_model->get_last_ip_address_of_subnet(
-			$this->subnet_id, TRUE
+		$type = (int) $this->input->post('type');
+		
+		// check if network address matches subnet type
+		if (
+			($type == Subnet_Model::TYPE_IPV4 && !valid::ipv4_address($input->value)) ||
+			($type == Subnet_Model::TYPE_IPV6 && !valid::ipv6_address($input->value))
+		)
+		{
+			$input->add_error('required', __('Invalid network address'));
+			return false;
+		}
+		
+		$prefix_length = (int) $this->input->post('prefix_length');
+		
+		// validate network address
+		$result = ORM::factory('subnet')->validate_network_address(
+			$this->subnet_id,
+			$input->value,
+			$prefix_length
 		);
 		
-		// last IP address exist
-		if ($last_ip_address)
+		// check if network address is valid
+		if (!$result->valid)
 		{
-			// trasnsform to long
-			$last_ip_address = ip2long($last_ip_address->ip_address);
-
-			// last IP address is not in subnet range 
-			if ($last_ip_address < $net_start || $last_ip_address > $net_end)
-			{
-				$input->add_error('required', __(
-					'There is at least one ip address of subnet which not belong to subnet range'
-				));
-			}
+			$input->add_error('required', __('Invalid network address'));
+			return false;
 		}
+		
+		// check if network address is unique
+		if (!$result->uniq)
+		{
+			$input->add_error('required', __(
+				'Network address collides with another subnet.'
+			));
+		}
+		
+		if (!ORM::factory('ip_address')->validate_ip_addresses_of_subnet(
+			$this->subnet_id,
+			$input->value,
+			$prefix_length
+		))
+		{
+			$input->add_error('required', __(
+				'There is at least one ip address of subnet which not belong to subnet range'
+			));
+		}
+		
+		return;
 
 		// default network adress ranges are set
 		if (($ranges = Settings::get('address_ranges')) != '')
@@ -1287,33 +1257,19 @@ class Subnets_Controller extends Controller
 			if (!$matches)
 			{
 				$input->add_error('required', __(
-						'Network address does not match any address ranges.'
+					'Network address does not match any address ranges.'
 				));
 			}
-		}
-
-		if ($netip == 0)
+		}		
+	}
+	
+	public function valid_prefix_length($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
 		{
-			$input->add_error('required', __('Invalid network address.'));
+			self::error(PAGE);
 		}
-		else if (($netip & $mask) != $netip)
-		{
-			$input->add_error('required', __(
-					'Network address does not match the mask.'
-			));
-		}
-		
-		// checks overlaps with other subnets
-		if (ORM::factory('subnet')->check_overlaps_of_subnets(
-					$input->value, $this->input->post('netmask'),
-					$this->subnet_id
-			))
-		{
-			$input->add_error('required', __(
-					'Network address collides with another subnet.'
-			));
-		}
-		
 	}
 	
 }

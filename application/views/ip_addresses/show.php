@@ -22,7 +22,7 @@ echo implode(' | ', $links);
 	</tr>
 	<tr>
 		<th><?php echo  __('IP address') ?></th>
-		<td><?php echo  $ip_address->ip_address ?></td>
+		<td><?php echo  network::bin2str($ip_address->ip_address) ?></td>
 	</tr>
 	<?php if (!$ip_address->member_id): ?>
 	<tr>
@@ -64,11 +64,11 @@ echo implode(' | ', $links);
 	</tr>
 	<tr>
 		<th><?php echo  __('Subnet network address') ?></th>
-		<td><?php echo  $ip_address->subnet->network_address ?></td>
+		<td><?php echo  network::bin2str($ip_address->subnet->network_address) ?></td>
 	</tr>
 	<tr>
 		<th><?php echo  __('Subnet netmask') ?></th>
-		<td><?php echo  $ip_address->subnet->netmask ?></td>
+		<td><?php echo  $ip_address->subnet->prefix_length ?></td>
 	</tr>
 	<tr>
 		<th><?php echo  __('Gateway').'&nbsp;'.help::hint('gateway') ?></th>

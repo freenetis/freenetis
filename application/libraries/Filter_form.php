@@ -123,10 +123,14 @@ class Filter_form
 	const OPER_GREATER_OR_EQUAL = 10;
 	const OPER_BIT_IS = 11;
 	const OPER_BIT_IS_NOT = 12;
-	const OPER_NETWORK_IS_IN = 13;
-	const OPER_NETWORK_IS_NOT_IN = 14;
-	const OPER_IS_EMPTY = 15;
-	const OPER_IS_NOT_EMPTY = 16;
+	const OPER_NETWORK_CONTAINS = 13;
+	const OPER_NETWORK_CONTAINS_NOT = 14;
+	const OPER_NETWORK_IS = 15;
+	const OPER_NETWORK_IS_NOT = 16;
+	const OPER_NETWORK_IS_IN = 17;
+	const OPER_NETWORK_IS_NOT_IN = 18;
+	const OPER_IS_EMPTY = 19;
+	const OPER_IS_NOT_EMPTY = 20;
 
 	/**
 	 * Array with definition of all operations
@@ -137,87 +141,105 @@ class Filter_form
 		self::OPER_CONTAINS => array
 		(
 			'name' => 'contains',
-			'sql' => "LIKE '%{VALUE}%' COLLATE utf8_general_ci",
+			'sql' => "{COLUMN} LIKE '%{VALUE}%' COLLATE utf8_general_ci",
 		),
 		self::OPER_CONTAINS_NOT => array
 		(
 			'name' => 'contains not',
-			'sql' => "NOT LIKE '%{VALUE}%' COLLATE utf8_general_ci",
+			'sql' => "{COLUMN} NOT LIKE '%{VALUE}%' COLLATE utf8_general_ci",
 		),
 		self::OPER_IS => array
 		(
 			'name' => 'is',
-			'sql' => "LIKE '{VALUE}' COLLATE utf8_general_ci"
+			'sql' => "{COLUMN} LIKE '{VALUE}' COLLATE utf8_general_ci"
 		),
 		self::OPER_IS_NOT => array
 		(
 			'name' => 'is not',
-			'sql' => "NOT LIKE '{VALUE}' COLLATE utf8_general_ci" ,
+			'sql' => "{COLUMN} NOT LIKE '{VALUE}' COLLATE utf8_general_ci" ,
 		),
 		self::OPER_EQUAL => array
 		(
 			'name' => '=',
-			'sql' => "= '{VALUE}'",
+			'sql' => "{COLUMN} = '{VALUE}'",
 		),
 		self::OPER_EQUAL_NOT => array
 		(
 			'name' => '!=',
-			'sql' => "<> '{VALUE}'",
+			'sql' => "{COLUMN} <> '{VALUE}'",
 		),
 		self::OPER_SMALLER => array
 		(
 			'name' => '<',
-			'sql' => "< '{VALUE}'",
+			'sql' => "{COLUMN} < '{VALUE}'",
 		),
 		self::OPER_SMALLER_OR_EQUAL => array
 		(
 			'name' => '<=',
-			'sql' => "<= '{VALUE}'",
+			'sql' => "{COLUMN} <= '{VALUE}'",
 		),
 		self::OPER_GREATER => array
 		(
 			'name' => '>',
-			'sql' => "> '{VALUE}'",
+			'sql' => "{COLUMN} > '{VALUE}'",
 		),
 		self::OPER_GREATER_OR_EQUAL => array
 		(
 			'name' => '>=',
-			'sql' => ">= '{VALUE}'",
+			'sql' => "{COLUMN} >= '{VALUE}'",
 		),
 		self::OPER_BIT_IS => array
 		(
 			'name' => 'is',
-			'sql' => "& {VALUE} > 0",
+			'sql' => "{COLUMN} & {VALUE} > 0",
 		),
 		self::OPER_BIT_IS_NOT => array
 		(
 			'name' => 'is not',
-			'sql' => "& {VALUE} = 0",
+			'sql' => "{COLUMN} & {VALUE} = 0",
+		),
+		self::OPER_NETWORK_IS => array
+		(
+			'name' => 'is',
+			'sql' => "INET6_NTOA({COLUMN}) LIKE '{VALUE}' COLLATE utf8_general_ci",
+		),
+		self::OPER_NETWORK_IS_NOT => array
+		(
+			'name' => 'is not',
+			'sql' => "INET6_NTOA({COLUMN}) NOT LIKE '{VALUE}' COLLATE utf8_general_ci",
+		),
+		self::OPER_NETWORK_CONTAINS => array
+		(
+			'name' => 'contains',
+			'sql' => "INET6_NTOA({COLUMN}) LIKE '%{VALUE}%' COLLATE utf8_general_ci",
+		),
+		self::OPER_NETWORK_CONTAINS_NOT => array
+		(
+			'name' => 'contains not',
+			'sql' => "INET6_NTOA({COLUMN}) NOT LIKE '%{VALUE}%' COLLATE utf8_general_ci",
 		),
 		self::OPER_NETWORK_IS_IN => array
 		(
 			'name' => 'is in',
 			'pattern' => '/^(?P<VALUE1>((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]))\/(?P<VALUE2>(3[0-2])|(2[0-9])|(1[0-9])|([0-9]))$/',
-			'sql' => "& (0xffffffff<<(32-{VALUE2}) & 0xffffffff) = inet_aton('{VALUE1}')",
-			'function' => 'inet_aton'
+			'sql' => "network_start({COLUMN}, {VALUE2}) = network_start(INET6_ATON('{VALUE1}'), {VALUE2})"
 		),
 		self::OPER_NETWORK_IS_NOT_IN => array
 		(
 			'name' => 'is not in',
 			'pattern' => '/^(?P<VALUE1>((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]))\/(?P<VALUE2>(3[0-2])|(2[0-9])|(1[0-9])|([0-9]))$/',
-			'sql' => "& (0xffffffff<<(32-{VALUE2}) & 0xffffffff) <> inet_aton('{VALUE1}')",
-			'function' => 'inet_aton'
+			'sql' => "network_start({COLUMN}, {VALUE2}) <> network_start(INET6_ATON('{VALUE1}'), {VALUE2})"
 		),
 		self::OPER_IS_EMPTY => array
 		(
 			'name' => 'is empty',
-			'sql' => 'LIKE ""',
+			'sql' => '{COLUMN} LIKE ""',
 			'null' => TRUE
 		),
 		self::OPER_IS_NOT_EMPTY => array
 		(
 			'name' => 'is not empty',
-			'sql' => 'NOT LIKE ""',
+			'sql' => '{COLUMN} NOT LIKE ""',
 			'null' => TRUE
 		)
 	);
@@ -285,10 +307,10 @@ class Filter_form
 		),
 		'network_address' => array
 		(
-			self::OPER_IS,
-			self::OPER_IS_NOT,
-			self::OPER_CONTAINS,
-			self::OPER_CONTAINS_NOT,
+			self::OPER_NETWORK_IS,
+			self::OPER_NETWORK_IS_NOT,
+			self::OPER_NETWORK_CONTAINS,
+			self::OPER_NETWORK_CONTAINS_NOT,
 			self::OPER_NETWORK_IS_IN,
 			self::OPER_NETWORK_IS_NOT_IN
 		)
@@ -663,11 +685,16 @@ class Filter_form
 			{
 				if (!isset($this->opers[$this->operations[$i]]))
 					continue;
+					
+				$table_pom = mb_strlen($filter->table) ? $filter->table . '.' : '';
+				$name_pom = (strpos($filter->name, '/') == FALSE ? $filter->name : substr($filter->name, 0, strpos($filter->name, '/')));
 				
-				$sql = $this->opers[$this->operations[$i]]['sql'];
+				$column = Database::instance()->escape_column(Database::instance()->escape_str($table_pom . $name_pom));
+				
+				$query = str_replace("{COLUMN}", $column, $this->opers[$this->operations[$i]]['sql']);
 
 				if (strpos($this->opers[$this->operations[$i]]['name'], 'not'))
-						$notquery = true;
+					$notquery = true;
 				
 				if (isset($this->opers[$this->operations[$i]]['pattern']))						
 				{
@@ -680,20 +707,10 @@ class Filter_form
 					}
 
 					foreach ($matches as $key => $value)
-						$sql = str_replace('{'.$key.'}', Database::instance()->escape_str($value), $sql);
+						$query = str_replace('{'.$key.'}', Database::instance()->escape_str($value), $query);
 				}
 
-				$table_pom = mb_strlen($filter->table) ? $filter->table . '.' : '';
-				$name_pom = (strpos($filter->name, '/') == FALSE ? $filter->name : substr($filter->name, 0, strpos($filter->name, '/')));
-				
-				$column = Database::instance()->escape_column(Database::instance()->escape_str($table_pom . $name_pom));
-
-				if (isset($this->opers[$this->operations[$i]]['function']))
-					$query = $this->opers[$this->operations[$i]]['function']. "($column)";	
-				else
-					$query = $column;
-
-				$query .= " ". str_replace("{VALUE}", Database::instance()->escape_str($value), $sql);
+				$query = str_replace("{VALUE}", Database::instance()->escape_str($value), $query);
 
 				$sub_queries[] = $query;
 			}

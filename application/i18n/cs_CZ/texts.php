@@ -1680,6 +1680,7 @@ $lang = array
 	'invalid output data' => 'Neplatná výstupní data',
 	'invalid saved query' => 'Neplatný uložený dotaz',
 	'invalid sequence number' => 'Neplatné pořadové číslo.',
+	'invalid subnet' => 'Chybná podsíť.',
 	'invalid subnet netmask' => 'Chybná maska podsítě',
 	'invalid time to live format' => 'Chybný formát Time To Live',
 	'invalid url paths see hint' => 'Neplatné URL cesty, viz. nápověda.',

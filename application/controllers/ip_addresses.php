@@ -75,6 +75,10 @@ class Ip_addresses_Controller extends Controller
 		
 		$filter_form = new Filter_form('ip');
 		
+		$filter_form->add("type")
+			->type("select")
+			->values(Ip_address_Model::get_types());
+		
 		$filter_form->add('ip_address')
 			->type('network_address')
 			->class(array
@@ -147,8 +151,12 @@ class Ip_addresses_Controller extends Controller
 			$grid->add_new_button('ip_addresses/add', __('Add new IP address'));
 		}
 		
-		$grid->order_field('ip_address')
-				->label('IP address');
+		$grid->order_callback_field("type")
+					->callback("ip_address_type_field");
+
+		$grid->order_callback_field("ip_address")
+			->label("IP address")
+			->callback("ip_address_field");
 		
 		$grid->order_link_field('subnet_id')
 				->link('subnets/show', 'subnet_name')
@@ -352,10 +360,10 @@ class Ip_addresses_Controller extends Controller
 		}
 		
 		$breadcrumbs->disable_translation()
-				->text($ip_address->ip_address . ' (' . $ip_address->id . ')');
+				->text(network::bin2str($ip_address->ip_address) . ' (' . $ip_address->id . ')');
 		
 		$view = new View('main');
-		$view->title = __('IP address detail') . ' - ' . $ip_address->ip_address;
+		$view->title = __('IP address detail') . ' - ' . network::bin2str($ip_address->ip_address);
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->action_logs = action_logs::object_last_modif($ip_address, $ip_address_id);
 		$view->content = new View('ip_addresses/show');
@@ -366,7 +374,7 @@ class Ip_addresses_Controller extends Controller
 		$view->content->iface_name = $iface_name;
 		$view->content->whitelist_types = Ip_address_Model::get_whitelist_types();
 		$view->content->grid = '';
-		$view->content->headline = __('IP address detail') . ' - '.$ip_address->ip_address;
+		$view->content->headline = __('IP address detail') . ' - '.network::bin2str($ip_address->ip_address);
 		$view->render(TRUE);
 	} // end of show function
 
@@ -621,6 +629,11 @@ class Ip_addresses_Controller extends Controller
 		
 		$device = $ip_address->iface->device;
 		
+		$types = array
+		(
+			NULL => '----- ' .__('Select type') . ' -----'
+		) + Ip_address_Model::get_types();
+		
 		$arr_ifaces = array
 		(
 			NULL => '----- '.__('Select interface').' -----'
@@ -640,11 +653,16 @@ class Ip_addresses_Controller extends Controller
 				->selected($ip_address->iface_id)
 				->style('width:500px')
 				->callback(array($this, 'valid_mac_address_unique_in_subnet'));
+				
+		$this->form->dropdown('type')
+				->options($types)
+				->selected($ip_address->type)
+				->rules('required');
 		
 		$this->form->input('ip_address')
 				->label('IP address')
 				->rules('required|valid_ip_address')
-				->value($ip_address->ip_address)
+				->value(network::bin2str($ip_address->ip_address))
 				->style('width:200px')
 				->callback(array($this, 'valid_ip'));		
 		
@@ -653,6 +671,7 @@ class Ip_addresses_Controller extends Controller
 				->options($arr_subnets)
 				->selected($ip_address->subnet_id)
 				->rules('required')
+				->callback(array($this, 'valid_subnet'))
 				->style('width:500px')
 				->add_button('subnets');
 				
@@ -724,7 +743,7 @@ class Ip_addresses_Controller extends Controller
 					$old_subnet_id = $ip_address->subnet_id;
 
 					$ip_address->iface_id = $form_data['iface_id'];
-					$ip_address->ip_address = $form_data['ip_address'];
+					$ip_address->ip_address = network::str2bin($form_data['ip_address']);
 					$ip_address->subnet_id = $form_data['subnet_id'];
 					$ip_address->gateway = $form_data['gateway'];
 					$ip_address->dns = ($dns_on ? 1 : $form_data['dns']);
@@ -952,58 +971,76 @@ class Ip_addresses_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$ip = ip2long($this->input->post('ip_address')); // Submitted values;
-
-
-		if ($ip === FALSE || $ip == -1)
+		$ip = network::str2bin($input->value);
+		
+		if ($ip === FALSE)
 		{	 // invalid IP adress
 			$input->add_error('required', __('Invalid IP address'));
 			return false;
 		}
-
-		$subnet_id = $this->input->post('subnet_id');
-		$subnet = new Subnet_Model($subnet_id);
-
-		if ($subnet && $subnet->id)
+		
+		$type = (int) $this->input->post('type');
+		
+		if (
+			($type == Ip_address_Model::TYPE_IPV4 && !valid::ipv4_address($input->value)) ||
+			($type == Ip_address_Model::TYPE_IPV6 && !valid::ipv6_address($input->value))
+		)
 		{
-			$net	= ip2long($subnet->network_address);
-			$mask	= ip2long($subnet->netmask);
-			$size	= (~$mask & 0xffffffff)+1;
-			
-			if (($ip & $mask) != $net)
-			{
-				$input->add_error('required', __(
-						'IP address does not match the subnet/mask.'
-				));
-			}
-			else if ($size > 2 && ($ip == $net || $ip == ($net + $size - 1)))
-			{
-				$input->add_error('required', __('Invalid IP address'));
-			}
+			$input->add_error('required', __('Invalid IP address'));
+			return false;
 		}
-		else
+		
+		// checks if exists this IP
+		$ip_address = ORM::factory('ip_address')->where(array
+		(
+			'ip_address'	=> $ip,
+			'member_id'		=> NULL
+		))->find();
+		
+		// only for edit: check if ip_address is not still same 
+		if ($ip_address->id && $this->ip_address_id != $ip_address->id)
+		{
+			$input->add_error('required', __('IP address already exists.'));
+			return false;
+		}
+		
+		$subnet = ORM::factory('subnet')->get_subnet_of_ip_address($input->value);
+		
+		if (!$subnet)
+		{
+			return false;
+		}
+		
+		$type = (int) $this->input->post('type');
+		
+		// checks if IP address is not network address or broadcast address
+		if (
+			($this->input->post('gateway') || $subnet->gateway_id && $subnet->gateway_id != $this->ip_address_id) &&
+			($ip == $subnet->network_address || $type == Ip_address_Model::TYPE_IPV4 && $ip == $subnet->network_end)
+		)
+		{
+			// invalid IP adress
+			$input->add_error('required', __('Invalid IP address'));
+			return false;
+		}
+	} // end of valid_ip
+	
+	public function valid_subnet($input = NULL)
+	{
+		// validators cannot be accessed
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+		
+		$ip_address = $this->input->post('ip_address');
+		$subnet = ORM::factory('subnet')->get_subnet_of_ip_address($ip_address);
+		
+		if (!$subnet || $subnet->id != $input->value)
 		{
 			$input->add_error('required', __('Invalid subnet'));
 		}
-
-		// checks if exists this ip
-		$ip_model = new ip_address_Model();
-
-		$ips = $ip_model->where(array
-		(
-				'ip_address'	=> $input->value,
-				'member_id'		=> NULL
-		))->find_all();
-
-		foreach ($ips as $ip)
-		{
-			// only for edit: check if ip_address is not still same 
-			if ($this->ip_address_id != $ip->id)
-			{
-				$input->add_error('required', __('IP address already exists.'));
-			}
-		}
-	} // end of valid_ip
+	}
 	
 	/**
 	 * Callback function to validate if MAC address is unique in subnet

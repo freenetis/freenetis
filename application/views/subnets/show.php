@@ -54,13 +54,13 @@ echo implode(' | ', $links);
 		<td><?php echo $subnet->network_address ?></td>
 	</tr>
 	<tr>
-		<th><?php echo __('Netmask') ?></th>
-		<td><?php echo $subnet->netmask ?></td>
+		<th><?php echo __('Prefix length') ?></th>
+		<td><?php echo $subnet->prefix_length ?></td>
 	</tr>
-	<?php if ($owner_id): ?>
+	<?php if ($subnet->member_id): ?>
 		<tr>
 			<th><?php echo __('Owner') ?> <?php echo help::hint('subnet_owner') ?></th>
-			<td><?php echo html::anchor('members/show/' . $owner_id, $owner) ?></td>
+			<td><?php echo html::anchor('members/show/' . $subnet->member_id, $subnet->member->name) ?></td>
 		</tr>
 	<?php endif ?>
 	<tr>
@@ -134,6 +134,3 @@ echo implode(' | ', $links);
 </table>
 <br /><br />
 <?php echo $grid ?>
-				
-
-

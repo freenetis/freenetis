@@ -550,7 +550,7 @@ class Device_Model extends ORM
 			GROUP BY d.id
 			ORDER BY IF(u.id <> ?, 1, 0), user_name,
 				IF(u.id <> ?, IF(ISNULL(ip.ip_address) OR LENGTH(ip.ip_address) = 0, 1, 0), 1),
-				IF(u.id <> ?, INET_ATON(ip.ip_address), d.name),
+				IF(u.id <> ?, ip.ip_address, d.name),
 				d.name, u.id
 		", User_Model::MAIN_USER, User_Model::MAIN_USER, User_Model::MAIN_USER);
 		
@@ -564,7 +564,7 @@ class Device_Model extends ORM
 				
 				if ($device->ip_address)
 				{
-					$name .= ': ' . $device->ip_address;
+					$name .= ': ' . network::bin2str($device->ip_address);
 				}
 			}
 			else
@@ -575,11 +575,11 @@ class Device_Model extends ORM
 				{
 					if (!empty($name))
 					{
-						$name = $device->ip_address . ': ' . $name;
+						$name = network::bin2str($device->ip_address) . ': ' . $name;
 					}
 					else
 					{
-						$name = $device->ip_address;
+						$name = network::bin2str($device->ip_address);
 					}
 				}
 			}

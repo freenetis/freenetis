@@ -21,23 +21,32 @@
  * @property Iface_Model $iface
  * @property integer $subnet_id	 	 	 
  * @property Subnet_Model $subnet
- * @property string $ip_address
- * @property bool $dhcp	 	 	 	 	 
- * @property bool $gateway	 	 	 	 	 	 
- * @property bool $service
  * @property integer $speed_group_id
  * @property Speed_group_Model $speed_group
  * @property integer $speed_class_id
  * @property Speed_class_Model $speed_class
- * @property integer $member_id
- * @property Member_Model $member
+ * @property integer $type
+ * @property string $ip_address
+ * @property bool $dhcp	 	 	 	 	 
+ * @property bool $gateway	 	 	 	 	 	 
+ * @property bool $service
  * @property ORM_Iterator $dns_zones
  */
 class Ip_address_Model extends ORM
 {
-	protected $belongs_to = array('iface', 'subnet', 'speed_group', 'speed_class', 'member');
+	protected $belongs_to = array('iface', 'subnet', 'speed_group', 'speed_class');
 	protected $has_many = array('dns_zones');
 	
+	/**
+	 * Type for IPv4 addresses
+	 */
+	const TYPE_IPV4 = 1;
+	
+	/**
+	 * Type for IPv6 addresses
+	 */
+	const TYPE_IPV6 = 2;
+
 	/**
 	 * No whitelist means, that is ip address can be redirected in any time
 	 * (typical state)
@@ -56,6 +65,16 @@ class Ip_address_Model extends ORM
 	 * to pay using internet banking
 	 */
 	const TEMPORARY_WHITELIST	= 2;
+
+	/**
+	 * Types
+	 *
+	 * @var array
+	 */
+	private static $types = [
+		self::TYPE_IPV4 => "IPv4",
+		self::TYPE_IPV6 => "IPv6",
+	];
 	
 	/**
 	 * White list type names
@@ -68,6 +87,29 @@ class Ip_address_Model extends ORM
 		self::PERMANENT_WHITELIST	=> 'Permanent whitelist',
 		self::TEMPORARY_WHITELIST	=> 'Temporary whitelist'
 	);
+	
+	/**
+	 * Gets types
+	 *
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_types()
+	{
+		return self::$types;
+	}
+
+	/**
+	 * Gets type
+	 *
+	 * @author Michal Kliment
+	 * @param int $type
+	 * @return string
+	 */
+	public static function get_type($type)
+	{
+		return self::$types[$type];
+	}
 	
 	/**
 	 * Gets translated whitelist types
@@ -89,7 +131,7 @@ class Ip_address_Model extends ORM
 		if (!$this->id)
 			return '';
 		
-		return $this->ip_address;
+		return network::bin2str($this->ip_address);
 	}
 	
 	/**
@@ -109,40 +151,57 @@ class Ip_address_Model extends ORM
 	 * @return Mysql_Result
 	 */
 	public function get_all_ip_addresses(
-			$limit_from = 0, $limit_results = 50, $order_by = 'ip_address',
-			$order_by_direction = 'ASC', $filter_sql = '')
-	{
-		$where = '';
-		
+		$limit_from = null,
+		$limit_results = null,
+		$order_by = null,
+		$order_by_direction = null,
+		$filter_sql = ""
+	) {
+		$where = "";
+		$order = "";
+		$limit = "";
+
 		// filter
-		if ($filter_sql != '')
+		if ($filter_sql != "") {
 			$where = "WHERE $filter_sql";
-			
-		// order by check
-		if ($order_by == 'ip_address')
-		{
-			$order_by = 'inet_aton(ip.ip_address)';
 		}
-		else if (!$this->has_column($order_by))
-		{
-			$order_by = 'id';
+
+		// order
+		if (!is_null($order_by) && !is_null($order_by_direction)) {
+			// order by check
+			if (!$this->has_column($order_by)) {
+				$order_by = "id";
+			}
+			// order by direction check
+			if (strtolower($order_by_direction) != "desc") {
+				$order_by_direction = "asc";
+			}
+
+			$order = "ORDER BY " . $order_by . " " . $order_by_direction;
 		}
-		// order by direction check
-		if (strtolower($order_by_direction) != 'desc')
-		{
-			$order_by_direction = 'asc';
+
+		// limit
+		if (!is_null($limit_from) && !is_null($limit_results)) {
+			$limit =
+				"LIMIT " . intval($limit_from) . ", " . intval($limit_results);
 		}
+
 		// query
-		return $this->db->query("
+		return $this->db->query(
+			"
 			SELECT * FROM
 			(
-				SELECT ip.*, ip.id AS ip_address_id,
-					i.name AS iface_name, s.name as subnet_name,
-					d.id AS device_id, d.name AS device_name,
+				SELECT
+					ip.*,
+					ip.id AS ip_address_id,
+					i.name AS iface_name,
+					s.name as subnet_name,
+					d.id AS device_id,
+					d.name AS device_name,
 					IF(mw.id IS NULL, 0, 2-mw.permanent) AS whitelisted,
 					sc.name AS speed_class_name
 				FROM ip_addresses ip
-				LEFT JOIN ifaces i ON i.id = ip.iface_id 
+				LEFT JOIN ifaces i ON i.id = ip.iface_id
 				LEFT JOIN ifaces_vlans iv ON iv.iface_id = i.id
 				LEFT JOIN devices d ON d.id = i.device_id
 				LEFT JOIN subnets s ON s.id = ip.subnet_id
@@ -150,13 +209,13 @@ class Ip_address_Model extends ORM
 				LEFT JOIN members_whitelists mw ON mw.member_id = u.member_id
 					AND mw.since <= CURDATE() AND mw.until >= CURDATE()
 				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
-				WHERE ip.member_id IS NULL
 				GROUP BY ip.id
 			) ip
 			$where
-			ORDER BY $order_by $order_by_direction
-			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
-		");
+			$order
+			$limit
+		"
+		);
 	}
 	
 	/**
@@ -167,35 +226,13 @@ class Ip_address_Model extends ORM
 	 */
 	public function count_all_ip_addresses($filter_sql = '')
 	{
-		$where = '';
-		
-		// filter
-		if ($filter_sql != '')
-			$where = "WHERE $filter_sql";
-		
-		// query
-		return $this->db->query("
-			SELECT COUNT(*) AS total
-			FROM
-			(
-				SELECT ip.*, ip.id AS ip_address_id,
-					i.name AS iface_name, s.name as subnet_name,
-					d.id AS device_id, d.name AS device_name,
-					IF(mw.id IS NULL, 0, 2-mw.permanent) AS whitelisted
-				FROM ip_addresses ip
-				LEFT JOIN ifaces i ON i.id = ip.iface_id 
-				LEFT JOIN ifaces_vlans iv ON iv.iface_id = i.id
-				LEFT JOIN devices d ON d.id = i.device_id
-				LEFT JOIN subnets s ON s.id = ip.subnet_id
-				LEFT JOIN users u ON u.id = d.user_id
-				LEFT JOIN members m ON m.id = u.member_id
-				LEFT JOIN members_whitelists mw ON mw.member_id = m.id AND
-					mw.since <= CURDATE() AND mw.until >= CURDATE()
-				WHERE ip.member_id IS NULL
-				GROUP BY ip.id
-			) ip
-			$where
-		")->current()->total;
+		return $this->get_all_ip_addresses(
+			null,
+			null,
+			null,
+			null,
+			$filter_sql
+		)->count();
 	}
 
 	/**
@@ -305,11 +342,11 @@ class Ip_address_Model extends ORM
 		
 		if (!is_array($member_id))
 		{
-			$where = 'IFNULL(u.member_id, ip.member_id) = ' . intval($member_id);
+			$where = 'u.member_id = ' . intval($member_id);
 		}
 		else if (count($member_id))
 		{
-			$where = 'IFNULL(u.member_id, ip.member_id) IN (' 
+			$where = 'u.member_id IN (' 
 					. implode(',', array_map('intval', $member_id)) . ')';
 		}
 		else // empty (non sense condition)
@@ -343,7 +380,7 @@ class Ip_address_Model extends ORM
 				LEFT JOIN ifaces i ON i.id = ip.iface_id
 				LEFT JOIN devices d ON d.id = i.device_id
 				LEFT JOIN users u ON u.id = d.user_id
-				LEFT JOIN members m ON m.id = IFNULL(u.member_id, ip.member_id)
+				LEFT JOIN members m ON m.id = u.member_id
 				WHERE $where
 		");
 	}
@@ -403,7 +440,7 @@ class Ip_address_Model extends ORM
 				LEFT JOIN ifaces i ON i.id = ip.iface_id
 				LEFT JOIN devices d ON d.id = i.device_id
 				LEFT JOIN users u ON u.id = d.user_id
-				LEFT JOIN members m ON m.id = IFNULL(u.member_id, ip.member_id)
+				LEFT JOIN members m ON m.id = u.member_id
 				WHERE $where
 		");
 	}
@@ -422,9 +459,8 @@ class Ip_address_Model extends ORM
 					ip.*,
 					ip.id AS ip_address_id,
 					s.name AS subnet_name,
-					32-log2((~inet_aton(netmask) & 0xffffffff) + 1) AS subnet_range,
+					s.prefix_length AS subnet_range,
 					s.network_address AS subnet_network,
-					s.netmask AS subnet_netmask,
 					i.name AS iface_name,
 					sc.name AS speed_class_name
 				FROM ip_addresses ip
@@ -432,7 +468,7 @@ class Ip_address_Model extends ORM
 				JOIN ifaces i ON i.id = ip.iface_id
 				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
 				WHERE i.device_id = ?
-				ORDER BY INET_ATON(ip_address)
+				ORDER BY ip_address
 		", $device_id);		
 	}
 	
@@ -445,11 +481,20 @@ class Ip_address_Model extends ORM
 	public function get_ip_addresses_of_subnet($subnet_id)
 	{
 		return $this->db->query("
-				SELECT ip.id, ip.id AS ip_address_id, ip.ip_address,
-					ip.gateway, d.name AS device_name, d.id AS device_id,
-					m.name AS member_name, m.id AS member_id, a.balance,
-					u.name AS user_name, u.surname AS user_surname,
-					IFNULL(i.mac, pi.mac) AS mac
+				SELECT
+					ip.id,
+					ip.ip_address,
+					ip.gateway,
+					ip.iface_id,
+					i.name AS iface_name,
+					IFNULL(i.mac, pi.mac) AS mac,
+					i.device_id,
+					d.name AS device_name,
+					IFNULL(t.translated_term, et.value) AS device_type,
+					u.member_id AS member_id,
+					m.name AS member_name,
+					ip.speed_class_id,
+					sc.name AS speed_class_name
 				FROM ip_addresses ip
 				LEFT JOIN ifaces i ON ip.iface_id = i.id
 				LEFT JOIN ifaces_relationships ir ON ir.iface_id = i.id
@@ -457,10 +502,12 @@ class Ip_address_Model extends ORM
 				LEFT JOIN devices d ON i.device_id = d.id
 				LEFT JOIN users u ON d.user_id = u.id
 				LEFT JOIN members m ON u.member_id = m.id
-				LEFT JOIN accounts a ON a.member_id = m.id AND account_attribute_id = ?
-				WHERE ip.subnet_id = ? AND ip.member_id IS NULL
-				ORDER BY inet_aton(ip.ip_address)
-		", Account_attribute_Model::CREDIT, $subnet_id);
+				LEFT JOIN speed_classes sc ON ip.speed_class_id = sc.id
+				LEFT JOIN enum_types et ON d.type = et.id
+				LEFT JOIN translations t ON t.original_term = et.value AND t.lang = ?
+				WHERE ip.subnet_id = ?
+				ORDER BY ip.ip_address
+		", config::get('lang'), $subnet_id);
 	}
 	
 	/**
@@ -475,7 +522,7 @@ class Ip_address_Model extends ORM
 			SELECT q.id, ip_address FROM
 			(
 				SELECT ip.subnet_id, ip.id, ip.ip_address,
-					IFNULL(ip.member_id, u.member_id) AS member_id
+					u.member_id
 				FROM ip_addresses ip
 				LEFT JOIN ifaces i ON ip.iface_id = i.id
 				LEFT JOIN devices d ON i.device_id = d.id
@@ -505,7 +552,7 @@ class Ip_address_Model extends ORM
 			LEFT JOIN ifaces i ON ip.iface_id = i.id
 			LEFT JOIN devices d ON i.device_id = d.id
 			LEFT JOIN users u ON d.user_id = u.id
-			JOIN members m ON m.id = ip.member_id OR m.id = u.member_id
+			JOIN members m ON m.id = u.member_id
 			WHERE m.type = ? AND m.registration = 0
 				AND DATEDIFF(NOW(), m.applicant_connected_from) > ?
 		", array
@@ -583,16 +630,16 @@ class Ip_address_Model extends ORM
 			LEFT JOIN ifaces i ON ip.iface_id = i.id
 			LEFT JOIN devices d ON i.device_id = d.id
 			LEFT JOIN users u ON d.user_id = u.id
-			LEFT JOIN members_whitelists mw ON (mw.member_id = u.member_id OR mw.member_id = ip.member_id)
+			LEFT JOIN members_whitelists mw ON mw.member_id = u.member_id
 				AND (? BETWEEN mw.since AND mw.until)
 			LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
 			LEFT JOIN messages m ON m.id = mip.message_id
-			WHERE u.member_id = ? OR ip.member_id = ?
+			WHERE u.member_id = ?
 			GROUP BY ip.id
 			ORDER BY $order_by $order_by_direction,
 				m.self_cancel DESC, mip.datetime ASC
 			LIMIT " . intval($sql_offset) . ", " . intval($limit_results) . "
-		", $member_id, date('Y-m-d'), $member_id, $member_id);
+		", $member_id, date('Y-m-d'), $member_id);
 	}
 	
 	/**
@@ -612,8 +659,8 @@ class Ip_address_Model extends ORM
 			LEFT JOIN devices d ON i.device_id = d.id
 			LEFT JOIN users u ON d.user_id = u.id
 			LEFT JOIN messages_ip_addresses mip ON mip.ip_address_id = ip.id
-			WHERE u.member_id = ? OR ip.member_id = ?
-		", $member_id, $member_id)->current()->total;
+			WHERE u.member_id = ?
+		", $member_id)->current()->total;
 	}
 
 	/**
@@ -731,7 +778,7 @@ class Ip_address_Model extends ORM
 			SELECT m.id AS member_id, ip_address
 			FROM
 			(
-				SELECT ip.ip_address, IFNULL(u.member_id, ip.member_id) AS member_id
+				SELECT ip.ip_address, u.member_id
 				FROM ip_addresses ip
 				LEFT JOIN ifaces i ON ip.iface_id = i.id
 				LEFT JOIN devices d ON i.device_id = d.id
@@ -771,48 +818,23 @@ class Ip_address_Model extends ORM
 		return $arr_ip;
 	}
 	
-	/**
-	 * Returns first IP address of subnet
-	 * 
-	 * @author Michal Kliment <kliment@freenetis.org>
-	 * @param type $subnet_id
-	 * @return type
-	 */
-	public function get_first_ip_address_of_subnet($subnet_id, $without_owner = FALSE)
+	public function validate_ip_addresses_of_subnet($subnet_id, $network_address, $prefix_length)
 	{
-		// not return IP addresses with owner
-		$WHERE = ($without_owner) ? "AND member_id IS NULL" : "";
-		
-		$result = $this->db->query("
-		    SELECT ip.*
-		    FROM ip_addresses ip
-		    WHERE subnet_id = ? $WHERE
-		    ORDER BY INET_ATON(ip_address)
-		", array($subnet_id));
-	    
-		return ($result && $result->current()) ? $result->current() : FALSE;
-	}
-	
-	/**
-	 * Returns last IP address of subnet
-	 * 
-	 * @author Michal Kliment <kliment@freenetis.org>
-	 * @param type $subnet_id
-	 * @return type
-	 */
-	public function get_last_ip_address_of_subnet($subnet_id, $without_owner = FALSE)
-	{
-		// not return IP addresses with owner
-		$WHERE = ($without_owner) ? "AND member_id IS NULL" : "";
-		
-		$result = $this->db->query("
-		    SELECT ip.*
-		    FROM ip_addresses ip
-		    WHERE subnet_id = ? $WHERE
-		    ORDER BY INET_ATON(ip_address) DESC
-		", array($subnet_id));
-	    
-		return ($result && $result->current()) ? $result->current() : FALSE;
+		return $this->db->query("
+			SELECT
+				INET6_ATON(?) = network_start(INET6_ATON(?), ?) AND
+				MIN(ip_address) >= network_start(INET6_ATON(?), ?) AND
+				MAX(ip_address) <= network_end(INET6_ATON(?), ?) AS result
+			FROM ip_addresses ip
+			WHERE subnet_id = ?
+		", array
+		(
+			$network_address,
+			$network_address, $prefix_length,
+			$network_address, $prefix_length,
+			$network_address, $prefix_length,
+			$subnet_id
+		))->current()->result;
 	}
 	
 	/**

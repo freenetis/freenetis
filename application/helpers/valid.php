@@ -10,6 +10,10 @@
  * @license    http://kohanaphp.com/license.html
  */
 class valid {
+	
+	const REGEX_IPV4 = '(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)';
+	
+	const REGEX_IPV6 = '(?:(?:[0-9a-fA-F]{1,4}:){7,7}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|(?:[0-9a-fA-F]{1,4}:){1,6}:[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,5}(?::[0-9a-fA-F]{1,4}){1,2}|(?:[0-9a-fA-F]{1,4}:){1,4}(?::[0-9a-fA-F]{1,4}){1,3}|(?:[0-9a-fA-F]{1,4}:){1,3}(?::[0-9a-fA-F]{1,4}){1,4}|(?:[0-9a-fA-F]{1,4}:){1,2}(?::[0-9a-fA-F]{1,4}){1,5}|[0-9a-fA-F]{1,4}:(?:(?::[0-9a-fA-F]{1,4}){1,6})|:(?:(?::[0-9a-fA-F]{1,4}){1,7}|:)|fe80:(?::[0-9a-fA-F]{0,4}){0,4}%[0-9a-zA-Z]{1,}|::(?:ffff(?::0{1,4}){0,1}:){0,1}(?:(?:25[0-5]|(?:2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(?:25[0-5]|(?:2[0-4]|1{0,1}[0-9]){0,1}[0-9])|(?:[0-9a-fA-F]{1,4}:){1,4}:(?:(?:25[0-5]|(?:2[0-4]|1{0,1}[0-9]){0,1}[0-9])\.){3,3}(?:25[0-5]|(?:2[0-4]|1{0,1}[0-9]){0,1}[0-9]))';
 
 	/**
 	 * Validate email, commonly used characters only
@@ -378,9 +382,31 @@ class valid {
 	 */
 	public static function ip_address($str)
 	{
-		$str = str_replace("\n", ",", $str);
-		
-		return preg_match ("/^(((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]),?)+$/", $str);
+		return preg_match ("/^(?:" . self::REGEX_IPV4 . "|" . self::REGEX_IPV6 . ")$/m", str_replace("\n", ",", $str));
+	}
+	
+	/**
+	 * Checks whether a string is valid IPv4 address
+	 *
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @return boolean
+	 */
+	public static function ipv4_address($str)
+	{
+		return preg_match ("/^(?:" . self::REGEX_IPV4 . ")$/m", str_replace("\n", ",", $str));
+	}
+	
+	/**
+	 * Checks whether a string is valid IPv6 address
+	 *
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @return boolean
+	 */
+	public static function ipv6_address($str)
+	{
+		return preg_match ("/^(?:" . self::REGEX_IPV6 . ")$/m", str_replace("\n", ",", $str));
 	}
 
 	/**

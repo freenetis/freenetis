@@ -444,4 +444,28 @@ class network
 
 		return self::summary($ips);
 	}
+	
+	/**
+	 * Converts binary IP address to human-readable format
+	 *
+	 * @author Michal Kliment
+	 * @param string $bin_ip Binary IP address
+	 * @return string Human-readable IP address
+	 */
+	public static function bin2str($bin_ip)
+	{
+		return inet_ntop($bin_ip);
+	}
+	
+	/**
+	 * Converts human-readable IP address to binary format
+	 *
+	 * @author Michal Kliment
+	 * @param string $str_ip Human-readable IP address
+	 * @return string|false Binary IP address or false on failure
+	 */
+	public static function str2bin($str_ip)
+	{
+		return @inet_pton($str_ip);
+	}
 }

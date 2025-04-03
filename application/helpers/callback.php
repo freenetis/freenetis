@@ -1252,9 +1252,12 @@ class callback
 		$class = 'popup_link';
 		$title = '';
 		
-		$ip_address = (isset($args[0]) && $args[0]) ?
-							$item->ip_address.'/'.$item->subnet_range :
-							$item->ip_address;
+		$ip_address = network::bin2str($item->ip_address);
+
+		if (isset($args[0]) && $args[0])
+		{
+			$ip_address .= "/" . $item->subnet_range;
+		}
 		
 		if (isset($item->ip_addresses))
 		{
@@ -1293,6 +1296,18 @@ class callback
 		}
 		else
 			echo '&nbsp';
+	}
+	
+	/**
+	 * Callback function to print type of IP address
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function ip_address_type_field($item, $name)
+	{
+		echo Ip_address_Model::get_type($item->type);
 	}
 	
 	/**
@@ -1810,6 +1825,18 @@ class callback
 				echo ', ';
 			}
 		}
+	}
+	
+	/**
+		* Callback function to print network address
+		*
+		* @author Michal Kliment
+		* @param object $item
+		* @param string $name
+		*/
+	public static function network_address_field($item, $name)
+	{
+		echo network::bin2str($item->$name);
 	}
 
 
@@ -2403,6 +2430,18 @@ class callback
 		}
 		else
 			echo $item->sender;
+	}
+	
+	/**
+	 * Callback function to print type of subnet
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function subnet_type_field($item, $name)
+	{
+		echo Subnet_Model::get_type($item->type);
 	}
         
         /**

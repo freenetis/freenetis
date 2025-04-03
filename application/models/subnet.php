@@ -17,15 +17,23 @@
  * @package Model
  * 
  * @property integer $id
+ * @property integer $member_id
+ * @property Member_Model $member
+ * @property integer $speed_group_id
+ * @property Speed_group_Model $speed_group
+ * @property integer $regular_member_speed_class_id
+ * @property Speed_class_Model $regular_member_speed_class
+ * @property integer $applicant_speed_class_id
+ * @property Speed_class_Model $applicant_speed_class
  * @property integer $OSPF_area_id
+ * @property integer $type
  * @property string $name
  * @property string $network_address
- * @property string $netmask
+ * @property integer $prefix_length
  * @property integer $redirect
  * @property integer $dhcp
  * @property boolean $dhcp_expired
  * @property integer $dns
- * @property Subnets_owner_Model $subnets_owner
  * @property ORM_Iterator $clouds
  * @property ORM_Iterator $ip_addresses
  * @property ORM_Iterator $allowed_subnets
@@ -35,13 +43,66 @@ class Subnet_Model extends ORM
 {
 	protected $belongs_to = array
 	(
+		'member',
 		'speed_group',
 		'regular_member_speed_class' => 'speed_class',
 		'applicant_speed_class' => 'speed_class'
 	);
-	protected $has_one = array('subnets_owner');
 	protected $has_many = array('ip_addresses', 'allowed_subnets', 'connection_requests');
 	protected $has_and_belongs_to_many = array('clouds');
+	
+	/**
+	 * Type for IPv4 addresses
+	 */
+	const TYPE_IPV4 = 1;
+	
+	/**
+	 * Type for IPv6 addresses
+	 */
+	const TYPE_IPV6 = 2;
+	
+	/**
+	 * Types
+	 *
+	 * @var array
+	 */
+	private static $types = [
+		self::TYPE_IPV4 => "IPv4",
+		self::TYPE_IPV6 => "IPv6",
+	];
+	
+	/**
+	 * Gets types
+	 *
+	 * @author Michal Kliment
+	 * @return array
+	 */
+	public static function get_types()
+	{
+		return self::$types;
+	}
+
+	/**
+	 * Gets type
+	 *
+	 * @author Michal Kliment
+	 * @param int $type
+	 * @return string
+	 */
+	public static function get_type($type)
+	{
+		return self::$types[$type];
+	}
+	
+	/**
+		* Returns string format of subnet
+		* 
+		* @return string
+		*/
+	public function __toString()
+	{
+		return $this->name . " (" . network::bin2str($this->network_address) . "/". $this->prefix_length .")";
+	}
 	
 	/**
 	 * Sets all subnets as (not) expired.
@@ -239,22 +300,25 @@ class Subnet_Model extends ORM
 		return $this->db->query("
 			SELECT * FROM
 			(
-				SELECT	s.id, s.id AS subnet_id, s.redirect, s.name AS subnet_name,
-					CONCAT(network_address,'/', 32-log2((~inet_aton(netmask) & 0xffffffff) + 1)) AS cidr_address,
-					INET_ATON(network_address) AS cidr,
-					network_address, netmask,
-					IFNULL(ROUND((
+				SELECT	s.id, s.type, s.id AS subnet_id, s.redirect, s.name AS subnet_name,
+					network_address, prefix_length,
+					ROUND((
 						SELECT COUNT(*)
 						FROM ip_addresses
 						WHERE subnet_id = s.id
-					)/((~inet_aton(s.netmask) & 0xffffffff)+1)*100,1),0) AS used,
+					) / POW(2, t.length - s.prefix_length) * 100) AS used,
 					m.id AS member_id, m.name AS member_name, dhcp, dns,
 					s.regular_member_speed_class_id, rc.name AS regular_member_speed_class_name,
 					s.applicant_speed_class_id, ac.name AS applicant_speed_class_name,
 					s.speed_group_id, sg.name AS speed_group_name
 				FROM subnets s
-				LEFT JOIN subnets_owners so ON s.id = so.subnet_id
-				LEFT JOIN members m ON so.member_id = m.id
+				JOIN
+				(
+					SELECT ? AS type, 32 AS length
+					UNION
+					SELECT ? AS type, 128 AS length
+				) t ON t.type = s.type
+				LEFT JOIN members m ON s.member_id = m.id
 				LEFT JOIN speed_classes rc ON s.regular_member_speed_class_id = rc.id
 				LEFT JOIN speed_classes ac ON s.applicant_speed_class_id = ac.id
 				LEFT JOIN speed_groups sg ON s.speed_group_id = sg.id
@@ -262,7 +326,11 @@ class Subnet_Model extends ORM
 			$where
 			ORDER BY $order_by $order_by_direction
 			$limit
-		");
+		", array
+		(
+			self::TYPE_IPV4,
+			self::TYPE_IPV6
+		));
 	}
 	
 	/**
@@ -292,8 +360,14 @@ class Subnet_Model extends ORM
 	public function get_subnet_of_ip_address($ip_address)
 	{
 		$result = $this->db->query("
-				SELECT * FROM subnets
-				WHERE inet_aton(netmask) & inet_aton(?) = inet_aton(network_address)
+				SELECT
+					s.*,
+					network_end(s.network_address, s.prefix_length) AS network_end,
+					g.ip_address AS gateway,
+					g.id AS gateway_id
+				FROM subnets s
+				LEFT JOIN ip_addresses g ON g.subnet_id = s.id AND g.gateway = 1
+				WHERE s.network_address = network_start(INET6_ATON(?), s.prefix_length)
 		", $ip_address);
 		
 		return ($result && $result->count()) ? $result->current() : null;
@@ -447,10 +521,10 @@ class Subnet_Model extends ORM
 	{
 		// get subnets
 		$subnets = $this->db->query("
-				SELECT id, name, network_address as net_str,
-					32-log2((~inet_aton(netmask) & 0xffffffff) + 1) as mask
+				SELECT id, name, INET6_NTOA(network_address) as net_str,
+					prefix_length as mask
 				FROM subnets s
-				ORDER BY INET_ATON(s.network_address)
+				ORDER BY s.network_address
 		");
 		// array
 		$arr_subnets = array();
@@ -564,21 +638,6 @@ class Subnet_Model extends ORM
 			$arr_ip_addresses[] = $ip->ip_address;
 		
 		return $arr_ip_addresses;
-	}
-	
-	/**
-	 * Returns all subnets with owner
-	 * 
-	 * @author Michal Kliment
-	 * @return Mysql_Result
-	 */
-	public function get_all_subnets_with_owner ()
-	{
-		return $this
-			->select('subnets.*','subnets_owners.member_id')
-			->join('subnets_owners','subnets.id', 'subnets_owners.subnet_id')
-			->where('subnets_owners.member_id IS NOT NULL')
-			->find_all();
 	}
 	
 	/**
@@ -824,5 +883,23 @@ class Subnet_Model extends ORM
 			WHERE s.dhcp = 1
 			ORDER BY INET_ATON(s.network_address)
 		");
+	}
+	
+	public function validate_network_address($subnet_id, $network_address, $prefix_length)
+	{
+		return $this->db->query("
+			SELECT
+				INET6_ATON(?) = network_start(INET6_ATON(?), ?) AS valid,
+		    	IFNULL(SUM(
+					(id <> IFNULL(?, 0) AND network_start(INET6_ATON(?), ?) BETWEEN network_address AND network_end(network_address, prefix_length)) +
+					(id <> IFNULL(?, 0) AND network_end(INET6_ATON(?), ?) BETWEEN network_address AND network_end(network_address, prefix_length))
+				), 0) = 0 AS uniq
+			FROM subnets
+		",array
+		(
+			$network_address, $network_address, $prefix_length,
+			$subnet_id, $network_address, $prefix_length,
+			$subnet_id, $network_address, $prefix_length,
+		))->current();
 	}
 }

@@ -2,16 +2,16 @@
 -- Init data for IT tests in bank importers which contains some members and
 -- bank accounts.
 --
--- Generated over DB schema version 1.2.0~alpha6.
+-- Generated over DB schema version 1.2.0~alpha25.
 --
 -- If you want to upgrade this script to new DB shema version then just install
--- 1.2.0~alpha6, run this script, upgrade to desired version and then export
+-- 1.2.0~alpha25, run this script, upgrade to desired version and then export
 -- data SQL script (with truncations of tables!!).
 -- One more thing has to be done, replace truncation of config table with
 -- delete command same as found in this file and then remove line that inserts
 -- db_chema_version value.
 --
--- @author Ondrej Fibich <fibich@freenetis.org>
+-- @author Ondrej Fibich <fibich@freenetis.org>, Michal Kliment <kliment@freenetis.org>
 -- @since 1.2
 -- -----------------------------------------------------------------------------
 
@@ -409,6 +409,8 @@ INSERT INTO `address_points` (`id`, `name`, `country_id`, `town_id`, `street_id`
 (3, NULL, 55, 2, NULL, '78', NULL),
 (4, NULL, 55, 3, 3, '454/8a', NULL);
 
+TRUNCATE TABLE `address_points_contacts`;
+TRUNCATE TABLE `address_points_files`;
 TRUNCATE TABLE `allowed_subnets`;
 TRUNCATE TABLE `allowed_subnets_counts`;
 INSERT INTO `allowed_subnets_counts` (`id`, `member_id`, `count`) VALUES
@@ -460,54 +462,54 @@ INSERT INTO `aro_groups` (`id`, `parent_id`, `lft`, `rgt`, `name`, `value`) VALU
 
 TRUNCATE TABLE `aro_groups_map`;
 INSERT INTO `aro_groups_map` (`acl_id`, `group_id`) VALUES
+(38, 32),
 (40, 22),
 (42, 22),
 (43, 22),
 (44, 22),
-(62, 22),
-(64, 22),
-(65, 22),
-(73, 22),
-(74, 22),
-(77, 22),
-(82, 22),
-(84, 22),
-(86, 22),
-(84, 23),
-(86, 23),
-(88, 23),
-(56, 24),
-(60, 24),
-(63, 24),
+(47, 26),
+(49, 29),
 (51, 25),
 (52, 25),
-(63, 25),
-(47, 26),
-(85, 26),
-(87, 26),
-(89, 26),
 (54, 28),
-(49, 29),
+(56, 24),
+(57, 32),
 (58, 29),
 (59, 29),
-(68, 29),
-(75, 29),
-(76, 29),
-(38, 32),
-(57, 32),
+(60, 24),
 (61, 32),
+(62, 22),
+(63, 24),
+(63, 25),
+(64, 22),
+(65, 22),
 (66, 32),
-(78, 32),
-(79, 32),
-(80, 32),
-(81, 32),
-(83, 32),
 (67, 34),
+(68, 29),
 (69, 37),
 (70, 38),
 (71, 39),
+(72, 44),
+(73, 22),
+(74, 22),
+(75, 29),
+(76, 29),
+(77, 22),
+(78, 32),
 (78, 43),
-(72, 44);
+(79, 32),
+(80, 32),
+(81, 32),
+(82, 22),
+(83, 32),
+(84, 22),
+(84, 23),
+(85, 26),
+(86, 22),
+(86, 23),
+(87, 26),
+(88, 23),
+(89, 26);
 
 TRUNCATE TABLE `axo`;
 INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) VALUES
@@ -552,8 +554,6 @@ INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) VALUES
 (142, 'Address_points_Controller', 'town', 'Town'),
 (143, 'Address_points_Controller', 'street', 'Street'),
 (145, 'Subnets_Controller', 'redirect', 'Redirection of subnet'),
-(146, 'VoIP_Controller', 'voip', 'VoIP'),
-(147, 'VoIP_Controller', 'voip_password', 'VoIP password'),
 (148, 'Tools_Controller', 'tools', 'Tools'),
 (149, 'Users_Controller', 'application_password', 'Application password'),
 (150, 'Members_Controller', 'locked', 'Locked account'),
@@ -658,7 +658,13 @@ INSERT INTO `axo` (`id`, `section_value`, `value`, `name`) VALUES
 (256, 'Members_Controller', 'applicants', 'Applicants registration'),
 (257, 'Api_Controller', 'account', 'API account management'),
 (258, 'Api_Controller', 'account_token', 'API account token management'),
-(259, 'Api_Controller', 'account_log', 'API account logs');
+(259, 'Api_Controller', 'account_log', 'API account logs'),
+(260, 'Address_points_Controller', 'contact', 'Contact of address point'),
+(261, 'Sequences_Controller', 'sequences', 'Sequences'),
+(262, 'Dhcp_leases_Controller', 'dhcp_leases', 'DHCP leases'),
+(263, 'Speed_groups_Controller', 'speed_groups', 'Speed groups'),
+(264, 'Ticket_system_Controller', 'ticket', 'Ticket system'),
+(265, 'Address_points_Controller', 'invalid_address_point', 'Invalid address points');
 
 TRUNCATE TABLE `axo_map`;
 INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
@@ -671,7 +677,10 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (38, 'Accounts_Controller', 'transfers'),
 (38, 'Accounts_Controller', 'unidentified_transfers'),
 (38, 'Acl_Controller', 'acl'),
+(38, 'Address_points_contacts_Controller', 'comments'),
 (38, 'Address_points_Controller', 'address_point'),
+(38, 'Address_points_Controller', 'contact'),
+(38, 'Address_points_Controller', 'invalid_address_point'),
 (38, 'Address_points_Controller', 'street'),
 (38, 'Address_points_Controller', 'town'),
 (38, 'Allowed_subnets_Controller', 'allowed_subnet'),
@@ -698,6 +707,7 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (38, 'Devices_Controller', 'password'),
 (38, 'Devices_Controller', 'ports_vlans_settings'),
 (38, 'Devices_Controller', 'topology'),
+(38, 'Dhcp_leases_Controller', 'dhcp_leases'),
 (38, 'Dns_Controller', 'zone'),
 (38, 'Email_queues_Controller', 'email_queue'),
 (38, 'Enum_types_Controller', 'enum_types'),
@@ -757,6 +767,7 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (38, 'Redirect_Controller', 'redirect'),
 (38, 'Requests_Controller', 'approval_template'),
 (38, 'Requests_Controller', 'request'),
+(38, 'Sequences_Controller', 'sequences'),
 (38, 'Settings_Controller', 'approval_settings'),
 (38, 'Settings_Controller', 'email_settings'),
 (38, 'Settings_Controller', 'finance_settings'),
@@ -773,6 +784,7 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (38, 'Settings_Controller', 'vtiger_settings'),
 (38, 'Sms_Controller', 'sms'),
 (38, 'Speed_classes_Controller', 'speed_classes'),
+(38, 'Speed_groups_Controller', 'speed_groups'),
 (38, 'Stats_Controller', 'incoming_member_payment'),
 (38, 'Stats_Controller', 'members_fees'),
 (38, 'Stats_Controller', 'members_growth'),
@@ -782,10 +794,12 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (38, 'Subnets_Controller', 'qos'),
 (38, 'Subnets_Controller', 'redirect'),
 (38, 'Subnets_Controller', 'subnet'),
+(38, 'Ticket_system_Controller', 'ticket'),
 (38, 'Tools_Controller', 'tools'),
 (38, 'Ulogd_Controller', 'ip_address'),
 (38, 'Ulogd_Controller', 'member'),
 (38, 'Ulogd_Controller', 'total'),
+(38, 'User_contacts_Controller', 'comments'),
 (38, 'Users_Controller', 'additional_contacts'),
 (38, 'Users_Controller', 'additional_contacts_admin_delete'),
 (38, 'Users_Controller', 'comment'),
@@ -795,8 +809,6 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (38, 'Users_Controller', 'password'),
 (38, 'Users_Controller', 'users'),
 (38, 'Vlans_Controller', 'vlan'),
-(38, 'VoIP_Controller', 'voip'),
-(38, 'VoIP_Controller', 'voip_password'),
 (38, 'Work_reports_Controller', 'approval_template'),
 (38, 'Work_reports_Controller', 'work_report'),
 (38, 'Works_Controller', 'approval_template'),
@@ -805,7 +817,6 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (40, 'Accounts_Controller', 'transfers'),
 (40, 'Users_Controller', 'login'),
 (40, 'Users_Controller', 'users'),
-(40, 'VoIP_Controller', 'voip'),
 (42, 'Accounts_Controller', 'unidentified_transfers'),
 (43, 'Devices_Controller', 'admin'),
 (43, 'Devices_Controller', 'devices'),
@@ -829,7 +840,6 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (44, 'Users_Controller', 'login'),
 (44, 'Users_Controller', 'password'),
 (44, 'Users_Controller', 'users'),
-(44, 'VoIP_Controller', 'voip_password'),
 (47, 'Devices_Controller', 'admin'),
 (47, 'Devices_Controller', 'devices'),
 (47, 'Ifaces_Controller', 'iface'),
@@ -979,8 +989,6 @@ INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`) VALUES
 (67, 'Members_Controller', 'leaving_date'),
 (67, 'Members_Controller', 'membership_interrupts'),
 (67, 'Members_Controller', 'registration'),
-(67, 'VoIP_Controller', 'voip'),
-(67, 'VoIP_Controller', 'voip_password'),
 (67, 'Works_Controller', 'work'),
 (68, 'Devices_Controller', 'admin'),
 (69, 'Devices_Controller', 'admin'),
@@ -1018,7 +1026,6 @@ INSERT INTO `axo_sections` (`id`, `value`, `name`) VALUES
 (18, 'Translations_Controller', 'Translations'),
 (19, 'Settings_Controller', 'Settings'),
 (20, 'Address_points_Controller', 'Address points'),
-(21, 'VoIP_Controller', 'Voip'),
 (22, 'Messages_Controller', 'Controller used for handling messages for redirection including setting redirection for IP addresses, members and subnets.'),
 (24, 'Phone_invoices_Controller', 'Phone invoice managing'),
 (25, 'Private_phone_contacts_Controller', 'Private phone contacts managing'),
@@ -1044,7 +1051,8 @@ INSERT INTO `axo_sections` (`id`, `value`, `name`) VALUES
 (45, 'Device_templates_Controller', 'Device templates'),
 (46, 'Speed_classes_Controller', 'Speed classes'),
 (47, 'Dns_Controller', 'Manages DNS zones'),
-(48, 'Api_Controller', 'API management');
+(48, 'Api_Controller', 'API management'),
+(49, 'Sequences_Controller', 'Manages sequences');
 
 TRUNCATE TABLE `bank_accounts`;
 INSERT INTO `bank_accounts` (`id`, `name`, `member_id`, `account_nr`, `bank_nr`, `type`, `settings`, `IBAN`, `SWIFT`) VALUES
@@ -1098,23 +1106,23 @@ INSERT INTO `config` (`name`, `value`) VALUES
 ('sms_enabled', '0'),
 ('snmp_enabled', ''),
 ('suffix', '/freenetis-12/'),
+('ticket_system_enabled', '0'),
 ('title', 'FreenetIS - testovaci data'),
 ('ulogd_enabled', '0'),
 ('upgrade_midpoint_error', ''),
 ('upload_max_filesize', '4M'),
 ('variable_key_generator_id', ''),
-('voip_enabled', '0'),
 ('vtiger_integration', '0'),
 ('works_enabled', '');
 
 TRUNCATE TABLE `connection_requests`;
 TRUNCATE TABLE `contacts`;
-INSERT INTO `contacts` (`id`, `type`, `value`) VALUES
-(1, 21, '721123132'),
-(2, 20, 'test@data.org'),
-(3, 21, '777123123'),
-(4, 20, 'milan@kucera.cz'),
-(5, 21, '721456897');
+INSERT INTO `contacts` (`id`, `type`, `value`, `verify`) VALUES
+(1, 21, '721123132', 0),
+(2, 20, 'test@data.org', 0),
+(3, 21, '777123123', 0),
+(4, 20, 'milan@kucera.cz', 0),
+(5, 21, '721456897', 0);
 
 TRUNCATE TABLE `contacts_countries`;
 INSERT INTO `contacts_countries` (`contact_id`, `country_id`) VALUES
@@ -1365,6 +1373,7 @@ TRUNCATE TABLE `device_active_links_map`;
 TRUNCATE TABLE `device_admins`;
 TRUNCATE TABLE `device_engineers`;
 TRUNCATE TABLE `device_templates`;
+TRUNCATE TABLE `dhcp_leases`;
 TRUNCATE TABLE `dns_records`;
 TRUNCATE TABLE `dns_zones`;
 TRUNCATE TABLE `dns_zones_map`;
@@ -1461,7 +1470,8 @@ INSERT INTO `enum_type_names` (`id`, `type_name`) VALUES
 (12, 'Media'),
 (14, 'Redirect destination'),
 (15, 'Redirect action'),
-(16, 'backup platform');
+(16, 'backup platform'),
+(17, 'Ticket types');
 
 TRUNCATE TABLE `fees`;
 INSERT INTO `fees` (`id`, `readonly`, `fee`, `from`, `to`, `type_id`, `name`, `special_type_id`) VALUES
@@ -1474,12 +1484,32 @@ INSERT INTO `fees` (`id`, `readonly`, `fee`, `from`, `to`, `type_id`, `name`, `s
 (7, 1, 0, '2004-01-15', '9999-12-31', 35, 'Non-member', 3),
 (8, 1, 0, '2004-01-15', '9999-12-31', 35, 'Honorary member', 4);
 
+TRUNCATE TABLE `files`;
+TRUNCATE TABLE `files_permissions`;
+TRUNCATE TABLE `file_categories`;
+INSERT INTO `file_categories` (`id`, `name`, `type`, `file_category_id`, `created`, `creator_id`, `edited`) VALUES
+(1, 'email attachments', 1, NULL, '2025-04-09 14:04:29', NULL, NULL),
+(2, 'device photos', 2, NULL, '2025-04-09 14:04:29', NULL, NULL),
+(3, 'contracts scan', 3, NULL, '2025-04-09 14:04:29', NULL, NULL),
+(4, 'contracts', 4, NULL, '2025-04-09 14:04:29', NULL, NULL),
+(5, 'image thumbnails', 5, NULL, '2025-04-09 14:04:29', NULL, NULL),
+(6, 'ticket attachments', 6, NULL, '2025-04-09 14:04:35', NULL, NULL);
+
+TRUNCATE TABLE `file_categories_permissions`;
+INSERT INTO `file_categories_permissions` (`id`, `file_category_id`, `aro_group_id`, `edit`) VALUES
+(1, 1, 32, 1),
+(2, 2, 32, 1),
+(3, 3, 32, 1),
+(4, 4, 32, 1),
+(5, 5, 32, 1),
+(6, 6, 32, 1);
+
 TRUNCATE TABLE `filter_queries`;
 TRUNCATE TABLE `groups_aro_map`;
 INSERT INTO `groups_aro_map` (`group_id`, `aro_id`) VALUES
-(32, 1),
 (22, 2),
-(22, 3);
+(22, 3),
+(32, 1);
 
 TRUNCATE TABLE `ifaces`;
 TRUNCATE TABLE `ifaces_relationships`;
@@ -1488,12 +1518,12 @@ TRUNCATE TABLE `invoices`;
 TRUNCATE TABLE `invoice_items`;
 TRUNCATE TABLE `invoice_templates`;
 INSERT INTO `invoice_templates` (`id`, `name`, `invoices`, `sup_company`, `sup_name`, `sup_street`, `sup_street_number`, `sup_town`, `sup_zip_code`, `sup_country`, `sup_organization_identifier`, `sup_vat_organization_identifier`, `sup_phone_number`, `sup_email`, `cus_company`, `cus_name`, `cus_street`, `cus_street_number`, `cus_town`, `cus_zip_code`, `cus_country`, `cus_organization_identifier`, `cus_phone_number`, `cus_email`, `org_id`, `invoice_nr`, `invoice_type`, `invoice_type_issued`, `account_nr`, `var_sym`, `con_sym`, `date_inv`, `date_due`, `date_vat`, `vat`, `order_nr`, `price`, `price_vat`, `currency`, `note`, `items`, `item_name`, `item_code`, `item_quantity`, `item_price`, `item_vat`, `charset`, `namespace`, `vat_variables`, `type`, `begin_tag`, `end_tag`) VALUES
-(1, 'ED invoice in XML', '/INVOICES/INVOICE', NULL, 'string(''eD system Czech a.s.'')', 'string(''Tuřanka'')', 'string(''1222/115'')', 'string(''Brno – Slatina'')', 'string(''627 00'')', 'string(''Czech Republic'')', 'string(''47974516'')', NULL, 'string(''531011111'')', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'string(./INV_ID)', 'number(1)', NULL, 'string(''409039533/0300'')', 'string(./VAR_SYM)', 'string(./CON_SYM)', 'concat(substring(string(./DATE_INV),7,4),''-'',substring(string(./DATE_INV),4,2),''-'',substring(string(./DATE_INV),1,2))', 'concat(substring(string(./DATE_DUE),7,4),''-'',substring(string(./DATE_DUE),4,2),''-'',substring(string(./DATE_DUE),1,2))', 'concat(substring(string(./DATE_VAT),7,4),''-'',substring(string(./DATE_VAT),4,2),''-'',substring(string(./DATE_VAT),1,2))', 'number(starts-with(string(./VAT),''True''))', 'string(./ORD_ID)', NULL, NULL, 'string(./CUR_ID)', NULL, './ITEMS/ITEM', 'string(./PRO_NAME)', 'string(./PRO_CODE)', 'string(./QTY)', 'string(./PRICE)', '(number(translate(./PRICE_VAT, ",", ".")) div number(translate(./PRICE, ",", ".")) - 1) * 100', 'utf-8', NULL, '', 4, '', ''),
-(2, 'Pohoda invoice in eForm', '/eform/invoice', 'string(./pricestax/supplier/company)', 'string(./pricestax/supplier/name)', 'string(./pricestax/supplier/street)', NULL, 'string(./pricestax/supplier/city)', 'string(./pricestax/supplier/psc)', NULL, 'string(./pricestax/supplier/ico)', NULL, 'string(./pricestax/supplier/tel)', 'string(./pricestax/supplier/email)', 'string(./pricestax/customer/company)', 'string(./pricestax/customer/name)', 'string(./pricestax/customer/street)', NULL, 'string(./pricestax/customer/city)', 'string(./pricestax/customer/psc)', NULL, 'string(./pricestax/customer/ico)', 'string(./pricestax/customer/tel)', 'string(./pricestax/customer/email)', NULL, 'string(./documenttax/@number)', NULL, NULL, 'concat(substring(concat(./pricestax/payment/@accountno, ''/'', string(./pricestax/payment/@bankcode)), 1 div boolean(boolean(./pricestax/payment/@accountno) and boolean(string(./pricestax/payment/@bankcode)))), substring(string(''''), 1 div not(boolean(boolean(./pricestax/payment/@accountno) and boolean(string(./pricestax/payment/@bankcode))))))', 'string(./documenttax/@symvar)', 'string(./documenttax/@symconst)', 'string(./documenttax/@date)', 'string(./documenttax/@datedue)', 'string(./documenttax/@datetax)', 'number(concat(substring(1, 1 div boolean(./pricestax/payment[@payvat=''yes''])), substring(0, 1 div not(boolean(./pricestax/payment[@payvat=''yes''])))))', 'string(./documenttax/@numberorder)', NULL, NULL, '''''', NULL, './invoiceitem', 'string(.)', 'string(./@code)', 'string(./@quantity)', 'string(./@price)', 'string(./@ratevat)', 'CP1250', NULL, '{"export":{"0":"none","150":"low","210":"high"},"import":{"none":0,"low":150,"high":210}}', 0, '<xml>', '</xml>'),
-(3, 'Pohoda invoice in ISDOC', '/i:Invoice', 'concat(substring(./i:AccountingSupplierParty/i:Party/i:PartyName/i:Name, 1 div boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name)), substring('''', 1 div not(boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name))))', 'concat(substring(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name, 1 div boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name)), substring(./i:AccountingSupplierParty/i:Party/i:PartyName/i:Name, 1 div not(boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name))))', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:StreetName)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:BuildingNumber)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:CityName)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:PostalZone)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:Country/i:Name)', 'string(./i:AccountingSupplierParty/i:Party/i:PartyIdentification/i:ID)', NULL, 'string(./i:AccountingSupplierParty/i:Party/i:Contact/i:Telephone)', 'string(./i:AccountingSupplierParty/i:Party/i:Contact/i:ElectronicMail)', 'concat(substring(./i:AccountingCustomerParty/i:Party/i:PartyName/i:Name, 1 div boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name)), substring('''', 1 div not(boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name))))', 'concat(substring(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name, 1 div boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name)), substring(./i:AccountingCustomerParty/i:Party/i:PartyName/i:Name, 1 div not(boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name))))', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:StreetName)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:BuildingNumber)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:CityName)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:PostalZone)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:Country/i:Name)', 'string(./i:AccountingCustomerParty/i:Party/i:PartyIdentification/i:ID)', 'string(./i:AccountingCustomerParty/i:Party/i:Contact/i:Telephone)', 'string(./i:AccountingCustomerParty/i:Party/i:Contact/i:ElectronicMail)', NULL, 'string(./i:ID)', NULL, NULL, 'concat(substring(concat(./i:PaymentMeans/i:Payment/i:Details/i:ID, ''/'', ./i:PaymentMeans/i:Payment/i:Details/i:BankCode), 1 div boolean(boolean(./i:PaymentMeans/i:Payment/i:Details/i:ID) and boolean(./i:PaymentMeans/i:Payment/i:Details/i:BankCode))), substring(string(''''), 1 div not(boolean(boolean(./i:PaymentMeans/i:Payment/i:Details/i:ID) and boolean(./i:PaymentMeans/i:Payment/i:Details/i:BankCode)))))', 'string(./i:PaymentMeans/i:Payment/i:Details/i:VariableSymbol)', 'string(./i:PaymentMeans/i:Payment/i:Details/i:ConstantSymbol)', 'string(./i:IssueDate)', 'string(./i:PaymentMeans/i:Payment/i:Details/i:PaymentDueDate)', 'string(./i:TaxPointDate)', 'number(concat(substring(1, 1 div boolean(./i:VATApplicable[text() = ''true''])), substring(0, 1 div not(boolean(./i:VATApplicable[text() = ''true''])))))', NULL, NULL, NULL, 'string(/i:LocalCurrencyCode)', 'string(./i:Note)', './i:InvoiceLines/*', 'string(./i:Item/i:Description)', 'string(./i:ID)', 'string(./i:InvoicedQuantity)', 'string(./i:UnitPrice)', 'string(./i:ClassifiedTaxCategory/i:Percent)', 'utf-8', '{"i":"http://isdoc.cz/namespace/invoice"}', '', 2, '', ''),
-(4, 'Pohoda invoice in XML', '/dat:dataPack/dat:dataPackItem', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:company)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:name)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:street)', NULL, 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:city)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:zip)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:country/typ:ids)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:ico)', NULL, 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:phone)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:email)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:company)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:name)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:street)', NULL, 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:city)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:zip)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:country/typ:ids)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:ico)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:phone)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:email)', 'string(/dat:dataPack/@ico)', 'string(./inv:invoice/inv:invoiceHeader/inv:number/typ:numberRequested)', 'string(./inv:invoice/inv:invoiceHeader/inv:invoiceType)', 'issuedInvoice', 'concat(substring(concat(./inv:invoice/inv:invoiceHeader/inv:account/typ:accountNo, ''/'', ./inv:invoice/inv:invoiceHeader/inv:account/typ:bankCode), 1 div boolean(boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:accountNo) and boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:bankCode))), substring(string(''''), 1 div not(boolean(boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:accountNo) and boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:bankCode)))))', 'string(./inv:invoice/inv:invoiceHeader/inv:symVar)', 'string(./inv:invoice/inv:invoiceHeader/inv:symConst)', 'string(./inv:invoice/inv:invoiceHeader/inv:date)', 'string(./inv:invoice/inv:invoiceHeader/inv:dateDue)', 'string(./inv:invoice/inv:invoiceHeader/inv:dateTax)', 'number(1)', 'string(./inv:invoice/inv:invoiceHeader/inv:numberOrder)', 'number(concat(substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLow, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLow)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLow))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHigh, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHigh)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHigh)))),1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)),substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)))),1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)))))', 'number(concat(substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLowSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLowSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLowSum))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHighSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHighSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHighSum)))),1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)),substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)))),1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)))))', 'string(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:currency/typ:ids)', 'string(./inv:invoice/inv:invoiceHeader/inv:note)', './inv:invoice/inv:invoiceDetail/inv:invoiceItem', 'string(./inv:text)', 'string(./inv:code)', 'string(./inv:quantity)', 'concat(substring(./inv:homeCurrency/typ:unitPrice, 1 div boolean(./inv:homeCurrency)), substring(./inv:foreignCurrency/typ:unitPrice, 1 div not(boolean(./inv:homeCurrency))))', 'string(./inv:rateVAT)', 'utf-8', '{"inv":"http://www.stormware.cz/schema/version_2/invoice.xsd","dat":"http://www.stormware.cz/schema/version_2/data.xsd","typ":"http://www.stormware.cz/schema/version_2/type.xsd"}', '{"export":{"0":"none","150":"low","210":"high"},"import":{"none":0,"low":150,"high":210}}', 1, '', ''),
-(5, 'Pohoda issued invoice in DBase', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '', '0', NULL, NULL, '', '', '', '', '', '', NULL, NULL, NULL, '', NULL, NULL, '', '', '', '', '', '', NULL, '{"export":{"0":"none","150":"low","210":"high"},"import":{"none":0,"low":150,"high":210}}', 3, '', ''),
-(6, 'Pohoda received invoice in DBase', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '', '1', NULL, NULL, '', '', '', '', '', '', NULL, NULL, NULL, '', NULL, NULL, '', '', '', '', '', '', NULL, '{"export":{"0":"none","150":"low","210":"high"},"import":{"none":0,"low":150,"high":210}}', 3, '', '');
+(1, 'ED invoice in XML', '/INVOICES/INVOICE', NULL, 'string(''eD system Czech a.s.'')', 'string(''Tuřanka'')', 'string(''1222/115'')', 'string(''Brno – Slatina'')', 'string(''627 00'')', 'string(''Czech Republic'')', 'string(''47974516'')', NULL, 'string(''531011111'')', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 'string(./INV_ID)', 'number(1)', NULL, 'string(''409039533/0300'')', 'string(./VAR_SYM)', 'string(./CON_SYM)', 'concat(substring(string(./DATE_INV),7,4),''-'',substring(string(./DATE_INV),4,2),''-'',substring(string(./DATE_INV),1,2))', 'concat(substring(string(./DATE_DUE),7,4),''-'',substring(string(./DATE_DUE),4,2),''-'',substring(string(./DATE_DUE),1,2))', 'concat(substring(string(./DATE_VAT),7,4),''-'',substring(string(./DATE_VAT),4,2),''-'',substring(string(./DATE_VAT),1,2))', 'number(starts-with(string(./VAT),''True''))', 'string(./ORD_ID)', NULL, NULL, 'string(./CUR_ID)', NULL, './ITEMS/ITEM', 'string(./PRO_NAME)', 'string(./PRO_CODE)', 'string(./QTY)', 'string(./PRICE)', '(number(translate(./PRICE_VAT, \",\", \".\")) div number(translate(./PRICE, \",\", \".\")) - 1) * 100', 'utf-8', NULL, '', 4, '', ''),
+(2, 'Pohoda invoice in eForm', '/eform/invoice', 'string(./pricestax/supplier/company)', 'string(./pricestax/supplier/name)', 'string(./pricestax/supplier/street)', NULL, 'string(./pricestax/supplier/city)', 'string(./pricestax/supplier/psc)', NULL, 'string(./pricestax/supplier/ico)', NULL, 'string(./pricestax/supplier/tel)', 'string(./pricestax/supplier/email)', 'string(./pricestax/customer/company)', 'string(./pricestax/customer/name)', 'string(./pricestax/customer/street)', NULL, 'string(./pricestax/customer/city)', 'string(./pricestax/customer/psc)', NULL, 'string(./pricestax/customer/ico)', 'string(./pricestax/customer/tel)', 'string(./pricestax/customer/email)', NULL, 'string(./documenttax/@number)', NULL, NULL, 'concat(substring(concat(./pricestax/payment/@accountno, ''/'', string(./pricestax/payment/@bankcode)), 1 div boolean(boolean(./pricestax/payment/@accountno) and boolean(string(./pricestax/payment/@bankcode)))), substring(string(''''), 1 div not(boolean(boolean(./pricestax/payment/@accountno) and boolean(string(./pricestax/payment/@bankcode))))))', 'string(./documenttax/@symvar)', 'string(./documenttax/@symconst)', 'string(./documenttax/@date)', 'string(./documenttax/@datedue)', 'string(./documenttax/@datetax)', 'number(concat(substring(1, 1 div boolean(./pricestax/payment[@payvat=''yes''])), substring(0, 1 div not(boolean(./pricestax/payment[@payvat=''yes''])))))', 'string(./documenttax/@numberorder)', NULL, NULL, '''''', NULL, './invoiceitem', 'string(.)', 'string(./@code)', 'string(./@quantity)', 'string(./@price)', 'string(./@ratevat)', 'CP1250', NULL, '{\"export\":{\"0\":\"none\",\"150\":\"low\",\"210\":\"high\"},\"import\":{\"none\":0,\"low\":150,\"high\":210}}', 0, '<xml>', '</xml>'),
+(3, 'Pohoda invoice in ISDOC', '/i:Invoice', 'concat(substring(./i:AccountingSupplierParty/i:Party/i:PartyName/i:Name, 1 div boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name)), substring('''', 1 div not(boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name))))', 'concat(substring(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name, 1 div boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name)), substring(./i:AccountingSupplierParty/i:Party/i:PartyName/i:Name, 1 div not(boolean(./i:AccountingSupplierParty/i:Party/i:Contact/i:Name))))', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:StreetName)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:BuildingNumber)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:CityName)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:PostalZone)', 'string(./i:AccountingSupplierParty/i:Party/i:PostalAddress/i:Country/i:Name)', 'string(./i:AccountingSupplierParty/i:Party/i:PartyIdentification/i:ID)', NULL, 'string(./i:AccountingSupplierParty/i:Party/i:Contact/i:Telephone)', 'string(./i:AccountingSupplierParty/i:Party/i:Contact/i:ElectronicMail)', 'concat(substring(./i:AccountingCustomerParty/i:Party/i:PartyName/i:Name, 1 div boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name)), substring('''', 1 div not(boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name))))', 'concat(substring(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name, 1 div boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name)), substring(./i:AccountingCustomerParty/i:Party/i:PartyName/i:Name, 1 div not(boolean(./i:AccountingCustomerParty/i:Party/i:Contact/i:Name))))', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:StreetName)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:BuildingNumber)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:CityName)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:PostalZone)', 'string(./i:AccountingCustomerParty/i:Party/i:PostalAddress/i:Country/i:Name)', 'string(./i:AccountingCustomerParty/i:Party/i:PartyIdentification/i:ID)', 'string(./i:AccountingCustomerParty/i:Party/i:Contact/i:Telephone)', 'string(./i:AccountingCustomerParty/i:Party/i:Contact/i:ElectronicMail)', NULL, 'string(./i:ID)', NULL, NULL, 'concat(substring(concat(./i:PaymentMeans/i:Payment/i:Details/i:ID, ''/'', ./i:PaymentMeans/i:Payment/i:Details/i:BankCode), 1 div boolean(boolean(./i:PaymentMeans/i:Payment/i:Details/i:ID) and boolean(./i:PaymentMeans/i:Payment/i:Details/i:BankCode))), substring(string(''''), 1 div not(boolean(boolean(./i:PaymentMeans/i:Payment/i:Details/i:ID) and boolean(./i:PaymentMeans/i:Payment/i:Details/i:BankCode)))))', 'string(./i:PaymentMeans/i:Payment/i:Details/i:VariableSymbol)', 'string(./i:PaymentMeans/i:Payment/i:Details/i:ConstantSymbol)', 'string(./i:IssueDate)', 'string(./i:PaymentMeans/i:Payment/i:Details/i:PaymentDueDate)', 'string(./i:TaxPointDate)', 'number(concat(substring(1, 1 div boolean(./i:VATApplicable[text() = ''true''])), substring(0, 1 div not(boolean(./i:VATApplicable[text() = ''true''])))))', NULL, NULL, NULL, 'string(/i:LocalCurrencyCode)', 'string(./i:Note)', './i:InvoiceLines/*', 'string(./i:Item/i:Description)', 'string(./i:ID)', 'string(./i:InvoicedQuantity)', 'string(./i:UnitPrice)', 'string(./i:ClassifiedTaxCategory/i:Percent)', 'utf-8', '{\"i\":\"http://isdoc.cz/namespace/invoice\"}', '', 2, '', ''),
+(4, 'Pohoda invoice in XML', '/dat:dataPack/dat:dataPackItem', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:company)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:name)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:street)', NULL, 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:city)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:zip)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:country/typ:ids)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:ico)', NULL, 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:phone)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:email)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:company)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:name)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:street)', NULL, 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:city)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:zip)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:country/typ:ids)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:ico)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:phone)', 'string(./inv:invoice/inv:invoiceHeader/inv:partnerIdentity/typ:address/typ:email)', 'string(/dat:dataPack/@ico)', 'string(./inv:invoice/inv:invoiceHeader/inv:number/typ:numberRequested)', 'string(./inv:invoice/inv:invoiceHeader/inv:invoiceType)', 'issuedInvoice', 'concat(substring(concat(./inv:invoice/inv:invoiceHeader/inv:account/typ:accountNo, ''/'', ./inv:invoice/inv:invoiceHeader/inv:account/typ:bankCode), 1 div boolean(boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:accountNo) and boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:bankCode))), substring(string(''''), 1 div not(boolean(boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:accountNo) and boolean(./inv:invoice/inv:invoiceHeader/inv:account/typ:bankCode)))))', 'string(./inv:invoice/inv:invoiceHeader/inv:symVar)', 'string(./inv:invoice/inv:invoiceHeader/inv:symConst)', 'string(./inv:invoice/inv:invoiceHeader/inv:date)', 'string(./inv:invoice/inv:invoiceHeader/inv:dateDue)', 'string(./inv:invoice/inv:invoiceHeader/inv:dateTax)', 'number(1)', 'string(./inv:invoice/inv:invoiceHeader/inv:numberOrder)', 'number(concat(substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLow, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLow)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLow))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHigh, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHigh)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHigh)))),1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)),substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)))),1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)))))', 'number(concat(substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceNone))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLowSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLowSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceLowSum))))+concat(substring(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHighSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHighSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency/typ:priceHighSum)))),1 div boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)),substring(concat(substring(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum, 1 div boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)), substring(0, 1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:priceSum)))),1 div not(boolean(./inv:invoice/inv:invoiceSummary/inv:homeCurrency)))))', 'string(./inv:invoice/inv:invoiceSummary/inv:foreignCurrency/typ:currency/typ:ids)', 'string(./inv:invoice/inv:invoiceHeader/inv:note)', './inv:invoice/inv:invoiceDetail/inv:invoiceItem', 'string(./inv:text)', 'string(./inv:code)', 'string(./inv:quantity)', 'concat(substring(./inv:homeCurrency/typ:unitPrice, 1 div boolean(./inv:homeCurrency)), substring(./inv:foreignCurrency/typ:unitPrice, 1 div not(boolean(./inv:homeCurrency))))', 'string(./inv:rateVAT)', 'utf-8', '{\"inv\":\"http://www.stormware.cz/schema/version_2/invoice.xsd\",\"dat\":\"http://www.stormware.cz/schema/version_2/data.xsd\",\"typ\":\"http://www.stormware.cz/schema/version_2/type.xsd\"}', '{\"export\":{\"0\":\"none\",\"150\":\"low\",\"210\":\"high\"},\"import\":{\"none\":0,\"low\":150,\"high\":210}}', 1, '', ''),
+(5, 'Pohoda issued invoice in DBase', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '', '0', NULL, NULL, '', '', '', '', '', '', NULL, NULL, NULL, '', NULL, NULL, '', '', '', '', '', '', NULL, '{\"export\":{\"0\":\"none\",\"150\":\"low\",\"210\":\"high\"},\"import\":{\"none\":0,\"low\":150,\"high\":210}}', 3, '', ''),
+(6, 'Pohoda received invoice in DBase', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '', '1', NULL, NULL, '', '', '', '', '', '', NULL, NULL, NULL, '', NULL, NULL, '', '', '', '', '', '', NULL, '{\"export\":{\"0\":\"none\",\"150\":\"low\",\"210\":\"high\"},\"import\":{\"none\":0,\"low\":150,\"high\":210}}', 3, '', '');
 
 TRUNCATE TABLE `ip_addresses`;
 TRUNCATE TABLE `ip_addresses_traffics`;
@@ -1512,10 +1542,10 @@ INSERT INTO `mail_messages` (`id`, `from_id`, `to_id`, `subject`, `body`, `time`
 (2, 1, 3, '#####welcome_subject', '#####welcome', '2015-01-15 20:08:29', 0, 1, 0);
 
 TRUNCATE TABLE `members`;
-INSERT INTO `members` (`id`, `user_id`, `registration`, `name`, `address_point_id`, `type`, `external_type`, `organization_identifier`, `vat_organization_identifier`, `speed_class_id`, `entrance_fee`, `debt_payment_rate`, `entrance_fee_left`, `entrance_fee_date`, `entrance_date`, `entrance_form_received`, `entrance_form_accepted`, `leaving_date`, `applicant_registration_datetime`, `applicant_connected_from`, `locked`, `voip_billing_limit`, `voip_billing_type`, `comment`, `notification_by_redirection`, `notification_by_email`, `notification_by_sms`) VALUES
-(1, NULL, 0, 'Test data', 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2004-01-15', NULL, NULL, '0000-00-00', NULL, NULL, 0, 0, 'prepaid', NULL, 1, 1, 1),
-(2, 1, 0, 'Milan Kučera', 2, 2, NULL, '', '', 1, 2000, 2000, NULL, NULL, '2006-01-18', NULL, NULL, '0000-00-00', NULL, NULL, 0, 0, 'prepaid', 'První testovací člen.', 1, 1, 1),
-(3, 1, 0, 'Emanuel Bacigala', 3, 4, NULL, '', '', NULL, 2000, 200, NULL, NULL, '2011-08-17', NULL, NULL, '0000-00-00', NULL, NULL, 0, 0, 'prepaid', '', 1, 1, 1);
+INSERT INTO `members` (`id`, `user_id`, `sequence_id`, `sequence_number`, `registration`, `name`, `address_point_id`, `type`, `external_type`, `organization_identifier`, `vat_organization_identifier`, `entrance_fee`, `debt_payment_rate`, `entrance_fee_left`, `entrance_fee_date`, `entrance_date`, `entrance_form_received`, `entrance_form_accepted`, `leaving_date`, `applicant_registration_datetime`, `applicant_connected_from`, `locked`, `comment`, `notification_by_redirection`, `notification_by_email`, `notification_by_sms`) VALUES
+(1, NULL, NULL, NULL, 0, 'Test data', 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2004-01-15', NULL, NULL, '0000-00-00', NULL, NULL, 0, NULL, 1, 1, 1),
+(2, 1, NULL, NULL, 0, 'Milan Kučera', 2, 2, NULL, '', '', 2000, 2000, NULL, NULL, '2006-01-18', NULL, NULL, '0000-00-00', NULL, NULL, 0, 'První testovací člen.', 1, 1, 1),
+(3, 1, NULL, NULL, 0, 'Emanuel Bacigala', 3, 4, NULL, '', '', 2000, 200, NULL, NULL, '2011-08-17', NULL, NULL, '0000-00-00', NULL, NULL, 0, '', 1, 1, 1);
 
 TRUNCATE TABLE `membership_interrupts`;
 TRUNCATE TABLE `membership_transfers`;
@@ -1530,9 +1560,12 @@ INSERT INTO `members_fees` (`id`, `fee_id`, `member_id`, `activation_date`, `dea
 (3, 3, 1, '2004-01-15', '9999-12-31', 1, ''),
 (4, 4, 1, '2004-01-15', '9999-12-31', 1, '');
 
+TRUNCATE TABLE `members_traffics_daily`;
+TRUNCATE TABLE `members_traffics_monthly`;
+TRUNCATE TABLE `members_traffics_yearly`;
 TRUNCATE TABLE `members_whitelists`;
-INSERT INTO `members_whitelists` (`id`, `member_id`, `permanent`, `since`, `until`, `comment`) VALUES
-(1, 1, 1, '2015-01-15', '9999-12-31', NULL);
+INSERT INTO `members_whitelists` (`id`, `member_id`, `permanent`, `since`, `until`, `comment`, `user_id`) VALUES
+(1, 1, 1, '2015-01-15', '9999-12-31', NULL, NULL);
 
 TRUNCATE TABLE `messages`;
 INSERT INTO `messages` (`id`, `name`, `text`, `email_text`, `sms_text`, `type`, `self_cancel`, `ignore_whitelist`) VALUES
@@ -1554,7 +1587,12 @@ INSERT INTO `messages` (`id`, `name`, `text`, `email_text`, `sms_text`, `type`, 
 (16, 'Membership interrupt begins notification', NULL, NULL, NULL, 17, NULL, 1),
 (17, 'Membership interrupt ends notification', NULL, NULL, NULL, 18, NULL, 1),
 (18, 'Former member message', 'You are not a member of this association anymore.', NULL, NULL, 19, NULL, 1),
-(19, 'Test connection has expired', 'Test connection has expired. You must submit your membership registration!', NULL, NULL, 16, NULL, 0);
+(19, 'Test connection has expired', 'Test connection has expired. You must submit your membership registration!', NULL, NULL, 16, NULL, 0),
+(20, 'Verify contact', NULL, '<p>Please, verify your FreenetIS e-mail address contact {contact} by clicking on this link: <a href=\"{verify_link}\" target=\"_blank\">{verify_link}</a></p>', NULL, 20, 0, 1),
+(21, 'New ticket added', '', '<p>Právě byl v systému Freenetis vytvořen nový tiket uživatelem <strong>{user}</strong>:</p>\n<p> </p>\n<p><strong>Jméno:</strong> {name}</p>\n<p><strong>Adresa:</strong> {address}</p>\n<p><strong>Kontaktní informace:</strong> {contact}</p>\n<p><strong>Typ: </strong>{type}</p>\n<p><strong>Komentář: </strong>{comment}</p>\n<p><strong>Priorita:</strong> {priority}</p>\n<p><strong>Stav:</strong> {state}</p>\n<p><strong>Plánováno na:</strong> {planned_to}</p>\n<p><strong>Doba trvání práce:</strong> {duration}</p>\n<p><strong>Dokončit do:</strong> {do_until}</p>\n<p><strong>Odkaz: </strong>{link}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {techs}</p>', NULL, 21, 1, 0),
+(22, 'Ticket edited', '', '<p>Právě byl změnen tiket (<strong>{ticket_id}</strong>) v systému Freenetis uživatelem <strong>{user}</strong>:</p>\n<p> </p>\n<p><span style=\"text-decoration: underline;\">Nový stav tiketu:</span></p>\n<p> </p>\n<p><strong>Jméno:</strong> {name}</p>\n<p><strong>Adresa</strong>: {address}</p>\n<p><strong>Kontaktní informace:</strong> {contact}</p>\n<p><strong>Typ: </strong>{type}</p>\n<p><strong>Komentář: </strong>{comment}</p>\n<p><strong>Priorita:</strong> {priority}</p>\n<p><strong>Stav:</strong> {state}</p>\n<p><strong>Plánováno na:</strong> {planned_to}</p>\n<p><strong>Doba trvání práce:</strong> {duration}</p>\n<p><strong>Dokončit do:</strong> {do_until}</p>\n<p><strong>Odkaz: </strong>{ticket_anchor}</p>\n<p><strong>Přiřazení technici:</strong> {techs}</p>\n<p> </p>\n<p><strong><span><span style=\"color: #ff0000;\">Předchozí stav</span><span>,</span></span> <span style=\"color: #339966;\">Nový stav</span>, Nezměněno</strong></p>\n<p> </p>', NULL, 22, 1, 0),
+(23, 'Ticket added comment', '', '<p>Právě byl přidán komentář k tiketu (<strong>{ticket_id}</strong>) v systému Freenetis uživatelem <strong>{user}</strong>:</p>\n<p> </p>\n<p><strong>Nový komentář:</strong></p>\n<p>{new_comment}</p>\n<p> </p>\n<hr />\n<p> </p>\n<p><span style=\"text-decoration: underline;\">Detail tiketu: </span></p>\n<p><strong>Jméno:</strong> {name}</p>\n<p><strong>Adresa:</strong> {address}</p>\n<p><strong>Kontaktní informace:</strong> {contact}</p>\n<p><strong>Typ: </strong>{type}</p>\n<p><strong>Komentář: </strong>{comment}</p>\n<p><strong>Priorita:</strong> {priority}</p>\n<p><strong>Stav:</strong> {state}</p>\n<p><strong>Plánováno na:</strong> {planned_to}</p>\n<p><strong>Doba trvání práce:</strong> {duration}</p>\n<p><strong>Dokončit do:</strong> {do_until}</p>\n<p><strong>Odkaz: </strong>{ticket_anchor}</p>\n<p><strong>Přiřazení technici:</strong> {techs}</p>\n<p> </p>\n<p> </p>', NULL, 23, 1, 0),
+(24, 'Ticket technician notification', '', '<p>Právě Vám byl v systému Freenetis přiřazen nový tiket uživatelem <strong>{user}</strong>:</p>\n<p> </p>\n<p><strong>Jméno:</strong> {name}</p>\n<p><strong>Kontaktní informace:</strong> {contact}</p>\n<p><strong>Typ: </strong>{type}</p>\n<p><strong>Komentář: </strong>{comment}</p>\n<p><strong>Priorita:</strong> {priority}</p>\n<p><strong>Stav:</strong> {state}</p>\n<p><strong>Plánováno na:</strong> {planned_to}</p>\n<p><strong>Doba trvání práce:</strong> {duration}</p>\n<p><strong>Dokončit do:</strong> {do_until}</p>\n<p><strong>Odkaz: </strong>{link}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {techs}</p>', NULL, 24, 1, 0);
 
 TRUNCATE TABLE `messages_automatical_activations`;
 TRUNCATE TABLE `messages_ip_addresses`;
@@ -1572,11 +1610,13 @@ TRUNCATE TABLE `phone_sms_messages`;
 TRUNCATE TABLE `phone_vpn_calls`;
 TRUNCATE TABLE `private_users_contacts`;
 TRUNCATE TABLE `requests`;
+TRUNCATE TABLE `sequences`;
 TRUNCATE TABLE `sms_messages`;
 TRUNCATE TABLE `speed_classes`;
-INSERT INTO `speed_classes` (`id`, `name`, `d_ceil`, `d_rate`, `u_ceil`, `u_rate`, `regular_member_default`, `applicant_default`) VALUES
-(1, 'Základní', 536870912, 268435456, 536870912, 268435456, 0, 0);
+INSERT INTO `speed_classes` (`id`, `name`, `d_ceil`, `d_rate`, `u_ceil`, `u_rate`) VALUES
+(1, 'Základní', 536870912, 268435456, 536870912, 268435456);
 
+TRUNCATE TABLE `speed_groups`;
 TRUNCATE TABLE `streets`;
 INSERT INTO `streets` (`id`, `town_id`, `street`, `gps`) VALUES
 (1, 1, 'Okružní', NULL),
@@ -1585,6 +1625,12 @@ INSERT INTO `streets` (`id`, `town_id`, `street`, `gps`) VALUES
 
 TRUNCATE TABLE `subnets`;
 TRUNCATE TABLE `subnets_owners`;
+TRUNCATE TABLE `tickets`;
+TRUNCATE TABLE `tickets_changes`;
+TRUNCATE TABLE `tickets_changes_details`;
+TRUNCATE TABLE `tickets_comments`;
+TRUNCATE TABLE `tickets_files`;
+TRUNCATE TABLE `tickets_users`;
 TRUNCATE TABLE `towns`;
 INSERT INTO `towns` (`id`, `zip_code`, `town`, `quarter`, `gps`) VALUES
 (1, '76321', 'Slavičín', '', NULL),
@@ -1656,18 +1702,18 @@ INSERT INTO `translations` (`id`, `original_term`, `translated_term`, `lang`) VA
 
 TRUNCATE TABLE `ulog2_ct`;
 TRUNCATE TABLE `users`;
-INSERT INTO `users` (`member_id`, `id`, `login`, `password`, `password_request`, `name`, `middle_name`, `surname`, `pre_title`, `post_title`, `birthday`, `type`, `comment`, `application_password`, `settings`) VALUES
-(1, 1, 'admin', 'f865b53623b121fd34ee5426c792e5c33af8c227', NULL, 'admin', NULL, 'admin', NULL, NULL, '2004-01-15', 1, NULL, 'yglOXN0X', ''),
-(2, 2, 'kucera', '2dbc5caa8dd444664535e970b544b014d5a28df7', NULL, 'Milan', 'Antonín', 'Kučera', 'Ing.', 'Ph.D.', '1944-01-12', 1, NULL, 'dR5YV54o', ''),
-(3, 3, 'bacigala', '2026baf413565cfb5595401c24a59350d3cf0f58', NULL, 'Emanuel', '', 'Bacigala', '', '', '1980-01-24', 1, NULL, 'Fa4K9z81', '');
+INSERT INTO `users` (`member_id`, `id`, `login`, `password`, `password_request`, `password_is_onetime`, `name`, `middle_name`, `surname`, `pre_title`, `post_title`, `birthday`, `type`, `comment`, `application_password`, `settings`) VALUES
+(1, 1, 'admin', 'f865b53623b121fd34ee5426c792e5c33af8c227', NULL, 0, 'admin', NULL, 'admin', NULL, NULL, '2004-01-15', 1, NULL, 'yglOXN0X', ''),
+(2, 2, 'kucera', '2dbc5caa8dd444664535e970b544b014d5a28df7', NULL, 0, 'Milan', 'Antonín', 'Kučera', 'Ing.', 'Ph.D.', '1944-01-12', 1, NULL, 'dR5YV54o', ''),
+(3, 3, 'bacigala', '2026baf413565cfb5595401c24a59350d3cf0f58', NULL, 0, 'Emanuel', '', 'Bacigala', '', '', '1980-01-24', 1, NULL, 'Fa4K9z81', '');
 
 TRUNCATE TABLE `users_contacts`;
-INSERT INTO `users_contacts` (`user_id`, `contact_id`, `mail_redirection`) VALUES
-(1, 1, 0),
-(1, 2, 0),
-(2, 3, 0),
-(2, 4, 0),
-(3, 5, 0);
+INSERT INTO `users_contacts` (`user_id`, `contact_id`, `mail_redirection`, `comment`) VALUES
+(1, 1, 0, NULL),
+(1, 2, 0, NULL),
+(2, 3, 0, NULL),
+(2, 4, 0, NULL),
+(3, 5, 0, NULL);
 
 TRUNCATE TABLE `users_keys`;
 TRUNCATE TABLE `user_favourite_pages`;
@@ -1683,12 +1729,9 @@ TRUNCATE TABLE `vlans`;
 INSERT INTO `vlans` (`id`, `name`, `tag_802_1q`, `comment`) VALUES
 (1, 'Default VLAN', 1, 'Default VLAN');
 
-TRUNCATE TABLE `voip_sips`;
-TRUNCATE TABLE `voip_voicemail_users`;
 TRUNCATE TABLE `votes`;
 TRUNCATE TABLE `watchers`;
 
 
 SET FOREIGN_KEY_CHECKS=1;
 COMMIT;
-

@@ -6,7 +6,7 @@ layout: page
 
 <h2><strong>Installation</strong></h2>
 <p>Installation instructions you can find on <a href="http://wiki.freenetis.org/index.php/Instalace">Wiki</a></p>
-<h2><strong><a style="color: black;" href="http://repository.freenetis.org/">DEB repository</a> (lenny, squeeze, wheezy, jessie)</strong></h2>
+<h2><strong><a style="color: black;" href="http://repository.freenetis.org/">DEB repository</a> (squeeze, wheezy, jessie, stretch)</strong></h2>
 <table>
 <tbody>
 <tr>

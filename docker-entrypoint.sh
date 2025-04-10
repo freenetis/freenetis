@@ -50,8 +50,13 @@ do
 	esac
 
 	# key belongs to config
-	if grep -q $config_key $FREENETIS_CONFIG;
+	if grep -q $config_key $FREENETIS_CONFIG_SAMPLE;
 	then
+		# config file does not exist, create empty from sample config
+	    if [ ! -f $FREENETIS_CONFIG ];
+	    then
+	        cp $FREENETIS_CONFIG_SAMPLE $FREENETIS_CONFIG
+	    fi
 		# write config key to config file
 		echo >&2 "Add config key $key with value: $value"
 		sed -i "s/$config_key = .*;/$config_key = ${config_value};/" $FREENETIS_CONFIG

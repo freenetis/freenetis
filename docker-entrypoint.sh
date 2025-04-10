@@ -1,36 +1,68 @@
 #!/usr/bin/env bash
 
 # PLEASE DO NOT MODIFY THIS VARIABLES
-PREFIX="FREENETIS_"
-CONFIG="config.php"
-CONFIG_SAMPLE="config-sample.php"
-CONFIG_VAR="config"
+FREENETIS_PREFIX="FREENETIS_"
+FREENETIS_CONFIG="config.php"
+FREENETIS_CONFIG_SAMPLE="config-sample.php"
+FREENETIS_CONFIG_VAR="config"
+FREENETIS_PHP_PREFIX="php_"
+FREENETIS_HTACCESS=".htaccess"
+FREENETIS_HTACCESS_SAMPLE=".htaccess-sample"
 
-# find only variables which start with our prefix
-for line in `printenv | grep "^"$PREFIX`;
+# convert env variables to keys (eg. FREENETIS_DB_HOST => db_host
+vars=$(printenv | grep "^"$FREENETIS_PREFIX | sed 's/'$FREENETIS_PREFIX'//' | tr '[:upper:]' '[:lower:]')
+
+# create htaccess file only if environment contains at least one php variable which start with our prefix
+if [ ! -z "`echo "$vars" | grep "^"$FREENETIS_PHP_PREFIX`" ];
+then
+	grep -v "php_value" $FREENETIS_HTACCESS_SAMPLE > $FREENETIS_HTACCESS
+fi
+
+echo "$vars" | while read var;
 do
-    # config file does not exist, create empty from sample config
-    if [ ! -f $CONFIG ];
-    then
-        cp $CONFIG_SAMPLE $CONFIG
-    fi
+	key=$(echo $var | awk -F "=" '{print $1}')
+	value=$(echo $var | sed 's/'$key'=//')
 
-    var=$(echo $line | awk -F "=" '{print $1}')
-    value=$(echo $line | sed 's/'$var'=//' | sed "s/'/\\\\\\\\'/g")
-    
-    # convert env variable to config key (eg. FREENETIS_DB_HOST => $config['db_host'])
-    key="\$$CONFIG_VAR\['"$(echo $var | sed 's/'$PREFIX'//' | tr '[:upper:]' '[:lower:]')"'\]"
+	# convert key to config key (eg. db_host => $config['db_host'])
+	config_key="\$$FREENETIS_CONFIG_VAR\['$key'\]"
 
-    # config key is invalid
-    if ! grep -q $key $CONFIG;
-    then
-        echo >&2 "Invalid variable $var, exiting."
-        rm $CONFIG
-        exit 1
-    fi
+	# convert key to php key (eg. php_post_max_size => post_max_size)
+	php_key=$(echo $key | grep '^'$FREENETIS_PHP_PREFIX | sed 's/^'$FREENETIS_PHP_PREFIX'//')
 
-    # write config key to config file
-    sed -i "s/$key = '.*';/$key = '"${value}"';/" $CONFIG
+	# detect variable type and set config value
+	case $(echo $value | tr '[:upper:]' '[:lower:]') in
+		# boolean
+		"true"|"false")
+			config_value=$(echo $value | tr '[:lower:]' '[:upper:]')
+			;;
+		# path
+		*"/"*)
+			config_value="'$(echo $value | sed 's/\//\\\//g')'"
+			;;
+		# string
+		("" | *[!0123456789]*)
+			config_value="'$value'"
+			;;
+		# integer
+		*)
+			config_value=$value
+			;;
+	esac
+
+	# key belongs to config
+	if grep -q $config_key $FREENETIS_CONFIG;
+	then
+		# write config key to config file
+		echo >&2 "Add config key $key with value: $value"
+		sed -i "s/$config_key = .*;/$config_key = ${config_value};/" $FREENETIS_CONFIG
+
+	# key is php value
+	elif [[ $php_key ]];
+	then
+		# write php key to file .htaccess
+		echo >&2 "Add custom PHP option $php_key with value: $value"
+		echo "php_value $php_key $value" >> "$FREENETIS_HTACCESS"
+	fi
 done
 
 exec "$@"

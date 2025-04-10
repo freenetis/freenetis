@@ -38,12 +38,14 @@ abstract class AbstractItCase extends PHPUnit_Framework_TestCase
 	 * @param string $domain installed domain name
 	 * @param string $path installed directory sub-path
 	 */
-	private static function reset_url_settings($domain, $path)
+	private static function reset_url_settings($domain, $path, $protocol)
 	{
 		// set base domain
 		Settings::set('domain', $domain);
 		// set subdirectory
 		Settings::set('suffix', $path);
+		// set protocol
+		Settings::set('protocol', $protocol);
 	}
 
 	/**
@@ -53,7 +55,8 @@ abstract class AbstractItCase extends PHPUnit_Framework_TestCase
 	{
 		$domain = TestConfig::get('url.domain', 'localhost');
 		$path = TestConfig::get('url.path', '/freenetis/');
-		self::reset_url_settings($domain, $path);
+		$protocol = TestConfig::get('url.protocol', 'http');
+		self::reset_url_settings($domain, $path, $protocol);
 	}
 
 	/**

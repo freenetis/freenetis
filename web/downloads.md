@@ -5,7 +5,7 @@ layout: page
 ---
 <h2><strong>Instalace</strong></h2>
 <p>Návod na instalaci naleznete na <a href="http://wiki.freenetis.org/index.php/Instalace">Wiki</a></p>
-<h2><strong><a style="color: black;" href="http://repository.freenetis.org/">DEB repozitář</a> (lenny, squeeze, wheezy, jessie)</strong></h2>
+<h2><strong><a style="color: black;" href="http://repository.freenetis.org/">DEB repozitář</a> (squeeze, wheezy, jessie, stretch)</strong></h2>
 <table>
 <tbody>
 <tr>

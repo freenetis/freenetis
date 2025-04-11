@@ -301,7 +301,7 @@ class File_Model extends ORM
 	 *
 	 * @return Mysql_Result
 	 */
-	public function get_all_files($limit_from = 0, $limit_results = 50, $order_by = 'id', $order_by_direction = 'asc', $user_id, $filter)
+	public function get_all_files($limit_from = 0, $limit_results = 50, $order_by = 'id', $order_by_direction = 'asc', $user_id = NULL, $filter = '')
 	{
 		// filter
 		$where = '';
@@ -365,73 +365,30 @@ class File_Model extends ORM
 	 */
 	public static function check_path($id, $file_category, $file_type = NULL)
 	{
-		if(!is_dir(Config::get('files_basepath')))
-		{
-			$folders = array_filter(explode('/', Config::get('files_basepath')));
+		// if(!is_dir(Config::get('files_basepath')))
+		// {
+		// 	$folders = array_filter(explode('/', Config::get('files_basepath')));
 			
-			$actual = substr(Config::get('files_basepath'), 0,1) === '/' ? '/' : '';
+		// 	$actual = substr(Config::get('files_basepath'), 0,1) === '/' ? '/' : '';
 
-			foreach($folders as $f)
-			{
-				$actual .= $f . '/';
+		// 	foreach($folders as $f)
+		// 	{
+		// 		$actual .= $f . '/';
 
-				if(!is_dir($actual))
-				{
-					mkdir($actual, 0777);
-				}
-			}
-		}
+		// 		if(!is_dir($actual))
+		// 		{
+		// 			file::mkdir($actual, 0777);
+		// 		}
+		// 	}
+		// }
 
 		if ($file_type != NULL)
 		{
-			if (is_dir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type))
-			{
-				return true;
-			}
-			else if (!is_dir(Config::get('files_basepath') . $file_category . '/'))
-			{
-				mkdir(Config::get('files_basepath') . $file_category . '/', 0777);
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/', 0777);
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type, 0777);
-				return true;
-			}
-			else if (!is_dir(Config::get('files_basepath') . $file_category . '/' . $id . '/'))
-			{
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/', 0777);
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type, 0777);
-				return true;
-			}
-			else if (!is_dir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type))
-			{
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type, 0777);
-				return true;
-			}
-			else
-			{
-				return false;
-			}
+			return file::mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/' . $file_type, 0777, TRUE);
 		}
 		else
 		{
-			if (is_dir(Config::get('files_basepath') . $file_category . '/' . $id))
-			{
-				return true;
-			}
-			else if (!is_dir(Config::get('files_basepath') . $file_category . '/'))
-			{
-				mkdir(Config::get('files_basepath') . $file_category . '/', 0777);
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/', 0777);
-				return true;
-			}
-			else if (!is_dir(Config::get('files_basepath') . $file_category . '/' . $id . '/'))
-			{
-				mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/', 0777);
-				return true;
-			}
-			else
-			{
-				return false;
-			}
+			return file::mkdir(Config::get('files_basepath') . $file_category . '/' . $id . '/', 0777, TRUE);
 		}
 	}
 

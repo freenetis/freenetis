@@ -55,7 +55,11 @@ class server
 	
 	public static function content_length()
 	{
-		return @$_SERVER['CONTENT_LENGTH'];
+		if (array_key_exists('CONTENT_LENGTH', $_SERVER))
+		{
+			return $_SERVER['CONTENT_LENGTH'];
+		}
+		return FALSE;
 	}
 
 	public static function http_referer()
@@ -161,5 +165,3 @@ class server
 	}
 	
 }
-
-			

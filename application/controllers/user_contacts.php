@@ -30,16 +30,16 @@ class User_contacts_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function edit_comment($user_id, $contact_id) {
-
+	public function edit_comment($user_id = NULL, $contact_id = NULL)
+	{
 		if (empty($user_id) || !is_numeric($user_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 		
 		if (empty($contact_id) || !is_numeric($contact_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 			
 		$user_contact_model = new Users_contacts_Model();

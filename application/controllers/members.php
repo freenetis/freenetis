@@ -689,7 +689,7 @@ class Members_Controller extends Controller
 		
 		if (!isset($_POST) || !isset($_POST['toapprove']) || !isset($_POST['entrance_date']))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 		
 		$approved_count = 0;

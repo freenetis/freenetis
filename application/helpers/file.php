@@ -144,5 +144,35 @@ class file {
 
 		return $size_num;
 	}
+	
+	/**
+	 * Create a directory
+	 *
+	 * @author Michal Kliment <kliment@freenetis.org>
+	 * @param	string	$path		Path to create
+	 * @param	int	$permissions	Permissions
+	 * @param	bool	$recursive	Recursive
+	 * @param	resource	$context	Context
+	 * @return	bool
+	 */
+	public static function mkdir($path, $permissions = 0777, $recursive = false)
+	{
+		// Check if the directory already exists
+		if (!is_dir($path))
+		{
+			try
+			{
+				return mkdir($path, $permissions, $recursive);
+			}
+			catch (Exception $e)
+			{
+				return false;
+			}
+		}
+		else
+		{
+			return true;
+		}
+	}
 
 } // End file

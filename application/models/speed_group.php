@@ -49,6 +49,10 @@ class Speed_group_Model extends ORM
 	 */
 	public static function get_text($speed_group)
 	{
+		// invalid speed group
+		if (!$speed_group || !is_object($speed_group) || !property_exists($speed_group, 'id'))
+			return '';
+		
 		return $speed_group->name. "  (" . self::get_ceil($speed_group) . ")";
 	}
 
@@ -61,6 +65,10 @@ class Speed_group_Model extends ORM
 	 */
 	public static function get_ceil($speed_group)
 	{
+		// invalid speed group
+		if (!$speed_group || !is_object($speed_group) || !property_exists($speed_group, 'd_ceil') || !property_exists($speed_group, 'u_ceil'))
+			return '';
+		
 		$ceil = network::speed($speed_group->d_ceil);
 		
 		if ($speed_group->d_ceil != $speed_group->u_ceil)
@@ -362,4 +370,3 @@ class Speed_group_Model extends ORM
 		return $classes;
 	}
 }
-

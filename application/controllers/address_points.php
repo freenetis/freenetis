@@ -548,9 +548,18 @@ class Address_points_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function add_photo($address_point_id)
+	public function add_photo($address_point_id = NULL)
 	{
+		// bad parameter
+		if (!$address_point_id)
+			Controller::warning(PARAMETER);
+		
 		$ap = new Address_point_Model($address_point_id);
+		
+		// address point doesn't exist
+		if (!$ap->id)
+			Controller::error(RECORD);
+		
 		$title = __('Add new photo of address point');
 
 		$directory = '';
@@ -746,25 +755,29 @@ class Address_points_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function edit_photo($file_id, $thumbnail_id, $address_point_id)
+	public function edit_photo($file_id = NULL, $thumbnail_id = NULL, $address_point_id = NULL)
 	{
+		// bad parameter
+		if (!$file_id || !$thumbnail_id || !$address_point_id)
+			Controller::warning(PARAMETER);
+		
 		$ap = new Address_point_Model($address_point_id);
 		
-		$file_model = new File_Model();
-
-		if (!$file_id)
-		{
-			Controller::warning(PARAMETER);
-		}
+		// address point doesn't exist
+		if (!$ap->id)
+			Controller::error(RECORD);
 
 		$file = new File_Model($file_id);
-		$thumbnail = new File_Model($thumbnail_id);
-
+		
 		// file doesn't exist
 		if (!$file->id)
-		{
 			Controller::error(RECORD);
-		}
+		
+		$thumbnail = new File_Model($thumbnail_id);
+		
+		// thumbnail doesn't exist
+		if (!$thumbnail->id)
+			Controller::error(RECORD);
 
 		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
 		{
@@ -795,7 +808,7 @@ class Address_points_Controller extends Controller
 			$form_data = $form->as_array();
 			try
 			{
-				$file_model->transaction_start();
+				$file->transaction_start();
 
 				$old_path = $file->path;
 				$old_thumb_path = $thumbnail->path;
@@ -845,7 +858,7 @@ class Address_points_Controller extends Controller
 					throw new Exception('Error with saving file.');
 				}
 
-				$file_model->transaction_commit();
+				$file->transaction_commit();
 
 				status::success('Photo has been successfully edited');
 			}
@@ -885,24 +898,24 @@ class Address_points_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function delete_photo($file_id, $thumbnail_id)
+	public function delete_photo($file_id = NULL, $thumbnail_id = NULL)
 	{
 		// bad parameter
-		if (!$file_id)
-		{
+		if (!$file_id || !$thumbnail_id)
 			Controller::warning(PARAMETER);
-		}
 
 		$file = new File_Model($file_id);
 
-		$thumbnail = new File_Model($thumbnail_id);
-
 		// file doesn't exist
 		if (!$file->id)
-		{
 			Controller::error(RECORD);
-		}
-
+		
+		$thumbnail = new File_Model($thumbnail_id);
+		
+		// thumbnail doesn't exist
+		if (!$thumbnail->id)
+			Controller::error(RECORD);
+		
 		if (!File_categories_Controller::file_cat_acl_check_edit(File_category_Model::T_DEVICE_PHOTOS) && !Files_Controller::file_acl_check_edit($file->id))
 		{
 			Controller::error(ACCESS);

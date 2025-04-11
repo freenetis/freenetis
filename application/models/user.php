@@ -704,7 +704,7 @@ class User_Model extends ORM
 	{
 		$this->db->query("
 				DELETE FROM watchers
-				WHERE user_id = ?
+				WHERE aro_id = ?
 		", $user_id);
 	}
 

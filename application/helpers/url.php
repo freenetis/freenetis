@@ -67,6 +67,7 @@ class url {
 	 */
 	public static function protocol()
 	{
+		return 'https';
 		// if exists settings key, return it
 		if (Settings::get('protocol') != '')
 		{

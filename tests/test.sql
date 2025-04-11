@@ -931,7 +931,7 @@ CREATE TABLE `config` (
 
 LOCK TABLES `config` WRITE;
 /*!40000 ALTER TABLE `config` DISABLE KEYS */;
-INSERT INTO `config` VALUES ('currency','CZK'),('db_schema_version','1.2.0~alpha26'),('deduct_day','15'),('default_country','55'),('default_request_approval_template','1'),('default_request_support_approval_template','2'),('default_work_approval_template','1'),('default_work_report_approval_template','1'),('domain','localhost'),('index_page','0'),('suffix','/'),('ticket_system_enabled','0'),('title','Freenetis'),('upgrade_midpoint_error','');
+INSERT INTO `config` VALUES ('currency','CZK'),('db_schema_version','1.2.0~alpha26'),('deduct_day','15'),('default_country','55'),('default_request_approval_template','1'),('default_request_support_approval_template','2'),('default_work_approval_template','1'),('default_work_report_approval_template','1'),('domain','localhost'),('index_page','0'),('suffix','/'),('ticket_system_enabled','0'),('title','Freenetis'),('upgrade_midpoint_error',''),('dns_servers', '8.8.8.8\r\n1.1.1.1');
 /*!40000 ALTER TABLE `config` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -2220,6 +2220,19 @@ LOCK TABLES `login_logs` WRITE;
 /*!40000 ALTER TABLE `login_logs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `login_logs` ENABLE KEYS */;
 UNLOCK TABLES;
+
+CREATE TABLE IF NOT EXISTS `logs` (
+	`id` int(11) NOT NULL AUTO_INCREMENT,
+	`table_name` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+	`values` text COLLATE utf8_czech_ci,
+	`time` datetime NOT NULL,
+	`action` tinyint(2) NOT NULL DEFAULT '1',
+	`object_id` int(11) NOT NULL,
+	`user_id` int(11) NOT NULL,
+	KEY `id` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci
+PARTITION BY RANGE (TO_DAYS(`time`))
+(PARTITION p_first VALUES LESS THAN (TO_DAYS('1970-01-01')) ENGINE = InnoDB);
 
 --
 -- Table structure for table `mail_messages`

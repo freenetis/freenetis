@@ -1142,8 +1142,12 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @author Jakub Juračka
 	 */
-	public function add_comment($ticket_id)
+	public function add_comment($ticket_id = NULL)
 	{
+		// invalid parameter
+		if (!$ticket_id)
+			Controller::warning(PARAMETER);
+		
 		// access rights
 		if (!$this->acl_check_edit(get_class($this), 'ticket'))
 		{
@@ -1294,8 +1298,12 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @author Jakub Juračka
 	 */
-	public function change_ticket_state($ticket_id)
+	public function change_ticket_state($ticket_id = NULL)
 	{
+		// invalid parameter
+		if (!$ticket_id)
+			Controller::warning(PARAMETER);
+		
 		// access rights
 		if (!$this->acl_check_edit(get_class($this), 'ticket'))
 		{
@@ -1606,6 +1614,10 @@ class Ticket_system_Controller extends Controller
 	 */
 	public function add($spec_id = NULL, $type = False)
 	{
+		// invalid parameter
+		if (!$spec_id || !$type)
+			Controller::warning(PARAMETER);
+		
 		// access rights
 		if (!$this->acl_check_new(get_class($this), 'ticket'))
 		{
@@ -1619,17 +1631,32 @@ class Ticket_system_Controller extends Controller
 		if($type == self::T_ADDRESS_POINT)
 		{
 			$address_point = new Address_point_Model($spec_id);
+			
+			// address point not found
+			if (!$address_point->id)
+				Controller::error(RECORD);
+			
 			$default_type = Settings::get('default_ticket_address_point');
 		}
 		else if($type == self::T_MEMBER)
 		{
 			$member = new Member_Model($spec_id);
+			
+			// member not found
+			if (!$member->id)
+				Controller::error(RECORD);
+			
 			$address_point = $member->address_point;
 			$default_type = Settings::get('default_ticket_member');
 		}
 		else if($type == self::T_DEVICE)
 		{
 			$device = new Device_Model($spec_id);
+			
+			// device not found
+			if (!$device->id)
+				Controller::error(RECORD);
+			
 			$address_point = $device->address_point;
 			$member = $device->user->member;
 			
@@ -1638,6 +1665,11 @@ class Ticket_system_Controller extends Controller
 		else if($type == self::T_FAST_TICKET)
 		{
 			$member = new Member_Model(Settings::get('default_member_fast_add'));
+			
+			// member not found
+			if (!$member->id)
+				Controller::error(RECORD);
+			
 			$address_point = $member->address_point;
 			$default_type = Settings::get('default_ticket_fast_add');
 		}
@@ -2058,7 +2090,7 @@ class Ticket_system_Controller extends Controller
 	 * @param integet $ticket_id 
 	 * @author Jakub Juračka
 	 */
-	public function edit($ticket_id)
+	public function edit($ticket_id = NULL)
 	{
 		// access rights
 		if (!$this->acl_check_edit(get_class($this), 'ticket'))
@@ -2583,7 +2615,7 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @param integer $ticket_id
 	 */
-	public function toggle_watcher($ticket_id)
+	public function toggle_watcher($ticket_id = NULL)
 	{
 		// access rights
 		if (!$this->acl_check_view(get_class($this), 'ticket'))
@@ -2806,7 +2838,7 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @author Filip Miškařík
 	 */
-	public function add_attachment($ticket_id)
+	public function add_attachment($ticket_id = NULL)
 	{
 		//access rights
 		if(!$this->acl_check_edit(get_class($this), 'ticket'))
@@ -2816,7 +2848,7 @@ class Ticket_system_Controller extends Controller
 
 		if($ticket_id == NULL)
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$ticket = new Ticket_Model($ticket_id);
@@ -2941,16 +2973,16 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function delete_attachment($ticket_id, $file_id)
+	public function delete_attachment($ticket_id = NULL, $file_id = NULL)
 	{
 		if(!$file_id)
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		if(!$ticket_id)
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);
@@ -2998,11 +3030,11 @@ class Ticket_system_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function edit_attachment($ticket_id, $file_id)
+	public function edit_attachment($ticket_id = NULL, $file_id = NULL)
 	{
 		if(!$file_id)
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);

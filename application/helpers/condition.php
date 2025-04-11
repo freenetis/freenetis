@@ -32,7 +32,7 @@ class condition
 	 */
 	public static function is_own($item)
 	{
-		return (Session::instance()->get('user_id') == $item->user_id);
+		return (test::object_has_attribute($item, 'user_id') && Session::instance()->get('user_id') == $item->user_id);
 	}
 	
 	/**
@@ -45,7 +45,7 @@ class condition
 	 */
 	public static function is_locked($item)
 	{
-		return ($item->locked > 0);
+		return (test::object_has_attribute($item, 'locked') && $item->locked > 0);
 	}
 	
 	/**
@@ -56,7 +56,7 @@ class condition
 	 */
 	public static function is_log_queue_unclosed($item)
 	{
-		return ($item->state != Log_queue_Model::STATE_CLOSED);
+		return (test::object_has_attribute($item, 'state') && $item->state != Log_queue_Model::STATE_CLOSED);
 	}
 	
 	/**
@@ -69,7 +69,7 @@ class condition
 	 */
 	public static function is_not_locked($item)
 	{
-		return ($item->locked == 0);
+		return (test::object_has_attribute($item, 'locked') && $item->locked == 0);
 	}
 	
 	/**
@@ -82,7 +82,7 @@ class condition
 	 */
 	public static function is_locked_or_filled($item)
 	{
-		return ($item->locked > 0 || $item->filled > 0);
+		return (test::object_has_attributes($item, array('locked', 'filled')) && ($item->locked > 0 || $item->filled > 0));
 	}
 	
 	/**
@@ -95,7 +95,7 @@ class condition
 	 */
 	public static function is_not_locked_and_not_filled($item)
 	{
-		return ($item->locked == 0 && $item->filled == 0);
+		return (test::object_has_attributes($item, array('locked', 'filled')) && $item->locked == 0 && $item->filled == 0);
 	}
 	
 	/**
@@ -108,7 +108,7 @@ class condition
 	 */
 	public static function is_not_readonly($item)
 	{
-		return (!$item->readonly);
+		return (test::object_has_attribute($item, 'readonly') && !$item->readonly);
 	}
 	
 	/**
@@ -121,7 +121,7 @@ class condition
 	 */
 	public static function special_type_id_is_not_membership_interrupt($item)
 	{
-		return ($item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT);
+		return (test::object_has_attribute($item, 'special_type_id') && $item->special_type_id != Fee_Model::MEMBERSHIP_INTERRUPT);
 	}
 	
         /**
@@ -133,7 +133,7 @@ class condition
 	 */
 	public static function is_not_ticket_status_done($item)
 	{
-		return ($item->status != Ticket_Model::STATUS_DONE);
+		return (test::object_has_attribute($item, 'status') && $item->status != Ticket_Model::STATUS_DONE);
 	}
         
 	/**
@@ -145,7 +145,7 @@ class condition
 	 */
 	public static function is_not_default_vlan($item)
 	{
-		return ($item->port_vlan != Vlan_Model::DEFAULT_VLAN_TAG);
+		return (test::object_has_attribute($item, 'port_vlan') && $item->port_vlan != Vlan_Model::DEFAULT_VLAN_TAG);
 	}
 	
 	/**
@@ -157,7 +157,7 @@ class condition
 	 */
 	public static function is_connection_request_undecided($item)
 	{
-		return ($item->state == Connection_request_Model::STATE_UNDECIDED);
+		return (test::object_has_attribute($item, 'state') && $item->state == Connection_request_Model::STATE_UNDECIDED);
 	}
 	
 	/**
@@ -170,7 +170,7 @@ class condition
 	public static function is_applicant_registration($item)
 	{
 		return Settings::get('self_registration_enable_approval_without_registration') ||
-				$item->registration;
+				(test::object_has_attribute($item, 'registration') && $item->registration);
 	}
 	
 	/**
@@ -181,7 +181,7 @@ class condition
 	 */
 	public static function is_item_new($item)
 	{
-		return ($item->state == Vote_Model::STATE_NEW);
+		return (test::object_has_attribute($item, 'state') && $item->state == Vote_Model::STATE_NEW);
 	}
 	
 	/**
@@ -192,7 +192,7 @@ class condition
 	 */
 	public static function is_message_automatical_config($item)
 	{
-		return Message_Model::can_be_activate_automatically($item->type);
+		return test::object_has_attribute($item, 'type') && Message_Model::can_be_activate_automatically($item->type);
 	}
 	
 	/**
@@ -203,6 +203,10 @@ class condition
 	 */
 	public static function is_activatable_directlty($item)
 	{
+		// check if object has id attribute
+		if (!test::object_has_attribute($item, 'id'))
+			return false;
+		
 		$message = new Message_Model($item->id);
 		
 		return Message_Model::can_be_activate_directly($message->type);
@@ -216,7 +220,7 @@ class condition
 	 */
 	public static function is_message_type_of_user($item)
 	{
-		return ($item->type == Message_Model::USER_MESSAGE);
+		return (test::object_has_attribute($item, 'type') && $item->type == Message_Model::USER_MESSAGE);
 	}
 	
 	/**
@@ -228,6 +232,10 @@ class condition
 	 */
 	public static function is_automatical_down_of_statement_available($item)
 	{
+		// check if object has id attribute
+		if (!test::object_has_attributes($item, array('type', 'settings')))
+			return false;
+		
 		try
 		{
 			$bas = Bank_Account_Settings::factory($item->type);
@@ -249,6 +257,10 @@ class condition
 	 */
 	public static function is_import_of_statement_available($item)
 	{
+		// check if object has type attribute
+		if (!test::object_has_attribute($item, 'type'))
+			return false;
+		
 		try
 		{
 			$bas = Bank_Account_Settings::factory($item->type);
@@ -270,7 +282,8 @@ class condition
 	{
 		$Xyears = Settings::get('member_former_limit_years');
 		$date_Xyears_before = date('Y-m-d', strtotime('-' . $Xyears . ' years'));
-		return ($item->type == Member_Model::TYPE_FORMER)
+		return (test::object_has_attributes($item, 'type', 'leaving_date')
+			&& $item->type == Member_Model::TYPE_FORMER)
 			&& ($item->leaving_date <= $date_Xyears_before);
 	}
 	
@@ -282,7 +295,7 @@ class condition
 	 */
 	public static function is_contact_verifiable($item)
 	{
-		return ($item->verify != 1 && $item->type == Contact_Model::TYPE_EMAIL);
+		return (test::object_has_attributes($item, 'verify', 'type') && $item->verify != 1 && $item->type == Contact_Model::TYPE_EMAIL);
 	}
 	
 	/**
@@ -292,7 +305,7 @@ class condition
 	 */
 	public static function is_contact_phone($item)
 	{
-		return ($item->type == Contact_Model::TYPE_PHONE);
+		return (test::object_has_attribute($item, 'type') && $item->type == Contact_Model::TYPE_PHONE);
 	}
 
 	/**
@@ -302,6 +315,6 @@ class condition
 	 */
 	public static function is_contact_email($item)
 	{
-		return ($item->type == Contact_Model::TYPE_EMAIL);
+		return (test::object_has_attribute($item, 'type') && $item->type == Contact_Model::TYPE_EMAIL);
 	}
 }

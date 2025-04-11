@@ -136,6 +136,7 @@
                 <attribute name="address_point_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -148,6 +149,14 @@
                 <attribute name="address_point_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -161,6 +170,10 @@
                 <attribute name="thumbnail_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -251,6 +264,10 @@
                 <attribute name="contact_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -262,6 +279,7 @@
                 <attribute name="address_point_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -289,6 +307,10 @@
                 <attribute name="contact_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -2213,6 +2235,7 @@
                 <attribute name="file_category_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2225,6 +2248,7 @@
                 <attribute name="order_by_direction" default_value="asc" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2244,6 +2268,7 @@
                 <attribute name="permission_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2254,6 +2279,7 @@
                 <attribute name="permission_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2264,6 +2290,7 @@
                 <attribute name="file_category_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2309,6 +2336,7 @@
                 <attribute name="thumbnail_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2365,6 +2393,7 @@
                 <attribute name="order_by_direction" default_value="asc" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2384,6 +2413,7 @@
                 <attribute name="permission_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2394,6 +2424,7 @@
                 <attribute name="permission_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2404,6 +2435,7 @@
                 <attribute name="file_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2414,6 +2446,7 @@
                 <attribute name="file_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -2959,12 +2992,6 @@
             </values>
         </method>
         <method name="obtain_mac_address" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="get_google_auth_url" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -4948,12 +4975,6 @@
                 <input></input>
             </values>
         </method>
-        <method name="send_notifications" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
         <method name="run" autogenerate="on">
             <attributes></attributes>
             <values>
@@ -5571,6 +5592,7 @@
                 <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -5581,6 +5603,7 @@
                 <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -5607,6 +5630,7 @@
                 <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -5617,6 +5641,7 @@
                 <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -5627,6 +5652,7 @@
                 <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -5638,6 +5664,10 @@
                 <attribute name="file_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -5650,6 +5680,10 @@
                 <attribute name="file_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -6004,6 +6038,10 @@
                 <attribute name="contact_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
                 <input>
                     <param value="" />
                     <param value="" />
@@ -7520,14 +7558,6 @@
             </values>
         </method>
     </model>
-    <model name="api_notification_token">
-        <method name="get_all_tokens" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-    </model>
     <model name="approval_template">
         <method name="update_state" autogenerate="on">
             <attributes>
@@ -7875,6 +7905,7 @@
                 <attribute name="aro_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="array()" />
                 </input>
@@ -9947,6 +9978,10 @@
                 <attribute name="filter" default_value="" />
             </attributes>
             <values>
+                <input></input>
+                <input>
+                    <param value="0" />
+                </input>
                 <input>
                     <param value="0" />
                     <param value="50" />
@@ -15132,9 +15167,6 @@
             <values>
                 <input>
                     <param value="" />
-                </input>
-                <input>
-                    <param value="" />
                     <param value="" />
                 </input>
             </values>
@@ -18886,6 +18918,27 @@
                 </input>
             </values>
         </method>
+        <method name="mkdir" autogenerate="on">
+            <attributes>
+                <attribute name="path" default_value="" />
+                <attribute name="permissions" default_value="0777" />
+                <attribute name="recursive" default_value="false" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0777" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0777" />
+                    <param value="false" />
+                </input>
+            </values>
+        </method>
     </helper>
     <helper name="form">
         <method name="open" autogenerate="on">
@@ -20526,6 +20579,52 @@
             </values>
         </method>
     </helper>
+    <helper name="test">
+        <method name="object_has_attribute" autogenerate="off">
+            <attributes>
+                <attribute name="object" default_value=""/>
+                <attribute name="attribute" default_value=""/>
+            </attributes>
+            <values>
+				<input>
+					<param value="foo"/>
+					<param value="foo"/>
+				</input>
+				<input>
+					<param value="foo"/>
+					<param value="bar"/>
+				</input>
+				<input>
+					<param value="foo"/>
+					<param value=""/>
+				</input>
+				<input>
+					<param value="bar"/>
+					<param value="foo"/>
+				</input>
+				<input>
+					<param value="bar"/>
+					<param value="bar"/>
+				</input>
+				<input>
+					<param value="bar"/>
+					<param value=""/>
+				</input>
+            </values>
+        </method>
+        <method name="object_has_attributes" autogenerate="on">
+            <attributes>
+                <attribute name="object" default_value="" />
+                <attribute name="attributes" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </helper>
     <helper name="text">
         <method name="limit_words" autogenerate="on">
             <attributes>
@@ -21119,15 +21218,19 @@
                 </input>
             </values>
         </method>
-        <method name="match" autogenerate="on">
+        <method name="match" autogenerate="off">
             <attributes>
-                <attribute name="url_tpath" default_value="" />
-                <attribute name="url_path" default_value="" />
+                <attribute name="url_tpath" default_value=""/>
+                <attribute name="url_path" default_value=""/>
             </attributes>
             <values>
                 <input>
-                    <param value="" />
-                    <param value="" />
+                    <param value="/**"/>
+                    <param value="/"/>
+                </input>
+                <input>
+                    <param value="/aa/*"/>
+                    <param value="/aa/aa/a"/>
                 </input>
             </values>
         </method>

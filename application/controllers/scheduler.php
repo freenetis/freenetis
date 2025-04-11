@@ -87,23 +87,6 @@ class Scheduler_Controller extends Controller
 	{
 		url::redirect(url::base());
 	}
-        
-        
-        public function send_notifications()
-        {
-            $notifs = new Phone_notifications();
-            
-            $result = $notifs->send_notifications('Zprava pro jowaka ' . rand(0,100), 'Je velmi jebnuty');
-            
-            $unsent = intval($result->failure);
-            
-            if($unsent)
-            {
-                throw new Exception($unsent . ' notifications weren\'t sent.');
-            }
-            
-            die();
-        }
 
 	/**
 	 * This function should be regularly launched by scheduler.

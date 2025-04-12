@@ -278,6 +278,12 @@ class Watcher_Model extends ORM
 	{
 		// Get users
 		$watchers = $this->get_watchers_by_object($type, $fk_id, $include_groups);
+		
+		// Check message is valid
+		if (!isset($message) || !is_object($message) || !property_exists($message, 'email_text') || !property_exists($message, 'email_html'))
+		{
+			return false;
+		}
 
 		// Get message email text
 		$message_text = $message->email_text;

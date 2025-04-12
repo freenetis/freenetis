@@ -49,6 +49,7 @@ skip_models=
 skip_helpers=
 skip_controlles=
 enable_stats=
+exit_val=0
 
 # strip options
 while [ $# -gt 3 ]; do
@@ -289,6 +290,8 @@ if [ -z $skip_models ]; then
 		if [ -n "$open_browser" ] ; then
 			xdg-open curl/models.html 2>&1 1>/dev/null
 		fi
+		
+		exit_val=1
 	else
 		if [ -n "$open_browser" ] && [ -n $enable_stats ] ; then
 			xdg-open curl/models.html 2>&1 1>/dev/null
@@ -344,6 +347,8 @@ if [ -z $skip_helpers ]; then
 		if [ -n "$open_browser" ] ; then
 			xdg-open curl/helpers.html 2>&1 1>/dev/null
 		fi
+		
+		exit_val=1
 	else
 		green_echo "$methods_count tests passed in $files_count helpers."
 	fi
@@ -399,6 +404,8 @@ if [ -z $skip_controlles ]; then
 		else
 			cut -f 2 curl/tmp
 		fi
+		
+		exit_val=1
 	else
 		green_echo "$valid_count tests passed in controllers."
 	fi
@@ -421,4 +428,4 @@ echo ""
 green_echo "Done!"
 echo ""
 
-exit 0
+exit $exit_val

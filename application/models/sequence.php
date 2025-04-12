@@ -80,7 +80,7 @@ class Sequence_Model extends ORM
 		$arr = preg_split('/([0-9]{1,9}$)/', $number, -1, 
 							PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
 		
-		return $arr[count($arr) - 1];
+		return count($arr) ? $arr[count($arr) - 1] : null;
 	}
 	
 	/**

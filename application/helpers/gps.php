@@ -149,12 +149,12 @@ class gps
 	 */
 	public static function transform($gpsx, $gpsy, $from, $to)
     {
-        $proj4 = new Proj4php();
-		$from = new Proj($from, $proj4);
-        $to = new Proj($to, $proj4);
-
         try
         {
+	        $proj4 = new Proj4php();
+			$from = new Proj($from, $proj4);
+	        $to = new Proj($to, $proj4);
+        
             $pointSrc = new Point($gpsx, $gpsy);
 
             $p = $proj4->transform($to, $from, $pointSrc);

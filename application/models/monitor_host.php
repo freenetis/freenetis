@@ -310,6 +310,10 @@ class Monitor_host_Model extends ORM
 	 */
 	public function update_hosts($host_ips, $state)
 	{
+		// check if host_ips is an array
+		if (!is_array($host_ips))
+			return false;
+		
 		// host is down
 		if ($state != self::STATE_UP)
 		{

@@ -386,6 +386,10 @@ class network
 	 */
 	public static function summary($ips)
 	{
+		// Check if ips is an array
+		if (!is_array($ips))
+			return FALSE;
+		
 		$items = array();
 
 		$ips = array_map('ip2long', $ips);
@@ -428,6 +432,10 @@ class network
 	 */
 	public static function summary_ranges($ranges)
 	{
+		// Check if ranges is an array
+		if (!is_array($ranges))
+			return FALSE;
+		
 		$ips = array();
 
 		foreach($ranges as $range)

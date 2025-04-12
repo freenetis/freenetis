@@ -971,10 +971,6 @@ class Device_Model extends ORM
 		
 		// QoS queues
 		$qos_queues = array();
-		
-		$default_speed_class = ORM::factory('speed_class')
-			->where('regular_member_default', TRUE)
-			->find();
 			
 		$qos_ifaces = array();
 		$qos_members = array();
@@ -1319,8 +1315,6 @@ class Device_Model extends ORM
 							{
 								if ($subnet_ip_address->iface->device->user->member->speed_class_id)
 									$speed_class = $subnet_ip_address->iface->device->user->member->speed_class;
-								else
-									$speed_class = $default_speed_class;
 								
 								$qos_member_queue_id = count($qos_queues);
 						

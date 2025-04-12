@@ -380,7 +380,7 @@ class Aro_group_Model extends ORM
 	 * @param array $groups
 	 * @param integer $aro_id
 	 */
-	public function insert_groups($groups = array(), $aro_id)
+	public function insert_groups($groups = array(), $aro_id = NULL)
 	{
 		if (!$aro_id)
 			return;

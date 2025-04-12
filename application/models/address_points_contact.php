@@ -29,11 +29,13 @@ class Address_points_contact_Model extends Model{
 	 * @author Filip Miskarik
 	 */
 	public function get_comment($address_point_id, $contact_id) {
-		return $this->db->query('
+		$result = $this->db->query('
 			SELECT comment 
 			FROM address_points_contacts
 			WHERE address_point_id = ? AND contact_id = ? 
-			', $address_point_id, $contact_id)->current()->comment;
+			', $address_point_id, $contact_id)->current();
+		
+		return $result ? $result->comment : null;
 	}
 	
 	/**

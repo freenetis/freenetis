@@ -95,7 +95,7 @@ class Files_Controller extends Controller
 	{
 		if (!$file_id || !is_numeric($file_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);
@@ -171,12 +171,10 @@ class Files_Controller extends Controller
 	 * @param type $file_id
 	 * 
 	 */
-	public function get($thumbnail_id)
+	public function get($thumbnail_id = NULL)
 	{
-		if (!$thumbnail_id || !is_numeric($thumbnail_id))
-		{
-			Controller::error(PARAMETER);
-		}
+		if (!$thumbnail_id)
+			Controller::warning(PARAMETER);
 
 		$thumbnail = new File_Model($thumbnail_id);
 
@@ -238,7 +236,7 @@ class Files_Controller extends Controller
 	{
 		if (!$file_id || !is_numeric($file_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);
@@ -451,7 +449,7 @@ class Files_Controller extends Controller
 	{
 		if (!$file_id || !is_numeric($file_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);
@@ -736,7 +734,7 @@ class Files_Controller extends Controller
 
 		if (!$file_id || !is_numeric($file_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);
@@ -778,9 +776,17 @@ class Files_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function show_permissions($file_id, $order_by = 'id', $order_by_direction = 'asc')
+	public function show_permissions($file_id = NULL, $order_by = 'id', $order_by_direction = 'asc')
 	{
+		// invalid parameter
+		if (!$file_id)
+			Controller::warning(PARAMETER);
+
 		$file = new File_Model($file_id);
+		
+		// record doesn't exist
+		if (!$file->id)
+			Controller::error(RECORD);
 
 		$path = Config::get('lang') . '/files/show_permission/' . $file_id . '/' . $order_by . '/' . $order_by_direction . '/';
 
@@ -863,15 +869,17 @@ class Files_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function edit_property_of_permission($permission_id)
+	public function edit_property_of_permission($permission_id = NULL)
 	{
+		// invalid parameter
+		if (!$permission_id)
+			Controller::warning(PARAMETER);
+		
 		$permission_model = new Files_Permission_Model($permission_id);
 
-		// input validity check
+		// permission not found
 		if(!$permission_model->id)
-		{
-			Controller::error(PARAMETER);
-		}
+			Controller::error(RECORD);
 
 		$form = new Forge('files/edit_property_of_permission/' . $permission_id . 'noredirect=0');
 
@@ -929,9 +937,17 @@ class Files_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function delete_permission($permission_id)
+	public function delete_permission($permission_id = NULL)
 	{
+		// invalid parameter
+		if(!$permission_id)
+			Controller::warning(PARAMETER);
+		
 		$permission_model = new Files_Permission_Model($permission_id);
+		
+		// permission doesn't exist
+		if (!$permission_model->id)
+			Controller::error(RECORD);
 
 		$file_id = $permission_model->file_id;
 		try
@@ -954,15 +970,16 @@ class Files_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function add_permission($file_id)
+	public function add_permission($file_id = NULL)
 	{
+		// invalid parameter
+		if(!$file_id)
+			Controller::warning(PARAMETER);
+		
 		$file_model = new File_Model($file_id);
 
 		if(!$file_model->id)
-		{
-			status::error('File doesn\'t exist.');
-			$this->redirect('files/show_all');
-		}
+			Controller::error(RECORD);
 
 		$aro_groups = array_map("__", Aro_group_Model::get_groups());
 		$permission_model = new Files_Permission_Model();
@@ -1138,7 +1155,7 @@ class Files_Controller extends Controller
 	 * @param integer $file_id
 	 * @return string
 	 */
-	public function get_file_permissions_json($file_id)
+	public function get_file_permissions_json($file_id = NULL)
 	{
 		// access rights
 		if (!$this->acl_check_edit('Files_Controller', 'files'))
@@ -1148,7 +1165,7 @@ class Files_Controller extends Controller
 
 		if (!$file_id || !is_numeric($file_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file = new File_Model($file_id);

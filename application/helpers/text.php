@@ -549,20 +549,21 @@ class text {
 			$what_letters[$i] = '[' . $valid_what_letter . ']';
 		}
 		
-		// highlingth occurrences with ignore case
-		$r = preg_replace(
-				'/(' . implode('', $what_letters) . ')/i', 
-				'<span class="highlighted">$1</span>',
-				$where
-		);
-		
-		// an error occured, we will rather return old string
-		if (!$r)
+		try
+		{
+			// highlingth occurrences with ignore case
+			$r = @preg_replace(
+					'/(' . implode('', $what_letters) . ')/i', 
+					'<span class="highlighted">$1</span>',
+					$where
+			);
+		}
+		catch (Exception $e)
 		{
 			return $where;
 		}
 		
-		return $r;
+		return $r ? $r : $where;
 	}
 
 

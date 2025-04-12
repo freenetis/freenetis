@@ -273,20 +273,6 @@ class Json_Controller extends Controller
 	}
 	
 	/**
-	 * Callback AJAX function for getting URL 
-	 * for authorizing Google API
-	 */
-	public function get_google_auth_url()
-	{
-		$api_handler = new Google_API(TRUE);
-
-		echo json_encode(array
-		(
-			'url' => $api_handler->get_auth_url()
-		));
-	}
-	
-	/**
 	 * Callback AJAX function to filter's whisper for domain names
 	 *
 	 * @author David Raska
@@ -1096,19 +1082,14 @@ class Json_Controller extends Controller
 		$template_id = $this->input->get('template');
 		$device_active_link_model = new Device_active_link_Model();
 		
-		$templates = $device_active_link_model->get_device_active_links(
+		$result = $device_active_link_model->get_device_active_links(
 				$template_id,
 				Device_active_link_Model::TYPE_TEMPLATE
-		)->result_array();
+		);
 		
-		if ($templates)
-		{
-			echo json_encode($templates);
-		}
-		else
-		{
-			echo json_encode(array());
-		}
+		$templates = $result ? $result->result_array() : array();
+		
+		echo json_encode($templates);
 	}
 	
 	/**
@@ -1516,15 +1497,17 @@ class Json_Controller extends Controller
 	{
 		$town_id = (int) $this->input->get('town_id');
 		$street = $this->input->get('street');
+		
+		$town = new Town_Model($town_id);
 
 		$street_model = new Street_Model();
 		$street_model->where(array
 		(
-			'town_id' => $town_id,
+			'town_id' => $town->id,
 			'street' => $street
 		))->find();
 
-		if (!$street_model->id && $create)
+		if (!$street_model->id && $create && $town->id)
 		{
 			$street_model->clear();
 			$street_model->town_id = $town_id;

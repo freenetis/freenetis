@@ -1,35 +1,81 @@
 stages:
-  - build
-  - deploy
+- build
+- test
+- deploy
   
 variables:
   IMAGE_COMMIT: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:$CI_COMMIT_SHA
   IMAGE_LATEST: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:latest
-  
-image: docker:17.06
 
-before_script:
-  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
+  DOCKER_DRIVER: overlay2
+  
+image: docker:cli
   
 build:
   stage: build
   script:
-    - docker build -t $IMAGE_COMMIT .
-    - docker push $IMAGE_COMMIT
+  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
+  - docker build --cache-from $IMAGE_LATEST -t $IMAGE_COMMIT .
+  - docker push $IMAGE_COMMIT
+  
+.test: &test
+  stage: test
+  image: $IMAGE_COMMIT
+  variables:
+    FREENETIS_DB_HOST: database
+    FREENETIS_DB_NAME: freenetis
+    FREENETIS_DB_USER: freenetis
+    FREENETIS_DB_PASSWORD: freenetis
+    FREENETIS_UNIT_TESTER: TRUE
+  services:
+  - name: mariadb:10.1
+    alias: database
+    variables:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: freenetis
+      MYSQL_USER: freenetis
+      MYSQL_PASSWORD: freenetis
+  before_script:
+  - apt-get update -qq
+  - apt-get install -qq --no-install-recommends mysql-client curl
+  - cat tests/test.sql | mysql -u root -proot -h database freenetis
+  - docker-entrypoint.sh
+  - cp config.php /var/www/html/
+  - apache2ctl start 2>/dev/null
+
+unit_test:
+  <<: *test
+  script:
+  - apt-get install -qq --no-install-recommends perl libxml-writer-perl libxml-dom-perl
+  - cd application/vendors/unit_tester/
+  - ./tester.sh http://localhost admin admin123
+  artifacts:
+    paths:
+    - application/vendors/unit_tester/curl
+    when: always
     
+phpunit:
+  <<: *test
+  script:
+  - curl -L --insecure -o /usr/local/bin/phpunit https://phar.phpunit.de/phpunit-5.phar && chmod +x /usr/local/bin/phpunit
+  - sed 's/^domain = .*$/domain = freenetis/;s/^path = .*$/path = \//;s/^type =.*$/type = mysql/;s/^pass =.*$/pass = root/;s/^host = .*$/host = database/;s/^database = .*$/database = freenetis/' tests/config.sample.ini > tests/config.ini
+  - mkdir -m ugo+w upload logs
+  - phpunit --verbose
+
 push:
   stage: deploy
   script:
-    - docker pull $IMAGE_COMMIT
-    - docker tag $IMAGE_COMMIT $IMAGE_LATEST
-    - docker push $IMAGE_LATEST
+  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
+  - docker pull $IMAGE_COMMIT
+  - docker tag $IMAGE_COMMIT $IMAGE_LATEST
+  - docker push $IMAGE_LATEST
 
 pages:
   image: ruby:3.2.3
   stage: deploy
   script:
-    - bundle update --gemfile web/Gemfile
-    - bundle exec --gemfile web/Gemfile jekyll build -s web -d public
+  - bundle update --gemfile web/Gemfile
+  - bundle exec --gemfile web/Gemfile jekyll build -s web -d public
   artifacts:
     paths:
-      - public
+    - public

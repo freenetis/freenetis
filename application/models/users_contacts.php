@@ -295,10 +295,12 @@ class Users_contacts_Model extends Model
 	 * @author Filip Miskarik
 	 */
 	public function get_comment($user_id, $contact_id) {
-		return $this->db->query('
+		$result = $this->db->query('
 			SELECT comment 
 			FROM users_contacts
 			WHERE user_id = ? AND contact_id = ? 
-			', $user_id, $contact_id)->current()->comment;
+			', $user_id, $contact_id)->current();
+
+		return $result ? $result->comment : null;
 	}
 }

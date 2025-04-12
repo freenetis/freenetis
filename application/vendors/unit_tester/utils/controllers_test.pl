@@ -125,7 +125,7 @@ for (my $i = 0; $i < $readed_items->getLength; $i++)
 				$http_code = `curl -s -L -w %{http_code} -o "${filename}" --data "${data}" --cookie "${ARGV[1]}" "${url}"`;
 			}
 
-			if ($http_code != 200)
+			if ($http_code == 500)
 			{
 				$error_counter = $error_counter + 1;
 				print STDERR "$index:$url";

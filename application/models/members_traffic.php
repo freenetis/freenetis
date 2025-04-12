@@ -119,14 +119,23 @@ class Members_traffic_Model extends Model
 	{
 		$partition_name = date('Y_m_d', time());
 		$partition_date = date('Y-m-d', strtotime('+1 day', time()));
-
-		$this->db->query("
-			ALTER TABLE members_traffics_daily
-			ADD PARTITION (
-				PARTITION p_$partition_name
-				VALUES LESS THAN (TO_DAYS('$partition_date')
-			) ENGINE = InnoDB)
-		");
+		
+		try
+		{
+			$this->db->query("
+				ALTER TABLE members_traffics_daily
+				ADD PARTITION (
+					PARTITION p_$partition_name
+					VALUES LESS THAN (TO_DAYS('$partition_date')
+				) ENGINE = InnoDB)
+			");
+			
+			return true;
+		}
+		catch(Exception $e)
+		{
+			return false;
+		}
 	}
 
 	/**
@@ -140,13 +149,22 @@ class Members_traffic_Model extends Model
 		$next_month = ((date('m') == 12) ? 1 : date('m') + 1);
 		$partition_date = date('Y-') . ($next_month < 10 ? '0' : '') . $next_month . '-01';
 
-		$this->db->query("
-			ALTER TABLE members_traffics_monthly
-			ADD PARTITION (
-				PARTITION p_$partition_name
-				VALUES LESS THAN (TO_DAYS('$partition_date')
-			) ENGINE = InnoDB)
-		");
+		try
+		{
+			$this->db->query("
+				ALTER TABLE members_traffics_monthly
+				ADD PARTITION (
+					PARTITION p_$partition_name
+					VALUES LESS THAN (TO_DAYS('$partition_date')
+				) ENGINE = InnoDB)
+			");
+			
+			return true;
+		}
+		catch(Exception $e)
+		{
+			return false;
+		}
 	}
 
 	/**

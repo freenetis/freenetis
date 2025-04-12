@@ -297,7 +297,7 @@ class Bank_statements_Controller extends Controller
 	public function delete($bank_statement_id = null)
 	{
 		if (!isset($bank_statement_id))
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		
 		$statement = new Bank_statement_Model($bank_statement_id);
 		

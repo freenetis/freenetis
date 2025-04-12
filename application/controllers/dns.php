@@ -46,7 +46,7 @@ class Dns_Controller extends Controller
 			
 			if (!$pz->id)
 			{
-				Controller::error(PARAMETER);
+				Controller::warning(PARAMETER);
 			}
 		}
 		

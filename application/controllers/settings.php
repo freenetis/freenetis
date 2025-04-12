@@ -1830,17 +1830,6 @@ class Settings_Controller extends Controller
 		// creating of new forge
 		$this->form = new Forge('settings/ticket_system');
 
-		/** Prepared for sync with google calendar */
-		// $this->form->group('Google API settings');
-		
-		// $this->form->input('auth_token')
-		// 		->label('Authorization token');
-		
-		// $this->form->input('calendar_id')
-		// 		->label('Calendar ID')
-		// 		->value(Settings::get('google_calendar_id'))
-		// 		->rules('required');
-
 		$this->form->group('Default values for adding ticket');
 		
 		$this->form->dropdown('default_member')
@@ -1909,22 +1898,8 @@ class Settings_Controller extends Controller
 		{
 			$form_data = $this->form->as_array(FALSE);
 			
-			// $auth_code = $form_data['auth_token'];
-			
 			try
 			{
-				// if(!empty($auth_code))
-				// {
-				// 	// Save auth code
-				// 	$google_api = new Google_API(True);
-				// 	$google_api->save_auth_code($auth_code);
-				// }
-				// else
-				// {
-				// 	status::warning('Authorization token was not saved.');
-				// }
-				// Settings::set('google_calendar_id', $form_data['calendar_id']);
-
 				// Set default tickets
 				Settings::set('default_ticket_member', $form_data['default_member']);
 				Settings::set('default_ticket_address_point', $form_data['default_address_point']);

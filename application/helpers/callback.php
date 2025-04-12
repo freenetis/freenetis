@@ -29,6 +29,10 @@ class callback
 	 */
 	public static function boolean($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		if ($item->$name)
 		{
 			echo __('Yes');
@@ -48,6 +52,10 @@ class callback
 	 */
 	public static function axodoc($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('section_value', 'value')))
+			return;
+		
 		echo '<a href="'.AXODOC_URL.'?axo='.urlencode($item->section_value).'/'.
 			$item->value.'" target="_blank" class="action_field_icon" title="'.
 			__('Show pages where is this AXO (access right) used.').'">'.
@@ -70,6 +78,10 @@ class callback
 	 */
 	public static function date($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo date('j.n. Y', strtotime($item->$name));
 	}
 
@@ -82,6 +94,10 @@ class callback
 	 */
 	public static function datetime($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
 	}
 	
@@ -95,6 +111,10 @@ class callback
 	 */
 	public static function datetime_diff($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		// return in array ('y' => years, 'm' => months, etc.)
 		$interval = date::interval(date('Y-m-d H:i:s'), $item->$name);
 		
@@ -145,12 +165,27 @@ class callback
 	*/
 	public static function filesize_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo network::size2($item->$name);
 	}
 
+	/**
+	* Callback field for file category
+	*
+	* @author Filip Miškařík
+	* @param object $item
+	* @param string $name
+	*/
 	public static function file_category($item, $name)
 	{
-		$file_cat_model = new File_category_model();
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
+		$file_cat_model = new File_category_Model();
 
 		echo $file_cat_model->get_enum_type($item->$name);
 	}
@@ -164,6 +199,10 @@ class callback
 	*/
 	public static function hash_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo bin2hex($item->$name);
 	}
 
@@ -176,6 +215,10 @@ class callback
 	 */
 	public static function gps_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 	    echo gps::degrees_from_str($item->$name, true);
 	}
 	
@@ -188,6 +231,10 @@ class callback
 	 */
 	public static function limited_text($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$text = strip_tags($item->$name);
 		
 		if (mb_strlen($text) > 50)
@@ -217,6 +264,10 @@ class callback
 	 */
 	public static function money($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		if (in_array('print_zero', $args))
 		{
 			
@@ -249,7 +300,7 @@ class callback
 		$price = str_replace(' ', '&nbsp;', $price);
 		
 		// has currency?
-		if (property_exists($item, 'currency'))
+		if (test::object_has_attribute($item, 'currency'))
 		{
 			$price .= __($item->currency);
 		}
@@ -261,7 +312,7 @@ class callback
 		
 		// has transfer?
 		if (Settings::get('finance_enabled') && 
-				property_exists($item, 'transfer_id') && $item->transfer_id &&
+				test::object_has_attribute($item, 'transfer_id') && $item->transfer_id &&
 				!in_array('no_transfer', $args))
 		{
 			echo html::anchor('transfers/show/' . $item->transfer_id, $price);
@@ -283,6 +334,10 @@ class callback
 	 */
 	public static function not_empty($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		if ($item->$name === NULL)
 		{
 			echo (isset($args[0])) ? $args[0] : '-';
@@ -300,6 +355,10 @@ class callback
 	 */
 	public static function percent($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo $item->$name.'%';
 	}
 	
@@ -312,6 +371,10 @@ class callback
 	 */
 	public static function percent2($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo ($item->$name * 100) .'%';
 	}
 	
@@ -326,6 +389,10 @@ class callback
 	 */
 	public static function round($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$precision = isset($args[0]) ? intval($args[0]) : 2; 
 		echo round($item->$name, $precision);
 	}
@@ -340,8 +407,12 @@ class callback
 	 */
 	public static function count_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$title = @$args[0];
-		if (!empty($args[0]) && isset($item->$title))
+		if (!empty($title) && test::object_has_attribute($item, $title))
 			echo '<span class="help" title="' . $item->$title . '">' . $item->$name . "</span>";
 		else
 			echo $item->$name;
@@ -358,14 +429,31 @@ class callback
 	 */
 	public static function aco_count_field ($item, $name)
 	{
-		if ($item->aco_count)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'aco_count'))
+			return;
+		
+		if ($item->aco_count && test::object_has_attribute($item, 'aco_names'))
+		{
 			echo "<span class='help' title='$item->aco_names'>$item->aco_count</span>";
+		}
 		else
 			echo $item->aco_count;
 	}
 	
+	/**
+	 * Callback function to print ACOs value
+	 * 
+	 * @author Michal Kliment
+	 * @param type $item
+	 * @param type $name 
+	 */
 	public static function aco_value_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'value'))
+			return;
+		
 		echo Aco_Model::get_action($item->value);
 	}
 	
@@ -378,6 +466,10 @@ class callback
 	 */
 	public static function active_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$color = 'red';
 		$state = 'Yes';
 		
@@ -400,6 +492,10 @@ class callback
 	 */
 	public static function additional_contacts_type_callback($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
 	    static $enum_type_model = NULL;
 
 	    if ($enum_type_model == NULL)
@@ -409,8 +505,7 @@ class callback
 
 	    echo $enum_type_model->get_value($item->type);
 		
-		if (isset($item->type) && $item->type == Contact_Model::TYPE_EMAIL &&
-			isset($item->user_id))
+		if ($item->type == Contact_Model::TYPE_EMAIL && test::object_has_attributes($item, array('id', 'user_id')))
 		{
 			$contact_model = new Contact_Model($item->id);
 			
@@ -434,6 +529,10 @@ class callback
 	 */
 	public static function address_point_member_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
 		switch ($item->type)
 		{
 			// it's domicile of member
@@ -458,6 +557,10 @@ class callback
 	 */
 	public static function amount_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'amount'))
+			return;
+		
 		if ($item->amount > 0)
 		{
 			echo  '<span style="color:green">'
@@ -483,7 +586,10 @@ class callback
 	 */
 	public static function amount_after_transfer_field($item, $name)
 	{
-
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'subtotal'))
+			return;
+		
 		if ($item->subtotal > 0)
 		{
 			echo  '<span style="color:green">'
@@ -510,6 +616,10 @@ class callback
 	 */
 	public static function api_account_log_type($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo Api_account_log_Model::get_type_name($item->{$name});
 	}
 
@@ -522,7 +632,11 @@ class callback
 	 */
 	public static function aro_groups_count_field ($item, $name)
 	{
-		if ($item->aro_groups_count)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'aro_groups_count'))
+			return;
+		
+		if ($item->aro_groups_count && test::object_has_attribute($item, 'aro_groups_names'))
 			echo "<span class='help' title='$item->aro_groups_names'>$item->aro_groups_count</span>";
 		else
 			echo $item->aro_groups_count;
@@ -537,7 +651,11 @@ class callback
 	 */
 	public static function axo_count_field ($item, $name)
 	{
-		if ($item->axo_count)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'axo_count'))
+			return;
+		
+		if ($item->axo_count && test::object_has_attribute($item, 'axo_names'))
 			echo '<span class="help" title="'.$item->axo_names.'">'.$item->axo_count.'</span>';
 		else
 			echo $item->axo_count;
@@ -552,6 +670,10 @@ class callback
 	 */
 	public static function balance_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'balance'))
+			return;
+
 		$balance = $item->balance;
 		
 		if ($item->balance != 0)
@@ -572,14 +694,14 @@ class callback
 
 		echo "<span$color>$balance</span>";
 		
-		if (isset($item->a_comment) && $item->a_comment != '')
+		if (test::object_has_attribute($item, 'a_comment') && $item->a_comment != '')
 		{
 			echo "<span class='help' title='".$item->a_comment."'>";
 			echo "<img src='".url::base()."media/images/icons/comment.png'>";
 			echo "</span>";
 		}
 
-		if (isset($item->member_id) && $item->member_id != 1)
+		if (test::object_has_attributes($item, array('member_id', 'a_comments_thread_id', 'aid')) && $item->member_id != 1)
 		{
 			echo ' '.html::anchor(
 					($item->a_comments_thread_id) ? 
@@ -601,6 +723,10 @@ class callback
 	 */
 	public static function bank_account_type($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo Bank_account_Model::get_type_name($item->$name);
 	}
 	
@@ -612,6 +738,10 @@ class callback
 	 */
 	public static function speed_class_ceil_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('d_ceil', 'u_ceil')))
+			return;
+		
 		if ($item->d_ceil != $item->u_ceil)
 		{
 			echo network::speed($item->u_ceil) . '/';
@@ -631,6 +761,10 @@ class callback
 	 */
 	public static function speed_class_rate_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('d_rate', 'u_rate')))
+			return;
+		
 		if ($item->d_rate != $item->u_rate)
 		{
 			echo network::speed($item->u_rate) . '/';
@@ -651,6 +785,10 @@ class callback
 	 */
 	public static function bitrate_field ($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'bitrate'))
+			return;
+		
 		if($item->bitrate)
 		{
 			$byte = TRUE;
@@ -673,6 +811,10 @@ class callback
 	 */
 	public static function device_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('device_id', 'device_name', 'ip_address_id')))
+			return;
+		
 		if ($item->device_id)
 		{
 			echo html::anchor("devices/show/$item->device_id", $item->device_name);
@@ -695,7 +837,11 @@ class callback
 	 */
 	public static function devices_field ($item, $name)
 	{
-		if ($item->devices_count)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'devices_count'))
+			return;
+		
+		if ($item->devices_count && test::object_has_attribute($item, 'devices'))
 		{
 			echo '<span class="help" title="'.$item->devices.'">'.$item->devices_count.'</span>';
 		}
@@ -715,12 +861,12 @@ class callback
 	 */
 	public static function cancel_redirection_of_member($item, $name)
 	{
-		if (empty($item->message_id))
-		{
-			echo '&nbsp;-&nbsp;';
-		}
-		else
-		{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'message_id'))
+			return;
+		
+		if ($item->message_id && test::object_has_attributes($item, array('ip_address_id', 'member_id')))
+		{					
 			echo __('Cancel').' ';
 			
 			echo html::anchor(
@@ -735,6 +881,10 @@ class callback
 					__('all IP addresses of member')
 			);
 		}
+		else
+		{
+			echo '&nbsp;-&nbsp;';
+		}
 	}
 	
 	/**
@@ -746,6 +896,10 @@ class callback
 	 */
 	public static function cidr_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('network_address', 'netmask', 'cidr_address')))
+			return;
+		
 		$last_ip = long2ip(ip2long($item->network_address) + (~ip2long($item->netmask) & 0xffffffff));
 		
 		echo "<span class='help' title='$item->network_address - $last_ip'>$item->cidr_address</span>";
@@ -760,9 +914,13 @@ class callback
 	 */
 	public static function comments_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'comments_count'))
+			return;
+		
 		echo $item->comments_count;
 
-		if ($item->comments_count)
+		if ($item->comments_count && test::object_has_attribute($item, 'comments'))
 		{
 			echo "<span title='$item->comments' class='help'>";
 			echo "<img src='".url::base()."media/images/icons/comment.png'>";
@@ -779,16 +937,30 @@ class callback
 	 */
 	public static function comment_to_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
 		switch ($item->type)
 		{
 			case 'account':
+			
+				// check object has required attributes
+				if (!test::object_has_attributes($item, array('member_id', 'member_name')))
+					return;
+
 				echo  __('Financial state of member') . ' ' . html::anchor(
 							'members/show/'.$item->member_id, $item->member_name,
 							array('title' => __('Show member'))
 				);
 				break;
-			
+
 			case 'job':
+
+				// check object has required attributes
+				if (!test::object_has_attributes($item, array('work_id', 'work_user_id', 'work_user_name')))
+					return;
+			
 				echo html::anchor(
 						'works/show/'.$item->work_id, __('Work'), 
 						array('title' => __('Show work'))
@@ -810,10 +982,18 @@ class callback
 	 */
 	public static function connected_to_device ($item, $name)
 	{
-		if ($item->connected_to_device_id)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'connected_to_device_id'))
+			return;
+		
+		if ($item->connected_to_device_id && test::object_has_attribute($item, 'connected_to_devices_count'))
 		{
 			if ($item->connected_to_devices_count == 1)
 			{
+				// check object has required attributes
+				if (!test::object_has_attributes($item, array('connected_to_device_name', 'connected_to_iface_name')))
+					return;
+				
 				if (Controller::instance()->acl_check_view('Devices_Controller', 'devices'))
 				{
 					echo html::anchor(
@@ -826,7 +1006,7 @@ class callback
 					echo $item->connected_to_device_name;
 				}
 				
-				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface'))
+				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface') && test::object_has_attribute($item, 'connected_to_iface_id'))
 				{
 					echo " (". html::anchor(
 							'ifaces/show/'.$item->connected_to_iface_id,
@@ -838,26 +1018,33 @@ class callback
 					echo " (".$item->connected_to_iface_name.")";
 				}
 			}
-			else if (Controller::instance()->acl_check_view('Links_Controller', 'link') &&
-					 isset($item->link_id))
-			{
-				echo html::anchor(
-						'links/show/'.$item->link_id,
-						__('More devices'), array
-						(
-							'class' => 'more',
-							'title' => $item->connected_to_devices
-						)
-				);
-			}
 			else
 			{
-				echo '<span class="more" title="'.$item->connected_to_devices.'">'.__('More devices').'</span>';
+				// check object has required attributes
+				if (!test::object_has_attribute($item, 'connected_to_devices'))
+					return;
+				
+				if (Controller::instance()->acl_check_view('Links_Controller', 'link') &&
+					test::object_has_attribute($item, 'link_id'))
+				{
+					echo html::anchor(
+							'links/show/'.$item->link_id,
+							__('More devices'), array
+							(
+								'class' => 'more',
+								'title' => $item->connected_to_devices
+							)
+					);
+				}
+				else
+				{
+					echo '<span class="more" title="'.$item->connected_to_devices.'">'.__('More devices').'</span>';
+				}
 			}
 		}
 		else
 		{		
-			if (Iface_Model::type_has_link($item->type))
+			if (test::object_has_attribute($item, 'type') && Iface_Model::type_has_link($item->type))
 				echo '<span style="color: green">'.__('Not connected').'</span>';
 			else
 				echo '-';
@@ -873,13 +1060,21 @@ class callback
 	 */
 	public static function device_connected_to_device ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+		
 		$connected = ORM::factory('device')->get_all_connected_to_device($item->id);
 		
-		if (isset($connected->connected_to_device_id) &&
+		if (test::object_has_attribute($connected, array('connected_to_device_id')) &&
 			$connected->connected_to_device_id)
 		{
 			if ($connected->connected_to_devices_count == 1)
 			{
+				// check object has required attributes
+				if (!test::object_has_attribute($connected, array('connected_to_device_name', 'connected_to_iface_name')))
+					return;
+				
 				if (Controller::instance()->acl_check_view('Devices_Controller', 'devices'))
 				{
 					echo html::anchor(
@@ -892,7 +1087,8 @@ class callback
 					echo $connected->connected_to_device_name;
 				}
 				
-				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface'))
+				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface') &&
+					test::object_has_attribute($connected, array('connected_to_iface_id')))
 				{
 					echo " (". html::anchor(
 							'ifaces/show/'.$connected->connected_to_iface_id,
@@ -904,7 +1100,7 @@ class callback
 					echo " (".$connected->connected_to_iface_name.")";
 				}
 			}
-			else
+			elseif(test::object_has_attribute($connected, array('connected_to_devices')))
 			{
 				echo "<span class='more' title='".$connected->connected_to_devices."'>".__('More devices')."</span>";
 			}
@@ -923,6 +1119,10 @@ class callback
 	 */
 	public static function dhcp_servers_last_access_diff_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$timeout = Settings::get('dhcp_server_reload_timeout');
 		
 		if (empty($item->$name))
@@ -949,6 +1149,10 @@ class callback
 	 */
 	public static function dns_servers_last_access_diff_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$timeout = Settings::get('dns_server_reload_timeout');
 		
 		if (empty($item->$name))
@@ -976,7 +1180,11 @@ class callback
 	 */
 	public static function email_from_field($item, $name)
 	{
-		if (isset($item->from_user_id))
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'from'))
+			return;
+		
+		if (test::object_has_attributes($item, array('from_user_id', 'from_user_name')))
 		{
 			echo html::anchor(
 					'users/show/'.$item->from_user_id,
@@ -999,7 +1207,11 @@ class callback
 	 */
 	public static function email_to_field ($item, $name)
 	{
-		if (isset($item->to_user_id))
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'to'))
+			return;
+		
+		if (test::object_has_attributes($item, array('to_user_id', 'to_user_name')))
 		{
 			echo html::anchor(
 					'users/show/'.$item->to_user_id,
@@ -1022,8 +1234,12 @@ class callback
 	 */
 	public static function email_subject_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'subject'))
+			return;
+		
 		echo "<span";
-		if (isset($item->body))
+		if (test::object_has_attribute($item, 'body'))
 		{
 			$body = strip_tags(nl2br($item->body));
 			$sbody = strip_tags($body);
@@ -1041,6 +1257,10 @@ class callback
 	 */
 	public static function email_state_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'state'))
+			return;
+		
 		switch ($item->state)
 		{
 			case Email_queue_Model::STATE_NEW:
@@ -1066,6 +1286,10 @@ class callback
 	 */
 	public static function connection_request_state_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'state'))
+			return;
+		
 		switch ($item->state)
 		{
 			case Connection_request_Model::STATE_UNDECIDED:
@@ -1081,14 +1305,16 @@ class callback
 				break;
 		}
 		
-		if (isset($item->a_comment) && !empty($item->a_comment))
+		if (test::object_has_attribute($item, 'a_comment') && !empty($item->a_comment))
 		{
 			echo '<span class="help" title="'.$item->a_comment.'">';
 			echo html::image('media/images/icons/comment.png');
 			echo '</span>';
 		}
 		
-		if (isset($item->member_id) && isset($item->a_comment_add) && $item->a_comment_add)
+		if (test::object_has_attributes($item, array('member_id', 'a_comment_add')) &&
+			$item->a_comment_add &&
+			test::object_has_attributes($item, array('a_comments_thread_id', 'id')))
 		{
 			$url = (isset($item->a_comments_thread_id) && $item->a_comments_thread_id) ? 
 						'comments/add/'.$item->a_comments_thread_id :
@@ -1112,6 +1338,10 @@ class callback
 	 */
 	public static function enabled_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		// 1 => active, 0 => inactive
 		switch ($item->$name)
 		{
@@ -1126,7 +1356,7 @@ class callback
 				break;
 		}
 
-		if (isset($args[0]) && $args[0] != '')
+		if (isset($args[0]) && $args[0] != '' && test::object_has_attribute($item, 'id'))
 		{
 			echo html::anchor($args[0] . $item->id, html::image(array
 			(
@@ -1153,6 +1383,10 @@ class callback
 	 */
 	public static function iface_type_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
 		switch ($item->type)
 		{
 			case Iface_Model::TYPE_WIRELESS:
@@ -1222,6 +1456,10 @@ class callback
 	 */
 	public static function invoice_type_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo Invoice_Model::get_type($item->$name);
 	}
 	
@@ -1234,10 +1472,10 @@ class callback
 	 */
 	public static function partner_field ($item, $name)
 	{
-		if (!empty($item->company))
+		if (test::object_has_attribute($item, 'company') && !empty($item->company))
 			echo $item->company;
-		else
-			echo $item->$name;
+		elseif(test::object_has_attribute($item, 'name'))
+			echo $item->name;
 	}
 	
 	/**
@@ -1249,14 +1487,18 @@ class callback
 	 */
 	public static function ip_address_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'ip_address'))
+			return;
+		
 		$class = 'popup_link';
 		$title = '';
 		
-		$ip_address = (isset($args[0]) && $args[0]) ?
+		$ip_address = (isset($args[0]) && $args[0] && test::object_has_attribute($item, 'subnet_range')) ?
 							$item->ip_address.'/'.$item->subnet_range :
 							$item->ip_address;
 		
-		if (isset($item->ip_addresses))
+		if (test::object_has_attribute($item, 'ip_addresses'))
 		{
 			$title = $item->ip_addresses;
 			
@@ -1266,7 +1508,7 @@ class callback
 			}
 		}
 
-		if ((!isset($args[1]) || $args[1]) && $item->ip_address_id)
+		if ((!isset($args[1]) || $args[1]) && test::object_has_attribute($item, 'ip_address_id') && $item->ip_address_id)
 		{
 			if (url_lang::current(1) == 'devices')
 			{
@@ -1302,6 +1544,10 @@ class callback
 	 */
 	public static function items_count_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('items_count_title', 'items_count')))
+			return;
+		
 		echo '<span class="help" title="'.$item->items_count_title.'">'.$item->items_count.'</span>';
 	}
 	
@@ -1314,6 +1560,10 @@ class callback
 	 */
 	public static function latency_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('latency_current', 'latency_min', 'latency_avg', 'latency_max')))
+			return;
+		
 		$title = __('Last').": $item->latency_current ".__('ms')." \n"
 				.__('Minimum').": ".round($item->latency_min,2)." ".__('ms')."\n"
 				.__('Average').": ".round($item->latency_avg,2)." ".__('ms')."\n"
@@ -1333,6 +1583,10 @@ class callback
 	 */
 	public static function log_action_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'action'))
+			return;
+		
 		switch ($item->action)
 		{
 			case Log_Model::ACTION_ADD:
@@ -1357,21 +1611,32 @@ class callback
 	 */
 	public static function message_field($item, $name)
 	{
-		// system messages
-		if ($item->type > 0)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
+		if ($item->type !== NULL)
 		{
+			// check object has required attributes
+			if (!test::object_has_attribute($item, 'message'))
+				return;
+			
 			// system messages
-			echo __($item->message);
-		}
-		else if ($item->type === NULL)
-		{
-			// null value means no message
-			echo '<span style="color: #999">' . __('No redirection') . '</span>';
+			if ($item->type > 0)
+			{
+				// system messages
+				echo __($item->message);
+			}
+			else
+			{
+				// user messages
+				echo $item->message;
+			}
 		}
 		else
 		{
-			// user messages
-			echo $item->message;
+			// null value means no message
+			echo '<span style="color: #999">' . __('No redirection') . '</span>';
 		}
 	}
 
@@ -1384,6 +1649,10 @@ class callback
 	 */
 	public static function message_type_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
 		if ($item->type == 0)
 		{
 			echo __('User message');
@@ -1403,6 +1672,10 @@ class callback
 	 */
 	public static function monitor_state_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		switch ($item->$name)
 		{
 			case Monitor_host_Model::STATE_UP:
@@ -1438,6 +1711,10 @@ class callback
 	 */
 	public static function month_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'month'))
+			return;
+		
 		echo strftime('%B', mktime(0,0,0,$item->month));
 	}
 
@@ -1457,9 +1734,17 @@ class callback
 		// valid message?
 		if ($message instanceof Message_Model && $message && $message->id)
 		{
+			// check object has required attributes
+			if (!test::object_has_attributes($item, array('interrupt', 'type', 'whitelisted', 'ignore_whitelist')))
+				return;
+			
 			switch ($message->type)
 			{
 				case Message_Model::BIG_DEBTOR_MESSAGE:
+				
+					// check object has required attributes
+					if (!test::object_has_attribute($item, 'balance'))
+						return;
 
 					if ($item->balance < Settings::get('big_debtor_boundary')
 						&& !$item->interrupt
@@ -1472,6 +1757,10 @@ class callback
 					break;
 
 				case Message_Model::DEBTOR_MESSAGE:
+				
+					// check object has required attributes
+					if (!test::object_has_attribute($item, 'balance'))
+						return;
 
 					if ($item->balance >= Settings::get('big_debtor_boundary')
 						&& $item->balance < Settings::get('debtor_boundary')
@@ -1485,6 +1774,10 @@ class callback
 					break;
 
 				case Message_Model::PAYMENT_NOTICE_MESSAGE:
+				
+					// check object has required attributes
+					if (!test::object_has_attribute($item, 'balance'))
+						return;
 
 					if ($item->balance >= Settings::get('debtor_boundary')
 						&& $item->balance < Settings::get('payment_notice_boundary')
@@ -1518,7 +1811,7 @@ class callback
 				switch ($name)
 				{
 					case 'redirection':
-						if (isset($item->notification_by_redirection) &&
+						if (test::object_has_attribute($item, 'notification_by_redirection') &&
 							!$item->notification_by_redirection)
 						{
 							$selected = Notifications_Controller::KEEP;
@@ -1526,7 +1819,7 @@ class callback
 						}
 						break;
 					case 'email':
-						if (isset($item->notification_by_email) &&
+						if (test::object_has_attribute($item, 'notification_by_email') &&
 							!$item->notification_by_email)
 						{
 							$selected = Notifications_Controller::KEEP;
@@ -1534,7 +1827,7 @@ class callback
 						}
 						break;
 					case 'sms':
-						if (isset($item->notification_by_sms) &&
+						if (test::object_has_attribute($item, 'notification_by_sms') &&
 							!$item->notification_by_sms)
 						{
 							$selected = Notifications_Controller::KEEP;
@@ -1558,7 +1851,11 @@ class callback
 	 */
 	public static function user_field($item, $name, $args = array())
 	{
-		if ($item->user_id)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'user_id'))
+			return;
+		
+		if ($item->user_id && test::object_has_attribute($item, 'user_name'))
 		{
 			echo html::anchor("users/show/$item->user_id", $item->user_name);
 		}
@@ -1581,7 +1878,11 @@ class callback
 	 */
 	public static function member_field($item, $name, $args = array())
 	{
-		if ($item->member_id)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'member_id'))
+			return;
+		
+		if ($item->member_id && test::object_has_attribute($item, 'member_name'))
 		{
 			echo html::anchor("members/show/$item->member_id", $item->member_name);
 		}
@@ -1604,9 +1905,13 @@ class callback
 	 */
 	public static function member_field_with_id($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'member_id'))
+			return;
+		
 		if ($item->member_id)
 		{
-			if ($item->member_name)
+			if (test::object_has_attribute($item, 'member_name') && $item->member_name)
 			{
 				$title = $item->member_name . ' (' . $item->member_id . ')';
 			}
@@ -1631,16 +1936,16 @@ class callback
 	 */
 	public static function member_type_field ($item, $name)
 	{
-		if (property_exists($item, 'type_name'))
+		if (test::object_has_attribute($item, 'type_name'))
 		{
 			echo $item->type_name;
 		}
-		else
+		elseif (test::object_has_attribute($item, $name))
 		{
 			echo Member_Model::get_type($item->$name);
 		}
 		// redirection flag
-		if (property_exists($item, 'interrupt') && $item->interrupt)
+		if (test::object_has_attribute($item, 'interrupt') && $item->interrupt)
 		{
 			echo ' (' . __('I') . ')';
 		}
@@ -1656,6 +1961,10 @@ class callback
 	 */
 	public static function members_traffic_avg_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$val = $item->$name;
 		
 		if (isset($args[0]))
@@ -1667,6 +1976,11 @@ class callback
 					break;
 				
 				case 'monthly':
+				
+					// check object has required attributes
+					if (!test::object_has_attribute($item, 'month'))
+						return;
+				
 					$val /= date::days_of_month($item->month);
 					break;
 				
@@ -1690,6 +2004,10 @@ class callback
 	 */
 	public static function message_activate_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+		
 		$message = new Message_Model($item->id);
 		
 		if (!Message_Model::can_be_activate_directly($message->type))
@@ -1711,6 +2029,10 @@ class callback
 	 */
 	public static function message_deactivate_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+		
 		$message = new Message_Model($item->id);
 		
 		if (!Message_Model::can_be_activate_directly($message->type))
@@ -1732,6 +2054,10 @@ class callback
 	 */
 	public static function message_preview_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+		
 		$message = new Message_Model($item->id);
 		
 		if (empty($message->text))
@@ -1756,6 +2082,10 @@ class callback
 	 */
 	public static function message_self_cancel_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'self_cancel'))
+			return;
+		
 		switch ($item->self_cancel)
 		{
 			case Message_Model::SELF_CANCEL_DISABLED:
@@ -1782,6 +2112,10 @@ class callback
 	 */
 	public static function message_auto_setting_type($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo strtolower(Messages_automatical_activation_Model::get_type_message($item->$name));
 	}
 	
@@ -1793,6 +2127,10 @@ class callback
 	 */
 	public static function message_auto_setting_attribute($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('type', 'attribute')))
+			return;
+		
 		$ats = Messages_automatical_activation_Model::get_type_attributes($item->type);
 		$attrs = explode('/', $item->attribute);
 		
@@ -1822,6 +2160,10 @@ class callback
 	 */
 	public static function object_log_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('table_name', 'object_id')))
+			return;
+		
 		echo html::anchor(
 			'logs/show_object/'.$item->table_name.'/'.$item->object_id,
 			$item->object_id
@@ -1838,6 +2180,10 @@ class callback
 	 */
 	public static function order_number_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if(!count($args) < 2)
+			return;
+		
 		static $order_number;
 
 		// first time set default number
@@ -1872,6 +2218,10 @@ class callback
 	 */
 	public static function phone_invoice_private_field_locked($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'private'))
+			return;
+		
 		if ($item->private == 1)
 		{
 			echo '<span style="color: green">' . __('yes') . '</span>';
@@ -1890,13 +2240,17 @@ class callback
 	 * @param string $name
 	 */
 	public static function phone_invoice_user_state($item, $name)
-	{		
+	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'locked'))
+			return;
+		
 		if ($item->locked == 1)
 		{
 			$title = __('Locked by admin');
 			$src = 'media/images/states/readonly_16x16.png';
 		}
-		else if ($item->filled == 1)
+		else if (test::object_has_attribute($item, 'filled') && $item->filled == 1)
 		{
 			$title = __('Already filled in');
 			$src = 'media/images/states/good_16x16.png';
@@ -1922,7 +2276,11 @@ class callback
 	 * @param string $name
 	 */
 	public static function phone_invoice_user_state2($item, $name)
-	{		
+	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'filled'))
+			return;
+
 		if ($item->filled == 1)
 		{
 			echo Html::image(array
@@ -1950,6 +2308,10 @@ class callback
 	 */
 	public static function phone_period_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'period'))
+			return;
+		
 		echo period::get_name($item->period);
 	}
 
@@ -1962,6 +2324,10 @@ class callback
 	 */
 	public static function phone_number_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'number'))
+			return;
+		
 		static $pucontact = null;
 
 		if ($pucontact == null)
@@ -1974,6 +2340,10 @@ class callback
 			echo $item->number;
 			return;
 		}
+		
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'user_id'))
+			return;
 
 		$pucontact_id = Private_phone_contacts_Controller::private_contacts_cache($item->user_id, $item->number);
 		$user = new User_Model($item->user_id);
@@ -2006,7 +2376,7 @@ class callback
 				echo '<b style="color: #888;" title="' . $pucontact->description . '">' .
 				$item->number . '</b>';
 
-				if ($pucontact->user_id)
+				if ($pucontact->user_id && test::object_has_attribute($item, 'phone_invoice_user_id'))
 				{
 					echo ' ' . html::anchor(
 						'phone_invoices/show_history/' .
@@ -2037,7 +2407,7 @@ class callback
 					);
 				}
 
-				if ($item->user_id)
+				if ($item->user_id && test::object_has_attribute($item, 'phone_invoice_user_id'))
 				{
 					echo ' ' . html::anchor(
 						'phone_invoices/show_history/' .
@@ -2067,9 +2437,13 @@ class callback
 	 */
 	public static function phone_private_checkbox($item, $name, $input)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'private'))
+			return;
+		
 		echo $input->html();
 
-		if ($item->private == 1)
+		if ($item->private == 1 && test::object_has_attributes($item, array('user_id', 'number')))
 		{
 			$contact_id = Private_phone_contacts_Controller::private_contacts_cache(
 					$item->user_id, $item->number
@@ -2092,6 +2466,10 @@ class callback
 	 */
 	public static function port_mode_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'port_mode'))
+			return;
+		
 		echo Iface_Model::get_port_mode($item->port_mode);
 	}
 	
@@ -2104,6 +2482,10 @@ class callback
 	 */
 	public static function port_vlan_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('port_vlan', 'port_vlan_tag_802_1q')))
+			return;
+		
 		echo '<span class="help" title="'.$item->port_vlan.'">'.$item->port_vlan_tag_802_1q.'</span>';
 	}
 	
@@ -2116,7 +2498,11 @@ class callback
 	 */
 	public static function ports_field ($item, $name)
 	{
-		if ($item->ports_count)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'ports_count'))
+			return;
+		
+		if ($item->ports_count && test::object_has_attribute($item, 'ports'))
 		{
 			echo '<span class="help" title="'.$item->ports.'">'.$item->ports_count.'</span>';
 		}
@@ -2135,6 +2521,10 @@ class callback
 	 */
 	public static function price_vat_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'vat'))
+			return;
+		
 		// is vat set?
 		if (isset($item->vat))
 		{
@@ -2149,7 +2539,7 @@ class callback
 		$price = str_replace(' ', '&nbsp;', $price);
 		
 		// has currency?
-		if (property_exists($item, 'currency'))
+		if (test::object_has_attribute($item, 'currency'))
 		{
 			$price .= __($item->currency);
 		}
@@ -2171,6 +2561,10 @@ class callback
 	 */
 	public static function rate_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('tx_rate', 'rx_rate')))
+			return;
+		
 		echo network::speed($item->tx_rate, 1000).' / '.network::speed($item->rx_rate, 1000);
 	}
 
@@ -2182,6 +2576,10 @@ class callback
 	 */
 	public static function redirect_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('redirect_text', 'redirect')))
+			return;
+		
 		echo "<span class='help' title='$item->redirect_text'>$item->redirect</span>";
 	}
 
@@ -2194,6 +2592,10 @@ class callback
 	 */
 	public static function redirection_preview_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'ip_address'))
+			return;
+		
 		echo html::anchor(
 				url::base().'redirection/?ip_address='.$item->ip_address,
 				__('Show')
@@ -2209,6 +2611,10 @@ class callback
 	 */
 	public static function registration_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'registration'))
+			return;
+		
 		if ($item->registration && $item->registration != __('No'))
 		{
 			echo '<span style="color: green">'.__('Yes').'</span>';
@@ -2227,6 +2633,10 @@ class callback
 	 */
 	public static function request_type($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo Request_Model::get_type_name($item->$name);
 	}
 
@@ -2239,7 +2649,7 @@ class callback
 	 */
 	public static function member_approve_avaiable ($item, $name)
 	{
-		if (condition::is_applicant_registration($item))
+		if (test::object_has_attribute($item, 'id') && condition::is_applicant_registration($item))
 		{
 			echo form::checkbox('toapprove[]', $item->id, FALSE, 'class="checkbox"');
 		}
@@ -2253,6 +2663,10 @@ class callback
 	 */
 	public static function log_queues_type_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+		
 		echo '<b class="error_text" style="background-color:'
 			. Log_queue_Model::get_type_color($item->type) . '">'
 			. Log_queue_Model::get_type_name($item->type) . '<b>';
@@ -2266,6 +2680,10 @@ class callback
 	 */
 	public static function log_queues_state_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'state'))
+			return;
+		
 		if ($item->state == Log_queue_Model::STATE_NEW)
 		{
 			echo '<b style="color:green">' . __('New') . '</b>';
@@ -2275,14 +2693,16 @@ class callback
 			echo __('Closed');
 		}
 		
-		if (isset($item->a_comment) && !empty($item->a_comment))
+		if (test::object_has_attribute($item, 'a_comment') && !empty($item->a_comment))
 		{
 			echo ' <span class="help" title="'.$item->a_comment.'">';
 			echo html::image('media/images/icons/comment.png');
 			echo '</span>';
 		}
 		
-		if (isset($item->id) && isset($item->a_comment_add) && $item->a_comment_add)
+		if (test::object_has_attributes($item, array('id', 'a_comment_add')) &&
+			$item->a_comment_add &&
+			test::object_has_attribute($item, 'a_comments_thread_id'))
 		{
 			$url = (isset($item->a_comments_thread_id) && $item->a_comments_thread_id) ? 
 						'comments/add/'.$item->a_comments_thread_id :
@@ -2305,6 +2725,10 @@ class callback
 	 */
 	public static function link_item_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('id', 'name')))
+			return;
+		
 		echo html::anchor('ifaces/show/'.$item->id, $item->name);
 	}
 
@@ -2317,6 +2741,10 @@ class callback
 	 */
 	public static function link_medium_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'medium'))
+			return;
+		
 		echo Link_Model::get_medium_type($item->medium);
 	}
 	
@@ -2329,6 +2757,10 @@ class callback
 	 */
 	public static function link_medium_icon_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'medium'))
+			return;
+		
 		switch ($item->medium)
 		{
 			case Link_Model::MEDIUM_SINGLE_FIBER:
@@ -2359,6 +2791,10 @@ class callback
 	 */
 	public static function sequence_type_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo Sequence_Model::get_type($item->$name);
 	}
 	
@@ -2371,7 +2807,11 @@ class callback
 	 */
 	public static function sms_receiver_field ($item, $name)
 	{
-		if ($item->receiver_id)
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('receiver_id', 'receiver')))
+			return;
+		
+		if ($item->receiver_id && test::object_has_attribute($item, 'receiver_name'))
 		{
 			echo html::anchor(
 				url_lang::base().'users/show/'.$item->receiver_id,
@@ -2393,7 +2833,11 @@ class callback
 	 */
 	public static function sms_sender_field ($item, $name)
 	{
-		if ($item->sender_id)
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('sender_id', 'sender')))
+			return;
+		
+		if ($item->sender_id && test::object_has_attribute($item, 'sender_name'))
 		{
 			echo html::anchor(
 				url_lang::base().'users/show/'.$item->sender_id,
@@ -2405,7 +2849,7 @@ class callback
 			echo $item->sender;
 	}
         
-        /**
+    /**
 	 * Callback field for member name. Leaves blank name if needed.
 	 * 
 	 * @author Jiri Svitak
@@ -2414,6 +2858,10 @@ class callback
 	 */
 	public static function ticket_member_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array($name, 'member_id')))
+			return;
+		
 		if ($item->member_id)
 		{
 			echo html::anchor("members/show/$item->member_id", $item->$name);
@@ -2425,76 +2873,84 @@ class callback
 	}
         
         
-        /**
-	 * Callback function to print priority of ticket
-	 * 
-	 * @author Jakub Juračka
-	 * @param type $item
-	 * @param type $name 
-	 */
+	/**
+	* Callback function to print priority of ticket
+	* 
+	* @author Jakub Juračka
+	* @param type $item
+	* @param type $name 
+	*/
 	public static function ticket_priority_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$id_priority = $item->$name;
-
+		
 		$ticket_model = new Ticket_Model();
-
+		
 		$priority = $ticket_model->get_ticket_priority($id_priority);
-
+		
 		if($id_priority == Ticket_Model::PRIORITY_HIGH)
 		{
-				echo '<span style="color: #f00;">' . __($priority) . '</span>';
+			echo '<span style="color: #f00;">' . __($priority) . '</span>';
 		}
 		elseif($id_priority == Ticket_Model::PRIORITY_MEDIUM)
 		{
-				echo '<span style="color: #c9bc00;">' . __($priority) . '</span>';
+			echo '<span style="color: #c9bc00;">' . __($priority) . '</span>';
 		}
 		else
 		{
-				echo '<span>' . __($priority) . '</span>';
+			echo '<span>' . __($priority) . '</span>';
 		}
 	}
         
-        /**
-	 * Callback function to print state of ticket
-	 * 
-	 * @author Jakub Juračka
-	 * @param type $item
-	 * @param type $name 
-	 */
+	/**
+	* Callback function to print state of ticket
+	* 
+	* @author Jakub Juračka
+	* @param type $item
+	* @param type $name 
+	*/
 	public static function ticket_state_field ($item, $name)
 	{
-                $id_state = $item->$name;
-                
-                $ticket_model = new Ticket_Model();
-
-                $state = $ticket_model->get_ticket_state($id_state);
-
-                switch($id_state)
-                {
-                    case Ticket_Model::STATE_NEW:
-                        echo '<span style="color: #000">' . __($state) . '</span>';
-                        break;
-
-                    case Ticket_Model::STATE_PLANNED:
-                        echo '<span style="color: #005cf0">' . __($state) . '</span>';
-                        break;
-
-                    case Ticket_Model::STATE_IN_PROGRESS:
-                        echo '<span style="color: #f00">' . __($state) . '</span>';
-                        break;
-					
-                    case Ticket_Model::STATE_DONE:
-                        echo '<span style="color: #009c29">' . __($state) . '</span>';
-						break;
-
-					case Ticket_Model::STATE_FOR_INVOICING:
-						echo '<span style="color: #000">' . __($state) . '</span>';
-						break;
-
-                    default:
-                        echo($id_state);
-                        break;
-                }
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
+		$id_state = $item->$name;
+		
+		$ticket_model = new Ticket_Model();
+		
+		$state = $ticket_model->get_ticket_state($id_state);
+		
+		switch($id_state)
+		{
+			case Ticket_Model::STATE_NEW:
+				echo '<span style="color: #000">' . __($state) . '</span>';
+				break;
+			
+			case Ticket_Model::STATE_PLANNED:
+				echo '<span style="color: #005cf0">' . __($state) . '</span>';
+				break;
+			
+			case Ticket_Model::STATE_IN_PROGRESS:
+				echo '<span style="color: #f00">' . __($state) . '</span>';
+				break;
+			
+			case Ticket_Model::STATE_DONE:
+				echo '<span style="color: #009c29">' . __($state) . '</span>';
+				break;
+			
+			case Ticket_Model::STATE_FOR_INVOICING:
+				echo '<span style="color: #000">' . __($state) . '</span>';
+				break;
+			
+			default:
+				echo $id_state;
+				break;
+		}
 	}
         
     /**
@@ -2506,6 +2962,10 @@ class callback
 	 */
 	public static function ticket_type_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$enum_model = new Enum_type_Model();
 		echo $enum_model->get_value($item->$name);
 	}
@@ -2519,6 +2979,10 @@ class callback
 	 */
 	public static function ticket_upper_limit_datetime($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array($name, 'state')))
+			return;
+		
 		if($item->state == Ticket_Model::STATE_DONE)
 		{
 			echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
@@ -2556,6 +3020,10 @@ class callback
 	 */
 	public static function traffic_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo network::size($item->$name);
 	}
 	
@@ -2568,6 +3036,10 @@ class callback
 	 */
 	public static function traffic_download_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo network::size($item->$name).' '.html::image(array('src' => url::base().'media/images/icons/download.png'));
 	}
 	
@@ -2580,6 +3052,10 @@ class callback
 	 */
 	public static function traffic_upload_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo html::image(array('src' => url::base().'media/images/icons/upload.png')).' '.network::size($item->$name);
 	}
 	
@@ -2592,7 +3068,7 @@ class callback
 	 */
 	public static function transfer_link($item, $name)
 	{
-		if (isset($item->transfer_id, $item->amount) && $item->transfer_id)
+		if (test::object_has_attributes($item, array('transfer_id', 'amount')) && $item->transfer_id)
 		{
 			echo html::anchor(
 					'transfers/show/' . $item->transfer_id,
@@ -2611,6 +3087,10 @@ class callback
 	 */
 	public static function used_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'used'))
+			return;
+		
 		$color = '';
 
 		if ($item->used > 80)
@@ -2633,6 +3113,10 @@ class callback
 	 */
 	public static function ulogd_traffic_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('member_id', 'ip_address')))
+			return;
+		
 		echo "<span";
 		
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
@@ -2653,6 +3137,10 @@ class callback
 	 */
 	public static function ulogd_order_number_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('member_id', 'ip_address')))
+			return;
+		
 		echo "<span";
 		
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
@@ -2672,6 +3160,10 @@ class callback
 	 */
 	public static function ulogd_ip_address_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('member_id', 'ip_address')))
+			return;
+		
 		echo "<span";
 		
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
@@ -2692,6 +3184,10 @@ class callback
 	 */
 	public static function ulogd_member_field($item, $name, $args = array())
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('member_id', 'ip_address')))
+			return;
+		
 		echo "<span";
 		
 		if (!$item->member_id && network::ip_address_in_ranges($item->ip_address))
@@ -2711,6 +3207,10 @@ class callback
 	 */
 	public static function user_id_log_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'user_id'))
+			return;
+		
 		$user = new User_Model($item->user_id);
 
 		if ($user->id)
@@ -2738,6 +3238,10 @@ class callback
 	 */
 	public static function value_log_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'values'))
+			return;
+		
 		if (!empty($item->values))
 		{
 			$array = json_decode($item->values);
@@ -2752,9 +3256,13 @@ class callback
 
 	public static function verified_contact($item , $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('type', 'value')))
+			return;
+		
 		if ($item->type == Contact_Model::TYPE_EMAIL)
 		{
-			if ($item->verify == 1)
+			if (test::object_has_attribute($item, 'verify') && $item->verify == 1)
 			{
 				echo "<span class=\"more\" title=\"".__('Contact verified')."\">" . $item->value."</span>";
 			}
@@ -2778,7 +3286,11 @@ class callback
 	 */
 	public static function vlans_field ($item, $name)
 	{
-		if ($item->vlans_count)
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'vlans_count'))
+			return;
+		
+		if ($item->vlans_count && test::object_has_attribute($item, 'vlans'))
 			echo '<span class="help" title="'.$item->vlans.'">'.$item->vlans_count.'</span>';
 		else
 			echo $item->vlans_count;
@@ -2793,6 +3305,10 @@ class callback
 	 */
 	public static function vote($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('vote', 'id')))
+			return;
+		
 		switch ($item->vote)
 		{
 			case 1:
@@ -2824,13 +3340,17 @@ class callback
 	 */
 	public static function vote_state_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('state', 'agree_count', 'disagree_count', 'abstain_count')))
+			return;
+		
 		echo "<span style='color: ".Vote_Model::get_state_color($item->state)."'>";
 		echo Vote_Model::get_state_name($item->state);
 		echo "</span>";
 		
 		echo " (";
 		
-		if (property_exists($item, 'vote_comments'))
+		if (test::object_has_attribute($item, 'vote_comments'))
 		{
 			echo "<span title='$item->vote_comments' class='help'>";
 		}
@@ -2841,7 +3361,7 @@ class callback
 		echo '/';
 		echo $item->abstain_count;
 			
-		if (property_exists($item, 'vote_comments'))
+		if (test::object_has_attribute($item, 'vote_comments'))
 		{
 			echo "</span>";
 		}
@@ -2858,6 +3378,10 @@ class callback
 	 */
 	public static function week_field ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('week', 'year')))
+			return;
+		
 		$start = date::start_of_week($item->week, $item->year);
 		$end = date::end_of_week($item->week, $item->year);
 		
@@ -2873,6 +3397,10 @@ class callback
 	 */
 	public static function whitelisted_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'whitelisted'))
+			return;
+		
 		switch ($item->whitelisted)
 		{
 			case Ip_address_Model::PERMANENT_WHITELIST:
@@ -2895,6 +3423,10 @@ class callback
 	 */
 	public static function wireless_mode ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		echo Iface_Model::get_wireless_mode($item->$name);
 	}
 	
@@ -2907,6 +3439,10 @@ class callback
 	 */
 	public static function wireless_segment_frequence ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('channel', 'frequence')))
+			return;
+		
 		$class = $title = '';
 		
 		if ($item->channel != '')
@@ -2927,6 +3463,10 @@ class callback
 	 */
 	public static function wireless_link_norm ($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'wireless_norm'))
+			return;
+		
 		echo Link_Model::get_wireless_norm($item->wireless_norm);
 	}
 	
@@ -2939,6 +3479,10 @@ class callback
 	 */
 	public static function work_approved($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$bool = $item->$name;
 		
 		echo html::image(array
@@ -2956,9 +3500,13 @@ class callback
 	 */
 	public static function work_report_rating($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$rating = $item->$name;
 		
-		if (is_numeric($rating))
+		if (is_numeric($rating) && test::object_has_attribute($item, 'transfer_id'))
 		{
 			echo html::anchor(
 					'transfers/show/'.$item->transfer_id,
@@ -2981,6 +3529,10 @@ class callback
 	 */
 	public static function work_report_type($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+		
 		$type = $item->$name;
 		
 		if ($type && preg_match("/^[0-9]{4}-[0-9]{1,2}$/", $type))
@@ -2991,7 +3543,7 @@ class callback
 			echo __('for', '', 1);
 			echo ' <b>' . __(date::$months[intval($date[1])]) . ' ' . $date[0] . '</b>';
 		}
-		else
+		elseif (test::object_has_attributes($item, array('date_from', 'date_to')))
 		{
 			echo '<span title="' . __('Grouped works') . '" class="more">' . __('GW', '', 3) . '</span> ';
 			echo __('since', '', 1) . ' ';
@@ -3010,71 +3562,72 @@ class callback
 	 */
 	public static function votes_of_voter($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('user_id', 'id')))
+			return;
+		
 		static $job_report_model = NULL;
 		
-		if (isset($item->user_id, $item->id))
+		if ($job_report_model == NULL)
 		{
-			if ($job_report_model == NULL)
+			$job_report_model = new Job_report_Model();
+		}
+		
+		$votes = $job_report_model->get_votes_of_voter_on_work_report(
+				$item->id, Session::instance()->get('user_id')
+		);
+		
+		if (!$votes->count())
+			return;
+		
+		$tvotes = array
+		(
+			Vote_Model::DISAGREE => 0,
+			Vote_Model::ABSTAIN => 0,
+			Vote_Model::AGREE => 0
+		);
+		$count_votes = 0;
+		$icon = 'abstain';
+		
+		foreach ($votes as $vote)
+		{
+			if ($vote->id)
 			{
-				$job_report_model = new Job_report_Model();
-			}
-			
-			$votes = $job_report_model->get_votes_of_voter_on_work_report(
-					$item->id, Session::instance()->get('user_id')
-			);
-			
-			if ($votes->count())
-			{
-				$tvotes = array
-				(
-					Vote_Model::DISAGREE => 0,
-					Vote_Model::ABSTAIN => 0,
-					Vote_Model::AGREE => 0
-				);
-				$count_votes = 0;
-				$icon = 'abstain';
-				
-				foreach ($votes as $vote)
-				{
-					if ($vote->id)
-					{
-						$count_votes++;
-						$tvotes[$vote->vote]++;
-					}
-				}
-				
-				if ($count_votes > 0)
-				{
-					$max = max(array
-					(
-						$tvotes[Vote_Model::DISAGREE],
-						$tvotes[Vote_Model::AGREE],
-						$tvotes[Vote_Model::ABSTAIN]
-					));
-					
-					if ($max == $tvotes[Vote_Model::DISAGREE])
-					{
-						$icon = 'disagree';
-					}
-					else if ($max == $tvotes[Vote_Model::AGREE])
-					{
-						$icon = 'agree';
-					}
-				}
-			
-				echo '<img alt="voted" src="' . url::base() . '/media/images/states/' . $icon . '.png" title="';
-				
-				if ($count_votes > 0)
-				{
-					echo __('You have voted in') . ' ' . $count_votes . ' ' . __('of') . ' ' . $votes->count() . "\n";
-					echo __('Your votes') . ': ' . $tvotes[Vote_Model::AGREE] . '/' 
-						. $tvotes[Vote_Model::DISAGREE] . '/' . $tvotes[Vote_Model::ABSTAIN];
-					echo ' (' . __('Agree') . '/' . __('Disagree') . '/' . __('Abstain') . ')';
-				}
-				
-				echo '" />';
+				$count_votes++;
+				$tvotes[$vote->vote]++;
 			}
 		}
+		
+		if ($count_votes > 0)
+		{
+			$max = max(array
+			(
+				$tvotes[Vote_Model::DISAGREE],
+				$tvotes[Vote_Model::AGREE],
+				$tvotes[Vote_Model::ABSTAIN]
+			));
+			
+			if ($max == $tvotes[Vote_Model::DISAGREE])
+			{
+				$icon = 'disagree';
+			}
+			else if ($max == $tvotes[Vote_Model::AGREE])
+			{
+				$icon = 'agree';
+			}
+		}
+	
+		echo '<img alt="voted" src="' . url::base() . '/media/images/states/' . $icon . '.png" title="';
+		
+		if ($count_votes > 0)
+		{
+			echo __('You have voted in') . ' ' . $count_votes . ' ' . __('of') . ' ' . $votes->count() . "\n";
+			echo __('Your votes') . ': ' . $tvotes[Vote_Model::AGREE] . '/' 
+				. $tvotes[Vote_Model::DISAGREE] . '/' . $tvotes[Vote_Model::ABSTAIN];
+			echo ' (' . __('Agree') . '/' . __('Disagree') . '/' . __('Abstain') . ')';
+		}
+		
+		echo '" />';
 	}
 	
 	/**
@@ -3138,6 +3691,10 @@ class callback
 	 */
 	public static function device_active_links($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+		
 		$device_active_links_model = new Device_active_link_Model();
 		
 		$active_links = $device_active_links_model->get_device_active_links($item->id);
@@ -3198,20 +3755,44 @@ class callback
 		echo implode($links);
 	}
 
+	/**
+	 * Function displaying comment for address point and contact
+	 * 
+	 * @author Filip Miskarik
+	 * @param int $address_point_id
+	 * @param int $contact_id
+	 */
 	public static function get_comment_ap($address_point_id, $contact_id)
 	{
 		$address_points_contact_model = new Address_points_contact_Model();
-		return $comment = $address_points_contact_model->get_comment($address_point_id, $contact_id);
+		return $address_points_contact_model->get_comment($address_point_id, $contact_id);
 	}
 	
+	/**
+	 * Function displaying comment for user and contact
+	 * 
+	 * @author Filip Miskarik
+	 * @param int $user_id
+	 * @param int $contact_id
+	 */
 	public static function get_comment_user($user_id, $contact_id)
 	{
 		$users_contacts_model = new Users_contacts_Model();
-		return $comment = $users_contacts_model->get_comment($user_id, $contact_id);
+		return $users_contacts_model->get_comment($user_id, $contact_id);
 	}
 
+	/**
+	 * Function displaying permission edit status
+	 * 
+	 * @author Filip Miskarik
+	 * @param object $edit
+	 */
 	public static function permission_edit($edit)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($edit, 'edit'))
+			return;
+		
 		if($edit->edit == '1')
 		{
 			echo __('Enabled');
@@ -3225,11 +3806,15 @@ class callback
 	/**
 	 * Function displaying device state with down time
 	 * 
-	 * @param type $device
 	 * @author Filip Miskarik
+	 * @param type $device
 	 */
 	public static function device_monitoring_state($device)
 	{
+		// check object has required attributes
+		if (!test::object_has_attribute($device, 'id'))
+			return;
+		
 		$monitor_host_model = new Monitor_host_Model();
 		$monitor_host = $monitor_host_model->get_host($device->id);
 		

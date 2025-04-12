@@ -275,7 +275,7 @@ class Transfer_Model extends ORM
 	 * @param $order_by_direction
 	 * @return Mysql_Result
 	 */
-	public function sum_transfers_to_id($account_id = null, $toid)
+	public function sum_transfers_to_id($account_id, $toid)
 	{
 		$account_id = intval($account_id);
 

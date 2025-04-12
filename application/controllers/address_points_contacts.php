@@ -28,17 +28,10 @@ class Address_points_contacts_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function edit_comment($address_point_id, $contact_id) {
-
-		if (empty($address_point_id) || !is_numeric($address_point_id))
-		{
-			Controller::error(PARAMETER);
-		}
-		
-		if (empty($contact_id) || !is_numeric($contact_id))
-		{
-			Controller::error(PARAMETER);
-		}
+	public function edit_comment($address_point_id = NULL, $contact_id = NULL)
+	{
+		if (!$address_point_id || !$contact_id)
+			Controller::warning(PARAMETER);
 
 		if (!$this->acl_check_edit(
 			'Address_points_contacts_Controller', 'comments'
@@ -48,19 +41,18 @@ class Address_points_contacts_Controller extends Controller
 		}
 
 		$address_point = new Address_point_Model($address_point_id);
-		$address_points_contact_model = new Address_points_contact_Model();
+
+		// address point does not exist
+		if (!$address_point->id)
+			Controller::error(RECORD);
+
 		$contact = new Contact_Model($contact_id);
-
-		if (!$address_point || !$address_point->id)
-		{
+		
+		// contact does not exist
+		if (!$contact->id)
 			Controller::error(RECORD);
-		}
 
-		if (!$contact || !$contact->id)
-		{
-			Controller::error(RECORD);
-		}
-
+		$address_points_contact_model = new Address_points_contact_Model();
 
 		$form = new Forge();
 		$form->set_attr('class', 'form nopopup');
@@ -108,21 +100,19 @@ class Address_points_contacts_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */	
-	 public function add($address_point_id)
+	 public function add($address_point_id = NULL)
 	 {
-		if (empty($address_point_id) || !is_numeric($address_point_id))
-		{
-			Controller::error(PARAMETER);
-		}
+		// invalid parameter
+		if (!$address_point_id)
+			Controller::warning(PARAMETER);
 		
 		$address_point = new Address_point_Model($address_point_id);
 
-		$address_points_contact = new Address_points_contact_Model();
-
-		if (!$address_point || !$address_point->id)
-		{
+		// address point not found
+		if (!$address_point->id)
 			Controller::error(RECORD);
-		}
+		
+		$address_points_contact = new Address_points_contact_Model();
 		
 		$this->_contact_id = NULL;
 
@@ -256,7 +246,7 @@ class Address_points_contacts_Controller extends Controller
 		
 		if (empty($address_point_id) || !is_numeric($address_point_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$address_point = new Address_point_Model($address_point_id);
@@ -307,42 +297,24 @@ class Address_points_contacts_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function edit($address_point_id, $contact_id)
+	public function edit($address_point_id = NULL, $contact_id = NULL)
 	{
-		if (empty($contact_id) || !is_numeric($contact_id))
-		{
-			Controller::error(PARAMETER);
-		}
-		
-		if (empty($address_point_id) || !is_numeric($address_point_id))
-		{
-			Controller::error(PARAMETER);
-		}
-		
-		$address_point_contact_model = new Address_points_contact_Model();
+		// invalid parameters
+		if (!$address_point_id || !$contact_id)
+			Controller::warning(PARAMETER);
 		
 		$address_point = new Address_point_Model($address_point_id);
 		
-		if (!$address_point || !$address_point->id)
-		{
+		// address point not found
+		if (!$address_point->id)
 			Controller::error(RECORD);
-		}
-
+		
 		$contact_model = new Contact_Model($contact_id);
-		$country_model = new Country_Model();
 
-		if (!$contact_model || !$contact_model->id)
-		{
+		// contact not found
+		if (!$contact_model->id)
 			Controller::error(RECORD);
-		}
-		
-		$this->_type = $contact_model->type;
-		
-		$this->_contact_id = $contact_id;
-
-		$view = new View('main');
-		$view->title = __('Administration of additional contacts');
-
+			
 		// rights
 		if (!$this->acl_check_edit(
 				'Address_points_Controller', 'contact'
@@ -350,6 +322,16 @@ class Address_points_contacts_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
+		
+		$address_point_contact_model = new Address_points_contact_Model();
+		$country_model = new Country_Model();
+		
+		$this->_type = $contact_model->type;
+		
+		$this->_contact_id = $contact_id;
+
+		$view = new View('main');
+		$view->title = __('Administration of additional contacts');
 
 		$enum_type_model = new Enum_type_Model();
 		$country_code = NULL;

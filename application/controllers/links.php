@@ -552,7 +552,7 @@ class Links_Controller extends Controller
 		$link = new Link_Model($link_id);
 		
 		if (!$link || !$link->id)
-			Controller::warning(ACCESS);
+			Controller::error(ACCESS);
 		
 		if(!$this->acl_check_edit('Links_Controller', 'link'))
 			Controller::error(ACCESS);

@@ -224,7 +224,7 @@ class File_categories_Controller extends Controller
 	{
 		if (!$file_category_id || !is_numeric($file_category_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file_category = new File_category_Model($file_category_id);
@@ -455,7 +455,7 @@ class File_categories_Controller extends Controller
 	{
 		if (!$file_category_id || !is_numeric($file_category_id))
 		{
-			Controlller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file_category = new File_category_Model($file_category_id);
@@ -560,7 +560,7 @@ class File_categories_Controller extends Controller
 	{
 		if (!$file_category_id || !is_numeric($file_category_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file_category = new File_category_Model($file_category_id);
@@ -613,7 +613,7 @@ class File_categories_Controller extends Controller
 		// check parameter
 		if (!$file_category_id || !is_numeric($file_category_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file_category = new File_category_Model($file_category_id);
@@ -909,7 +909,7 @@ class File_categories_Controller extends Controller
 	 * @param integer $file_category_id
 	 * @return string
 	 */
-	public function get_file_category_permissions_json($file_category_id)
+	public function get_file_category_permissions_json($file_category_id = NULL)
 	{
 		// access rights
 		if (!$this->acl_check_edit('File_categories_Controller', 'file_categories'))
@@ -919,7 +919,7 @@ class File_categories_Controller extends Controller
 
 		if (!$file_category_id || !is_numeric($file_category_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$file_category = new File_category_Model($file_category_id);
@@ -982,8 +982,12 @@ class File_categories_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function show_permissions($file_category_id, $order_by = 'id', $order_by_direction = 'asc')
+	public function show_permissions($file_category_id = NULL, $order_by = 'id', $order_by_direction = 'asc')
 	{
+		// invalid parameter
+		if (!$file_category_id)
+			Controller::warning(PARAMETER);
+		
 		$file_category = new File_category_Model($file_category_id);
 
 		//check rights
@@ -1066,8 +1070,12 @@ class File_categories_Controller extends Controller
 	 * @author Filip Miskarik
 	 */
 
-	public function edit_property_of_permission($permission_id)
+	public function edit_property_of_permission($permission_id = NULL)
 	{
+		// invalid parameter
+		if (!$permission_id)
+			Controller::warning(PARAMETER);
+		
 		$permission_model = new File_categories_permission_Model($permission_id);
 
 		$file_category_id = $permission_model->file_category_id;
@@ -1133,10 +1141,18 @@ class File_categories_Controller extends Controller
 	 * @param type $permiss
 	 * @author Filip Miskarik
 	 */
-	public function delete_permission($permission_id)
+	public function delete_permission($permission_id = NULL)
 	{
+		// invalid parameter
+		if (!$permission_id)
+			Controller::warning(PARAMETER);
+		
 		$permission_model = new File_categories_permission_Model($permission_id);
-
+		
+		// permission not found
+		if (!$permission_model->id)
+			Controller::error(RECOR);
+		
 		$file_category_id = $permission_model->file_category_id;
 
 		if (!File_categories_Controller::file_cat_acl_check_edit($file_category_id))
@@ -1167,9 +1183,17 @@ class File_categories_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function add_permission($file_category_id)
+	public function add_permission($file_category_id = NULL)
 	{
+		// invalid parameter
+		if (!$file_category_id)
+			Controller::warning(PARAMETER);
+		
 		$file_categories_model = new File_category_Model($file_category_id);
+		
+		// file category not found
+		if (!$file_categories_model->id)
+			Controller::error(RECORD);
 
 		$aro_groups = array_map("__", Aro_group_Model::get_groups());
 

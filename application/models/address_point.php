@@ -578,6 +578,10 @@ class Address_point_Model extends ORM
 	 */
 	public static function update_address_point($model, $new_address_point_id)
 	{
+		// check if model is valid
+		if (!$model || !is_object($model) || !property_exists($model, 'address_point_id'))
+			return FALSE;
+		
 		$old_address_point_id = $model->address_point_id;
 
 		// address point not changed
@@ -605,4 +609,3 @@ class Address_point_Model extends ORM
 		return TRUE;
 	}
 }
-

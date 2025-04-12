@@ -46,7 +46,7 @@ class Acl_Controller extends Controller
 	{
 		// check access
 		if (!$this->acl_check_view('Acl_Controller', 'acl'))
-			Controller::Error(ACCESS);
+			Controller::error(ACCESS);
 		
 		// gets new selector
 		if (is_numeric($this->input->post('record_per_page')))
@@ -209,7 +209,7 @@ class Acl_Controller extends Controller
 	{
 		// check access
 		if (!$this->acl_check_view('Acl_Controller', 'acl'))
-			Controller::Error(ACCESS);
+			Controller::error(ACCESS);
 		
 		// bad parameter
 		if (!$acl_id || !is_numeric($acl_id))
@@ -313,7 +313,7 @@ class Acl_Controller extends Controller
 	{
 		// check access
 		if (!$this->acl_check_new('Acl_Controller', 'acl'))
-			Controller::Error(ACCESS);
+			Controller::error(ACCESS);
 		
 		$form = new Forge(url::base(TRUE).url::current(TRUE));
 		
@@ -404,7 +404,7 @@ class Acl_Controller extends Controller
 	{
 		// check access
 		if (!$this->acl_check_edit('Acl_Controller', 'acl'))
-			Controller::Error(ACCESS);
+			Controller::error(ACCESS);
 		
 		// bad parameter
 		if (!$acl_id || !is_numeric($acl_id))
@@ -524,7 +524,7 @@ class Acl_Controller extends Controller
 	{
 		// check access
 		if (!$this->acl_check_delete('Acl_Controller', 'acl'))
-			Controller::Error(ACCESS);
+			Controller::error(ACCESS);
 		
 		// bad parameter
 		if (!$acl_id || !is_numeric($acl_id))

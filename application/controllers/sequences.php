@@ -173,7 +173,7 @@ class Sequences_Controller extends Controller
 			Controller::Error(ACCESS);
 		
 		if (!$sequence_id || !is_numeric($sequence_id))
-			Controller::error (PARAMETER);
+			Controller::warning(PARAMETER);
 		
 		$sequence = new Sequence_Model($sequence_id);
 
@@ -325,7 +325,7 @@ class Sequences_Controller extends Controller
 			Controller::Error(ACCESS);
 
 		if (!$sequence_id || !is_numeric($sequence_id))
-			Controller::error (PARAMETER);
+			Controller::warning(PARAMETER);
 		
 		$sequence = new Sequence_Model($sequence_id);
 
@@ -436,7 +436,7 @@ class Sequences_Controller extends Controller
 			Controller::error(ACCESS);
 		
 		if (!$sequence_id || !is_numeric($sequence_id))
-			Controller::error (PARAMETER);
+			Controller::warning(PARAMETER);
 		
 		$sequence = new Sequence_Model($sequence_id);
 

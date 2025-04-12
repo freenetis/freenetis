@@ -381,7 +381,7 @@ class Contacts_Controller extends Controller
 	{
 		if (empty($user_id) || !is_numeric($user_id))
 		{
-			Controller::error(PARAMETER);
+			Controller::warning(PARAMETER);
 		}
 
 		$user = new User_Model($user_id);

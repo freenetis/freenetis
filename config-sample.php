@@ -13,3 +13,5 @@ $config['protocol'] = 'http';
 $config['log_threshold'] = 1;
 
 $config['files_basepath'] = '/var/lib/freenetis/dms/';
+
+$config['unit_tester'] = FALSE;

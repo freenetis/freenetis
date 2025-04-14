@@ -423,6 +423,33 @@ class Address_points_Controller extends Controller
 				->label('Member');
 
 		$devices_grid->datasource($devices);
+		
+		// finds all contracts on this address
+		$contracts = $ap->get_all_contracts();
+
+		$contracts_grid = new Grid('contracts', null,array
+		(
+			'separator'		   		=> '<br /><br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contracts)
+		));
+
+		$contracts_grid->field('id')
+			->label('ID');
+			
+		$contracts_grid->link_field('id')
+			->link('contracts/show', 'number')
+			->label('Number');
+		
+		$contracts_grid->callback_field('type')
+			->callback('callback::amendment_type_field');
+
+		$contracts_grid->link_field('member_id')
+			->link('members/show', 'member_name')
+			->label('Member');
+
+		$contracts_grid->datasource($contracts);
 
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -440,6 +467,7 @@ class Address_points_Controller extends Controller
 		$view->content->address_point = $ap;
 		$view->content->members_grid = $members_grid;
 		$view->content->devices_grid = $devices_grid;
+		$view->content->contracts_grid = $contracts_grid;
 		$view->content->gps = $gps;
 		$view->content->gpsx = !empty($gps) ? $gps_result->gpsx : '';
 		$view->content->gpsy = !empty($gps) ? $gps_result->gpsy : '';

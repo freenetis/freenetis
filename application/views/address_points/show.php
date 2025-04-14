@@ -90,3 +90,10 @@ echo implode(" | ", $links);
 <?php echo $devices_grid ?>
 
 <div class="clear"></div>
+
+<br /><br />
+
+<h3><?php echo __('Contracts on this address') ?></h3>
+<?php echo $contracts_grid ?>
+
+<div class="clear"></div>

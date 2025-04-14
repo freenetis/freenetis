@@ -864,6 +864,7 @@ $lang = array
 	'contrack with this number already exists' => 'Smlouva s tímto číslem již existuje.',
 	'contracts' => 'Smlouvy',
 	'contracts and amendments' => 'Smlouvy a dodatky',
+	'contracts on this address' => 'Smlouvy na této adrese',
 	'contractor' => 'Dodavatel',
 	'contractual increase' => 'Smluvní navýšení',
 	'cookies must be enabled' => 'Musí být zapnuty cookies.',

@@ -538,15 +538,29 @@ class Address_point_Model extends ORM
 	 * @return Mysql_Result
 	 */
 	public function get_all_address_points(
-			$limit_from = 0, $limit_results = 50,
-			$order_by = 'id', $order_by_direction = 'asc',
+			$limit_from = NULL, $limit_results = NULL,
+			$order_by = NULL, $order_by_direction = NULL,
 			$member_id = NULL, $filter_sql = '')
 	{
-		// order by direction check
-		if (strtolower($order_by_direction) != 'desc')
+		// limit check
+		if (!is_null($limit_from) && !is_null($limit_results))
+			$limit = "LIMIT $limit_from, $limit_results";
+		else
+			$limit = '';
+		
+		// order by check
+		if (!is_null($order_by) && !is_null($order_by_direction))
 		{
-			$order_by_direction = 'asc';
+			// order by direction check
+			if (strtolower($order_by_direction) != 'desc')
+			{
+				$order_by_direction = 'asc';
+			}
+			
+			$order = "ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction";
 		}
+		else
+			$order = '';
 		
 		// filter
 		$where = '';
@@ -559,56 +573,57 @@ class Address_point_Model extends ORM
 		
 		// query
 		return $this->db->query("
-			SELECT * FROM
+			SELECT *
+			FROM
 			(
 				SELECT
-						ap.id,
-						ap.name,
-						s.street,
-						ap.street_number,
-						t.town, t.quarter,
-						t.zip_code,
-						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
-						c.country_name,
-						COUNT(ap.id) AS items_count,
-						GROUP_CONCAT(item_name SEPARATOR ', \n') AS items_count_title,
-						ap.adm_code,
-						IFNULL(ap.fee_group_id, 0) AS fee_group_id,
-						CONCAT(fg.name) AS fee_group_name
-				FROM
+					ap.id,
+					ap.name,
+					s.street,
+					ap.street_number,
+					t.town, t.quarter,
+					t.zip_code,
+					IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
+					c.country_name,
+					COUNT(ap.id) AS items_count,
+					GROUP_CONCAT(i.name SEPARATOR ', \n') AS items_count_title,
+					ap.adm_code,
+					IFNULL(ap.fee_group_id, 0) AS fee_group_id,
+					CONCAT(fg.name) AS fee_group_name
+				FROM address_points ap
+				JOIN countries c ON ap.country_id = c.id
+				JOIN towns t ON ap.town_id = t.id
+				LEFT JOIN streets s ON ap.street_id = s.id
+				LEFT JOIN fee_groups fg ON ap.fee_group_id = fg.id
+				LEFT JOIN
 				(
-					SELECT ap.*, m.id AS member_id, CONCAT(?,' ',m.name) AS item_name
-					FROM address_points ap
-					JOIN members m ON m.address_point_id = ap.id
+					SELECT m.address_point_id, m.id AS member_id, CONCAT(?,' ',m.name) AS name
+					FROM members m
 					UNION ALL
-					SELECT ap.*, md.member_id, CONCAT(?,' ',m.name) AS item_name
-					FROM address_points ap
-					JOIN members_domiciles md ON md.address_point_id = ap.id
+					SELECT md.address_point_id, md.member_id, CONCAT(?,' ',m.name) AS name
+					FROM members_domiciles md
 					JOIN members m ON md.member_id = m.id
 					UNION ALL
-					SELECT ap.*, u.member_id, CONCAT(?,' ',d.name) AS item_name
-					FROM address_points ap
-					JOIN devices d ON d.address_point_id = ap.id
+					SELECT d.address_point_id, u.member_id, CONCAT(?,' ',d.name) AS name
+					FROM devices d
 					JOIN users u ON d.user_id = u.id
-					ORDER BY item_name
-				) ap
-				LEFT JOIN countries c ON ap.country_id = c.id
-				LEFT JOIN streets s ON ap.street_id = s.id
-				LEFT JOIN towns t ON ap.town_id = t.id
-				LEFT JOIN members m ON ap.member_id = m.id
-				LEFT JOIN fee_groups fg ON ap.fee_group_id = fg.id
+					UNION ALL
+					SELECT c.address_point_id, c.member_id, CONCAT(?,' ',c.number) AS name
+					FROM contracts c
+					WHERE c.address_point_id IS NOT NULL
+				) i ON i.address_point_id = ap.id
 				$member_where
 				GROUP BY ap.id
 			) ap
 			$where
-			ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction
-			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
+			$order
+			$limit
 		", array
 		(
-			settings::get('currency'),
-			url_lang::lang('texts.Member'),
-			url_lang::lang('texts.Member'),
-			url_lang::lang('texts.Device')
+			__('Member'),
+			__('Member'),
+			__('Device'),
+			__('Contract')
 		));
 	}
 	
@@ -628,62 +643,11 @@ class Address_point_Model extends ORM
 	 */
 	public function count_all_address_points($member_id = NULL, $filter_sql = '')
 	{
-		// filter
-		$where = '';
-		if ($filter_sql != '')
-			$where = "WHERE $filter_sql";
-		
-		$member_where = '';
-		if ($member_id && is_numeric($member_id))
-			$member_where = "WHERE member_id = ".intval($member_id);
-		
-		// optimalization
-		if (empty($where) && empty($member_where))
-		{
-			return $this->count_all();
-		}
-		
-		// query
-		return $this->db->query("
-			SELECT COUNT(*) AS total FROM
-			(
-				SELECT
-						ap.id,
-						ap.name,
-						ap.adm_code,
-						s.street,
-						ap.street_number,
-						t.town, t.quarter,
-						t.zip_code,
-						IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
-						c.country_name,
-						COUNT(ap.id) AS items_count,
-						IFNULL(ap.fee_group_id, 0) AS fee_group_id
-				FROM
-				(
-					SELECT ap.*, m.id AS member_id
-					FROM address_points ap
-					JOIN members m ON m.address_point_id = ap.id
-					UNION ALL
-					SELECT ap.*, md.member_id
-					FROM address_points ap
-					JOIN members_domiciles md ON md.address_point_id = ap.id
-					JOIN members m ON md.member_id = m.id
-					UNION ALL
-					SELECT ap.*, u.member_id
-					FROM address_points ap
-					JOIN devices d ON d.address_point_id = ap.id
-					JOIN users u ON d.user_id = u.id
-				) ap
-				LEFT JOIN countries c ON ap.country_id = c.id
-				LEFT JOIN streets s ON ap.street_id = s.id
-				LEFT JOIN towns t ON ap.town_id = t.id
-				LEFT JOIN members m ON ap.member_id = m.id
-				$member_where
-				GROUP BY ap.id
-			) ap
-			$where
-		")->current()->total;
+		return $this->get_all_address_points(
+			NULL, NULL,
+			NULL, NULL,
+			$member_id, $filter_sql
+		)->count();
 	}
 
 	/**
@@ -812,6 +776,24 @@ class Address_point_Model extends ORM
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id
 				WHERE d.address_point_id = ?
+		", array($this->id));
+	}
+	
+	/**
+	 * Returns all contracts on this address point
+	 *
+	 * @author Michal Kliment
+	 * @return Mysql_Result
+	 */
+	public function get_all_contracts()
+	{
+		return $this->db->query("
+				SELECT
+					c.*,
+					m.name AS member_name
+				FROM contracts c
+				JOIN members m ON c.member_id = m.id
+				WHERE c.address_point_id = ?
 		", array($this->id));
 	}
 	

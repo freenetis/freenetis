@@ -166,37 +166,102 @@ class Town_Model extends ORM
 	}
 
 	/**
-	 *
+	 * Returns all towns
+	 * 
 	 * @param integer $limit_from
 	 * @param integer $limit_results
 	 * @param string $order_by
 	 * @param string $order_by_direction
-	 * @param array $filter_values
+	 * @param string $filter_values
 	 * @return Mysql_Result
 	 */
 	public function get_all_towns(
-			$limit_from = 0, $limit_results = 50,
-			$order_by = 'id', $order_by_direction = 'asc',
-			$filter_values = array())
+			$limit_from = NULL, $limit_results = NULL,
+			$order_by = NULL, $order_by_direction = NULL,
+			$filter_sql = '')
 	{
-		// order by check
-		if (!$this->has_column($order_by))
+		// limit
+		if (!is_null($limit_from) && !is_null($limit_results))
+			$limit = "LIMIT ".intval($limit_from).", ".intval($limit_results);
+		else
+			$limit = "";
+		
+		// order by
+		if (!is_null($order_by) && !is_null($order_by_direction))
 		{
-			$order_by = 'id';
+			// order by direction check
+			$order_by_direction = strtolower($order_by_direction);
+			if ($order_by_direction != 'desc')
+			{
+				$order_by_direction = 'asc';
+			}
+			
+			$order = "ORDER BY $order_by $order_by_direction";
 		}
-		// order by direction check
-		$order_by_direction = strtolower($order_by_direction);
-		if ($order_by_direction != 'desc')
-		{
-			$order_by_direction = 'asc';
-		}
+		else
+			$order = "";
+			
+		// filter
+		if (!empty($filter_sql))
+			$where = "WHERE $filter_sql";
+		else
+			$where = "";
+		
 		// query
 		return $this->db->query("
-				SELECT t.id, t.town_code, t.town, t.quarter, t.zip_code, t.post_office
+			SELECT *
+			FROM
+			(
+				SELECT
+					t.id,
+					IFNULL(t.town_code, '') AS town_code,
+					t.town,
+					t.quarter,
+					t.zip_code,
+					(
+						SELECT COUNT(DISTINCT ap.id)
+						FROM address_points ap
+						WHERE t.id = ap.town_id
+					) AS address_points,
+					(
+						SELECT COUNT(DISTINCT ap.id)
+						FROM address_points ap
+						JOIN
+						(
+						    SELECT address_point_id
+							FROM members
+						    UNION
+						    SELECT address_point_id
+							FROM members_domiciles
+						    UNION
+						    SELECT address_point_id
+							FROM contracts
+							WHERE address_point_id IS NOT NULL
+						) i ON i.address_point_id = ap.id
+						WHERE ap.town_id = t.id
+					) AS covered_address_points,
+					s.street
 				FROM towns t
-				ORDER BY $order_by $order_by_direction
-				LIMIT ".intval($limit_from).", ".intval($limit_results)."
+				LEFT JOIN streets s ON t.id = s.town_id
+			) t
+			$where
+			GROUP BY t.id
+			$order
+			$limit
 		");
+	}
+	
+	/**
+	 * Counts all towns
+	 *
+	 * @author Michal Kliment <kliment@freenetis.org>
+	 * @param string $filter_sql
+	 * @return int
+	 */
+	public function count_all_towns($filter_sql = '')
+	{
+		return $this->get_all_towns(NULL, NULL, NULL, NULL, $filter_sql)
+			->count();
 	}
 	
 	/**

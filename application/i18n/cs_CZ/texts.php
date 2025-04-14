@@ -873,6 +873,7 @@ $lang = array
 	'count of address points' => 'Počet adresních bodů',
 	'count of allowed subnets' => 'Počet povolených podsítí',
 	'count of allowed subnets has been successfully updated' => 'Počet povolených podsítí byl úspěšně aktualizován.',
+	'count of covered address points' => 'Počet pokrytých adresních bodů',
 	'count of invoices' => 'Počet faktur',
 	'count of members' => 'Počet členů',
 	'count of parts' => 'Počet částí',

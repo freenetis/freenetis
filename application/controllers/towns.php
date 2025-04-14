@@ -57,22 +57,56 @@ class Towns_Controller extends Controller
 			$limit_results = (int) $this->input->post('record_per_page');
 
 		// parameters control
-		$allowed_order_type = array('id', 'town_code', 'town', 'quarter', 'zip_code', 'post_office');
+		$allowed_order_type = array('id', 'town_code', 'town', 'quarter', 'zip_code', 'address_points', 'covered_address_points');
 
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'id';
 
 		if (strtolower($order_by_direction) != 'desc')
 			$order_by_direction = 'asc';
+			
+		$town_model = new Town_Model();
+		$street_model = new Street_Model();
+			
+		$filter_form = new Filter_form('t');
+
+		$filter_form->add('town')
+			->callback('json/town_name');
+		
+		$filter_form->add('town_code');
+
+		$filter_form->add('street')
+			->type('select')
+			->values(
+				array_unique(
+					$street_model->select_list('street', 'street')
+				)
+			);
+
+		$filter_form->add('quarter')
+			->callback('json/quarter_name');
+
+		$filter_form->add('zip_code')
+			->callback('json/zip_code');
+			
+		$filter_form->add('address_points')
+			->type('number')
+			->label('Count of address points');
+			
+		$filter_form->add('covered_address_points')
+			->type('number')
+			->label('Count of covered address points');
 
 		$town_model = new Town_Model();
-		$total_towns = $town_model->count_all();
+		$total_towns = $town_model->count_all_towns($filter_form->as_sql());
 
 		if (($sql_offset = ($page - 1) * $limit_results) > $total_towns)
 			$sql_offset = 0;
 
 		$query = $town_model->get_all_towns(
-				$sql_offset, (int) $limit_results, $order_by, $order_by_direction
+			$sql_offset, (int) $limit_results,
+			$order_by, $order_by_direction,
+			$filter_form->as_sql()
 		);
 
 		// it creates grid to view all address points
@@ -91,6 +125,7 @@ class Towns_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
+			'filter'					=> $filter_form,
 		));
 
 		if ($this->acl_check_new('Address_points_Controller', 'town'))
@@ -122,9 +157,12 @@ class Towns_Controller extends Controller
 
 		$grid->order_field('zip_code')
 				->label(__('zip code'));
-
-		$grid->order_field('post_office')
-				->label(__('post office'));
+				
+		$grid->order_field('address_points')
+			->label('Count of address points');
+			
+		$grid->order_field('covered_address_points')
+			->label('Count of covered address points');
 
 		$actions = $grid->grouped_action_field();
 

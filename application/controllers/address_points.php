@@ -113,22 +113,13 @@ class Address_points_Controller extends Controller
 		$filter_form->add('items_count')
 			->type('number');
 
-		$filter_form->add('fee_id')
+		$filter_form->add('fee_group_id')
 			->type('select')
 			->values(
-				ORM::factory('fee')
-					->select_list_enabled('count', 'DESC', explode(';', Settings::get('fee_types_internet')))
+				ORM::factory('fee_group')
+					->select_list()
 			)
-			->label('Default fee');
-
-		$filter_form->add('cto_connection_type')
-			->type('select')
-			->values(
-				ORM::factory('cto_connection_type')
-					->where('enabled', TRUE)
-					->select_list('id', 'short_name')
-			)
-			->label('Connection type according to CTO');
+			->label('Fee group');
 
 		$address_point_model = new Address_point_Model();
 
@@ -179,12 +170,6 @@ class Address_points_Controller extends Controller
 			'address_points/merge_duplicities',
 			__('Merge duplicities')
 		);
-
-
-		/*$grid->add_new_button(
-				'address_points/import',
-				__('Import addresses')
-		);*/
 
 		$grid->order_field('id')
 				->label('ID');

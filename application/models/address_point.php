@@ -585,7 +585,7 @@ class Address_point_Model extends ORM
 					t.zip_code,
 					IFNULL(CONCAT(X(ap.gps), ' ', Y(ap.gps)),'') AS gps,
 					c.country_name,
-					COUNT(ap.id) AS items_count,
+					COUNT(i.address_point_id) AS items_count,
 					GROUP_CONCAT(i.name SEPARATOR ', \n') AS items_count_title,
 					ap.adm_code,
 					IFNULL(ap.fee_group_id, 0) AS fee_group_id,

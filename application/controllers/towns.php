@@ -172,6 +172,13 @@ class Towns_Controller extends Controller
 					->icon_action('show')
 					->url('towns/show');
 		}
+		
+		if ($this->acl_check_view('Address_points_Controller', 'town'))
+		{
+			$actions->add_action()
+					->icon_action('map')
+					->url('towns/map');
+		}
 
 		if ($this->acl_check_edit('Address_points_Controller', 'town'))
 		{
@@ -269,6 +276,63 @@ class Towns_Controller extends Controller
 		$view->content->town = $town;
 		$view->content->grid_streets = $grid_streets;
 		$view->content->count_address_points = $town->address_points->count();
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Function shows map of town.
+	 *
+	 * @author Michal Kliment
+	 * @param integer $town_id id of town to show
+	 */
+	public function map($town_id = NULL)
+	{
+		// no parameter
+		if (!$town_id)
+			Controller::warning(PARAMETER);
+
+		$town = new Town_Model($town_id);
+
+		// record doesn't exist
+		if (!$town->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view('Address_points_Controller', 'town'))
+			Controller::error(ACCESS);
+			
+		$address_points = array();
+			
+		foreach ($town->address_points as $address_point)
+		{
+			if (empty($address_point->gps))
+				continue;
+			
+			$gps_result = $address_point->get_gps_coordinates($address_point->id);
+
+		    if (empty($gps_result))
+				continue;
+				
+			if (empty($address_point->fee_group_id))
+				continue;
+				
+			$address_points[] = (object) array
+			(
+				'id' => $address_point->id,
+				'address' => (string) $address_point,
+				'type' => $address_point->fee_group->cto_connection_type->short_name,
+				'lat' => $gps_result->gpsx,
+				'lng' => $gps_result->gpsy
+			);
+		}
+		
+		// 
+		if (!count($address_points))
+			Controller::error(RECORD);
+
+		$view = new View('towns/map');
+		$view->town = $town;
+		$view->address_points = $address_points;
 		$view->render(TRUE);
 	}
 

@@ -2325,6 +2325,7 @@ $lang = array
 	'main user info' => 'Info o hlavním uživateli',
 	'make backup' => 'Vytvořit zálohu',
 	'map' => 'Mapa',
+	'map of town' => 'Mapa města',
 	'march' => 'Březen',
 	'mark all' => 'Označit vše',
 	'mark all messages as read' => 'Označit všechny zprávy jako přečtené',

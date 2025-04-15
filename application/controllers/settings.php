@@ -717,6 +717,10 @@ class Settings_Controller extends Controller
 		$this->form->input('cuzk_whisper_url')
 					->label('CUZK whisper server URL')
 					->value(Settings::get('cuzk_whisper_url'));
+					
+			$this->form->input('google_maps_api_key')
+						->label('Google Maps API key')
+						->value(Settings::get('google_maps_api_key'));
 
 		// load .htaccess sample file
 		if (($htaccessFile = @file('.htaccess-sample')) != FALSE)

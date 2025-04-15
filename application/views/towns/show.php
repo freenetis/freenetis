@@ -1,7 +1,17 @@
 <h2><?php echo __('Town detail') ?></h2><br />
 <?php
+
+$links = array();
+
 if ($this->acl_check_edit('Address_points_Controller', 'town'))
-	echo html::anchor('towns/edit/' . $town->id, __('Edit'));
+	$links[] = html::anchor('towns/edit/' . $town->id, __('Edit'));
+	
+if ($this->acl_check_delete('Address_points_Controller', 'town'))
+	$links[] = html::anchor('towns/delete/' . $town->id, __('Delete'), array('class' => 'delete_link'));
+	
+$links[] = html::anchor('towns/map/' . $town->id, __('Map'), array('target' => '_blank'));
+	
+echo implode(' | ', $links);
 ?>
 <br /><br />
 <table class="extended" cellspacing="0">

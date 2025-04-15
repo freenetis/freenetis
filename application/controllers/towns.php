@@ -325,15 +325,59 @@ class Towns_Controller extends Controller
 				'lng' => $gps_result->gpsy
 			);
 		}
-		
-		// 
+			
+		// no address points
 		if (!count($address_points))
 			Controller::error(RECORD);
+			
+		$form = new Forge();
+		$form->group('Bulk update');
+		
+		$fee_groups = array
+		(
+			NULL => __('Without fee group'),
+		) + ORM::factory('fee_group')->select_list();
+		
+		$form->dropdown('fee_group_id')
+			->options($fee_groups)
+			->label('Fee group');
+		
+		$form->submit('Update selected address points');
+		
+		if ($form->validate())
+		{
+			$address_point_model = new Address_Point_Model();
+			
+			try
+			{
+				$town->transaction_start();
+				
+				foreach ($_POST['selected'] as $address_point_id)
+				{
+					$address_point = new Address_Point_Model($address_point_id);
+					$address_point->fee_group_id = $_POST['fee_group_id'];
+					$address_point->save_throwable();
+				}
+				
+				$town->transaction_commit();
+			}
+			catch(Exception $e)
+			{
+				$town->transaction_rollback();
+			}
+			
+			$this->redirect('map', $town->id);
+		}
+		else
+		{
+			$view = new View('towns/map');
+			$view->town = $town;
+			$view->address_points = $address_points;
+			$view->form = $form;
+			$view->render(TRUE);
+		}
 
-		$view = new View('towns/map');
-		$view->town = $town;
-		$view->address_points = $address_points;
-		$view->render(TRUE);
+		
 	}
 
 	/**

@@ -1079,7 +1079,8 @@ class Dns_Controller extends Controller
 			'total_items'				=> count($records)
 		));
 
-		$grid->field('name');
+		$grid->callback_field('name')
+			->callback('dns_name');
 
 		$grid->field('type');
 
@@ -1088,10 +1089,20 @@ class Dns_Controller extends Controller
 		$grid->datasource($records);
 
 		$title = __('Records of DNS zone');
+		
+		$breadcrumbs = breadcrumbs::add();
+
+		foreach (dns::record_zones($zone, TRUE) as $part)
+		{
+			if ($part->zone != $zone)
+				$breadcrumbs->link('dns/show_zone/' . $part->zone,  __('Zone') . ' ' . $part->zone);
+			else
+				$breadcrumbs->text(__('Zone') . ' ' . $part->zone);
+		}
 
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = __('DNS');
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = $title;

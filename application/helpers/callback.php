@@ -3041,4 +3041,12 @@ class callback
 		else
 			echo "-";
 	}
+
+	public static function dns_name($item, $name)
+	{
+		foreach(dns::record_zones($item->name) as $i => $record)
+		{
+			echo '<i>' . html::anchor('dns/show_zone/'.$record->zone, $record->part) . '</i>';
+		}
+	}
 }

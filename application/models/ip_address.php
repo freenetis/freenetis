@@ -915,7 +915,10 @@ class Ip_address_Model extends ORM
 
 		if (dns::is_reverse($zone))
 		{
-			$prefix = dns::parse_reverse_dns_lookup($zone) . ".";
+			$prefix = dns::parse_reverse_dns_lookup($zone);
+
+			if ($prefix != '')
+				$prefix .= ".";
 
 			$hosts = $this->db->query("
 				SELECT
@@ -938,7 +941,8 @@ class Ip_address_Model extends ORM
 				(
 					'name' => dns::parse_reverse_dns_lookup($host->name),
 					'type' => 'PTR',
-					'value' => $host->value
+					'value' => $host->value,
+					'zone' => $zone
 				);
 			}
 		}
@@ -948,9 +952,9 @@ class Ip_address_Model extends ORM
 				SELECT ip.hostnames, s.zone, ip.ip_address
 				FROM ip_addresses ip
 				JOIN subnets s ON ip.subnet_id = s.id
-				WHERE (s.zone LIKE ? AND ip.hostnames IS NOT NULL) OR IFNULL(ip.hostnames, '') LIKE ?
+				WHERE IFNULL(ip.hostnames, '') <> ''
 				ORDER BY INET_ATON(ip.ip_address);
-			", "%" . $zone, "%" . $zone . "%");
+			");
 
 			foreach ($hosts as $host)
 			{

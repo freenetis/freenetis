@@ -90,20 +90,20 @@ class dns {
 
 	public static function parse_reverse_dns_lookup($lookup)
 	{
-		return implode(
+		return trim(implode(
 			'.',
 			array_reverse(
 				explode(
 					".",
-					str_replace('.in-addr.arpa', '', $lookup)
+					str_replace('in-addr.arpa', '', $lookup)
 				)
 			)
-		);
+		), '.');
 	}
 
 	public static function is_reverse($record)
 	{
-		return text::ends_with($record, '.in-addr.arpa');
+		return text::ends_with($record, 'in-addr.arpa');
 	}
 
 	public static function short($record, $zone)
@@ -121,7 +121,7 @@ class dns {
 		return $record;
 	}
 
-	public static function record_zones($record)
+	public static function record_zones($record, $reverse=FALSE)
 	{
 		$parts = explode(".", $record);
 
@@ -136,7 +136,7 @@ class dns {
 			);
 		}
 
-		return $zones;
+		return $reverse ? array_reverse($zones) : $zones;
 	}
 
 } // End dns

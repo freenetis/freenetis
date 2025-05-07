@@ -93,6 +93,9 @@ class Subnets_Controller extends Controller
                 
                 $filter_form->add('netmask')
 			->type('network_address');
+
+		$filter_form->add('zone')
+			->callback('json/subnet_zone');
 		
 		$filter_form->add('member_name')
 			->label('Owner')
@@ -190,6 +193,10 @@ class Subnets_Controller extends Controller
 		$grid->order_callback_field('cidr')
 				->label(__('Network address'))
 				->callback('callback::cidr_field');
+
+		$grid->order_link_field('zone')
+				->link('subnets/show_zone/', 'zone')
+				->label('DNS zone');
 		
 		$grid->order_callback_field('member_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
@@ -352,6 +359,8 @@ class Subnets_Controller extends Controller
 				'iface_id'		=> NULL,
 				'iface_name'	=> NULL,
 				'gateway'		=> 0,
+				'hostnames'		=> NULL,
+				'subnet_zone'	=> NULL
 			));
 		}
 		
@@ -384,7 +393,9 @@ class Subnets_Controller extends Controller
 				'mac'			=> ($ip->iface->mac != '') ? $ip->iface->mac : '-',
 				'iface_id'		=> $ip->iface_id,
 				'iface_name'	=> $ip->iface->name,
-				'gateway'		=> $ip->gateway
+				'gateway'		=> $ip->gateway,
+				'hostnames'		=> $ip->hostnames,
+				'subnet_zone'	=> $subnet->zone
 			));
 		}
 
@@ -416,6 +427,10 @@ class Subnets_Controller extends Controller
 		
 		$grid->link_field('member_id')
 				->link('members/show', 'member_name');
+
+		$grid->callback_field('hostnames')
+				->label('DNS name')
+				->callback('dns_hostnames');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -500,6 +515,11 @@ class Subnets_Controller extends Controller
         $form->input('netmask')
 				->label(__('Netmask').':')
 				->rules('required|valid_ip_address');
+
+		$form->input('zone')
+				->label(__('DNS zone').':')
+				->rules('valid_zone')
+				->autocomplete('json/subnet_zone');
 		
         $form->input('OSPF_area_id')
 				->label(__('OSPF area ID').':')
@@ -593,6 +613,8 @@ class Subnets_Controller extends Controller
 				$subnet_model->network_address = $form_data['network_address'];
 				$subnet_model->netmask = $form_data['netmask'];
 				$subnet_model->OSPF_area_id = $form_data['OSPF_area_id'];
+
+				$subnet_model->zone = $form_data['zone'] ? $form_data['zone'] : NULL;
 				
 				// access control
 				if ($this->acl_check_new('Subnets_Controller', 'dhcp'))
@@ -763,6 +785,12 @@ class Subnets_Controller extends Controller
 				->label(__('Netmask').':')
 				->rules('required|valid_ip_address')
 				->value($subnet_model->netmask);
+
+		$form->input('zone')
+				->label(__('DNS zone').':')
+				->rules('valid_zone')
+				->value($subnet_model->zone)
+				->autocomplete('json/subnet_zone');
 		
         $form->input('OSPF_area_id')
 				->label(__('OSPF area ID').':')
@@ -832,6 +860,8 @@ class Subnets_Controller extends Controller
 				$subnet_model->netmask = $form_data['netmask'];
 				$subnet_model->OSPF_area_id = $form_data['OSPF_area_id'];
 				$subnet_model->dhcp_expired = 1;
+
+				$subnet_model->zone = $form_data['zone'] ? $form_data['zone'] : NULL;
 				
 				// access control
 				if ($this->acl_check_edit('Subnets_Controller', 'redirect'))
@@ -1113,7 +1143,6 @@ class Subnets_Controller extends Controller
 		$view->background_colors = $background_colors;
 		$view->render(TRUE);
 	}
-	
 
 	/**
 	 * Callback function validates ip address.

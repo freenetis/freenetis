@@ -82,6 +82,16 @@ echo implode(' | ', $links);
 		<th><?php echo  __('DNS server').'&nbsp;'.help::hint('dns_server') ?></th>
 		<td><?php echo  $ip_address->dns ? __('Yes') : __('No') ?></td>
 	</tr>
+	<?php if(count($hostnames)): ?>
+	<tr>
+		<th><?php echo  __('DNS names') ?></th>
+		<td>
+			<?php foreach ($hostnames as $hostname): ?>
+				<p><?php echo $hostname ?></p>
+			<?php endforeach ?>
+		</td>
+	</tr>
+	<?php endif ?>
 					
 					
 </table>

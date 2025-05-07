@@ -88,4 +88,55 @@ class dns {
 		}
 	}
 
+	public static function parse_reverse_dns_lookup($lookup)
+	{
+		return implode(
+			'.',
+			array_reverse(
+				explode(
+					".",
+					str_replace('.in-addr.arpa', '', $lookup)
+				)
+			)
+		);
+	}
+
+	public static function is_reverse($record)
+	{
+		return text::ends_with($record, '.in-addr.arpa');
+	}
+
+	public static function short($record, $zone)
+	{
+		if (text::ends_with($record, $zone))
+		{
+			$record = rtrim(str_replace($zone, '', $record), '.');
+
+			if ($record == "")
+				$record = "@";
+		}
+		else
+			$record .= ".";
+
+		return $record;
+	}
+
+	public static function record_zones($record)
+	{
+		$parts = explode(".", $record);
+
+		$zones = array();
+		
+		for ($i=0; $i<count($parts); $i++)
+		{
+			$zones[] = (object) array
+			(
+				'zone' => implode(".", array_slice($parts, $i, count($parts))),
+				'part' => $parts[$i] . ($i < count($parts)-1 ? "." : "")
+			);
+		}
+
+		return $zones;
+	}
+
 } // End dns

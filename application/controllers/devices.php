@@ -3319,6 +3319,10 @@ class Devices_Controller extends Controller
 							->label('Subnet');
 				}
 
+				$grids['ip_addresses']->callback_field('hostnames')
+					->label('DNS name')
+					->callback('dns_hostnames');
+
 				if ($this->acl_check_new('Ifaces_Controller', 'iface', $member_id))
 				{
 					$grids['ip_addresses']->link_field('iface_id')

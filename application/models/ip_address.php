@@ -87,6 +87,36 @@ class Ip_address_Model extends ORM
 		
 		return $this->ip_address;
 	}
+
+	public static function parse_hostnames($hostnames, $subnet_zone)
+	{
+		$result = array();
+		
+		foreach (explode(",", $hostnames) as $hostname)
+		{
+			if ($hostname == "")
+				continue;
+
+			if ($hostname == "@" && $subnet_zone)
+				$hostname = $subnet_zone;
+			elseif (!text::ends_with($hostname, ".") && $subnet_zone)
+				$hostname .= "." . $subnet_zone;
+			else
+				$hostname = rtrim($hostname, ".");
+			
+			$result[] = $hostname;
+		}
+
+		return $result;
+	}
+
+	public function get_hostnames()
+	{
+		return self::parse_hostnames(
+			$this->hostnames,
+			$this->subnet->zone
+		);
+	}
 	
 	/**
 	 * Function gets all ip addresses.
@@ -418,7 +448,8 @@ class Ip_address_Model extends ORM
 					32-log2((~inet_aton(netmask) & 0xffffffff) + 1) AS subnet_range,
 					s.network_address AS subnet_network,
 					s.netmask AS subnet_netmask,
-					i.name AS iface_name
+					i.name AS iface_name,
+					s.zone AS subnet_zone
 				FROM ip_addresses ip
 				LEFT JOIN subnets s ON s.id = ip.subnet_id
 				JOIN ifaces i ON i.id = ip.iface_id
@@ -876,6 +907,88 @@ class Ip_address_Model extends ORM
 			$arr_ip_addresses[] = $ip->ip_address;
 		
 		return $arr_ip_addresses;
+	}
+
+	public function get_dns_records($zone)
+	{
+		$records = array();
+
+		if (dns::is_reverse($zone))
+		{
+			$prefix = dns::parse_reverse_dns_lookup($zone) . ".";
+
+			$hosts = $this->db->query("
+				SELECT
+					REPLACE(ip.ip_address, ?, '') AS name,
+					IF(
+						SUBSTRING_INDEX(ip.hostnames, ',', 1) NOT LIKE '%.',
+						CONCAT(SUBSTRING_INDEX(ip.hostnames, ',', 1), '.', s.zone, '.'),
+						SUBSTRING_INDEX(ip.hostnames, ',', 1)
+					) AS value
+				FROM ip_addresses ip
+				JOIN subnets s ON ip.subnet_id = s.id
+				WHERE ip.ip_address LIKE ? AND ip.hostnames IS NOT NULL
+				ORDER BY INET_ATON(ip.ip_address);
+			", $prefix, $prefix . "%"
+			);
+
+			foreach ($hosts as $host)
+			{
+				$records[] = (object) array
+				(
+					'name' => dns::parse_reverse_dns_lookup($host->name),
+					'type' => 'PTR',
+					'value' => $host->value
+				);
+			}
+		}
+		else
+		{
+			$hosts = $this->db->query("
+				SELECT ip.hostnames, s.zone, ip.ip_address
+				FROM ip_addresses ip
+				JOIN subnets s ON ip.subnet_id = s.id
+				WHERE (s.zone LIKE ? AND ip.hostnames IS NOT NULL) OR IFNULL(ip.hostnames, '') LIKE ?
+				ORDER BY INET_ATON(ip.ip_address);
+			", "%" . $zone, "%" . $zone . "%");
+
+			foreach ($hosts as $host)
+			{
+				$hostnames = self::parse_hostnames($host->hostnames, $host->zone);
+
+				foreach ($hostnames as $i => $hostname)
+				{
+					if (!text::ends_with($hostname, $zone))
+						continue;
+
+					$name = dns::short($hostname, $zone);
+
+					if ($i == 0 OR $name == "@")
+					{
+						$type = 'A';
+						$value = $host->ip_address;
+					}
+					else
+					{
+						$type = 'CNAME';
+						$value = dns::short($hostnames[0], $zone);
+					}
+
+					$records[$name] = (object) array
+					(
+						'name' => $name,
+						'type' => $type,
+						'value' => $value
+					);
+				}
+			}
+
+			ksort($records);
+
+			$records = array_values($records);
+		}
+
+		return $records;
 	}
 	
 }

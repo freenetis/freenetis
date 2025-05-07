@@ -242,7 +242,8 @@ class Subnet_Model extends ORM
 						FROM ip_addresses
 						WHERE subnet_id = s.id
 					)/((~inet_aton(s.netmask) & 0xffffffff)+1)*100,1),0) AS used,
-					m.id AS member_id, m.name AS member_name, dhcp, dns, qos
+					m.id AS member_id, m.name AS member_name, dhcp, dns, qos,
+					s.zone
 				FROM subnets s
 				LEFT JOIN subnets_owners so ON s.id = so.subnet_id
 				LEFT JOIN members m ON so.member_id = m.id

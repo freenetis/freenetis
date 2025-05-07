@@ -71,6 +71,7 @@ $lang = array
 	'deduct_device_repayments' => 'Performs demolition equipment payments. It is a device that you bought from member associations. If your association do not carry on installment sale of equipment, probably will not use this option.',
 	'default_page' => 'Default page will open after login.',
 	'device_admin_users_filter' => 'Allows to filter out only certain user devices. They are written in the form of a member ID - name surname of user.',
+	'device_hostname' => 'This is a device hostname containing only alphanumeric characters, used for DNS generation.',
 	'dhcp_server_reload_timeout' => 'If last reloading of dhcp server was made before this number of seconds DHCP server is threated as inactive.',
 	'dns_server_reload_timeout' => 'If last reloading of dhcp server was made before this number of seconds DNS server is threated as inactive.',
 	'dns_server' => 'Determines whether DNS server runs in this IP address.',

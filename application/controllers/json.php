@@ -805,6 +805,26 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Callback AJAX function to filter's whisper for device hostname
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function device_hostname()
+	{
+		$term = $this->input->get('term');
+
+		$device_model = new Device_Model();
+
+		$devices = $device_model->like('hostname', $term)
+				->groupby('hostname')
+				->orderby('hostname')
+				->find_all()
+				->select_list('id', 'hostname');
+
+		echo json_encode(array_values($devices));
+	}
+
+	/**
 	 * Callback AJAX function to filter's whisper for subnet name
 	 * 
 	 * @author Michal Kliment
@@ -820,6 +840,26 @@ class Json_Controller extends Controller
 				->orderby('name')
 				->find_all()
 				->select_list();
+
+		echo json_encode(array_values($subnets));
+	}
+
+	/**
+	 * Callback AJAX function to filter's whisper for subnet zone
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function subnet_zone()
+	{
+		$term = $this->input->get('term');
+
+		$subnet_model = new subnet_Model();
+
+		$subnets = $subnet_model->like('zone', $term)
+				->groupby('zone')
+				->orderby('zone')
+				->find_all()
+				->select_list('id', 'zone');
 
 		echo json_encode(array_values($subnets));
 	}

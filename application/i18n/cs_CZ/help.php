@@ -84,6 +84,7 @@ $lang = array
 	'deduct_device_repayments' => 'Provede stržení splátek zařízení. Jedná se o zařízení, která si člen koupil od sdružení. Pokud ve vašem sdružení neprovádíte prodej zařízení na splátky, patrně tuto možnost nevyužijete.',
 	'default_page' => 'Výchozí stránka bude zobrazena po přihlášení.',
 	'device_admin_users_filter' => 'Umožnuje vyfiltrovat pouze zařízení určité uživatele. Ti jsou zapsané ve tvaru ID člena - jméno příjmení uživatele.',
+	'device_hostname' => 'Jedná se o název zařízení obsahující pouze alfanumerické znaky, používá se pro generování DNS.',
 	'dhcp_server_reload_timeout' => 'Pokud poslední načtení konfigurace DHCP serveru proběhlo před tímto počtem sekund, je server považován za neaktivní.',
 	'dns_server_reload_timeout' => 'Pokud poslední načtení konfigurace DNS serveru proběhlo před tímto počtem sekund, je server považován za neaktivní.',
 	'dns_server' => 'Určuje, zda na této IP adrese běží DNS server.',

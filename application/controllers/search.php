@@ -47,7 +47,7 @@ class Search_Controller extends Controller
 	{
 		// trim and remove unrequired cars from keyword
 		$keyword = trim($keyword);
-		$mkeyword = preg_replace("/[\[\]!\"#$%&'()*+,\/:;<=>?@\^`{|}~-]/", ' ', $keyword);
+		$mkeyword = preg_replace("/[\[\]!\"#$%&'()*+,\/:;<=>?@\^`{|}~]/", ' ', $keyword);
 		
 		// separate keywords
 		$keywords = explode(' ', preg_replace("/\s+/", ' ', $mkeyword));

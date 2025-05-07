@@ -1483,6 +1483,16 @@ $(document).ready(function()
 	{
 		return (value == '' || value.match(/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i));
 	}, '<?php echo __('Bad format.') ?>');
+
+	$.validator.addMethod('hostname', function(value)
+	{
+		return (value == '' || value.match(/^([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/i));
+	}, '<?php echo __('Bad format.') ?>');
+
+	$.validator.addMethod('zone', function(value)
+	{
+		return (value == '' || value.match(/^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/i));
+	}, '<?php echo __('Bad format.') ?>');
 	
 	// set up for password checker
 	$.validator.passwordRating.messages = {

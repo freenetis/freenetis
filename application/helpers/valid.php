@@ -516,5 +516,29 @@ class valid {
 	{
 		return preg_match ("/^([0-9]{1,6}-)?([0-9]{2,10})\/[0-9]{4}$/", $str);
 	}
+
+	/**
+	 * Checks whether string is valid DNS hostname
+	 * 
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @return boolean
+	 */
+	public static function hostname ($str)
+	{
+		return preg_match ("/^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])\.?$/", $str);
+	}
+
+	/**
+	 * Checks whether string is valid DNS zone
+	 * 
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @return boolean
+	 */
+	public static function zone ($str)
+	{
+		return preg_match ("/^(([a-zA-Z0-9]|[a-zA-Z0-9][a-zA-Z0-9\-]*[a-zA-Z0-9])\.)*([A-Za-z0-9]|[A-Za-z0-9][A-Za-z0-9\-]*[A-Za-z0-9])$/", $str);
+	}
 	
 } // End valid

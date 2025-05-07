@@ -1065,4 +1065,36 @@ class Dns_Controller extends Controller
 		
 		return $zones_array;
 	}
+
+	public function show_zone($zone = NULL)
+	{
+		$ip_address_model = new Ip_address_Model();
+			
+		$records = $ip_address_model->get_dns_records($zone);
+
+		$grid = new Grid('devices', null, array
+		(
+			'use_paginator'	   			=> false,
+			'use_selector'	   			=> false,
+			'total_items'				=> count($records)
+		));
+
+		$grid->field('name');
+
+		$grid->field('type');
+
+		$grid->field('value');
+
+		$grid->datasource($records);
+
+		$title = __('Records of DNS zone');
+
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = __('DNS');
+		$view->content = new View('show_all');
+		$view->content->table = $grid;
+		$view->content->headline = $title;
+		$view->render(TRUE);
+	}
 }

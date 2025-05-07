@@ -359,6 +359,7 @@ class Ip_addresses_Controller extends Controller
 		$view->content->whitelist_types = Ip_address_Model::get_whitelist_types();
 		$view->content->grid = '';
 		$view->content->headline = __('IP address detail') . ' - '.$ip_address->ip_address;
+		$view->content->hostnames = $ip_address->get_hostnames();
 		$view->render(TRUE);
 	} // end of show function
 
@@ -648,6 +649,11 @@ class Ip_addresses_Controller extends Controller
 				->help(help::hint('dns_server'))
 				->options(arr::rbool())
 				->selected($dns_on || $ip_address->dns);
+
+		$this->form->textarea('hostnames')
+			->label('DNS names')
+			->value(str_replace(",", "\n", $ip_address->hostnames))
+			->style('width: 500px; height: 100px;');
 		
 		$this->form->submit('Save');
 		
@@ -681,6 +687,11 @@ class Ip_addresses_Controller extends Controller
 					$ip_address->service = $form_data['service'];
 					$ip_address->dns = ($dns_on ? 1 : $form_data['dns']);
 					$ip_address->member_id = NULL;
+
+					if ($form_data["hostnames"])
+						$ip_address->hostnames = str_replace("\n", ",", $form_data["hostnames"]);
+					else
+						$ip_address->hostnames = NULL;
 
 					$ip_address->save_throwable();
 

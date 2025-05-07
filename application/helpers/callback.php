@@ -3014,4 +3014,31 @@ class callback
 		
 		echo implode($links);
 	}
+
+	public static function dns_hostnames($item, $name)
+	{
+		$hostnames = Ip_address_Model::parse_hostnames(
+			$item->hostnames,
+			$item->subnet_zone
+		);
+
+		if (count($hostnames))
+		{
+			$class = count($hostnames) > 1 ? 'more' : '';
+			
+			echo "<span class='" . $class . "' title='" . implode("\n", $hostnames) . "'>";
+
+			foreach(dns::record_zones($hostnames[0]) as $i => $record)
+			{
+				if ($i > 0 || $record->zone == $item->subnet_zone)
+					echo '<i>' . html::anchor('dns/show_zone/'.$record->zone, $record->part) . '</i>';
+				else
+					echo "<b>" . $record->part . "</b>";
+			}
+			
+			echo "</span>";
+		}
+		else
+			echo "-";
+	}
 }

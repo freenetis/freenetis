@@ -11,7 +11,7 @@
  *  http://www.freenetis.org/
  */
 
-require_once APPPATH . '/vendors/httpful/httpful.phar';
+require_once APPPATH . '/vendors/vendor/autoload.php';
 
 use \Httpful\Request;
 

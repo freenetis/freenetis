@@ -17,7 +17,6 @@
  * @see Notifications_Controller
  * @package Controller
  */
-require_once APPPATH.'vendors/vendor/autoload.php';
 class Messages_Controller extends Controller
 {
 	/**

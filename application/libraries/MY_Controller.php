@@ -11,6 +11,8 @@
  *
  */
 
+require_once APPPATH . 'vendors/vendor/autoload.php';
+
 // numbers of errors
 define('ACCESS', 1);
 define('EMAIL', 2);

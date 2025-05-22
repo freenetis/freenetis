@@ -1,5 +1,9 @@
 {
     "require": {
-        "twig/twig": "^1.0"
+        "twig/twig": "^1.0",
+        "nategood/httpful": "0.2.17",
+        "mpdf/mpdf": "^6.0",
+        "phpwhois/phpwhois": "^4.1",
+        "proj4php/proj4php": "2.0.10"
     }
 }

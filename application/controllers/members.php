@@ -3798,9 +3798,6 @@ class Members_Controller extends Controller
 		if ($member->id == 0)
 			throw new Exception('Invalid member ID');
 		
-		// include pdf library
-		require_once(APPPATH.'vendors/mpdf/mpdf.php');
-		
 		// get HTML content
 		$html = $this->registration_html_export($member_id);
 		// logo image change (cannot load image from export/logo)

@@ -9,11 +9,14 @@ FREENETIS_PHP_PREFIX="php_"
 FREENETIS_HTACCESS=".htaccess"
 FREENETIS_HTACCESS_SAMPLE=".htaccess-sample"
 
+echo "Updating composer packages"
+composer update -d application/vendors/
+
 # convert env variables to keys (eg. FREENETIS_DB_HOST => db_host
-vars=$(printenv | grep "^"$FREENETIS_PREFIX | sed 's/'$FREENETIS_PREFIX'//' | tr '[:upper:]' '[:lower:]')
+vars=$(printenv | grep "^"$FREENETIS_PREFIX | sed 's/'$FREENETIS_PREFIX'//')
 
 # create htaccess file only if environment contains at least one php variable which start with our prefix
-if [ ! -z "`echo "$vars" | grep "^"$FREENETIS_PHP_PREFIX`" ];
+if [ ! -z "`echo "$vars" | tr '[:upper:]' '[:lower:]' | grep "^"$FREENETIS_PHP_PREFIX`" ];
 then
 	grep -v "php_value" $FREENETIS_HTACCESS_SAMPLE > $FREENETIS_HTACCESS
 fi
@@ -22,6 +25,9 @@ echo "$vars" | while read var;
 do
 	key=$(echo $var | awk -F "=" '{print $1}')
 	value=$(echo $var | sed 's/'$key'=//')
+
+	# convert key to lowercase
+	key=$(echo $key | tr '[:upper:]' '[:lower:]')
 
 	# convert key to config key (eg. db_host => $config['db_host'])
 	config_key="\$$FREENETIS_CONFIG_VAR\['$key'\]"

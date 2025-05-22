@@ -26,7 +26,6 @@
  * @property integer $self_cancel
  * @property boolean $ignore_whitelist
  */
-require_once APPPATH.'vendors/vendor/autoload.php';
 class Message_Model extends ORM
 {
 	

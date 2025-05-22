@@ -85,9 +85,6 @@ class Tools_Controller extends Controller
 
 		if (isset($hostname))
 		{
-			require_once(APPPATH . 'vendors/phpwhois/whois.main.php');
-			include_once(APPPATH . 'vendors/phpwhois/whois.utils.php');
-
 			$whois = new Whois();
 			$query = $hostname;
 			$result = $whois->Lookup($query);

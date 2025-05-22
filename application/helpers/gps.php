@@ -11,8 +11,6 @@
  * 
  */
 
-require_once APPPATH . '/vendors/proj4php/vendor/autoload.php';
-
 use proj4php\Point;
 use proj4php\Proj;
 use proj4php\Proj4php;

@@ -8,6 +8,8 @@ RUN sed -i 's/^# \(cs_CZ.UTF-8 UTF-8\|en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen &
 
 RUN docker-php-ext-configure gd --with-jpeg-dir && docker-php-ext-install mysql zip gd snmp
 
+COPY --from=composer/composer:2.2-bin /composer /usr/bin/composer
+
 WORKDIR /var/www/html
 
 COPY .htaccess-sample .htaccess

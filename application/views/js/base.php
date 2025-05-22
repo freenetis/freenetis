@@ -23,7 +23,12 @@ $(document).ready(function()
 		{
 			parts = []
 
-			$(this).attr('name').replace(/]/g, "").split("[").forEach(part => {
+			var name = $(this).attr('name');
+
+			if (!name)
+				return;
+
+			name.replace(/]/g, "").split("[").forEach(part => {
 				if (part)
 					parts.push(part);
 			});

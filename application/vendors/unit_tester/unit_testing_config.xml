@@ -4413,6 +4413,7 @@
                 <attribute name="device_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -4423,6 +4424,7 @@
                 <attribute name="device_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>

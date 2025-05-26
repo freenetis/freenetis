@@ -107,12 +107,27 @@ class Approval_template_items_Controller extends Controller
 			$form_data = $form->as_array();
 
 			$ati = new Approval_template_item_Model();
-			$ati->approval_template_id = $this->approval_template->id;
-			$ati->approval_type_id = $form_data['approval_type_id'];
-			$ati->priority = $form_data['priority'];
-			$ati->save();
 
-			status::success('Approval template item has been successfully added.');
+			try
+			{
+				$ati->transaction_start();
+
+				$ati->approval_template_id = $this->approval_template->id;
+				$ati->approval_type_id = $form_data['approval_type_id'];
+				$ati->priority = $form_data['priority'];
+				$ati->save_throwable();
+
+				$ati->transaction_commit();
+				status::success('Approval template item has been successfully added.');
+			}
+			catch (Exception $e)
+			{
+				// rollback transaction
+				$ati->transaction_rollback();
+				Log::add_exception($e);
+				status::error('Error - Cannot add approval template item.');
+			}
+
 			url::redirect('approval_templates/show/'.$this->approval_template->id);
 		}
 

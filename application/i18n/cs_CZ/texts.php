@@ -1236,6 +1236,7 @@ $lang = array
 	'error - amount has to be positive' => 'Chyba - částka musí být kladná.',
 	'error - bad file' => 'Chyba - špatný soubor.',
 	'error - cannot add %s' => 'Chyba - nelze přidat %s.',
+	'error - cannot add approval template item' => 'Chyba - nelze přidat položku hlasovací šablony.',
 	'error - cannot add bank transfer' => 'Chyba - nelze přidat bankovní převod.',
 	'error - cannot add cloud' => 'Chyba - nelze přidat oblast',
 	'error - cannot add comment' => 'Chyba - nelze přidat komentář.',

@@ -322,7 +322,7 @@ class Monitoring_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function enable_monitoring($device_id)
+	public function enable_monitoring($device_id = NULL)
 	{
 		// bad parameter
 		if (!$device_id || !is_numeric($device_id))
@@ -375,7 +375,7 @@ class Monitoring_Controller extends Controller
 	 * 
 	 * @author Filip Miskarik
 	 */
-	public function disable_monitoring($device_id)
+	public function disable_monitoring($device_id = NULL)
 	{
 		// bad parameter
 		if (!$device_id || !is_numeric($device_id))

@@ -58,7 +58,7 @@ phpunit:
   <<: *test
   script:
   - curl -L --insecure -o /usr/local/bin/phpunit https://phar.phpunit.de/phpunit-5.phar && chmod +x /usr/local/bin/phpunit
-  - sed 's/^domain = .*$/domain = freenetis/;s/^path = .*$/path = \//;s/^type =.*$/type = mysql/;s/^pass =.*$/pass = root/;s/^host = .*$/host = database/;s/^database = .*$/database = freenetis/' tests/config.sample.ini > tests/config.ini
+  - sed 's/^domain = .*$/domain = localhost/;s/^path = .*$/path = \//;s/^type =.*$/type = mysql/;s/^pass =.*$/pass = root/;s/^host = .*$/host = database/;s/^database = .*$/database = freenetis/' tests/config.sample.ini > tests/config.ini
   - mkdir -m ugo+w upload logs
   - phpunit --verbose
 

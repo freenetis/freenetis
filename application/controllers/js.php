@@ -102,19 +102,25 @@ class Js_Controller extends Controller
 	
 	/***************** Methods for javascript queries *************************/
 	
+	private function _js_address_points_show()
+	{
+		$this->mapyCZ();
+		$this->views['address_points_show'] = View::factory('js/address_points_show')->render();
+	}
+
 	private function _js_address_points_add()
 	{
 		$this->address_points();
 	}
         
-        private function _js_api_accounts_show($api_account_id = NULL)
-        {
-            $api_account = new Api_account_Model($api_account_id);
-            
-            $view = View::factory('js/api_accounts_show');
-            $view->api_account = $api_account;
-            $this->views['api_accounts_show'] = $view->render();
-        }
+	private function _js_api_accounts_show($api_account_id = NULL)
+	{
+		$api_account = new Api_account_Model($api_account_id);
+		
+		$view = View::factory('js/api_accounts_show');
+		$view->api_account = $api_account;
+		$this->views['api_accounts_show'] = $view->render();
+	}
 	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
@@ -136,6 +142,12 @@ class Js_Controller extends Controller
 	private function _js_devices()
 	{
 		$this->ip_addresses_complete();
+	}
+	
+	private function _js_devices_show()
+	{
+		$this->mapyCZ();
+		$this->views['devices_show'] = View::factory('js/devices_show')->render();
 	}
 	
 	private function _js_devices_add($user_id = NULL, $connection_request_id = NULL)
@@ -619,8 +631,19 @@ class Js_Controller extends Controller
 		$this->views['__pieces_invoice'] =
 				View::factory('js/__pieces/invoice')->render();
 	}
+
+	/**
+	 * Adds javascript for proper mapyCZ library working
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function mapyCZ()
+	{
+		$this->views['__pieces_mapycz'] =
+				View::factory('js/__pieces/mapycz')->render();
+	}
         
-        /**
+	/**
 	 * Adds javascript for adding or editing tickets.
 	 * 
 	 * @author Jakub Juračka

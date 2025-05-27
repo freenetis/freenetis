@@ -607,6 +607,10 @@ class Settings_Controller extends Controller
 					->multiple('multiple')
 					->size(10);
 
+		$this->form->input('mapycz_token')
+				->label('MapyCZ API token')
+				->value(Settings::get('mapycz_token'));
+
 		// load .htaccess sample file
 		if (($htaccessFile = @file('.htaccess-sample')) != FALSE)
 		{

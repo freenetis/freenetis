@@ -154,22 +154,7 @@ echo implode(' | ', $links)
 </table>
 
 <?php if (!empty($address_point_data['gps'])): ?>
-<div id="ap_gmap">
-</div>
-<script type="text/javascript">
-	$(document).ready(function () {
-		(function map_async_loader() {
-			if ('Loader' in window) {
-				Loader.async = true;
-				Loader.load(null, null, function () {
-					mapycz_dev('ap_gmap', <?php echo $address_point_data['gpsx'] ?>, <?php echo $address_point_data['gpsy'] ?>);
-				});
-			} else {
-				setTimeout(map_async_loader, 1000);
-			}
-		})();
-	});
-</script>
+<div id="ap_gmap" data-gpsx="<?php echo $address_point_data['gpsx'] ?>" data-gpsy="<?php echo $address_point_data['gpsy'] ?>" ></div>
 <?php endif; ?>
 
 </div>

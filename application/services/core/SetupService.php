@@ -107,7 +107,7 @@ class SetupService extends AbstractService
             if ($data)
             {
                 $address_point->update_gps_coordinates(
-                    $address_point->id, $data[0]->lat, $data[0]->lon
+                    $address_point->id, $data->lat, $data->lon
                 );
             }
 

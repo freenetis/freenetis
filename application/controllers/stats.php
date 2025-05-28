@@ -14,6 +14,7 @@
 /**
  * Controller display statistic from different parts of system.
  *
+ * PHP8.1-tested
  * @author Michal Kliment
  * @package Controller
  */

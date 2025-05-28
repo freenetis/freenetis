@@ -104,8 +104,8 @@ class Parser_RB
 		}
 
 		//Proccessing datetime to sql format
-		$from = str_replace('T', ' ', $from);
-		$to = str_replace('T', ' ', $to);
+		$from = text::str_replace('T', ' ', $from);
+		$to = text::str_replace('T', ' ', $to);
 		////////////////////////////////////
 
 		$acc_info = $this->data->Acct;

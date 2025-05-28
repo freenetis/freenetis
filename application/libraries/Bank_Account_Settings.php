@@ -49,7 +49,7 @@ abstract class Bank_Account_Settings
 	 * to this method.
 	 * 
 	 * @param integer $type type of bank account (from ORM model)
-	 * @return BankAccountSettings An instance of driver
+	 * @return Bank_Account_Settings An instance of driver
 	 * @throws InvalidArgumentException On unknown type
 	 */
 	public static function factory($type)
@@ -246,7 +246,7 @@ abstract class Bank_Account_Settings
 				case self::FIELD_TYPE_INT:
 					if (!preg_match('/^[0-9]+$/', $data))
 					{
-						$m = 'Invalid integer format: ' . data;
+						$m = 'Invalid integer format: ' . $data;
 						throw new InvalidArgumentException($m);
 					}
 					$data = intval($data);

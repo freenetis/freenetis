@@ -78,9 +78,8 @@ class Order_Field extends Field
 				$new_order, $arguments['order_by'],
 				$arguments['order_by_direction'],
 				$arguments['limit_results'],
-				$arguments['url_array_ofset'],
-				$arguments['variables'],
-				$arguments['query_string']
+				$arguments['url_array_ofset'] ?? 0,
+				$arguments['variables'] ?? ""
 		);
 	}
 
@@ -98,9 +97,9 @@ class Order_Field extends Field
 	private function create_order_by_link(
 			$new_order_by = 'users.id', $order_by = 'users.id',
 			$order_by_direction = 'ASC', $record_per_page = NULL,
-			$url_array_ofset = 0, $variables = '', $query_string = '')
+			$url_array_ofset = 0, $variables = '', $query_string = '') : void
 	{
-		$url_array = explode('/', trim(url::current(), '/'));
+		$url_array = explode('/', text::trim(url::current(), '/'));
 		
 		if (count($url_array) < 7)
 		{
@@ -128,7 +127,7 @@ class Order_Field extends Field
 		}
 		else
 		{
-			$order_by_direction = strtoupper($order_by_direction);
+			$order_by_direction = strtoupper($order_by_direction ?? "ASC");
 		}
 		
 		$this->return_link = url_lang::base() . $pre_url . $new_order_by . '/' . $order_by_direction . '/';

@@ -17,11 +17,20 @@
  * 
  * Each work has to be approved by other pre-defined users by their votes.
  * 
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package Controller
  */
 class Works_Controller extends Controller
 {
+	/** @var breadcrumbs */
+	private $breadcrumbs;
+	/** @var Forge */
+	private $form;
+	/** @var Forge */
+	private $_form;
+
 	/**
 	 * Only checks whether works are enabled
 	 * 
@@ -324,8 +333,8 @@ class Works_Controller extends Controller
 						if ($new_vote != '' && $new_vote == $vote->vote)
 							continue;
 
-						// skip for already paied work
-						if ($vote->transfer_id)
+						// skip for already paid work
+						if ($work->transfer_id)
 							continue;
 
 						// new vote is not empty and different to old, change old
@@ -467,6 +476,7 @@ class Works_Controller extends Controller
 			}
 			catch (Exception $e)
 			{
+				status::error($e->getMessage());
 				$vote_model->transaction_rollback();
 			}
 			

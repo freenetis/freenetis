@@ -174,7 +174,7 @@ class upload {
 		}
 
 		// Make sure the directory ends with a slash
-		$directory = rtrim($directory, '/').'/';
+		$directory = text::rtrim($directory, '/').'/';
 
 		if ( ! is_dir($directory) AND Settings::get('upload_create_directories'))
 		{
@@ -184,7 +184,7 @@ class upload {
 
 
 		if ( ! is_writable($directory))
-			throw new Kohana_Exception('upload.not_writable', $directory);
+			throw new KO7_Exception('upload.not_writable', $directory);
 
 		if (is_uploaded_file($file['tmp_name']) AND move_uploaded_file($file['tmp_name'], $filename = $directory.$filename))
 		{

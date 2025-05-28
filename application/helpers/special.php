@@ -111,7 +111,7 @@ class special
 			$order_by_direction = 'ASC', $record_per_page = NULL,
 			$url_array_ofset = 0)
 	{
-		$url_array = explode('/', trim(url::current(), '/'));
+		$url_array = explode('/', text::trim(url::current(), '/'));
 		if (count($url_array) < 7) 
 		{
 			$url_array[3] = 50;
@@ -149,9 +149,9 @@ class special
 	 */
 	public static function RGB($r, $g, $b)
 	{
-	    $r = dechex($r);
-	    $g = dechex($g);
-	    $b = dechex($b);
+	    $r = dechex((int) $r);
+	    $g = dechex((int) $g);
+	    $b = dechex((int) $b);
 
 	    if (strlen($r) < 2)
 		{

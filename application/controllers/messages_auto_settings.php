@@ -14,6 +14,8 @@
 /**
  * Controller manages automatical notification of the notification message.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Ondřej Fibich
  */
@@ -493,7 +495,7 @@ class Messages_auto_settings_Controller extends Controller
 		}
 		
 		$type = $this->input->post('type');
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		
 		$at = Messages_automatical_activation_Model::get_type_attributes($type);
 		$index = intval(substr($input->name, strlen('attribute[')));

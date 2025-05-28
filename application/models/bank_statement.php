@@ -23,8 +23,8 @@
  * @property User_Model $user
  * @property integer $statement_number
  * @property string $type
- * @property datetime $from
- * @property datetime $to
+ * @property string $from
+ * @property string $to
  * @property double $opening_balance
  * @property double $closing_balance
  * @property ORM_Iterator $bank_transfers

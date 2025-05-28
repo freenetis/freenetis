@@ -28,7 +28,7 @@ class Filter_query_Model extends ORM
 	 * Returns all queries
 	 * 
 	 * @author Michal Kliment
-	 * @return type 
+	 * @return Mysql_Result 
 	 */
 	public function get_all_queries()
 	{
@@ -41,8 +41,8 @@ class Filter_query_Model extends ORM
 	 * Returns all queries belong to given URL
 	 * 
 	 * @author Michal Kliment
-	 * @param type $url
-	 * @return type 
+	 * @param string $url
+	 * @return array 
 	 */
 	public function get_all_queries_by_url($url)
 	{

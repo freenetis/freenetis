@@ -37,7 +37,7 @@ build:
       MYSQL_PASSWORD: freenetis
   before_script:
   - apt-get update -qq
-  - apt-get install -qq --no-install-recommends --allow-unauthenticated mysql-client curl
+  - apt-get install -qq --no-install-recommends mariadb-client curl
   - cat tests/test.sql | mysql -u root -proot -h database freenetis
   - docker-entrypoint.sh
   - cp config.php /var/www/html/
@@ -46,7 +46,7 @@ build:
 unit_test:
   <<: *test
   script:
-  - apt-get install -qq --no-install-recommends --allow-unauthenticated perl libxml-writer-perl libxml-dom-perl
+  - apt-get install -qq --no-install-recommends perl libxml-writer-perl libxml-dom-perl
   - cd application/vendors/unit_tester/
   - ./tester.sh http://localhost admin admin123
   artifacts:
@@ -57,10 +57,9 @@ unit_test:
 phpunit:
   <<: *test
   script:
-  - curl -L --insecure -o /usr/local/bin/phpunit https://phar.phpunit.de/phpunit-5.phar && chmod +x /usr/local/bin/phpunit
-  - sed 's/^domain = .*$/domain = localhost/;s/^path = .*$/path = \//;s/^type =.*$/type = mysql/;s/^pass =.*$/pass = root/;s/^host = .*$/host = database/;s/^database = .*$/database = freenetis/' tests/config.sample.ini > tests/config.ini
+  - sed 's/^domain = .*$/domain = localhost/;s/^path = .*$/path = \//;s/^pass =.*$/pass = root/;s/^host = .*$/host = database/;s/^database = .*$/database = freenetis/' tests/config.sample.ini > tests/config.ini
   - mkdir -m ugo+w upload logs
-  - phpunit --verbose
+  - application/vendors/vendor/bin/phpunit
 
 push:
   stage: deploy

@@ -74,6 +74,8 @@ class Grid
 	protected $buttons = array();
 	protected $id = NULL;
 	protected $method = 'post';
+	protected $pagination;
+	protected $selector;
 	private $first_add_button;
 
 	/**
@@ -108,7 +110,7 @@ class Grid
 		
 		// autoset id from url if empty
 		if (!$this->id)		
-			$this->id = str_replace(array('/','_'), '-', url_lang::current(2)).'-grid';
+			$this->id = text::str_replace(array('/','_'), '-', url_lang::current(2)).'-grid';
 
 		$this->first_add_button = true;
 	}
@@ -194,7 +196,7 @@ class Grid
 	/**
 	 * Magic __call method. Creates a new form element object.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   input type
 	 * @param   string   input name
 	 * @return  object
@@ -242,7 +244,7 @@ class Grid
 
 		if (!($field instanceof Field))
 		{
-			throw new Kohana_Exception('grige.unknown_field', get_class($field));
+			throw new KO7_Exception('grige.unknown_field', get_class($field));
 		}
 
 		if ($field instanceof Grid_Actionfield)
@@ -301,7 +303,7 @@ class Grid
 	 */
 	public function __toString()
 	{
-		return $this->render();
+		return $this->render() ?? '';
 	}
 
 }

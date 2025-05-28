@@ -16,6 +16,8 @@
  * Cloud is large district which contains subnets.
  * Clouds are mostly towns or town quarters.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Ondřej Fibich
  */

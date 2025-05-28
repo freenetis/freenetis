@@ -100,7 +100,7 @@ class Form_Radio extends Form_Input
 					'name' => $data['name'],
 					'class' => $data['class'],
 					'id' => $data['name'] . "_" . $option
-			), $option, $this->value ? $this->value == $option : $data['default'] == $option, $next_data);
+			), $option, $this->value ? $this->value == $option : intval($data['default']) == $option, $next_data);
 			
 			$html .= form::label($data['name'] . "_" . $option, $labelText) . " ";
 		}

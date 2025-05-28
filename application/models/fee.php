@@ -19,11 +19,11 @@
  * @property integer $id
  * @property boolean $readonly
  * @property double $fee
- * @property date $from
- * @property date $to
+ * @property string $from
+ * @property string $to
  * @property integer $type_id
  * @property Enum_type_Model $enum_type
- * @property name $name
+ * @property string $name
  * @property integer $special_type_id
  * @property ORM_Iterator $members_fees
  */
@@ -183,7 +183,7 @@ class Fee_Model extends ORM
 	 * @param numeric $member_id
 	 * @param date $date
 	 * @param numeric $type
-	 * @return Mysql_Result object
+	 * @return Mysql_Result|null object
 	 */
 	public function get_fee_by_member_date_type($member_id, $date, $type)
 	{
@@ -213,7 +213,7 @@ class Fee_Model extends ORM
 	 * @author Michal Kliment
 	 * @param date $date
 	 * @param numeric $type
-	 * @return Mysql_Result object
+	 * @return Mysql_Result|null
 	 */
 	public function get_default_fee_by_date_type($date, $type)
 	{

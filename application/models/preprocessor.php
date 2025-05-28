@@ -267,9 +267,9 @@ class Preprocessor_Model extends Model
 	 * @author Michal Kliment
 	 * @param integer $member_id
 	 * @param string $ip_address
-	 * @return Mysql_Result object
+	 * @return Allowed_subnet_Model|null object
 	 */
-	public function get_allowed_subnet_by_member_and_ip_address($member_id, $ip_address)
+	public function get_allowed_subnet_by_member_and_ip_address($member_id, $ip_address) : ?Allowed_subnet_Model
 	{
 		$result = $this->db->query("
 				SELECT a.* FROM subnets s

@@ -955,7 +955,7 @@ class Message_Model extends ORM
 		}
 		
 		// empty message
-		if (trim($message->text) == '')
+		if (text::trim($message->text) == '')
 		{
 			return 0;
 		}
@@ -1077,7 +1077,7 @@ class Message_Model extends ORM
 				$eq_model->body = $rendered_text;
 				$eq_model->state = Email_queue_Model::STATE_NEW;
 				$eq_model->save_throwable();
-				
+
 				// add E-mail to counter
 				$email_count++;
 			}

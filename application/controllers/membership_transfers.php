@@ -14,6 +14,8 @@
 /**
  * Controller performs actions with membership transfers
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Membership_transfers_Controller extends Controller

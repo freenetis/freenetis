@@ -11,7 +11,7 @@
  */
 class Router {
 
-        public static $default_route = 'login';
+	public static $default_route = 'login';
 	protected static $routes = array();
 
 	public static $current_uri = '';
@@ -28,32 +28,43 @@ class Router {
 
 	/**
 	 * Router setup routine. Automatically called during Kohana setup process.
+	 * 
+	 * @param Request $request
 	 */
-	public static function setup()
+	public static function setup($request)
 	{
 		// Make sure the default route is set
 		if ( ! isset(self::$default_route))
-			throw new Kohana_Exception('core.no_default_route');
+			throw new KO7_Exception('core.no_default_route');
 
-                $lang = (string) cookie::get('lang');
+		$lang = (string) Cookie::get('lang');
 
-                if (!$lang)
-                    $lang = Config::get('lang');
+		if (!$lang)
+			$lang = Config::get('lang');
 
-                self::$default_route = $lang.'/'.self::$default_route;
+		self::$default_route = $lang.'/'.self::$default_route;
 
-                $lang = '[a-zA-Z]{2}';
-                self::$routes = array
-                (
-                    // '_default' => 'home',
-                    $lang => 'home',
+		$lang = '[a-zA-Z]{2}';
+		self::$routes = array
+		(
+			// '_default' => 'home',
+			$lang => 'home',
 
-                    // Catch-all language route
-                    $lang.'/(.*)' => '$1',
-                );
+			// Catch-all language route
+			$lang.'/(.*)' => '$1',
+		);
 
-                // Clean up
-                unset($lang);
+		// Clean up
+		unset($lang);
+
+		// Init variables
+		self::$current_uri = $request->uri();
+
+		if ( ! empty($_SERVER['QUERY_STRING']))
+		{
+			// Set the query string to the current query string
+			self::$query_string = '?'.trim($_SERVER['QUERY_STRING'], '&');
+		}
 
 		// Use the default route when no segments exist
 		if (self::$current_uri == '' OR self::$current_uri == '/')
@@ -66,58 +77,9 @@ class Router {
 			$use_default_route = FALSE;
 		}
 
-		if ( ! empty($_SERVER['QUERY_STRING']))
-		{
-			// Set the query string to the current query string
-			self::$query_string = '?'.trim($_SERVER['QUERY_STRING'], '&');
-		}
-
-                self::$rsegments = explode('/', self::$current_uri);
-                array_shift(self::$rsegments);
-
 		// Prepare for Controller search
-		self::$directory  = '';
-		self::$controller = '';
-
-		// We check this path statically, because it's overwhelmingly the most
-		// common path for controllers to be located at
-		if (count(self::$rsegments) && is_file(APPPATH.'controllers/'.self::$rsegments[0].EXT))
-		{
-			self::$directory  = APPPATH.'controllers/';
-			self::$controller = self::$rsegments[0];
-			self::$method     = (isset(self::$rsegments[1])) ? self::$rsegments[1] : 'index';
-			self::$arguments  = (isset(self::$rsegments[2])) ? array_slice(self::$rsegments, 2) : array();
-		}
-		else
-		{
-			// Fetch the include paths
-			$include_paths = Config::include_paths();
-
-			// Path to be added to as we search deeper
-			$search = 'controllers';
-
-			// Use the rsegments to find the controller
-			foreach(self::$rsegments as $key => $segment)
-			{
-				foreach($include_paths as $path)
-				{
-					// The controller has been found, all arguments can be set
-					if (is_file($path.$search.'/'.$segment.EXT))
-					{
-						self::$directory  = $path.$search.'/';
-						self::$controller = $segment;
-						self::$method     = isset(self::$rsegments[$key + 1]) ? self::$rsegments[$key + 1] : 'index';
-						self::$arguments  = isset(self::$rsegments[$key + 2]) ? array_slice(self::$rsegments, $key + 2) : array();
-
-						// Stop searching, two levels for foreach
-						break 2;
-					}
-				}
-
-				// Add the segment to the search
-				$search .= '/'.$segment;
-			}
-		}
+		self::$directory  = $request->directory();
+		self::$controller = $request->controller();
 
 		// If the controller is empty, run the system.404 event
 		empty(self::$controller) and Event::run('system.404');

@@ -15,11 +15,16 @@
  * Handles double-entry transfers and special actions 
  * with transfers like deducting fees etc.
  * 
+ * PHP8.1-tested
+ * 
  * @author Jiri Svitak
  * @package Controller
  */
 class Transfers_Controller extends Controller
 {
+	/** @var int */
+	private $origin;
+
 	/**
 	 * Constructor, only test if finance is enabled
 	 */
@@ -595,7 +600,7 @@ class Transfers_Controller extends Controller
 	 * 
 	 * @author Jiri Svitak
 	 * @param integer $transfer_id
-	 */
+	 */ 
 	public function show($transfer_id = null)
 	{
 		if (!isset($transfer_id))

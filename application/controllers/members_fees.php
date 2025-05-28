@@ -14,6 +14,8 @@
 /**
  * Members fees controller defines members fees (groups fees and members).
  *
+ * PHP8.1-tested
+ * 
  * @author  Kliment Michal
  * @package Controller
  */
@@ -35,8 +37,8 @@ class Members_fees_Controller extends Controller
 	 * For each fee type shows independent grid
 	 * 
 	 * @author Michal Kliment
-	 * @param number $member_id	if of member to show his tariff
-	 */
+	 * @param int $member_id	if of member to show his tariff
+	 */ 
 	public function show_by_member ($member_id = NULL)
 	{
 		// wrong parameter?
@@ -250,14 +252,14 @@ class Members_fees_Controller extends Controller
 				Controller::error(ACCESS);
 
 			// his entrance date
-			$entrance_date = str_replace('-', '/', $member->entrance_date);
+			$entrance_date = text::str_replace('-', '/', $member->entrance_date);
 
 			// set up from default value to member entrance date
 			$from = $member->entrance_date;
 
 			// his leaving date (empthy if is not set)
 			$leaving_date = ($member->leaving_date!='0000-00-00') ?
-					str_replace('-', '/', $member->leaving_date) : '';
+					text::str_replace('-', '/', $member->leaving_date) : '';
 
 			// stores member to array
 			$arr_members[$member->id] = $member->user_surname.' '.
@@ -296,11 +298,11 @@ class Members_fees_Controller extends Controller
 			foreach ($members as $member)
 			{
 				// member's entrance date
-				$entrance_date = str_replace('-', '/', $member->entrance_date);
+				$entrance_date = text::str_replace('-', '/', $member->entrance_date);
 
 				// member's leaving date (empthy if is not set)
 				$leaving_date = ($member->leaving_date!='0000-00-00') ? 
-						str_replace('-', '/', $member->leaving_date) : '';
+						text::str_replace('-', '/', $member->leaving_date) : '';
 
 				// stores member to array
 				$arr_members[$member->id] = $member->user_surname.' '.$member->user_name
@@ -373,8 +375,8 @@ class Members_fees_Controller extends Controller
 			$name = ($name!='') ? "- $name " : "";
 
 			// in from and to date replaces dashes with slashes
-			$fee_from = str_replace('-','/',$fee->from);
-			$fee_to = str_replace('-','/',$fee->to);
+			$fee_from = text::str_replace('-','/',$fee->from);
+			$fee_to = text::str_replace('-','/',$fee->to);
 
 			// stores fee to array
 			$arr_fees[$fee->id] = "$fee->fee ".$this->settings->get('currency')
@@ -538,11 +540,11 @@ class Members_fees_Controller extends Controller
 		}
 
 		// finds entrance date of member, who belongs to members fee
-		$entrance_date = str_replace('-', '/', $members_fee->member->entrance_date);
+		$entrance_date = text::str_replace('-', '/', $members_fee->member->entrance_date);
 
 		// finds leaving date of member, who belongs to members fee (empthy if is not set)
 		$leaving_date = ($members_fee->member->leaving_date!='0000-00-00') ? 
-				str_replace('-', '/', $members_fee->member->leaving_date) : '';
+				text::str_replace('-', '/', $members_fee->member->leaving_date) : '';
 
 		// stores member into array
 		$arr_members[$members_fee->member->id] = $members_fee->member->name. 
@@ -566,8 +568,8 @@ class Members_fees_Controller extends Controller
 		$name = ($name!='') ? $name." ($type)" : $type;
 
 		// in from and to date replaces dashes with slashes
-		$from = str_replace('-','/',$members_fee->fee->from);
-		$to = str_replace('-','/',$members_fee->fee->to);
+		$from = text::str_replace('-','/',$members_fee->fee->from);
+		$to = text::str_replace('-','/',$members_fee->fee->to);
 
 		// stores fee to array
 		$arr_fees[$members_fee->fee_id] = "$name - ".$members_fee->fee->fee." ".
@@ -752,8 +754,8 @@ class Members_fees_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$from = date('Y-m-d', trim($input->value));
-		$to = trim($this->input->post('to'));
+		$from = date('Y-m-d', text::trim($input->value));
+		$to = text::trim($this->input->post('to'));
 
 		// members_fee_id is set only if is callback call from edit function
 		$members_fee_id = ($this->input->post('members_fee_id')) ? 
@@ -824,7 +826,7 @@ class Members_fees_Controller extends Controller
 		}
 		else
 		{
-			$value = date('Y-m-d', trim($input->value));
+			$value = date('Y-m-d', text::trim($input->value));
 		}
 
 		// to cannot be smaller then from

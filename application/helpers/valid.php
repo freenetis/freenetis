@@ -19,7 +19,7 @@ class valid {
 	 */
 	public static function email($email)
 	{
-		return (bool) preg_match('/^(?!\.)[-+_a-z0-9.]++(?<!\.)@(?![-.])[-a-z0-9.]+(?<!\.)\.[a-z]{2,6}$/iD', $email);
+		return (bool) preg_match('/^(?!\.)[-+_a-z0-9.]++(?<!\.)@(?![-.])[-a-z0-9.]+(?<!\.)\.[a-z]{2,6}$/iD', $email ?? "");
 	}
 
 	/**
@@ -136,14 +136,14 @@ class valid {
 	/**
 	 * Checks ip address if matches subnet and mask.
 	 * 
-	 * @param long $ip
+	 * @param string $ip
 	 * @param integer $net
 	 * @param integer $mask
 	 * @return bool
 	 */
 	public static function ip_check_subnet($ip, $net, $mask)
 	{
-		$size	= (~$mask & 0xffffffff)+1;
+		$size	= (~(int) $mask & 0xffffffff)+1;
 		
 		if (($ip & $mask) != $net)
 		{
@@ -351,7 +351,7 @@ class valid {
 	 */
 	public static function date_string($str)
 	{
-		if (!preg_match ("/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/", $str, $matches))
+		if (!preg_match ("/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/", $str ?? "", $matches))
 			return false;
 		else
 			return valid::date(array('year' => $matches[1], 'month' => $matches[2], 'day' => $matches[3]));
@@ -366,7 +366,7 @@ class valid {
 	 */
 	public static function mac_address($str)
 	{
-		return preg_match ("/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/", $str);
+		return preg_match ("/^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/", $str ?? "");
 	}
 
 	/**
@@ -380,7 +380,7 @@ class valid {
 	{
 		$str = str_replace("\n", ",", $str);
 		
-		return preg_match ("/^(((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]),?)+$/", $str);
+		return preg_match ("/^(((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9]),?)+$/", $str ?? "");
 	}
 
 	/**
@@ -392,7 +392,7 @@ class valid {
 	 */
 	public static function suffix ($str)
 	{
-		return preg_match ("/^\/([^\/]+\/)*$/", $str);
+		return preg_match ("/^\/([^\/]+\/)*$/", $str ?? "");
 	}
 
 	/**
@@ -404,7 +404,7 @@ class valid {
 	 */
 	public static function address_ranges ($str)
 	{
-		$str = str_replace("\n", ",", $str);
+		$str = str_replace("\n", ",", $str ?? "");
 		
 		if (!preg_match("/^((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])(\/([0-9]|([1-2][0-9])|(3[0-2])))?(,((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])\.((25[0-5])|(2[0-4][0-9])|(1[0-9][0-9])|([1-9][0-9])|[0-9])(\/([0-9]|([1-2][0-9])|(3[0-2])))?)*$/",$str,$matches))
 			return false;
@@ -436,19 +436,19 @@ class valid {
 	 */
 	public static function gps_string ($str)
 	{
-		if ($str == '')
+		if ($str === null || $str == '')
 			return true;
 
-		$c = explode(" ",trim($str));
+		$c = explode(" ",text::trim($str));
 
 		if (count($c) != 2)
 			return false;
 
-		if (substr(trim($c[0]),-2,1) != 'N' || substr(trim($c[1]),-1) != 'E')
+		if (substr(text::trim($c[0]),-2,1) != 'N' || substr(text::trim($c[1]),-1) != 'E')
 			return false;
 
-		$north_gps = substr(trim($c[0]),0,-2);
-		$east_gps = substr(trim($c[1]), 0, -1);
+		$north_gps = substr(text::trim($c[0]),0,-2);
+		$east_gps = substr(text::trim($c[1]), 0, -1);
 
 		return (
 				gps::is_valid_degrees_coordinate($north_gps) &&
@@ -465,7 +465,7 @@ class valid {
      */
     public static function byte_size ($str)
     {
-		return preg_match ("/^[0-9]+(\.[0-9]+)?[k|M|G|T]?B$/", $str);
+		return preg_match ("/^[0-9]+(\.[0-9]+)?[k|M|G|T]?B$/", $str ?? "");
     }
 	
 	/**
@@ -478,26 +478,26 @@ class valid {
 	 */
 	public static function file_size($str)
 	{
-		return preg_match ("/^([1-9][0-9]*[k|M|G]?)$/i", $str);
+		return preg_match ("/^([1-9][0-9]*[k|M|G]?)$/i", $str ?? "");
 	}
 	
 	/**
 	 * Checks whether string is valid speed size (eg. in format 2M/8M)
 	 * 
 	 * @author Michal Kliment
-	 * @param type $str
-	 * @return type 
+	 * @param string $str
+	 * @return boolean 
 	 */
 	public static function speed_size ($str)
 	{
-		return preg_match ("/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i", $str);
+		return preg_match ("/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i", $str ?? "");
 	}
 
 	/**
 	 * Checks whether number is included in range
 	 * 
 	 * @author Jan Dubina
-	 * @param type $number
+	 * @param float $number
 	 * @return boolean 
 	 */
 	public static function range ($number, $min = 0, $max = 100)
@@ -514,7 +514,7 @@ class valid {
 	 */
 	public static function bank_account ($str)
 	{
-		return preg_match ("/^([0-9]{1,6}-)?([0-9]{2,10})\/[0-9]{4}$/", $str);
+		return preg_match ("/^([0-9]{1,6}-)?([0-9]{2,10})\/[0-9]{4}$/", $str ?? "");
 	}
 
 	/**

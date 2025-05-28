@@ -60,7 +60,7 @@ class DatabaseService
      * @return striung file content
      * @throws \InvalidArgumentException on non-readable file
      */
-    private final function load_file($file_path)
+    private function load_file($file_path)
     {
         if (!\file_exists($file_path) || !\is_readable($file_path))
         {

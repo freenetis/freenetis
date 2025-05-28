@@ -17,12 +17,17 @@ require_once APPPATH."libraries/vtwsclib/Vtiger/WSClient.php";
  * Controller performs members actions such as viewing, editing profile,
  * registration export, applicants approval, etc.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Members_Controller extends Controller
 {
 	/** @var integer $_member_id	Member ID for callbacks */
 	protected $_member_id = false;
+
+	/** @var Members_Model */
+	protected $member;
 
 	/**
 	 * Function redirects default member address to show_all function.
@@ -1093,6 +1098,7 @@ class Members_Controller extends Controller
 				
 				$member->transaction_commit();
 			
+				status::success('Applicant membership approved.');
 				$this->redirect('members/show', $member_id);
 			}
 			catch (Exception $e)
@@ -3801,7 +3807,7 @@ class Members_Controller extends Controller
 		// get HTML content
 		$html = $this->registration_html_export($member_id);
 		// logo image change (cannot load image from export/logo)
-		$html_logo_correct = str_replace(
+		$html_logo_correct = text::str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html
@@ -3809,9 +3815,16 @@ class Members_Controller extends Controller
 		
 		// transform it to PDF
 		$filename = url::title(__('registration').'-'.$member->name).'.pdf';
-		$mpdf = new mPDF('utf-8', 'A4');
+		$mpdf = new \Mpdf\Mpdf(
+			[
+				'mode' => 'utf-8', 
+				'format' => [210,297],
+				'tempDir' => __DIR__.'/../../upload'
+			]
+		);
+
 		$mpdf->WriteHTML($html_logo_correct);
-		$mpdf->SetImportUse();
+		// $mpdf->SetImportUse();
 		if (Settings::get('registration_document'))
 		{
 			try
@@ -3860,7 +3873,7 @@ class Members_Controller extends Controller
 		$user_model = new User_Model();
 		$username_regex = Settings::get('username_regex');
 		
-		if ($user_model->username_exist($input->value) && !trim($input->value)=='')
+		if ($user_model->username_exist($input->value) && !text::trim($input->value)=='')
 		{
 			$input->add_error('required', __('Username already exists in database'));
 		}
@@ -3886,7 +3899,7 @@ class Members_Controller extends Controller
 		}
 		
 		$user_model = new User_Model();
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		
 		if (!preg_match("/^[0-9]{9,9}$/",$value))
 		{
@@ -3913,7 +3926,7 @@ class Members_Controller extends Controller
 		}
 
 		$user_model = new User_Model();
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
         // not required by default
         if ($value && !Settings::get('user_email_duplicities_enabled') &&

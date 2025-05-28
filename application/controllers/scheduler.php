@@ -53,8 +53,8 @@ class Scheduler_Controller extends Controller
 	private static function log_error($method, Exception $e, $log_queue = TRUE)
 	{
 		// get humanize method
-		$method = str_replace('|', ' ' . __('or') . ' ', $method);
-		$text = Kohana::lang(
+		$method = text::str_replace('|', ' ' . __('or') . ' ', $method);
+		$text = KO7::lang(
 			'core.scheduler_exception', get_class($e),
 			$e->getMessage(), $method,
 			$e->getLine()
@@ -97,7 +97,6 @@ class Scheduler_Controller extends Controller
 	public function run()
 	{
 		// script needs to be run from its server machine
-		
 		if (server::remote_addr() != server::server_addr() &&
 			server::remote_addr() != "127.0.0.1")
 		{
@@ -1046,8 +1045,7 @@ class Scheduler_Controller extends Controller
 		foreach ($email_queue as $email)
 		{
 			// Build recipient lists
-			$recipients = new Swift_RecipientList;
-			$recipients->addTo($email->to);
+			$recipients = [$email->to];
 			
 			// E-mail hash
 			$hash = sha1($email->id . $email->to . $email->body);
@@ -1056,10 +1054,12 @@ class Scheduler_Controller extends Controller
 			// Build the HTML message
 			$html_message = email::create_preview_link($hash) . $email->body;
 			$message = new Swift_Message($email->subject, $html_message, 'text/html');
+			$message->setFrom($email->from)
+				->setTo($recipients);
 			
 			// Send
 			if (Config::get('unit_tester') || 
-				$swift->send($message, $recipients, $email->from))
+				$swift->send($message))
 			{
 				$email->state = Email_queue_Model::STATE_OK;
 			}
@@ -1068,11 +1068,9 @@ class Scheduler_Controller extends Controller
 				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 				
-			$email_queue->access_time = date('Y-m-d H:i:s');
+			$email->access_time = date('Y-m-d H:i:s');
 			$email->save();
 		}
-		
-		$swift->disconnect();
 	}
 	
 	/**
@@ -1163,8 +1161,8 @@ class Scheduler_Controller extends Controller
 	private function monitoring_notification()
 	{
 		if (module::e('monitoring') && (
-				Settings::get('monitoring_notification_update_last') +
-				Settings::get('monitoring_notification_interval')*60
+				intval(Settings::get('monitoring_notification_update_last')) +
+				intval(Settings::get('monitoring_notification_interval'))*60
 			) < time())
 		{
 			// prepare models

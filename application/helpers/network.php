@@ -204,29 +204,34 @@ class network
 	 * Checks whether IP address belongs to given address range
 	 * 
 	 * @author Michal Kliment
-	 * @param type $ip_address
-	 * @param type $range_address
+	 * @param string $ip_address
+	 * @param string $range_address
 	 * @return boolean
 	 */
 	public static function ip_address_in_range($ip_address, $range_address)
 	{
+		// address is not valid
+		if (!valid::ip($ip_address))
+			return false;
+
 		// address contains / => it's in CIDR format
-		if (strpos($range_address, '/') !== FALSE)
+		if (strpos($range_address ?? "", '/') !== FALSE)
 		// split address and mask
 			list ($range_address, $range_mask) = explode('/', $range_address);
 		// address is without / => it's single address
 		else
 			$range_mask = 32;
+
+		// range address is not valid
+		if (!valid::ip($range_address))
+			return false;
 		
-		if (valid::ip($ip_address))
-			$ip_address = ip2long ($ip_address);
-
+		$ip_address = ip2long ($ip_address);
 		$net = ip2long($range_address);
-		$mask = ip2long(network::cidr2netmask($range_mask));
+		$mask = ip2long(network::cidr2netmask((int) $range_mask));
 
-		// success
-		if (($ip_address & $mask) == $net)
-			return true;
+		// check whether IP address is in range
+		return ($ip_address & $mask) == $net;
 	}
 	
 	/**
@@ -269,41 +274,41 @@ class network
 	 * Converts integer (bytes) to speed string
 	 * 
 	 * @author Michal Kliment
-	 * @param type $bytes
-	 * @param type $unit
-	 * @return type 
+	 * @param int $bytes
+	 * @param string $unit
+	 * @return string
 	 */
 	public static function bytes2str ($bytes, $unit = "")
 	{
 		$size = isset(self::$sizes[$unit]) ? self::$sizes[$unit] : 1;
 		
-		return (ceil($bytes/$size*10)/10).$unit;
+		return (ceil((int) $bytes/$size*10)/10).$unit;
 	}
 	
 	/**
 	 * Tranfers bytes from unit do unit
 	 * 
 	 * @author Michal Kliment
-	 * @param type $size
-	 * @param type $from_unit
-	 * @param type $to_unit
-	 * @return type 
+	 * @param int $size
+	 * @param string $from_unit
+	 * @param string $to_unit
+	 * @return float 
 	 */
 	public static function transfer_unit ($size, $from_unit, $to_unit)
 	{
 		$from_size = isset(self::$sizes[$from_unit]) ? self::$sizes[$from_unit] : 1;
 		$to_size = isset(self::$sizes[$to_unit]) ? self::$sizes[$to_unit] : 1;
 		
-		return ceil($size*($from_size/$to_size*10))/10;
+		return ceil((int) $size*($from_size/$to_size*10))/10;
 	}
 	
 	/**
 	 * Parses speed string to array
 	 * 
 	 * @author Michal Kliment
-	 * @param type $str
-	 * @param type $unit
-	 * @return type 
+	 * @param string $str
+	 * @param string $unit
+	 * @return array 
 	 */
 	public static function speed_size ($str, $unit = 'M')
 	{
@@ -358,7 +363,7 @@ class network
 	 * Converts MAC address in decimal format to classic format
 	 * 
 	 * @author Michal Kliment
-	 * @param type $str
+	 * @param string $str
 	 * @return boolean
 	 */
 	public static function dec2mac ($str)

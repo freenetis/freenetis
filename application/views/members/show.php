@@ -80,13 +80,13 @@
 	<?php if ($member->organization_identifier && $this->acl_check_view('Members_Controller', 'organization_id')) { ?>
 	<tr>
 		<th><?php echo __('Organization identifier') ?></th>
-		<td><?php echo trim($member->organization_identifier) ?></td>
+		<td><?php echo text::trim($member->organization_identifier) ?></td>
 	</tr>
 	<?php } ?>
 	<?php if ($member->vat_organization_identifier && $this->acl_check_view('Members_Controller', 'vat_organization_identifier')) { ?>
 	<tr>
 		<th><?php echo __('VAT organization identifier') ?></th>
-		<td><?php echo trim($member->vat_organization_identifier) ?></td>
+		<td><?php echo text::trim($member->vat_organization_identifier) ?></td>
 	</tr>
 	<?php } ?>
 	<tr>

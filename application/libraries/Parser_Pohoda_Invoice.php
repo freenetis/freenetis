@@ -76,7 +76,7 @@ class Parser_Pohoda_Invoice
 		
 		foreach ($this->lines as $line)
 		{
-			if (trim($line) == '<XML>')
+			if (text::trim($line) == '<XML>')
 			{
 				$xml = true;
 			}
@@ -86,7 +86,7 @@ class Parser_Pohoda_Invoice
 				$this->xml_string .= $line;
 			}
 			
-			if (trim($line) == '</XML>')
+			if (text::trim($line) == '</XML>')
 			{
 				$xml = false;
 			}

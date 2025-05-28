@@ -106,7 +106,7 @@ class SqlScriptParser
                 {
                     throw new InvalidArgumentException('empty SQL query parsed');
                 }
-                $queries[] = trim(implode('', $buffer));
+                $queries[] = text::trim(implode('', $buffer));
                 $buffer = array();
                 return self::STATE_QUERY;
             default:

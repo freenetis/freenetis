@@ -164,6 +164,11 @@ class date
 		{
 			$start = ($long == FALSE) ? 1 : 0;
 		}
+		elseif (!is_int($start))
+		{
+			// always integer
+			$start = (int) $start;
+		}
 
 		$hours = array();
 
@@ -250,9 +255,8 @@ class date
 				for ($i = 1; $i < $total; @$i++)
 					@$months[$year][$month][$i] = $i;
 			}
-			catch (Exceptions $e)
+			catch (Exception $e)
 			{
-
 			}
 		}
 
@@ -481,8 +485,8 @@ class date
     /**
      * Function is similar to round_month, except it gets date in date format.
      * @author Jiri Svitak
-     * @param date
-     * @return unknown_type
+     * @param string $date 
+     * @return string
      */
     public static function month($date = '0000-00-00')
     {
@@ -502,8 +506,13 @@ class date
      * @param string $date
      * @return string
      */
-	public static function get_closses_deduct_date_to($date)
+	public static function get_closses_deduct_date_to($date) : string
 	{
+		if(!$date)
+		{
+			$date = "";
+		}
+
         // parsed date
         $parsed_date = date_parse($date);
         $day = $parsed_date['day'];
@@ -594,7 +603,7 @@ class date
      * @param $day
      * @param $month
      * @param $year
-     * @return date
+     * @return string
      */
     public static function create($day, $month, $year, $hour = 0, $minute = 0, $second = 0, $datetime = FALSE)
     {
@@ -622,6 +631,11 @@ class date
 	 */
 	public static function pretty($datetime)
 	{
+		if($datetime === null)
+		{
+			return '';
+		}
+
 		$day = (int) substr($datetime, 8, 2);
 		$month = (int) substr($datetime, 5, 2);
 		$year = (int) substr($datetime, 0, 4);
@@ -635,7 +649,7 @@ class date
 
 	public static function pretty_time($datetime)
 	{
-		return substr($datetime, 11,8);
+		return substr($datetime ?? "", 11,8);
 	}
 
     public static function pretty_month($datetime = '0000-00-00')
@@ -776,8 +790,8 @@ class date
 		);
 
 		// parse dates
-		$pd1 = date_parse($date1);
-		$pd2 = date_parse($date2);
+		$pd1 = date_parse($date1 ?? "0000-00-00 00:00:00");
+		$pd2 = date_parse($date2 ?? "0000-00-00 00:00:00");
 
 		//convert time from string to int
 		$time1 = $pd1['hour']*60*60 + $pd1['minute']*60 + $pd1['second'];
@@ -886,6 +900,10 @@ class date
 	 */
 	public static function counter($timestamp)
 	{
+		// check if timestamp is integer
+		if (!is_int($timestamp))
+			return FALSE;
+
 		$seconds = num::negation($timestamp % 60, 0, 0, -1);
 		$timestamp = ($timestamp - $seconds) / 60;
 
@@ -902,15 +920,23 @@ class date
 	 * Finds start of week and return it in given format
 	 * 
 	 * @author Michal Kliment
-	 * @param type $week
-	 * @param type $year
-	 * @param type $format
-	 * @return type 
+	 * @param int $week
+	 * @param int $year
+	 * @param string $format
+	 * @return string 
 	 */
 	public static function start_of_week ($week, $year = NULL, $format = 'Y-m-d')
 	{
 		if (!$year)
 			$year = date("Y");
+		
+		// check if year is integer
+		elseif(!is_int($year))
+			return FALSE;
+
+		// check if week is integer
+		if (!is_int($week))
+			return FALSE;
 		
 		$ts = strtotime($year."-01-04 + ".($week-1)." weeks");
 		
@@ -926,15 +952,23 @@ class date
 	 * Finds end of week and return it in given format
 	 * 
 	 * @author Michal Kliment
-	 * @param type $week
-	 * @param type $year
-	 * @param type $format
-	 * @return type 
+	 * @param int $week
+	 * @param int $year
+	 * @param string $format
+	 * @return string 
 	 */
-	public function end_of_week ($week, $year = NULL, $format = 'Y-m-d')
+	public static function end_of_week ($week, $year = NULL, $format = 'Y-m-d')
 	{
 		if (!$year)
 			$year = date("Y");
+		
+		// check if year is integer
+		elseif(!is_int($year))
+			return FALSE;
+
+		// check if week is integer
+		if (!is_int($week))
+			return FALSE;
 		
 		$ts = strtotime($year."-01-04 + ".($week-1)." weeks");
 		

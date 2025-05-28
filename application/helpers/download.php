@@ -35,7 +35,8 @@ class download {
 			$extension = pathinfo($filepath, PATHINFO_EXTENSION);
 
 			// Remove directory path from the filename
-			$filename = end(explode('/', $filepath));
+			$paths = explode('/', $filepath);
+			$filename = end($paths);
 
 			// Set filesize
 			$filesize = filesize($filepath);
@@ -43,7 +44,8 @@ class download {
 		else
 		{
 			// Grab the file extension
-			$extension = end(explode('.', $filename));
+			$paths = explode('.', $filename);
+			$extension = end($paths);
 
 			// Try to determine if the filename includes a file extension.
 			// We need it in order to set the MIME type
@@ -59,15 +61,15 @@ class download {
 		if (text::ends_with(mb_strtolower($filename), '.jpg') ||
 			text::ends_with(mb_strtolower($filename), '.jpeg'))
 		{
-			$mine = 'image/jpeg';
+			$mime = 'image/jpeg';
 		}
 		else if (text::ends_with(mb_strtolower($filename), '.png'))
 		{
-			$mine = 'image/png';
+			$mime = 'image/png';
 		}
 		else if (text::ends_with(mb_strtolower($filename), '.gif'))
 		{
-			$mine = 'image/gif';
+			$mime = 'image/gif';
 		}
 
 		// Generate the server headers

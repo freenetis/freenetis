@@ -14,6 +14,8 @@
 /**
  * Email controller. Enables writing and sending emails from system.
  * 
+ * PHP8.1-tested
+ * 
  * @author  Sevcik Roman
  * @package Controller
  */
@@ -129,24 +131,33 @@ class Email_Controller extends Controller
 	public function send_email_to_developers()
 	{
 		// From, subject and HTML message
-		$email = @$_POST['uemail'];
-		$uname = @$_POST['uname'];
-		$name = @$_POST['name'];
-		$message = @$_POST['message'];
-		$url = @$_POST['url'];
-		$error = @$_POST['error'];
-		$description = @$_POST['udescription'];
-		$edescription = @$_POST['description'];
-		$detail = @$_POST['detail'];
-		$trace = @$_POST['trace'];
-		$line = @$_POST['line'];
-		$file = @$_POST['file'];
-		$ename = @$_POST['ename'];
+		$email = @$_POST['uemail'] ?? "";
+		$uname = @$_POST['uname'] ?? "";
+		$name = @$_POST['name'] ?? "";
+		$message = @$_POST['message'] ?? "";
+		$url = @$_POST['url'] ?? "";
+		$error = @$_POST['error'] ?? "";
+		$description = @$_POST['udescription'] ?? "";
+		$edescription = @$_POST['description'] ?? "";
+		$detail = @$_POST['detail'] ?? "";
+		$trace = @$_POST['trace'] ?? "";
+		$line = @$_POST['line'] ?? "";
+		$file = @$_POST['file'] ?? "";
+		$ename = @$_POST['ename'] ?? "";
 		
 		if (!valid::email($email))
 		{
 			// Redirect
 			status::error('Wrong email filled in!');
+			url::redirect(url::base());
+		}
+
+		$sender_email = Settings::get('email_default_email');
+		
+		if (!valid::email($sender_email))
+		{
+			// Redirect
+			status::error('Cannot send email, server email address is invalid. Please, contact administrator.');
 			url::redirect(url::base());
 		}
 		
@@ -179,17 +190,17 @@ class Email_Controller extends Controller
 		$attachment = text::cs_utf2ascii($attachment);
 		
 		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo(DEVELOPER_EMAIL_ADDRESS);
+		$recipients = array(DEVELOPER_EMAIL_ADDRESS);
 
 		// Build the HTML message
 		$message = new Swift_Message($subject);
-		$message->attach(new Swift_Message_Part($message_body));
-		$message->attach(new Swift_Message_Attachment($attachment, 'log.html', 'text/html'));
+		$message->setBody($message_body);
+		$message->attach(new Swift_Attachment($attachment, 'log.html', 'text/html'));
+		$message->setTo($recipients);
+		$message->setFrom($sender_email);
 
 		// Send
 		$swift->send($message, $recipients, $email);
-		$swift->disconnect();
 
 		// Redirect
 		status::success('Thank you for your error report');

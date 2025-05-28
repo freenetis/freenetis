@@ -25,7 +25,7 @@
  * @property string $surname
  * @property string $pre_title
  * @property string $post_title
- * @property date $birthday
+ * @property string $birthday
  * @property string $login
  * @property string $password
  * @property string $password_request
@@ -431,7 +431,7 @@ class User_Model extends ORM
 		$query = $this->db->from('users')->select('id')->where(array
 		(
 			'login' => $username,
-			'password' => sha1($password)
+			'password' => sha1($password ?? "")
 		))->get();
 		
 		if ($query->count())
@@ -445,7 +445,7 @@ class User_Model extends ORM
 			$query = $this->db->from('users')->select('id')->where(array
 			(
 				'login' => $username,
-				'password' => md5($password)
+				'password' => md5($password ?? "")
 			))->get();
 			
 			if ($query->count())

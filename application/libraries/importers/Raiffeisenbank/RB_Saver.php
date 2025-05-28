@@ -84,7 +84,7 @@ class RB_saver
 		{
 			// convert date of transfer to international format
 			$datetime = $item['datetime'];
-                        $datetime = str_replace('T', ' ', $datetime);
+                        $datetime = text::str_replace('T', ' ', $datetime);
                         ////////////////////////////////////
 			
 			// check for duplicities

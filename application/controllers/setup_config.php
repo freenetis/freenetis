@@ -119,7 +119,7 @@ class Setup_config_Controller extends Controller
 					// update language after redirection (#460)
 					else if (preg_match("/ (en)\//", $line))
 					{
-						$htaccessFile[$line_num] = str_replace(
+						$htaccessFile[$line_num] = text::str_replace(
 								' en/', ' ' . Config::get('lang') . '/',
 								$htaccessFile[$line_num]
 						);

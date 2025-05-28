@@ -272,7 +272,7 @@ class ExcelWriterXML_Style {
 			if (!empty($this->valign)){$valign = 'ss:Vertical="'.$this->valign.'"';}
 			if (!empty($this->halign)){$halign = 'ss:Horizontal="'.$this->halign.'"';}
 			if (!empty($this->rotate)){$rotate = 'ss:Rotate="'.$this->rotate.'"';}
-			if (!empty($this->shinktofit)){$shrinktofit = 'ss:ShrinkToFit="1"';}
+			if (!empty($this->shrinktofit)){$shrinktofit = 'ss:ShrinkToFit="1"';}
 			if (!empty($this->verticaltext)){$verticaltext = 'ss:VerticalText="1"';}
 			if (!empty($this->wraptext)){$wraptext = 'ss:WrapText="1"';}
 		}
@@ -622,15 +622,15 @@ class ExcelWriterXML_Style {
      * @param integer $weight Thickness of the border.  Default is 1 "Thin"
      * @param string $color Color of the border. Default is "Automatic" but any
      * 6-hexadecimal digit number in "#rrggbb" format or it can be any of the
-     * Microsoft® Internet Explorer named colors
+     * Microsoftï¿½ Internet Explorer named colors
      * @param string $linestyle Type of line to use on the border.
      * Default is "Continuous".  Acceptable balues are "None" "Continuous"
      * "Dash" "Dot" "DashDot" "DashDotDot" "SlantDashDot" "Double"
      */
 	public function border(
 		$position = 'All'			// All, Left, Top, Right, Bottom, DiagonalLeft, DiagonalRight
-		,$weight = '1'				// 0—Hairline, 1—Thin, 2—Medium, 3—Thick
-		,$color = 'Automatic'		// Automatic, 6-hexadecimal digit number in "#rrggbb" format or it can be any of the Microsoft® Internet Explorer named colors
+		,$weight = '1'				// 0ï¿½Hairline, 1ï¿½Thin, 2ï¿½Medium, 3ï¿½Thick
+		,$color = 'Automatic'		// Automatic, 6-hexadecimal digit number in "#rrggbb" format or it can be any of the Microsoftï¿½ Internet Explorer named colors
 		,$linestyle = 'Continuous'	// None, Continuous, Dash, Dot, DashDot, DashDotDot, SlantDashDot, Double
 		){
 		

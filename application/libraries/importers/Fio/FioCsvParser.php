@@ -99,7 +99,7 @@ class FioCsvParser
         // check each line of CSV
         for ($i = 0; $i < count($lines); $i++)
         {
-            $line = trim($lines[$i]);
+            $line = text::trim($lines[$i]);
             // header
             if ($i < 10)
             {
@@ -233,7 +233,7 @@ class FioCsvParser
         {
             throw new Exception("Nemohu najít počáteční zůstatek.");
         }
-        $amount = str_replace(" CZK", "", $line_arr[1]);
+        $amount = text::str_replace(" CZK", "", $line_arr[1]);
         return FioCsvParserUtil::parseAmount($amount);
     }
 
@@ -251,7 +251,7 @@ class FioCsvParser
         {
             throw new Exception("Nemohu najít konečný zůstatek.");
         }
-        $amount = str_replace(" CZK", "", $line_arr[1]);
+        $amount = text::str_replace(" CZK", "", $line_arr[1]);
         return FioCsvParserUtil::parseAmount($amount);
     }
 
@@ -307,7 +307,7 @@ class FioCsvParser
         $assoc_cols['castka'] = FioCsvParserUtil::parseAmount($assoc_cols['castka']);
 
         // Trim leading zeros from VS
-        $assoc_cols['vs'] = ltrim($assoc_cols['vs'], '0');
+        $assoc_cols['vs'] = text::ltrim($assoc_cols['vs'], '0');
 
         return $assoc_cols;
     }

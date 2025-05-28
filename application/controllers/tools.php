@@ -11,6 +11,9 @@
  * 
  */
 
+use phpWhois\Whois;
+use phpWhois\Utils;
+
 /**
  * Tools controller (SSH console, WHO IS info)
  *

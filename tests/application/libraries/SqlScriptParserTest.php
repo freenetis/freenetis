@@ -11,10 +11,12 @@
  *  http://www.freenetis.org/
  */
 
+use PHPUnit\Framework\TestCase;
+
 /**
  * Test case for SqlScriptParser class.
  */
-class SqlScriptParserTest extends PHPUnit_Framework_TestCase
+class SqlScriptParserTest extends TestCase
 {
     private static $test_data = array
     (
@@ -43,7 +45,7 @@ class SqlScriptParserTest extends PHPUnit_Framework_TestCase
      */
     protected $object;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         $this->object = new SqlScriptParser;
     }

@@ -106,7 +106,7 @@ class ExcelWriterXML{
 	/**
 	 * Adds a format error.  When the document is generated if there are any
 	 * errors they will be listed on a seperate sheet.
-@param string $function The name of the function that was called
+	 * @param string $function The name of the function that was called
 	 * @param string $message Details of the error
 	 */
 	public function addError($function, $message){
@@ -150,7 +150,7 @@ class ExcelWriterXML{
      */
 	public function addStyle($id = null){
 		static $styleNum = 1;
-		if (trim($id) == '') $id = null;
+		if (text::trim($id) == '') $id = null;
 
 		if ($id == null){
 			$id = 'CustomStyle'.$styleNum;
@@ -182,7 +182,7 @@ class ExcelWriterXML{
      */
 	public function addSheet($id = null){
 		static $sheetNum = 1;
-		if (trim($id) == '') $id = null;
+		if (text::trim($id) == '') $id = null;
 
 		if ($id == null){
 			$id = 'Sheet'.$sheetNum;
@@ -419,11 +419,11 @@ class ExcelWriterXML{
 		if (empty($table))		$this->addError('Database','TABLE(S) is empty');
 		if (count($this->formatErrors) > 0){$this->showErrorSheet();return false;}
 		
-		$link = mysql_connect($host,$username,$password);
-		if (!$link) $this->addError('Database','UNABLE to connect to '.$host.'('.mysql_error().')');
+		$link = mysqli_connect($host,$username,$password);
+		if (!$link) $this->addError('Database','UNABLE to connect to '.$host);
 		if (count($this->formatErrors) > 0){ $this->showErrorSheet(); return false; }
 		
-		$db_selected = mysql_select_db($db);
+		$db_selected = mysqli_select_db($link, $db);
 		if (!$db_selected) $this->addError('Database','DB "'.$db.'" does not exist');
 		if (count($this->formatErrors) > 0){ $this->showErrorSheet(); return false; }
 		
@@ -445,31 +445,31 @@ class ExcelWriterXML{
 }
 
 function EWXmysqlGenerateByQuery(&$sheet,$link,$query){
-	$res = mysql_query($query,$link);
-	if (!$res) $sheet->addError('Database','Unable to execute query ('.mysql_error().')');
+	$res = mysqli_query($link, $query);
+	if (!$res) $sheet->addError('Database','Unable to execute query ('.mysqli_error($link).')');
 	if (count($sheet->formatErrors) > 0){return false;}
 
-	if (mysql_num_rows($res) == 0){
+	if (mysqli_num_rows($res) == 0){
 		$sheet->writeString(1,1,'No data');
 		return true;
 	}
 	$row = 0;
 	$headersWritten = false;
-	while($data = mysql_fetch_row($res)){
+	while($data = mysqli_fetch_row($res)){
 		$row++;$col=1;
 		if ($headersWritten == false){
-			$numFields = mysql_num_fields($res);
+			$numFields = mysqli_num_fields($res);
 			for($x=0; $x<$numFields;$x++){
-				$name = mysql_field_name($res,$x);
+				$name = mysqli_field_name($res,$x);
 				$sheet->writeString($row,$col++,$name,'db_header');
 			}
 			$row++;$col=1;
 			$headersWritten = true;
 		}
 		foreach($data as $offset => $value){
-			$field = mysql_field_name($res,$offset);
-			$type = mysql_field_type($res,$offset);
-			$value = htmlentities(trim($value));
+			$field = mysqli_field_name($res,$offset);
+			$type = mysqli_field_type($res,$offset);
+			$value = htmlentities(text::trim($value));
 			if (strstr($type,'int')){
 				$sheet->writeNumber($row,$col++,$value);
 			}

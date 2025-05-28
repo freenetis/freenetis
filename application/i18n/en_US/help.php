@@ -11,7 +11,7 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
 	'access_to_system' => 'Determinate if user has capability for loging ti Freenetis a can use services of Radius server, which is joined to Freenetis, for example VPN, active parts of net, calling from VoIP.',
 	'account_subtotal' => 'Subtotal determining the balance of the account after the inclusion of this transfer.',
@@ -66,7 +66,7 @@ $lang = array
 	'debtor_boundary' => 'The boundaries for the borrower indicates they begin to be redirected to the borrowers due to non-payment of an appropriate message. For example, if the border is 0, then is forwarded to each credit (balance) -1 and smaller. This redirection is not himself a member cancel. He canceled automatically as soon as his credentials again higher than the threshold. But this may take a week to come is imported and paid listing. To temporarily allow access to the Internet, there is a temporary white list.',
 	'deduct_day' => 'Day of the month in which monthly fees, entrance fee and device fees are deducted. Set the value from 1 to 31.',
 	'deduct_entrance_fees' => 'Even without the form and click the confirmation is carried out independently of the time tearing down initial contribution of all members who have a set amount of initial contribution, or have a set payment. Then the payments are deducted only to the current date. This operation is again well done on a monthly basis since %d day of the month. Once stripped initial contribution is ignored in further entrainment.',
-	'deduct_fees_automatically_enabled' => 'If enabled then members and entrance fees are automatically deducted by CRON. Deduction take place shortly after midnight of the %th day of month.',
+	'deduct_fees_automatically_enabled' => 'If enabled then members and entrance fees are automatically deducted by CRON. Deduction take place shortly after midnight of the %dth day of month.',
 	'deduct_member_fees' => 'Form appears, which offers a month and year to tear down the membership fee. Entrainment of membership fees is not automatic and must be carried out once a month, preferably in the %dth day of month by landlord associations. The result is that for a given month to all members according to their tariff driven demolished membership fee.',
 	'deduct_device_repayments' => 'Performs demolition equipment payments. It is a device that you bought from member associations. If your association do not carry on installment sale of equipment, probably will not use this option.',
 	'default_page' => 'Default page will open after login.',

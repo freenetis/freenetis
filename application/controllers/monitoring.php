@@ -14,6 +14,8 @@
 /**
  * Controller performs action for monitoring of devices
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Monitoring_Controller extends Controller
@@ -177,9 +179,9 @@ class Monitoring_Controller extends Controller
 				$devices[$index] = array();
 			
 			$devices[$index][] = $host;
-			
-			if (isset($host->$group_by_options[$group_by]))
-				$labels[$index] = $host->$group_by_options[$group_by];
+
+			if (isset($host->{$group_by_options[$group_by]}))
+				$labels[$index] = $host->{$group_by_options[$group_by]};
 		}
 		
 		$grids = array();
@@ -251,7 +253,7 @@ class Monitoring_Controller extends Controller
 			
 			$this->redirect(Path::instance()->previous());
 		}
-		
+
 		$title = __('Monitoring');
 		
 		$count_down_devices = ORM::factory('preprocessor')->count_off_down_devices();

@@ -33,11 +33,11 @@
 	<?php echo html::script('media/js/calendar/timegrid/main', FALSE) ?>
 	<?php echo html::script('media/js/calendar/list/main', FALSE) ?>
 <?php endif ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// settings for jquery.validate.password
 	var security_password_level = <?php echo Settings::get('security_password_level') ?>;
 	var security_password_length = <?php echo Settings::get('security_password_length') ?>;
-//--></script>
+</script>
 <?php echo html::script('media/js/jquery.validate.password', FALSE) ?>
 <?php echo html::script('media/js/jquery.metadata', FALSE) ?>
 <?php echo html::script('media/js/jquery.tablesorter', FALSE) ?>
@@ -55,7 +55,7 @@
 <?php endif ?>
 <?php if (TextEditor::$instance_counter): ?>
 <?php echo html::script('media/js/tinymce/tiny_mce', FALSE) ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// set up of tinyMCE only if pop up is not on
 	/* advanced editor */
 	var advancedTinyMCE = {
@@ -105,7 +105,7 @@
 		convert_urls :						0,
 		remove_script_host :				0
 	});
-//--></script>
+</script>
 <?php endif; ?>
 <?php echo html::script('media/js/detect_mobile_browser', FALSE) ?>
 <script type="text/javascript" src="<?php echo url_lang::base() .'js/' . url_lang::current() .  server::query_string() ?>"></script>
@@ -123,7 +123,7 @@
 		<div class="separator1"></div>
 		<div class="status">
 			<span class="logged_user"><?php echo $this->user_id ? __('Logged user') : __('Unlogged user') ?></span>&nbsp;
-			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo Config::get('lang') ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
+			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo explode('_', I18n::lang())[0] ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
 			
 			<?php
 			
@@ -265,7 +265,7 @@
 	<div id="footer" class="noprint">
 		<div id="footer-padd">
 			<p style="float:left; margin-left:10px;">Powered by <?php echo html::anchor('http://www.freenetis.org/', 'FreenetIS') ?></p>
-			<p style="float:right; margin-right:10px;"><?php echo Kohana::lang('core.stats_footer').' '.__('Version').': '.Version::get_version() ?></p>
+			<p style="float:right; margin-right:10px;"><?php echo KO7::lang('core.stats_footer').' '.__('Version').': '.Version::get_version() ?></p>
 			<div class="clear"></div>
 		</div>
 	</div>

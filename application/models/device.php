@@ -27,10 +27,10 @@
  * @property integer $PPPoE_logging_in
  * @property string $login
  * @property string $password
- * @property datetime $access_time
+ * @property string $access_time
  * @property double $price
  * @property double $payment_rate
- * @property date $buy_date
+ * @property string $buy_date
  * @property string $comment
  * @property User_Model $user
  * @property Address_point_Model $address_point

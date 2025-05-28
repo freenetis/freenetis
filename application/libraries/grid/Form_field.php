@@ -38,6 +38,13 @@ class Form_Field extends Field
 	public $input;
 	
 	/**
+	 * Value
+	 *
+	 * @var mixed
+	 */
+	public $value;
+	
+	/**
 	 * Rules
 	 *
 	 * @var string 

@@ -14,6 +14,8 @@
 /**
  * Controller performs varible symbols actions such as viewing, editing, etc
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Variable_Symbols_Controller extends Controller
@@ -242,8 +244,8 @@ class Variable_Symbols_Controller extends Controller
 	 * Edits variable symbol of account
 	 * 
 	 * @author David Raška
-	 * @param type $account_id
-	 * @param type $id 
+	 * @param int $account_id
+	 * @param int $id 
 	 */
 	public function edit(
 			$account_id = NULL, $id = NULL)
@@ -427,7 +429,7 @@ class Variable_Symbols_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		
 		if (!empty($value))
 		{

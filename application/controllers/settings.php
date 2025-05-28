@@ -14,12 +14,16 @@
 /**
  * Controller performs action for change preferences and settings of system.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Settings_Controller extends Controller
 {
 
 	private $links;
+	public $sections;
+	private $form;
 	
 	/**
 	 * Definitions of modules and their dependencies
@@ -355,6 +359,7 @@ class Settings_Controller extends Controller
                 $html = preg_replace('/width="600"/is', 'width="720" style="table-layout:fixed; overflow: hidden"', $html);
             }
 		}
+
 		
 		$table = new View('table_2_columns');
 		$table->table_data = $data;
@@ -365,6 +370,7 @@ class Settings_Controller extends Controller
 		$view->content->current = 'info';
 		$view->content->headline = __('Info');
 		$view->content->content = $table . $html;
+
 		$view->render(TRUE);
 	}
 
@@ -699,7 +705,7 @@ class Settings_Controller extends Controller
 							// and set there our suffix (subdirectory)
 							$htaccessFile[$line_num] = preg_replace(
 									"/^(RewriteBase )(.+)/", 
-									'${1}/'.trim($form_data['suffix'], " /").'/', $line
+									'${1}/'.text::trim($form_data['suffix'], " /").'/', $line
 							);
 						}
 						else if (preg_match("/^php_value upload_max_filesize (.+)/", $line))
@@ -821,7 +827,7 @@ class Settings_Controller extends Controller
 		$view->content->current = 'system';
 		$view->content->content = $this->form->html();
 		$view->content->headline = __('System');
-		
+
 		$view->render(TRUE);
 	}
 	
@@ -1163,7 +1169,7 @@ class Settings_Controller extends Controller
 		$this->form->textarea('qos_high_priority_ip_addresses')
 				->rules('valid_ip_address')
 				->label(__('High priority IP addresses'). ': '.help::hint('qos_high_priority_ip_addresses'))
-				->value(str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
+				->value(text::str_replace(",","\n",Settings::get('qos_high_priority_ip_addresses')));
 
 		$speed_groups = array
 		(
@@ -1209,7 +1215,7 @@ class Settings_Controller extends Controller
 							array_unique(
 								explode(
 									",",
-									str_replace(
+									text::str_replace(
 										"\n",
 										",",
 										$form_data["qos_high_priority_ip_addresses"]
@@ -1283,9 +1289,9 @@ class Settings_Controller extends Controller
 				->label('Driver')
 				->options(array
 				(
-					'native'	=> __('Native'),
+					// 'native'	=> __('Native'),
 					'smtp'		=> __('SMTP'),
-					'sendmail'	=> __('Sendmail')
+					// 'sendmail'	=> __('Sendmail')
 				))->selected(Settings::get('email_driver'));
 
 		$this->form->input('email_hostname')
@@ -1304,7 +1310,7 @@ class Settings_Controller extends Controller
 				->options(array
 				(
 					'none'	=> __('none'),
-					'tsl'	=> __('TSL'),
+					'tsl'	=> __('TLS'),
 					'ssl'	=> __('SSL')
 				))->selected(Settings::get('email_encryption'))
 				->help(__('For SMTP settings only.'));
@@ -1466,13 +1472,13 @@ class Settings_Controller extends Controller
 		$this->form->textarea('address_ranges')
 				->help('address_ranges')
 				->rules('valid_address_ranges')
-				->value(str_replace(",","\n", Settings::get('address_ranges')))
+				->value(text::str_replace(",","\n", Settings::get('address_ranges')))
 				->class('autosize');
 
 		$this->form->textarea('dns_servers')
 				->help('dns_servers')
 				->rules('valid_ip_address')
-				->value(str_replace(",","\n", Settings::get('dns_servers')))
+				->value(text::str_replace(",","\n", Settings::get('dns_servers')))
 				->class('autosize');
 
 		$this->form->input('dhcp_server_reload_timeout')
@@ -1566,7 +1572,7 @@ class Settings_Controller extends Controller
 			{
 				if ($name == 'address_ranges')
 				{
-					$value = str_replace("\n", ",", $value);
+					$value = text::str_replace("\n", ",", $value);
 				}
 				else if ($name == 'connection_request_device_types')
 				{
@@ -1576,7 +1582,7 @@ class Settings_Controller extends Controller
 				{
 					$old_value = Settings::get('dns_servers');
 					// expire DHCP? (#472)
-					if (trim($value) != trim($old_value))
+					if (text::trim($value) != text::trim($old_value))
 					{
 						ORM::factory('subnet')->set_expired_all_subnets();
 					}

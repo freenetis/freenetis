@@ -142,7 +142,7 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * Countable: count
 	 */
-	public function count()
+	public function count() : int
 	{
 		return $this->result->count();
 	}
@@ -150,7 +150,7 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * Iterator: current
 	 */
-	public function current()
+	public function current() : mixed
 	{
 		if ($row = $this->result->current())
 		{
@@ -166,7 +166,7 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * Iterator: key
 	 */
-	public function key()
+	public function key() : int
 	{
 		return $this->result->key();
 	}
@@ -174,15 +174,15 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * Iterator: next
 	 */
-	public function next()
+	public function next() : void
 	{
-		return $this->result->next();
+		$this->result->next();
 	}
 
 	/**
 	 * Iterator: rewind
 	 */
-	public function rewind()
+	public function rewind() : void
 	{
 		$this->result->rewind();
 	}
@@ -190,7 +190,7 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * Iterator: valid
 	 */
-	public function valid()
+	public function valid() : bool
 	{
 		return $this->result->valid();
 	}
@@ -198,7 +198,7 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * ArrayAccess: offsetExists
 	 */
-	public function offsetExists($offset)
+	public function offsetExists($offset) : bool
 	{
 		return $this->result->offsetExists($offset);
 	}
@@ -206,7 +206,7 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * ArrayAccess: offsetGet
 	 */
-	public function offsetGet($offset)
+	public function offsetGet($offset) : mixed
 	{
 		if ($this->result->offsetExists($offset))
 		{
@@ -220,21 +220,21 @@ class ORM_Iterator implements Iterator, ArrayAccess, Countable {
 	/**
 	 * ArrayAccess: offsetSet
 	 *
-	 * @throws  Kohana_Database_Exception
+	 * @throws  KO7_Database_Exception
 	 */
-	public function offsetSet($offset, $value)
+	public function offsetSet($offset, $value) : void
 	{
-		throw new Kohana_Database_Exception('database.result_read_only');
+		throw new KO7_Database_Exception('database.result_read_only');
 	}
 
 	/**
 	 * ArrayAccess: offsetUnset
 	 *
-	 * @throws  Kohana_Database_Exception
+	 * @throws  KO7_Database_Exception
 	 */
-	public function offsetUnset($offset)
+	public function offsetUnset($offset) : void
 	{
-		throw new Kohana_Database_Exception('database.result_read_only');
+		throw new KO7_Database_Exception('database.result_read_only');
 	}
 
 } // End ORM Iterator

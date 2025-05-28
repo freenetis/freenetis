@@ -90,7 +90,7 @@ class Txt_Tatra_Banka_Statement_File_Importer extends Tatra_Banka_Statement_File
 
 		$hd->from = DateTime::createFromFormat('j.n.Y G:i', $mO[1])->format('Y-m-d H:i:s');
 		$hd->to = DateTime::createFromFormat('j.n.Y G:i', $mN[1])->format('Y-m-d H:i:s');
-		$hd->closingBalance = floatval(str_replace(array(' ', ','), array('', '.'), $mC[1]));
+		$hd->closingBalance = floatval(text::str_replace(array(' ', ','), array('', '.'), $mC[1]));
 
 		return $hd;
 	}
@@ -145,14 +145,14 @@ class Txt_Tatra_Banka_Statement_File_Importer extends Tatra_Banka_Statement_File
 				'iban'		=>	$data[2],
 				'bank'		=>	$data[3],
 				'account'	=>	$data[4],
-				'amount'	=>	floatval(str_replace(',', '.', $data[5])),
-				'counter_account'=>	trim(@$ca[2]),
-				'counter_bank'	=>	trim(@$ca[1]),
+				'amount'	=>	floatval(text::str_replace(',', '.', $data[5])),
+				'counter_account'=>	text::trim(@$ca[2]),
+				'counter_bank'	=>	text::trim(@$ca[1]),
 				'currency'	=>	$data[6],
 				'vs'		=>	@$vs[1],
 				'ss'		=>	@$ss[1],
 				'ks'		=>	@$cs[1],
-				'message'	=>	trim(@$msg[1])
+				'message'	=>	text::trim(@$msg[1])
 			);
 		}
 

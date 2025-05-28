@@ -52,7 +52,7 @@ class Phone_operator_Model extends ORM
 		}
 		
 		// trim number
-		$number = trim($phone_number);
+		$number = text::trim($phone_number);
 		
 		// valid number?
 		if (empty($number) || !is_numeric($number))

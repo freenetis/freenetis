@@ -53,7 +53,7 @@ class Groups_aro_map_Model extends ORM
 		static $cache = array();
 		static $cache_aro_hierarchy = NULL;
 		static $cache_aro_user = array();
-		
+
 		// This codes calculates all predecesors of ARO group for hieararchy of
 		// access rights.
 		if ($cache_aro_hierarchy === NULL)
@@ -83,7 +83,7 @@ class Groups_aro_map_Model extends ORM
 				$cache_aro_hierarchy[$i] = array_unique($final_set);
 			}
 		}
-		
+
 		// Cache key
 		$key = "$user_id#$aco_value#$axo_section_value#$axo_value";
 		
@@ -129,7 +129,7 @@ class Groups_aro_map_Model extends ORM
 				}
 			}
 		}
-		
+
 		// Return access info
 		return (array_key_exists($key, $cache) ? $cache[$key] : FALSE);
 	}

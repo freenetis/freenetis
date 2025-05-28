@@ -247,7 +247,7 @@ class Validation extends ArrayObject {
 				$name = $callback;
 			}
 
-			throw new Kohana_Exception('validation.not_callable', $name);
+			throw new KO7_Exception('validation.not_callable', $name);
 		}
 
 		return $callback;

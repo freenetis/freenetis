@@ -121,14 +121,14 @@ class Session
 
 				// Load the driver
 				if (!Kohana::auto_load($driver))
-					throw new Kohana_Exception('session.driver_not_supported', self::$config['driver']);
+					throw new KO7_Exception('session.driver_not_supported', self::$config['driver']);
 
 				// Initialize the driver
 				self::$driver = new $driver();
 
 				// Validate the driver
 				if (!(self::$driver instanceof Session_Driver))
-					throw new Kohana_Exception('session.driver_implements', self::$config['driver']);
+					throw new KO7_Exception('session.driver_implements', self::$config['driver']);
 			}
 
 			// Create a new session
@@ -174,7 +174,7 @@ class Session
 
 		// Set the session name after having checked it
 		if (!ctype_alnum(self::$name) OR ctype_digit(self::$name))
-			throw new Kohana_Exception('session.invalid_session_name', self::$name);
+			throw new KO7_Exception('session.invalid_session_name', self::$name);
 
 		session_name(self::$name);
 
@@ -322,7 +322,7 @@ class Session
 			session_unset();
 
 			// Delete the session cookie
-			cookie::delete(session_name());
+			Cookie::delete(session_name());
 
 			// Destroy the session
 			return session_destroy();

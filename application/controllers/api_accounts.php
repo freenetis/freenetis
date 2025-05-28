@@ -14,6 +14,8 @@
 /**
  * The API accounts controller is used for managing of API accounts that are
  * used for authentization and autentification in API.
+ * 
+ * PHP8.1-tested
  *
  * @author Ondřej Fibich
  * @package Controller
@@ -250,7 +252,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->transaction_start();
 				
 				// allowed paths change end lines to commmas
-				$a_paths = str_replace("\n", ',', $form_data['allowed_paths']);
+				$a_paths = text::str_replace("\n", ',', $form_data['allowed_paths']);
 				
 				// generate new random token
 				$api_account_model->token = self::generate_token();
@@ -360,7 +362,7 @@ class Api_accounts_Controller extends Controller
 						help::hint('api_allowed_paths'))
 				->rules('required')
 				->callback(array($this, 'valid_paths'))
-				->value(str_replace(',', "\n", $api_account_model->allowed_paths));
+				->value(text::str_replace(',', "\n", $api_account_model->allowed_paths));
 		
 		$form->submit('Edit');
 
@@ -374,7 +376,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->transaction_start();
 				
 				// allowed paths change end lines to commmas
-				$form_data['allowed_paths'] = str_replace("\n", ',', 
+				$form_data['allowed_paths'] = text::str_replace("\n", ',', 
 						$form_data['allowed_paths']);
 				// boolean conversion
 				$form_data['enabled'] = !!$form_data['enabled'];

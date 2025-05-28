@@ -100,6 +100,34 @@ class callback
 		
 		echo date::pretty($item->$name).' '.date::pretty_time($item->$name);
 	}
+
+	/**
+	 * Callback function to show date range in human format
+	 * 
+	 * @author Jakub Juracka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function date_range(Object $item, string $name, array $args)
+	{
+		$from = $item->$name;
+
+		$t = $args[0];
+		$to = $item->$t;
+
+		if(!$from && $to)
+		{
+			echo __('To') . ': ' . date::pretty($to);
+		}
+		else if($from && !$to)
+		{
+			echo __('From') . ': ' . date::pretty($from);
+		}
+		else if($from && $to)
+		{
+			echo __('From') . ': ' . date::pretty($from) . ' <br/> ' . ucfirst(__('Until')) . ': ' . date::pretty($to);
+		}
+	}
 	
 	/**
 	 * Returns diff between field and current time
@@ -144,11 +172,11 @@ class callback
 			}
 			
 			// make plural (if needed) and translate
-			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')));
+			$unit = strtolower(__($units[$unit]. (($val > 1) ? 's' : '')) ?? "");
 
 			// create short output (if needed)
 			if ($short)
-				$unit = substr($unit,0,1);
+				$unit = substr($unit ?? "",0,1);
 			
 			$pieces[] = $val.' '.$unit;
 		}
@@ -394,6 +422,13 @@ class callback
 			return;
 		
 		$precision = isset($args[0]) ? intval($args[0]) : 2; 
+
+		if($item->$name === NULL)
+		{
+			echo "";
+			return;
+		}
+
 		echo round($item->$name, $precision);
 	}
 	
@@ -546,6 +581,41 @@ class callback
 					. help::hint('address_point_member_connecting_place');
 				break;
 		}
+	}
+
+	/**
+	 * Callback function to print address point detail
+	 *
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function address_point($item, $name)
+	{
+		// check object has required attributes
+		if (!test::object_has_attribute($item, $name))
+			return;
+
+		$ap = new Address_point_Model($item->$name);
+
+		if(!$item->$name || !$ap->id)
+		{
+			echo '';
+			return;
+		}
+
+		$a = $ap->street ? $ap->street->street . ' ' : $ap->town->quarter . ' ';
+
+		if(text::trim($a) == '')
+		{
+			$a = $ap->town->town . ' ' . $ap->street_number;
+		}
+		else
+		{
+			$a .= $ap->street_number . ', ' . $ap->town->town;
+		}
+
+		echo $a;
 	}
 
 	/**
@@ -1066,13 +1136,13 @@ class callback
 		
 		$connected = ORM::factory('device')->get_all_connected_to_device($item->id);
 		
-		if (test::object_has_attribute($connected, array('connected_to_device_id')) &&
+		if (test::object_has_attribute($connected, 'connected_to_device_id') &&
 			$connected->connected_to_device_id)
 		{
 			if ($connected->connected_to_devices_count == 1)
 			{
 				// check object has required attributes
-				if (!test::object_has_attribute($connected, array('connected_to_device_name', 'connected_to_iface_name')))
+				if (!test::object_has_attributes($connected, array('connected_to_device_name', 'connected_to_iface_name')))
 					return;
 				
 				if (Controller::instance()->acl_check_view('Devices_Controller', 'devices'))
@@ -1088,7 +1158,7 @@ class callback
 				}
 				
 				if (Controller::instance()->acl_check_view('Ifaces_Controller', 'iface') &&
-					test::object_has_attribute($connected, array('connected_to_iface_id')))
+					test::object_has_attribute($connected, 'connected_to_iface_id'))
 				{
 					echo " (". html::anchor(
 							'ifaces/show/'.$connected->connected_to_iface_id,
@@ -1100,7 +1170,7 @@ class callback
 					echo " (".$connected->connected_to_iface_name.")";
 				}
 			}
-			elseif(test::object_has_attribute($connected, array('connected_to_devices')))
+			elseif(test::object_has_attribute($connected, 'connected_to_devices'))
 			{
 				echo "<span class='more' title='".$connected->connected_to_devices."'>".__('More devices')."</span>";
 			}
@@ -1714,8 +1784,8 @@ class callback
 		// check object has required attributes
 		if (!test::object_has_attribute($item, 'month'))
 			return;
-		
-		echo strftime('%B', mktime(0,0,0,$item->month));
+	
+		echo __(date('F', mktime(0,0,0,$item->month)));
 	}
 
 	/**
@@ -3647,7 +3717,7 @@ class callback
 		// replace {ip_address}
 		if ($ips->current() && $ips->current()->ip_address)
 		{
-			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern);
+			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern ?? "");
 			
 			$sm = new Subnet_Model();
 			$subnet = $sm->get_subnet_of_ip_address($ips->current()->ip_address);
@@ -3662,22 +3732,22 @@ class callback
 					
 					if ($gw_ip->current() && $gw_ip->current()->ip_address)
 					{
-						$url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern);
+						$url_pattern = str_replace('{gateway_ip}', $gw_ip->current()->ip_address, $url_pattern ?? "");
 					}
 				}
 			}
 		}
 		
 		if ($controller->acl_check_view('Devices_Controller', 'login') && 
-			$dm->login);
+			$dm->login)
 		{
-			$url_pattern = str_replace('{login}', $dm->login, $url_pattern);
+			$url_pattern = str_replace('{login}', $dm->login, $url_pattern ?? "");
 		}
 		
 		if ($controller->acl_check_view('Devices_Controller', 'password') && 
-			$dm->password);
+			$dm->password)
 		{
-			$url_pattern = str_replace('{password}', $dm->password, $url_pattern);
+			$url_pattern = str_replace('{password}', $dm->password, $url_pattern ?? "");
 		}
 		
 		return $url_pattern;

@@ -21,7 +21,7 @@ class Filter_form
 {
 	/**
 	 * Template to show filter form
-	 * @var string
+	 * @var string|View
 	 */
 	protected $template = 'filter_form_template';
 
@@ -85,6 +85,33 @@ class Filter_form
 	 * @var string 
 	 */
 	protected $base_url = NULL;
+	
+	/**
+	 * Table
+	 * 
+	 * @var string 
+	 */
+	protected $table = NULL;
+	
+	/**
+	 * @var Filter_query_Model 
+	 */
+	protected $query_model = NULL;
+	
+	/**
+	 * @var array 
+	 */
+	protected $queries = array();
+	
+	/**
+	 * @var array 
+	 */
+	protected $keys = array();
+	
+	/**
+	 * @var array 
+	 */
+	protected $vals = array();
 	
 	/**
 	 * State of possibility of add new query
@@ -587,7 +614,7 @@ class Filter_form
 		$types[]		= NULL;
 		$states[]		= 0;
 		$operations[]	= NULL;
-		$values[]		= NULL;
+		$values[]		= [NULL];
 		$default[]		= NULL;
 		
 		$this->template->base_url = $this->base_url;
@@ -680,7 +707,7 @@ class Filter_form
 					}
 
 					foreach ($matches as $key => $value)
-						$sql = str_replace('{'.$key.'}', Database::instance()->escape_str($value), $sql);
+						$sql = text::str_replace('{'.$key.'}', Database::instance()->escape_str($value), $sql);
 				}
 
 				$table_pom = mb_strlen($filter->table) ? $filter->table . '.' : '';
@@ -693,7 +720,7 @@ class Filter_form
 				else
 					$query = $column;
 
-				$query .= " ". str_replace("{VALUE}", Database::instance()->escape_str($value), $sql);
+				$query .= " ". text::str_replace("{VALUE}", Database::instance()->escape_str($value), $sql);
 
 				$sub_queries[] = $query;
 			}

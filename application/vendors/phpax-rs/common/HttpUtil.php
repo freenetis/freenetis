@@ -1,5 +1,6 @@
 <?php
 
+
 /*
  * This file is a part of PHPAX-RS framework, released under terms of GPL-3.0
  * licence. Copyright (c) 2014, UnArt Slavičín, o.s. All rights reserved.
@@ -134,7 +135,7 @@ class HttpUtil {
             return (strcmp($accept_mime, $mime) == 0); 
         }
         // build regex
-        $am_regex = '|' . str_replace('*', '([-\w]+)', $accept_mime) . '|';
+        $am_regex = '|' . str_replace('*', '([-\w]+)', $accept_mime ?? "") . '|';
         // match?
         return !!preg_match($am_regex, $mime);
     }

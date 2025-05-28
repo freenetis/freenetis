@@ -69,15 +69,15 @@ class DatabaseInitService extends AbstractService
     {
         // change database encoding if incorect, TODO: collation by locale
         $this->set_db_encoding('utf8', 'utf8_czech_ci');
-
+        
         // try to open mutex file that prevents for multiple running of DB
         // upgrades by parallel init method calls.
         if (($mutex_lock_file = @fopen($lock_file_name, 'w')) === FALSE)
         {
             throw new \InvalidArgumentException('lock file not writable: '
-                    . $lock_file_name);
+            . $lock_file_name);
         }
-
+        
         // acquire an exclusive access to file
         // wait while database is being updated
         if (flock($mutex_lock_file, LOCK_EX))
@@ -96,7 +96,7 @@ class DatabaseInitService extends AbstractService
                     }
                     catch (\Exception $ex)
                     {
-                        throw new \Exception('after callback failed', NULL, $ex);
+                        throw new \Exception('after callback failed', 0, $ex);
                     }
                 }
             }
@@ -135,7 +135,7 @@ class DatabaseInitService extends AbstractService
             Log::add_exception($e);
             $m = __('Cannot set database character set to %s@%s',
                     array($encoding, $collation));
-            throw new \Exception($m, NULL, $e);
+            throw new \Exception($m, 0, $e);
         }
     }
 
@@ -166,9 +166,10 @@ class DatabaseInitService extends AbstractService
 			throw new DowngrateDbUpgradeException();
 		}
 
+        
         // get all available DB update versions from files in /db_upgrades
         $versions = $this->scan_applicable_db_upgrades('db_upgrades');
-
+        
 		// sort files according to version (we eant to make DB upgrades in order)
 		usort($versions, 'Version::compare');
 
@@ -190,6 +191,7 @@ class DatabaseInitService extends AbstractService
         }
 
 		// set current version (optimalization if version has no DB update)
+        Settings::set_offline_mode(FALSE);
 		Settings::set('db_schema_version', Version::get_version());
 	}
 
@@ -208,8 +210,8 @@ class DatabaseInitService extends AbstractService
 		// gets all files in scan directory dir
 		$files = \scandir($scan_directory);
 		// regex for file: upgrade_VERSION.php
-		$regex = '^upgrade_' . rtrim(ltrim(Version::VERSION_REGEX, '^'), '$')
-                . '\.php$';
+		$regex = '^upgrade_' . rtrim(ltrim(Version::VERSION_REGEX ?? "", '^'), '$')
+        . '\.php$';
 		// filter files
 		foreach ($files as $file)
 		{
@@ -336,7 +338,7 @@ class DatabaseInitService extends AbstractService
         {
             $message = 'Upgrade DB: ' . $version . ' failed<br /><br />'
                      . 'Cause: ' . $e->getMessage();
-            throw new \Exception($message, NULL, $e);
+            throw new \Exception($message, 0, $e);
         }
 
         return TRUE;
@@ -407,7 +409,7 @@ class DatabaseInitService extends AbstractService
             throw new \InvalidArgumentException('invalid phase: ' . $phase);
         }
         // transform version to version which may be used at PHP functions
-        $f_version = str_replace(array('~', '.'), array('_', '_'), $version);
+        $f_version = str_replace(array('~', '.'), array('_', '_'), $version ?? "");
         // function name
         $function_name = 'upgrade_' . $f_version . '_' . $phase;
         // call function only if it exists
@@ -423,7 +425,7 @@ class DatabaseInitService extends AbstractService
         }
         catch (\Exception $e)
         {
-            throw new \Exception($function_name . ' throwed exception', NULL, $e);
+            throw new \Exception($function_name . ' throwed exception', 0, $e);
         }
         if (!$result)
         {
@@ -462,7 +464,7 @@ class DatabaseInitService extends AbstractService
             catch (\Exception $ex)
             {
                 $this->set_db_upgrade_midpoint($query_index);
-                throw new \Exception('SQL query failed: ' . $query, NULL, $ex);
+                throw new \Exception('SQL query failed: ' . $query, 0, $ex);
             }
         }
     }

@@ -2,10 +2,10 @@
 <?php
 $links = array();
 
-if ($this->approval_template->state < 2 && $this->acl_check_edit('approval', 'templates'))
+if ($approval_template->state < 2 && $this->acl_check_edit('approval', 'templates'))
 	$links[] = html::anchor('approval_templates/edit/' . $approval_template->id, __('Edit'));
 
-if ($this->approval_template->state < 1 && $this->acl_check_delete('approval', 'templates'))
+if ($approval_template->state < 1 && $this->acl_check_delete('approval', 'templates'))
 	$links[] = html::anchor('approval_templates/delete/' . $approval_template->id, __('Delete'), array('class' => 'delete_link'));
 
 echo implode(' | ', $links);

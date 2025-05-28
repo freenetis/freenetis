@@ -11,7 +11,7 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class Cache {
+class Cache extends KO7_Cache {
 
 	// For garbage collection
 	protected static $loaded;
@@ -38,16 +38,16 @@ class Cache {
 
 		// Load the driver
 		if ( ! Kohana::auto_load($driver))
-			throw new Kohana_Exception('cache.driver_not_supported', $this->config['driver']);
+			throw new KO7_Exception('cache.driver_not_supported', $this->config['driver']);
 
 		// Initialize the driver
 		$this->driver = new $driver($this->config['params']);
 
 		// Validate the driver
 		if ( ! ($this->driver instanceof Cache_Driver))
-			throw new Kohana_Exception('cache.driver_not_supported', 'Cache drivers must use the Cache_Driver interface.');
+			throw new KO7_Exception('cache.driver_not_supported', 'Cache drivers must use the Cache_Driver interface.');
 
-		Log::add('debug', 'Cache Library initialized');
+		Log::add(LOG_DEBUG, 'Cache Library initialized');
 
 		if (self::$loaded != TRUE)
 		{
@@ -56,7 +56,7 @@ class Cache {
 				// Do garbage collection
 				$this->driver->delete_expired();
 
-				Log::add('debug', 'Cache: Expired caches deleted.');
+				Log::add(LOG_DEBUG, 'Cache: Expired caches deleted.');
 			}
 
 			// Cache has been loaded once
@@ -72,7 +72,7 @@ class Cache {
 	 * @param  string  cache id
 	 * @return mixed   cached data or NULL
 	 */
-	public function get($id)
+	public function get($id, $default = NULL)
 	{
 		// Change slashes to colons
 		$id = str_replace(array('/', '\\'), '=', $id);
@@ -128,7 +128,7 @@ class Cache {
 	function set($id, $data, $tags = NULL, $lifetime = NULL)
 	{
 		if (is_resource($data))
-			throw new Kohana_Exception('cache.resources');
+			throw new KO7_Exception('cache.resources');
 
 		// Change slashes to colons
 		$id = str_replace(array('/', '\\'), '=', $id);

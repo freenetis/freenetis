@@ -64,7 +64,7 @@ abstract class AbstractEndPointTestCase extends AbstractItCase
 	/**
 	 * Enable API and save old state before tests.
 	 */
-	public static function setUpBeforeClass()
+	public static function setUpBeforeClass(): void
 	{
 		parent::setUpBeforeClass();
 		self::$old_api_enabled = module::e('api');
@@ -74,7 +74,7 @@ abstract class AbstractEndPointTestCase extends AbstractItCase
 	/**
 	 * Restore old API state after all tests done.
 	 */
-	public static function tearDownAfterClass()
+	public static function tearDownAfterClass(): void
 	{
 		parent::tearDownAfterClass();
 		Settings::set('api_enabled', self::$old_api_enabled);
@@ -83,7 +83,7 @@ abstract class AbstractEndPointTestCase extends AbstractItCase
 	/**
 	 * Prepare base path and add API account.
 	 */
-	protected function setUp()
+	protected function setUp(): void
 	{
 		$this->base_path = Settings::get('protocol') . '://'
 				. Settings::get('domain') . Settings::get('suffix') . 'cs'
@@ -104,7 +104,7 @@ abstract class AbstractEndPointTestCase extends AbstractItCase
 	/**
 	 * Remove API account.
 	 */
-	protected function tearDown()
+	protected function tearDown(): void
 	{
 		$this->api_account->delete();
 	}
@@ -131,8 +131,8 @@ abstract class AbstractEndPointTestCase extends AbstractItCase
 		}
 
 		$rsp = Request::get($this->base_path . $path)
-				->{$this->auth_method}(self::API_USERNAME, self::API_PASSWORD)
-				->send();
+			->{$this->auth_method}(self::API_USERNAME, self::API_PASSWORD)
+			->send();
 
 		$this->assertNotNull($rsp);
 

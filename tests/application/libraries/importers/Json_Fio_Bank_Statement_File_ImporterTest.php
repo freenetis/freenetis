@@ -39,7 +39,7 @@ class Json_Fio_Bank_Statement_File_ImporterTest extends AbstractItCase
     /**
      * Clears database and set init data located in SQL script file.
      */
-    protected function setUp()
+    protected function setUp(): void
     {
         $it_db_script = __DIR__ . '/importers.sql';
         self::$services->injectCoreDatabase()

@@ -14,6 +14,8 @@
 /**
  * Controller performs contacts actions such as viewing, editing, etc
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Contacts_Controller extends Controller
@@ -26,8 +28,8 @@ class Contacts_Controller extends Controller
 	 * Shows contacts of user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function show_by_user(
 			$user_id = NULL, $contact_id = NULL)
@@ -189,8 +191,8 @@ class Contacts_Controller extends Controller
 	 * Adds new contact to user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function add(
 			$user_id = NULL, $contact_id = NULL)
@@ -374,8 +376,8 @@ class Contacts_Controller extends Controller
 	
 	/**
 	 * Edits contact of user
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function edit($user_id = NULL, $contact_id = NULL)
 	{
@@ -592,8 +594,8 @@ class Contacts_Controller extends Controller
 	 * Deletes contact of user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function delete($user_id = NULL, $contact_id = NULL)
 	{
@@ -684,12 +686,12 @@ class Contacts_Controller extends Controller
 		$type = ($this->_type) ? $this->_type : $this->input->post('type');
 		
 		if ($type == Contact_Model::TYPE_EMAIL 
-				&& !valid::email(trim($input->value)))		
+				&& !valid::email(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong email'));
 		}
 		else if ($type == Contact_Model::TYPE_PHONE
-				&& !valid::phone(trim($input->value)))		
+				&& !valid::phone(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong phone number'));
 		}
@@ -697,8 +699,8 @@ class Contacts_Controller extends Controller
 	
 	/**
 	 * Verify contact of user
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function verify($contact_id = NULL, $verify = 0)
 	{
@@ -871,8 +873,7 @@ class Contacts_Controller extends Controller
 	/**
 	 * Sends verification message
 	 * 
-	 * @param mixed $user_id 
-	 * @param mixed $contact_id 
+	 * @param int $contact_id 
 	 */
 	public static function send_verify_message($contact_id)
 	{

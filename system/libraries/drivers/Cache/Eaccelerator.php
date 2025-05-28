@@ -12,7 +12,7 @@ class Cache_Eaccelerator_Driver implements Cache_Driver {
 	public function __construct()
 	{
 		if ( ! extension_loaded('eaccelerator')) 
-			throw new Kohana_Exception('cache.extension_not_loaded', 'eaccelerator');
+			throw new KO7_Exception('cache.extension_not_loaded', 'eaccelerator');
 	}
 
 	public function get($id)

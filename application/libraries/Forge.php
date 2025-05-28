@@ -75,6 +75,7 @@ class Forge {
 		{
 			$action = url::base(TRUE).url::current(TRUE);
 		}
+
 		// auto action prefix
 		if (!text::starts_with($action, url::base()))
 		{
@@ -144,7 +145,7 @@ class Forge {
 	/**
 	 * Magic __call method. Creates a new form element object.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   input type
 	 * @param   string   input name
 	 * @return  object
@@ -166,7 +167,7 @@ class Forge {
 		}
 
 		if ( ! ($input instanceof Form_Input) AND ! ($input instanceof Forge))
-			throw new Kohana_Exception('forge.invalid_input', get_class($input));
+			throw new KO7_Exception('forge.invalid_input', get_class($input));
 
 		$input->method = $this->attr['method'];
 
@@ -272,7 +273,7 @@ class Forge {
 			
 			if (!($input instanceof Form_Group) && ($name = $input->name))
 			{
-				$name = str_replace('[]', '', $name);
+				$name = text::str_replace('[]', '', $name);
 				// Return only named inputs
 				$this->data[$name] = $input->value;
 			}
@@ -296,14 +297,14 @@ class Forge {
 	 * Changes the error message format. Your message formatting must
 	 * contain a {message} placeholder.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   new message format
 	 * @return  void
 	 */
 	public function error_format($string = '')
 	{
 		if (strpos((string) $string, '{message}') === FALSE)
-			throw new Kohana_Exception('validation.error_format');
+			throw new KO7_Exception('validation.error_format');
 
 		$this->error_format = $string;
 	}
@@ -337,7 +338,7 @@ class Forge {
 					foreach($errors as $error)
 					{
 						// Replace the message with the error in the html error string
-						$messages .= str_replace('{message}', $error, $this->error_format).$this->newline_char;
+						$messages .= text::str_replace('{message}', $error, $this->error_format).$this->newline_char;
 					}
 				}
 

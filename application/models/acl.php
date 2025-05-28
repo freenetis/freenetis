@@ -45,8 +45,8 @@ class Acl_Model extends ORM
 	 * Returns all ACO objects belongs to rule
 	 * 
 	 * @author Michal Kliment
-	 * @param type $acl_id
-	 * @return type 
+	 * @param int $acl_id
+	 * @return Database_result 
 	 */
 	public function get_acos ($acl_id = NULL)
 	{
@@ -66,7 +66,7 @@ class Acl_Model extends ORM
 	 * Cleans rule - deletes all AROs, ARo groups and AXOs
 	 * 
 	 * @author Michal Kliment
-	 * @param type $acl_id 
+	 * @param int $acl_id 
 	 */
 	public function clean_rule($acl_id = NULL)
 	{
@@ -87,13 +87,13 @@ class Acl_Model extends ORM
 	 * @param integer $limit_results
 	 * @param string $order_by
 	 * @param string $order_by_direction
-	 * @return MySQL Result 
+	 * @return Mysql_Result Result 
 	 */
 	public function get_all_rules ($limit_from = NULL, $limit_results = NULL, $order_by = NULL,
 			$order_by_direction = 'asc', $filter_sql = '')
 	{
 		// order by direction check
-		if (strtolower($order_by_direction) != 'desc')
+		if (strtolower((string)$order_by_direction) != 'desc')
 		{
 			$order_by_direction = 'asc';
 		}
@@ -153,8 +153,8 @@ class Acl_Model extends ORM
 	 *  Returns all ARO groups belongs to rule
 	 * 
 	 * @author Michal Kliment
-	 * @param type $acl_id
-	 * @return type 
+	 * @param int $acl_id
+	 * @return Database_result 
 	 */
 	public function get_aro_groups($acl_id = NULL)
 	{
@@ -175,8 +175,8 @@ class Acl_Model extends ORM
 	 * Returns all AXO objects belongs to rule
 	 * 
 	 * @author Michal Kliment
-	 * @param type $acl_id
-	 * @return type 
+	 * @param int $acl_id
+	 * @return Database_result 
 	 */
 	public function get_axos($acl_id = NULL)
 	{
@@ -201,8 +201,8 @@ class Acl_Model extends ORM
 	 * Inserts new ACO objects to rule
 	 * 
 	 * @author Michal Kliment
-	 * @param type $acos
-	 * @param type $acl_id 
+	 * @param array $acos
+	 * @param int $acl_id 
 	 */
 	public function insert_aco($acos = array(), $acl_id = NULL)
 	{
@@ -228,8 +228,8 @@ class Acl_Model extends ORM
 	 * Inserts new ARO groups to rule
 	 * 
 	 * @author Michal Kliment
-	 * @param type $aro_groups
-	 * @param type $acl_id 
+	 * @param array $aro_groups
+	 * @param int $acl_id 
 	 */
 	public function insert_aro_groups($aro_groups = array(), $acl_id = NULL)
 	{
@@ -255,8 +255,8 @@ class Acl_Model extends ORM
 	 * Inserts new AXO objects to rule
 	 * 
 	 * @author Michal Kliment
-	 * @param type $axos
-	 * @param type $acl_id 
+	 * @param array $axos
+	 * @param int $acl_id 
 	 */
 	public function insert_axo($axos = array(), $acl_id = NULL)
 	{

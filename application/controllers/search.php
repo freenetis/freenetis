@@ -13,6 +13,8 @@
 
 /**
  * Controller handles search throught whole system.
+ * 
+ * PHP8.1-tested
  *
  * @author	Michal Kliment
  */
@@ -46,7 +48,7 @@ class Search_Controller extends Controller
 	private function search($keyword = NULL, $limit = NULL)
 	{
 		// trim and remove unrequired cars from keyword
-		$keyword = trim($keyword);
+		$keyword = text::trim($keyword);
 		$mkeyword = preg_replace("/[\[\]!\"#$%&'()*+,\/:;<=>?@\^`{|}~-]/", ' ', $keyword);
 		
 		// separate keywords
@@ -157,13 +159,13 @@ class Search_Controller extends Controller
 					{
 						// keyword match with special threatment for 
 						// login (we do want to mess tha members)
-						if (strtolower(trim($keyword)) == strtolower(trim($row->value)) &&
+						if (strtolower(text::trim($keyword)) == strtolower(text::trim($row->value)) &&
 							$rule['method'] != 'user_login')
 						{
 							$weight = 3.5;
 						}
 						// modified keyword match
-						if (strtolower(trim($mkeyword)) == strtolower(trim($row->value)))
+						if (strtolower(text::trim($mkeyword)) == strtolower(text::trim($row->value)))
 						{
 							$weight = 2.5;
 						}

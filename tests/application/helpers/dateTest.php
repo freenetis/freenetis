@@ -71,7 +71,7 @@ class dateTest extends AbstractItCase
      *
      * @return array
      */
-    public function provider_arithmetic()
+    public static function provider_arithmetic()
     {
         // deduct day, input date, expected output
         return array

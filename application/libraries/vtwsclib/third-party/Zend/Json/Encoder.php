@@ -234,12 +234,12 @@ class Zend_Json_Encoder
         // " \ / \n \r \t \b \f
         $search  = array('\\', "\n", "\t", "\r", "\b", "\f", '"');
         $replace = array('\\\\', '\\n', '\\t', '\\r', '\\b', '\\f', '\"');
-        $string  = str_replace($search, $replace, $string);
+        $string  = text::str_replace($search, $replace, $string);
 
         // Escape certain ASCII characters:
         // 0x08 => \b
         // 0x0c => \f
-        $string = str_replace(array(chr(0x08), chr(0x0C)), array('\b', '\f'), $string);
+        $string = text::str_replace(array(chr(0x08), chr(0x0C)), array('\b', '\f'), $string);
 
         return '"' . $string . '"';
     }

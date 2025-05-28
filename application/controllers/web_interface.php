@@ -333,6 +333,10 @@ class Web_interface_Controller extends Controller
 	
 		// finds total qos speed
 		$total = network::speed_size(Settings::get('qos_total_speed'), "M");
+
+		// total qos speed is not set
+		if (!$total)
+			return;
 		
 		$members_upload_rate = $total['upload'];
 		$members_download_rate = $total['download'];

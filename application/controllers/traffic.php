@@ -13,6 +13,8 @@
 
 /**
  * Traffic controller manages control over members traffic.
+ * 
+ * PHP8.1-tested
  *
  * @author  Kliment Michal
  * @package Controller
@@ -28,6 +30,11 @@ class Traffic_Controller extends Controller
 	(
 		'kB', 'MB', 'GB', 'TB'
 	);
+
+	/** @var int */
+	private $ulogd_update_next;
+	/** @var int */
+	private $ulogd_update_prev;
 	
 	/**
 	 * Contructs controller, only to setting of menu
@@ -61,12 +68,12 @@ class Traffic_Controller extends Controller
 		}
 
 		// time of next update of ulogd
-		$this->ulogd_update_next = Settings::get('ulogd_update_last')
-				+ Settings::get('ulogd_update_interval');
+		$this->ulogd_update_next = intval(Settings::get('ulogd_update_last'))
+				+ intval(Settings::get('ulogd_update_interval'));
 
 		// time of previous update ulogd
-		$this->ulogd_update_prev = Settings::get('ulogd_update_last')
-				- Settings::get('ulogd_update_interval');
+		$this->ulogd_update_prev = intval(Settings::get('ulogd_update_last'))
+				- intval(Settings::get('ulogd_update_interval'));
 	}
 	
 	/**
@@ -271,7 +278,7 @@ class Traffic_Controller extends Controller
 		$view = new View('main');
 		$view->google_jsapi_enabled = TRUE;
 		$view->content = new View('traffic/show_all');
-		$view->content->js_data_array_str = '';
+		$view->content->total_js_data_array_str = "";
 		
 		$current_unit_id = 0;
 		// due to bug in Google Chart it draw graph only if there are more than 1 record 

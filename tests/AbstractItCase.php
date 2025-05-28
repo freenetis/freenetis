@@ -11,6 +11,8 @@
  *  http://www.freenetis.org/
  */
 
+use PHPUnit\Framework\TestCase;
+
 /**
  * Abstract integration test case that allows to test parts of FreenetIS with
  * up-to-date database schema and provides access to database connection
@@ -19,7 +21,7 @@
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-abstract class AbstractItCase extends PHPUnit_Framework_TestCase
+abstract class AbstractItCase extends TestCase
 {
 
 	/**
@@ -63,7 +65,7 @@ abstract class AbstractItCase extends PHPUnit_Framework_TestCase
 	 * Overridden setup before class in order to init/update databse schema
 	 * and setup provided service factory and DB connection.
 	 */
-	public static function setUpBeforeClass()
+	public static function setUpBeforeClass(): void
 	{
 		parent::setUpBeforeClass();
 		// service factory

@@ -4,7 +4,7 @@
 <?php if (isset($this->sections)): ?>
 <ul class="tabs">
     <?php foreach ($this->sections as $url => $name): ?>
-    <li<?php echo ($current == $url) ? ' class="current"' : '' ?>><?php echo html::anchor($url, $name) ?></li>
+    <li <?php echo ($current == $url) ? ' class="current"' : '' ?>><?php echo html::anchor($url, $name) ?></li>
     <?php endforeach; ?>
 </ul>
 <?php endif ?>

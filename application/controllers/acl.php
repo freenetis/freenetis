@@ -14,6 +14,8 @@
 /**
  * Controller performs actions with access control rules
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */
@@ -39,7 +41,7 @@ class Acl_Controller extends Controller
 	 * @param string $page_word
 	 * @param integer $page 
 	 */
-	public function show_all (
+	public function show_all ( 
 			$limit_results = 100, $order_by = 'id',
 			$order_by_direction = 'asc',
 			$page_word = 'page', $page = 1)

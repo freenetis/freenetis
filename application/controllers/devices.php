@@ -8,17 +8,23 @@
  * 
  * More info about project can be found:
  * http://www.freenetis.org/
- * 
  */
 
 /**
  * Controller performs devices actions.
  * Device is located at specified address point and owned by user.
+ * 
+ * PHP8.1-tested
  *  
  * @package Controller
  */
 class Devices_Controller extends Controller
 {
+	/** @var Selector */
+	public $selector;
+	/** @var Pagination */
+	public $pagination;
+
 	/**
 	 * Constructor, only test if networks is enabled
 	 */
@@ -1931,7 +1937,7 @@ class Devices_Controller extends Controller
 	 * 	
 	 * @param integer $device_id
 	 */
-	public function edit($device_id = null) 
+	public function edit($device_id = null)
 	{
 		if (!isset($device_id) || !is_numeric($device_id))
 		{
@@ -2473,7 +2479,7 @@ class Devices_Controller extends Controller
 			{
 				Log::add_exception($e);
 				Log_queue_Model::error($e->getMessage(), print_r ($device, TRUE));
-				
+
 				if ($from_device)
 				{
 					if (!text::starts_with($format, 'mikrotik'))
@@ -2677,9 +2683,9 @@ class Devices_Controller extends Controller
 	 * or false when $depth <= 0
 	 * 
 	 * @author Michal Kliment, David Raška
-	 * @param type $device_id
-	 * @param type $depth
-	 * @return type 
+	 * @param int $device_id
+	 * @param int $depth
+	 * @return array 
 	 */
 	private function _dependent_device($device_id, $depth)
 	{		
@@ -3615,8 +3621,8 @@ class Devices_Controller extends Controller
 	 * Ports and VLANs settings of given device
 	 * 
 	 * @author Michal Kliment
-	 * @param type $device_id
-	 * @param type $vlan_id
+	 * @param int $device_id
+	 * @param int $vlan_id
 	 */
 	public function ports_vlans_settings ($device_id = NULL, $vlan_id = NULL)
 	{
@@ -3829,7 +3835,7 @@ class Devices_Controller extends Controller
 	 * Shows ARP table from device from SNMP protocol
 	 * 
 	 * @author Michal Kliment
-	 * @param type $device_id
+	 * @param int $device_id
 	 */
 	public function show_arp_table($device_id = NULL)
 	{

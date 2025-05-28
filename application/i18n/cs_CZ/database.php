@@ -11,7 +11,7 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
 	'error' => 'Chyba v SQL dotazu - %s'
 );

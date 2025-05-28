@@ -106,7 +106,7 @@ class NewFioCsvParser
         // check each line of CSV
         for ($i = 0; $i < count($lines); $i++)
         {
-            $line = trim($lines[$i]);
+            $line = text::trim($lines[$i]);
             // header
             if ($i == 0) 
             {
@@ -149,8 +149,8 @@ class NewFioCsvParser
         }
         try
         {
-            $this->checkHeaders(trim($lines[0]));
-            $this->parseHeaderLine(trim($lines[1]));
+            $this->checkHeaders(text::trim($lines[0]));
+            $this->parseHeaderLine(text::trim($lines[1]));
             return TRUE;
         }
         catch (Exception $ex)
@@ -247,10 +247,10 @@ class NewFioCsvParser
         $assoc_cols['castka'] = FioCsvParserUtil::parseAmount($assoc_cols['castka']);
 
         // Trim leading zeros from VS
-        $assoc_cols['vs'] = ltrim($assoc_cols['vs'], '0');
+        $assoc_cols['vs'] = text::ltrim($assoc_cols['vs'], '0');
         
         // join both "upresneni"
-        $assoc_cols['upresneni'] = trim($assoc_cols['upresneni_objem'] . ' ' .
+        $assoc_cols['upresneni'] = text::trim($assoc_cols['upresneni_objem'] . ' ' .
                 $assoc_cols['upresneni_mena']);
         
         // column prevod N/A

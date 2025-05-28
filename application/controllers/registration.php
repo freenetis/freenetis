@@ -14,6 +14,8 @@
 /**
  * Controller performs user registration by him self.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Registration_Controller extends Controller
@@ -364,7 +366,7 @@ class Registration_Controller extends Controller
 		$user_model = new User_Model();
 		$username_regex = Settings::get('username_regex');
 		
-		if ($user_model->username_exist($input->value) && !trim($input->value) == '')
+		if ($user_model->username_exist($input->value) && !text::trim($input->value) == '')
 		{
 			$input->add_error('required', __('Username already exists in database'));
 		}
@@ -391,7 +393,7 @@ class Registration_Controller extends Controller
 		
 		$user_model = new User_Model();
 		
-		if ($user_model->phone_exist($input->value) && !trim($input->value) == '')
+		if ($user_model->phone_exist($input->value) && !text::trim($input->value) == '')
 		{
 			$input->add_error('required', __('Phone already exists in database.'));
 		}
@@ -411,7 +413,7 @@ class Registration_Controller extends Controller
 		}
 		
 		$user_model = new User_Model();
-		if ($user_model->email_exist($input->value) && !trim($input->value) == '')
+		if ($user_model->email_exist($input->value) && !text::trim($input->value) == '')
 		{
 			$input->add_error('required', __('Email already exists in database.'));
 		}

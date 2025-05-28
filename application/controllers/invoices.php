@@ -16,6 +16,8 @@ require_once APPPATH."libraries/dbase/Dbase_Column.php";
 
 /**
  * Controller performs actions over invoices.
+ * 
+ * PHP8.1-tested
  *
  * @author Michal Kliment
  * @package Controller

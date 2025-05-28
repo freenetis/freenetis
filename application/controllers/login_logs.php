@@ -14,6 +14,8 @@
 /**
  * Controller displays login logs of user to system.
  * 
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */

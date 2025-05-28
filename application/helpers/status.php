@@ -167,18 +167,17 @@ class status
 					$class = @self::$css_classes[$type];
 					$text = $content['message'];
 
-					if (!empty($content['exception']) &&
-						$content['exception'] instanceof Exception)
+					if (!empty($content['exception']) && json_decode($content['exception']))
 					{
-						$e = $content['exception'];
+						$e = json_decode($content['exception']);
 						$text .= "<div class=\"status-message-exception\">"
 								. "<a href=\"#\" onclick=\"status_exception_expander(this)\">"
 								. __('Show details') . "</a>"
 								. "<div class=\"status-message-exception-body\"><b>"
-								. $e->getMessage() . " at " . $e->getFile() . ":"
-								. $e->getLine() . " (" . $e->getCode() . ")"
+								. $e->message . " at " . $e->file . ":"
+								. $e->line . " (" . $e->code . ")"
 								. "</b><br /><em style=\"font-weight: normal\">"
-								. nl2br($e->getTraceAsString())
+								. nl2br($e->trace)
 								. "</em></div></div>";
 					}
 
@@ -214,6 +213,17 @@ class status
 			// store
 			if ($session) // session
 			{
+				// Some exception object was not passed to the session
+				// This bypass solves the problem
+				$ex = ($exception instanceof Exception) ? array
+				(
+					'message' => $exception->getMessage(),
+					'line'	  => $exception->getLine(),
+					'code'	  => $exception->getCode(),
+					'file'    => $exception->getFile(),
+					'trace'   => $exception->getTraceAsString()
+				) : null;
+
 				// merge old messages with new
 				$messages = self::_get_once();
 				$messages[] = array
@@ -221,9 +231,10 @@ class status
 					$type => array
 					(
 						'message'	=> $message,
-						'exception'	=> $exception
+						'exception'	=> json_encode($ex)
 					)
 				);
+
 				// set message
 				Session::instance()->set_flash(self::SESSION_VAR_NAME, $messages);
 			}

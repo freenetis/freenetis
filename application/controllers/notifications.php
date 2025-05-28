@@ -15,6 +15,8 @@
  * Controller performs notifications actions.
  * Informs user of system using redirection, SMS or email about some action or change.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */
@@ -305,7 +307,7 @@ class Notifications_Controller extends Controller
 				Controller::warning(PARAMETER);
 			
 			$message = new Message_Model($message_id);
-			
+
 			// message doesn't exist
 			if (!$message->id && $message->type != Message_Model::USER_MESSAGE)
 				Controller::error(RECORD);
@@ -438,7 +440,7 @@ class Notifications_Controller extends Controller
 				{
 					$smss = $_POST['sms'];
 				}
-				
+
 				// notify
 				$stats = Notifications_Controller::notify_from_form(
 						$message, $user_id, $comment,
@@ -1489,6 +1491,11 @@ class Notifications_Controller extends Controller
 			{
 				$member = get_object_vars($member);
 			}
+			else if(!is_array($member))
+			{
+				continue;
+			}
+
 			// check whitelist
 			if ($member['whitelisted'] && !$message->ignore_whitelist)
 			{
@@ -1719,7 +1726,7 @@ class Notifications_Controller extends Controller
 		// remove members that are highlighted as KEEP
 		$sms_notif = array_diff($to_notify_by_sms, array(self::KEEP));
 		$sms_notif_assoc = self::_make_array_for_notify(array_keys($sms_notif));
-		
+
 		$stats[] = self::notify(
 				$message, $sms_notif_assoc, $user_id, $comment,
 				FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE,

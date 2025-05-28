@@ -13,6 +13,8 @@
 
 /**
  * Handles bank accounts of members.
+ * 
+ * PHP8.1-tested
  *
  * @package Controller
  */
@@ -274,11 +276,13 @@ class Bank_accounts_Controller extends Controller
 		$view->content->baa_grid = $baa_grid;
 		$view->content->grid = $grid;
 		$view->render(TRUE);		
-	}	
+	}
 	
 	/**
 	 * Function adds bank account.
 	 * If member id 1 is specified, then it is new bank account of association.
+	 * 
+	 * @param int $member_id
 	 */
 	public function add($member_id = NULL)
 	{

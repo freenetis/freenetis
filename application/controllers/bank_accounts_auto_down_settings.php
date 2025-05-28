@@ -19,7 +19,6 @@
  */
 class Bank_accounts_auto_down_settings_Controller extends Controller
 {
-
 	/**
 	 * Shows all settings of the given bank account.
 	 */
@@ -341,7 +340,7 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 		}
 		
 		$type = $this->input->post('type');
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		
 		$at = Bank_accounts_automatical_download_Model::get_type_attributes($type);
 		$index = intval(substr($input->name, strlen('attribute[')));

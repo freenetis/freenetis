@@ -14,6 +14,8 @@
 /**
  * Manages device templates.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Ondřej Fibich
  */

@@ -12,7 +12,7 @@ class Cache_Apc_Driver implements Cache_Driver {
 	public function __construct()
 	{
 		if ( ! extension_loaded('apc'))
-			throw new Kohana_Exception('cache.extension_not_loaded', 'apc');
+			throw new KO7_Exception('cache.extension_not_loaded', 'apc');
 	}
 
 	public function get($key)

@@ -13,8 +13,8 @@ defined('SYSPATH') or die('No direct access allowed.');
  *
  */
 
-$lang = array
-	(
+return $lang = array
+(
 	'%d prefix already in database' => '%d předčíslí se již nachází v databázi',
 	'%d sended e-mailsinv has been deleted' => '%d poslaných emailových zpráv bylo smazáno.',
 	'%d unsended e-mails has been deleted' => '%d neposlaných emailových zpráv bylo smazáno.',
@@ -320,10 +320,12 @@ $lang = array
 	'applicant e-mail is not required' => 'E-mail zájemce není povinný',
 	'applicant for membership' => 'Zájemce o členství',
 	'applicant for membership cannot be approved' => 'Zájemce o členství nemůže být povolen',
+	'applicant membership approved' => 'Členství uchazeče bylo schváleno',
 	'applicants for membership accepted (%d / %d)' => 'Zájemci o členství přijati (%d / %d)',
 	'application password' => 'Aplikační heslo',
 	'application for membership approved' => 'Žádost o členství schválena',
 	'application for membership rejected' => 'Žádost o členství zamítnuta',
+	'application password' => 'Aplikační heslo',
 	'apply' => 'Použít',
 	'approval' => 'Hlasování',
 	'approval state' => 'Stav hlasování',
@@ -600,6 +602,7 @@ $lang = array
 	'cannot end membership when interrupt with end membership is activated' => 'Nelze ukončit členství, pokud je aktivní přerušení členství s ukončením členství.',
 	'cannot delete group - it has at least one children group' => 'Nelze smazat skupinu - má alespoň jednu potomkovskou skupinu.',
 	'cannot delete group - this group is protected against deletion' => 'Nelze smazat skupinu - tato skupina je chráněná proti mazání.',
+	'cannot delete work report' => 'Pracovní výkaz se nepodařilo odstranit.',
 	'cannot enable voip driver, allow `%s` rights for mysql user' => 'Nemohu povolit VoIP ovladač, povolte právo `%s` pro MySQL uživatele',
 	'cannot find detail dumps' => 'Nemohu nalézt podrobné výpisy.',
 	'cannot load heading of invoice' => 'Nemohu načíst hlavičku faktury',
@@ -719,6 +722,7 @@ $lang = array
 	'contact is already in database' => 'Kontakt je již v databázi',
 	'contact data' => 'Kontaktní údaje',
 	'contact has been deleted' => 'Kontakt byl smazán.',
+	'contact have been successfully verified' => 'Kontakt byl úspěšně ověřen.',
 	'contact information' => 'Kontaktní informace',
 	'contact list on redirect page' => 'Kontaktní informace na stránce přesměrování',
 	'contact not verified' => 'Kontakt neověřen',
@@ -1023,7 +1027,7 @@ $lang = array
 	'do you want to update address with member address' => 'Chcete aktualizovat adresu adresou člena',
 	'do you want to update address with user address' => 'Chcete aktualizovat adresu adresou uživatele',
 	'domain' => 'Doména',
-	'domain has to contain only a-z, 0-9, -, / and dot characters' => 'Doméma musí obsahovat pouze znaky a-z, 0-9, -, / a tečku',
+	'domain has to contain only a-z, 0-9, -, /, : or dot characters' => 'Doméma musí obsahovat pouze znaky a-z, 0-9, -, :, / nebo tečku',
 	'done'   => 'Vyřízeno',
 	'document' => 'dokument',
 	'documentation' => 'Dokumentace',
@@ -2615,7 +2619,7 @@ $lang = array
 	'sequences' => 'Číselné řady',
 	'service' => 'Služba',
 	'service ip address' => 'Servisní IP adresa',
-	'set variable key generator before approving applicants' => 'Nastavte generátor vyriabilních symbolů před tím než budete přijímat členy.',
+	'set variable key generator before approving applicants' => 'Nastavte generátor variabilních symbolů před tím než budete přijímat členy.',
 	'set as default for this url' => 'Nastavit jako výchozí pro tuto URL',
 	'set notification to device admins' => 'Nastavit notifikaci správcům zařízení',
 	'set notification to devices admins' => 'Nastavit notifikaci správcům zařízení',
@@ -3087,6 +3091,8 @@ $lang = array
 	'user-cancelable' => 'Zrušitelná uživatelem',
 	'user cannot be deleted, he has some dependent items in database' => 'Uživatel nelze smazat, má závislé objekty v databázi.',
 	'user contacts' => 'Uživatelské kontakty',
+	'user %s doesn\'t exist' => 'Uživatel %s nebyl nalezen.',
+	'users %s don\'t exist' => 'Uživatelé %s nebyly nalezeni.',
 	'user from' => 'Uživatel Od',
 	'user id' => 'ID uživatele',
 	'user identification' => 'Identifikace uživatele',

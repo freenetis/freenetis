@@ -155,9 +155,9 @@ class Subnet_Model extends ORM
 	 * Gets mask and net of subnet
 	 *
 	 * @param integer $subnet_id
-	 * @return ORM_Iterator
+	 * @return Subnet_Model
 	 */
-	public function get_net_and_mask_of_subnet($subnet_id = NULL)
+	public function get_net_and_mask_of_subnet(?int $subnet_id = NULL) : ?Subnet_Model
 	{
 		if (empty($subnet_id))
 		{
@@ -287,7 +287,7 @@ class Subnet_Model extends ORM
 	 * Function finds subnet to which given ip address belongs to.
 	 * 
 	 * @param string $ip_address
-	 * @return Database_Result
+	 * @return Mysql_Result|null
 	 */
 	public function get_subnet_of_ip_address($ip_address)
 	{
@@ -419,22 +419,22 @@ class Subnet_Model extends ORM
 	 * @author Michal Kliment
 	 * @param integer $member_id
 	 * @param string $ip_address
-	 * @return Mysql_Result object
+	 * @return Subnet_Model|null object
 	 */
 	public function get_subnet_without_allowed_subnets_of_member_by_ip_address($member_id, $ip_address)
-	{
-			$result = $this->db->query("
-					SELECT *
-					FROM subnets s
-					WHERE inet_aton(netmask) & inet_aton(?) = inet_aton(network_address) AND
-						s.id NOT IN (
-							SELECT a.subnet_id
-							FROM allowed_subnets a
-							WHERE a.member_id = ?
-						)
-			", array($ip_address, $member_id));
-			
-			return ($result && $result->count()) ? $result->current() : null;
+	{ 
+		$result = $this->db->query("
+				SELECT *
+				FROM subnets s
+				WHERE inet_aton(netmask) & inet_aton(?) = inet_aton(network_address) AND
+					s.id NOT IN (
+						SELECT a.subnet_id
+						FROM allowed_subnets a
+						WHERE a.member_id = ?
+					)
+		", array($ip_address, $member_id));
+		
+		return ($result && $result->count()) ? $result->current() : null;
 	}
 	
 	/**

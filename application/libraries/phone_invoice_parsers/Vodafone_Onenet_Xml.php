@@ -277,7 +277,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$service->pb = $xml->readString();
 							break;
 						case 'service':
-							$key = $meta->str_lists[trim($xml->readString())];
+							$key = $meta->str_lists[text::trim($xml->readString())];
 							$service->service = self::get_type($key);
 							
 							$service->description = $key;
@@ -356,13 +356,13 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 							$service->pa = $xml->readString();
 							break;
 						case 'pGroup':
-							$service->description = $meta->str_lists[trim($xml->readString())];
+							$service->description = $meta->str_lists[text::trim($xml->readString())];
 							break;
 						case 'pLine':
-							$service->description .= ' - '.$meta->str_lists[trim($xml->readString())];
+							$service->description .= ' - '.$meta->str_lists[text::trim($xml->readString())];
 							break;
 						case 'service':
-							$key = $meta->str_lists[trim($xml->readString())];
+							$key = $meta->str_lists[text::trim($xml->readString())];
 							$service->service = self::get_type($key);
 							$service->description .= ' - '.$key;
 							break;
@@ -402,7 +402,6 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 					
 					if ($service->service == self::TYPE_BILL_PAYS)
 					{
-						debug::vardump($service->description);
 						$service->service = self::TYPE_PAY_SERVICE;
 					}
 					
@@ -589,7 +588,7 @@ class Vodafone_Onenet_Xml extends Parser_Phone_Invoice
 	 */
 	private static function get_type($key)
 	{
-		$key = trim($key);
+		$key = text::trim($key);
 		
 		if (in_array($key, self::$call_service_ids))
 			return self::TYPE_CALL;

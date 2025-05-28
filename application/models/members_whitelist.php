@@ -19,8 +19,8 @@
  * @property integer $id
  * @property integer $member_id
  * @property Member_Model $member
- * @property date $since
- * @property date $until
+ * @property string $since
+ * @property string $until
  * @property bool $permanent
  * @property string $comment
  * @property integer $user_id

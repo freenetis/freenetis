@@ -37,25 +37,25 @@ class Cache_Sqlite_Driver implements Cache_Driver {
 
 		// Make sure the cache directory is writable
 		if ( ! is_dir($directory) OR ! is_writable($directory))
-			throw new Kohana_Exception('cache.unwritable', $directory);
+			throw new KO7_Exception('cache.unwritable', $directory);
 
 		// Make sure the cache database is writable
 		if (file_exists($filename) AND ! is_writable($filename))
-			throw new Kohana_Exception('cache.unwritable', $filename);
+			throw new KO7_Exception('cache.unwritable', $filename);
 
 		// Open up an instance of the database
 		$this->db = new SQLiteDatabase($filename, '0666', $error);
 
 		// Throw an exception if there's an error
 		if ( ! empty($error))
-			throw new Kohana_Exception('cache.driver_error', sqlite_error_string($error));
+			throw new KO7_Exception('cache.driver_error', sqlite_error_string($error));
 
 		$query  = "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'caches'";
 		$tables = $this->db->query($query, SQLITE_BOTH, $error);
 
 		// Throw an exception if there's an error
 		if ( ! empty($error))
-			throw new Kohana_Exception('cache.driver_error', sqlite_error_string($error));
+			throw new KO7_Exception('cache.driver_error', sqlite_error_string($error));
 
 		if ($tables->numRows() == 0)
 		{

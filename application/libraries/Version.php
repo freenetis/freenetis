@@ -112,7 +112,7 @@ class Version
 	 */
 	public static function is_valid_version($version)
 	{
-		return (mb_ereg(self::VERSION_REGEX, $version) > 0);
+		return (mb_ereg(self::VERSION_REGEX, $version ?? "") > 0);
 	}
 
 	/**

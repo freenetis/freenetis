@@ -347,7 +347,7 @@ class Phone_invoice_user_Model extends ORM
 
 	/**
 	 * Vat and Out of tax price of each service
-	 * @return Database_Result
+	 * @return Mysql_Result
 	 */
 	public function get_prices()
 	{

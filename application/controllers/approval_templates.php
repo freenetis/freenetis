@@ -14,6 +14,8 @@
 /**
  * Handles approval templates which define name of approval.
  *
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */
@@ -137,16 +139,16 @@ class Approval_templates_Controller extends Controller
 		if (!$approval_template_id || !is_numeric($approval_template_id))
 			Controller::warning(PARAMETER);
 
-		$this->approval_template = new Approval_template_Model($approval_template_id);
+		$approval_template = new Approval_template_Model($approval_template_id);
 
 		// record doesn't exist
-		if (!$this->approval_template->id)
+		if (!$approval_template->id)
 			Controller::error(RECORD);
 
 		$ati = new Approval_template_item_Model();
 		
 		$approval_template_items = $ati->get_all_items_by_template_id(
-				$this->approval_template->id
+				$approval_template->id
 		);
 
 		// create grid
@@ -158,11 +160,11 @@ class Approval_templates_Controller extends Controller
 		));
 
 		// access control
-		if ($this->approval_template->state < 2 &&
+		if ($approval_template->state < 2 &&
 			$this->acl_check_new('approval', 'templates'))
 		{
 			$items_grid->add_new_button(
-					'approval_template_items/add/'.$this->approval_template->id,
+					'approval_template_items/add/'.$approval_template->id,
 					__('Add new approval template item')
 			);
 		}
@@ -198,7 +200,7 @@ class Approval_templates_Controller extends Controller
 		$actions = $items_grid->grouped_action_field();
 		
 		// access control
-		if ($this->approval_template->state < 2 &&
+		if ($approval_template->state < 2 &&
 			$this->acl_check_edit('approval', 'templates'))
 		{
 			$actions->add_action('item_id')
@@ -207,7 +209,7 @@ class Approval_templates_Controller extends Controller
 		}
 		
 		// access control
-		if ($this->approval_template->state < 2 &&
+		if ($approval_template->state < 2 &&
 			$this->acl_check_delete('approval', 'templates'))
 		{
 			$actions->add_action('item_id')
@@ -223,7 +225,7 @@ class Approval_templates_Controller extends Controller
 				->link('approval_templates/show_all', 'Approval templates',
 						$this->acl_check_view('approval', 'templates'))
 				->disable_translation()
-				->text($this->approval_template->name . ' (' . $this->approval_template->id . ')')
+				->text($approval_template->name . ' (' . $approval_template->id . ')')
 				->html();
 		
 		// view
@@ -231,7 +233,7 @@ class Approval_templates_Controller extends Controller
 		$view->title = __('Show approval template');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('approval/templates_show');
-		$view->content->approval_template = $this->approval_template;
+		$view->content->approval_template = $approval_template;
 		$view->content->items_grid = $items_grid;
 		$view->render(TRUE);
 	}

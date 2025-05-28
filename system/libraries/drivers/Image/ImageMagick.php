@@ -14,7 +14,7 @@ class Image_ImageMagick_Driver extends Image_Driver {
 	/**
 	 * Attempts to detect the ImageMagick installation directory.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   array   configuration
 	 * @return  void
 	 */
@@ -24,7 +24,7 @@ class Image_ImageMagick_Driver extends Image_Driver {
 		{
 			// Attempt to locate IM by using "which"
 			if ( ! is_file($path = exec('which convert')))
-				throw new Kohana_Exception('image.imagemagick.not_found');
+				throw new KO7_Exception('image.imagemagick.not_found');
 
 			$config['directory'] = dirname($path);
 		}
@@ -34,7 +34,7 @@ class Image_ImageMagick_Driver extends Image_Driver {
 
 		// Check to make sure the provided path is correct
 		if ( ! file_exists(realpath($config['directory']).'/convert'.$this->ext))
-			throw new Kohana_Exception('image.imagemagick.not_found', 'convert'.$this->ext);
+			throw new KO7_Exception('image.imagemagick.not_found', 'convert'.$this->ext);
 
 		// Set the installation directory
 		$this->dir = str_replace('\\', '/', realpath($config['directory'])).'/';

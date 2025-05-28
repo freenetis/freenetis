@@ -45,7 +45,7 @@ class Messages_automatical_activation_Model extends Time_Activity_Rule
 	 */
 	public function get_attributes()
 	{
-		$attrs = explode('/', $this->attribute);
+		$attrs = explode('/', $this->attribute ?? "");
 		
 		// add missing
 		for ($i = count($attrs); $i < self::get_type_attributes_count($this->get_type()); $i++)

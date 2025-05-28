@@ -45,7 +45,7 @@ class Tickets_comment_Model extends ORM
 	 * @return Mysql_Result
 	 */
 	public function get_comments_changes_by_ticket(
-					$ticket_id = NULL, $sql_offset, $limit_results,
+					$ticket_id, $sql_offset, $limit_results,
 					$order_by, $order_by_direction)
 	{
 		if ($ticket_id === NULL && $this)

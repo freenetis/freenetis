@@ -39,13 +39,13 @@ class ExpirationCalcServiceTest extends AbstractItCase
 	 */
 	private $old_deduct_day;
 
-	protected function setUp()
+	protected function setUp(): void
 	{
 		$this->object = new ConfigurableTestExpirationCalcService(self::$services);
 		$this->old_deduct_day = Settings::get('deduct_day');
 	}
 
-	protected function tearDown()
+	protected function tearDown(): void
 	{
 		Settings::set('deduct_day', $this->old_deduct_day);
 	}

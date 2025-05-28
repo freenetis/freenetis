@@ -15,6 +15,8 @@
  * Handles grouping of devices and admins (user of system).
  * Admin is user who has remote access to this device.
  * 
+ * PHP8.1-tested
+ * 
  * @package	Controller
  */
 class Device_admins_Controller extends Controller

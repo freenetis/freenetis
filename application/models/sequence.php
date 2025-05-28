@@ -213,7 +213,7 @@ class Sequence_Model extends ORM
 		if (!text::starts_with($sequence_number, $this->prefix))
 			return FALSE;
 		
-		$number = str_replace($this->prefix, '', $sequence_number);
+		$number = str_replace($this->prefix, '', $sequence_number ?? "");
 
 		if (strlen($number) != $this->num_length)
 			return FALSE;

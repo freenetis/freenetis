@@ -13,6 +13,8 @@
 
 /**
  * Controller performs actions with ARO groups of users
+ * 
+ * PHP8.1-tested
  */
 class Aro_groups_Controller extends Controller
 {

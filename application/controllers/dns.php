@@ -14,11 +14,16 @@
 /**
  * DNS servers controller manages DNS zones and records
  * 
+ * PHP8.1-tested
+ * 
  * @author David Raška
  * @package Controller
  */
 class Dns_Controller extends Controller
 {
+	/** @var Forge */
+	public $form;
+
 	/**
 	 * Redirects to show all
 	 */
@@ -182,11 +187,11 @@ class Dns_Controller extends Controller
 			{
 				if ($pz)
 				{
-					$zone->zone = trim($form_array['zone'], '. ').'.'.$pz->zone;
+					$zone->zone = text::trim($form_array['zone'], '. ').'.'.$pz->zone;
 				}
 				else
 				{
-					$zone->zone = trim($form_array['zone'], '. ');
+					$zone->zone = text::trim($form_array['zone'], '. ');
 				}
 				
 				$zone->ttl = $form_array['ttl'];
@@ -382,7 +387,7 @@ class Dns_Controller extends Controller
 			
 			try
 			{				
-				$zone->zone = trim($form_array['zone'], '. ');
+				$zone->zone = text::trim($form_array['zone'], '. ');
 				$zone->ttl = $form_array['ttl'];
 				$zone->sn = $sn;
 				$zone->nameserver = $form_array['nameserver'];
@@ -443,7 +448,6 @@ class Dns_Controller extends Controller
 				{
 					$zone->transaction_start();
 					$arr = array_map('intval', @$_POST['deleted']);
-					debug::vardump($arr);
 					$rec = new Dns_record_Model();
 					$rec->delete_all($arr);
 					
@@ -812,7 +816,7 @@ class Dns_Controller extends Controller
 				$zone['zone'] = $z->zone;
 				$zone['ttl'] = $z->ttl;
 				$zone['ns'] = $z->nameserver;
-				$zone['mail'] = str_replace('@', '.', $z->email);
+				$zone['mail'] = text::str_replace('@', '.', $z->email);
 				$zone['sn'] = $z->sn;
 				$zone['ref'] = $z->refresh;
 				$zone['ret'] = $z->retry;
@@ -883,7 +887,7 @@ class Dns_Controller extends Controller
 									'zone' => $ip[0].'.in-addr.arpa',
 									'ttl' => dns::get_seconds_from_ttl($z->ttl == NULL ? $rec['ttl'] : $z->ttl),
 									'ns' => $z->nameserver,
-									'mail' => str_replace('@', '.', $z->email),
+									'mail' => text::str_replace('@', '.', $z->email),
 									'sn' => dns::get_seconds_from_ttl($z->sn),
 									'ref' => dns::get_seconds_from_ttl($z->refresh),
 									'ret' => dns::get_seconds_from_ttl($z->retry),
@@ -971,7 +975,7 @@ class Dns_Controller extends Controller
 									'zone' => $prefix.'.ip6.arpa',
 									'ttl' => dns::get_seconds_from_ttl($z->ttl == NULL ? $rec['ttl'] : $z->ttl),
 									'ns' => $z->nameserver,
-									'mail' => str_replace('@', '.', $z->email),
+									'mail' => text::str_replace('@', '.', $z->email),
 									'sn' => dns::get_seconds_from_ttl($z->sn),
 									'ref' => dns::get_seconds_from_ttl($z->refresh),
 									'ret' => dns::get_seconds_from_ttl($z->retry),

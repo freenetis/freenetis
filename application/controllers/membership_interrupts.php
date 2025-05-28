@@ -14,10 +14,18 @@
 /**
  * Handles interrupt of member's membership to associations.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Membership_interrupts_Controller extends Controller
 {
+	/** @var int */
+	private $members_fee_id;
+
+	/** @var Forge */
+	private $form;
+
 	/**
 	 * Only checks whether membership interrupts are enabled
 	 * 

@@ -14,11 +14,15 @@
 /**
  * Handles messages, which are used as messages for notification.
  * 
+ * PHP8.1-tested
+ * 
  * @see Notifications_Controller
  * @package Controller
  */
 class Messages_Controller extends Controller
 {
+	private $message_id;
+
 	/**
 	 * Only enable if notification enabled
 	 */
@@ -322,7 +326,7 @@ class Messages_Controller extends Controller
 				if (module::e('email') &&
 					Message_Model::has_email_content($message->type))
 				{
-					$email_text = trim($form_data['email_text']);
+					$email_text = text::trim($form_data['email_text']);
 					$message->email_text = empty($email_text) ? NULL : $email_text;
 
 					$text = htmlspecialchars_decode($email_text);	
@@ -345,7 +349,7 @@ class Messages_Controller extends Controller
 				if (module::e('sms') &&
 					Message_Model::has_sms_content($message->type))
 				{
-					$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
+					$sms_text = text::trim(text::cs_utf2ascii($form_data['sms_text']));
 					$message->sms_text = empty($sms_text) ? NULL : $sms_text;
 
 					$text = htmlspecialchars_decode($sms_text);

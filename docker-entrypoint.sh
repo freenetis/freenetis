@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -e
+
 # PLEASE DO NOT MODIFY THIS VARIABLES
 FREENETIS_PREFIX="FREENETIS_"
 FREENETIS_CONFIG="config.php"
@@ -53,10 +55,6 @@ do
 		# boolean
 		"true"|"false")
 			config_value=$(echo $value | tr '[:lower:]' '[:upper:]')
-			;;
-		# path
-		*"/"*)
-			config_value="'$(echo $value | sed 's/\//\\\//g')'"
 			;;
 		# string
 		("" | *[!0123456789]*)

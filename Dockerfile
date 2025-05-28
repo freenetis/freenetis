@@ -12,7 +12,6 @@ COPY --from=composer/composer:2.2-bin /composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-COPY .htaccess-sample .htaccess
 RUN a2enmod rewrite remoteip
 
 COPY docker-entrypoint.sh /usr/local/bin/

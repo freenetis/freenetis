@@ -15,6 +15,8 @@
  * Controller performs action over translations.
  * Translatin are used for dynamic translation of text stored in database.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Translations_Controller extends Controller

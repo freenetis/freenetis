@@ -15,6 +15,8 @@
  * Controller performs actions over subnets.
  * Subnet is small district or route with defined network address and mask.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Subnets_Controller extends Controller

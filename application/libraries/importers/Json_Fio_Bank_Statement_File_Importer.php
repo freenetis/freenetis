@@ -116,7 +116,7 @@ class Json_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impo
 				'id_pohybu'			=> $t['column22']['value'],
 				'id_pokynu'			=> $t['column17']['value'],
 				'kod_banky'			=> $t['column3']['value'],
-				'ks'				=> $t['column4']['value'],
+				'ks'				=> $t['column4'] ? $t['column4']['value'] : '',
 				'mena'				=> $t['column14']['value'],
 				'nazev_banky'		=> $t['column12']['value'],
 				'nazev_protiuctu'	=> empty($t['column10']['value']) ?
@@ -124,14 +124,14 @@ class Json_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impo
 											$t['column10']['value'],
 				'castka'			=> $t['column1']['value'],
 				'protiucet'			=> $t['column2']['value'],
-				'provedl'			=> $t['column9']['value'],
+				'provedl'			=> $t['column9'] ? $t['column9']['value'] : '',
 				'prevod'			=> NULL, // not available
-				'ss'				=> $t['column6']['value'],
+				'ss'				=> $t['column6'] ? $t['column6']['value']: '',
 				'typ'				=> $t['column8']['value'],
 				'upresneni'			=> $t['column22']['value'],
 				'identifikace'		=> $t['column7']['value'],
-				'vs'				=> ltrim($t['column5']['value'], '0'),
-				'zprava'			=> $t['column16']['value'],
+				'vs'				=> text::ltrim($t['column5']['value'], '0'),
+				'zprava'			=> $t['column16'] ? $t['column16']['value'] : '',
 			);
 		}
 

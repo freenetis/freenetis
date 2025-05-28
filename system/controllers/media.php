@@ -28,7 +28,7 @@ class Media_Controller extends Controller {
 			// Attempt to load the resource using a view
 			echo new View($file, NULL, $type);
 		}
-		catch (Kohana_Exception $e)
+		catch (KO7_Exception $e)
 		{
 			// View file was not found, trigger a 404!
 			Event::run('system.404');

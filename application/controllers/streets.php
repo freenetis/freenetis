@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over streets.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Streets_Controller extends Controller  {

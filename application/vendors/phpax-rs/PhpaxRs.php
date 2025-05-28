@@ -174,7 +174,7 @@ class PhpaxRs {
         try {
             $r_ep = new \ReflectionClass($ep['class_name']);
         } catch (\ReflectionException $ex) {
-            throw new \Exception('end point class not found', NULL, $ex);
+            throw new \Exception('end point class not found', 0, $ex);
         }
         
         /* FIND METHODS THAT ARE CALLED WITH HTTP REQUEST METHOD */
@@ -231,7 +231,7 @@ class PhpaxRs {
                 return http\ResponseBuilder::bad_request();
             }
             if (!count($serve_method['consumes'])) {
-                if (!count($request->get_content_type_header())) {
+                if (!strlen($request->get_content_type_header() ?? "")) {
                     // CT header missing
                     return http\ResponseBuilder::bad_request();
                 }
@@ -244,7 +244,7 @@ class PhpaxRs {
             }
             // add unmarshalled body as fist argument for serve method
             try {
-                $obj = $consumer->unmarshall($request->get_body());
+                $obj = $consumer->unmarshall($request->get_body() ?? "");
                 $args = array($obj) + $args;
             } catch (serializator\SerializationException $ex) {
                 return http\ResponseBuilder::server_error($ex);
@@ -262,7 +262,7 @@ class PhpaxRs {
             register_shutdown_function(function () {
                 static $one_time_only = TRUE; // protection before loop
                 $error = error_get_last();
-                if ($one_time_only && $error['type'] == E_ERROR) {
+                if ($one_time_only && is_array($error) && $error['type'] == E_ERROR) {
                     if (!headers_sent()) {
                         $status_text = common\HttpUtil::status_message(500);
                         header('HTTP/1.0 500 ' . $status_text);
@@ -489,7 +489,7 @@ class PhpaxRs {
         // iterate throught each method and fill consume/produce info field
         foreach ($methods as $i => $method) {
             $dc = $method['dc'];
-            $accepted_mimes = $request->get_accept_header();
+            $accepted_mimes = $request->get_accept_header() ?? array();
             $produced_mimes = $dc->get_values(Annotations::PRODUCE_MINES, $pdf);
             $methods[$i]['produces_rating'] = PHP_INT_MAX;
             // Accept header not present => accept everything

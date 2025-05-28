@@ -17,6 +17,9 @@
  * Table partitions are created by scheduler.
  * Logs are preserved for maximum of 30 days.
  * 
+ * 
+ * PHP8.1-tested
+ * 
  * @author Ondřej Fibich
  * @package Controller
  */

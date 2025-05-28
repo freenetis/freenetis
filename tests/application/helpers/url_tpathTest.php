@@ -1,11 +1,13 @@
 <?php
 
+use PHPUnit\Framework\TestCase;
+
 /**
  * Test class for url_tpath.
  * 
  * @author Ondřej Fibich
  */
-class url_tpatchTest extends PHPUnit_Framework_TestCase
+class url_tpathTest extends TestCase
 {
 
 	/**

@@ -14,6 +14,8 @@
 /**
  * Controller performs address points actions.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Address_points_Controller extends Controller
@@ -42,7 +44,7 @@ class Address_points_Controller extends Controller
 	 * @param $page
 	 */
 	public function show_all(
-			$member_id = 0, $limit_results = 50, $order_by = 'items_count',
+			$member_id = 0, $limit_results = 50, $order_by = 'items_count', 
 			$order_by_direction = 'DESC', $page_word = null, $page = 1)
 	{
 		// access rights
@@ -671,7 +673,7 @@ class Address_points_Controller extends Controller
 				$img = $image_create_func(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
 				list($width, $height) = getimagesize(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
 
-				$newHeight = ($height / $width) * $newWidth;
+				$newHeight = intval($height / $width * $newWidth);
 				$tmp = imagecreatetruecolor($newWidth, $newHeight);
 				imagecopyresampled($tmp, $img, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
@@ -1148,7 +1150,7 @@ class Address_points_Controller extends Controller
 
 		$context = stream_context_create($opts);
 
-		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data)
+		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data ?? "")
 				."&format=json";
 
 		$json = file_get_contents($URL, FALSE, $context);
@@ -1630,7 +1632,7 @@ class Address_points_Controller extends Controller
 	 * @param object $input Validation input object
 	 * @return void
 	 */
-	public function valid_address_point_town($input = NULL)
+	public static function valid_address_point_town($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1642,13 +1644,13 @@ class Address_points_Controller extends Controller
 
 		$use = (bool) Input::instance()->post($prefix."use");
 
-		if ($use && trim($input->value) == "")
+		if ($use && text::trim($input->value) == "")
 		{
 			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
-	public function valid_address_point_street($input = NULL)
+	public static function valid_address_point_street($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1661,13 +1663,13 @@ class Address_points_Controller extends Controller
 		$use = (bool) Input::instance()->post($prefix."use");
 		$allow_invalid = (bool) Input::instance()->post($prefix."allow_invalid");
 
-		if ($use && !$allow_invalid && trim($input->value) == "")
+		if ($use && !$allow_invalid && text::trim($input->value) == "")
 		{
 			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
-	public function valid_address_point_street_number($input = NULL)
+	public static function valid_address_point_street_number($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1680,13 +1682,13 @@ class Address_points_Controller extends Controller
 		$use = (bool) Input::instance()->post($prefix."use");
 		$allow_invalid = (bool) Input::instance()->post($prefix."allow_invalid");
 
-		if ($use && !$allow_invalid && !preg_match(self::STREET_NUMBER_MATCH_REGEX, trim($input->value)))
+		if ($use && !$allow_invalid && !preg_match(self::STREET_NUMBER_MATCH_REGEX, text::trim($input->value)))
 		{
 			$input->add_error('required', url_lang::lang('validation.street_number'));
 		}
 	}
 
-	public function valid_address_point_country($input = NULL)
+	public static function valid_address_point_country($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1698,13 +1700,13 @@ class Address_points_Controller extends Controller
 
 		$use = (bool) Input::instance()->post($prefix."use");
 
-		if ($use && trim($input->value) == "")
+		if ($use && text::trim($input->value) == "")
 		{
 			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
-	public function valid_address_point_gpsx($input = NULL)
+	public static function valid_address_point_gpsx($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1712,12 +1714,12 @@ class Address_points_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
 		$prefix = str_replace("gpsx", "", $input->name);
 
 		$use = (bool) Input::instance()->post($prefix."use");
-		$gpsy = trim(Input::instance()->post($prefix."gpsy"));
+		$gpsy = text::trim(Input::instance()->post($prefix."gpsy"));
 
 		if ($use && $gpsy != "" && !gps::is_valid_degrees_coordinate(gps::real2degrees($value, FALSE)))
 		{
@@ -1725,7 +1727,7 @@ class Address_points_Controller extends Controller
 		}
 	}
 
-	public function valid_address_point_gpsy($input = NULL)
+	public static function valid_address_point_gpsy($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1733,12 +1735,12 @@ class Address_points_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
 		$prefix = str_replace("gpsy", "", $input->name);
 
 		$use = (bool) Input::instance()->post($prefix."use");
-		$gpsx = trim(Input::instance()->post($prefix."gpsx"));
+		$gpsx = text::trim(Input::instance()->post($prefix."gpsx"));
 
 		if ($use && $gpsx != "" && !gps::is_valid_degrees_coordinate(gps::real2degrees($value, FALSE)))
 		{

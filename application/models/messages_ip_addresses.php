@@ -106,7 +106,7 @@ class Messages_ip_addresses_Model extends Model
 	public function add_redirection_to_ip_address ($message_id, $ip_address_id, $comment)
 	{
 		// check for wrong redirection (#541)
-		if (trim(ORM::factory('message', $message_id)->text) != '')
+		if (text::trim(ORM::factory('message', $message_id)->text) != '')
 		{
 			return $this->db->insert('messages_ip_addresses', array
 			(

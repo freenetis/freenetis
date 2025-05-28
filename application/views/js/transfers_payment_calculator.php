@@ -47,6 +47,8 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 				if (transfer_payment_calculator_cache[calculate] === amount) return;
 				transfer_payment_calculator_cache[calculate] = amount;	
 			}
+
+			console.log('<?= $account_id ?>');
 				
 			$.ajax({
 				type:		'POST',

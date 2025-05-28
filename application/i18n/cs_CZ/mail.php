@@ -11,7 +11,7 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
 	'request_add_subject' => 'Požadavek byl přidán',
 	'request_add' => "Do systému byl přidán požadavek uživatele <b>%s</b>. Prohlédnout si jej a zjistit stav hlasování můžete <b><a href='%s'>zde</a></b>.",

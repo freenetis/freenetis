@@ -338,7 +338,7 @@ abstract class Time_Activity_Rule extends ORM
 	 * 
 	 * @param array[TimeActivityRule] $rules Activity rules
 	 * @param string $apply_minute Minute of activation as string in format /[0-9]{2}/
-	 * @param long $time Time obtain from time() function
+	 * @param int $time Time obtain from time() function
 	 * @return array[TimeActivityRule] Passed rules
 	 */
 	public static function filter_rules($rules, $apply_minute, $time)

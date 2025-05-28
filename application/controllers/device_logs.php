@@ -13,6 +13,7 @@
 
 /**
  * Controller performs device' logs actions.
+ * 
  *  
  * @package Controller
  */
@@ -42,7 +43,7 @@ class Device_logs_Controller extends Controller
 	public function __construct()
 	{
 		parent::__construct();
-		
+
 		// access control
 		if (!Settings::get('networks_enabled'))
 			Controller::error (ACCESS);
@@ -90,7 +91,7 @@ class Device_logs_Controller extends Controller
 			$page, $limit_results, $order_by, $order_by_direction,
 			$filter_form->as_array()
 		);
-		
+
 		/**
 		 * @todo Replace with own exception handler
 		 */
@@ -323,12 +324,12 @@ class Device_logs_Controller extends Controller
 	 * 
 	 * @author Michal Kliment
 	 * @param integer $page
-	 * @param type $count
-	 * @param type $order_by
-	 * @param type $order_by_direction
-	 * @param type $filter
-	 * @param type $ip_addresses
-	 * @return type 
+	 * @param int $count
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param array $filter
+	 * @param array $ip_addresses
+	 * @return object 
 	 */
 	private function get_logs ($page = 1, $count = 200,
 		$order_by = 'datetime', $order_by_direction = 'desc',

@@ -34,27 +34,27 @@ class url_lang
 		{
 			// default behaviour, prints without changes
 			case 0:
-				return Kohana::lang($value, $args);
+				return KO7::lang($value, $args);
 				break;
 
 			// prints string with lower letters
 			case 1:
-				return strtolower(Kohana::lang($value, $args));
+				return strtolower(KO7::lang($value, $args));
 				break;
 
 			// prints string with upper first letter and others lower
 			case 2:
-				return ucfirst(strtolower(Kohana::lang($value, $args)));
+				return ucfirst(strtolower(KO7::lang($value, $args)));
 				break;
 
 			// prints string with upper letters
 			case 3:
-				return strtoupper(Kohana::lang($value, $args));
+				return strtoupper(KO7::lang($value, $args));
 				break;
 
 			// default behaviour, prints without changes
 			default:
-				return Kohana::lang($value, $args);
+				return KO7::lang($value, $args);
 				break;
 		}
 	}
@@ -105,7 +105,7 @@ class url_lang
 			$index_page = 'index.php/';
 		}
 
-		return url::site($index_page . $lang . '/' . trim($uri, '/'), $protocol);
+		return url::site($index_page . $lang . '/' . text::trim($uri, '/'), $protocol);
 	}
 
 	/*
@@ -119,7 +119,7 @@ class url_lang
 	{
 		$str = substr(url::current(), 3);
 		
-		$segments = explode('/', rtrim($str, '/'));
+		$segments = explode('/', text::rtrim($str, '/'));
 		
 		if (!$length)
 			$length = count($segments) - $offset;
@@ -144,7 +144,7 @@ class url_lang
 			return $str;
 		else
 		{
-			$segments = explode('/', rtrim($str, '/'));
+			$segments = explode('/', text::rtrim($str, '/'));
 			$segments = array_slice($segments, $offset, $length);
 			return implode('/', $segments);
 		}
@@ -178,7 +178,7 @@ class url_lang
 			$index_page = 'index.php/';
 		}
 
-		return url::redirect($index_page . $lang . '/' . trim($uri, '/'), $method);
+		return url::redirect($index_page . $lang . '/' . text::trim($uri, '/'), $method);
 	}
 
 	/**

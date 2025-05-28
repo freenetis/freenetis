@@ -37,7 +37,7 @@ class Street_Model extends ORM
 	 * @author Michal Kliment
 	 * @param string $street	name of street
 	 * @param integer $town_id	ID of town which owns street
-	 * @return Database_Result	street object
+	 * @return Mysql_Result|Street_Model|null	street object
 	 */
 	public function get_street($street = NULL, $town_id = NULL)
 	{

@@ -192,7 +192,6 @@ else
 			WHERE inet_aton(netmask) & inet_aton('$ip_address') = inet_aton(network_address)";
 		$subnet_id_result = mysqli_query($link, $subnet_id_query) or die(mysqli_error($link));
 		$subnet_id_array = mysqli_fetch_array($subnet_id_result);
-
 		// display link
 		if ($subnet_id_array && isset($subnet_id_array['id']) && $subnet_id_array['id'])
 		{
@@ -246,7 +245,7 @@ $twig = new Twig\Environment($loader);
 $content = $twig->render('index', $message);
 
 
-$content = str_replace('{request_url}', $redirect_to, $content);
+$content = str_replace('{{request_url}}', $redirect_to, $content);
 
 // redirection logo url
 $suffix_query = "SELECT name, value FROM config WHERE name = 'suffix'";

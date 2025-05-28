@@ -104,7 +104,7 @@ class Menu_builder
 		
 		$view->items = $this->items;
 		
-		return $view->render();
+		return $view->render() ?? "";
 	}
     
 	/**

@@ -148,8 +148,8 @@ class Form_Date extends Form_Input {
 		// convert timestamp to readable format
 		$converted_data = $data;
 		$converted_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('Y-m-d', $data['value']) : date('Y-m-d', strtotime($data['value']))) : '');
-		$converted_data['minDate'] = trim($minDate);
-		$converted_data['maxDate'] = trim($maxDate);
+		$converted_data['minDate'] = text::trim($minDate);
+		$converted_data['maxDate'] = text::trim($maxDate);
 		
 		$input = form::input($converted_data);
 

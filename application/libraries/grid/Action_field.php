@@ -130,7 +130,7 @@ class Action_Field extends Field
 		
 		if (empty($this->label))
 		{
-			$this->label = ucfirst(__(str_replace('_', ' ', $action)));
+			$this->label = ucfirst(__(text::str_replace('_', ' ', $action)));
 		}
 		
 		return $this;

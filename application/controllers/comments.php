@@ -15,12 +15,13 @@
  * Controller handles comments. Comment is message with info character.
  * Comment can be related to any part of system data using commnet threads.
  * 
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package	Controller
  */
 class Comments_Controller extends Controller
 {
-
 	/**
 	 * Adds new comments to comment thread
 	 *
@@ -738,7 +739,6 @@ class Comments_Controller extends Controller
 					$type,
 					$parent->id
 				);
-
 			}
 			
 			$comment->transaction_commit();

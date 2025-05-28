@@ -14,6 +14,7 @@
 /**
  * Phone_invoices_Controller managing phone invoices.
  *
+ * PHP8.1-tested
  * @author Ondřej Fibich
  * @package Controller
  */
@@ -1586,8 +1587,10 @@ class Phone_invoices_Controller extends Controller
 	 * @param unknown_type $item
 	 * @param unknown_type $name
 	 */
-	protected function user_field($item, $name)
+	public static function user_field($item, $name)
 	{
+		$c = new Phone_invoices_Controller();
+
 		if (!empty($item->name))
 		{
 			echo html::anchor(
@@ -1597,7 +1600,7 @@ class Phone_invoices_Controller extends Controller
 			// is user in telephonists group
 			$user_model = new User_Model($item->user_id);
 			
-			if (!$this->is_user_in_group(
+			if (!$c->is_user_in_group(
 					Aro_group_Model::TELEPHONISTS, $item->user_id
 				))
 			{

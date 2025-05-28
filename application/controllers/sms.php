@@ -732,7 +732,7 @@ class Sms_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$number = trim($input->value);
+		$number = text::trim($input->value);
 		
 		if (!Phone_operator_Model::is_sms_enabled_for($number))
 		{

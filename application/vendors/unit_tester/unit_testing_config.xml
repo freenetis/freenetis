@@ -4839,30 +4839,6 @@
                 </input>
             </values>
         </method>
-        <method name="delete_from_member" autogenerate="off">
-            <attributes>
-                <attribute name="member_id" default_value=""/>
-                <attribute name="message_id" default_value=""/>
-            </attributes>
-            <values>
-                <input/>
-                <input>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value=""/>
-                    <param value=""/>
-                </input>
-                <input>
-                    <param value="1"/>
-                    <param value="1"/>
-                </input>
-                <input>
-                    <param value="1"/>
-                    <param value=""/>
-                </input>
-            </values>
-        </method>
         <method name="logo" autogenerate="on">
             <attributes></attributes>
             <values>
@@ -7889,22 +7865,6 @@
             <attributes>
                 <attribute name="aros" default_value="array()" />
                 <attribute name="group_id" default_value="" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="array()" />
-                </input>
-                <input>
-                    <param value="array()" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="insert_groups" autogenerate="on">
-            <attributes>
-                <attribute name="groups" default_value="array()" />
-                <attribute name="aro_id" default_value="" />
             </attributes>
             <values>
                 <input></input>
@@ -13686,18 +13646,6 @@
                 <input></input>
             </values>
         </method>
-        <method name="get_allowed_subnet_by_member_and_ip_address" autogenerate="on">
-            <attributes>
-                <attribute name="member_id" default_value="" />
-                <attribute name="ip_address" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
         <method name="count_of_unclosed_logs" autogenerate="on">
             <attributes>
                 <attribute name="minimal_type" default_value="1" />
@@ -14515,17 +14463,6 @@
                 <input>
                     <param value="" />
                     <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="get_net_and_mask_of_subnet" autogenerate="on">
-            <attributes>
-                <attribute name="subnet_id" default_value="" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
                     <param value="" />
                 </input>
             </values>
@@ -16444,288 +16381,6 @@
             </values>
         </method>
     </helper>
-    <helper name="arr">
-        <method name="callback_string" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="rotate" autogenerate="on">
-            <attributes>
-                <attribute name="source_array" default_value="" />
-                <attribute name="keep_keys" default_value="TRUE" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="TRUE" />
-                </input>
-            </values>
-        </method>
-        <method name="remove" autogenerate="off">
-            <attributes>
-                <attribute name="key" default_value=""/>
-            </attributes>
-            <values>
-            </values>
-        </method>
-        <method name="extract" autogenerate="on">
-            <attributes>
-                <attribute name="search" default_value="" />
-                <attribute name="keys" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="unshift_assoc" autogenerate="off">
-            <attributes>
-                <attribute name="key" default_value=""/>
-                <attribute name="val" default_value=""/>
-            </attributes>
-            <values>
-            </values>
-        </method>
-        <method name="map_recursive" autogenerate="on">
-            <attributes>
-                <attribute name="callback" default_value="" />
-                <attribute name="array" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="binary_search" autogenerate="on">
-            <attributes>
-                <attribute name="needle" default_value="" />
-                <attribute name="haystack" default_value="" />
-                <attribute name="nearest" default_value="FALSE" />
-                <attribute name="sort" default_value="FALSE" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="FALSE" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="FALSE" />
-                    <param value="FALSE" />
-                </input>
-            </values>
-        </method>
-        <method name="merge" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="overwrite" autogenerate="on">
-            <attributes>
-                <attribute name="array1" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="range" autogenerate="on">
-            <attributes>
-                <attribute name="step" default_value="10" />
-                <attribute name="max" default_value="100" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="10" />
-                </input>
-                <input>
-                    <param value="10" />
-                    <param value="100" />
-                </input>
-            </values>
-        </method>
-        <method name="to_object" autogenerate="off">
-            <attributes>
-                <attribute name="class" default_value="stdClass"/>
-            </attributes>
-            <values>
-            </values>
-        </method>
-        <method name="from_object" autogenerate="on">
-            <attributes>
-                <attribute name="object" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="tolower" autogenerate="on">
-            <attributes>
-                <attribute name="array" default_value="array()" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="array()" />
-                </input>
-            </values>
-        </method>
-        <method name="from_objects" autogenerate="on">
-            <attributes>
-                <attribute name="objects" default_value="" />
-                <attribute name="attribute" default_value="name" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="name" />
-                </input>
-            </values>
-        </method>
-        <method name="from_string" autogenerate="on">
-            <attributes>
-                <attribute name="string" default_value="" />
-                <attribute name="length" default_value="" />
-                <attribute name="offset" default_value="0" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="0" />
-                </input>
-            </values>
-        </method>
-        <method name="variation" autogenerate="on">
-            <attributes>
-                <attribute name="array" default_value="" />
-                <attribute name="class" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="search" autogenerate="on">
-            <attributes>
-                <attribute name="needle" default_value="" />
-                <attribute name="haystack" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="sort" autogenerate="on">
-            <attributes>
-                <attribute name="array" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="ksort" autogenerate="on">
-            <attributes>
-                <attribute name="array" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="min_key" autogenerate="off">
-            <attributes>
-                <attribute name="array" default_value=""/>
-            </attributes>
-            <values>
-                <input>
-                    <param value="array(1)"/>
-                </input>
-                <input>
-                    <param value="array(1,2,3)"/>
-                </input>
-            </values>
-        </method>
-        <method name="max_key" autogenerate="off">
-            <attributes>
-                <attribute name="array" default_value=""/>
-            </attributes>
-            <values>
-                <input>
-                    <param value="array(1)"/>
-                </input>
-                <input>
-                    <param value="array(1,2,3)"/>
-                </input>
-            </values>
-        </method>
-        <method name="bool" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="rbool" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="trim" autogenerate="on">
-            <attributes>
-                <attribute name="array" default_value="array()" />
-                <attribute name="charlist" default_value="" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="array()" />
-                </input>
-                <input>
-                    <param value="array()" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-    </helper>
     <helper name="breadcrumbs">
         <method name="add" autogenerate="on">
             <attributes>
@@ -16768,6 +16423,15 @@
             <attributes>
                 <attribute name="item" default_value=""/>
                 <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+            </values>
+        </method>
+        <method name="date_range" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+                <attribute name="args" default_value="array()"/>
             </attributes>
             <values>
             </values>
@@ -16922,6 +16586,18 @@
                 <attribute name="name" default_value=""/>
             </attributes>
             <values>
+            </values>
+        </method>
+        <method name="address_point" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="amount_field" autogenerate="off">
@@ -18075,123 +17751,6 @@
             </values>
         </method>
     </helper>
-    <helper name="cookie">
-        <method name="set" autogenerate="on">
-            <attributes>
-                <attribute name="name" default_value="" />
-                <attribute name="value" default_value="" />
-                <attribute name="expire" default_value="" />
-                <attribute name="path" default_value="" />
-                <attribute name="domain" default_value="" />
-                <attribute name="secure" default_value="" />
-                <attribute name="httponly" default_value="" />
-                <attribute name="prefix" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="get" autogenerate="on">
-            <attributes>
-                <attribute name="name" default_value="" />
-                <attribute name="prefix" default_value="" />
-                <attribute name="xss_clean" default_value="FALSE" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="FALSE" />
-                </input>
-            </values>
-        </method>
-        <method name="delete" autogenerate="on">
-            <attributes>
-                <attribute name="name" default_value="" />
-                <attribute name="path" default_value="" />
-                <attribute name="domain" default_value="" />
-                <attribute name="prefix" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-    </helper>
     <helper name="date">
         <method name="unix2dos" autogenerate="on">
             <attributes>
@@ -18454,16 +18013,6 @@
                 </input>
             </values>
         </method>
-        <method name="get_closses_deduct_date_to" autogenerate="on">
-            <attributes>
-                <attribute name="date" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
         <method name="get_next_deduct_date_to" autogenerate="on">
             <attributes>
                 <attribute name="date" default_value="" />
@@ -18703,6 +18252,27 @@
                 </input>
             </values>
         </method>
+        <method name="end_of_week" autogenerate="on">
+            <attributes>
+                <attribute name="week" default_value="" />
+                <attribute name="year" default_value="" />
+                <attribute name="format" default_value="Y-m-d" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="Y-m-d" />
+                </input>
+            </values>
+        </method>
         <method name="decrease_day" autogenerate="on">
             <attributes>
                 <attribute name="year" default_value="" />
@@ -18723,28 +18293,6 @@
             <attributes></attributes>
             <values>
                 <input></input>
-            </values>
-        </method>
-    </helper>
-    <helper name="debug">
-        <method name="printr" autogenerate="on">
-            <attributes>
-                <attribute name="var" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="vardump" autogenerate="on">
-            <attributes>
-                <attribute name="var" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
             </values>
         </method>
     </helper>
@@ -19440,31 +18988,6 @@
         </method>
     </helper>
     <helper name="html">
-        <method name="specialchars" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-                <attribute name="double_encode" default_value="TRUE" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="TRUE" />
-                </input>
-            </values>
-        </method>
-        <method name="query_string" autogenerate="on">
-            <attributes>
-                <attribute name="array" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
         <method name="file_anchor" autogenerate="off">
             <attributes>
                 <attribute name="file" default_value=""/>
@@ -19473,31 +18996,6 @@
                 <attribute name="protocol" default_value="FALSE"/>
             </attributes>
             <values>
-            </values>
-        </method>
-        <method name="panchor" autogenerate="on">
-            <attributes>
-                <attribute name="protocol" default_value="" />
-                <attribute name="uri" default_value="" />
-                <attribute name="title" default_value="FALSE" />
-                <attribute name="attributes" default_value="FALSE" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="FALSE" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                    <param value="FALSE" />
-                    <param value="FALSE" />
-                </input>
             </values>
         </method>
         <method name="mailto" autogenerate="on">
@@ -19658,78 +19156,7 @@
             </values>
         </method>
     </helper>
-    <helper name="inflector">
-        <method name="uncountable" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="singular" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-                <attribute name="count" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="plural" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-                <attribute name="count" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-                <input>
-                    <param value="" />
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="camelize" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="underscore" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="humanize" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-    </helper>
+    <helper name="inflector"></helper>
     <helper name="mail_message">
         <method name="format" autogenerate="on">
             <attributes>
@@ -20130,79 +19557,6 @@
             </values>
         </method>
     </helper>
-    <helper name="request">
-        <method name="is_ajax" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="accepts_xhtml" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="accepts_xml" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="accepts_rss" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="accepts_atom" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="is_post" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="is_put" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="is_get" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="is_delete" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="method" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="accepts" autogenerate="on">
-            <attributes>
-                <attribute name="type" default_value="" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-    </helper>
     <helper name="resource">
         <method name="voip" autogenerate="on">
             <attributes>
@@ -20251,60 +19605,6 @@
             <values>
                 <input>
                     <param value="" />
-                </input>
-            </values>
-        </method>
-    </helper>
-    <helper name="security">
-        <method name="xss_clean" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="strip_image_tags" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="encode_php_tags" autogenerate="on">
-            <attributes>
-                <attribute name="str" default_value="" />
-            </attributes>
-            <values>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="generate_password" autogenerate="on">
-            <attributes>
-                <attribute name="char_count" default_value="8" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="8" />
-                </input>
-            </values>
-        </method>
-        <method name="generate_numeric_password" autogenerate="on">
-            <attributes>
-                <attribute name="char_count" default_value="8" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="8" />
                 </input>
             </values>
         </method>
@@ -20747,6 +20047,16 @@
                 </input>
             </values>
         </method>
+        <method name="widont" autogenerate="on">
+            <attributes>
+                <attribute name="str" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="cs_win2ascii" autogenerate="on">
             <attributes>
                 <attribute name="s" default_value="" />
@@ -20878,6 +20188,89 @@
             </attributes>
             <values>
                 <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="trim" autogenerate="on">
+            <attributes>
+                <attribute name="str" default_value="" />
+                <attribute name="charlist" default_value=" \t\n\r\0\x0B" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value=" \t\n\r\0\x0B" />
+                </input>
+            </values>
+        </method>
+        <method name="ltrim" autogenerate="on">
+            <attributes>
+                <attribute name="str" default_value="" />
+                <attribute name="charlist" default_value=" \t\n\r\0\x0B" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value=" \t\n\r\0\x0B" />
+                </input>
+            </values>
+        </method>
+        <method name="rtrim" autogenerate="on">
+            <attributes>
+                <attribute name="str" default_value="" />
+                <attribute name="charlist" default_value=" \t\n\r\0\x0B" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value=" \t\n\r\0\x0B" />
+                </input>
+            </values>
+        </method>
+        <method name="str_replace" autogenerate="on">
+            <attributes>
+                <attribute name="search" default_value="" />
+                <attribute name="replace" default_value="" />
+                <attribute name="subject" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="substr_replace" autogenerate="on">
+            <attributes>
+                <attribute name="search" default_value="" />
+                <attribute name="replace" default_value="" />
+                <attribute name="offset" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
                     <param value="" />
                     <param value="" />
                 </input>

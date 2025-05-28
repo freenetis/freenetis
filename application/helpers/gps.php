@@ -54,7 +54,7 @@ class gps
 	 */
 	public static function degrees_from_str($coordinates, $use_html_entity)
 	{
-		if (mb_eregi("^[0-9]+\.[0-9]+ [0-9]+\.[0-9]+$", $coordinates))
+		if ($coordinates && mb_eregi("^[0-9]+\.[0-9]+ [0-9]+\.[0-9]+$", $coordinates))
 		{
 			$coordinates = explode(' ', $coordinates);
 			return gps::degrees($coordinates[0], $coordinates[1], $use_html_entity);

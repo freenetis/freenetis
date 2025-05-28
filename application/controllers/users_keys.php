@@ -13,6 +13,8 @@
 
 /**
  * Manages user's public SSH key for auto add privileges for some other services.
+ * 
+ * PHP8.1-tested
  *
  * @see Web_interface_Controller
  * @author	Michal Kliment

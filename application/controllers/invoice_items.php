@@ -14,8 +14,11 @@
 /**
  * Controller performs actions over invoice items which belongs to invoice.
  *
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package Controller
+ * 
  */
 class Invoice_items_Controller extends Controller
 {
@@ -349,7 +352,7 @@ class Invoice_items_Controller extends Controller
 		}
 		
 		$method = $input->method;
-		$ignore_name = str_replace('name_', 'ignore_', $input->name);
+		$ignore_name = text::str_replace('name_', 'ignore_', $input->name);
 
 		if (!$this->input->$method($ignore_name) && !$input->value)
 		{
@@ -374,7 +377,7 @@ class Invoice_items_Controller extends Controller
 		}
 		
 		$method = $input->method;
-		$ignore_name = str_replace('code_', 'ignore_', $input->name);
+		$ignore_name = text::str_replace('code_', 'ignore_', $input->name);
 
 		if (!$this->input->$method($ignore_name) && !$input->value)
 		{
@@ -399,7 +402,7 @@ class Invoice_items_Controller extends Controller
 		}
 		
 		$method = $input->method;
-		$ignore_name = str_replace('quantity_', 'ignore_', $input->name);
+		$ignore_name = text::str_replace('quantity_', 'ignore_', $input->name);
 
 		if (!$this->input->$method($ignore_name) && !$input->value)
 		{

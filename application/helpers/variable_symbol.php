@@ -37,6 +37,9 @@ class variable_symbol
 	 */
 	public static function crc16($data)
 	{
+		// make sure data is int
+		$data = (int) $data;
+		
 		$crc = 0xFFFF;
 		
 		for ($i = 0; $i < 2; $i++)

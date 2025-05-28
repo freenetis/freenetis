@@ -14,6 +14,8 @@
 /**
  * Manages log queues.
  * 
+ * PHP8.1-tested
+ * 
  * @author Ondřej Fibich
  * @package	Controller
  */
@@ -38,7 +40,7 @@ class Log_queues_Controller extends Controller
 	 * @param integer $page
 	 */
 	public function show_all(
-			$limit_results = 50, $order_by = 'id',
+			$limit_results = 50, $order_by = 'id', 
 			$order_by_direction = 'desc', $page_word = null, $page = 1)
 	{
 		if (!$this->acl_check_view('Log_queues_Controller', 'log_queue'))

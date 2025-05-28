@@ -91,7 +91,7 @@ class Variable_Symbol_Model extends ORM
 	 * Returns variable symbol id of given variable_symbol
 	 * 
 	 * @param int $variable_symbol
-	 * @return Mysql_Result
+	 * @return Mysql_Result|null
 	 */
 	public function get_variable_symbol_id($variable_symbol)
 	{

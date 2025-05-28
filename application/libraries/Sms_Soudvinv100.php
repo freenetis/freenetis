@@ -185,9 +185,9 @@ class Sms_Soudvinv100 extends Sms
 					
 					$sub_message = explode('Date:', $message);
 
-					$from = str_replace('+', '', $sub_message[0]);
+					$from = text::str_replace('+', '', $sub_message[0]);
 
-					$from = trim($from);
+					$from = text::trim($from);
 					$item->sender = substr($from, 5);
 					$item->date = substr($sub_message[1], 0, 17);
 		

@@ -11,7 +11,7 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
     'access denied' => 'Přístup odepřen',
     'database upgrade failed' => 'Selhalo zvýšení verze databáze',

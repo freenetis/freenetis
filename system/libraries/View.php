@@ -10,7 +10,7 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class View {
+class View_old {
 
 	// The view file name and type
 	protected $kohana_filename = FALSE;
@@ -52,7 +52,7 @@ class View {
 	/**
 	 * Attempts to load a view and pre-load view data.
 	 *
-	 * @throws  Kohana_Exception  if the requested view cannot be found
+	 * @throws  KO7_Exception  if the requested view cannot be found
 	 * @param   string  view name
 	 * @param   array   pre-load data
 	 * @param   string  type of file: html, css, js, etc.
@@ -70,7 +70,7 @@ class View {
 		{
 			// Check if the filetype is allowed by the configuration
 			if ( ! in_array($type, self::$allowed_filetypes))
-				throw new Kohana_Exception('core.invalid_filetype', $type);
+				throw new KO7_Exception('core.invalid_filetype', $type);
 
 			// Load the filename and set the content type
 			$this->kohana_filename = Kohana::find_file('views', $name.'.'.$type, TRUE, $type);
@@ -202,7 +202,7 @@ class View {
 			$data = array_merge(self::$global_data, $this->data);
 
 			// Load the view in the controller for access to $this
-			$output = Kohana::instance()->_kohana_load_view($this->kohana_filename, $data);
+			$output = $this->capture($this->kohana_filename, $data);
 
 			if ($renderer == TRUE AND is_callable($renderer, TRUE))
 			{

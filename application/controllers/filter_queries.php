@@ -13,6 +13,8 @@
 
 /**
  * Controller performs actions over filter queries.
+ * 
+ * PHP8.1-tested
  *
  * @package Controller
  */

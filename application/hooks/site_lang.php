@@ -34,7 +34,7 @@ function site_lang()
 		//  2. http_accept_language header
 		//  3. default lang
 		// Look for cookie
-		$new_langs[] = (string) cookie::get('lang');
+		$new_langs[] = (string) Cookie::get('lang');
 
 		// Look for HTTP_ACCEPT_LANGUAGE
 		if (isset($_SERVER['HTTP_ACCEPT_LANGUAGE']))
@@ -87,5 +87,5 @@ function site_lang()
 	}
 
 	// Finally set a language cookie for 6 months
-	cookie::set('lang', $lang, 15768000, '/');
+	Cookie::set('lang', $lang, 15768000);
 }

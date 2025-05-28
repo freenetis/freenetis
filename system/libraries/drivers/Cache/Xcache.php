@@ -12,7 +12,7 @@ class Cache_Xcache_Driver implements Cache_Driver {
 	public function __construct()
 	{
 		if ( ! extension_loaded('xcache'))
-			throw new Kohana_Exception('cache.extension_not_loaded', 'xcache');
+			throw new KO7_Exception('cache.extension_not_loaded', 'xcache');
 	}
 
 	public function get($id)

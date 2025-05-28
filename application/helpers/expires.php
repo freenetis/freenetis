@@ -106,7 +106,7 @@ class expires {
 	 */
 	public static function prevent_output()
 	{
-		Kohana::$output = '';
+		KO7::$output = '';
 	}
 
 } // End expires

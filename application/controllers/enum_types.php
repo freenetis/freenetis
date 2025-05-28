@@ -16,6 +16,8 @@
  * Enum type is used as enumeration for different tables in database.
  * Enum types are grouped to logical groups by enum type names.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Enum_types_Controller extends Controller

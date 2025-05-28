@@ -14,6 +14,8 @@
 /**
  * Controller performs logic of queue of e-mails
  * 
+ * PHP8.1-tested
+ * 
  * @see Scheduler_Controller
  * @see Notification_Controller
  * @package Controller
@@ -53,7 +55,7 @@ class Email_queues_Controller extends Controller
 	 */
 	public function show_all_unsent(
 			$limit_results = 50, $order_by = 'id',
-			$order_by_direction = 'DESC', $page_word = null, $page = 1)
+			$order_by_direction = 'DESC', $page_word = null, $page = 1) 
 	{
 		// access check
 		if (!$this->acl_check_view('Email_queues_Controller', 'email_queue'))

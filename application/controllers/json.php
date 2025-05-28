@@ -15,6 +15,8 @@
  * Controller contains methods which are accessed by AJAX and returned as 
  * JSON document. 
  * 
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */
@@ -151,8 +153,8 @@ class Json_Controller extends Controller
 			$name = ($fee->readonly) ? __('' . $fee->name) : $fee->name;
 			$name = ($name != '') ? "- $name " : "";
 
-			$from = str_replace('-', '/', $fee->from);
-			$to = str_replace('-', '/', $fee->to);
+			$from = text::str_replace('-', '/', $fee->from);
+			$to = text::str_replace('-', '/', $fee->to);
 			$arr_fees[$fee->id] = "$fee->fee " . __($this->settings->get('currency')) . " $name($from-$to)";
 		}
 
@@ -213,7 +215,7 @@ class Json_Controller extends Controller
 				
 				$url = text::object_format($vars, Settings::get('cgi_arp_url'));
 				
-				$mac_address = trim(@file_get_contents($url));
+				$mac_address = trim(@file_get_contents($url) ?? "");
 			}
 			
 			// now try SNMP
@@ -624,7 +626,7 @@ class Json_Controller extends Controller
 	 */
 	public function mac_address_check()
 	{
-		$mac = trim($this->input->get('mac'));
+		$mac = trim($this->input->get('mac') ?? "");
 		$subnet = new Subnet_Model($this->input->get('subnet_id'));
 		$ip_address_id = $this->input->get('ip_address_id');
 		
@@ -668,7 +670,7 @@ class Json_Controller extends Controller
 	{
 		$edit_id = intval($this->input->get('ip_address_id'));
 		$subnet_id = intval($this->input->get('subnet_id'));
-		$ip_str = trim($this->input->get('ip_address'));
+		$ip_str = trim($this->input->get('ip_address') ?? "");
 		
 		if (!$subnet_id && !$ip_str)
 		{
@@ -1216,7 +1218,7 @@ class Json_Controller extends Controller
 	{
 		if (Settings::get('cuzk_whisper_enabled'))
 		{
-			$ap = trim($this->input->get('ap'));
+			$ap = trim($this->input->get('ap') ?? '');
 
 			$data = $this->cuzk_whisper($ap);
 			die(json_encode($data));
@@ -1930,8 +1932,8 @@ class Json_Controller extends Controller
 		$connected_from = $this->input->get('connected_from');
 		$data = array('amount' => 0);
 		
-		if (preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $entrance_date) !== FALSE &&
-			preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $connected_from) !== FALSE &&
+		if (preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $entrance_date ?? "") !== FALSE &&
+			preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $connected_from ?? "") !== FALSE &&
 			$entrance_date != '0000-00-00' &&
 			$connected_from != '0000-00-00')
 		{

@@ -11,7 +11,7 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
 	'page'     => 'strana',
 	'pages'    => 'stran',

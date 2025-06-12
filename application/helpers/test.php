@@ -27,7 +27,7 @@ class test
 	 */
 	public static function object_has_attribute($object, $attribute)
 	{		
-		return $object && is_object($object) && property_exists($object, $attribute ?? "");
+		return $object && is_object($object) && $attribute && (property_exists($object, $attribute) || isset($object->$attribute));
 	}
 	
 	/**
@@ -46,7 +46,7 @@ class test
 		foreach ($attributes as $attribute)
 		{
 			// check attribute exist
-			if (!property_exists($object, $attribute ?? ""))
+			if (!$attribute || !property_exists($object, $attribute) && !isset($object->$attribute))
 				return false;
 		}
 		

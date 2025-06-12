@@ -141,15 +141,15 @@ class Api_account_Model extends ORM
 	 * no such account exists.
 	 * 
 	 * @param string $username
-	 * @return Api_account_Model|NULL
+	 * @return Api_account_Model|null
 	 */
 	public function find_by_username($username)
 	{
 		$api_account = ORM::factory('api_account')
 				->where('username', $username)
 				->find();
-		// found?
-		return ($api_account->id) ? $api_account : NULL;
+
+		return $api_account->id ? $api_account : NULL;
 	}
 	
 }

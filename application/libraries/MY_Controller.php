@@ -958,8 +958,6 @@ class Controller extends KO7_Controller
 				'users/show_all', __('Users'),
 				'users');
 		}
-                
-		/**************************     TICKET SYSTEM      *****************/
 
 		if(Settings::get('ticket_system_enabled') &&
 				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
@@ -1054,40 +1052,40 @@ class Controller extends KO7_Controller
 		$menu->addGroup('approval', __('Approval'));
 
 		// list of works
-		// if (Settings::get('works_enabled') &&
-		//     $this->acl_check_view('Works_Controller', 'work'))
-		// {
-		// 	$menu->addItem(
-		// 		'works/show_all', __('Works'), 'approval',
-		// 		array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
-		// 		));
-		// }
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Works_Controller', 'work'))
+		{
+			$menu->addItem(
+				'works/show_all', __('Works'), 'approval',
+				array
+				(
+					'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
+				));
+		}
 
-		// // list of work reports
-		// if (Settings::get('works_enabled') &&
-		//     $this->acl_check_view('Work_reports_Controller', 'work_report'))
-		// {
-		// 	$menu->addItem(
-		// 		'work_reports/show_all', __('Work reports'),
-		// 		'approval', array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
-		// 		));
-		// }
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'work_report'))
+		{
+			$menu->addItem(
+				'work_reports/show_all', __('Work reports'),
+				'approval', array
+				(
+					'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
+				));
+		}
 
-		// // list of requests
-		// if (Settings::get('approval_enabled') &&
-		// 	$this->acl_check_view('Requests_Controller', 'request'))
-		// {
-		// 	$menu->addItem(
-		// 		'requests/show_all', __('Requests'),
-		// 		'approval', array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
-		// 		));
-		// }
+		// list of requests
+		if (Settings::get('approval_enabled') &&
+			$this->acl_check_view('Requests_Controller', 'request'))
+		{
+			$menu->addItem(
+				'requests/show_all', __('Requests'),
+				'approval', array
+				(
+					'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
+				));
+		}
 
 		/***********************      NETWORKS       ********************/
 
@@ -1266,6 +1264,16 @@ class Controller extends KO7_Controller
 		$menu->addItem('files/show_all', __('Files'), 'files');
 			
 		$menu->addItem('file_categories/show_all', __('File Categories'), 'files');
+
+		/***********************     EVIDENCE     *************************/
+
+		$menu->addGroup('evidence', __('Evidence'));
+
+		if(Settings::get('keys_enabled') && $this->acl_check_view('Keys_Controller', 'keys'))
+		{
+			$menu->addItem(
+				'keys/show_all', __('Keys'), 'evidence');
+		}
 
 		/****************       ADMINISTRATION       *******************/
 

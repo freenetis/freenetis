@@ -30,7 +30,7 @@
  */
 class Address_point_Model extends ORM
 {
-	protected $has_many = array('members', 'members_domiciles', 'devices');
+	protected $has_many = array('members', 'members_domiciles', 'devices', 'keys');
 	protected $belongs_to = array('town', 'street', 'country', 'files');
 	protected $has_and_belongs_to_many = array
 	(
@@ -150,7 +150,7 @@ class Address_point_Model extends ORM
 				$where
 		");
 		
-		// founded?
+		// found?
 		if ($result && $result->count())
 		{
 			return new Address_point_Model($result->current()->id);

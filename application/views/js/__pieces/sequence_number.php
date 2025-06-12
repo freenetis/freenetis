@@ -25,7 +25,9 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		var sequence_id = $("#sequence_id").val();
 		var sequence_number = $("#sequence_number").val();
 		
+<?php if ($update_required): ?>
 		update_required(sequence_id != "");
+<?php endif; ?>
 
 		if ($(this).attr('id') == 'sequence_id' || sequence_number == "")
 		{
@@ -36,4 +38,6 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 	});
 
+<?php if ($update_required): ?>
 	update_required($("#sequence_id").val() != "");
+<?php endif; ?>

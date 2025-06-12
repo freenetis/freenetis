@@ -263,9 +263,11 @@ class callback
 		if (!test::object_has_attribute($item, $name))
 			return;
 		
-		$text = strip_tags($item->$name);
+		$text = strip_tags($item->$name ?? "");
+
+		$limit = isset($args['limit']) ? $args['limit'] : 50;
 		
-		if (mb_strlen($text) > 50)
+		if (mb_strlen($text) > $limit)
 		{
 			$title = htmlspecialchars($text);
 			$text = text::limit_chars(htmlspecialchars($text), 50);
@@ -596,26 +598,7 @@ class callback
 		if (!test::object_has_attribute($item, $name))
 			return;
 
-		$ap = new Address_point_Model($item->$name);
-
-		if(!$item->$name || !$ap->id)
-		{
-			echo '';
-			return;
-		}
-
-		$a = $ap->street ? $ap->street->street . ' ' : $ap->town->quarter . ' ';
-
-		if(text::trim($a) == '')
-		{
-			$a = $ap->town->town . ' ' . $ap->street_number;
-		}
-		else
-		{
-			$a .= $ap->street_number . ', ' . $ap->town->town;
-		}
-
-		echo $a;
+		echo html::anchor('address_points/show/' . $item->address_point_id, $item->address_point);
 	}
 
 	/**
@@ -1620,6 +1603,26 @@ class callback
 		
 		echo '<span class="help" title="'.$item->items_count_title.'">'.$item->items_count.'</span>';
 	}
+
+	/**
+	 * @author Jakub Juračka
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function key_availability ($item, $name)
+	{
+		$text = 'Available';
+		$color = 'green';
+
+		if($item->$name && $item->borrow_datetime)
+		{
+			$text = 'Borrowed';
+			$color = 'red';
+		}
+
+		echo '<span style="color: '.$color.'">'.__($text).'</span>';
+	}
+
 	
 	/**
 	 * Callback print latency (from monitoring)

@@ -93,6 +93,12 @@ echo implode(' | ', $links);
 <?php echo $members_grid ?>
 <br /><br />
 
+<?php if ($show_keys_grid): ?>
+<h3><?php echo __('Keys for this address point') ?></h3>
+<?php echo $keys_grid ?>
+<br /><br />
+<?php endif ?>
+
 <h3> <?php echo __('Contacts')?> </h3>
 <?php 
 echo html::anchor('address_points_contacts/add/' . $address_point->id, __('Add contact'), array('title' => __('Add contact'), 'class' => 'popup_link')) . "<br /><br />";

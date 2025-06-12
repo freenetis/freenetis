@@ -340,7 +340,7 @@ class Js_Controller extends Controller
 	private function _js_members_add()
 	{
 		$this->address_points();
-		$this->members_sequence_number();
+		$this->sequence_number(TRUE);
 
 		$this->views['members_add'] = View::factory('js/__pieces/autogen_password');
 	}
@@ -355,13 +355,13 @@ class Js_Controller extends Controller
 			$this->views['members_approve_applicant']->applicant_connected_from = $applicant->applicant_connected_from;
 		}
 
-		$this->members_sequence_number();
+		$this->sequence_number(TRUE);
 	}
 	
 	private function _js_members_edit()
 	{
 		$this->address_points();
-		$this->members_sequence_number();
+		$this->sequence_number(TRUE);
 	}
 	
 	private function _js_members_fees_add($member_id = NULL, $fee_type_id = NULL)
@@ -455,6 +455,20 @@ class Js_Controller extends Controller
 	private function _js_notifications_subnet()
 	{
 		$this->notification_activate();
+	}
+
+	private function _js_keys_add()
+	{
+		$this->address_points();
+		$this->sequence_number(FALSE);
+
+		$this->views['keys_add'] = View::factory('js/keys_add');
+	}
+
+	private function _js_keys_edit()
+	{
+		$this->address_points();
+		$this->sequence_number(FALSE);
 	}
 	
 	private function _js_phone_invoices_import()
@@ -643,6 +657,17 @@ class Js_Controller extends Controller
 		$this->views['__pieces_mapycz'] =
 				View::factory('js/__pieces/mapycz')->render();
 	}
+	
+	/**
+	 * Adds javascript for adding new office key.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function office_key()
+	{
+		$this->views['__pieces_ticket'] =
+				View::factory('js/__pieces/office_key')->render();
+	}
         
 	/**
 	 * Adds javascript for adding or editing tickets.
@@ -705,12 +730,14 @@ class Js_Controller extends Controller
 	}
 
 	/**
-	 * Adds javascript for sequence number of members
+	 * Adds javascript for sequence number of keys
 	 */
-	private function members_sequence_number()
+	private function sequence_number($update_required = TRUE)
 	{
-		$this->views['__pieces_members_sequence_number'] =
-				View::factory('js/__pieces/members_sequence_number')->render();
+		$this->views['__pieces_sequence_number'] =
+				View::factory('js/__pieces/sequence_number');
+
+		$this->views['__pieces_sequence_number']->update_required = $update_required;
 	}
 	
 }

@@ -496,9 +496,120 @@ class Address_points_Controller extends Controller
 			
 			$tickets_grid->datasource($tickets);
 		}
+
+		// keys
+		$show_keys_grid = $this->acl_check_view('Keys_Controller', 'keys')
+				&& Settings::get('keys_enabled');
+
+		if($show_keys_grid)
+		{
+			$key_model = new Key_Model();
+			
+			// get all keys for address point
+			$keys = $key_model->get_keys_by_address_point($ap->id);
+			
+			$keys_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> count($keys)
+			));
+
+			if ($this->acl_check_new('Keys_Controller', 'keys'))
+			{
+				$keys_grid->add_new_button(
+						'keys/add/'. $ap->id,
+						__('Add new key'),
+						array
+						(
+							'title' => __('Add new key'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$keys_grid->order_field('id')
+                ->class("center")
+                ->label('ID');
+
+			$keys_grid->order_link_field('sequence_id')
+					->link('sequences/show', 'sequence_name')
+					->label('Sequence');
+
+			$keys_grid->order_field('sequence_number')
+					->class("center");
+
+			$keys_grid->order_callback_field('name')
+					->label('Key name');
+
+			$keys_grid->order_callback_field('borrowed')
+					->label('availability')
+					->callback('callback::key_availability');
+
+			$keys_grid->order_callback_field('note')
+					->label('Comment')
+					->callback('callback::limited_text');
+
+			$keys_grid->order_callback_field('borrow_datetime')
+					->label('Last borrow')
+					->callback('callback::datetime');
+
+			$keys_grid->order_callback_field('return_datetime')
+					->label('Returned')
+					->callback('callback::datetime');
+
+			$keys_grid->order_callback_field('borrow_note')
+					->label('Note');
+
+			$keys_grid->order_link_field('user_id')
+					->link('users/show', 'user_name')
+					->label('Author');
+
+			// action fields
+			$actions = $keys_grid->grouped_action_field();
+
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('keys/show')
+					->label(__('Show'));
+			
+			if ($this->acl_check_edit('Keys_Controller', 'keys'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('keys/edit')
+					->label('Edit');
+
+				$actions->add_conditional_action('id')
+					->label('Borrow key')
+					->icon_action('transfer')
+					->url('keys/borrow')
+					->condition('is_available_key')
+					->class("popup_link");
+
+				$actions->add_conditional_action('id')
+					->label('Return key')
+					->icon_action('activate')
+					->url('keys/return')
+					->condition('is_borrowed_key');
+			}
+
+			if ($this->acl_check_delete('Keys_Controller', 'keys'))
+			{
+				$actions->add_action('id')
+					->icon_action('delete')
+					->url('keys/delete')
+					->class('delete_link');
+			}
+			
+			$keys_grid->datasource($keys);
+		}
 		
-		$enum_type_model = new Enum_type_Model();
-	
+		$contact_model = new Contact_Model();
+
+		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
+		
 		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
 
@@ -529,6 +640,8 @@ class Address_points_Controller extends Controller
 		$view->mapycz_enabled = TRUE;
 		$view->content = new View('address_points/show');
 		$view->content->address_point = $ap;
+		$view->content->keys_grid = $show_keys_grid ? $keys_grid : '';
+		$view->content->show_keys_grid = $show_keys_grid;
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->members_grid = $members_grid;

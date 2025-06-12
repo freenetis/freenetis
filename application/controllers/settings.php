@@ -83,6 +83,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'notification_enabled',
 			'dependencies'	=> array()
 		),
+		'keys'				=> array
+		(
+			'name'			=> 'keys_enabled',
+			'dependencies'	=> array()
+		),
 		'phone_invoices'		=> array
 		(
 			'name'			=> 'users_enabled',
@@ -246,10 +251,15 @@ class Settings_Controller extends Controller
 		if (self::isModuleEnabled('monitoring') &&
 			$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
 			$this->sections['monitoring'] 	= __('Monitoring');
-		
+
+		// are keys enabled
+		if (self::isModuleEnabled('keys') &&
+			$this->acl_check_edit('Keys_Controller', 'keys'))
+			$this->sections['keys'] 	= __('Keys');
+
 		// is ticket system enabled
-		if (self::isModuleEnabled('ticket_system')) #&&
-			#$this->acl_check_edit('Settings_Controller', 'monitoring_settings'))
+		if (self::isModuleEnabled('ticket_system') &&
+			$this->acl_check_edit('Ticket_system_Controller', 'ticket'))
 			$this->sections['ticket_system'] 	= __('Ticket system');
 
 		// is vtiger integration enabled
@@ -459,6 +469,12 @@ class Settings_Controller extends Controller
 				->label('Ticket system')
 				->options(arr::bool())
 				->default(Settings::get('ticket_system_enabled'));
+		
+		// keys		
+		$form_modules['keys'] = $this->form->radio('keys_enabled')
+				->label('Keys')
+				->options(arr::bool())
+				->default(Settings::get('keys_enabled'));
 		
 		// finance
 		$form_modules['finance'] = $this->form->radio('finance_enabled')
@@ -2610,6 +2626,72 @@ class Settings_Controller extends Controller
 		$view->content->content = $this->form->html();
 		$view->content->headline = __('Monitoring');
 		$view->content->description = module::get_state('monitoring', TRUE);		
+		$view->render(TRUE);
+	}
+	
+	/**
+	 * Settings for keys
+	 * 
+	 * @author Jakub Juracka, Michal Kliment
+	 */
+	public function keys()
+	{
+		// access control
+		if (!module::e('keys') ||
+			!$this->acl_check_edit('Settings_Controller', 'keys_settings'))
+			Controller::error(ACCESS);
+		
+		// creating of new forge
+		$this->form = new Forge();
+
+		$this->form->group('Key repository');
+		
+		$this->form->input('keys_grid_size')
+			->rules('required')
+			->value(Settings::get('keys_grid_size'))
+			->label('Grid size')
+			->help('grid_size');
+
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array();
+			
+			$issaved = TRUE;
+			
+			foreach ($form_data as $key => $val)
+			{
+				// Check validity of grid
+				if($key == 'keys_grid_size')
+				{
+					preg_match('/^[0-9]{1,2}x[0-9]{1,2}$/', $val, $matches);
+
+					if(!count($matches))
+					{
+						status::error('Invalid grid size.');
+						break;
+					}
+				}
+
+				$issaved = $issaved && Settings::set($key, $val);
+			}
+
+			if ($issaved)
+				status::success('System variables have been successfully updated.');
+			else
+				status::error('System variables havent been successfully updated.');
+			
+			$this->redirect($this->url());
+		}
+
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('Keys');
+		$view->content = new View('settings/main');
+		$view->content->current = 'keys';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('Keys');
 		$view->render(TRUE);
 	}
 

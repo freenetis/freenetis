@@ -3712,15 +3712,15 @@ class callback
 		$controller = Controller::instance();
 		$dm = new Device_Model($device_id);
 		$ip_address_model = new Ip_address_Model();
-		$ips = $ip_address_model->get_ip_addresses_of_device($device_id);
+		$service_ip_address = $dm->get_service_ip_address(NULL, FALSE);
 		
 		// replace {ip_address}
-		if ($ips->current() && $ips->current()->ip_address)
+		if ($service_ip_address)
 		{
-			$url_pattern = str_replace('{ip_address}', $ips->current()->ip_address, $url_pattern ?? "");
+			$url_pattern = str_replace('{ip_address}', $service_ip_address->ip_address, $url_pattern ?? "");
 			
 			$sm = new Subnet_Model();
-			$subnet = $sm->get_subnet_of_ip_address($ips->current()->ip_address);
+			$subnet = $sm->get_subnet_of_ip_address($service_ip_address->ip_address);
 			
 			if ($subnet && $subnet->id)
 			{

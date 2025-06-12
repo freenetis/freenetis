@@ -151,6 +151,10 @@ echo implode(' | ', $links)
 		</td>
 	</tr>
 	<?php endif;?>
+	<tr>
+		<th><?php echo __('Service IP address') ?></th>
+		<td><b><?php echo $device->get_service_ip_address() ?></b></td>
+	</tr>
 </table>
 
 <?php if (!empty($address_point_data['gps'])): ?>

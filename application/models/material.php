@@ -51,7 +51,7 @@ class Material_Model extends ORM
 	/**
 	 * Returns all units
 	 */
-	public static function get_all_units()
+	public static function get_units()
 	{
 		return self::$units;
 	}
@@ -66,6 +66,16 @@ class Material_Model extends ORM
 	public static function valid_units($units)
 	{
 		return in_array($units, self::$units);
+	}
+
+	/**
+	 * Returns material name
+	 * 
+	 * @return string
+	 */
+	public function __toString()
+	{
+		return $this->id ? $this->name : '';
 	}
 
 

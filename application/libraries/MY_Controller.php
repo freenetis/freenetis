@@ -1275,6 +1275,12 @@ class Controller extends KO7_Controller
 				'keys/show_all', __('Keys'), 'evidence');
 		}
 
+		if(Settings::get('material_enabled') && $this->acl_check_view('Materials_Controller', 'material'))
+		{
+			$menu->addItem(
+				'materials/show_all', __('Material'), 'evidence');
+		}
+
 		/****************       ADMINISTRATION       *******************/
 
 		$menu->addGroup('administration', __('Administration'));

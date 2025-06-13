@@ -63,6 +63,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'forgotten_password',
 			'dependencies'	=> array('email')
 		),
+		'material'				=> array
+		(
+			'name'			=> 'material_enabled',
+			'dependencies'	=> array()
+		),
 		'membership_interrupt'	=> array
 		(
 			'name'			=> 'membership_interrupt_enabled',
@@ -475,6 +480,12 @@ class Settings_Controller extends Controller
 				->label('Keys')
 				->options(arr::bool())
 				->default(Settings::get('keys_enabled'));
+
+		// material		
+		$form_modules['material'] = $this->form->radio('material_enabled')
+				->label('Material')
+				->options(arr::bool())
+				->default(Settings::get('material_enabled'));
 		
 		// finance
 		$form_modules['finance'] = $this->form->radio('finance_enabled')

@@ -209,6 +209,17 @@ class condition
 	}
 	
 	/**
+	 * Has report saved state?
+	 * 
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function has_report_state($item)
+	{
+		return test::object_has_attribute($item, 'report_state') &&  $item->report_state !== NULL;
+	}
+	
+	/**
 	 * Checks whether the given notification message may be activated automatically.
 	 * 
 	 * @param object $item

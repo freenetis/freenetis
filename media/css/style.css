@@ -1227,10 +1227,6 @@ div.map_zoom_out {
 	font-weight: normal;
 }
 
-#contacts_grid{
-	padding-left: 370px;
-}
-
 ul.tree {
 	padding-left: 50px;
 }
@@ -1750,4 +1746,92 @@ ul.tree div.ceil {
 .disabled
 {
 	background-color: #aaa;
+}
+
+
+/* ***************************************** */
+/* ***************************************** */
+/* ************* WORK REPORT *************** */
+/* ***************************************** */
+/* ***************************************** */
+.report-work-table {
+	width: 500px;
+	margin-bottom: 10px;
+}
+
+.report-work-table td, .report-work-table th, .report-material-table td, .report-material-table th {
+	padding-left: 15px !important;
+	width: auto;
+}
+
+.report-work-table tbody tr td:nth-child(1)
+{
+	width: 160px;
+}
+
+.report-work-table tbody tr td:nth-child(2)
+{
+	width: 45px;
+}
+
+.report-work-table tbody tr td:nth-child(3)
+{
+	width: 35px;
+}
+
+.report-work-table tbody tr td:nth-child(4)
+{
+	width: 50px;
+}
+
+.report-work-table tbody tr td:nth-child(5)
+{
+	width: 250px;
+}
+
+
+.report-material-table {
+	margin-bottom: 10px;
+}
+
+.report-material-table input, .report-work-table input {
+	width: inherit;
+}
+
+.report-material-table tbody tr td:nth-child(1), .report-material-table thead th:nth-child(1)
+{
+	width: 200px;
+}
+
+.report-material-table tbody tr td:nth-child(2), .report-material-table thead th:nth-child(2)
+{
+	width: 200px;
+}
+
+.report-material-table tbody tr td:nth-child(3), .report-material-table thead th:nth-child(3)
+{
+	width: 60px;
+}
+
+.report-material-table tbody tr td:nth-child(4), 
+ .report-material-table thead th:nth-child(4)
+{
+	width: 70px;
+}
+
+.report-material-table tbody tr td:nth-child(5), 
+ .report-material-table thead th:nth-child(5)
+{
+	width: 50px;
+}
+
+.report-material-table tbody tr td:nth-child(7), .report-material-table tbody tr td:nth-child(6), .report-material-table tbody tr td:nth-child(8),
+.report-material-table thead th:nth-child(7), .report-material-table thead th:nth-child(6), .report-material-table thead th:nth-child(8)
+{
+	width: 100px;
+}
+
+.report-add-row, .remove-row{
+	cursor: pointer;
+	margin-left: 5px;
 }

@@ -161,7 +161,7 @@ class Js_Controller extends Controller
 		}
 		
 		$cr_model = new Connection_request_Model($connection_request_id);
-		
+
 		$this->address_points();
 		$this->devices();
 		
@@ -305,7 +305,7 @@ class Js_Controller extends Controller
 	{
 		$this->ip_addresses_complete();
 	}
-	
+
 	private function _js_mail_write_message()
 	{
 		// load users for autocomplete
@@ -331,7 +331,7 @@ class Js_Controller extends Controller
 		$this->views['mail_write_message'] = View::factory('js/mail_write_message');
 		$this->views['mail_write_message']->users_list = json_encode($result);
 	}
-	
+
 	private function _js_members()
 	{
 		$this->members();
@@ -626,7 +626,7 @@ class Js_Controller extends Controller
 		$this->views['__pieces_devices'] =
 				View::factory('js/__pieces/devices')->render();
 	}
-	
+
 	/**
 	 * Adds javascript for editing DNS records
 	 */
@@ -647,7 +647,7 @@ class Js_Controller extends Controller
 				View::factory('js/__pieces/invoice')->render();
 	}
 
-	/**
+	/** 
 	 * Adds javascript for proper mapyCZ library working
 	 * 
 	 * @author Jakub Juracka
@@ -656,17 +656,6 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_mapycz'] =
 				View::factory('js/__pieces/mapycz')->render();
-	}
-	
-	/**
-	 * Adds javascript for adding new office key.
-	 * 
-	 * @author Jakub Juračka
-	 */
-	private function office_key()
-	{
-		$this->views['__pieces_ticket'] =
-				View::factory('js/__pieces/office_key')->render();
 	}
         
 	/**

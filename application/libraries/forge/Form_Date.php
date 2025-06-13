@@ -277,7 +277,7 @@ class Form_Date extends Form_Input {
 
 		$time = $this->input_value($this->name);
 		
-		$this->data['value'] = strtotime($time);
+		$this->data['value'] = strtotime($time ?? '');
 	}
 
 	public function get_string_value_with_infinite()

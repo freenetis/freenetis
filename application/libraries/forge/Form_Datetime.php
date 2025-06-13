@@ -40,7 +40,7 @@ class Form_Datetime extends Form_Input {
 	public function __construct($name)
 	{
 		// Set name
-		$this->data['name'] = rtrim($name, "[]") . "[]";
+		$this->data['name'] = text::rtrim($name, "[]") . "[]";
 
 		// Default to the current time
 		$this->data['value'] = time();
@@ -143,20 +143,22 @@ class Form_Datetime extends Form_Input {
 
 		// convert timestamp to readable format
 		$date_input_data = $data;
+		$date_input_data['id'] = rtrim($data['name'], "[]").'_date';
 		$date_input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('Y-m-d', $data['value']) : date('Y-m-d', strtotime($data['value']))) : '');
-		$date_input_data['class'] = 'date';
-		$date_input_data['minDate'] = trim($minDate);
-		$date_input_data['maxDate'] = trim($maxDate);
+		$date_input_data['class'] = 'date ' . rtrim($data['name'], "[]");;
+		$date_input_data['minDate'] = text::trim($minDate);
+		$date_input_data['maxDate'] = text::trim($maxDate);
                 
 		$time_input_data = $data;
-		$time_input_data['name'] = trim($data['name']);
+		$time_input_data['id'] = rtrim($data['name'], "[]").'_time';
+		$time_input_data['name'] = text::trim($data['name']);
 		$time_input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('H:i', $data['value']) : date('H:i', strtotime($data['value']))) : '');
-		$time_input_data['class'] = 'time';
+		$time_input_data['class'] = 'time ' . rtrim($data['name'], "[]");
 		$time_input_data['type'] = 'time';
 		$time_input_data['step'] = '900';
-		$time_input_data['minTime'] = trim($minTime);
-		$time_input_data['maxTime'] = trim($maxTime);
-		
+		$time_input_data['minTime'] = text::trim($minTime);
+		$time_input_data['maxTime'] = text::trim($maxTime);
+
 		$input_date = form::input($date_input_data);
 		$input_time = form::input($time_input_data);
                 

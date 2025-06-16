@@ -1024,6 +1024,19 @@ class date
 		}
 		$timestamp = mktime(0, 0, 0, $month, $day, $year);
 		return date('Y-m-d', $timestamp);
+	}	
+
+	/**
+	 * Wrapper to date function but accept null timestamp
+	 *
+	 * @author Michal Kliment
+	 * @param string $format
+	 * @param int $timestamp
+	 * @return string
+	 */
+	public static function date($format, $timestamp)
+	{
+		return date($format, $timestamp ? $timestamp : 0);
 	}
 
 } // End date

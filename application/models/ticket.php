@@ -106,11 +106,11 @@ class Ticket_Model extends ORM
 	
 	private static $attributes_callbacks = array
 	(
-		'type_id' => 'self::get_ticket_type',
-		'state' => 'self::get_ticket_state',
-		'priority' => 'self::get_ticket_priority',
-		'member_id'	=> 'self::callback_member',
-		'address_point_id'	=> 'self::callback_address_point'
+		'type_id' => 'get_ticket_type',
+		'state' => 'get_ticket_state',
+		'priority' => 'get_ticket_priority',
+		'member_id'	=> 'callback_member',
+		'address_point_id'	=> 'callback_address_point'
 	);
 	
 	protected $has_many = array
@@ -745,19 +745,20 @@ class Ticket_Model extends ORM
 	 * 
 	 * @return array
 	 */
-	public function get_ticket_changes()
+	public function get_ticket_changes($old = null)
 	{
 		if(!$this->id)
 		{
 			return array();
 		}
 		
-		$old = new Ticket_Model($this->id);
+		if ($old === null)
+			$old = new Ticket_Model($this->id);
 		
 		$changes = array();
 		
 		foreach($this->table_columns as $key => $value)
-		{	
+		{
 			if($this->$key !== $old->$key)
 			{
 				$changes[$key] = array
@@ -836,14 +837,14 @@ class Ticket_Model extends ORM
 	 * @param $value
 	 * @return string
 	 */
-	public static function call_attribute_callback($attr, $value)
+	public function call_attribute_callback($attr, $value)
 	{
 		if(!array_key_exists($attr, self::$attributes_callbacks))
 		{
 			return $value;
 		}
 		
-		$result = call_user_func(self::$attributes_callbacks[$attr], $value);
+		$result = call_user_func(array($this, self::$attributes_callbacks[$attr]), $value);
 		
 		//Translate if $result DOESNT contain HTML entities
 		if($result == strip_tags($result))

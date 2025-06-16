@@ -1423,13 +1423,13 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 
 			// Get planned datetime
-			$planned_date = date("Y-m-d H:i:s", $form_data['planned_date']);
+			$planned_date = date::date("Y-m-d H:i:s", $form_data['planned_date']);
 
 			// Get upper limit date
-			$upper_limit_date = date("Y-m-d", $form_data['upper_limit_date']);
+			$upper_limit_date = date::date("Y-m-d", $form_data['upper_limit_date']);
 
 			// Get datetime of done work
-			$done_date = date('Y-m-d  H:i:s', $form_data['done_date']);
+			$done_date = date::date('Y-m-d  H:i:s', $form_data['done_date']);
 
 			try
 			{
@@ -1614,10 +1614,6 @@ class Ticket_system_Controller extends Controller
 	 */
 	public function add($spec_id = NULL, $type = False)
 	{
-		// invalid parameter
-		if (!$spec_id || !$type)
-			Controller::warning(PARAMETER);
-		
 		// access rights
 		if (!$this->acl_check_new(get_class($this), 'ticket'))
 		{
@@ -1725,7 +1721,7 @@ class Ticket_system_Controller extends Controller
 		$phones = array_unique($phones);
 		$emails = array_unique($emails);
 
-		$this->form = new Forge('ticket_system/add');
+		$this->form = new Forge();
 
 		$this->form->group('')
 				->label(__('Basic'));
@@ -1849,13 +1845,13 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 
 			// Get planned datetime
-			$planned_date = date("Y-m-d H:i", $form_data['planned_date']);
+			$planned_date = date::date("Y-m-d H:i", $form_data['planned_date']);
 
 			// Get upper limit date
-			$upper_limit_date = date('Y-m-d', $form_data['upper_limit_date']);
+			$upper_limit_date = date::date('Y-m-d', $form_data['upper_limit_date']);
 
 			// Get datetime of done work
-			$done_date = date('Y-m-d H:i', $form_data['done_date']);
+			$done_date = date::date('Y-m-d H:i', $form_data['done_date']);
 
 			// Make new ticket
 			$ticket = new Ticket_Model();
@@ -2072,7 +2068,7 @@ class Ticket_system_Controller extends Controller
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('ticket_system/show_all', 'Tickets',
-						$this->acl_check_view('Ticket_system_controller', 'show_all'))
+						$this->acl_check_view('Ticket_system_Controller', 'ticket'))
 				->text('Add new ticket');
 
 		$view = new View('main');
@@ -2140,7 +2136,7 @@ class Ticket_system_Controller extends Controller
 		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
 		asort($types);
 
-		$form = new Forge('ticket_system/edit/' . $ticket_id);
+		$form = new Forge();
 
 		$form->group('')
 				->label(__('Basic'));
@@ -2274,13 +2270,13 @@ class Ticket_system_Controller extends Controller
 			$state = $form_data['state'];
 			
 			// Get planned datetime
-			$planned_date = @date("Y-m-d H:i:s", $form_data['planned_date']);
+			$planned_date = date::date("Y-m-d H:i:s", $form_data['planned_date']);
 
 			// Get upper limit date
-			$upper_limit_date = @date("Y-m-d", $form_data['upper_limit_date']);
+			$upper_limit_date = date::date("Y-m-d", $form_data['upper_limit_date']);
 
 			// Get datetime of done work
-			$done_date = @date('Y-m-d  H:i:s', $form_data['done_date']);
+			$done_date = date::date('Y-m-d  H:i:s', $form_data['done_date']);
 
 			try
 			{
@@ -2337,7 +2333,7 @@ class Ticket_system_Controller extends Controller
 				$ticket->email = $form_data['email'];
 
 				// Get changes and save
-				$ticket_changes = $ticket->get_ticket_changes();
+				$ticket_changes = $ticket->get_ticket_changes($old_ticket);
 				
 				if(count($ticket_changes))
 				{
@@ -2421,7 +2417,6 @@ class Ticket_system_Controller extends Controller
 
 					$ticket->save_throwable();
 
-					$ticket->transaction_commit();
 					status::success('Attachment successfully added to ticket');
 				}
 
@@ -2521,7 +2516,7 @@ class Ticket_system_Controller extends Controller
 			'comment'	=> self::compare_changes($old_ticket->comment, $new_ticket->comment),
 			'priority'	=> self::compare_changes($old_ticket->get_ticket_priority(), $new_ticket->get_ticket_priority()),
 			'state'		=> self::compare_changes($old_ticket->get_ticket_state(), $new_ticket->get_ticket_state()),
-			'planned_to'	=> self::compare_changes(strtotime($old_ticket->planned_date), strtotime($new_ticket->planned_date), True),
+			'planned_to'	=> self::compare_changes(strtotime($old_ticket->planned_date ?? ''), strtotime($new_ticket->planned_date ?? ''), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
 			'do_until'	=> self::compare_changes(strtotime($old_ticket->upper_limit_date), strtotime($new_ticket->upper_limit_date), True),
 			'techs'		=> self::compare_changes($old_techs, $new_techs),

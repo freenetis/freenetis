@@ -145,6 +145,7 @@ class Form_Datetime extends Form_Input {
 		$date_input_data = $data;
 		$date_input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('Y-m-d', $data['value']) : date('Y-m-d', strtotime($data['value']))) : '');
 		$date_input_data['class'] = 'date';
+		$date_input_data['id'] = rtrim($data['name'], "[]") . '_date';
 		$date_input_data['minDate'] = trim($minDate);
 		$date_input_data['maxDate'] = trim($maxDate);
                 
@@ -152,6 +153,7 @@ class Form_Datetime extends Form_Input {
 		$time_input_data['name'] = trim($data['name']);
 		$time_input_data['value'] = ($data['value'] ? (is_numeric($data['value']) ? date('H:i', $data['value']) : date('H:i', strtotime($data['value']))) : '');
 		$time_input_data['class'] = 'time';
+		$time_input_data['id'] = rtrim($data['name'], "[]") . '_time';
 		$time_input_data['type'] = 'time';
 		$time_input_data['step'] = '900';
 		$time_input_data['minTime'] = trim($minTime);

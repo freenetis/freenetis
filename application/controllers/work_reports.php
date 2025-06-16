@@ -184,11 +184,6 @@ class Work_reports_Controller extends Controller
 				'work_reports/add',
 				__('Add new work report')
 			);
-
-			$grid->add_new_button(
-				'work_reports/show_all_material',
-				__('Show all materials')
-			);
 		}
 
 		$grid->order_field('id')
@@ -273,288 +268,6 @@ class Work_reports_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('List of all work reports');
-		$view->render(TRUE);
-	}
-
-
-	/**
-	 * Shows all tickets' work reports
-	 *
-	 * @param integer $limit_results
-	 * @param string $order_by
-	 * @param string $order_by_direction
-	 * @param integer $page_word
-	 * @param integer $page
-	 */
-	public function show_all_ticket_reports(
-			$limit_results = 20, $order_by = 'id', $order_by_direction = 'DESC',
-			$page_word = null, $page = 1)
-	{
-		// acccess control
-		if (!$this->acl_check_view('Work_reports_Controller', 'work_report'))
-		{
-			Controller::error(ACCESS);
-		}
-
-		// gets new selector
-		if (is_numeric($this->input->post('record_per_page')))
-		{
-			$limit_results = (int) $this->input->post('record_per_page');
-		}
-		
-		$filter_form = new Filter_form('wr');
-		
-		$filter_form->add('id')
-				->label("ID")
-				->type('number');
-		
-		$filter_form->add('report_state')
-				->type('select')
-				->values(Job_report_Model::get_all_states());
-		
-		$filter_form->add('description');
-		
-		$filter_form->add('uname')
-				->label('Worker')
-				->callback('json/user_fullname');
-		
-		$filter_form->add('suggest_amount')
-				->type('number')
-				->label('Suggest amount');
-
-		$filter_form->add('hours')
-				->type('number');
-		
-		$filter_form->add('km')
-				->type('number');
-		
-		$filter_form->add('date_from')
-				->type('date');
-		
-		$filter_form->add('date_to')
-				->type('date');
-		
-		$filter_form->add('payment_type')
-				->type('select')
-				->values(Job_report_Model::get_payment_types());
-
-		$work_report_model = new Job_report_Model();
-		
-		// hide grid on its first load (#442)
-		$hide_grid = Settings::get('grid_hide_on_first_load') && $filter_form->is_first_load();
-		
-		if (!$hide_grid)
-		{
-			try
-			{
-				// Add required condition
-				$filter = $filter_form->as_sql() . " AND (wr.is_ticket_type = 1)";
-				$filter = preg_replace('/^\s+AND/', "", $filter);
-
-				$total_work_reports = $work_report_model->count_all_work_reports(
-					$filter
-				);
-
-				if (($sql_offset = ($page - 1) * $limit_results) > $total_work_reports)
-					$sql_offset = 0;
-
-				$work_reports = $work_report_model->get_all_work_reports(
-						$sql_offset, (int)$limit_results, $order_by, $order_by_direction,
-						$filter, $this->user_id
-				);
-
-			}
-			catch (Exception $e)
-			{
-				if ($filter_form->is_loaded_from_saved_query())
-				{
-					status::error('Invalid saved query', $e);
-					// disable default query (loop protection)
-					if ($filter_form->is_loaded_from_default_saved_query())
-					{
-						ORM::factory('filter_query')->remove_default($filter_form->get_base_url());
-					}
-					$this->redirect(url_lang::current());
-				}
-				throw $e;
-			}
-		}
-
-		// create grid
-		$grid = new Grid('work_reports/show_all_ticket_reports', null, array
-		(
-			'use_paginator'				=> true,
-			'use_selector'				=> true,
-			'current'					=> $limit_results,
-			'selector_increace'			=> 20,
-			'selector_min'				=> 20,
-			'selector_max_multiplier'	=> 20,
-			'base_url'					=> Config::get('lang').'/work_reports/show_all_ticket_reports/'
-										. $limit_results.'/'.$order_by.'/'.$order_by_direction,
-			'uri_segment'				=> 'page',
-			'total_items'				=> isset($total_work_reports) ? $total_work_reports : 0,
-			'items_per_page'			=> $limit_results,
-			'style'						=> 'classic',
-			'filter'					=> $filter_form,
-			'order_by'					=> $order_by,
-			'order_by_direction'		=> $order_by_direction,
-			'limit_results'				=> $limit_results
-		));
-
-		if ($this->acl_check_new('Work_reports_Controller', 'work_report'))
-		{
-			$grid->add_new_button(
-				'work_reports/show_all_material',
-				__('Show all materials')
-			);
-		}
-
-		$grid->order_field('id')
-					->label('ID');
-
-		$grid->order_link_field('user_id')
-				->link('users/show', 'uname')
-				->label('Author');
-
-		$grid->callback_field('workers')
-			->callback('callback::list_field');
-		
-		$grid->order_callback_field('description')
-				->callback('callback::limited_text');
-		
-		$grid->order_callback_field('km')
-				->callback('callback::round');
-		
-		$grid->order_callback_field('suggest_amount')
-				->callback('callback::money');
-		
-		$grid->order_callback_field('approval_state')
-				->label(__('State'))
-				->help(help::hint('approval_state'))
-				->callback('callback::vote_state_field');
-		
-		$grid->callback_field('materials')
-			->label("material")
-			->callback('callback::list_field');
-
-		$actions = $grid->grouped_action_field();
-		
-		if ($this->acl_check_view('Work_reports_Controller', 'work_report'))
-		{
-			$actions->add_action()
-					->icon_action('show')
-					->url('work_reports/show');
-		}
-		
-		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
-		{
-			$actions->add_conditional_action('id')
-					->icon_action('edit')
-					->condition('is_item_new')
-					->url('work_reports/edit');
-		}
-		
-		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
-		{
-			$actions->add_conditional_action('id')
-					->icon_action('transfer')
-					->label('Change state')
-					->condition('has_report_state')
-					->class('popup_link')
-					->url('work_reports/change_report_state');
-		}
-		
-		if ($this->acl_check_delete('Work_reports_Controller', 'work_report'))
-		{
-			$actions->add_conditional_action('id')
-					->icon_action('delete')
-					->condition('is_item_new')
-					->url('work_reports/delete')
-					->class('delete_link');
-		}
-
-		if (!$hide_grid)
-			$grid->datasource($work_reports);
-		
-		$title = __('Work reports');
-
-		$view = new View('main');
-		$view->title = $title;
-		$view->breadcrumbs = $title;
-		$view->content = new View('show_all');
-		$view->content->table = $grid;
-		$view->content->headline = __('List of all ticket work reports');
-		$view->render(TRUE);
-	}
-
-	/**
-	 * Changes work report state
-	 * 
-	 * @param int $work_report_id
-	 */
-	public function change_report_state($work_report_id = NULL)
-	{
-		// acccess control
-		if (!$this->acl_check_edit('Work_reports_Controller', 'work_report'))
-		{
-			Controller::error(ACCESS);
-		}
-
-		$wr = new Job_report_Model($work_report_id);
-
-		if(!$wr->id || $wr->state === NULL)
-		{
-			Controller::error(RECORD);
-		}
-
-		//Get ticket states
-		$states = array
-		(
-			0 => '--- ' . __('Choose state') . ' ---'
-		) + array_map('__', Job_report_model::get_all_states());
-
-		// Make form
-		$form = new Forge('work_reports/change_report_state/' . $wr->id);
-
-		$form->set_attr('class', 'form nopopup');
-
-		$form->dropdown('state')
-				->label('State')
-				->options($states)
-				->selected($wr->state)
-				->rules('required');
-
-		$form->submit('Change');
-
-		if($form->validate())
-		{
-			$data = $form->as_array();
-
-			try
-			{
-				if(!Job_report_Model::check_state($data['state']))
-				{
-					throw new Exception("Invalid state.");
-				}
-
-				$wr->state = $data['state'];
-				$wr->save_throwable();
-
-				status::success("State was successfully changed.");
-			}
-			catch(Exception $e)
-			{
-				status::error('Cannot change report state.', $e);
-			}
-
-			$this->redirect(Path::instance()->previous());
-		}
-
-		$view = new View('main');
-		$view->title = __("Change work report state");
-		$view->content = new View('form');
-		$view->content->headline = __("Change work report state");
-		$view->content->form = $form;
 		$view->render(TRUE);
 	}
 
@@ -3074,6 +2787,77 @@ class Work_reports_Controller extends Controller
 			$this->redirect('ticket_system/show/' . $ticket_id);
 		else
 			$this->redirect('work_reports/show_all');
+	}
+
+	/**
+	 * Changes work report state
+	 * 
+	 * @param int $work_report_id
+	 */
+	public function change_report_state($work_report_id = NULL)
+	{
+		// acccess control
+		if (!$this->acl_check_edit('Work_reports_Controller', 'work_report'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$wr = new Job_report_Model($work_report_id);
+
+		if(!$wr->id || $wr->state === NULL)
+		{
+			Controller::error(RECORD);
+		}
+
+		//Get ticket states
+		$states = array
+		(
+			0 => '--- ' . __('Choose state') . ' ---'
+		) + array_map('__', Job_report_model::get_all_states());
+
+		// Make form
+		$form = new Forge('work_reports/change_report_state/' . $wr->id);
+
+		$form->set_attr('class', 'form nopopup');
+
+		$form->dropdown('state')
+				->label('State')
+				->options($states)
+				->selected($wr->state)
+				->rules('required');
+
+		$form->submit('Change');
+
+		if($form->validate())
+		{
+			$data = $form->as_array();
+
+			try
+			{
+				if(!Job_report_Model::check_state($data['state']))
+				{
+					throw new Exception("Invalid state.");
+				}
+
+				$wr->state = $data['state'];
+				$wr->save_throwable();
+
+				status::success("State was successfully changed.");
+			}
+			catch(Exception $e)
+			{
+				status::error('Cannot change report state.', $e);
+			}
+
+			$this->redirect(Path::instance()->previous());
+		}
+
+		$view = new View('main');
+		$view->title = __("Change work report state");
+		$view->content = new View('form');
+		$view->content->headline = __("Change work report state");
+		$view->content->form = $form;
+		$view->render(TRUE);
 	}
 	
 	/**

@@ -164,10 +164,10 @@ class Materials_Controller extends Controller
 			->class('center')
 			->label('Default units');
 		
-		// $grid->order_callback_field('count')
-		// 	->class('center')
-		// 	->label('Total in reports')
-		// 	->callback('callback::number_times');
+		$grid->order_callback_field('count')
+			->class('center')
+			->label('Total in reports')
+			->callback('callback::number_times');
 		
 		$grid->order_callback_field('is_default')
 			->class('center')
@@ -205,6 +205,60 @@ class Materials_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('List of all materials');
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Show detail of material
+	 * 
+	 * @author Michal Kliment
+	 * @param int $material_id
+	 */
+	public function show($material_id = null)
+	{		
+		if (!$this->acl_check_edit('Materials_Controller', 'material'))
+			Controller::error(ACCESS);
+
+		$material = new Material_Model($material_id);
+
+		// record does not exist
+		if(!$material->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$links = array();
+
+		if ($this->acl_check_edit('Materials_Controller', 'material'))
+		{
+			$links[] = html::anchor(
+				'materials/edit/' . $material->id,
+				__('Edit material')
+			);
+		}
+		
+		if ($this->acl_check_delete('Materials_Controller', 'material'))
+		{
+ 			$links[] = html::anchor(
+				'materials/delete/' . $material->id,
+				__('Delete material'),
+				array('class' => 'delete_link')
+			);
+		}
+
+		$breadcrumbs = breadcrumbs::add()
+			->link('materials/show_all', 'Material')
+			->text($material);
+
+		$title = __('Detail of material') . ' ' . $material->name;
+		
+		$view = new View('main');
+		$view->title = $title;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('materials/show');
+		$view->content->headline = $title;
+		$view->content->material = $material;
+		$view->content->links = $links;
 		$view->render(TRUE);
 	}
 

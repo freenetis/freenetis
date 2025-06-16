@@ -2222,6 +2222,24 @@ class callback
 			}
 		}
 	}
+	
+	/**
+	 * Number times
+	 * 
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function number_times($item, $name)
+	{
+		if(test::object_has_attribute($item, $name) && $item->$name)
+		{
+			echo $item->$name . "x";
+		}
+		else
+		{
+			echo 0 . "x";
+		}
+	}
 
 
 	/**

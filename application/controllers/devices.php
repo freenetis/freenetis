@@ -4778,7 +4778,7 @@ class Devices_Controller extends Controller
 				$item->iface_id = $device_iface->id;
 				$item->port = $item->port_nr;
 			}
-			elseif (property_exists($item, 'port_name'))
+			elseif (test::object_has_attribute($item, 'port_name'))
 			{
 				// try find iface of device in database
 				$device_iface = $iface_model
@@ -4798,7 +4798,7 @@ class Devices_Controller extends Controller
 			{
 				$items[$i] = $item;
 				$ports[$i] = $item->port;
-				$ip_addresses[$i] = ip2long($item->ip_address);
+				$ip_addresses[$i] = ip2long($item->ip_address ?? '');
 			}
 			else
 			{

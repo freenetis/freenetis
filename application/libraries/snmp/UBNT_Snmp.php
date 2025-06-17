@@ -48,7 +48,7 @@ class UBNT_Snmp extends Abstract_Snmp
 			return FALSE;
 		}
 		
-		return (strpos($row, 'mips') !== FALSE);
+		return (strpos($row, 'mips') !== FALSE || text::starts_with($row, 'EdgeOS') || text::starts_with($row, 'EdgeSwitch'));
 	}
 	
 	/**
@@ -59,7 +59,22 @@ class UBNT_Snmp extends Abstract_Snmp
 	 */
 	public function getARPMacAddressOf($device_ip)
 	{
-		return FALSE;
+		if (!valid::ip($device_ip))
+		{
+			throw new InvalidArgumentException('Wrong IP address of the device');
+		}
+		
+		$arp_table = $this->getARPTable();
+		
+		if (array_key_exists($device_ip, $arp_table))
+		{
+			return $arp_table[$device_ip]->mac_address;
+		}
+		else
+		{
+			throw new Exception('Given IP address ' . $device_ip
+				. ' not in ARP table on ' . $this->deviceIp);
+		}
 	}
 	
 	/**
@@ -70,7 +85,7 @@ class UBNT_Snmp extends Abstract_Snmp
 	 */
 	public function getDHCPMacAddressOf($device_ip)
 	{
-		return FALSE;
+		throw new DHCPMacAddressException('Not implemented');
 	}
 	
 	/**
@@ -122,7 +137,26 @@ class UBNT_Snmp extends Abstract_Snmp
 	 */
 	public function getPortStates()
 	{
-		return array();
+		$this->startErrorHandler();
+		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
+		$port_states = snmp2_real_walk(
+				$this->deviceIp, $this->comunity, 
+				'iso.3.6.1.2.1.2.2.1.8',
+				$this->timeout, $this->retries
+		);
+		$this->stopErrorHandler();
+		
+		$states = array();
+		foreach ($port_states as $key => $value)
+		{
+			$pieces = explode('.', $key);
+			
+			$port_nr = array_pop($pieces);
+			
+			$states[$port_nr] = $value == 1 ? 1 : 0;
+		}
+		
+		return $states;
 	}
 	
 	/**
@@ -133,7 +167,41 @@ class UBNT_Snmp extends Abstract_Snmp
 	 */
 	public function getARPTable()
 	{
-		return array();
+		// obtain whole ARP table
+		$this->startErrorHandler();
+		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
+		$arp_table = snmp2_real_walk(
+				$this->deviceIp, $this->comunity, 
+				'iso.3.6.1.2.1.4.22.1.2',
+				$this->timeout, $this->retries
+		);
+		$this->stopErrorHandler();
+		
+		$ifaces = self::getIfaces();
+		
+		$items = array();
+		
+		foreach ($arp_table as $key => $value)
+		{			
+			$pieces = explode('.', $key);
+			
+			$iface_id = implode('.', array_slice($pieces, -5, 1));
+			
+			if (!array_key_exists($iface_id, $ifaces))
+				continue;
+			
+			$mac = network::bin2mac($value);
+			
+			$item = new stdClass();
+			
+			$item->ip_address = implode('.', array_slice($pieces, -4));
+			$item->mac_address = $mac;
+			$item->iface_name = $ifaces[$iface_id];
+			
+			$items[$item->ip_address] = $item;
+		}
+		
+		return $items;
 	}
 	
 	/**
@@ -228,6 +296,34 @@ class UBNT_Snmp extends Abstract_Snmp
 	 */
 	public function getMacTable()
 	{
-		return array();
+		// obtain whole ARP table
+		$this->startErrorHandler();
+		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
+		$arp_table = snmp2_real_walk(
+				$this->deviceIp, $this->comunity, 'iso.3.6.1.2.1.17.7.1.2.2.1.2',
+				$this->timeout, $this->retries
+		);
+		$this->stopErrorHandler();
+		
+		$items = array();
+		foreach ($arp_table as $key => $value)
+		{
+			$pieces = explode('.', $key);
+			
+			$item = new stdClass();
+			
+			$item->port_nr = $value;
+			
+			$i = implode('.', array_slice($pieces, -6));
+
+			$item->mac_address = network::dec2mac($i);
+
+			$items[$i] = $item;
+			$ports[$i] = $value;
+		}
+		
+		array_multisort($ports, $items);
+		
+		return $items;
 	}
 }

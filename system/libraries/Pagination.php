@@ -111,7 +111,7 @@ class Pagination {
 		// Core pagination values
 		$this->total_items        = (int) max(0, $this->total_items);
 		$this->items_per_page     = (int) max(1, $this->items_per_page);
-		$this->total_pages        = (int) ceil($this->total_items / $this->items_per_page);
+		$this->total_pages        = (int) $this->items_per_page ? ceil($this->total_items / $this->items_per_page) : 0;
 		$this->current_page       = (int) min($segment, max(1, $this->total_pages));
 		$this->current_first_item = (int) min((($this->current_page - 1) * $this->items_per_page) + 1, $this->total_items);
 		$this->current_last_item  = (int) min($this->current_first_item + $this->items_per_page - 1, $this->total_items);

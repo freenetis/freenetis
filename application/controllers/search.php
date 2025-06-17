@@ -243,6 +243,10 @@ class Search_Controller extends Controller
 			'items_per_page'	=> $limit_results
 		));
 
+		// transform variables to integer
+		$page = (int) $page;
+		$limit_results = (int) $limit_results;
+
 		$from = ($page - 1) * $limit_results;
 		$to = $page * $limit_results;
 

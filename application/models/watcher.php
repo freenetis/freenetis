@@ -280,26 +280,24 @@ class Watcher_Model extends ORM
 		$watchers = $this->get_watchers_by_object($type, $fk_id, $include_groups);
 		
 		// Check message is valid
-		if (!isset($message) || !is_object($message) || !property_exists($message, 'email_text') || !property_exists($message, 'email_html'))
+		if (!isset($message) || !is_object($message) || !test::object_has_attribute($message, 'email_text'))
 		{
 			return false;
 		}
 
-		// Get message email text
-		$message_text = $message->email_text;
+		$array_loader = new Twig\Loader\ArrayLoader(['index' => $message->email_text]);
+		$loader = new Twig\Loader\ChainLoader([$array_loader]);
+		$twig = new Twig\Environment($loader);
 
-		// Proccess message text
-		foreach($data as $key => $value)
-		{
-			$message_text = str_replace("{{$key}}", $value, $message_text);
-		}
+		$text = htmlspecialchars_decode($twig->render('index', $data));
+
 		// Send internal messages
 		foreach($watchers as $user_id)
 		{
 			Mail_message_Model::create(
 				User_Model::ASSOCIATION, $user_id,
 				htmlspecialchars($subject),
-				$message_text
+				$text
 			);
 		}
 	}

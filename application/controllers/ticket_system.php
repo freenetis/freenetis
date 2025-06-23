@@ -2019,13 +2019,12 @@ class Ticket_system_Controller extends Controller
 					{
 						$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
 						$email_tech_subject = __('New ticket assigned to you');
-						$message_text = $message_tech->email_text;
 
-						// Proccess message text
-						foreach($message_data as $key => $value)
-						{
-							$message_text = str_replace("{{$key}}", $value, $message_text);
-						}
+						$array_loader = new Twig\Loader\ArrayLoader(['index' => $message_tech->email_text]);
+						$loader = new Twig\Loader\ChainLoader([$array_loader]);
+						$twig = new Twig\Environment($loader);
+
+						$message_text = htmlspecialchars_decode($twig->render('index', $message_data));
 
 						// Set watching to technicians?
 						if(Settings::get('ticket_technicians_autowatch'))

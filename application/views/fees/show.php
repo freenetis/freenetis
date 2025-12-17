@@ -25,6 +25,10 @@
 		<td><?php echo $fee_type ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('VAT rate') ?></th>
+		<td><?php echo Vat_rate_Model::get_vat_rate_type($fee->vat_rate_type) ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Default amount') ?> <?php echo help::hint('fees_default_amount') ?></th>
 		<td><?php echo $fee->default_amount ?> <?php echo Settings::get('currency') ?></td>
 	</tr>

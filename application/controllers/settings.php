@@ -134,6 +134,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'voip_enabled',
 			'dependencies'	=> array()
 		),
+		'iptv'					=> array
+		(
+			'name'			=> 'iptv_enabled',
+			'dependencies'	=> array()
+		),
 		'vtiger'			=> array
 		(
 			'name'			=> 'vtiger_integration',
@@ -238,6 +243,11 @@ class Settings_Controller extends Controller
 			$this->acl_check_edit('Settings_Controller', 'voip_settings'))
 			$this->sections['voip'] 		= __('VoIP');
 
+		// is iptv enabled
+		if (self::isModuleEnabled('iptv') &&
+			$this->acl_check_edit('Settings_Controller', 'iptv_settings'))
+			$this->sections['iptv'] 		= __('IPTV');
+
 		// is notification enabled
 		if (self::isModuleEnabled('notification') &&
 			$this->acl_check_edit('Settings_Controller', 'notification_settings'))
@@ -291,6 +301,8 @@ class Settings_Controller extends Controller
 			$this->sms();
 		else if ($this->acl_check_edit('Settings_Controller', 'voip_settings'))
 			$this->voip();
+		else if ($this->acl_check_edit('Settings_Controller', 'iptv_settings'))
+			$this->iptv();
 		else if ($this->acl_check_edit('Settings_Controller', 'notification_settings'))
 			$this->notifications();
 		else if ($this->acl_check_edit('Settings_Controller', 'qos_settings'))
@@ -581,6 +593,12 @@ class Settings_Controller extends Controller
 				->label('VoIP')
 				->options(arr::bool())
 				->default(Settings::get('voip_enabled'));
+
+		// IPTV
+		$form_modules['voip'] = $this->form->radio('iptv_enabled')
+				->label('IPTV')
+				->options(arr::bool())
+				->default(Settings::get('iptv_enabled'));
 
 		// Network
 		$form_modules['networks'] = $this->form->radio('networks_enabled')
@@ -1484,6 +1502,17 @@ class Settings_Controller extends Controller
 		$this->form->input('voip_invoicing_text')
 				->value(Settings::get('voip_invoicing_text'))
 				->label('Text for invoice item');
+
+		// IPTV
+		$this->form->group(__('Invoicing').' - '.__('IPTV'));
+
+		$this->form->dropdown('fee_type_iptv_skylink')
+			->options(array
+			(
+					NULL => '----- ' . __('Select type') . '-----'
+			) + $enum_type_model->get_values(Enum_type_Model::FEE_TYPE_ID))
+			->selected(Settings::get('fee_type_iptv_skylink'))
+			->label('Fee type for invoicing of IPTV Skylink');
 
 		// VPN
 		$this->form->group(__('Invoicing').' - '.__('VPN'));
@@ -3343,4 +3372,105 @@ class Settings_Controller extends Controller
 
 		$view->render(TRUE);
         }
+
+	/**
+	 * Form for set up IPTV
+	 * 
+	 * @author Michal Kliment
+	 */
+	public function iptv()
+    {
+		// access control
+		if (!$this->acl_check_edit('Settings_Controller', 'iptv_settings'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// creating of new forge
+		$this->form = new Forge('settings/iptv');
+
+		$this->form->group('Skylink API settings');
+
+		$this->form->checkbox('iptv_skylink_enabled')
+			->checked(Settings::get('iptv_skylink_enabled'))
+			->label('Enabled');
+
+		$this->form->upload('iptv_skylink_certificate')
+			->label('Certificate')
+			->new_name('apiclient1.skylink.cz.crt.pem');
+
+		$this->form->input('iptv_skylink_username')
+			->value(Settings::get('iptv_skylink_username'))
+			->label('Username');
+		
+		$this->form->input('iptv_skylink_password')
+			->value(Settings::get('iptv_skylink_password'))
+			->label('Password');
+		
+		$this->form->input('iptv_skylink_partner_hash')
+			->value(Settings::get('iptv_skylink_partner_hash'))
+			->label('Partner hash');
+                
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+
+			$issaved = true;
+
+			foreach ($form_data as $name => $value)
+			{
+				if ($name != 'iptv_skylink_certificate' || $value != '')
+					$issaved = $issaved && Settings::set($name, $value);
+			}
+
+			if ($issaved)
+			// if all action were succesfull
+			{
+				status::success('IPTV settings have been successfully updated.');
+			}
+			else
+			// if not
+			{
+				status::error('IPTV settings havent been successfully updated.');
+			}
+
+			url::redirect('settings/iptv');
+		}
+
+		if (Settings::get('iptv_skylink_enabled'))
+		{
+			$skylink_api = IPTV_Skylink_API::instance(
+				Settings::get('iptv_skylink_certificate'),
+				Settings::get('iptv_skylink_username'),
+				Settings::get('iptv_skylink_password'),
+				Settings::get('iptv_skylink_partner_hash')
+			);
+
+			try
+			{
+				$skylink_api->get_isp_price_list();
+
+				status::success('Skylink API test: Successfully connected.');
+			}
+			catch (Exception $e)
+			{
+				status::error('Skylink API test: Cannot connect.', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('IPTV');
+		$view->content = new View('settings/main');
+		$view->content->current = 'iptv';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('IPTV');
+
+		if (!empty($message))
+			$view->content->message = $message;
+
+		$view->render(TRUE);
+    }
 }

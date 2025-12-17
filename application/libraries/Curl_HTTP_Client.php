@@ -76,10 +76,12 @@ class Curl_HTTP_Client
 		// use gzip if possible
 		curl_setopt($this->ch,CURLOPT_ENCODING , 'gzip, deflate');
 
+		
 		// do not verify ssl
 		// this is important for windows
 		// as well for being able to access pages with non valid cert
 		curl_setopt($this->ch, CURLOPT_SSL_VERIFYPEER, 0);
+		curl_setopt($this->ch, CURLOPT_SSL_VERIFYHOST, 0);
 	}
 
 	/**
@@ -152,6 +154,17 @@ class Curl_HTTP_Client
 	function set_header_params($parameters = array())
 	{
 		curl_setopt($this->ch, CURLOPT_HTTPHEADER, $parameters);
+	}
+
+	/**
+	 * Set the SSL certificate to use for the cURL request.
+	 *
+	 * @param string $file The path to the SSL certificate file.
+	 * @access public
+	 */
+	function set_certificate($file)
+	{
+		curl_setopt($this->ch, CURLOPT_SSLCERT, $file);
 	}
 
 	/**

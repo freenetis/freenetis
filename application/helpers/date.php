@@ -1347,6 +1347,9 @@ class date
 		$number = $start_number;
 
 		$invoicing_periods = array();
+		
+		if ($from_time > $to_time)
+		    return $invoicing_periods;
 
 		while (true)
 		{

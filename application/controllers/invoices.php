@@ -3877,6 +3877,8 @@ class Invoices_Controller extends Controller
 	public static function worker_invoicing_members_fees($date)
 	{
 		$members_fee_model = new Members_fee_Model();
+		
+		$from_date = intval(substr($date, 0, 4) - 1) . "-01-01";
 
 		// find all tariffs to automatic invoicing
 		$members_fees = $members_fee_model
@@ -3886,7 +3888,7 @@ class Invoices_Controller extends Controller
 				'invoicing' => TRUE,
 				'invoicing_auto' => TRUE,
 				'activation_date <= ' => $date,
-				'deactivation_date >= ' => $date,
+				'deactivation_date >= ' => $from_date,
 				'activation_date <> ' => '0000-00-00'
 			))
 			->orderby('members.order_number')
@@ -3904,7 +3906,7 @@ class Invoices_Controller extends Controller
 				$members_fee->invoicing_type,
 				$members_fee->activation_date,
 				$members_fee->deactivation_date,
-				NULL,
+				$from_date,
 				$date
 			);
 
@@ -3941,7 +3943,7 @@ class Invoices_Controller extends Controller
 					);
 				}
 				
-				if ($members_fee->fee->note)
+				if ($members_fee->fee->note && strpos($note, $members_fee->fee->note) === false)
 					$note .= ($note ? "\n\n" : "") . $members_fee->fee->note;
 				
 				if (array_key_exists($members_fee->member_id, $data))

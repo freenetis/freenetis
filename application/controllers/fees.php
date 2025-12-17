@@ -64,7 +64,7 @@ class Fees_Controller extends Controller
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
 
-		$allowed_order_type = array('id', 'type', 'name', 'default_amount', 'enabled', 'speed_class_id', 'cto_connection_type_id');
+		$allowed_order_type = array('id', 'type', 'vat_rate_type', 'name', 'default_amount', 'enabled', 'speed_class_id', 'cto_connection_type_id');
 		
 		if (!in_array(strtolower($order_by), $allowed_order_type))
 			$order_by = 'type';
@@ -132,6 +132,10 @@ class Fees_Controller extends Controller
 				->callback(array($this, 'name_field'));
 		
 		$grid->order_field('type');
+
+		$grid->order_callback_field('vat_rate_type')
+			->callback('vat_rate_type_field')
+			->label('VAT rate');
 		
 		$grid->order_callback_field('default_amount')
 				->callback('callback::money', 'print_zero');
@@ -405,6 +409,12 @@ class Fees_Controller extends Controller
 		$form->input('name')
 			->label('Name')
 			->rules('required');
+
+		$form->dropdown('vat_rate_type')
+			->label('VAT rate')
+			->rules('required')
+			->options(Vat_rate_Model::get_vat_rate_types())
+			->selected(Vat_rate_Model::STANDARD_RATE);
 		
 		$form->input('default_amount')
 			->rules('valid_numeric')
@@ -489,6 +499,7 @@ class Fees_Controller extends Controller
 				
 				$fee->enabled = $form_data["enabled"];
 				$fee->type_id = $form_data["type_id"];
+				$fee->vat_rate_type = $form_data["vat_rate_type"];
 				$fee->name = $form_data["name"];
 				$fee->default_amount = $form_data["default_amount"];
 				$fee->default_duration = $form_data["default_duration"];				
@@ -621,6 +632,12 @@ class Fees_Controller extends Controller
 			->label('Name')
 			->rules('required')
 			->value($fee->name);
+
+		$form->dropdown('vat_rate_type')
+			->label('VAT rate')
+			->rules('required')
+			->options(Vat_rate_Model::get_vat_rate_types())
+			->selected($fee->vat_rate_type);
 		
 		$form->input('default_amount')
 			->rules('valid_numeric')
@@ -720,6 +737,7 @@ class Fees_Controller extends Controller
 				
 				$fee->enabled = $form_data["enabled"];
 				$fee->type_id = $form_data["type_id"];
+				$fee->vat_rate_type = $form_data["vat_rate_type"];
 				$fee->name = $form_data["name"];
 				$fee->default_amount = $form_data["default_amount"];
 				$fee->default_duration = $form_data["default_duration"];				
@@ -1044,6 +1062,11 @@ class Fees_Controller extends Controller
 					->where('enabled', TRUE)
 					->select_list('id', 'short_name')
 			);
+
+		$filter_form->add('vat_rate_type')
+			->label('VAT rate')
+			->type('select')
+			->values(Vat_rate_Model::get_vat_rate_types());
 		
 		return $filter_form;
 	}

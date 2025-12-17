@@ -2218,7 +2218,7 @@ class Members_fees_Controller extends Controller
 			return FALSE;
 			
 		static $fees = array();
-		static $standard_vat_rates = array();
+		static $vat_rates = array();
 		
 		$items = array();
 		
@@ -2254,28 +2254,47 @@ class Members_fees_Controller extends Controller
 		{
 			foreach ($data as $type => $type_data)
 			{
-				if (!array_key_exists(Vat_rate_Model::STANDARD_RATE, $data[$type]))
-					$data[$type][Vat_rate_Model::STANDARD_RATE] = array();
-		
-				if (!array_key_exists(Vat_rate_Model::ZERO_RATE, $data[$type]))
-					$data[$type][Vat_rate_Model::ZERO_RATE] = array();
+				if (!array_key_exists($members_fee->fee->vat_rate_type, $data[$type]))
+					$data[$type][$members_fee->fee->vat_rate_type] = array();
 			}
 			
-			if (!array_key_exists($month_data['start_date'], $standard_vat_rates))
+			if (!array_key_exists($members_fee->fee->vat_rate_type, $vat_rates))
 			{
-				$standard_vat_rates[$month_data['start_date']] = $vat_rate_model->get_active_vat_rate_id(
-					Vat_rate_Model::STANDARD_RATE,
+				$vat_rates[$members_fee->fee->vat_rate_type] = [];
+			}
+			
+			if (!array_key_exists($month_data['start_date'], $vat_rates[$members_fee->fee->vat_rate_type]))
+			{
+				$vat_rates[$members_fee->fee->vat_rate_type][$month_data['start_date']] = $vat_rate_model->get_active_vat_rate_id(
+					$members_fee->fee->vat_rate_type,
 					$month_data['start_date']
 				);
 			}
 		
-			$standard_vat_rate_id = $standard_vat_rates[$month_data['start_date']];
+			$vat_rate_id = $vat_rates[$members_fee->fee->vat_rate_type][$month_data['start_date']];
 		
 			$price = round(
 				$month_data['days_count'] /
 				date::days_of_month($month, $year) *
 				$members_fee->amount, 2
 			);
+			
+			// IPTV Skylink
+			if(Settings::get('iptv_skylink_enabled') && $members_fee->fee->type_id == Settings::get('fee_type_iptv_skylink'))
+			{
+				$skylink_api = IPTV_Skylink_API::instance(
+					Settings::get('iptv_skylink_certificate'),
+					Settings::get('iptv_skylink_username'),
+					Settings::get('iptv_skylink_password'),
+					Settings::get('iptv_skylink_partner_hash')
+				);
+
+				$price += $skylink_api->get_billed_price(
+					$members_fee->member_id,
+					$month_data['start_date'],
+					$month_data['end_date']
+				);
+			}
 			
 			$invoiced_price = (float) $invoice_item_model->get_invoiced_price(
 				$members_fee->member_id,
@@ -2293,10 +2312,10 @@ class Members_fees_Controller extends Controller
 				else
 					$name = $fee_name;
 		
-				if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_MEMBERS_FEE][Vat_rate_Model::STANDARD_RATE]))
-					$data[Invoice_item_Model::TYPE_MEMBERS_FEE][Vat_rate_Model::STANDARD_RATE][$name] = array();
+				if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_MEMBERS_FEE][$members_fee->fee->vat_rate_type]))
+					$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$members_fee->fee->vat_rate_type][$name] = array();
 		
-				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][Vat_rate_Model::STANDARD_RATE][$name][] = arr::to_object(array
+				$data[Invoice_item_Model::TYPE_MEMBERS_FEE][$members_fee->fee->vat_rate_type][$name][] = arr::to_object(array
 				(
 					'account_assignment_id' => $members_fee->account_assignment_id,
 					'order_id' => $members_fee->order_id,
@@ -2308,7 +2327,7 @@ class Members_fees_Controller extends Controller
 					'quantity' => 1,
 					'service' => TRUE,
 					'price' => $price,
-					'vat_rate_id' => $standard_vat_rate_id,
+					'vat_rate_id' => $vat_rate_id,
 					'months' => array($month),
 					'phone_invoice_users' => array()
 				), 'stdClass', FALSE);
@@ -2343,6 +2362,9 @@ class Members_fees_Controller extends Controller
 		
 					if ($members_fee->invoicing_with_number)
 						$name .= ' ' .$phone_invoice_user->number;
+						
+					if (!array_key_exists($phone_invoice_user->vat_rate_type, $data[Invoice_item_Model::TYPE_PHONE_INVOICE]))
+						$data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type] = array();
 		
 					if (!array_key_exists($name, $data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type]))
 						$data[Invoice_item_Model::TYPE_PHONE_INVOICE][$phone_invoice_user->vat_rate_type][$name] = array();
@@ -2373,7 +2395,7 @@ class Members_fees_Controller extends Controller
 				{
 					$name = Settings::get('invoice_minimal_fulfilment_debt_text');
 					
-					$data[Invoice_item_Model::TYPE_MINIMAL_FULFILMENT][Vat_rate_Model::STANDARD_RATE][$name][] = arr::to_object(array
+					$data[Invoice_item_Model::TYPE_MINIMAL_FULFILMENT][$members_fee->fee->vat_rate_type][$name][] = arr::to_object(array
 					(
 						'account_assignment_id' => $members_fee->account_assignment_id,
 						'order_id' => $members_fee->order_id,
@@ -2385,7 +2407,7 @@ class Members_fees_Controller extends Controller
 						'quantity' => 1,
 						'service' => TRUE,
 						'price' => $minimal_fulfilment_debt,
-						'vat_rate_id' => $standard_vat_rate_id,
+						'vat_rate_id' => $vat_rate_id,
 						'months' => array($month),
 						'phone_invoice_users' => array()
 					), 'stdClass', FALSE);

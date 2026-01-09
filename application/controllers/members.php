@@ -344,6 +344,91 @@ class Members_Controller extends Controller
 		$view->render(TRUE);
 	} // end of show_all function
 
+		/**
+	 * Function for changing ticket state.
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function send_to_device($member_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_view(get_class($this), 'members') && 
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$member = new Member_Model($member_id);
+
+		if (!$member->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$api_account_token_model = new Api_account_device_Model();
+		$notification_model = new Phone_notifications();
+
+		$enabled_users = $api_account_token_model->filter_users();
+
+		// Make form
+		$form = new Forge('members/send_to_device/' . $member_id);
+
+		$form->set_attr('class', 'form');
+
+		$form->group('')
+			->label(__('Choose'));
+
+		$form->dropdown('users[]')
+			->label('Users')
+			->options($enabled_users)
+			->multiple('multiple')
+			->size(12);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$curr_user = new User_Model($this->session->get('user_id'));
+
+				$form_data = $form->as_array();
+				$user_ids = $form_data['users'];
+
+				// Get tokens
+				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
+
+				// Define notification body data
+				$data = array
+				(
+					'id' => $member->id,
+					'author' => $curr_user->name . ' ' . $curr_user->surname 
+				);
+
+				$body =  $member->name;
+
+				$notification_model->send_notifications('Detail člena [' . $member->id . ']', $body, Phone_notifications::T_MEMBER, $data, $tokens);
+
+				status::success('Successfuly sent.');
+				$this->redirect('members/show/' . $member->id);
+			}
+			catch(Exception $e)
+			{
+				status::error('Error', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Send to the device');
+		$view->content = new View('form');
+		$view->content->headline = __('Send to the device');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
+
 	/**
 	 * Function shows list of all registered applicants.
 	 * 
@@ -636,6 +721,16 @@ class Members_Controller extends Controller
 					->callback(array($this, 'valid_sequence'));
 		}
 		
+		$speed_class = new Speed_class_Model();
+		$speed_classes = array(NULL => '') + $speed_class->select_list();
+		$def_speed_class = $speed_class->get_members_default_class();
+
+		$form->dropdown('speed_class')
+				->options($speed_classes)
+				->selected($def_speed_class ? $def_speed_class->id : NULL)
+				->add_button('speed_classes')
+				->style('width:200px');
+		
 		$form->submit('Approve');
 		
 		//description
@@ -742,12 +837,6 @@ class Members_Controller extends Controller
 					$vs->account_id = $account->id;
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
-				}
-
-				if (Settings::get('member_sequence_numbers_enabled') && $sequence->id)
-				{
-					$member->sequence_id = $sequence->id;
-					$member->sequence_number = $sequence->get_sequence_number();
 				}
 				
 				// unlock and set to Regular member
@@ -1344,22 +1433,22 @@ class Members_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
-
-			$tickets_grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
 				->callback('callback::ticket_state_field');
+				
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+			$tickets_grid->order_callback_field('comment')
+				->label('Subject/comment')
+				->callback('callback::ticket_comment_title');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime', 'user_friendly');
 			
 			$tickets_grid->order_callback_field('priority')
 				->label('Priority')
@@ -1775,6 +1864,11 @@ class Members_Controller extends Controller
 					)
 			);
 		}
+
+		if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			$member_links[] = html::anchor('members/send_to_device/' . $member->id, __('Send to the device'), array("class" => "popup_link"));
+		}
 		
 		if (Settings::get('finance_enabled'))
 		{
@@ -2124,6 +2218,8 @@ class Members_Controller extends Controller
 		$enum_types = new Enum_type_Model();
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
+
+		$ruian = new Ruian();
 		
 		// start entrance date
 		$association = new Member_Model(Member_Model::ASSOCIATION);
@@ -4031,7 +4127,7 @@ class Members_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if ($this->input->post('use_domicile') == 1 && $input->value == '')
+		if ($this->input->post('use_domicile') == 1 && $input->value == '' && empty($this->input->post('domicile_simple_address')))
 		{
 			$input->add_error('required', __('This information is required.'));
 		}

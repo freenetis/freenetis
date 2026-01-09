@@ -300,8 +300,8 @@ class Speed_group_Model extends ORM
 				'parent' => $parent,
 				'children' => array(),
 				'name' => self::get_text($speed_group),
-				'd_ceil' => $speed_group->d_ceil,
-				'u_ceil' => $speed_group->u_ceil,
+				'd_ceil' => (int) $speed_group->d_ceil,
+				'u_ceil' => (int) $speed_group->u_ceil,
 				'd_rate' => 0,
 				'u_rate' => 0,
 				'ip_addresses' => array()

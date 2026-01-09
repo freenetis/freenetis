@@ -257,6 +257,7 @@ class Membership_interrupts_Controller extends Controller
 				$members_fee->activation_date = $from;
 				$members_fee->deactivation_date = $to;
 				$members_fee->priority = 0;
+				$members_fee->comment = $form_data['comment'];
 
 				$members_fee->save_throwable();
 
@@ -320,7 +321,7 @@ class Membership_interrupts_Controller extends Controller
 			{
 				$membership_interrupt->transaction_rollback();
 				Log::add_exception($e);
-				status::success('Membership interrupt has not been succesfully added');
+				status::error('Error - Cannot add membership interrupt');
 			}
 
 			$this->redirect('members/show/'.$member_id);

@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -149,8 +153,6 @@ class Address_points_Controller extends Controller
 			'variables'					=> $member_id.'/',
 			'url_array_ofset'			=> 1,
 		));
-
-		$grid->add_new_button('address_points/add', __('Add address point'));
 		
 		$grid->add_new_button(
 				'address_points/autocomplete_gps',
@@ -331,74 +333,6 @@ class Address_points_Controller extends Controller
 	
 		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
-		
-		$contact_model = new Contact_Model();
-
-		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
-
-		$contacts_grid = new Grid('contacts', null, array
-		(
-			'separator'		   		=> '<br />',
-			'use_paginator'	   		=> false,
-			'use_selector'	   		=> false,
-			'total_items'			=> count($contacts)
-		));
-
-		$contacts_grid->field('id');
-
-		$contacts_grid->field('type_name');
-
-		$contacts_grid->field('value');
-
-		$contacts_grid->field('comment');
-
-		$actions = $contacts_grid->grouped_action_field();
-
-		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
-		{
-			$actions->add_action('id')
-					->icon_action('comment_add')
-					->label('Edit comment')
-					->class('popup_link')
-					->url('address_points_contacts/edit_comment/'. $address_point_id);
-		}
-
-		if ($this->acl_check_edit('Email_queues_Controller', 'email_queue'))
-		{
-			$actions->add_conditional_action('id')
-					->condition('is_contact_email')
-					->icon_action('write_email')
-					->class('popup_link')
-					->url('email/send');
-		}
-
-		if ($this->acl_check_edit('Sms_Controller', 'sms'))
-		{
-			$actions->add_conditional_action('value')
-					->condition('is_contact_phone')
-					->icon_action('send_sms')
-					->class('popup_link')
-					->url('sms/send');
-		}
-
-		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
-		{
-			$actions->add_action('id')
-					->icon_action('edit')
-					->class('popup_link')
-					->url('address_points_contacts/edit/'. $address_point_id);
-		}
-
-
-		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
-		{
-			$actions->add_action('id')
-					->icon_action('delete')
-					->class('delete_link')
-					->url('address_points_contacts/delete/' . $address_point_id);
-		}
-
-		$contacts_grid->datasource($contacts);
 
 		// Tickets
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
@@ -426,8 +360,7 @@ class Address_points_Controller extends Controller
 						__('Show all tickets'),
 						array
 						(
-							'title' => __('Show all tickets'),
-							'class' => 'popup_link'
+							'title' => __('Show all tickets')
 						)
 				);
 
@@ -446,30 +379,30 @@ class Address_points_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
+					
+			$tickets_grid->order_callback_field('state')
+					->label('Status')
+					->callback('callback::ticket_state_field');
 
+			$tickets_grid->order_callback_field('type')
+					->label('Type')
+					->callback('callback::ticket_type_field');
+	
+			$tickets_grid->order_callback_field('comment')
+					->label('Subject/comment')
+					->callback('callback::ticket_comment_title');
+					
+			$tickets_grid->order_callback_field('member_id')
+					->label('Member')
+					->callback('callback::member_field');
+					
+			$tickets_grid->order_callback_field('user_id')
+					->label('Added by')
+					->callback('callback::user_field');
+					
 			$tickets_grid->order_callback_field('create_date')
 				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
-			
-			$tickets_grid->order_callback_field('state')
-				->label('Status')
-				->callback('callback::ticket_state_field');
-
-			$tickets_grid->order_callback_field('member_id')
-				->label('Member')
-				->callback('callback::member_field');
-
-			$tickets_grid->order_callback_field('user_id')
-				->label('Added by')
-				->callback('callback::user_field');
+				->callback('callback::datetime', 'user_friendly');
 			
 			// action fields
 			$actions = $tickets_grid->grouped_action_field();
@@ -625,6 +558,71 @@ class Address_points_Controller extends Controller
 				}
 			}
 		}
+
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('address_points_contacts/edit_comment/'. $address_point_id);
+		}
+
+		if ($this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if ($this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('address_points_contacts/edit/'. $address_point_id);
+		}
+
+
+		if ($this->acl_check_delete('Address_points_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('address_points_contacts/delete/' . $address_point_id);
+		}
+
+		$contacts_grid->datasource($contacts);
+
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('address_points/show_all', 'Address points',
@@ -655,6 +653,82 @@ class Address_points_Controller extends Controller
 		$view->content->contacts_grid = $contacts_grid;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Merge all duplicity address points
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'address_point'))
+			Controller::error(ACCESS);
+
+		$ap_model = new Address_point_Model();
+
+		$duplicities = $ap_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_aps = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$ap_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				$ids = explode(',',$ids->ids);
+
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_ap = new Address_point_Model($final_id);
+				
+				if(!$final_ap->id)
+				{
+					continue;
+				}
+				
+				$names = [$final_ap->name];
+				// Proccess all APs
+				foreach($ids as $id)
+				{
+					$names[] = ORM::factory('address_point', $id)->name;
+					$ap_model->join_address_points($final_id, $id);
+					$total_aps++;
+				}
+
+				// At least one name should be persist
+				$names = array_unique($names);
+				$final_ap->name = count($names) && strlen($names[0]) ? $names[0] : NULL;
+				$final_ap->save_throwable();
+
+				$total_aps++;
+				$total_groups++;
+			}
+
+			status::success('Total %s address points merged to %s groups.', true, [$total_aps, $total_groups]);
+
+			$ap_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			$ap_model->transaction_rollback();
+			status::error('Cannot merge duplicities.', $e);
+		}
+
+		$this->redirect('show_all');
+	}
 	
 	/**
 	 * Adds new photo to given photo
@@ -681,6 +755,7 @@ class Address_points_Controller extends Controller
 
 		if (File_Model::check_path($address_point_id, 'address_points_photos'))
 		{
+
 			$directory = 'address_points_photos/' . $address_point_id . '/';
 		}
 		else
@@ -862,7 +937,7 @@ class Address_points_Controller extends Controller
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}
-
+	
 	/**
 	 * Function for edit comment and name of photo
 	 * 
@@ -1319,7 +1394,7 @@ class Address_points_Controller extends Controller
 		{
 			$parts = explode(', ', $item->display_name);
 
-			if ($parts[1] == $town)
+			if ($parts[1] == $town && in_array($item->addresstype, array('village', 'suburb')))
 				return $street;
 		}
 
@@ -1341,7 +1416,7 @@ class Address_points_Controller extends Controller
 		$form->dropdown('method')
 				->options(array
 				(
-					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim')
+					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim'),
 				));
 		
 		$form->submit('Update');
@@ -1511,7 +1586,7 @@ class Address_points_Controller extends Controller
 		{
 			$form->checkbox($prefix.'allow_invalid')
 				->label('Allow invalid address point')
-				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number));
+				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number ?? ""));
 		}
 
 		$form->input($prefix.'address_point_name')

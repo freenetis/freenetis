@@ -141,7 +141,7 @@ class url {
 	 */
 	public static function uri($url)
 	{
-		if (substr($url, 0, strlen(url::base())) != url::base())
+		if (substr($url ?? "", 0, strlen(url::base())) != url::base())
 			return "";
 
 		return text::rtrim(substr($url, strlen(url::base())),'/');

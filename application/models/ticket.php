@@ -21,24 +21,32 @@ defined('SYSPATH') or die('No direct script access.');
  * @package Model
  * 
  * @property integer $id
+ * @property integer $remote_identifier
  * @property integer $user_id
  * @property integer $member_id
  * @property integer $address_point_id
+ * @property integer $email_queue_id
  * @property integer $type
+ * @property string $title
  * @property string $name
  * @property string $email
  * @property string $phone
- * @property text $comment
+ * @property string $comment
  * @property float $duration
  * @property integer $state
  * @property integer $priority
- * @property datetime $planned_date
- * @property datetime $done_date
- * @property datetime $upper_limit_date
- * @property datetime $create_date
+ * @property string $planned_date_start
+ * @property string $planned_date_end
+ * @property string $agreed_date
+ * @property string $done_date
+ * @property string $auto_close_date
+ * @property string $create_date
  * @property Address_point_Model $address_point
  * @property Member_Model $member
+ * @property Email_queue_Model $email
  * @property User_Model $user
+ * @property Job_report_Model[] $job_reports
+ * @property Job_Model[] $jobs
  */
 class Ticket_Model extends ORM
 {
@@ -46,7 +54,7 @@ class Ticket_Model extends ORM
 	/** Ticket state: NEW */
 	const STATE_NEW = 1;
 
-	/** Ticket state: ESTIMATED */
+	/** Ticket state: PLANNED */
 	const STATE_PLANNED = 2;
 
 	/** Ticket state: IN PROGRESS */
@@ -54,11 +62,20 @@ class Ticket_Model extends ORM
 	
 	/** Ticket state: DONE */
 	const STATE_DONE = 4;
-
+	
 	/** Ticket state: FOR INVOICING */
 	const STATE_FOR_INVOICING = 5;
- 
 	
+	/** Ticket state: AGREED */
+	const STATE_AGREED = 6;
+	
+	/** Ticket state: MAKE A CONCTRACT */
+	const STATE_MAKE_CONTRACT = 7;
+
+	/** Ticket state: WAITING - waiting for interaction of another people*/
+	const STATE_WAITING = 8;
+
+
 	/** Ticket priority low */
 	const PRIORITY_LOW = 1;
 
@@ -74,11 +91,26 @@ class Ticket_Model extends ORM
 	(
 		self::STATE_NEW => 'New',
 		self::STATE_PLANNED => 'Planned',
+		self::STATE_AGREED => 'Agreed',
 		self::STATE_IN_PROGRESS => 'In progress',
+		self::STATE_WAITING => 'Waiting',
 		self::STATE_DONE => 'Done',
-		self::STATE_FOR_INVOICING => 'For invoicing'
+		self::STATE_FOR_INVOICING => 'For invoicing',
+		self::STATE_MAKE_CONTRACT => 'Make contract'
 	);
-	
+
+	public static $ticket_colors = array
+	(
+		self::STATE_NEW => '#000',
+		self::STATE_PLANNED => '#005cf0',
+		self::STATE_AGREED => '#7f00ba',
+		self::STATE_IN_PROGRESS => '#f00',
+		self::STATE_WAITING => '#c77716',
+		self::STATE_DONE => '#009c29',
+		self::STATE_FOR_INVOICING => '#9c0278',
+		self::STATE_MAKE_CONTRACT => '#9c0278'
+	);
+
 	private static $enum_priorities = array
 	(
 		self::PRIORITY_LOW => 'Low',
@@ -91,6 +123,8 @@ class Ticket_Model extends ORM
 		'member_id'			=> 'Member',
 		'address_point_id'	=> 'Address point',
 		'type_id'			=> 'Type',
+		'type'				=> 'Type',
+		'title'				=> 'Subject',
 		'name'				=> 'Name',
 		'phone'				=> 'Phone',
 		'email'				=> 'Email',
@@ -98,30 +132,35 @@ class Ticket_Model extends ORM
 		'duration'			=> 'Duration',
 		'state'				=> 'State',
 		'priority'			=> 'Priority',
-		'planned_date'		=> 'Planned',
+		'planned_date_start'		=> 'Planned from',
+		'planned_date_end'	=> 'Planned to',
 		'done_date'			=> 'Date of completion',
+		'agreed_date'		=> 'Agreed on',
 		'upper_limit_date'	=> 'Finish by',
-		'create_date'		=> 'Created'
+		'create_date'		=> 'Created',
+		'added_comment'		=> 'Added comment',
+		'auto_close_date'	=> 'Auto-close'
 	);
 	
 	private static $attributes_callbacks = array
 	(
-		'type_id' => 'get_ticket_type',
-		'state' => 'get_ticket_state',
-		'priority' => 'get_ticket_priority',
-		'member_id'	=> 'callback_member',
-		'address_point_id'	=> 'callback_address_point'
+		'type' => 'self::get_ticket_type',
+		'state' => 'self::get_ticket_state',
+		'priority' => 'self::get_ticket_priority',
+		'member_id'	=> 'self::callback_member',
+		'address_point_id'	=> 'self::callback_address_point'
 	);
 	
 	protected $has_many = array
 	(
-		'users'
+		'users', 'job_reports', 'jobs'
 	);
 	
 	protected $belongs_to = array
 	(
 		'user', 
 		'address_point', 
+		'email_queue',
 		'member',
 		'files'
 	);
@@ -132,6 +171,45 @@ class Ticket_Model extends ORM
 		'tickets_files' => 'files'
 	);
 
+	/**
+	 * Checks ticket type validity
+	 * 
+	 * @param int $type
+	 * 
+	 * @return bool
+	 */
+	public static function is_valid_type($type)
+	{
+		$enum_type_model = new Enum_type_Model();
+
+		$types = $enum_type_model->get_values(Enum_type_Model::TICKET_TYPE_ID);
+
+		return array_key_exists($type, $types);
+	}
+
+	/**
+	 * Checks ticket state validity
+	 * 
+	 * @param int $state
+	 * 
+	 * @return bool
+	 */
+	public static function is_valid_state($state)
+	{
+		return array_key_exists($state, self::$enum_states);
+	}
+
+	/**
+	 * Returns default auto-close date for WAITING state
+	 * 
+	 * @return string - Date
+	 */
+	public static function get_default_waiting_end_date()
+	{
+		$days = Settings::get('default_ticket_waiting_days');
+		$days = $days && $days > 0 ? $days : 14;
+		return date('Y-m-d', strtotime("+$days days"));
+	}
 
 	/**
 	 * Gets all ARO_GROUPS with access to ticket_system
@@ -161,6 +239,248 @@ class Ticket_Model extends ORM
 		return $result;
 	}
 
+	/**
+	 * Returns calendar tickets
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function get_calendar_events($from = NULL, $to = NULL)
+	{
+		$where = '';
+
+		if($from)
+		{
+			$where .= "WHERE (agreed_date >= '" . date('Y-m-d H:i', strtotime($from)) . "'"; 
+			if($to)
+			{
+				$where .= "AND agreed_date <= '" . date('Y-m-d H:i', strtotime($to)) . "'"; 
+			}
+			$where .= ") OR (done_date >= '" . date('Y-m-d H:i', strtotime($from)) . "'"; 
+			if($to)
+			{
+				$where .= "AND done_date <= '" . date('Y-m-d H:i', strtotime($to)) . "'"; 
+			}
+			$where .= ')';
+		}
+
+		return $this->db->query('
+			SELECT t.*
+			FROM tickets t
+			' . $where);
+	}
+
+	/**
+	 * Returns last update datetime
+	 * 
+	 * @return Mysql_Result|null
+	 */
+	public function get_last_update_info()
+	{
+		if(!$this->id)
+		{
+			return null;
+		}
+
+		return $this->db->query('SELECT *
+			FROM 
+			(
+				SELECT t.id, t.create_date, CONCAT(u.name, " ", u.surname) as username
+				FROM tickets t
+				JOIN users u ON u.id = t.user_id 
+				WHERE t.id = ?
+			
+				UNION 
+			
+				SELECT tc.id, tc.create_date, CONCAT(u.name, " ", u.surname) as username
+				FROM tickets_changes tc
+				JOIN users u ON u.id = tc.user_id 
+				WHERE ticket_id = ?
+			) as ticket
+			ORDER BY create_date DESC
+			LIMIT 1;', array($this->id, $this->id))->current();
+	}
+
+	/**
+	 * Returns next APPROVED ticket for given technician
+	 * 
+	 * @param int $tech_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_following_technician_ticket($tech_id)
+	{
+		$res = $this->db->query('
+			SELECT t.id
+			FROM tickets t
+			JOIN tickets_users tu ON tu.ticket_id = t.id AND tu.user_id = ?
+			WHERE t.state = ? AND t.agreed_date >= ?
+			LIMIT 1
+		', array
+		(
+			$tech_id,
+			Ticket_Model::STATE_AGREED,
+			date('Y-m-d H:i:s')
+		))->current();
+
+		if($res)
+			$id = $res->id;
+		else
+			$id = null;
+		
+		return new Ticket_Model($id);
+	}
+
+	/**
+	 * Returns active approved ticket for given technician
+	 * 
+	 * @param int $tech_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_active_technician_ticket($tech_id)
+	{
+		$res = $this->db->query('
+			SELECT t.id
+			FROM tickets t
+			JOIN tickets_users tu ON tu.ticket_id = t.id AND tu.user_id = ?
+			WHERE t.state = ? AND t.agreed_date <= ? AND t.agreed_date >= ?
+			LIMIT 1
+		', array
+		(
+			$tech_id,
+			Ticket_Model::STATE_AGREED,
+			date('Y-m-d H:i:s'),
+			date('Y-m-d H:i:s', strtotime("-1 week")),
+		))->current();
+
+		if($res)
+			$id = $res->id;
+		else
+			$id = null;
+		
+		return new Ticket_Model($id);
+	}
+
+	/**
+	 * Returns number of approved tickets for given technician in current day
+	 * 
+	 * @param int $tech_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_number_of_approved_tickets($tech_id)
+	{
+		return $this->db->query('
+			SELECT COUNT(t.id) as count
+			FROM tickets t
+			JOIN tickets_users tu ON tu.ticket_id = t.id AND tu.user_id = ?
+			WHERE t.state = ? AND t.agreed_date >= ? AND t.agreed_date <= ?
+			LIMIT 1
+		', array
+		(
+			$tech_id,
+			Ticket_Model::STATE_AGREED,
+			date('Y-m-d 00:00:00'),
+			date('Y-m-d 23:59:59')
+		))->current()->count;
+	}
+
+	/**
+	 * Returns tickets for given interval
+	 * 
+	 * @param int $from - Timestamp
+	 * @param int $to - Timestamp
+	 * @param $state - Optionally can be specified ticket state
+	 * @param string $techs
+	 * 
+	 * @return Mysql_result
+	 */
+	public function get_tickets_in_interval($from, $to, $state = NULL, $techs = NULL, $types = NULL)
+	{
+		$stateVal = ' t.state = ' . $state;
+		$techsVal = "1";
+		$typesVal = '1';
+		$params = [];
+
+		$from = date('Y-m-d H:i:s', (int) $from);
+		$to = date('Y-m-d H:i:s', (int) $to);
+
+		if($techs || text::trim($techs) != '')
+		{
+			$techsVal = " tu.user_id IN ($techs) ";
+		}
+
+		if($types || text::trim($types) != '')
+		{
+			$typesVal = " t.type IN ($types) ";
+		}
+
+		if($state === self::STATE_PLANNED)
+		{
+			$stateVal .= " AND ((? BETWEEN t.planned_date_start AND t.planned_date_end) OR (? BETWEEN t.planned_date_start AND t.planned_date_end))";
+		}
+		else if($state === self::STATE_AGREED)
+		{
+			$stateVal .= " AND (t.agreed_date BETWEEN ? AND ?)";
+		}
+		else
+		{
+			if(!$state)
+				$stateVal = 'state != 0';
+
+			$stateVal .= " AND ((t.agreed_date BETWEEN ? AND ?) OR (t.done_date BETWEEN ? AND ?) OR (? BETWEEN t.planned_date_start AND t.planned_date_end) OR (? BETWEEN t.planned_date_start AND t.planned_date_end))";
+			$params[] = $from;
+			$params[] = $to;
+			$params[] = $from;
+			$params[] = $to;
+		}
+
+		$params[] = $from;
+		$params[] = $to;
+
+		return $this->db->query("
+			SELECT DISTINCT t.*
+			FROM tickets t
+			LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+			WHERE $stateVal AND $techsVal AND $typesVal
+			ORDER BY agreed_date ASC, planned_date_start ASC
+		", $params);
+	}
+
+	/**
+	 * Checks planned dates interval
+	 * 
+	 * @param string $from
+	 * @param string $to
+	 * 
+	 * @author Jakub Juracka
+	 * 
+	 * @return object [$from, $to]
+	 */
+	public static function check_planned_dates_interval($from, $to)
+	{
+		// Cannot be planned more then one year ago
+		$today = strtotime('now');
+		$from = strtotime($from);
+		$to = strtotime($to);
+
+		if($from <= strtotime('- 1 year', $today))
+		{
+			$from = $today;
+		}
+
+		if($to < $from)
+		{
+			$to = strtotime('+ 10 days', $from);
+		}
+
+		return (object)array
+		(
+			'from'  => date('Y-m-d', $from),
+			'to'	=> date('Y-m-d', $to)
+		);
+	}
+
 	
 	/**
 	 * Function gets list of all tickets from database.
@@ -181,19 +501,17 @@ class Ticket_Model extends ORM
 	public function get_all_tickets($sql_offset = 0, $limit_results = 50,
 			$order_by = 'id', $order_by_direction = 'asc', $filter_sql = '', $user_id = NULL)
 	{
-		$where = $limit = '';
+		$where = " WHERE 1 ";
+		$limit = '';
 		
 		if ($filter_sql != '')
 		{
-			$where = "WHERE $filter_sql";
+			$where .= " AND $filter_sql ";
 		}
-		else if($filter_sql != '' && $user_id != NULL)
+		
+		if($user_id)
 		{
-			$where = "WHERE $filter_sql AND t.user_id = $user_id OR tu.user_id = $user_id";
-		}
-		else if($filter_sql == '' && $user_id != NULL)
-		{
-			$where = "WHERE t.user_id = $user_id OR technician_id = $user_id";
+			$where .= " AND t.technician_id = $user_id ";
 		}
 		
 		if(intval($limit_results) > 0)
@@ -202,16 +520,24 @@ class Ticket_Model extends ORM
 		}
 		
 		return $this->db->query("
-			SELECT DISTINCT t.id, t.user_id, t.member_id, t.address_point_id, t.type, t.name, t.email, t.phone,
-				t.comment, t.duration, t.state, t.priority, t.planned_date, t.done_date, t.upper_limit_date, t.create_date, t.user,
-				t.member_name, t.filter_create_date, t.filter_planned_date, t.filter_done_date, t.address_point, gps_x, gps_y, type_name, street_number
+			SELECT DISTINCT t.id, t.user_id, t.member_id, t.address_point_id, t.type, t.name, t.email, t.phone, t.title,
+				t.comment, t.duration, t.state, t.priority, t.planned_date_start, t.planned_date_end, t.agreed_date, t.done_date, t.create_date, t.user, IF(t.last_change = 0000-00-00, NULL, t.last_change) as last_change,
+				t.member_name, t.filter_create_date, t.filter_planned_date_start, t.filter_planned_date_end, t.filter_agreed_date, t.filter_done_date, t.address_point, gps_x, gps_y, type_name, street_number, 
+				IF(t.filter_last_change = 0000-00-00, NULL, DATE(t.filter_last_change)) as filter_last_change
 			FROM
+			(
+				SELECT tab.*,
+					CONCAT(tab.name, ' ', tab.email, ' ', tab.phone, ' ', tab.comment, ' ', tab.member_name, ' ', tab.address_point) as ft
+				FROM
 				(
-				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
-					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, IF(m.name IS NULL, t.name, m.name) AS member_name, DATE(t.create_date) as filter_create_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end, DATE(t.agreed_date) as filter_agreed_date,
+					DATE(t.done_date) as filter_done_date,
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', COALESCE(ap.street_number, ''), ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-                        tu.user_id as technician_id, X(ap.gps) AS gps_x, Y(ap.gps) AS gps_y, et.value AS type_name, ap.street_number AS street_number
+                        tu.user_id as technician_id, t.user_id as author, X(ap.gps) AS gps_x, Y(ap.gps) AS gps_y, et.value AS type_name, ap.street_number AS street_number,
+						GREATEST(IFNULL(tc.create_date, 0000-00-00), IFNULL(tcom.create_date, 0000-00-00)) as last_change,
+						DATE(GREATEST(IFNULL(tc.create_date, 0000-00-00), IFNULL(tcom.create_date, 0000-00-00))) as filter_last_change
 				FROM tickets t
 				LEFT JOIN members m ON m.id = t.member_id
 				LEFT JOIN address_points ap ON t.address_point_id = ap.id
@@ -221,9 +547,20 @@ class Ticket_Model extends ORM
 				LEFT JOIN users ut ON ut.id = tu.user_id
 				LEFT JOIN users u ON u.id = t.user_id
 				LEFT JOIN enum_types et ON et.id = t.type
-				) as t
+				LEFT JOIN (
+					SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+					FROM tickets_changes
+					GROUP BY ticket_id
+					) as tc ON tc.ticket_id = t.id
+                LEFT JOIN (
+                    SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+                    FROM tickets_comments 
+                    GROUP BY ticket_id
+                    ) as tcom ON tcom.ticket_id = t.id
+				) as tab
+			) as t
 			$where
-			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date ASC, upper_limit_date ASC
+			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction, planned_date_start ASC, planned_date_end ASC
 			$limit"
 			);
 	}
@@ -244,12 +581,13 @@ class Ticket_Model extends ORM
 
 		return $this->db->query("
 			SELECT DISTINCT t.id, t.user_id, t.member_id, t.address_point_id, t.type, t.name, t.email, t.phone,
-				t.comment, t.duration, t.state, t.priority, t.planned_date, t.done_date, t.upper_limit_date, t.create_date, t.user,
-				t.member_name, t.filter_create_date, t.filter_planned_date, t.filter_done_date, t.address_point
+				t.comment, t.duration, t.state, t.priority, t.planned_date_start, t.planned_date_end, t.agreed_date, t.done_date, t.create_date, t.user,
+				t.member_name, t.filter_create_date, t.filter_planned_date_start, t.filter_agreed_date, t.filter_planned_date_end, t.filter_done_date, t.address_point
 			FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, m.name as member_name, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,
+					DATE(t.agreed_date) as filter_agreed_date, DATE(t.done_date) as filter_done_date,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
                         tu.user_id as technician_id
@@ -296,7 +634,8 @@ class Ticket_Model extends ORM
 			FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date, t.name as member_name,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,  DATE(t.agreed_date) as filter_agreed_date,
+					DATE(t.done_date) as filter_done_date, t.name as member_name,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 				FROM tickets t
@@ -307,10 +646,61 @@ class Ticket_Model extends ORM
 				LEFT JOIN users u ON u.id = t.user_id
 				) as t
 			$where
-			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
+			ORDER BY $order_by $order_by_direction, planned_date_start ASC, agreed_date ASC
 			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
 			, array($member_id));
-	}	
+	}
+
+	/**
+	 * Checks, if ticket has assigned attachment with given ID
+	 * 
+	 * @param int $attachment_id
+	 * 
+	 * @return bool
+	 */
+	public function has_attachment($attachment_id)
+	{
+		if(!$this)
+		{
+			return false;
+		}
+
+		$attachs = $this->get_ticket_attachments();
+
+		foreach($attachs as $a)
+		{
+			if(intval($a->id) === intval($attachment_id))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+	
+	/**
+	 * Returns distinct authors of all tickets
+	 * 
+	 * @return array
+	 */
+	public function get_all_authors()
+	{
+		$rows = $this->db->query("
+			SELECT DISTINCT u.id, CONCAT(u.name, ' ', u.surname) as name
+			FROM tickets t 
+			JOIN users u ON t.user_id = u.id
+			ORDER BY name
+		");
+
+		$res = [];
+
+		foreach($rows as $r)
+		{
+			$res[$r->id] = $r->name;
+		}
+
+		return $res;
+	}
 	
 	/**
 	 * Returns all tickets assigned to the address_point
@@ -341,7 +731,8 @@ class Ticket_Model extends ORM
 			FROM
 				(
 				SELECT t.*, CONCAT(u.name, ' ', u.surname) user, DATE(t.create_date) as filter_create_date,
-					DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date, t.name as member_name,
+				DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,  DATE(t.agreed_date) as filter_agreed_date,
+				DATE(t.done_date) as filter_done_date, t.name as member_name,
 					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 				FROM tickets t
@@ -352,7 +743,7 @@ class Ticket_Model extends ORM
 				LEFT JOIN users u ON u.id = t.user_id
 				) as t
 			$where
-			ORDER BY $order_by $order_by_direction, planned_date ASC, upper_limit_date ASC
+			ORDER BY $order_by $order_by_direction, planned_date_start ASC, agreed_date ASC
 			LIMIT " . intval($sql_offset) . "," . intval($limit_results)
 			, array($address_point_id));
 	}	
@@ -381,7 +772,8 @@ class Ticket_Model extends ORM
 			SELECT COUNT(*) count
 				FROM
 					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,  DATE(t.agreed_date) as filter_agreed_date,
+					DATE(t.done_date) as filter_done_date,
 						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 					FROM tickets t
@@ -418,7 +810,8 @@ class Ticket_Model extends ORM
 			SELECT COUNT(*) count
 				FROM
 					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,  DATE(t.agreed_date) as filter_agreed_date,
+					DATE(t.done_date) as filter_done_date,
 						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
 						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point
 					FROM tickets t
@@ -439,77 +832,51 @@ class Ticket_Model extends ORM
 	 * 
 	 * @return integer
 	 */
-	public function count_all_tickets($filter_sql = '')
+	public function count_all_tickets($filter_sql = '', $user_id = NULL)
 	{
-		$where = '';
+		$where = 'WHERE 1';
+		$user = '';
 
 		if ($filter_sql != '')
 		{
-			$where = "WHERE $filter_sql";
+			$where .= " AND $filter_sql ";
+		}
+
+		if($user_id)
+		{
+			$user = ' AND technician_id = ' . $user_id;
 		}
 
 		return $this->db->query("
-				SELECT COUNT(DISTINCT id) count
-				FROM
-					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
-						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
-						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-						tu.user_id as technician_id
-					FROM tickets t
-					LEFT JOIN members m ON m.id = t.member_id
-					LEFT JOIN address_points ap ON t.address_point_id = ap.id
-					LEFT JOIN towns tn ON tn.id = ap.town_id
-					LEFT JOIN streets s ON s.id = ap.street_id
-					LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
-					) as t
-				$where
+			SELECT COUNT(DISTINCT id) count
+			FROM
+				(SELECT t.*, IF(m.name IS NULL, t.name, m.name) AS member_name, DATE(t.create_date) as filter_create_date,
+					DATE(t.planned_date_start) as filter_planned_date_start, DATE(t.planned_date_end) as filter_planned_date_end,
+					DATE(t.agreed_date) as filter_agreed_date, DATE(t.done_date) as filter_done_date,
+					CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
+					tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
+					tu.user_id as technician_id, t.user_id as author, DATE(GREATEST(IFNULL(tc.create_date, 0000-00-00), IFNULL(tcom.create_date, 0000-00-00))) as filter_last_change
+				FROM tickets t
+				LEFT JOIN members m ON m.id = t.member_id
+				LEFT JOIN address_points ap ON t.address_point_id = ap.id
+				LEFT JOIN towns tn ON tn.id = ap.town_id
+				LEFT JOIN streets s ON s.id = ap.street_id
+				LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+				LEFT JOIN (
+					SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+					FROM tickets_changes
+					GROUP BY ticket_id
+					) as tc ON tc.ticket_id = t.id
+                LEFT JOIN (
+                    SELECT DISTINCT ticket_id, MAX(create_date) as create_date
+                    FROM tickets_comments 
+                    GROUP BY ticket_id
+                    ) as tcom ON tcom.ticket_id = t.id
+				) as t
+				$where $user
 				")->current()->count;
 	}
 
-	/**
-	 * Function for counting all tickets
-	 * 
-	 * @param string $filter_sql 
-	 * 
-	 * @return integer
-	 */
-	public function count_my_tickets($filter_sql = '', $user_id = NULL)
-	{
-		$where = '';
-
-		if ($filter_sql != '')
-		{
-			$where = "WHERE $filter_sql";
-		}
-		else if($filter_sql != '' && $user_id != NULL)
-		{
-			$where = "WHERE $filter_sql AND t.user_id = $user_id OR tu.user_id = $user_id";
-		}
-		else if($filter_sql == '' && $user_id != NULL)
-		{
-			$where = "WHERE t.user_id = $user_id OR technician_id = $user_id";
-		}
-
-		return $this->db->query("
-				SELECT COUNT(DISTINCT id) count
-				FROM
-					(SELECT t.*, m.name as member_name, DATE(t.create_date) as filter_create_date,
-						DATE(t.planned_date) as filter_planned_date, DATE(t.done_date) as filter_done_date,
-						CONCAT(IF(s.street != '', s.street, tn.quarter), ' ', ap.street_number, ', ', 
-						tn.town, IF(tn.quarter != tn.town AND s.street != '', CONCAT(' - ', tn.quarter), ''), ', ', tn.zip_code) address_point,
-						tu.user_id as technician_id
-					FROM tickets t
-					LEFT JOIN members m ON m.id = t.member_id
-					LEFT JOIN address_points ap ON t.address_point_id = ap.id
-					LEFT JOIN towns tn ON tn.id = ap.town_id
-					LEFT JOIN streets s ON s.id = ap.street_id
-					LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
-					) as t
-				$where
-				")->current()->count;
-	}
-	
 	
 	/**
 	 * Returns all tickets assigned to the member
@@ -549,6 +916,7 @@ class Ticket_Model extends ORM
 			LEFT JOIN members m ON m.id = t.member_id
 			LEFT JOIN users u ON u.id = t.user_id
 			WHERE t.address_point_id = ?
+			ORDER BY t.create_date DESC
 			$limit"
 		, array($address_point_id));
 	}
@@ -649,6 +1017,199 @@ class Ticket_Model extends ORM
 				", array($ticket_id));
 	}
 
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT tt.id, tt.create_date, CONCAT(tt.id, ' ',et.value, ' ', IFNULL(tt.phone, ''), ' ', IFNULL(tt.email, ''), ' ', 
+                                IFNULL(tt.comment, ''), ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ',
+								IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+								' ', IFNULL(t.zip_code, '')) text
+						FROM tickets tt
+                        LEFT JOIN members m ON m.id = tt.member_id
+                        LEFT JOIN enum_types et ON et.id = tt.type
+						LEFT JOIN address_points ap ON tt.address_point_id = ap.id
+						LEFT JOIN towns t ON t.id = ap.town_id
+						LEFT JOIN streets s ON s.id = ap.street_id) tab
+					) tab2
+					WHERE cnt > 0
+					ORDER BY cnt, create_date DESC
+					$limit");
+	}
+
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_by_member($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT tt.id, tt.create_date, m.name as text
+						FROM tickets tt
+                        JOIN members m ON m.id = tt.member_id
+						) tab1
+					) tab2
+					WHERE cnt > 0
+					ORDER BY cnt, create_date DESC
+					$limit");
+	}
+
+
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_by_address_point($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+			"SELECT * FROM
+				($select FROM
+					(SELECT DISTINCT tt.id, tt.create_date, CONCAT(IFNULL(ap.name, ''), ' ', IFNULL(t.quarter, ''), ' ',
+							IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+							' ', IFNULL(t.zip_code, '')) text
+					FROM tickets tt
+					LEFT JOIN members m ON m.id = tt.member_id
+					LEFT JOIN enum_types et ON et.id = tt.type
+					LEFT JOIN address_points ap ON tt.address_point_id = ap.id
+					LEFT JOIN towns t ON t.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id) tab
+				) tab2
+				WHERE cnt > 0
+				ORDER BY cnt DESC
+				$limit");
+	}
+
+	/** Function for fulltext ticket searchnig
+	 * 
+	 * @param string $searchText
+	 * 
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_by_device($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/[().,;:><\-]/', ' ', $query);
+		$query = preg_replace('/ +/', " ", $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = rtrim(rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+			"SELECT * FROM
+				($select FROM
+					(SELECT DISTINCT tt.id, tt.create_date, CONCAT(IFNULL(t.quarter, ''), ' ',
+							IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+							' ', IFNULL(t.zip_code, '')) text
+					FROM tickets tt
+					JOIN members m ON m.id = tt.member_id
+					LEFT JOIN enum_types et ON et.id = tt.type
+					LEFT JOIN address_points ap ON tt.address_point_id = ap.id
+					LEFT JOIN towns t ON t.id = ap.town_id
+					LEFT JOIN streets s ON s.id = ap.street_id) tab
+				) tab2
+				WHERE cnt > 0
+				ORDER BY cnt DESC
+				$limit");
+	}
+
 	/**
 	 * Deletes all assigned technicians
 	 * 
@@ -681,16 +1242,11 @@ class Ticket_Model extends ORM
 	 * @param integer $state_id
 	 * @return string
 	 */
-	public function get_ticket_state($state_id = null)
+	public static function get_ticket_state($state_id)
 	{
-		if ($state_id == null && !$this->state)
+		if (!array_key_exists($state_id, self::$enum_states))
 		{
 			return null;
-		}
-
-		if ($state_id == null)
-		{
-			return __(self::$enum_states[$this->state]);
 		}
 
 		return __(self::$enum_states[$state_id]);
@@ -707,25 +1263,54 @@ class Ticket_Model extends ORM
 	}
 
 	/**
+	 * Checks, if ticket was auto-closed
+	 * 
+	 * @return bool
+	 */
+	public function is_auto_closed()
+	{
+		if(!$this->id || !$this->auto_close_date || !$this->done_date)
+		{
+			return FALSE;
+		}
+
+		// Check, if dates are valid
+		if($this->auto_close_date != date('Y-m-d', strtotime($this->done_date)))
+		{
+			return false;
+		}
+
+		// Check, if done state was not set by user
+		$history = $this->db->query('SELECT td.*, tc.user_id
+			FROM tickets_changes tc 
+			JOIN tickets_changes_details td ON td.tickets_change_id = tc.id AND tc.ticket_id = ?
+			JOIN tickets t ON t.id = tc.ticket_id
+			WHERE attribute LIKE "done_date" AND DATE(new_value) = t.auto_close_date;',
+		array($this->id))->current();
+
+		if($history && $history->user_id)
+		{
+			return false;
+		}
+
+		return TRUE;
+	}
+
+	/**
 	 * Returns ticket priority
 	 * 
 	 * @param integer $id
 	 * 
 	 * @return string
 	 */
-	public function get_ticket_priority($id = null)
+	public static function get_ticket_priority($priority)
 	{
-		if ($id == null && !$this->priority)
+		if ($priority == null )
 		{
 			return null;
 		}
 
-		if ($id == null)
-		{
-			return __(self::$enum_priorities[$this->priority]);
-		}
-
-		return __(self::$enum_priorities[$id]);
+		return __(self::$enum_priorities[$priority]);
 	}
 
 	/**
@@ -745,20 +1330,19 @@ class Ticket_Model extends ORM
 	 * 
 	 * @return array
 	 */
-	public function get_ticket_changes($old = null)
+	public function get_ticket_changes()
 	{
 		if(!$this->id)
 		{
 			return array();
 		}
 		
-		if ($old === null)
-			$old = new Ticket_Model($this->id);
+		$old = new Ticket_Model($this->id);
 		
 		$changes = array();
 		
 		foreach($this->table_columns as $key => $value)
-		{
+		{	
 			if($this->$key !== $old->$key)
 			{
 				$changes[$key] = array
@@ -778,11 +1362,11 @@ class Ticket_Model extends ORM
 	 * @param integer $type_id
 	 * @return string
 	 */
-	public function get_ticket_type($type_id = NULL)
+	public static function get_ticket_type($type_id)
 	{
-		if(!$type_id && $this)
+		if(!$type_id)
 		{
-			$type_id = $this->type;
+			return null;
 		}
 
 		$enum = new Enum_type_Model();
@@ -837,17 +1421,16 @@ class Ticket_Model extends ORM
 	 * @param $value
 	 * @return string
 	 */
-	public function call_attribute_callback($attr, $value)
+	public static function call_attribute_callback($attr, $value)
 	{
 		if(!array_key_exists($attr, self::$attributes_callbacks))
 		{
 			return $value;
 		}
 		
-		$result = call_user_func(array($this, self::$attributes_callbacks[$attr]), $value);
-		
+		$result = call_user_func(self::$attributes_callbacks[$attr], $value);
 		//Translate if $result DOESNT contain HTML entities
-		if($result == strip_tags($result))
+		if($result == strip_tags($result ?? ""))
 		{
 			return __($result);
 		}
@@ -862,14 +1445,45 @@ class Ticket_Model extends ORM
 	 * @author Filip Miskarik
 	 * @return Mysql_Result
 	 */
-	public function get_ticket_attachments($ticket_id)
+	public function get_ticket_attachments($ticket_id = NULL)
 	{
+		if(!$ticket_id)
+		{
+			$ticket_id = $this->id;
+		}
+
 		return $this->db->query("
-			SELECT f.id, f.name, f.comment, f.mime, f.created, CONCAT(u.name, ' ' ,u.surname) as added_by, f.size
+			SELECT f.id, f.name, f.comment, f.mime, f.created, CONCAT(u.name, ' ' ,u.surname) as added_by, f.size, f.path
 			FROM tickets_files tf
 			JOIN files f ON tf.file_id = f.id
 			JOIN users u ON f.creator_id = u.id
 			WHERE tf.ticket_id = ? AND f.file_category_id = ?
 		", array($ticket_id, File_category_Model::T_TICKET_ATTACHMENTS));
+	}
+
+	/**
+	 * Returns all tickets, which should be auto-closed this day
+	 * 
+	 * @return Ticket_Model[]
+	 */
+	public function get_closing_tickets()
+	{
+		$d = $this->db->query('SELECT *
+			FROM tickets
+			WHERE state = ? AND auto_close_date <= ?
+		', array
+		(
+			self::STATE_WAITING,
+			date('Y-m-d')
+		));
+
+		$res = [];
+
+		foreach($d as $t)
+		{
+			$res[] = new Ticket_Model($t);
+		}
+
+		return $res;
 	}
 }

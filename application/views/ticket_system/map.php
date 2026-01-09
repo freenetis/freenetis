@@ -83,9 +83,10 @@ $ticket_states_decoded = json_decode($ticket_states, true);
 </select>
 
 <script>
-	var tickets = JSON.parse('<?= $tickets ?>');
-	var ticket_states = JSON.parse('<?= $ticket_states ?>');
-	var priorities = JSON.parse('<?= $ticket_priorities?>');
+	var tickets = <?= $tickets ?>;
+	var ticket_states = <?= $ticket_states ?>;
+	var priorities = <?= $ticket_priorities?>;
+
 	var pointers = [];
 	var data = [];
 	var markers = [];

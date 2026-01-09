@@ -1,0 +1,348 @@
+/* CALENDAR CSS */
+.calendar-event{
+    background-color: #0288d1;
+    color: white !important;
+    font-size: 11px !important;
+    overflow:hidden;
+}
+
+.calendar-event b {
+    color: white !important;
+    font-size: 11px !important;
+}
+
+.c-event-show-more{
+    font-size: 11px;
+    color: #0288d1;
+    padding-right: 5px;
+}
+
+.c-event-show-more:hover
+{
+    text-decoration: underline;
+}
+
+/* .calendar-event::-webkit-scrollbar {
+    display: none;
+} */
+
+.c-event-address{
+    font-size: 10px;
+    text-align: right;
+}
+
+/* disabling the default color for the select menu */
+.dhx_cal_select_menu.calendar-event div {
+    border: 0;
+    background-color: transparent;
+    color: black;
+}    
+/* styles for the event content */
+.dhx_cal_event.calendar-event .c-event-body, .c-event-header, .c-event-header-short{
+    padding: 3px 5px 1px 5px;
+}   
+
+.c-event-header{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 2px 5px 2px 5px !important;
+}
+
+.c-event-header-short{
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.c-event-title, .c-event-date, .c-event-name, .c-event-body, .c-event-address {
+    color: #fff;
+}
+
+.c-event-body::-webkit-scrollbar {
+    display: none;
+}
+
+.c-event-title
+{
+    font-weight: bold;
+}
+
+.c-event-name {
+    color: #eee;
+}
+
+/* event's date information */
+.calendar-event .c-event-date {         
+    font-weight: bold;
+    padding-right: 5px;
+}   
+/* event's resizing section */
+.c-event-resize {
+    height: 10px;
+    position: absolute;
+    bottom: -1px;
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
+    background-color: #86b7d1;
+}
+
+.c-event-resize>div {
+    content: url("/media/images/icons/drag.png");
+    height: 10px;
+}
+/* event's move section */
+.c-event-move {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    cursor: pointer;
+}
+
+.dhx_menu_icon.icon_schedule{
+    background-image: url('/media/images/icons/timer.png');  
+    background-position: center;
+    background-size: contain;
+}
+
+#c-event-edit-popup, #c-event-detail-popup{
+    display: none;
+}
+
+.dhx_popup{
+    z-index: 36 !important;
+}
+
+.date-input{
+    font-size: 14px !important;
+    color: #464646 !important;
+    border: 1px solid rgba(0,0,0,.08) !important;
+    padding: 5px 2px !important;
+}
+
+/* .dhx_wrap_section{
+    margin:0 !important;
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+} */
+
+.no-margin{
+    margin: 0 !important;
+}
+
+.row{
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    flex-direction: row;
+}
+
+.row-r{
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    flex-direction: row;
+}
+
+.low-padding{
+    padding: 0 0 0 10px !important;
+}
+
+.no-padding{
+    padding: 0 !important;
+}
+
+.dhx_cal_lsection{
+    padding: 0 !important;
+    margin: 0 0 0 5px !important;
+    width: 95px !important;
+    font-size: 13px !important;
+}
+
+/* DETAIL CONTENT */
+#c-event-detail-popup
+{
+    width: 750px;
+}
+
+.clbd-main-content{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    height: 500px;
+}
+
+.clbd-main-content-1-table th, .clbd-main-content-1-table td{
+    padding: 3px 5px;
+    border: 1px solid #dadada;
+    font-size: 11px;
+}
+
+#clbd-tab-comment > div {
+    height: 70px !important;
+}
+
+.clbd-main-content-1-table th{
+    background-color: #eee;
+    width: 90px;
+    padding-left: 10px;
+}
+
+.clbd-main-content-1-table td{
+    width: 310px;
+}
+
+.clbd-mc1-buttons{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 0 20px;
+}
+
+.clbd-main-content-2
+{
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    width: 350px;
+}
+
+.clbd-mc2-title{
+    border: 1px solid #ddd;
+    padding: 10px;
+}
+
+.clbd-mc2-content{
+    background-color: #f5f5f5;
+    padding: 0px 10px 10px 7px;
+    border: 1px solid #ddd;
+    overflow-y: auto;
+}
+
+.clbd-mc2-item{
+    margin-top: 15px;
+}
+
+.clbd-mc2-item-title{
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    font-size: 11px;
+    align-items: center;
+}
+
+.clbd-mc2-item-title div:first-child::before{
+    content:"\A";
+    width:5px;
+    height:5px;
+    margin-right: 5px;
+    border-radius:50%;
+    display:inline-block;
+    background: #555;
+}
+
+.clbd-mc2-item-comment{
+    background-color: #fefefe;
+    font-size: 12px;
+    padding: 3px 5px;
+    border: 1px solid #eaeaea;
+    border-radius: 10px;
+}
+
+.clbd-mc2-item-comment *{
+    font-size: 11px !important;
+}
+
+.clbd-mc2-form{
+    background-color: #f5f5f5;
+    padding: 12px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #ddd;
+}
+
+.clbd-mc2-form input, .dhx_popup {
+    border: none !important;
+    background-image: none !important;
+    background-color: white !important;
+    padding: 0.5rem 1rem !important;
+    margin-right: 1rem !important;
+    border-radius: 1.125rem !important;
+    flex-grow: 2 !important;
+    box-shadow: 0 0 1rem rgba(0, 0, 0, 0.1), 0rem 1rem 1rem -1rem rgba(0, 0, 0, 0.2) !important;
+    font-family: Red hat Display, sans-serif !important;
+    font-weight: 400 !important;
+    letter-spacing: 0.025em !important;
+    height: 30px;
+}
+
+.clbd-mc2-form button {
+    background: #8147fc;
+    height: 30px;
+    min-width: 30px;
+    border-radius: 50%;
+    transition: 0.3s ease;
+    width: 30px;
+    border: 0;
+    padding: 0;
+    outline: none;
+    cursor: pointer;
+    position: relative;
+    font-family: sans-serif;
+    font-size: 100%;
+    line-height: 1.15;
+    margin: 0;
+}
+
+.dhx_cancel_btn_set{
+    border: 1px solid #f44336 !important;
+    color: #fff !important;
+    text-shadow: none;
+    background-color: #f44336 !important;
+}
+
+.dhx_input_error{
+    border: 1px solid red !important;
+}
+
+.btn-text{
+    color: #fff !important;
+}
+
+.highlight-date{
+    color: #ca5 !important;
+}
+
+.scheduler_message_area{
+    z-index: 100 !important;
+}
+
+/* LEGEND */
+.calendar-legend, .c-leg-item
+{
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-end;
+    align-items: center;
+}
+
+.c-leg-item{
+    padding: 2px 3px;
+}
+
+.c-leg-item-color
+{
+    width: 5px;
+    height: 5px;
+    border: 5px solid;
+    border-radius: 10px;
+    margin: 0 3px 0 5px;
+}

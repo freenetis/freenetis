@@ -1513,6 +1513,7 @@ class Works_Controller extends Controller
 				
 				$work->transaction_start();
 				
+				$work->state 		= Vote_Model::STATE_NEW;
 				$work->user_id		= $form_data['user_id'];
 				$work->added_by_id	= $this->user_id;
 				$work->description	= $form_data['description'];
@@ -1670,7 +1671,7 @@ class Works_Controller extends Controller
 				->style('width:600px');
 		
 		$this->form->textarea('description')
-				->rules('required|length[0,65535]')
+				->rules(($work->ticket_id ? '' : 'required|') . 'length[0,65535]')
 				->value($work->description)
 				->style('width:600px');
 		
@@ -1691,18 +1692,22 @@ class Works_Controller extends Controller
 				->class('increase_decrease_buttons');
 		
 		$this->form->input('suggest_amount')
-				->rules('required|valid_numeric')
+				->rules(($work->ticket_id ? '' : 'required|') . 'valid_numeric')
 				->value(num::decimal_point($work->suggest_amount));
 
 		if ($this->acl_check_view(get_class($this), 'approval_template', $work->user->member_id))
 		{
 			$this->form->group('Advanced information');
 			
-			$this->form->dropdown('approval_template_id')
+			$t = $this->form->dropdown('approval_template_id')
 					->label('Approval template')
-					->rules('required')
 					->options($arr_approval_templates)
 					->selected($work->approval_template_id);
+
+			if(!$work->ticket_id)
+			{
+				$t->rules('required');
+			}
 		}
 
 		$this->form->submit('Save');
@@ -1897,7 +1902,10 @@ class Works_Controller extends Controller
 			status::success('It is not possible delete locked work.');
 			url::redirect('works/show/'.$work->id);
 		}
-		
+
+		$is_ticket_work = $work->ticket_id;
+		$report_id = $work->job_report_id;
+
 		try
 		{
 			$work->transaction_start();
@@ -1944,6 +1952,11 @@ class Works_Controller extends Controller
 			$work->transaction_rollback();
 			status::error('Error - Cannot delete work', $e);
 			Log::add_exception($e);
+		}
+
+		if($is_ticket_work && $report_id)
+		{
+			url::redirect('work_reports/show/'.$report_id);
 		}
 		
 		url::redirect('works/show_by_user/'.$work_user_id);

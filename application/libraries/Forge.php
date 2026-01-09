@@ -35,6 +35,7 @@
  * @method Form_Radio radio(string $name)
  * @method Form_Submit submit(string $name)
  * @method Form_Textarea textarea(string $name)
+ * @method Form_Time time(string $name)
  * @method Form_Upload upload(string $name)
  */
 class Forge {
@@ -66,7 +67,7 @@ class Forge {
 	/**
 	 * Form constructor. Sets the form action, title, method, and attributes.
 	 *
-	 * @return  void
+	 * @return Forge
 	 */
 	public function __construct($action = NULL, $title = '', $method = NULL, $attr = array())
 	{
@@ -217,7 +218,7 @@ class Forge {
 	/**
 	 * Validates the form by running each inputs validation rules.
 	 *
-	 * @return  bool
+	 * @return bool
 	 */
 	public function validate()
 	{
@@ -235,7 +236,7 @@ class Forge {
 			return FALSE;
 		}
 		$status = TRUE;
-		
+
 		// validate inputs
 		foreach($this->inputs as $input)
 		{
@@ -244,6 +245,7 @@ class Forge {
 				$status = FALSE;
 			}
 		}
+
 		// validate hidden inputs
 		foreach ($this->hidden as $input)
 		{

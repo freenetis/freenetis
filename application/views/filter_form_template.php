@@ -1,4 +1,4 @@
-<script type="text/javascript"><!--
+<script type="text/javascript">
 $(document).ready(function(){
 	
 	// filters data used by javascript

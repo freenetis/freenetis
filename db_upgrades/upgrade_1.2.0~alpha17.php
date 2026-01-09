@@ -38,4 +38,3 @@ $upgrade_sql['1.2.0~alpha17'] = array
 	"INSERT INTO `axo_map` (`acl_id`, `section_value`, `value`)
 	VALUES ('38', 'Dhcp_leases_Controller', 'dhcp_leases');",
 );
-

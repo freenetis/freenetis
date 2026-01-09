@@ -545,16 +545,22 @@ class text extends KO7_Text{
 	{
 		// make every letter valid in regex
 		$what_letters = str_split($what ?? "");
+		$regexp = '';
 		
 		foreach ($what_letters as $i => $valid_what_letter)
 		{
-			// delimiter of regex
-			if ($valid_what_letter == '/')
+			foreach ($what_letters as $i => $valid_what_letter)
 			{
-				$valid_what_letter = '\/';
+				// delimiter of regex
+				if ($valid_what_letter == '/')
+				{
+					$valid_what_letter = '\/';
+				}
+				// change
+				$what_letters[$i] = $valid_what_letter;
 			}
-			// change
-			$what_letters[$i] = '[' . $valid_what_letter . ']';
+			
+			$regexp .= $regexp ? '|' . implode('', $what_letters) : implode('', $what_letters);
 		}
 		
 		try

@@ -19,3 +19,5 @@ $config['log_threshold'] = 1;
 $config['files_basepath'] = '/var/lib/freenetis/dms/';
 
 $config['unit_tester'] = FALSE;
+
+$config['mobile_app_files'] = '/var/www/html/media/mobile_app/';

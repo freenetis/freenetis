@@ -81,10 +81,10 @@ class Grid
 	/**
 	 * Grid construct
 	 *
-	 * @param type $base_uri
-	 * @param type $title
-	 * @param type $config
-	 * @param type $template 
+	 * @param string|null $base_uri
+	 * @param string $title
+	 * @param array|null $config
+	 * @param bool $template 
 	 */
 	public function __construct($base_uri, $title, $config = NULL, $template = FALSE)
 	{

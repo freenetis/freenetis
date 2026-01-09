@@ -19,10 +19,10 @@
  * @property integer $id
  * @property integer $ticket_id
  * @property integer $user_id
- * @property datetime $create_date
- * @property ORM_Iterator $tickets_changes_details
- * @property ORM_Iterator $user
- * @property ORM_Iterator $ticket
+ * @property string $create_date
+ * @property Tickets_changes_detail_Model $tickets_changes_details
+ * @property User_Model $user
+ * @property Ticket_Model $ticket
  */
 
 class Tickets_change_Model extends ORM
@@ -35,7 +35,19 @@ class Tickets_change_Model extends ORM
 	
 	protected $has_many = array('tickets_changes_details');
 	
-	
+	/**
+	 * Returns all ticket changes
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @return array
+	 */
+	public function get_all_ticket_changes($ticket_id)
+	{
+		return $this->where('ticket_id', $ticket_id)->select_list('id', 'id');
+	}
+
+
 	/**
 	 * Returns ticket changes as string for user-friendly displaying
 	 * Summarize all change details to the one string

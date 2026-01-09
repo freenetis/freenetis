@@ -95,6 +95,472 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Whisper towns from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_town()
+	{
+		$town = $this->input->get('town');
+		$term = $this->input->get('term');
+
+		if(!$town && $term)
+		{
+			$town = $term;
+		}
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_town($town);
+			echo json_encode($data);
+		}
+	}
+	
+	/**
+	 * Whisper districts from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_district()
+	{
+		$town = trim($this->input->get('town') ?? "");
+		$district = trim($this->input->get('district') ?? "");
+
+		$term = trim($this->input->get('term') ?? "");
+
+		if(!$district && $term)
+		{
+			$district = $term;
+		}
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_district($district, $town);
+			echo json_encode($data);
+		}
+	}
+
+	public function change_ticket_state()
+	{
+		$ticket_id = $this->input->post('id');
+		$state = $this->input->post('state_id');
+		$agreed = $this->input->post('agreed_date');
+		$done = $this->input->post('done_date');
+		$planned_from = $this->input->post('planned_from');
+		$planned_to = $this->input->post('planned_to');
+		$auto_close = $this->input->post('auto_close_date');
+		$priority = $this->input->post('priority_id');
+		$comment = $this->input->post('comment');
+		$duration = $this->input->post('duration');
+
+		$ticket = new Ticket_Model($ticket_id);
+		$notification_device_model = new Api_account_device_Model();
+
+		if (!$ticket->id)
+		{
+			header("HTTP/1.1 404 Not Found");
+			die;
+		}
+
+		$user_model = new User_Model();
+		$all_users = $user_model->select_list_to_ticket();
+
+		//Get assigned users
+		$assigned_users = array();
+
+		// Get planned datetime
+		$planned_date_start = $planned_from ? date("Y-m-d", strtotime($planned_from)) : null;
+		$planned_date_end = $planned_to ? date("Y-m-d", strtotime($planned_to)) : null;
+
+		// Agreed date
+		$agreed_date = $agreed ? date('Y-m-d H:i:s', strtotime($agreed)) : null;
+
+		// Get datetime of done work
+		$done_date = $done ? date('Y-m-d H:i:s', strtotime($done)) : null;
+
+		// Get auto-close date
+		$auto_close_date = $auto_close ? date("Y-m-d", strtotime($auto_close)) : null;
+
+		// Check data validity
+		$errors = [];
+		// Save dates by state
+		if ($state == Ticket_Model::STATE_PLANNED)
+		{
+			if(!$planned_from)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $planned_from;
+				die;
+			}
+			if(!$planned_to)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $planned_to;
+				die;
+			}
+		}
+		else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+		{
+			if(!$agreed)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $agreed;
+				die;
+			}
+		}
+		else if ($state == Ticket_Model::STATE_DONE || 
+				$state == Ticket_Model::STATE_FOR_INVOICING ||
+				$state == Ticket_Model::STATE_MAKE_CONTRACT)
+		{
+			if(!$done)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $done;
+				die;
+			}
+		}
+		else if($state == Ticket_Model::STATE_WAITING)
+		{
+			if(!$auto_close)
+			{
+				header("HTTP/1.1 404 Not Found");
+				echo __('Invalid date') . ": " . $auto_close;
+				die;
+			}
+		}
+
+		try
+		{
+			$old_ticket = clone $ticket;
+
+			$ticket->transaction_start();
+
+			// Save dates by state
+			if ($state == Ticket_Model::STATE_NEW)
+			{
+				$ticket->planned_date_start = NULL;
+				$ticket->planned_date_end = NULL;
+				$ticket->agreed_date = NULL;
+				$ticket->done_date = NULL;
+			}
+			else if ($state == Ticket_Model::STATE_PLANNED)
+			{
+				$ticket->planned_date_start = $planned_date_start;
+				$ticket->planned_date_end = $planned_date_end;
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = NULL;
+			}
+			else if($state == Ticket_Model::STATE_IN_PROGRESS)
+			{
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = $ticket->state == Ticket_Model::STATE_AGREED ? $ticket->agreed_date : NULL;
+			}
+			else if ($state == Ticket_Model::STATE_AGREED)
+			{
+				$ticket->agreed_date = $agreed_date;
+				$ticket->done_date = NULL;
+			}
+			else if ($state == Ticket_Model::STATE_DONE || 
+					$state == Ticket_Model::STATE_FOR_INVOICING || 
+					$state == Ticket_Model::STATE_MAKE_CONTRACT)
+			{
+				$ticket->done_date = $done_date;
+			}
+			else if ($state == Ticket_Model::STATE_WAITING)
+			{
+				$ticket->auto_close_date = $auto_close_date;
+			}
+			else
+			{
+				throw new Exception("Wrong ticket state.");
+			}
+
+			$duration = explode(':', $duration);
+			if(count($duration) > 1)
+			{
+				$duration = (intval($duration[0]) < 10 ? '0'.intval($duration[0]) : intval($duration[0])) . ':' .
+					(intval($duration[1]) < 10 ? '0'.intval($duration[1]) : intval($duration[1]));
+			}
+			else
+			{
+				$duration = '02:00';
+			}
+
+			// Save another data
+			$ticket->state = $state;
+			$ticket->priority = $priority;
+			$ticket->duration = $duration;
+
+			// Get changes and save them
+			$ticket_changes = $ticket->get_ticket_changes();
+
+			$ticket->save_throwable();
+
+			// Add comment if set
+			if($comment && trim(strval($comment)) !== '')
+			{
+				// Add ticket edit info to the comment
+				$adj_comment = __('Ticket state change') . ': <b>' . $ticket->get_ticket_state($ticket->state) . "</b>\n\n<br/>" . __("Comment") . ': ' . $comment;
+
+				$ticket_comment = new Tickets_comment_Model();
+
+				$ticket_comment->ticket_id = $ticket->id;
+				$ticket_comment->comment = $adj_comment;
+				$ticket_comment->user_id = $this->session->get('user_id');
+
+				$ticket_comment->save_throwable();
+
+				// Add info to the changes
+				if(count($ticket_changes))
+				{
+					$ticket_changes['added_comment'] = array
+					(
+						'old' => '',
+						'new' => $comment
+					);
+				}
+			}
+			
+			if(count($ticket_changes))
+			{
+				$ticket_changes_model = new Tickets_change_Model();
+				$ticket_changes_model->ticket_id = $ticket->id;
+				$ticket_changes_model->user_id = $this->session->get('user_id');
+
+				$ticket_changes_model->save_throwable();
+
+				// Save changes detail
+				foreach($ticket_changes as $attr => $values)
+				{
+					$ticket_change_detail = new Tickets_changes_detail_Model();
+
+					$ticket_change_detail->tickets_change_id = $ticket_changes_model->id;
+					$ticket_change_detail->attribute = $attr;
+					$ticket_change_detail->old_value = $values['old'];
+					$ticket_change_detail->new_value = $values['new'];
+
+					$ticket_change_detail->save_throwable();
+				}
+			}
+
+
+			// Send notification users watching current ticket
+			if(FALSE && count($ticket_changes))
+			{
+				// Send mobile notifications
+				if(module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+				{
+					$users = array_flip($all_users);
+
+					$tokens = $notification_device_model->get_users_tokens($users, [$notification_device_model::T_TICKET_EDIT]);
+					$tokens += $notification_device_model->get_users_tokens($assigned_users, [$notification_device_model::T_TICKET_OWN]);
+
+					$tokens = array_unique($tokens);
+
+					$curr_user = new User_Model($this->session->get('user_id'));
+					$notification_model = new Phone_notifications();
+
+					// Define notification body data
+					$data = array
+					(
+						'id' => $ticket->id,
+						'author' => $curr_user->name . ' ' . $curr_user->surname 
+					);
+
+					$notification_model->send_notifications(
+						__('Ticket state changed') . ' [' . $ticket->id . ']', 
+						$ticket->name . ' - ' . $ticket->get_ticket_type($ticket->type), 
+						Phone_notifications::T_TICKET, 
+						$data, 
+						$tokens);
+				}	
+
+				$watcher = new Watcher_Model();
+				$ts_c = new Ticket_system_Controller();
+
+				// Send info about ticket editing
+				$message_model = new Message_Model();
+				$message = $message_model->get_message_by_type(Message_Model::TICKET_EDIT);
+
+				$ap = ($ticket->address_point->street ? $ticket->address_point->street->street : $ticket->address_point->town->quarter)
+						. ' ' . $ticket->address_point->street_number . ', ' . $ticket->address_point->town->town;
+
+				$message_data = $ts_c->get_ticket_changes_to_message($old_ticket, $ticket, $assigned_users, $assigned_users);
+				$message_data['address'] = $ap;
+
+				$ticket_title = !$ticket->title ? ($ticket->name ? $ticket->name : $ticket->member->name) : htmlspecialchars_decode($ticket->title);
+				$email_subject = "#$ticket->id - $ticket_title";
+
+				$watcher->send_messages_by_object(
+					Watcher_Model::TICKET, 
+					$ticket->id, 
+					$email_subject,
+					$message, 
+					$message_data, 
+					Settings::get('ticket_watching_enabled') && Settings::get("ticket_watching_edit"));
+			}
+
+			$ticket->transaction_commit();
+		}
+		catch (Exception $ex)
+		{
+			$ticket->transaction_rollback();
+			header("HTTP/1.1 404 Not Found");
+			echo $ex->getMessage();
+			die;
+		}
+
+		// Return updated ticket detail
+		$this->calendar_tickets($ticket->id);
+	}
+
+	/**
+	 * Loads data to the ticket calendar
+	 */
+	public function calendar_tickets($id = NULL)
+	{
+		if($id)
+		{
+			$tickets = [new Ticket_Model($id)];
+		}
+		else
+		{
+			$from = $this->input->get('from');
+			$to = $this->input->get('to') ?? null;
+
+			$tickets = ORM::factory('ticket')->get_calendar_events($from, $to);
+		}
+
+		$json = [];
+
+		foreach($tickets as $t)
+		{
+			$duration = explode(':', $t->duration ?? "");
+			if(count($duration) == 2)
+				$shift = intval($duration[0]) * 3600 + intval($duration[1])*60;
+			else
+				$shift = 2*3600; // Default 2 hours
+
+			// Set datetime
+			if(!empty($t->agreed_date))
+			{
+				$start = $t->agreed_date;
+			}
+			else if (!empty($t->done_date))
+			{
+				$start = $t->done_date;
+			}
+			else
+			{
+				continue; // No way, how to show in the calendar
+			}
+
+			$end = date('Y-m-d H:i', strtotime($start) + $shift);
+
+			// Contact
+			$member = ORM::factory('member', $t->member_id);
+			$ap = ORM::factory('address_point', $t->address_point_id);
+			$u = ORM::factory('user', $t->user_id);
+
+			$street = ($ap->street->street ? $ap->street->street : $ap->town->quarter);
+			$street_num = $ap->street_number;
+
+			$json[] = array
+			(
+				'id' => $t->id,
+				'start_date' => $start,
+				'end_date'	 => $end,
+				'contact' 	 => [
+					"name" => $t->name ?? $member->name,
+					"address" => $ap->__toString(),
+					"short_address" => $ap->id ? $ap->town->town . ($street ? ", $street" : "") . ($street_num ? " $street_num" : "") : '',
+					"phone"		=> $t->phone,
+					"e-mail"	=> $t->email
+				],
+				'text'		 => $t->comment,
+				"author"	 => $u->name . ' ' . $u->surname,
+				"subject"	 => $t->title,
+				"type"		 => Ticket_Model::get_ticket_type($t->type),
+				"type_id"	 => $t->type,
+				"priority"	 => Ticket_Model::get_ticket_priority($t->priority),
+				"priority_id"=> $t->priority,
+				"state"		 => Ticket_Model::get_ticket_state($t->state),
+				"state_id"	 => $t->state,
+				"duration"	 => $t->duration,
+				'create_date' => $t->create_date,
+				'planned_from' => $t->planned_date_start,
+				'planned_to' => $t->planned_date_end,
+				'agreed_date' => $t->agreed_date,
+				'auto_close_date' => $t->auto_close_date,
+				'done_date' => $t->done_date,
+				'color' => 		Ticket_Model::$ticket_colors[$t->state]
+			);
+		}
+
+		echo json_encode($json);
+		die();
+	}
+	
+	/**
+	 * Whisper streets from remote server
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function whisper_street()
+	{
+		$town = trim($this->input->get('town') ?? "");
+		$district = trim($this->input->get('district') ?? "");
+		$street = trim($this->input->get('street') ?? "");
+
+		$term = trim($this->input->get('term') ?? "");
+
+		if(!$street && $term)
+		{
+			$street = $term;
+		}
+
+		$ruian = new Ruian();
+
+		if($ruian->is_connected())
+		{
+			$data = $ruian->whisper_street($street, $town, $district);
+			echo json_encode($data);
+		}
+	}
+
+	/**
+	 * Returns whisper data of material
+	 * 
+	 */
+	public function get_report_material()
+	{
+		$material = trim($this->input->get('material') ?? "");
+
+		if(!$material)
+		{
+			return;
+		}
+
+		$result = [];
+
+		try
+		{
+			$material_model = new Job_report_material_Model();
+			$result = $material_model->get_name_whisper_data($material);
+		}
+		catch(Exception $e)
+		{
+			$result = [];
+		}
+
+		echo json_encode($result);
+	}
+	
+	/**
 	 * Returns fee details in json format
 	 *
 	 * @author David Raška
@@ -117,6 +583,40 @@ class Json_Controller extends Controller
 		);
 
 		echo json_encode($fee);
+	}
+
+	/**
+	 * Returns email detail
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_email_detail()
+	{
+		$id = (int) $this->input->get('id');
+
+		$email = new Email_queue_Model($id);
+
+		if(!$email->id)
+		{
+			return null;
+		}
+
+		echo json_encode(array
+		(
+			'id' 	=> $email->id,
+			'from' 	=> $email->from,
+			'to'	=> $email->to,
+			'subject' => $email->subject,
+			'body'	=> $email->body,
+			'respond_body' => email::make_history_text(
+				$email->body, 
+				$email->from, 
+				$email->from_name,
+				$email->to, 
+				$email->to_name,
+				$email->create_date,
+				$email->subject)
+		));
 	}
 
 	/**
@@ -272,6 +772,295 @@ class Json_Controller extends Controller
 				'message' => __('Invalid input data')
 			)));
 		}
+	}
+
+	/**
+	 * Get network map devices
+	 */
+	public function get_network_map_devices()
+	{
+		$deviceModel = new Device_Model();
+		$enum_model = new Enum_type_Model();
+        $monitor_model = new Monitor_host_Model();
+
+		$type_ids = $this->input->get('type_ids');
+
+		if(!$type_ids)
+		{
+			return;
+		}
+
+		$type_ids = explode(',', $type_ids);
+		$json_devices = null;
+
+		try
+		{
+			$data = $deviceModel->get_by_types($type_ids);
+
+			$result = [];
+			$last_arr = [];
+
+			$last_gps = Devices_Api::get_address_point_gps(new Address_point_Model());
+
+			foreach($data as $device)
+			{
+				$d = new Device_Model($device->id);
+				$gps = Devices_Api::get_address_point_gps($d->address_point);
+				$monitor = $monitor_model->where('device_id', $d->id)->find();
+
+				$bearing = $d->beam_angle_data();
+
+				$status = __('Unknown');
+				$downtime = '';
+
+				if(!$gps->gpsx || !$gps->gpsy)
+				{
+					continue;
+				}
+
+				// get status
+				if($monitor->id)
+				{
+					$status = __($monitor_model->get_label($monitor->state));
+					if($monitor->state == Monitor_host_Model::STATE_DOWN)
+					{
+						$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+					}
+				}
+
+				if(Devices_Api::compare_gps($gps, $last_gps))
+				{
+					$last_arr[] = array
+					(
+						'id' => $d->id,
+						'name' => $d->name,
+						'type_id' => $d->type,
+						'type' => ucfirst($enum_model->get_value($d->type)),
+						'status' => ucfirst($status),
+						'downtime' => $downtime,
+						'address_point_id' => $d->address_point_id,
+						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'bearing_available' => count($bearing) ? 1 : 0
+					);
+					continue;
+				}
+
+				if(count($last_arr))
+				{
+					$result[] = array
+					(
+						'gps' => $last_gps,
+						'data' => $last_arr
+					);
+				}
+
+				$last_arr = [
+					array
+					(
+						'id' => $d->id,
+						'name' => $d->name,
+						'type_id' => $d->type,
+						'type' => ucfirst($enum_model->get_value($d->type)),
+						'status' => ucfirst($status),
+						'downtime' => $downtime,
+						'address_point_id' => $d->address_point_id,
+						'address' => Devices_Api::get_address_point_string($d->address_point),
+						'bearing_available' => count($bearing) ? 1 : 0
+					)
+				];
+
+				$last_gps = $gps;
+			}
+
+			if(count($last_arr))
+			{
+				$result[] = array
+				(
+					'gps' => $last_gps,
+					'data' => $last_arr
+				);
+			}
+
+			$json_devices = json_encode($result);
+		}
+		catch(Exception $e)
+		{
+		}
+
+		echo $json_devices;
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function get_device_beam_angle_data()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+
+		$data = $device->beam_angle_data();
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function get_connected_devices()
+	{
+		$device_id = $this->input->get('id');
+		$realtime = $this->input->get('realtime');
+		$device = new Device_Model($device_id);
+		$monitor_model = new Monitor_host_Model();
+
+		$local_connected = $device->get_all_detail_wireless_connected_to_device($device->id);
+
+		$data = [];
+		$realtime_data = [];
+
+		if($realtime) // If required, get realtime data
+		{
+			try
+			{
+				$ip = $device->get_service_ip_address();
+				// Init client
+				$t = new Ssh_ubiquiti($ip, $device->login, $device->password);
+
+				if(!$t->is_reachable())
+				{
+					throw new Exception('Device is unreachable.');
+				}
+
+				// Get connected devices
+				$r = $t->get_connected();
+
+				// Parse data by ip_address
+				foreach($r as $row)
+				{
+					$ip = $row->ap->link->ip_address;
+					$d = $device->get_by_id_address($ip);
+
+					if(!$d || !$d->id)
+					{
+						continue;
+					}
+
+					$realtime_data[$d->id] = $row;
+				}
+			}
+			catch(ErrorException $e)
+			{
+
+			}
+		}
+
+
+		foreach($local_connected as $row)
+		{
+			if(isset($data[$row->connected_to_device_id]))
+			{
+				continue;
+			}
+
+			$monitor = $monitor_model->where('device_id', $row->id)->find();
+
+			$status = __('Unknown');
+			$downtime = '';
+
+			// get status
+			if($monitor->id)
+			{
+				$status = __($monitor_model->get_label($monitor->state));
+				if($monitor->state == Monitor_host_Model::STATE_DOWN)
+				{
+					$downtime = Monitoring_Api::seconds_to_time(strtotime($monitor->last_attempt_date) - strtotime($monitor->state_changed_date));
+				}
+			}
+
+			$t = array
+			(
+				'id' => $row->connected_to_device_id,
+				'name' => $row->connected_to_device_name,
+				'iface_id' => $row->connected_to_iface_id,
+				'iface_name' => $row->connected_to_iface_name,
+				'type' => $row->connected_to_device_type,
+				'type_id' => $row->connected_to_device_type_id,
+				'ip_address' => $device->get_service_ip_address($row->connected_to_device_id),
+				'address' => $row->address,
+				'status' => $status,
+				'downtime' => $downtime,
+				'gps' => array
+				(
+					'gpsx' => $row->gpsx,
+					'gpsy' => $row->gpsy
+				)
+			);
+
+			if(isset($realtime_data[$row->connected_to_device_id]))
+			{
+				$t['realtime_data'] = $realtime_data[$row->connected_to_device_id];
+			}
+			else
+			{
+				$t['realtime_data'] = null;
+			}
+
+			$data[$row->connected_to_device_id] = $t;
+		}
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device beam angle
+	 */
+	public function gm_get_device_detail()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			return;
+		}
+		
+		$enum_type = new Enum_type_Model($device->type);
+
+		$data = array
+		(
+			'id' => $device->id,
+			'name' => $device->name,
+			'gps' => $device->address_point->get_gps_coordinates(),
+			'type' => $enum_type->value,
+			'type_id' => $device->type,
+			'address' => $device->address_point->to_str(),
+			'address_point_id' => $device->address_point_id,
+		);
+
+		echo json_encode($data);
+	}
+
+	/**
+	 * Callback AJAX function for getting info
+	 * about device link
+	 */
+	public function get_device_link_data()
+	{
+		$device_id = $this->input->get('id');
+		$device = new Device_Model($device_id);
+		$device_api = new Devices_Api();
+
+		if(!$device->id)
+		{
+			return;
+		}
+
+		$link = $device_api->getDeviceLink($device->id);
+
+		echo json_encode($link);
 	}
 	
 	/**
@@ -1073,6 +1862,29 @@ class Json_Controller extends Controller
 			echo json_encode(array());
 		}
 	}
+
+	/**
+	 * Callback AJAX function to get autobackup type of device template
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_device_template_autobackup_type()
+	{
+		$device_template_id = $this->input->get('device_template_id');
+		$device_template = new Device_template_Model($device_template_id);
+
+		if ($device_template && $device_template->id)
+		{
+			echo json_encode(array
+			(
+				'type' => $device_template->autobackup_type
+			), true);
+		}
+		else
+		{
+			echo json_encode(array());
+		}
+	}
 	
 	/**
 	 * AJAX function for loading device template active links
@@ -1675,7 +2487,9 @@ class Json_Controller extends Controller
 			{
 				$ticket->transaction_start();
 
-				$ticket->planned_date = NULL;
+				$ticket->planned_date_start = NULL;
+				$ticket->planned_date_end = NULL;
+				$ticket->agreed_date = NULL;
 				$ticket->done_date = NULL;
 				$ticket->state = Ticket_Model::STATE_NEW;
 
@@ -1732,11 +2546,22 @@ class Json_Controller extends Controller
 		try
 		{
 			$ticket->transaction_start();
-			
-			$ticket->planned_date = date('Y-m-d H:i', $start_time);
-			$ticket->done_date = NULL;
-			$ticket->state = $start_time < strtotime('now') ? Ticket_Model::STATE_IN_PROGRESS : Ticket_Model::STATE_PLANNED;
-			$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+
+			if($ticket->state == Ticket_Model::STATE_PLANNED)
+			{
+				$ticket->planned_date_start = date('Y-m-d', $start_time);
+				$ticket->planned_date_end = date('Y-m-d', $end_time);
+				$ticket->done_date = NULL;
+				$ticket->agreed_date = NULL;
+			}
+			else
+			{
+				$ticket->agreed_date = date('Y-m-d H:i', $start_time);
+				$ticket->done_date = NULL;
+				$ticket->duration = round(($end_time - $start_time) / 3600, 1);
+			}
+
+			$ticket->state = $ticket->state == Ticket_Model::STATE_NEW ? Ticket_Model::STATE_AGREED : $ticket->state;
 
 			// Save ticket changes
 			$ticket_changes = $ticket->get_ticket_changes();

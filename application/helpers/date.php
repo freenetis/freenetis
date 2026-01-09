@@ -859,7 +859,7 @@ class date
 	 * @author Michal Kliment
 	 * Function to get day diff between 2 datetimes
 	 * @param string $datetime
-	 * @return number
+	 * @return int
 	 */
 	public static function day_diff($date1, $date2 = '0000-00-00 00:00:00')
 	{
@@ -868,10 +868,22 @@ class date
 	}
 
 	/**
+	 * @author Jakub Juracka
+	 * Function to get week diff between 2 datetimes
+	 * @param string $datetime
+	 * @return int
+	 */
+	public static function week_diff($date1, $date2 = '0000-00-00 00:00:00')
+	{
+		$interval = date::interval($date1, $date2);
+		return intval($interval['days'] / 7);
+	}
+
+	/**
 	 * @author Michal Kliment
 	 * Function to get hour diff between 2 datetimes
 	 * @param string $datetime
-	 * @return number
+	 * @return int
 	 */
 	public static function hour_diff($date1, $date2 = '0000-00-00 00:00:00')
 	{
@@ -883,7 +895,7 @@ class date
 	 * @author Michal Kliment
 	 * Function to get minute diff between 2 datetimes
 	 * @param string $datetime
-	 * @return number
+	 * @return int
 	 */
 	public static function minute_diff($date1, $date2 = '0000-00-00 00:00:00')
 	{
@@ -1038,5 +1050,164 @@ class date
 	{
 		return date($format, $timestamp ? $timestamp : 0);
 	}
+
+	/**
+	 * Prints datetime in user_friendly format
+	 * e.g. Before 5 hours, less then minute ago, before 30 days, before 2 months, ...
+	 */
+	public static function user_friendly_datetime($datetime)
+	{
+		$now = date('Y-m-d H:i:s');
+		$now_nt = date('Y-m-d', strtotime($now));
+		$datetime_nt = date('Y-m-d', strtotime($datetime));
+		$d_now = new DateTime($now_nt);
+		
+		if(!$datetime)
+		{
+			return $datetime;
+		}
+
+		$dt = new DateTime($datetime_nt);
+
+		if(strtotime($datetime) > strtotime($now))
+		{
+			$interval = $d_now->diff($dt);
+
+			$min_diff = self::minute_diff($datetime, $now);
+			$hour_diff = self::hour_diff($datetime, $now);
+			$day_diff = $interval->days;
+			$month_diff = self::diff_month($datetime, $now);
+			$year_diff = intval(date('Y', strtotime($datetime))) - intval(date('Y', strtotime($now)));
+
+			if($min_diff < 1)
+			{
+				return __('Now');
+			}
+
+			if($min_diff < 60)
+			{
+				if($min_diff < 5)
+					return $min_diff > 1 ? __("In %s minutes", [$min_diff]) : __('In a minute');
+
+				return __("In %d minutes", [$min_diff]);
+			}
+			
+			if($hour_diff < 24 && date('d', strtotime($now)) == date('d', strtotime($datetime)))
+			{
+				return __("Today in %s", [date('H:i', strtotime($datetime))]);
+			}
+
+			if($day_diff < 7)
+			{
+				if(date('d-m', strtotime('+1 day', strtotime($now))) == date('d-m', strtotime($datetime)))
+				{
+					return  __('Tomorrow in %s', [date('H:i', strtotime($datetime))]);
+				}
+
+				return __('%s in %s', [__(date('l', strtotime($datetime))), date('H:i', strtotime($datetime))]);
+			}
+
+			if($day_diff < 32)
+			{
+				return __("In %d days", [$day_diff]);
+			}
+
+			if($month_diff < 12)
+			{
+				if($month_diff < 7)
+					return __(date('F', strtotime($datetime)) . ' %d', [date('d', strtotime($datetime))]);
+
+				return __("In %d months", [$month_diff]);
+			}
+
+			return $year_diff > 1 ? __("In %d years", [$year_diff]) : __('In a year');
+		}
+		else
+		{
+			$min_diff = self::minute_diff($now, $datetime);
+			$hour_diff = self::hour_diff($now, $datetime);
+			$day_diff = self::day_diff($now_nt, $datetime_nt);
+			$month_diff = self::diff_month($now_nt, $datetime_nt);
+			$month_diff -= intval(date('d',strtotime($now_nt))) < intval(date('d', strtotime($datetime_nt))) ? 1 : 0;
+			$year_diff = intval(date('Y',strtotime($now))) - intval(date('Y', strtotime($datetime)));
+
+			if($min_diff < 1)
+			{
+				return __('Less then a minute');
+			}
+
+			if($hour_diff < 1)
+			{
+				return $min_diff > 1 ? __("%d minutes ago", [$min_diff]) : __('one minute ago');
+			}
+
+			$min_diff %= 60;
+
+			if($hour_diff < 24 && date('d', strtotime($now)) == date('d', strtotime($datetime)))
+			{
+				if($hour_diff < 3 && $min_diff > 1)
+					return $hour_diff > 1 ? __("%d hours and %d minutes ago", [$hour_diff, $min_diff]) : __('one hour and %d minutes ago', [$min_diff]);
+				else if($hour_diff < 3)
+					return $hour_diff > 1 ? __("%d hours ago", [$hour_diff]) : __('one hour ago');
+				else 	
+					return __("Today in %s", [date('H:i', strtotime($datetime))]);
+			}
+
+			if($day_diff < 2)
+			{
+				return  __('Yesterday in %s', [date('H:i', strtotime($datetime))]);
+			}
+
+			if($month_diff < 1 && $day_diff < 32)
+			{
+				return __("%s days ago", [$day_diff]);
+			}
+
+			if($month_diff < 12)
+			{
+				return $month_diff > 1 ? __("%d months ago", [$month_diff]) : __('one month ago');
+			}
+
+			return $year_diff > 1 ? __("%d years ago", [$year_diff]) : __('one year ago');
+		}
+	}
+
+	/**
+     * Returns number of hours/minutes from time string 
+     * 
+     * @param string $time
+     *
+     * @return object
+     */
+    public static function parse_time($time)
+    {
+        if(!$time || !strpos($time, ':'))
+        {
+            if(intval($time) < 24)
+            {
+                return (object)array
+                (
+                    'hours'     => $time,
+                    'minutes'   => 0
+                );
+            }
+
+            return (object)array
+                (
+                    'hours'     => 0,
+                    'minutes'   => 0
+                );
+        }
+
+        $time = explode(':', $time);
+        $hours = floatval($time[0]);
+        $minutes = floatval($time[1]);
+
+        return (object)array
+        (
+            'hours'     => $hours,
+            'minutes'   => $minutes
+        );
+    }
 
 } // End date

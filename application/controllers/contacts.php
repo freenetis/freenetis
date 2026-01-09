@@ -374,6 +374,7 @@ class Contacts_Controller extends Controller
 		}
 	} // end of additional_contacts function
 	
+	
 	/**
 	 * Edits contact of user
 	 * @param int $user_id
@@ -510,7 +511,6 @@ class Contacts_Controller extends Controller
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_data['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
-
 				}
 				else
 				{
@@ -694,6 +694,37 @@ class Contacts_Controller extends Controller
 				&& !valid::phone(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong phone number'));
+		}
+		else
+		{
+			$contact_model = new Contact_Model();
+
+            // do not search if duplicies enabled (#968)
+            if ($type == Contact_Model::TYPE_EMAIL &&
+                    Settings::get('user_email_duplicities_enabled'))
+            {
+                return;
+            }
+            if ($type == Contact_Model::TYPE_PHONE &&
+                    Settings::get('user_phone_duplicities_enabled'))
+            {
+                return;
+            }
+
+			// search for contacts
+			$duplicip_contacts = $contact_model->find_contacts($type, text::trim($input->value));
+			
+			foreach ($duplicip_contacts as $c)
+			{
+				if ($c->id && ($c->id != $this->_contact_id))
+				{
+					if ($contact_model->count_all_users_contacts_relation($c->id) > 0)
+					{
+						$input->add_error('required', __('Contact is already in database'));
+						break;
+					}
+				}
+			}
 		}
 	}
 	

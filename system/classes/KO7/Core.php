@@ -969,7 +969,8 @@ class KO7_Core {
 			{
 				foreach (KO7::$_paths as $dir)
 				{
-					if (is_file($dir.$path))
+					if (is_file($dir.$path) && 
+						in_array(basename($dir.$path), scandir(dirname($dir.$path)), true)) # MacOS compatibility (AFPS is case-insensitive)
 					{
 						// A path has been found
 						$found = $dir.$path;

@@ -282,12 +282,12 @@ mysqli_close($link);
 <meta http-equiv="Cache-Control" content="no-cache" />
 <meta http-equiv="pragma" content="no-cache" />
 <meta http-equiv="expires" content="-1" />
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="format-detection" content="telephone=no" />
 <title>FreenetIS</title>
 <link href="../media/images/favicon.ico" rel="shorcut icon" type="image/x-icon" />
 <link href="../media/css/style.css" rel="stylesheet" type="text/css" />
-<style type="text/css"><!--
+<style type="text/css">
 	#footer-padd {text-align:center;}
 	#content-padd h2 {margin: 10px 0px;}
 	#content-padd h3 {margin: 10px 0px;}
@@ -297,18 +297,23 @@ mysqli_close($link);
 	a.cancel_link {color: red; font-size: 14px;}
 	h1 {position:absolute; top:24px; left:18px; background:url(<?php echo $logo ?>);
 		width:212px; height:49px; background-repeat:no-repeat;}
---></style>
-<style type="text/css" media="handheld, screen and (max-device-width: 640px)"><!--
+		
 @media only screen and (max-device-width : 640px) {
-	#content {margin-left: 0;}
-	#main {width: auto; background-image: none; min-width: 0;}
-	#header, #content-padd, #content {width: 100%; min-width: 0;}
-	#content {float: none}
-	#content-padd {margin-right: 20px; width: auto;}
+	#content {margin-left: 0; max-width: 100%; min-width: 150px; float:none;}
+	#main {width: auto; background-image: none; min-width: 0;} */
+	#header {max-width: 100%;}
+	#content-padd {margin-right: 20px; width: auto; max-width: 100%; min-width: 0 !important;}
 	#header .map {display: none}
 	#menu {width: 100%; background-color: #f0f0f0}
+	#content p, #content li, #content li *, #content span {font-size:12px;} 
+	#content h2 {font-size: 18px;}
+	#content h3 {font-size: 15px;}
+	.content-order{
+		display: flex;
+		flex-direction:column-reverse;
+	}
 }
---></style>
+</style>
 </head>
 <body>
 <div id="main">
@@ -319,14 +324,16 @@ mysqli_close($link);
 		<div class="map"></div>
 	</div>
 	<div id="middle">
-		<div id="menu">
-			<div id="menu-padd">
-				<?php echo $contact ?>
+		<div class="content-order">
+			<div id="menu">
+				<div id="menu-padd">
+					<?php echo $contact ?>
+				</div>
 			</div>
-		</div>
-		<div id="content">
-			<div id="content-padd">
-				<?php echo $content; ?>
+			<div id="content">
+				<div id="content-padd">
+					<?php echo $content; ?>
+				</div>
 			</div>
 		</div>
 		<div class="clear"></div>

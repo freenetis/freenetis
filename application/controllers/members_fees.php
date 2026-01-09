@@ -417,7 +417,8 @@ class Members_fees_Controller extends Controller
 		
 		$form->date('to')
 				->label('Date to')
-				->callback(array($this, 'valid_to'));
+				->callback(array($this, 'valid_to'))
+				->value(strtotime('2111-12-31'));
 		
 		$form->textarea('comment');
 

@@ -462,15 +462,15 @@ class Controller extends KO7_Controller
         {
             self::error(WRITABLE, server::base_dir() . '/upload');
         }
-        catch (NotEnabledDbUpgradeException $neu)
+        catch (freenetis\service\core\NotEnabledDbUpgradeException $neu)
         {
             self::error(DATABASE_UPGRADE_NOT_ENABLED, $neu->getMessage());
         }
-        catch (OldMechanismDbUpgradeException $ome)
+        catch (freenetis\service\core\OldMechanismDbUpgradeException $ome)
         {
             self::error(DATABASE_OLD_MECHANISM);
         }
-        catch (DowngrateDbUpgradeException $dde)
+        catch (freenetis\service\core\DowngrateDbUpgradeException $dde)
         {
             self::error(DATABASE_DOWNGRATE);
         }
@@ -958,6 +958,8 @@ class Controller extends KO7_Controller
 				'users/show_all', __('Users'),
 				'users');
 		}
+                
+		/**************************     TICKET SYSTEM      *****************/
 
 		if(Settings::get('ticket_system_enabled') &&
 				$this->acl_check_view('Ticket_system_Controller', 'ticket'))
@@ -973,7 +975,22 @@ class Controller extends KO7_Controller
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
-
+			
+			// List of all ticket work reports
+			if (Settings::get('works_enabled') &&
+				$this->acl_check_view('Work_reports_Controller', 'work_report'))
+			{
+				$menu->addItem(
+					'work_reports/show_all_ticket_reports/',
+					__('Ticket work reports'), 'ticket');
+			}
+				
+			// Adding new ticket
+			$menu->addItem(
+				'ticket_system/add/',
+				__('Add new ticket'), 'ticket');
+				
+			// Fast adding of new ticket
 			$menu->addItem(
 				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
 				__('Fast ticket add'), 'ticket'
@@ -1075,6 +1092,14 @@ class Controller extends KO7_Controller
 				));
 		}
 
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			$menu->addItem('work_reports/show_all_material/',
+				__('Material inventory'), 'approval');
+		}
+
 		// list of requests
 		if (Settings::get('approval_enabled') &&
 			$this->acl_check_view('Requests_Controller', 'request'))
@@ -1090,6 +1115,15 @@ class Controller extends KO7_Controller
 		/***********************      NETWORKS       ********************/
 
 		$menu->addGroup('networks', __('Networks'));
+
+		// Network map
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Network_map_Controller', 'network_map'))
+		{
+			$menu->addItem(
+				'network_map/show', __('Network map'),
+				'networks');
+		}
 
 		// list of connection requests
 		if (Settings::get('connection_request_enable') &&
@@ -1223,6 +1257,15 @@ class Controller extends KO7_Controller
 		{
 			$menu->addItem(
 				'dns', __('DNS'), 'networks');
+		}
+
+		// EON server API
+		if (module::e('networks') && 
+			Settings::get('eon_url') &&
+			Settings::get('eon_token'))
+		{
+			$menu->addItem(
+				'eon',__('Planned electricity outages'), 'networks');
 		}
 
 		/*****************     NOTIFICATIONS      *********************/

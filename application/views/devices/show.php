@@ -45,6 +45,11 @@ if (Settings::get('monitoring_enabled'))
 	}
 }
 
+if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+{
+	$links[] = html::anchor('devices/send_to_device/' . $device->id, __('Send to the device'), array("class" => "popup_link"));
+}
+
 echo implode(' | ', $links)
 ?>
 <br />
@@ -155,6 +160,17 @@ echo implode(' | ', $links)
 		<th><?php echo __('Service IP address') ?></th>
 		<td><b><?php echo $device->get_service_ip_address() ?></b></td>
 	</tr>
+	<?php if(Settings::get('device_autobackup_enabled')) : ?>
+	<tr>
+		<th>
+			<?= __('Config backup') ?>
+		</th>
+		<td>
+			<?= !$enabled_autobackup ? callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/get_config_backup/' . $device->id, __('Get current config'), array()) 
+			: callback::autobackup_type_state($device, 'autobackup_type') . " | " . Html::anchor('devices/show_config_backup/' . $device->id, __('Show'), array('class' => 'popup_link')) . '</label>' ?>
+		</td>
+	</tr>
+	<?php endif ?>
 </table>
 
 <?php if (!empty($address_point_data['gps'])): ?>

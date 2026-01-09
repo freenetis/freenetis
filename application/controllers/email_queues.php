@@ -186,9 +186,10 @@ class Email_queues_Controller extends Controller
 		
 		if ($this->acl_check_new('Email_queues_Controller', 'email_queue'))
 		{
-			$actions->add_action()
+			$actions->add_conditional_action('id')
 					->icon_action('mail_send')
 					->label('Send again')
+					->condition('is_sendable_email')
 					->url('email_queues/send');
 		}
 		
@@ -559,16 +560,8 @@ class Email_queues_Controller extends Controller
 		// count first
 		$count = $eq_model->count_all_sent_emails($fsql);
 		
-		// delete all
-		if ($eq_model->count_all() == $count)
-		{
-			$eq_model->truncate();
-		}
-		// delete filtered
-		else
-		{
-			$eq_model->delete_sent_emails($fsql);			
-		}
+		// delete all filtered
+		$eq_model->delete_sent_emails($fsql);			
 		
 		// send notification
 		status::success('%d sended e-mails has been deleted.', TRUE, $count);

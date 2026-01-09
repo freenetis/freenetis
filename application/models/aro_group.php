@@ -39,7 +39,7 @@ class Aro_group_Model extends ORM
 	 * Returns all ARO groups
 	 * 
 	 * @author Michal Kliment
-	 * @return type
+	 * @return array
 	 */
 	public static function get_groups()
 	{
@@ -380,7 +380,6 @@ class Aro_group_Model extends ORM
 	 * @param array $groups
 	 * @param integer $aro_id
 	 */
-
 	public function insert_groups(array $groups, int $aro_id):void
 	{
 		if (!$aro_id)

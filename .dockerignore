@@ -2,3 +2,5 @@
 config.php
 /upload/
 /logs/
+/media/upload/
+*.sql

@@ -31,6 +31,10 @@ echo implode(' | ', $links);
 		<td><?php echo callback::boolean($api_account, 'enabled') ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('User') ?></th>
+		<td><?php echo callback::user($api_account, NULL) ?></td>
+	</tr>
+	<tr>
 		<th colspan="2"><?php echo __('Login data')?></th>
 	</tr>
 	<tr>

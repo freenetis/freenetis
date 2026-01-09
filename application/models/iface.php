@@ -1303,5 +1303,4 @@ class Iface_Model extends ORM
 		
 		return FALSE;
 	}
-	
 }

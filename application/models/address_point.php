@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -17,6 +21,7 @@
  * @package Model
  * 
  * @property integer $id
+ * @property string $name
  * @property Country_Model $country
  * @property integer $country_id
  * @property Town_Model $town
@@ -27,10 +32,12 @@
  * @property mixed $gps
  * @property ORM_Iterator $members
  * @property ORM_Iterator $devices
+ * @property ORM_Iterator $tickets
+ * @property ORM_Iterator $files
  */
 class Address_point_Model extends ORM
 {
-	protected $has_many = array('members', 'members_domiciles', 'devices', 'keys');
+	protected $has_many = array('members', 'members_domiciles', 'devices', 'tickets', 'keys');
 	protected $belongs_to = array('town', 'street', 'country', 'files');
 	protected $has_and_belongs_to_many = array
 	(
@@ -77,10 +84,162 @@ class Address_point_Model extends ORM
 	}
 
 	/**
+	 * Get string value
+	 * 
+	 * @return string
+	 */
+	public function to_str()
+	{
+		if(!$this->id)
+		{
+			return '';
+		}
+
+		$res = ($this->street && $this->street->street) ? $this->street->street : $this->town->quarter;
+
+		if(!$res)
+		{
+			$res = $this->town->town;
+		}
+
+		if($this->street_number)
+		{
+			$res .= ' ' . $this->street_number;
+		}
+
+		$res .= ', ';
+
+		if($this->town->quarter && 
+			$this->street && $this->street->street && 
+			$this->town->quarter != $this->street->street &&
+			$this->town->quarter != $this->town->town)
+		{
+			$res .= $this->town->quarter . ', ';
+		}
+
+		$res .= $this->town->zip_code ? $this->town->zip_code . ' ' : '';
+
+		$res .= $this->town->town;
+
+		return $res;
+	}
+
+	/**
+	 * Returns all duplicities by address points and GPS coordinates
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_duplicities()
+	{
+		return $this->db->query('
+			SELECT country_id, town_id, street_id, street_number, gps, count(*), group_concat(id) as ids
+			FROM address_points 
+			GROUP BY country_id, town_id, street_id, street_number
+			HAVING count(*) > 1 AND street_number != ""
+			
+			UNION
+
+			SELECT country_id, town_id, street_id, street_number, gps, count(*), group_concat(id) as ids
+					FROM address_points 
+					WHERe (street_number = "" OR street_number IS NULL) AND gps IS NOT NULL  AND gps != ""
+					GROUP BY gps
+					HAVING count(*) > 1  
+			ORDER BY `street_number` ASC
+		');
+	}
+
+	/**
+	 * Joins address points
+	 * 
+	 * @param int $ap1
+	 * @param int $ap2
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function join_address_points($ap1, $ap2)
+	{
+		// Check if exists
+		$address_point_1 = new Address_point_Model($ap1);
+		$address_point_2 = new Address_point_Model($ap2);
+
+		// check validity
+		if(!$address_point_1->id || !$address_point_2->id)
+			return false;
+
+		// Get all tables with column 'address_point_id'
+		$tables = $this->db->query('
+			SELECT DISTINCT TABLE_NAME as name 
+			FROM INFORMATION_SCHEMA.COLUMNS 
+			WHERE COLUMN_NAME IN ("address_point_id") AND TABLE_SCHEMA="' . Settings::get('db_name') . '"
+		');
+
+		// Change all address_point_ids
+		foreach($tables as $t)
+		{
+			$table_name = $t->name;
+
+			$this->db->query('
+				UPDATE ' . $table_name . '
+				SET `address_point_id` = ?
+				WHERE `address_point_id` = ?
+			', array($ap1, $ap2));
+		}
+
+		// Finally delete old address_point
+		$address_point_2->delete_throwable();
+	}
+
+	/** 
+	 * Function for fulltext address point searchig
+	 * 
+	 * @param string $searchText
+	 * @author Jakub Juračka
+	 * @return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/ +/', " ", $query);
+		$query = preg_replace('/[().,;:><\-]/', '', $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || text::trim($parts[0]) == '')
+		{
+			return array();
+		}
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
+		}
+		
+		$select = text::rtrim(text::rtrim($select), '+') . ') cnt' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT ap.id,
+							CONCAT(IFNULL(ap.name, ''), ' ', IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''),
+							 ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''), ' ', IFNULL(t.zip_code, '')) text
+						FROM address_points ap
+						LEFT JOIN towns t ON t.id = ap.town_id
+						LEFT JOIN streets s ON s.id = ap.street_id) tab
+					) tab2
+					WHERE cnt > 0
+					ORDER BY cnt DESC
+					$limit");
+	}
+
+	/**
 	 * Check if address point exists
 	 * 
 	 * Exists		return it with correct ID
-	 * Not exists	create it and set with given values (without GPS) and
+	 * Not exists	if $add == TRUE, then create it and set with given values (without GPS) and
 	 *				return it with zero ID
 	 * 
 	 * @author Michal Kliment
@@ -90,12 +249,13 @@ class Address_point_Model extends ORM
 	 * @param integer $street_number
 	 * @param float $gpsx
 	 * @param float $gpsy
+	 * @param bool $add - If false, returns empty object withou adding new record
 	 * @return Address_point_Model
 	 */
 	public function get_address_point(
 			$country_id = NULL, $town_id = NULL,
 			$street_id = NULL, $street_number = NULL,
-			$gpsx = NULL, $gpsy = NULL)
+			$gpsx = NULL, $gpsy = NULL, $add = TRUE)
 	{
 		$where = "WHERE ";
 		// country
@@ -558,7 +718,8 @@ class Address_point_Model extends ORM
 	public function get_photos_by_address_point($address_points_id)
 	{
 		return $this->db->query("
-				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id   
+				SELECT f.id, f.name, f.path, f.comment, apf.address_point_id, t.id AS thumbnail_id,
+					t.path as thumbnail_path   
 				FROM address_points_files apf
 				JOIN files f ON apf.file_id = f.id
 				LEFT JOIN files t ON f.file_id = t.id
@@ -579,7 +740,7 @@ class Address_point_Model extends ORM
 	public static function update_address_point($model, $new_address_point_id)
 	{
 		// check if model is valid
-		if (!$model || !is_object($model) || !test::object_has_attribute($model, 'address_point_id'))
+		if (!test::object_has_attribute($model, 'address_point_id'))
 			return FALSE;
 		
 		$old_address_point_id = $model->address_point_id;

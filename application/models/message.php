@@ -26,6 +26,7 @@
  * @property integer $self_cancel
  * @property boolean $ignore_whitelist
  */
+require_once APPPATH.'vendors/vendor/autoload.php';
 class Message_Model extends ORM
 {
 	
@@ -166,6 +167,16 @@ class Message_Model extends ORM
 	 * Content of email for Notification of technicians on new ticket assigned to them
 	 */
 	const TICKET_NOTIF_TECHS											= 24;
+
+	/**
+	 * Content of email for Notification of technicians on new ticket assigned to them
+	 */
+	const TICKET_AUTO_CLOSE												= 25;
+
+	/**
+	 * Content of email for Notification of technicians to remind them the ticket agreed date
+	 */
+	const TICKET_REMINDER												= 26;
 	
 
 	// self-cancel constants
@@ -190,7 +201,7 @@ class Message_Model extends ORM
 	 * Message's types
 	 * 
 	 * @author Michal Kliment
-     * @var type 
+     * @var array 
 	 */
 	private static $types = array
 	(
@@ -220,6 +231,7 @@ class Message_Model extends ORM
 		self::TICKET_EDIT									=> 'Ticket edited notification',
 		self::TICKET_ADD_COMMENT							=> 'New comment to ticket notification',
 		self::TICKET_NOTIF_TECHS							=> 'Ticket assigned to technician notification',
+		self::TICKET_AUTO_CLOSE								=> 'Ticket auto-close report'
 	);
 	
 	/**
@@ -239,7 +251,7 @@ class Message_Model extends ORM
 	 * Returns all message's types
 	 * 
 	 * @author Michal Kliment
-	 * @return type
+	 * @return array
 	 */
 	public static function get_types()
 	{
@@ -397,7 +409,8 @@ class Message_Model extends ORM
 			$type == self::TICKET_NEW ||
 			$type == self::TICKET_EDIT ||
 			$type == self::TICKET_ADD_COMMENT ||
-			$type == self::TICKET_NOTIF_TECHS
+			$type == self::TICKET_NOTIF_TECHS || 
+			$type == self::TICKET_AUTO_CLOSE
 		);
 	}
 	
@@ -1076,6 +1089,7 @@ class Message_Model extends ORM
 				$eq_model->subject = $subject;
 				$eq_model->body = $rendered_text;
 				$eq_model->state = Email_queue_Model::STATE_NEW;
+				$eq_model->hash = sha1($eq_model->id . $eq_model->to . $eq_model->body);
 				$eq_model->save_throwable();
 
 				// add E-mail to counter
@@ -1125,7 +1139,8 @@ class Message_Model extends ORM
 		}
 		
 		$subject = $message->name;
-		$text = htmlspecialchars_decode($message->email_text);	
+		$text = $message->email_text;
+		$text = htmlspecialchars_decode($text ?? "");	
 
 		$array_loader = new Twig\Loader\ArrayLoader(['index' => $text]);
 		$loader = new Twig\Loader\ChainLoader([$array_loader]);
@@ -1179,7 +1194,7 @@ class Message_Model extends ORM
 	public static function send_sms_messages(
 			Message_Model $message, $contacts, $user_id = NULL, $comment = NULL)
 	{
-		$text = strip_tags(str_replace("<br />", "\n", $message->sms_text));
+		$text = strip_tags(str_replace("<br />", "\n", $message->sms_text ?? ""));
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
@@ -1195,7 +1210,7 @@ class Message_Model extends ORM
 		// preparations
 		$datetime = date('Y-m-d H:i:s');
 		$user_id = (intval($user_id)) ? intval($user_id) : 'NULL';
-		$comment = strip_tags($comment);
+		$comment = strip_tags($comment ?? '');
 		
 		// ip count stats
 		$sms_count = 0;

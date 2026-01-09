@@ -209,6 +209,17 @@ class condition
 	}
 	
 	/**
+	 * Has report saved state?
+	 * 
+	 * @param object $item
+	 * @return boolean
+	 */
+	public static function has_report_state($item)
+	{
+		return test::object_has_attribute($item, 'report_state') &&  $item->report_state !== NULL;
+	}
+	
+	/**
 	 * Checks whether the given notification message may be activated automatically.
 	 * 
 	 * @param object $item
@@ -340,5 +351,27 @@ class condition
 	public static function is_contact_email($item)
 	{
 		return (test::object_has_attribute($item, 'type') && $item->type == Contact_Model::TYPE_EMAIL);
+	}
+
+	/**
+	 * Checks, if email can be send
+	 * 
+	 * @author Jakub Juracka 
+	 */
+	public static function is_sendable_email($item)
+	{
+		// check if object has id attribute
+		if (!test::object_has_attribute($item, 'id'))
+			return false;
+
+		$item = new Email_queue_Model($item->id);
+
+		if($item->id && 
+			$item->from == Settings::get('email_default_email'))
+		{
+			return TRUE;
+		}
+
+		return false;
 	}
 }

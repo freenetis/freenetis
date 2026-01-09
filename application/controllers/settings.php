@@ -68,6 +68,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'membership_interrupt_enabled',
 			'dependencies'	=> array()
 		),
+		'mobile_app'		=> array
+		(
+			'name'			=> 'mobile_app',
+			'dependencies'	=> array('api')
+		),
 		'monitoring'			=> array
 		(
 			'name'			=> 'monitoring_enabled',
@@ -246,6 +251,10 @@ class Settings_Controller extends Controller
 		if (self::isModuleEnabled('qos') &&
 			$this->acl_check_edit('Settings_Controller', 'qos_settings'))
 			$this->sections['qos'] 			= __('QoS');
+		
+		// Is mobile app notifications enabled
+		if (self::isModuleEnabled('mobile_app'))
+			$this->sections['mobile_app'] 	= __('Mobile app');
 
 		// is monitoring enabled
 		if (self::isModuleEnabled('monitoring') &&
@@ -542,6 +551,12 @@ class Settings_Controller extends Controller
 				->options(arr::bool())
 				->default(Settings::get('qos_enabled'));
 		
+		// Mobile App
+		$form_modules['mobile_app'] = $this->form->radio('mobile_app')
+				->label('Mobile app')
+				->options(arr::bool())
+				->default(Settings::get('mobile_app'));
+
 		// Monitoring
 		$form_modules['monitoring'] = $this->form->radio('monitoring_enabled')
 				->label('Monitoring')
@@ -628,6 +643,19 @@ class Settings_Controller extends Controller
 					->selected($selected_countries)
 					->multiple('multiple')
 					->size(10);
+		
+		$this->form->input('ruian_url')
+					->label('Ruian server URL')
+					->value(Settings::get('ruian_url'));
+		
+		$this->form->input('cuzk_whisper_url')
+					->label('CUZK whisper server URL')
+					->value(Settings::get('cuzk_whisper_url'));
+		
+
+		$this->form->input('mapycz_token')
+				->label('MapyCZ API token')
+				->value(Settings::get('mapycz_token'));
 
 		$this->form->input('mapycz_token')
 				->label('MapyCZ API token')
@@ -1341,6 +1369,46 @@ class Settings_Controller extends Controller
 				->value(Settings::get('email_password'))
 				->help(__('For SMTP settings only.'));
 
+		$this->form->group('IMAP settings');
+
+		$this->form->checkbox('imap_enabled')
+					->label('Enabled')
+					->checked(Settings::get('imap_enabled'));
+
+		$this->form->input('imap_email')
+					->label('E-mail')
+					->value(Settings::get('imap_email'));
+
+		$this->form->input('imap_password')
+					->label("Password")
+					->value(Settings::get('imap_password'));
+
+		$this->form->input('imap_server')
+					->label("Server address")
+					->value(Settings::get('imap_server'));
+
+		$this->form->checkbox('imap_reply_enabled')
+					->label('Enable reply on incoming emails')
+					->checked(Settings::get('imap_reply_enabled'));
+
+		$this->form->input('imap_reply_smtp_server')
+					->label('SMTP server')
+					->value(Settings::get('imap_reply_smtp_server'));
+
+		$this->form->input('imap_reply_smtp_port')
+					->label('Port')
+					->value(Settings::get('imap_reply_smtp_port'));
+
+		$this->form->dropdown('imap_reply_smtp_encryption')
+					->label('Connection encryption')
+					->options(array
+					(
+						'none'	=> __('none'),
+						'tsl'	=> __('TSL'),
+						'ssl'	=> __('SSL')
+					))->selected(Settings::get('imap_reply_smtp_encryption'))
+					->help(__('For SMTP settings only.'));
+
 		$this->form->submit('Save');
 
 		// form validate
@@ -1353,6 +1421,22 @@ class Settings_Controller extends Controller
 			foreach ($form_data as $name => $value)
 			{
 				$issaved = $issaved && Settings::set($name, $value);
+			}
+
+			// Check validity
+			if(Settings::get('imap_enabled'))
+			{
+				// Check connection
+				try
+				{
+					$imap = new imap();
+					$imap->open(TRUE);
+				}
+				catch(Exception $e)
+				{
+					status::error(__("Cannot establish IMAP connection."), $e);
+					Settings::set('imap_enabled', 0);
+				}
 			}
 			
 			if ($issaved)
@@ -1577,18 +1661,119 @@ class Settings_Controller extends Controller
 				->style('width: 400px');
 		}
 
+		// EON API
+		$this->form->group('EON API');
+
+		$this->form->input('eon_url')
+			->label('URL')
+			->value(Settings::get('eon_url'));
+		$this->form->input('eon_token')
+			->label('Token')
+			->value(Settings::get('eon_token'));
+
+		// Google maps
+		$this->form->group('Google maps');
+
+		$this->form->input('google_maps_token')
+			->label('Access token')
+			->value(Settings::get('google_maps_token'));
+
+		$this->form->input('google_maps_center')
+			->label('Default center')
+			->help(help::hint('google_maps_center'))
+			->value(Settings::get('google_maps_center'));
+
+		// Config autobackup
+		$autobackup = new Device_autobackup();
+
+		if(!$autobackup->is_connected())
+		{
+			status::error('Cannot connect to autobackup server.');
+			Settings::set('device_autobackup_enabled', 0);
+		}
+
+		$this->form->group('Devices autobackup');
+
+		$this->form->checkbox('device_autobackup_enabled')
+			->label('Enable device autobackup')
+			->checked(Settings::get('device_autobackup_enabled'));
+
+		$this->form->input('device_autobackup_address')
+			->label('Server address')
+			->value(Settings::get('device_autobackup_address'));
+
+		$this->form->input('device_autobackup_username')
+			->label('Username')
+			->value(Settings::get('device_autobackup_username'));
+
+		$this->form->input('device_autobackup_password')
+			->label('Password')
+			->value(Settings::get('device_autobackup_password'));
+
+		if(Settings::get('device_autobackup_enabled'))
+		{
+			try
+			{
+				// All device templates
+				$arr_device_templates = array
+				(
+					NULL => '----- '.__('Select template').' -----'
+				) + ORM::factory('device_template')->select_list();
+
+				// Set autobackup types
+				$autobackup_types = $autobackup->get_types();
+
+				foreach($autobackup_types as $t)
+				{
+					$this->form->dropdown('type_' . $t->type . '[]')
+						->label(__('Type') . " $t->type")
+						->options($arr_device_templates)
+						->multiple('multiple')
+						->selected(ORM::factory('device_template')->where('autobackup_type', $t->type)->select_list('name', 'id'))
+						->size(10)
+						->help($t->hint);
+				}
+
+				$this->form->checkbox('autobackup_existing')
+						->label('Update settings on existing devices.');
+			}
+			catch(Exception $e)
+			{
+				status::error("Cannot get server data.", $e);
+			}
+		}
+
 		$this->form->submit('Save');
 
 		if ($this->form->validate())
 		{
 			$form_data = $this->form->as_array(FALSE);
 			$issaved = true;
-			
+			$saved_templates = [];
+
+			if(Settings::get('device_autobackup_enabled') && $form_data['device_autobackup_enabled'])
+			{
+				// Clear templates
+				$device_temp_model = new Device_template_Model();
+				$device_temp_model->clear_all_backup_types();
+			}
+
 			foreach ($form_data as $name => $value)
 			{
 				if ($name == 'address_ranges')
 				{
 					$value = text::str_replace("\n", ",", $value);
+				}
+				if($name == 'google_maps_center' && $value)
+				{
+					$vals = explode(';', $value);
+
+					if(count($vals) < 2 || !$vals[0] || !$vals[1])
+					{
+						$this->form->google_maps_center->add_error('required', __('Invalid GPS coordinates format.'));
+						$issaved = false;
+						break;
+					}
 				}
 				else if ($name == 'connection_request_device_types')
 				{
@@ -1603,6 +1788,97 @@ class Settings_Controller extends Controller
 						ORM::factory('subnet')->set_expired_all_subnets();
 					}
 				}
+				else if(substr($name, 0, 5) == 'type_')
+				{
+					if(!is_array($value))
+					{
+						continue;
+					}
+
+					$type = substr($name, 5);
+
+					// Check, if multiple templates doesnt have the same type 
+					foreach($value as $val)
+					{
+						try
+						{
+							$template = new Device_template_Model($val);
+
+							if(!$template->id)
+							{
+								continue;
+							}
+
+							if(!array_key_exists($type, $saved_templates))
+							{
+								$saved_templates[$type] = [];
+							}
+
+							$saved_templates[$type][] = $val;
+
+							$template->autobackup_type = $type;
+							$template->save_throwable();
+						}
+						catch(Exception $e)
+						{
+							status::error('Cannot save system variables.', $e);
+							$issaved = false;
+							break;
+						}
+					}
+					continue;
+				}
+				else if($name == 'autobackup_existing')
+				{
+					if(!$value)
+					{
+						continue;
+					}
+
+					// First, set NULL on all device autobackup
+					$device_model = new Device_Model();
+					$device_model->delete_all_autobackup_types();
+
+					foreach($saved_templates as $type => $templates)
+					{
+						foreach($templates as $id)
+						{
+							$template = new Device_template_Model($id);
+							$temp_name = "$template->name%";
+
+							$devices = $device_model->get_by_template_name($temp_name);
+
+							foreach($devices as $d)
+							{
+								$d = new Device_Model($d->id);
+
+								// Check, if is not already filled
+								if(!$d->id || $d->autobackup_type && $d->trade_name !== $template->name)
+								{
+									continue;
+								}
+
+								try
+								{
+									$template->transaction_start();
+									$d->autobackup_type = $template->autobackup_type;
+									$d->save_throwable();
+
+									// Save config on remote server
+									$autobackup->add_device($d);
+									$template->transaction_commit();
+								}
+								catch(Exception $e)
+								{
+									$template->transaction_rollback();
+									status::error('Some device settings could not be saved on remote server.', $e);
+									url::redirect('settings/networks');
+								}
+							}
+						}
+					}
+					continue;
+				}
 				
 				$issaved = $issaved && Settings::set($name, $value);
 			}
@@ -1610,13 +1886,12 @@ class Settings_Controller extends Controller
 			if ($issaved)
 			{
 				status::success('System variables have been successfully updated.');
+				url::redirect('settings/networks');
 			}
 			else
 			{
 				status::error('System variables havent been successfully updated.');
 			}
-
-			url::redirect('settings/networks');
 		}
 
 		$view = new View('main');
@@ -1801,6 +2076,80 @@ class Settings_Controller extends Controller
 		$view->content->additional_info = $aditional_info;
 		$view->render(TRUE);
 	}
+	
+	/**
+	 * Mobile app settings
+	 */
+	public function mobile_app()
+	{
+		// access control
+		if (!module::e('mobile_app'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// creating of new forge
+		$this->form = new Forge('settings/mobile_app');
+		
+		$this->form->group('Notifications');
+
+		$this->form->checkbox('enable_notifications')
+				->label('Enable notifications')
+				->checked(Settings::get('notification_phone_enabled'));
+
+		$this->form->input('server_url')
+				->label('Server url')
+				->value(Settings::get("notification_server_url"));
+		
+		$this->form->textarea('auth_server_token')
+				->label('Server token')
+				->value(Settings::get("notification_server_token"));
+				
+		
+		$this->form->submit('Save');
+
+		// form validate
+		if ($this->form->validate())
+		{
+			$form_data = $this->form->as_array(FALSE);
+
+			try
+			{
+				if($form_data['auth_server_token'] == '')
+				{
+					throw new Exception('Invalid authorization server token.');
+				}
+
+				if($form_data['server_url'] == '')
+				{
+					throw new Exception('Invalid authorization server.');
+				}
+
+				Settings::set('notification_server_url', $form_data['server_url']);
+				Settings::set('notification_server_token', $form_data['auth_server_token']);
+				Settings::set('notification_phone_enabled', $form_data['enable_notifications']);
+
+				status::success('Saved.');
+			}
+			catch(Exception $e)
+			{
+				status::error('Error.', $e);
+			}
+			
+			url::redirect('settings/mobile_app');
+		}
+
+		// create view for this template
+		$view = new View('main');
+		$view->title = __('Settings') . ' - ' . __('Mobile app');
+		$view->content = new View('settings/main');
+		$view->content->current = 'mobile_app';
+		$view->content->content = $this->form->html();
+		$view->content->headline = __('Mobile app');
+		$view->content->link_back = $this->links;
+		$view->render(TRUE);
+	}
+
 	/**
 	 * Ticket system settings
 	 */
@@ -1812,6 +2161,10 @@ class Settings_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
+
+		/* Get technicians */
+		$user_model = new User_Model();
+		$techs = $user_model->select_list_to_ticket();
 		
 		$ticket_model = new Ticket_Model();
 
@@ -1882,6 +2235,18 @@ class Settings_Controller extends Controller
 				->label('Default member for fast add')
 				->options($members)
 				->selected(Settings::get('default_member_fast_add'));
+
+		$this->form->dropdown('default_techs_fast_add[]')
+				->label('Default technicians for fast add')
+				->options($techs)
+				->selected(explode(',', Settings::get('default_techs_fast_add')))
+				->multiple('multiple')
+				->size(5);
+
+		$this->form->input('default_ticket_waiting_days')
+				->label('Default `waiting ticket` duration')
+				->value(Settings::get('default_ticket_waiting_days'))
+				->help('default_ticket_waiting_days');
 				
 		$this->form->group('Tickets watching');
 
@@ -1916,7 +2281,85 @@ class Settings_Controller extends Controller
 				->label('Automatically turn on watching ticket to technician')
 				->value('1')
 				->checked(Settings::get('ticket_technicians_autowatch'));
-		
+
+		$this->form->group('Calendar');
+
+		$this->form->input('ticket_system_calendar_refresh_timeout')
+				->rules('valid_numeric|length[2,4]')
+				->label('Automatically update when idle [s]')
+				->value(Settings::get("ticket_system_calendar_refresh_timeout"));
+
+		if(Settings::get('networks_enabled'))
+		{
+			$this->form->group('EON');
+
+			$this->form->checkbox('ticket_eon_outages')
+					->label('Automatically create tickets for EON outages')
+					->value('1')
+					->checked(Settings::get('ticket_eon_outages'))
+					->help(help::hint('ticket_eon_outages'));
+
+			$this->form->dropdown('ticket_eon_outage_type')
+					->label('EON outage ticket type')
+					->options($types)
+					->selected(Settings::get('ticket_eon_outage_type'));
+		}
+
+		if(Settings::get('imap_enabled') && Settings::get('ticket_system_enabled'))
+		{
+			$this->form->group('IMAP');
+
+			$this->form->checkbox('imap_autocreate_ticket')
+					->label('Create tickets from incoming emails')
+					->help('imap_autocreate_ticket')
+					->checked(Settings::get('imap_autocreate_ticket'));
+
+			$this->form->input('imap_ticket_blacklist')
+					->label("Ignore address")
+					->help('imap_ticket_blacklist')
+					->value(Settings::get('imap_ticket_blacklist'));
+
+			$this->form->dropdown('imap_ticket_default_type')
+					->label(__('Default ticket type'))
+					->options($types)
+					->selected(Settings::get('imap_ticket_default_type'));
+
+			$this->form->date('imap_ticket_from_time')
+					->label('Process emails from date')
+					->value(Settings::get('imap_ticket_from_time'));
+
+			$this->form->checkbox('imap_ticket_only_unseen')
+					->label('Process only unseen emails')
+					->help('imap_ticket_only_unseen')
+					->checked(Settings::get('imap_ticket_only_unseen'));
+
+			$this->form->checkbox('imap_ticket_voip_enabled')
+					->label('Enable creating tickets from missed call emails')
+					->checked(Settings::get('imap_ticket_voip_enabled'));
+
+			$this->form->input('imap_ticket_voip_address')
+					->label('E-mail')
+					->help('imap_ticket_voip_address')
+					->value(Settings::get('imap_ticket_voip_address'));
+
+			$this->form->dropdown('imap_ticket_voip_type')
+					->label(__('Default ticket type'))
+					->options($types)
+					->selected(Settings::get('imap_ticket_voip_type'));
+
+			$this->form->checkbox('imap_ticket_voip_only_known_hosts')
+				->label('Create tickets only for known phone numbers')
+				->help('imap_ticket_only_known_hosts')
+				->checked(Settings::get('imap_ticket_voip_only_known_hosts'));
+
+			$this->form->dropdown('imap_ticket_voip_default_member')
+				->label('Default member')
+				->help('imap_ticket_voip_default_member')
+				->options($members)
+				->selected(Settings::get('imap_ticket_voip_default_member'));
+		}
+
+
 		$this->form->submit('Save');
 
 		// form validate
@@ -1927,11 +2370,37 @@ class Settings_Controller extends Controller
 			try
 			{
 				// Set default tickets
+				Settings::set('default_ticket_waiting_days', $form_data['default_ticket_waiting_days']);
 				Settings::set('default_ticket_member', $form_data['default_member']);
 				Settings::set('default_ticket_address_point', $form_data['default_address_point']);
 				Settings::set('default_ticket_device', $form_data['default_device']);
 				Settings::set('default_ticket_fast_add', $form_data['default_fast_add']);
 				Settings::set('default_member_fast_add', $form_data['default_member_fast_add']);
+				Settings::set('ticket_eon_outages', $form_data['ticket_eon_outages']);
+				Settings::set('ticket_eon_outage_type', $form_data['ticket_eon_outage_type']);
+				
+				if(Settings::get('imap_enabled') )
+				{
+					Settings::set('imap_ticket_only_unseen', $form_data['imap_ticket_only_unseen']);
+					Settings::set('imap_ticket_voip_enabled', $form_data['imap_ticket_voip_enabled']);
+					Settings::set('imap_ticket_voip_address', $form_data['imap_ticket_voip_address']);
+					Settings::set('imap_ticket_voip_only_known_hosts', $form_data['imap_ticket_voip_only_known_hosts']);
+					Settings::set('imap_ticket_voip_default_member', $form_data['imap_ticket_voip_default_member']);
+					
+					Settings::set('imap_ticket_voip_type', $form_data['imap_ticket_voip_type']);
+					Settings::set('imap_autocreate_ticket', $form_data['imap_autocreate_ticket']);
+					Settings::set('imap_ticket_default_type', $form_data['imap_ticket_default_type']);
+					Settings::set('imap_ticket_from_time', $form_data['imap_ticket_from_time']);
+
+					Settings::set('imap_ticket_blacklist', $form_data['imap_ticket_blacklist']);
+				}
+
+				Settings::set('ticket_system_calendar_refresh_timeout', intval($form_data['ticket_system_calendar_refresh_timeout']));
+
+				// Default techs for fast add
+				$fast_add_default_techs = is_array($form_data['default_techs_fast_add']) ? implode(',', $form_data['default_techs_fast_add']) : '';
+
+				Settings::set('default_techs_fast_add', $fast_add_default_techs);
 
 				// Set notifications
 				$tech_notif = isset($form_data['tech_notifications']) ? $form_data['tech_notifications'] : FALSE;
@@ -2091,7 +2560,7 @@ class Settings_Controller extends Controller
 
 				$ticket_model->transaction_commit();
 
-				status::success('Saved.');
+				status::success(__('Saved.'));
 			} 
 			catch (Exception $ex) 
 			{

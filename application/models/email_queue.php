@@ -18,13 +18,22 @@
  * @package Model
  * 
  * @property integer $id
+ * @property string $message_id
+ * @property string $prev_email_queue_id
+ * @property Email_queue_Model $prev_email_queue
  * @property string $from
+ * @property string $from_name
  * @property string $to
+ * @property string $to_name
  * @property string $subject
  * @property string $body
+ * @property string $body_plain_text
  * @property integer $state
  * @property timestamp $access_time
+ * @property string $create_date
  * @property string $hash
+ * @property File_Model[] $files
+ * @property Ticket_Model[] $tickets
  */
 class Email_queue_Model	extends ORM
 {
@@ -48,6 +57,22 @@ class Email_queue_Model	extends ORM
 	 */
 	const STATE_READ	= 3;
 	
+	/**
+	 * Received e-mail 
+	 */
+	const STATE_RECEIVED	= 4;
+	
+	protected $belongs_to = array
+	(
+		'prev_email_queue' => 'email_queue',
+	);
+
+	protected $has_many = array
+	(
+		'files',
+		'tickets'
+	);
+
 	/**
 	 * Returns current email queue, by default 10 e-mails to send
 	 * 
@@ -251,10 +276,84 @@ class Email_queue_Model	extends ORM
 		{
 			$pids[] = $id->id;
 		}
+
+		if (count($pids))
+		{
+			$this->db->query("
+				DELETE FROM email_queues WHERE id IN (" . implode(',', $pids) . ")
+			");
+		}
+	}
+
+	/**
+	 * Returns TOP parent message
+	 * 
+	 * @param int $email_queue_id
+	 */
+	public function get_top_parent($email_queue_id)
+	{
+		$t = $this->db->query("
+			select  MIN(e_sorted.prev_email_queue_id) as id
+			from    (select id, prev_email_queue_id from email_queues
+					order by `id` DESC, prev_email_queue_id DESC LIMIT 999999999) e_sorted,
+					(select @pv := ?) initialisation
+			where   find_in_set(`id`, @pv)
+			and     length(@pv := concat(@pv, ',', prev_email_queue_id))
+		", array($email_queue_id))->current();
+
+		return new Email_queue_Model($t && $t->id ? $t->id : $email_queue_id);
+	}
+
+
+	/**
+	 * Returns whole thread for given message
+	 * 
+	 * @param int $email_queue_id
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function get_message_thread($email_queue_id)
+	{
+		$first = $this->get_top_parent($email_queue_id);
+
+		$first = $first->id ? $first->id : $email_queue_id;
+
+		return $this->db->query("
+		SELECT eq.*, IF(eq.from = ?, '@INTERNAL', m.name) as from_name, IF(eq.to = ?, '@INTERNAL', m.name) as to_name,
+			IF(eq.from = ?, 1, 0) as sent
+		FROM 
+			(SELECT * 
+			FROM email_queues
+			WHERE id = ?
+
+			UNION
 		
-		$this->db->query("
-			DELETE FROM email_queues WHERE id IN (" . implode(',', $pids) . ")
-		");
+			(SELECT * FROM 
+			email_queues
+			WHERE id IN (select DISTINCT e_sorted.id
+			from    (select id,prev_email_queue_id from email_queues
+					order by `prev_email_queue_id`, id LIMIT 999999999) e_sorted,
+					(select @pv := ?) initialisation
+			where   find_in_set(`prev_email_queue_id`, @pv)
+			and     length(@pv := concat(@pv, ',', id))))
+			) as eq
+		LEFT JOIN contacts c ON (c.value = eq.from OR c.value = eq.to)
+		LEFT JOIN users_contacts uc ON uc.contact_id = c.id
+		LEFT JOIN users u ON u.id = uc.user_id
+		LEFT JOIN members m ON m.id = member_id
+		WHERE eq.from = ? OR eq.to = ?
+		GROUP BY id
+		ORDER BY create_date DESC
+		", array
+		(
+			Settings::get('imap_email'),
+			Settings::get('imap_email'),
+			Settings::get('imap_email'),
+			$first, 
+			$first, 
+			Settings::get('imap_email'),
+			Settings::get('imap_email'),
+		));
 	}
 	
 	/**
@@ -290,11 +389,29 @@ class Email_queue_Model	extends ORM
 			LEFT JOIN contacts tc ON eq.to = tc.value AND tc.type = ?
 			LEFT JOIN users_contacts tuc ON tc.id = tuc.contact_id
 			LEFT JOIN users tu ON tuc.user_id = tu.id
-			WHERE eq.state <> ? AND eq.state <> ?
+			WHERE eq.state <> ? AND eq.state <> ? AND eq.state <> ?
 			$having
 			ORDER BY ".$this->db->escape_column($order_by)." $order_by_direction
 			LIMIT " . intval($limit_from) . "," . intval($limit_results) . "
-		", Contact_Model::TYPE_EMAIL, Contact_Model::TYPE_EMAIL, self::STATE_OK, self::STATE_READ);
+		", Contact_Model::TYPE_EMAIL, Contact_Model::TYPE_EMAIL, self::STATE_OK, self::STATE_READ, self::STATE_RECEIVED);
+	}
+
+	/**
+	 * Finds parent email for given detail
+	 * 
+	 * @param string $form
+	 * @param string $subject
+	 * @param string $datetime
+	 * 
+	 */
+	public function find_parent_email($from, $subject, $datetime)
+	{
+		return $this->db->query('
+		    SELECT *
+			FROM email_queues
+			WHERE `create_date` < ? AND `subject` LIKE ? AND `to` LIKE ?
+			ORDER BY create_date DESC
+		', array(date('Y-m-d H:i:s', strtotime($datetime)), '%' . $subject, $from))->current();
 	}
 	
 	/**
@@ -336,13 +453,13 @@ class Email_queue_Model	extends ORM
 				LEFT JOIN contacts tc ON eq.to = tc.value AND tc.type = ?
 				LEFT JOIN users_contacts tuc ON tc.id = tuc.contact_id
 				LEFT JOIN users tu ON tuc.user_id = tu.id
-				WHERE eq.state <> ? AND eq.state <> ?
+				WHERE eq.state <> ? AND eq.state <> ? AND eq.state <> ?
 			) eq
 			$where
 		", array
 		(
 			Contact_Model::TYPE_EMAIL, Contact_Model::TYPE_EMAIL,
-			self::STATE_OK, self::STATE_READ
+			self::STATE_OK, self::STATE_READ, self::STATE_RECEIVED
 		))->current()->count;
 	}
 	

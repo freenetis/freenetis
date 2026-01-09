@@ -58,6 +58,10 @@ class Devices_Controller extends Controller
 		// access control
 		if (!$this->acl_check_view('Devices_Controller', 'devices'))
 			Controller::error(ACCESS);
+
+		$device_model = new Device_Model();
+
+		$autobackup_types = array_map("__", $device_model->get_autobackup_states());
 		
 		$filter_form = new Filter_form('d');
 		
@@ -71,6 +75,11 @@ class Devices_Controller extends Controller
 		
 		$filter_form->add('trade_name')
 			->callback('json/device_trade_name');
+		
+		$filter_form->add('autobackup_state')
+			->label('Autobackup')
+			->type('select')
+			->values($autobackup_types);
 		
 		$filter_form->add('user_name')
 			->type('combo')
@@ -130,8 +139,7 @@ class Devices_Controller extends Controller
 		// get new selector
 		if (is_numeric($this->input->post('record_per_page')))
 			$limit_results = (int) $this->input->post('record_per_page');
-		
-		$device_model = new Device_Model;		
+
 		$total_devices = $device_model->count_all_devices($filter_form->as_sql());
 		
 		// limit check
@@ -213,10 +221,17 @@ class Devices_Controller extends Controller
 
 		$grid->order_link_field('member_id')
 				->link('members/show', 'member_name');
-		
+
 		$grid->order_field('service_ip_address')
 				->label('Service IP address')
 				->help(help::hint('service_ip_address'));
+
+		if(Settings::get('device_autobackup_enabled'))
+		{
+			$grid->order_callback_field('autobackup_type')
+				->label('Autobackup')
+				->callback('callback::autobackup_type_state');
+		}
 		
 		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
 		{
@@ -630,6 +645,91 @@ class Devices_Controller extends Controller
 		$view->content->devices = $arr_devices;
 		$view->render(TRUE);
 	}
+
+	/**
+	 * Function sending detail of device to the phone app
+	 * 
+	 * @param integer $device_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function send_to_device($device_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_edit(get_class($this), 'devices') &&
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$device = new Device_Model($device_id);
+
+		if (!$device->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$api_account_token_model = new Api_account_device_Model();
+		$notification_model = new Phone_notifications();
+
+		//Get users with api accounts and valid tokens
+		$enabled_users = $api_account_token_model->filter_users();
+
+		// Make form
+		$form = new Forge('devices/send_to_device/' . $device_id);
+
+		$form->set_attr('class', 'form');
+
+		$form->group('')
+			->label(__('Choose'));
+
+		$form->dropdown('users[]')
+			->label('Users')
+			->options($enabled_users)
+			->multiple('multiple')
+			->size(12);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$curr_user = new User_Model($this->session->get('user_id'));
+
+				$form_data = $form->as_array();
+				$user_ids = $form_data['users'];
+
+				// Get tokens
+				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
+
+				// Define notification body data
+				$data = array
+				(
+					'id' => $device->id,
+					'author' => $curr_user->name . ' ' . $curr_user->surname 
+				);
+
+				$body =  $device->name;
+
+				$notification_model->send_notifications('Detail zařízení [' . $device->id . ']', $body, Phone_notifications::T_DEVICE, $data, $tokens);
+
+				status::success('Successfuly sent.');
+				$this->redirect('devices/show/' . $device->id);
+			}
+			catch(Exception $e)
+			{
+				status::error('Error', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Send to the device');
+		$view->content = new View('form');
+		$view->content->headline = __('Send to the device');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
 	
 	/**
 	 * Function shows device.
@@ -656,6 +756,9 @@ class Devices_Controller extends Controller
 		{
 			Controller::error(ACCESS);
 		}
+
+		// Check if autobackup is enabled
+		$enabled_autobackup = $device->autobackup_type ? True : False;
 		
 		$device_type = ORM::factory('enum_type')->get_value($device->type);
 
@@ -750,22 +853,22 @@ class Devices_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
-
-			$tickets_grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
 				->callback('callback::ticket_state_field');
+				
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+			$tickets_grid->order_callback_field('comment')
+				->label('Subject/comment')
+				->callback('callback::ticket_comment_title');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime', 'user_friendly');
 			
 			$tickets_grid->order_callback_field('priority')
 				->label('Priority')
@@ -892,6 +995,7 @@ class Devices_Controller extends Controller
 		$view->content->table_device_engineers = $grid_device_engineers;
 		$view->content->table_device_admins	= $grid_device_admins;
 		$view->content->grids = $grids;
+		$view->content->enabled_autobackup = $enabled_autobackup;
 		$view->content->table_ip_addresses = isset($grids['ip_addresses']) ? $grids['ip_addresses'] : '';
 		$view->content->ifaces = $grids['ifaces'];
 		$view->content->vlan_ifaces = $grids['vlan_ifaces'];
@@ -908,6 +1012,240 @@ class Devices_Controller extends Controller
 		$view->render(TRUE);
 	} // end of show
 	
+
+	/**
+	 * Shows config backup detail
+	 * 
+	 * @param int $device_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function show_config_backup($device_id = NULL)
+	{
+		// Access control
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Config autobackup
+		$autobackup = new Device_autobackup($device->id);
+		
+		if(!$autobackup->is_connected())
+		{
+			status::error('Cannot connect to autobackup server.');
+			$this->redirect('devices/show/', $device->id);
+		}
+
+		try
+		{
+			if($device->autobackup_state == Device_Model::AB_REQUESTED)
+			{
+				// Checks if autobackup is active and working
+				$autobackup->is_valid();
+			}
+
+			try
+			{
+				// Get logs
+				$logs = $autobackup->get_log();
+			}
+			catch (Exception $e)
+			{
+				$logs = NULL;
+			}
+			try
+			{
+				// Last attemp # NOT REQUIRED
+				$last_attemp = $autobackup->get_last_attemp();
+			}
+			catch (Exception $e)
+			{
+				$last_attemp = NULL;
+			}
+			try
+			{
+				// Get all config versions # NOT REQUIRED
+				$versions = $autobackup->get_all_versions();
+			}
+			catch (Exception $e)
+			{
+				$versions = [];
+			}
+
+			if(!$logs && !$last_attemp && !$versions)
+			{
+				throw new Exception();
+			}
+				
+			// If everything is OK, then set STATE of device autoconfig to OK
+			if($versions && !empty($versions))
+			{
+				$device->autobackup_state = Device_Model::AB_OK;
+			}
+			else
+			{
+				$device->autobackup_state = Device_Model::AB_ERROR;
+			}
+			
+			$device->save_throwable();
+
+		}
+		catch (Exception $e)
+		{
+			status::error('Cannot get device backup info.', $e);
+			$this->redirect('devices/show/' . $device->id);
+		}
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller','members'))
+				->disable_translation()
+				->link('members/show/' . $device->user->member->id,
+						'ID ' . $device->user->member->id . ' - ' . $device->user->member->name,
+						$this->acl_check_view('Members_Controller','members', $device->user->member->id))
+				->enable_translation()
+				->link('users/show_by_member/' . $device->user->member_id, 'Users',
+						$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
+				->disable_translation()
+				->link('users/show/' . $device->user->id, 
+						$device->user->name . ' ' . $device->user->surname . ' (' . $device->user->login . ')',
+						$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
+				->enable_translation()
+				->link('devices/show_by_user/' . $device->user->id, 'Devices',
+						$this->acl_check_view(
+								get_class($this), 'devices',
+								$device->user->member_id
+						)
+				)->disable_translation()
+				->link('devices/show/' . $device->id, $device->name,
+					$this->acl_check_view(
+						get_class($this), 'devices',
+						$device->user->member_id
+					))
+				->text(__('Config'));
+
+		$view = new View('main');
+		$view->title = __('Device configs') . " - " . $device->name;
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->content = new View('devices/configs');
+		$view->content->device = $device;
+		$view->content->logs = $logs;
+		$view->content->update = $last_attemp;
+		$view->content->versions = $versions;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Returns file with config backup
+	 * 
+	 * @param int $device_id
+	 * @param string $hash
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get_config_backup($device_id = NULL, $hash = NULL)
+	{
+		// Access control
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device = new Device_Model($device_id);
+
+		if(!$device->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Config autobackup
+		$autobackup = new Device_autobackup($device->id);
+		
+		if(!$autobackup->is_connected())
+		{
+			status::error('Cannot connect to autobackup server.');
+			$this->redirect('devices/show/', $device->id);
+		}
+
+		$has_type = $device->autobackup_type ? True : FALSE;
+
+		try
+		{
+			if(!$has_type)
+			{
+				$all_types = $autobackup->get_types(TRUE);
+
+				$form = new Forge('');
+				
+				$form->dropdown('config_type')
+					->label('Choose type')
+					->options($all_types);
+
+				$form->submit('Download');
+
+				if ($form->validate())
+				{
+					$data = $form->as_array();
+
+					if(!isset($data['config_type']))
+					{
+						throw new Exception();
+					}
+
+					$data = $autobackup->download_current_config(NULL, $data['config_type']);
+
+					// set headers
+					header('Content-Type: text');
+					header('Content-Length: ' . strlen($data));
+					header('Content-Disposition: attachment; filename="config.cfg"');
+					header('Connection: close');
+
+					// send file data
+					echo $data;
+				}
+			}
+			else
+			{
+				// get file data
+				$data = $autobackup->get_config(NULL, $hash); 
+
+				// set headers
+				header('Content-Type: text');
+				header('Content-Length: ' . strlen($data));
+				header('Content-Disposition: attachment; filename="config.cfg"');
+				header('Connection: close');
+
+				// send file data
+				echo $data;
+			}
+			
+		}
+		catch (Exception $e)
+		{
+			status::error('Cannot get device config.', $e);
+			$this->redirect('devices/show/' . $device->id);
+		}
+
+		if(!$has_type)
+		{
+			$view = new View('main');
+			$view->title = __('Download device config');
+			$view->content = new View('form');
+			$view->content->headline = __('Download device config');
+			$view->content->form = $form->html();
+			$view->render(TRUE);
+		}
+	}
+
 	/**
 	 * Adds whole device. It means it creates new device, new interface assigned to this device
 	 * and new ip address assigned to this interface.
@@ -1061,6 +1399,10 @@ class Devices_Controller extends Controller
 				$active_links[$active_link->id] = $active_link->name.' ('.$active_link->title.')';
 		}
 
+		// Autoconfig
+		$autoconfig = new Device_autobackup();
+		$autoconfig_enabled = Settings::get('device_autobackup_enabled') && $autoconfig->is_connected();
+		
 		$speed_groups = array
 		(
 			NULL => '---- ' . __('Select group') . ' -----'
@@ -1125,6 +1467,20 @@ class Devices_Controller extends Controller
 					->label('Password')
 					->rules('length[0,30]')
 					->autocomplete('json/device_password');
+		}
+
+		if($this->acl_check_new('Devices_Controller', 'password') && $this->acl_check_new('Devices_Controller', 'login') &&
+			$autoconfig_enabled)
+		{
+			$group_device_details->checkbox('autobackup_enabled')
+				->label('Enable autobackup');
+
+			// Set autobackup types
+			$autobackup_types = $autoconfig->get_types(TRUE);
+
+			$group_device_details->dropdown('config_type')
+				->label('Choose autobackup type')
+				->options($autobackup_types);
 		}
 		
 		$group_device_details->dropdown('first_engineer_id')
@@ -1505,6 +1861,37 @@ class Devices_Controller extends Controller
 								'to_enable' => array($ipm->subnet_id)
 							);
 						}
+					}
+					
+					// Autobackup settings
+					if($this->acl_check_new('Devices_Controller', 'password') && $this->acl_check_new('Devices_Controller', 'login') &&
+						$autoconfig_enabled && $form_data['autobackup_enabled'])
+					{
+						$device->autobackup_type = $form_data['config_type'];
+						
+						if(!$autoconfig->is_device_valid($device))
+						{
+							if(!$device->login || !$device->password)
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+							}
+							else if(!$device->get_service_ip_address())
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+							}
+							else
+							{
+								status::warning(__('Autoconfig backup was not enabled.'));
+							}
+
+							$device->autobackup_type = NULL;
+						}
+						else
+						{
+							$autoconfig->add_device($device);
+						}
+
+						$device->save_throwable();
 					}
 
 					// connection request //////////////////////////////////////////
@@ -1972,6 +2359,10 @@ class Devices_Controller extends Controller
 				$gpsy = gps::real2degrees($gps_result->gpsy, false);
 		    }
 		}
+
+		// Autoconfig
+		$autoconfig = new Device_autobackup();
+		$autoconfig_enabled = Settings::get('device_autobackup_enabled') && $autoconfig->is_connected();
 		
 		// users
 		$arr_users = array
@@ -2001,7 +2392,7 @@ class Devices_Controller extends Controller
 		
 		$selected_active_links = array();
 		
-		foreach ($device_active_links AS $active_link)
+		foreach ($device_active_links as $active_link)
 		{
 			$selected_active_links[] = $active_link->id;
 		}
@@ -2062,6 +2453,22 @@ class Devices_Controller extends Controller
 					->value($device->password)
 					->autocomplete('json/device_password');
 		}
+
+		if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
+			$autoconfig_enabled)
+		{
+			$group_device_details->checkbox('autobackup_enabled')
+				->label('Enable autobackup')
+				->checked($device->autobackup_type ? True : False);
+
+			// Set autobackup types
+			$autobackup_types = $autoconfig->get_types(TRUE);
+
+			$group_device_details->dropdown('config_type')
+				->label('Choose autobackup type')
+				->options($autobackup_types)
+				->selected($device->autobackup_type);
+		}
 		
 		$group_device_details->html_textarea('comment')
 				->mode('simple')
@@ -2111,7 +2518,9 @@ class Devices_Controller extends Controller
 			{
 				$device->transaction_start();
 
-				$old_user_id = $device->user_id;
+				$old_member_id = $device->user->member_id;
+				
+				$user = new User_Model($form_data['user_id']);
 				
 				$device->user_id = $form_data['user_id'];
 				$device->name = $form_data['device_name'];
@@ -2151,10 +2560,50 @@ class Devices_Controller extends Controller
 
 				Address_point_Model::update_address_point($device, $address_point_id);
 
-				if ($old_user_id != $device->user_id)
+				// Autobackup settings
+				if($this->acl_check_edit('Devices_Controller', 'password') && $this->acl_check_edit('Devices_Controller', 'login') &&
+				$autoconfig_enabled)
 				{
-					$old_user = new User_Model($old_user_id);
+					if($form_data['autobackup_enabled'])
+					{
+						$device->autobackup_type = $form_data['config_type'];
+						
+						if(!$autoconfig->is_device_valid($device))
+						{
+							if(!$device->login || !$device->password)
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing username or password."));
+							}
+							else if(!$device->get_service_ip_address())
+							{
+								status::warning(__('Autoconfig backup was not enabled.') . " " . __("Missing ip address."));
+							}
+							else
+							{
+								status::warning(__('Autoconfig backup was not enabled.'));
+							}
 
+							$device->autobackup_type = NULL;
+						}
+						else
+						{
+							$autoconfig->add_device($device);
+						}
+					}
+					else
+					{
+						$device->autobackup_type = NULL;
+						$device->autobackup_state = NULL;
+					}
+					
+					$device->save_throwable();
+				}
+				
+				$device->save_throwable();
+
+				// member changed
+				if ($user->member_id != $old_member_id)
+				{
 					$ip_address_model = new Ip_address_Model();
 					$ip_addresses = $ip_address_model->get_ip_addresses_of_device($device_id);
 
@@ -2163,29 +2612,29 @@ class Devices_Controller extends Controller
 						// ip address was the only one of this member
 						// from this subnet -> deletes subnet from allowed subnets of member
 						if (!$ip_address_model->count_all_ip_addresses_by_member_and_subnet(
-								$old_user->member_id, $ip_address->subnet_id
+								$old_member_id, $ip_address->subnet_id
 							))
 						{
 							Allowed_subnets_Controller::update_enabled(
-								$old_user->member_id, NULL, NULL, array($ip_address->subnet_id)
+								$old_member_id, NULL, NULL, array($ip_address->subnet_id)
 							);
 						}
 
 						Allowed_subnets_Controller::update_enabled(
-							$device->user->member_id, array($ip_address->subnet_id)
+							$user->member_id, array($ip_address->subnet_id)
 						);
 					}
 					
 					// change connected from if owner has changed to an applicant 
 					// and if he is not connected yet
-					if ($device->user->member->type == Member_Model::TYPE_APPLICANT && (
-							empty($device->user->member->applicant_connected_from) ||
-							$device->user->member->applicant_connected_from == '0000-00-00'
+					if ($user->member->type == Member_Model::TYPE_APPLICANT && (
+							empty($user->member->applicant_connected_from) ||
+							$user->member->applicant_connected_from == '0000-00-00'
 						))
 					{
 						// connected from now
-						$device->user->member->applicant_connected_from = date('Y-m-d');
-						$device->user->member->save_throwable();
+						$user->member->applicant_connected_from = date('Y-m-d');
+						$user->member->save_throwable();
 					}
 				}
 
@@ -2193,7 +2642,7 @@ class Devices_Controller extends Controller
 				if (Settings::get('finance_enabled') && $device_payment_changed)
 				{
 					Accounts_Controller::recalculate_device_fees(
-						$device->user->member->get_credit_account()->id
+						$user->member->get_credit_account()->id
 					);
 				}
 
@@ -2413,8 +2862,8 @@ class Devices_Controller extends Controller
 			// user is not logged
 			if (!$this->user_id)
 			{
-				@header('HTTP/1.0 403 Forbidden');
-				die();
+				// @header('HTTP/1.0 403 Forbidden');
+				// die();
 			}
 			else
 			{
@@ -2461,11 +2910,11 @@ class Devices_Controller extends Controller
 					// no forced download and no change (#474)
 					if (!$forced && !$subnet_model->is_any_subnet_of_device_expired($device_id))
 					{
-						if (!text::starts_with($format, 'mikrotik'))
+						/*if (!text::starts_with($format, 'mikrotik'))
 						{
 							@header('HTTP/1.0 304 Not Modified');
 						}
-						die();
+						die();*/
 					}
 				}
 			}

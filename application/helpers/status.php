@@ -203,9 +203,23 @@ class status
 	 * @param Exception $exception Exception related to message
 	 */
 	private static function _add_message(
-			$session, $type, $message, $translate = TRUE, $args = array(),
-			$exception = NULL)
+		$session, $type, $message, $translate = TRUE, $args = array(),
+		$exception = NULL)
 	{
+		$e = NULL;
+
+		if($exception instanceof Exception)
+		{
+			$e = array
+			(
+				'message' => $exception->getMessage(),
+				'file' => $exception->getFile(),
+				'line' => $exception->getLine(),
+				'code' => $exception->getCode(),
+				'trace' => nl2br($exception->getTraceAsString())
+			);
+		}
+
 		if (!empty($message))
 		{
 			// translate if enabled
@@ -245,7 +259,7 @@ class status
 					$type => array
 					(
 						'message'	=> $message,
-						'exception'	=> $exception
+						'exception'	=> $e
 					)
 				);
 			}

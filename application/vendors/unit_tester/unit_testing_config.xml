@@ -131,6 +131,12 @@
                 </input>
             </values>
         </method>
+        <method name="merge_duplicities" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="add_photo" autogenerate="on">
             <attributes>
                 <attribute name="address_point_id" default_value="" />
@@ -1569,6 +1575,17 @@
                 <input></input>
             </values>
         </method>
+        <method name="send_to_device" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="show" autogenerate="on">
             <attributes>
                 <attribute name="device_id" default_value="" />
@@ -1576,6 +1593,33 @@
             <values>
                 <input></input>
                 <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="show_config_backup" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_config_backup" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+                <attribute name="hash" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
                     <param value="" />
                 </input>
             </values>
@@ -1845,6 +1889,33 @@
                 <input></input>
             </values>
         </method>
+        <method name="show_communication" autogenerate="on">
+            <attributes>
+                <attribute name="email_queue_id" default_value="" />
+                <attribute name="check_online" default_value="FALSE" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="FALSE" />
+                </input>
+            </values>
+        </method>
+        <method name="reply" autogenerate="on">
+            <attributes>
+                <attribute name="parent_message_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="send" autogenerate="on">
             <attributes>
                 <attribute name="contact_id" default_value="" />
@@ -1975,6 +2046,20 @@
                 <input>
                     <param value="" />
                 </input>
+            </values>
+        </method>
+    </controller>
+    <controller name="eon">
+        <method name="index" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="show_all" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
             </values>
         </method>
     </controller>
@@ -2973,7 +3058,54 @@
                 </input>
             </values>
         </method>
+        <method name="whisper_town" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="whisper_district" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="change_ticket_state" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="calendar_tickets" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="whisper_street" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_report_material" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="get_fee_by_id" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_email_detail" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -2992,6 +3124,36 @@
             </values>
         </method>
         <method name="obtain_mac_address" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_network_map_devices" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_device_beam_angle_data" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_connected_devices" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="gm_get_device_detail" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_device_link_data" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -3208,6 +3370,12 @@
             </values>
         </method>
         <method name="get_device_template_value" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_device_template_autobackup_type" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -3443,6 +3611,86 @@
             <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+    </controller>
+    <controller name="keys">
+        <method name="index" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="add" autogenerate="on">
+            <attributes>
+                <attribute name="address_point_id" default_value="" />
+                <attribute name="sequence_id" default_value="" />
+                <attribute name="sequence_number" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="edit" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="delete" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="show_keybox" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="borrow" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="return" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
             </values>
         </method>
     </controller>
@@ -3805,6 +4053,17 @@
             <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+        <method name="send_to_device" autogenerate="on">
+            <attributes>
+                <attribute name="member_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="approve_multiple_applicants" autogenerate="on">
@@ -4431,6 +4690,20 @@
             </values>
         </method>
     </controller>
+    <controller name="network_map">
+        <method name="index" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="show" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+    </controller>
     <controller name="notifications">
         <method name="member" autogenerate="on">
             <attributes>
@@ -4959,6 +5232,18 @@
                 <input></input>
             </values>
         </method>
+        <method name="backup_device_configs" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="notify_about_new_version_app" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
     </controller>
     <controller name="search">
         <method name="index" autogenerate="on">
@@ -5092,6 +5377,12 @@
                 <input></input>
             </values>
         </method>
+        <method name="mobile_app" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="ticket_system" autogenerate="on">
             <attributes></attributes>
             <values>
@@ -5111,6 +5402,12 @@
             </values>
         </method>
         <method name="monitoring" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="keys" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -5382,6 +5679,18 @@
                 <input></input>
             </values>
         </method>
+        <method name="validate_all" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="merge_duplicities" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="show" autogenerate="off">
             <attributes>
                 <attribute name="street_id" default_value=""/>
@@ -5548,9 +5857,15 @@
         </method>
     </controller>
     <controller name="ticket_system">
-        <method name="show_by_user" autogenerate="on">
+        <method name="show_calendar" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="add_comment" autogenerate="on">
             <attributes>
-                <attribute name="user_id" default_value="" />
+                <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
                 <input></input>
@@ -5559,13 +5874,7 @@
                 </input>
             </values>
         </method>
-        <method name="show_calendar" autogenerate="on">
-            <attributes></attributes>
-            <values>
-                <input></input>
-            </values>
-        </method>
-        <method name="add_comment" autogenerate="on">
+        <method name="send_to_device" autogenerate="on">
             <attributes>
                 <attribute name="ticket_id" default_value="" />
             </attributes>
@@ -5610,6 +5919,43 @@
             <values>
                 <input></input>
                 <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_ticket_changes_to_message" autogenerate="on">
+            <attributes>
+                <attribute name="old_ticket" default_value="" />
+                <attribute name="new_ticket" default_value="" />
+                <attribute name="old_techs" default_value="array()" />
+                <attribute name="new_techs" default_value="array()" />
+                <attribute name="current_user" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                    <param value="array()" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                    <param value="array()" />
                     <param value="" />
                 </input>
             </values>
@@ -5712,6 +6058,18 @@
     </controller>
     <controller name="towns">
         <method name="index" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="validate_all" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="merge_duplicities" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -6551,6 +6909,17 @@
                 <input></input>
             </values>
         </method>
+        <method name="change_report_state" autogenerate="on">
+            <attributes>
+                <attribute name="work_report_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="show_by_user" autogenerate="on">
             <attributes>
                 <attribute name="user_id" default_value="" />
@@ -6614,6 +6983,56 @@
                 </input>
                 <input>
                     <param value="1"/>
+                </input>
+            </values>
+        </method>
+        <method name="add_material" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="edit_material" autogenerate="on">
+            <attributes>
+                <attribute name="material_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="delete_material" autogenerate="on">
+            <attributes>
+                <attribute name="material_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="add_ticket_work_report" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="edit_ticket_work_report" autogenerate="on">
+            <attributes>
+                <attribute name="work_report_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
                 </input>
             </values>
         </method>
@@ -7235,6 +7654,45 @@
         </method>
     </model>
     <model name="address_point">
+        <method name="to_str" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_duplicities" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="join_address_points" autogenerate="on">
+            <attributes>
+                <attribute name="ap1" default_value="" />
+                <attribute name="ap2" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="search_fulltext" autogenerate="on">
+            <attributes>
+                <attribute name="query" default_value="" />
+                <attribute name="limit" default_value="0" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                </input>
+            </values>
+        </method>
         <method name="count_all_address_points" autogenerate="on">
             <attributes>
                 <attribute name="member_id" default_value="" />
@@ -7465,6 +7923,83 @@
                 <attribute name="username" default_value="" />
             </attributes>
             <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_by_user_id" autogenerate="on">
+            <attributes>
+                <attribute name="user_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </model>
+    <model name="api_account_device">
+        <method name="get_monitoring_tokens" autogenerate="on">
+            <attributes>
+                <attribute name="type" default_value="self::T_MONITORING_OFFLINE" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="self::T_MONITORING_OFFLINE" />
+                </input>
+            </values>
+        </method>
+        <method name="get_owners_tokens" autogenerate="on">
+            <attributes>
+                <attribute name="user_ids" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_all_tokens" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_api_account_tokens" autogenerate="on">
+            <attributes>
+                <attribute name="api_account_id" default_value="" />
+                <attribute name="types" default_value="array(self::T_INFORM)" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="array(self::T_INFORM)" />
+                </input>
+            </values>
+        </method>
+        <method name="get_users_tokens" autogenerate="on">
+            <attributes>
+                <attribute name="user_ids" default_value="" />
+                <attribute name="type" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="filter_users" autogenerate="on">
+            <attributes>
+                <attribute name="user_ids" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -8696,6 +9231,12 @@
                 </input>
             </values>
         </method>
+        <method name="get_assigned_users" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="find_contacts" autogenerate="on">
             <attributes>
                 <attribute name="type" default_value="" />
@@ -8806,6 +9347,33 @@
         </method>
     </model>
     <model name="device">
+        <method name="get_autobackup_states" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_enum_autobackup_state" autogenerate="on">
+            <attributes>
+                <attribute name="autobackup_state" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_device_gps" autogenerate="on">
+            <attributes>
+                <attribute name="filter_sql" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="get_all_devices" autogenerate="on">
             <attributes>
                 <attribute name="params" default_value="array()" />
@@ -8853,6 +9421,12 @@
                 <input>
                     <param value="" />
                 </input>
+            </values>
+        </method>
+        <method name="get_all_assigned_towns_streets" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
             </values>
         </method>
         <method name="count_devices_of_user" autogenerate="off">
@@ -8929,10 +9503,37 @@
                 </input>
             </values>
         </method>
+        <method name="delete_all_autobackup_types" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="select_list_device" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+        <method name="get_by_id_address" autogenerate="on">
+            <attributes>
+                <attribute name="ip_address" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="beam_angle_data" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="select_list_device_with_user" autogenerate="on">
@@ -8982,6 +9583,16 @@
                 </input>
             </values>
         </method>
+        <method name="get_all_detail_wireless_connected_to_device" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="get_all_devices_by_member" autogenerate="on">
             <attributes>
                 <attribute name="member_id" default_value="" />
@@ -8989,6 +9600,37 @@
             <values>
                 <input></input>
                 <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_connected_devices" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+                <attribute name="ignore_link_ids" default_value="[]" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="[]" />
+                </input>
+            </values>
+        </method>
+        <method name="get_path" autogenerate="on">
+            <attributes>
+                <attribute name="end_device_id" default_value="" />
+                <attribute name="start_device_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
                     <param value="" />
                 </input>
             </values>
@@ -9001,6 +9643,16 @@
                 <input></input>
                 <input>
                     <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="get_by_template_name" autogenerate="on">
+            <attributes>
+                <attribute name="template_name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
                 </input>
             </values>
         </method>
@@ -9142,6 +9794,16 @@
             </attributes>
             <values>
                 <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_by_types" autogenerate="on">
+            <attributes>
+                <attribute name="type_ids" default_value="" />
+            </attributes>
+            <values>
                 <input>
                     <param value="" />
                 </input>
@@ -9305,7 +9967,19 @@
                 <input></input>
             </values>
         </method>
+        <method name="clear_all_backup_types" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="get_all_templates" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="delete_autobackup_setting" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -9541,6 +10215,40 @@
                 <attribute name="filter_sql" default_value=""/>
             </attributes>
             <values>
+            </values>
+        </method>
+        <method name="get_top_parent" autogenerate="on">
+            <attributes>
+                <attribute name="email_queue_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_message_thread" autogenerate="on">
+            <attributes>
+                <attribute name="email_queue_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="find_parent_email" autogenerate="on">
+            <attributes>
+                <attribute name="from" default_value="" />
+                <attribute name="subject" default_value="" />
+                <attribute name="datetime" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="count_all_unsent_emails" autogenerate="on">
@@ -11266,6 +11974,21 @@
                 </input>
             </values>
         </method>
+        <method name="count_all_ticket_works" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+                <attribute name="filter_sql" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="get_all_pending_works_by_user" autogenerate="off">
             <attributes>
                 <attribute name="user_id" default_value=""/>
@@ -11314,6 +12037,16 @@
                 </input>
             </values>
         </method>
+        <method name="get_all_ticket_jobs" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="get_all_works_by_job_report_id" autogenerate="off">
             <attributes>
                 <attribute name="job_report_id" default_value=""/>
@@ -11338,6 +12071,33 @@
         </method>
     </model>
     <model name="job_report">
+        <method name="get_enum_state" autogenerate="on">
+            <attributes>
+                <attribute name="state" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="check_state" autogenerate="on">
+            <attributes>
+                <attribute name="state" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_all_states" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="get_payment_types" autogenerate="on">
             <attributes></attributes>
             <values>
@@ -11364,6 +12124,17 @@
             <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+        <method name="get_assigned_default_material" autogenerate="on">
+            <attributes>
+                <attribute name="report_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="get_rating" autogenerate="on">
@@ -11433,6 +12204,17 @@
                 </input>
             </values>
         </method>
+        <method name="count_all_tickets_work_reports" autogenerate="on">
+            <attributes>
+                <attribute name="filter_sql" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="get_concepts_work_reports_of_user" autogenerate="on">
             <attributes>
                 <attribute name="user_id" default_value="" />
@@ -11470,6 +12252,145 @@
             <values>
                 <input>
                     <param value="" />
+                </input>
+            </values>
+        </method>
+    </model>
+    <model name="job_report_material">
+        <method name="get_name_whisper_data" autogenerate="on">
+            <attributes>
+                <attribute name="value" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_all_materials_by_job_report_id" autogenerate="on">
+            <attributes>
+                <attribute name="report_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_by_ticket_id" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </model>
+    <model name="key">
+        <method name="get_borrowing" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="is_borrowed" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="borrow" autogenerate="on">
+            <attributes>
+                <attribute name="user_id" default_value="" />
+                <attribute name="comment" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="return" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="count_all_keys" autogenerate="on">
+            <attributes>
+                <attribute name="filter_sql" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_keys_by_address_point" autogenerate="on">
+            <attributes>
+                <attribute name="address_point_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </model>
+    <model name="key_borrowing">
+        <method name="count_borrowings" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_all_authors" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_all" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+                <attribute name="sql_offset" default_value="0" />
+                <attribute name="limit_results" default_value="" />
+                <attribute name="order_by" default_value="borrow_datetime" />
+                <attribute name="order_by_direction" default_value="DESC" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                    <param value="" />
+                    <param value="borrow_datetime" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                    <param value="" />
+                    <param value="borrow_datetime" />
+                    <param value="DESC" />
                 </input>
             </values>
         </method>
@@ -11958,6 +12879,44 @@
             </values>
         </method>
     </model>
+    <model name="material">
+        <method name="get_all_units" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="valid_units" autogenerate="on">
+            <attributes>
+                <attribute name="units" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="count_all_materials" autogenerate="on">
+            <attributes>
+                <attribute name="filter_sql" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_whisper_data" autogenerate="on">
+            <attributes>
+                <attribute name="query" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </model>
     <model name="member">
         <method name="get_type" autogenerate="on">
             <attributes>
@@ -12360,6 +13319,16 @@
             </attributes>
             <values>
                 <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_member_by_ip" autogenerate="on">
+            <attributes>
+                <attribute name="ip_address" default_value="" />
+            </attributes>
+            <values>
                 <input>
                     <param value="" />
                 </input>
@@ -13938,6 +14907,21 @@
                 </input>
             </values>
         </method>
+        <method name="member_quarter" autogenerate="on">
+            <attributes>
+                <attribute name="keyword" default_value="" />
+                <attribute name="limit" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="member_street_number" autogenerate="on">
             <attributes>
                 <attribute name="keyword" default_value="" />
@@ -14393,7 +15377,30 @@
                     <param value="1'+1"/>
                 </input>
             </values>
-        </method></model>
+        </method>
+        <method name="get_duplicities" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_country_streets" autogenerate="on">
+            <attributes>
+                <attribute name="country_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_empty_streets" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+    </model>
     <model name="subnet">
         <method name="set_expired_all_subnets" autogenerate="on">
             <attributes>
@@ -14778,10 +15785,133 @@
         </method>
     </model>
     <model name="ticket">
+        <method name="is_valid_type" autogenerate="on">
+            <attributes>
+                <attribute name="type" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="is_valid_state" autogenerate="on">
+            <attributes>
+                <attribute name="state" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_default_waiting_end_date" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="get_all_aros_with_access" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+        <method name="get_calendar_events" autogenerate="on">
+            <attributes>
+                <attribute name="from" default_value="" />
+                <attribute name="to" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_last_update_info" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_following_technician_ticket" autogenerate="on">
+            <attributes>
+                <attribute name="tech_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_active_technician_ticket" autogenerate="on">
+            <attributes>
+                <attribute name="tech_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_number_of_approved_tickets" autogenerate="on">
+            <attributes>
+                <attribute name="tech_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_tickets_in_interval" autogenerate="on">
+            <attributes>
+                <attribute name="from" default_value="" />
+                <attribute name="to" default_value="" />
+                <attribute name="state" default_value="" />
+                <attribute name="techs" default_value="" />
+                <attribute name="types" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="check_planned_dates_interval" autogenerate="on">
+            <attributes>
+                <attribute name="from" default_value="" />
+                <attribute name="to" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="get_new_tickets" autogenerate="on">
@@ -14793,6 +15923,22 @@
                 <input>
                     <param value="" />
                 </input>
+            </values>
+        </method>
+        <method name="has_attachment" autogenerate="on">
+            <attributes>
+                <attribute name="attachment_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_all_authors" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
             </values>
         </method>
         <method name="count_all_member_tickets" autogenerate="on">
@@ -14826,17 +15972,6 @@
             </values>
         </method>
         <method name="count_all_tickets" autogenerate="on">
-            <attributes>
-                <attribute name="filter_sql" default_value="" />
-            </attributes>
-            <values>
-                <input></input>
-                <input>
-                    <param value="" />
-                </input>
-            </values>
-        </method>
-        <method name="count_my_tickets" autogenerate="on">
             <attributes>
                 <attribute name="filter_sql" default_value="" />
                 <attribute name="user_id" default_value="" />
@@ -14943,6 +16078,66 @@
                 </input>
             </values>
         </method>
+        <method name="search_fulltext" autogenerate="on">
+            <attributes>
+                <attribute name="query" default_value="" />
+                <attribute name="limit" default_value="0" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                </input>
+            </values>
+        </method>
+        <method name="search_by_member" autogenerate="on">
+            <attributes>
+                <attribute name="query" default_value="" />
+                <attribute name="limit" default_value="0" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                </input>
+            </values>
+        </method>
+        <method name="search_by_address_point" autogenerate="on">
+            <attributes>
+                <attribute name="query" default_value="" />
+                <attribute name="limit" default_value="0" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                </input>
+            </values>
+        </method>
+        <method name="search_by_device" autogenerate="on">
+            <attributes>
+                <attribute name="query" default_value="" />
+                <attribute name="limit" default_value="0" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0" />
+                </input>
+            </values>
+        </method>
         <method name="delete_assigned_technicians" autogenerate="on">
             <attributes>
                 <attribute name="ticket_id" default_value="" />
@@ -14959,7 +16154,6 @@
                 <attribute name="state_id" default_value="" />
             </attributes>
             <values>
-                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -14971,12 +16165,17 @@
                 <input></input>
             </values>
         </method>
-        <method name="get_ticket_priority" autogenerate="on">
-            <attributes>
-                <attribute name="id" default_value="" />
-            </attributes>
+        <method name="is_auto_closed" autogenerate="on">
+            <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+        <method name="get_ticket_priority" autogenerate="on">
+            <attributes>
+                <attribute name="priority" default_value="" />
+            </attributes>
+            <values>
                 <input>
                     <param value="" />
                 </input>
@@ -14999,7 +16198,6 @@
                 <attribute name="type_id" default_value="" />
             </attributes>
             <values>
-                <input></input>
                 <input>
                     <param value="" />
                 </input>
@@ -15022,13 +16220,30 @@
                 <attribute name="ticket_id" default_value="" />
             </attributes>
             <values>
+                <input></input>
                 <input>
                     <param value="" />
                 </input>
             </values>
         </method>
+        <method name="get_closing_tickets" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
     </model>
     <model name="tickets_change">
+        <method name="get_all_ticket_changes" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="get_ticket_changes_as_text" autogenerate="on">
             <attributes>
                 <attribute name="change_id" default_value="" />
@@ -15055,7 +16270,100 @@
             </values>
         </method>
     </model>
+    <model name="tickets_reminder">
+        <method name="remove_managable_reminders" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+                <attribute name="user_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_grouped_managable_reminders" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+                <attribute name="user_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="remove_all_reminders" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_self_created_reminders" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_all_ticket_reminders" autogenerate="on">
+            <attributes>
+                <attribute name="ticket_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_tickets_to_remind" autogenerate="on">
+            <attributes>
+                <attribute name="reference_timestamp" default_value="" />
+                <attribute name="max_delay_minutes" default_value="5" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="5" />
+                </input>
+            </values>
+        </method>
+    </model>
     <model name="town">
+        <method name="get_country_towns" autogenerate="on">
+            <attributes>
+                <attribute name="country_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="get_empty_towns" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="get_duplicities" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="get_town" autogenerate="off">
             <attributes>
                 <attribute name="zip_code" default_value=""/>
@@ -15700,6 +17008,12 @@
                     <param value="" />
                     <param value="" />
                 </input>
+            </values>
+        </method>
+        <method name="get_all_for_non_regular_member" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
             </values>
         </method>
         <method name="get_all_not_in_from_device_admins_by_aro_group_id" autogenerate="on">
@@ -16497,6 +17811,18 @@
             <values>
             </values>
         </method>
+        <method name="email_communication" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="money" autogenerate="off">
             <attributes>
                 <attribute name="item" default_value=""/>
@@ -16570,6 +17896,18 @@
                 <attribute name="name" default_value=""/>
             </attributes>
             <values>
+            </values>
+        </method>
+        <method name="autobackup_type_state" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="additional_contacts_type_callback" autogenerate="off">
@@ -16860,6 +18198,18 @@
             <values>
             </values>
         </method>
+        <method name="key_availability" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="latency_field" autogenerate="off">
             <attributes>
                 <attribute name="item" default_value=""/>
@@ -16919,6 +18269,162 @@
             </values>
         </method>
         <method name="user_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="reminder_time_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="reminder_state_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="reminder_protected_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="material_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="material_quantity" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="barcode" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="user" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="report_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="array()" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="array()" />
+                </input>
+            </values>
+        </method>
+        <method name="list_field" autogenerate="on">
             <attributes>
                 <attribute name="item" default_value="" />
                 <attribute name="name" default_value="" />
@@ -17024,6 +18530,30 @@
             </values>
         </method>
         <method name="message_auto_setting_attribute" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="number" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="number_times" autogenerate="on">
             <attributes>
                 <attribute name="item" default_value="" />
                 <attribute name="name" default_value="" />
@@ -17269,6 +18799,30 @@
                 </input>
             </values>
         </method>
+        <method name="ticket_agreed_date_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="ticket_last_change_datetime" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="ticket_priority_field" autogenerate="on">
             <attributes>
                 <attribute name="item" default_value="" />
@@ -17302,6 +18856,36 @@
                 <input>
                     <param value="" />
                     <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="ticket_type_title_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="ticket_comment_title" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+                <attribute name="args" default_value="[]" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="[]" />
                 </input>
             </values>
         </method>
@@ -17435,6 +19019,18 @@
             <values>
             </values>
         </method>
+        <method name="work_report_state" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="vote_state_field" autogenerate="off">
             <attributes>
                 <attribute name="item" default_value=""/>
@@ -17505,6 +19101,30 @@
                 <attribute name="name" default_value=""/>
             </attributes>
             <values>
+            </values>
+        </method>
+        <method name="job_report_hours" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="kilometer_field" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+                <attribute name="name" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="votes_of_voter" autogenerate="off">
@@ -17581,6 +19201,26 @@
         </method>
     </helper>
     <helper name="condition">
+        <method name="is_borrowed_key" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="is_available_key" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="is_own" autogenerate="off">
             <attributes>
                 <attribute name="item" default_value=""/>
@@ -17675,6 +19315,16 @@
             <values>
             </values>
         </method>
+        <method name="has_report_state" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="is_message_automatical_config" autogenerate="off">
             <attributes>
                 <attribute name="item" default_value=""/>
@@ -17741,6 +19391,16 @@
             </values>
         </method>
         <method name="is_contact_email" autogenerate="on">
+            <attributes>
+                <attribute name="item" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="is_sendable_email" autogenerate="on">
             <attributes>
                 <attribute name="item" default_value="" />
             </attributes>
@@ -18191,6 +19851,21 @@
                 </input>
             </values>
         </method>
+        <method name="week_diff" autogenerate="on">
+            <attributes>
+                <attribute name="date1" default_value="" />
+                <attribute name="date2" default_value="0000-00-00 00:00:00" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="0000-00-00 00:00:00" />
+                </input>
+            </values>
+        </method>
         <method name="hour_diff" autogenerate="on">
             <attributes>
                 <attribute name="date1" default_value="" />
@@ -18287,6 +19962,38 @@
                 </input>
             </values>
         </method>
+        <method name="date" autogenerate="on">
+            <attributes>
+                <attribute name="format" default_value="" />
+                <attribute name="timestamp" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="user_friendly_datetime" autogenerate="on">
+            <attributes>
+                <attribute name="datetime" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="parse_time" autogenerate="on">
+            <attributes>
+                <attribute name="time" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
     </helper>
     <helper name="db">
         <method name="test" autogenerate="on">
@@ -18363,6 +20070,72 @@
                 <attribute name="html" default_value="FALSE"/>
             </attributes>
             <values>
+            </values>
+        </method>
+        <method name="generateId" autogenerate="on">
+            <attributes>
+                <attribute name="idstring" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="make_history_text" autogenerate="on">
+            <attributes>
+                <attribute name="text" default_value="" />
+                <attribute name="from_email" default_value="" />
+                <attribute name="from_name" default_value="" />
+                <attribute name="to_email" default_value="" />
+                <attribute name="to_name" default_value="" />
+                <attribute name="datetime" default_value="" />
+                <attribute name="subject" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="create_preview_link" autogenerate="on">
@@ -19149,6 +20922,21 @@
                 <input>
                     <param value="" />
                 </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </helper>
+    <helper name="imap"></helper>
+    <helper name="imap_message">
+        <method name="decode_content" autogenerate="on">
+            <attributes>
+                <attribute name="content" default_value="" />
+                <attribute name="part" default_value="" />
+            </attributes>
+            <values>
                 <input>
                     <param value="" />
                     <param value="" />

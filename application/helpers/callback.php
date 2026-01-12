@@ -302,7 +302,7 @@ class callback
 		
 		if($item->$name)
 		{
-			echo html::anchor(url::base() . 'email/show_communication/' . $item->$name, __("Show e-mail communication"));
+			echo html::anchor(url_lang::base() . 'email/show_communication/' . $item->$name, __("Show e-mail communication"));
 		}
 		else
 		{
@@ -2189,7 +2189,7 @@ class callback
 	{
 		if(test::object_has_attribute($item, $name) && $item->$name)
 		{
-			echo html::anchor(url::base() . 'work_reports/show/' . $item->$name, $item->$name);
+			echo html::anchor(url_lang::base() . 'work_reports/show/' . $item->$name, $item->$name);
 		}
 	}
 

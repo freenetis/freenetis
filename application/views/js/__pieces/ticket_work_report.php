@@ -202,7 +202,7 @@ $(document).ready(function ()
 				let value = $(current_whisper_input).val();
 
 				apd_xhr = $.ajax({
-					url: '<?php echo url::base() ?>cs/json/get_report_material',
+					url: '<?php echo url_lang::base() ?>json/get_report_material',
 					dataType: "json",
 					data: "material="+encodeURIComponent(value),
 					success: function( data ) {

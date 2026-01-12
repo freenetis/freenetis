@@ -65,7 +65,7 @@
 					<div class="ec_d_attachments">
 						<h3><?= count($attachments[$m->id]) ? __('Attachments') : __("No attachment") ?></h3>
 						<?php foreach($attachments[$m->id] as $a) : ?>
-							<div> <?= html::anchor(url::base() . "files/get/" . $a->id, $a->name, ['target' => '__blank']) ?></div>
+							<div> <?= html::anchor(url_lang::base() . "files/get/" . $a->id, $a->name, ['target' => '__blank']) ?></div>
 						<?php endforeach ?>
 					</div>
 				</div>

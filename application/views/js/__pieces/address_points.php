@@ -175,7 +175,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 	function load_address_point(data, prefix = '')
 	{
 		$.ajax({
-			url: '<?php echo url::base() ?>cs/json/get_address_point',
+			url: '<?php echo url_lang::base() ?>json/get_address_point',
 			dataType: 'json',
 			async: false,
 			data: data,
@@ -277,7 +277,7 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 			var prefix = this.element[0].id.replace('whisper_address', '');
 
 			apd_xhr = $.ajax({
-				url: '<?php echo url::base() ?>cs/json/get_address',
+				url: '<?php echo url_lang::base() ?>json/get_address',
 				dataType: 'json',
 				data: {
 					'ap': request.term

@@ -403,7 +403,7 @@
     scheduler.templates.plan_scale_date = scheduler.templates.week_scale_date;
 
     // Add params for filtering out some events
-    scheduler.load("<?= url::base() ?>json/calendar_tickets");
+    scheduler.load("<?= url_lang::base() ?>json/calendar_tickets");
 
     // Change "SHOW MORE" HTML
     scheduler.templates.month_events_link = function(date, count){
@@ -472,7 +472,7 @@
         // Send to the remote server
         let success = true;
         await $.ajax({
-            url: "<?= url::base() ?>//cs/json/change_ticket_state",
+            url: "<?= url_lang::base() ?>json/change_ticket_state",
             type: "POST",
             data: data,
             success: function(response, textStatus, xhr) {
@@ -719,7 +719,7 @@
 
         $('#c-detail-go').live('click', function()
         {
-            window.open("<?= url::base() . "ticket_system/show/" ?>" + opened_ticket_id);
+            window.open("<?= url_lang::base() . "ticket_system/show/" ?>" + opened_ticket_id);
         });
 
         $('#c-detail-edit').live('click', function()
@@ -971,7 +971,7 @@
 
         // Send to the remote server
         await $.ajax({
-            url: "<?= url::base() ?>//cs/json/change_ticket_state",
+            url: "<?= url_lang::base() ?>json/change_ticket_state",
             type: "POST",
             data: data,
             success: function(response, textStatus, xhr) {

@@ -3038,6 +3038,10 @@ class Settings_Controller extends Controller
 		
 		$this->form->group('Notifications');
 		
+		$this->form->checkbox('monitoring_notification')
+				->checked(Settings::get('monitoring_notification'))
+				->label('Send notifications');
+		
 		$this->form->input('monitoring_email_to')
 				->rules('valid_email')
 				->value(Settings::get('monitoring_email_to'))

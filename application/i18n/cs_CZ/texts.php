@@ -2919,6 +2919,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'send e-mail' => 'Pošli e-mail',
 	'send e-mail notification after expiration' => 'Poslat zprávu na e-mail po vypršení přesměrování',
 	'send money to other account' => 'Poslat peníze na jiný účet',
+	'send notifications' => 'Posílat upozornění',
 	'send sms' => 'Pošli SMS',
 	'send sms message' => 'Poslat SMS zprávu',
 	'send to the device' => 'Odeslat do zařízení',

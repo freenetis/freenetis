@@ -171,6 +171,7 @@ class Settings
 		/**
 		 * MONITORING SETTINGS
 		 */
+		'monitoring_notification'		=> 1,
 		// interval of notication for host down
 		'monitoring_notification_down_host_interval'	=> 10,
 		// interval of monitoring notification

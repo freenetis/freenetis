@@ -1886,7 +1886,7 @@ class Tickets_Api
                     'planned_date_end' => $ticket->planned_date_end ? date('H:i - d.m.Y', strtotime($ticket->planned_date_end)) : __('Not planned'),
                     'agreed_on' => $ticket->agreed_date ? date('H:i - d.m.Y', strtotime($ticket->agreed_date)) : __('Not agreed'),
                     'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-                    'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+                    'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
                     'techs'	=> $techs_text
                 );
 
@@ -1926,7 +1926,7 @@ class Tickets_Api
                         $watcher->add_watchers_to_object($technicians, Watcher_Model::TICKET, $ticket->id);
 
                         $message_suffix = __('You will be automatically informed on future ticket changes.');
-                        $message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, __('here')));
+                        $message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, __('here')));
 
                         $message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
                     }

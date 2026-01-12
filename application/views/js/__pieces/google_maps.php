@@ -1378,7 +1378,7 @@ class Google_map_layer
                 averageCenter: true,
                 ignoreHidden: true,
                 styles: [{
-                    url: "<?= url::base() ?>media/images/icons/maps/cluster_blue.png",
+                    url: "<?= url_lang::base() ?>media/images/icons/maps/cluster_blue.png",
                     width: 55,
                     height: 55,
                     textColor: 'white',
@@ -1468,7 +1468,7 @@ class Google_map_layer
                 $('.btn-detail').on('click', function()
                 {
                     let device_id = $(this).data('device-id');
-                    window.open('<?= url::base() ?>devices/show/' + device_id, '_blank');
+                    window.open('<?= url_lang::base() ?>devices/show/' + device_id, '_blank');
                 });
 
                 // After show, link button callbacks

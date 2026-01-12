@@ -1110,7 +1110,7 @@ class Ticket_system_Controller extends Controller
 				'phone'	=> $row->phone,
 				'extendedProps' => array
 				(
-					'url'	=> url::base() . 'ticket_system/show/' . $row->id,
+					'url'	=> url_lang::base() . 'ticket_system/show/' . $row->id,
 				)
 			);
 		}
@@ -1144,7 +1144,7 @@ class Ticket_system_Controller extends Controller
 				'description' => "<i>" . ($new_ticket->comment != '' ? $comment : __('No comment') . '...') . "</i>", 
 				'state' => '<b>' . __('State') . "</b>: " . __($ticket_model->get_ticket_state($new_ticket->state)),
 				'priority' => '<b>' . __('Priority') . "</b>: " . __($ticket_model->get_ticket_priority($new_ticket->priority)),
-				'url'	=> url::base() . 'ticket_system/show/' . $new_ticket->id,
+				'url'	=> url_lang::base() . 'ticket_system/show/' . $new_ticket->id,
 			);
 		}
 
@@ -2533,7 +2533,7 @@ class Ticket_system_Controller extends Controller
 						'agreed_date' => $ticket->agreed_date ? date('d.m.Y H:i', strtotime($ticket->agreed_date)) : __('Not set'),
 						'done_date' => $ticket->done_date ? date('d.m.Y', strtotime($ticket->done_date)) : __('Not set'),
 						'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-						'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+						'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
 						'techs'	=> $techs_text
 					);
 
@@ -2573,7 +2573,7 @@ class Ticket_system_Controller extends Controller
 							$watcher->add_watchers_to_object($techs, Watcher_Model::TICKET, $ticket->id);
 
 							$message_suffix = __('You will be automatically informed on future ticket changes.');
-							$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, __('here')));
+							$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, __('here')));
 
 							$message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
 						}
@@ -3186,8 +3186,15 @@ class Ticket_system_Controller extends Controller
 	 */
 	public function get_ticket_changes_to_message($old_ticket = NULL, $new_ticket = NULL, $old_techs = array(), $new_techs = array(), $current_user = NULL)
 	{
+	    // required attributes of ticket object
+	    $required_attributes = array('id', 'phone', 'email', 'name', 'type', 'title', 'comment', 'priority', 'state', 'duration');
+	
 		// check if tickets are valid
-		if(!test::object_has_attributes($old_ticket, array('id', 'phone', 'email', 'name', 'type', 'title', 'comment', 'priority', 'state', 'duration')) || !test::object_has_attributes($new_ticket, array('id', 'phone', 'email', 'name', 'type', 'title', 'comment', 'priority', 'state', 'duration')))
+		if(!is_object($old_ticket) ||
+		    !is_object($new_ticket) ||
+			!test::object_has_attributes((object) $old_ticket->as_array(), $required_attributes) ||
+			!test::object_has_attributes((object) $new_ticket->as_array(), $required_attributes)
+		)
 			return array();
 
 		$curr_user = $current_user ?  new User_Model($current_user) : new User_Model($this->session->get('user_id'));
@@ -3213,7 +3220,7 @@ class Ticket_system_Controller extends Controller
 			'done_date'	=> self::compare_changes(strtotime($old_ticket->done_date ?? ""), strtotime($new_ticket->done_date ?? ""), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
 			'techs'		=> self::compare_changes($old_techs, $new_techs),
-			'ticket_anchor'	=> html::anchor(url::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
+			'ticket_anchor'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
 		);
 
 		return $changes;

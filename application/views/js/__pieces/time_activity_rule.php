@@ -53,4 +53,3 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 		}
 		
 	}).trigger('change');
-	

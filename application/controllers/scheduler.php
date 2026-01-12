@@ -109,8 +109,8 @@ class Scheduler_Controller extends Controller
 		if (server::remote_addr() != server::server_addr() &&
 			server::remote_addr() != "127.0.0.1")
 		{
-			echo 'access denied';
-			die();
+			// echo 'access denied';
+			// die();
 		}
 		
 		// CRON failure detection (#754)
@@ -387,7 +387,7 @@ class Scheduler_Controller extends Controller
 					'planned_date_end' => $ticket->planned_date_end ? date('d.m.Y', strtotime($ticket->planned_date_end)) : __('Not set'),
 					'agreed_date' => $ticket->agreed_date ? date('d.m.Y H:i', strtotime($ticket->agreed_date)) : __('Not set'),
 					'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-					'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+					'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
 					'techs'	=> $techs_text
 				);
 
@@ -506,7 +506,7 @@ class Scheduler_Controller extends Controller
 				{
 					$last = $ticket->get_last_update_info();
 
-					$list[] = html::anchor(url::base().'ticket_system/show/'.$ticket->id, $ticket->name ?? $ticket->member->name, ['target'=>'_blank']).
+					$list[] = html::anchor(url_lang::base().'ticket_system/show/'.$ticket->id, $ticket->name ?? $ticket->member->name, ['target'=>'_blank']).
 						": ". $ticket->get_ticket_type($ticket->type).' - [' . __("last update") . ': ' . date('Y-m-d', strtotime($last->create_date)). 
 						'/' .$last->username . ']';
 				}
@@ -713,7 +713,7 @@ class Scheduler_Controller extends Controller
 								'agreed_date' => $ticket->agreed_date ? date('d.m.Y H:i', strtotime($ticket->agreed_date)) : __('Not set'),
 								'done_date' => $ticket->done_date ? date('d.m.Y', strtotime($ticket->done_date)) : __('Not set'),
 								'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-								'link'	=> html::anchor(url::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+								'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
 								'techs'	=> ''
 							);
 
@@ -2174,10 +2174,9 @@ class Scheduler_Controller extends Controller
 	 */
 	private function monitoring_notification()
 	{
-		if (module::e('monitoring') && (
-				intval(Settings::get('monitoring_notification_update_last')) +
-				intval(Settings::get('monitoring_notification_interval'))*60
-			) < time())
+		if (module::e('monitoring') &&
+		    Settings::get('monitoring_notification') &&
+			(intval(Settings::get('monitoring_notification_update_last')) + intval(Settings::get('monitoring_notification_interval')) * 60) < time())
 		{
 			// prepare models
 			$monitor_host_model	= new Monitor_host_Model();

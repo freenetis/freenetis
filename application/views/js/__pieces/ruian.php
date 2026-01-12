@@ -17,7 +17,7 @@ $('#simple_address').autocomplete({
             apd_xhr.abort();
 
         apd_xhr = $.ajax({
-            url: '<?php echo url::base() ?>cs/json/get_address',
+            url: '<?php echo url_lang::base() ?>json/get_address',
             dataType: "json",
             data: "ap="+encodeURIComponent($('#simple_address').val()),
             success: function( data ) {
@@ -59,7 +59,7 @@ $('#domicile_simple_address').autocomplete({
             apd_xhr.abort();
 
         apd_xhr = $.ajax({
-            url: '<?php echo url::base() ?>cs/json/get_address',
+            url: '<?php echo url_lang::base() ?>json/get_address',
             dataType: "json",
             data: "ap="+encodeURIComponent($('#domicile_simple_address').val()),
             success: function( data ) {
@@ -195,7 +195,7 @@ $('input[id^="town"]').autocomplete({
         }
 
         apd_xhr = $.ajax({
-            url: '<?php echo url::base() ?>cs/json/whisper_town',
+            url: '<?php echo url_lang::base() ?>json/whisper_town',
             dataType: "json",
             data: "town="+encodeURIComponent($('#'+curr_el_id).val())+"&zip_code="+encodeURIComponent($('#zip_code' + suffix).val()),
             success: function( data ) {
@@ -242,7 +242,7 @@ $('input[id^="district"]').autocomplete({
         }
 
         apd_xhr = $.ajax({
-            url: '<?php echo url::base() ?>cs/json/whisper_district',
+            url: '<?php echo url_lang::base() ?>json/whisper_district',
             dataType: "json",
             data: "district="+encodeURIComponent($('#district'+suffix).val())+"&town="+encodeURIComponent($('#town' + suffix).val()),
             success: function( data ) {
@@ -289,7 +289,7 @@ $('input[id^="street"]').autocomplete({
         }
 
         apd_xhr = $.ajax({
-            url: '<?php echo url::base() ?>cs/json/whisper_street',
+            url: '<?php echo url_lang::base() ?>json/whisper_street',
             dataType: "json",
             data: "street="+encodeURIComponent($('#street'+suffix).val())+"&town="+encodeURIComponent($('#town' + suffix).val())+"&district="+encodeURIComponent($('#district' + suffix).val()),
             success: function( data ) {

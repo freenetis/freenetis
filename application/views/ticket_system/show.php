@@ -31,7 +31,7 @@
 	</tr>
 		<th><?php echo __('Work report') ?></th>
 			<td><?php if(count($ticket->job_reports)) : ?>
-				<label style="color: green;"><?= html::anchor(url::base() . "work_reports/show/" . $ticket->job_reports[0]->id, __('Show')) ?></label></td> 
+				<label style="color: green;"><?= html::anchor(url_lang::base() . "work_reports/show/" . $ticket->job_reports[0]->id, __('Show')) ?></label></td> 
 				<?php else : ?>
 					<label style="color:red;"><?= __('Not exists')  ?></label>
 				<?php endif ?>
@@ -40,7 +40,7 @@
 		<th><?= __("Work report state") ?></th>
 		<td><?php if(count($ticket->job_reports)) : ?>
 			<?php callback::work_report_state($ticket->job_reports[0], 'state') ?>
-			&nbsp;<?= html::anchor(url::base() . "work_reports/change_report_state/" . $ticket->job_reports[0]->id, __("Edit"), ['class' => 'popup_link']) ?>
+			&nbsp;<?= html::anchor(url_lang::base() . "work_reports/change_report_state/" . $ticket->job_reports[0]->id, __("Edit"), ['class' => 'popup_link']) ?>
 			<?php endif ?></td>
 	</tr>
 	<?php endif ?>

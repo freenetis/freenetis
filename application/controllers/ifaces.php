@@ -202,8 +202,7 @@ class Ifaces_Controller extends Controller
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
-				->text('Interfaces')
-				->html();
+				->text('Interfaces');
 		
 		$grid->datasource($ifaces);
 		$headline = __('Interfaces list');
@@ -368,8 +367,7 @@ class Ifaces_Controller extends Controller
 						'Devices_Controller', 'devices',
 							$iface->device->user->member_id
 					)
-				)->text($name)
-				->html();
+				)->text($name);
 		}
 		else
 		{
@@ -378,9 +376,16 @@ class Ifaces_Controller extends Controller
 					'ifaces/show_all', 'Interfaces',
 					$this->acl_check_view('Ifaces_Controller', 'iface')
 				)
-				->text($name)
-				->html();
+				->text($name);
 		}
+
+		$links = array();
+
+		if ($this->acl_check_edit('Ifaces_Controller', 'iface', $iface->device->user->member_id))
+			$links[] = html::anchor('ifaces/edit/'.$iface->id, __('Edit'));
+
+		if ($this->acl_check_delete('Ifaces_Controller', 'iface', $iface->device->user->member_id))
+			$links[] = html::anchor('ifaces/delete/'.$iface->id, __('Delete'));
 		
 		$headline = __('Interface detail').' - '.$iface->name;		
 		$view = new View('main');
@@ -388,8 +393,10 @@ class Ifaces_Controller extends Controller
 		$view->action_logs = action_logs::object_last_modif($iface, $iface_id);
 		$view->title = $headline;
 		$view->content = new View('ifaces/show');
+		$view->content->links = $links;
 		
 		$detail = '';
+		$ip_addresses = '';
 		$child_ifaces = '';
 		$port_vlan = '';
 
@@ -397,7 +404,7 @@ class Ifaces_Controller extends Controller
 		{
 			case Iface_Model::TYPE_WIRELESS:
 				$detail = new View('ifaces/detail');
-				$detail->ip_addresses = $grid_ip_addresses;
+				$detail->ip_addresses = $ip_addresses = $grid_ip_addresses;
 				
 				if ($iface->wireless_mode == Iface_Model::WIRELESS_MODE_AP)
 				{
@@ -444,7 +451,7 @@ class Ifaces_Controller extends Controller
 				break;
 			case Iface_Model::TYPE_ETHERNET:
 				$detail = new View('ifaces/detail');
-				$detail->ip_addresses = $grid_ip_addresses;
+				$detail->ip_addresses = $ip_addresses = $grid_ip_addresses;
 				break;
 			case Iface_Model::TYPE_BRIDGE:
 				$iv = new Ifaces_vlan_Model();
@@ -547,15 +554,24 @@ class Ifaces_Controller extends Controller
 				break;
 			case Iface_Model::TYPE_INTERNAL:
 				$detail = new View('ifaces/detail');
-				$detail->ip_addresses = $grid_ip_addresses;
+				$detail->ip_addresses = $ip_addresses = $grid_ip_addresses;
 				break;
 		};
 		
 		$view->content->iface = $iface;
+		$view->content->iface_device = $iface->device;
+		$view->content->iface_relationships = $iface->ifaces_relationships->as_array();
+		$view->content->iface_vlans = $iface->ifaces_vlans->as_array();
+		$view->content->iface_link = $iface->link;
 		$view->content->detail = $detail;
+		$view->content->ip_addresses = $ip_addresses;
 		$view->content->headline = $headline;
 		$view->content->port_vlan = $port_vlan;
 		$view->content->child_ifaces = $child_ifaces;
+		$view->content->acl = array
+		(
+			'can_view_links' => $this->acl_check_view('Links_Controller', 'link')
+		);
 		$view->render(TRUE);
 	} // end of show
 	

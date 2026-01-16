@@ -23,12 +23,26 @@
  * @property integer $parent_iface_id
  * @property Iface_Model $parent_iface
  */
-class Ifaces_relationship_Model extends ORM
+class Ifaces_relationship_Model extends ORM implements JsonSerializable
 {
 	protected $belongs_to = array
 	(
 		'iface' => 'iface', 'parent_iface' => 'iface'
 	);
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'iface' => $this->iface->as_array(),
+			'parent_iface' => $this->parent_iface->as_array()
+		];
+	}
+
 	
 	/**
 	 * Deletes bridge relationships of interface

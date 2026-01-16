@@ -17,7 +17,7 @@
  */
 class Form_Checkbox extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type' => 'checkbox',
 		'class' => 'checkbox',

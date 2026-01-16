@@ -17,7 +17,7 @@
  */
 class Form_Upload extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'class' => 'upload',
 		'value' => '',

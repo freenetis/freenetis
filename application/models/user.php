@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use phpaxrs\serializator\JsonSerializator;
+
+ defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
@@ -89,6 +93,30 @@ class User_Model extends ORM
 	
 	/** User settings constants */
 	const SETTINGS_MONITORING_GROUP_BY = 'monitoring_group_by';
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return array
+		(
+			'id' => $this->id,
+			'member_id' => $this->member_id,
+			'name' => $this->name,
+			'middle_name' => $this->middle_name,
+			'surname' => $this->surname,
+			'pre_title' => $this->pre_title,
+			'post_title' => $this->post_title,
+			'login' => $this->login,
+			'type' => $this->type,
+			'comment' => $this->comment,
+			'application_password' => $this->application_password,
+			// 'settings' => $this->settings
+		);
+	}
 
 	/**
 	 * Returns all users

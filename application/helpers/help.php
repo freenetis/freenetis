@@ -29,15 +29,50 @@ class help
 	 */
 	public static function hint($message, $args = array())
 	{
-		$help_text = url_lang::lang('help.'.$message, $args);
-		
+		return new help_hinter($message, $args);
+	}
+}
+
+/**
+ * Help hinter which can be serialized to JSON.
+ */
+class help_hinter implements JsonSerializable
+{
+	/** @var string */
+	private $message;
+
+	/**
+	 * Constuctor
+	 */
+	public function __construct($message_key, $args = array())
+	{
+		$this->message = url_lang::lang('help.'.$message_key, $args);
+	}
+
+	/**
+	 * Returns HTML
+	 * 
+	 * @return string
+	 */
+	public function __toString()
+	{
 		return html::image(array
 		(
 			'src'	=> 'media/images/icons/help_small.png',
-			'alt'	=> $help_text,
-			'title'	=> $help_text,
+			'alt'	=> $this->message,
+			'title'	=> $this->message,
 			'class'	=> 'help_hint'
 		));
 	}
 
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->message;
+	}
 }
+

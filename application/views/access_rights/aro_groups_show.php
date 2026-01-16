@@ -2,14 +2,6 @@
 <br />
 <?php
 
-$links = array();
-
-if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
-	$links[] = html::anchor('aro_groups/edit/'.$aro_group->id, __('Edit'));
-
-if ($this->acl_check_delete('Aro_groups_Controller', 'aro_group'))
-	$links[] = html::anchor('aro_groups/delete/'.$aro_group->id, __('Delete'), array('class' => 'delete_link'));
-
 echo implode(" | ",$links);
 ?>
 <br /><br />

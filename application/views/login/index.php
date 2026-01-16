@@ -13,7 +13,7 @@
 	table.form th, table.form td {
 		border-bottom-width: 0px;
 	}
---></style>
+</style>
 </head>
 
 <body onload="document.getElementById('username').focus();">

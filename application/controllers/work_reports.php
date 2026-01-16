@@ -198,7 +198,7 @@ class Work_reports_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $title;
+		$view->breadcrumbs = breadcrumbs::add()->text($title);
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('List of all materials');
@@ -426,7 +426,7 @@ class Work_reports_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $title;
+		$view->breadcrumbs = breadcrumbs::add()->text($title);
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('List of all work reports');
@@ -637,7 +637,7 @@ class Work_reports_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $title;
+		$view->breadcrumbs = breadcrumbs::add()->text($title);
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('List of all ticket work reports');
@@ -752,6 +752,7 @@ class Work_reports_Controller extends Controller
 		/* Concepts */
 		
 		$concepts = $work_report->get_concepts_work_reports_of_user($user->id);
+		$concept_stats['total'] = count($concepts);
 		
 		foreach ($concepts as $concept)
 		{
@@ -839,6 +840,7 @@ class Work_reports_Controller extends Controller
 		
 		$pending_stats['hours'] = round($pending_stats['hours'], 2);
 		$pending_stats['kms'] = round($pending_stats['kms'], 2);
+		$pending_stats['total'] = count($pendings);
 		
 		$grid_pending = new Grid('work_reports/show_by_user' . $user->id, '', array
 		(
@@ -904,13 +906,14 @@ class Work_reports_Controller extends Controller
 
 		foreach ($approved as $approve)
 		{
-			$approved_stats['hours'] += $approve->hours;
-			$approved_stats['kms'] += $approve->km;
-			$approved_stats['suggest_amount'] += $approve->rating;
+			$approved_stats['hours'] += floatval($approve->hours);
+			$approved_stats['kms'] += floatval($approve->km);
+			$approved_stats['suggest_amount'] += floatval($approve->rating);
 		}
 		
 		$approved_stats['hours'] = round($approved_stats['hours']);
 		$approved_stats['kms'] = round($approved_stats['kms']);
+		$approved_stats['total'] = count($approved);
 		
 		$grid_approved = new Grid('work_reports/show_by_user' . $user->id, '', array
 		(
@@ -961,13 +964,14 @@ class Work_reports_Controller extends Controller
 		
 		foreach ($rejected as $reject)
 		{
-			$pending_stats['hours'] += $reject->hours;
-			$pending_stats['kms'] += $reject->km;
-			$pending_stats['suggest_amount'] += $reject->suggest_amount;
+			$rejected_stats['hours'] += $reject->hours;
+			$rejected_stats['kms'] += $reject->km;
+			$rejected_stats['suggest_amount'] += $reject->suggest_amount;
 		}
 		
-		$pending_stats['hours'] = round($pending_stats['hours'], 2);
-		$pending_stats['kms'] = round($pending_stats['kms'], 2);
+		$rejected_stats['hours'] = round($rejected_stats['hours'], 2);
+		$rejected_stats['kms'] = round($rejected_stats['kms'], 2);
+		$rejected_stats['total'] = count($rejected);
 		
 		$grid_rejected = new Grid('work_reports/show_by_user' . $user->id, '', array
 		(
@@ -1044,9 +1048,10 @@ class Work_reports_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('work_reports/show_by_user');
-		$view->content->headline = $headline . ' ' . help::hint('work_report_description');
+		$view->content->headline = $headline;
+		$view->content->headline_hint = help::hint('work_report_description');
 		$view->content->user = $user;
 		$view->content->show_concepts = ($user->id == $this->user_id);
 		$view->content->grid_concepts = $grid_concepts;

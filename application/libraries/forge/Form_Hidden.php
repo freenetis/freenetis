@@ -15,7 +15,7 @@
  */
 class Form_Hidden extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type'  => 'hidden',
 		'class' => 'hidden',

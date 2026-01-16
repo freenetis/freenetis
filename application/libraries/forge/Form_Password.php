@@ -16,7 +16,7 @@
  */
 class Form_Password extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type'  => 'password',
 		'class' => '',

@@ -45,7 +45,36 @@ class Address_point_Model extends ORM
 		'address_points_contacts'	=> 'contacts',
 	);
 	
-	
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		if ($this->gps != NULL)
+		{
+		    $gps_result = $this->get_gps_coordinates($this->id);
+		}
+
+		return array
+		(
+			'id' => $this->id,
+			'country_id' => $this->country_id,
+			'country' => $this->country,
+			'town_id' => $this->town_id,
+			'town' => $this->town,
+			'street_id' => $this->street_id,
+			'street_number' => $this->street_number,
+			'street' => $this->street,
+			'gps' => isset($gps_result) ? array
+			(
+				'gpsx' => $gps_result->gpsx,
+				'gpsy' => $gps_result->gpsy,
+			) : null
+		);
+	}
+
 	/**
 	 * @author Ondrej Fibich
 	 * @return	string reprezentation of address point

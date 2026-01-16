@@ -5,7 +5,7 @@
 <h2><?php echo $title ?></h2>
 <br />
 
-<?php echo $member_links ?>
+<?php echo implode(' | ', $member_links) ?>
 
 <br />
 <br />
@@ -332,7 +332,7 @@
 
 <h3><?php echo __('Information about main user')?></h3>
 <br />
-<?php echo $user_links ?>
+<?php echo implode(' | ', $user_links) ?>
 <br />
 <br />
 <table class="extended" style="float:left; width:360px;">

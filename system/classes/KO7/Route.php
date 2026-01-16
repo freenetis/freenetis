@@ -43,7 +43,7 @@ class KO7_Route {
 	const REGEX_KEY     = '<([a-zA-Z0-9_]++)>';
 
 	// What can be part of a <segment> value
-	const REGEX_SEGMENT = '[^/]++';
+	const REGEX_SEGMENT = '[^/,;?\n]++';
 
 	// What must be escaped in the route regex
 	const REGEX_ESCAPE  = '[.\\+*?[^\\]${}=!|]';

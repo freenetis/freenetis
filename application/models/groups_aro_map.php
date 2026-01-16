@@ -133,6 +133,20 @@ class Groups_aro_map_Model extends ORM
 		// Return access info
 		return (array_key_exists($key, $cache) ? $cache[$key] : FALSE);
 	}
+
+	/**
+	 * Returns all groups related to the user_id
+	 * 
+	 * @return Mysql_Result
+	 */
+	public function get_groups_by_user($user_id)
+	{
+		return $this->db->query("
+			SELECT group_id 
+			FROM groups_aro_map
+			WHERE aro_id = ?
+		", array($user_id));
+	}
 	
 	/**
 	 * Checks if aro map row exists

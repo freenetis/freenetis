@@ -17,7 +17,7 @@
  * 
  * @method ORM where()
  */
-class ORM_Core {
+class ORM_Core implements JsonSerializable {
 
 	// Current relationships
 	/** @var array */
@@ -513,6 +513,16 @@ class ORM_Core {
 		}
 
 		return $object;
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array();
 	}
 	
 	/**

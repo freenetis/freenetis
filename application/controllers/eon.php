@@ -58,6 +58,12 @@ class Eon_Controller extends Controller
 
 		foreach($filter_form->as_array() as $row)
 		{
+			if (!Arr::key_exists('key', $row) ||
+			    !Arr::key_exists('value', $row) ||
+				!Arr::key_exists(0, $row['value'])
+			)
+			    continue;
+			
 			$filter_data[$row['key']] = $row['value'][0];
 		}
 

@@ -202,7 +202,7 @@ class Connection_Requests_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $headline;
+		$view->breadcrumbs = breadcrumbs::add()->text($headline);
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;

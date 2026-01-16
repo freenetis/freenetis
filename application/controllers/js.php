@@ -699,7 +699,7 @@ class Js_Controller extends Controller
 		$this->views['__pieces_dns_records'] =
 				View::factory('js/__pieces/dns_records')->render();
 	}
-	
+
 	/**
 	 * Adds javascript for adding or editing of invoice.
 	 * 

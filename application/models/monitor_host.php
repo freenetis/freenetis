@@ -183,7 +183,7 @@ class Monitor_host_Model extends ORM
 					),
 					', ',
 					t.zip_code
-				) AS town_name,town,street,d.type, ap.gps,
+				) AS town_name,town,street,d.type,
 				IFNULL(tr.translated_term, et.value) AS type_name,
 				u.member_id, m.name AS member_name,
 				IF(state <> ?, IF(state <> ?, ?, ?), ?) AS state_name,

@@ -976,6 +976,10 @@ class KO7_HTTP_Header extends ArrayObject {
 			$processed_headers['Set-Cookie'] = $cookies;
 		}
 
+		// Always add magic location parameter - required for a proper behaviour and catching redirections
+		// on frontend server
+		$processed_headers[] = 'Src-Location: ' . url::base() . $_SERVER['REQUEST_URI'];
+
 		if (is_callable($callback))
 		{
 			// Use the callback method to set header

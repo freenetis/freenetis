@@ -137,6 +137,18 @@ class Member_Model extends ORM
 		else
 			return "ID $this->id - $this->name";
 	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'address_point' => $this->address_point
+		];
+	}
 	
 	/**
 	 * Gets joined values of member for members fees

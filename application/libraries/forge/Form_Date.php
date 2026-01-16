@@ -19,7 +19,7 @@
  */
 class Form_Date extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'name'  => '',
 		'class' => 'date',

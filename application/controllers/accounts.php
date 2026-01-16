@@ -245,15 +245,14 @@ class Accounts_Controller extends Controller
 		
 		// bread crumbs
 		$breadcrumbs = breadcrumbs::add(false)
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		// view
 		$view = new View('main');
 		$view->title = $headline;
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
-		$view->content->headline = $headline . '&nbsp;' . $arr_groups_help[$group];
+		$view->content->headline = new Headline($headline, $arr_groups_help[$group]);
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}

@@ -337,7 +337,7 @@ class Members_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Members');
+		$view->breadcrumbs = breadcrumbs::add(true)->text('Members');
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = $headline;
@@ -1806,17 +1806,20 @@ class Members_Controller extends Controller
 					->callback('callback::ip_address_field');
 
 			$redir_grid->order_callback_field('whitelisted')
-					->label(__('Whitelist').'&nbsp;'.help::hint('whitelist'))
+					->label(__('Whitelist'))
+					->help(help::hint('whitelist'))
 					->callback('callback::whitelisted_field');
 
 			$redir_grid->order_callback_field('message')
-					->label(__('Activated redirection').'&nbsp;'.help::hint('activated_redirection'))
+					->label(__('Activated redirection'))
+					->help(help::hint('activated_redirection'))
 					->callback('callback::message_field');
 
 			if ($this->acl_check_view('Messages_Controller', 'member'))
 			{
 				$redir_grid->callback_field('ip_address')
-						->label(__('Preview').'&nbsp;'.help::hint('redirection_preview'))
+						->label(__('Preview'))
+						->help(help::hint('redirection_preview'))
 						->callback('callback::redirection_preview_field');
 			}
 			
@@ -2164,16 +2167,17 @@ class Members_Controller extends Controller
 				->disable_translation()
 				->text($member);
 		
-		
 		// view
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($member, $member_id);
 		$view->mapycz_enabled = TRUE; // for popup link to address point
 		$view->content = new View('members/show');
+		$view->content->type = $type;
 		$view->content->title = $title;
 		$view->content->member = $member;
+		$view->content->member_user = $member->user_id && $this->acl_check_view('Users_Controller', 'users', $member->user->member_id) ? $member->user : null;
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
@@ -2182,9 +2186,33 @@ class Members_Controller extends Controller
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
+		// Access rules
+		$view->content->acl = (object)array
+		(
+			'can_manage_variable_symbols' => ($this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols') || 
+					($member->id == $this->session->get('user_id') && 
+					$this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols', $member->id))),
+			'can_view_entrance_date' => $this->acl_check_view('Members_Controller', 'entrance_date', $member->id),
+			'can_view_leaving_date'	 => $this->acl_check_view('Members_Controller', 'leaving_date', $member->id),
+			'can_view_membership_transfers' => $this->acl_check_view('Membership_transfers_Controller', 'membership_transfer', $member->id),
+			'can_view_organization_identifier' => $this->acl_check_view('Members_Controller', 'organization_id'),
+			'can_view_vat_organization_identifier' => $this->acl_check_view('Members_Controller', 'vat_organization_identifier'),
+			'can_add_transfers' => $this->acl_check_new('Accounts_Controller', 'transfers'),
+			'can_add_comment' => $this->acl_check_view('Members_Controller','comment',$member->id),
+			'can_view_users' => $this->acl_check_view('Users_Controller', 'users'),
+		);
+		// Settings
+		$view->content->settings = (object) array 
+		(
+			'self_registration_enabled' => Settings::get('self_registration')
+		);
+		$view->content->member->entrance_date = $view->content->acl->can_view_entrance_date ? $view->content->member->entrance_date : false;
+		$view->content->member->leaving_date = $view->content->acl->can_view_leaving_date ? $view->content->member->leaving_date : false;
+		$view->content->traffic_enabled = Settings::get('ulogd_enabled') && $this->acl_check_view('Ulogd_Controller', 'member', $member->id);
 		$view->content->contacts = $contacts;
 		$view->content->contact_types = $contact_types;
-		$view->content->variable_symbols = (isset($variable_symbols)) ? $variable_symbols : NULL;
+		$view->content->variable_symbols = !$is_association && isset($variable_symbols) &&
+			(isset($variable_symbols)) ? $variable_symbols : NULL;
 		$view->content->expiration_info = $expiration_info;
 		$view->content->entrance_fee_paid = (isset($entrance_fee_paid)) ? $entrance_fee_paid : NULL;
 		$view->content->entrance_fee_left = (isset($entrance_fee_left)) ? $entrance_fee_left : NULL;
@@ -2199,8 +2227,8 @@ class Members_Controller extends Controller
 		$view->content->month_traffic = @$month_traffic;
 		$view->content->membership_transfer_from_member = isset($membership_transfer_from_member) ? $membership_transfer_from_member : NULL;
 		$view->content->membership_transfer_to_member = $membership_transfer_to_member;
-		$view->content->member_links = implode(' | ', $member_links);
-		$view->content->user_links = implode(' | ', $user_links);
+		$view->content->member_links = $member_links;
+		$view->content->user_links = $user_links;
 		$view->content->is_association = $is_association;
 		$view->render(TRUE);
 	} // end of show function

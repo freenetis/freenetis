@@ -17,7 +17,7 @@
  */
 class Form_Checklist extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'name'    => '',
 		'type'    => 'checkbox',

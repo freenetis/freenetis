@@ -212,15 +212,17 @@ class Subnets_Controller extends Controller
 		}
 		
 		$grid->order_callback_field('member_id')
-				->label(__('Owner').' '.help::hint('subnet_owner'))
+				->label(__('Owner'))
+				->help(help::hint('subnet_owner'))
 				->callback('callback::member_field');
 		
 		// access control
 		if ($this->acl_check_view('Subnets_Controller', 'redirect'))
 		{
-			$grid->order_field('redirect')
+			$grid->order_callback_field('redirect')
 					->label(__('Redir'))
-					->bool(arr::rbool())
+					->callback('callback::boolean')
+					// ->bool(arr::rbool())
 					->class('center');
 		}
 		
@@ -280,7 +282,7 @@ class Subnets_Controller extends Controller
 		
 		// view
 		$view = new View('main');
-		$view->breadcrumbs = __('Subnets');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Subnets'));
 		$view->title = $headline = __('Subnets list');
 	 	$view->content = new View('show_all');
 	   	$view->content->table = $grid;
@@ -459,25 +461,68 @@ class Subnets_Controller extends Controller
 		$grid->datasource($ip_addresses);
 
 		// bread crumbs
-		$breadcrumbs[] = ($this->acl_check_view('Subnets_Controller','subnet')) ?
-				html::anchor('subnets/show_all',__('Subnets')) : __('Subnets');
-		$breadcrumbs[] = $subnet->name." ($subnet->network_address/"
-						. network::netmask2cidr($subnet->netmask) .")";
-	
+		$breadcrumbs = breadcrumbs::add()
+			->link('subnets/show_all', __('Subnets'), $this->acl_check_view('Subnets_Controller','subnet'))
+			->text($subnet->name." ($subnet->network_address/"
+			. network::netmask2cidr($subnet->netmask) .")");
+
+		$links = [];
+
+		$links = array();
+
+		if ($this->acl_check_edit('Subnets_Controller', 'subnet'))
+		{
+			$links[] = html::anchor('subnets/edit/' . $subnet->id, __('Edit'));
+		}
+
+		if ($this->acl_check_delete('Subnets_Controller', 'subnet'))
+		{
+			$links[] = html::anchor('subnets/delete/' . $subnet->id, __('Delete'));
+		}
+
+		if (module::e('notification') &&
+			$this->acl_check_new('Notifications_Controller', 'subnet'))
+		{
+			$links[] = html::anchor('notifications/subnet/' . $subnet->id, __('Notifications'));
+		}
+
+		if ($this->acl_check_view('Subnets_Controller', 'subnet'))
+		{
+			$links[] = html::anchor(
+				'export/csv/subnets/null/' . $subnet->id,
+				__('Export to CSV'),
+				array
+				(
+					'class' => 'popup_link'
+				)
+			);
+		}
+
 		// view
 		$view = new View('main');
-		$view->breadcrumbs = implode(' » ',$breadcrumbs);
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline = __('Subnet').' '.$subnet->name;
 		$view->content = new View('subnets/show');
 		$view->content->subnet = $subnet;
+		$view->content->regular_member_speed_class = $subnet->regular_member_speed_class;
+		$view->content->applicant_speed_class = $subnet->applicant_speed_class;
 		$view->content->owner_id = $subnet->subnets_owner->member->id;
+		$view->content->self_registration_enabled = Settings::get('self_registration');
 		$view->content->owner = $subnet->subnets_owner->member->name;
 		$view->content->clouds = $clouds;
 		$view->content->grid = $grid;
+		$view->content->links = $links;
 		$view->content->headline = $headline;
 		$view->content->total_available = $total_available;
 		$view->content->total_used = count($ips);
 		$view->content->used = $used;
+		$view->content->acl = array
+		(
+			'can_view_subnet_redirections' => $this->acl_check_view('Subnets_Controller', 'redirect'),
+			'can_view_subnet_dhcp' => $this->acl_check_view('Subnets_Controller', 'dhcp'),
+			'can_view_subnet_dns' => $this->acl_check_view('Subnets_Controller', 'dns'),
+			'can_view_subnet_qos' => $this->acl_check_view('Subnets_Controller', 'qos'),
+		);
 		$view->render(TRUE);
 	} // end of show
 

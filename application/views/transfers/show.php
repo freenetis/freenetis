@@ -2,20 +2,9 @@
 <br />
 <?php
 
-if ($this->acl_check_view('Accounts_Controller', 'transfers')):
+	echo implode(" | ", $links); ?>
 
-	$links = array();
-	$links[] = html::anchor('transfers/show_all', __('Back to day book'));
-
-	if (isset($bt))
-	{
-		$links[] = html::anchor('bank_transfers/show_by_bank_statement/'.$bt->bank_statement_id, __('Back to bank statement'));
-	}
-
-	echo implode(" | ", $links);
-?>
 <br />
-<?php endif; ?>
 <br />
 <table class="extended" cellspacing="0" style="float:left; width:360px;">
 	<tr>

@@ -109,7 +109,7 @@ class Speed_classes_Controller extends Controller
 		$grid->datasource($speed_classes);
 		
 		$view = new View('main');
-		$view->breadcrumbs = __('Speed classes');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Speed classes'));
 		$view->title = $title;
 		$view->content = new View('show_all');
 		$view->content->headline = $title;

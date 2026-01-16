@@ -190,7 +190,7 @@ class Aro_groups_Controller extends Controller
 		$aro_grid->field('id')
 				->label(__('ID'));
 		
-		$aro_grid->link_field('id')
+		$aro_grid->link_field('user_id')
 				->link('users/show', 'user_name')
 				->label(__('User'));
 		
@@ -241,6 +241,14 @@ class Aro_groups_Controller extends Controller
 		$acl_grid->datasource($acls);
 		
 		$headline = __('Show access control group of users');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
+			$links[] = html::anchor('aro_groups/edit/'.$aro_group->id, __('Edit'));
+
+		if ($this->acl_check_delete('Aro_groups_Controller', 'aro_group'))
+			$links[] = html::anchor('aro_groups/delete/'.$aro_group->id, __('Delete'), array('class' => 'delete_link'));
 		
 		$breadcrumbs = breadcrumbs::add()
 				->link('aro_groups/show_all', 'Access control groups of users',
@@ -249,10 +257,12 @@ class Aro_groups_Controller extends Controller
 				->text($aro_group->name.' ('.$aro_group->id.')');
 		
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline;
 		$view->content = new View('access_rights/aro_groups_show');
 		$view->content->aro_group = $aro_group;
+		$view->content->links = $links;
+		$view->content->headline = __('Detail of access control group of users');
 		$view->content->parent = $aro_group->get_parent();
 		$view->content->aro_grid = $aro_grid;
 		$view->content->acl_grid = $acl_grid;

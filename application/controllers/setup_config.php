@@ -195,6 +195,24 @@ class Setup_config_Controller extends Controller
 		// new form
 		$form = new Forge('setup_config/setup');
 		
+		$form->group('<h2>'.__('Basic information').'</h2>');
+		
+		$form->dropdown('protocol')
+    		    ->options(array('http' => 'http', 'https' => 'https'))
+    		    ->label('Protocol')
+    		    ->selected(url::protocol())
+    		    ->rules('required');
+		
+		$form->input('domain')
+				->label('Domain')
+				->value(url::domain())
+				->rules('required');
+		
+		$form->input('suffix')
+				->label('Suffix')
+				->value(url::suffix())
+				->rules('required');
+		
 		$form->group('<h2>'.__('Database information').'</h2>');
 		
 		$form->input('db_name')

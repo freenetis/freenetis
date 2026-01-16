@@ -134,6 +134,14 @@ class Controller extends KO7_Controller
 			}
 
 			parent::__construct($request, $response);
+			
+			$controller = strtolower($request->controller());
+			$action = strtolower($request->action());
+			$action = $action == 'index' ? '' : $action;
+			$path = preg_replace('/\/+$/', '', $controller.'/'.$action);
+			
+			// init services
+            $this->services = new ServiceFactory();
 
 			// init settings
 			$this->settings = new Settings();
@@ -144,6 +152,12 @@ class Controller extends KO7_Controller
 			// in Settings
 			if ($not_setup)
 			{
+                // protection before loop
+                if ($controller == 'setup_config')
+                    return;
+
+                url::redirect('setup_config');
+			
 				Settings::set_offline_mode(TRUE);
 
 				$this->settings->set('index_page', !file_exists('.htaccess'));
@@ -152,23 +166,80 @@ class Controller extends KO7_Controller
 				$this->settings->set('suffix', '');
 				$this->settings->set('protocol', '');
 			}
+			
+			// test database connection
+            if (!db::test())
+            {
+                self::error(DATABASE);
+            }
+			
+			// db schema version is null or domain not filled => we must run install
+            if (!Version::get_db_version() || !Settings::get('domain'))
+            {
+                if ($controller == 'installation')
+                {
+                    // temporary always store session data in cookie (no database access)
+                    Config::set('session_driver', 'cookie');
+                }
+                else
+                    url::redirect('installation');
+            }
+            // db schema is not up to date => we must run upgrade
+            else if (!Version::is_db_up_to_date())
+            {
+                $this->upgrade_db();
+            }
 
 			// init sessions
 			$this->session = Session::instance();
 
-            // init services
-            $this->services = new ServiceFactory();
+			// Check if user is logged in
+			if(!$this->session->get('user_id', 0))
+			{
+				// Try to authenticate from HTTP header
+				$auth = $request->authorization();
+
+				if($auth)
+				{
+					$user = $auth->authenticate();
+
+					if($user->id) // Successful login, set session data
+					{
+						// Copied from Login_Controller
+						$this->session->set('username', $user->login);
+						$this->session->set('user_id', $user->id);
+						$member_id = $user->member_id;
+						$user_type = $user->type;
+						$this->session->set('member_id', $user->member_id);
+						$this->session->set('user_full_name', $user->get_full_name());
+						$this->session->set('user_name', $user->name);
+						$this->session->set('user_surname', $user->surname);
+						$this->session->set('user_type', $user_type);
+						$user->clear();
+						
+						$user->where(array
+						(
+								'member_id'	=> $member_id,
+								'type!='	=> User_Model::USER
+						))->find();
+						
+						$this->session->set('member_login', $user->login);
+
+						// information about users' last login is saved
+						$login_log = new Login_log_Model();
+						$login_log->user_id = $user->id;
+						$login_log->time = date('Y-m-d H:i:s');
+						$login_log->IP_address = server::remote_addr();
+						$login_log->save();
+					}
+				}
+			}
 
 			// store user ID from session
 			$this->user_id = $this->session->get('user_id', 0);
 
 			// store member ID from session
 			$this->member_id = $this->session->get('member_id', 0);
-
-			$controller = strtolower($request->controller());
-			$action = strtolower($request->action());
-			$action = $action == 'index' ? '' : $action;
-			$path = preg_replace('/\/+$/', '', $controller.'/'.$action);
 			
 			// test if visitor is logged in, or he accesses public
 			// controllers like registration, redirect, installation, etc.
@@ -208,43 +279,10 @@ class Controller extends KO7_Controller
 			// if true, method redirect will not redirect
 			$this->noredirect = ($this->input->get('noredirect') || $this->input->post('noredirect'));
 
-			// config file doesn't exist, we must create it
-			if ($not_setup)
-			{
-				// protection before loop
-				if (url_lang::current(1) == 'setup_config')
-					return;
+           	$this->preprocessor_if_enabled();
 
-				url::redirect('setup_config');
-			}
-
-			// protection before loop
-			if ($controller == 'installation')
-			{
-				return;
-			}
-
-            // test database connection
-            if (!db::test())
-            {
-                self::error(DATABASE);
-            }
-
-            // db schema version is null or domain not filled => we must run install
-            if (!Version::get_db_version() || !Settings::get('domain'))
-            {
-                url::redirect('installation');
-            }
-            // db schema is not up to date => we must run upgrade
-            else if (!Version::is_db_up_to_date())
-            {
-                $this->upgrade_db();
-            }
-
-            	$this->preprocessor_if_enabled();
-
-				// Singleton instance
-				self::$instance = $this;
+			// Singleton instance
+			self::$instance = $this;
 		}
 		else // copy resources from singleton in order to be capable to initiate another controller
 		{
@@ -1620,5 +1658,4 @@ class Controller extends KO7_Controller
 			url::redirect($url);
 		}
 	}
-
 }

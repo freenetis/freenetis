@@ -81,6 +81,19 @@ class Transfer_Model extends ORM
 		$this->set_logger(FALSE);
 	}
 
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'member' => $this->member,
+			'user' => $this->user
+		];
+	}
+
 	
 	/**
 	 * Function gets all double-entry transfer. They are shown in day book.

@@ -67,6 +67,12 @@
                 <input></input>
             </values>
         </method>
+        <method name="get" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
         <method name="show" autogenerate="on">
             <attributes>
                 <attribute name="acl_id" default_value="" />
@@ -1324,6 +1330,22 @@
         </method>
     </controller>
     <controller name="contacts">
+        <method name="get_type_data" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+                <attribute name="user_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+                <input>
+                    <param value="" />
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="edit" autogenerate="on">
             <attributes>
                 <attribute name="user_id" default_value="" />
@@ -1573,6 +1595,17 @@
             <attributes></attributes>
             <values>
                 <input></input>
+            </values>
+        </method>
+        <method name="get_connected_to_device" autogenerate="on">
+            <attributes>
+                <attribute name="device_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
             </values>
         </method>
         <method name="send_to_device" autogenerate="on">
@@ -2576,6 +2609,14 @@
     </controller>
     <controller name="forgotten_password">
         <method name="index" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+    </controller>
+    <controller name="frontend">
+        <method name="user_info" autogenerate="on">
             <attributes></attributes>
             <values>
                 <input></input>
@@ -4773,6 +4814,70 @@
         <method name="devices" autogenerate="on">
             <attributes>
                 <attribute name="message_id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+    </controller>
+    <controller name="office">
+        <method name="add_key_order" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="add_key" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="show_keybox" autogenerate="on">
+            <attributes></attributes>
+            <values>
+                <input></input>
+            </values>
+        </method>
+        <method name="edit_key" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="borrow_key" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="return_key" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
+            </attributes>
+            <values>
+                <input></input>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
+        <method name="delete_key" autogenerate="on">
+            <attributes>
+                <attribute name="id" default_value="" />
             </attributes>
             <values>
                 <input></input>
@@ -10991,6 +11096,16 @@
         </method>
     </model>
     <model name="groups_aro_map">
+        <method name="get_groups_by_user" autogenerate="on">
+            <attributes>
+                <attribute name="user_id" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="groups_aro_map_exists" autogenerate="on">
             <attributes>
                 <attribute name="group_id" default_value="" />
@@ -17709,6 +17824,16 @@
         </method>
     </helper>
     <helper name="callback">
+        <method name="is_backend_callback" autogenerate="on">
+            <attributes>
+                <attribute name="callback" default_value="" />
+            </attributes>
+            <values>
+                <input>
+                    <param value="" />
+                </input>
+            </values>
+        </method>
         <method name="boolean" autogenerate="off">
             <attributes>
                 <attribute name="item" default_value=""/>

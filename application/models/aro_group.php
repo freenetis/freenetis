@@ -235,7 +235,7 @@ class Aro_group_Model extends ORM
 			$group_id = $this->id;
 		
 		return $this->db->query("
-			SELECT u.id, CONCAT(u.surname,' ',u.name) AS user_name, u.login
+			SELECT u.id, u.id as user_id, CONCAT(u.surname,' ',u.name) AS user_name, u.login
 			FROM groups_aro_map grm 
 			JOIN users u ON grm.aro_id = u.id
 			WHERE group_id = ?

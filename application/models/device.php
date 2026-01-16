@@ -90,6 +90,21 @@ class Device_Model extends ORM
 		return self::$enum_autobackup_states;
 	}
 
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			// "active_links" => $dal->get_all_active_links($this->id),
+			'address_point' => $this->address_point,
+			'service_ip_address' => $this->get_service_ip_address(),
+			'user' => $this->user
+		];
+	}
+
 
 	/**
 	 * Returns enum autobackup state
@@ -251,7 +266,7 @@ class Device_Model extends ORM
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
 					d.login, d.password, d.price, d.trade_name, d.payment_rate,
 					d.buy_date, m.id AS member_id, m.name AS member_name, s.street, t.town, t.quarter,
-					ap.street_number, ap.gps, d.comment, mon.state, sip.ip_address AS service_ip_address $select_cloud_iface
+					ap.street_number, d.comment, mon.state, sip.ip_address AS service_ip_address $select_cloud_iface
 				FROM devices d
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id

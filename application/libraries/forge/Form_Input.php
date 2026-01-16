@@ -21,7 +21,7 @@ class Form_Input
 	// Input method
 	public $method;
 	// Element data
-	protected $data = array
+	public $data = array
 	(
 		'type' => 'text',
 		'class' => 'textbox',

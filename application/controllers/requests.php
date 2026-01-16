@@ -451,7 +451,7 @@ class Requests_Controller extends Controller
 		}
 		
 		$view = new View('main');
-		$view->breadcrumbs = __('Requests');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Requests'));
 		$view->title = __('Requests');
 		$view->content = new View('show_all');
 		$view->content->headline = __('List of all requests');
@@ -490,7 +490,7 @@ class Requests_Controller extends Controller
 			$user->id, 'pending'
 		);
 
-		$total_pending = array();
+		$total_pending = array('count' => count($pending_requests));
 		$total_pending['suggest_amount'] = 0;
 
 		foreach ($pending_requests as $pending_request)
@@ -577,7 +577,7 @@ class Requests_Controller extends Controller
 			$user->id, 'approved'
 		);
 
-		$total_approved = array();
+		$total_approved = array('count' => count($approved_requests));
 		$total_approved['suggest_amount'] = 0;
 		
 		foreach ($approved_requests as $approved_request)
@@ -635,7 +635,7 @@ class Requests_Controller extends Controller
 			$user->id, 'rejected'
 		);
 
-		$total_rejected = array();
+		$total_rejected = array('count' => count($rejected_requests));
 		$total_rejected['suggest_amount'] = 0;
 
 		foreach ($rejected_requests as $rejected_request)
@@ -718,10 +718,11 @@ class Requests_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('List of requests of user').' '.$user->get_full_name();
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('requests/show_by_user');
 		$view->content->headline = __('List of requests of user') . ' '
-				. $user->get_full_name() . ' ' . help::hint('request_description');
+				. $user->get_full_name();
+		$view->content->headline_hint = help::hint('request_description');
 		$view->content->user = $user;
 		$view->content->pending_requests_grid = $pending_requests_grid;
 		$view->content->approved_requests_grid = $approved_requests_grid;

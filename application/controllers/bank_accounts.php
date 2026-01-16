@@ -48,7 +48,7 @@ class Bank_accounts_Controller extends Controller
 	 * @param string $order_by_direction
 	 */
 	public function show_all(
-			$limit_results = 500, $order_by = 'id', $order_by_direction = 'ASC',
+			$limit_results = 100, $order_by = 'id', $order_by_direction = 'ASC',
 			$page_word = null, $page = 1)
 	{
 		// access
@@ -61,8 +61,7 @@ class Bank_accounts_Controller extends Controller
 		$bank_account_model = new Bank_account_Model();
 		$baa = $bank_account_model->get_assoc_bank_accounts();
 		
-		$baa_headline = __('Bank accounts of association').'&nbsp;'
-				. help::hint('bank_accounts_of_association');
+		$baa_headline = __('Bank accounts of association');
 		
 		$baa_grid = new Grid('bank_accounts', null, array
 		(
@@ -198,8 +197,8 @@ class Bank_accounts_Controller extends Controller
 			(
 				'separator'		   			=> '<br /><br />',
 				'current'	    			=> $limit_results,
-				'selector_increace'    		=> 500,
-				'selector_min' 				=> 500,
+				'selector_increace'    		=> 100,
+				'selector_min' 				=> 100,
 				'selector_max_multiplier'   => 10,
 				'base_url'    				=> Config::get('lang').'/bank_accounts/show_all/'
 											. $limit_results.'/'.$order_by.'/'.$order_by_direction,
@@ -231,8 +230,8 @@ class Bank_accounts_Controller extends Controller
 			$grid->order_field('bank_nr')
 					->label('Bank code');
 			
-			$grid->order_link_field('member_id')
-					->link('members/show', 'member_name')
+			$grid->order_callback_field('member_id')
+					->callback('callback::member_field')
 					->label('Member name');
 			
 			$actions = $grid->grouped_action_field();
@@ -264,15 +263,15 @@ class Bank_accounts_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('members/show/1', 'Profile of association',
 						$this->acl_check_view('Members_Controller', 'members'))
-				->text('Bank accounts')
-				->html();
+				->text('Bank accounts');
 		
 		// view
 		$view = new View('main');
 		$view->title = __('Bank accounts');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('bank_accounts/show_all');
-		$view->content->baa_headline = $baa_headline;
+		$view->content->headline = __('Bank accounts');
+		$view->content->baa_headline = new Headline($baa_headline, help::hint('bank_accounts_of_association'));
 		$view->content->baa_grid = $baa_grid;
 		$view->content->grid = $grid;
 		$view->render(TRUE);		

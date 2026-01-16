@@ -15,6 +15,7 @@
  * Grid field
  * 
  * @method Field name(string $name)
+ * @method Field help(string $text)
  * @method Field bool(bool $bool)
  * @method Field class(string $class)
  * @method Field order(bool $order)
@@ -22,7 +23,7 @@
  * @method Field help(string $help)
  * @method Field args(string $array)
  */
-class Field
+class Field extends KO7_ArrConverter
 {
 	/**
 	 * Label

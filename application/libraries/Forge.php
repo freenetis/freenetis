@@ -358,7 +358,7 @@ class Forge {
 			if ( ! empty($this->hidden))
 			{
 				foreach($this->hidden as $input)
-				{
+				{	
 					$input->validate();
 					$hidden[$input->name] = $input->value;
 				}
@@ -382,7 +382,51 @@ class Forge {
 			$form->inputs = $this->inputs;
 		}
 
+		if(Request::$accept_type == "application/json")
+		{
+			$result = [
+				'inputs' => [],
+				'_instance' => 'Forge'
+			];
+			
+			$result['inputs'] = $this->get_inputs($form);
+			
+			return $result;
+		} 
+
 		return $form->render();
+	}
+	
+	/**
+	 * Returns the inputs for a form group
+	 * 
+	 * @param Form_Group $group The form group
+	 * @return array The inputs for the form group
+	 */
+	private function get_inputs($group)
+	{
+		$inputs = [];
+		
+		foreach($group->inputs as $input)
+		{
+		    if (!test::object_has_attribute($input, 'inputs'))
+			{
+				$inputs[] = array
+				(
+					'data' => $input->data,
+					'group' => $group instanceof Form_Group ? $group->label() : null
+				);
+			}
+			else
+			{
+			    $inputs = array_merge(
+					$inputs,
+					$this->get_inputs($input)
+				);
+			}
+		}
+		
+		return $inputs;
 	}
 
 	/**

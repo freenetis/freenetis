@@ -17,7 +17,7 @@
  */
 class Form_Dropdown extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type' => 'dropdown',
 		'class' => 'dropdown',

@@ -21,7 +21,7 @@
  */
 class Form_Dateselect extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'name'  => '',
 		'class' => 'dropdown',

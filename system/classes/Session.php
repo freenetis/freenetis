@@ -158,7 +158,7 @@ class Session extends KO7_Session {
 				$driver = 'Session_' . ucfirst(self::$driver_name) . '_Driver';
 
 				// Load the driver
-				if (!Kohana::auto_load($driver))
+				if (!KO7::auto_load($driver))
 					throw new KO7_Exception('session.driver_not_supported', self::$config['driver']);
 
 				// Initialize the driver
@@ -270,7 +270,7 @@ class Session extends KO7_Session {
 
 			if (in_array('user_agent', self::$validate))
 			{
-				$_SESSION['user_agent'] = Kohana::$user_agent;
+				$_SESSION['user_agent'] = KO7::$user_agent;
 			}
 
 			if (in_array('ip_address', self::$validate))
@@ -295,7 +295,7 @@ class Session extends KO7_Session {
 				switch ($valid)
 				{
 					case 'user_agent':
-						if ($_SESSION[$valid] !== Kohana::$user_agent)
+						if ($_SESSION[$valid] !== KO7::$user_agent)
 							return $this->create();
 						break;
 					case 'ip_address':
@@ -360,7 +360,7 @@ class Session extends KO7_Session {
 			session_unset();
 
 			// Delete the session cookie
-			Cookie::delete(session_name());
+			cookie::delete(session_name());
 
 			// Destroy the session
 			return session_destroy();
@@ -471,7 +471,7 @@ class Session extends KO7_Session {
 		if (empty($key))
 			return $_SESSION;
 
-		$result = (isset($_SESSION[$key])) ? $_SESSION[$key] : Kohana::key_string($key, $_SESSION);
+		$result = (isset($_SESSION[$key])) ? $_SESSION[$key] : KO7::key_string($key, $_SESSION);
 
 		return ($result === NULL) ? $default : $result;
 	}

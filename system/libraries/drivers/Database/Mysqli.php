@@ -116,7 +116,7 @@ class Database_Mysqli_Driver extends Database_Mysql_Driver {
 /**
  * MySQLi Result
  */
-class Kohana_Mysqli_Result extends Database_Result {
+class Kohana_Mysqli_Result extends Database_Result implements JsonSerializable {
 
 	// Database connection
 	protected $link;
@@ -173,6 +173,16 @@ class Kohana_Mysqli_Result extends Database_Result {
 	}
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array();
+	}
+
+	/**
 	 * Magic __destruct function, frees the result.
 	 */
 	public function __destruct()
@@ -207,7 +217,7 @@ class Kohana_Mysqli_Result extends Database_Result {
 		// autoloading is disabled to save a lot of stupid overhead.
 		if ($this->fetch_type == 'fetch_object')
 		{
-			$this->return_type = (is_string($type) AND Kohana::auto_load($type)) ? $type : 'stdClass';
+			$this->return_type = (is_string($type) AND KO7::auto_load($type)) ? $type : 'stdClass';
 		}
 		else
 		{

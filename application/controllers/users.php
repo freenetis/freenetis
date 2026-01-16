@@ -221,9 +221,11 @@ class Users_Controller extends Controller
 			$grid->datasource($query);
 			
 		$view = new View('main');
-		$view->breadcrumbs = __('Users');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Users'));
 		$view->title = __('List of all users');
-		$view->content = $grid;
+		$view->content = new View('show_all');
+		$view->content->headline = "";
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of show_all function
 	
@@ -353,10 +355,14 @@ class Users_Controller extends Controller
 				)->enable_translation()
 				->text('Users');
 
+		$headline =  __('List of users of member') . ' ' . $member->name;
+
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('List of users of member') . ' ' . $member->name;
-		$view->content = $grid;
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = $headline;
+		$view->content = new View("show_all");
+		$view->content->headline = $headline;
+ 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} 
 
@@ -699,9 +705,10 @@ class Users_Controller extends Controller
 			'use_selector'	   		=> false,
 		));
 		
-		$comments_grid->field('text')
+		$comments_grid->callback_field('text')
 				->label(__('Comment'))
-				->class('comment');
+				->class('comment')
+				->callback('callback::limited_text');
 		
 		$comments_grid->field('datetime')
 				->label(__('Time'));
@@ -726,7 +733,114 @@ class Users_Controller extends Controller
 		$comments_grid->datasource(
 				ORM::factory('comment')->get_all_comments_by_user($user->id)
 		);
-		
+
+
+		// Contacts grid
+		$contacts_grid = new Grid('contacts', null, array
+		(
+			'separator'		   		=> '<br />',
+			'use_paginator'	   		=> false,
+			'use_selector'	   		=> false,
+			'total_items'			=> count($contacts)
+		));
+
+		$contacts_grid->field('id');
+
+		$contacts_grid->field('type_name');
+
+		$contacts_grid->field('value');
+
+		$contacts_grid->field('comment');
+
+		$actions = $contacts_grid->grouped_action_field();
+
+		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
+		{
+			$actions->add_action('id')
+					->icon_action('comment_add')
+					->label('Edit comment')
+					->class('popup_link')
+					->url('user_contacts/edit_comment/'. $user->id);
+		}
+
+		if (Settings::get('email_enabled') && $this->acl_check_edit('Email_queues_Controller', 'email_queue'))
+		{
+			$actions->add_conditional_action('id')
+					->condition('is_contact_email')
+					->icon_action('write_email')
+					->class('popup_link')
+					->url('email/send');
+		}
+
+		if (Settings::get('sms_enabled') && $this->acl_check_edit('Sms_Controller', 'sms'))
+		{
+			$actions->add_conditional_action('value')
+					->condition('is_contact_phone')
+					->icon_action('send_sms')
+					->class('popup_link')
+					->url('sms/send');
+		}
+
+		if ($this->acl_check_edit('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('edit')
+					->class('popup_link')
+					->url('contacts/edit/'. $user->id);
+		}
+
+		if ($this->acl_check_delete('Users_Controller', 'additional_contacts'))
+		{
+			$actions->add_action('id')
+					->icon_action('delete')
+					->class('delete_link')
+					->url('contacts/delete/' . $user->id);
+		}
+
+		if ($this->acl_check_view('Users_Controller','additional_contacts',$user->member_id))
+		{
+			$contacts_grid->add_new_button('contacts/show_by_user/'.$user->id,__('Administrate additional contacts'));
+		}
+
+		$contacts_grid->datasource($contacts);
+
+
+		// Get phones/emails
+		$us_cont_model = new Users_contacts_Model();
+
+		$phones_db = $us_cont_model->get_contacts_by_member_and_type($user->member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE);
+		$emails_db = $us_cont_model->get_contacts_by_member_and_type($user->member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE);
+
+		$links = array();
+
+		if ($this->acl_check_edit('Users_Controller','users',$user->member_id))
+			$links[] = html::anchor('users/edit/'.$user->id,__('Edit user'), array('class' => 'popup_link'));
+		if ($this->user_id == $user->id)
+			$links[] = html::anchor('user_favourite_pages/show_all', __('Favourites'));
+		if (Settings::get('networks_enabled') && $this->acl_check_view('Devices_Controller', 'devices', $user->member_id))
+			$links[] = html::anchor('devices/show_by_user/'.$user->id,__('Show devices'));
+		if (Settings::get('works_enabled') && $user->id <> Member_Model::ASSOCIATION &&  $this->acl_check_view('Works_Controller', 'work', $user->member_id))
+		{
+			$links[] = html::anchor('works/show_by_user/'.$user->id,__('Show works'));
+			$links[] = html::anchor('work_reports/show_by_user/'.$user->id,__('Show work reports'));
+		}
+		if ($user->id <> Member_Model::ASSOCIATION && Settings::get('approval_enabled') && $this->acl_check_view('Requests_Controller', 'request', $user->member_id))
+		{
+			$links[] = html::anchor('requests/show_by_user/'.$user->id,__('Show requests'));
+		}
+		if ($this->acl_check_edit('Users_Controller','password',$user->member_id) &&	!($user->is_user_in_aro_group($user->id, Aro_group_Model::ADMINS) && $user->id != $this->user_id	))
+		{
+			$links[] = html::anchor('users/change_password/'.$user->id,__('Change password'), array('class' => 'popup_link'));
+			$links[] = html::anchor('users/generate_password/'.$user->id,__('Generate onetime password'), array('title' => strtolower(__('Generate onetime password')), 'class' => 'confirm_link'));
+		}
+		if ($this->acl_check_edit('Users_Controller', 'application_password', $user->member_id))
+			$links[] = html::anchor('users/change_application_password/'.$user->id, __('Change application password'), array('class' => 'popup_link'));
+
+		if ($this->acl_check_view('Login_logs_Controller', 'logs', $user->member_id))
+			$links[] = html::anchor('login_logs/show_by_user/'.$user->id, __('Show login logs'));
+
+		if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
+			$links[] = html::anchor('aro_groups/edit_user/'.$user->id, __('Edit access rights'));
 
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -747,16 +861,27 @@ class Users_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Display user');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($user, $user_id);
 		$view->content = new View('users/show');
 		$view->content->user_data = $user;
+		$view->content->member = $user->member;
+		$view->content->contacts_grid = $contacts_grid;
 		$view->content->contacts = $contacts;
+		$view->content->links = $links;
+		$view->content->main_phone = count($phones_db) ? $phones_db[0]->value : null;
+		$view->content->main_email = count($emails_db) ? $emails_db[0]->value : null;
 		$view->content->contact_types = $arr_contact_types;
 		$view->content->aro_groups = $aro_groups;
 		$view->content->admin_devices_grid = @$admin_devices_grid;
 		$view->content->engineer_devices_grid = @$engineer_devices_grid;
 		$view->content->comments_grid = @$comments_grid;
+		$view->content->ssh_keys = $user->users_keys->as_array();
+		$view->content->acl = array
+		(
+			'can_view_application_password' => $this->acl_check_view('Users_Controller', 'application_password', $user->member->id),
+			'can_view_aro_groups' => $this->acl_check_view('Aro_groups_Controller', 'aro_group')
+		);
 		$view->render(TRUE);
 	} // end of show function
 	

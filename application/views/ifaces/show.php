@@ -4,14 +4,6 @@
 if (isset($submenu))
 	echo '<div class="submenu">'.$submenu.'</div>';
 
-$links = array();
-
-if ($this->acl_check_edit('Ifaces_Controller', 'iface', $iface->device->user->member_id))
-	$links[] = html::anchor('ifaces/edit/'.$iface->id, __('Edit'));
-
-if ($this->acl_check_delete('Ifaces_Controller', 'iface', $iface->device->user->member_id))
-	$links[] = html::anchor('ifaces/delete/'.$iface->id, __('Delete'));
-
 echo implode(' | ', $links);
 
 ?>

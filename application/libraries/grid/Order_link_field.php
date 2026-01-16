@@ -19,6 +19,8 @@
  * @method Order_Link_Field data_name(string $name)
  * @method Order_Link_Field script(string $script)
  * @method Order_Link_Field url(string $url)
+ * 
+ * @deprecated !!! Do not use with new standalone frontend !!!
  */
 class Order_Link_Field extends Order_Field
 {

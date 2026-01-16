@@ -1,6 +1,6 @@
 <h2><?php echo $headline ?></h2>
 <?php if (isset($submenu)) echo '<div class="submenu">' . $submenu . '</div>'; ?>
-<br /><?php echo $links ?><br /><br />
+<br /><?php echo implode(' | ',$links) ?><br /><br />
 
 <table class="extended" cellspacing="0" style="float:left; width: 360px;">
 	<tr>

@@ -16,7 +16,7 @@
  */
 class Form_Textarea extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'class' => 'textarea',
 		'value' => '',

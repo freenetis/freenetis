@@ -106,8 +106,7 @@ class Clouds_Controller extends Controller
 		
 		// bread crumbs
 		$breadcrumbs = breadcrumbs::add()
-				->text('Clouds')
-				->html();
+				->text('Clouds');
 
 		// main view
 		$view = new View('main');
@@ -318,8 +317,18 @@ class Clouds_Controller extends Controller
 				->link('clouds/show_all', 'Clouds',
 						$this->acl_check_view('Clouds_Controller', 'clouds'))
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
+
+		$links = [];
+
+		if ($this->acl_check_edit('Clouds_Controller', 'clouds'))
+		{
+			$links[] = html::anchor('clouds/edit/' . $cloud_model->id, __('Edit cloud'));
+			
+			if (module::e('notification') &&
+				$this->acl_check_new('Notifications_Controller', 'cloud'))
+				$links[] = html::anchor('notifications/cloud/' . $cloud_model->id, __('Notifications'));
+		}
 
 		// view
 		$view = new View('main');
@@ -327,6 +336,7 @@ class Clouds_Controller extends Controller
 		$view->content = new View('clouds/show');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content->cloud = $cloud_model;
+		$view->content->links = $links;
 		$view->content->admins = $grid_admins;
 		$view->content->subnets = $grid_subnets;
 		$view->render(TRUE);

@@ -74,10 +74,10 @@ class html {
 	 * @param   array|string   HTML anchor attributes
 	 * @param   string  non-default protocol, eg: https
 	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
-	 * @return  string
+	 * @return  string|array
 	 */
 	public static function anchor($uri, $title = "", mixed $attributes = NULL, 
-			string $protocol = NULL, bool $id_as_title = TRUE) : string
+			string $protocol = NULL, bool $id_as_title = TRUE) : string|array
 	{
 		if(!$title)
 		{
@@ -124,6 +124,16 @@ class html {
 			}
 		}
 		
+		if(Request::$accept_type == "application/json")
+		{
+			return array
+			(
+				"title" => $title,
+				"url" => $site_url_modified,
+				"attributes" => $attributes
+			);
+		}
+
 		// Title empty? Use the parsed URL or ID
 		if (empty($title))
 		{
@@ -136,14 +146,14 @@ class html {
 				$title = $site_url;
 			}
 		}
-		
+
 		return
-		// Parsed URL
-		'<a href="'.html::specialchars($site_url_modified, FALSE).'"'
-		// Attributes empty? Use an empty string
-		.(empty($attributes) ? '' : html::attributes($attributes)).'>'
-		// title
-		. $title .'</a>';
+			// Parsed URL
+			'<a href="'.html::specialchars($site_url_modified, FALSE).'"'
+			// Attributes empty? Use an empty string
+			.(empty($attributes) ? '' : html::attributes($attributes)).'>'
+			// title
+			. $title .'</a>';
 	}
 
 	/**

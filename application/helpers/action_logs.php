@@ -32,6 +32,8 @@ class action_logs {
 		{
 			return '';
 		}
+
+		$is_json_content = Request::$accept_type == 'application/json';
 		
 		$table = $orm->get_table_name();
 		
@@ -39,6 +41,12 @@ class action_logs {
 		
 		if ($log_model->count_all_object_logs($table, $object_id) == 0)
 		{
+			if($is_json_content)
+				return array
+				(
+					'has_changes' => false,					
+				);
+
 			//no modification in last 30 days
 			return html::image(array
 			(
@@ -51,6 +59,13 @@ class action_logs {
 		
 		if (!Controller::instance()->acl_check_view('Logs_Controller', 'logs'))
 		{
+			if($is_json_content)
+				return array
+				(
+					'has_changes' => true,					
+					'time' => $time,
+				);
+
 			// only last modification date
 			return html::image(array
 			(
@@ -60,6 +75,14 @@ class action_logs {
 		}
 		else
 		{
+			if($is_json_content)
+				return array
+				(
+					'has_changes' => true,					
+					'time' => $time,
+					'link' => 'logs/show_object/'.$table.'/'.$object_id
+				);
+
 			$img = html::image(array
 			(
 				'src' => 'media/images/icons/grid_action/action_logs.png',

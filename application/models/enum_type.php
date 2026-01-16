@@ -98,7 +98,7 @@ class Enum_type_Model extends ORM
 	 * Get translation of type
 	 * 
 	 * @param integer $type_id
-	 * @return Translation_Model
+	 * @return string
 	 */
 	public function get_value($type_id = NULL)
 	{

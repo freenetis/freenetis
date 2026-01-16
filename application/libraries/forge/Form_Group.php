@@ -16,7 +16,7 @@
  */
 class Form_Group extends Forge {
 
-	protected $data = array
+	public $data = array
 	(
 		'type'  => 'group',
 		'class' => 'group',

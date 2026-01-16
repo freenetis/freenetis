@@ -47,6 +47,31 @@ class Town_Model extends ORM
 	}
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		if ($this->gps != NULL)
+		{
+		    $gps_result = $this->get_gps_coordinates($this->id);
+		}
+
+		return array
+		(
+			'town' => $this->town,
+			'quarter' => $this->quarter,
+			'zip_code' => $this->zip_code,
+			'gps' => isset($gps_result) ? array
+			(
+				'gpsx' => $gps_result->gpsx,
+				'gpsy' => $gps_result->gpsy,
+			) : null
+		);
+	}
+
+	/**
 	 * Returns all towns assigned to given country id
 	 * 
 	 * @param int $country_id

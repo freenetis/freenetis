@@ -17,7 +17,7 @@
  */
 class Form_Time extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'name'  => '',
 		'class' => 'datetime',

@@ -16,7 +16,10 @@ $config['db_password'] = 'password';
 
 $config['log_threshold'] = 1;
 
-$config['files_basepath'] = '/var/lib/freenetis/dms/';
+# Required for cross-origin CORS policy proper working, especially for development
+$config['allowed_frontend_domain'] = ""; # e.g.'http://192.168.0.183:3000';
+
+$config['files_basepath'] = '/var/www/html/media/upload/';
 
 $config['unit_tester'] = FALSE;
 

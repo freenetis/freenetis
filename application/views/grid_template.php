@@ -200,7 +200,7 @@
 					if (!is_callable($field->callback))
 						$field->callback = 'callback::'.$field->callback;
 					
-					call_user_func($field->callback, $item, $field->name, $field->args['callback']);
+					echo call_user_func($field->callback, $item, $field->name, $field->args['callback']);
 				}
 			    else
 					echo $item->$field;

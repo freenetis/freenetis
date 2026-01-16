@@ -168,7 +168,7 @@ class Membership_interrupts_Controller extends Controller
 		$title = __('List of all membership interrupts');
 		
 		$view = new View('main');
-		$view->breadcrumbs = __('Membership interrupts');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Membership interrupts'));
 		$view->title = $title;
 		$view->content = new View('show_all');
 		$view->content->headline = $title;

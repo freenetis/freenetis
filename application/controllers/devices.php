@@ -269,7 +269,7 @@ class Devices_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Devices');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Devices'));
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
@@ -416,12 +416,50 @@ class Devices_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $headline;
+		$view->breadcrumbs = breadcrumbs::add()->text($headline);
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of show_all_dhcp_servers
+
+
+	/**
+	 * Returns the device basic info that the given device is connected to.
+	 * - Work only for frontend requests!
+	 *
+	 * @param integer $device_id ID of the device to check
+	 * @return string JSON encoded string containing the connected device ID, or null if not connected
+	 */
+	public function get_connected_to_device($device_id = NULL)
+	{
+		$device = new Device_Model($device_id);
+
+		// Only for frontend access
+		if(!$device->id || Request::$accept_type !== 'application/json')
+		{
+			$this->error(RECORD);
+		}
+
+		$record = $device->get_all_connected_to_device($device->id);
+
+		if(!$record)
+		{
+			echo json_encode(['connected_to_device_id' => null]);
+		}
+		else
+			echo json_encode(array
+			(
+				'acl' => array
+				(
+					'can_view_devices' => Controller::instance()->acl_check_view('Devices_Controller', 'devices'),
+					'can_view_ifaces' => Controller::instance()->acl_check_view('Ifaces_Controller', 'iface')
+				),
+				'data' => $record
+			));
+		die;
+	}
+
 	
 	/**
 	 * Function shows all devices of user.
@@ -611,6 +649,11 @@ class Devices_Controller extends Controller
 			$arr_devices[$device->id]['grids']['vlan interfaces'] = $grids;
 		}
 
+		$links = [];
+
+		if ($this->acl_check_new('Devices_Controller', 'devices', $user->member_id))
+			$links[] = html::anchor('devices/add/' . $user_id, __('Add new device'));
+
 		$headline =  __('Device list of user');
 
 		// breadcrumbs navigation
@@ -634,13 +677,22 @@ class Devices_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('devices/show_by_user');
+		$view->content->acl = array
+		(
+			'can_edit_devices' => $this->acl_check_edit('Devices_Controller', 'devices', $user->member_id),
+			'can_delete_devices' => $this->acl_check_delete('Devices_Controller', 'devices', $user->member_id),
+			'can_view_ip_addresses' => $this->acl_check_view('Ip_addresses_Controller', 'ip_address', $user->member_id),
+			'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface', $user->member_id)
+		);
+		$view->content->links = $links;
 		$view->content->base_grid = $base_grid;
+		$view->content->user = $user;
 		$view->content->user_id = $user->id;
 		$view->content->member_id = $user->member_id;
 		$view->content->total_devices = $total_devices;
-		$view->content->order_form = $order_form->html();
+		$view->content->order_form = $order_form;
 		$view->content->headline = $headline;
 		$view->content->devices = $arr_devices;
 		$view->render(TRUE);
@@ -977,14 +1029,39 @@ class Devices_Controller extends Controller
 						)
 				)->disable_translation()
 				->text(($device->name != '') ? $device->name : $device_type);
-		
+
+		// Prepare active links for frontend
+		$als = [];
+		foreach($active_links as $a_link)
+		{
+			$als[] = array
+			(
+				'title' => $a_link->title,
+				'name' => $a_link->name,
+				'url' => callback::device_active_link_url_prepare(htmlspecialchars_decode($a_link->url_pattern), $device->id)
+			);
+		}
+
 		// view
 		$view = new View('main');
 		$view->title = __('Device').' '.$device->name;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($device, $device_id);
 		$view->mapycz_enabled = TRUE;
 		$view->content = new View('devices/show');
+		$view->content->finance_enabled = Settings::get('finance_enabled');
+		$view->content->autobackup_enabled = Settings::get('device_autobackup_enabled');
+		$view->content->acl = array
+		(
+			'can_view_active_links' => $this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'),
+			'can_view_device_admin' => $this->acl_check_view('Devices_Controller', 'admin',$device->user->member_id),
+			'can_view_device_engineer' => $this->acl_check_view('Devices_Controller', 'engineer',$device->user->member_id),
+			'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface', $device->user->member_id),
+			'can_view_ip_addresses' => $this->acl_check_view('Ip_addresses_Controller', 'ip_address', $device->user->member_id),
+			'can_view_login' => $this->acl_check_view('Devices_Controller', 'login'),
+			'can_view_password' => $this->acl_check_view('Devices_Controller', 'password'),
+		);
+		$view->connection_request = $device->connection_requests->count() ? $device->connection_requests->current() : null;
 		$view->content->device = $device;
 		$view->content->device_type = $device_type;
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';

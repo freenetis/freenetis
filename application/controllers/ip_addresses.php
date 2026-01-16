@@ -221,7 +221,7 @@ class Ip_addresses_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('IP addresses list');
-		$view->breadcrumbs = __('IP addresses');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('IP addresses'));
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('IP addresses list');

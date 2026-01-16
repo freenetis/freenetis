@@ -14,7 +14,7 @@
  */
 class Form_Submit extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type'  => 'submit',
 		'class' => 'submit'

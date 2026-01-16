@@ -16,7 +16,7 @@
  *
  * @author Danek Petr
  */
-class Selector
+class Selector extends KO7_ArrConverter implements JsonSerializable
 {
 
 	// Config values
@@ -85,6 +85,23 @@ class Selector
 	public function __toString()
 	{
 		return $this->create();
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return array
+		(
+			'selector_increase' => $this->selector_increace,
+			'selector_min' => $this->selector_min,
+			'selector_max_multiplier' => $this->selector_max_multiplier,
+			'current' => $this->current,
+			'base_url' => $this->base_url
+		);
 	}
 
 } // End Selector Class

@@ -600,4 +600,17 @@ class Arr extends KO7_Arr
 		
 		return $array;
 	}
+	
+	/**
+	 * Check if key exists in array
+	 * 
+	 * @author Michal Kliment <kliment@freenetis.org>
+	 * @param type $key
+	 * @param type $array
+	 * @return boolean
+	 */
+	public static function key_exists($key, $array)
+	{
+		return is_array($array) && array_key_exists($key, $array);
+	}
 }

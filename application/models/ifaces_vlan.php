@@ -25,10 +25,23 @@
  * @property boolean $tagged
  * @property boolean $port_vlan
  */
-class Ifaces_vlan_Model extends ORM
+class Ifaces_vlan_Model extends ORM implements JsonSerializable
 {
 	protected $belongs_to = array('iface', 'vlan');
 	
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'vlan' => $this->vlan->as_array(),
+			'iface' => $this->iface->as_array()
+		];
+	}
+
 	/**
      * Function returns all bridged interfaces of interface
 	 * 

@@ -11,7 +11,7 @@
  */
 class Form_Radio extends Form_Input
 {
-	protected $data = array
+	public $data = array
 	(
 			'name' => '',
 			'class' => 'radio',

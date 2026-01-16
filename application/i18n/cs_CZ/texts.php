@@ -3005,6 +3005,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'show file category' => 'Kategorie souborů',
 	'show file details' => 'Soubor',
 	'show form items' => 'Zobrazit položky formuláře',
+	'show graphically' => 'Zobrazit graficky',
 	'show help' => 'Zobrazit nápovědu',
 	'show in grid' => 'Zobrazit v tabulce zařízení',
 	'show in user grid' => 'Zobrazit v tabulce zařízení uživatele',

@@ -17,6 +17,8 @@
  * @package Model
  * 
  * @property integer $id
+ * @property integer $regular_member_speed_class_id
+ * @property integer $applicant_speed_class_id
  * @property integer $OSPF_area_id
  * @property string $name
  * @property string $network_address
@@ -26,6 +28,8 @@
  * @property boolean $dhcp_expired
  * @property integer $dns
  * @property Subnets_owner_Model $subnets_owner
+ * @property Speed_class_Model $regular_member_speed_class
+ * @property Speed_class_Model $applicant_speed_class
  * @property ORM_Iterator $clouds
  * @property ORM_Iterator $ip_addresses
  * @property ORM_Iterator $allowed_subnets

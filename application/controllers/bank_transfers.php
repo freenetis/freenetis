@@ -224,8 +224,7 @@ class Bank_transfers_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('bank_accounts/show_all', 'Bank accounts')
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -371,8 +370,7 @@ class Bank_transfers_Controller extends Controller
 				->link('bank_statements/show_by_bank_account/'.$bs->bank_account_id,
 						'Bank statements')
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -380,6 +378,8 @@ class Bank_transfers_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $sum_table.$grid;
+		$view->content->grid = $grid;
+		$view->content->sums = $summary;
 		$view->render(TRUE);
 	}
 	
@@ -505,14 +505,13 @@ class Bank_transfers_Controller extends Controller
 				->link('bank_accounts/show_all', 'Bank accounts',
 						$this->acl_check_view('Accounts_Controller', 'bank_accounts'))
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
-		$view->content->headline = $headline.'&nbsp;'.help::hint('unidentified_transfers');
+		$view->content->headline = new Headline($headline, help::hint('unidentified_transfers'));
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of unidentified_transfers function

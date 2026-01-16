@@ -243,10 +243,10 @@ class Transfers_Controller extends Controller
 		
 		$grid->datasource($alltransfers);
 		$view = new View('main');
-		$view->title = $headline;
-		$view->breadcrumbs = $headline;
+		$view->title = new Headline($headline);
+		$view->breadcrumbs = breadcrumbs::add()->text($headline);
 		$view->content = new View('show_all');
-		$view->content->headline = $headline . '&nbsp;' . help::hint('day_book');		
+		$view->content->headline = new Headline($headline, help::hint('day_book'));		
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
@@ -568,7 +568,7 @@ class Transfers_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('transfers/show_by_account');
 		$view->content->headline = $headline;
 		$view->content->account = $account;
@@ -642,6 +642,17 @@ class Transfers_Controller extends Controller
 			self::error(ACCESS);
 		}
 
+		$links = array();
+		if ($this->acl_check_view('Accounts_Controller', 'transfers'))
+		{
+			$links[] = html::anchor('transfers/show_all', __('Back to day book'));
+		
+			if (isset($bt))
+			{
+				$links[] = html::anchor('bank_transfers/show_by_bank_statement/'.$bt->bank_statement_id, __('Back to bank statement'));
+			}
+		}
+
 		// transfers dependent on this transfer, if this transfer is member fee payment
 		$dependent_transfers = $transfer_model->get_dependent_transfers($transfer->id);
 		
@@ -657,13 +668,35 @@ class Transfers_Controller extends Controller
 			$bt = $bt_model->get_bank_transfer($transfer_id);
 		}
 
+		$user = new User_Model($transfer->user_id);
+		$work_report_model = new Job_report_Model($transfer->job_report_id);
+		$work_report = $work_report_model->get_work_report();
+		$work = new Job_Model($transfer->job_id);
+
 		$headline = __('Detail of transfer number') . ' ' . $transfer->id;
 		$view = new View('main');
 		$view->title = $headline;
 		$view->content = new View('transfers/show');
+		$view->content->origin_account = $oa;
+		$view->content->origin_bank_account = new Bank_account_Model($bt ?$bt->oba_id : null);
+		$view->content->destination_account = $da;
+		$view->content->destination_bank_account = new Bank_account_Model($bt ? $bt->dba_id : null);
+		$view->content->acl = array
+		(
+			'can_view_transfer' => $this->acl_check_view('Accounts_Controller', 'transfers', $da->member_id),
+			'can_view_bank_transfer' => $this->acl_check_view('Accounts_Controller', 'bank_transfers'),
+			'can_view_related_transfer' => $this->acl_check_view('Accounts_Controller', 'transfers', $da->member_id),
+			'can_view_member_credit' => $this->acl_check_view('Members_Controller', 'currentcredit'),
+			'can_view_user' => $this->acl_check_view('Users_Controller', 'users', $user->member_id),
+			'can_view_work_report' => $this->acl_check_view('Work_reports_Controller', 'work_report', $work_report_model->user->member_id),
+			'can_view_work' => $this->acl_check_view('Works_Controller', 'work', $work->user->member_id)
+		);
 		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->transfer = $transfer;
 		$view->content->dependent_transfers = $dependent_transfers;
+		$view->content->work_report = $work_report;
+		$view->content->works_enabled = Settings::get('works_enabled');
 		$view->content->bt = $bt;
 		$view->render(TRUE);
 	}

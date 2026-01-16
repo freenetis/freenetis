@@ -187,7 +187,7 @@ class Links_Controller extends Controller
 		$grid->datasource($links); 
 
 		$view = new View('main');
-		$view->breadcrumbs = __('Links');
+		$view->breadcrumbs = breadcrumbs::add()->text('Links');
 		$view->title = __('Links list');
 		$view->content = new View('show_all');
 		$view->content->table = $grid;  	
@@ -350,14 +350,14 @@ class Links_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('links/show');
 		$view->content->link = $link;
 		$view->content->duplex = $duplex;
 		$view->content->medium = $medium;
 		$view->content->grid = $grid;
 		$view->content->grid_subnet = $grid_subnet;
-		$view->content->links = implode(' | ',$links);
+		$view->content->links = $links;
 		$view->content->headline = $headline;
 		$view->render(TRUE);
 	} // end of show

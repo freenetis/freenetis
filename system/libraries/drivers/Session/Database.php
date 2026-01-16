@@ -34,26 +34,27 @@ class Session_Database_Driver implements Session_Driver {
 
 	public function __construct()
 	{
-		$this->db_group = Config::item('session.storage');
+		// $this->db_group = Config::get('session.storage');
+		$this->db_group = 'sessions';
 
 		$this->input = new Input;
 
 		// Load Encrypt library
-		if (Config::item('session.encryption'))
+		if (Config::get('session_encryption'))
 		{
 			$this->encrypt = new Encrypt;
 		}
 
 		// Write the session when PHP shuts down, this stops the database
 		// being connected to twice when exit is called manually
-		register_shutdown_function('session_write_close');
+		// register_shutdown_function('session_write_close');
 
 		Log::add('debug', 'Session Database Driver Initialized');
 	}
 
 	public function open($path, $name)
 	{
-		if (Config::item('database.'.$this->db_group) === NULL)
+		if (Config::get('database.'.$this->db_group) === NULL)
 		{
 			// There's no defined group, use the default database
 			$this->db = new Database;
@@ -81,7 +82,7 @@ class Session_Database_Driver implements Session_Driver {
 		{
 			// No new session, this is used when writing the data
 			$this->new_session = FALSE;
-			return (Config::item('session.encryption')) ? $this->encrypt->decode($query->current()->data) : $query->current()->data;
+			return (Config::get('session.encryption')) ? $this->encrypt->decode($query->current()->data) : $query->current()->data;
 		}
 
 		// Return value must be string, NOT a boolean
@@ -98,7 +99,7 @@ class Session_Database_Driver implements Session_Driver {
 		(
 			'session_id' => $id,
 			'last_activity' => time(),
-			'data' => (Config::item('session.encryption')) ? $this->encrypt->encode($data) : $data
+			'data' => (Config::get('session.encryption')) ? $this->encrypt->encode($data) : $data
 		);
 
 		// Existing session, with regenerated session id

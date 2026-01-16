@@ -30,6 +30,32 @@ class Street_Model extends ORM
 	protected $belongs_to = array('town', 'street');
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		if ($this->gps != NULL)
+		{
+		    $gps_result = $this->get_gps_coordinates($this->id);
+		}
+
+		return array
+		(
+			'id' => $this->id,
+			'town_id' => $this->town_id,
+			'town' => $this->town,
+			'street' => $this->street,
+			'gps' => isset($gps_result) ? array
+			(
+				'gpsx' => $gps_result->gpsx,
+				'gpsy' => $gps_result->gpsy,
+			) : null
+		);
+	}
+
+	/**
 	 * Check if street exists
 	 * Exists - return it
 	 * Not exists - create it a return it

@@ -168,7 +168,7 @@ class Membership_transfers_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = __('Membership transfers');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Membership transfers'));
 		$view->content = new View('show_all');
 		$view->content->headline = $title;
 		$view->content->table = $grid;

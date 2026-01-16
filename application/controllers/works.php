@@ -487,7 +487,7 @@ class Works_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $title;
+		$view->breadcrumbs = breadcrumbs::add()->text($title);
 		$view->content = new View('show_all');
 		$view->content->headline = __('List of all works');
 		$view->content->table = $grid;
@@ -523,6 +523,7 @@ class Works_Controller extends Controller
 		$total_pending['hours'] = 0;
 		$total_pending['kms'] = 0;
 		$total_pending['suggest_amount'] = 0;
+		$total_pending['items_count'] = count($pending_works);
 
 		foreach ($pending_works as $pending_work)
 		{
@@ -614,6 +615,7 @@ class Works_Controller extends Controller
 		$total_approved['hours'] = 0;
 		$total_approved['kms'] = 0;
 		$total_approved['rating'] = 0;
+		$total_approved['items_count'] = count($approved_works);
 		
 		foreach ($approved_works as $approved_work)
 		{
@@ -677,6 +679,7 @@ class Works_Controller extends Controller
 		$total_rejected['hours'] = 0;
 		$total_rejected['kms'] = 0;
 		$total_rejected['suggest_amount'] = 0;
+		$total_rejected['items_count'] = count($rejected_works);
 
 		foreach ($rejected_works as $rejected_work)
 		{
@@ -765,11 +768,11 @@ class Works_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('List of works of user').' '.$user->name.' '.$user->surname;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('works/show_by_user');
 		$view->content->headline = __('List of works of user') . ' '
-				. $user->name . ' ' . $user->surname . ' '
-				. help::hint('work_description');
+				. $user->name . ' ' . $user->surname;
+		$view->content->headline_hint = help::hint('work_description');
 		$view->content->user = $user;
 		$view->content->pending_works_grid = $pending_works_grid;
 		$view->content->approved_works_grid = $approved_works_grid;
@@ -777,6 +780,10 @@ class Works_Controller extends Controller
 		$view->content->total_pending = $total_pending;
 		$view->content->total_approved = $total_approved;
 		$view->content->total_rejected = $total_rejected;
+		$view->content->stats = array
+		(
+			'total_'
+		);
 		$view->render(TRUE);
 	}
 

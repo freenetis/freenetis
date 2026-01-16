@@ -107,8 +107,10 @@ class KO7_Core {
 
 	public static $instance;
 
+	/** @var Request */
 	public static $request;
 	
+	/** @var Response */
 	public static $response;
 
 	public static $output;

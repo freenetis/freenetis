@@ -1,4 +1,4 @@
-<h2><?php echo $headline ?></h2>
+<h2><?php echo $headline . ' ' . $headline_hint ?></h2>
 <br />
 
 <h3><?php echo __('Pending works') ?></h3>

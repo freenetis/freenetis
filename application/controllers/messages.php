@@ -158,11 +158,13 @@ class Messages_Controller extends Controller
 				->callback('callback::message_type_field');
 		
 		$grid->callback_field('self_cancel')
-				->label(__('SC').' '.help::hint('self_cancel'))
+				->help(help::hint('self_cancel'))
+				->label(__('SC'))
 				->callback('callback::message_self_cancel_field');
 		
 		$grid->callback_field('ignore_whitelist')
-				->label(__('IW').' '.help::hint('ignore_whitelist'))
+				->help(help::hint('ignore_whitelist'))
+				->label(__('IW'))
 				->callback('callback::boolean');
 		
 		if ($this->acl_check_view('Messages_Controller', 'preview'))
@@ -222,7 +224,7 @@ class Messages_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Messages');
+		$view->breadcrumbs = breadcrumbs::add()->text('Messages');
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;

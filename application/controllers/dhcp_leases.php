@@ -188,7 +188,7 @@ class Dhcp_leases_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('DHCP leases');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('DHCP leases'));
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;

@@ -104,7 +104,7 @@ class Database {
 			// Reset the connection array to the database config
 			$this->config['connection'] = $db;
 
-			$this->config['connection']['type'] = (defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 60000) ? 'mysqli' : 'mysql';
+			$this->config['connection']['type'] = (defined('PHP_VERSION_ID') && PHP_VERSION_ID >= 60000) ? 'mysqli' : 'mysqli';
 			$this->config['connection']['user'] = Config::get('db_user');
 			$this->config['connection']['pass'] = Config::get('db_password');
 			$this->config['connection']['host'] = Config::get('db_host');
@@ -121,17 +121,17 @@ class Database {
 		$driver = 'Database_'.ucfirst($this->config['connection']['type']).'_Driver';
 
 		// Load the driver
-		if ( ! Kohana::auto_load($driver))
-			throw new Kohana_Database_Exception('core.driver_not_found', $this->config['connection']['type'], get_class($this));
+		if ( ! KO7::auto_load($driver))
+			throw new KO7_Database_Exception('core.driver_not_found', $this->config['connection']['type'], get_class($this));
 
 		// Initialize the driver
 		$this->driver = new $driver($this->config);
 
 		// Validate the driver
 		if ( ! ($this->driver instanceof Database_Driver))
-			throw new Kohana_Database_Exception('core.driver_implements', $this->config['connection']['type'], get_class($this), 'Database_Driver');
+			throw new KO7_Database_Exception('core.driver_implements', $this->config['connection']['type'], get_class($this), 'Database_Driver');
 
-		Log::add('debug', 'Database Library initialized');
+		Log::add(LOG_DEBUG, 'Database Library initialized');
 	}
 
 	/**
@@ -146,7 +146,7 @@ class Database {
 		{
 			$this->link = $this->driver->connect();
 			if ( ! is_resource($this->link) AND ! is_object($this->link))
-				throw new Kohana_Database_Exception('database.connection', $this->driver->show_error());
+				throw new KO7_Database_Exception('database.connection', $this->driver->show_error());
 
 			// Clear password after successful connect
 			$this->config['connection']['pass'] = NULL;
@@ -682,7 +682,7 @@ class Database {
 
 		foreach ($orderby as $column => $direction)
 		{
-			$direction = strtoupper(trim($direction));
+			$direction = strtoupper(trim($direction ?? ""));
 
 			// Add a direction if the provided one isn't valid
 			if ( ! in_array($direction, array('ASC', 'DESC', 'RAND()', 'RANDOM()', 'NULL')))
@@ -1462,7 +1462,7 @@ class Database {
 /**
  * Sets the code for a Database exception.
  */
-class Kohana_Database_Exception extends Kohana_Exception {
+class Kohana_Database_Exception extends KO7_Exception {
 
 	protected $code = E_DATABASE_ERROR;
 

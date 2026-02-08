@@ -33,7 +33,7 @@
 class Mail_message_Model extends ORM
 {
 	protected $belongs_to = array('from' => 'user', 'to' => 'user');
-	
+
 	/**
 	 * Creates a new mail and also redirect it to receiver's e-mail box if he
 	 * enabled it.

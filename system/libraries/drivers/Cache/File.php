@@ -21,7 +21,7 @@ class Cache_File_Driver implements Cache_Driver {
 
 		// Make sure the cache directory is writable
 		if ( ! is_dir($directory) OR ! is_writable($directory))
-			throw new Kohana_Exception('cache.unwritable', $directory);
+			throw new KO7_Exception('cache.unwritable', $directory);
 
 		// Directory is valid
 		$this->directory = $directory;

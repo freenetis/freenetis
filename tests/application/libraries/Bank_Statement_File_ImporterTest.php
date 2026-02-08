@@ -12,13 +12,15 @@
  *
  */
 
+use PHPUnit\Framework\TestCase;
+
 /**
  * Unit tests for Bank_Statement_File_Importer library class.
  *
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-class Bank_Statement_File_ImporterTest extends PHPUnit_Framework_TestCase
+class Bank_Statement_File_ImporterTest extends TestCase
 {
 
     /**

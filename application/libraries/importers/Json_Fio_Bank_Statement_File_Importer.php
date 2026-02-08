@@ -94,6 +94,40 @@ class Json_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impo
 		return $hd;
 	}
 
+	/**
+	 * Get value from JSON row.
+	 *
+	 * @author Michal Kliment
+	 * @param array $row
+	 * @param mixed $column
+	 * @param bool $required
+	 * @return string
+	 * @throws Exception
+	 */
+	private static function get_column_value($row, $column, $required = FALSE)
+	{
+		// row has to be an array
+		if (!is_array($row))
+			throw new Exception('Row is not an array.');
+
+		// column has to be an array
+		if (!is_array($column))
+			$column = array($column);
+
+		foreach ($column as $c)
+		{
+			if (array_key_exists($c, $row) && $row[$c])
+				return $row[$c]['value'];
+		}
+
+		// column is required
+		if ($required)
+			throw new Exception('Column ' . implode(', ', $column) . ' is missing.');
+
+		else
+			return '';
+	}
+
 	/*
 	 * @Override
 	 */
@@ -112,26 +146,24 @@ class Json_Fio_Bank_Statement_File_Importer extends Fio_Bank_Statement_File_Impo
 			// array keys corresponds to old Fio CSV parser
 			$this->parsed_transactions[] = array
 			(
-				'datum'				=> date('Y-m-d', strtotime($t['column0']['value'])),
-				'id_pohybu'			=> $t['column22']['value'],
-				'id_pokynu'			=> $t['column17']['value'],
-				'kod_banky'			=> $t['column3']['value'],
-				'ks'				=> $t['column4']['value'],
-				'mena'				=> $t['column14']['value'],
-				'nazev_banky'		=> $t['column12']['value'],
-				'nazev_protiuctu'	=> empty($t['column10']['value']) ?
-											$t['column7']['value'] :
-											$t['column10']['value'],
-				'castka'			=> $t['column1']['value'],
-				'protiucet'			=> $t['column2']['value'],
-				'provedl'			=> $t['column9']['value'],
+				'datum'				=> date('Y-m-d', strtotime(self::get_column_value($t, 'column0'))),
+				'id_pohybu'			=> self::get_column_value($t, 'column22'),
+				'id_pokynu'			=> self::get_column_value($t, 'column17'),
+				'kod_banky'			=> self::get_column_value($t, 'column3', FALSE),
+				'ks'				=> self::get_column_value($t, 'column4', FALSE),
+				'mena'				=> self::get_column_value($t, 'column14'),
+				'nazev_banky'		=> self::get_column_value($t, 'column12', FALSE),
+				'nazev_protiuctu'	=> self::get_column_value($t, array('column7', 'column10')),
+				'castka'			=> self::get_column_value($t, 'column1'),
+				'protiucet'			=> self::get_column_value($t, 'column2', FALSE),
+				'provedl'			=> self::get_column_value($t, 'column9', FALSE),
 				'prevod'			=> NULL, // not available
-				'ss'				=> $t['column6']['value'],
-				'typ'				=> $t['column8']['value'],
-				'upresneni'			=> $t['column22']['value'],
-				'identifikace'		=> $t['column7']['value'],
-				'vs'				=> ltrim($t['column5']['value'], '0'),
-				'zprava'			=> $t['column16']['value'],
+				'ss'				=> self::get_column_value($t, 'column6', FALSE),
+				'typ'				=> self::get_column_value($t, 'column8'),
+				'upresneni'			=> self::get_column_value($t, 'column22'),
+				'identifikace'		=> self::get_column_value($t, 'column7', FALSE),
+				'vs'				=> text::ltrim(self::get_column_value($t, 'column5'), '0'),
+				'zprava'			=> self::get_column_value($t, 'column16', FALSE),
 			);
 		}
 

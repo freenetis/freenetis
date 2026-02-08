@@ -17,12 +17,17 @@ require_once APPPATH."libraries/vtwsclib/Vtiger/WSClient.php";
  * Controller performs members actions such as viewing, editing profile,
  * registration export, applicants approval, etc.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Members_Controller extends Controller
 {
 	/** @var integer $_member_id	Member ID for callbacks */
 	protected $_member_id = false;
+
+	/** @var Members_Model */
+	protected $member;
 
 	/**
 	 * Function redirects default member address to show_all function.
@@ -332,12 +337,97 @@ class Members_Controller extends Controller
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Members');
+		$view->breadcrumbs = breadcrumbs::add(true)->text('Members');
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = $headline;
 		$view->render(TRUE);
 	} // end of show_all function
+
+		/**
+	 * Function for changing ticket state.
+	 * 
+	 * @param integer $ticket_id
+	 * 
+	 * @author Jakub Juračka
+	 */
+	public function send_to_device($member_id = NULL)
+	{
+		// access rights
+		if (!$this->acl_check_view(get_class($this), 'members') && 
+			Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			Controller::Error(ACCESS);
+		}
+
+		$member = new Member_Model($member_id);
+
+		if (!$member->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$api_account_token_model = new Api_account_device_Model();
+		$notification_model = new Phone_notifications();
+
+		$enabled_users = $api_account_token_model->filter_users();
+
+		// Make form
+		$form = new Forge('members/send_to_device/' . $member_id);
+
+		$form->set_attr('class', 'form');
+
+		$form->group('')
+			->label(__('Choose'));
+
+		$form->dropdown('users[]')
+			->label('Users')
+			->options($enabled_users)
+			->multiple('multiple')
+			->size(12);
+
+		$form->submit('Send');
+
+		if ($form->validate())
+		{
+			try
+			{
+				$curr_user = new User_Model($this->session->get('user_id'));
+
+				$form_data = $form->as_array();
+				$user_ids = $form_data['users'];
+
+				// Get tokens
+				$tokens = $api_account_token_model->get_users_tokens($user_ids, $api_account_token_model::T_INFORM);
+
+				// Define notification body data
+				$data = array
+				(
+					'id' => $member->id,
+					'author' => $curr_user->name . ' ' . $curr_user->surname 
+				);
+
+				$body =  $member->name;
+
+				$notification_model->send_notifications('Detail člena [' . $member->id . ']', $body, Phone_notifications::T_MEMBER, $data, $tokens);
+
+				status::success('Successfuly sent.');
+				$this->redirect('members/show/' . $member->id);
+			}
+			catch(Exception $e)
+			{
+				status::error('Error', $e);
+			}
+		}
+
+		$view = new View('main');
+		$view->title = __('Send to the device');
+		$view->content = new View('form');
+		$view->content->headline = __('Send to the device');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+	}
+
 
 	/**
 	 * Function shows list of all registered applicants.
@@ -631,6 +721,16 @@ class Members_Controller extends Controller
 					->callback(array($this, 'valid_sequence'));
 		}
 		
+		$speed_class = new Speed_class_Model();
+		$speed_classes = array(NULL => '') + $speed_class->select_list();
+		$def_speed_class = $speed_class->get_members_default_class();
+
+		$form->dropdown('speed_class')
+				->options($speed_classes)
+				->selected($def_speed_class ? $def_speed_class->id : NULL)
+				->add_button('speed_classes')
+				->style('width:200px');
+		
 		$form->submit('Approve');
 		
 		//description
@@ -737,12 +837,6 @@ class Members_Controller extends Controller
 					$vs->account_id = $account->id;
 					$vs->variable_symbol = $var_sym;
 					$vs->save_throwable();
-				}
-
-				if (Settings::get('member_sequence_numbers_enabled') && $sequence->id)
-				{
-					$member->sequence_id = $sequence->id;
-					$member->sequence_number = $sequence->get_sequence_number();
 				}
 				
 				// unlock and set to Regular member
@@ -1093,6 +1187,7 @@ class Members_Controller extends Controller
 				
 				$member->transaction_commit();
 			
+				status::success('Applicant membership approved.');
 				$this->redirect('members/show', $member_id);
 			}
 			catch (Exception $e)
@@ -1338,22 +1433,22 @@ class Members_Controller extends Controller
 
 			$tickets_grid->order_field('id')
 					->label('ID');
-
-			$tickets_grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
 				->callback('callback::ticket_state_field');
+				
+			$tickets_grid->order_callback_field('type')
+				->label('Type')
+				->callback('callback::ticket_type_field');
+
+			$tickets_grid->order_callback_field('comment')
+				->label('Subject/comment')
+				->callback('callback::ticket_comment_title');
+
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime', 'user_friendly');
 			
 			$tickets_grid->order_callback_field('priority')
 				->label('Priority')
@@ -1711,17 +1806,20 @@ class Members_Controller extends Controller
 					->callback('callback::ip_address_field');
 
 			$redir_grid->order_callback_field('whitelisted')
-					->label(__('Whitelist').'&nbsp;'.help::hint('whitelist'))
+					->label(__('Whitelist'))
+					->help(help::hint('whitelist'))
 					->callback('callback::whitelisted_field');
 
 			$redir_grid->order_callback_field('message')
-					->label(__('Activated redirection').'&nbsp;'.help::hint('activated_redirection'))
+					->label(__('Activated redirection'))
+					->help(help::hint('activated_redirection'))
 					->callback('callback::message_field');
 
 			if ($this->acl_check_view('Messages_Controller', 'member'))
 			{
 				$redir_grid->callback_field('ip_address')
-						->label(__('Preview').'&nbsp;'.help::hint('redirection_preview'))
+						->label(__('Preview'))
+						->help(help::hint('redirection_preview'))
 						->callback('callback::redirection_preview_field');
 			}
 			
@@ -1768,6 +1866,11 @@ class Members_Controller extends Controller
 						'title' => __('Edit')
 					)
 			);
+		}
+
+		if(Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			$member_links[] = html::anchor('members/send_to_device/' . $member->id, __('Send to the device'), array("class" => "popup_link"));
 		}
 		
 		if (Settings::get('finance_enabled'))
@@ -2064,16 +2167,17 @@ class Members_Controller extends Controller
 				->disable_translation()
 				->text($member);
 		
-		
 		// view
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($member, $member_id);
 		$view->mapycz_enabled = TRUE; // for popup link to address point
 		$view->content = new View('members/show');
+		$view->content->type = $type;
 		$view->content->title = $title;
 		$view->content->member = $member;
+		$view->content->member_user = $member->user_id && $this->acl_check_view('Users_Controller', 'users', $member->user->member_id) ? $member->user : null;
 		$view->content->user = $user;
 		$view->content->user_name = $user_name;
 		$view->content->users_grid = $users_grid;
@@ -2082,9 +2186,33 @@ class Members_Controller extends Controller
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->membership_interrupts_grid = Settings::get('membership_interrupt_enabled') ?
 																	$membership_interrupts_grid : '';
+		// Access rules
+		$view->content->acl = (object)array
+		(
+			'can_manage_variable_symbols' => ($this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols') || 
+					($member->id == $this->session->get('user_id') && 
+					$this->acl_check_view('Variable_Symbols_Controller', 'variable_symbols', $member->id))),
+			'can_view_entrance_date' => $this->acl_check_view('Members_Controller', 'entrance_date', $member->id),
+			'can_view_leaving_date'	 => $this->acl_check_view('Members_Controller', 'leaving_date', $member->id),
+			'can_view_membership_transfers' => $this->acl_check_view('Membership_transfers_Controller', 'membership_transfer', $member->id),
+			'can_view_organization_identifier' => $this->acl_check_view('Members_Controller', 'organization_id'),
+			'can_view_vat_organization_identifier' => $this->acl_check_view('Members_Controller', 'vat_organization_identifier'),
+			'can_add_transfers' => $this->acl_check_new('Accounts_Controller', 'transfers'),
+			'can_add_comment' => $this->acl_check_view('Members_Controller','comment',$member->id),
+			'can_view_users' => $this->acl_check_view('Users_Controller', 'users'),
+		);
+		// Settings
+		$view->content->settings = (object) array 
+		(
+			'self_registration_enabled' => Settings::get('self_registration')
+		);
+		$view->content->member->entrance_date = $view->content->acl->can_view_entrance_date ? $view->content->member->entrance_date : false;
+		$view->content->member->leaving_date = $view->content->acl->can_view_leaving_date ? $view->content->member->leaving_date : false;
+		$view->content->traffic_enabled = Settings::get('ulogd_enabled') && $this->acl_check_view('Ulogd_Controller', 'member', $member->id);
 		$view->content->contacts = $contacts;
 		$view->content->contact_types = $contact_types;
-		$view->content->variable_symbols = (isset($variable_symbols)) ? $variable_symbols : NULL;
+		$view->content->variable_symbols = !$is_association && isset($variable_symbols) &&
+			(isset($variable_symbols)) ? $variable_symbols : NULL;
 		$view->content->expiration_info = $expiration_info;
 		$view->content->entrance_fee_paid = (isset($entrance_fee_paid)) ? $entrance_fee_paid : NULL;
 		$view->content->entrance_fee_left = (isset($entrance_fee_left)) ? $entrance_fee_left : NULL;
@@ -2099,8 +2227,8 @@ class Members_Controller extends Controller
 		$view->content->month_traffic = @$month_traffic;
 		$view->content->membership_transfer_from_member = isset($membership_transfer_from_member) ? $membership_transfer_from_member : NULL;
 		$view->content->membership_transfer_to_member = $membership_transfer_to_member;
-		$view->content->member_links = implode(' | ', $member_links);
-		$view->content->user_links = implode(' | ', $user_links);
+		$view->content->member_links = $member_links;
+		$view->content->user_links = $user_links;
 		$view->content->is_association = $is_association;
 		$view->render(TRUE);
 	} // end of show function
@@ -2118,6 +2246,8 @@ class Members_Controller extends Controller
 		$enum_types = new Enum_type_Model();
 		$types = $enum_types->get_values(Enum_type_Model::MEMBER_TYPE_ID);
 		asort($types);
+
+		$ruian = new Ruian();
 		
 		// start entrance date
 		$association = new Member_Model(Member_Model::ASSOCIATION);
@@ -3798,13 +3928,10 @@ class Members_Controller extends Controller
 		if ($member->id == 0)
 			throw new Exception('Invalid member ID');
 		
-		// include pdf library
-		require_once(APPPATH.'vendors/mpdf/mpdf.php');
-		
 		// get HTML content
 		$html = $this->registration_html_export($member_id);
 		// logo image change (cannot load image from export/logo)
-		$html_logo_correct = str_replace(
+		$html_logo_correct = text::str_replace(
 				url_lang::base() . 'export/logo',
 				Settings::get('registration_logo'),
 				$html
@@ -3812,9 +3939,16 @@ class Members_Controller extends Controller
 		
 		// transform it to PDF
 		$filename = url::title(__('registration').'-'.$member->name).'.pdf';
-		$mpdf = new mPDF('utf-8', 'A4');
+		$mpdf = new \Mpdf\Mpdf(
+			[
+				'mode' => 'utf-8', 
+				'format' => [210,297],
+				'tempDir' => __DIR__.'/../../upload'
+			]
+		);
+
 		$mpdf->WriteHTML($html_logo_correct);
-		$mpdf->SetImportUse();
+		// $mpdf->SetImportUse();
 		if (Settings::get('registration_document'))
 		{
 			try
@@ -3863,7 +3997,7 @@ class Members_Controller extends Controller
 		$user_model = new User_Model();
 		$username_regex = Settings::get('username_regex');
 		
-		if ($user_model->username_exist($input->value) && !trim($input->value)=='')
+		if ($user_model->username_exist($input->value) && !text::trim($input->value)=='')
 		{
 			$input->add_error('required', __('Username already exists in database'));
 		}
@@ -3889,7 +4023,7 @@ class Members_Controller extends Controller
 		}
 		
 		$user_model = new User_Model();
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 		
 		if (!preg_match("/^[0-9]{9,9}$/",$value))
 		{
@@ -3916,7 +4050,7 @@ class Members_Controller extends Controller
 		}
 
 		$user_model = new User_Model();
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
         // not required by default
         if ($value && !Settings::get('user_email_duplicities_enabled') &&
@@ -4021,7 +4155,7 @@ class Members_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if ($this->input->post('use_domicile') == 1 && $input->value == '')
+		if ($this->input->post('use_domicile') == 1 && $input->value == '' && empty($this->input->post('domicile_simple_address')))
 		{
 			$input->add_error('required', __('This information is required.'));
 		}

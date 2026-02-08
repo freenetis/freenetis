@@ -58,6 +58,19 @@ class Account_Model extends ORM
 	}
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'member' => $this->member,
+			'account_attribute' => $this->account_attribute
+		];
+	}
+
+	/**
 	 * It gets double-entry accounts of given group.
 	 * Groups are all credit, all project and other accounts of association.
 	 * 

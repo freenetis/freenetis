@@ -11,7 +11,7 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
 	// Class errors
 	'error_format'  => 'Your error message string must contain the string {message} .',

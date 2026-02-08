@@ -17,11 +17,11 @@
  * @author Michal Kliment
  * @version 1.0
  */
-class Filter_form
+class Filter_form implements JsonSerializable
 {
 	/**
 	 * Template to show filter form
-	 * @var string
+	 * @var string|View
 	 */
 	protected $template = 'filter_form_template';
 
@@ -85,6 +85,33 @@ class Filter_form
 	 * @var string 
 	 */
 	protected $base_url = NULL;
+	
+	/**
+	 * Table
+	 * 
+	 * @var string 
+	 */
+	protected $table = NULL;
+	
+	/**
+	 * @var Filter_query_Model 
+	 */
+	protected $query_model = NULL;
+	
+	/**
+	 * @var array 
+	 */
+	protected $queries = array();
+	
+	/**
+	 * @var array 
+	 */
+	protected $keys = array();
+	
+	/**
+	 * @var array 
+	 */
+	protected $vals = array();
 	
 	/**
 	 * State of possibility of add new query
@@ -529,12 +556,11 @@ class Filter_form
 	}
 
 	/**
-	 *  Renders filter form as HTML
-	 *
-	 * @author Michal Kliment
-	 * @return string
+	 * Prepares filter form for rendering
+	 * 
+	 * @return array
 	 */
-	public function html()
+	private function prepare_for_render()
 	{
 		// load default filter's values
 		$this->load_default();
@@ -587,22 +613,51 @@ class Filter_form
 		$types[]		= NULL;
 		$states[]		= 0;
 		$operations[]	= NULL;
-		$values[]		= NULL;
+		$values[]		= [NULL];
 		$default[]		= NULL;
+
+		return array
+		(
+			'base_url' => $this->base_url,
+			'queries' => $this->queries,
+			'can_add' => $this->can_add,
+			'types' => $types,
+			'type_options' => $type_options,
+			'states' => $states,
+			'operations' => $operations,
+			'operation_options' => $operation_options,
+			'values' => $values,
+			'default' => $default,
+			'tables' => $tables,
+			'js_data' => $js_data,
+			'keys' => $keys,
+			'css_class' => $filter->css_class
+		);
+	}
+
+	/**
+	 *  Renders filter form as HTML
+	 *
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function html()
+	{
+		$data = $this->prepare_for_render();
 		
 		$this->template->base_url = $this->base_url;
-		$this->template->types = $types;
-		$this->template->type_options = $type_options;
-		$this->template->states = $states;
-		$this->template->operations = $operations;
-		$this->template->operation_options = $operation_options;
-		$this->template->values = $values;
-		$this->template->tables = $tables;
-		$this->template->default = $default;
-		$this->template->keys = $keys;
-		$this->template->classes = $filter->css_class;
+		$this->template->types = $data['types'];
+		$this->template->type_options = $data['type_options'];
+		$this->template->states = $data['states'];
+		$this->template->operations = $data['operations'];
+		$this->template->operation_options = $data['operation_options'];
+		$this->template->values = $data['values'];
+		$this->template->tables = $data['tables'];
+		$this->template->default = $data['default'];
+		$this->template->keys = $data['keys'];
+		$this->template->classes = $data['css_class'];
 		
-		$this->template->js_data = $js_data;
+		$this->template->js_data = $data['js_data'];
 		
 		$this->template->queries = $this->queries;
 		
@@ -680,7 +735,7 @@ class Filter_form
 					}
 
 					foreach ($matches as $key => $value)
-						$sql = str_replace('{'.$key.'}', Database::instance()->escape_str($value), $sql);
+						$sql = text::str_replace('{'.$key.'}', Database::instance()->escape_str($value), $sql);
 				}
 
 				$table_pom = mb_strlen($filter->table) ? $filter->table . '.' : '';
@@ -693,7 +748,7 @@ class Filter_form
 				else
 					$query = $column;
 
-				$query .= " ". str_replace("{VALUE}", Database::instance()->escape_str($value), $sql);
+				$query .= " ". text::str_replace("{VALUE}", Database::instance()->escape_str($value), $sql);
 
 				$sub_queries[] = $query;
 			}
@@ -716,30 +771,40 @@ class Filter_form
 	public function as_array()
 	{
 		// loads default filter's values
-		$this->load_default();
+		// $this->load_default();
 
-		$data = array();
-		foreach ($this->types as $i => $type)
-		{
-			$filter = $this->filters[$type];
+		// $data = array();
+		// foreach ($this->types as $i => $type)
+		// {
+		// 	$filter = $this->filters[$type];
 
-			$value = array_map('trim', $this->values[$i]);
+		// 	$value = array_map('trim', $this->values[$i]);
 
-			if ($this->returns[$filter->type] == 'key' &&
-				arr::search($value, $filter->values) !== FALSE)
-			{
-				$value = arr::search($value, $filter->values);
-			}
+		// 	if ($this->returns[$filter->type] == 'key' &&
+		// 		arr::search($value, $filter->values) !== FALSE)
+		// 	{
+		// 		$value = arr::search($value, $filter->values);
+		// 	}
 
-			$data[] = array
-			(
-				'key'	=> $filter->name,
-				'value'	=> $value,
-				'op'	=> $this->operations[$i]
-			);
-		}
+		// 	$data[] = array
+		// 	(
+		// 		'key'	=> $filter->name,
+		// 		'value'	=> $value,
+		// 		'op'	=> $this->operations[$i]
+		// 	);
+		// }
 
-		return $data;
+		return $this->prepare_for_render();
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array();
 	}
 	
 	/**

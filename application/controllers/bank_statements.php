@@ -14,6 +14,8 @@
 /**
  * Handles all bank statements operations.
  * 
+ * PHP8.1-tested
+ * 
  * @author Jiri Svitak
  * @package Controller
  */
@@ -180,8 +182,7 @@ class Bank_statements_Controller extends Controller
 				->link('bank_transfers/show_by_bank_account/'.$bank_account_id,
 						$ba->name . ' (' . $ba->id . ')',
 						$this->acl_check_view('Accounts_Controller', 'bank_accounts'))
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -189,6 +190,7 @@ class Bank_statements_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
+		$view->content->ba = $ba;
 		$view->render(TRUE);
 	}
 	

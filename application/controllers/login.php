@@ -14,6 +14,8 @@
 /**
  * Controller performs user login and logout to system.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Login_Controller extends Controller
@@ -25,19 +27,21 @@ class Login_Controller extends Controller
 	 */
 	public function index($error = FALSE, $success = FALSE)
 	{
-		cookie::set('testcookie', 'enabled', 3600);
-		
+		Cookie::set('testcookie', 'enabled', 3600);
+
 		// redirect if cookies not enabled to ensure that this is not the first
 		// time when user access FreenetIS
-		if (!isset($_COOKIE['testcookie']) && !isset($_GET['cookies_failed']))
+		if (!isset($_COOKIE['testcookie']) && 
+			!isset($_GET['cookies_failed']) && 
+			Request::$accept_type != 'application/json')
 		{
 			url::redirect('login?cookies_failed=true');
 		}
-		
+
 		if ($this->input->post('submit') != '')
 		{
 			// test if cookie is enabled
-			if (!isset($_COOKIE['testcookie'])) 
+			if (!isset($_COOKIE['testcookie']) && Request::$accept_type != 'application/json') 
 			{
 				$error = __('Cookies must be enabled.');
 			}
@@ -50,7 +54,7 @@ class Login_Controller extends Controller
 						$this->input->post('username'),
 						$this->input->post('password')
 				);
-				
+
 				// correct input?
 				if ($user_id)
 				{
@@ -99,7 +103,7 @@ class Login_Controller extends Controller
 						))->find();
 						
 						$this->session->set('member_login', $user_model->login);
-					
+
 						// information about users' last login is saved
 						$login_log = new Login_log_Model();
 						$login_log->user_id = $user_id;
@@ -108,31 +112,47 @@ class Login_Controller extends Controller
 						$login_log->save();
 						
 						status::success('You have been successfully logged in.');
-
+						$redirect_to = null;
+						
 						if ($this->session->get('referer') != '')
 						{
-							url::redirect($this->session->get('referer'));
+							$redirect_to = $this->session->get('referer');
 						}
 						else
 						{
 							$favourite = ORM::factory('user_favourite_pages')->get_user_default_page($user_id);
-							
+
 							if ($favourite)
 							{
-								url::redirect($favourite->page);
+								$redirect_to = $favourite->page;
 							}
 							else
 							{
 								if ($user_type != User_Model::USER)
 								{
-									url::redirect('members/show/'.$member_id);
+									$redirect_to = 'members/show/'.$member_id;
 								}
 								else
 								{
-									url::redirect('users/show/'.$user_id);
+									$redirect_to = 'users/show/'.$user_id;
 								}
 							}
 						}
+
+
+						if(Request::$accept_type == 'application/json')
+						{
+							// Just return response about successfull login
+							echo json_encode(array
+							(
+								'success' => true,
+								'redirect' => $redirect_to
+							));
+							die;
+						}
+
+						url::redirect($redirect_to);
+						
 					}
 				}
 				else
@@ -143,7 +163,7 @@ class Login_Controller extends Controller
 		}
 
 		// check if is logged in 
-		if (isset($_SESSION['username']))
+		else if (isset($_SESSION['username']))
 		{
 			$favourite = ORM::factory('user_favourite_pages')->get_user_default_page($_SESSION['user_id']);
 							

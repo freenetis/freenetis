@@ -1,4 +1,5 @@
 <?php defined('SYSPATH') or die('No direct script access.');
+
 /**
  * FORGE upload input library.
  *
@@ -16,7 +17,7 @@
  */
 class Form_Upload extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'class' => 'upload',
 		'value' => '',
@@ -70,11 +71,11 @@ class Form_Upload extends Form_Input {
 		empty($dir) and $dir = Settings::get('upload_directory');
 
 		// Make the path asbolute and normalize it
-		$dir = str_replace('\\', '/', realpath($dir)).'/';
+		$dir = text::str_replace('\\', '/', realpath($dir)).'/';
 
 		// Make sure the upload director is valid and writable
 		if ($dir === '/' OR ! is_dir($dir) OR ! is_writable($dir))
-			throw new Kohana_Exception('upload.not_writable', $dir);
+			throw new KO7_Exception('upload.not_writable', $dir);
 
 		$this->directory = $dir;
 
@@ -97,7 +98,9 @@ class Form_Upload extends Form_Input {
 		// By default, there is no uploaded file
 		$filename = '';
 
-		if ($status = parent::validate() AND $this->upload['error'] === UPLOAD_ERR_OK)
+		if ($status = parent::validate() AND 
+			isset($this->upload['error']) AND 
+			$this->upload['error'] === UPLOAD_ERR_OK)
 		{
 			if ($this->new_name!='')
 				$filename = $this->new_name;

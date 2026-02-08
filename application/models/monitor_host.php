@@ -131,7 +131,7 @@ class Monitor_host_Model extends ORM
 	 * @param type $priority
 	 * @param string $order_by
 	 * @param type $filter_sql
-	 * @return type 
+	 * @return Mysql_result 
 	 */
 	public function get_all_monitored_hosts(
 		 $order_by = NULL, $filter_sql = '')
@@ -302,7 +302,7 @@ class Monitor_host_Model extends ORM
 	/**
 	 * Function updates host in monitoring_host table
 	 * 
-	 * @param type $host_ips
+	 * @param array $host_ips
 	 * @param type $state
 	 * @return type
 	 * 
@@ -310,10 +310,10 @@ class Monitor_host_Model extends ORM
 	 */
 	public function update_hosts($host_ips, $state)
 	{
-		// check if host_ips is an array
-		if (!is_array($host_ips))
-			return false;
-		
+		// invalid data
+		if (!is_array($host_ips) || !count($host_ips))
+			return FALSE;
+
 		// host is down
 		if ($state != self::STATE_UP)
 		{

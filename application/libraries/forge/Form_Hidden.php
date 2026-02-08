@@ -15,7 +15,7 @@
  */
 class Form_Hidden extends Form_Input {
 
-	protected $data = array
+	public $data = array
 	(
 		'type'  => 'hidden',
 		'class' => 'hidden',
@@ -43,7 +43,7 @@ class Form_Hidden extends Form_Input {
 		if (is_string($this->data['value']))
 		{
 			// Trim string values
-			$this->data['value'] = trim($this->data['value']);
+			$this->data['value'] = text::trim($this->data['value']);
 		}
 	}
 

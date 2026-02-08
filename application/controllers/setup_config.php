@@ -119,7 +119,7 @@ class Setup_config_Controller extends Controller
 					// update language after redirection (#460)
 					else if (preg_match("/ (en)\//", $line))
 					{
-						$htaccessFile[$line_num] = str_replace(
+						$htaccessFile[$line_num] = text::str_replace(
 								' en/', ' ' . Config::get('lang') . '/',
 								$htaccessFile[$line_num]
 						);
@@ -194,6 +194,24 @@ class Setup_config_Controller extends Controller
 		
 		// new form
 		$form = new Forge('setup_config/setup');
+		
+		$form->group('<h2>'.__('Basic information').'</h2>');
+		
+		$form->dropdown('protocol')
+    		    ->options(array('http' => 'http', 'https' => 'https'))
+    		    ->label('Protocol')
+    		    ->selected(url::protocol())
+    		    ->rules('required');
+		
+		$form->input('domain')
+				->label('Domain')
+				->value(url::domain())
+				->rules('required');
+		
+		$form->input('suffix')
+				->label('Suffix')
+				->value(url::suffix())
+				->rules('required');
 		
 		$form->group('<h2>'.__('Database information').'</h2>');
 		

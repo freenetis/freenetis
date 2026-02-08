@@ -1,4 +1,5 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php defined('SYSPATH') OR die('No direct script access.');
+
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -11,6 +12,8 @@
  *
  */
 
+require_once APPPATH . 'vendors/vendor/autoload.php';
+
 // numbers of errors
 define('ACCESS', 1);
 define('EMAIL', 2);
@@ -21,21 +24,15 @@ define('DATABASE_UPGRADE_NOT_ENABLED', 11);
 define('RECORD', 4);
 define('PAGE', 5);
 define('WRITABLE', 7);
-define('READONLY', 8);
+define('READ_ONLY', 8);
 
 // numbers of warnings, their identifier numbers have to differ from error messages
 // for example when programmer misleads error and warning
 define('PARAMETER', 1001);
 
-/**
- * Main controller creates menu, handles changes in svn repository (database upgrade), ...
- *
- * BE CAREFUL HERE, CATCH EVERY EXCEPTION, OTHERWISE FREENETIS
- * WITH JUST SMALL ERROR BECOMES COMPLETELY UNUSABLE
- */
-class Controller extends Controller_Core
+class Controller extends KO7_Controller 
 {
-	/** @var integer */
+    /** @var integer */
 	const ICON_ERROR	= 1;
 	/** @var integer */
 	const ICON_GOOD		= 2;
@@ -112,18 +109,40 @@ class Controller extends Controller_Core
     /** @var ServiceFactory */
     protected $services;
 	/** @var $groups_aro_map Groups_aro_map_Model */
-	private $groups_aro_map;
+	protected $groups_aro_map;
+	/** @var bool $is_favourite */
+	protected $is_favourite;
+	/** @var array $sections - Holds info about horizontal subsections */
+	protected $sections;
 
 	/**
 	 * Contruct of controller, creates singleton or return it
+	 * 
+	 * @return  void 
 	 */
 	public function __construct()
 	{
-		parent::__construct();
+		$request = KO7::$request;
+		$response = KO7::$response;
 
 		// This part only needs to be run once
 		if (self::$instance === NULL)
 		{
+			if(!$request)
+			{
+				throw new KO7_Exception('Cannot init controller without valid request instance.');
+			}
+
+			parent::__construct($request, $response);
+			
+			$controller = strtolower($request->controller());
+			$action = strtolower($request->action());
+			$action = $action == 'index' ? '' : $action;
+			$path = preg_replace('/\/+$/', '', $controller.'/'.$action);
+			
+			// init services
+            $this->services = new ServiceFactory();
+
 			// init settings
 			$this->settings = new Settings();
 
@@ -133,6 +152,12 @@ class Controller extends Controller_Core
 			// in Settings
 			if ($not_setup)
 			{
+                // protection before loop
+                if ($controller == 'setup_config')
+                    return;
+
+                url::redirect('setup_config');
+			
 				Settings::set_offline_mode(TRUE);
 
 				$this->settings->set('index_page', !file_exists('.htaccess'));
@@ -141,25 +166,87 @@ class Controller extends Controller_Core
 				$this->settings->set('suffix', '');
 				$this->settings->set('protocol', '');
 			}
+			
+			// test database connection
+            if (!db::test())
+            {
+                self::error(DATABASE);
+            }
+			
+			// db schema version is null or domain not filled => we must run install
+            if (!Version::get_db_version() || !Settings::get('domain'))
+            {
+                if ($controller == 'installation')
+                {
+                    // temporary always store session data in cookie (no database access)
+                    Config::set('session_driver', 'cookie');
+                }
+                else
+                    url::redirect('installation');
+            }
+            // db schema is not up to date => we must run upgrade
+            else if (!Version::is_db_up_to_date())
+            {
+                $this->upgrade_db();
+            }
 
 			// init sessions
 			$this->session = Session::instance();
 
-            // init services
-            $this->services = new ServiceFactory();
+			// Check if user is logged in
+			if(!$this->session->get('user_id', 0))
+			{
+				// Try to authenticate from HTTP header
+				$auth = $request->authorization();
+
+				if($auth)
+				{
+					$user = $auth->authenticate();
+
+					if($user->id) // Successful login, set session data
+					{
+						// Copied from Login_Controller
+						$this->session->set('username', $user->login);
+						$this->session->set('user_id', $user->id);
+						$member_id = $user->member_id;
+						$user_type = $user->type;
+						$this->session->set('member_id', $user->member_id);
+						$this->session->set('user_full_name', $user->get_full_name());
+						$this->session->set('user_name', $user->name);
+						$this->session->set('user_surname', $user->surname);
+						$this->session->set('user_type', $user_type);
+						$user->clear();
+						
+						$user->where(array
+						(
+								'member_id'	=> $member_id,
+								'type!='	=> User_Model::USER
+						))->find();
+						
+						$this->session->set('member_login', $user->login);
+
+						// information about users' last login is saved
+						$login_log = new Login_log_Model();
+						$login_log->user_id = $user->id;
+						$login_log->time = date('Y-m-d H:i:s');
+						$login_log->IP_address = server::remote_addr();
+						$login_log->save();
+					}
+				}
+			}
 
 			// store user ID from session
 			$this->user_id = $this->session->get('user_id', 0);
 
 			// store member ID from session
 			$this->member_id = $this->session->get('member_id', 0);
-
+			
 			// test if visitor is logged in, or he accesses public
 			// controllers like registration, redirect, installation, etc.
-			if (!in_array(url_lang::current(), self::$login_not_required) &&
-				url_lang::current(1) != 'web_interface' &&
-				url_lang::current(1) != 'api' &&
-				url_lang::current(2) != 'devices/export' &&
+			if (!in_array($path, self::$login_not_required) &&
+				$controller != 'web_interface' &&
+				$controller != 'api' &&
+				$path != 'devices/export' &&
 				!$this->user_id)
 			{
 				// Not logged in - redirect to login page
@@ -192,43 +279,10 @@ class Controller extends Controller_Core
 			// if true, method redirect will not redirect
 			$this->noredirect = ($this->input->get('noredirect') || $this->input->post('noredirect'));
 
-			// config file doesn't exist, we must create it
-			if ($not_setup)
-			{
-				// protection before loop
-				if (url_lang::current(1) == 'setup_config')
-					return;
+           	$this->preprocessor_if_enabled();
 
-				url::redirect('setup_config');
-			}
-
-			// protection before loop
-			if (url_lang::current(1) == 'installation')
-			{
-				return;
-			}
-
-            // test database connection
-            if (!db::test())
-            {
-                self::error(DATABASE);
-            }
-
-            // db schema version is null or domain not filled => we must run install
-            if (!Version::get_db_version() || !Settings::get('domain'))
-            {
-                url::redirect('installation');
-            }
-            // db schema is not up to date => we must run upgrade
-            else if (!Version::is_db_up_to_date())
-            {
-                $this->upgrade_db();
-            }
-
-            	$this->preprocessor_if_enabled();
-
-				// Singleton instance
-				self::$instance = $this;
+			// Singleton instance
+			self::$instance = $this;
 		}
 		else // copy resources from singleton in order to be capable to initiate another controller
 		{
@@ -317,10 +371,10 @@ class Controller extends Controller_Core
 				$message = url_lang::lang('states.Directory or file is not writable.');
 				$response_code = 500; // Internal server error
 				break;
-			case READONLY:
-				$message = url_lang::lang('states.Item is read only.');
-				$response_code = 403; // Internal server error
-				break;
+			// case READONLY:
+			// 	$message = url_lang::lang('states.Item is read only.');
+			// 	$response_code = 403; // Internal server error
+			// 	break;
 			default:
 				$message = url_lang::lang('states.Unknown error message');
 				$response_code = 500; // Internal server error
@@ -446,15 +500,15 @@ class Controller extends Controller_Core
         {
             self::error(WRITABLE, server::base_dir() . '/upload');
         }
-        catch (NotEnabledDbUpgradeException $neu)
+        catch (freenetis\service\core\NotEnabledDbUpgradeException $neu)
         {
             self::error(DATABASE_UPGRADE_NOT_ENABLED, $neu->getMessage());
         }
-        catch (OldMechanismDbUpgradeException $ome)
+        catch (freenetis\service\core\OldMechanismDbUpgradeException $ome)
         {
             self::error(DATABASE_OLD_MECHANISM);
         }
-        catch (DowngrateDbUpgradeException $dde)
+        catch (freenetis\service\core\DowngrateDbUpgradeException $dde)
         {
             self::error(DATABASE_DOWNGRATE);
         }
@@ -628,15 +682,15 @@ class Controller extends Controller_Core
 		// is this page favourite
 		$this->is_favourite = $pm->is_users_favourite($this->user_id, url_lang::current());
 
+		// ip address span
+		$this->ip_address_span = $ra_ip;
+
 		// gets account id of memeber (do not use Member_Model::ASSOCIATION here!)
 		if ($this->acl_check_view('Accounts_Controller', 'transfers', $this->member_id) &&
 			$this->member_id != 1)
 		{
 			$this->member_account_id = $pm->get_first_member_account_id($this->member_id);
 		}
-
-		// ip address span
-		$this->ip_address_span = $ra_ip;
 
 		// DZOLO (2011-09-05)
 		// This function is wery slow, when internet connection is off.
@@ -959,7 +1013,22 @@ class Controller extends Controller_Core
 					'count' => $pm->count_unfinished_tickets() ,
 					'color' => 'red'
 				));
-
+			
+			// List of all ticket work reports
+			if (Settings::get('works_enabled') &&
+				$this->acl_check_view('Work_reports_Controller', 'work_report'))
+			{
+				$menu->addItem(
+					'work_reports/show_all_ticket_reports/',
+					__('Ticket work reports'), 'ticket');
+			}
+				
+			// Adding new ticket
+			$menu->addItem(
+				'ticket_system/add/',
+				__('Add new ticket'), 'ticket');
+				
+			// Fast adding of new ticket
 			$menu->addItem(
 				'ticket_system/add/0/' . Ticket_system_Controller::T_FAST_TICKET,
 				__('Fast ticket add'), 'ticket'
@@ -1038,44 +1107,61 @@ class Controller extends Controller_Core
 		$menu->addGroup('approval', __('Approval'));
 
 		// list of works
-		// if (Settings::get('works_enabled') &&
-		//     $this->acl_check_view('Works_Controller', 'work'))
-		// {
-		// 	$menu->addItem(
-		// 		'works/show_all', __('Works'), 'approval',
-		// 		array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
-		// 		));
-		// }
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Works_Controller', 'work'))
+		{
+			$menu->addItem(
+				'works/show_all', __('Works'), 'approval',
+				array
+				(
+					'count' => $pm->get_count_of_unvoted_works_of_voter($this->user_id)
+				));
+		}
 
-		// // list of work reports
-		// if (Settings::get('works_enabled') &&
-		//     $this->acl_check_view('Work_reports_Controller', 'work_report'))
-		// {
-		// 	$menu->addItem(
-		// 		'work_reports/show_all', __('Work reports'),
-		// 		'approval', array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
-		// 		));
-		// }
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'work_report'))
+		{
+			$menu->addItem(
+				'work_reports/show_all', __('Work reports'),
+				'approval', array
+				(
+					'count' => $pm->get_count_of_unvoted_work_reports_of_voter($this->user_id)
+				));
+		}
 
-		// // list of requests
-		// if (Settings::get('approval_enabled') &&
-		// 	$this->acl_check_view('Requests_Controller', 'request'))
-		// {
-		// 	$menu->addItem(
-		// 		'requests/show_all', __('Requests'),
-		// 		'approval', array
-		// 		(
-		// 			'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
-		// 		));
-		// }
+		// list of work reports
+		if (Settings::get('works_enabled') &&
+		    $this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			$menu->addItem('work_reports/show_all_material/',
+				__('Material inventory'), 'approval');
+		}
+
+		// list of requests
+		if (Settings::get('approval_enabled') &&
+			$this->acl_check_view('Requests_Controller', 'request'))
+		{
+			$menu->addItem(
+				'requests/show_all', __('Requests'),
+				'approval', array
+				(
+					'count' => $pm->get_count_of_unvoted_requests_of_voter($this->user_id)
+				));
+		}
 
 		/***********************      NETWORKS       ********************/
 
 		$menu->addGroup('networks', __('Networks'));
+
+		// Network map
+		if (Settings::get('networks_enabled') &&
+			$this->acl_check_view('Network_map_Controller', 'network_map'))
+		{
+			$menu->addItem(
+				'network_map/show', __('Network map'),
+				'networks');
+		}
 
 		// list of connection requests
 		if (Settings::get('connection_request_enable') &&
@@ -1211,6 +1297,15 @@ class Controller extends Controller_Core
 				'dns', __('DNS'), 'networks');
 		}
 
+		// EON server API
+		if (module::e('networks') && 
+			Settings::get('eon_url') &&
+			Settings::get('eon_token'))
+		{
+			$menu->addItem(
+				'eon',__('Planned electricity outages'), 'networks');
+		}
+
 		/*****************     NOTIFICATIONS      *********************/
 
 		if (module::e('notification'))
@@ -1250,6 +1345,16 @@ class Controller extends Controller_Core
 		$menu->addItem('files/show_all', __('Files'), 'files');
 			
 		$menu->addItem('file_categories/show_all', __('File Categories'), 'files');
+
+		/***********************     EVIDENCE     *************************/
+
+		$menu->addGroup('evidence', __('Evidence'));
+
+		if(Settings::get('keys_enabled') && $this->acl_check_view('Keys_Controller', 'keys'))
+		{
+			$menu->addItem(
+				'keys/show_all', __('Keys'), 'evidence');
+		}
 
 		/****************       ADMINISTRATION       *******************/
 
@@ -1492,13 +1597,13 @@ class Controller extends Controller_Core
 				$method = $debug[1]['function'];
 
 				// controller is not set use current
-				$controller = str_replace('_controller', '', strtolower(get_class($this)));
+				$controller = text::str_replace('_controller', '', strtolower(get_class($this)));
 				break;
 			case 1:
 				$method = $args[0];
 
 				// controller is not set use current
-				$controller = str_replace('_controller', '', strtolower(get_class($this)));
+				$controller = text::str_replace('_controller', '', strtolower(get_class($this)));
 				break;
 
 			default:
@@ -1527,12 +1632,12 @@ class Controller extends Controller_Core
 		{
 			$url = call_user_func_array(
 				array($this, 'url'),
-				explode('/', trim($uri, '/'))
+				explode('/', text::trim($uri, '/'))
 			);
 		}
 		else
 		{
-			$url = trim($uri, '/');
+			$url = text::trim($uri, '/');
 		}
 
 		if ($id)
@@ -1553,5 +1658,4 @@ class Controller extends Controller_Core
 			url::redirect($url);
 		}
 	}
-
 }

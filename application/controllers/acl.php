@@ -14,6 +14,8 @@
 /**
  * Controller performs actions with access control rules
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  * @author Michal Kliment
  */
@@ -30,6 +32,39 @@ class Acl_Controller extends Controller
 	}
 
 	/**
+	 * Frontend endpoint for getting ACLs of current user
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function get()
+	{
+		if(!$this->input->post())
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$response = [];
+
+		foreach(['view', 'edit', 'delete', 'new'] as $rule)
+		{
+			if(is_array($this->input->post($rule)))
+			{
+				$response[$rule] = array();
+
+				foreach($this->input->post($rule) as $key => $params)
+				{
+					$m = 'acl_check_'.$rule;
+					$response[$rule][$key] = $this->$m(...$params);
+				}
+			}
+		}
+
+		echo json_encode($response);
+		die;
+	}
+
+
+	/**
 	 * Shows all access control rules
 	 * 
 	 * @author Michal Kliment
@@ -39,7 +74,7 @@ class Acl_Controller extends Controller
 	 * @param string $page_word
 	 * @param integer $page 
 	 */
-	public function show_all (
+	public function show_all ( 
 			$limit_results = 100, $order_by = 'id',
 			$order_by_direction = 'asc',
 			$page_word = 'page', $page = 1)

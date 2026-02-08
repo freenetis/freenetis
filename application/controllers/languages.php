@@ -14,6 +14,8 @@
 /**
  * Handles changing of viewing language. 
  * 
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */

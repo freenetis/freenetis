@@ -1,5 +1,14 @@
 {
     "require": {
-        "twig/twig": "^1.0"
+        "twig/twig": "^3.4.0",
+        "mpdf/mpdf": "^8.1",
+        "symfony/mailer": "^5.4",
+        "swiftmailer/swiftmailer": "^6.0",
+        "nategood/httpful": "^1.0",
+        "kevinoo/phpwhois": "^6.3",
+        "proj4php/proj4php": "2.0.10"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^10.5"
     }
 }

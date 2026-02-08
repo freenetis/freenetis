@@ -67,7 +67,6 @@ class url {
 	 */
 	public static function protocol()
 	{
-		return 'https';
 		// if exists settings key, return it
 		if (Settings::get('protocol') != '')
 		{
@@ -77,7 +76,7 @@ class url {
 		{
 			return (
 					!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off' ||
-					@$_SERVER['SERVER_PORT'] == 443
+					@$_SERVER['SERVER_PORT'] == 443 || $_SERVER['HTTP_X_FORWARDED_PROTO'] == 'https'
 			) ? 'https' : 'http';
 		}
 	}
@@ -91,7 +90,7 @@ class url {
 	 */
 	public static function site($uri = '', $protocol = FALSE)
 	{
-		$uri = trim($uri, '/');
+		$uri = text::trim($uri, '/');
 
 		$qs = ''; // anchor?query=string
 		$id = ''; // anchor#id
@@ -122,7 +121,7 @@ class url {
 	 */
 	public static function current($qs = FALSE)
 	{
-		return rtrim(Router::$current_uri.($qs === TRUE ? Router::$query_string : ''),'/');
+		return text::rtrim(Router::$current_uri.($qs === TRUE ? Router::$query_string : ''),'/');
 	}
 
 	/**
@@ -132,7 +131,7 @@ class url {
 	 */
 	public static function previous()
 	{
-		return url::uri(rtrim(server::http_referer()),'/');
+		return url::uri(text::rtrim(server::http_referer()),'/');
 	}
 
 	/**
@@ -142,10 +141,10 @@ class url {
 	 */
 	public static function uri($url)
 	{
-		if (substr($url, 0, strlen(url::base())) != url::base())
+		if (substr($url ?? "", 0, strlen(url::base())) != url::base())
 			return "";
 
-		return rtrim(substr($url, strlen(url::base())),'/');
+		return text::rtrim(substr($url, strlen(url::base())),'/');
 	}
 
 	/**
@@ -160,7 +159,7 @@ class url {
 		//$separator = ($separator == '-') ? '-' : '_';
 
 		// Replace all dashes, underscores and whitespace by the separator
-		$title = preg_replace('/[-_\s]+/', $separator, $title);
+		$title = preg_replace('/[-_\s]+/', $separator, $title ?? "");
 
 		// Replace accented characters by their unaccented equivalents
 		$title = utf8::transliterate_to_ascii($title);
@@ -169,7 +168,7 @@ class url {
 		$title = preg_replace('/[^a-z0-9'.$separator.']+/', '', strtolower($title));
 
 		// Trim separators from the beginning and end
-		$title = trim($title, $separator);
+		$title = text::trim($title, $separator);
 
 		return $title;
 	}
@@ -182,12 +181,12 @@ class url {
 	 * @return A HTML anchor, but sends HTTP headers. The anchor should never be seen
 	 *         by the user, unless their browser does not understand the headers sent.
 	 */
-	public static function redirect($uri = '', $method = '302')
+	public static function redirect(string $uri = '', string $method = '302')
 	{
 		if (Event::has_run('system.send_headers'))
 			return;
 
-		if (strpos($uri, '://') === FALSE)
+		if (strpos($uri ?? "", '://') === FALSE)
 		{
 			$uri = url_lang::site($uri);
 		}
@@ -228,6 +227,8 @@ class url {
 	 */
 	public static function create ($uri)
 	{
+		$uri = is_null($uri) ? '' : $uri;
+
 		return (
 				substr(strtolower($uri),0,7) != 'http://' &&
 				substr(strtolower($uri),0,8) != 'https://' &&
@@ -246,9 +247,9 @@ class url {
 	 */
 	public static function slice ($url, $offset = 0, $length = NULL)
 	{
-		$segments = explode ('/', $url);
+		$segments = explode('/', $url ?? "");
 
-		return implode ('/', array_slice ($segments, $offset, $length));
+		return implode ('/', array_slice ($segments, $offset, (int) $length));
 	}
 	
 	/**
@@ -262,7 +263,7 @@ class url {
 	public static function query_string ($url, $format = 'string')
 	{
 		// split url to url and query string
-		$segments = explode('?', $url);
+		$segments = explode('?', $url ?? "");
 		
 		$query_string = isset($segments[1]) ? $segments[1] : '';
 		

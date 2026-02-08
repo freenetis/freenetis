@@ -15,6 +15,8 @@
  * Handles bank transfers operations, assigning unidentified bank transfers and
  * allows creating new bank transfers manually.
  * 
+ * PHP8.1-tested
+ * 
  * @author Jiri Svitak
  * @package Controller
  */
@@ -55,6 +57,11 @@ class Bank_transfers_Controller extends Controller
 	 * 
 	 * @author Jiri Svitak
 	 * @param integer $account_id
+	 * @param int $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param int $page
 	 */
 	public function show_by_bank_account(
 			$bank_account_id = NULL, $limit_results = 50, $order_by = 'id',
@@ -217,8 +224,7 @@ class Bank_transfers_Controller extends Controller
 		$breadcrumbs = breadcrumbs::add()
 				->link('bank_accounts/show_all', 'Bank accounts')
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -234,11 +240,16 @@ class Bank_transfers_Controller extends Controller
 	 * Shows transfers of bank statement.
 	 * 
 	 * @author Jiri Svitak
-	 * @param integer $account_id
+	 * @param integer $bank_statement_id
+	 * @param int $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param int $page
 	 */
 	public function show_by_bank_statement(
 			$bank_statement_id = NULL, $limit_results = 50, $order_by = 'id',
-			$order_by_direction = 'desc', $page_word = null, $page = 1)
+			$order_by_direction = 'desc', $page_word = null, $page = 1) 
 	{
 		if (!isset($bank_statement_id))
 			Controller::warning(PARAMETER);
@@ -359,8 +370,7 @@ class Bank_transfers_Controller extends Controller
 				->link('bank_statements/show_by_bank_account/'.$bs->bank_account_id,
 						'Bank statements')
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -368,6 +378,8 @@ class Bank_transfers_Controller extends Controller
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $sum_table.$grid;
+		$view->content->grid = $grid;
+		$view->content->sums = $summary;
 		$view->render(TRUE);
 	}
 	
@@ -493,14 +505,13 @@ class Bank_transfers_Controller extends Controller
 				->link('bank_accounts/show_all', 'Bank accounts',
 						$this->acl_check_view('Accounts_Controller', 'bank_accounts'))
 				->disable_translation()
-				->text($headline)
-				->html();
+				->text($headline);
 		
 		$view = new View('main');
 		$view->title = $headline;
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
-		$view->content->headline = $headline.'&nbsp;'.help::hint('unidentified_transfers');
+		$view->content->headline = new Headline($headline, help::hint('unidentified_transfers'));
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of unidentified_transfers function
@@ -1382,10 +1393,10 @@ class Bank_transfers_Controller extends Controller
 		if ($this->input->post('name') == 0)
 		{
 			/*$member = ORM::factory('member')
-					->where('variable_symbol', trim($input->value))
+					->where('variable_symbol', text::trim($input->value))
 					->find();*/
 			$member = ORM::factory('variable_symbol')
-					->where('variable_symbol', trim($input->value))
+					->where('variable_symbol', text::trim($input->value))
 					->find()->account->member;
 			if (!is_object($member) || $member->id == 0)
 			{

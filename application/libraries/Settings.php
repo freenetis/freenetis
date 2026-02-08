@@ -30,7 +30,7 @@ class Settings
 	 *
 	 * @var bool
 	 */
-	private static $offline_mode = FALSE;
+	public static $offline_mode = FALSE;
 	
 	/**
 	 * Variable for cache
@@ -171,6 +171,7 @@ class Settings
 		/**
 		 * MONITORING SETTINGS
 		 */
+		'monitoring_notification'		=> 1,
 		// interval of notication for host down
 		'monitoring_notification_down_host_interval'	=> 10,
 		// interval of monitoring notification
@@ -331,7 +332,7 @@ class Settings
 				// get whole config table to memory
 				self::$cache = self::$config_model->get_all_values();
 			}
-			catch (Kohana_Database_Exception $e)
+			catch (KO7_Database_Exception $e)
 			{
 				return FALSE;
 			}
@@ -368,7 +369,7 @@ class Settings
 				$value = self::$config_model->get_value_from_name($key);
 			}
 		}
-		catch (Kohana_Database_Exception $e)
+		catch (KO7_Database_Exception $e)
 		{
 		}
 
@@ -411,6 +412,9 @@ class Settings
 
 		// init
 		self::init();
+		
+		// Value cannot be null due DB structure
+		$value = $value ?? "";
 
 		// try if query return exception, for example config table doesn't exist
 		try
@@ -430,7 +434,7 @@ class Settings
 				return TRUE;
 			}
 		}
-		catch (Kohana_Database_Exception $e)
+		catch (KO7_Database_Exception $e)
 		{
 			// database error, end
 			return FALSE;

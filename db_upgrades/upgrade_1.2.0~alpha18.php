@@ -29,4 +29,3 @@ $upgrade_sql['1.2.0~alpha18'] = array
     ADD INDEX (`count`),
     DROP INDEX `mac`;",
 );
-

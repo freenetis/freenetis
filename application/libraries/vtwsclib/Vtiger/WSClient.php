@@ -197,7 +197,7 @@ class Vtiger_WSClient {
 		$this->__checkLogin();
 
 		// Make sure the query ends with ;
-		$query = trim($query);		
+		$query = text::trim($query);		
 		if(strripos($query, ';') != strlen($query)-1) $query .= ';';
 
 		$getdata = Array(
@@ -219,7 +219,7 @@ class Vtiger_WSClient {
 		// Perform re-login if required.
 		$this->__checkLogin();
 		
-		$query = trim($query);
+		$query = text::trim($query);
 		
 		$limit_pos = stripos($query, 'limit');
 		
@@ -231,7 +231,7 @@ class Vtiger_WSClient {
 			$select_pos = stripos($query, 'select ') + 7; //strlen('select ')
 			$from_pos = stripos($query, ' from');
 			
-			$count_query = substr_replace($query, 'count(*)', $select_pos, $from_pos - $select_pos);
+			$count_query = text::substr_replace($query, 'count(*)', $select_pos, $from_pos - $select_pos);
 			
 			$result = $this->doQuery($count_query);
 			
@@ -248,7 +248,7 @@ class Vtiger_WSClient {
 		
 		//remove ; from the end of query
 		if (substr($query, -1) == ';')
-			$query = substr_replace ($query, '', strlen ($query) - 1, 1);
+			$query = text::substr_replace ($query, '', strlen ($query) - 1, 1);
 		
 		for ($i = 0; $i < $reps; $i++)
 		{

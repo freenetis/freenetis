@@ -27,7 +27,7 @@ if (isset($form))
 
 <ul class="tabs">
     <?php foreach ($this->sections as $url => $name): ?>
-    <li<?php echo ($current == $url) ? ' class="current"' : '' ?>><a href="<?php echo $url ?>"><?php echo $name ?></a></li>
+		<li <?php echo ($current == $url) ? ' class="current"' : '' ?>><?php echo html::anchor($url, $name) ?></li>
     <?php endforeach; ?>
 </ul>
 <div class="clear"/>

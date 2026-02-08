@@ -42,6 +42,21 @@ class Bank_transfer_Model extends ORM
 	);
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'origin' => $this->origin,
+			'destination' => $this->destination,
+			'transfer' => $this->transfer,
+			'bank_statement' => $this->bank_statement
+		];
+	}
+
+	/**
 	 * Contruct of app, shutdown action logs by default
 	 * @param type $id
 	 */

@@ -418,6 +418,7 @@ INSERT INTO `allowed_subnets_counts` (`id`, `member_id`, `count`) VALUES
 (2, 3, 1);
 
 TRUNCATE TABLE `api_accounts`;
+TRUNCATE TABLE `api_account_devices`;
 TRUNCATE TABLE `api_account_logs`;
 TRUNCATE TABLE `approval_templates`;
 INSERT INTO `approval_templates` (`id`, `name`, `comment`, `state`) VALUES
@@ -1073,47 +1074,90 @@ TRUNCATE TABLE `comments_threads`;
 -- replacement for: TRUNCATE TABLE `config`;
 DELETE FROM `config` WHERE name <> 'db_schema_version';
 INSERT INTO `config` (`name`, `value`) VALUES
-('address_point_url', ''),
-('allowed_subnets_enabled', '0'),
-('api_enabled', '0'),
-('approval_enabled', '0'),
-('cgi_enabled', ''),
-('connection_request_enable', ''),
+('address_ranges', ''),
+('api_enabled', '1'),
+('approval_enabled', '1'),
+('cgi_arp_url', 'http://{GATEWAY_IP_ADDRESS}/cgi-bin/arp.cgi?ip_address={IP_ADDRESS}'),
+('cgi_enabled', '1'),
+('connection_request_device_default_type', '7'),
+('connection_request_device_types', '66:24:8:17:7:9:10:26'),
+('connection_request_enable', '1'),
+('connection_request_info', ''),
 ('currency', 'CZK'),
+('cuzk_whisper_enabled', '1'),
 ('deduct_day', '15'),
 ('deduct_fees_automatically_enabled', '1'),
 ('default_country', '55'),
+('default_member_fast_add', '1'),
 ('default_request_approval_template', '1'),
 ('default_request_support_approval_template', '2'),
 ('default_work_approval_template', '1'),
 ('default_work_report_approval_template', '1'),
+('device_add_auto_link_enabled', '1'),
+('dhcp_server_reload_timeout', '1800'),
+('dns_server_reload_timeout', '1800'),
+('dns_servers', '8.8.8.8\n1.1.1.1'),
 ('domain', 'localhost'),
+('email_default_email', 'no-reply@freenetis.org'),
+('email_driver', 'native'),
 ('email_enabled', '1'),
+('export_header_bank_account', '1'),
 ('finance_enabled', '1'),
-('forgotten_password', ''),
+('forgotten_password', '1'),
+('former_member_auto_device_remove', '1'),
 ('grid_hide_on_first_load', '0'),
 ('index_page', '0'),
-('membership_interrupt_enabled', '0'),
+('member_sequence_numbers_enabled', '1'),
+('members_age_min_limit', '15'),
+('membership_interrupt_enabled', '1'),
+('membership_interrupt_maximum', '1'),
+('membership_interrupt_minimum', '1'),
 ('module_status_timeout', '2'),
-('monitoring_enabled', '0'),
-('networks_enabled', '0'),
+('monitoring_enabled', '1'),
+('networks_enabled', '1'),
 ('notification_enabled', '1'),
-('phone_invoices_enabled', '0'),
+('phone_invoices_enabled', '1'),
 ('protocol', 'http'),
-('qos_enabled', ''),
-('redirection_enabled', '0'),
-('self_registration', '0'),
-('sms_enabled', '0'),
-('snmp_enabled', ''),
+('qos_enabled', '1'),
+('redirection_enabled', '1'),
+('registration_form_info', ''),
+('registration_info', ''),
+('registration_license', ''),
+('security_password_length', '8'),
+('security_password_level', '3'),
+('self_registration', '1'),
+('self_registration_applicant_email_not_required', '1'),
+('self_registration_enable_additional_payment', '1'),
+('self_registration_enable_approval_without_registration', '1'),
+('sms_driver', '2'),
+('sms_driver_state2', '2'),
+('sms_driver_state3', '2'),
+('sms_enabled', '1'),
+('sms_hostname2', ''),
+('sms_password2', ''),
+('sms_password3', ''),
+('sms_sender_number', '420123456789'),
+('sms_test_mode3', ''),
+('sms_user2', ''),
+('sms_user3', ''),
+('snmp_enabled', '1'),
 ('suffix', '/freenetis-12/'),
-('ticket_system_enabled', '0'),
-('title', 'FreenetIS - testovaci data'),
-('ulogd_enabled', '0'),
+('ticket_notification_technicians', '1'),
+('ticket_system_enabled', '1'),
+('ticket_technicians_autowatch', '1'),
+('ticket_watching_add', '1'),
+('ticket_watching_aro_group_id', '32'),
+('ticket_watching_comments', '1'),
+('ticket_watching_edit', '1'),
+('ticket_watching_enabled', '1'),
+('title', 'Freenetis'),
 ('upgrade_midpoint_error', ''),
-('upload_max_filesize', '4M'),
-('variable_key_generator_id', ''),
-('vtiger_integration', '0'),
-('works_enabled', '');
+('user_email_duplicities_enabled', '1'),
+('user_phone_duplicities_enabled', '1'),
+('users_birthday_empty_enabled', '1'),
+('variable_key_generator_id', 'checksum'),
+('vtiger_integration', '1'),
+('works_enabled', '1');
 
 TRUNCATE TABLE `connection_requests`;
 TRUNCATE TABLE `contacts`;
@@ -1529,6 +1573,9 @@ TRUNCATE TABLE `ip_addresses`;
 TRUNCATE TABLE `ip_addresses_traffics`;
 TRUNCATE TABLE `jobs`;
 TRUNCATE TABLE `job_reports`;
+TRUNCATE TABLE `job_report_materials`;
+TRUNCATE TABLE `keys`;
+TRUNCATE TABLE `key_borrowings`;
 TRUNCATE TABLE `links`;
 TRUNCATE TABLE `local_subnets`;
 TRUNCATE TABLE `login_logs`;
@@ -1541,6 +1588,7 @@ INSERT INTO `mail_messages` (`id`, `from_id`, `to_id`, `subject`, `body`, `time`
 (1, 1, 2, '#####welcome_subject', '#####welcome', '2015-01-15 19:57:48', 0, 1, 0),
 (2, 1, 3, '#####welcome_subject', '#####welcome', '2015-01-15 20:08:29', 0, 1, 0);
 
+TRUNCATE TABLE `materials`;
 TRUNCATE TABLE `members`;
 INSERT INTO `members` (`id`, `user_id`, `sequence_id`, `sequence_number`, `registration`, `name`, `address_point_id`, `type`, `external_type`, `organization_identifier`, `vat_organization_identifier`, `entrance_fee`, `debt_payment_rate`, `entrance_fee_left`, `entrance_fee_date`, `entrance_date`, `entrance_form_received`, `entrance_form_accepted`, `leaving_date`, `applicant_registration_datetime`, `applicant_connected_from`, `locked`, `comment`, `notification_by_redirection`, `notification_by_email`, `notification_by_sms`) VALUES
 (1, NULL, NULL, NULL, 0, 'Test data', 1, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2004-01-15', NULL, NULL, '0000-00-00', NULL, NULL, 0, NULL, 1, 1, 1),
@@ -1630,6 +1678,7 @@ TRUNCATE TABLE `tickets_changes`;
 TRUNCATE TABLE `tickets_changes_details`;
 TRUNCATE TABLE `tickets_comments`;
 TRUNCATE TABLE `tickets_files`;
+TRUNCATE TABLE `tickets_reminders`;
 TRUNCATE TABLE `tickets_users`;
 TRUNCATE TABLE `towns`;
 INSERT INTO `towns` (`id`, `zip_code`, `town`, `quarter`, `gps`) VALUES

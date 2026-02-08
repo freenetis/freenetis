@@ -14,6 +14,8 @@
 /**
  * The API accounts controller is used for managing of API accounts that are
  * used for authentization and autentification in API.
+ * 
+ * PHP8.1-tested
  *
  * @author Ondřej Fibich
  * @package Controller
@@ -91,6 +93,10 @@ class Api_accounts_Controller extends Controller
 		
 		$grid->callback_field('readonly')
 				->callback('callback::boolean');
+
+		$grid->callback_field('user_id')
+				->label('User')
+				->callback('callback::user');
 		
 		$actions = $grid->grouped_action_field();
 		
@@ -210,6 +216,11 @@ class Api_accounts_Controller extends Controller
 			self::error(ACCESS);
 		}
 
+		$user_model = new User_Model();
+
+		$users[null] = '--- ' . __('None') . ' ---';
+		$users = $users + $user_model->get_all_for_non_regular_member();
+
 		// form
 		$form = new Forge('api_accounts/add');
 
@@ -226,6 +237,10 @@ class Api_accounts_Controller extends Controller
 		$basic->radio('readonly')
 				->options(arr::bool())
 				->default(true);
+
+		$basic->dropdown('user_id')
+				->label('user')
+				->options($users);
 
 		$advanced = $form->group('Advanced information');
 		
@@ -250,7 +265,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->transaction_start();
 				
 				// allowed paths change end lines to commmas
-				$a_paths = str_replace("\n", ',', $form_data['allowed_paths']);
+				$a_paths = text::str_replace("\n", ',', $form_data['allowed_paths']);
 				
 				// generate new random token
 				$api_account_model->token = self::generate_token();
@@ -260,6 +275,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->enabled = !!$form_data['enabled'];
 				$api_account_model->readonly = !!$form_data['readonly'];
 				$api_account_model->allowed_paths = $a_paths;
+				$api_account_model->user_id = $form_data['user_id'];
 				$api_account_model->save_throwable();
 
 				// log
@@ -325,6 +341,7 @@ class Api_accounts_Controller extends Controller
 
 		// load model
 		$api_account_model = new Api_account_Model($api_account_id);
+		$user_model = new User_Model();
 		
 		// check exists
 		if (!$api_account_model->id)
@@ -334,6 +351,9 @@ class Api_accounts_Controller extends Controller
 		
 		// edit ID for validator
 		$this->edit_id = $api_account_id;
+
+		$users[null] = '--- ' . __('None') . ' ---';
+		$users = $users + $user_model->get_all_for_non_regular_member();
 
 		// form
 		$form = new Forge('api_accounts/edit/' . $api_account_id);
@@ -353,6 +373,11 @@ class Api_accounts_Controller extends Controller
 				->options(arr::bool())
 				->default($api_account_model->readonly);
 
+		$basic->dropdown('user_id')
+				->label('user')
+				->selected($api_account_model->user_id)
+				->options($users);
+
 		$advanced = $form->group('Advanced information');
 		
 		$advanced->textarea('allowed_paths')
@@ -360,7 +385,7 @@ class Api_accounts_Controller extends Controller
 						help::hint('api_allowed_paths'))
 				->rules('required')
 				->callback(array($this, 'valid_paths'))
-				->value(str_replace(',', "\n", $api_account_model->allowed_paths));
+				->value(text::str_replace(',', "\n", $api_account_model->allowed_paths));
 		
 		$form->submit('Edit');
 
@@ -374,11 +399,12 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->transaction_start();
 				
 				// allowed paths change end lines to commmas
-				$form_data['allowed_paths'] = str_replace("\n", ',', 
+				$form_data['allowed_paths'] = text::str_replace("\n", ',', 
 						$form_data['allowed_paths']);
 				// boolean conversion
 				$form_data['enabled'] = !!$form_data['enabled'];
 				$form_data['readonly'] = !!$form_data['readonly'];
+				$user_id = $form_data['user_id'];
 				
 				// log description from properties diff
 				$log_props = array('username', 'enabled', 'readonly', 
@@ -398,6 +424,7 @@ class Api_accounts_Controller extends Controller
 				$api_account_model->enabled = $form_data['enabled'];
 				$api_account_model->readonly = $form_data['readonly'];
 				$api_account_model->allowed_paths = $form_data['allowed_paths'];
+				$api_account_model->user_id = $user_id;
 				$api_account_model->save_throwable();
 
 				// log

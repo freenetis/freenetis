@@ -12,6 +12,8 @@
  *
  */
 
+use PHPUnit\Framework\TestCase;
+
 require_once APPPATH.'/libraries/importers/Fio/FioCsvParserUtil.php';
 
 /**
@@ -20,7 +22,7 @@ require_once APPPATH.'/libraries/importers/Fio/FioCsvParserUtil.php';
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-class FioCsvParserUtilTest extends PHPUnit_Framework_TestCase
+class FioCsvParserUtilTest extends TestCase
 {
 
     /**

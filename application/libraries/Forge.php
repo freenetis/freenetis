@@ -35,6 +35,7 @@
  * @method Form_Radio radio(string $name)
  * @method Form_Submit submit(string $name)
  * @method Form_Textarea textarea(string $name)
+ * @method Form_Time time(string $name)
  * @method Form_Upload upload(string $name)
  */
 class Forge {
@@ -66,7 +67,7 @@ class Forge {
 	/**
 	 * Form constructor. Sets the form action, title, method, and attributes.
 	 *
-	 * @return  void
+	 * @return Forge
 	 */
 	public function __construct($action = NULL, $title = '', $method = NULL, $attr = array())
 	{
@@ -75,6 +76,7 @@ class Forge {
 		{
 			$action = url::base(TRUE).url::current(TRUE);
 		}
+
 		// auto action prefix
 		if (!text::starts_with($action, url::base()))
 		{
@@ -144,7 +146,7 @@ class Forge {
 	/**
 	 * Magic __call method. Creates a new form element object.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   input type
 	 * @param   string   input name
 	 * @return  object
@@ -166,7 +168,7 @@ class Forge {
 		}
 
 		if ( ! ($input instanceof Form_Input) AND ! ($input instanceof Forge))
-			throw new Kohana_Exception('forge.invalid_input', get_class($input));
+			throw new KO7_Exception('forge.invalid_input', get_class($input));
 
 		$input->method = $this->attr['method'];
 
@@ -216,7 +218,7 @@ class Forge {
 	/**
 	 * Validates the form by running each inputs validation rules.
 	 *
-	 * @return  bool
+	 * @return bool
 	 */
 	public function validate()
 	{
@@ -234,7 +236,7 @@ class Forge {
 			return FALSE;
 		}
 		$status = TRUE;
-		
+
 		// validate inputs
 		foreach($this->inputs as $input)
 		{
@@ -243,6 +245,7 @@ class Forge {
 				$status = FALSE;
 			}
 		}
+
 		// validate hidden inputs
 		foreach ($this->hidden as $input)
 		{
@@ -272,7 +275,7 @@ class Forge {
 			
 			if (!($input instanceof Form_Group) && ($name = $input->name))
 			{
-				$name = str_replace('[]', '', $name);
+				$name = text::str_replace('[]', '', $name);
 				// Return only named inputs
 				$this->data[$name] = $input->value;
 			}
@@ -296,14 +299,14 @@ class Forge {
 	 * Changes the error message format. Your message formatting must
 	 * contain a {message} placeholder.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   new message format
 	 * @return  void
 	 */
 	public function error_format($string = '')
 	{
 		if (strpos((string) $string, '{message}') === FALSE)
-			throw new Kohana_Exception('validation.error_format');
+			throw new KO7_Exception('validation.error_format');
 
 		$this->error_format = $string;
 	}
@@ -337,7 +340,7 @@ class Forge {
 					foreach($errors as $error)
 					{
 						// Replace the message with the error in the html error string
-						$messages .= str_replace('{message}', $error, $this->error_format).$this->newline_char;
+						$messages .= text::str_replace('{message}', $error, $this->error_format).$this->newline_char;
 					}
 				}
 
@@ -355,7 +358,7 @@ class Forge {
 			if ( ! empty($this->hidden))
 			{
 				foreach($this->hidden as $input)
-				{
+				{	
 					$input->validate();
 					$hidden[$input->name] = $input->value;
 				}
@@ -379,7 +382,51 @@ class Forge {
 			$form->inputs = $this->inputs;
 		}
 
+		if(Request::$accept_type == "application/json")
+		{
+			$result = [
+				'inputs' => [],
+				'_instance' => 'Forge'
+			];
+			
+			$result['inputs'] = $this->get_inputs($form);
+			
+			return $result;
+		} 
+
 		return $form->render();
+	}
+	
+	/**
+	 * Returns the inputs for a form group
+	 * 
+	 * @param Form_Group $group The form group
+	 * @return array The inputs for the form group
+	 */
+	private function get_inputs($group)
+	{
+		$inputs = [];
+		
+		foreach($group->inputs as $input)
+		{
+		    if (!test::object_has_attribute($input, 'inputs'))
+			{
+				$inputs[] = array
+				(
+					'data' => $input->data,
+					'group' => $group instanceof Form_Group ? $group->label() : null
+				);
+			}
+			else
+			{
+			    $inputs = array_merge(
+					$inputs,
+					$this->get_inputs($input)
+				);
+			}
+		}
+		
+		return $inputs;
 	}
 
 	/**

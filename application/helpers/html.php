@@ -14,12 +14,17 @@ class html {
 	/**
 	 * Convert special characters to HTML entities
 	 *
-	 * @param   string   string to convert
+	 * @param   mixed   string to convert
 	 * @param   boolean  encode existing entities
-	 * @return  string
+	 * @return  mixed
 	 */
-	public static function specialchars($str, $double_encode = TRUE)
+	public static function specialchars(mixed $str, bool $double_encode = TRUE) : mixed
 	{
+		if($str === null)
+		{
+			return null;
+		}
+
 		if (is_array($str))
 			return array_map ("html::specialchars", $str);
 		
@@ -52,7 +57,7 @@ class html {
 	 * @param   array   array of data to convert to string
 	 * @return  string
 	 */
-	public static function query_string($array)
+	public static function query_string(array $array) : string
 	{
 		if (!is_array($array))
 		{
@@ -66,15 +71,20 @@ class html {
 	 *
 	 * @param   string  URL or URI string
 	 * @param   string  link text
-	 * @param   array   HTML anchor attributes
+	 * @param   array|string   HTML anchor attributes
 	 * @param   string  non-default protocol, eg: https
 	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
-	 * @return  string
+	 * @return  string|array
 	 */
-	public static function anchor($uri, $title = FALSE, $attributes = FALSE, 
-			$protocol = FALSE, $id_as_title = TRUE)
+	public static function anchor($uri, $title = "", mixed $attributes = NULL, 
+			string $protocol = NULL, bool $id_as_title = TRUE) : string|array
 	{
-		if ($uri === '')
+		if(!$title)
+		{
+			$title = "";
+		}
+
+		if ($uri === '' || $uri === NULL)
 		{
 			$site_url_modified = $site_url = url::base(FALSE);
 		}
@@ -114,6 +124,16 @@ class html {
 			}
 		}
 		
+		if(Request::$accept_type == "application/json")
+		{
+			return array
+			(
+				"title" => $title,
+				"url" => $site_url_modified,
+				"attributes" => $attributes
+			);
+		}
+
 		// Title empty? Use the parsed URL or ID
 		if (empty($title))
 		{
@@ -126,14 +146,14 @@ class html {
 				$title = $site_url;
 			}
 		}
-		
+
 		return
-		// Parsed URL
-		'<a href="'.html::specialchars($site_url_modified, FALSE).'"'
-		// Attributes empty? Use an empty string
-		.(empty($attributes) ? '' : html::attributes($attributes)).'>'
-		// title
-		. $title .'</a>';
+			// Parsed URL
+			'<a href="'.html::specialchars($site_url_modified, FALSE).'"'
+			// Attributes empty? Use an empty string
+			.(empty($attributes) ? '' : html::attributes($attributes)).'>'
+			// title
+			. $title .'</a>';
 	}
 
 	/**
@@ -165,7 +185,7 @@ class html {
 	 * @param   array   HTML anchor attributes
 	 * @return  string
 	 */
-	public static function panchor($protocol, $uri, $title = FALSE, $attributes = FALSE)
+	public static function panchor(string $protocol, string $uri, string $title = null, array $attributes = null) : string
 	{
 		return html::anchor($uri, $title, $attributes, $protocol);
 	}
@@ -348,7 +368,7 @@ class html {
 			$attr = array('src' => $attr);
 		}
 
-		if (strpos($attr['src'], '://') === FALSE)
+		if (strpos($attr['src'] ?? "", '://') === FALSE)
 		{
 			// Make the src attribute into an absolute URL
 			$attr['src'] = url::base($index).$attr['src'];

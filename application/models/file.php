@@ -34,17 +34,20 @@ defined('SYSPATH') or die('No direct script access.');
  * @property User_Model $creator
  * @property datetime $edited
  * @property integer $file_category_id
+ * @property integer $email_queue_id
  * @property File_category_Model $file_category
  * @property ORM_Iterator $aro_groups
- * @property ORM_Iterator $email_queues
+ * @property Email_queue_Model $email_queue
  * @property ORM_Iterator $contracts
+ * @property ORM_Iterator $address_points
  */
 class File_Model extends ORM
 {
 	protected $belongs_to = array
 	(
 		'creator' => 'user',
-		'$file_category' => 'file_category'
+		'file_category' => 'file_category',
+		'email_queue'
 	);
 
 	protected $has_and_belongs_to_many = array
@@ -305,6 +308,8 @@ class File_Model extends ORM
 	{
 		// filter
 		$where = '';
+
+		$user_id = Session::instance()->get('user_id');
 
 		if($filter != '')
 		{

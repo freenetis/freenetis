@@ -9,7 +9,8 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class Pagination {
+class Pagination extends KO7_ArrConverter implements JsonSerializable
+{
 
 	// Config values
 	protected $base_url       = '';
@@ -105,13 +106,13 @@ class Pagination {
 		$this->url[$this->uri_segment - 1] = '{page}';
 		$this->url = url::site(implode('/', $this->url)).Router::$query_string.$anchor;
 
-		$segments = explode("/", Kohana::instance()->uri);
+		$segments = explode("/", KO7::instance()->uri);
 		$segment = (isset($segments[$this->uri_segment-1])) ? $segments[$this->uri_segment-1] : 1;
 
 		// Core pagination values
 		$this->total_items        = (int) max(0, $this->total_items);
 		$this->items_per_page     = (int) max(1, $this->items_per_page);
-		$this->total_pages        = (int) ceil($this->total_items / $this->items_per_page);
+		$this->total_pages        = (int) $this->items_per_page ? ceil($this->total_items / $this->items_per_page) : 0;
 		$this->current_page       = (int) min($segment, max(1, $this->total_pages));
 		$this->current_first_item = (int) min((($this->current_page - 1) * $this->items_per_page) + 1, $this->total_items);
 		$this->current_last_item  = (int) min($this->current_first_item + $this->items_per_page - 1, $this->total_items);
@@ -182,6 +183,36 @@ class Pagination {
 	public function sql_limit()
 	{
 		return $this->sql_limit;
+	}
+
+	
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return array
+		(
+			'base_url' => $this->base_url,
+			'directory' => $this->directory,
+			'style' => $this->style,
+			'uri_segment' => $this->uri_segment,
+			'items_per_page' => $this->items_per_page,
+			'total_items' => $this->total_items,
+			'url' => $this->url,
+			'current_page' => $this->current_page,
+			'total_pages' => $this->total_pages,
+			'current_first_item' => $this->current_first_item,
+			'current_last_item' => $this->current_last_item,
+			'first_page' => $this->first_page,
+			'last_page' => $this->last_page,
+			'previous_page' => $this->previous_page,
+			'next_page' => $this->next_page,
+			'sql_offset' => $this->sql_offset,
+			'sql_limit' => $this->sql_limit,
+		);
 	}
 
 } // End Pagination Class

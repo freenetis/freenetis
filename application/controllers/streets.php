@@ -14,6 +14,8 @@
 /**
  * Controller performs actions over streets.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Streets_Controller extends Controller  {
@@ -107,9 +109,19 @@ class Streets_Controller extends Controller  {
 			'limit_results'				=> $limit_results,
 		));
 
-		if ($this->acl_check_new('Address_points_Controller', 'town'))
+		if ($this->acl_check_new('Address_points_Controller', 'street'))
 		{
 			$grid->add_new_button('streets/add', __('Add new street'));
+		}
+
+		if ($this->acl_check_edit('Address_points_Controller', 'street'))
+		{
+			$grid->add_new_button('streets/validate_all', __('Verify towns'));
+		}
+
+		if ($this->acl_check_edit('Address_points_Controller', 'street'))
+		{
+			$grid->add_new_button('streets/merge_duplicities', __('Merge duplicities'));
 		}
 
 		$grid->order_field('id')
@@ -165,6 +177,376 @@ class Streets_Controller extends Controller  {
 		$view->content->headline = __('List of all streets');
 		$view->content->table = $grid;
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Validate all streets
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function validate_all()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'street'))
+			Controller::error(ACCESS);
+
+		$form = new Forge('streets/validate_all');
+
+		$street_model = new Street_Model();
+
+		$streets = $street_model->get_country_streets(Settings::get('default_country'));
+		$unassigned_streets = $street_model->get_empty_streets();
+		$unverified = array();
+		$ruian = new Ruian();
+
+		if(!$ruian->is_connected())
+		{
+			status::error('Cannot connect to ruian server.');
+			$this->redirect('show_all');
+		}
+
+		$total_validated = 0;
+		$total_deleted = 0;
+
+		if(!$_POST)
+		{
+			// Delete unused streets
+			try
+			{
+				foreach($unassigned_streets as $s)
+				{
+					$street = new Street_Model($s->id);
+
+					if(!$street->id)
+					{
+						continue;
+					}
+
+					// Delete street
+					$street->delete_throwable();
+					$total_deleted++;
+				}
+			}
+			catch(Exception $e)
+			{
+				status::error('Cannot delete street.', $e);
+			}
+
+			if($total_deleted)
+			{
+				status::success('Total %s unused streets deleted.', true, [$total_deleted]);
+			}
+
+			foreach($streets as $s)
+			{
+				$street = new Street_Model($s->id);
+
+				// Check town and district
+				$candidates = $ruian->whisper_street($street->street, $street->town->town, $street->town->quarter);
+				$exists = false;
+
+				foreach($candidates as $c)
+				{
+					if($c['value'] == $street->street)
+					{
+						$exists = true;
+						break;
+					}
+				}
+
+				if(!$exists)
+				{
+					$unverified[] = $street;	
+				}
+				else
+				{
+					$total_validated++;
+				}
+			}
+
+			if($total_validated)
+			{
+				status::success('Total %s streets validated.', true, [$total_validated]);
+			}
+		}
+		else
+		{
+			try
+			{
+				$form_data = $_POST;
+
+				$street_model->transaction_start();
+
+				// Get ids of street
+				$street_ids = array();
+
+				foreach($form_data as $key => $val)
+				{
+					if(strpos($key, 'street_') !== false)
+					{
+						$street_ids[] = intval(str_replace('street_', '', $key));
+					}
+				}
+
+				// Proccess streets and save, if they are valid
+				foreach($street_ids as $id)
+				{
+					$street = new Street_Model($id);
+
+					if(!$street->id)
+					{
+						continue;
+					}
+
+					$form_district = isset($form_data['district_' . $id]) ? text::trim($form_data['district_' . $id]) : null;
+					$form_town = isset($form_data['town_' . $id]) ? text::trim($form_data['town_' . $id]) : null;
+					$form_zip_code = isset($form_data['zip_code_' . $id]) ? text::trim($form_data['zip_code_' . $id]) : null;
+					$form_street = isset($form_data['street_' . $id]) ? text::trim($form_data['street_' . $id]) : null;
+
+					// Check street
+					$candidates_streets = $ruian->whisper_street($form_street, $form_town, $form_district);
+					$street_exists = false;
+					// Check district
+					$candidates_districts = $ruian->whisper_district($form_district, $form_town);
+					$district_exists = false;
+
+					foreach($candidates_streets as $c)
+					{
+						if($c['value'] == $form_street)
+						{
+							$street_exists = true;
+							break;
+						}
+					}
+					foreach($candidates_districts as $c)
+					{
+						if($c['value'] == $form_district)
+						{
+							$district_exists = true;
+							break;
+						}
+					}
+
+					// input validation
+					if(!$district_exists || !$form_district || !$form_town ||
+						($form_street && !$street_exists))
+					{
+						$unverified[] = $street;
+						continue;
+					}
+
+					////// Save new street info //////
+					$town = $street->town;
+
+					// Has changed town/district?
+					if($form_town != $street->town->town || $form_district != $street->town->quarter || $form_zip_code != $street->town->zip_code)
+					{
+						// Check if exists given town
+						$town = ORM::factory('town')->where(array
+							(
+								'town' => $form_town,
+								'quarter' => $form_district,
+								'zip_code' => $form_zip_code
+							))
+							->find();
+
+						if(!$town->id)
+						{
+							$town = new Town_Model();
+							$town->town = $form_town;
+							$town->quarter = $form_district;
+							$town->zip_code = $form_zip_code;
+
+							$town->save_throwable();
+						}
+					}
+
+					// Edit all assigned address points
+					$aps = ORM::factory('address_point')->where(array
+					(
+						'street_id' => $street->id,
+						'town_id' 	=> $street->town_id
+					))->find_all();
+
+					foreach($aps as $ap)
+					{
+						$ap->street_id = $form_street ? $street->id : null;
+						$ap->town_id = $town->id;
+						$ap->save_throwable();
+					}
+
+					// Edit street
+					if($form_street)
+					{
+						$street->street = $form_street;
+						$street->town_id = $town->id;
+						$street->save_throwable();
+					}
+					else
+					{
+						// Delete street record
+						$street->delete_throwable();
+					}
+
+					$total_validated++;
+				}
+
+				if($total_validated)
+				{
+					status::success('Total %s streets validated.', true, [$total_validated]);
+				}
+
+				$street_model->transaction_commit();
+			}
+			catch(Exception $e)
+			{
+				$street_model->transaction_rollback();
+				status::error('Problem occured.', $e);
+				$this->redirect('validate_all');
+			}
+		}		
+
+		if(!count($unverified))
+		{
+			status::success('All streets validated.');
+			$this->redirect('show_all');
+		}
+		else
+		{
+			status::warning('Total %s streets remains to validate.', TRUE, [count($unverified)]);
+		}
+
+		foreach($unverified as $street)
+		{
+			$town = $street->town;
+			$name = $street->street . ', ' . $town->town;
+			$name .= $town->quarter ? '-' . $town->quarter : '';
+			$name .= ' ' . $town->zip_code;
+
+			$form->group($name);
+
+			$form->input('town_' . $street->id)
+				->label('town')
+				->rules('required')
+				->class('whisper')
+				->value($town->town);
+
+			$form->input('district_' . $street->id)
+				->label('district')
+				->value($town->quarter);
+
+			$form->input('street_' . $street->id)
+				->label('street')
+				->value($street->street);
+
+			$form->input('zip_code_' . $street->id)
+				->label('zip code')
+				->rules('required')
+				->value($town->zip_code);
+		}
+
+		$form->submit('Verify');
+
+		// breadcrumbs navigation
+		$breadcrumbs = breadcrumbs::add()
+			->link('streets/show_all', 'Streets',
+					$this->acl_check_view('Address_points_Controller', 'street'))
+			->text('Verify streets');
+
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs->html();
+		$view->title = __('Verify streets');
+		$view->content = new View('form');
+		$view->content->headline = __('Verify streets');
+		$view->content->form = $form->html();
+		$view->render(TRUE);
+
+	}
+
+	/**
+	 * Merge all duplicity streets
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'street'))
+			Controller::error(ACCESS);
+
+		$street_model = new Street_Model();
+
+		$duplicities = $street_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_streets = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$street_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_street = new Street_Model($final_id);
+
+				if(!$final_street->id)
+				{
+					continue;
+				}
+
+				// Proccess all streets
+				foreach($ids as $id)
+				{
+					$t = new Street_Model($id);
+
+					if(!$t->id)
+					{
+						continue;
+					}
+
+					// Update street_id in address points
+					$aps = ORM::factory('address_point')->where('street_id', $id)->find_all();
+
+					foreach($aps as $ap)
+					{
+						$ap->street_id = $final_street->id;
+						$ap->save_throwable();
+					}
+
+					// Finally remove town
+					$t->delete_throwable();
+
+					$total_streets++;
+				}
+
+				$total_streets++;
+				$total_groups++;
+			}
+
+			status::success('Total %s streets merged to %s groups.', true, [$total_streets, $total_groups]);
+
+			$street_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			status::error('Cannot merge duplicities.', $e);
+			$street_model->transaction_rollback();
+		}
+
+		$this->redirect('show_all');
 	}
 
 	/**

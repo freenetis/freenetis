@@ -20,7 +20,7 @@ class num {
 	 */
 	public static function round($number, $nearest = 5)
 	{
-		return round($number / $nearest) * $nearest;
+		return round((float) $number / $nearest) * $nearest;
 	}
 
 	/**
@@ -34,7 +34,7 @@ class num {
 	{
 		$len = strlen($number);
 		$null_str = '';
-		for ($i=0;$i<($position-$len);$i++)
+		for ($i=0;$i<((int) $position-$len);$i++)
 		    $null_str .= '0';
 
 		return $null_str.$number;
@@ -54,7 +54,7 @@ class num {
 	public static function negation($number, $to_number = NULL, $level = NULL, $op = 1)
 	{
 		// number in which it will negate
-		$to_number = ($to_number) ? $to_number : $number*(-1);
+		$to_number = ($to_number) ? $to_number : (float) $number*(-1);
 
 		// level is given
 		if ($level !== NULL)
@@ -92,7 +92,7 @@ class num {
 	 */
 	public static function decimal_point($number)
 	{
-		return str_replace(',', '.', $number);
+		return str_replace(',', '.', strval($number ?? ""));
 	}
 
 

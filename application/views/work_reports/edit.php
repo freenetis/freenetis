@@ -1,4 +1,4 @@
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	
 	$(document).ready(function ()
 	{
@@ -56,7 +56,7 @@
 		
 	});
 	
-//--></script>
+</script>
 
 <?php if ($work_report->concept): ?>
 <div class="status_message_info"><?php echo __('This report is your concept, you can edit it till you think that it is ready for approval.') ?></div>	
@@ -152,11 +152,11 @@
 				<th></th>
 				<th style="text-align: right; padding-right: 10px"><?php echo __('Price per one hour, kilometre') ?>:</th>
 				<th class="left" style="padding-left: 0">
-					<input name="price_per_hour" maxlength="5" id="price_per_hour" value="<?php echo str_replace(',', '.', $work_report->price_per_hour) ?>" style="width: 30px;" />
+					<input name="price_per_hour" maxlength="5" id="price_per_hour" value="<?php echo text::str_replace(',', '.', $work_report->price_per_hour) ?>" style="width: 30px;" />
 					<span class="normal"><?php echo __(Settings::get('currency')) ?></span>
 				</th>
 				<th class="left" style="padding-left: 0">
-					<input name="price_per_km" maxlength="5" id="price_per_km" value="<?php echo empty($work_report->price_per_km) ? '' : str_replace(',', '.', $work_report->price_per_km); ?>" style="width: 20px" />
+					<input name="price_per_km" maxlength="5" id="price_per_km" value="<?php echo empty($work_report->price_per_km) ? '' : text::str_replace(',', '.', $work_report->price_per_km); ?>" style="width: 20px" />
 					<span class="normal"><?php echo __(Settings::get('currency')) ?></span>
 				</th>
 				<th></th>
@@ -183,7 +183,7 @@
 					<textarea name="work_description[<?php echo $index ?>]" class="one_row_textarea" style="width: 450px"><?php echo (empty($job)) ? '' : $job->description ?></textarea>
 				</td>
 				<td>
-					<input type="text" name="work_hours[<?php echo $index ?>]" value="<?php echo (empty($job)) ? '' : str_replace(',', '.', $job->hours) ?>" maxlength="5" style="width: 30px" />
+					<input type="text" name="work_hours[<?php echo $index ?>]" value="<?php echo (empty($job)) ? '' : text::str_replace(',', '.', $job->hours) ?>" maxlength="5" style="width: 30px" />
 				</td>
 				<td>
 					<input type="text" name="work_km[<?php echo $index ?>]" value="<?php echo empty($job->km) ? '' : $job->km ?>" maxlength="6" style="width: 30px" />

@@ -19,7 +19,7 @@
  * 
  */
 
-class Address_points_contact_Model extends Model{
+class Address_points_contact_Model extends ORM{
 	/**
 	 * Funtion getting comment by id of contact
 	 * 
@@ -41,10 +41,9 @@ class Address_points_contact_Model extends Model{
 	/**
 	 * Sets comment to contact
 	 * 
-	 * @param type $address_point_id
-	 * @param type $contact_id
-	 * @param type $comment
-	 * @return type
+	 * @param int $address_point_id
+	 * @param int $contact_id
+	 * @param string $comment
 	 * 
 	 * @author Filip Miskarik
 	 */

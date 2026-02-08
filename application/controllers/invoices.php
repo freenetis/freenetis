@@ -16,6 +16,8 @@ require_once APPPATH."libraries/dbase/Dbase_Column.php";
 
 /**
  * Controller performs actions over invoices.
+ * 
+ * PHP8.1-tested
  *
  * @author Michal Kliment
  * @package Controller
@@ -187,7 +189,7 @@ class Invoices_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('List of all invoices');
-		$view->breadcrumbs = __('Invoices');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Invoices'));
 		$view->content = new View('show_all');
 		$view->content->headline = __('List of all invoices');
 		$view->content->table = $grid;

@@ -9,7 +9,7 @@
  * @copyright  (c) 2007-2008 Kohana Team
  * @license    http://kohanaphp.com/license.html
  */
-class text {
+class text extends KO7_Text{
 	
 	const TAB							=	"\t";
 	const EOL							=	"\n";
@@ -27,7 +27,7 @@ class text {
 		$limit = (int) $limit;
 		$end_char = ($end_char === NULL) ? '&#8230;' : $end_char;
 
-		if (trim($str) == '')
+		if (text::trim($str) == '')
 			return $str;
 
 		if ($limit <= 0)
@@ -37,7 +37,7 @@ class text {
 
 		// Only attach the end character if the matched string is shorter
 		// than the starting string.
-		return rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
+		return text::rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
 	}
 
 	/**
@@ -55,7 +55,7 @@ class text {
 
 		$limit = (int) $limit;
 
-		if (trim($str) == '' OR utf8::strlen($str) <= $limit)
+		if (text::trim($str) == '' OR utf8::strlen($str) <= $limit)
 			return $str;
 
 		if ($limit <= 0)
@@ -63,12 +63,12 @@ class text {
 
 		if ($preserve_words == FALSE)
 		{
-			return rtrim(utf8::substr($str, 0, $limit)).$end_char;
+			return text::rtrim(utf8::substr($str, 0, $limit)).$end_char;
 		}
 
 		preg_match('/^.{'.($limit - 1).'}\S*/us', $str, $matches);
 
-		return rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
+		return text::rtrim($matches[0]).(strlen($matches[0]) == strlen($str) ? '' : $end_char);
 	}
 
 	/**
@@ -109,7 +109,7 @@ class text {
 		switch ($type)
 		{
 			case 'unique':
-				return sha1(uniqid(NULL, TRUE));
+				return sha1(uniqid("", TRUE));
 			case 'alnum':
 				$pool = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
 			break;
@@ -198,11 +198,14 @@ class text {
 	 */
 	public static function bytes($bytes, $force_unit = NULL, $format = NULL, $si = TRUE)
 	{
+		// convert to integer
+		$bytes = (int) $bytes;
+
 		// Format string
 		$format = ($format === NULL) ? '%01.2f %s' : (string) $format;
 
 		// IEC prefixes (binary)
-		if ($si == FALSE OR strpos($force_unit, 'i') !== FALSE)
+		if ($si == FALSE OR strpos($force_unit ?? "", 'i') !== FALSE)
 		{
 			$units = array('B', 'KiB', 'MiB', 'GiB', 'TiB', 'PiB');
 			$mod   = 1024;
@@ -230,9 +233,9 @@ class text {
 	 * @param   string  string to remove widows from
 	 * @return  string
 	 */
-	public function widont($str)
+	public static function widont($str)
 	{
-		$str = rtrim($str);
+		$str = text::rtrim($str);
 		$space = strrpos($str, ' ');
 
 		if ($space !== FALSE)
@@ -375,6 +378,11 @@ class text {
 	 */
 	public static function phone_number ($number, $country_code)
 	{
+		if(!$number)
+		{
+			return '';
+		}
+
 		$val = $country_code . ' ';
 
 		$length = strlen($number);
@@ -408,11 +416,11 @@ class text {
 	{
 		if ($icase === TRUE)
 		{
-			return strncasecmp($str, $start, mb_strlen($start)) == 0;
+			return strncasecmp($str ?? "", $start ?? "", mb_strlen($start ?? "")) == 0;
 		}
 		else
 		{
-			return strncmp($str, $start, mb_strlen($start)) == 0;
+			return strncmp($str ?? "", $start ?? "", mb_strlen($start ?? "")) == 0;
 		}
 	}
 	
@@ -426,7 +434,7 @@ class text {
 	 */
 	public static function ends_with($str, $end)
 	{
-		return strcmp(mb_substr($str, mb_strlen($str) - mb_strlen($end)), $end) == 0;
+		return strcmp(mb_substr($str ?? "", mb_strlen($str ?? "") - mb_strlen($end ?? "")), $end ?? "") == 0;
 	}
 	
 	/**
@@ -450,7 +458,7 @@ class text {
 				// get property
 				try
 				{
-					$property_val = $object->$property;
+					$property_val = $object->$property ?? "";
 				}
 				catch (Exception $e)
 				{
@@ -536,17 +544,23 @@ class text {
 	public static function highligth($what, $where)
 	{
 		// make every letter valid in regex
-		$what_letters = str_split($what);
+		$what_letters = str_split($what ?? "");
+		$regexp = '';
 		
 		foreach ($what_letters as $i => $valid_what_letter)
 		{
-			// delimiter of regex
-			if ($valid_what_letter == '/')
+			foreach ($what_letters as $i => $valid_what_letter)
 			{
-				$valid_what_letter = '\/';
+				// delimiter of regex
+				if ($valid_what_letter == '/')
+				{
+					$valid_what_letter = '\/';
+				}
+				// change
+				$what_letters[$i] = $valid_what_letter;
 			}
-			// change
-			$what_letters[$i] = '[' . $valid_what_letter . ']';
+			
+			$regexp .= $regexp ? '|' . implode('', $what_letters) : implode('', $what_letters);
 		}
 		
 		try
@@ -564,6 +578,103 @@ class text {
 		}
 		
 		return $r ? $r : $where;
+	}
+
+
+	/**
+	 * Implements trim fucntion which can be passed null params to
+	 * 
+	 * @param null|string $str
+	 * @param string $charlist
+	 * 
+	 * @return string
+	 */
+	public static function trim($str, $charlist=" \t\n\r\0\x0B")
+	{
+		if($str === null)
+		{
+			return "";
+		}
+		return trim($str, $charlist);
+	}
+
+	/**
+	 * Implements ltrim fucntion which can be passed null params to
+	 * 
+	 * @param null|string $str
+	 * @param string $charlist
+	 * 
+	 * @return string
+	 */
+	public static function ltrim($str, $charlist=" \t\n\r\0\x0B")
+	{
+		if($str === null)
+		{
+			return "";
+		}
+		return ltrim($str, $charlist);
+	}
+
+	/**
+	 * Implements rtrim fucntion which can be passed null params to
+	 * 
+	 * @param null|string $str
+	 * @param string $charlist
+	 * 
+	 * @return string
+	 */
+	public static function rtrim($str, $charlist=" \t\n\r\0\x0B")
+	{
+		if($str === null)
+		{
+			return "";
+		}
+		return rtrim($str, $charlist);
+	}
+
+	/**
+	 * Implements str_replace fucntion which can be passed null params to
+	 * 
+	 * @param array|string $search
+	 * @param array|string $replace
+	 * @param array|string $subject
+	 * @param string $charlist
+	 * 
+	 * @return string|array
+	 */
+	public static function str_replace($search, $replace, $subject, &$count = NULL)
+	{
+		return str_replace($search ?? "", $replace ?? "", $subject ?? "", $count);
+	}
+
+	/**
+	 * Implements substr_replace function for compatibility
+	 * 
+	 * @param array|string $search
+	 * @param array|string $replace
+	 * @param array|int $offset
+	 * @param string $charlist
+	 * 
+	 * @return string|array
+	 */
+	public static function substr_replace($search, $replace, $offset, &$count = NULL)
+	{
+		// make sure search is an array
+		if (!is_array($search))
+			$search = [$search];
+
+		// make sure replace is an array
+		if (!is_array($replace))
+			$replace = [$replace];
+
+		// make sure offset is an array
+		if (!is_array($offset))
+			$offset = [$offset];
+
+		// make sure offset is an int
+		$offset = array_map('intval', $offset);
+
+		return substr_replace($search, $replace, $offset, $count);
 	}
 
 

@@ -14,6 +14,8 @@
 /**
  * Email controller. Enables writing and sending emails from system.
  * 
+ * PHP8.1-tested
+ * 
  * @author  Sevcik Roman
  * @package Controller
  */
@@ -41,6 +43,164 @@ class Email_Controller extends Controller
 	{
 		$this->redirect('send');
 	}
+
+	/**
+	 * Shows email communication via IMAP
+	 * 
+	 * @param int $email_queue_id
+	 * @param bool $check_online - Connect to server and check new incoming emails to thread?
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function show_communication($email_queue_id = NULL, $check_online = FALSE)
+	{
+		// access check
+		if (!$this->acl_check_view('Email_queues_Controller', 'email_queue'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$emq = new Email_queue_Model($email_queue_id);
+		$parent = $emq->get_top_parent($emq->id);
+
+		if(!$emq->id || !$emq->message_id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Form for sending emails
+		$form = new Forge('email/reply/');
+
+		$form->html_textarea('email_content');
+
+		$attachments = [];
+
+		try
+		{
+			// Get all assigned messages from DB
+			$db_messages = $emq->get_message_thread($emq->id);
+			$db_messages = $db_messages->as_array();
+
+			// Process names
+			foreach($db_messages as $k => $m)
+			{
+				$db_messages[$k]->from_name = $db_messages[$k]->from_name == '@INTERNAL' ? Settings::get('title') : $db_messages[$k]->from_name;
+				$db_messages[$k]->to_name = $db_messages[$k]->to_name == '@INTERNAL' ? Settings::get('title') : $db_messages[$k]->to_name;
+			}
+
+			// Get emails attachments
+			foreach($db_messages as $m)
+			{
+				$ats = ORM::factory('file')->where('email_queue_id', $m->id)->find_all();
+				$attachments[$m->id] = $ats;
+			}
+		}
+		catch(Exception $e)
+		{
+			status::error(__('Cannot load email thread.'), $e);
+			$this->redirect(Path::instance()->previous());
+		}
+
+		$breadcrumbs = new breadcrumbs();
+		
+		if(count($parent->tickets))
+		{
+			$t = $parent->tickets[0];
+			$breadcrumbs
+				->link('members/show/' . $t->member->id, __("Member") . ": " . $t->member->name . " [" . $emq->from . "]")
+				->link('ticket_system/show/' . $t->id, __("Ticket") . ": " . $t->id)
+				->text(__("Email communication") . ' [ID:' . $emq->id . ']');
+		}
+
+		$view = new View('main');
+		$view->breadcrumbs = $breadcrumbs;
+		$view->title = __('Email communication');
+		$view->content = new View('email/communication');
+		$view->content->headline = __('Email communication');
+		$view->content->messages = $db_messages;
+		$view->content->attachments = $attachments;
+		$view->content->form = $form;
+		$view->render(TRUE);
+	}
+
+	/**
+	 * Function for email reply via imap
+	 * 
+	 * @param $parent_message_id
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function reply($parent_message_id = NULL)
+	{
+		// Access control
+		if (!$this->acl_check_new('Email_queues_Controller', 'email_queue'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$parent_email = new Email_queue_Model($parent_message_id);
+
+		if(!$parent_email->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		// Abstract form
+		$form = new Forge('email/reply/' . $parent_email->id);
+
+		$form->html_textarea('email_content');
+
+		$form->input('subject');
+
+		if($form->validate())
+		{
+			try
+			{
+				$parent_email->transaction_start();
+				$form_data = $form->as_array();
+
+				// Make email record
+				$rep = new Email_queue_Model();
+
+				$rep->message_id = email::generateId();
+				$rep->prev_email_queue_id = $parent_email->id;
+				$rep->from = $parent_email->to;
+				$rep->from_name = $parent_email->to_name;
+				$rep->to = $parent_email->from;
+				$rep->to_name = $parent_email->from_name;
+				$rep->subject = $form_data['subject'];
+				$rep->body = html_entity_decode($form_data['email_content']);
+				$rep->state = Email_queue_Model::STATE_OK;
+
+				$rep->save_throwable();
+
+				// Send email over smtp
+				email::connect(NULL, TRUE);
+				email::send(
+					$rep->to,
+					[$rep->from, $rep->from_name],
+					$rep->subject,
+					$rep->body,
+					true,
+					$rep->message_id,
+					$parent_email->message_id);
+
+				// Reconnect back
+				email::connect();
+
+				$parent_email->transaction_commit();
+				status::success(__('Email was successfully sent.'));
+			}
+			catch(Exception $e)
+			{
+				$parent_email->transaction_rollback();
+				status::error(__("Cannot send email"), $e);
+			}
+		}
+
+		$this->redirect('email/show_communication/' . $parent_email->id);
+	}
+
 	
 	/**
 	 * Sends email to contact
@@ -129,24 +289,33 @@ class Email_Controller extends Controller
 	public function send_email_to_developers()
 	{
 		// From, subject and HTML message
-		$email = @$_POST['uemail'];
-		$uname = @$_POST['uname'];
-		$name = @$_POST['name'];
-		$message = @$_POST['message'];
-		$url = @$_POST['url'];
-		$error = @$_POST['error'];
-		$description = @$_POST['udescription'];
-		$edescription = @$_POST['description'];
-		$detail = @$_POST['detail'];
-		$trace = @$_POST['trace'];
-		$line = @$_POST['line'];
-		$file = @$_POST['file'];
-		$ename = @$_POST['ename'];
+		$email = @$_POST['uemail'] ?? "";
+		$uname = @$_POST['uname'] ?? "";
+		$name = @$_POST['name'] ?? "";
+		$message = @$_POST['message'] ?? "";
+		$url = @$_POST['url'] ?? "";
+		$error = @$_POST['error'] ?? "";
+		$description = @$_POST['udescription'] ?? "";
+		$edescription = @$_POST['description'] ?? "";
+		$detail = @$_POST['detail'] ?? "";
+		$trace = @$_POST['trace'] ?? "";
+		$line = @$_POST['line'] ?? "";
+		$file = @$_POST['file'] ?? "";
+		$ename = @$_POST['ename'] ?? "";
 		
 		if (!valid::email($email))
 		{
 			// Redirect
 			status::error('Wrong email filled in!');
+			url::redirect(url::base());
+		}
+
+		$sender_email = Settings::get('email_default_email');
+		
+		if (!valid::email($sender_email))
+		{
+			// Redirect
+			status::error('Cannot send email, server email address is invalid. Please, contact administrator.');
 			url::redirect(url::base());
 		}
 		
@@ -179,17 +348,17 @@ class Email_Controller extends Controller
 		$attachment = text::cs_utf2ascii($attachment);
 		
 		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo(DEVELOPER_EMAIL_ADDRESS);
+		$recipients = array(DEVELOPER_EMAIL_ADDRESS);
 
 		// Build the HTML message
 		$message = new Swift_Message($subject);
-		$message->attach(new Swift_Message_Part($message_body));
-		$message->attach(new Swift_Message_Attachment($attachment, 'log.html', 'text/html'));
+		$message->setBody($message_body);
+		$message->attach(new Swift_Attachment($attachment, 'log.html', 'text/html'));
+		$message->setTo($recipients);
+		$message->setFrom($sender_email);
 
 		// Send
 		$swift->send($message, $recipients, $email);
-		$swift->disconnect();
 
 		// Redirect
 		status::success('Thank you for your error report');

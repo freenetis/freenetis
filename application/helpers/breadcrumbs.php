@@ -31,7 +31,7 @@
  * @author Ondřej Fibich
  * @package Helper
  */
-class breadcrumbs
+class breadcrumbs implements JsonSerializable
 {
     /**
 	 * Creates new breadcrumbs and return it
@@ -50,6 +50,13 @@ class breadcrumbs
 	 * @var array
 	 */
 	private $items;
+
+	/**
+	 * Holds array of RAW breadcrumb items
+	 * - Used for standalone frontend
+	 * @var array
+	 */
+	private $raw_items;
 	
 	/**
 	 * Idicator for enabling traslations of texts
@@ -65,8 +72,28 @@ class breadcrumbs
 	 */
 	public function __construct($use_translation = true)
 	{
-		$this->items = array();
+		$this->items = $this->raw_items = array();
 		$this->use_translation = ($use_translation === true);
+	}
+
+	/**
+	 * Returns array of raw elements
+	 * 
+	 * @return array
+	 */
+	public function _toArray()
+	{
+		return $this->raw_items;
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->raw_items;
 	}
 	
 	/**
@@ -76,6 +103,10 @@ class breadcrumbs
 	 */
 	public function html()
 	{
+		$format = Request::$accept_type;
+		if($format == 'application/json')
+			return $this->items;
+		
 		return implode(' » ', $this->items);
 	}
 	
@@ -98,6 +129,10 @@ class breadcrumbs
 	 */
 	public function link($url, $text, $access = true)
 	{
+		if(is_object($text) && method_exists($text, '__toString'))
+		{
+			$text = $text->__toString();
+		}
 		// default
 		$html = $text;
 		// translaction
@@ -105,6 +140,7 @@ class breadcrumbs
 		{
 			$html = url_lang::lang('texts.' . $text);
 		}
+		$el['label'] = $html;
 		// access
 		if ($access)
 		{
@@ -115,8 +151,10 @@ class breadcrumbs
 			
 			$html = html::anchor($url, $html);
 		}
+		$el['url'] = $url;
 		// add item
 		$this->items[] = $html;
+		$this->raw_items[] = $el;
 		// chain
 		return $this;
 	}
@@ -135,8 +173,14 @@ class breadcrumbs
 		{
 			$text = url_lang::lang('texts.' . $text);
 		}
+		if(is_object($text) && method_exists($text, '__toString'))
+		{
+			$text = $text->__toString();
+		}
+
 		// item
 		$this->items[] = $text;
+		$this->raw_items[] = ['label' => $text, 'url' => ''];
 		// chain
 		return $this;
 	}

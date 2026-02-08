@@ -22,8 +22,8 @@
  * @property Fee_Model $fee
  * @property integer $member_id
  * @property Member_Model $member
- * @property date $activation_date
- * @property date $deactivation_date
+ * @property string $activation_date
+ * @property string $deactivation_date
  * @property integer $priority
  * @property string $comment
  * @property ORM_Iterator $membership_interrupts

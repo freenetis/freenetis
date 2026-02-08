@@ -104,7 +104,7 @@ class Menu_builder
 		
 		$view->items = $this->items;
 		
-		return $view->render();
+		return $view->render() ?? "";
 	}
     
 	/**
@@ -116,5 +116,18 @@ class Menu_builder
 	public function __toString()
 	{
 		return $this->render();
+	}
+
+	/**
+	 * Returns data in JSON format
+	 * 
+	 * @author Jakub Juracka
+	 * @return string
+	 */
+	public function to_json()
+	{
+		return json_encode(
+			$this->groups
+		);
 	}
 }

@@ -267,9 +267,9 @@ class Preprocessor_Model extends Model
 	 * @author Michal Kliment
 	 * @param integer $member_id
 	 * @param string $ip_address
-	 * @return Mysql_Result object
+	 * @return stdClass|null object
 	 */
-	public function get_allowed_subnet_by_member_and_ip_address($member_id, $ip_address)
+	public function get_allowed_subnet_by_member_and_ip_address($member_id, $ip_address) : ? stdClass
 	{
 		$result = $this->db->query("
 				SELECT a.* FROM subnets s
@@ -409,7 +409,7 @@ class Preprocessor_Model extends Model
 		$where = '';
 		if($user_id != NULL)
 		{
-			$where = "AND  (t.user_id = $user_id OR tu.user_id = $user_id)";
+			$where = "AND  (tu.user_id = $user_id)";
 		}
 
 		return $this->db->query("

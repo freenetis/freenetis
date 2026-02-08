@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Device_Model as GlobalDevice_Model;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is release under GPLv3 licence.
@@ -27,11 +31,13 @@
  * @property integer $PPPoE_logging_in
  * @property string $login
  * @property string $password
- * @property datetime $access_time
+ * @property string $access_time
  * @property double $price
  * @property double $payment_rate
- * @property date $buy_date
+ * @property string $buy_date
  * @property string $comment
+ * @property int $autobackup_type
+ * @property int $autobackup_state
  * @property User_Model $user
  * @property Address_point_Model $address_point
  * @property ORM_Iterator $ifaces
@@ -40,6 +46,11 @@
  */
 class Device_Model extends ORM
 {
+	/** AUTOBACKUP STATES */
+	const AB_REQUESTED = 0;
+	const AB_OK = 1;
+	const AB_ERROR = 2;
+
 	
 	protected $has_many = array
 	(
@@ -61,6 +72,112 @@ class Device_Model extends ORM
 		'member_id'	  => 'users.member_id',
 		'service_ip_address' => 'INET_ATON(service_ip_address)'
 	);
+
+	private static $enum_autobackup_states = array
+	(
+		self::AB_REQUESTED => 'Requested',
+		self::AB_OK => 'Active',
+		self::AB_ERROR => "Error occured"
+	);
+
+	/**
+	 * Returns all autobackup states
+	 * 
+	 * @return array
+	 */
+	public function get_autobackup_states()
+	{
+		return self::$enum_autobackup_states;
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			// "active_links" => $dal->get_all_active_links($this->id),
+			'address_point' => $this->address_point,
+			'service_ip_address' => $this->get_service_ip_address(),
+			'user' => $this->user
+		];
+	}
+
+
+	/**
+	 * Returns enum autobackup state
+	 * 
+	 * @param int $autobackup_state
+	 * 
+	 * @return string|null
+	 */
+	public function get_enum_autobackup_state($autobackup_state = NULL)
+	{
+		if($autobackup_state === NULL && $this)
+		{
+			$autobackup_state = $this->autobackup_state;
+		}
+
+		if($autobackup_state === NULL || !array_key_exists($autobackup_state, self::$enum_autobackup_states))
+		{
+			return NULL;
+		}
+
+		return __(self::$enum_autobackup_states[$autobackup_state]);
+	}
+
+	/**
+	 * Returns init  GPS position by device search param
+	 * 
+	 * @param $filter_sql
+	 * 
+	 * @return object|null
+	 * 
+	 */
+	public function get_device_gps($filter_sql)
+	{
+		$where = '';
+
+		if($filter_sql)
+		{
+			$where = 'WHERE ' . $filter_sql;
+		}
+
+		$devices = $this->db->query("
+			SELECT DISTINCT *
+			FROM (
+				SELECT d.id, d.name, d.type, d.trade_name, t.town, t.quarter, s.street,
+					u.name as user_name, u.surname as user_surname, m.name as member_name,
+					i.mac, X(ap.gps) as gpsx, Y(ap.gps) as gpsy
+				FROM devices d
+				LEFT JOIN address_points ap ON ap.id = d.address_point_id
+				LEFT JOIN towns t ON t.id = ap.town_id
+				LEFT JOIN streets s ON s.id = street_id
+				LEFT JOIN users u ON u.id = d.user_id
+				LEFT JOIN members m ON m.id = u.member_id
+				LEFT JOIN ifaces i ON i.device_id = d.id
+			) as d
+			$where
+		");
+
+		// Return first, with GPS coordinates
+		foreach($devices as $d)
+		{
+			if($d->gpsx && $d->gpsy)
+			{
+				return (object) array
+				(
+					'gpsx' => $d->gpsx,
+					'gpsy' => $d->gpsy,
+					'zoom' => 18
+				);
+			}
+		}
+
+		return null;
+	}
 	
 	/**
 	 * Gets all devices from database. Database query returns member's device parameters (id, name, type),
@@ -84,7 +201,7 @@ class Device_Model extends ORM
 		$conds = array();
 		
 		// filter
-		if (isset($params['filter_sql']) && $params['filter_sql'] != '')
+		if (array_key_exists('filter_sql', $params) && $params['filter_sql'] != '')
 			$conds[] = $params['filter_sql'];
 		
 		// user id
@@ -92,6 +209,16 @@ class Device_Model extends ORM
 			$conds[] = "d.user_id = " . intval($user_id);
 		
 		$where = count($conds) ? 'WHERE '.implode(' AND ', $conds) : '';
+
+		// If filter by autobackup_state, must be allowed autobackup
+		if(strpos($where, '`autobackup_state` LIKE'))
+		{
+			$where .= " AND `autobackup_type` IS NOT NULL";
+		}
+		else if(strpos($where, '`autobackup_state` NOT LIKE'))
+		{
+			$where .= " OR `autobackup_type` IS NULL";
+		}
 	
 		// order by check
 		if (array_key_exists($params['order_by'], $this->arr_sql))
@@ -113,12 +240,15 @@ class Device_Model extends ORM
 		// HACK FOR IMPROVING PERFORMANCE (fixes #362)
 		$select_cloud_iface = '';
 		$join_cloud_iface = '';
+		$select_monitor = '';
+		$join_monitoring = '';
 		
-		if (isset($params['filter_sql']) && $params['filter_sql'] != '' &&
+		if (array_key_exists('filter_sql', $params) && $params['filter_sql'] != '' &&
 			(strpos($params['filter_sql'], '.`cloud` LIKE ') ||
-			strpos($params['filter_sql'], '.`mac` LIKE ')))
+			strpos($params['filter_sql'], '.`mac` LIKE ') ||
+			strpos($params['filter_sql'], 'ip_address LIKE ')))
 		{
-			$select_cloud_iface = ', c.id AS cloud, i.mac';
+			$select_cloud_iface = ', c.id AS cloud, i.mac, ip.ip_address';
 			$join_cloud_iface = "
 				LEFT JOIN ifaces i ON i.device_id = d.id
 				LEFT JOIN ip_addresses ip ON ip.iface_id = i.id
@@ -130,13 +260,13 @@ class Device_Model extends ORM
 		return $this->db->query("
 			SELECT * FROM
 			(
-				SELECT d.id, d.id AS device_id, d.type,
+				SELECT d.id, d.id AS device_id, d.type, d.autobackup_type, d.autobackup_state,
 					IFNULL(f.translated_term, e.value) AS type_name,
-					d.name, d.name AS device_name, u.id AS user_id,
+					d.name, d.address_point_id, d.name AS device_name, u.id AS user_id,
 					u.name AS user_name, u.surname AS user_surname, u.login AS user_login,
 					d.login, d.password, d.price, d.trade_name, d.payment_rate,
 					d.buy_date, m.id AS member_id, m.name AS member_name, s.street, t.town, t.quarter,
-					ap.street_number, d.comment, sip.ip_address AS service_ip_address $select_cloud_iface
+					ap.street_number, d.comment, mon.state, sip.ip_address AS service_ip_address $select_cloud_iface
 				FROM devices d
 				JOIN users u ON d.user_id = u.id
 				JOIN members m ON u.member_id = m.id
@@ -145,6 +275,7 @@ class Device_Model extends ORM
 				LEFT JOIN streets s ON ap.street_id = s.id
 				LEFT JOIN enum_types e ON d.type = e.id
 				LEFT JOIN translations f ON lang = ? AND e.value = f.original_term
+				LEFT JOIN monitor_hosts mon ON mon.device_id = d.id
 				LEFT JOIN
 				(
 					SELECT i.device_id, ip.ip_address
@@ -172,6 +303,15 @@ class Device_Model extends ORM
 		// filter
 		if ($filter_sql != '')
 			$where = "WHERE $filter_sql";
+
+		if(strpos($filter_sql, '`autobackup_state` LIKE'))
+		{
+			$where .= " AND `autobackup_type` IS NOT NULL";
+		}
+		else if(strpos($filter_sql, '`autobackup_state` NOT LIKE'))
+		{
+			$where .= " OR `autobackup_type` IS NULL";
+		}
 		
 		// HACK FOR IMPROVING PERFORMANCE (fixes #362)
 		$select_cloud_iface = '';
@@ -193,7 +333,7 @@ class Device_Model extends ORM
 			(
 				SELECT device_id FROM
 				(
-					SELECT d.id AS device_id, d.type,
+					SELECT d.id AS device_id, d.type, d.autobackup_type, d.autobackup_state,
 						IFNULL(f.translated_term, e.value) AS type_name, d.name,
 						d.name AS device_name, u.id AS user_id, u.name AS user_name,
 						u.surname AS user_surname, u.login AS user_login,
@@ -393,6 +533,22 @@ class Device_Model extends ORM
 			$limit
 		", array(Config::get('lang'), $user_id));
 	}
+
+	/**
+	 * Returns all towns assiged to any device
+	 * 
+	 * @return ORM_iterator
+	 */
+	public function get_all_assigned_towns_streets()
+	{
+		return $this->db->query('
+			SELECT DISTINCT t.town, t.zip_code, s.street
+			FROM devices d
+			JOIN address_points ap ON ap.id = d.address_point_id
+			JOIN towns t ON t.id = ap.town_id
+			LEFT JOIN streets s ON s.id = ap.street_id
+		');
+	}
 	
 	/**
 	 * Function counts devices of user.
@@ -499,6 +655,20 @@ class Device_Model extends ORM
 			WHERE i.device_id <> ?
 		", array($device_id, $device_id))->current();
 	}
+
+	/**
+	 * Set all autobackup_type to NULL
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function delete_all_autobackup_types()
+	{
+		return $this->db->query('
+			UPDATE devices
+			SET autobackup_type = NULL
+			WHERE 1
+		');
+	}
 	
 	/**
 	 * Select list of user and their devices
@@ -522,6 +692,92 @@ class Device_Model extends ORM
 		}
 		
 		return $arr_devices;
+	}
+
+	/**
+	 * Returns device by IP address
+	 * 
+	 * @param string $ip_address
+	 * 
+	 * @return null|Device_Model
+	 * 
+	 */
+	public function get_by_id_address($ip_address)
+	{
+		$t = $this->db->query('
+			SELECT d.id
+			FROM ip_addresses ip
+			JOIN ifaces i ON i.id = ip.iface_id
+			JOIN devices d ON d.id = i.device_id
+			WHERE ip.ip_address LIKE ?
+		', array($ip_address))->current();
+
+		return $t ? new Device_Model($t->id) : null;
+	}
+
+	/**
+	 * Returns beam angle data for device
+	 * 
+	 * @param int $device_id
+	 */
+	public function beam_angle_data($device_id = NULL)
+	{
+		if(!$device_id && $this->id)
+		{
+			$device_id = $this->id;
+		}
+
+		$data = $this->db->query('
+			SELECT d.id, d.name, f.id as iface_id, f.wireless_antenna_gain, f.wireless_antenna_azimuth, f.wireless_antenna
+			FROM devices d
+			JOIN ifaces f ON f.device_id = d.id
+			WHERE f.type = ? AND f.wireless_mode = ? AND d.id = ?
+		', array(Iface_Model::TYPE_WIRELESS, Iface_Model::WIRELESS_MODE_AP, $device_id));
+
+		$result = [];
+
+		foreach($data as $row)
+		{
+			if($row->wireless_antenna == Iface_Model::WIRELESS_ANTENNA_DIRECTIONAL)
+			{
+				if($row->wireless_antenna_azimuth === NULL)
+				{
+					continue;
+				}
+
+				$beam_angle = 15;
+			}
+			else if($row->wireless_antenna == Iface_Model::WIRELESS_ANTENNA_OMNIDIRECTIONAL)
+			{
+				$beam_angle = 360;
+			}
+			else if($row->wireless_antenna == Iface_Model::WIRELESS_ANTENNA_SECTIONAL)
+			{
+				if($row->wireless_antenna_azimuth === NULL)
+				{
+					continue;
+				}
+
+				$beam_angle = 160;
+			}
+			else
+			{
+				continue;
+			}
+
+			$result[] = array
+			(
+				'id' => $row->id,
+				'name' => $row->name,
+				'iface_id' => $row->iface_id,
+				'azimuth' => $row->wireless_antenna_azimuth,
+				'wireless_antenna' => $row->wireless_antenna,
+				'antenna_gain' => $row->wireless_antenna_gain,
+				'beam_angle' => $beam_angle
+			);
+		}
+
+		return $result;
 	}
 	
 	
@@ -745,6 +1001,53 @@ class Device_Model extends ORM
 	}
 	
 	/**
+	 * Returns all devices connected to the wireless link
+	 * 
+	 * @author Jakub Juracka
+	 * @param integer $device_id
+	 * @return object 
+	 */
+	public function get_all_detail_wireless_connected_to_device($device_id)
+	{
+		return $this->db->query("
+			SELECT
+				wi.id, wi.name, wi.mac, wi.link_id, l.name AS link_name,
+				l.wireless_ssid, wi.wireless_mode, wi.type,
+				cd.id AS connected_to_device_id, cd.name AS connected_to_device_name,
+				ci.id AS connected_to_iface_id, ci.name AS connected_to_iface_name,
+				et.value AS connected_to_device_type,
+				cd.type as connected_to_device_type_id,
+				ap.name as ap_name, ap.id as address_point_id,
+				CONCAT(IFNULL(s.street, t.quarter), ' ', ap.street_number, ', ', t.town) as address,
+				X(ap.gps) as gpsx, Y(ap.gps) as gpsy
+			FROM devices d
+			JOIN ifaces wi ON wi.device_id = d.id
+			JOIN links l ON wi.link_id = l.id
+			JOIN ifaces ci ON ci.link_id = l.id AND ci.id <> wi.id AND
+			(
+				
+				(wi.wireless_mode = ? AND ci.wireless_mode = ?)
+				OR wi.wireless_mode = ?
+			)
+			JOIN devices cd ON ci.device_id = cd.id
+			LEFT JOIN enum_types et ON et.id = cd.type
+			LEFT JOIN address_points ap ON ap.id = cd.address_point_id
+			LEFT JOIN streets s ON s.id = ap.street_id
+            LEFT JOIN towns t ON t.id = ap.town_id
+			WHERE d.id = ? AND wi.type IN(?, ?)
+		", array
+		(
+			// Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+			// Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+			Iface_Model::WIRELESS_MODE_CLIENT,
+			Iface_Model::WIRELESS_MODE_AP,
+			Iface_Model::WIRELESS_MODE_AP,
+			$device_id,
+			Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_VIRTUAL_AP,
+		));
+	}
+	
+	/**
 	 * Returns all devices of member
 	 * 
 	 * @author Michal Kliment
@@ -768,6 +1071,144 @@ class Device_Model extends ORM
 			LEFT JOIN translations t ON t.original_term = et.value AND lang = ?
 			ORDER BY name
 		", array(Config::get('lang')));
+	}
+
+
+	/**
+	 * Returns all connected devices
+	 * 
+	 * @param int $device_id
+	 * 
+	 * @return 
+	 */
+	public function get_connected_devices($device_id = NULL, $ignore_link_ids = [])
+	{
+		if(!$device_id && $this->id)
+		{
+			$device_id = $this->id;
+		}
+
+		if(!$device_id)
+		{
+			return null;
+		}
+
+		$not_in = '';
+
+		if(!empty($ignore_link_ids))
+		{
+			$not_in = "AND link_id NOT IN ('" . implode("','", $ignore_link_ids) . "')";
+		}
+
+		$links = $this->db->query("
+			SELECT DISTINCT link_id as id
+			FROM ifaces
+			WHERE device_id = ? AND link_id IS NOT NULL $not_in  
+		", array($device_id));
+
+		$link_ids = [];
+
+		foreach($links as $l)
+		{
+			$link_ids[] = $l->id;
+		}
+
+		return $this->db->query('
+			SELECT DISTINCT d.*
+			FROM devices d
+			JOIN ifaces i ON i.device_id = d.id
+			WHERE d.id != ? AND i.link_id IN ("' . implode('","', $link_ids) . '")
+		', array($device_id));
+	}
+
+
+	/**
+	 * Returns shortest path to the given device if exists
+	 * 
+	 * @param int $end_device_id
+	 * @param int $start_device_id
+	 * 
+	 * @return array|null
+	 */
+	public function get_path($end_device_id, $start_device_id = NULL)
+	{
+		if(!$start_device_id && $this->id)
+		{
+			$start_device_id = $this->id;
+		}
+
+		if(!$start_device_id)
+		{
+			return null;
+		}
+
+		$devices = $this->get_connected_devices($start_device_id);
+
+		$link_ids = ORM::factory('iface')->where('device_id', $start_device_id)->select_list('id', 'link_id');
+		$link_ids = array_unique(array_values($link_ids));
+
+		// Holds info about device (id = key) and his path (value = array of device_ids)
+		$paths = [];
+
+		// Init paths and costs
+		foreach($devices as $d)
+		{
+			$paths[$d->id] = array(strval($start_device_id), $d->id);
+
+			if($d->id == $end_device_id)
+			{
+				return $paths[$d->id];
+			}
+		}
+
+		$new_devices = [1];
+		$used = [];
+
+		while(count($new_devices))
+		{
+			$new_devices = [];
+			$new_paths = [];
+
+			foreach(array_keys($paths) as $d_id)
+			{	
+				if(in_array($d_id, $used))
+				{
+					continue;
+				}
+
+				$used[] = $d_id;
+
+				$new = $this->get_connected_devices($d_id, $link_ids);
+
+				$new_link_ids = ORM::factory('iface')->where('device_id', $d_id)->select_list('id', 'link_id');
+				$link_ids = array_unique($link_ids + array_values($new_link_ids));
+
+				// Add paths and costs
+				foreach($new as $dev)
+				{
+					if($dev->id == $end_device_id)
+					{
+						$new_paths[$d_id] = $paths[$d_id];
+						$new_paths[$d_id][] = $dev->id;
+
+						return $new_paths[$d_id];
+					}
+
+					if(array_key_exists($dev->id, $paths))
+					{
+						continue;
+					}
+
+					$new_paths[$dev->id] = $paths[$d_id];
+					$new_paths[$dev->id][] = $dev->id;
+					$new_devices[] = $dev->id;
+				}
+			}
+
+			$paths += $new_paths;
+		}
+
+		return null;
 	}
 	
 	/**
@@ -796,6 +1237,24 @@ class Device_Model extends ORM
 				AND IFNULL(ip.gateway,0) = 0
 				$where
 			ORDER BY d.name
+		");
+	}
+
+	/**
+	 * Returns all devices by given template name
+	 * 
+	 * @param string $template_name
+	 * 
+	 * @return type
+	 */
+	public function get_by_template_name($template_name)
+	{
+		$template_name = "$template_name%";
+
+		return $this->db->query("
+			SELECT *
+			FROM devices
+			WHERE trade_name LIKE '$template_name'
 		");
 	}
 	
@@ -845,43 +1304,44 @@ class Device_Model extends ORM
 		", $device_id, Iface_Model::TYPE_PORT, $port_number)->current()->total > 0;
 	}
 	
-        /** Function for fulltext device searchnig
-         * 
-         * @param string $searchText
-         * @Return Mysql_Result
-         */
-        public function search_fulltext($query, $limit = 0)
-        {
-            
-            $searchText = "%" . $query . "%";
-            
-            $limit = $limit ? " LIMIT $limit " : '';
-            
-                return $this->db->query(
-                        "SELECT DISTINCT * FROM (
-                            (SELECT DISTINCT d.id, d.name, IF(d.name LIKE ?, d.name, d.trade_name) pattern
-                            FROM devices d 
-                            WHERE d.name LIKE ? OR d.trade_name LIKE ? OR id LIKE ?)
-                            
-                            UNION
-                            
-                            (SELECT DISTINCT d.id, d.name, ip.ip_address pattern
-                            FROM devices d 
-                            JOIN ifaces i ON (d.id = i.device_id)
-                            JOIN ip_addresses ip ON (ip.iface_id = i.id)
-                            WHERE ip.ip_address LIKE ?)
-                            
-                            UNION
-                            
-                            (SELECT DISTINCT d.id, d.name, IF(i.mac LIKE ?, i.mac, i.name) pattern
-                            FROM devices d 
-                            JOIN ifaces i ON (d.id = i.device_id)
-                            JOIN ip_addresses ip ON (ip.iface_id = i.id)
-                            WHERE i.mac LIKE ? OR i.name LIKE ?)) tab
-                            $limit",
-                        array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText)
-                        );
-        }
+	/** Function for fulltext device searchnig
+	 * 
+	 * @param string $searchText
+	 * @Return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		$searchText = "%" . $query . "%";
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+		
+		return $this->db->query(
+			"SELECT DISTINCT * FROM (
+				(SELECT DISTINCT d.id, d.name, IF(d.name LIKE ?, d.name, d.trade_name) pattern
+				FROM devices d
+				LEFT JOIN users u ON u.id = d.user_id
+				LEFT JOIN members m ON m.id = u.member_id
+				WHERE d.name LIKE ? OR d.trade_name LIKE ? OR d.id LIKE ? OR m.name LIKE ? OR CONCAT(u.name, ' ', u.surname) LIKE ?)
+				
+				UNION
+				
+				(SELECT DISTINCT d.id, d.name, ip.ip_address pattern
+				FROM devices d 
+				JOIN ifaces i ON (d.id = i.device_id)
+				JOIN ip_addresses ip ON (ip.iface_id = i.id)
+				WHERE ip.ip_address LIKE ?)
+				
+				UNION
+				
+				(SELECT DISTINCT d.id, d.name, IF(i.mac LIKE ?, i.mac, i.name) pattern
+				FROM devices d 
+				JOIN ifaces i ON (d.id = i.device_id)
+				JOIN ip_addresses ip ON (ip.iface_id = i.id)
+				WHERE i.mac LIKE ? OR i.name LIKE ?)) tab
+				$limit",
+			array($searchText, $searchText, $query, $searchText, $searchText, $searchText, $searchText, $searchText, $searchText, $searchText)
+			);
+	}
         
         
         
@@ -1178,6 +1638,8 @@ class Device_Model extends ORM
 								(
 									'interface' => $qos_iface->name,
 									'parent' => NULL,
+									'class_id' => NULL,
+									'class_name' => NULL,
 									'member_id' => NULL,
 									'member_name' => NULL,
 									'upload_ceil' => network::speed($qos_iface->link->bitrate),
@@ -1325,22 +1787,24 @@ class Device_Model extends ORM
 										'parent' => $qos_iface_queue_id,
 										'member_id' => $host->member_id,
 										'member_name' => $host->member_name,
+										'class_id' => $speed_class->id,
+										'class_name' => $speed_class->name,
 										'upload_ceil' => network::speed($speed_class->u_ceil),
 										'download_ceil' => network::speed($speed_class->d_ceil),
 										'upload_rate' => network::speed($speed_class->u_rate),
 										'download_rate' => network::speed($speed_class->d_rate),
 										'ip_addresses' => array(),
-										'comment'	=> 'ID {member_id} - {member_name}'
+										'comment'	=> 'ID {member_id} - {member_name} - {class_name}'
 									), 'stdClass', FALSE
 								);
 						
 								$qos_ip_addresses[$qos_member_queue_id] = array();
 								
-								$qos_members[$host->member_id] = $qos_member_queue_id;
+								$qos_members[$host->member_id][$speed_class->id] = $qos_member_queue_id;
 							}
 							else
 							{
-								$qos_member_queue_id = $qos_members[$host->member_id];
+								$qos_member_queue_id = $qos_members[$host->member_id][$speed_class->id];
 							}
 						
 							foreach ($subnet_ip_address->iface->ip_addresses as $host_ip_address)
@@ -1541,5 +2005,27 @@ class Device_Model extends ORM
 		{
 			return FALSE;
 		}
+	}
+
+	/**
+	 * Gets all devices of given types
+	 * 
+	 * @author Jakub Juračka
+	 * @param array $type_ids
+	 */
+	public function get_by_types($type_ids)
+	{
+		if (!is_array($type_ids))
+			$type_ids = array($type_ids);
+		
+		array_map('intval', $type_ids);
+
+		return $this->db->query("
+			SELECT d.*
+			FROM devices d
+			LEFT JOIN address_points ap ON ap.id = d.address_point_id
+			WHERE type IN ('" . implode("','", $type_ids) . "')
+			ORDER BY ap.gps
+		");
 	}
 }

@@ -25,8 +25,8 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	
 	$("#groups-links-title").live('click', function (){
 		var src = $("#groups-links-title img").attr('src');
-		if ((new_src = str_replace('add', 'minus', src)) == src)
-			new_src = str_replace('minus', 'add', src);
+		if ((new_src =  str_replace('add', 'minus', src)) == src)
+			new_src =  str_replace('minus', 'add', src);
 		
 		$("#groups-links-title img").attr('src', new_src);
 		
@@ -36,7 +36,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	$("#groups-links-title").trigger('click');
 	
 	$("#groups-links a").live('click', function (){
-		var id = str_replace('#','', $(this).attr('href'));
+		var id =  str_replace('#','', $(this).attr('href'));
 		
 		$("#groups-links-title").trigger('click');
 		
@@ -46,7 +46,7 @@ if (FALSE): ?><script type="text/javascript"><?php endif
 	});
 	
 	$(".top-link").live('click', function (){
-		var id = str_replace('#','', $(this).attr('href'));
+		var id =  str_replace('#','', $(this).attr('href'));
 		
 		$("#groups-links-title").trigger('click');
 		

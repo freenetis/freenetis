@@ -12,6 +12,8 @@
  *
  */
 
+use PHPUnit\Framework\TestCase;
+
 require  APPPATH.'/libraries/importers/Fio/NewFioCsvParser.php';
 
 /**
@@ -21,7 +23,7 @@ require  APPPATH.'/libraries/importers/Fio/NewFioCsvParser.php';
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-class NewFioCsvParserTest extends PHPUnit_Framework_TestCase
+class NewFioCsvParserTest extends TestCase
 {
 
     /**
@@ -29,7 +31,8 @@ class NewFioCsvParserTest extends PHPUnit_Framework_TestCase
      */
     private $parser;
 
-    protected function setUp()
+
+    protected function setUp(): void
     {
         $this->parser = new NewFioCsvParser;
     }

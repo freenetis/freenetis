@@ -108,7 +108,7 @@ abstract class Sms
 			$driver = self::$DRIVERS[$selected_driver];
 			$class_name = self::DRIVER_CLASS_PREFIX . $driver['class'];
 			
-			if (Kohana::auto_load($class_name))
+			if (KO7::auto_load($class_name))
 			{
 				/* @var $sms_driver_instance Sms */
 				$sms_driver_instance = new $class_name;

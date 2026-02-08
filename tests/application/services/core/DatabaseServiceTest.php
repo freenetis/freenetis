@@ -26,7 +26,7 @@ class DatabaseServiceTest extends AbstractItCase
      */
     protected $object;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         $this->object = self::$services->injectCoreDatabase();
     }

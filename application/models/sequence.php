@@ -31,6 +31,9 @@ class Sequence_Model extends ORM
 
 	/* Type: member */
 	const TYPE_MEMBER = 2;
+
+	/* Type: key */
+	const TYPE_KEY = 3;
 	
 	/**
 	* Types for sequence
@@ -40,7 +43,8 @@ class Sequence_Model extends ORM
 	private static $types = array
 	(
 		self::TYPE_INVOICE => 'Invoice',
-		self::TYPE_MEMBER => 'Member'
+		self::TYPE_MEMBER => 'Member',
+		self::TYPE_KEY => 'Key'
 	);
 	
 	/**
@@ -162,6 +166,12 @@ class Sequence_Model extends ORM
 												->where('sequence_id', $this->id)
 												->select_list('id', 'sequence_number', 'sequence_number')
 											);
+
+		elseif ($this->type == Sequence_Model::TYPE_KEY)
+			$sequence_numbers = array_values(ORM::factory('key')
+												->where('sequence_id', $this->id)
+												->select_list('id', 'sequence_number', 'sequence_number')
+											);
 		
 		$value = $this->starting_value;
 		
@@ -213,7 +223,7 @@ class Sequence_Model extends ORM
 		if (!text::starts_with($sequence_number, $this->prefix))
 			return FALSE;
 		
-		$number = str_replace($this->prefix, '', $sequence_number);
+		$number = str_replace($this->prefix, '', $sequence_number ?? "");
 
 		if (strlen($number) != $this->num_length)
 			return FALSE;

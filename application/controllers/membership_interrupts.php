@@ -14,10 +14,18 @@
 /**
  * Handles interrupt of member's membership to associations.
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Membership_interrupts_Controller extends Controller
 {
+	/** @var int */
+	private $members_fee_id;
+
+	/** @var Forge */
+	private $form;
+
 	/**
 	 * Only checks whether membership interrupts are enabled
 	 * 
@@ -160,7 +168,7 @@ class Membership_interrupts_Controller extends Controller
 		$title = __('List of all membership interrupts');
 		
 		$view = new View('main');
-		$view->breadcrumbs = __('Membership interrupts');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Membership interrupts'));
 		$view->title = $title;
 		$view->content = new View('show_all');
 		$view->content->headline = $title;
@@ -249,6 +257,7 @@ class Membership_interrupts_Controller extends Controller
 				$members_fee->activation_date = $from;
 				$members_fee->deactivation_date = $to;
 				$members_fee->priority = 0;
+				$members_fee->comment = $form_data['comment'];
 
 				$members_fee->save_throwable();
 
@@ -312,7 +321,7 @@ class Membership_interrupts_Controller extends Controller
 			{
 				$membership_interrupt->transaction_rollback();
 				Log::add_exception($e);
-				status::success('Membership interrupt has not been succesfully added');
+				status::error('Error - Cannot add membership interrupt');
 			}
 
 			$this->redirect('members/show/'.$member_id);

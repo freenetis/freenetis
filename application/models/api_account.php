@@ -42,12 +42,14 @@
  * @property string $allowed_paths list of allowed paths that are delimited by
  *      comma and may contain * as generic character with reprezentation as 
  *      regex [^/]*
+ * @property int $user_id
+ * @property User_Model $user
  * @property ORM_Iterator $api_account_logs Logs
  */
 class Api_account_Model extends ORM
 {
-	protected $has_many = array('api_account_logs', 'api_notification_tokens');
-	protected $belongs_to = array('creator' => 'user');
+	protected $has_many = array('api_account_logs', 'api_devices');
+	protected $belongs_to = array('user');
 	
 	/**
 	 * Default value for allowed path property that allows access to all parts
@@ -141,15 +143,26 @@ class Api_account_Model extends ORM
 	 * no such account exists.
 	 * 
 	 * @param string $username
-	 * @return Api_account_Model|NULL
+	 * @return Api_account_Model
 	 */
 	public function find_by_username($username)
 	{
 		$api_account = ORM::factory('api_account')
 				->where('username', $username)
 				->find();
-		// found?
-		return ($api_account->id) ? $api_account : NULL;
+
+		return $api_account->id ? $api_account : new Api_account_Model();
 	}
-	
+
+	/**
+	 * Returns all api accounts assigned to the given user_id
+	 * 
+	 * @param int $user_id
+	 * 
+	 * @param array
+	 */
+	public function get_by_user_id($user_id){
+		return $this->where('user_id', $user_id)->find_all();
+	}
+
 }

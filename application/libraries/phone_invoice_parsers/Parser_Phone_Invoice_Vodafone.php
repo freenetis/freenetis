@@ -224,7 +224,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
      */
     protected static function parse_price($price)
     {
-        return floatval(str_replace(array(' ', ','), array('', '.'), $price));
+        return floatval(text::str_replace(array(' ', ','), array('', '.'), $price));
     }
 
     /**
@@ -255,7 +255,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
 		}
 
 		// osekání mezer
-		$number = str_replace(" ", "", $number);
+		$number = text::str_replace(" ", "", $number);
 		// kontrola formátu
 		if (!mb_ereg("^(\+)?([0-9])+$", $number))
 		{
@@ -315,7 +315,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
         //
         // 1. INFO o FAKTUŘE
         //
-        while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+        while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
         { // dokud nenaleznu info o faktuře
             // konec textu?
             if (strcmp(mb_strtolower($line),
@@ -330,7 +330,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                     ));
                 }
                 // další řádek obsahuje první data
-                $line = rtrim($tl[$tli]);
+                $line = text::rtrim($tl[$tli]);
                 // kontrola formátu dat
                 if (mb_eregi(self::BILL_INFO_REGEX, $line, $r))
                 { // načtení prvních dat
@@ -355,7 +355,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                             $tli
                     ));
                 }
-                $line = rtrim($tl[$tli]);
+                $line = text::rtrim($tl[$tli]);
                 // načtení ceny bez DPH
                 if (mb_eregi(self::BILL_INFO_PRICE_REGEX, $line, $r))
                 {
@@ -379,7 +379,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                             $tli
                     ));
                 }
-                $line = rtrim($tl[$tli]);
+                $line = text::rtrim($tl[$tli]);
                 //načtení DPH
                 if (mb_eregi(self::BILL_INFO_DPH_REGEX, $line, $r))
                 {
@@ -390,7 +390,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                     throw new Exception(self::em(self::BILL_INFO_ERROR_PARSE, $tli));
                 }
                 // vyhledání zůčtovacího období
-                while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+                while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
                 {
                     if (mb_eregi(mb_strtolower(self::BILL_INFO_PERIOD_REGEX),
                                  mb_strtolower($line), $r))
@@ -403,7 +403,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
 
                 // @todo: Zde by se mohli načítat další informace pro testování
                 // pokračujeme ve vyhledání počtu fakturovaných čísel
-                while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+                while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
                 {
                     if (mb_eregi(self::BILL_INFO_NUMBERS_COUNT_REGEX, $line, $r))
                     {
@@ -428,7 +428,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
         // Data internetu pro dlouhé připojení se nezobrazuje v podrobném výpisu,
         // proto je potřeba jej načítat z prvních výpisů
         $pre_number = null;
-        while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+        while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
         {
             try {
                 // vyhledání čísla
@@ -444,7 +444,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                     $internet = new Internet_Service();
                     $internet->date_time->setDate($r[4], $r[3], $r[2]);
                     $internet->date_time->setTime($r[5], $r[6], "00");
-                    $internet->apn = rtrim($r[1]);
+                    $internet->apn = text::rtrim($r[1]);
                     $internet->period = period::NO_PERIOD;
                     $internet->transfered = 0;
                     $internet->price = self::parse_price($r[7]);
@@ -467,7 +467,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
 					// neznám datum služby, použiju začátek intervalu
                     $internet->date_time = $data->billing_period_from;
 					$internet->date_time->setTime("00", "00", "00");
-                    $internet->apn = rtrim($r[1]);
+                    $internet->apn = text::rtrim($r[1]);
                     $internet->period = period::NO_PERIOD;
                     $internet->transfered = 0;
                     $internet->price = self::parse_price($r[3]);
@@ -495,7 +495,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                                 __("Cannot find detail dumps")
                         ));
                     }
-                    $line = rtrim($tl[$tli++]);
+                    $line = text::rtrim($tl[$tli++]);
 
 					// not working after 2011-09
 					foreach (self::$BILL_EXTRACT_START_SL as $line_search)
@@ -539,7 +539,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
             "roaming_sms" >= 0
         );
         // procházení čísel
-        while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+        while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
         {
             if (mb_eregi(self::BILL_EXTRACT_PHONE_REGEX, $line, $r))
             {
@@ -594,7 +594,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                     throw new Exception(self::em($e->getMessage(), $tli));
                 }
                 // vyhledávám služby
-                while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+                while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
                 {
                     // hledám služby
                     foreach (self::$BILL_EXTRACT_SERVICES as $index => $value)
@@ -616,14 +616,14 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
 
                             // ověření 2. řádku
                             if (strcmp(mb_strtolower($value[self::SLINE]),
-                                       mb_strtolower(rtrim($tl[$tli]))) != 0)
+                                       mb_strtolower(text::rtrim($tl[$tli]))) != 0)
                             {
                                 continue; // 2. řádek nenalezen, pokračuji dál v hledání
                             }
                             // posun o řádek
                             $tli++;
                             // práce s daty
-                            while ($tli < $tlc && $line = rtrim($tl[$tli++]))
+                            while ($tli < $tlc && $line = text::rtrim($tl[$tli++]))
                             {
                                 // kontrola datového řádku
                                 if (mb_eregi($value[self::REGEX], $line, $r))
@@ -802,7 +802,7 @@ class Parser_Phone_Invoice_Vodafone extends Parser_Phone_Invoice
                                         }
                                         // získání testovacích dat
                                         $tot_calc_price = 0;
-                                        foreach ($services->$value[self::SERVICE_ARRAY] as $s)
+                                        foreach ($services->{$value[self::SERVICE_ARRAY]} as $s)
                                         {
                                             $tot_calc_price += $s->price;
                                         }

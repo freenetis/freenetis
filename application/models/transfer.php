@@ -81,6 +81,19 @@ class Transfer_Model extends ORM
 		$this->set_logger(FALSE);
 	}
 
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'member' => $this->member,
+			'user' => $this->user
+		];
+	}
+
 	
 	/**
 	 * Function gets all double-entry transfer. They are shown in day book.
@@ -498,8 +511,8 @@ class Transfer_Model extends ORM
 	 * Sums transfers of device fees of account
 	 * 
 	 * @author Michal Kliment
-	 * @param type $account_id
-	 * @return type 
+	 * @param int $account_id
+	 * @return double 
 	 */
 	public function sum_device_fee_transfers_of_account($account_id)
 	{

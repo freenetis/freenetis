@@ -11,13 +11,15 @@
  *  http://www.freenetis.org/
  */
 
+use PHPUnit\Framework\TestCase;
+
 /**
  * Tests for Version library class.
  *
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-class VersionTest extends PHPUnit_Framework_TestCase
+class VersionTest extends TestCase
 {
 
     /**
@@ -30,6 +32,7 @@ class VersionTest extends PHPUnit_Framework_TestCase
 
     /**
      * @covers Version::get_db_version
+     * @doesNotPerformAssertions
      */
     public function testGet_db_version()
     {
@@ -38,6 +41,7 @@ class VersionTest extends PHPUnit_Framework_TestCase
 
     /**
      * @covers Version::is_db_version_in
+     * @doesNotPerformAssertions
      */
     public function testIs_db_version_in()
     {

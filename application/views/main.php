@@ -14,10 +14,10 @@
 <?php echo html::stylesheet('media/css/jquery.validate.password.css') ?>
 <?php echo html::stylesheet('media/css/jquery.jstree.css') ?>
 <?php echo html::stylesheet('media/css/jquery-ui.css') ?>
-<?php echo html::stylesheet('media/css/calendar/core.min') ?>
-<?php echo html::stylesheet('media/css/calendar/daygrid.min') ?>
-<?php echo html::stylesheet('media/css/calendar/list.min') ?>
-<?php echo html::stylesheet('media/css/calendar/timegrid.min') ?>
+<?php echo html::stylesheet('media/css/calendar/calendar.css') ?>
+<?php echo html::stylesheet('media/css/calendar/custom.css') ?>
+<?php echo html::stylesheet('media/css/calendar/auxilary_controls.css') ?>
+<?php echo html::stylesheet('media/css/calendar/dhtmlxscheduler_material.css') ?>
 <?php echo html::script('media/js/wheelzoom', FALSE) ?>
 <?php echo html::script('media/js/jquery.min', FALSE) ?>
 <?php echo html::script('media/js/jquery-ui.min', FALSE) ?>
@@ -25,19 +25,14 @@
 <?php echo html::script('media/js/jquery.validate.min', FALSE) ?>
 <?php echo html::script('media/js/jquery.cookie.min', FALSE) ?>
 <?php if(isset($calendar_enabled) && $calendar_enabled) : ?>
-	<?php echo html::script('media/js/calendar/core/locales-all', FALSE) ?>
-	<?php echo html::script('media/js/calendar/core/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/core/moment', FALSE) ?>
-	<?php echo html::script('media/js/calendar/daygrid/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/interaction/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/timegrid/main', FALSE) ?>
-	<?php echo html::script('media/js/calendar/list/main', FALSE) ?>
+	<?php echo html::script('media/js/calendar/calendar.js', FALSE) ?>
+	<?php echo html::script('media/js/calendar/dhtmlxscheduler.js', FALSE) ?>
 <?php endif ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// settings for jquery.validate.password
 	var security_password_level = <?php echo Settings::get('security_password_level') ?>;
 	var security_password_length = <?php echo Settings::get('security_password_length') ?>;
-//--></script>
+</script>
 <?php echo html::script('media/js/jquery.validate.password', FALSE) ?>
 <?php echo html::script('media/js/jquery.metadata', FALSE) ?>
 <?php echo html::script('media/js/jquery.tablesorter', FALSE) ?>
@@ -47,11 +42,17 @@
 <?php echo html::script('media/js/jquery.jstree.js', FALSE) ?>
 <?php echo html::script('media/js/messages_cs', FALSE) ?>
 <?php echo html::script('media/js/php.min', FALSE) ?>
+<?php echo html::script('media/js/JsBarcode.all.min', FALSE) ?>
+<?php echo html::script('media/js/markerclusterer.js', FALSE) ?>
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
-<?php if (isset($mapycz_enabled)): ?><script type="text/javascript" src="https://api.mapy.cz/loader.js" async="async" defer="defer"></script><?php endif ?>
+<?php if (isset($mapycz_enabled)): ?>
+	<!-- <script type="text/javascript" src="https://api.mapy.cz/loader.js" async="async" defer="defer"></script> -->
+	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>	
+<?php endif ?>
 <?php if (TextEditor::$instance_counter): ?>
 <?php echo html::script('media/js/tinymce/tiny_mce', FALSE) ?>
-<script type="text/javascript"><!--
+<script type="text/javascript">
 	// set up of tinyMCE only if pop up is not on
 	/* advanced editor */
 	var advancedTinyMCE = {
@@ -101,7 +102,7 @@
 		convert_urls :						0,
 		remove_script_host :				0
 	});
-//--></script>
+</script>
 <?php endif; ?>
 <?php echo html::script('media/js/detect_mobile_browser', FALSE) ?>
 <script type="text/javascript" src="<?php echo url_lang::base() .'js/' . url_lang::current() .  server::query_string() ?>"></script>
@@ -119,7 +120,7 @@
 		<div class="separator1"></div>
 		<div class="status">
 			<span class="logged_user"><?php echo $this->user_id ? __('Logged user') : __('Unlogged user') ?></span>&nbsp;
-			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo Config::get('lang') ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
+			<a href="<?php echo url_lang::base() ?>languages/change" title="<?php echo __('Change language') ?>" class="popup_link action_field_icon"><img src="<?php echo url::base() ?>media/images/icons/flags/<?php echo explode('_', I18n::lang())[0] ?>.png" alt="<?php echo __('Change language') ?>" class="change_language_link"/></a>
 			
 			<?php
 			
@@ -219,8 +220,9 @@
 				<?php
 				if ($this->user_id):
 					echo form::open(url_lang::base().'search', array('method' => 'get', 'autocomplete' => 'off', 'class' => 'search'));
-					echo form::input('keyword',(isset($keyword) ? $keyword : ''));
+					echo form::input('keyword',(isset($keyword) ? $keyword : ''), "class='search_input'");
 					echo form::imagebutton('search_submit', url::base().'media/images/layout/search.gif');
+					echo '<img src="' . url::base() . 'media/images/icons/help_small.png' . '" alt="' . __("search_help") . '" title="' . __("search_help") . '" class="help_hint search_help">';
 					echo form::close();
 				?>
 				<div id="whisper"></div>
@@ -261,7 +263,7 @@
 	<div id="footer" class="noprint">
 		<div id="footer-padd">
 			<p style="float:left; margin-left:10px;">Powered by <?php echo html::anchor('http://www.freenetis.org/', 'FreenetIS') ?></p>
-			<p style="float:right; margin-right:10px;"><?php echo Kohana::lang('core.stats_footer').' '.__('Version').': '.Version::get_version() ?></p>
+			<p style="float:right; margin-right:10px;"><?php echo KO7::lang('core.stats_footer').' '.__('Version').': '.Version::get_version() ?></p>
 			<div class="clear"></div>
 		</div>
 	</div>

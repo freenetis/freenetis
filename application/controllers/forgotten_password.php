@@ -15,6 +15,10 @@
  * Controller enables generate new password for user by user.
  * Generated password is sended to user by email.
  * 
+ * @TEST after LOGOUT fix + SWIFT upgrade
+ * 
+ * PHP8.1-tested
+ * 
  * @package	Controller
  */
 class Forgotten_password_Controller extends Controller

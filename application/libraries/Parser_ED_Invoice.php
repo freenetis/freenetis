@@ -33,6 +33,11 @@ class Parser_ED_Invoice  {
     private $values = NULL;
 
     /**
+     * @var int
+     */
+    private $supplier_id;
+
+    /**
      * Private method to set up id of supplier
      * @param $id  if of member to set up as supplier
      */

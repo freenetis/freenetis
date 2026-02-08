@@ -23,7 +23,7 @@
  * @property integer $subnet_id
  * @property Subnet_Model $subnet
  * @property boolean $enabled
- * @property datime $last_update
+ * @property string $last_update
  */
 class Allowed_subnet_Model extends ORM
 {

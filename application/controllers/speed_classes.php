@@ -13,6 +13,8 @@
 
 /**
  * Controller performs actions over speed classes.
+ * 
+ * PHP8.1-tested
  *
  * @author Ondřej Fibich
  * @package Controller
@@ -107,13 +109,14 @@ class Speed_classes_Controller extends Controller
 		$grid->datasource($speed_classes);
 		
 		$view = new View('main');
-		$view->breadcrumbs = __('Speed classes');
+		$view->breadcrumbs = breadcrumbs::add()->text( __('Speed classes'));
 		$view->title = $title;
 		$view->content = new View('show_all');
 		$view->content->headline = $title;
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
+
 	/**
 	 * Shows speed class - hack for popup adding
 	 * 
@@ -229,7 +232,7 @@ class Speed_classes_Controller extends Controller
 				
 				$speed_class->transaction_commit();
 				status::success('Speed class has been successfully added.');
-				$this->redirect('speed_classes/show', $speed_class->id);
+				$this->redirect('speed_classes/show_all');
 			}
 			catch (Exception $e)
 			{
@@ -317,7 +320,7 @@ class Speed_classes_Controller extends Controller
 				->value($rate);
 		
 		$form->submit('Update');
-		
+
 		// posted
 		if($form->validate())
 		{
@@ -352,7 +355,7 @@ class Speed_classes_Controller extends Controller
 				
 				$sc->transaction_commit();
 				status::success('Speed class has been successfully updated.');
-				$this->redirect('speed_classes/show', $sc->id);
+				$this->redirect('speed_classes/show_all');
 			}
 			catch (Exception $e)
 			{

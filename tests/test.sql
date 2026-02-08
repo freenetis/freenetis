@@ -122,7 +122,7 @@ CREATE TABLE `acl` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `note` text COLLATE utf8_czech_ci,
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=90 DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=91 DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -131,7 +131,7 @@ CREATE TABLE `acl` (
 
 LOCK TABLES `acl` WRITE;
 /*!40000 ALTER TABLE `acl` DISABLE KEYS */;
-INSERT INTO `acl` VALUES (38,'Adminstratori mohou spravovat vsechny cleny a uzivatele, presmerovani a zalohovani.'),(40,'Radni clenove vidi svoje ucty (accounts) a transakce na nich, ale nemohou je editovat. Mohou ale tvorit nove transakce pro casti sveho kreditu na ucty jinych clenu.'),(42,'Regular members can see unidentified transfers.'),(43,'Radni clen vidi svuj ucet'),(44,'All users can edit their usernames and passwords.'),(47,'Necertifikovani technici mohou editovat a pridavat vlastni zarizeni.'),(49,'Certifikovani technici mohou editovat a pridavat vsechna zarizeni, spravovat presmerovani a zalohovani.'),(51,'Spravni rada muze spravovat vse u clenu a uzivatelu.'),(52,'Spravni rada ma pravo videt zarizeni, ale nema prave je editovat.'),(54,'Predseda a jednatel schvaluji prace.'),(56,'Revizni komise vidi vse, editovat vsak muze velke prd :-)'),(57,'Administratori systemu mohou spravovat zneni prekladu a veskere nastaveni.'),(58,'Certifikovani technici mohou prohlizet, pridavat a editovat jen nektere polozky u clenu a uzivatelu'),(59,'Certifikovani technici maji pravo videt a pridavat datum vstupu, login, telefon a heslo.'),(60,'Revizni komise muze editovat pouze informace o sobe, nikoliv vsak zarizeni.'),(61,'Administratori mohou posilat  e-maily z freenetisu'),(62,'Vsichni clenove sdruzeni nemohou potvrzovat sve vlastni prace.'),(63,'Administratori a spravni rada smi potvrzovat prace.'),(64,'Radni clenove si mohou vytvaret, editovat a mazat sve prace.'),(65,'Vsicchni clenove vidi jen sve vlastni aplikacni heslo.'),(66,'Administratori mohou editovat aplikacni heslo vsem, nesmi je ale videt'),(67,'Voip admins are allowed to administrate Voips.'),(68,'First-degree certified engineers can only view admins of devices; they cannot edit them.'),(69,'Fourth-degree certified engineers can edit admins od devices.'),(70,'Fifth-degress certified engineers can view logins and passwords of devices.'),(71,'Sixth-degrees certified engineers can add and edit logins and passwords of devices.'),(72,'Owners of company telephones can see their phone invoices, and edit their phone invoices dumps'),(73,'Owners of company telephones can see their private phone contacts, edit and remove them'),(74,'Regulars members can add, update and delete their contacts'),(75,'Engineers can view tariffs of members, but they cannot edit them.'),(76,'Engineers can view all comments, they can add/edit/delete own comments.'),(77,'All members can only edit their allowed subnets.'),(78,'Tenth-degree certified engineers and admins can manage clouds.'),(79,'Administrators can administer variable symbols'),(80,'Administrators can see logs of actions.'),(81,'Administrators can see login logs.'),(82,'Users can see their login logs.'),(83,'Administrators can view request and change state of connection request.'),(84,'Regular members and applicants can add new connection request and they can view their requests.'),(85,'Technici mohou zobrazit aktivni odkazy zarizeni'),(86,'Regular members and applicants can export own registration'),(87,'Engineers can export all registrations'),(88,'Applicants can show own profile'),(89,'Engineers can manage connection requests');
+INSERT INTO `acl` VALUES (38,'Adminstratori mohou spravovat vsechny cleny a uzivatele, presmerovani a zalohovani.'),(40,'Radni clenove vidi svoje ucty (accounts) a transakce na nich, ale nemohou je editovat. Mohou ale tvorit nove transakce pro casti sveho kreditu na ucty jinych clenu.'),(42,'Regular members can see unidentified transfers.'),(43,'Radni clen vidi svuj ucet'),(44,'All users can edit their usernames and passwords.'),(47,'Necertifikovani technici mohou editovat a pridavat vlastni zarizeni.'),(49,'Certifikovani technici mohou editovat a pridavat vsechna zarizeni, spravovat presmerovani a zalohovani.'),(51,'Spravni rada muze spravovat vse u clenu a uzivatelu.'),(52,'Spravni rada ma pravo videt zarizeni, ale nema prave je editovat.'),(54,'Predseda a jednatel schvaluji prace.'),(56,'Revizni komise vidi vse, editovat vsak muze velke prd :-)'),(57,'Administratori systemu mohou spravovat zneni prekladu a veskere nastaveni.'),(58,'Certifikovani technici mohou prohlizet, pridavat a editovat jen nektere polozky u clenu a uzivatelu'),(59,'Certifikovani technici maji pravo videt a pridavat datum vstupu, login, telefon a heslo.'),(60,'Revizni komise muze editovat pouze informace o sobe, nikoliv vsak zarizeni.'),(61,'Administratori mohou posilat  e-maily z freenetisu'),(62,'Vsichni clenove sdruzeni nemohou potvrzovat sve vlastni prace.'),(63,'Administratori a spravni rada smi potvrzovat prace.'),(64,'Radni clenove si mohou vytvaret, editovat a mazat sve prace.'),(65,'Vsicchni clenove vidi jen sve vlastni aplikacni heslo.'),(66,'Administratori mohou editovat aplikacni heslo vsem, nesmi je ale videt'),(67,'Voip admins are allowed to administrate Voips.'),(68,'First-degree certified engineers can only view admins of devices; they cannot edit them.'),(69,'Fourth-degree certified engineers can edit admins od devices.'),(70,'Fifth-degress certified engineers can view logins and passwords of devices.'),(71,'Sixth-degrees certified engineers can add and edit logins and passwords of devices.'),(72,'Owners of company telephones can see their phone invoices, and edit their phone invoices dumps'),(73,'Owners of company telephones can see their private phone contacts, edit and remove them'),(74,'Regulars members can add, update and delete their contacts'),(75,'Engineers can view tariffs of members, but they cannot edit them.'),(76,'Engineers can view all comments, they can add/edit/delete own comments.'),(77,'All members can only edit their allowed subnets.'),(78,'Tenth-degree certified engineers and admins can manage clouds.'),(79,'Administrators can administer variable symbols'),(80,'Administrators can see logs of actions.'),(81,'Administrators can see login logs.'),(82,'Users can see their login logs.'),(83,'Administrators can view request and change state of connection request.'),(84,'Regular members and applicants can add new connection request and they can view their requests.'),(85,'Technici mohou zobrazit aktivni odkazy zarizeni'),(86,'Regular members and applicants can export own registration'),(87,'Engineers can export all registrations'),(88,'Applicants can show own profile'),(89,'Engineers can manage connection requests'),(90,'Administrátoři a technici mohou spravovat úložiště fyzických klíčů v kanceláři');
 /*!40000 ALTER TABLE `acl` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -182,7 +182,7 @@ CREATE TABLE `aco_map` (
 
 LOCK TABLES `aco_map` WRITE;
 /*!40000 ALTER TABLE `aco_map` DISABLE KEYS */;
-INSERT INTO `aco_map` VALUES (38,'delete_all'),(38,'edit_all'),(38,'new_all'),(38,'view_all'),(40,'new_own'),(40,'view_own'),(42,'view_all'),(43,'view_own'),(44,'edit_own'),(47,'delete_own'),(47,'edit_own'),(47,'new_own'),(47,'view_own'),(49,'delete_all'),(49,'edit_all'),(49,'new_all'),(49,'view_all'),(51,'delete_all'),(51,'edit_all'),(51,'new_all'),(51,'view_all'),(52,'view_all'),(54,'delete_all'),(54,'edit_all'),(54,'new_all'),(54,'view_all'),(56,'view_all'),(57,'delete_all'),(57,'edit_all'),(57,'new_all'),(57,'view_all'),(58,'edit_all'),(58,'new_all'),(58,'view_all'),(59,'new_all'),(59,'view_all'),(60,'delete_own'),(60,'edit_own'),(60,'new_own'),(60,'view_own'),(63,'delete_own'),(63,'edit_own'),(63,'new_own'),(63,'view_all'),(63,'view_own'),(64,'delete_own'),(64,'edit_own'),(64,'new_own'),(64,'view_own'),(65,'view_own'),(66,'edit_all'),(67,'delete_all'),(67,'edit_all'),(67,'new_all'),(67,'view_all'),(68,'view_all'),(69,'delete_all'),(69,'edit_all'),(69,'new_all'),(69,'view_all'),(70,'view_all'),(71,'delete_all'),(71,'edit_all'),(71,'new_all'),(71,'view_all'),(72,'edit_own'),(72,'view_own'),(73,'delete_own'),(73,'edit_own'),(73,'new_own'),(73,'view_own'),(74,'delete_own'),(74,'edit_own'),(74,'new_own'),(75,'view_all'),(76,'delete_own'),(76,'edit_own'),(76,'new_all'),(76,'view_all'),(77,'edit_own'),(78,'delete_all'),(78,'edit_all'),(78,'new_all'),(78,'view_all'),(79,'delete_all'),(79,'edit_all'),(79,'new_all'),(79,'view_all'),(80,'view_all'),(81,'view_all'),(82,'view_own'),(83,'edit_all'),(83,'view_all'),(84,'new_own'),(84,'view_own'),(85,'view_all'),(86,'view_own'),(87,'view_all'),(88,'view_own'),(89,'delete_all'),(89,'edit_all'),(89,'new_all'),(89,'view_all');
+INSERT INTO `aco_map` VALUES (38,'delete_all'),(38,'edit_all'),(38,'new_all'),(38,'view_all'),(40,'new_own'),(40,'view_own'),(42,'view_all'),(43,'view_own'),(44,'edit_own'),(47,'delete_own'),(47,'edit_own'),(47,'new_own'),(47,'view_own'),(49,'delete_all'),(49,'edit_all'),(49,'new_all'),(49,'view_all'),(51,'delete_all'),(51,'edit_all'),(51,'new_all'),(51,'view_all'),(52,'view_all'),(54,'delete_all'),(54,'edit_all'),(54,'new_all'),(54,'view_all'),(56,'view_all'),(57,'delete_all'),(57,'edit_all'),(57,'new_all'),(57,'view_all'),(58,'edit_all'),(58,'new_all'),(58,'view_all'),(59,'new_all'),(59,'view_all'),(60,'delete_own'),(60,'edit_own'),(60,'new_own'),(60,'view_own'),(63,'delete_own'),(63,'edit_own'),(63,'new_own'),(63,'view_all'),(63,'view_own'),(64,'delete_own'),(64,'edit_own'),(64,'new_own'),(64,'view_own'),(65,'view_own'),(66,'edit_all'),(67,'delete_all'),(67,'edit_all'),(67,'new_all'),(67,'view_all'),(68,'view_all'),(69,'delete_all'),(69,'edit_all'),(69,'new_all'),(69,'view_all'),(70,'view_all'),(71,'delete_all'),(71,'edit_all'),(71,'new_all'),(71,'view_all'),(72,'edit_own'),(72,'view_own'),(73,'delete_own'),(73,'edit_own'),(73,'new_own'),(73,'view_own'),(74,'delete_own'),(74,'edit_own'),(74,'new_own'),(75,'view_all'),(76,'delete_own'),(76,'edit_own'),(76,'new_all'),(76,'view_all'),(77,'edit_own'),(78,'delete_all'),(78,'edit_all'),(78,'new_all'),(78,'view_all'),(79,'delete_all'),(79,'edit_all'),(79,'new_all'),(79,'view_all'),(80,'view_all'),(81,'view_all'),(82,'view_own'),(83,'edit_all'),(83,'view_all'),(84,'new_own'),(84,'view_own'),(85,'view_all'),(86,'view_own'),(87,'view_all'),(88,'view_own'),(89,'delete_all'),(89,'edit_all'),(89,'new_all'),(89,'view_all'),(90,'delete_all'),(90,'edit_all'),(90,'new_all'),(90,'view_all');
 /*!40000 ALTER TABLE `aco_map` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -331,6 +331,41 @@ LOCK TABLES `allowed_subnets_counts` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `api_account_devices`
+--
+
+DROP TABLE IF EXISTS `api_account_devices`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `api_account_devices` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `api_account_id` int(11) NOT NULL,
+  `token` text COLLATE utf8_czech_ci NOT NULL,
+  `enabled` int(2) NOT NULL DEFAULT '1',
+  `notification_enabled` int(2) NOT NULL DEFAULT '1',
+  `notification_ticket_new` int(2) NOT NULL DEFAULT '1',
+  `notification_ticket_edit` int(2) NOT NULL DEFAULT '1',
+  `notification_ticket_comment` int(2) NOT NULL DEFAULT '1',
+  `notification_ticket_own` int(2) NOT NULL DEFAULT '1',
+  `notification_monitoring_online` int(2) NOT NULL DEFAULT '1',
+  `notification_monitoring_offline` int(2) NOT NULL DEFAULT '1',
+  `last_change` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `api_account_id` (`api_account_id`),
+  CONSTRAINT `api_account_devices_ibfk_1` FOREIGN KEY (`api_account_id`) REFERENCES `api_accounts` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `api_account_devices`
+--
+
+LOCK TABLES `api_account_devices` WRITE;
+/*!40000 ALTER TABLE `api_account_devices` DISABLE KEYS */;
+/*!40000 ALTER TABLE `api_account_devices` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `api_account_logs`
 --
 
@@ -378,6 +413,7 @@ CREATE TABLE `api_accounts` (
   `enabled` tinyint(4) NOT NULL DEFAULT '1',
   `readonly` tinyint(4) NOT NULL DEFAULT '0',
   `allowed_paths` text COLLATE utf8_czech_ci NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `username_uk` (`username`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
@@ -534,7 +570,7 @@ CREATE TABLE `aro_groups_map` (
 
 LOCK TABLES `aro_groups_map` WRITE;
 /*!40000 ALTER TABLE `aro_groups_map` DISABLE KEYS */;
-INSERT INTO `aro_groups_map` VALUES (38,32),(40,22),(42,22),(43,22),(44,22),(47,26),(49,29),(51,25),(52,25),(54,28),(56,24),(57,32),(58,29),(59,29),(60,24),(61,32),(62,22),(63,24),(63,25),(64,22),(65,22),(66,32),(67,34),(68,29),(69,37),(70,38),(71,39),(72,44),(73,22),(74,22),(75,29),(76,29),(77,22),(78,32),(78,43),(79,32),(80,32),(81,32),(82,22),(83,32),(84,22),(84,23),(85,26),(86,22),(86,23),(87,26),(88,23),(89,26);
+INSERT INTO `aro_groups_map` VALUES (38,32),(40,22),(42,22),(43,22),(44,22),(47,26),(49,29),(51,25),(52,25),(54,28),(56,24),(57,32),(58,29),(59,29),(60,24),(61,32),(62,22),(63,24),(63,25),(64,22),(65,22),(66,32),(67,34),(68,29),(69,37),(70,38),(71,39),(72,44),(73,22),(74,22),(75,29),(76,29),(77,22),(78,32),(78,43),(79,32),(80,32),(81,32),(82,22),(83,32),(84,22),(84,23),(85,26),(86,22),(86,23),(87,26),(88,23),(89,26),(90,32),(90,43);
 /*!40000 ALTER TABLE `aro_groups_map` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -562,7 +598,7 @@ CREATE TABLE `axo` (
 
 LOCK TABLES `axo` WRITE;
 /*!40000 ALTER TABLE `axo` DISABLE KEYS */;
-INSERT INTO `axo` VALUES (20,'Members_Controller','comment','Comment'),(21,'Members_Controller','entrance_date','Entrance date'),(22,'Members_Controller','qos_ceil','QoS ceil'),(23,'Members_Controller','qos_rate','QoS rate'),(55,'Accounts_Controller','invoices','Invoices'),(91,'Members_Controller','members','Members'),(92,'Users_Controller','additional_contacts','Additional contacts'),(93,'Users_Controller','users','Users'),(95,'Accounts_Controller','transfers','Transfers'),(96,'Accounts_Controller','accounts','Accounts'),(97,'Users_Controller','login','Login'),(98,'Members_Controller','name','Name'),(100,'Members_Controller','type','Type'),(103,'Members_Controller','address','Address'),(106,'Members_Controller','currentcredit','Current credit'),(107,'Members_Controller','en_fee','Entrance fee'),(109,'Members_Controller','debit','Debit'),(111,'Works_Controller','work','Work'),(112,'Users_Controller','comment','Comment'),(113,'Users_Controller','password','Password'),(115,'Devices_Controller','devices','Devices'),(116,'Devices_Controller','admin','Admin'),(117,'Ifaces_Controller','iface','Interface'),(119,'Ip_addresses_Controller','ip_address','IP address'),(121,'Links_Controller','link','Link'),(122,'Vlans_Controller','vlan','VLAN'),(123,'Subnets_Controller','subnet','Subnet'),(124,'Members_Controller','registration','Registration'),(126,'Translations_Controller','translation','Translation'),(128,'Users_Controller','member','Member'),(129,'Members_Controller','membership_interrupts','Membership interrupts'),(132,'Members_Controller','organization_id','Organization identifier'),(133,'Members_Controller','leaving_date','Leaving date'),(134,'Accounts_Controller','bank_transfers','Bank transfers'),(135,'Accounts_Controller','bank_accounts','Bank accounts'),(136,'Accounts_Controller','unidentified_transfers','Unidentified transfers'),(139,'Devices_Controller','engineer','Engineer'),(140,'Address_points_Controller','address_point','Address point'),(142,'Address_points_Controller','town','Town'),(143,'Address_points_Controller','street','Street'),(145,'Subnets_Controller','redirect','Redirection of subnet'),(148,'Tools_Controller','tools','Tools'),(149,'Users_Controller','application_password','Application password'),(150,'Members_Controller','locked','Locked account'),(153,'Members_Controller','user_id','User who added member to system'),(154,'Messages_Controller','message','Message used for redirection'),(156,'Messages_Controller','member','Redirection of IP addresses of member'),(160,'approval','templates','Approval templates'),(161,'approval','template_items','Approval template items'),(162,'approval','types','Approval types'),(163,'Accounts_Controller','bank_statements','Bank statements'),(164,'Phone_invoices_Controller','invoices','Invoices'),(165,'Phone_invoices_Controller','lock','Lock'),(166,'Phone_invoices_Controller','pay','Pay'),(167,'Phone_invoices_Controller','details','Details'),(168,'Phone_invoices_Controller','dumps','Dumps'),(169,'Private_phone_contacts_Controller','contacts','contacts'),(170,'Phone_invoices_Controller','mail_warning','Mail warning'),(171,'Members_Controller','fees','Member\'s fees'),(172,'Ulogd_Controller','ip_address','IP address'),(173,'Ulogd_Controller','member','Member'),(174,'Comments_Controller','works',''),(175,'Allowed_subnets_Controller','allowed_subnet','Allowed subnet'),(176,'Users_Controller','keys','Keys (SSH)'),(177,'Clouds_Controller','clouds','Clouds'),(178,'Variable_Symbols_Controller','variable_symbols','Variable symbols'),(179,'Logs_Controller','logs','Logs'),(180,'Login_logs_Controller','logs','Login logs'),(181,'Connection_Requests_Controller','request','Connection request'),(182,'Requests_Controller','request','Request'),(183,'Requests_Controller','approval_template','Approval template of request'),(184,'Work_reports_Controller','work_report','Work report'),(185,'Work_reports_Controller','approval_template','Approval template of work report'),(186,'Comments_Controller','requests','Comments for request'),(187,'Works_Controller','approval_template','Approval template of work'),(188,'Log_queues_Controller','log_queue','Log queues'),(189,'Log_queues_Controller','comments','Comments for log queue'),(190,'Membership_transfers_Controller','membership_transfer','Transfer of membership'),(191,'Monitoring_Controller','monitoring','Monitoring'),(192,'Device_logs_Controller','device_log','Logs from devices'),(193,'Devices_Controller','export','Export of device'),(194,'Devices_Controller','map','Map of devices'),(195,'Ifaces_Controller','link','Link of ifaces'),(197,'Messages_Controller','auto_config','Messages auto activation configuration'),(198,'Accounts_Controller','bank_account_auto_down_config','Bank account configuration for automatical download of statements'),(199,'Stats_Controller','members_increase_decrease','Members increase decrease'),(200,'Stats_Controller','members_growth','Members growth'),(201,'Stats_Controller','incoming_member_payment','Incoming member payment'),(202,'Stats_Controller','members_fees','Members fees'),(203,'Devices_Controller','topology','Topology of device'),(204,'Notifications_Controller','member','Member notification'),(205,'Notifications_Controller','members','Members notification'),(206,'Notifications_Controller','subnet','Subnet notification'),(207,'Notifications_Controller','cloud','Cloud notification'),(208,'Messages_Controller','activate','Activate message'),(209,'Messages_Controller','deactivate','Deactivate message'),(210,'Messages_Controller','preview','Preview message'),(211,'Redirect_Controller','redirect','Redirection'),(212,'Members_whitelists_Controller','whitelist','Whitelist'),(213,'Sms_Controller','sms','SMS'),(214,'Ulogd_Controller','total','Total'),(215,'Email_queues_Controller','email_queue','E-mail queue'),(216,'Device_templates_Controller','device_template','Device template'),(217,'Fees_Controller','fees','Fees'),(218,'Acl_Controller','acl','ACL'),(219,'Aro_groups_Controller','aro_group','ARO Group'),(220,'Enum_types_Controller','enum_types','Enumeration types'),(221,'Speed_classes_Controller','speed_classes','Speed classes'),(222,'Phone_operators_Controller','phone_operators','Phone operators'),(223,'Filter_queries_Controller','filter_queries','Filter queries'),(224,'Settings_Controller','info','Info'),(225,'Settings_Controller','system_settings','System settings'),(226,'Settings_Controller','users_settings','Users settings'),(227,'Settings_Controller','finance_settings','Finance'),(228,'Settings_Controller','approval_settings','Approval'),(229,'Settings_Controller','networks_settings','Networks'),(230,'Settings_Controller','email_settings','E-mail'),(231,'Settings_Controller','sms_settings','SMS'),(232,'Settings_Controller','voip_settings','VoIP'),(233,'Settings_Controller','notification_settings','Notification'),(234,'Settings_Controller','qos_settings','QoS'),(235,'Settings_Controller','monitoring_settings','Monitoring'),(236,'Settings_Controller','vtiger_settings','Vtiger'),(237,'Settings_Controller','logging_settings','Logging'),(238,'Users_Controller','additional_contacts_admin_delete','Additional contacts administrator delete'),(239,'Export_Controller','all_tables','Export all tables to csv'),(240,'Subnets_Controller','dhcp','DHCP server on subnet'),(241,'Subnets_Controller','qos','QoS on subnet'),(242,'Subnets_Controller','dns','DNS server on subnet'),(243,'Members_Controller','vat_organization_identifier','VAT organization identifier'),(244,'Device_active_links_Controller','active_links','Device active links'),(245,'Device_active_links_Controller','display_device_active_links','Display device active links'),(246,'Notifications_Controller','device','Device admins notification'),(247,'Notifications_Controller','devices','Devices admins notification'),(248,'Devices_Controller','ports_vlans_settings','Ports and VLANs settings of device'),(249,'Devices_Controller','login','Device login name'),(250,'Devices_Controller','password','Device password'),(251,'Phone_invoices_Controller','user_invoices','User phone invoices'),(252,'Devices_Controller','main_engineer','Main engineer'),(253,'Members_Controller','registration_export','Export of registration'),(254,'Members_Controller','notification_settings','Member notification settings'),(255,'Dns_Controller','zone','DNS zone'),(256,'Members_Controller','applicants','Applicants registration'),(257,'Api_Controller','account','API account management'),(258,'Api_Controller','account_token','API account token management'),(259,'Api_Controller','account_log','API account logs'),(260,'Address_points_Controller','contact','Contact of address point'),(261,'Sequences_Controller','sequences','Sequences'),(262,'Dhcp_leases_Controller','dhcp_leases','DHCP leases'),(263,'Speed_groups_Controller','speed_groups','Speed groups'),(264,'Ticket_system_Controller','ticket','Ticket system'),(265,'Address_points_Controller','invalid_address_point','Invalid address points');
+INSERT INTO `axo` VALUES (20,'Members_Controller','comment','Comment'),(21,'Members_Controller','entrance_date','Entrance date'),(22,'Members_Controller','qos_ceil','QoS ceil'),(23,'Members_Controller','qos_rate','QoS rate'),(55,'Accounts_Controller','invoices','Invoices'),(91,'Members_Controller','members','Members'),(92,'Users_Controller','additional_contacts','Additional contacts'),(93,'Users_Controller','users','Users'),(95,'Accounts_Controller','transfers','Transfers'),(96,'Accounts_Controller','accounts','Accounts'),(97,'Users_Controller','login','Login'),(98,'Members_Controller','name','Name'),(100,'Members_Controller','type','Type'),(103,'Members_Controller','address','Address'),(106,'Members_Controller','currentcredit','Current credit'),(107,'Members_Controller','en_fee','Entrance fee'),(109,'Members_Controller','debit','Debit'),(111,'Works_Controller','work','Work'),(112,'Users_Controller','comment','Comment'),(113,'Users_Controller','password','Password'),(115,'Devices_Controller','devices','Devices'),(116,'Devices_Controller','admin','Admin'),(117,'Ifaces_Controller','iface','Interface'),(119,'Ip_addresses_Controller','ip_address','IP address'),(121,'Links_Controller','link','Link'),(122,'Vlans_Controller','vlan','VLAN'),(123,'Subnets_Controller','subnet','Subnet'),(124,'Members_Controller','registration','Registration'),(126,'Translations_Controller','translation','Translation'),(128,'Users_Controller','member','Member'),(129,'Members_Controller','membership_interrupts','Membership interrupts'),(132,'Members_Controller','organization_id','Organization identifier'),(133,'Members_Controller','leaving_date','Leaving date'),(134,'Accounts_Controller','bank_transfers','Bank transfers'),(135,'Accounts_Controller','bank_accounts','Bank accounts'),(136,'Accounts_Controller','unidentified_transfers','Unidentified transfers'),(139,'Devices_Controller','engineer','Engineer'),(140,'Address_points_Controller','address_point','Address point'),(142,'Address_points_Controller','town','Town'),(143,'Address_points_Controller','street','Street'),(145,'Subnets_Controller','redirect','Redirection of subnet'),(148,'Tools_Controller','tools','Tools'),(149,'Users_Controller','application_password','Application password'),(150,'Members_Controller','locked','Locked account'),(153,'Members_Controller','user_id','User who added member to system'),(154,'Messages_Controller','message','Message used for redirection'),(156,'Messages_Controller','member','Redirection of IP addresses of member'),(160,'approval','templates','Approval templates'),(161,'approval','template_items','Approval template items'),(162,'approval','types','Approval types'),(163,'Accounts_Controller','bank_statements','Bank statements'),(164,'Phone_invoices_Controller','invoices','Invoices'),(165,'Phone_invoices_Controller','lock','Lock'),(166,'Phone_invoices_Controller','pay','Pay'),(167,'Phone_invoices_Controller','details','Details'),(168,'Phone_invoices_Controller','dumps','Dumps'),(169,'Private_phone_contacts_Controller','contacts','contacts'),(170,'Phone_invoices_Controller','mail_warning','Mail warning'),(171,'Members_Controller','fees','Member\'s fees'),(172,'Ulogd_Controller','ip_address','IP address'),(173,'Ulogd_Controller','member','Member'),(174,'Comments_Controller','works',''),(175,'Allowed_subnets_Controller','allowed_subnet','Allowed subnet'),(176,'Users_Controller','keys','Keys (SSH)'),(177,'Clouds_Controller','clouds','Clouds'),(178,'Variable_Symbols_Controller','variable_symbols','Variable symbols'),(179,'Logs_Controller','logs','Logs'),(180,'Login_logs_Controller','logs','Login logs'),(181,'Connection_Requests_Controller','request','Connection request'),(182,'Requests_Controller','request','Request'),(183,'Requests_Controller','approval_template','Approval template of request'),(184,'Work_reports_Controller','work_report','Work report'),(185,'Work_reports_Controller','approval_template','Approval template of work report'),(186,'Comments_Controller','requests','Comments for request'),(187,'Works_Controller','approval_template','Approval template of work'),(188,'Log_queues_Controller','log_queue','Log queues'),(189,'Log_queues_Controller','comments','Comments for log queue'),(190,'Membership_transfers_Controller','membership_transfer','Transfer of membership'),(191,'Monitoring_Controller','monitoring','Monitoring'),(192,'Device_logs_Controller','device_log','Logs from devices'),(193,'Devices_Controller','export','Export of device'),(194,'Devices_Controller','map','Map of devices'),(195,'Ifaces_Controller','link','Link of ifaces'),(197,'Messages_Controller','auto_config','Messages auto activation configuration'),(198,'Accounts_Controller','bank_account_auto_down_config','Bank account configuration for automatical download of statements'),(199,'Stats_Controller','members_increase_decrease','Members increase decrease'),(200,'Stats_Controller','members_growth','Members growth'),(201,'Stats_Controller','incoming_member_payment','Incoming member payment'),(202,'Stats_Controller','members_fees','Members fees'),(203,'Devices_Controller','topology','Topology of device'),(204,'Notifications_Controller','member','Member notification'),(205,'Notifications_Controller','members','Members notification'),(206,'Notifications_Controller','subnet','Subnet notification'),(207,'Notifications_Controller','cloud','Cloud notification'),(208,'Messages_Controller','activate','Activate message'),(209,'Messages_Controller','deactivate','Deactivate message'),(210,'Messages_Controller','preview','Preview message'),(211,'Redirect_Controller','redirect','Redirection'),(212,'Members_whitelists_Controller','whitelist','Whitelist'),(213,'Sms_Controller','sms','SMS'),(214,'Ulogd_Controller','total','Total'),(215,'Email_queues_Controller','email_queue','E-mail queue'),(216,'Device_templates_Controller','device_template','Device template'),(217,'Fees_Controller','fees','Fees'),(218,'Acl_Controller','acl','ACL'),(219,'Aro_groups_Controller','aro_group','ARO Group'),(220,'Enum_types_Controller','enum_types','Enumeration types'),(221,'Speed_classes_Controller','speed_classes','Speed classes'),(222,'Phone_operators_Controller','phone_operators','Phone operators'),(223,'Filter_queries_Controller','filter_queries','Filter queries'),(224,'Settings_Controller','info','Info'),(225,'Settings_Controller','system_settings','System settings'),(226,'Settings_Controller','users_settings','Users settings'),(227,'Settings_Controller','finance_settings','Finance'),(228,'Settings_Controller','approval_settings','Approval'),(229,'Settings_Controller','networks_settings','Networks'),(230,'Settings_Controller','email_settings','E-mail'),(231,'Settings_Controller','sms_settings','SMS'),(232,'Settings_Controller','voip_settings','VoIP'),(233,'Settings_Controller','notification_settings','Notification'),(234,'Settings_Controller','qos_settings','QoS'),(235,'Settings_Controller','monitoring_settings','Monitoring'),(236,'Settings_Controller','vtiger_settings','Vtiger'),(237,'Settings_Controller','logging_settings','Logging'),(238,'Users_Controller','additional_contacts_admin_delete','Additional contacts administrator delete'),(239,'Export_Controller','all_tables','Export all tables to csv'),(240,'Subnets_Controller','dhcp','DHCP server on subnet'),(241,'Subnets_Controller','qos','QoS on subnet'),(242,'Subnets_Controller','dns','DNS server on subnet'),(243,'Members_Controller','vat_organization_identifier','VAT organization identifier'),(244,'Device_active_links_Controller','active_links','Device active links'),(245,'Device_active_links_Controller','display_device_active_links','Display device active links'),(246,'Notifications_Controller','device','Device admins notification'),(247,'Notifications_Controller','devices','Devices admins notification'),(248,'Devices_Controller','ports_vlans_settings','Ports and VLANs settings of device'),(249,'Devices_Controller','login','Device login name'),(250,'Devices_Controller','password','Device password'),(251,'Phone_invoices_Controller','user_invoices','User phone invoices'),(252,'Devices_Controller','main_engineer','Main engineer'),(253,'Members_Controller','registration_export','Export of registration'),(254,'Members_Controller','notification_settings','Member notification settings'),(255,'Dns_Controller','zone','DNS zone'),(256,'Members_Controller','applicants','Applicants registration'),(257,'Api_Controller','account','API account management'),(258,'Api_Controller','account_token','API account token management'),(259,'Api_Controller','account_log','API account logs'),(260,'Address_points_Controller','contact','Contact of address point'),(261,'Sequences_Controller','sequences','Sequences'),(262,'Dhcp_leases_Controller','dhcp_leases','DHCP leases'),(263,'Speed_groups_Controller','speed_groups','Speed groups'),(264,'Ticket_system_Controller','ticket','Ticket system'),(265,'Address_points_Controller','invalid_address_point','Invalid address points'),(266,'Office_Controller','keys','Office keys'),(267,'Settings_Controller','office_settings','Office'),(268,'Network_map_Controller','network_map','Network map'),(269,'Work_reports_Controller','material','Material'),(270,'Keys_Controller','keys','Keys'),(271,'Settings_Controller','keys_settings','Keys');
 /*!40000 ALTER TABLE `axo` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -588,7 +624,7 @@ CREATE TABLE `axo_map` (
 
 LOCK TABLES `axo_map` WRITE;
 /*!40000 ALTER TABLE `axo_map` DISABLE KEYS */;
-INSERT INTO `axo_map` VALUES (38,'Accounts_Controller','accounts'),(38,'Accounts_Controller','bank_account_auto_down_config'),(38,'Accounts_Controller','bank_accounts'),(38,'Accounts_Controller','bank_statements'),(38,'Accounts_Controller','bank_transfers'),(38,'Accounts_Controller','invoices'),(38,'Accounts_Controller','transfers'),(38,'Accounts_Controller','unidentified_transfers'),(38,'Acl_Controller','acl'),(38,'Address_points_contacts_Controller','comments'),(38,'Address_points_Controller','address_point'),(38,'Address_points_Controller','contact'),(38,'Address_points_Controller','invalid_address_point'),(38,'Address_points_Controller','street'),(38,'Address_points_Controller','town'),(38,'Allowed_subnets_Controller','allowed_subnet'),(38,'Api_Controller','account'),(38,'Api_Controller','account_log'),(38,'Api_Controller','account_token'),(38,'approval','template_items'),(38,'approval','templates'),(38,'approval','types'),(38,'Aro_groups_Controller','aro_group'),(38,'Comments_Controller','requests'),(38,'Comments_Controller','works'),(38,'Device_active_links_Controller','active_links'),(38,'Device_active_links_Controller','display_device_active_links'),(38,'Device_logs_Controller','device_log'),(38,'Device_templates_Controller','device_template'),(38,'Devices_Controller','admin'),(38,'Devices_Controller','devices'),(38,'Devices_Controller','engineer'),(38,'Devices_Controller','export'),(38,'Devices_Controller','login'),(38,'Devices_Controller','main_engineer'),(38,'Devices_Controller','map'),(38,'Devices_Controller','password'),(38,'Devices_Controller','ports_vlans_settings'),(38,'Devices_Controller','topology'),(38,'Dhcp_leases_Controller','dhcp_leases'),(38,'Dns_Controller','zone'),(38,'Email_queues_Controller','email_queue'),(38,'Enum_types_Controller','enum_types'),(38,'Export_Controller','all_tables'),(38,'Fees_Controller','fees'),(38,'Filter_queries_Controller','filter_queries'),(38,'Ifaces_Controller','iface'),(38,'Ifaces_Controller','link'),(38,'Ip_addresses_Controller','ip_address'),(38,'Links_Controller','link'),(38,'Log_queues_Controller','comments'),(38,'Log_queues_Controller','log_queue'),(38,'Members_Controller','address'),(38,'Members_Controller','applicants'),(38,'Members_Controller','comment'),(38,'Members_Controller','currentcredit'),(38,'Members_Controller','debit'),(38,'Members_Controller','en_fee'),(38,'Members_Controller','entrance_date'),(38,'Members_Controller','fees'),(38,'Members_Controller','leaving_date'),(38,'Members_Controller','locked'),(38,'Members_Controller','members'),(38,'Members_Controller','membership_interrupts'),(38,'Members_Controller','name'),(38,'Members_Controller','notification_settings'),(38,'Members_Controller','organization_id'),(38,'Members_Controller','qos_ceil'),(38,'Members_Controller','qos_rate'),(38,'Members_Controller','registration'),(38,'Members_Controller','registration_export'),(38,'Members_Controller','type'),(38,'Members_Controller','user_id'),(38,'Members_Controller','vat_organization_identifier'),(38,'Members_whitelists_Controller','whitelist'),(38,'Membership_transfers_Controller','membership_transfer'),(38,'Messages_Controller','activate'),(38,'Messages_Controller','auto_config'),(38,'Messages_Controller','deactivate'),(38,'Messages_Controller','member'),(38,'Messages_Controller','message'),(38,'Messages_Controller','preview'),(38,'Monitoring_Controller','monitoring'),(38,'Notifications_Controller','cloud'),(38,'Notifications_Controller','device'),(38,'Notifications_Controller','devices'),(38,'Notifications_Controller','member'),(38,'Notifications_Controller','members'),(38,'Notifications_Controller','subnet'),(38,'Phone_invoices_Controller','details'),(38,'Phone_invoices_Controller','dumps'),(38,'Phone_invoices_Controller','invoices'),(38,'Phone_invoices_Controller','lock'),(38,'Phone_invoices_Controller','mail_warning'),(38,'Phone_invoices_Controller','pay'),(38,'Phone_operators_Controller','phone_operators'),(38,'Redirect_Controller','redirect'),(38,'Requests_Controller','approval_template'),(38,'Requests_Controller','request'),(38,'Sequences_Controller','sequences'),(38,'Settings_Controller','approval_settings'),(38,'Settings_Controller','email_settings'),(38,'Settings_Controller','finance_settings'),(38,'Settings_Controller','info'),(38,'Settings_Controller','logging_settings'),(38,'Settings_Controller','monitoring_settings'),(38,'Settings_Controller','networks_settings'),(38,'Settings_Controller','notification_settings'),(38,'Settings_Controller','qos_settings'),(38,'Settings_Controller','sms_settings'),(38,'Settings_Controller','system_settings'),(38,'Settings_Controller','users_settings'),(38,'Settings_Controller','voip_settings'),(38,'Settings_Controller','vtiger_settings'),(38,'Sms_Controller','sms'),(38,'Speed_classes_Controller','speed_classes'),(38,'Speed_groups_Controller','speed_groups'),(38,'Stats_Controller','incoming_member_payment'),(38,'Stats_Controller','members_fees'),(38,'Stats_Controller','members_growth'),(38,'Stats_Controller','members_increase_decrease'),(38,'Subnets_Controller','dhcp'),(38,'Subnets_Controller','dns'),(38,'Subnets_Controller','qos'),(38,'Subnets_Controller','redirect'),(38,'Subnets_Controller','subnet'),(38,'Ticket_system_Controller','ticket'),(38,'Tools_Controller','tools'),(38,'Ulogd_Controller','ip_address'),(38,'Ulogd_Controller','member'),(38,'Ulogd_Controller','total'),(38,'User_contacts_Controller','comments'),(38,'Users_Controller','additional_contacts'),(38,'Users_Controller','additional_contacts_admin_delete'),(38,'Users_Controller','comment'),(38,'Users_Controller','keys'),(38,'Users_Controller','login'),(38,'Users_Controller','member'),(38,'Users_Controller','password'),(38,'Users_Controller','users'),(38,'Vlans_Controller','vlan'),(38,'Work_reports_Controller','approval_template'),(38,'Work_reports_Controller','work_report'),(38,'Works_Controller','approval_template'),(38,'Works_Controller','work'),(40,'Accounts_Controller','accounts'),(40,'Accounts_Controller','transfers'),(40,'Users_Controller','login'),(40,'Users_Controller','users'),(42,'Accounts_Controller','unidentified_transfers'),(43,'Devices_Controller','admin'),(43,'Devices_Controller','devices'),(43,'Ifaces_Controller','iface'),(43,'Ip_addresses_Controller','ip_address'),(43,'Members_Controller','address'),(43,'Members_Controller','currentcredit'),(43,'Members_Controller','debit'),(43,'Members_Controller','en_fee'),(43,'Members_Controller','entrance_date'),(43,'Members_Controller','fees'),(43,'Members_Controller','members'),(43,'Members_Controller','name'),(43,'Members_Controller','qos_ceil'),(43,'Members_Controller','qos_rate'),(43,'Users_Controller','additional_contacts'),(43,'Users_Controller','login'),(43,'Users_Controller','users'),(43,'Works_Controller','work'),(44,'Users_Controller','application_password'),(44,'Users_Controller','login'),(44,'Users_Controller','password'),(44,'Users_Controller','users'),(47,'Devices_Controller','admin'),(47,'Devices_Controller','devices'),(47,'Ifaces_Controller','iface'),(47,'Ip_addresses_Controller','ip_address'),(47,'Links_Controller','link'),(47,'Subnets_Controller','subnet'),(47,'Vlans_Controller','vlan'),(49,'Devices_Controller','devices'),(49,'Devices_Controller','engineer'),(49,'Ifaces_Controller','iface'),(49,'Ip_addresses_Controller','ip_address'),(49,'Links_Controller','link'),(49,'Subnets_Controller','subnet'),(49,'Tools_Controller','tools'),(49,'Ulogd_Controller','ip_address'),(49,'Ulogd_Controller','member'),(49,'Vlans_Controller','vlan'),(49,'Works_Controller','work'),(51,'Accounts_Controller','accounts'),(51,'Accounts_Controller','bank_accounts'),(51,'Accounts_Controller','bank_statements'),(51,'Accounts_Controller','bank_transfers'),(51,'Accounts_Controller','invoices'),(51,'Accounts_Controller','transfers'),(51,'Accounts_Controller','unidentified_transfers'),(51,'Address_points_Controller','address_point'),(51,'Address_points_Controller','street'),(51,'Address_points_Controller','town'),(51,'Comments_Controller','requests'),(51,'Comments_Controller','works'),(51,'Devices_Controller','admin'),(51,'Devices_Controller','engineer'),(51,'Members_Controller','address'),(51,'Members_Controller','comment'),(51,'Members_Controller','currentcredit'),(51,'Members_Controller','debit'),(51,'Members_Controller','en_fee'),(51,'Members_Controller','entrance_date'),(51,'Members_Controller','fees'),(51,'Members_Controller','leaving_date'),(51,'Members_Controller','locked'),(51,'Members_Controller','members'),(51,'Members_Controller','membership_interrupts'),(51,'Members_Controller','name'),(51,'Members_Controller','organization_id'),(51,'Members_Controller','qos_ceil'),(51,'Members_Controller','qos_rate'),(51,'Members_Controller','registration'),(51,'Members_Controller','type'),(51,'Members_Controller','user_id'),(51,'Messages_Controller','member'),(51,'Messages_Controller','message'),(51,'Requests_Controller','request'),(51,'Subnets_Controller','redirect'),(51,'Users_Controller','additional_contacts'),(51,'Users_Controller','comment'),(51,'Users_Controller','login'),(51,'Users_Controller','password'),(51,'Users_Controller','users'),(51,'Work_reports_Controller','work_report'),(51,'Works_Controller','work'),(52,'Accounts_Controller','bank_statements'),(52,'Devices_Controller','admin'),(52,'Devices_Controller','devices'),(52,'Ifaces_Controller','iface'),(52,'Ip_addresses_Controller','ip_address'),(52,'Links_Controller','link'),(52,'Messages_Controller','member'),(52,'Messages_Controller','message'),(52,'Subnets_Controller','subnet'),(52,'Vlans_Controller','vlan'),(54,'Members_Controller','registration'),(54,'Works_Controller','work'),(56,'Accounts_Controller','accounts'),(56,'Accounts_Controller','bank_accounts'),(56,'Accounts_Controller','bank_transfers'),(56,'Accounts_Controller','invoices'),(56,'Accounts_Controller','transfers'),(56,'Accounts_Controller','unidentified_transfers'),(56,'Devices_Controller','admin'),(56,'Devices_Controller','devices'),(56,'Ifaces_Controller','iface'),(56,'Ip_addresses_Controller','ip_address'),(56,'Links_Controller','link'),(56,'Members_Controller','address'),(56,'Members_Controller','comment'),(56,'Members_Controller','currentcredit'),(56,'Members_Controller','debit'),(56,'Members_Controller','en_fee'),(56,'Members_Controller','entrance_date'),(56,'Members_Controller','fees'),(56,'Members_Controller','members'),(56,'Members_Controller','name'),(56,'Members_Controller','qos_ceil'),(56,'Members_Controller','qos_rate'),(56,'Members_Controller','type'),(56,'Subnets_Controller','subnet'),(56,'Users_Controller','additional_contacts'),(56,'Users_Controller','comment'),(56,'Users_Controller','login'),(56,'Users_Controller','password'),(56,'Users_Controller','users'),(56,'Vlans_Controller','vlan'),(56,'Work_reports_Controller','work_report'),(56,'Works_Controller','work'),(57,'Translations_Controller','translation'),(58,'Members_Controller','address'),(58,'Members_Controller','comment'),(58,'Members_Controller','members'),(58,'Members_Controller','name'),(58,'Members_Controller','organization_id'),(58,'Members_Controller','qos_ceil'),(58,'Members_Controller','qos_rate'),(58,'Members_Controller','type'),(58,'Users_Controller','additional_contacts'),(58,'Users_Controller','comment'),(58,'Users_Controller','login'),(58,'Users_Controller','users'),(59,'Address_points_Controller','address_point'),(59,'Address_points_Controller','street'),(59,'Address_points_Controller','town'),(59,'Members_Controller','entrance_date'),(59,'Users_Controller','additional_contacts'),(59,'Users_Controller','login'),(59,'Users_Controller','member'),(59,'Users_Controller','password'),(60,'Members_Controller','address'),(60,'Members_Controller','comment'),(60,'Members_Controller','members'),(60,'Members_Controller','name'),(60,'Users_Controller','additional_contacts'),(60,'Users_Controller','comment'),(60,'Users_Controller','login'),(60,'Users_Controller','password'),(60,'Users_Controller','users'),(60,'Works_Controller','work'),(62,'Works_Controller','work'),(64,'Requests_Controller','request'),(64,'Users_Controller','keys'),(64,'Work_reports_Controller','work_report'),(64,'Works_Controller','work'),(65,'Users_Controller','application_password'),(66,'Users_Controller','application_password'),(67,'Members_Controller','currentcredit'),(67,'Members_Controller','debit'),(67,'Members_Controller','en_fee'),(67,'Members_Controller','leaving_date'),(67,'Members_Controller','membership_interrupts'),(67,'Members_Controller','registration'),(67,'Works_Controller','work'),(68,'Devices_Controller','admin'),(69,'Devices_Controller','admin'),(70,'Devices_Controller','login'),(70,'Devices_Controller','password'),(71,'Devices_Controller','login'),(71,'Devices_Controller','password'),(72,'Phone_invoices_Controller','dumps'),(72,'Phone_invoices_Controller','user_invoices'),(73,'Private_phone_contacts_Controller','contacts'),(74,'Users_Controller','additional_contacts'),(75,'Members_Controller','fees'),(76,'Comments_Controller','requests'),(76,'Comments_Controller','works'),(77,'Allowed_subnets_Controller','allowed_subnet'),(78,'Clouds_Controller','clouds'),(79,'Variable_Symbols_Controller','variable_symbols'),(80,'Logs_Controller','logs'),(81,'Login_logs_Controller','logs'),(82,'Login_logs_Controller','logs'),(83,'Connection_Requests_Controller','request'),(84,'Connection_Requests_Controller','request'),(85,'Device_active_links_Controller','display_device_active_links'),(86,'Members_Controller','registration_export'),(87,'Members_Controller','registration_export'),(88,'Members_Controller','members'),(89,'Connection_Requests_Controller','request');
+INSERT INTO `axo_map` VALUES (38,'Accounts_Controller','accounts'),(38,'Accounts_Controller','bank_account_auto_down_config'),(38,'Accounts_Controller','bank_accounts'),(38,'Accounts_Controller','bank_statements'),(38,'Accounts_Controller','bank_transfers'),(38,'Accounts_Controller','invoices'),(38,'Accounts_Controller','transfers'),(38,'Accounts_Controller','unidentified_transfers'),(38,'Acl_Controller','acl'),(38,'Address_points_contacts_Controller','comments'),(38,'Address_points_Controller','address_point'),(38,'Address_points_Controller','contact'),(38,'Address_points_Controller','invalid_address_point'),(38,'Address_points_Controller','street'),(38,'Address_points_Controller','town'),(38,'Allowed_subnets_Controller','allowed_subnet'),(38,'Api_Controller','account'),(38,'Api_Controller','account_log'),(38,'Api_Controller','account_token'),(38,'approval','template_items'),(38,'approval','templates'),(38,'approval','types'),(38,'Aro_groups_Controller','aro_group'),(38,'Comments_Controller','requests'),(38,'Comments_Controller','works'),(38,'Device_active_links_Controller','active_links'),(38,'Device_active_links_Controller','display_device_active_links'),(38,'Device_logs_Controller','device_log'),(38,'Device_templates_Controller','device_template'),(38,'Devices_Controller','admin'),(38,'Devices_Controller','devices'),(38,'Devices_Controller','engineer'),(38,'Devices_Controller','export'),(38,'Devices_Controller','login'),(38,'Devices_Controller','main_engineer'),(38,'Devices_Controller','map'),(38,'Devices_Controller','password'),(38,'Devices_Controller','ports_vlans_settings'),(38,'Devices_Controller','topology'),(38,'Dhcp_leases_Controller','dhcp_leases'),(38,'Dns_Controller','zone'),(38,'Email_queues_Controller','email_queue'),(38,'Enum_types_Controller','enum_types'),(38,'Export_Controller','all_tables'),(38,'Fees_Controller','fees'),(38,'Filter_queries_Controller','filter_queries'),(38,'Ifaces_Controller','iface'),(38,'Ifaces_Controller','link'),(38,'Ip_addresses_Controller','ip_address'),(38,'Keys_Controller','keys'),(38,'Links_Controller','link'),(38,'Log_queues_Controller','comments'),(38,'Log_queues_Controller','log_queue'),(38,'Members_Controller','address'),(38,'Members_Controller','applicants'),(38,'Members_Controller','comment'),(38,'Members_Controller','currentcredit'),(38,'Members_Controller','debit'),(38,'Members_Controller','en_fee'),(38,'Members_Controller','entrance_date'),(38,'Members_Controller','fees'),(38,'Members_Controller','leaving_date'),(38,'Members_Controller','locked'),(38,'Members_Controller','members'),(38,'Members_Controller','membership_interrupts'),(38,'Members_Controller','name'),(38,'Members_Controller','notification_settings'),(38,'Members_Controller','organization_id'),(38,'Members_Controller','qos_ceil'),(38,'Members_Controller','qos_rate'),(38,'Members_Controller','registration'),(38,'Members_Controller','registration_export'),(38,'Members_Controller','type'),(38,'Members_Controller','user_id'),(38,'Members_Controller','vat_organization_identifier'),(38,'Members_whitelists_Controller','whitelist'),(38,'Membership_transfers_Controller','membership_transfer'),(38,'Messages_Controller','activate'),(38,'Messages_Controller','auto_config'),(38,'Messages_Controller','deactivate'),(38,'Messages_Controller','member'),(38,'Messages_Controller','message'),(38,'Messages_Controller','preview'),(38,'Monitoring_Controller','monitoring'),(38,'Notifications_Controller','cloud'),(38,'Notifications_Controller','device'),(38,'Notifications_Controller','devices'),(38,'Notifications_Controller','member'),(38,'Notifications_Controller','members'),(38,'Notifications_Controller','subnet'),(38,'Phone_invoices_Controller','details'),(38,'Phone_invoices_Controller','dumps'),(38,'Phone_invoices_Controller','invoices'),(38,'Phone_invoices_Controller','lock'),(38,'Phone_invoices_Controller','mail_warning'),(38,'Phone_invoices_Controller','pay'),(38,'Phone_operators_Controller','phone_operators'),(38,'Redirect_Controller','redirect'),(38,'Requests_Controller','approval_template'),(38,'Requests_Controller','request'),(38,'Sequences_Controller','sequences'),(38,'Settings_Controller','approval_settings'),(38,'Settings_Controller','email_settings'),(38,'Settings_Controller','finance_settings'),(38,'Settings_Controller','info'),(38,'Settings_Controller','keys_settings'),(38,'Settings_Controller','logging_settings'),(38,'Settings_Controller','monitoring_settings'),(38,'Settings_Controller','networks_settings'),(38,'Settings_Controller','notification_settings'),(38,'Settings_Controller','office_settings'),(38,'Settings_Controller','qos_settings'),(38,'Settings_Controller','sms_settings'),(38,'Settings_Controller','system_settings'),(38,'Settings_Controller','users_settings'),(38,'Settings_Controller','voip_settings'),(38,'Settings_Controller','vtiger_settings'),(38,'Sms_Controller','sms'),(38,'Speed_classes_Controller','speed_classes'),(38,'Speed_groups_Controller','speed_groups'),(38,'Stats_Controller','incoming_member_payment'),(38,'Stats_Controller','members_fees'),(38,'Stats_Controller','members_growth'),(38,'Stats_Controller','members_increase_decrease'),(38,'Subnets_Controller','dhcp'),(38,'Subnets_Controller','dns'),(38,'Subnets_Controller','qos'),(38,'Subnets_Controller','redirect'),(38,'Subnets_Controller','subnet'),(38,'Ticket_system_Controller','ticket'),(38,'Tools_Controller','tools'),(38,'Ulogd_Controller','ip_address'),(38,'Ulogd_Controller','member'),(38,'Ulogd_Controller','total'),(38,'User_contacts_Controller','comments'),(38,'Users_Controller','additional_contacts'),(38,'Users_Controller','additional_contacts_admin_delete'),(38,'Users_Controller','comment'),(38,'Users_Controller','keys'),(38,'Users_Controller','login'),(38,'Users_Controller','member'),(38,'Users_Controller','password'),(38,'Users_Controller','users'),(38,'Vlans_Controller','vlan'),(38,'Work_reports_Controller','approval_template'),(38,'Work_reports_Controller','work_report'),(38,'Works_Controller','approval_template'),(38,'Works_Controller','work'),(40,'Accounts_Controller','accounts'),(40,'Accounts_Controller','transfers'),(40,'Users_Controller','login'),(40,'Users_Controller','users'),(42,'Accounts_Controller','unidentified_transfers'),(43,'Devices_Controller','admin'),(43,'Devices_Controller','devices'),(43,'Ifaces_Controller','iface'),(43,'Ip_addresses_Controller','ip_address'),(43,'Members_Controller','address'),(43,'Members_Controller','currentcredit'),(43,'Members_Controller','debit'),(43,'Members_Controller','en_fee'),(43,'Members_Controller','entrance_date'),(43,'Members_Controller','fees'),(43,'Members_Controller','members'),(43,'Members_Controller','name'),(43,'Members_Controller','qos_ceil'),(43,'Members_Controller','qos_rate'),(43,'Users_Controller','additional_contacts'),(43,'Users_Controller','login'),(43,'Users_Controller','users'),(43,'Works_Controller','work'),(44,'Users_Controller','application_password'),(44,'Users_Controller','login'),(44,'Users_Controller','password'),(44,'Users_Controller','users'),(47,'Devices_Controller','admin'),(47,'Devices_Controller','devices'),(47,'Ifaces_Controller','iface'),(47,'Ip_addresses_Controller','ip_address'),(47,'Links_Controller','link'),(47,'Subnets_Controller','subnet'),(47,'Vlans_Controller','vlan'),(49,'Devices_Controller','devices'),(49,'Devices_Controller','engineer'),(49,'Ifaces_Controller','iface'),(49,'Ip_addresses_Controller','ip_address'),(49,'Links_Controller','link'),(49,'Subnets_Controller','subnet'),(49,'Tools_Controller','tools'),(49,'Ulogd_Controller','ip_address'),(49,'Ulogd_Controller','member'),(49,'Vlans_Controller','vlan'),(49,'Works_Controller','work'),(51,'Accounts_Controller','accounts'),(51,'Accounts_Controller','bank_accounts'),(51,'Accounts_Controller','bank_statements'),(51,'Accounts_Controller','bank_transfers'),(51,'Accounts_Controller','invoices'),(51,'Accounts_Controller','transfers'),(51,'Accounts_Controller','unidentified_transfers'),(51,'Address_points_Controller','address_point'),(51,'Address_points_Controller','street'),(51,'Address_points_Controller','town'),(51,'Comments_Controller','requests'),(51,'Comments_Controller','works'),(51,'Devices_Controller','admin'),(51,'Devices_Controller','engineer'),(51,'Members_Controller','address'),(51,'Members_Controller','comment'),(51,'Members_Controller','currentcredit'),(51,'Members_Controller','debit'),(51,'Members_Controller','en_fee'),(51,'Members_Controller','entrance_date'),(51,'Members_Controller','fees'),(51,'Members_Controller','leaving_date'),(51,'Members_Controller','locked'),(51,'Members_Controller','members'),(51,'Members_Controller','membership_interrupts'),(51,'Members_Controller','name'),(51,'Members_Controller','organization_id'),(51,'Members_Controller','qos_ceil'),(51,'Members_Controller','qos_rate'),(51,'Members_Controller','registration'),(51,'Members_Controller','type'),(51,'Members_Controller','user_id'),(51,'Messages_Controller','member'),(51,'Messages_Controller','message'),(51,'Requests_Controller','request'),(51,'Subnets_Controller','redirect'),(51,'Users_Controller','additional_contacts'),(51,'Users_Controller','comment'),(51,'Users_Controller','login'),(51,'Users_Controller','password'),(51,'Users_Controller','users'),(51,'Work_reports_Controller','work_report'),(51,'Works_Controller','work'),(52,'Accounts_Controller','bank_statements'),(52,'Devices_Controller','admin'),(52,'Devices_Controller','devices'),(52,'Ifaces_Controller','iface'),(52,'Ip_addresses_Controller','ip_address'),(52,'Links_Controller','link'),(52,'Messages_Controller','member'),(52,'Messages_Controller','message'),(52,'Subnets_Controller','subnet'),(52,'Vlans_Controller','vlan'),(54,'Members_Controller','registration'),(54,'Works_Controller','work'),(56,'Accounts_Controller','accounts'),(56,'Accounts_Controller','bank_accounts'),(56,'Accounts_Controller','bank_transfers'),(56,'Accounts_Controller','invoices'),(56,'Accounts_Controller','transfers'),(56,'Accounts_Controller','unidentified_transfers'),(56,'Devices_Controller','admin'),(56,'Devices_Controller','devices'),(56,'Ifaces_Controller','iface'),(56,'Ip_addresses_Controller','ip_address'),(56,'Links_Controller','link'),(56,'Members_Controller','address'),(56,'Members_Controller','comment'),(56,'Members_Controller','currentcredit'),(56,'Members_Controller','debit'),(56,'Members_Controller','en_fee'),(56,'Members_Controller','entrance_date'),(56,'Members_Controller','fees'),(56,'Members_Controller','members'),(56,'Members_Controller','name'),(56,'Members_Controller','qos_ceil'),(56,'Members_Controller','qos_rate'),(56,'Members_Controller','type'),(56,'Subnets_Controller','subnet'),(56,'Users_Controller','additional_contacts'),(56,'Users_Controller','comment'),(56,'Users_Controller','login'),(56,'Users_Controller','password'),(56,'Users_Controller','users'),(56,'Vlans_Controller','vlan'),(56,'Work_reports_Controller','work_report'),(56,'Works_Controller','work'),(57,'Translations_Controller','translation'),(58,'Members_Controller','address'),(58,'Members_Controller','comment'),(58,'Members_Controller','members'),(58,'Members_Controller','name'),(58,'Members_Controller','organization_id'),(58,'Members_Controller','qos_ceil'),(58,'Members_Controller','qos_rate'),(58,'Members_Controller','type'),(58,'Users_Controller','additional_contacts'),(58,'Users_Controller','comment'),(58,'Users_Controller','login'),(58,'Users_Controller','users'),(59,'Address_points_Controller','address_point'),(59,'Address_points_Controller','street'),(59,'Address_points_Controller','town'),(59,'Members_Controller','entrance_date'),(59,'Users_Controller','additional_contacts'),(59,'Users_Controller','login'),(59,'Users_Controller','member'),(59,'Users_Controller','password'),(60,'Members_Controller','address'),(60,'Members_Controller','comment'),(60,'Members_Controller','members'),(60,'Members_Controller','name'),(60,'Users_Controller','additional_contacts'),(60,'Users_Controller','comment'),(60,'Users_Controller','login'),(60,'Users_Controller','password'),(60,'Users_Controller','users'),(60,'Works_Controller','work'),(62,'Works_Controller','work'),(64,'Requests_Controller','request'),(64,'Users_Controller','keys'),(64,'Work_reports_Controller','work_report'),(64,'Works_Controller','work'),(65,'Users_Controller','application_password'),(66,'Users_Controller','application_password'),(67,'Members_Controller','currentcredit'),(67,'Members_Controller','debit'),(67,'Members_Controller','en_fee'),(67,'Members_Controller','leaving_date'),(67,'Members_Controller','membership_interrupts'),(67,'Members_Controller','registration'),(67,'Works_Controller','work'),(68,'Devices_Controller','admin'),(69,'Devices_Controller','admin'),(70,'Devices_Controller','login'),(70,'Devices_Controller','password'),(71,'Devices_Controller','login'),(71,'Devices_Controller','password'),(72,'Phone_invoices_Controller','dumps'),(72,'Phone_invoices_Controller','user_invoices'),(73,'Private_phone_contacts_Controller','contacts'),(74,'Users_Controller','additional_contacts'),(75,'Members_Controller','fees'),(76,'Comments_Controller','requests'),(76,'Comments_Controller','works'),(77,'Allowed_subnets_Controller','allowed_subnet'),(78,'Clouds_Controller','clouds'),(79,'Variable_Symbols_Controller','variable_symbols'),(80,'Logs_Controller','logs'),(81,'Login_logs_Controller','logs'),(82,'Login_logs_Controller','logs'),(83,'Connection_Requests_Controller','request'),(84,'Connection_Requests_Controller','request'),(85,'Device_active_links_Controller','display_device_active_links'),(86,'Members_Controller','registration_export'),(87,'Members_Controller','registration_export'),(88,'Members_Controller','members'),(89,'Connection_Requests_Controller','request'),(90,'Office_Controller','keys');
 /*!40000 ALTER TABLE `axo_map` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -931,7 +967,7 @@ CREATE TABLE `config` (
 
 LOCK TABLES `config` WRITE;
 /*!40000 ALTER TABLE `config` DISABLE KEYS */;
-INSERT INTO `config` VALUES ('currency','CZK'),('db_schema_version','1.2.0~alpha26'),('deduct_day','15'),('default_country','55'),('default_request_approval_template','1'),('default_request_support_approval_template','2'),('default_work_approval_template','1'),('default_work_report_approval_template','1'),('domain','localhost'),('index_page','0'),('suffix','/'),('ticket_system_enabled','0'),('title','Freenetis'),('upgrade_midpoint_error',''),('dns_servers', '8.8.8.8\r\n1.1.1.1');
+INSERT INTO `config` VALUES ('address_ranges',''),('api_enabled','1'),('approval_enabled','1'),('cgi_arp_url','http://{GATEWAY_IP_ADDRESS}/cgi-bin/arp.cgi?ip_address={IP_ADDRESS}'),('cgi_enabled','1'),('connection_request_device_default_type','7'),('connection_request_device_types','66:24:8:17:7:9:10:26'),('connection_request_enable','1'),('connection_request_info',''),('currency','CZK'),('cuzk_whisper_enabled','1'),('cuzk_whisper_url',''),('db_schema_version','1.2.0~alpha28'),('deduct_day','15'),('deduct_fees_automatically_enabled','1'),('default_country','55'),('default_member_fast_add','1'),('default_request_approval_template','1'),('default_request_support_approval_template','2'),('default_work_approval_template','1'),('default_work_report_approval_template','1'),('device_add_auto_link_enabled','1'),('dhcp_server_reload_timeout','1800'),('dns_server_reload_timeout','1800'),('dns_servers','8.8.8.8\n1.1.1.1'),('domain','localhost'),('email_default_email','no-reply@freenetis.org'),('email_driver','native'),('email_enabled','1'),('export_header_bank_account','1'),('finance_enabled','1'),('forgotten_password','1'),('former_member_auto_device_remove','1'),('grid_hide_on_first_load','0'),('index_page','0'),('keys_enabled','1'),('mapycz_token',''),('member_sequence_numbers_enabled','1'),('members_age_min_limit','15'),('membership_interrupt_enabled','1'),('membership_interrupt_maximum','1'),('membership_interrupt_minimum','1'),('mobile_app','1'),('module_status_timeout','2'),('monitoring_enabled','1'),('networks_enabled','1'),('notification_enabled','1'),('phone_invoices_enabled','1'),('protocol','http'),('qos_enabled','1'),('redirection_enabled','1'),('registration_form_info',''),('registration_info',''),('registration_license',''),('ruian_url',''),('security_password_length','8'),('security_password_level','3'),('self_registration','1'),('self_registration_applicant_email_not_required','1'),('self_registration_enable_additional_payment','1'),('self_registration_enable_approval_without_registration','1'),('sms_driver','2'),('sms_driver_state2','2'),('sms_driver_state3','2'),('sms_enabled','1'),('sms_hostname2',''),('sms_password2',''),('sms_password3',''),('sms_sender_number','420123456789'),('sms_test_mode3',''),('sms_user2',''),('sms_user3',''),('snmp_enabled','1'),('suffix','/'),('ticket_notification_technicians','1'),('ticket_system_enabled','1'),('ticket_technicians_autowatch','1'),('ticket_watching_add','1'),('ticket_watching_aro_group_id','32'),('ticket_watching_comments','1'),('ticket_watching_edit','1'),('ticket_watching_enabled','1'),('title','Freenetis'),('upgrade_midpoint_error',''),('user_email_duplicities_enabled','1'),('user_phone_duplicities_enabled','1'),('users_birthday_empty_enabled','1'),('variable_key_generator_id','checksum'),('vtiger_integration','1'),('works_enabled','1');
 /*!40000 ALTER TABLE `config` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -1193,6 +1229,7 @@ CREATE TABLE `device_templates` (
   `name` varchar(80) COLLATE utf8_czech_ci NOT NULL,
   `values` text COLLATE utf8_czech_ci NOT NULL,
   `default` tinyint(4) NOT NULL DEFAULT '0',
+  `autobackup_type` smallint(6) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `device_templates_category_id` (`enum_type_id`),
   CONSTRAINT `device_templates_ibfk_enum_type` FOREIGN KEY (`enum_type_id`) REFERENCES `enum_types` (`id`) ON DELETE CASCADE
@@ -1231,6 +1268,8 @@ CREATE TABLE `devices` (
   `payment_rate` double DEFAULT NULL,
   `buy_date` date DEFAULT NULL,
   `comment` varchar(254) COLLATE utf8_czech_ci DEFAULT NULL,
+  `autobackup_type` smallint(6) DEFAULT NULL,
+  `autobackup_state` smallint(6) DEFAULT NULL,
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   KEY `address_point_id` (`address_point_id`),
@@ -1386,15 +1425,23 @@ DROP TABLE IF EXISTS `email_queues`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `email_queues` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
+  `message_id` text COLLATE utf8_czech_ci,
+  `prev_email_queue_id` int(11) DEFAULT NULL COMMENT 'Internal link between messages',
   `from` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+  `from_name` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
   `to` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+  `to_name` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
   `subject` varchar(255) COLLATE utf8_czech_ci NOT NULL,
   `body` text COLLATE utf8_czech_ci NOT NULL,
+  `body_plain_text` text COLLATE utf8_czech_ci,
   `state` tinyint(4) NOT NULL,
   `access_time` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `create_date` datetime DEFAULT CURRENT_TIMESTAMP,
   `hash` varchar(50) COLLATE utf8_czech_ci NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `from` (`from`,`to`)
+  KEY `from` (`from`,`to`),
+  KEY `prev_email_queue_id` (`prev_email_queue_id`),
+  CONSTRAINT `email_queues_ibfk_1` FOREIGN KEY (`prev_email_queue_id`) REFERENCES `email_queues` (`id`) ON DELETE SET NULL ON UPDATE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1571,17 +1618,20 @@ CREATE TABLE `files` (
   `hash` binary(20) NOT NULL,
   `path` varchar(255) COLLATE utf8_czech_ci NOT NULL,
   `created` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  `creator_id` int(11) NOT NULL,
+  `creator_id` int(11) DEFAULT NULL,
   `edited` datetime DEFAULT NULL,
   `file_category_id` int(11) DEFAULT NULL,
+  `email_queue_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `path` (`path`),
   KEY `creator_id` (`creator_id`),
   KEY `file_category_id` (`file_category_id`),
   KEY `file_id` (`file_id`),
+  KEY `email_queue_id` (`email_queue_id`),
   CONSTRAINT `files_ibfk_1` FOREIGN KEY (`creator_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `files_ibfk_2` FOREIGN KEY (`file_category_id`) REFERENCES `file_categories` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `files_ibfk_3` FOREIGN KEY (`file_id`) REFERENCES `files` (`id`)
+  CONSTRAINT `files_ibfk_3` FOREIGN KEY (`file_id`) REFERENCES `files` (`id`),
+  CONSTRAINT `files_ibfk_4` FOREIGN KEY (`email_queue_id`) REFERENCES `email_queues` (`id`) ON DELETE SET NULL ON UPDATE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2008,6 +2058,48 @@ LOCK TABLES `ip_addresses_traffics` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `job_report_materials`
+--
+
+DROP TABLE IF EXISTS `job_report_materials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `job_report_materials` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `material_id` int(11) NOT NULL,
+  `job_report_id` int(11) NOT NULL,
+  `added_by_id` int(11) DEFAULT NULL,
+  `last_edit_by_id` int(11) DEFAULT NULL,
+  `comment` text COLLATE utf8_czech_ci,
+  `quantity` float DEFAULT NULL,
+  `units` varchar(10) COLLATE utf8_czech_ci DEFAULT NULL,
+  `ean` varchar(70) COLLATE utf8_czech_ci DEFAULT NULL,
+  `serial_number` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+  `part_number` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+  `unit_price` float DEFAULT NULL,
+  `create_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `job_report_id` (`job_report_id`),
+  KEY `material_id` (`material_id`),
+  KEY `added_by_id` (`added_by_id`),
+  KEY `last_edit_by_id` (`last_edit_by_id`),
+  CONSTRAINT `job_report_materials_ibfk_1` FOREIGN KEY (`job_report_id`) REFERENCES `job_reports` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `job_report_materials_ibfk_2` FOREIGN KEY (`material_id`) REFERENCES `materials` (`id`) ON UPDATE CASCADE,
+  CONSTRAINT `job_report_materials_ibfk_3` FOREIGN KEY (`added_by_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `job_report_materials_ibfk_4` FOREIGN KEY (`last_edit_by_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `job_report_materials`
+--
+
+LOCK TABLES `job_report_materials` WRITE;
+/*!40000 ALTER TABLE `job_report_materials` DISABLE KEYS */;
+/*!40000 ALTER TABLE `job_report_materials` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `job_reports`
 --
 
@@ -2017,11 +2109,13 @@ DROP TABLE IF EXISTS `job_reports`;
 CREATE TABLE `job_reports` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
+  `ticket_id` int(11) DEFAULT NULL,
   `added_by_id` int(11) DEFAULT NULL,
   `transfer_id` int(11) DEFAULT NULL,
-  `approval_template_id` int(11) NOT NULL,
+  `approval_template_id` int(11) DEFAULT NULL,
   `description` text COLLATE utf8_czech_ci NOT NULL,
   `type` char(7) COLLATE utf8_czech_ci DEFAULT NULL COMMENT 'If null then type is gouped report, else type is monthly report and should contains date string in form ''YYYY-mm''',
+  `state` tinyint(4) DEFAULT NULL,
   `price_per_hour` double NOT NULL COMMENT 'Price per hour for each work in report.',
   `price_per_km` double NOT NULL COMMENT 'Price per kilometre for each work in report.',
   `concept` tinyint(1) NOT NULL DEFAULT '0' COMMENT 'Concept is displayed only to owner',
@@ -2031,10 +2125,12 @@ CREATE TABLE `job_reports` (
   KEY `approval_template_id` (`approval_template_id`),
   KEY `transfer_id` (`transfer_id`),
   KEY `added_by_id` (`added_by_id`),
+  KEY `ticket_id` (`ticket_id`),
   CONSTRAINT `job_reports_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `job_reports_ibfk_2` FOREIGN KEY (`approval_template_id`) REFERENCES `approval_templates` (`id`),
   CONSTRAINT `job_reports_ibfk_4` FOREIGN KEY (`added_by_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `job_reports_ibfk_5` FOREIGN KEY (`transfer_id`) REFERENCES `transfers` (`id`) ON DELETE SET NULL
+  CONSTRAINT `job_reports_ibfk_5` FOREIGN KEY (`transfer_id`) REFERENCES `transfers` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `job_reports_ibfk_6` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2057,17 +2153,18 @@ DROP TABLE IF EXISTS `jobs`;
 CREATE TABLE `jobs` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `job_report_id` int(11) DEFAULT NULL COMMENT 'belongs to job report',
+  `ticket_id` int(11) DEFAULT NULL,
   `user_id` int(11) NOT NULL,
   `previous_rejected_work_id` int(11) DEFAULT NULL,
   `added_by_id` int(11) DEFAULT NULL,
   `approval_template_id` int(11) DEFAULT NULL,
   `description` mediumtext COLLATE utf8_czech_ci,
-  `suggest_amount` int(11) NOT NULL COMMENT 'suggest amount by user',
+  `suggest_amount` int(11) DEFAULT NULL COMMENT 'suggest amount by user',
   `date` date NOT NULL,
   `create_date` datetime NOT NULL COMMENT 'date of creation of work in IS',
   `hours` float DEFAULT NULL,
-  `km` int(11) NOT NULL,
-  `state` tinyint(1) NOT NULL,
+  `km` int(11) DEFAULT NULL,
+  `state` tinyint(1) DEFAULT NULL,
   `transfer_id` int(11) DEFAULT NULL,
   `comments_thread_id` int(11) DEFAULT NULL,
   PRIMARY KEY (`id`),
@@ -2078,13 +2175,15 @@ CREATE TABLE `jobs` (
   KEY `added_by_id` (`added_by_id`),
   KEY `approval_template_id` (`approval_template_id`),
   KEY `previous_rejected_work_id` (`previous_rejected_work_id`),
+  KEY `ticket_id` (`ticket_id`),
   CONSTRAINT `jobs_ibfk_1` FOREIGN KEY (`job_report_id`) REFERENCES `job_reports` (`id`) ON DELETE CASCADE,
   CONSTRAINT `jobs_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   CONSTRAINT `jobs_ibfk_3` FOREIGN KEY (`added_by_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
   CONSTRAINT `jobs_ibfk_4` FOREIGN KEY (`approval_template_id`) REFERENCES `approval_templates` (`id`) ON DELETE SET NULL,
   CONSTRAINT `jobs_ibfk_5` FOREIGN KEY (`transfer_id`) REFERENCES `transfers` (`id`) ON DELETE SET NULL,
   CONSTRAINT `jobs_ibfk_6` FOREIGN KEY (`comments_thread_id`) REFERENCES `comments_threads` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `jobs_ibfk_7` FOREIGN KEY (`previous_rejected_work_id`) REFERENCES `jobs` (`id`) ON DELETE SET NULL
+  CONSTRAINT `jobs_ibfk_7` FOREIGN KEY (`previous_rejected_work_id`) REFERENCES `jobs` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `jobs_ibfk_8` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -2095,6 +2194,73 @@ CREATE TABLE `jobs` (
 LOCK TABLES `jobs` WRITE;
 /*!40000 ALTER TABLE `jobs` DISABLE KEYS */;
 /*!40000 ALTER TABLE `jobs` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `key_borrowings`
+--
+
+DROP TABLE IF EXISTS `key_borrowings`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `key_borrowings` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `key_id` int(11) DEFAULT NULL,
+  `user_id` int(11) NOT NULL COMMENT 'author',
+  `note` text COLLATE utf8_czech_ci NOT NULL,
+  `borrow_datetime` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `return_datetime` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `user_id` (`user_id`),
+  KEY `key_id` (`key_id`),
+  CONSTRAINT `key_borrowing_key` FOREIGN KEY (`key_id`) REFERENCES `keys` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `key_borrowings_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `key_borrowings`
+--
+
+LOCK TABLES `key_borrowings` WRITE;
+/*!40000 ALTER TABLE `key_borrowings` DISABLE KEYS */;
+/*!40000 ALTER TABLE `key_borrowings` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `keys`
+--
+
+DROP TABLE IF EXISTS `keys`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `keys` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+  `sequence_id` int(11) NOT NULL,
+  `address_point_id` int(11) DEFAULT NULL,
+  `sequence_number` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+  `note` text COLLATE utf8_czech_ci,
+  `user_id` int(11) DEFAULT NULL,
+  `datetime` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`),
+  KEY `sequence_number` (`sequence_number`),
+  KEY `sequence_id` (`sequence_id`),
+  KEY `address_point_id` (`address_point_id`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `keys_address_point` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`),
+  CONSTRAINT `keys_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `keys`
+--
+
+LOCK TABLES `keys` WRITE;
+/*!40000 ALTER TABLE `keys` DISABLE KEYS */;
+/*!40000 ALTER TABLE `keys` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2221,18 +2387,35 @@ LOCK TABLES `login_logs` WRITE;
 /*!40000 ALTER TABLE `login_logs` ENABLE KEYS */;
 UNLOCK TABLES;
 
-CREATE TABLE IF NOT EXISTS `logs` (
-	`id` int(11) NOT NULL AUTO_INCREMENT,
-	`table_name` varchar(255) COLLATE utf8_czech_ci NOT NULL,
-	`values` text COLLATE utf8_czech_ci,
-	`time` datetime NOT NULL,
-	`action` tinyint(2) NOT NULL DEFAULT '1',
-	`object_id` int(11) NOT NULL,
-	`user_id` int(11) NOT NULL,
-	KEY `id` (`id`)
+--
+-- Table structure for table `logs`
+--
+
+DROP TABLE IF EXISTS `logs`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `table_name` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+  `values` text COLLATE utf8_czech_ci,
+  `time` datetime NOT NULL,
+  `action` tinyint(2) NOT NULL DEFAULT '1',
+  `object_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  KEY `id` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci
-PARTITION BY RANGE (TO_DAYS(`time`))
-(PARTITION p_first VALUES LESS THAN (TO_DAYS('1970-01-01')) ENGINE = InnoDB);
+/*!50100 PARTITION BY RANGE (TO_DAYS(`time`))
+(PARTITION p_first VALUES LESS THAN (719528) ENGINE = InnoDB) */;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `logs`
+--
+
+LOCK TABLES `logs` WRITE;
+/*!40000 ALTER TABLE `logs` DISABLE KEYS */;
+/*!40000 ALTER TABLE `logs` ENABLE KEYS */;
+UNLOCK TABLES;
 
 --
 -- Table structure for table `mail_messages`
@@ -2266,6 +2449,35 @@ CREATE TABLE `mail_messages` (
 LOCK TABLES `mail_messages` WRITE;
 /*!40000 ALTER TABLE `mail_messages` DISABLE KEYS */;
 /*!40000 ALTER TABLE `mail_messages` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `materials`
+--
+
+DROP TABLE IF EXISTS `materials`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `materials` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(255) COLLATE utf8_czech_ci NOT NULL,
+  `default_units` varchar(10) COLLATE utf8_czech_ci NOT NULL,
+  `ean` varchar(70) COLLATE utf8_czech_ci DEFAULT NULL,
+  `serial_number` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+  `part_number` varchar(255) COLLATE utf8_czech_ci DEFAULT NULL,
+  `default_unit_price` float DEFAULT NULL,
+  `is_default` tinyint(4) DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `materials`
+--
+
+LOCK TABLES `materials` WRITE;
+/*!40000 ALTER TABLE `materials` DISABLE KEYS */;
+/*!40000 ALTER TABLE `materials` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -2672,7 +2884,7 @@ CREATE TABLE `messages` (
   `self_cancel` tinyint(4) DEFAULT NULL COMMENT 'Possibility of self-canceling of redirection message.',
   `ignore_whitelist` tinyint(4) DEFAULT '0' COMMENT 'If set, than IP address in whitelist are also redirected.',
   PRIMARY KEY (`id`)
-) ENGINE=InnoDB AUTO_INCREMENT=26 DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci COMMENT='messages used for redirection';
+) ENGINE=InnoDB AUTO_INCREMENT=28 DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci COMMENT='messages used for redirection';
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2681,7 +2893,7 @@ CREATE TABLE `messages` (
 
 LOCK TABLES `messages` WRITE;
 /*!40000 ALTER TABLE `messages` DISABLE KEYS */;
-INSERT INTO `messages` VALUES (1,'Contact information','Side panel with contacts',NULL,NULL,1,NULL,0),(2,'Page after canceling redirection','Content of page after redirection',NULL,NULL,2,NULL,0),(3,'Unknown device','Content of unknown device page',NULL,NULL,3,0,0),(4,'Interrupted membership message','Content of page for interrupted membership',NULL,NULL,4,0,1),(5,'Debtor message','Content of page for debtors',NULL,NULL,5,0,0),(6,'Payment notice','Content of page for payment notice',NULL,NULL,6,1,0),(7,'Unallowed connecting place',NULL,NULL,NULL,7,0,0),(8,'Received payment notice',NULL,'Hello {{ member_name }},<br /><br />Your payment has been accepted into FreenetIS.<br/>Your current balance is: {{ balance }},-','Your payment has been accepted into FreenetIS. Your current balance is: {{ balance }},-',8,NULL,1),(9,'Application for membership approved',NULL,'Hello {{ member_name }},<br/><br/>your membership application has been approved. You are one of us from now :-)<br/><br/>Your association!',NULL,9,NULL,1),(10,'Application for membership rejected',NULL,'Hello {{ member_name }},<br/><br/>your membership application has been refused. Sorry :-(',NULL,10,NULL,1),(11,'Notice of adding connection request',NULL,'Hello {{ member_name }},<br /><br />your request for connection has been stored.<br /><br />Details:<br /> <br /> {{ comment }}<br /><br />Your will be inform about approving/rejecting of your request by e-mail.<br /><br />Your association',NULL,13,NULL,1),(12,'Request for connection approved',NULL,'Hello {{ member_name }},<br/><br/>your request for connection has been approoved, details:<br/><br/>{{ comment }}<br/><br/>Your association',NULL,11,NULL,1),(13,'Request for connection rejected',NULL,'Hello {{ member_name }},<br/><br/>your request for connection has been rejected, details:<br/><br/>{{ comment }}<br/><br/>Your association',NULL,12,NULL,1),(14,'Host {{ device_name }} is unreachable\')',NULL,'<p>Host {{ device_name }} is unreachable since {{ state_changed_date }}.</p>',NULL,14,NULL,0),(15,'Host {{ device_name }} is again reachable',NULL,'<p>Host {{ device_name }} is again reachable since {{ state_changed_date }}.</p>',NULL,15,NULL,0),(16,'Membership interrupt begins notification',NULL,NULL,NULL,17,NULL,1),(17,'Membership interrupt ends notification',NULL,NULL,NULL,18,NULL,1),(18,'Former member message','You are not a member of this association anymore.',NULL,NULL,19,NULL,1),(19,'Test connection has expired','Test connection has expired. You must submit your membership registration!',NULL,NULL,16,NULL,0),(20,'Big debtor message','Content of page for big debtors',NULL,NULL,20,0,0),(21,'Verify contact',NULL,'<p>Please, verify your FreenetIS e-mail address contact {{ contact }} by clicking on this link: <a href=\"{{ verify_link }}\" target=\"_blank\">{{ verify_link }}</a></p>',NULL,20,0,1),(22,'New ticket added','','<p>Právě byl v systému Freenetis vytvořen nový tiket uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Adresa:</strong> {{ address }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ link }}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>',NULL,21,1,0),(23,'Ticket edited','','<p>Právě byl změnen tiket (<strong>{{ ticket_id }}</strong>) v systému Freenetis uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><span style=\"text-decoration: underline;\">Nový stav tiketu:</span></p>\n<p> </p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Adresa</strong>: {{ address }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ ticket_anchor }}</p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>\n<p> </p>\n<p><strong><span><span style=\"color: #ff0000;\">Předchozí stav</span><span>,</span></span> <span style=\"color: #339966;\">Nový stav</span>, Nezměněno</strong></p>\n<p> </p>',NULL,22,1,0),(24,'Ticket added comment','','<p>Právě byl přidán komentář k tiketu (<strong>{{ ticket_id }}</strong>) v systému Freenetis uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><strong>Nový komentář:</strong></p>\n<p>{{ new_comment }}</p>\n<p> </p>\n<hr />\n<p> </p>\n<p><span style=\"text-decoration: underline;\">Detail tiketu: </span></p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Adresa:</strong> {{ address }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ ticket_anchor }}</p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>\n<p> </p>\n<p> </p>',NULL,23,1,0),(25,'Ticket technician notification','','<p>Právě Vám byl v systému Freenetis přiřazen nový tiket uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ link }}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>',NULL,24,1,0);
+INSERT INTO `messages` VALUES (1,'Contact information','Side panel with contacts',NULL,NULL,1,NULL,0),(2,'Page after canceling redirection','Content of page after redirection',NULL,NULL,2,NULL,0),(3,'Unknown device','Content of unknown device page',NULL,NULL,3,0,0),(4,'Interrupted membership message','Content of page for interrupted membership',NULL,NULL,4,0,1),(5,'Debtor message','Content of page for debtors',NULL,NULL,5,0,0),(6,'Payment notice','Content of page for payment notice',NULL,NULL,6,1,0),(7,'Unallowed connecting place',NULL,NULL,NULL,7,0,0),(8,'Received payment notice',NULL,'Hello {{ member_name }},<br /><br />Your payment has been accepted into FreenetIS.<br/>Your current balance is: {{ balance }},-','Your payment has been accepted into FreenetIS. Your current balance is: {{ balance }},-',8,NULL,1),(9,'Application for membership approved',NULL,'Hello {{ member_name }},<br/><br/>your membership application has been approved. You are one of us from now :-)<br/><br/>Your association!',NULL,9,NULL,1),(10,'Application for membership rejected',NULL,'Hello {{ member_name }},<br/><br/>your membership application has been refused. Sorry :-(',NULL,10,NULL,1),(11,'Notice of adding connection request',NULL,'Hello {{ member_name }},<br /><br />your request for connection has been stored.<br /><br />Details:<br /> <br /> {{ comment }}<br /><br />Your will be inform about approving/rejecting of your request by e-mail.<br /><br />Your association',NULL,13,NULL,1),(12,'Request for connection approved',NULL,'Hello {{ member_name }},<br/><br/>your request for connection has been approoved, details:<br/><br/>{{ comment }}<br/><br/>Your association',NULL,11,NULL,1),(13,'Request for connection rejected',NULL,'Hello {{ member_name }},<br/><br/>your request for connection has been rejected, details:<br/><br/>{{ comment }}<br/><br/>Your association',NULL,12,NULL,1),(14,'Host {{ device_name }} is unreachable\')',NULL,'<p>Host {{ device_name }} is unreachable since {{ state_changed_date }}.</p>',NULL,14,NULL,0),(15,'Host {{ device_name }} is again reachable',NULL,'<p>Host {{ device_name }} is again reachable since {{ state_changed_date }}.</p>',NULL,15,NULL,0),(16,'Membership interrupt begins notification',NULL,NULL,NULL,17,NULL,1),(17,'Membership interrupt ends notification',NULL,NULL,NULL,18,NULL,1),(18,'Former member message','You are not a member of this association anymore.',NULL,NULL,19,NULL,1),(19,'Test connection has expired','Test connection has expired. You must submit your membership registration!',NULL,NULL,16,NULL,0),(20,'Big debtor message','Content of page for big debtors',NULL,NULL,20,0,0),(21,'Verify contact',NULL,'<p>Please, verify your FreenetIS e-mail address contact {{ contact }} by clicking on this link: <a href=\"{{ verify_link }}\" target=\"_blank\">{{ verify_link }}</a></p>',NULL,20,0,1),(22,'New ticket added','','<p>Právě byl v systému Freenetis vytvořen nový tiket uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Adresa:</strong> {{ address }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ link }}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>',NULL,21,1,0),(23,'Ticket edited','','<p>Právě byl změnen tiket (<strong>{{ ticket_id }}</strong>) v systému Freenetis uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><span style=\"text-decoration: underline;\">Nový stav tiketu:</span></p>\n<p> </p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Adresa</strong>: {{ address }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ ticket_anchor }}</p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>\n<p> </p>\n<p><strong><span><span style=\"color: #ff0000;\">Předchozí stav</span><span>,</span></span> <span style=\"color: #339966;\">Nový stav</span>, Nezměněno</strong></p>\n<p> </p>',NULL,22,1,0),(24,'Ticket added comment','','<p>Právě byl přidán komentář k tiketu (<strong>{{ ticket_id }}</strong>) v systému Freenetis uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><strong>Nový komentář:</strong></p>\n<p>{{ new_comment }}</p>\n<p> </p>\n<hr />\n<p> </p>\n<p><span style=\"text-decoration: underline;\">Detail tiketu: </span></p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Adresa:</strong> {{ address }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ ticket_anchor }}</p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>\n<p> </p>\n<p> </p>',NULL,23,1,0),(25,'Ticket technician notification','','<p>Právě Vám byl v systému Freenetis přiřazen nový tiket uživatelem <strong>{{ user }}</strong>:</p>\n<p> </p>\n<p><strong>Jméno:</strong> {{ name }}</p>\n<p><strong>Kontaktní informace:</strong> {{ contact }}</p>\n<p><strong>Typ: </strong>{{ type }}</p>\n<p><strong>Komentář: </strong>{{ comment }}</p>\n<p><strong>Priorita:</strong> {{ priority }}</p>\n<p><strong>Stav:</strong> {{ state }}</p>\n<p><strong>Plánováno na:</strong> {{ planned_to }}</p>\n<p><strong>Doba trvání práce:</strong> {{ duration }}</p>\n<p><strong>Dokončit do:</strong> {{ do_until }}</p>\n<p><strong>Odkaz: </strong>{{ link }}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {{ techs }}</p>',NULL,24,1,0),(26,'Ticket - auto-close report','','<p><strong>Zpráva systému FreenetIS.</strong></p>\n<p>Právě došlo k automatickému uzavření <strong>{{total}} </strong>tiketů, které byly ve stavu Čeká se:<br />{{ticket_list}}</p>',NULL,25,0,0),(27,'Tiket - připomenutí tiketu','','<p><strong>Tento e-mail byl automaticky vygenerován systémem FreenetIS.</strong></p><hr /><br/> <p>Připomínka naplánovaného tiketu <strong>{{title}}</strong> v čase <strong>{{agreed_date}}</strong>. </p><br/><p><u>Detail tiketu:</u></p>\n<p><strong>Jméno:</strong> {{name}}</p>\n<p><strong>Adresa:</strong> {{address}}</p>\n<p><strong>Kontaktní informace:</strong> {{contact}}</p>\n<p><strong>Typ: </strong>{{type}}</p>\n<p><strong>Komentář: </strong>{{comment}}</p>\n<p><strong>Priorita:</strong> {{priority}}</p>\n<p><strong>Stav:</strong> <strong style=\"color:red;\">{{state}}</strong></p>\n<p><strong>Plánováno od:</strong> {{planned_date_start}}</p>\n<p><strong>Plánováno do: </strong>{{planned_date_end}}</p>\n<p><strong>Domluveno na: </strong><strong style=\"color:red;\">{{agreed_date}}</strong></p>\n<p><strong>Doba trvání práce:</strong> {{duration}}</p>\n<p><strong>Odkaz: </strong>{{link}}</p>\n<p> </p>\n<p><strong>Přiřazení technici:</strong> {{techs}}</p><p></p><br/><hr />\n     <p><strong>Tento e-mail byl automaticky vygenerován systémem FreenetIS.</strong></p>',NULL,26,0,0);
 /*!40000 ALTER TABLE `messages` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -3435,28 +3647,35 @@ DROP TABLE IF EXISTS `tickets`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `tickets` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
-  `user_id` int(11) NOT NULL COMMENT 'user id who added record',
+  `remote_identifier` varchar(50) COLLATE utf8_czech_ci DEFAULT NULL,
+  `user_id` int(11) DEFAULT NULL COMMENT 'user id who added record',
   `member_id` int(11) DEFAULT NULL,
   `address_point_id` int(11) DEFAULT NULL,
+  `email_queue_id` int(11) DEFAULT NULL,
   `type` int(11) NOT NULL,
+  `title` varchar(40) CHARACTER SET utf8 DEFAULT NULL,
   `name` varchar(100) COLLATE utf8_czech_ci NOT NULL,
   `email` varchar(100) COLLATE utf8_czech_ci NOT NULL,
-  `phone` int(11) NOT NULL,
+  `phone` varchar(20) COLLATE utf8_czech_ci DEFAULT NULL,
   `comment` text COLLATE utf8_czech_ci NOT NULL,
-  `duration` float DEFAULT NULL,
+  `duration` varchar(10) COLLATE utf8_czech_ci DEFAULT NULL,
   `state` int(11) NOT NULL,
   `priority` int(11) NOT NULL,
-  `planned_date` datetime DEFAULT NULL,
+  `planned_date_start` date DEFAULT NULL,
+  `planned_date_end` date DEFAULT NULL,
+  `agreed_date` datetime DEFAULT NULL,
   `done_date` datetime DEFAULT NULL,
-  `upper_limit_date` date DEFAULT NULL,
+  `auto_close_date` date DEFAULT NULL,
   `create_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `user_id` (`user_id`),
   KEY `address_point_id` (`address_point_id`),
   KEY `tickets_ibfk_3` (`member_id`),
+  KEY `email_queue_id` (`email_queue_id`),
   CONSTRAINT `tickets_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`),
   CONSTRAINT `tickets_ibfk_2` FOREIGN KEY (`address_point_id`) REFERENCES `address_points` (`id`),
-  CONSTRAINT `tickets_ibfk_3` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE
+  CONSTRAINT `tickets_ibfk_3` FOREIGN KEY (`member_id`) REFERENCES `members` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `tickets_ibfk_4` FOREIGN KEY (`email_queue_id`) REFERENCES `email_queues` (`id`) ON DELETE SET NULL ON UPDATE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -3479,13 +3698,13 @@ DROP TABLE IF EXISTS `tickets_changes`;
 CREATE TABLE `tickets_changes` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `ticket_id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
   `create_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `tickets_changes_ibfk_1` (`ticket_id`),
   KEY `tickets_changes_ibfk_2` (`user_id`),
   CONSTRAINT `tickets_changes_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `tickets_changes_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON UPDATE CASCADE
+  CONSTRAINT `tickets_changes_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -3513,7 +3732,7 @@ CREATE TABLE `tickets_changes_details` (
   `new_value` text COLLATE utf8_czech_ci NOT NULL,
   PRIMARY KEY (`id`),
   KEY `tickets_change_id` (`tickets_change_id`),
-  CONSTRAINT `tickets_changes_details_ibfk_1` FOREIGN KEY (`tickets_change_id`) REFERENCES `tickets_changes` (`id`)
+  CONSTRAINT `tickets_changes_details_ibfk_1` FOREIGN KEY (`tickets_change_id`) REFERENCES `tickets_changes` (`id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -3536,14 +3755,14 @@ DROP TABLE IF EXISTS `tickets_comments`;
 CREATE TABLE `tickets_comments` (
   `id` int(11) NOT NULL AUTO_INCREMENT,
   `ticket_id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
   `comment` text COLLATE utf8_czech_ci NOT NULL,
   `create_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `tickets_comments_ibfk_1` (`ticket_id`),
   KEY `user_id` (`user_id`),
   CONSTRAINT `tickets_comments_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  CONSTRAINT `tickets_comments_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+  CONSTRAINT `tickets_comments_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -3583,6 +3802,41 @@ LOCK TABLES `tickets_files` WRITE;
 UNLOCK TABLES;
 
 --
+-- Table structure for table `tickets_reminders`
+--
+
+DROP TABLE IF EXISTS `tickets_reminders`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `tickets_reminders` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ticket_id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `minutes` int(11) DEFAULT NULL COMMENT 'Notify "n" minutes before ticket "agreed_date"',
+  `hours` int(11) DEFAULT NULL COMMENT 'Notify "n" hours before ticket "agreed_date"',
+  `days` int(11) DEFAULT NULL COMMENT 'Notify "n" days before ticket "agreed_date"',
+  `state` tinyint(4) NOT NULL,
+  `self_created` tinyint(4) DEFAULT '0',
+  `create_date` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_date` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ticket_id` (`ticket_id`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `tickets_reminders_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`),
+  CONSTRAINT `tickets_reminders_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `tickets_reminders`
+--
+
+LOCK TABLES `tickets_reminders` WRITE;
+/*!40000 ALTER TABLE `tickets_reminders` DISABLE KEYS */;
+/*!40000 ALTER TABLE `tickets_reminders` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
 -- Table structure for table `tickets_users`
 --
 
@@ -3591,11 +3845,11 @@ DROP TABLE IF EXISTS `tickets_users`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `tickets_users` (
   `ticket_id` int(11) NOT NULL,
-  `user_id` int(11) NOT NULL,
+  `user_id` int(11) DEFAULT NULL,
   KEY `tickets_users_ibfk_1` (`ticket_id`),
   KEY `tickets_users_ibfk_2` (`user_id`),
-  CONSTRAINT `tickets_users_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `tickets_users_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+  CONSTRAINT `tickets_users_ibfk_1` FOREIGN KEY (`ticket_id`) REFERENCES `tickets` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `tickets_users_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8 COLLATE=utf8_czech_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -4148,4 +4402,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2025-04-07  7:20:03
+-- Dump completed on 2025-06-06  9:38:06

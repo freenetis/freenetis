@@ -19,6 +19,8 @@ require_once APPPATH . '/vendors/php-http-auth-server/loader.php';
  * All requested passed to this controller are handled by PHPAX-RS REST 
  * end points classes that are stored in ./api_endpoints folder and their
  * names end with "_Api".
+ * 
+ * PHP8.1-tested
  *
  * @author Ondřej Fibich <ondrej.fibich@gmail.com>
  * @package Controller
@@ -61,7 +63,7 @@ class Api_Controller extends Controller
         // init PHPAX-RS
         if (self::$phpaxRs === NULL)
         {
-            $base_path = rtrim(Settings::get('suffix'), '/') . '/' 
+            $base_path = text::rtrim(Settings::get('suffix') ?? "", '/') . '/' 
                     . Config::get('lang') . self::API_BASE_PATH;
             self::$phpaxRs = new \phpaxrs\PhpaxRs($base_path);
             // add serializators
@@ -103,13 +105,19 @@ class Api_Controller extends Controller
 			{
 				$part_request_url .= implode('/', $args);
 			}
-			$part_request_url = '/' . ltrim($part_request_url, '/');
+			$part_request_url = '/' . text::ltrim($part_request_url, '/');
 		}
 		// authorization and authentification
-		if ($this->check_http_auth(request::method(), $part_request_url))
+		if ($this->check_http_auth(KO7_Request::$current->method(), $part_request_url))
 		{
 			// serve request using PHPAX-RS
 			$response = self::$phpaxRs->serve($base_url);
+			// set status
+			$this->response->status($response->get_status());
+			// render headers
+			foreach ($response->get_headers() as $name => $value) {
+				$this->response->headers($name, $value);
+			}
 			// render response
 			self::$phpaxRs->render($response);
 		}
@@ -122,7 +130,7 @@ class Api_Controller extends Controller
      */
     private static function add_end_points($dir)
     {
-        if (!is_dir($dir))
+        if (!is_dir($dir ?? ""))
         {
             self::warning(PARAMETER, 'Invalid API end points directory');
         }
@@ -135,7 +143,7 @@ class Api_Controller extends Controller
                     text::ends_with($file, EXT))
                 {
                     $class = substr($file, 0, strlen($file) - strlen(EXT));
-                    $path = trim(strtolower(str_replace('_', '/', $class)), '/');
+                    $path = text::trim(strtolower(text::str_replace('_', '/', $class ?? "")), '/');
                     $class_full = $class . self::API_ENDPOINT_SUFFIX;
 						self::$phpaxRs->add_endpoint('/' . $path, $class_full);
                 }
@@ -155,7 +163,7 @@ class Api_Controller extends Controller
 	private function check_http_auth($http_method, $req_url_part)
 	{
 		$sn = Settings::get('domain') 
-				. str_replace('/', ' ', Settings::get('suffix')) . ' API';
+				. text::str_replace('/', ' ', Settings::get('suffix')) . ' API';
         $aam = new ApiAccountManager();
         $auth_type = Settings::get('api_auth_type');
 		$handler = \phphttpauthserver\HttpAuth::factory($auth_type, $aam, $sn);
@@ -236,11 +244,11 @@ class Api_Controller extends Controller
 		// render status code
 		if (headers_sent())
 		{
-			throw ErrorException('E' . $status_code . ': headers already send');
+			throw new ErrorException('E' . $status_code . ': headers already send');
 		}
 		if (!array_key_exists($status_code, $status_codes))
 		{
-			throw ErrorException('Invalid status code: ' . $status_code);
+			throw new ErrorException('Invalid status code: ' . $status_code);
 		}
 		header('HTTP/1.1 ' . $status_code . ' ' . $status_codes[$status_code]);
 		// add headers

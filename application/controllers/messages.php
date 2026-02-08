@@ -14,12 +14,16 @@
 /**
  * Handles messages, which are used as messages for notification.
  * 
+ * PHP8.1-tested
+ * 
  * @see Notifications_Controller
  * @package Controller
- */
-require_once APPPATH.'vendors/vendor/autoload.php';
+ */ 
+
 class Messages_Controller extends Controller
 {
+	private $message_id;
+
 	/**
 	 * Only enable if notification enabled
 	 */
@@ -154,11 +158,13 @@ class Messages_Controller extends Controller
 				->callback('callback::message_type_field');
 		
 		$grid->callback_field('self_cancel')
-				->label(__('SC').' '.help::hint('self_cancel'))
+				->help(help::hint('self_cancel'))
+				->label(__('SC'))
 				->callback('callback::message_self_cancel_field');
 		
 		$grid->callback_field('ignore_whitelist')
-				->label(__('IW').' '.help::hint('ignore_whitelist'))
+				->help(help::hint('ignore_whitelist'))
+				->label(__('IW'))
 				->callback('callback::boolean');
 		
 		if ($this->acl_check_view('Messages_Controller', 'preview'))
@@ -218,7 +224,7 @@ class Messages_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Messages');
+		$view->breadcrumbs = breadcrumbs::add()->text('Messages');
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
@@ -323,7 +329,7 @@ class Messages_Controller extends Controller
 				if (module::e('email') &&
 					Message_Model::has_email_content($message->type))
 				{
-					$email_text = trim($form_data['email_text']);
+					$email_text = text::trim($form_data['email_text']);
 					$message->email_text = empty($email_text) ? NULL : $email_text;
 
 					$text = htmlspecialchars_decode($email_text);	
@@ -346,7 +352,7 @@ class Messages_Controller extends Controller
 				if (module::e('sms') &&
 					Message_Model::has_sms_content($message->type))
 				{
-					$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
+					$sms_text = text::trim(text::cs_utf2ascii($form_data['sms_text']));
 					$message->sms_text = empty($sms_text) ? NULL : $sms_text;
 
 					$text = htmlspecialchars_decode($sms_text);
@@ -595,7 +601,7 @@ class Messages_Controller extends Controller
 					Message_Model::has_email_content($message->type))
 				{
 					// email text
-					$email_text = trim($form_data['email_text']);
+					$email_text = text::trim($form_data['email_text']);
 					// set var
 					$message->email_text = empty($email_text) ? NULL : $email_text;
 
@@ -619,7 +625,7 @@ class Messages_Controller extends Controller
 					Message_Model::has_sms_content($message->type))
 				{
 					// sms text
-					$sms_text = trim(text::cs_utf2ascii($form_data['sms_text']));
+					$sms_text = text::trim(text::cs_utf2ascii($form_data['sms_text']));
 					// set var
 					$message->sms_text = empty($sms_text) ? NULL : $sms_text;
 
@@ -724,7 +730,7 @@ class Messages_Controller extends Controller
 		$this->message_id = $message->id;
 		
 		$member_model = new Member_Model();
-		
+
 		// shows beetween page only for interrupt payment notice and debtor
 		if ($message->type == Message_Model::PAYMENT_NOTICE_MESSAGE ||
 			$message->type == Message_Model::DEBTOR_MESSAGE ||

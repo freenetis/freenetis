@@ -14,6 +14,8 @@
 /**
  * Manages connection requests of users.
  * 
+ * PHP8.1-tested
+ * 
  * @author Ondřej Fibich
  * @package	Controller
  */
@@ -200,7 +202,7 @@ class Connection_Requests_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $headline;
+		$view->breadcrumbs = breadcrumbs::add()->text($headline);
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;
 		$view->content->table = $grid;
@@ -740,7 +742,7 @@ class Connection_Requests_Controller extends Controller
 		$headline = __('Add new request for connection');
 		
 		// default info
-		if (trim(Settings::get('connection_request_info')) == '')
+		if (text::trim(Settings::get('connection_request_info') ?? "") == '')
 		{
 			// info for engeneer
 			if ($this->acl_check_view('Connection_Requests_Controller', 'request'))
@@ -1102,7 +1104,7 @@ class Connection_Requests_Controller extends Controller
 			{
 				$link = html::anchor(
 						'/connection_requests/show/' . $cr_model->id,
-						FALSE, FALSE, FALSE, FALSE
+						NULL, NULL, FALSE, FALSE
 				);
 				// create comment for user
 				$comment = '<table>'

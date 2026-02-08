@@ -13,6 +13,8 @@
 
 /**
  * Controllers manages VLANs.
+ * 
+ * PHP8.1-tested
  *
  * @package Controller
  */
@@ -137,7 +139,7 @@ class Vlans_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Vlans list');
-		$view->breadcrumbs = __('Vlans');
+		$view->breadcrumbs = breadcrumbs::add()->text(__('Vlans'));
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = __('Vlans list');
@@ -221,11 +223,19 @@ class Vlans_Controller extends Controller
 				->disable_translation()
 				->text($vlan->name);
 
+		$links = [];
+
+		if ($this->acl_check_edit('Vlans_Controller', 'vlan'))
+			$links[] = html::anchor('vlans/edit/' . $vlan->id, __('Edit'));
+		if ($this->acl_check_delete('Vlans_Controller', 'vlan'))
+			$links[] = html::anchor('vlans/delete/' . $vlan->id, __('Delete'));
+
 		$view = new View('main');
 		$view->title = __('Vlan detail') . ' - ' . $vlan->name;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('vlans/show');
 		$view->content->vlan = $vlan;
+		$view->content->links = $links;
 		$view->content->grid = $grid;
 		$view->content->headline = __('Vlan detail') . ' - ' . $vlan->name;
 		$view->render(TRUE);

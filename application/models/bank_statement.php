@@ -23,8 +23,8 @@
  * @property User_Model $user
  * @property integer $statement_number
  * @property string $type
- * @property datetime $from
- * @property datetime $to
+ * @property string $from
+ * @property string $to
  * @property double $opening_balance
  * @property double $closing_balance
  * @property ORM_Iterator $bank_transfers
@@ -44,6 +44,19 @@ class Bank_statement_Model extends ORM
 
 		// disable action log
 		$this->set_logger(FALSE);
+	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'bank_account' => $this->bank_account,
+			'user' => $this->user
+		];
 	}
 
 	/**

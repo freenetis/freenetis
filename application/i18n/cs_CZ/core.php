@@ -11,10 +11,11 @@
  * 
  */
 
-$lang = array
+return $lang = array
 (
 	'display stack trace' => 'Zobrazit trasování zásobníku',
 	'error_message' => 'Chyba se vyskytla na <strong>řádku %s</strong> souboru <strong>%s</strong>.',
+	'invalid_property' => 'Invalid property <tt>%s</tt> called in <tt>%s</tt>.',
 	'please report this error as bug using form below' => 'Nahlašte prosím tuto chybu jako bug tímto formulářem',
 	'send error report' => 'Zaslat chybové hlášení',
 	'server error' => 'Chyba serveru',

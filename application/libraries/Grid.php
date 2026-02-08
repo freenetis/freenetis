@@ -36,9 +36,9 @@ require_once dirname(__FILE__) . '/grid/Order_form_field.php';
  * @method Grouped_Action_Field grouped_action_field(string $column)
  * @method Order_Form_Field order_form_field(string $column)
  */
-class Grid
+class Grid extends KO7_ArrConverter implements JsonSerializable
 {
-	protected $fields;
+	protected $fields = [];
 	protected $action_fields;
 	protected $add_button = FALSE;
 	protected $back_button = FALSE;
@@ -74,15 +74,18 @@ class Grid
 	protected $buttons = array();
 	protected $id = NULL;
 	protected $method = 'post';
+	protected $pagination;
+	protected $selector;
+	protected $datasource;
 	private $first_add_button;
 
 	/**
 	 * Grid construct
 	 *
-	 * @param type $base_uri
-	 * @param type $title
-	 * @param type $config
-	 * @param type $template 
+	 * @param string|null $base_uri
+	 * @param string $title
+	 * @param array|null $config
+	 * @param bool $template 
 	 */
 	public function __construct($base_uri, $title, $config = NULL, $template = FALSE)
 	{
@@ -108,7 +111,7 @@ class Grid
 		
 		// autoset id from url if empty
 		if (!$this->id)		
-			$this->id = str_replace(array('/','_'), '-', url_lang::current(2)).'-grid';
+			$this->id = text::str_replace(array('/','_'), '-', url_lang::current(2)).'-grid';
 
 		$this->first_add_button = true;
 	}
@@ -176,9 +179,16 @@ class Grid
 	 */
 	public function add_new_button($uri, $label, $options = array(), $help = '')
 	{
-		$this->buttons[] = html::anchor(
-				$uri, __($label), $options
-		) . (($help == '') ? '' : '&nbsp;' . $help);
+		$this->buttons[] = (object) array
+		(
+			"uri" => $uri,
+			'label' => __($label),
+			'options' => $options,
+			'help' => $help
+		);
+		// $this->buttons[] = html::anchor(
+		// 		$uri, __($label), $options
+		// ) . (($help == '') ? '' : '&nbsp;' . $help);
 	}
 
 	/**
@@ -194,7 +204,7 @@ class Grid
 	/**
 	 * Magic __call method. Creates a new form element object.
 	 *
-	 * @throws  Kohana_Exception
+	 * @throws  KO7_Exception
 	 * @param   string   input type
 	 * @param   string   input name
 	 * @return  object
@@ -242,7 +252,7 @@ class Grid
 
 		if (!($field instanceof Field))
 		{
-			throw new Kohana_Exception('grige.unknown_field', get_class($field));
+			throw new KO7_Exception('grige.unknown_field', get_class($field));
 		}
 
 		if ($field instanceof Grid_Actionfield)
@@ -269,6 +279,7 @@ class Grid
 	 */
 	public function datasource($items)
 	{
+		$this->datasource = $items;
 		$this->template->items = $items;
 	}
 
@@ -279,7 +290,16 @@ class Grid
 	 */
 	public function render()
 	{
-		$this->template->buttons = $this->buttons;
+		$btns = [];
+
+		foreach($this->buttons as $btn_option)
+		{
+			$btns[] = html::anchor(
+						$btn_option->uri, __($btn_option->label), $btn_option->options
+				) . (($btn_option->help == '') ? '' : '&nbsp;' . $btn_option->help);
+		}
+
+		$this->template->buttons = $btns;
 		$this->template->filter = $this->filter;
 		$this->template->fields = $this->fields;
 		$this->template->action_fields = $this->action_fields;
@@ -295,13 +315,131 @@ class Grid
 	}
 
 	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->_toArray();
+	}
+
+	/**
+	 * Returns data as array
+	 * 
+	 * @return array
+	 */
+	public function _toArray()
+	{
+		$data = [];
+		$data['fields'] = [];
+
+		foreach($this->fields as $field)
+		{
+			$data['fields'][] = (array)$field;
+		}
+
+		$json_format = Request::$accept_type == 'application/json';
+
+		$data['items_per_page'] = $this->record_per_page;
+		$data['buttons'] = $this->buttons;
+		$data['filter'] = $this->filter;
+		$data['action_fields'] = $this->action_fields;
+		$data['paginator'] = ($this->use_paginator) ? ($json_format ? $this->pagination : $this->pagination->create_links('digg')) : '';
+		$data['selector'] = ($this->use_selector) ? ($json_format ? $this->selector : $this->selector->create()) : '';
+
+		if($this->datasource instanceof ORM_Iterator || $this->datasource instanceof Kohana_Mysqli_Result)
+			$data['datasource'] = json_decode(json_encode($this->datasource->as_array()));
+		else if(is_array($this->datasource))
+			$data['datasource'] = json_decode(json_encode(array_values($this->datasource)), false);
+		else
+			$data['datasource'] = json_decode(json_encode($this->datasource), true); 
+		
+		// Preprocess data
+		$t = $data['datasource'];
+		$t_fields = $data['fields'];
+		foreach($t_fields as $f_k => $f)
+		{
+			if(isset($f['actions_fields']) && is_array($f['actions_fields']))
+			{
+				$f_name = $f['name'];
+				
+				foreach($data['datasource'] as $d_k => $d)
+				{
+					$data['datasource'][$d_k] = (array)$data['datasource'][$d_k];
+					$data['datasource'][$d_k][$f_name] = array();
+					$da = (array)$d;
+
+					foreach($f['actions_fields'] as $af)
+					{
+						if(property_exists($af, 'condition') && $af->condition && method_exists('condition', $af->condition) && 
+							!call_user_func(array('condition', $af->condition), $d))
+						{
+							continue;
+						}
+
+						$url = rtrim($af->url) . '/';
+						if(is_array($da))
+							$url .= $da[$af->name];
+						else if(is_object($da))
+						{
+							$_k = $da[$af->name];
+							$url .= $da->$_k;
+						}
+						$t = clone $af;
+						$t->url = $url;
+						$data['datasource'][$d_k][$f_name][] = $t;
+					}
+				}
+			}
+
+			// Apply backend callbacks
+			if(isset($f['callback']) && isset($f['name']) && callback::is_backend_callback($f['callback']))
+			{
+				foreach($t as $key => $row)
+				{
+					$row = (array) $row;
+					if(isset($row[$f['name']]))
+					{	
+						$attr = $f['name'];
+						$callback = $f['callback'];
+
+						if(strpos($callback, '::') === false)
+						{
+							$callback = 'callbacks::' . $callback;
+						}
+
+						if(is_callable($callback))
+							$data['datasource'][$key]->$attr = $callback((object)$row, $f['name'], $f['args']['callback']);
+					}
+				}
+
+				// Inform about applied callback
+				$data['fields'][$f_k]['applied_callback'] = true;
+			}
+			else if(isset($f['callback']))
+			{
+				$data['fields'][$f_k]['applied_callback'] = false;
+			}
+		}
+
+		$data['separator'] = $this->separator;
+		$data['method'] = $this->method;
+		$data['form'] = $this->form;
+		$data['form_extra_buttons'] = $this->form_extra_buttons;
+		$data['form_submit_value'] = ($this->form_submit_value != '') ? $this->form_submit_value : __('Update');
+		$data['id'] = $this->id;
+		return $data;
+	}
+
+	/**
 	 * Renders grid
 	 *
 	 * @return string
 	 */
 	public function __toString()
 	{
-		return $this->render();
+		return $this->render() ?? '';
 	}
 
 }

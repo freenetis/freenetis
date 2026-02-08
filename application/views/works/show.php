@@ -24,6 +24,10 @@
 		<td><?php echo nl2br($work->description) ?></td>
 	</tr>
 	<tr>
+		<th><?php echo __('Ticket') ?></th>
+		<td><?php echo $work->ticket_id ? html::anchor('ticket_system/show/' . $work->ticket_id, '[' . $work->ticket_id . ']') : null ?></td>
+	</tr>
+	<tr>
 		<th><?php echo __('Date') ?></th>
 		<td><?php echo $work->date ?></td>
 	</tr>
@@ -39,7 +43,7 @@
 	<?php endif ?>
 	<tr>
 		<th><?php echo __('Suggest amount') ?></th>
-		<td><b><?php echo number_format($work->suggest_amount, 2, ',', ' ') . ' ' . __($this->settings->get('currency')) ?></b></td>
+		<td><b><?php echo is_numeric($work->suggest_amount) ? number_format($work->suggest_amount, 2, ',', ' ') . ' ' . __($this->settings->get('currency')) : '' ?></b></td>
 	</tr>
 	<tr>
 		<th><?php echo __('State') ?></th>
@@ -52,7 +56,7 @@
 		</tr>
 		<tr>
 			<th><?php echo __('Rating') ?></th>
-			<td><?php echo html::anchor('transfers/show/' . $transfer->id, number_format($transfer->amount, 2, ',', ' ') . ' ' . __($this->settings->get('currency'))) ?></td>
+			<td><?php echo html::anchor('transfers/show/' . $transfer->id, is_numeric($transfer->amount) ? number_format($transfer->amount, 2, ',', ' ') . ' ' . __($this->settings->get('currency')) : '') ?></td>
 		</tr>
 	<?php endif ?>
 </table>

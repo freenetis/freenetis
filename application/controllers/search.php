@@ -13,11 +13,31 @@
 
 /**
  * Controller handles search throught whole system.
+ * 
+ * PHP8.1-tested
  *
  * @author	Michal Kliment
  */
 class Search_Controller extends Controller
 {
+	/**
+	 * Smart tags for results filtering
+	 * 
+	 * Can be combined in any order
+	 * 
+	 * Usage - start search query with symbol @ followed by particular tag(s)
+	 * 		e.g.: @md - Find only members and devices
+	*/
+	private $tags = array
+	(
+		Search_Model::MODEL_MEMBER 	=> 'm',
+		Search_Model::MODEL_DEVICE 	=> 'd',
+		Search_Model::MODEL_USER	=> 'u',
+		Search_Model::MODEL_TOWN	=> 't',
+		Search_Model::MODEL_SUBNET	=> 's',
+		Search_Model::MODEL_LINK	=> 'l',
+	);
+
 	/**
 	 * Array with results of search
 	 *
@@ -39,14 +59,37 @@ class Search_Controller extends Controller
 	 * Base method, makes search.
 	 * Search result is placed to property $results
 	 *
-	 * @author Ondrej Fibich, Michal Kliment
+	 * @author Ondrej Fibich, Michal Kliment, Jakub Juračka
 	 * @param string $keyword
-	 * @param integer $limit Limit of results
+	 * @param integer $limit Limit of results # Deprecated
 	 */
 	private function search($keyword = NULL, $limit = NULL)
 	{
 		// trim and remove unrequired cars from keyword
-		$keyword = trim($keyword);
+		$keyword = text::trim($keyword);
+
+		// Find smart tags on the beggining	
+		$allowed_tags = '[' . implode('', $this->tags) . ']';	
+		$tags = [];	
+		if(preg_match("/^@$allowed_tags+/", $keyword, $matches))	
+		{	
+			// Remove tags from string	
+			$keyword = preg_replace("/^@$allowed_tags+/", "", $keyword);	
+			$keyword = trim($keyword);	
+			if(count($matches))	
+			{	
+				$t = ltrim($matches[0], '@');	
+				$t = str_split($t);	
+				foreach($t as $tag)	
+				{	
+					if(in_array($tag, $this->tags))	
+					{	
+						$tags[] = array_search($tag, $this->tags);	
+					}	
+				}	
+			} 	
+		}
+
 		$mkeyword = preg_replace("/[\[\]!\"#$%&'()*+,\/:;<=>?@\^`{|}~-]/", ' ', $keyword);
 		
 		// separate keywords
@@ -58,22 +101,17 @@ class Search_Controller extends Controller
 		// If keyword contains more then 5 words then disable variations at all.
 		$variation_keys = array();
 
-		if (count($keywords) <= 3) // all
+		if (count($keywords) <= 4) // all
 		{
 			for ($i = count($keywords); $i > 0; $i--)
 			{
 				$variation_keys = arr::merge($variation_keys, arr::variation($keywords, $i));
 			}
 		}
-		else if (count($keywords) > 5) // only keyword
+		else // only keyword
 		{
 			$variation_keys = array($mkeyword);
 		}
-		else // only mixed keyword
-		{
-			$variation_keys = arr::variation($keywords, count($keywords));
-		}
-		
 
 		// search model
 		$search_model = new Search_Model();
@@ -84,17 +122,31 @@ class Search_Controller extends Controller
 		$counts = array();
 		$total_counts = array();
 		$values = array();
-		
+
 		// no rules => empty result
-		if (!count($search_rules))
+		if (!count($search_rules) || !count($keywords))
 		{
 			$this->results = array();
 			return;
 		}
+
+		if(count($tags))
+		{
+			foreach($search_rules as $k => $rule)
+			{
+				// Check, if rule model is required
+				if(!in_array($rule['model'], $tags))
+				{
+					unset($search_rules[$k]);
+					continue;
+				}
+			}
+		}
 		
 		// each rule should get oportunity to be searched (reserved limits)
-		$result_limit = !empty($limit) ? ceil($limit / count($search_rules)) : NULL;
-		
+		//$result_limit = !empty($limit) ? ceil($limit / count($search_rules)) : NULL;
+		$result_limit = NULL;
+
 		// foreach all search rules
 		foreach ($search_rules as $rule)
 		{
@@ -107,7 +159,7 @@ class Search_Controller extends Controller
 			{
 				continue;
 			}
-			
+
 			// search only in keyword by default
 			$searched_keys = array($keyword);
 			
@@ -116,7 +168,7 @@ class Search_Controller extends Controller
 			{
 				$searched_keys = $variation_keys;
 			}
-			
+
 			// foreach variations
 			foreach ($searched_keys as $key)
 			{
@@ -135,10 +187,7 @@ class Search_Controller extends Controller
 				foreach ($result as $row)
 				{
 					$titled_value = url::title($row->value, ' ');
-					$percent = 0;
-					
-					// test how much are texts similar
-					similar_text($titled_value, url::title($key, ' '), $percent);
+					$percent = self::text_similarity($titled_value, url::title($key, ' '));
 					
 					// rating and informations about this result was not registered yet
 					if (!isset($sums[$rule['model']][$row->id]))
@@ -147,7 +196,7 @@ class Search_Controller extends Controller
 						$counts[$rule['model']][$row->id] = 0;
 						$values[$rule['model']][$row->id] = $row;
 					}
-					
+
 					// weight to percentage
 					$weight = $rule['weight'];
 					
@@ -157,13 +206,13 @@ class Search_Controller extends Controller
 					{
 						// keyword match with special threatment for 
 						// login (we do want to mess tha members)
-						if (strtolower(trim($keyword)) == strtolower(trim($row->value)) &&
+						if (strtolower(text::trim($keyword)) == strtolower(text::trim($row->value)) &&
 							$rule['method'] != 'user_login')
 						{
 							$weight = 3.5;
 						}
 						// modified keyword match
-						if (strtolower(trim($mkeyword)) == strtolower(trim($row->value)))
+						if (strtolower(text::trim($mkeyword)) == strtolower(text::trim($row->value)))
 						{
 							$weight = 2.5;
 						}
@@ -187,8 +236,7 @@ class Search_Controller extends Controller
 						$weight = 6;
 					}
 					
-					// add rating about the current result
-					$sums[$rule['model']][$row->id] += $percent * $weight;
+					$sums[$rule['model']][$row->id] += $percent * $weight * count(explode(' ', $keyword));
 					$counts[$rule['model']][$row->id]++;
 				}
 			}
@@ -241,6 +289,10 @@ class Search_Controller extends Controller
 			'items_per_page'	=> $limit_results
 		));
 
+		// transform variables to integer
+		$page = (int) $page;
+		$limit_results = (int) $limit_results;
+
 		$from = ($page - 1) * $limit_results;
 		$to = $page * $limit_results;
 
@@ -266,12 +318,15 @@ class Search_Controller extends Controller
 	 * Ajax searching (for whisper)
 	 *
 	 * @author Michal Kliment
-	 * @param integer $count do not change contans unless you know what it will cause!!
+	 * @param integer $count do not change contans unless you know what it will cause!! # Deprecated
 	 */
 	public function ajax($count = 150)
 	{
 		$keyword = $this->input->get('q');
 		$this->search($keyword, $count);
+
+		// Return just the most relevant results
+		$this->results = array_slice($this->results, 0, 50);
 
 		$view = new View('search/ajax');
 		$view->total_items = count($this->results);
@@ -280,4 +335,35 @@ class Search_Controller extends Controller
 		$view->render(TRUE);
 	}
 
+	/**
+	 * Computes similarity between two strings based on exact match of words
+	 * 
+	 * 
+	 * @param string $text1
+	 * @param string $text2
+	 * 
+	 * @return double
+	 */
+	private static function text_similarity($text, $key)
+	{
+		// Compute match by words
+		$total = 0;
+		$e_key = explode(' ', $key);
+		$e_text = explode(' ', $text);
+
+		if(!count($e_text))
+		{
+			return 0;
+		}
+
+		foreach($e_key as $pattern)
+		{
+			if(preg_match("/$pattern/", $text))
+			{
+				$total++;
+			}
+		}
+
+		return $total / count($e_text);
+	}
 }

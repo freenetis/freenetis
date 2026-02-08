@@ -17,11 +17,20 @@
  * 
  * Each work has to be approved by other pre-defined users by their votes.
  * 
+ * PHP8.1-tested
+ * 
  * @author Michal Kliment
  * @package Controller
  */
 class Works_Controller extends Controller
 {
+	/** @var breadcrumbs */
+	private $breadcrumbs;
+	/** @var Forge */
+	private $form;
+	/** @var Forge */
+	private $_form;
+
 	/**
 	 * Only checks whether works are enabled
 	 * 
@@ -324,8 +333,8 @@ class Works_Controller extends Controller
 						if ($new_vote != '' && $new_vote == $vote->vote)
 							continue;
 
-						// skip for already paied work
-						if ($vote->transfer_id)
+						// skip for already paid work
+						if ($work->transfer_id)
 							continue;
 
 						// new vote is not empty and different to old, change old
@@ -467,6 +476,7 @@ class Works_Controller extends Controller
 			}
 			catch (Exception $e)
 			{
+				status::error($e->getMessage());
 				$vote_model->transaction_rollback();
 			}
 			
@@ -477,7 +487,7 @@ class Works_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $title;
+		$view->breadcrumbs = breadcrumbs::add()->text($title);
 		$view->content = new View('show_all');
 		$view->content->headline = __('List of all works');
 		$view->content->table = $grid;
@@ -513,6 +523,7 @@ class Works_Controller extends Controller
 		$total_pending['hours'] = 0;
 		$total_pending['kms'] = 0;
 		$total_pending['suggest_amount'] = 0;
+		$total_pending['items_count'] = count($pending_works);
 
 		foreach ($pending_works as $pending_work)
 		{
@@ -604,6 +615,7 @@ class Works_Controller extends Controller
 		$total_approved['hours'] = 0;
 		$total_approved['kms'] = 0;
 		$total_approved['rating'] = 0;
+		$total_approved['items_count'] = count($approved_works);
 		
 		foreach ($approved_works as $approved_work)
 		{
@@ -667,6 +679,7 @@ class Works_Controller extends Controller
 		$total_rejected['hours'] = 0;
 		$total_rejected['kms'] = 0;
 		$total_rejected['suggest_amount'] = 0;
+		$total_rejected['items_count'] = count($rejected_works);
 
 		foreach ($rejected_works as $rejected_work)
 		{
@@ -755,11 +768,11 @@ class Works_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('List of works of user').' '.$user->name.' '.$user->surname;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('works/show_by_user');
 		$view->content->headline = __('List of works of user') . ' '
-				. $user->name . ' ' . $user->surname . ' '
-				. help::hint('work_description');
+				. $user->name . ' ' . $user->surname;
+		$view->content->headline_hint = help::hint('work_description');
 		$view->content->user = $user;
 		$view->content->pending_works_grid = $pending_works_grid;
 		$view->content->approved_works_grid = $approved_works_grid;
@@ -767,6 +780,10 @@ class Works_Controller extends Controller
 		$view->content->total_pending = $total_pending;
 		$view->content->total_approved = $total_approved;
 		$view->content->total_rejected = $total_rejected;
+		$view->content->stats = array
+		(
+			'total_'
+		);
 		$view->render(TRUE);
 	}
 
@@ -1503,6 +1520,7 @@ class Works_Controller extends Controller
 				
 				$work->transaction_start();
 				
+				$work->state 		= Vote_Model::STATE_NEW;
 				$work->user_id		= $form_data['user_id'];
 				$work->added_by_id	= $this->user_id;
 				$work->description	= $form_data['description'];
@@ -1660,7 +1678,7 @@ class Works_Controller extends Controller
 				->style('width:600px');
 		
 		$this->form->textarea('description')
-				->rules('required|length[0,65535]')
+				->rules(($work->ticket_id ? '' : 'required|') . 'length[0,65535]')
 				->value($work->description)
 				->style('width:600px');
 		
@@ -1681,18 +1699,22 @@ class Works_Controller extends Controller
 				->class('increase_decrease_buttons');
 		
 		$this->form->input('suggest_amount')
-				->rules('required|valid_numeric')
+				->rules(($work->ticket_id ? '' : 'required|') . 'valid_numeric')
 				->value(num::decimal_point($work->suggest_amount));
 
 		if ($this->acl_check_view(get_class($this), 'approval_template', $work->user->member_id))
 		{
 			$this->form->group('Advanced information');
 			
-			$this->form->dropdown('approval_template_id')
+			$t = $this->form->dropdown('approval_template_id')
 					->label('Approval template')
-					->rules('required')
 					->options($arr_approval_templates)
 					->selected($work->approval_template_id);
+
+			if(!$work->ticket_id)
+			{
+				$t->rules('required');
+			}
 		}
 
 		$this->form->submit('Save');
@@ -1887,7 +1909,10 @@ class Works_Controller extends Controller
 			status::success('It is not possible delete locked work.');
 			url::redirect('works/show/'.$work->id);
 		}
-		
+
+		$is_ticket_work = $work->ticket_id;
+		$report_id = $work->job_report_id;
+
 		try
 		{
 			$work->transaction_start();
@@ -1934,6 +1959,11 @@ class Works_Controller extends Controller
 			$work->transaction_rollback();
 			status::error('Error - Cannot delete work', $e);
 			Log::add_exception($e);
+		}
+
+		if($is_ticket_work && $report_id)
+		{
+			url::redirect('work_reports/show/'.$report_id);
 		}
 		
 		url::redirect('works/show_by_user/'.$work_user_id);

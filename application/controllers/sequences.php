@@ -243,7 +243,7 @@ class Sequences_Controller extends Controller
 		}
 		
 		$this->form->input('prefix')
-				->rules('required|length[3,20]')
+				->rules('required|length[1,20]')
 				->callback(array($this, 'valid_prefix'));
 		
 		$this->form->input('starting_value')
@@ -354,7 +354,7 @@ class Sequences_Controller extends Controller
 				->selected($sequence->type);
 		
 		$this->form->input('prefix')
-				->rules('required|length[3,20]')
+				->rules('required|length[1,20]')
 				->value($sequence->prefix)
 				->callback(array($this, 'valid_prefix'));
 		

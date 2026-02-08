@@ -14,6 +14,8 @@
 /**
  * Controller performs contacts actions such as viewing, editing, etc
  * 
+ * PHP8.1-tested
+ * 
  * @package Controller
  */
 class Contacts_Controller extends Controller
@@ -26,8 +28,8 @@ class Contacts_Controller extends Controller
 	 * Shows contacts of user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function show_by_user(
 			$user_id = NULL, $contact_id = NULL)
@@ -107,6 +109,9 @@ class Contacts_Controller extends Controller
 					->class('delete_link');
 		}
 
+		if ($this->acl_check_new('Users_Controller', 'additional_contacts', $user->member_id))
+			$grid_contacts->add_new_button('contacts/add/' . $user_id, __('Add contact'), array('title' => __('Add contact'), 'class' => 'popup_link'));
+
 		$grid_private_contacts = NULL;
 		$grid_contacts->datasource($contact_model->find_all_users_contacts($user_id));
 
@@ -142,10 +147,13 @@ class Contacts_Controller extends Controller
 					->icon_action('delete')
 					->url('private_phone_contacts/delete')
 					->class('delete_link');
+			
+			$grid_private_contacts->add_new_button('private_phone_contacts/import/' . $user_id, __('Import contact from server Funanbol'));
 
 			$grid_private_contacts->datasource(
 					$contact_model->find_all_private_users_contacts($user_id)
 			);
+
 		}
 
 		// breadcrumbs navigation
@@ -172,25 +180,61 @@ class Contacts_Controller extends Controller
 				)->enable_translation()
 				->text('User contacts');
 
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('contacts/show_by_user');
 		$view->content->grid_contacts = $grid_contacts;
 		$view->content->grid_private_contacts = $grid_private_contacts;
 		$view->content->user_id = $user_id;
-		$view->content->can_add = $this->acl_check_new(
-				'Users_Controller', 'additional_contacts', $user->member_id
-		);
-		
+		$view->content->phone_invoices_enabled = Settings::get('phone_invoices_enabled');
 		$view->render(TRUE);
 	} // end of additional_contacts function
 
-	
+	/**
+	 * Returns additional contact type data
+	 * - only for frontand calling!
+	 * 
+	 * @param int $type
+	 * @return string
+	 */
+	public function get_type_data($id = NULL, $user_id = null)
+	{
+		$contact = new Contact_Model($id);
+
+		if(!$contact->id)
+		{
+			$this->error(RECORD);
+		}
+
+		$enum_type_model = new Enum_type_Model();
+	    $val = $enum_type_model->get_value($contact->type);
+
+		if(!$val)
+		{
+			echo json_encode(['type' => null]);
+		}
+		else
+		{
+			$res = ['type' => $contact->type, 'enum_type' => $val, 'is_mail_forward_contact' => false];
+
+			if($contact->type == Contact_Model::TYPE_EMAIL && $user_id)
+			{	
+				if ($contact->is_user_redirected_email($user_id))
+				{
+					$res['is_mail_forward_contact'] = true;
+				}
+			}
+
+			echo json_encode($res);
+		}
+		die;
+	}
+
 	/**
 	 * Adds new contact to user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function add(
 			$user_id = NULL, $contact_id = NULL)
@@ -372,10 +416,11 @@ class Contacts_Controller extends Controller
 		}
 	} // end of additional_contacts function
 	
+	
 	/**
 	 * Edits contact of user
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function edit($user_id = NULL, $contact_id = NULL)
 	{
@@ -508,7 +553,6 @@ class Contacts_Controller extends Controller
 					$user_contact_model = new Users_contacts_Model();
 					$comment = $form_data['comment'];
 					$user_contact_model->set_comment_for_contact($user_id, $contact_model->id, $comment);
-
 				}
 				else
 				{
@@ -592,8 +636,8 @@ class Contacts_Controller extends Controller
 	 * Deletes contact of user
 	 * 
 	 * @author Ondřej Fibich
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function delete($user_id = NULL, $contact_id = NULL)
 	{
@@ -684,21 +728,52 @@ class Contacts_Controller extends Controller
 		$type = ($this->_type) ? $this->_type : $this->input->post('type');
 		
 		if ($type == Contact_Model::TYPE_EMAIL 
-				&& !valid::email(trim($input->value)))		
+				&& !valid::email(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong email'));
 		}
 		else if ($type == Contact_Model::TYPE_PHONE
-				&& !valid::phone(trim($input->value)))		
+				&& !valid::phone(text::trim($input->value)))		
 		{
 			$input->add_error('required', __('Wrong phone number'));
+		}
+		else
+		{
+			$contact_model = new Contact_Model();
+
+            // do not search if duplicies enabled (#968)
+            if ($type == Contact_Model::TYPE_EMAIL &&
+                    Settings::get('user_email_duplicities_enabled'))
+            {
+                return;
+            }
+            if ($type == Contact_Model::TYPE_PHONE &&
+                    Settings::get('user_phone_duplicities_enabled'))
+            {
+                return;
+            }
+
+			// search for contacts
+			$duplicip_contacts = $contact_model->find_contacts($type, text::trim($input->value));
+			
+			foreach ($duplicip_contacts as $c)
+			{
+				if ($c->id && ($c->id != $this->_contact_id))
+				{
+					if ($contact_model->count_all_users_contacts_relation($c->id) > 0)
+					{
+						$input->add_error('required', __('Contact is already in database'));
+						break;
+					}
+				}
+			}
 		}
 	}
 	
 	/**
 	 * Verify contact of user
-	 * @param type $user_id
-	 * @param type $contact_id 
+	 * @param int $user_id
+	 * @param int $contact_id 
 	 */
 	public function verify($contact_id = NULL, $verify = 0)
 	{
@@ -871,8 +946,7 @@ class Contacts_Controller extends Controller
 	/**
 	 * Sends verification message
 	 * 
-	 * @param mixed $user_id 
-	 * @param mixed $contact_id 
+	 * @param int $contact_id 
 	 */
 	public static function send_verify_message($contact_id)
 	{

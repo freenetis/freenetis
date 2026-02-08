@@ -18,9 +18,9 @@ require_once __DIR__ . '/FioCsvParserUtil.php';
  * Auxiliary class for parsing CSV API bank account listings from czech bank
  * "FIO banka". Listing may be obtain from from the ebanking web application
  * of FIO bank.
- * 
+ *
  * The CSV format looks like this:
- * ﻿"accountId";"4561093331"
+ * "accountId";"4561093331"
  * "bankId";"2010"
  * "currency";"CZK"
  * "iban";"CZ4920100000004561093331"
@@ -31,7 +31,7 @@ require_once __DIR__ . '/FioCsvParserUtil.php';
  * "dateEnd";"12.11.2024"
  * "idFrom";"26714150488"
  * "idTo";"26778821144"
- * 
+ *
  * "ID operace";"Datum";"Objem";"Měna";"Protiúčet";"Název protiúčtu";
  *      "Kód banky";"Název banky";"KS";"VS";"SS";"Poznámka";
  *      "Zpráva pro příjemce";"Typ";"Provedl";"Upřesnění";"Poznámka";"BIC";
@@ -47,7 +47,7 @@ class FioApiCsvParser
      * CSV column separator.
      */
     const CSV_COL_DELIM = ';';
-    
+
     /**
      * CSV column value wrapper.
      */
@@ -131,13 +131,13 @@ class FioApiCsvParser
         $keys = array_keys(self::$fields);
         $lines = FioCsvParserUtil::transformFileToLineArray($csv, $charset);
         $result = new FioCsvStatement;
-        
+
         $i = $this->parseHeader($lines, $result);
-    
+
         // check each line of CSV
         while ($i < count($lines))
         {
-            $line = trim($lines[$i++]);
+            $line = text::trim($lines[$i++]);
             if (empty($line)) // empty last line?
             {
                 break;
@@ -148,15 +148,15 @@ class FioApiCsvParser
             $sum += $cols['castka'];
             $result->items[] = $cols;
         }
-        
+
         $this->checkIntegrity($result, $sum);
-        
+
         return $result;
     }
-    
+
     /**
      * Check whether parser accept given CSV file.
-     * 
+     *
      * @param string $csv string containing the original csv file.
      * @param string $charset optional charset name of file, default is UTF-8
      * @return boolean
@@ -174,7 +174,7 @@ class FioApiCsvParser
             return FALSE;
         }
     }
-    
+
     /**
      * Parse bank statement header.
      *
@@ -187,23 +187,23 @@ class FioApiCsvParser
     {
         $header = array();
         $i = 0;
-        
+
         if (count(self::$header_fields) + 2 >= count($lines))
         {
             throw new Exception('Výpis neobsahuje hlavičku.');
         }
-        
+
         foreach (self::$header_fields as $header_field)
         {
-            $line = trim($lines[$i++]);
+            $line = text::trim($lines[$i++]);
             // first column has issue with some UTF-8 characters
             if ($i == 1)
             {
                 $line = preg_replace('/^[\x00-\x1F\x80-\xFF]+/', '', $line);
             }
-            
+
             $cols = str_getcsv($line, self::CSV_COL_DELIM, self::CSV_COL_WRAPPER);
-            
+
             if (count($cols) != 2)
             {
                 throw new Exception('Hlavička neobsahuje dva sloupce.');
@@ -212,17 +212,17 @@ class FioApiCsvParser
             {
                 throw new Exception('Hlavička obsahuje neočekávaný sloupec.');
             }
-            
+
             $header[$header_field] = $cols[1];
         }
-        
-        if (trim($lines[$i++]) != '')
+
+        if (text::trim($lines[$i++]) != '')
         {
             throw new Exception('Chybí oddělovač hlaviček.');
         }
-        
+
         $this->checkHeaders($lines[$i++]);
-        
+
         if ($result != NULL)
         {
             $result->account_nr = intval($header['accountId']);
@@ -232,7 +232,7 @@ class FioApiCsvParser
             $result->opening_balance = FioCsvParserUtil::parseAmount($header['openingBalance']);
             $result->closing_balance = FioCsvParserUtil::parseAmount($header['closingBalance']);
         }
-        
+
         return $i;
     }
 
@@ -299,8 +299,8 @@ class FioApiCsvParser
         $assoc_cols['castka'] = FioCsvParserUtil::parseAmount($assoc_cols['castka']);
 
         // Trim leading zeros from VS
-        $assoc_cols['vs'] = ltrim($assoc_cols['vs'], '0');
-        
+        $assoc_cols['vs'] = text::ltrim($assoc_cols['vs'], '0');
+
         // column prevod N/A
         $assoc_cols['prevod'] = NULL;
 

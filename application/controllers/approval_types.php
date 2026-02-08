@@ -13,6 +13,8 @@
 
 /**
  * Hadles approval types which defines approval properties.
+ * 
+ * PHP8.1-tested
  *
  * @author	Michal Kliment
  * @package Controller
@@ -51,7 +53,7 @@ class Approval_types_Controller extends Controller
 	public function show_all(
 			$limit_results = 100, $order_by = 'id', $order_by_direction = 'ASC',
 			$page_word = null, $page = 1)
-	{
+	{ 
 		//access control
 		if (!$this->acl_check_view('approval', 'types'))
 			self::error(ACCESS);

@@ -1,4 +1,8 @@
-<?php defined('SYSPATH') or die('No direct script access.');
+<?php
+
+use Mpdf\Tag\Address;
+
+defined('SYSPATH') or die('No direct script access.');
 /*
  * This file is part of open source system FreenetIS
  * and it is released under GPLv3 licence.
@@ -13,6 +17,8 @@
 
 /**
  * Controller performs address points actions.
+ * 
+ * PHP8.1-tested
  * 
  * @package Controller
  */
@@ -42,7 +48,7 @@ class Address_points_Controller extends Controller
 	 * @param $page
 	 */
 	public function show_all(
-			$member_id = 0, $limit_results = 50, $order_by = 'items_count',
+			$member_id = 0, $limit_results = 50, $order_by = 'items_count', 
 			$order_by_direction = 'DESC', $page_word = null, $page = 1)
 	{
 		// access rights
@@ -147,8 +153,6 @@ class Address_points_Controller extends Controller
 			'variables'					=> $member_id.'/',
 			'url_array_ofset'			=> 1,
 		));
-
-		$grid->add_new_button('address_points/add', __('Add address point'));
 		
 		$grid->add_new_button(
 				'address_points/autocomplete_gps',
@@ -329,10 +333,231 @@ class Address_points_Controller extends Controller
 	
 		// Get photos
 		$photos = $ap->get_photos_by_address_point($ap->id);
+
+		// Tickets
+		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
+				&& Settings::get('ticket_system_enabled');
+
+		if($show_tickets_grid)
+		{
+			$ticket_model = new Ticket_Model();
+			
+			//Get all member's tickets
+			$tickets = $ticket_model->get_tickets_by_address_point($ap->id, 5);
+			
+			$tickets_total = $ticket_model->count_tickets_by_address_point($ap->id);
+			
+			$tickets_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> $tickets_total	
+			));
+			
+			$tickets_grid->add_new_button(
+						'ticket_system/show_by_address_point/'. $ap->id,
+						__('Show all tickets'),
+						array
+						(
+							'title' => __('Show all tickets')
+						)
+				);
+
+			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
+			{
+				$tickets_grid->add_new_button(
+						'ticket_system/add/'. $ap->id . '/' . Ticket_system_Controller::T_ADDRESS_POINT,
+						__('Add new ticket'),
+						array
+						(
+							'title' => __('Add new ticket'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$tickets_grid->order_field('id')
+					->label('ID');
+					
+			$tickets_grid->order_callback_field('state')
+					->label('Status')
+					->callback('callback::ticket_state_field');
+
+			$tickets_grid->order_callback_field('type')
+					->label('Type')
+					->callback('callback::ticket_type_field');
+	
+			$tickets_grid->order_callback_field('comment')
+					->label('Subject/comment')
+					->callback('callback::ticket_comment_title');
+					
+			$tickets_grid->order_callback_field('member_id')
+					->label('Member')
+					->callback('callback::member_field');
+					
+			$tickets_grid->order_callback_field('user_id')
+					->label('Added by')
+					->callback('callback::user_field');
+					
+			$tickets_grid->order_callback_field('create_date')
+				->label('Created')
+				->callback('callback::datetime', 'user_friendly');
+			
+			// action fields
+			$actions = $tickets_grid->grouped_action_field();
+			
+			$actions->add_action('id')
+				->icon_action('show')
+				->url('ticket_system/show')
+				->label(__('Show ticket'))
+				->class("popup_link");
+			
+			if($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('ticket_system/edit')
+					->label('Edit ticket');
+
+				$actions->add_action('id')
+					->icon_action('transfer')
+					->url('ticket_system/change_ticket_state')
+					->label('Change state')
+					->class("popup_link");
+			}
+			
+			$tickets_grid->datasource($tickets);
+		}
+
+		// keys
+		$show_keys_grid = $this->acl_check_view('Keys_Controller', 'keys')
+				&& Settings::get('keys_enabled');
+
+		if($show_keys_grid)
+		{
+			$key_model = new Key_Model();
+			
+			// get all keys for address point
+			$keys = $key_model->get_keys_by_address_point($ap->id);
+			
+			$keys_grid = new Grid('members', NULL, array
+			(
+				'separator'		   		=> '<br /><br />',
+				'use_paginator'	   		=> false,
+				'use_selector'	   		=> false,
+				'total_items'			=> count($keys)
+			));
+
+			if ($this->acl_check_new('Keys_Controller', 'keys'))
+			{
+				$keys_grid->add_new_button(
+						'keys/add/'. $ap->id,
+						__('Add new key'),
+						array
+						(
+							'title' => __('Add new key'),
+							'class' => 'popup_link'
+						)
+				);
+			}
+
+			$keys_grid->order_field('id')
+                ->class("center")
+                ->label('ID');
+
+			$keys_grid->order_link_field('sequence_id')
+					->link('sequences/show', 'sequence_name')
+					->label('Sequence');
+
+			$keys_grid->order_field('sequence_number')
+					->class("center");
+
+			$keys_grid->order_callback_field('name')
+					->label('Key name');
+
+			$keys_grid->order_callback_field('borrowed')
+					->label('availability')
+					->callback('callback::key_availability');
+
+			$keys_grid->order_callback_field('note')
+					->label('Comment')
+					->callback('callback::limited_text');
+
+			$keys_grid->order_callback_field('borrow_datetime')
+					->label('Last borrow')
+					->callback('callback::datetime');
+
+			$keys_grid->order_callback_field('return_datetime')
+					->label('Returned')
+					->callback('callback::datetime');
+
+			$keys_grid->order_callback_field('borrow_note')
+					->label('Note');
+
+			$keys_grid->order_link_field('user_id')
+					->link('users/show', 'user_name')
+					->label('Author');
+
+			// action fields
+			$actions = $keys_grid->grouped_action_field();
+
+			$actions->add_action('id')
+					->icon_action('show')
+					->url('keys/show')
+					->label(__('Show'));
+			
+			if ($this->acl_check_edit('Keys_Controller', 'keys'))
+			{
+				$actions->add_action('id')
+					->icon_action('edit')
+					->url('keys/edit')
+					->label('Edit');
+
+				$actions->add_conditional_action('id')
+					->label('Borrow key')
+					->icon_action('transfer')
+					->url('keys/borrow')
+					->condition('is_available_key')
+					->class("popup_link");
+
+				$actions->add_conditional_action('id')
+					->label('Return key')
+					->icon_action('activate')
+					->url('keys/return')
+					->condition('is_borrowed_key');
+			}
+
+			if ($this->acl_check_delete('Keys_Controller', 'keys'))
+			{
+				$actions->add_action('id')
+					->icon_action('delete')
+					->url('keys/delete')
+					->class('delete_link');
+			}
+			
+			$keys_grid->datasource($keys);
+		}
 		
 		$contact_model = new Contact_Model();
 
 		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
+		
+		// Get photos
+		$photos = $ap->get_photos_by_address_point($ap->id);
+
+		// check access rights
+		$photos_array = array();
+		if (!$this->acl_check_view('Files_Controller', 'files'))
+		{
+			foreach ($photos as $photo)
+			{
+				if (Files_Controller::file_acl_check_view($photo->id))
+				{
+					$photos_array[] = $photo;
+				}
+			}
+		}
 
 		$contacts_grid = new Grid('contacts', null, array
 		(
@@ -398,120 +623,6 @@ class Address_points_Controller extends Controller
 
 		$contacts_grid->datasource($contacts);
 
-		// Tickets
-		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
-				&& Settings::get('ticket_system_enabled');
-
-		if($show_tickets_grid)
-		{
-			$ticket_model = new Ticket_Model();
-			
-			//Get all member's tickets
-			$tickets = $ticket_model->get_tickets_by_address_point($ap->id, 5);
-			
-			$tickets_total = $ticket_model->count_tickets_by_address_point($ap->id);
-			
-			$tickets_grid = new Grid('members', NULL, array
-			(
-				'separator'		   		=> '<br /><br />',
-				'use_paginator'	   		=> false,
-				'use_selector'	   		=> false,
-				'total_items'			=> $tickets_total	
-			));
-			
-			$tickets_grid->add_new_button(
-						'ticket_system/show_by_address_point/'. $ap->id,
-						__('Show all tickets'),
-						array
-						(
-							'title' => __('Show all tickets'),
-							'class' => 'popup_link'
-						)
-				);
-
-			if ($this->acl_check_new('Ticket_system_Controller', 'ticket'))
-			{
-				$tickets_grid->add_new_button(
-						'ticket_system/add/'. $ap->id . '/' . Ticket_system_Controller::T_ADDRESS_POINT,
-						__('Add new ticket'),
-						array
-						(
-							'title' => __('Add new ticket'),
-							'class' => 'popup_link'
-						)
-				);
-			}
-
-			$tickets_grid->order_field('id')
-					->label('ID');
-
-			$tickets_grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime');
-			
-			$tickets_grid->order_callback_field('type')
-				->label('Type')
-				->callback('callback::ticket_type_field');
-			
-			$tickets_grid->order_callback_field('comment')
-				->label('Comment')
-				->callback('callback::limited_text');
-			
-			$tickets_grid->order_callback_field('state')
-				->label('Status')
-				->callback('callback::ticket_state_field');
-
-			$tickets_grid->order_callback_field('member_id')
-				->label('Member')
-				->callback('callback::member_field');
-
-			$tickets_grid->order_callback_field('user_id')
-				->label('Added by')
-				->callback('callback::user_field');
-			
-			// action fields
-			$actions = $tickets_grid->grouped_action_field();
-			
-			$actions->add_action('id')
-				->icon_action('show')
-				->url('ticket_system/show')
-				->label(__('Show ticket'))
-				->class("popup_link");
-			
-			if($this->acl_check_edit('Ticket_system_Controller', 'ticket'))
-			{
-				$actions->add_action('id')
-					->icon_action('edit')
-					->url('ticket_system/edit')
-					->label('Edit ticket');
-
-				$actions->add_action('id')
-					->icon_action('transfer')
-					->url('ticket_system/change_ticket_state')
-					->label('Change state')
-					->class("popup_link");
-			}
-			
-			$tickets_grid->datasource($tickets);
-		}
-		
-		$enum_type_model = new Enum_type_Model();
-	
-		// Get photos
-		$photos = $ap->get_photos_by_address_point($ap->id);
-
-		// check access rights
-		$photos_array = array();
-		if (!$this->acl_check_view('Files_Controller', 'files'))
-		{
-			foreach ($photos as $photo)
-			{
-				if (Files_Controller::file_acl_check_view($photo->id))
-				{
-					$photos_array[] = $photo;
-				}
-			}
-		}
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('address_points/show_all', 'Address points',
@@ -527,6 +638,8 @@ class Address_points_Controller extends Controller
 		$view->mapycz_enabled = TRUE;
 		$view->content = new View('address_points/show');
 		$view->content->address_point = $ap;
+		$view->content->keys_grid = $show_keys_grid ? $keys_grid : '';
+		$view->content->show_keys_grid = $show_keys_grid;
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
 		$view->content->show_ticket_grid = $show_tickets_grid;
 		$view->content->members_grid = $members_grid;
@@ -539,6 +652,82 @@ class Address_points_Controller extends Controller
 		$view->content->contacts = $contacts;
 		$view->content->contacts_grid = $contacts_grid;
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Merge all duplicity address points
+	 * 
+	 * @author Jakub Juracka
+	 */
+	public function merge_duplicities()
+	{
+		// access control
+		if (!$this->acl_check_edit('Address_points_Controller', 'address_point'))
+			Controller::error(ACCESS);
+
+		$ap_model = new Address_point_Model();
+
+		$duplicities = $ap_model->get_duplicities();
+
+		$total_groups = 0;
+		$total_aps = 0;
+
+		if(!count($duplicities))
+		{
+			status::success('No duplicities found.');
+			$this->redirect('show_all');
+		}
+
+		try
+		{
+			$ap_model->transaction_start();
+
+			foreach($duplicities as $ids)
+			{
+				$ids = explode(',',$ids->ids);
+
+				if(!count($ids))
+				{
+					continue;
+				}
+
+				$final_id = array_shift($ids);
+				$final_ap = new Address_point_Model($final_id);
+				
+				if(!$final_ap->id)
+				{
+					continue;
+				}
+				
+				$names = [$final_ap->name];
+				// Proccess all APs
+				foreach($ids as $id)
+				{
+					$names[] = ORM::factory('address_point', $id)->name;
+					$ap_model->join_address_points($final_id, $id);
+					$total_aps++;
+				}
+
+				// At least one name should be persist
+				$names = array_unique($names);
+				$final_ap->name = count($names) && strlen($names[0]) ? $names[0] : NULL;
+				$final_ap->save_throwable();
+
+				$total_aps++;
+				$total_groups++;
+			}
+
+			status::success('Total %s address points merged to %s groups.', true, [$total_aps, $total_groups]);
+
+			$ap_model->transaction_commit();
+		}
+		catch(Exception $e)
+		{
+			$ap_model->transaction_rollback();
+			status::error('Cannot merge duplicities.', $e);
+		}
+
+		$this->redirect('show_all');
 	}
 	
 	/**
@@ -566,6 +755,7 @@ class Address_points_Controller extends Controller
 
 		if (File_Model::check_path($address_point_id, 'address_points_photos'))
 		{
+
 			$directory = 'address_points_photos/' . $address_point_id . '/';
 		}
 		else
@@ -671,7 +861,7 @@ class Address_points_Controller extends Controller
 				$img = $image_create_func(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
 				list($width, $height) = getimagesize(Config::get('files_basepath') . $directory . $_FILES["file"]["name"]);
 
-				$newHeight = ($height / $width) * $newWidth;
+				$newHeight = intval($height / $width * $newWidth);
 				$tmp = imagecreatetruecolor($newWidth, $newHeight);
 				imagecopyresampled($tmp, $img, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
 
@@ -747,7 +937,7 @@ class Address_points_Controller extends Controller
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}
-
+	
 	/**
 	 * Function for edit comment and name of photo
 	 * 
@@ -1148,7 +1338,7 @@ class Address_points_Controller extends Controller
 
 		$context = stream_context_create($opts);
 
-		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data)
+		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data ?? "")
 				."&format=json";
 
 		$json = file_get_contents($URL, FALSE, $context);
@@ -1204,7 +1394,7 @@ class Address_points_Controller extends Controller
 		{
 			$parts = explode(', ', $item->display_name);
 
-			if ($parts[1] == $town)
+			if ($parts[1] == $town && in_array($item->addresstype, array('village', 'suburb')))
 				return $street;
 		}
 
@@ -1226,7 +1416,7 @@ class Address_points_Controller extends Controller
 		$form->dropdown('method')
 				->options(array
 				(
-					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim')
+					self::METHOD_OSM_NOMINATIM => __('OSM Nominatim'),
 				));
 		
 		$form->submit('Update');
@@ -1396,7 +1586,7 @@ class Address_points_Controller extends Controller
 		{
 			$form->checkbox($prefix.'allow_invalid')
 				->label('Allow invalid address point')
-				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number));
+				->checked($address_point && $address_point->id && !preg_match(self::STREET_NUMBER_MATCH_REGEX, $address_point->street_number ?? ""));
 		}
 
 		$form->input($prefix.'address_point_name')
@@ -1630,7 +1820,7 @@ class Address_points_Controller extends Controller
 	 * @param object $input Validation input object
 	 * @return void
 	 */
-	public function valid_address_point_town($input = NULL)
+	public static function valid_address_point_town($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1642,13 +1832,13 @@ class Address_points_Controller extends Controller
 
 		$use = (bool) Input::instance()->post($prefix."use");
 
-		if ($use && trim($input->value) == "")
+		if ($use && text::trim($input->value) == "")
 		{
 			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
-	public function valid_address_point_street($input = NULL)
+	public static function valid_address_point_street($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1661,13 +1851,13 @@ class Address_points_Controller extends Controller
 		$use = (bool) Input::instance()->post($prefix."use");
 		$allow_invalid = (bool) Input::instance()->post($prefix."allow_invalid");
 
-		if ($use && !$allow_invalid && trim($input->value) == "")
+		if ($use && !$allow_invalid && text::trim($input->value) == "")
 		{
 			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
-	public function valid_address_point_street_number($input = NULL)
+	public static function valid_address_point_street_number($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1680,13 +1870,13 @@ class Address_points_Controller extends Controller
 		$use = (bool) Input::instance()->post($prefix."use");
 		$allow_invalid = (bool) Input::instance()->post($prefix."allow_invalid");
 
-		if ($use && !$allow_invalid && !preg_match(self::STREET_NUMBER_MATCH_REGEX, trim($input->value)))
+		if ($use && !$allow_invalid && !preg_match(self::STREET_NUMBER_MATCH_REGEX, text::trim($input->value)))
 		{
 			$input->add_error('required', url_lang::lang('validation.street_number'));
 		}
 	}
 
-	public function valid_address_point_country($input = NULL)
+	public static function valid_address_point_country($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1698,13 +1888,13 @@ class Address_points_Controller extends Controller
 
 		$use = (bool) Input::instance()->post($prefix."use");
 
-		if ($use && trim($input->value) == "")
+		if ($use && text::trim($input->value) == "")
 		{
 			$input->add_error('required', url_lang::lang('validation.required'));
 		}
 	}
 
-	public function valid_address_point_gpsx($input = NULL)
+	public static function valid_address_point_gpsx($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1712,12 +1902,12 @@ class Address_points_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
 		$prefix = str_replace("gpsx", "", $input->name);
 
 		$use = (bool) Input::instance()->post($prefix."use");
-		$gpsy = trim(Input::instance()->post($prefix."gpsy"));
+		$gpsy = text::trim(Input::instance()->post($prefix."gpsy"));
 
 		if ($use && $gpsy != "" && !gps::is_valid_degrees_coordinate(gps::real2degrees($value, FALSE)))
 		{
@@ -1725,7 +1915,7 @@ class Address_points_Controller extends Controller
 		}
 	}
 
-	public function valid_address_point_gpsy($input = NULL)
+	public static function valid_address_point_gpsy($input = NULL)
 	{
 		// validators cannot be accessed
 		if (empty($input) || !is_object($input))
@@ -1733,12 +1923,12 @@ class Address_points_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$value = trim($input->value);
+		$value = text::trim($input->value);
 
 		$prefix = str_replace("gpsy", "", $input->name);
 
 		$use = (bool) Input::instance()->post($prefix."use");
-		$gpsx = trim(Input::instance()->post($prefix."gpsx"));
+		$gpsx = text::trim(Input::instance()->post($prefix."gpsx"));
 
 		if ($use && $gpsx != "" && !gps::is_valid_degrees_coordinate(gps::real2degrees($value, FALSE)))
 		{

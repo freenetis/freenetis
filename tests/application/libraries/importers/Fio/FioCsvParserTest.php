@@ -12,6 +12,8 @@
  *
  */
 
+use PHPUnit\Framework\TestCase;
+
 require  APPPATH.'/libraries/importers/Fio/FioCsvParser.php';
 
 /**
@@ -21,7 +23,7 @@ require  APPPATH.'/libraries/importers/Fio/FioCsvParser.php';
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-class FioCsvParserTest extends PHPUnit_Framework_TestCase
+class FioCsvParserTest extends TestCase
 {
 
     /**
@@ -29,7 +31,7 @@ class FioCsvParserTest extends PHPUnit_Framework_TestCase
      */
     private $parser;
 
-    protected function setUp()
+    protected function setUp(): void
     {
         $this->parser = new FioCsvParser;
     }
@@ -92,6 +94,7 @@ class FioCsvParserTest extends PHPUnit_Framework_TestCase
      * Test for invalid transaction sum.
      *
      * @covers FioCsvParser::parse
+     * @doesNotPerformAssertions
      */
     public function testParseCsvInvalidSum()
     {
@@ -108,6 +111,7 @@ class FioCsvParserTest extends PHPUnit_Framework_TestCase
      * Test for invalid transaction header (missing "ID pokynu").
      *
      * @covers FioCsvParser::parse
+     * @doesNotPerformAssertions
      */
     public function testParseCsvInvalidHeader()
     {

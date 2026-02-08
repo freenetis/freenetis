@@ -5,7 +5,7 @@
 <h2><?php echo $title ?></h2>
 <br />
 
-<?php echo $member_links ?>
+<?php echo implode(' | ', $member_links) ?>
 
 <br />
 <br />
@@ -80,13 +80,13 @@
 	<?php if ($member->organization_identifier && $this->acl_check_view('Members_Controller', 'organization_id')) { ?>
 	<tr>
 		<th><?php echo __('Organization identifier') ?></th>
-		<td><?php echo trim($member->organization_identifier) ?></td>
+		<td><?php echo text::trim($member->organization_identifier) ?></td>
 	</tr>
 	<?php } ?>
 	<?php if ($member->vat_organization_identifier && $this->acl_check_view('Members_Controller', 'vat_organization_identifier')) { ?>
 	<tr>
 		<th><?php echo __('VAT organization identifier') ?></th>
-		<td><?php echo trim($member->vat_organization_identifier) ?></td>
+		<td><?php echo text::trim($member->vat_organization_identifier) ?></td>
 	</tr>
 	<?php } ?>
 	<tr>
@@ -332,7 +332,7 @@
 
 <h3><?php echo __('Information about main user')?></h3>
 <br />
-<?php echo $user_links ?>
+<?php echo implode(' | ', $user_links) ?>
 <br />
 <br />
 <table class="extended" style="float:left; width:360px;">

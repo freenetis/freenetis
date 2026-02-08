@@ -13,6 +13,8 @@
 
 /**
  * Controller performs installation of FreenetIS
+ * 
+ * PHP8.1-tested
  *
  * @package Controller
  */
@@ -427,10 +429,10 @@ class Installation_Controller extends Controller
             unset($form_data['confirm_password']);
 
             $lck_file = server::base_dir() . '/upload/mutex';
-
+			
             try
             {
-                // database init
+				// database init
                 $this->services->injectCoreDatabaseInit()->make($lck_file);
                 // setup association data
                 $setup_service = $this->services->injectCoreSetup();

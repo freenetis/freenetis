@@ -14,6 +14,8 @@
 /**
  * Controller for displaying different javascript for different queries.
  *
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  */
 class Js_Controller extends Controller
@@ -70,7 +72,7 @@ class Js_Controller extends Controller
 		// for all url segments
 		for ($i = 1; $i <= count($args); $i++)
 		{
-			$method = implode('_', array_slice($args, 0, $i));
+			$method = strtolower(implode('_', array_slice($args, 0, $i)));
 
 			// method with this name exist => call it
 			if (method_exists($this, '_js_'.$method))
@@ -81,12 +83,11 @@ class Js_Controller extends Controller
 				);
 			}
 			// view with this name exist => create it
-			else if (Kohana::find_file('views', 'js/' . $method, FALSE))
+			else if (KO7::find_file('views', 'js/' . $method, FALSE))
 			{
 				$this->views[$method] = new View('js/' . $method);
 			}
 		}
-
 		$this->view->views = $this->views;
 		$this->view->views_notready = $this->views_notready;
 		$this->view->render(TRUE);
@@ -102,19 +103,25 @@ class Js_Controller extends Controller
 	
 	/***************** Methods for javascript queries *************************/
 	
+	private function _js_address_points_show()
+	{
+		$this->mapyCZ();
+		$this->views['address_points_show'] = View::factory('js/address_points_show')->render();
+	}
+
 	private function _js_address_points_add()
 	{
 		$this->address_points();
 	}
         
-        private function _js_api_accounts_show($api_account_id = NULL)
-        {
-            $api_account = new Api_account_Model($api_account_id);
-            
-            $view = View::factory('js/api_accounts_show');
-            $view->api_account = $api_account;
-            $this->views['api_accounts_show'] = $view->render();
-        }
+	private function _js_api_accounts_show($api_account_id = NULL)
+	{
+		$api_account = new Api_account_Model($api_account_id);
+		
+		$view = View::factory('js/api_accounts_show');
+		$view->api_account = $api_account;
+		$this->views['api_accounts_show'] = $view->render();
+	}
 	
 	private function _js_bank_accounts_auto_down_settings_add()
 	{
@@ -138,6 +145,12 @@ class Js_Controller extends Controller
 		$this->ip_addresses_complete();
 	}
 	
+	private function _js_devices_show()
+	{
+		$this->mapyCZ();
+		$this->views['devices_show'] = View::factory('js/devices_show')->render();
+	}
+	
 	private function _js_devices_add($user_id = NULL, $connection_request_id = NULL)
 	{
 		$user = new User_Model($user_id);
@@ -148,7 +161,8 @@ class Js_Controller extends Controller
 		}
 		
 		$cr_model = new Connection_request_Model($connection_request_id);
-		
+
+		$this->device_autobackup();
 		$this->address_points();
 		$this->devices();
 		
@@ -186,6 +200,7 @@ class Js_Controller extends Controller
 	
 	private function _js_devices_edit()
 	{
+		$this->device_autobackup();
 		$this->address_points();
 		$this->devices();
 	}
@@ -292,6 +307,11 @@ class Js_Controller extends Controller
 	{
 		$this->ip_addresses_complete();
 	}
+
+	private function _js_network_map_show()
+	{
+		$this->network_map();
+	}
 	
 	private function _js_mail_write_message()
 	{
@@ -318,6 +338,30 @@ class Js_Controller extends Controller
 		$this->views['mail_write_message'] = View::factory('js/mail_write_message');
 		$this->views['mail_write_message']->users_list = json_encode($result);
 	}
+
+	private function _js_towns_edit()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+		}
+	}
+
+	private function _js_towns_validate_all()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+		}
+	}
+
+	private function _js_streets_validate_all()
+	{
+		if(Ruian::is_reachable())
+		{
+			$this->address_point_ruian_whisperer();
+		}
+	}
 	
 	private function _js_members()
 	{
@@ -327,7 +371,7 @@ class Js_Controller extends Controller
 	private function _js_members_add()
 	{
 		$this->address_points();
-		$this->members_sequence_number();
+		$this->sequence_number(TRUE);
 
 		$this->views['members_add'] = View::factory('js/__pieces/autogen_password');
 	}
@@ -342,13 +386,13 @@ class Js_Controller extends Controller
 			$this->views['members_approve_applicant']->applicant_connected_from = $applicant->applicant_connected_from;
 		}
 
-		$this->members_sequence_number();
+		$this->sequence_number(TRUE);
 	}
 	
 	private function _js_members_edit()
 	{
 		$this->address_points();
-		$this->members_sequence_number();
+		$this->sequence_number(TRUE);
 	}
 	
 	private function _js_members_fees_add($member_id = NULL, $fee_type_id = NULL)
@@ -443,6 +487,20 @@ class Js_Controller extends Controller
 	{
 		$this->notification_activate();
 	}
+
+	private function _js_keys_add()
+	{
+		$this->address_points();
+		$this->sequence_number(FALSE);
+
+		$this->views['keys_add'] = View::factory('js/keys_add');
+	}
+
+	private function _js_keys_edit()
+	{
+		$this->address_points();
+		$this->sequence_number(FALSE);
+	}
 	
 	private function _js_phone_invoices_import()
 	{
@@ -492,7 +550,22 @@ class Js_Controller extends Controller
 		$this->ticket_form();
 	}
 
+	private function _js_work_reports_edit_ticket_work_report()
+	{
+		$this->ticket_work_report_form();
+	}
+
+	private function _js_work_reports_add_ticket_work_report()
+	{
+		$this->ticket_work_report_form();
+	}
+
 	private function _js_ticket_system_change_ticket_state()
+	{
+		$this->ticket_form();
+	}
+
+	private function _js_ticket_system_show_calendar()
 	{
 		$this->ticket_form();
 	}
@@ -599,6 +672,24 @@ class Js_Controller extends Controller
 		$this->views['__pieces_devices'] =
 				View::factory('js/__pieces/devices')->render();
 	}
+
+	/**
+	 * Adds javascript for filling in address point
+	 */
+	private function address_point_ruian_whisperer()
+	{
+		$this->views['__pieces_ruian'] =
+				View::factory('js/__pieces/ruian')->render();
+	}
+
+	/**
+	 * Adds javascript for device autobackup field
+	 */
+	private function device_autobackup()
+	{
+		$this->views['__pieces_device_autobackup'] =
+				View::factory('js/__pieces/device_autobackup')->render();
+	}
 	
 	/**
 	 * Adds javascript for editing DNS records
@@ -608,7 +699,7 @@ class Js_Controller extends Controller
 		$this->views['__pieces_dns_records'] =
 				View::factory('js/__pieces/dns_records')->render();
 	}
-	
+
 	/**
 	 * Adds javascript for adding or editing of invoice.
 	 * 
@@ -619,8 +710,19 @@ class Js_Controller extends Controller
 		$this->views['__pieces_invoice'] =
 				View::factory('js/__pieces/invoice')->render();
 	}
+
+	/** 
+	 * Adds javascript for proper mapyCZ library working
+	 * 
+	 * @author Jakub Juracka
+	 */
+	private function mapyCZ()
+	{
+		$this->views['__pieces_mapycz'] =
+				View::factory('js/__pieces/mapycz')->render();
+	}
         
-        /**
+	/**
 	 * Adds javascript for adding or editing tickets.
 	 * 
 	 * @author Jakub Juračka
@@ -629,6 +731,17 @@ class Js_Controller extends Controller
 	{
 		$this->views['__pieces_ticket'] =
 				View::factory('js/__pieces/ticket')->render();
+	}
+        
+	/**
+	 * Adds javascript for adding or editing ticket work reports.
+	 * 
+	 * @author Jakub Juračka
+	 */
+	private function ticket_work_report_form() 
+	{
+		$this->views['__pieces_ticket_work_report'] =
+				View::factory('js/__pieces/ticket_work_report')->render();
 	}
 	
 	/**
@@ -672,7 +785,19 @@ class Js_Controller extends Controller
 	}
 	
 	/**
-	 * Adds javascript for loading member's data
+	 * Adds javascript for Google maps
+	 */
+	private function network_map()
+	{
+		$this->views['__pieces_google_maps'] =
+				View::factory('js/__pieces/google_maps')->render();
+		$this->views['__pieces_network_map'] =
+				View::factory('js/__pieces/network_map');
+		$this->views['__pieces_network_map']->data = json_encode([]);
+	}
+	
+	/**
+	 * Adds javascript for loading member's data from ARES
 	 */
 	private function members()
 	{
@@ -681,12 +806,14 @@ class Js_Controller extends Controller
 	}
 
 	/**
-	 * Adds javascript for sequence number of members
+	 * Adds javascript for sequence number of keys
 	 */
-	private function members_sequence_number()
+	private function sequence_number($update_required = TRUE)
 	{
-		$this->views['__pieces_members_sequence_number'] =
-				View::factory('js/__pieces/members_sequence_number')->render();
+		$this->views['__pieces_sequence_number'] =
+				View::factory('js/__pieces/sequence_number');
+
+		$this->views['__pieces_sequence_number']->update_required = $update_required;
 	}
 	
 }

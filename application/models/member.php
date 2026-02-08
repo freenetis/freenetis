@@ -30,15 +30,15 @@
  * @property string $organization_identifier
  * @property double $entrance_fee
  * @property double $debt_payment_rate
- * @property date $entrance_date
+ * @property string $entrance_date
  * @property double $entrance_fee_left
- * @property date $entrance_fee_date
- * @property date $date
- * @property date $entrance_form_received
- * @property date $entrance_form_accepted
- * @property date $leaving_date
- * @property datetime $applicant_registration_datetime
- * @property date $applicant_connected_from
+ * @property string $entrance_fee_date
+ * @property string $date
+ * @property string $entrance_form_received
+ * @property string $entrance_form_accepted
+ * @property string $leaving_date
+ * @property string $applicant_registration_datetime
+ * @property string $applicant_connected_from
  * @property integer $locked
  * @property string $comment
  * @property User_Model $user
@@ -137,6 +137,18 @@ class Member_Model extends ORM
 		else
 			return "ID $this->id - $this->name";
 	}
+
+	/**
+	 * Prepare data for JSON parser
+	 * 
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+    {
+		return $this->as_array() + [
+			'address_point' => $this->address_point
+		];
+	}
 	
 	/**
 	 * Gets joined values of member for members fees
@@ -209,51 +221,112 @@ class Member_Model extends ORM
 		", $day);
 	}
         
-        /** Function for fulltext device searchnig
-         * 
-         * @param string $searchText
-         * @Return Mysql_Result
-         */
-        public function search_fulltext($query, $limit = 0)
-        {
-            //Remove special chars and multispaces
-            $query = preg_replace('/ +/', " ", $query);
-            $query = preg_replace('/[().,;:><\-]/', '', $query);
-            
-            $parts = explode(' ', $query);
-            
-            if(!count($parts) || trim($parts[0]) == '')
-            {
-                return array();
-            }
-                        
-            $select = 'SELECT *, (';
-            
-            foreach($parts as $part)
-            {
-                $select .= 'IF(text LIKE "%' . $part . '%", 1, 0) + ';
-            }
-            
-            $select = rtrim(rtrim($select), '+') . ') cnt' ;
-            
-            $limit = $limit ? " LIMIT $limit " : '';
-            
-            return $this->db->query(
-                    "SELECT * FROM
-                        ($select FROM
-                            (SELECT DISTINCT m.id, m.name, t.quarter, t.town, s.street, ap.street_number, t.zip_code, 
-                                CONCAT(m.id, ' ', IFNULL(m.name, ''), ' ', IFNULL(t.quarter, ''), ' ', 
-                                    IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
-                                    ' ', IFNULL(t.zip_code, '')) text
-                            FROM members m
-                            LEFT JOIN address_points ap ON m.address_point_id = ap.id
-                            LEFT JOIN towns t ON t.id = ap.town_id
-                            LEFT JOIN streets s ON s.id = ap.street_id) tab
-                        ) tab2
-                        WHERE cnt > 0
-                        ORDER BY cnt DESC
-                        $limit");
-        }
+	/** Function for fulltext device searchnig
+	 * 
+	 * @param string $searchText
+	 * @return Mysql_Result
+	 */
+	public function search_fulltext($query, $limit = 0)
+	{
+		//Remove special chars and multispaces
+		$query = preg_replace('/ +/', " ", $query);
+		$query = preg_replace('/[().,;:><\-]/', '', $query);
+		
+		$parts = explode(' ', $query);
+		
+		if(!count($parts) || text::trim($parts[0]) == '')
+		{
+			return array();
+		}
+
+		// Match scores
+		$id_score = 15;
+		$name_score = 7;
+		$contact_score = 14;
+		$address_score = 13; 
+					
+		$select = 'SELECT *, (';
+		
+		foreach($parts as $part)
+		{
+			$select .= "IF(id = '$part', $id_score, 0) + IF(name LIKE '%$part%', $name_score, 0) + IF(user LIKE '%$part%', $name_score, 0) +
+						IF(address LIKE '%$part%', $address_score, 0) + IF(contact LIKE '%$part%', $contact_score, 0) + ";
+			// If whole query is found, add big score
+			$select .= "IF(id = '$query', 100, 0) + IF(name LIKE '%$query%', 100, 0) + IF(user LIKE '%$query%', 100, 0) +
+						IF(address LIKE '%$query%', 100, 0) + IF(contact LIKE '%$query%', 100, 0) + ";
+		}
+		
+		$select = text::rtrim(text::rtrim($select), '+') . ') score' ;
+		
+		$limit = $limit ? " LIMIT $limit " : '';
+
+		$data = array();
+		
+		$rows = $this->db->query(
+				"SELECT * FROM
+					($select FROM
+						(SELECT DISTINCT m.id, m.name, 
+							c.value contact, CONCAT(u.login, ' ', u.name, ' ', u.surname) user,
+								CONCAT(IFNULL(t.quarter, ''), ' ', IFNULL(t.town, ''), ' ', IFNULL(s.street, ''), ' ', IFNULL(ap.street_number, ''),
+								' ', IFNULL(t.zip_code, '')) address, ap.id as address_point_id
+						FROM members m
+						LEFT JOIN users u ON u.member_id = m.id
+						LEFT JOIN users_contacts uc ON uc.user_id = u.id
+						LEFT JOIN contacts c ON c.id = uc.contact_id
+						LEFT JOIN address_points ap ON m.address_point_id = ap.id
+						LEFT JOIN towns t ON t.id = ap.town_id
+						LEFT JOIN streets s ON s.id = ap.street_id) tab
+					) tab2
+					WHERE score > 0
+					ORDER BY score DESC
+					$limit");
+
+		$included = [];
+
+		foreach($rows as $row)
+		{
+			if(in_array($row->id, $included))
+			{
+				continue;
+			}
+
+			$data[] = $row;
+
+			$included[] = $row->id;
+		}
+
+		return $data;
+	}
+
+
+	/**
+	 * Get pattern for given string
+	 * 
+	 * @property string $text
+	 * @property string $needle
+	 * 
+	 * @return array
+	 */
+	private static function get_pattern($text, $needle)
+	{
+		if(stripos($text, ' ') === FALSE)
+		{
+			return $text;
+		}
+
+		$ex = explode(' ', $text);
+		$pattern = [];
+
+		foreach($ex as $e)
+		{
+			if(stripos($e, $needle) !== FALSE)
+			{
+				$pattern[] = $e;
+			}
+		}
+
+		return $pattern;
+	}
         
         
 
@@ -370,6 +443,7 @@ class Member_Model extends ORM
 					) AS m
 					LEFT JOIN users u ON u.member_id = m.id
 					LEFT JOIN users ua ON ua.id = m.added_by_user_id
+					LEFT JOIN members_domiciles mdom ON m.id = mdom.member_id
 					LEFT JOIN address_points ap ON m.address_point_id = ap.id
 					LEFT JOIN streets s ON ap.street_id = s.id
 					LEFT JOIN towns t ON ap.town_id = t.id
@@ -913,7 +987,7 @@ class Member_Model extends ORM
 	 * @author Michal Kliment, Ondrej Fibich
 	 * @param string $order_by
 	 * @param string $order_by_direction
-	 * @return MySQL Result 
+	 * @return MySQL_Result 
 	 */
 	public function get_members_to_messages($type)
 	{
@@ -972,7 +1046,8 @@ class Member_Model extends ORM
 				break;
 			
 			default:
-				throw new InvalidArgumentException('Unexceptable mesage type: ' . $type);
+				// unknown type
+				return FALSE;
 		}
 		
 		return $this->db->query("
@@ -1853,5 +1928,35 @@ class Member_Model extends ORM
 		return $account_model->get_account_by_account_attribute_and_member(
 			Account_attribute_Model::CREDIT, $member_id
 		);
+	}
+
+	/**
+	 * Return member by given ip address
+	 * 
+	 * @author Filip Miskarik
+	 * @param type $ip_address
+	 * @return type
+	 */
+	public function get_member_by_ip($ip_address)
+	{
+		return $this->db->query("
+		SELECT m.*, CONCAT(s.street, ' ', ap.street_number, ', ', t.zip_code, ' ', t.town) AS address_point, tr.translated_term AS 'type' FROM members m 
+		JOIN 
+		(
+			SELECT u.member_id FROM users u
+				JOIN devices d ON d.user_id = u.id
+				JOIN ifaces	i ON i.device_id = d.id
+				JOIN ip_addresses ip ON ip.iface_id = i.id
+			WHERE ip.ip_address = ?
+			UNION
+			SELECT ip.member_id FROM ip_addresses ip 
+			WHERE ip.ip_address = ? AND member_id IS NOT NULL
+		) mem ON mem.member_id = m.id
+		JOIN address_points ap ON ap.id = m.address_point_id
+		JOIN towns t ON t.id = ap.town_id
+		JOIN streets s ON s.id = ap.street_id
+		JOIN enum_types et ON et.id = m.type
+		LEFT JOIN translations tr ON tr.original_term = et.value AND tr.lang = 'cs'
+		", $ip_address, $ip_address)->current();
 	}
 }

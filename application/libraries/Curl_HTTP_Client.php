@@ -26,7 +26,7 @@ class Curl_HTTP_Client
 	/**
 	 * Curl handler
 	 * @access private
-	 * @var resource
+	 * @var resource|false|CurlHandle
 	 */
 	var $ch ;
 
@@ -262,6 +262,15 @@ class Curl_HTTP_Client
 		//and finally send curl request
 		$result = curl_exec($this->ch);
 
+		// Get response code
+		$http_code = strval(curl_getinfo($this->ch, CURLINFO_HTTP_CODE));
+
+		// Basic check for invalid responses
+		if($http_code && $http_code[0] !== '2')
+		{	
+			return FALSE;
+		}
+
 		if(curl_errno($this->ch))
 		{
 			if($this->debug)
@@ -410,7 +419,7 @@ class Curl_HTTP_Client
 		{
 			foreach($file_field_array as $var_name => $var_value)
 			{
-				if(strpos(PHP_OS, "WIN") !== false) $var_value = str_replace("/", "\\", $var_value); // win hack
+				if(strpos(PHP_OS, "WIN") !== false) $var_value = text::str_replace("/", "\\", $var_value); // win hack
 				$file_field_array[$var_name] = "@".$var_value;
 			}
 		}

@@ -1,9 +1,9 @@
-<script type="text/javascript"><!--
+<script type="text/javascript">
 $(document).ready(function(){
 	
 	// filters data used by javascript
 	var types = <?php echo json_encode($js_data) ?>;
-	
+
 	var selected_operations = {
 <?php 
 	foreach ($operations as $i => $operation): 
@@ -252,11 +252,9 @@ $(document).ready(function(){
 		$("#filter-query-select").change(function (){
 			window.location.href = '<?php echo url::base(TRUE).url::current(FALSE) ?>?query='+$(this).val();
 		});
-	
 	}
-	
 });
-//--></script>
+</script>
 		
 <?php echo form::open(url::base(TRUE).url::current(FALSE), array('method' => 'get', 'id' => 'filter_form')); ?>
 	<fieldset>

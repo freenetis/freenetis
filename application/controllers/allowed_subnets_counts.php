@@ -14,6 +14,8 @@
 /**
  * Allowed subnets counts controller allow change of maximum allowed connecting
  * place per member.
+ * 
+ * PHP8.1-tested
  *
  * @see Allowed_subnets_Controller
  * @author	Michal Kliment

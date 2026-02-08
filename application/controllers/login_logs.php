@@ -14,6 +14,8 @@
 /**
  * Controller displays login logs of user to system.
  * 
+ * PHP8.1-tested
+ * 
  * @author	Michal Kliment
  * @package Controller
  */
@@ -222,7 +224,7 @@ class Login_logs_Controller extends Controller
 				->text('Login logs');
 
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline;
 		$view->content = new View('show_all');
 		$view->content->headline = $headline;

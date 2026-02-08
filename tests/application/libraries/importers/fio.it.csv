@@ -12,11 +12,11 @@
 
 "ID operace";"Datum";"Objem";"Měna";"Protiúčet";"Název protiúčtu";"Kód banky";"Název banky";"KS";"VS";"SS";"Poznámka";"Zpráva pro příjemce";"Typ";"Provedl";"Upřesnění";"Poznámka";"BIC";"ID pokynu"
 1115992591;"16.12.2010";2111,11;"CZK";"670100-2202442842";"int78";6210;"BRE Bank S.A., organizační složka podniku";78945;215;7845;"DOMINIK  BUREŠ";"přichozí platba s neplatným VS";"Bezhotovostní příjem";"Emanuel Bacigala";"G45";;;7848488787
-1115992592;"17.12.2010";930;"CZK";2001345678;;500;"ČSOB, a.s.";;654123;;"Kučera Milan";"přichozí platba s VS a existujicim uctem v DB (clen Kucera)";"Bezhotovostní příjem";;;;;4838729084
-1115992593;"17.12.2010";-1000;"CZK";25445451;;4400;"FIO";;878487;789;"identifikace";"odchozí platba";"Bezhotovostní platba";;;;;4838729085
-1115992594;"31.12.2010";4;"CZK";;;;;;;;;"připsaný úrok";"Připsaný úrok";;;;;4838729086
-1115992595;"31.12.2010";1200;"CZK";;;;;;;558;;"platba pokladnou bez VS";"Vklad pokladnou";;;;;4838729087
-1115992596;"31.12.2010";1211;"CZK";;;;;;5462317894;558;;"platba pokladnou s validnim VS (clen Emanuel Bacigala)";"Vklad pokladnou";;;;;4838729088
-1115992597;"01.01.2011";11;"CZK";;;;;;5462317895;558;;"platba pokladnou s neplatnym VS";"Vklad pokladnou";;;;;4838729089
-1115992598;"01.01.2011";1;"CZK";78974515545;;2100;;;5462317894;;"Emanuel Bacigala";"prevod s VS (clen E.B.), ale b.ucet uz existuje (bez member_id)";"Bezhotovostní příjem";;;;;4838729090
-1115992599;"01.01.2011";2;"CZK";2000001245;;2100;;;5462317894;;"Emanuel Bacigala";"prevod s VS (clen E.B.), ale b.ucet uz existuje";"Bezhotovostní příjem";;;;;4838729091
+1115992592;"17.12.2010";930,00;"CZK";2001345678;;0500;"ČSOB, a.s.";;654123;;"Kučera Milan";"přichozí platba s VS a existujicim uctem v DB (clen Kucera)";"Bezhotovostní příjem";;;;;4838729084
+1115992593;"17.12.2010";-1000,00;"CZK";25445451;;4400;"FIO";;878487;789;"identifikace";"odchozí platba";"Bezhotovostní platba";;;;;4838729085
+1115992594;"31.12.2010";4.00;"CZK";;;;;;;;;"připsaný úrok";"Připsaný úrok";;;;;4838729086
+1115992595;"31.12.2010";1 200,00;"CZK";;;;;;;0558;;"platba pokladnou bez VS";"Vklad pokladnou";;;;;4838729087
+1115992596;"31.12.2010";1 211,00;"CZK";;;;;;5462317894;0558;;"platba pokladnou s validnim VS (clen Emanuel Bacigala)";"Vklad pokladnou";;;;;4838729088
+1115992597;"01.01.2011";11,00;"CZK";;;;;;5462317895;0558;;"platba pokladnou s neplatnym VS";"Vklad pokladnou";;;;;4838729089
+1115992598;"01.01.2011";1,00;"CZK";78974515545;;2100;;;5462317894;;"Emanuel Bacigala";"prevod s VS (clen E.B.), ale b.ucet uz existuje (bez member_id)";"Bezhotovostní příjem";;;;;4838729090
+1115992599;"01.01.2011";2,00;"CZK";2000001245;;2100;;;5462317894;;"Emanuel Bacigala";"prevod s VS (clen E.B.), ale b.ucet uz existuje";"Bezhotovostní příjem";;;;;4838729091

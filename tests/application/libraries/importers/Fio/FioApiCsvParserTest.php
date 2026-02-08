@@ -14,32 +14,32 @@
 
 use PHPUnit\Framework\TestCase;
 
-require  APPPATH.'/libraries/importers/Fio/FioCsvParser.php';
+require  APPPATH.'/libraries/importers/Fio/FioApiCsvParser.php';
 
 /**
- * Unit test for FioCsvParser, files used as test data are located in same
- * folder as test class is with prefix "FioCsvParserTest_".
+ * Unit test for FioApiCsvParser, files used as test data are located in same
+ * folder as test class is with prefix "FioApiCsvParserTest_".
  *
  * @author Ondřej Fibich <fibich@freenetis.org>
  * @since 1.2
  */
-class FioCsvParserTest extends TestCase
+class FioApiCsvParserTest extends TestCase
 {
 
     /**
-     * @var FioCsvParser
+     * @var FioApiCsvParser
      */
     private $parser;
 
     protected function setUp(): void
     {
-        $this->parser = new FioCsvParser;
+        $this->parser = new FioApiCsvParser;
     }
 
     /**
      * Test for short.valid.csv file.
      *
-     * @covers FioCsvParser::parse
+     * @covers FioApiCsvParser::parse
      */
     public function testParseCsvShortValid()
     {
@@ -65,63 +65,55 @@ class FioCsvParserTest extends TestCase
                 'identifikace' => 'DOMINIK  BUREŠ',
                 'vs' => '215',
                 'zprava' => '-IRONGATE VS:215',
+                'identifikace2' => '',
+                'bic' => '',
             )
         );
 
-        $content1 = $this->fgcr('FioCsvParserTest_short.valid.csv');
+        $content1 = $this->fgcr('FioApiCsvParserTest_short.valid.csv');
         $result1 = $this->parser->parse($content1);
         $this->assertEquals('1234567890', $result1->account_nr);
         $this->assertEquals('2010', $result1->bank_nr);
         $this->assertEquals(12345.67, $result1->opening_balance, '', 0.0001);
         $this->assertEquals(14456.78, $result1->closing_balance, '', 0.0001);
         $this->assertEquals('2010-12-16', $result1->from);
-        $this->assertEquals('2011-01-01', $result1->to);
+        $this->assertEquals('2011-01-16', $result1->to);
         $this->assertItemsEquals($exp_result, $result1->items);
 
         // same test with different encoding
-        $content2 = $this->fgcr('FioCsvParserTest_short.valid.win1250.csv');
+        $content2 = $this->fgcr('FioApiCsvParserTest_short.valid.win1250.csv');
         $result2 = $this->parser->parse($content2, 'WINDOWS-1250');
         $this->assertEquals('1234567890', $result2->account_nr);
         $this->assertEquals('2010', $result2->bank_nr);
         $this->assertEquals(12345.67, $result2->opening_balance, '', 0.0001);
         $this->assertEquals(14456.78, $result2->closing_balance, '', 0.0001);
         $this->assertEquals('2010-12-16', $result2->from);
-        $this->assertEquals('2011-01-01', $result2->to);
+        $this->assertEquals('2011-01-16', $result2->to);
         $this->assertItemsEquals($exp_result, $result2->items);
     }
 
     /**
      * Test for invalid transaction sum.
      *
-     * @covers FioCsvParser::parse
-     * @doesNotPerformAssertions
+     * @covers FioApiCsvParser::parse
      */
     public function testParseCsvInvalidSum()
     {
-        try
-        {
-            $content = $this->fgcr('FioCsvParserTest_sum.invalid.csv');
-            $this->parser->parse($content);
-            $this->fail('should fail with exception');
-        }
-        catch (Exception $ex) {}
+        $content = $this->fgcr('FioApiCsvParserTest_sum.invalid.csv');
+        $this->expectExceptionMessage('Chybný kontrolní součet částky (\'2111.11\' != \'3111.11\').');
+        $this->parser->parse($content);
     }
 
     /**
      * Test for invalid transaction header (missing "ID pokynu").
      *
-     * @covers FioCsvParser::parse
-     * @doesNotPerformAssertions
+     * @covers FioApiCsvParser::parse
      */
     public function testParseCsvInvalidHeader()
     {
-        try
-        {
-            $content = $this->fgcr('FioCsvParserTest_header.invalid.csv');
-            $this->parser->parse($content);
-            $this->fail('should fail with exception');
-        }
-        catch (Exception $ex) {}
+        $content = $this->fgcr('FioApiCsvParserTest_header.invalid.csv');
+        $this->expectExceptionMessage('Hlavičky výpisu neopovídají.');
+        $this->parser->parse($content);
     }
 
     /**
@@ -133,7 +125,7 @@ class FioCsvParserTest extends TestCase
     private function assertItemsEquals($exp, $result)
     {
         $this->assertEquals(count($exp), count($result), 'number of items');
-        $fields_indexes = array_keys(FioCsvParser::get_fields());
+        $fields_indexes = array_keys(FioApiCsvParser::get_fields());
         for ($i = 0; $i < count($exp); $i++)
         {
             foreach ($fields_indexes as $field_index)

@@ -13,6 +13,7 @@
  */
 
 require_once __DIR__ . '/FioCsvParserUtil.php';
+require_once __DIR__ . '/FioCsvStatement.php';
 
 /**
  * Auxiliary class for parsing CSV API bank account listings from czech bank

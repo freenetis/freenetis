@@ -125,15 +125,25 @@ if (!UNITTEST)
 {
     // Bootstrap the application
 	require APPPATH.'bootstrap'.EXT;
+	
+	if (PHP_SAPI == 'cli') // Try and load minion
+    {
+  		class_exists('KO7_Minion_Task') OR die('Please enable the Minion module for CLI support.');
+  		set_exception_handler(['KO7_Minion_Exception', 'handler']);
 
-	/**
-	 * Execute the main request. A source of the URI can be passed, eg: $_SERVER['PATH_INFO'].
-	 * If no source is specified, the URI will be automatically detected.
-	 */
-	echo Request::factory(TRUE, array(), FALSE)
-		->execute()
-		->send_headers(TRUE)
-		->body();
+  		KO7_Minion_Task::factory(KO7_Minion_CLI::options())->execute();
+    }
+    else
+    {
+    	/**
+    	 * Execute the main request. A source of the URI can be passed, eg: $_SERVER['PATH_INFO'].
+    	 * If no source is specified, the URI will be automatically detected.
+    	 */
+    	echo Request::factory(TRUE, array(), FALSE)
+    		->execute()
+    		->send_headers(TRUE)
+    		->body();
+    }
 }
 else
 {

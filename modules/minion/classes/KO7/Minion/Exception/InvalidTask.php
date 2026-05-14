@@ -9,7 +9,7 @@
  * @copyright  (c) since 2016 Koseven Team
  * @license    https://koseven.dev/LICENSE
  */
-class KO7_Minion_Exception_InvalidTask extends Minion_Exception {
+class KO7_Minion_Exception_InvalidTask extends KO7_Minion_Exception {
 
 	public function format_for_cli()
 	{

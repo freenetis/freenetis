@@ -29,8 +29,8 @@ abstract class KO7_Minion_Task {
 
 		if (empty($task))
 			return '';
-
-		return 'Task_'.implode('_', array_map('ucfirst', explode(Minion_Task::$task_separator, $task)));
+			
+		return implode('_', array_map('text::snake2pascal', explode(KO7_Minion_Task::$task_separator, $task))) . '_Task';
 	}
 
 	/**
@@ -45,8 +45,14 @@ abstract class KO7_Minion_Task {
 		{
 			$class = get_class($class);
 		}
-
-		return strtolower(str_replace('_', Minion_Task::$task_separator, substr($class, 5)));
+		
+		return implode(
+		    KO7_Minion_Task::$task_separator,
+			array_map(
+			    'text::pascal2snake',
+				explode('_', substr($class, 0, -5))
+			)
+		);
 	}
 
 	/**
@@ -73,24 +79,18 @@ abstract class KO7_Minion_Task {
 			$task = 'help';
 		}
 
-		$class = Minion_Task::convert_task_to_class_name($task);
+		$class = KO7_Minion_Task::convert_task_to_class_name($task);
 
-		if ( ! class_exists($class))
+		if (!class_exists($class))
 		{
-			throw new Minion_Exception_InvalidTask(
-				"Task ':task' is not a valid minion task",
-				[':task' => $class]
-			);
+			throw new KO7_Minion_Exception_InvalidTask("Task '%s' is not a valid minion task", [$task]);
 		}
 
 		$class = new $class;
 
-		if ( ! $class instanceof Minion_Task)
+		if ( ! $class instanceof KO7_Minion_Task)
 		{
-			throw new Minion_Exception_InvalidTask(
-				"Task ':task' is not a valid minion task",
-				[':task' => $class]
-			);
+			throw new KO7_Minion_Exception_InvalidTask("Task '%s' is not a valid minion task", [$task]);
 		}
 
 		$class->set_options($options);
@@ -114,7 +114,9 @@ abstract class KO7_Minion_Task {
 	 *
 	 * @var array
 	 */
-	protected $_options = [];
+	protected $_options = [
+	    'force' => FALSE
+	];
 
 	/**
 	 * Populated with the accepted options for this task.
@@ -123,13 +125,29 @@ abstract class KO7_Minion_Task {
 	 * @var array
 	 */
 	protected $_accepted_options = [];
+	
+	/** Time at calling of the task */
+	protected $_time;
 
 	protected $_method = '_execute';
+	
+	protected $_error = FALSE;
+	
+	protected $_output = [];
+	
+	protected $_scheduler = FALSE;
+	
+	protected $_scheduler_support = FALSE;
 
-	protected function __construct()
+	protected function __construct($scheduler = FALSE)
 	{
 		// Populate $_accepted_options based on keys from $_options
 		$this->_accepted_options = array_keys($this->_options);
+		
+		// Set up time
+		$this->_time = time();
+		
+		$this->_scheduler = $scheduler;
 	}
 
 	/**
@@ -149,7 +167,7 @@ abstract class KO7_Minion_Task {
 
 		if ($task_name === NULL)
 		{
-			$task_name = Minion_Task::convert_class_to_task($this);
+			$task_name = KO7_Minion_Task::convert_class_to_task($this);
 		}
 
 		return $task_name;
@@ -211,6 +229,8 @@ abstract class KO7_Minion_Task {
 		{
 			$validation->rule($key, [$this, 'valid_option'], [':validation', ':field']);
 		}
+		
+		$validation->rule('force', 'boolean');
 
 		return $validation;
 	}
@@ -238,21 +258,63 @@ abstract class KO7_Minion_Task {
 		$validation = Validation::factory($options);
 		$validation = $this->build_validation($validation);
 
-		if ( $this->_method != '_help' AND ! $validation->check())
+		if ($validation->check() || $this->_method == '_help')
 		{
-			echo View::factory('minion/error/validation')
-				->set('task', Minion_Task::convert_class_to_task($this))
-				->set('errors', $validation->errors($this->get_errors_file()));
+    		// Finally, run the task
+    		$method = $this->_method;
+    		echo $this->{$method}($options);
 		}
 		else
-		{
-			// Finally, run the task
-			$method = $this->_method;
-			echo $this->{$method}($options);
+		{			
+			echo View::factory('minion/error/validation')
+				->set('task', KO7_Minion_Task::convert_class_to_task($this))
+				->set('errors', $validation->errors($this->get_errors_file()));
 		}
 	}
-
+	
 	abstract protected function _execute(array $params);
+	
+    /**
+     * Check task dependencies for scheduler
+     * By default no dependencies
+     * 
+     * @return bool
+     */
+	protected function _scheduler_test_dependencies()
+    {
+        // by default no dependencies
+        return TRUE;
+    }
+    
+    /**
+     * Check task time for scheduler
+     * By default no time restrictions
+     * 
+     * @return bool
+     */
+    protected function _scheduler_test_time()
+    {
+        // by default no time restrictions
+        return TRUE;
+    }
+    
+    /**
+     * Get task options for scheduler
+     * By default no options
+     * 
+     * @return array
+     */
+    protected function _scheduler_get_options($force)
+    {
+        // by default no options
+        return array();
+    }
+    
+    protected function _scheduler_filter()
+    {
+        // by default no filtering
+        return;
+    }
 
 	/**
 	 * Outputs help for this task
@@ -261,16 +323,17 @@ abstract class KO7_Minion_Task {
 	 */
 	protected function _help(array $params)
 	{
-		$tasks = $this->_compile_task_list(KO7::list_files('classes/task'));
+		$tasks = $this->_compile_task_list(KO7::list_files('tasks'));
 
 		$inspector = new ReflectionClass($this);
 
 		list($description, $tags) = $this->_parse_doccomment($inspector->getDocComment());
 
 		$view = View::factory('minion/help/task')
+			->set('options', $this->_accepted_options)
 			->set('description', $description)
 			->set('tags', (array) $tags)
-			->set('task', Minion_Task::convert_class_to_task($this));
+			->set('task', KO7_Minion_Task::convert_class_to_task($this));
 
 		echo $view;
 	}
@@ -347,7 +410,7 @@ abstract class KO7_Minion_Task {
 
 			if (is_array($path) AND count($path))
 			{
-				$task = $this->_compile_task_list($path, $prefix.$file.Minion_Task::$task_separator);
+				$task = $this->_compile_task_list($path, $prefix.$file.KO7_Minion_Task::$task_separator);
 
 				if ($task)
 				{
@@ -387,5 +450,69 @@ abstract class KO7_Minion_Task {
 
 			Request::$initial = $request;
 		}
+	}
+	
+	/**
+	 * Output message to console
+	 * 
+	 * @author Michal Kliment
+	 * @param string $message message to output
+	 * @param string $color color of message
+	 * @param boolean $error error message
+	 * @param boolean $log_output log output
+	 */
+	protected function _output($message, $color = 'white', $error = FALSE, $log_output = TRUE)
+	{
+		$this->_error = $error;
+		
+		if ($error)
+		    $message .= ': ' . $error;
+		
+		if ($log_output)
+		    $this->_output[] = $message;
+		
+		KO7_Minion_CLI::write(KO7_Minion_CLI::color($message, $color));
+	}
+	
+	/**
+	 * Returns error message
+	 * 
+	 * @author Michal Kliment
+	 * @return string error message
+	 */
+	public function error()
+	{
+		return $this->_error;
+	}
+	
+	/**
+	 * Returns output message
+	 * 
+	 * @author Michal Kliment
+	 * @return string output message
+	 */
+	public function output()
+	{
+		return count($this->_output) ? implode("\n", $this->_output) : FALSE;
+	}
+	
+	public function _success($message)
+	{
+	    $this->_output($message, 'green');
+	}
+	
+	public function _info($message)
+	{
+	    $this->_output($message, 'white', log_output: FALSE);
+	}
+	
+	public function _warning($message)
+	{
+	    $this->_output($message, 'yellow', log_output: FALSE);
+	}
+	
+	public function _error($message, $exception)
+	{
+        $this->_output($message, 'red', error: $exception->getMessage());
 	}
 }

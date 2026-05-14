@@ -329,7 +329,7 @@ class KO7_Valid {
 	{
 		if ( ! is_array($lengths))
 		{
-			$lengths = [7,10,11];
+			$lengths = [9, 12];
 		}
 
 		// Remove all non-digit characters from the number

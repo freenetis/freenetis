@@ -146,9 +146,9 @@ class KO7_Minion_CLI {
 		// If options are provided and the choice is not in the array, tell them to try again
 		if ( ! empty($options) && ! in_array($input, $options))
 		{
-			Minion_CLI::write(Minion_CLI::$invalid_option_msg);
+			KO7_Minion_CLI::write(KO7_Minion_CLI::$invalid_option_msg);
 
-			$input = Minion_CLI::read($text, $options);
+			$input = KO7_Minion_CLI::read($text, $options);
 		}
 
 		// Read the input
@@ -188,7 +188,7 @@ class KO7_Minion_CLI {
 			$password = shell_exec('/usr/bin/env bash -c \'read -s -p "'.escapeshellcmd($text).'" var && echo $var\'');
 		}
 
-		Minion_CLI::write();
+		KO7_Minion_CLI::write();
 
 		return text::trim($password);
 	}
@@ -205,7 +205,7 @@ class KO7_Minion_CLI {
 		{
 			foreach ($text as $line)
 			{
-				Minion_CLI::write($line);
+				KO7_Minion_CLI::write($line);
 			}
 		}
 		else
@@ -269,7 +269,7 @@ class KO7_Minion_CLI {
 				--$time;
 			}
 
-			Minion_CLI::write();
+			KO7_Minion_CLI::write();
 		}
 		else
 		{
@@ -279,8 +279,8 @@ class KO7_Minion_CLI {
 			}
 			else
 			{
-				Minion_CLI::write(Minion_CLI::$wait_msg);
-				Minion_CLI::read();
+				KO7_Minion_CLI::write(KO7_Minion_CLI::$wait_msg);
+				KO7_Minion_CLI::read();
 			}
 		}
 	}
@@ -303,17 +303,17 @@ class KO7_Minion_CLI {
 		if (KO7::$is_windows)
 			return $text;
 
-		if ( ! array_key_exists($foreground, Minion_CLI::$foreground_colors))
+		if ( ! array_key_exists($foreground, KO7_Minion_CLI::$foreground_colors))
 			throw new KO7_Exception('Invalid CLI foreground color: '.$foreground);
 
-		if ($background !== NULL AND ! array_key_exists($background, Minion_CLI::$background_colors))
+		if ($background !== NULL AND ! array_key_exists($background, KO7_Minion_CLI::$background_colors))
 			throw new KO7_Exception('Invalid CLI background color: '.$background);
 
-		$string = "\033[".Minion_CLI::$foreground_colors[$foreground]."m";
+		$string = "\033[".KO7_Minion_CLI::$foreground_colors[$foreground]."m";
 
 		if ($background !== NULL)
 		{
-			$string .= "\033[".Minion_CLI::$background_colors[$background]."m";
+			$string .= "\033[".KO7_Minion_CLI::$background_colors[$background]."m";
 		}
 
 		$string .= $text."\033[0m";

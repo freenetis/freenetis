@@ -691,6 +691,38 @@ class Controller extends KO7_Controller
 		{
 			$this->member_account_id = $pm->get_first_member_account_id($this->member_id);
 		}
+		
+		// CRON failure detection (#754)
+		$last_active = intval(Settings::get('cron_last_active'));
+		$last_inactive = intval(Settings::get('cron_last_inactive'));
+		
+	    $inactive_time = time() - $last_active;
+		$from_last_inactive = time() - $last_inactive;
+
+		// check if CRON is inactive
+		if ($inactive_time > intval(Settings::get('cron_active_interval')) &&
+		    $from_last_inactive > intval(Settings::get('cron_inactive_interval'))
+		)
+		{
+			$data = array
+			(
+				'from'	=> date('Y-m-d H:i:s', $last_active),
+				'to'	=> date('Y-m-d H:i:s')
+			);
+
+			$desc = __(
+				'CRON (scheduler) was offline from %s to %s (%s) some ' .
+				'system operation may not be performed', array
+				(
+					$data['from'], $data['to'],
+					$inactive_time . ' ' . __('seconds')
+				)
+			);
+			
+			Log_queue_Model::ferror(__('CRON failure'), $desc);
+			
+			Settings::set('cron_last_inactive', time());
+		}
 
 		// DZOLO (2011-09-05)
 		// This function is wery slow, when internet connection is off.

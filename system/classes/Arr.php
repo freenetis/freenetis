@@ -613,4 +613,18 @@ class Arr extends KO7_Arr
 	{
 		return is_array($array) && array_key_exists($key, $array);
 	}
+	
+	/**
+	 * Return value of key from array
+	 * 
+	 * @author Michal Kliment <kliment@freenetis.org>
+	 * @param type $array
+	 * @param type $key
+	 * @param type $default
+	 * @return type
+	 */
+	public static function key_get($array, $key, $default = NULL)
+	{
+		return self::key_exists($key, $array) ? $array[$key] : $default;
+	}
 }

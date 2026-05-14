@@ -25,7 +25,7 @@ class KO7_Minion_Exception extends KO7_Exception {
 			// Log the exception
 			KO7_Exception::log($t);
 
-			if ($t instanceof Minion_Exception)
+			if ($t instanceof KO7_Minion_Exception)
 			{
 				echo $t->format_for_cli();
 			}

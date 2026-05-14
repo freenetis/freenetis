@@ -700,6 +700,17 @@ class KO7_Core {
 				// Lowercase filename
 				$file = strtolower(substr($class, 0, -11));
 			break;
+			case 'Task':
+				$folder = 'tasks';
+				
+				$file = implode(
+				    DIRECTORY_SEPARATOR,
+					array_map(
+					    'text::pascal2snake',
+						explode('_', substr($class, 0, -5))
+					)
+				);
+			break;
 			case 'Api':
 				$folder = 'controllers/api_endpoints';
 				$file = substr($class, 0, -4);
@@ -736,6 +747,7 @@ class KO7_Core {
 		{
 			return FALSE;
 		}
+		
 
 		// Load the requested file
 		require_once $filepath;

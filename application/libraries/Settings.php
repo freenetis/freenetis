@@ -46,6 +46,14 @@ class Settings
 	 */
 	private static $default_values = array
 	(
+	    /**
+		 * CRON SETTINGS
+		 */
+		// interval for maximal inactive time of cron task before it is considered inactive, default 110s
+		'cron_active_interval'	            => 110,
+		// interval from last inactive time before it is considered inactive again, default 300s
+		'cron_inactive_interval'	        => 300,
+	
 		/**
 		 * ALLOWED SUBNETS SETTINGS
 		 */

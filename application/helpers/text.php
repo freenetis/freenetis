@@ -676,6 +676,41 @@ class text extends KO7_Text{
 
 		return substr_replace($search, $replace, $offset, $count);
 	}
+	
+	/**
+	 * Converts snake_case to PascalCase
+	 * 
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @return string
+	 */
+	public static function snake2pascal($str)
+	{
+		return str_replace('_', '', ucwords($str, '_'));
+	}
+	
+	/**
+	 * Converts PascalCase to snake_case
+	 * 
+	 * @author Michal Kliment
+	 * @param string $str
+	 * @return string
+	 */
+	public static function pascal2snake($str)
+	{
+		return implode(
+		    '_',
+			array_map(
+			    'strtolower',
+				preg_split(
+				    '/(^[^A-Z]+|[A-Z][^A-Z]+)/',
+					$str,
+					-1,
+					PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE
+				)
+			)
+		);
+	}
 
 
 } // End text

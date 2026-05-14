@@ -90,7 +90,7 @@ class Vtiger_WSClient {
 			$this->_lasterror = false;
 			return false;
 		}
-		$this->_lasterror = $result['error'];
+		$this->_lasterror = $result ? $result['error'] : false;
 		return true;
 	}
 

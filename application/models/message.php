@@ -1021,13 +1021,13 @@ class Message_Model extends ORM
 	public static function send_emails(
 			Message_Model $message, $contacts, $comment = NULL)
 	{
-		$text = htmlspecialchars_decode($message->email_text);	
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{
 			throw new Exception('Wrong args');
 		}
 		
+		$text = htmlspecialchars_decode($message->email_text ?? '');
 		// emails counter
 		$email_count = 0;
 		

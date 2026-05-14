@@ -45,6 +45,26 @@ class Version
 
 		return FREENETIS_VERSION;
 	}
+	
+	/**
+	 * Gets version of Freenetis mobile
+	 *
+	 * @return string		Version
+	 */
+	public static function get_mobile_version()
+	{
+		if (!defined('FREENETIS_MOBILE_VERSION'))
+		{
+			require 'version.php';
+
+			if (!self::is_valid_version(FREENETIS_MOBILE_VERSION))
+			{
+				throw new ErrorException('Wrong version format in version.php');
+			}
+		}
+
+		return FREENETIS_MOBILE_VERSION;
+	}
 
 	/**
 	 * Gets version of Freenetis database

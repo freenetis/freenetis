@@ -607,7 +607,7 @@ class Form_Input
 					$rule = substr($rule, 0, $offset);
 				}
 
-				if (substr($rule, 0, 6) === 'valid_' AND method_exists('valid', substr($rule, 6)))
+				if (substr($rule, 0, 6) === 'valid_' AND method_exists('Valid', substr($rule, 6)))
 				{
 					$func = substr($rule, 6);
 

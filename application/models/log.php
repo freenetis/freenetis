@@ -78,10 +78,12 @@ class Log_Model extends ORM
 	 * @author Ondřej Fibich
 	 * @see Scheduler_Controller::logs_partitions_daily()
 	 */
-	public function add_partition()
+	public function add_partition($date)
 	{
-		$partition_name = date('Y_m_d', time());
-		$partition_date = date('Y-m-d', strtotime('+1 day', time()));
+	    $time = strtotime($date);
+	
+		$partition_name = date('Y_m_d', $time);
+		$partition_date = date('Y-m-d', strtotime('+1 day', $time));
 
 		$this->db->query("
 			ALTER TABLE logs
@@ -98,7 +100,7 @@ class Log_Model extends ORM
 	 * @author Ondřej Fibich
 	 * @see Scheduler_Controller::logs_partitions_daily()
 	 */
-	public function remove_old_partitions()
+	public function remove_old_partitions($date, $days)
 	{
 		// get all old partitions
 		$partitions = $this->db->query("
@@ -108,8 +110,8 @@ class Log_Model extends ORM
 			  TABLE_SCHEMA = ? and
 				PARTITION_NAME <> 'p_first' AND
 				PARTITION_NAME < CONCAT('p_', 
-					DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 31 DAY), '%Y_%m_%d'));
-		", 'logs', Config::get('db_name'));
+					DATE_FORMAT(DATE_SUB(?, INTERVAL ? DAY), '%Y_%m_%d'));
+		", 'logs', Config::get('db_name'), $date, $days);
 		
 		foreach ($partitions as $partition)
 		{

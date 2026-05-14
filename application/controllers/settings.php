@@ -606,6 +606,24 @@ class Settings_Controller extends Controller
 				->value($timeout)
 				->style('width:30px')
 				->help('Time threshold in minutes, before module is shown as inactive');
+				
+		$this->form->group('CRON settings');
+				
+		$this->form->input('cron_active_interval')
+				->rules('required|valid_numeric')
+				->label('Time threshold for inactive CRON')
+				->class('increase_decrease_buttons')
+				->value(Settings::get('cron_active_interval'))
+				->style('width:30px')
+				->help('cron_active_interval');
+				
+		$this->form->input('cron_inactive_interval')
+				->rules('required|valid_numeric')
+				->label('Time threshold for inactive CRON again')
+				->class('increase_decrease_buttons')
+				->value(Settings::get('cron_inactive_interval'))
+				->style('width:30px')
+				->help('cron_inactive_interval');
 		
 		$this->form->group(__('URL settings') . ' ' . help::hint('url_settings'));
 

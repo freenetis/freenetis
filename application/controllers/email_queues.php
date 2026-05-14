@@ -430,8 +430,7 @@ class Email_queues_Controller extends Controller
 		$swift = email::connect();
 		
 		// Build recipient lists
-		$recipients = new Swift_RecipientList;
-		$recipients->addTo($email_queue->to);
+        $recipients = [$email_queue->to];
 			
 		// E-mail hash
 		$hash = sha1($email_queue->id . $email_queue->to . $email_queue->body);

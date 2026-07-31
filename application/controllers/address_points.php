@@ -1322,17 +1322,21 @@ class Address_points_Controller extends Controller
 
 	/**
 	 * Sends a request to Nominatim and returns response
-	 * 
+	 * - Geocoding is a best-effort convenience feature, so any failure to
+	 *   reach Nominatim (offline, blocked, rate-limited, timed out, ...) must
+	 *   not break the caller - an empty result is returned instead.
+	 *
 	 * @author Michal Kliment
 	 * @param string $data
-	 * @return stdClass
+	 * @return array
 	 */
 	private static function send_nomanatim_request($data)
 	{
 		$opts = array(
 			"http" => array(
 				"method" => "GET",
-				"header" => "Referer: " . url_lang::current() . "\r\n"
+				"header" => "Referer: " . url_lang::current() . "\r\n",
+				"timeout" => 5
 			)
 		);
 
@@ -1341,9 +1345,18 @@ class Address_points_Controller extends Controller
 		$URL = "http://nominatim.openstreetmap.org/?q=".urlencode($data ?? "")
 				."&format=json";
 
-		$json = file_get_contents($URL, FALSE, $context);
-		
-		return json_decode($json);
+		// Suppressed on purpose - a failed/unreachable request must not throw
+		// (this framework's error handler turns PHP warnings into exceptions).
+		$json = @file_get_contents($URL, FALSE, $context);
+
+		if ($json === FALSE)
+		{
+			return array();
+		}
+
+		$data = json_decode($json);
+
+		return is_array($data) ? $data : array();
 	}
 	
 	

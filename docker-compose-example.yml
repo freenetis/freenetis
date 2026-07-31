@@ -1,0 +1,46 @@
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    # MySQL 8's default sql_mode is considerably stricter than what this legacy
+    # codebase was built for: ONLY_FULL_GROUP_BY rejects its non-aggregated
+    # GROUP BY queries, and STRICT_TRANS_TABLES rejects INSERTs that rely on
+    # implicit column defaults (e.g. omitted date columns) the way its ORM
+    # layer does. Run with an empty sql_mode to match the permissive behavior
+    # this app assumes.
+    command: --sql-mode=""
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: freenetis
+      MYSQL_USER: freenetis
+      MYSQL_PASSWORD: freenetis
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "1515:80"
+    volumes:
+      - .:/var/www/html
+      - upload_data:/var/www/html/upload
+      - logs_data:/var/www/html/logs
+
+volumes:
+  db_data:
+  upload_data:
+  logs_data:

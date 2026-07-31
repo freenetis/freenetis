@@ -42,6 +42,7 @@ class Frontend_Controller extends Controller
     public function user_info()
     {
         $member_id = Session::instance()->get('member_id');
+        $user_id = Session::instance()->get('user_id');
         $pm = new Preprocessor_Model();
 
         KO7::$response->body(json_encode(array
@@ -50,10 +51,136 @@ class Frontend_Controller extends Controller
             "ip_address" => server::remote_addr(),
             'member_account_id' => $pm->get_first_member_account_id($member_id),
             'member_id' => $member_id,
+            'menu_badges' => $this->get_menu_badges($pm, $user_id, $member_id),
             'user_full_name' => Session::instance()->get('user_full_name'),
-            'user_id' => Session::instance()->get('user_id'),
+            'user_id' => $user_id,
             'user_type' => Session::instance()->get('user_type'),
             'username' => Session::instance()->get('username'),
         )));
+    }
+
+    /**
+     * Returns dynamic counts used by frontend menu badges.
+     *
+     * @param Preprocessor_Model $pm
+     * @param integer $user_id
+     * @param integer $member_id
+     * @return array
+     */
+    private function get_menu_badges($pm, $user_id, $member_id)
+    {
+        $badges = array();
+        $former_limit_years = intval(Settings::get('member_former_limit_years'));
+        $registered_applicants = intval($pm->count_of_registered_members());
+
+        if ($this->acl_check_delete('Members_Controller', 'members'))
+        {
+            $badges['former_members'] = array(
+                'count' => intval($pm->count_of_former_members_to_delete($former_limit_years)),
+                'color' => 'red'
+            );
+        }
+
+        if ((Settings::get('self_registration') || $registered_applicants > 0) &&
+            $this->acl_check_view('Members_Controller', 'members'))
+        {
+            $badges['registered_applicants'] = array(
+                'count' => $registered_applicants
+            );
+        }
+
+        $badges['unread_mail'] = array(
+            'count' => intval($pm->count_all_unread_inbox_messages_by_user_id($user_id))
+        );
+
+        if (Settings::get('phone_invoices_enabled') &&
+            $member_id != 1 &&
+            $pm->has_phone_invoices($user_id))
+        {
+            $badges['my_phone_invoices'] = array(
+                'count' => intval($pm->count_unfilled_phone_invoices($user_id))
+            );
+        }
+
+        if (Settings::get('ticket_system_enabled') &&
+            $this->acl_check_view('Ticket_system_Controller', 'ticket'))
+        {
+            $badges['my_unfinished_tickets'] = array(
+                'count' => intval($pm->count_my_unfinished_tickets($user_id)),
+                'color' => 'red'
+            );
+            $badges['unfinished_tickets'] = array(
+                'count' => intval($pm->count_unfinished_tickets()),
+                'color' => 'red'
+            );
+        }
+
+        if (Settings::get('finance_enabled') &&
+            $this->acl_check_view('Accounts_Controller', 'unidentified_transfers'))
+        {
+            $badges['unidentified_transfers'] = array(
+                'count' => intval($pm->scount_unidentified_transfers())
+            );
+        }
+
+        if (Settings::get('works_enabled') &&
+            $this->acl_check_view('Works_Controller', 'work'))
+        {
+            $badges['unvoted_works'] = array(
+                'count' => intval($pm->get_count_of_unvoted_works_of_voter($user_id))
+            );
+        }
+
+        if (Settings::get('works_enabled') &&
+            $this->acl_check_view('Work_reports_Controller', 'work_report'))
+        {
+            $badges['unvoted_work_reports'] = array(
+                'count' => intval($pm->get_count_of_unvoted_work_reports_of_voter($user_id))
+            );
+        }
+
+        if (Settings::get('approval_enabled') &&
+            $this->acl_check_view('Requests_Controller', 'request'))
+        {
+            $badges['unvoted_requests'] = array(
+                'count' => intval($pm->get_count_of_unvoted_requests_of_voter($user_id))
+            );
+        }
+
+        if (Settings::get('connection_request_enable') &&
+            $this->acl_check_view('Connection_Requests_Controller', 'request'))
+        {
+            $badges['undecided_connection_requests'] = array(
+                'count' => intval($pm->count_undecided_requests())
+            );
+        }
+
+        if (Settings::get('monitoring_enabled') &&
+            $this->acl_check_view('Monitoring_Controller', 'monitoring'))
+        {
+            $badges['off_down_devices'] = array(
+                'count' => intval($pm->count_off_down_devices()),
+                'color' => 'red'
+            );
+        }
+
+        if (Settings::get('networks_enabled') &&
+            $this->acl_check_view('Devices_Controller', 'devices'))
+        {
+            $badges['inactive_dhcp_servers'] = array(
+                'count' => intval($pm->count_inactive_dhcp_servers()),
+                'color' => 'red'
+            );
+        }
+
+        if ($this->acl_check_view('Log_queues_Controller', 'log_queue'))
+        {
+            $badges['unclosed_logs'] = array(
+                'count' => intval($pm->count_of_unclosed_logs()),
+                'color' => 'red'
+            );
+        }
+
+        return $badges;
     }
 }

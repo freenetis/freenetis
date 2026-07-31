@@ -41,13 +41,18 @@ class Frontend_Controller extends Controller
      */
     public function user_info()
     {
+        $member_id = Session::instance()->get('member_id');
+        $pm = new Preprocessor_Model();
+
         KO7::$response->body(json_encode(array
         (
             "currency" => Settings::get("currency"),
             "ip_address" => server::remote_addr(),
-            'member_id' => Session::instance()->get('member_id'),
+            'member_account_id' => $pm->get_first_member_account_id($member_id),
+            'member_id' => $member_id,
             'user_full_name' => Session::instance()->get('user_full_name'),
             'user_id' => Session::instance()->get('user_id'),
+            'user_type' => Session::instance()->get('user_type'),
             'username' => Session::instance()->get('username'),
         )));
     }

@@ -85,9 +85,11 @@ class Mail_Controller extends Mail_messages_Controller
 				'Users_Controller', 'additional_contacts', $this->member_id
 			))
 		{
-			$uc_model = new Users_contacts_Model();
-			$email_redirections = $uc_model->get_redirected_email_boxes_of($this->user_id);
-			$contacts_link = html::anchor('/contacts/show_by_user/' . $this->user_id, __('here'));
+				$uc_model = new Users_contacts_Model();
+				$email_redirections = $uc_model->get_redirected_email_boxes_of($this->user_id);
+				$contacts_url = url_lang::site('/contacts/show_by_user/' . $this->user_id);
+				$contacts_link = '<a href="' . html::specialchars($contacts_url, FALSE) . '">'
+						. __('here') . '</a>';
 
 			if (count($email_redirections))
 			{

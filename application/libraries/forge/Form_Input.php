@@ -15,7 +15,7 @@
  * @method Form_Input class(string $class)
  * @method Form_Input value(string $value)
  */
-class Form_Input
+class Form_Input implements JsonSerializable
 {
 
 	// Input method
@@ -267,6 +267,38 @@ class Form_Input
 			$this->data['message'] = $val;
 			return $this;
 		}
+	}
+
+	/**
+	 * Prepares this input for the JSON API - mirrors the frontend's ForgeItem
+	 * TypeScript interface (frontend/components/_core/interfaces/forge.ts).
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$data = Forge::extract_help_from_label($this->data);
+
+		if (!empty($data['help']))
+		{
+			$data['help_text'] = is_object($data['help']) ? $data['help'] : strip_tags($data['help']);
+		}
+
+		return array
+		(
+			'data' => $data,
+			'rules' => array_values($this->rules),
+			'matches' => array_map(function($input)
+			{
+				return is_object($input) ? $input->name : $input;
+			}, $this->matches),
+			// Callbacks are raw PHP callables and hold no useful information
+			// for the frontend beyond "a callback-based rule exists".
+			'callbacks' => array_map(function() { return TRUE; }, $this->callbacks),
+			'is_valid' => $this->is_valid,
+			'errors' => array_keys($this->errors),
+			'error_messages' => empty($this->errors) ? array() : $this->error_messages()
+		);
 	}
 
 	/**

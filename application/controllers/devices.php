@@ -1042,6 +1042,14 @@ class Devices_Controller extends Controller
 			);
 		}
 
+		$links = array();
+
+		if ($this->acl_check_edit('Devices_Controller', 'devices', $device->user->member_id))
+			$links[] = html::anchor('devices/edit/'.$device->id, __('Edit'));
+
+		if ($this->acl_check_delete('Devices_Controller', 'devices', $device->user->member_id))
+			$links[] = html::anchor('devices/delete/'.$device->id, __('Delete'));
+
 		// view
 		$view = new View('main');
 		$view->title = __('Device').' '.$device->name;
@@ -1062,6 +1070,7 @@ class Devices_Controller extends Controller
 			'can_view_password' => $this->acl_check_view('Devices_Controller', 'password'),
 		);
 		$view->connection_request = $device->connection_requests->count() ? $device->connection_requests->current() : null;
+		$view->content->links = $links;
 		$view->content->device = $device;
 		$view->content->device_type = $device_type;
 		$view->content->ticket_grid = $show_tickets_grid ? $tickets_grid : '';
@@ -1084,7 +1093,7 @@ class Devices_Controller extends Controller
 		$view->content->special_ifaces = $grids['special_ifaces'];
 		$view->content->address_point_data = $address_point_data;
         $view->content->lang = Config::get('lang');
-		$view->content->active_links = $active_links;
+		$view->content->active_links = $als;
 		$view->content->monitor_host = $monitor_host;
 		$view->render(TRUE);
 	} // end of show

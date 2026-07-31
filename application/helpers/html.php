@@ -394,7 +394,7 @@ class html {
 		$compiled = '';
 		foreach($attrs as $key => $val)
 		{
-			$compiled .= ' '.$key.'="'.$val.'"';
+			$compiled .= ' '.$key.'="'.htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8', FALSE).'"';
 		}
 
 		return $compiled;

@@ -491,6 +491,11 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 
 		// Current URI must be included for proper parsing!
 		$output['_global']['uri'] = url::current();
+
+		if (class_exists('status'))
+		{
+			$output['_global']['status_messages'] = status::consume();
+		}
 		
         return $output;
     }

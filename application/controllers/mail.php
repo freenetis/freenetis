@@ -232,6 +232,7 @@ class Mail_Controller extends Mail_messages_Controller
 		$view->content = new View('mail/main');
 		$view->content->title = __('Mail inbox');
 		$view->content->content = $grid;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 
@@ -376,6 +377,7 @@ class Mail_Controller extends Mail_messages_Controller
 		$view->content = new View('mail/main');
 		$view->content->title = __('Mail sent');
 		$view->content->content = $grid;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 

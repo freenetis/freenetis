@@ -111,4 +111,24 @@ class Form_Group extends Forge {
 		return;
 	}
 
+	/**
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$data = self::extract_help_from_label($this->data);
+
+		return array
+		(
+			'data' => $data,
+			'rules' => array(),
+			'matches' => array(),
+			'callbacks' => array(),
+			'is_valid' => TRUE,
+			'errors' => array(),
+			'error_messages' => array()
+		);
+	}
+
 } // End Form Group

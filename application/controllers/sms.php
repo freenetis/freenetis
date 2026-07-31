@@ -37,7 +37,7 @@ class Sms_Controller extends Controller
 			$view->title = __('SMS Messages');
 			$view->content = new View('sms/not_enabled');
 			$view->content->headline = __('Error - SMS not enabled');
-			$view->render(TRUE);
+			echo $view->render(TRUE);
 			exit;
 		}
 	}

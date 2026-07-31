@@ -2074,7 +2074,7 @@ class Ticket_system_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Change ticket state');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('ticket_system/change_ticket_state');
 		$view->content->headline = __('Change ticket state');
 		$view->content->errors = isset($errors) ? $errors : array();
@@ -2636,7 +2636,7 @@ class Ticket_system_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Add new ticket');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
 		$view->content->headline = __('Add new ticket');
 		$view->content->form = $this->form->html();
@@ -3169,7 +3169,7 @@ class Ticket_system_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Edit ticket');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
 		$view->content->headline = __('Edit ticket');
 		$view->content->form = $form->html();
@@ -3681,7 +3681,7 @@ class Ticket_system_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = __('Show ticket');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('ticket_system/show');
 		$view->content->headline = __('Show ticket');
 		$view->content->ticket = $ticket;

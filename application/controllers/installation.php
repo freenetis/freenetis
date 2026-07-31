@@ -444,7 +444,11 @@ class Installation_Controller extends Controller
                 $setup_service->association($data);
                 // done
                 $view = new View('installation/done');
-                $view->render(TRUE);
+                // View::render()'s JSON branch only returns the body, it does not
+                // echo it (unlike its HTML branch) - since exit() prevents the
+                // normal end-of-request output step from ever running, the body
+                // must be echoed explicitly here.
+                echo $view->render(TRUE);
                 exit();
             }
             catch (Exception $ex)

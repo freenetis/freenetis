@@ -38,7 +38,7 @@
  * @method Form_Time time(string $name)
  * @method Form_Upload upload(string $name)
  */
-class Forge {
+class Forge implements JsonSerializable {
 
 	// Template variables
 	protected $template = array
@@ -384,49 +384,71 @@ class Forge {
 
 		if(Request::$accept_type == "application/json")
 		{
-			$result = [
-				'inputs' => [],
-				'_instance' => 'Forge'
-			];
-			
-			$result['inputs'] = $this->get_inputs($form);
-			
-			return $result;
-		} 
+			return $this;
+		}
 
 		return $form->render();
 	}
-	
+
 	/**
-	 * Returns the inputs for a form group
-	 * 
-	 * @param Form_Group $group The form group
-	 * @return array The inputs for the form group
+	 * Prepares this form for the JSON API - the same flat, ordered $inputs list
+	 * used for HTML rendering, each entry serialized by its own jsonSerialize().
+	 * Frontend groups consecutive non-group entries under the preceding
+	 * `data.type == "group"` entry itself (see frontend `[...shared]/edit.tsx`).
+	 *
+	 * @return array
 	 */
-	private function get_inputs($group)
+	public function jsonSerialize(): mixed
 	{
-		$inputs = [];
-		
-		foreach($group->inputs as $input)
+		return array
+		(
+			'inputs' => array_values($this->inputs),
+			'hidden' => array_values($this->hidden),
+			'data' => $this->data,
+			'attr' => $this->attr
+		);
+	}
+
+	/**
+	 * Extracts a help image from a label into structured label/help fields.
+	 *
+	 * @param array $data
+	 * @return array
+	 */
+	public static function extract_help_from_label($data)
+	{
+		if (empty($data['label']))
 		{
-		    if (!test::object_has_attribute($input, 'inputs'))
-			{
-				$inputs[] = array
-				(
-					'data' => $input->data,
-					'group' => $group instanceof Form_Group ? $group->label() : null
-				);
-			}
-			else
-			{
-			    $inputs = array_merge(
-					$inputs,
-					$this->get_inputs($input)
-				);
-			}
+			return $data;
 		}
-		
-		return $inputs;
+
+		$label = $data['label'];
+
+		if (preg_match('/<img\b[^>]*>/i', $label, $image_match))
+		{
+			$image = $image_match[0];
+			$help = NULL;
+
+			if (preg_match('/\btitle=(["\'])(.*?)\1/i', $image, $match))
+			{
+				$help = $match[2];
+			}
+			else if (preg_match('/\balt=(["\'])(.*?)\1/i', $image, $match))
+			{
+				$help = $match[2];
+			}
+
+			if ($help !== NULL)
+			{
+				$data['help_text'] = html_entity_decode($help, ENT_QUOTES, 'UTF-8');
+			}
+
+			$label = preg_replace('/<img\b[^>]*>/i', '', $label);
+		}
+
+		$data['label_text'] = trim(strip_tags($label));
+
+		return $data;
 	}
 
 	/**

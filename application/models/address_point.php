@@ -533,7 +533,7 @@ class Address_point_Model extends ORM
 		$result = $this->db->query("
 				SELECT X(gps) AS gpsx, Y(gps) AS gpsy
 				FROM address_points
-				WHERE id = ? AND gps NOT LIKE ''
+				WHERE id = ? AND gps IS NOT NULL
 		", array($address_point_id));
 
 		return ($result && $result->current()) ? $result->current() : NULL;

@@ -88,6 +88,11 @@ class Settings_Controller extends Controller
 			'name'			=> 'notification_enabled',
 			'dependencies'	=> array()
 		),
+		'office'				=> array
+		(
+			'name'			=> 'office_enabled',
+			'dependencies'	=> array()
+		),
 		'keys'				=> array
 		(
 			'name'			=> 'keys_enabled',
@@ -329,30 +334,60 @@ class Settings_Controller extends Controller
 			Controller::error(ACCESS);
 
 		$data = array();
+		$info_items = array();
 		
 		if (defined('FREENETIS_VERSION'))
 		{
 			$data['FreenetIS ' . __('version')] = FREENETIS_VERSION;
+			$info_items[] = array
+			(
+				'type'	=> 'text',
+				'label'	=> 'FreenetIS ' . __('version'),
+				'value'	=> FREENETIS_VERSION
+			);
 		}
 		
 		$data[__('DB schema revision')] = Settings::get('db_schema_version');
+		$info_items[] = array
+		(
+			'type'	=> 'text',
+			'label'	=> __('DB schema revision'),
+			'value'	=> Settings::get('db_schema_version')
+		);
+
 		$data[__('CRON state')] = module::get_state('cron');
+		$info_items[] = $this->module_info_item(__('CRON state'), 'cron');
 		
 		// redirection is enabled
 		if (Settings::get('redirection_enabled'))
+		{
 			$data[__('Redirection state')] = module::get_state('redirection');
+			$info_items[] = $this->module_info_item(__('Redirection state'), 'redirection');
+		}
 		
 		if (Settings::get('qos_enabled'))
+		{
 			$data[__('QoS state')] = module::get_state('qos');
+			$info_items[] = $this->module_info_item(__('QoS state'), 'qos');
+		}
 		
 		if (Settings::get('monitoring_enabled'))
+		{
 			$data[__('Monitoring state')] = module::get_state('monitoring');
+			$info_items[] = $this->module_info_item(__('Monitoring state'), 'monitoring');
+		}
 		
 		if (Settings::get('logging_enabled'))
+		{
 			$data[__('Logging state')] = module::get_state('logging');
+			$info_items[] = $this->module_info_item(__('Logging state'), 'logging');
+		}
 		
 		if (Settings::get('allowed_subnets_enabled'))
+		{
 			$data[__('Allowed subnet state')] = module::get_state('allowed_subnets_update');
+			$info_items[] = $this->module_info_item(__('Allowed subnet state'), 'allowed_subnets_update');
+		}
 		
 		ob_start();
 		
@@ -389,8 +424,26 @@ class Settings_Controller extends Controller
 		$view->content->current = 'info';
 		$view->content->headline = __('Info');
 		$view->content->content = $table . $html;
+		$view->content->info_items = $info_items;
 
 		$view->render(TRUE);
+	}
+
+	private function module_info_item($label, $module)
+	{
+		$last_time_text = Settings::get($module . '_state');
+		$last_time_int = strtotime($last_time_text);
+		$timeout = Settings::get('module_status_timeout');
+		$is_active = $last_time_int && ((time() - $last_time_int) / 60) < $timeout;
+
+		return array
+		(
+			'type'		=> 'status',
+			'label'		=> $label,
+			'active'	=> $is_active,
+			'last_seen'	=> $last_time_text,
+			'status'	=> $is_active ? __('active') : __('inactive')
+		);
 	}
 
 	/**
@@ -484,6 +537,12 @@ class Settings_Controller extends Controller
 				->label('Keys')
 				->options(arr::bool())
 				->default(Settings::get('keys_enabled'));
+
+		// office
+		$form_modules['office'] = $this->form->radio('office_enabled')
+				->label('Office')
+				->options(arr::bool())
+				->default(Settings::get('office_enabled'));
 		
 		// finance
 		$form_modules['finance'] = $this->form->radio('finance_enabled')
@@ -870,6 +929,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'system';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('System');
 
 		$view->render(TRUE);
@@ -1091,6 +1151,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'users';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Users');
 		
 		// directory is not writable
@@ -1177,6 +1238,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'finance';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Finance');
 		
 		$view->render(TRUE);
@@ -1297,6 +1359,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'qos';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('QoS');
 		$view->content->description = module::get_state('qos', TRUE);
 		
@@ -1458,6 +1521,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'email';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('E-mail');
 		
 		if (!empty($message))
@@ -1551,6 +1615,7 @@ class Settings_Controller extends Controller
 		$view->content->headline = __('Approval');
 		$view->content->link_back = $this->links;
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->render(TRUE);
 	}
 	
@@ -1901,6 +1966,7 @@ class Settings_Controller extends Controller
 		$view->content->headline = __('Networks');
 		$view->content->link_back = $this->links;
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->render(TRUE);
 	}
 
@@ -1925,7 +1991,11 @@ class Settings_Controller extends Controller
 			$view->content->current = 'sms';
 			$view->content->content = new View('sms/not_enabled');
 			$view->content->headline = __('Error - SMS not enabled');
-			$view->render(TRUE);
+			// View::render()'s JSON branch only returns the body, it does not
+			// echo it (unlike its HTML branch) - since exit prevents the normal
+			// end-of-request output step from ever running, the body must be
+			// echoed explicitly here.
+			echo $view->render(TRUE);
 			exit;
 		}
 
@@ -2070,6 +2140,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'sms';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('SMS');
 		$view->content->description = $description;
 		$view->content->link_back = $this->links;
@@ -2145,6 +2216,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'mobile_app';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Mobile app');
 		$view->content->link_back = $this->links;
 		$view->render(TRUE);
@@ -2577,6 +2649,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'ticket_system';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Ticket system');
 		$view->content->link_back = $this->links;
 		$view->render(TRUE);
@@ -2758,6 +2831,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'notifications';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Notification settings');
 		$view->content->description = implode('<br />', $states);
 		
@@ -3008,6 +3082,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'logging';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Logging');
 		$view->content->description = module::get_state('logging', TRUE);
 		$view->render(TRUE);
@@ -3097,6 +3172,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'monitoring';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Monitoring');
 		$view->content->description = module::get_state('monitoring', TRUE);		
 		$view->render(TRUE);
@@ -3164,6 +3240,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'keys';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Keys');
 		$view->render(TRUE);
 	}
@@ -3500,6 +3577,7 @@ class Settings_Controller extends Controller
 		$view->content = new View('settings/main');
 		$view->content->current = 'vtiger';
 		$view->content->content = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = __('Vtiger integration');
 		
 		$view->render(TRUE);

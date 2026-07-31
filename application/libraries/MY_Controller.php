@@ -480,7 +480,8 @@ class Controller extends KO7_Controller
 		}
 
 		$view->loading_hide = TRUE;
-		$view->render(TRUE);
+
+		echo $view->render(TRUE);
 
 		// must be die() - else it will be render twice !
 		die();

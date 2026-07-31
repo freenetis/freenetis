@@ -191,6 +191,36 @@ class status
 		
 		return $rendered_messages;
 	}
+
+	/**
+	 * Returns all queued messages and clears memory queue.
+	 *
+	 * @return array
+	 */
+	public static function consume()
+	{
+		$messages = array();
+
+		foreach (array(self::_get_once(), self::$messages_in_mem) as $message_set)
+		{
+			foreach ($message_set as $message)
+			{
+				foreach ($message as $type => $content)
+				{
+					$messages[] = array
+					(
+						'type'		=> $type,
+						'message'	=> $content['message'],
+						'exception'	=> $content['exception']
+					);
+				}
+			}
+		}
+
+		self::$messages_in_mem = array();
+
+		return $messages;
+	}
 	
 	/**
 	 * Adds message to session var in queue order

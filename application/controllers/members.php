@@ -1376,16 +1376,23 @@ class Members_Controller extends Controller
 		$title = ($flags) ? $type . ' '.$member->name
 				. ' ('. implode(' + ', $flags) .')' : $type . ' '.$member->name;
 		
-		if ($is_applicant &&
-			condition::is_applicant_registration($member) &&
-			$this->acl_check_edit(get_class($this), 'members', $member->id))
-		{
-			$title .= ' <small style="font-size: 60%; font-weight: normal">(' . html::anchor(
-					'members/approve_applicant/' . $member_id, 
-					__('Approve application for membership'),
-					array('class' => 'popup_link')
-			) . ')</small>';
-		}
+			if ($is_applicant &&
+				condition::is_applicant_registration($member) &&
+				$this->acl_check_edit(get_class($this), 'members', $member->id))
+			{
+				if (Request::$accept_type == "application/json")
+				{
+					$title .= ' (' . __('Approve application for membership') . ')';
+				}
+				else
+				{
+					$title .= ' <small style="font-size: 60%; font-weight: normal">(' . html::anchor(
+							'members/approve_applicant/' . $member_id, 
+							__('Approve application for membership'),
+							array('class' => 'popup_link')
+					) . ')</small>';
+				}
+			}
 		
 		$show_tickets_grid = $this->acl_check_view('Ticket_system_Controller', 'ticket')
 				&& Settings::get('ticket_system_enabled');

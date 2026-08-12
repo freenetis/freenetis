@@ -221,6 +221,33 @@ class status
 
 		return $messages;
 	}
+
+	/**
+	 * Returns only in-memory queued messages and clears memory queue.
+	 *
+	 * @return array
+	 */
+	public static function consume_memory()
+	{
+		$messages = array();
+
+		foreach (self::$messages_in_mem as $message)
+		{
+			foreach ($message as $type => $content)
+			{
+				$messages[] = array
+				(
+					'type'		=> $type,
+					'message'	=> $content['message'],
+					'exception'	=> $content['exception']
+				);
+			}
+		}
+
+		self::$messages_in_mem = array();
+
+		return $messages;
+	}
 	
 	/**
 	 * Adds message to session var in queue order
@@ -236,6 +263,11 @@ class status
 		$session, $type, $message, $translate = TRUE, $args = array(),
 		$exception = NULL)
 	{
+		if (self::is_modal_request())
+		{
+			$session = FALSE;
+		}
+
 		$e = NULL;
 
 		if($exception instanceof Exception)
@@ -311,6 +343,11 @@ class status
 		}
 		
 		return array();
+	}
+
+	private static function is_modal_request()
+	{
+		return !empty($_GET['isModal']) || !empty($_POST['isModal']);
 	}
 
 }

@@ -1654,9 +1654,31 @@ class Controller extends KO7_Controller
 				'id' => $id
 			)));
 		}
+		else if ($this->is_modal_request())
+		{
+			header('Content-type: application/json');
+			die(json_encode(array
+			(
+				'_global' => array
+				(
+					'uri' => $url,
+					'status_messages' => status::consume_memory()
+				),
+				'data' => array
+				(
+					'success' => TRUE,
+					'redirect' => $url
+				)
+			)));
+		}
 		else
 		{
 			url::redirect($url);
 		}
+	}
+
+	protected function is_modal_request()
+	{
+		return !empty($_GET['isModal']) || !empty($_POST['isModal']);
 	}
 }

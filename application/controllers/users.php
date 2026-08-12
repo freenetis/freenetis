@@ -555,6 +555,7 @@ class Users_Controller extends Controller
 			{
 				status::error('Error - cant update user.');
 			}
+			
 			$this->redirect('users/show/'.$user_id);
 		}
 		else

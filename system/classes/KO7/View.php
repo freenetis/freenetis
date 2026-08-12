@@ -494,7 +494,10 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 
 		if (class_exists('status'))
 		{
-			$output['_global']['status_messages'] = status::consume();
+			$output['_global']['status_messages'] =
+				(!empty($_GET['isModal']) || !empty($_POST['isModal']))
+					? status::consume_memory()
+					: status::consume();
 		}
 		
         return $output;

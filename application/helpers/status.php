@@ -229,6 +229,13 @@ class status
 	 */
 	public static function consume_memory()
 	{
+		// Modal/background requests must not leak stale flash messages from
+		// previous full-page redirects, otherwise unrelated toasts can appear.
+		if (self::is_modal_request())
+		{
+			self::_get_once();
+		}
+
 		$messages = array();
 
 		foreach (self::$messages_in_mem as $message)

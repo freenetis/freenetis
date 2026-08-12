@@ -836,7 +836,6 @@ class Users_Controller extends Controller
 		if ($this->acl_check_edit('Users_Controller','password',$user->member_id) &&	!($user->is_user_in_aro_group($user->id, Aro_group_Model::ADMINS) && $user->id != $this->user_id	))
 		{
 			$links[] = html::anchor('users/change_password/'.$user->id,__('Change password'), array('class' => 'popup_link'));
-			$links[] = html::anchor('users/generate_password/'.$user->id,__('Generate onetime password'), array('title' => strtolower(__('Generate onetime password')), 'class' => 'confirm_link'));
 		}
 		if ($this->acl_check_edit('Users_Controller', 'application_password', $user->member_id))
 			$links[] = html::anchor('users/change_application_password/'.$user->id, __('Change application password'), array('class' => 'popup_link'));

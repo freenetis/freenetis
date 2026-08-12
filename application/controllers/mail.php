@@ -33,6 +33,18 @@ class Mail_Controller extends Mail_messages_Controller
 		'mail/write_message'	=> 'Write new message'
 	);
 
+	private function breadcrumbs($current = NULL)
+	{
+		$breadcrumbs = breadcrumbs::add()->text('Mail');
+
+		if ($current)
+		{
+			$breadcrumbs->text($current);
+		}
+
+		return $breadcrumbs;
+	}
+
 	/**
 	 * index redirects to inbox
 	 */
@@ -229,9 +241,10 @@ class Mail_Controller extends Mail_messages_Controller
 			url::redirect(url::base(TRUE).url::current(TRUE));
 		}
 
-		$view = new View('main');
-		$view->title = __('Mail inbox');
-		$view->content = new View('mail/main');
+			$view = new View('main');
+			$view->title = __('Mail inbox');
+			$view->breadcrumbs = $this->breadcrumbs('Mail inbox');
+			$view->content = new View('mail/main');
 		$view->content->title = __('Mail inbox');
 		$view->content->content = $grid;
 		$view->content->grid = $grid;
@@ -374,9 +387,10 @@ class Mail_Controller extends Mail_messages_Controller
 			url::redirect(url::base(TRUE).url::current(TRUE));
 		}
 
-		$view = new View('main');
-		$view->title = __('Mail sent');
-		$view->content = new View('mail/main');
+			$view = new View('main');
+			$view->title = __('Mail sent');
+			$view->breadcrumbs = $this->breadcrumbs('Mail sent');
+			$view->content = new View('mail/main');
 		$view->content->title = __('Mail sent');
 		$view->content->content = $grid;
 		$view->content->grid = $grid;
@@ -430,9 +444,10 @@ class Mail_Controller extends Mail_messages_Controller
 			$message->save();
 		}
 
-		$view = new View('main');
-		$view->title = __('Show mail message');
-		$view->content = new View('mail/main');
+			$view = new View('main');
+			$view->title = __('Show mail message');
+			$view->breadcrumbs = $this->breadcrumbs('Show mail message');
+			$view->content = new View('mail/main');
 		$view->content->current = $current;
 		$view->content->title = __('Show mail message');
 		$view->content->content = new View('mail/show');
@@ -564,9 +579,10 @@ class Mail_Controller extends Mail_messages_Controller
 			}
 		}
 		
-		$view = new View('main');
-		$view->title = __('Write new message');
-		$view->content = new View('mail/main');
+			$view = new View('main');
+			$view->title = __('Write new message');
+			$view->breadcrumbs = $this->breadcrumbs('Write new message');
+			$view->content = new View('mail/main');
 		$view->content->title = __('Write new message');
 		$view->content->content = $form->html();
 		$view->render(TRUE);

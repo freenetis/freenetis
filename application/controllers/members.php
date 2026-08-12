@@ -1376,9 +1376,11 @@ class Members_Controller extends Controller
 		$title = ($flags) ? $type . ' '.$member->name
 				. ' ('. implode(' + ', $flags) .')' : $type . ' '.$member->name;
 		
-			if ($is_applicant &&
+		$can_approve_applicant = $is_applicant &&
 				condition::is_applicant_registration($member) &&
-				$this->acl_check_edit(get_class($this), 'members', $member->id))
+				$this->acl_check_edit(get_class($this), 'members', $member->id);
+
+			if ($can_approve_applicant)
 			{
 				if (Request::$accept_type == "application/json")
 				{
@@ -2183,6 +2185,8 @@ class Members_Controller extends Controller
 		$view->content = new View('members/show');
 		$view->content->type = $type;
 		$view->content->title = $title;
+		$view->content->member_state_flags = $flags;
+		$view->content->can_approve_applicant = $can_approve_applicant;
 		$view->content->member = $member;
 		$view->content->member_user = $member->user_id && $this->acl_check_view('Users_Controller', 'users', $member->user->member_id) ? $member->user : null;
 		$view->content->user = $user;

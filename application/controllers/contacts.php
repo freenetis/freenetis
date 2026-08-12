@@ -284,6 +284,10 @@ class Contacts_Controller extends Controller
 				->options($countries_list)
 				->id('country_code_dropdown')
 				->selected($this->settings->get('default_country'))
+				->visible_if(array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->style('width:200px');
 
 		$form->input('value')
@@ -295,6 +299,10 @@ class Contacts_Controller extends Controller
 		if (Settings::get('email_enabled'))
 		{
 			$form->checkbox('mail_redirection')
+				->visible_if(array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_EMAIL
+				))
 				->label(__('Inner mail redirection enabled to this e-mail box') . '?');
 		}
 

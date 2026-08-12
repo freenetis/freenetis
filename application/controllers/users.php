@@ -866,6 +866,12 @@ class Users_Controller extends Controller
 		$view->content = new View('users/show');
 		$view->content->user_data = $user;
 		$view->content->member = $user->member;
+		$view->content->address_point_data = Address_points_Controller::get_address_point_data(
+			$user->member->address_point
+		);
+		$view->content->domicile_address_point_data = Address_points_Controller::get_address_point_data(
+			$user->member->members_domicile->address_point
+		);
 		$view->content->contacts_grid = $contacts_grid;
 		$view->content->contacts = $contacts;
 		$view->content->links = $links;

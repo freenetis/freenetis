@@ -28,7 +28,8 @@ class Office_Controller extends Controller
     {
         parent::__construct();
 
-        if(!Settings::get("office_enabled"))
+        if(!Settings::get("office_enabled") &&
+            !(Router::$method == 'show_all_keys' && Settings::get('keys_enabled')))
         {
             Controller::error(ACCESS);
         }        
@@ -46,59 +47,19 @@ class Office_Controller extends Controller
 	 * @author Jakub Juračka
 	 */
 	public function show_all_keys(
-        $limit_results = 25, $order_by = 'key_number',
-        $order_by_direction = 'ASC', $page_word = 'page', $page = 1)
-    {
-        // access rights
-        if (!$this->acl_check_view(get_class($this), 'keys'))
-        {
-            Controller::Error(ACCESS);
-        }
+		$limit_results = 25, $order_by = 'sequence_number',
+		$order_by_direction = 'ASC', $page_word = 'page', $page = 1)
+	{
+		// access rights
+		if (!$this->acl_check_view('Keys_Controller', 'keys'))
+		{
+			Controller::Error(ACCESS);
+		}
 
-        // Get all possible borrowing authors
-        $borr_model = new Office_key_borrowing_Model();
-        $authors = $borr_model->get_all_authors();
+		$key_model = new Key_Model();
 
-        $key_model = new Office_key_Model();
-
-        // Filter form
-        $filter_form = new Filter_form('t');
-
-        $filter_form->add('id')
-                ->type('number');
-
-        $filter_form->add('full_key_number')
-                ->label('Key number')
-                ->type('text');
-
-        $filter_form->add('order_name')
-                ->label('Series')
-                ->type('select')
-                ->values(ORM::factory('office_key_order')->select_list('id', 'name'));
-
-        $filter_form->add('note')
-                ->label('comment')
-                ->type('text');
-
-        $filter_form->add('name')
-                ->label('Key name');
-        
-        $filter_form->add('address_point')
-                ->label('Address point');
-
-        $filter_form->add('borrowed')
-                ->label('Availability')
-                ->type('select')
-                ->values([__('Available'), __('Borrowed')]);
-
-        $filter_form->add('author')
-                ->label('Author of borrowing')
-                ->type('select')
-                ->values($authors);
-
-        $filter_form->add('borrow_note')
-                ->label('Note')
-                ->type('text');
+		// Filter form
+		$filter_form = self::create_keys_filter_form();
 
         // gets new selector
         if (is_numeric($this->input->post('record_per_page')))
@@ -151,16 +112,17 @@ class Office_Controller extends Controller
         //     'title' => __('Show graphically'),
         // ));
 
-        $grid->order_field('id')
-                ->class("center")
-                ->label('ID');
+	        $grid->order_field('id')
+	                ->class("center")
+	                ->label('ID');
 
-        $grid->order_field('full_key_number')
-                ->class("center")
-                ->label('Key number');
+	        $grid->order_link_field('sequence_id')
+	                ->link('sequences/show', 'sequence_name')
+	                ->label('Sequence');
 
-        $grid->order_field('order_name')
-                ->label('Series');
+	        $grid->order_field('sequence_number')
+	                ->class("center")
+	                ->label('Key number');
 
         $grid->order_callback_field('name')
                 ->label('Key name');
@@ -169,9 +131,9 @@ class Office_Controller extends Controller
                 ->label('availability')
                 ->callback('callback::key_availability');
 
-        $grid->order_callback_field('address_point_id')
-                ->label('address point')
-                ->callback('callback::address_point');
+	        $grid->order_callback_field('address_point')
+	                ->label('address point')
+	                ->callback('callback::address_point');
 
         $grid->order_callback_field('note')
                 ->label('Comment')
@@ -185,12 +147,12 @@ class Office_Controller extends Controller
                 ->label('Returned')
                 ->callback('callback::datetime');
 
-        $grid->order_field('author')
-                ->label('Author')
-                ->callback('callback::user_field');
+	        $grid->order_callback_field('borrow_note')
+	                ->label('Note');
 
-        $grid->order_callback_field('borrow_note')
-                ->label('Note');
+	        $grid->order_link_field('user_id')
+	                ->link('users/show', 'user_name')
+	                ->label('Author');
 
         // action fields
         $actions = $grid->grouped_action_field();
@@ -200,7 +162,7 @@ class Office_Controller extends Controller
                 ->url('office/show_key')
                 ->label(__('Show'));
 
-        if ($this->acl_check_edit('Office_Controller', 'keys'))
+	        if ($this->acl_check_edit('Keys_Controller', 'keys'))
         {
             $actions->add_action('id')
                 ->icon_action('edit')
@@ -221,7 +183,7 @@ class Office_Controller extends Controller
                 ->condition('is_borrowed_key');
         }
 
-        if ($this->acl_check_delete(get_class($this), 'keys'))
+	        if ($this->acl_check_delete('Keys_Controller', 'keys'))
 		{
 			$actions->add_action('id')
 					->icon_action('delete')
@@ -233,14 +195,65 @@ class Office_Controller extends Controller
 
         $headline = __('List of all keys');
         
-        $view = new View('main');
-        $view->title = $headline;
-        $view->breadcrumbs = breadcrumbs::add()->text(__('Keys'));
-        $view->content = new View('show_all');
-        $view->content->table = $grid;
-        $view->content->headline = $headline;
-        $view->render(TRUE);
-    }
+	        $view = new View('main');
+	        $view->title = $headline;
+	        $view->breadcrumbs = breadcrumbs::add()->text(__('Keys'));
+	        $view->content = new View('show_all');
+	        $view->content->table = $grid;
+	        $view->content->headline = $headline;
+	        $view->render(TRUE);
+	    }
+
+	    /**
+	     * Creates filter form for legacy office keys list.
+	     *
+	     * The list uses current keys tables and models; only the office URL is kept
+	     * for backward compatibility with the existing menu entry.
+	     *
+	     * @return Filter_form
+	     */
+	    private static function create_keys_filter_form()
+	    {
+	        $authors = ORM::factory('key_borrowing')
+	            ->get_all_authors();
+
+	        $filter_form = new Filter_form('k');
+
+	        $filter_form->add('sequence_number')
+	                ->label('Key number')
+	                ->type('text');
+
+	        $filter_form->add('sequence_id')
+	                ->label('Sequence')
+	                ->type('select')
+	                ->values(ORM::factory('sequence')->select_list('id', 'name'));
+
+	        $filter_form->add('note')
+	                ->label('comment')
+	                ->type('text');
+
+	        $filter_form->add('name')
+	                ->label('Key name');
+
+	        $filter_form->add('address_point')
+	                ->label('Address point');
+
+	        $filter_form->add('borrowed')
+	                ->label('Availability')
+	                ->type('select')
+	                ->values([__('Available'), __('Borrowed')]);
+
+	        $filter_form->add('user_id')
+	                ->label('Author of borrowing')
+	                ->type('select')
+	                ->values($authors);
+
+	        $filter_form->add('borrow_note')
+	                ->label('Note')
+	                ->type('text');
+
+	        return $filter_form;
+	    }
 
     /**
      * Makes new key order

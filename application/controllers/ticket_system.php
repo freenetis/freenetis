@@ -511,10 +511,37 @@ class Ticket_system_Controller extends Controller
 		$grid->datasource($data);
 
 		$headline = __('List of tickets of user') . ' ' . $user_model->name . ' ' . $user_model->surname;
-		
+
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/' . $user_model->member->id,
+						$user_model->member,
+						$this->acl_check_view(
+								'Members_Controller', 'members',
+								$user_model->member->id
+						)
+				)->enable_translation()
+				->link('users/show_by_member/' . $user_model->member_id,
+						'Users',
+						$this->acl_check_view(
+								'Users_Controller', 'users',
+								$user_model->member_id
+						)
+				)->disable_translation()
+				->link('users/show/' . $user_model->id,
+						$user_model->get_full_name_with_login(),
+						$this->acl_check_view(
+								'Users_Controller', 'users',
+								$user_model->member_id
+						)
+				)->enable_translation()
+				->text('Tickets');
+			
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Tickets');
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = $headline;
@@ -3392,7 +3419,15 @@ class Ticket_system_Controller extends Controller
 			$ticket->state == Ticket_Model::STATE_MAKE_CONTRACT
 			) && !count($ticket->job_reports))
 		{
-			status::warning('Missing report - new report can be added %s.', TRUE, array(html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Here'))));
+			$add_work_report_link = '<a href="' . html::specialchars(
+				url_lang::site('work_reports/add_ticket_work_report/' . $ticket->id),
+				FALSE
+			) . '">' . __('Here') . '</a>';
+			status::warning(
+				'Missing report - new report can be added %s.',
+				TRUE,
+				array($add_work_report_link)
+			);
 		}
 
 		$comment_model = new Tickets_comment_Model();
@@ -3662,6 +3697,87 @@ class Ticket_system_Controller extends Controller
 
 		$comments_grid->datasource($comments_changes);
 
+		$ticket_actions = array
+		(
+			'comments' => array
+			(
+				array
+				(
+					'label' => __('Add comment'),
+					'url' => 'ticket_system/add_comment/' . $ticket->id,
+					'class' => 'popup_link'
+				)
+			),
+			'attachments' => array(),
+			'works' => array(),
+			'material' => array()
+		);
+
+		if ($avail_work_reports && $this->acl_check_view('Works_Controller', 'work'))
+		{
+			if (!count($ticket->job_reports))
+			{
+				$ticket_actions['works'][] = array
+				(
+					'label' => __('Add work report'),
+					'url' => 'work_reports/add_ticket_work_report/' . $ticket->id
+				);
+			}
+			else
+			{
+				$ticket_actions['works'][] = array
+				(
+					'label' => __('Show work report'),
+					'url' => 'work_reports/show/' . $ticket->job_reports[0]->id
+				);
+
+				if ($ticket->job_reports[0]->state == Job_report_Model::STATE_NEW)
+				{
+					$ticket_actions['works'][] = array
+					(
+						'label' => __('Add work'),
+						'url' => 'ticket_system/change_ticket_state/' . $ticket->id,
+						'class' => 'popup_link'
+					);
+				}
+			}
+		}
+
+		if ($avail_work_reports && $this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			if (!count($ticket->job_reports))
+			{
+				$ticket_actions['material'][] = array
+				(
+					'label' => __('Add work report'),
+					'url' => 'work_reports/add_ticket_work_report/' . $ticket->id
+				);
+			}
+			else
+			{
+				$ticket_actions['material'][] = array
+				(
+					'label' => __('Show work report'),
+					'url' => 'work_reports/show/' . $ticket->job_reports[0]->id
+				);
+
+				if ($ticket->job_reports[0]->state == Job_report_Model::STATE_NEW)
+				{
+					$ticket_actions['material'][] = array
+					(
+						'label' => __('Edit work report'),
+						'url' => 'work_reports/edit_ticket_work_report/' . $ticket->job_reports[0]->id
+					);
+				}
+			}
+
+			$ticket_actions['material'][] = array
+			(
+				'label' => __('Manage all material'),
+				'url' => 'work_reports/show_all_material'
+			);
+		}
+
 		// query for GMaps
 		if (empty($gps))
 		{
@@ -3674,9 +3790,11 @@ class Ticket_system_Controller extends Controller
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
-			->link('ticket_system/show_all', 'Tickets',
-			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+			->link('members/show_all', 'Members',
+			$this->acl_check_view('Members_Controller', 'member'))
 			->link('members/show/' . $ticket->member_id, __("Member") . ": " . $ticket->member->name)
+			->link('ticket_system/show_by_member/' . $ticket->member_id, 'Tickets',
+			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
 			->text(__('Ticket') . " $ticket->id: " . ($ticket->title ? $ticket->title : $ticket->get_ticket_type($ticket->type)));
 		
 		$view = new View('main');
@@ -3685,6 +3803,7 @@ class Ticket_system_Controller extends Controller
 		$view->content = new View('ticket_system/show');
 		$view->content->headline = __('Show ticket');
 		$view->content->ticket = $ticket;
+		$view->content->author = $ticket->user;
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;
@@ -3696,6 +3815,7 @@ class Ticket_system_Controller extends Controller
 		$view->content->reminders_grid = $reminders_grid;
 		$view->content->count_attachments = $count_attachments;
 		$view->content->assigned_technicians = $assigned_techs;
+		$view->content->ticket_actions = $ticket_actions;
 		$view->content->map_query = $map_query;
 		$view->render(TRUE);
 	}

@@ -1202,6 +1202,7 @@ return $lang = array
 	'edit comment' => 'Upravit komentář',
 	'edit comment of contact' => 'Upravit komentář kontaktu',
 	'edit contact' => 'Upravit kontakt',
+	'edit contact information' => 'editace kontaktních informací',
 	'edit device' => 'Upravit zařízení',
 	'edit device active link' => 'Upravit aktivní odkaz zařízení',
 	'edit device admins' => 'Upravit správce zařízení',

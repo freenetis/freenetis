@@ -47,9 +47,10 @@ class Contacts_Controller extends Controller
 		}
 
 		$contact_model = new Contact_Model($contact_id);
+		$user_name = trim("$user->name $user->surname");
 
 		$view = new View('main');
-		$view->title = __('Administration of additional contacts');
+		$view->title = $user_name . ' - ' . __('Edit contact information');
 
 		// rights
 		if (!$this->acl_check_view(
@@ -185,6 +186,7 @@ class Contacts_Controller extends Controller
 		$view->content->grid_contacts = $grid_contacts;
 		$view->content->grid_private_contacts = $grid_private_contacts;
 		$view->content->user_id = $user_id;
+		$view->content->user_name = $user_name;
 		$view->content->phone_invoices_enabled = Settings::get('phone_invoices_enabled');
 		$view->render(TRUE);
 	} // end of additional_contacts function

@@ -800,7 +800,11 @@ class Users_Controller extends Controller
 
 		if ($this->acl_check_view('Users_Controller','additional_contacts',$user->member_id))
 		{
-			$contacts_grid->add_new_button('contacts/show_by_user/'.$user->id,__('Administrate additional contacts'));
+			$contacts_grid->add_new_button(
+					'contacts/show_by_user/'.$user->id,
+					__('Administrate additional contacts'),
+					array('class' => 'popup_link')
+			);
 		}
 
 		$contacts_grid->datasource($contacts);

@@ -48,6 +48,7 @@ class Frontend_Controller extends Controller
         KO7::$response->body(json_encode(array
         (
             "currency" => Settings::get("currency"),
+            'favourites' => $this->get_user_favourites($pm, $user_id),
             "ip_address" => server::remote_addr(),
             'member_account_id' => $pm->get_first_member_account_id($member_id),
             'member_id' => $member_id,
@@ -57,6 +58,31 @@ class Frontend_Controller extends Controller
             'user_type' => Session::instance()->get('user_type'),
             'username' => Session::instance()->get('username'),
         )));
+    }
+
+    /**
+     * Returns favourite pages used by frontend menu and header star.
+     *
+     * @param Preprocessor_Model $pm
+     * @param integer $user_id
+     * @return array
+     */
+    private function get_user_favourites($pm, $user_id)
+    {
+        $result = array();
+        $favourites = $pm->get_users_favourites($user_id);
+
+        foreach ($favourites as $favourite)
+        {
+            $result[] = array(
+                'id' => intval($favourite->id),
+                'title' => $favourite->title,
+                'page' => $favourite->page,
+                'default_page' => intval($favourite->default_page) == 1,
+            );
+        }
+
+        return $result;
     }
 
     /**

@@ -52,6 +52,7 @@ class Users_keys_Controller extends Controller
 		$form->dropdown('user_id')
 				->label('User')
 				->options(array($user->id => $user_name))
+				->selected($user->id)
 				->rules('required')
 				->style('width:350px');
 		
@@ -76,7 +77,7 @@ class Users_keys_Controller extends Controller
 				status::success('Key has been successfully added.');
 			}
 
-			url::redirect('users/show/' . $user->id);
+			$this->redirect('users/show/', $user->id);
 		}
 
 		// breadcrumbs navigation
@@ -148,6 +149,7 @@ class Users_keys_Controller extends Controller
 		$form->dropdown('user_id')
 				->label('User')
 				->options(array($users_key->user->id => $user_name))
+				->selected($users_key->user->id)
 				->rules('required')
 				->style('width:350px');
 		
@@ -172,7 +174,7 @@ class Users_keys_Controller extends Controller
 				status::success('Key has been successfully updated.');
 			}
 
-			url::redirect('users/show/' . $users_key->user->id);
+			$this->redirect('users/show/', $users_key->user->id);
 		}
 		
 		// breadcrumbs navigation

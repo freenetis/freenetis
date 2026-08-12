@@ -176,6 +176,12 @@ class url {
 	/**
 	 * Sends a page redirect header.
 	 *
+	 * @deprecated Prefer Controller::redirect() / $this->redirect() inside
+	 * controllers. The controller redirect wrapper preserves the old full-page
+	 * redirect behavior and also handles modal/API-style JSON responses used by
+	 * the new frontend, including status messages. Keep this helper only for
+	 * legacy non-controller code or direct low-level redirects.
+	 *
 	 * @param  string  site URI or URL to redirect to
 	 * @param  string  HTTP method of redirect
 	 * @return A HTML anchor, but sends HTTP headers. The anchor should never be seen

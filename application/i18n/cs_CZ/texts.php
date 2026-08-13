@@ -2829,6 +2829,7 @@ return $lang = array
 	'sc' => 'SZ',
 	'schedule' => 'Plán',
 	'search' => 'Hledat',
+	'search destination account by name, id or member' => 'Začněte psát název účtu, ID nebo člena',
 	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů: 
 	 @m - Členové,
 	 @d - Zařízení, 
@@ -3053,7 +3054,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'show ticket work report' => 'Zobrazit pracovní výkaz tiketu',
 	'show topology' => 'Zobrazit topologii',
 	'show traffic' => 'Zobrazit provoz',
-	'show transfer' => 'ukaž transakci',
+	'show transfer' => 'Zobrazit převod',
 	'show transfers' => 'Zobrazit převody',
 	'show transfers on this account' => 'Ukaž převody tohoto účtu',
 	'show tree of speed classes' => 'Zobraz strom tříd rychlosti',

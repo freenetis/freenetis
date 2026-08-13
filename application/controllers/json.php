@@ -93,6 +93,96 @@ class Json_Controller extends Controller
 
 		echo json_encode($arr_accounts);
 	}
+
+	/**
+	 * Returns grouped double-entry account options for frontend search fields.
+	 *
+	 * @param integer $origin_account_id
+	 */
+	public function transfer_account_options($origin_account_id = NULL)
+	{
+		$origin_account = new Account_Model($origin_account_id);
+
+		if ($origin_account->id == 0)
+		{
+			Controller::error(RECORD);
+		}
+
+		if (!$this->acl_check_new('Accounts_Controller', 'transfers', $origin_account->member_id))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		$allowed_types = array(
+			Account_attribute_Model::CREDIT,
+			Account_attribute_Model::OPERATING,
+			Account_attribute_Model::PROJECT,
+			Account_attribute_Model::MEMBER_FEES
+		);
+
+		$where = array(
+			'a.id <> ' . intval($origin_account_id),
+			'a.account_attribute_id IN (' . implode(', ', array_map('intval', $allowed_types)) . ')'
+		);
+
+		$keys = array(__('Association'), __('Members'));
+		$groups = array(
+			$keys[0] => array(),
+			$keys[1] => array()
+		);
+
+		if ($query === '')
+		{
+			echo json_encode(array('groups' => $groups));
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+		$where[] = '('
+			. 'a.name LIKE ' . $like
+			. ' OR m.name LIKE ' . $like
+			. ' OR a.id LIKE ' . $like
+			. ' OR a.account_attribute_id LIKE ' . $like
+			. ' OR a.member_id LIKE ' . $like
+			. ' OR CONCAT(a.name, \' (\', a.id, \', \', '
+			. 'a.account_attribute_id, \', \', a.member_id, \')\') LIKE '
+			. $like
+			. ')';
+
+		$accounts = Database::instance()->query("
+			SELECT a.id, a.name, a.member_id, m.name AS member_name,
+				a.account_attribute_id
+			FROM accounts a
+			JOIN members m ON a.member_id = m.id
+			WHERE " . implode(' AND ', $where) . "
+			ORDER BY a.name, a.id
+			LIMIT " . $limit . "
+		");
+
+		foreach ($accounts as $account)
+		{
+			$group_key = $account->member_id == Member_Model::ASSOCIATION
+				? $keys[0]
+				: $keys[1];
+
+			$groups[$group_key][] = array(
+				'id' => (string) $account->id,
+				'label' => $account->name . ' (' . $account->id . ', '
+					. $account->account_attribute_id . ', '
+					. $account->member_id . ')'
+			);
+		}
+
+		echo json_encode(array('groups' => $groups));
+	}
 	
 	/**
 	 * Whisper towns from remote server
@@ -125,10 +215,10 @@ class Json_Controller extends Controller
 	 */
 	public function whisper_district()
 	{
-		$town = trim($this->input->get('town') ?? "");
-		$district = trim($this->input->get('district') ?? "");
+		$town = trim((string) $this->input->get('town'));
+		$district = trim((string) $this->input->get('district'));
 
-		$term = trim($this->input->get('term') ?? "");
+		$term = trim((string) $this->input->get('term'));
 
 		if(!$district && $term)
 		{
@@ -430,7 +520,7 @@ class Json_Controller extends Controller
 		else
 		{
 			$from = $this->input->get('from');
-			$to = $this->input->get('to') ?? null;
+			$to = $this->input->get('to') ? $this->input->get('to') : null;
 
 			$tickets = ORM::factory('ticket')->get_calendar_events($from, $to);
 		}
@@ -439,7 +529,7 @@ class Json_Controller extends Controller
 
 		foreach($tickets as $t)
 		{
-			$duration = explode(':', $t->duration ?? "");
+			$duration = explode(':', $t->duration ? $t->duration : "");
 			if(count($duration) == 2)
 				$shift = intval($duration[0]) * 3600 + intval($duration[1])*60;
 			else
@@ -470,12 +560,12 @@ class Json_Controller extends Controller
 			$street_num = $ap->street_number;
 
 			$json[] = array
-			(
-				'id' => $t->id,
-				'start_date' => $start,
-				'end_date'	 => $end,
-				'contact' 	 => [
-					"name" => $t->name ?? $member->name,
+				(
+					'id' => $t->id,
+					'start_date' => $start,
+					'end_date'	 => $end,
+					'contact' 	 => [
+					"name" => $t->name ? $t->name : $member->name,
 					"address" => $ap->__toString(),
 					"short_address" => $ap->id ? $ap->town->town . ($street ? ", $street" : "") . ($street_num ? " $street_num" : "") : '',
 					"phone"		=> $t->phone,
@@ -512,11 +602,11 @@ class Json_Controller extends Controller
 	 */
 	public function whisper_street()
 	{
-		$town = trim($this->input->get('town') ?? "");
-		$district = trim($this->input->get('district') ?? "");
-		$street = trim($this->input->get('street') ?? "");
+		$town = trim((string) $this->input->get('town'));
+		$district = trim((string) $this->input->get('district'));
+		$street = trim((string) $this->input->get('street'));
 
-		$term = trim($this->input->get('term') ?? "");
+		$term = trim((string) $this->input->get('term'));
 
 		if(!$street && $term)
 		{
@@ -538,7 +628,7 @@ class Json_Controller extends Controller
 	 */
 	public function get_report_material()
 	{
-		$material = trim($this->input->get('material') ?? "");
+		$material = trim((string) $this->input->get('material'));
 
 		if(!$material)
 		{
@@ -715,7 +805,7 @@ class Json_Controller extends Controller
 				
 				$url = text::object_format($vars, Settings::get('cgi_arp_url'));
 				
-				$mac_address = trim(@file_get_contents($url) ?? "");
+				$mac_address = trim((string) @file_get_contents($url));
 			}
 			
 			// now try SNMP
@@ -1415,7 +1505,7 @@ class Json_Controller extends Controller
 	 */
 	public function mac_address_check()
 	{
-		$mac = trim($this->input->get('mac') ?? "");
+		$mac = trim((string) $this->input->get('mac'));
 		$subnet = new Subnet_Model($this->input->get('subnet_id'));
 		$ip_address_id = $this->input->get('ip_address_id');
 		
@@ -1459,7 +1549,7 @@ class Json_Controller extends Controller
 	{
 		$edit_id = intval($this->input->get('ip_address_id'));
 		$subnet_id = intval($this->input->get('subnet_id'));
-		$ip_str = trim($this->input->get('ip_address') ?? "");
+		$ip_str = trim((string) $this->input->get('ip_address'));
 		
 		if (!$subnet_id && !$ip_str)
 		{
@@ -2030,7 +2120,7 @@ class Json_Controller extends Controller
 	{
 		if (Settings::get('cuzk_whisper_enabled'))
 		{
-			$ap = trim($this->input->get('ap') ?? '');
+			$ap = trim((string) $this->input->get('ap'));
 
 			$data = $this->cuzk_whisper($ap);
 			die(json_encode($data));
@@ -2757,8 +2847,8 @@ class Json_Controller extends Controller
 		$connected_from = $this->input->get('connected_from');
 		$data = array('amount' => 0);
 		
-		if (preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $entrance_date ?? "") !== FALSE &&
-			preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $connected_from ?? "") !== FALSE &&
+		if (preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $entrance_date ? $entrance_date : "") !== FALSE &&
+			preg_match('/^\d{4}\-\d{1,2}\-\d{1,2}$/', $connected_from ? $connected_from : "") !== FALSE &&
 			$entrance_date != '0000-00-00' &&
 			$connected_from != '0000-00-00')
 		{

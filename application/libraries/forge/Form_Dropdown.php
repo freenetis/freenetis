@@ -149,6 +149,45 @@ class Form_Dropdown extends Form_Input {
 		return $this;
 	}
 
+	/**
+	 * Marks this dropdown as loaded by server-side search on the frontend.
+	 *
+	 * @param string $url JSON endpoint returning grouped option data
+	 * @param integer $minimum_input_length
+	 * @param string $placeholder
+	 * @return Form_Dropdown
+	 */
+	public function search_options($url, $minimum_input_length = 2, $placeholder = NULL)
+	{
+		$this->data['search_options'] = array
+		(
+			'url' => $url,
+			'minimum_input_length' => intval($minimum_input_length)
+		);
+
+		if ($placeholder !== NULL)
+		{
+			$this->data['search_options']['placeholder'] = __($placeholder);
+		}
+
+		return $this;
+	}
+
+	/**
+	 * Marks this dropdown as asynchronously loaded by the frontend.
+	 *
+	 * @deprecated Use search_options() for searchable remote dropdowns.
+	 * @param string $url JSON endpoint returning grouped option data
+	 * @param integer $minimum_input_length
+	 * @return Form_Dropdown
+	 */
+	public function async_options($url, $minimum_input_length = 2)
+	{
+		$this->search_options($url, $minimum_input_length);
+
+		return $this;
+	}
+
 	protected function load_value()
 	{
 		if (is_bool($this->valid))

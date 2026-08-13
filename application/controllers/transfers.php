@@ -238,7 +238,8 @@ class Transfers_Controller extends Controller
 					->add_action('id')
 					->icon_action('show')
 					->url('transfers/show')
-					->label('Show transfer');
+					->label('Show transfer')
+					->class('popup_link');
 		}
 		
 		$grid->datasource($alltransfers);
@@ -435,7 +436,8 @@ class Transfers_Controller extends Controller
 		{
 			$transfers_grid->add_new_button(
 					'transfers/add_member_fee_payment_by_cash/' .
-					$account->member->id, __('Payment by cash')
+					$account->member->id, __('Payment by cash'),
+					array('class' => 'popup_link')
 			);
 		}
 		
@@ -444,7 +446,7 @@ class Transfers_Controller extends Controller
 			$transfers_grid->add_new_button(
 					'transfers/add_from_account/' . $account_id,
 					__('Send money to other account'),
-					array(), help::hint('add_from_account')
+					array('class' => 'popup_link'), help::hint('add_from_account')
 			);
 
 			$account = ORM::factory('account')->where('id', $account_id)->find();
@@ -456,7 +458,7 @@ class Transfers_Controller extends Controller
 				$transfers_grid->add_new_button(
 						'accounts/recalculate_fees/' . $account->id,
 						__('Recount of fees'),
-						array(),
+						array('class' => 'popup_link'),
 						help::hint('recalculate_fees')
 				);
 			}
@@ -494,7 +496,8 @@ class Transfers_Controller extends Controller
 					->add_action('id')
 					->icon_action('show')
 					->url('transfers/show')
-					->label('Show transfer');
+					->label('Show transfer')
+					->class('popup_link');
 		}
 		
 		if($is_credit_account)
@@ -674,8 +677,38 @@ class Transfers_Controller extends Controller
 		$work = new Job_Model($transfer->job_id);
 
 		$headline = __('Detail of transfer number') . ' ' . $transfer->id;
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members')
+				);
+		if ($member_id && $member_id != Member_Model::ASSOCIATION) {
+			$member = new Member_Model($member_id);
+			$breadcrumbs->disable_translation()
+					->link('members/show/' . $member_id,
+							$member,
+							$this->acl_check_view(
+									'Members_Controller', 'members',
+									$member_id
+							)
+					)
+					->enable_translation()
+					->link('transfers/show_by_account/' . (
+							$oa->member_id == $member_id ? $oa->id : $da->id
+					), 'Transfers');
+		}
+		else
+		{
+			$breadcrumbs->link('transfers/show_all', 'Transfers',
+					$this->acl_check_view('Accounts_Controller', 'transfers')
+			);
+		}
+		$breadcrumbs->disable_translation()
+				->text($headline)
+				->enable_translation();
+
 		$view = new View('main');
 		$view->title = $headline;
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('transfers/show');
 		$view->content->origin_account = $oa;
 		$view->content->origin_bank_account = new Bank_account_Model($bt ?$bt->oba_id : null);
@@ -729,16 +762,16 @@ class Transfers_Controller extends Controller
 			self::error(ACCESS);
 		}
 
-		// destination account, instead of origin one
-		$dst_accounts = $oa->get_some_doubleentry_account_names_grouped($origin_account_id);
-		$dst_accounts = arr::merge(array
-		(
-			NULL => '----- ' . __('Select account') . ' -----'
-		), $dst_accounts);
 		// default destination account
 		$operating = ORM::factory('account')->where(
 				'account_attribute_id', Account_attribute_Model::OPERATING
 		)->find();
+		$dst_accounts = array(
+			NULL => '----- ' . __('Select account') . ' -----',
+			$operating->id => $operating->name . ' (' . $operating->id . ', '
+				. $operating->account_attribute_id . ', '
+				. $operating->member_id . ')'
+		);
 		// array with only one origin account
 		$arr_orig_accounts[$oa->id] = $oa->name . ' (' . $oa->id . ', '
                 . $oa->account_attribute_id . ', ' . $oa->member_id . ')';
@@ -759,10 +792,15 @@ class Transfers_Controller extends Controller
 		$form->group('Destination account');
 		
 		$form->dropdown('aname')
-				->label('Destination account (name, ID, type, member ID)')
+				->label('Destination account')
 				->options($dst_accounts)
 				->rules('required')
 				->selected($operating->id)
+				->search_options(
+						'json/transfer_account_options/' . $origin_account_id,
+						2,
+						'Search destination account by name, ID or member'
+				)
 				->style('width:450px')
 				->filter_button('transfers');
 		

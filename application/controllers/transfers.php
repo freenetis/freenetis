@@ -458,7 +458,7 @@ class Transfers_Controller extends Controller
 				$transfers_grid->add_new_button(
 						'accounts/recalculate_fees/' . $account->id,
 						__('Recount of fees'),
-						array('class' => 'popup_link'),
+						array('class' => 'async_link'),
 						help::hint('recalculate_fees')
 				);
 			}

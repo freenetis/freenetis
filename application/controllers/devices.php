@@ -581,7 +581,7 @@ class Devices_Controller extends Controller
 				->callback('callback::device_active_links');
 		}
 		
-		$actions = $base_grid->grouped_action_field();
+		$actions = $base_grid->grouped_action_field()->inline_actions();
 		
 		if ($this->acl_check_view('Devices_Controller', 'devices', $user->member_id))
 		{

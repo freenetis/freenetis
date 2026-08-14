@@ -182,7 +182,7 @@ class Accounts_Controller extends Controller
 				$grid->add_new_button(
 						'accounts/recalculate_account_balances',
 						__('Recalculate account balances'),
-						array(), help::hint('recalculate_account_balances')
+						array('class' => 'async_link'), help::hint('recalculate_account_balances')
 				);
 			}
 			

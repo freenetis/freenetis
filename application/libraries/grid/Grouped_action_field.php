@@ -27,6 +27,13 @@ class Grouped_Action_Field extends Field
 	 */
 	public $actions_fields = array();
 
+	/**
+	 * Frontend display mode for grouped actions.
+	 *
+	 * @var string
+	 */
+	public $actions_display = 'dropdown';
+
 
 	/**
 	 * Contruct of grouped action field
@@ -71,6 +78,18 @@ class Grouped_Action_Field extends Field
 		$this->actions_fields[] = $field;
 		
 		return $field;
+	}
+
+	/**
+	 * Shows all actions directly in the grid row instead of collapsing them.
+	 *
+	 * @return Grouped_Action_Field
+	 */
+	public function inline_actions()
+	{
+		$this->actions_display = 'inline';
+
+		return $this;
 	}
 	
 }

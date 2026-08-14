@@ -460,7 +460,7 @@ class Ip_addresses_Controller extends Controller
  		$arr_subnets = array
 		(
 			NULL => '----- '.__('select subnet').' -----'
-		) + ORM::factory('subnet')->select_list_by_net();
+		);
 		
 		$this->form->dropdown('iface_id')
 				->label('Interface name')
@@ -473,12 +473,30 @@ class Ip_addresses_Controller extends Controller
 				->label('IP address')
 				->rules('required|valid_ip_address')
 				->callback(array($this, 'valid_ip'))
+				->script('autocomplete', array
+				(
+					'url' => 'json/get_free_ip_addresses',
+					'minimum_input_length' => 2,
+					'placeholder' => __('Start typing IP address')
+				))
+				->script('auto_select', array
+				(
+					'target' => 'subnet_id',
+					'url' => 'json/subnet_for_ip',
+					'param' => 'ip_address',
+					'minimum_input_length' => 1
+				))
 				->style('width:200px');
 		
 		$this->form->dropdown('subnet_id')
 				->label('Select subnet name')
 				->options($arr_subnets)
 				->rules('required')
+				->search_options(
+						'json/subnet_options',
+						2,
+						'Search subnet by name, address or ID'
+				)
 				->add_button('subnets')
 				->style('width:500px');
 				
@@ -631,7 +649,15 @@ class Ip_addresses_Controller extends Controller
  		$arr_subnets = array
 		(
 			NULL => '----- '.__('Select subnet').' -----'
-		) + ORM::factory('subnet')->select_list_by_net();
+		);
+
+		if ($ip_address->subnet_id)
+		{
+			$arr_subnets[$ip_address->subnet_id] =
+					$ip_address->subnet->network_address . '/' .
+					network::netmask2cidr($ip_address->subnet->netmask) .
+					': ' . $ip_address->subnet->name;
+		}
 		
 		$this->form = new Forge();
 		
@@ -648,6 +674,19 @@ class Ip_addresses_Controller extends Controller
 				->rules('required|valid_ip_address')
 				->value($ip_address->ip_address)
 				->style('width:200px')
+				->script('autocomplete', array
+				(
+					'url' => 'json/get_free_ip_addresses',
+					'minimum_input_length' => 2,
+					'placeholder' => __('Start typing IP address')
+				))
+				->script('auto_select', array
+				(
+					'target' => 'subnet_id',
+					'url' => 'json/subnet_for_ip',
+					'param' => 'ip_address',
+					'minimum_input_length' => 1
+				))
 				->callback(array($this, 'valid_ip'));		
 		
 		$this->form->dropdown('subnet_id')
@@ -655,6 +694,11 @@ class Ip_addresses_Controller extends Controller
 				->options($arr_subnets)
 				->selected($ip_address->subnet_id)
 				->rules('required')
+				->search_options(
+						'json/subnet_options',
+						2,
+						'Search subnet by name, address or ID'
+				)
 				->style('width:500px')
 				->add_button('subnets');
 				

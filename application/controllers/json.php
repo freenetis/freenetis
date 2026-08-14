@@ -183,6 +183,129 @@ class Json_Controller extends Controller
 
 		echo json_encode(array('groups' => $groups));
 	}
+
+	/**
+	 * Returns subnet options for frontend search fields.
+	 */
+	public function subnet_options()
+	{
+		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		$groups = array(__('Subnets') => array());
+
+		if ($query === '')
+		{
+			echo json_encode(array('groups' => $groups));
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+		$cidr_expr = "CONCAT(s.network_address, '/', " .
+			"32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1))";
+
+		$subnets = Database::instance()->query("
+			SELECT s.id, s.name, s.network_address,
+				32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1) AS mask
+			FROM subnets s
+			WHERE s.name LIKE " . $like . "
+				OR s.network_address LIKE " . $like . "
+				OR s.id LIKE " . $like . "
+				OR " . $cidr_expr . " LIKE " . $like . "
+				OR CONCAT(" . $cidr_expr . ", ': ', s.name) LIKE " . $like . "
+			ORDER BY INET_ATON(s.network_address), s.id
+			LIMIT " . $limit . "
+		");
+
+		foreach ($subnets as $subnet)
+		{
+			$groups[__('Subnets')][] = array
+			(
+				'id' => (string) $subnet->id,
+				'label' => $subnet->network_address . '/' . $subnet->mask .
+					': ' . $subnet->name
+			);
+		}
+
+		echo json_encode(array('groups' => $groups));
+	}
+
+	/**
+	 * Finds the best matching subnet for a typed IPv4 address.
+	 */
+	public function subnet_for_ip()
+	{
+		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$ip_address = trim((string) $this->input->get('ip_address'));
+
+		if ($ip_address === '')
+		{
+			echo json_encode(array('state' => false));
+			return;
+		}
+
+		$range_expr = "((~INET_ATON(s.netmask) & 0xffffffff) + 1)";
+		$cidr_expr = "32-log2(" . $range_expr . ")";
+		$where = '';
+
+		if (valid::ip($ip_address))
+		{
+			$ip_expr = "INET_ATON(" . Database::instance()->escape($ip_address) . ")";
+			$where = $ip_expr . " > INET_ATON(s.network_address)
+				AND " . $ip_expr . " < (INET_ATON(s.network_address) + " . $range_expr . " - 1)";
+			$order = $range_expr . " ASC, s.id";
+		}
+		else
+		{
+			$like = Database::instance()->escape($ip_address . '%');
+			$where = "s.network_address LIKE " . $like;
+			$order = "INET_ATON(s.network_address), s.id";
+		}
+
+		$subnets = Database::instance()->query("
+			SELECT s.id, s.name, s.network_address, " . $cidr_expr . " AS mask
+			FROM subnets s
+			WHERE " . $where . "
+			ORDER BY " . $order . "
+			LIMIT 1
+		");
+
+		foreach ($subnets as $subnet)
+		{
+			$label = $subnet->network_address . '/' . $subnet->mask .
+				': ' . $subnet->name;
+
+			echo json_encode(array
+			(
+				'state' => true,
+				'option' => array
+				(
+					'id' => (string) $subnet->id,
+					'key' => (string) $subnet->id,
+					'label' => $label
+				)
+			));
+			return;
+		}
+
+		echo json_encode(array('state' => false));
+	}
 	
 	/**
 	 * Whisper towns from remote server

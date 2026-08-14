@@ -3797,6 +3797,18 @@ class Ticket_system_Controller extends Controller
 			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
 			->text(__('Ticket') . " $ticket->id: " . ($ticket->title ? $ticket->title : $ticket->get_ticket_type($ticket->type)));
 		
+		// Member's own contacts (phone/email) aren't columns on the member
+		// itself - resolve them the same way users_Controller::show() does.
+		$us_cont_model = new Users_contacts_Model();
+		$member_phones = $ticket->member->id
+			? $us_cont_model->get_contacts_by_member_and_type(
+				$ticket->member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE)
+			: array();
+		$member_emails = $ticket->member->id
+			? $us_cont_model->get_contacts_by_member_and_type(
+				$ticket->member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE)
+			: array();
+
 		$view = new View('main');
 		$view->title = __('Show ticket');
 		$view->breadcrumbs = $breadcrumbs;
@@ -3804,6 +3816,10 @@ class Ticket_system_Controller extends Controller
 		$view->content->headline = __('Show ticket');
 		$view->content->ticket = $ticket;
 		$view->content->author = $ticket->user;
+		$view->content->member = $ticket->member;
+		$view->content->type = $ticket->get_ticket_type($ticket->type);
+		$view->content->main_phone = count($member_phones) ? $member_phones[0]->value : null;
+		$view->content->main_email = count($member_emails) ? $member_emails[0]->value : null;
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;

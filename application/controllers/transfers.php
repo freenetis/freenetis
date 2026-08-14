@@ -526,7 +526,8 @@ class Transfers_Controller extends Controller
 						'comments/add_thread/account/' . $account->id;
 			
 			$comments_grid->add_new_button(
-					$url, __('Add comment to financial state of member')
+					$url, __('Add comment to financial state of member'),
+					array('class' => 'popup_link')
 			);
 
 			$comments_grid->field('text');
@@ -538,7 +539,7 @@ class Transfers_Controller extends Controller
 			$comments_grid->field('datetime')
 					->label(__('Time'));
 			
-			$actions = $comments_grid->grouped_action_field();
+			$actions = $comments_grid->grouped_action_field()->inline_actions();
 			
 			$actions->add_conditional_action()
 					->icon_action('edit')

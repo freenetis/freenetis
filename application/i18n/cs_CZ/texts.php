@@ -2830,6 +2830,7 @@ return $lang = array
 	'schedule' => 'Plán',
 	'search' => 'Hledat',
 	'search destination account by name, id or member' => 'Začněte psát název účtu, ID nebo člena',
+	'search subnet by name, address or id' => 'Začněte psát název, adresu nebo ID podsítě',
 	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů: 
 	 @m - Členové,
 	 @d - Zařízení, 
@@ -3132,6 +3133,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'standard material' => 'Standardní materiál',
 	'start' => 'Počátek',
 	'start amount' => 'Počáteční částka',
+	'start typing ip address' => 'Začněte psát IP adresu',
 	'starting value' => 'Počáteční hodnota',
 	'starting value is longer than length' => 'Počáteční hodnota je delší než zadaná délka',
 	'static ip' => 'Statická IP',

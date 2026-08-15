@@ -655,8 +655,52 @@ class Address_points_Controller extends Controller
 	}
 
 	/**
+	 * Returns compact address point data (address, town, country, GPS
+	 * coordinates and map query) for the given address point id, without
+	 * the member/device/ticket listings that show() also loads.
+	 *
+	 * Used by frontend components that only need to render an address
+	 * summary and a map (e.g. a universal address point card).
+	 *
+	 * @param integer $address_point_id
+	 */
+	public function show_summary($address_point_id = NULL)
+	{
+		// bad parameter
+		if (!$address_point_id)
+			Controller::warning(PARAMETER);
+
+		$ap = new Address_point_Model($address_point_id);
+
+		// address point doesn't exist
+		if (!$ap->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view(get_class($this), 'address_point'))
+			Controller::error(ACCESS);
+
+		$data = self::get_address_point_data($ap);
+
+		$view = new View('main');
+		$view->content = new View('address_points/show_summary');
+		$view->content->address_point_id = $ap->id;
+		$view->content->name = isset($data['name']) ? $data['name'] : '';
+		$view->content->address = isset($data['address']) ? $data['address'] : '';
+		$view->content->town = isset($data['town']) ? $data['town'] : '';
+		$view->content->town_name = isset($data['town_name']) ? $data['town_name'] : '';
+		$view->content->zip_code = isset($data['zip_code']) ? $data['zip_code'] : '';
+		$view->content->country = isset($data['country']) ? $data['country'] : '';
+		$view->content->gps = isset($data['gps']) ? $data['gps'] : '';
+		$view->content->gpsx = isset($data['gpsx']) ? $data['gpsx'] : '';
+		$view->content->gpsy = isset($data['gpsy']) ? $data['gpsy'] : '';
+		$view->content->map_query = isset($data['map_query']) ? $data['map_query'] : '';
+		$view->render(TRUE);
+	}
+
+	/**
 	 * Merge all duplicity address points
-	 * 
+	 *
 	 * @author Jakub Juracka
 	 */
 	public function merge_duplicities()
@@ -1763,7 +1807,8 @@ class Address_points_Controller extends Controller
 		// finds address of member
 		if (!$address_point->id)
 			return $data;
-		
+
+		$data['name'] = $address_point->name;
 		$data['address'] = '';
 		
 		if ($address_point->street_id &&
@@ -1781,13 +1826,22 @@ class Address_points_Controller extends Controller
 			$address_point->town->id)
 		{
 			$data['town'] = $address_point->town->town;
-			
+
 			if ($address_point->town->quarter)
 			{
 				$data['town'] .= '-'.$address_point->town->quarter;
 			}
-			
+
 			$data['town'] .= ', '.$address_point->town->zip_code;
+
+			$data['town_name'] = $address_point->town->town;
+
+			if ($address_point->town->quarter)
+			{
+				$data['town_name'] .= '-'.$address_point->town->quarter;
+			}
+
+			$data['zip_code'] = $address_point->town->zip_code;
 		}
 
 		if ($address_point->country_id &&

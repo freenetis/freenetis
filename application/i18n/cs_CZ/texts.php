@@ -2831,7 +2831,8 @@ return $lang = array
 	'search' => 'Hledat',
 	'search destination account by name, id or member' => 'Začněte psát název účtu, ID nebo člena',
 	'search subnet by name, address or id' => 'Začněte psát název, adresu nebo ID podsítě',
-	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů: 
+	'search user by name or login' => 'Začněte psát jméno nebo login uživatele',
+	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů:
 	 @m - Členové,
 	 @d - Zařízení, 
 	 @u - Uživatelé, 

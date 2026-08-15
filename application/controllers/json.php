@@ -185,6 +185,199 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns users that can be assigned as a new engineer of the given
+	 * device (i.e. not already an engineer of it), for frontend search
+	 * fields.
+	 *
+	 * @param integer $device_id
+	 */
+	public function device_engineer_options($device_id = NULL)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'engineer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device_id = (int) $device_id;
+
+		if (!$device_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$users = Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					' (', COALESCE(u.login, ''), ')'
+				) AS label
+			FROM users u
+			WHERE u.id NOT IN (
+					SELECT de.user_id FROM device_engineers de
+					WHERE de.device_id = " . $device_id . "
+				)
+				AND (u.login LIKE " . $like . "
+					OR u.name LIKE " . $like . "
+					OR u.surname LIKE " . $like . "
+					OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+					OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . ")
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($users as $user)
+		{
+			$result[] = array(
+				'id' => (string) $user->id,
+				'label' => $user->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
+	 * Returns users that can be assigned as a new admin of the given
+	 * device (i.e. not already an admin of it), for frontend search
+	 * fields.
+	 *
+	 * @param integer $device_id
+	 */
+	public function device_admin_options($device_id = NULL)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'admin'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$device_id = (int) $device_id;
+
+		if (!$device_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$users = Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					' (', COALESCE(u.login, ''), ')'
+				) AS label
+			FROM users u
+			WHERE u.id NOT IN (
+					SELECT da.user_id FROM device_admins da
+					WHERE da.device_id = " . $device_id . "
+				)
+				AND (u.login LIKE " . $like . "
+					OR u.name LIKE " . $like . "
+					OR u.surname LIKE " . $like . "
+					OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+					OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . ")
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($users as $user)
+		{
+			$result[] = array(
+				'id' => (string) $user->id,
+				'label' => $user->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
+	 * Returns users that can be assigned as the owner of a device, for
+	 * frontend search fields (devices/edit "User" field).
+	 */
+	public function device_owner_options()
+	{
+		if (!$this->acl_check_edit('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$users = Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					' (', COALESCE(u.login, ''), ')'
+				) AS label
+			FROM users u
+			WHERE u.login LIKE " . $like . "
+				OR u.name LIKE " . $like . "
+				OR u.surname LIKE " . $like . "
+				OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+				OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . "
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($users as $user)
+		{
+			$result[] = array(
+				'id' => (string) $user->id,
+				'label' => $user->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
 	 * Returns subnet options for frontend search fields.
 	 */
 	public function subnet_options()
@@ -2243,7 +2436,7 @@ class Json_Controller extends Controller
 	{
 		if (Settings::get('cuzk_whisper_enabled'))
 		{
-			$ap = trim((string) $this->input->get('ap'));
+			$ap = trim((string) ($this->input->get('ap') ?: $this->input->get('query')));
 
 			$data = $this->cuzk_whisper($ap);
 			die(json_encode($data));
@@ -2393,8 +2586,8 @@ class Json_Controller extends Controller
 		$country = $country_model ? $country_model->country_name : '';
 
 		if (!$street_number || $town == '' || $country == '')
-			return;
-		
+			die(json_encode(null));
+
 		$data = Address_points_Controller::get_geocode_from_nomanatim (
 			$street,
 			$street_number,
@@ -2405,7 +2598,7 @@ class Json_Controller extends Controller
 		);
 
 		if (!$data)
-			return;
+			die(json_encode(null));
 
 		/* return only precise GPS coordinates
 		 *
@@ -2420,8 +2613,54 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns towns matching the given query, for frontend search fields.
+	 * Unlike get_towns(), this is filtered and limited - get_towns() is kept
+	 * as-is since it's used to refresh a dropdown with the complete list.
+	 */
+	public function town_options()
+	{
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$towns = Database::instance()->query("
+			SELECT id, town, quarter, zip_code
+			FROM towns
+			WHERE town LIKE " . $like . "
+				OR quarter LIKE " . $like . "
+				OR zip_code LIKE " . $like . "
+			ORDER BY town
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($towns as $town)
+		{
+			$result[] = array(
+				'id' => (string) $town->id,
+				'label' => $town->town . ($town->quarter ? ' - ' . $town->quarter : '') . ', ' . $town->zip_code
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
 	 * Callback AJAX function to get all towns to dropdown
-	 * 
+	 *
 	 * @author Michal Kliment
 	 */
 	public function get_towns()

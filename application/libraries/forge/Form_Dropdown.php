@@ -157,7 +157,7 @@ class Form_Dropdown extends Form_Input {
 	 * @param string $placeholder
 	 * @return Form_Dropdown
 	 */
-	public function search_options($url, $minimum_input_length = 2, $placeholder = NULL)
+	public function search_options($url, $minimum_input_length = 2, $placeholder = NULL, $params = array())
 	{
 		$this->data['search_options'] = array
 		(
@@ -168,6 +168,11 @@ class Form_Dropdown extends Form_Input {
 		if ($placeholder !== NULL)
 		{
 			$this->data['search_options']['placeholder'] = __($placeholder);
+		}
+
+		if (!empty($params))
+		{
+			$this->data['search_options']['params'] = $params;
 		}
 
 		return $this;

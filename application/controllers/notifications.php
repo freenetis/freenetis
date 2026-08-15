@@ -1005,23 +1005,29 @@ class Notifications_Controller extends Controller
 		if (module::e('redirection'))
 		{
 			$form->dropdown('redirection')
-					->options(notification::redirection_form_array());
+					->options(notification::redirection_form_array())
+					->class('toggle_switch')
+					->selected(Notifications_Controller::KEEP);
 		}
-		
+
 		if (module::e('email'))
 		{
 			$form->dropdown('email')
 					->label('E-mail')
-					->options(notification::redirection_form_array(TRUE));
+					->options(notification::redirection_form_array(TRUE))
+					->class('toggle_switch')
+					->selected(Notifications_Controller::KEEP);
 		}
-		
+
 		if (module::e('sms'))
 		{
 			$form->dropdown('sms')
 					->label('SMS message')
-					->options(notification::redirection_form_array(TRUE));
+					->options(notification::redirection_form_array(TRUE))
+					->class('toggle_switch')
+					->selected(Notifications_Controller::KEEP);
 		}
-		
+
 		$form->submit('Activate');
 		
 		// form is validate

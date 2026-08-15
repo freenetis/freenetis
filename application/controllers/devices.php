@@ -868,7 +868,7 @@ class Devices_Controller extends Controller
 			$ticket_model = new Ticket_Model();
 			
 			//Get all member's tickets
-			$tickets = $ticket_model->get_tickets_by_address_point($device->address_point_id, 5);
+			$tickets = $ticket_model->get_tickets_by_address_point($device->address_point_id, 10);
 			
 			$tickets_total = $ticket_model->count_tickets_by_address_point($device->address_point_id);
 			
@@ -971,21 +971,25 @@ class Devices_Controller extends Controller
 			'total_items'				=> count($da)
 		));
 		
-		if ($this->acl_check_edit('Devices_Controller', 'admin', $member_id))
+		if ($this->acl_check_new('Devices_Controller', 'admin', $member_id))
 		{
 			$grid_device_admins->add_new_button(
-					'device_admins/edit/' . $device_id, 'Edit device admins'
+					'device_admins/add/' . $device_id,
+					'Add new device admin',
+					array(
+						'class' => 'popup_link'
+					)
 			);
 		}
-		
+
 		$grid_device_admins->field('name');
-		
-		$grid_device_admins->field('surname');	
-		
+
+		$grid_device_admins->field('surname');
+
 		$grid_device_admins->field('login')
 				->label('Login name');
-		
-		if ($this->acl_check_delete('Devices_Controller', 'engineer', $member_id))
+
+		if ($this->acl_check_delete('Devices_Controller', 'admin', $member_id))
 		{
 			$grid_device_admins->grouped_action_field()
 					->add_action('id')
@@ -1045,10 +1049,53 @@ class Devices_Controller extends Controller
 		$links = array();
 
 		if ($this->acl_check_edit('Devices_Controller', 'devices', $device->user->member_id))
-			$links[] = html::anchor('devices/edit/'.$device->id, __('Edit'));
+			$links[] = html::anchor('devices/edit/'.$device->id, __('Edit'), array('class' => 'popup_link'));
 
 		if ($this->acl_check_delete('Devices_Controller', 'devices', $device->user->member_id))
-			$links[] = html::anchor('devices/delete/'.$device->id, __('Delete'));
+			$links[] = html::anchor('devices/delete/'.$device->id, __('Delete'), array('class' => 'delete_link'));
+
+		if (Settings::get('syslog_ng_mysql_api_enabled') &&
+			$this->acl_check_view('Device_logs_Controller', 'device_log', $device->user->member_id))
+		{
+			$links[] = html::anchor('device_logs/show_by_device/'.$device->id, __('Show logs'), array('class' => 'popup_link'));
+		}
+
+		if (module::e('notification') &&
+			$this->acl_check_new('Notifications_Controller', 'device'))
+		{
+			$links[] = html::anchor(
+					'notifications/device/'.$device->id, __('Notifications'),
+					array(
+						'title' => __('Set notification to device admins'),
+						'class' => 'popup_link'
+					)
+			);
+		}
+
+		if ($this->acl_check_view('Devices_Controller', 'export', $device->user->member_id))
+			$links[] = html::anchor('devices/export/'.$device->id, __('Export'));
+
+		if ($this->acl_check_view('Devices_Controller', 'map', $device->user->member_id))
+			$links[] = html::anchor('devices/map/'.$device->id, __('Show subdevices tree'));
+
+		$links[] = html::anchor('devices/topology/'.$device->id, __('Show topology'));
+
+		if (Settings::get('monitoring_enabled'))
+		{
+			if ($monitor_host == NULL)
+			{
+				$links[] = html::anchor('monitoring/enable_monitoring/' . $device->id, __('Enable monitoring'));
+			}
+			else
+			{
+				$links[] = html::anchor('monitoring/disable_monitoring/' . $device->id, __('Disable monitoring'));
+			}
+		}
+
+		if (Settings::get('notification_phone_enabled') && Settings::get('mobile_app'))
+		{
+			$links[] = html::anchor('devices/send_to_device/' . $device->id, __('Send to the device'), array("class" => "popup_link"));
+		}
 
 		// view
 		$view = new View('main');
@@ -2451,10 +2498,14 @@ class Devices_Controller extends Controller
 		$autoconfig_enabled = Settings::get('device_autobackup_enabled') && $autoconfig->is_connected();
 		
 		// users
-		$arr_users = array
-		(
-			NULL => '----- '.__('select user').' -----'
-		) + ORM::factory('user')->select_list_grouped();
+		$arr_users = array();
+
+		if ($device->user_id && $device->user->id)
+		{
+			$arr_users[$device->user_id] = trim(
+				$device->user->surname.' '.$device->user->name
+			).' ('.$device->user->login.')';
+		}
 		
 		// types
 		$arr_types = ORM::factory('enum_type')->get_values(Enum_type_Model::DEVICE_TYPE_ID);
@@ -2486,7 +2537,7 @@ class Devices_Controller extends Controller
 		// form
 		$form = new Forge('devices/edit/' . $device_id);
 		
-		$group_device = $form->group('Basic data');
+		$group_device = $form->group('Basic data', 'group span_full');
 		
 		$group_device->input('device_name')
 				->label('Device name')
@@ -2500,6 +2551,7 @@ class Devices_Controller extends Controller
 				->rules('required')
 				->selected($device->user_id)
 				->style('width: 200px')
+				->search_options('json/device_owner_options', 2, __('Search user by name or login'))
 				->filter_button('users');
 		
 		$group_device->dropdown('type')
@@ -2509,7 +2561,7 @@ class Devices_Controller extends Controller
 				->selected($device->type)
 				->style('width: 200px');
 		
-		$group_device_details = $form->group('Device detail');
+		$group_device_details = $form->group('Device detail', 'group span_full');
 		
 		$group_device_details->input('trade_name')
 				->label('Trade name')
@@ -2571,7 +2623,7 @@ class Devices_Controller extends Controller
 		
 		if (Settings::get('finance_enabled'))
 		{
-			$group_payment = $form->group('Device repayments')->visible($device->price > 0);
+			$group_payment = $form->group('Device repayments', 'group span_full')->visible($device->price > 0);
 
 			$group_payment->input('price')
 					->rules('valid_numeric')
@@ -2589,8 +2641,8 @@ class Devices_Controller extends Controller
 					->value(strtotime($device->buy_date));
 		}
 		
-		$group_address = $form->group('Address');
-		
+		$group_address = $form->group('Address', 'group span_full');
+
 		Address_points_Controller::create_address_point_form($group_address, $device->address_point);
 		
 		$form->submit('Edit');
@@ -2740,7 +2792,8 @@ class Devices_Controller extends Controller
 
 				$device->transaction_commit();
 				status::success('Device has been successfully updated.');
-				url::redirect(Path::instance()->previous());
+				$previous_uri = Path::instance()->previous();
+				$this->redirect($previous_uri ? $previous_uri : 'devices/show/'.$device_id);
 			}
 			catch (Exception $e)
 			{
@@ -3439,7 +3492,8 @@ class Devices_Controller extends Controller
 			if ($this->acl_check_new('Ifaces_Controller', 'iface', $member_id))
 			{
 				$grids['ifaces']->add_new_button(
-						'ifaces/add/' . $device->id, 'Add new interface'
+						'ifaces/add/' . $device->id, 'Add new interface',
+						array('class' => 'popup_link')
 				);
 			}
 
@@ -3472,7 +3526,8 @@ class Devices_Controller extends Controller
 			{
 				$actions->add_action('id')
 						->icon_action('edit')
-						->url('ifaces/edit');
+						->url('ifaces/edit')
+						->class('popup_link');
 			}
 
 			if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3511,7 +3566,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['internal_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_INTERNAL,
-							'Add new internal interface'
+							'Add new internal interface',
+							array('class' => 'popup_link')
 					);
 				}
 
@@ -3534,7 +3590,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class('popup_link');
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3574,7 +3631,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['ethernet_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_ETHERNET,
-							'Add new ethernet interface'
+							'Add new ethernet interface',
+							array('class' => 'popup_link')
 					);
 				}
 
@@ -3600,7 +3658,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class('popup_link');
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3638,7 +3697,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['wireless_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_WIRELESS,
-							'Add new wireless interface'
+							'Add new wireless interface',
+							array('class' => 'popup_link')
 					);
 				}
 				
@@ -3648,7 +3708,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['wireless_ifaces']->add_new_button(
 						'devices/show_wireless_info/'.$device->id,
-						'Show wireless info'
+						'Show wireless info',
+						array('class' => 'popup_link')
 					);
 				}
 
@@ -3682,7 +3743,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class('popup_link');
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3719,7 +3781,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['vlan_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_VLAN,
-							'Add new VLAN interface'
+							'Add new VLAN interface',
+							array('class' => 'popup_link')
 					);
 				}
 
@@ -3751,7 +3814,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class('popup_link');
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3790,7 +3854,11 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_PORT,
-							'Add new port', array('title' => __('Add new port'))
+							'Add new port', array
+							(
+								'title' => __('Add new port'),
+								'class' => 'popup_link'
+							)
 					);
 				}
 
@@ -3800,7 +3868,8 @@ class Devices_Controller extends Controller
 								'devices/ports_vlans_settings/'.$device->id,
 								'Ports and VLANs settings', array
 								(
-									'title' => __('Ports and VLANs settings')
+									'title' => __('Ports and VLANs settings'),
+									'class' => 'popup_link'
 								)
 						);
 				}
@@ -3822,7 +3891,8 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 						'devices/show_mac_table/'.$device->id,
-						'Show MAC table'
+						'Show MAC table',
+						array('class' => 'popup_link')
 					);
 				}
 
@@ -3868,7 +3938,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class('popup_link');
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -3907,7 +3978,11 @@ class Devices_Controller extends Controller
 				{
 					$grids['bridge_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_BRIDGE,
-							'Add new bridge interface', array('title' => __('Add new bridge interface'))
+							'Add new bridge interface', array
+							(
+								'title' => __('Add new bridge interface'),
+								'class' => 'popup_link'
+							)
 					);
 				}
 
@@ -3932,7 +4007,8 @@ class Devices_Controller extends Controller
 				{
 					$actions->add_action('id')
 							->icon_action('edit')
-							->url('ifaces/edit');
+							->url('ifaces/edit')
+							->class('popup_link');
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))

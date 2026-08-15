@@ -51,6 +51,7 @@ return $lang = array
 	'date_interval'	=> 'Datum není v platném intervalu',
 	'digit'         => 'číslice',
 	'numeric'       => 'číslo',
+	'mac_address'   => 'MAC adresu',
 	'gps'			=> 'Chybný formát GPS souřadnice',
 	'preg_regex'	=> 'Chybný formát regulárního výrazu',
 	'street_number'	=> 'Chybný formát ČP',

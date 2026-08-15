@@ -770,31 +770,44 @@ class Filter_form implements JsonSerializable
 	 */
 	public function as_array()
 	{
-		// loads default filter's values
-		// $this->load_default();
-
-		// $data = array();
-		// foreach ($this->types as $i => $type)
-		// {
-		// 	$filter = $this->filters[$type];
-
-		// 	$value = array_map('trim', $this->values[$i]);
-
-		// 	if ($this->returns[$filter->type] == 'key' &&
-		// 		arr::search($value, $filter->values) !== FALSE)
-		// 	{
-		// 		$value = arr::search($value, $filter->values);
-		// 	}
-
-		// 	$data[] = array
-		// 	(
-		// 		'key'	=> $filter->name,
-		// 		'value'	=> $value,
-		// 		'op'	=> $this->operations[$i]
-		// 	);
-		// }
-
 		return $this->prepare_for_render();
+	}
+
+	/**
+	 * Returns the currently applied filters as a flat list of
+	 * {key, value, op} triples - the shape as_array() used to return before
+	 * it switched to prepare_for_render()'s richer structure for the
+	 * frontend filter dialog. Consumers that only need to evaluate the
+	 * active filter conditions (not render the filter form itself) should
+	 * use this instead of as_array().
+	 *
+	 * @return array
+	 */
+	public function as_simple_array()
+	{
+		$data = array();
+
+		foreach ($this->types as $i => $type)
+		{
+			$filter = $this->filters[$type];
+
+			$value = array_map('trim', $this->values[$i]);
+
+			if ($this->returns[$filter->type] == 'key' &&
+				arr::search($value, $filter->values) !== FALSE)
+			{
+				$value = arr::search($value, $filter->values);
+			}
+
+			$data[] = array
+			(
+				'key'	=> $filter->name,
+				'value'	=> $value,
+				'op'	=> $this->operations[$i]
+			);
+		}
+
+		return $data;
 	}
 
 	/**

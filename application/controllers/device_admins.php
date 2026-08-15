@@ -34,13 +34,108 @@ class Device_admins_Controller extends Controller
 	}
 	
 	/**
+	 * Adds admin to device (creates relation between admin and device).
+	 *
+	 * @param integer $device_id
+	 */
+	public function add($device_id = null)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'admin'))
+			Controller::error(ACCESS);
+
+		if (!isset($device_id))
+			Controller::warning(PARAMETER);
+
+		$device = new Device_Model($device_id);
+
+		if ($device->id == 0)
+			Controller::error(RECORD);
+
+		// form
+		$form = new Forge('device_admins/add/' . $device_id);
+
+		$form->dropdown('user_id')
+				->label(__('Admin') . ':')
+				->options(array())
+				->rules('required')
+				->selected(0)
+				->search_options(
+						'json/device_admin_options/' . $device_id,
+						2,
+						__('Search user by name or login')
+				);
+
+		$form->submit('Save');
+
+		// validation
+		if ($form->validate())
+		{
+			$form_data = $form->as_array();
+
+			$device_admin = new Device_admin_Model();
+
+			try
+			{
+				$device_admin->transaction_start();
+
+				$device_admin->user_id = $form_data['user_id'];
+				$device_admin->device_id = $device_id;
+
+				$device_admin->save_throwable();
+
+				$device_admin->transaction_commit();
+				status::success('New device admin has been successfully saved.');
+			}
+			catch (Exception $e)
+			{
+				$device_admin->transaction_rollback();
+				status::error('Error - Cannot add new device admin.', $e);
+				Log::add_exception($e);
+			}
+
+			$this->redirect('devices/show/', $device_id);
+		}
+		else
+		{
+			$header = __('Add new device admin');
+
+			// breadcrumbs navigation
+			$breadcrumbs = breadcrumbs::add()
+					->link('members/show_all', 'Members',
+							$this->acl_check_view('Members_Controller', 'members'))
+					->link('members/show/' . $device->user->member->id,
+							$device->user->member,
+							$this->acl_check_view('Members_Controller', 'members', $device->user->member->id))
+					->link('users/show_by_member/' . $device->user->member_id, 'Users',
+							$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
+					->link('users/show/' . $device->user->id,
+							$device->user->name . ' ' . $device->user->surname . ' (' . $device->user->login . ')',
+							$this->acl_check_view('Users_Controller', 'users', $device->user->member_id))
+					->link('devices/show_by_user/' . $device->user_id, 'Devices',
+							$this->acl_check_view('Devices_Controller', 'devices', $device->user->member_id))
+					->link('devices/show/' . $device->id,
+							($device->name != '' ? $device->name : $device->id),
+							$this->acl_check_view('Devices_Controller', 'devices', $device->user->member_id))
+					->text('Add new device admin');
+
+			$view = new View('main');
+			$view->title = $header;
+			$view->breadcrumbs = $breadcrumbs->html();
+			$view->content = new View('form');
+			$view->content->form = $form->html();
+			$view->content->headline = $header;
+			$view->render(TRUE);
+		}
+	}
+
+	/**
 	 * Edits devices of which is user admin
-	 * 
+	 *
 	 * @author Michal Kliment
-	 * @param integer $user_id 
+	 * @param integer $user_id
 	 */
 	public function edit($device_id = NULL)
-	{	
+	{
 		// access control
 		if (!$this->acl_check_new('Devices_Controller', 'admin'))
 			Controller::error(ACCESS);

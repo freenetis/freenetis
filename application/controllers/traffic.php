@@ -874,7 +874,7 @@ class Traffic_Controller extends Controller
 		$to_time = time();
 		$not_date = '0000-00-00';
 		
-		foreach ($filter_form->as_array() as $filter)
+		foreach ($filter_form->as_simple_array() as $filter)
 		{
 			if ($filter['key'] == 'day')
 			{

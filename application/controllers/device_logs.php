@@ -89,7 +89,7 @@ class Device_logs_Controller extends Controller
 
 		$data = $this->get_logs(
 			$page, $limit_results, $order_by, $order_by_direction,
-			$filter_form->as_array()
+			$filter_form->as_simple_array()
 		);
 
 		/**
@@ -223,7 +223,7 @@ class Device_logs_Controller extends Controller
 			$ips[] = $ip_address->ip_address;
 
 		$data = $this->get_logs($page, $limit_results, $order_by,
-			$order_by_direction, $filter_form->as_array(), $ips
+			$order_by_direction, $filter_form->as_simple_array(), $ips
 		);
 		
 		/**

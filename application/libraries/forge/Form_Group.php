@@ -122,6 +122,7 @@ class Form_Group extends Forge {
 		return array
 		(
 			'data' => $data,
+			'children' => array_values($this->inputs),
 			'rules' => array(),
 			'matches' => array(),
 			'callbacks' => array(),

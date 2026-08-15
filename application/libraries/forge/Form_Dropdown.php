@@ -51,6 +51,10 @@ class Form_Dropdown extends Form_Input {
 		$add_button_title = arr::remove('add_button_title', $base_data);
 		$filter_button = arr::remove('filter_button', $base_data);
 		$filter_button_title = arr::remove('filter_button_title', $base_data);
+		// only meaningful to the new frontend's async search dropdowns - the
+		// old HTML rendering has no use for it and, left in, its array value
+		// crashes form::attributes()/html::attributes() below.
+		arr::remove('search_options', $base_data);
 
 		$html = form::dropdown($base_data, $options, $selected);
 		

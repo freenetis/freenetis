@@ -233,13 +233,15 @@ class Devices_Controller extends Controller
 				->callback('callback::autobackup_type_state');
 		}
 		
-		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
-		{
-			$grid->callback_field('device_grid')
-				->label('Device active links')
-				->callback('callback::device_active_links');
-		}
-		
+		// Moved to the device quick-preview drawer on the new frontend - no
+		// longer needed as its own grid column.
+		// if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		// {
+		// 	$grid->callback_field('device_grid')
+		// 		->label('Device active links')
+		// 		->callback('callback::device_active_links');
+		// }
+
 		$actions = $grid->grouped_action_field();
 		
 		if ($this->acl_check_view('Devices_Controller', 'devices'))
@@ -574,13 +576,15 @@ class Devices_Controller extends Controller
 			->link('speed_classes/show', 'speed_class_name')
 			->label('Speed class');
 		
-		if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
-		{
-			$base_grid->callback_field('show_by_user')
-				->label('Device active links')
-				->callback('callback::device_active_links');
-		}
-		
+		// Moved to the device quick-preview drawer on the new frontend - no
+		// longer needed as its own grid column.
+		// if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		// {
+		// 	$base_grid->callback_field('show_by_user')
+		// 		->label('Device active links')
+		// 		->callback('callback::device_active_links');
+		// }
+
 		$actions = $base_grid->grouped_action_field()->inline_actions();
 		
 		if ($this->acl_check_view('Devices_Controller', 'devices', $user->member_id))

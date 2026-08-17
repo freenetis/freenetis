@@ -271,9 +271,10 @@ class Connection_Requests_Controller extends Controller
 		$grid->callback_field('state')
 				->callback('callback::connection_request_state_field');
 		
-		$grid->field('created_at')
+		$grid->callback_field('created_at')
+				->callback('callback::relative_datetime_field')
 				->label('Time');
-		
+
 		$grid->field('mac_address')
 				->label('MAC address');
 		

@@ -1104,8 +1104,8 @@ class Devices_Controller extends Controller
 		$view->action_logs = action_logs::object_last_modif($device, $device_id);
 		$view->mapycz_enabled = TRUE;
 		$view->content = new View('devices/show');
-		$view->content->finance_enabled = Settings::get('finance_enabled');
-		$view->content->autobackup_enabled = Settings::get('device_autobackup_enabled');
+		$view->content->finance_enabled = (bool) Settings::get('finance_enabled');
+		$view->content->autobackup_enabled = (bool) Settings::get('device_autobackup_enabled');
 		$view->content->acl = array
 		(
 			'can_view_active_links' => $this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'),

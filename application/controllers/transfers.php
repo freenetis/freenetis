@@ -730,7 +730,7 @@ class Transfers_Controller extends Controller
 		$view->content->transfer = $transfer;
 		$view->content->dependent_transfers = $dependent_transfers;
 		$view->content->work_report = $work_report;
-		$view->content->works_enabled = Settings::get('works_enabled');
+		$view->content->works_enabled = (bool) Settings::get('works_enabled');
 		$view->content->bt = $bt;
 		$view->render(TRUE);
 	}

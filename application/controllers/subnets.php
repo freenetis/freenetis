@@ -507,7 +507,7 @@ class Subnets_Controller extends Controller
 		$view->content->regular_member_speed_class = $subnet->regular_member_speed_class;
 		$view->content->applicant_speed_class = $subnet->applicant_speed_class;
 		$view->content->owner_id = $subnet->subnets_owner->member->id;
-		$view->content->self_registration_enabled = Settings::get('self_registration');
+		$view->content->self_registration_enabled = (bool) Settings::get('self_registration');
 		$view->content->owner = $subnet->subnets_owner->member->name;
 		$view->content->clouds = $clouds;
 		$view->content->grid = $grid;

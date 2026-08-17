@@ -187,7 +187,7 @@ class Contacts_Controller extends Controller
 		$view->content->grid_private_contacts = $grid_private_contacts;
 		$view->content->user_id = $user_id;
 		$view->content->user_name = $user_name;
-		$view->content->phone_invoices_enabled = Settings::get('phone_invoices_enabled');
+		$view->content->phone_invoices_enabled = (bool) Settings::get('phone_invoices_enabled');
 		$view->render(TRUE);
 	} // end of additional_contacts function
 

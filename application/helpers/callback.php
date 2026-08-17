@@ -1479,8 +1479,28 @@ class callback
 	}
 	
 	/**
+	 * Passthrough callback - the actual relative-time formatting ("5 days
+	 * ago", ...) happens on the new frontend (see
+	 * components/helpers/callbacks.tsx's relative_datetime_field), this is
+	 * only here so the legacy HTML grid still has a callback to call and
+	 * keeps showing the raw value instead of erroring.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function relative_datetime_field($item, $name)
+	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, $name))
+			return;
+
+		return $item->$name;
+	}
+
+	/**
 	 * Callback function to print connection request state
-	 * 
+	 *
 	 * @author Ondřej Fibich
 	 * @param object $item
 	 * @param string $name

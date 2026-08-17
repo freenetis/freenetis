@@ -420,23 +420,58 @@ class Connection_Requests_Controller extends Controller
 		$comments_grid->datasource($comments);
 		
 		$headline = __('Connection request');
-		
+
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
 				->link('connection_requests/show_all', 'Connection requests',
 						$this->acl_check_view('Connection_requests_Controller', 'request'))
 				->disable_translation()
 				->text($cr_model->ip_address . ' (' . $cr_model->mac_address . ')');
-		
+
+		// action links - was previously built in the view template only, so
+		// it never reached the JSON API (View::jsonSerialize() does not
+		// execute the view file, only the properties set here)
+		$links = array();
+
+		if ($this->acl_check_edit('Connection_Requests_Controller', 'request') &&
+			$cr_model->state == Connection_request_Model::STATE_UNDECIDED)
+		{
+			$links[] = html::anchor('connection_requests/edit/'.$cr_model->id, __('Edit'), array('class' => 'popup_link'));
+			$links[] = html::anchor('connection_requests/approve_request/' . $cr_model->id, __('Approve'));
+			$links[] = html::anchor('connection_requests/reject_request/'.$cr_model->id, __('Reject'), array('class' => 'confirm_reject'));
+		}
+
+		// ACL flags for the info table's link-vs-plain-text rows - was
+		// previously checked directly in the view template (which does not
+		// run for the JSON API), so it is exposed here instead
+		$acl = array
+		(
+			'can_view_member' => $this->acl_check_view(
+					'Members_Controller', 'members', $cr_model->member_id
+			),
+			'can_view_added_user' => $this->acl_check_view(
+					'Users_Controller', 'users', $cr_model->added_user->member_id
+			),
+			'can_view_decided_user' => $cr_model->decided_user_id && $this->acl_check_view(
+					'Users_Controller', 'users', $cr_model->decided_user->member_id
+			),
+			'can_view_device' => $cr_model->device_id && $this->acl_check_view(
+					'Devices_Controller', 'devices', $cr_model->device->user->member_id
+			),
+			'can_view_subnet' => $this->acl_check_view('Subnets_Controller', 'subnet'),
+		);
+
 		// view
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('connection_requests/show');
 		$view->content->headline = $headline;
 		$view->content->connection_request = $cr_model;
+		$view->content->links = $links;
+		$view->content->acl = $acl;
 		$view->content->comments_grid = $comments_grid;
-		
+
 		$view->render(TRUE);
 	}
 

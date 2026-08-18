@@ -47,6 +47,28 @@ class Job_Model extends ORM
 	);
 
 	/**
+	 * Prepare data for JSON parser - the default ORM jsonSerialize() only
+	 * exposes this model's own columns, so the relations the new frontend's
+	 * works/show page needs are added explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array() + [
+			'user' => $this->user,
+			// previous_rejected_work is a self-reference (Job -> Job), so
+			// exposing it via the related model's own jsonSerialize() would
+			// recurse indefinitely (each one also exposing its own
+			// previous_rejected_work). Use as_array() to cut it off after a
+			// single level - the frontend only needs this one's own columns.
+			'previous_rejected_work' => $this->previous_rejected_work_id
+				? $this->previous_rejected_work->as_array()
+				: NULL,
+		];
+	}
+
+	/**
 	 * Function to return all pending works
 	 * 
 	 * @author Michal Kliment

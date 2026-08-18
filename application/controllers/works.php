@@ -543,8 +543,9 @@ class Works_Controller extends Controller
 		if ($this->acl_check_new('Works_Controller','work', $user->member_id))
 		{
 			$pending_works_grid->add_new_button(
-					url_lang::base().'works/add/'.$user->id,
-					__('Add new work')
+					'works/add/'.$user->id,
+					__('Add new work'),
+					array('class' => 'popup_link')
 			);
 		}
 
@@ -1029,7 +1030,7 @@ class Works_Controller extends Controller
 			if ($this->acl_check_edit('Works_Controller','work',$work->user->member_id) &&
 				$work->state == 0)
 			{
-				$links[] = html::anchor('works/edit/'.$work->id,__('Edit'));
+				$links[] = html::anchor('works/edit/'.$work->id,__('Edit'), array('class' => 'popup_link'));
 			}
 			
 			if ($this->acl_check_delete('Works_Controller','work',$work->user->member_id) &&
@@ -1040,8 +1041,6 @@ class Works_Controller extends Controller
 						array('class' => 'delete_link')
 				);
 			}
-			
-			$links = implode(" | ", $links);
 		}
 
 		if ($this->acl_check_view('Comments_Controller', 'works', $work->user->member_id))
@@ -1057,10 +1056,13 @@ class Works_Controller extends Controller
 			));
 
 			$url = ($work->comments_thread_id) ?
-					url_lang::base().'comments/add/'.$work->comments_thread_id :
-					url_lang::base().'comments/add_thread/job/'.$work->id;
+					'comments/add/'.$work->comments_thread_id :
+					'comments/add_thread/job/'.$work->id;
 
-			$comments_grid->add_new_button($url, __('Add comment to work'));
+			$comments_grid->add_new_button(
+					$url, __('Add comment to work'),
+					array('class' => 'popup_link')
+			);
 
 			$comments_grid->field('text')
 					->label(__('Text'));
@@ -1077,7 +1079,8 @@ class Works_Controller extends Controller
 			$actions->add_conditional_action()
 					->icon_action('edit')
 					->url('comments/edit')
-					->condition('is_own');
+					->condition('is_own')
+					->class('popup_link');
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')
@@ -1090,7 +1093,7 @@ class Works_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Show work');
-		$view->breadcrumbs = $this->breadcrumbs->html();
+		$view->breadcrumbs = $this->breadcrumbs;
 		$view->content = new View('works/show');
 		$view->content->work = $work;
 		$view->content->links = $links;
@@ -1239,8 +1242,6 @@ class Works_Controller extends Controller
 					__('Create new work from rejected')
 			);
 		}
-		
-		$links = implode(" | ", $links);
 
 		if ($this->acl_check_view(
 				'Comments_Controller', 'works', $work->user->member_id
@@ -1262,7 +1263,10 @@ class Works_Controller extends Controller
 					'comments/add/'.$work->comments_thread_id :
 					'comments/add_thread/job/'.$work->id;
 
-			$comments_grid->add_new_button($url, __('Add comment to work'));
+			$comments_grid->add_new_button(
+					$url, __('Add comment to work'),
+					array('class' => 'popup_link')
+			);
 
 			$comments_grid->field('text')
 					->label(__('Text'));
@@ -1279,7 +1283,8 @@ class Works_Controller extends Controller
 			$actions->add_conditional_action()
 					->icon_action('edit')
 					->url('comments/edit')
-					->condition('is_own');
+					->condition('is_own')
+					->class('popup_link');
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')
@@ -1292,7 +1297,7 @@ class Works_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = __('Show work');
-		$view->breadcrumbs = $this->breadcrumbs->html();
+		$view->breadcrumbs = $this->breadcrumbs;
 		$view->content = new View('works/show');
 		$view->content->work = $work;
 		$view->content->transfer = isset($transfer) ? $transfer : NULL;
@@ -1413,47 +1418,51 @@ class Works_Controller extends Controller
 		// form
 		$this->_form = $form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->dropdown('user_id')
+		// kept on the controller so valid_price_per_km() (a validation
+		// callback, invoked by Forge during $form->validate()) can reach the
+		// "km" field, which now lives inside this group rather than directly
+		// on $this->_form
+		$group_basic = $this->_group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('user_id')
 				->label('User')
 				->options($arr_users)
 				->rules('required')
 				->selected($selected)
 				->style('width:600px');
-		
-		$form->textarea('description')
+
+		$group_basic->textarea('description')
 				->rules('required|length[0,65535]')
 				->style('width:600px');
-		
-		$form->date('date')
+
+		$group_basic->date('date')
 				->label('Date')
 				->years(date('Y') - 10, date('Y'))
 				->rules('required');
-		
-		$form->input('hours')
+
+		$group_basic->input('hours')
 				->rules('required|length[0,250]|valid_numeric')
 				->class('increase_decrease_buttons');
-		
-		$form->input('km')
+
+		$group_basic->input('km')
 				->rules('length[0,250]|valid_numeric')
 				->class('increase_decrease_buttons');
-		
-		$form->input('payment_per_hour')
+
+		$group_basic->input('payment_per_hour')
 				->label(__('Payment %s per hour', __(Settings::get('currency'))))
 				->rules('required|valid_numeric')
 				->class('increase_decrease_buttons');
-		
-		$form->input('price_per_kilometre')
+
+		$group_basic->input('price_per_kilometre')
 				->rules('valid_numeric')
 				->callback(array($this, 'valid_price_per_km'))
 				->class('increase_decrease_buttons');
 
 		if ($this->acl_check_view(get_class($this), 'approval_template', $member_id))
 		{
-			$form->group('Advanced information');
-			
-			$form->dropdown('approval_template_id')
+			$group_advanced = $form->group('Advanced information');
+
+			$group_advanced->dropdown('approval_template_id')
 					->label('Approval template')
 					->rules('required')
 					->options($arr_approval_templates)
@@ -1470,21 +1479,21 @@ class Works_Controller extends Controller
 			
 			if ($clone_work->id)
 			{
-				$form->description->value($clone_work->description);
-				$form->date->value(strtotime($clone_work->date));
-				$form->hours->value($clone_work->hours);
-				
+				$group_basic->description->value($clone_work->description);
+				$group_basic->date->value(strtotime($clone_work->date));
+				$group_basic->hours->value($clone_work->hours);
+
 				if (!empty($clone_work->km))
 				{
-					$form->km->value($clone_work->km);
+					$group_basic->km->value($clone_work->km);
 				}
-				
+
 				if ($clone_work->job_report_id)
 				{
-					$form->payment_per_hour->value($clone_work->job_report->price_per_hour);
-					$form->price_per_kilometre->value($clone_work->job_report->price_per_km);
+					$group_basic->payment_per_hour->value($clone_work->job_report->price_per_hour);
+					$group_basic->price_per_kilometre->value($clone_work->job_report->price_per_km);
 				}
-				
+
 				$form->previous_rejected_work_id->value($clone_work->id);
 			}
 			
@@ -1582,25 +1591,25 @@ class Works_Controller extends Controller
 				
 				$work->transaction_commit();
 				status::success('Work has been successfully added');
-				
+
 				if ($user_id)
-					url::redirect('users/show_work/' . $work->id);
+					$this->redirect('users/show_work/' . $work->id);
 				else
-					url::redirect('works/show/' . $work->id);
+					$this->redirect('works/show/' . $work->id);
 			}
 			catch (Exception $e)
 			{
 				$work->transaction_rollback();
 				Log::add_exception($e);
 				status::error('Error - Cannot add work', $e);
-				url::redirect('works/show_all');
+				$this->redirect('works/show_all');
 			}
 		}
 
 		$headline = __('Add new work');
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
 		$view->content->headline = $headline;
 		$view->content->link_back = '';
@@ -1634,7 +1643,7 @@ class Works_Controller extends Controller
 		if ($work->state > 0)
 		{
 			status::warning('It is not possible edit locked work.');
-			url::redirect('works/show/' . $work->id);
+			$this->redirect('works/show/' . $work->id);
 		}
 		
 		// test if path is from user profile
@@ -1668,45 +1677,45 @@ class Works_Controller extends Controller
 		// creates form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
-		
-		$this->form->dropdown('user_id')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->dropdown('user_id')
 				->label('User')
 				->options($arr_users)
 				->rules('required')
 				->selected($work->user_id)
 				->style('width:600px');
-		
-		$this->form->textarea('description')
+
+		$group_basic->textarea('description')
 				->rules(($work->ticket_id ? '' : 'required|') . 'length[0,65535]')
 				->value($work->description)
 				->style('width:600px');
-		
-		$this->form->date('date')
+
+		$group_basic->date('date')
 				->label('Date')
 				->years(date('Y') - 10, date('Y'))
 				->rules('required')
 				->value(strtotime($work->date));
-		
-		$this->form->input('hours')
+
+		$group_basic->input('hours')
 				->rules('required|length[0,250]|valid_numeric')
 				->value(num::decimal_point($work->hours))
 				->class('increase_decrease_buttons');
-		
-		$this->form->input('km')
+
+		$group_basic->input('km')
 				->rules('length[0,250]|valid_numeric')
 				->value(num::decimal_point($work->km))
 				->class('increase_decrease_buttons');
-		
-		$this->form->input('suggest_amount')
+
+		$group_basic->input('suggest_amount')
 				->rules(($work->ticket_id ? '' : 'required|') . 'valid_numeric')
 				->value(num::decimal_point($work->suggest_amount));
 
 		if ($this->acl_check_view(get_class($this), 'approval_template', $work->user->member_id))
 		{
-			$this->form->group('Advanced information');
-			
-			$t = $this->form->dropdown('approval_template_id')
+			$group_advanced = $this->form->group('Advanced information');
+
+			$t = $group_advanced->dropdown('approval_template_id')
 					->label('Approval template')
 					->options($arr_approval_templates)
 					->selected($work->approval_template_id);
@@ -1872,7 +1881,7 @@ class Works_Controller extends Controller
 			$breadcrumbs->text('Edit');
 
 			$view = new View('main');
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->title = __('Edit the work');
 			$view->content = new View('form');
 			$view->content->headline = __('Edit the work');
@@ -1982,7 +1991,7 @@ class Works_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		if (intval($this->_form->km->value) && !intval($input->value))
+		if (intval($this->_group_basic->km->value) && !intval($input->value))
 		{
 			$input->add_error('required', __('Fill in'));
 		}

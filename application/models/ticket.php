@@ -172,6 +172,26 @@ class Ticket_Model extends ORM
 	);
 
 	/**
+	 * Prepare data for JSON parser - the default ORM jsonSerialize() only
+	 * exposes this model's own columns, so the relations (and the
+	 * computed type label, matching callback::ticket_type_field()) the new
+	 * frontend's work_reports/show page needs for a ticket-backed report are
+	 * added explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		$enum_model = new Enum_type_Model();
+
+		return $this->as_array() + [
+			'member' => $this->member,
+			'address_point' => $this->address_point,
+			'type_value' => $this->type ? $enum_model->get_value($this->type) : NULL,
+		];
+	}
+
+	/**
 	 * Checks ticket type validity
 	 * 
 	 * @param int $type

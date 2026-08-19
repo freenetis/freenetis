@@ -397,7 +397,8 @@ class Work_reports_Controller extends Controller
 			$actions->add_conditional_action('id')
 					->icon_action('edit')
 					->condition('is_item_new')
-					->url('work_reports/edit');
+					->url('work_reports/edit')
+					->class('popup_link');
 		}
 		
 		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
@@ -414,7 +415,7 @@ class Work_reports_Controller extends Controller
 		{
 			$actions->add_conditional_action('id')
 					->icon_action('delete')
-					->condition('is_item_new')
+					->condition('is_work_report_editable')
 					->url('work_reports/delete')
 					->class('delete_link');
 		}
@@ -608,7 +609,8 @@ class Work_reports_Controller extends Controller
 			$actions->add_conditional_action('id')
 					->icon_action('edit')
 					->condition('is_item_new')
-					->url('work_reports/edit');
+					->url('work_reports/edit')
+					->class('popup_link');
 		}
 		
 		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
@@ -625,7 +627,7 @@ class Work_reports_Controller extends Controller
 		{
 			$actions->add_conditional_action('id')
 					->icon_action('delete')
-					->condition('is_item_new')
+					->condition('is_work_report_editable')
 					->url('work_reports/delete')
 					->class('delete_link');
 		}
@@ -679,7 +681,11 @@ class Work_reports_Controller extends Controller
 				->label('State')
 				->options($states)
 				->selected($wr->state)
-				->rules('required');
+				->rules('required')
+				// states have a meaningful chronological order - the new
+				// frontend alphabetically sorts dropdown options by default,
+				// this class opts this one out of that
+				->class('no_sort');
 
 		$form->submit('Change');
 
@@ -814,9 +820,10 @@ class Work_reports_Controller extends Controller
 		{
 			$actions->add_action()
 					->icon_action('edit')
-					->url('work_reports/edit');
+					->url('work_reports/edit')
+					->class('popup_link');
 		}
-		
+
 		if ($this->acl_check_delete('Work_reports_Controller', 'work_report', $user->member_id))
 		{
 			$actions->add_action()
@@ -885,14 +892,15 @@ class Work_reports_Controller extends Controller
 			$actions->add_conditional_action('id')
 					->icon_action('edit')
 					->condition('is_item_new')
-					->url('work_reports/edit');
+					->url('work_reports/edit')
+					->class('popup_link');
 		}
 		
 		if ($this->acl_check_delete('Work_reports_Controller', 'work_report'))
 		{
 			$actions->add_conditional_action('id')
 					->icon_action('delete')
-					->condition('is_item_new')
+					->condition('is_work_report_editable')
 					->url('work_reports/delete')
 					->class('delete_link');
 		}
@@ -1391,12 +1399,16 @@ class Work_reports_Controller extends Controller
 				'Work_reports_Controller', 'work_report', $work_report->member_id
 			))
 		{
+			$edit_uri = $is_ticket_report
+					? 'work_reports/edit_ticket_work_report/'.$work_report->id
+					: 'work_reports/edit/'.$work_report->id;
+
 			$links[] = html::anchor(
-					url_lang::base().'work_reports/edit/'.$work_report->id,
-					__('Edit')
+					$edit_uri,
+					__('Edit'), array('class' => 'popup_link')
 			);
 		}
-		
+
 		// concept can be viewed only by owner
 		if (!$work_report_model->ticket_id && !(!$this->acl_check_view('Work_reports_Controller', 'work_report', $member_id) || (
 				$work_report->concept &&
@@ -1405,7 +1417,7 @@ class Work_reports_Controller extends Controller
 			)))
 		{
 			$links[] = html::anchor(
-					url_lang::base().'work_reports/export/'.$work_report->id,
+					'work_reports/export/'.$work_report->id,
 					__('Export').' '.help::hint('work_report_export')
 			);
 		}
@@ -1417,7 +1429,7 @@ class Work_reports_Controller extends Controller
 			))
 		{
 			$links[] = html::anchor(
-					url_lang::base().'work_reports/delete/'.$work_report->id,
+					'work_reports/delete/'.$work_report->id,
 					__('Delete'), array('class' => 'delete_link')
 			);
 		}
@@ -1427,12 +1439,10 @@ class Work_reports_Controller extends Controller
 		))
 		{
 			$links[] = html::anchor(
-				url_lang::base().'work_reports/change_report_state/'.$work_report->id,
+				'work_reports/change_report_state/'.$work_report->id,
 				__("Change work report state"), array('class' => 'popup_link')
 			);
 		}
-
-		$links = implode(' | ', $links);
 		
 		// post votes
 		if (isset($_POST) && count($_POST))
@@ -1637,7 +1647,7 @@ class Work_reports_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Show work report');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('work_reports/show');
 		$view->content->work_report = $work_report;
 		$view->content->is_ticket_report = $is_ticket_report;
@@ -2502,7 +2512,7 @@ class Work_reports_Controller extends Controller
 		{
 			status::error('Cannot edit closed work report.');
 			$p = Path::instance()->previous();
-			$this->redirect($p ? $p : 'work_reports/show/' . $report->id);
+			$this->redirect_json_aware($p ? $p : 'work_reports/show/' . $report->id);
 		}
 
 		// Cannot access detail of ticket report, if ticket_system is disabled
@@ -2522,6 +2532,7 @@ class Work_reports_Controller extends Controller
 		$technicians = $user_model->select_list_to_ticket();
 
 		$default_material = $report->get_assigned_default_material();
+		$default_material = $default_material ? $default_material->result_array() : array();
 
 		// Form for handling with submited values (not rendered)
 		$form = new Forge();
@@ -2681,6 +2692,10 @@ class Work_reports_Controller extends Controller
 						continue;
 					}
 
+					$material_price = ($form_data['material_price'][$i] === '' || $form_data['material_price'][$i] === NULL)
+							? NULL
+							: $form_data['material_price'][$i];
+
 					$material = ORM::factory('material')->where('name', $form_data['material_name'][$i])->find();
 
 					// If not exists, add new material info
@@ -2694,7 +2709,7 @@ class Work_reports_Controller extends Controller
 						$material->serial_number = NULL;
 						$material->default_unit_price = NULL;
 						$material->is_default = NULL;
-						$material->default_unit_price = $form_data['material_price'][$i];
+						$material->default_unit_price = $material_price;
 
 						$material->save_throwable();
 					}
@@ -2732,7 +2747,7 @@ class Work_reports_Controller extends Controller
 					$record->ean = $form_data['material_ean'][$i];
 					$record->serial_number = $form_data['material_sn'][$i];
 					$record->part_number = $form_data['material_pn'][$i];
-					$record->unit_price = $form_data['material_price'][$i];
+					$record->unit_price = $material_price;
 
 					$record->save_throwable();
 
@@ -2784,18 +2799,51 @@ class Work_reports_Controller extends Controller
 						$this->acl_check_view('Work_reports_Controller', 'work_report'))
 				->text(__('Edit'));
 
+		$technicians_list = array();
+
+		foreach ($technicians as $technician_id => $technician_name)
+		{
+			$technicians_list[] = array(
+				'id' => $technician_id,
+				'name' => $technician_name,
+			);
+		}
+
+		$additional_material = array();
+
+		foreach ($report->job_report_materials as $m)
+		{
+			if ($m->material->is_default)
+			{
+				continue;
+			}
+
+			$additional_material[] = array(
+				'id' => $m->id,
+				'name' => $m->material->name,
+				'comment' => $m->comment,
+				'quantity' => $m->quantity,
+				'units' => $m->units,
+				'unit_price' => $m->unit_price,
+				'ean' => $m->ean,
+				'serial_number' => $m->serial_number,
+				'part_number' => $m->part_number,
+			);
+		}
+
 		$view = new View('main');
 		$view->title = __('Edit ticket work report');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('work_reports/edit_ticket_report');
 		$view->content->ticket = $report->ticket;
 		$view->content->report = $report;
-		$view->content->works = $works;
-		$view->content->post_values = isset($post_values) ? $post_values : array();
+		$view->content->works = $works->as_array();
 		$view->content->technicians = $technicians;
+		$view->content->technicians_list = $technicians_list;
 		$view->content->default_material = $default_material;
+		$view->content->additional_material = $additional_material;
+		$view->content->material_units = array_values(Material_Model::get_all_units());
 		$view->content->current_user = $this->session->get('user_id');
-		$view->content->member_id = 1;
 		$view->render(TRUE);
 	}
 
@@ -2821,14 +2869,15 @@ class Work_reports_Controller extends Controller
 
 		if($work_report->ticket_id)
 		{
-			$this->redirect('work_reports/edit_ticket_work_report/' . $work_report->id);
+			$this->edit_ticket_work_report($work_report_id);
+			return;
 		}
 
 		// work report is locked
 		if ($work_report->get_state() > 0)
 		{
 			status::warning('It is not possible edit locked work report.');
-			url::redirect('work_reports/show/'.$work_report->id);
+			$this->redirect_json_aware('work_reports/show/'.$work_report->id);
 		}
 		
 		// concept can be edited only by owner
@@ -3122,15 +3171,26 @@ class Work_reports_Controller extends Controller
 		
 		$breadcrumbs->text('Edit');
 
+		// $works is either an ORM_Iterator (grouped works - jsonSerialize()
+		// would not know how to encode it, it doesn't implement
+		// JsonSerializable) or a plain but non-sequentially-keyed array
+		// (monthly report, keyed by day of month with NULL gaps) - normalize
+		// both to a plain, 0-indexed array of (Job_Model|NULL) so it encodes
+		// as a proper JSON array either way
+		$works = ($works instanceof ORM_Iterator)
+				? $works->as_array()
+				: array_values($works);
+
 		$view = new View('main');
 		$view->title = __('Edit work report');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('work_reports/edit');
 		$view->content->work_report = $work_report;
 		$view->content->month = intval(substr($work_report->type ?? "", 5, 6));
 		$view->content->year = intval(substr($work_report->type ?? "", 0, 4));
 		$view->content->works = $works;
 		$view->content->arr_approval_templates = $arr_approval_templates;
+		$view->content->arr_payment_types = Job_report_Model::get_payment_types();
 		$view->render(TRUE);
 	}
 

@@ -13,7 +13,7 @@
 
 <?php if ($links): ?>
 <br />
-<?php echo $links ?>
+<?php echo implode(' | ', $links) ?>
 <br />
 <?php endif ?>
 

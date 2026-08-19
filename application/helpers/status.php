@@ -354,7 +354,8 @@ class status
 
 	private static function is_modal_request()
 	{
-		return !empty($_GET['isModal']) || !empty($_POST['isModal']);
+		return !empty($_GET['isModal']) || !empty($_POST['isModal']) ||
+				Request::accepts_json();
 	}
 
 }

@@ -72,6 +72,8 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	protected $form_submit_value = '';
 	protected $form_extra_buttons = array();
 	protected $buttons = array();
+	protected $selectable = FALSE;
+	protected $bulk_actions = array();
 	protected $id = NULL;
 	protected $method = 'post';
 	protected $pagination;
@@ -192,9 +194,40 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	}
 
 	/**
+	 * Marks the grid's rows as selectable via checkboxes on the new frontend.
+	 * Purely additive - the legacy HTML render is unaffected.
+	 *
+	 * @param bool $enabled
+	 * @return Grid
+	 */
+	public function selectable($enabled = TRUE)
+	{
+		$this->selectable = $enabled;
+		return $this;
+	}
+
+	/**
+	 * Registers a bulk action, applied by the new frontend to the currently
+	 * selected row IDs (sent as ids[] query params to $uri).
+	 *
+	 * @param string $uri
+	 * @param string $label
+	 * @param array $options
+	 */
+	public function add_bulk_action($uri, $label, $options = array())
+	{
+		$this->bulk_actions[] = (object) array
+		(
+			"uri" => $uri,
+			'label' => __($label),
+			'options' => $options
+		);
+	}
+
+	/**
 	 * Adds back button to the top of grid
 	 *
-	 * @param string $label		Label of button 
+	 * @param string $label		Label of button
 	 */
 	public function add_back_button($label)
 	{
@@ -343,6 +376,8 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 
 		$data['items_per_page'] = $this->record_per_page;
 		$data['buttons'] = $this->buttons;
+		$data['selectable'] = $this->selectable;
+		$data['bulk_actions'] = $this->bulk_actions;
 		$data['filter'] = $this->filter;
 		$data['action_fields'] = $this->action_fields;
 		$data['paginator'] = ($this->use_paginator) ? ($json_format ? $this->pagination : $this->pagination->create_links('digg')) : '';

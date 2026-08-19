@@ -1499,6 +1499,123 @@ class callback
 	}
 
 	/**
+	 * Callback function to return sender as link, marks unread message.
+	 * Passthrough on the new frontend - the actual bold/unread styling is
+	 * done by mail_from_field in components/helpers/callbacks.tsx, this is
+	 * only here so the legacy HTML grid still has a callback to call.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_from_field($item, $name)
+	{
+		if (!$item->readed)	echo '<b>';
+
+		$user_name = $item->user_name;
+
+		if ($item->from_id == Member_Model::ASSOCIATION)
+		{
+			$user_name = __('System message');
+		}
+
+		// access conntrol
+		if (Controller::instance()->acl_check_view(
+				'Users_Controller', 'users', $item->member_id
+			))
+		{
+			echo html::anchor('users/show/'.$item->from_id, $user_name, array
+			(
+				'title' => __('Show user')
+			));
+		}
+		else
+		{
+			echo $user_name;
+		}
+
+		if (!$item->readed) echo '</b>';
+	}
+
+	/**
+	 * Callback function to return recipient as link, marks unread message.
+	 * Passthrough on the new frontend, see mail_from_field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_to_field($item, $name)
+	{
+		if (!$item->readed) echo '<b>';
+
+		// access conntrol
+		if (Controller::instance()->acl_check_view(
+				'Users_Controller', 'users', $item->member_id
+			))
+		{
+			echo html::anchor('users/show/' . $item->to_id, $item->user_name, array
+			(
+				'title' => __('Show user')
+			));
+		}
+		else
+		{
+			echo $item->user_name;
+		}
+
+		if (!$item->readed) echo '</b>';
+	}
+
+	/**
+	 * Callback function to return subject as link, marks unread message.
+	 * Passthrough on the new frontend, see mail_from_field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_subject_field($item, $name)
+	{
+		$subject = $item->subject;
+
+		if (mail_message::is_formated($subject))
+		{
+			$subject = mail_message::printf($subject);
+		}
+
+		if (!$item->readed) echo '<b>';
+		{
+			echo html::anchor('mail/show_message/'.$item->id, $subject, array
+			(
+				'title' => __('Read message')
+			));
+		}
+
+		if (!$item->readed)
+			echo '</b> ('.strtolower(__('unread')).')';
+	}
+
+	/**
+	 * Callback function to print time in human format (Google style).
+	 * Passthrough on the new frontend, see mail_from_field.
+	 *
+	 * @author Michal Kliment
+	 * @param object $item
+	 * @param string $name
+	 */
+	public static function mail_time_field($item, $name)
+	{
+		if (!$item->readed)
+			echo '<b>';
+
+		echo date::mail_time($item->time);
+
+		if (!$item->readed)
+			echo '</b>';
+	}
+
+	/**
 	 * Callback function to print connection request state
 	 *
 	 * @author Ondřej Fibich

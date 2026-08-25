@@ -35,7 +35,7 @@ class Mail_Controller extends Mail_messages_Controller
 
 	private function breadcrumbs($current = NULL)
 	{
-		$breadcrumbs = breadcrumbs::add()->text('Mail');
+		$breadcrumbs = breadcrumbs::add()->link('mail/inbox', 'Mail');
 
 		if ($current)
 		{
@@ -80,15 +80,26 @@ class Mail_Controller extends Mail_messages_Controller
 		}
 
 		// finds all user's inbox messages
+		// materialized to a plain array (instead of the raw Mysqli_Result) so
+		// the subject expansion below actually reaches $grid->datasource() -
+		// Grid re-fetches straight from the mysqli buffer otherwise, which
+		// would silently discard any mutation made on this result's objects
 		$messages = $mail_message_model->get_all_inbox_messages_by_user_id(
 				$this->user_id, $sql_offset, (int) $limit_results
-		);
+		)->as_array();
 
 		// finds ids of all messages - for javascript mark-all function
 		$arr_ids = array();
-		
+
 		foreach ($messages as $message)
 		{
+			// expands formated system message subjects (e.g.
+			// "#####request_delete_subject") into their translated text
+			if (mail_message::is_formated($message->subject))
+			{
+				$message->subject = mail_message::printf($message->subject);
+			}
+
 			$arr_ids[] = $message->id;
 		}
 		
@@ -294,15 +305,22 @@ class Mail_Controller extends Mail_messages_Controller
 		}
 
 		// finds all user's sent messages
+		// materialized to a plain array, see inbox() for why
 		$messages = $mail_message_model->get_all_sent_messages_by_user_id(
 				$this->session->get('user_id'), $sql_offset, (int) $limit_results
-		);
+		)->as_array();
 
 		// finds ids of all messages - for javascript mark-all function
 		$arr_ids = array();
-		
+
 		foreach ($messages as $message)
 		{
+			// expands formated system message subjects, see inbox()
+			if (mail_message::is_formated($message->subject))
+			{
+				$message->subject = mail_message::printf($message->subject);
+			}
+
 			$arr_ids[] = $message->id;
 		}
 
@@ -469,6 +487,19 @@ class Mail_Controller extends Mail_messages_Controller
 			$message->save();
 		}
 
+		// expands formated system message subject/body (e.g.
+		// "#####request_delete_subject") into their translated text - done
+		// in-memory only (after the readed save() above) so it's never
+		// persisted back over the original templated value
+		if (mail_message::is_formated($message->subject))
+		{
+			$message->subject = mail_message::printf($message->subject);
+		}
+		if (mail_message::is_formated($message->body))
+		{
+			$message->body = mail_message::printf($message->body);
+		}
+
 		// links for the new frontend - the legacy view (mail/show.php) builds
 		// its own Reply/Delete anchors inline, this is a flat, JSON-only copy
 		$links = array();
@@ -537,7 +568,7 @@ class Mail_Controller extends Mail_messages_Controller
 			else
 			{ // user will reply to recipient, not to himself :-)
 			    $to_user = new User_Model($origin->to_id);
-				$prev_user = $to_user = new User_Model($origin->from_id);
+				$prev_user = new User_Model($origin->from_id);
 			}
 
 			// record doesn't exist
@@ -615,7 +646,7 @@ class Mail_Controller extends Mail_messages_Controller
 				
 				$user_model->transaction_commit();
 				status::success('Message has been successfully sent.');
-				url::redirect('mail/sent');
+				$this->redirect_json_aware('mail/sent');
 			}
 			catch (Exception $e)
 			{
@@ -624,13 +655,33 @@ class Mail_Controller extends Mail_messages_Controller
 				Log::add_exception($e);
 			}
 		}
-		
+
+		// recipient list for the new frontend's "to" picker - same data/query
+		// as the legacy jQuery UI autocomplete (js.php::_js_mail_write_message())
+		$users_list = array();
+
+		if ($this->acl_check_view('Users_Controller', 'users'))
+		{
+			$user_list = (new User_Model())->select_list(
+					'login',
+					"CONCAT(surname, ' ', COALESCE(name,''), ' - ', login)",
+					'surname'
+			);
+
+			foreach ($user_list as $login => $label)
+			{
+				$users_list[] = array('login' => $login, 'label' => $label);
+			}
+		}
+
 			$view = new View('main');
 			$view->title = __('Write new message');
 			$view->breadcrumbs = $this->breadcrumbs('Write new message');
 			$view->content = new View('mail/main');
 		$view->content->title = __('Write new message');
-		$view->content->content = $form->html();
+		$view->content->content = $form;
+		$view->content->form = $form;
+		$view->content->users_list = $users_list;
 		$view->render(TRUE);
 	}
 

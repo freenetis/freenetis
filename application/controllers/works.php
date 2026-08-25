@@ -350,7 +350,7 @@ class Works_Controller extends Controller
 							(
 								$user->name.' '.$user->surname,
 								$work->user->name.' '.$work->user->surname,
-								url_lang::base().'works/show/'.$work->id
+								url_lang::frontend_site('works/show/'.$work->id)
 							));
 						}
 						// new vote is empty, delete old
@@ -363,7 +363,7 @@ class Works_Controller extends Controller
 							(
 								$user->name.' '.$user->surname,
 								$work->user->name.' '.$work->user->surname,
-								url_lang::base().'works/show/'.$work->id
+								url_lang::frontend_site('works/show/'.$work->id)
 							));
 						}
 						
@@ -393,7 +393,7 @@ class Works_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$work->user->name.' '.$work->user->surname,
-							url_lang::base().'works/show/'.$work->id
+							url_lang::frontend_site('works/show/'.$work->id)
 						));
 						
 						// send message about adding vote to all watchers
@@ -426,7 +426,7 @@ class Works_Controller extends Controller
 							$body = mail_message::format('work_approve', array
 							(
 								$work->user->name.' '.$work->user->surname,
-								url_lang::base().'works/show/'.$work->id
+								url_lang::frontend_site('works/show/'.$work->id)
 							));
 							
 							// send messages about work approve to all watchers
@@ -446,7 +446,7 @@ class Works_Controller extends Controller
 							$body = mail_message::format('work_reject', array
 							(
 								$work->user->name.' '.$work->user->surname,
-								url_lang::base().'works/show/'.$work->id
+								url_lang::frontend_site('works/show/'.$work->id)
 							));
 							
 							// send messages about work reject to all watchers
@@ -1578,7 +1578,7 @@ class Works_Controller extends Controller
 				$body = mail_message::format('work_add', array
 				(
 					$work->user->name . ' ' . $work->user->surname,
-					url_lang::base().'works/show/'.$work->id
+					url_lang::frontend_site('works/show/'.$work->id)
 				));
 				
 				// send message about work adding to all watchers
@@ -1799,7 +1799,7 @@ class Works_Controller extends Controller
 				$body = mail_message::format('work_update', array
 				(
 					$work->user->name . ' ' . $work->user->surname,
-					url_lang::base().'works/show/'.$work->id
+					url_lang::frontend_site('works/show/'.$work->id)
 				));
 				
 				// send message about work update to all watchers
@@ -1934,7 +1934,7 @@ class Works_Controller extends Controller
 			(
 				$work->user->name.' '.$work->user->surname,
 				$work->description,
-				url_lang::base().'works/show/'.$work->id
+				url_lang::frontend_site('works/show/'.$work->id)
 			));
 			
 			// send message about work delete to all watchers

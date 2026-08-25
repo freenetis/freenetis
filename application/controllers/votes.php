@@ -238,7 +238,7 @@ class Votes_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$object->user->name.' '.$object->user->surname,
-							url_lang::base().'works/show/'.$object->id
+							url_lang::frontend_site('works/show/'.$object->id)
 						));
 						break;
 					
@@ -248,7 +248,7 @@ class Votes_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$object->user->name.' '.$object->user->surname,
-							url_lang::base().'requests/show/'.$object->id
+							url_lang::frontend_site('requests/show/'.$object->id)
 						));
 						break;
 				}
@@ -285,7 +285,7 @@ class Votes_Controller extends Controller
 								$body = mail_message::format('work_approve', array
 								(
 									$object->user->name.' '.$object->user->surname,
-									url_lang::base().'works/show/'.$object->id
+									url_lang::frontend_site('works/show/'.$object->id)
 								));
 								
 								break;
@@ -296,7 +296,7 @@ class Votes_Controller extends Controller
 								$body = mail_message::format('request_approve', array
 								(
 									$object->user->name.' '.$object->user->surname,
-									url_lang::base().'requests/show/'.$object->id
+									url_lang::frontend_site('requests/show/'.$object->id)
 								));
 								
 								break;
@@ -323,7 +323,7 @@ class Votes_Controller extends Controller
 								$body = mail_message::format('work_reject', array
 								(
 									$object->user->name.' '.$object->user->surname,
-									url_lang::base().'works/show/'.$object->id
+									url_lang::frontend_site('works/show/'.$object->id)
 								));
 								
 								break;
@@ -334,7 +334,7 @@ class Votes_Controller extends Controller
 								$body = mail_message::format('request_reject', array
 								(
 									$object->user->name.' '.$object->user->surname,
-									url_lang::base().'requests/show/'.$object->id
+									url_lang::frontend_site('requests/show/'.$object->id)
 								));
 								
 								break;
@@ -595,7 +595,7 @@ class Votes_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$object->user->name.' '.$object->user->surname,
-							url_lang::base().'works/show/'.$object->id
+							url_lang::frontend_site('works/show/'.$object->id)
 						));
 						
 						break;
@@ -607,7 +607,7 @@ class Votes_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$object->user->name.' '.$object->user->surname,
-							url_lang::base().'requests/show/'.$object->id
+							url_lang::frontend_site('requests/show/'.$object->id)
 						));
 						
 						break;
@@ -646,7 +646,7 @@ class Votes_Controller extends Controller
 								$body = mail_message::format('work_approve', array
 								(
 									$object->user->name.' '.$object->user->surname,
-									url_lang::base().'works/show/'.$object->id
+									url_lang::frontend_site('works/show/'.$object->id)
 								));
 								
 								break;
@@ -674,7 +674,7 @@ class Votes_Controller extends Controller
 								$body = mail_message::format('work_reject', array
 								(
 									$object->user->name.' '.$object->user->surname,
-									url_lang::base().'works/show/'.$object->id
+									url_lang::frontend_site('works/show/'.$object->id)
 								));
 								
 								break;
@@ -830,7 +830,7 @@ class Votes_Controller extends Controller
 					(
 						$user->name.' '.$user->surname,
 						$object->user->name.' '.$object->user->surname,
-						url_lang::base().'works/show/'.$object->id
+						url_lang::frontend_site('works/show/'.$object->id)
 					));
 					
 					break;
@@ -842,7 +842,7 @@ class Votes_Controller extends Controller
 					(
 						$user->name.' '.$user->surname,
 						$object->user->name.' '.$object->user->surname,
-						url_lang::base().'requests/show/'.$object->id
+						url_lang::frontend_site('requests/show/'.$object->id)
 					));
 					
 					break;

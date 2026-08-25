@@ -329,7 +329,7 @@ class Requests_Controller extends Controller
 							(
 								$user->name.' '.$user->surname,
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 						}
 						// new vote is empty, delete old
@@ -342,7 +342,7 @@ class Requests_Controller extends Controller
 							(
 								$user->name.' '.$user->surname,
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 						}
 						
@@ -372,7 +372,7 @@ class Requests_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$request->user->name.' '.$request->user->surname,
-							url_lang::base().'requests/show/'.$request->id
+							url_lang::frontend_site('requests/show/'.$request->id)
 						));
 						
 						// send message about adding vote to all watchers
@@ -398,7 +398,7 @@ class Requests_Controller extends Controller
 							$body = mail_message::format('request_approve', array
 							(
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 							
 							// send messages about request approve to all watchers
@@ -418,7 +418,7 @@ class Requests_Controller extends Controller
 							$body = mail_message::format('request_reject', array
 							(
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 							
 							// send messages about request reject to all watchers
@@ -1266,7 +1266,7 @@ class Requests_Controller extends Controller
 				$body = mail_message::format('request_add', array
 				(
 					$request->user->name . ' ' . $request->user->surname,
-					url_lang::base().'requests/show/'.$request->id
+					url_lang::frontend_site('requests/show/'.$request->id)
 				));
 				
 				// send message about request adding to all watchers
@@ -1522,7 +1522,7 @@ class Requests_Controller extends Controller
 				$body = mail_message::format('request_update', array
 				(
 					$request->user->name . ' ' . $request->user->surname,
-					url_lang::base().'requests/show/'.$request->id
+					url_lang::frontend_site('requests/show/'.$request->id)
 				));
 				
 				// send message about request update to all watchers
@@ -1670,7 +1670,7 @@ class Requests_Controller extends Controller
 			(
 				$request->user->name.' '.$request->user->surname,
 				$request->description,
-				url_lang::base().'requests/show/'.$request->id
+				url_lang::frontend_site('requests/show/'.$request->id)
 			));
 
 			// send message about request delete to all watchers

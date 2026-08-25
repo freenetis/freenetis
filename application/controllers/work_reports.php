@@ -1564,7 +1564,7 @@ class Work_reports_Controller extends Controller
 					(
 						$user->name.' '.$user->surname,
 						$work_report_model->user->name.' '.$work_report_model->user->surname,
-						url_lang::base().'work_reports/show/'.$work_report_model->id
+						url_lang::frontend_site('work_reports/show/'.$work_report_model->id)
 					));
 
 					Mail_message_Model::send_system_message_to_item_watchers(
@@ -1608,7 +1608,7 @@ class Work_reports_Controller extends Controller
 						$body = mail_message::format('work_report_approve', array
 						(
 							$work_report_model->user->name.' '.$work_report_model->user->surname,
-							url_lang::base().'work_reports/show/'.$work_report_model->id
+							url_lang::frontend_site('work_reports/show/'.$work_report_model->id)
 						));
 					}
 					// all works from report has been rejected
@@ -1618,7 +1618,7 @@ class Work_reports_Controller extends Controller
 						$body = mail_message::format('work_report_reject', array
 						(
 							$work_report_model->user->name.' '.$work_report_model->user->surname,
-							url_lang::base().'work_reports/show/'.$work_report_model->id
+							url_lang::frontend_site('work_reports/show/'.$work_report_model->id)
 						));
 					}
 					
@@ -3083,7 +3083,7 @@ class Work_reports_Controller extends Controller
 					$body = mail_message::format('work_report_update', array
 					(
 						$work_report->user->name . ' ' . $work_report->user->surname,
-						url_lang::base().'work_reports/show/'.$work_report->id
+						url_lang::frontend_site('work_reports/show/'.$work_report->id)
 					));
 					
 					// send message about work report update to all watchers
@@ -3249,7 +3249,7 @@ class Work_reports_Controller extends Controller
 				(
 					$work_report_model->user->name.' '.$work_report_model->user->surname,
 					$work_report_model->description,
-					url_lang::base().'work_reports/show/'.$work_report_model->id
+					url_lang::frontend_site('work_reports/show/'.$work_report_model->id)
 				));
 
 				// send message about work report delete to all watchers
@@ -3462,7 +3462,7 @@ class Work_reports_Controller extends Controller
 			$body = mail_message::format('work_report_add', array
 			(
 				$work_report->user->name . ' ' . $work_report->user->surname,
-				url_lang::base().'work_reports/show/'.$work_report->id
+				url_lang::frontend_site('work_reports/show/'.$work_report->id)
 			));
 
 			// send message about work report adding to all watchers

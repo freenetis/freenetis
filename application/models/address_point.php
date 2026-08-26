@@ -550,6 +550,15 @@ class Address_point_Model extends ORM
 	 */
 	public function update_gps_coordinates($address_point_id, $gpsx, $gpsy)
 	{
+		if ($gpsx === NULL || $gpsy === NULL || $gpsx === '' || $gpsy === '')
+		{
+			return $this->db->query("
+				UPDATE address_points
+				SET gps = NULL
+				WHERE id = ?
+			", array($address_point_id));
+		}
+
 		return $this->db->query("
 			UPDATE address_points
 			SET gps = POINT(?, ?)

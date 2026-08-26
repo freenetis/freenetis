@@ -34,6 +34,21 @@ class Tickets_change_Model extends ORM
 	);
 	
 	protected $has_many = array('tickets_changes_details');
+
+	/**
+	 * Saves ticket change with application timezone instead of DB server timezone.
+	 *
+	 * @return ORM
+	 */
+	public function save()
+	{
+		if ($this->loaded === FALSE && empty($this->create_date))
+		{
+			$this->create_date = date('Y-m-d H:i:s');
+		}
+
+		return parent::save();
+	}
 	
 	/**
 	 * Returns all ticket changes
@@ -97,4 +112,4 @@ class Tickets_change_Model extends ORM
 		
 		return $result;
 	}
-}   
+}

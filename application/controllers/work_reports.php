@@ -2242,7 +2242,7 @@ class Work_reports_Controller extends Controller
 		{
 			// Add info message and redirect to EDIT
 			status::warning('Work report for given ticket already exists.');
-			$this->redirect('work_reports/show/' . $exists->id);
+			$this->redirect_json_aware('work_reports/show/' . $exists->id);
 		}
 
 		$works = ORM::factory('job')
@@ -2478,10 +2478,10 @@ class Work_reports_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('work_reports/add_ticket_report');
 		$view->content->ticket = $ticket;
-		$view->content->works = $works;
+		$view->content->works = $works->as_array();
 		$view->content->post_values = isset($post_values) ? $post_values : array();
 		$view->content->technicians = $technicians;
-		$view->content->default_material = $default_material;
+		$view->content->default_material = $default_material->as_array();
 		$view->content->current_user = $this->session->get('user_id');
 		$view->content->member_id = 1;
 		$view->render(TRUE);

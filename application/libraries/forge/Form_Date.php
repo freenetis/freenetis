@@ -276,8 +276,14 @@ class Form_Date extends Form_Input {
 			return;
 
 		$time = $this->input_value($this->name);
-		
-		$this->data['value'] = strtotime($time ?? '');
+
+		// Posted value is absent (not just empty) when this field was hidden
+		// by the frontend's own visible_if logic and left out of the request
+		// - strtotime('') returns FALSE, which as_array()'s html::specialchars
+		// cleanup then turns into an empty string, and PHP 8's date() throws
+		// a TypeError on a non-numeric string timestamp. 0 survives cleanup
+		// as "0" instead, same convention as Form_Datetime/Form_Time use.
+		$this->data['value'] = ($time !== NULL && $time !== '') ? strtotime($time) : 0;
 	}
 
 	public function get_string_value_with_infinite()

@@ -76,7 +76,35 @@ class html {
 	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
 	 * @return  string|array
 	 */
-	public static function anchor($uri, $title = "", mixed $attributes = NULL, 
+	/**
+	 * Same as anchor(), but always returns the HTML <a> string, even when
+	 * Request::$accept_type is "application/json" - for callers that embed
+	 * the result into something other than a direct JSON API response
+	 * (e-mail/message templates, change-history text, etc.), where an array
+	 * would break string handling downstream (concatenation, strip_tags(),
+	 * Twig rendering...).
+	 *
+	 * @param   string  site URI to link to
+	 * @param   string  link text
+	 * @param   array   HTML anchor attributes
+	 * @param   string  non-default protocol, eg: https
+	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
+	 * @return  string
+	 */
+	public static function anchor_html($uri, $title = "", mixed $attributes = NULL,
+			string $protocol = NULL, bool $id_as_title = TRUE) : string
+	{
+		$prev_accept_type = Request::$accept_type;
+		Request::$accept_type = 'text/html';
+
+		$anchor = self::anchor($uri, $title, $attributes, $protocol, $id_as_title);
+
+		Request::$accept_type = $prev_accept_type;
+
+		return $anchor;
+	}
+
+	public static function anchor($uri, $title = "", mixed $attributes = NULL,
 			string $protocol = NULL, bool $id_as_title = TRUE) : string|array
 	{
 		if(!$title)
@@ -394,6 +422,16 @@ class html {
 		$compiled = '';
 		foreach($attrs as $key => $val)
 		{
+			if (is_array($val))
+			{
+				// Not a renderable HTML attribute value (e.g. Forge fields can
+				// carry frontend-only hints like visible_if/default_if, whose
+				// value is an array meant for the new frontend's JSON API,
+				// never for legacy HTML rendering) - skip instead of a fatal
+				// "Array to string conversion" warning.
+				continue;
+			}
+
 			$compiled .= ' '.$key.'="'.htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8', FALSE).'"';
 		}
 

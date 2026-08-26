@@ -912,7 +912,8 @@ class Devices_Controller extends Controller
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 				
 			$tickets_grid->order_callback_field('type')
 				->label('Type')

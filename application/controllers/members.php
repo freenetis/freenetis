@@ -1277,8 +1277,51 @@ class Members_Controller extends Controller
 	}
 
 	/**
+	 * Returns compact address summary (connecting address point and
+	 * domicile address point) for the given member id, without the rest
+	 * of show()'s heavier data (transfers, users, finance, etc.).
+	 *
+	 * Used by frontend components that only need to render a member's
+	 * addresses and a map (e.g. a universal member address card).
+	 *
+	 * @param integer $member_id
+	 */
+	public function show_address_summary($member_id = NULL)
+	{
+		// bad parameter
+		if (!$member_id || !is_numeric($member_id))
+			Controller::warning(PARAMETER);
+
+		$member = new Member_Model($member_id);
+
+		// member doesn't exist
+		if (!$member->id)
+			Controller::error(RECORD);
+
+		// access control
+		if (!$this->acl_check_view(get_class($this), 'members', $member->id))
+			Controller::error(ACCESS);
+
+		$connecting = Address_points_Controller::get_address_point_data(
+			$member->address_point
+		);
+		$connecting['address_point_id'] = $member->address_point->id;
+
+		$domicile = Address_points_Controller::get_address_point_data(
+			$member->members_domicile->address_point
+		);
+		$domicile['address_point_id'] = $member->members_domicile->address_point->id;
+
+		$view = new View('main');
+		$view->content = new View('members/show_address_summary');
+		$view->content->connecting = $connecting;
+		$view->content->domicile = $domicile;
+		$view->render(TRUE);
+	}
+
+	/**
 	 * Shows details of member.
-	 * 
+	 *
 	 * @param integer $member_id id of member to show
 	 * @param string $order_by sorting column
 	 * @param string $order_by_direction sorting direction
@@ -1445,7 +1488,8 @@ class Members_Controller extends Controller
 			
 			$tickets_grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 				
 			$tickets_grid->order_callback_field('type')
 				->label('Type')

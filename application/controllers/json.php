@@ -323,6 +323,56 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns members for frontend search fields (ticket_system/edit
+	 * "Member" field), instead of loading the whole members table into a
+	 * plain dropdown.
+	 */
+	public function member_options()
+	{
+		if (!$this->acl_check_view('Members_Controller', 'members'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$members = Database::instance()->query("
+			SELECT m.id, m.name
+			FROM members m
+			WHERE m.name LIKE " . $like . "
+				OR m.id LIKE " . $like . "
+			ORDER BY m.name
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($members as $member)
+		{
+			$result[] = array(
+				'id' => (string) $member->id,
+				'label' => $member->name . ' (#' . $member->id . ')'
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
 	 * Returns users that can be assigned as the owner of a device, for
 	 * frontend search fields (devices/edit "User" field).
 	 */

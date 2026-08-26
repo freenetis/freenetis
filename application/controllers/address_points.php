@@ -1332,7 +1332,8 @@ class Address_points_Controller extends Controller
 		$opts = array(
 			"http" => array(
 				"method" => "GET",
-				"header" => "Referer: " . url_lang::current() . "\r\n"
+				"header" => "Referer: " . url_lang::current() . "\r\n" .
+							"User-Agent: FreenetIS / ". FREENETIS_VERSION
 			)
 		);
 

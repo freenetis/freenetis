@@ -252,12 +252,12 @@ class Approval_templates_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_templates/add');
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,100]');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]');
 
 		$form->submit('Save');
@@ -328,13 +328,13 @@ class Approval_templates_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_templates/edit/'.$at->id);
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,100]')
 				->value($at->name);
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]')
 				->value($at->comment);
 

@@ -243,35 +243,35 @@ class Messages_Controller extends Controller
 		
 		$form = new Forge('messages/add');
 		
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->label('Message name')
 				->rules('required|length[3,200]')
 				->style('width: 600px');
-		
-		$form->dropdown('self_cancel')
+
+		$group_basic->dropdown('self_cancel')
 				->label('User-cancelable')
 				->options(Message_Model::get_self_cancel_messages())
 				->selected(Message_Model::SELF_CANCEL_MEMBER)
 				->style('width: 600px');
-		
-		$form->dropdown('ignore_whitelist')
+
+		$group_basic->dropdown('ignore_whitelist')
 				->options(arr::rbool())
 				->selected(0);
-		
+
 		if (module::e('redirection'))
 		{
-			$form->html_textarea('text')
+			$group_basic->html_textarea('text')
 					->label(__('Content of the message for redirection').':&nbsp;'.
 							help::hint('content_of_message'))
 					->rows(5)
 					->cols(100);
 		}
-	
+
 		if (module::e('email'))
 		{
-			$form->html_textarea('email_text')
+			$group_basic->html_textarea('email_text')
 				->label(__('Content of the message for E-mail').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rows(5)
@@ -280,7 +280,7 @@ class Messages_Controller extends Controller
 
 		if (module::e('sms'))
 		{
-			$form->textarea('sms_text')
+			$group_basic->textarea('sms_text')
 				->label(__('Content of the message for SMS').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rules('length[1,760]')
@@ -484,68 +484,68 @@ class Messages_Controller extends Controller
 		
 		$form = new Forge('messages/edit/'.$message_id);
 		
-		$form->group('Basic information');
-		
+		$group_basic = $form->group('Basic information');
+
 		if ($message->type == Message_Model::USER_MESSAGE)
 		{
-			$form->input('name')
+			$group_basic->input('name')
 					->label('Message name')
 					->rules('required|length[3,200]')
 					->value($message->name)
 					->style('width: 600px');
 		}
-		
+
 		if (Message_Model::is_self_cancable($message->type))
 		{
-			$form->dropdown('self_cancel')
+			$group_basic->dropdown('self_cancel')
 					->label(__('User-cancelable').':&nbsp;'.help::hint('self_cancel'))
 					->options(Message_Model::get_self_cancel_messages())
 					->selected($message->self_cancel)
 					->style('width: 600px');
 		}
-		
+
 		if (Message_Model::is_white_list_ignorable($message->type) &&
 			Message_Model::USER_MESSAGE == $message->type)
 		{
-			$form->dropdown('ignore_whitelist')
+			$group_basic->dropdown('ignore_whitelist')
 					->label(__('Ignore whitelist').':&nbsp;'.help::hint('ignore_whitelist'))
 					->options(arr::rbool())
 					->selected($message->ignore_whitelist);
 		}
-		
+
 		if (module::e('redirection') &&
 			Message_Model::has_redirection_content($message->type))
 		{
-			$form->html_textarea('text')
+			$group_basic->html_textarea('text')
 					->label(__('Content of the message for redirection').':&nbsp;'.
 							help::hint('content_of_message'))
 					->rows(5)
 					->cols(100)
 					->value($message->text);
 		}
-		
+
 		if (module::e('email') &&
 			Message_Model::has_email_content($message->type))
 		{
-			$form->html_textarea('email_text')
+			$group_basic->html_textarea('email_text')
 				->label(__('Content of the message for E-mail').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rows(5)
 				->cols(100)
 				->value($message->email_text);
 		}
-		
+
 		if (module::e('sms') &&
 			Message_Model::has_sms_content($message->type))
 		{
-			$form->textarea('sms_text')
+			$group_basic->textarea('sms_text')
 				->label(__('Content of the message for SMS').':&nbsp;'.
 						help::hint('content_of_message'))
 				->rules('length[1,760]')
 				->style('width: 100%; max-width: 633px; height: 150px')
 				->value($message->sms_text);
-			
-			$form->input('counter')
+
+			$group_basic->input('counter')
 				->style('width:100%; max-width: 633px;')
 				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
 		}

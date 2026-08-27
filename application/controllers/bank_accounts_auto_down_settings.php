@@ -160,25 +160,25 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 		// form
 		$form = new Forge('bank_accounts_auto_down_settings/add/' . $bank_account_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('type')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('type')
 				->rules('required')
 				->options(array_map('strtolower', $types))
 				->style('width:200px');
-		
+
 		for ($i = 0; $i < Time_Activity_Rule::get_attribute_types_max_count(); $i++)
 		{
-			$form->input('attribute[' . $i . ']')
+			$group_basic->input('attribute[' . $i . ']')
 					->callback(array($this, 'valid_attribute'))
 					->label(__('Attribute') . ' ' . ($i + 1));
 		}
-		
+
 		if (module::e('notification'))
 		{
 			if (Settings::get('email_enabled'))
 			{
-				$form->checkbox('email_enabled')
+				$group_basic->checkbox('email_enabled')
 						->label('Sending of e-mail messages enabled')
 						->value('1')
 						->checked(TRUE);
@@ -186,7 +186,7 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 
 			if (Settings::get('sms_enabled'))
 			{
-				$form->checkbox('sms_enabled')
+				$group_basic->checkbox('sms_enabled')
 						->label('Sending of SMS messages enabled')
 						->value('1');
 			}

@@ -364,20 +364,20 @@ class Clouds_Controller extends Controller
 		// form
 		$form = new Forge('clouds/add');
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required')
 				->style('width:600px');
-		
-		$form->dropdown('subnets[]')
+
+		$group_basic->dropdown('subnets[]')
 				->label(__('Subnets') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
 				->options($subnets)
 				->class('max');
-		
-		$form->dropdown('admins[]')
+
+		$group_basic->dropdown('admins[]')
 				->label(__('Admins') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')

@@ -385,9 +385,9 @@ class Speed_groups_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('speed_group_id')
+		$group_basic->dropdown('speed_group_id')
 				->options(array
 				(
 					NULL => '----- ' . __('Select speed group') . ' -----'
@@ -395,11 +395,11 @@ class Speed_groups_Controller extends Controller
 				->selected($speed_group_id)
 				->label('Parent')
 				->add_button('speed_groups');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required');
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
@@ -415,7 +415,7 @@ class Speed_groups_Controller extends Controller
 			}
 		}
 
-		$form->dropdown('subnets[]')
+		$group_basic->dropdown('subnets[]')
 				->options(ORM::factory('subnet')->select_list())
 				->selected($subnets)
 				->label('Subnets')
@@ -533,9 +533,9 @@ class Speed_groups_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('speed_group_id')
+		$group_basic->dropdown('speed_group_id')
 				->options(array
 				(
 					NULL => '----- ' . __('Select speed group') . ' -----'
@@ -544,12 +544,12 @@ class Speed_groups_Controller extends Controller
 				->selected($speed_group->speed_group_id)
 				->label('Parent')
 				->add_button('speed_groups');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required')
 				->value($speed_group->name);
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
@@ -562,7 +562,7 @@ class Speed_groups_Controller extends Controller
 			$subnets[] = $subnet->id;
 		}
 
-		$form->dropdown('subnets[]')
+		$group_basic->dropdown('subnets[]')
 				->options(ORM::factory('subnet')->select_list())
 				->selected($subnets)
 				->label('Subnets')

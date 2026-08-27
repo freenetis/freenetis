@@ -359,24 +359,24 @@ class Towns_Controller extends Controller
 			$name .= $town->quarter ? '-' . $town->quarter : '';
 			$name .= ' ' . $town->zip_code;
 
-			$form->group($name);
+			$group_town = $form->group($name);
 
-			$form->input('town_' . $town->id)
+			$group_town->input('town_' . $town->id)
 				->label('town')
 				->rules('required')
 				->class('whisper')
 				->value($town->town);
 
-			$form->input('district_' . $town->id)
+			$group_town->input('district_' . $town->id)
 				->label('district')
 				->value($town->quarter);
 
-			$form->input('zip_code_' . $town->id)
+			$group_town->input('zip_code_' . $town->id)
 				->label('zip code')
 				->rules('required')
 				->value($town->zip_code);
 
-			$form->dropdown('country_' . $town->id)
+			$group_town->dropdown('country_' . $town->id)
 				->label('Country')
 				->rules('required')
 				->options(ORM::factory('country')->where('enabled', 1)->select_list('id', 'country_name'))

@@ -781,18 +781,18 @@ class Transfers_Controller extends Controller
 		$form = new Forge('transfers/add_from_account/' . $origin_account_id);
 		
 		// origin account
-		$form->group('Origin account');
-		
-		$form->dropdown('oname')
+		$group_origin = $form->group('Origin account');
+
+		$group_origin->dropdown('oname')
 				->label('Origin account (name, ID, type, member ID)')
 				->options($arr_orig_accounts)
 				->rules('required')
 				->style('width:450px');
-		
+
 		// destination account
-		$form->group('Destination account');
-		
-		$form->dropdown('aname')
+		$group_destination = $form->group('Destination account');
+
+		$group_destination->dropdown('aname')
 				->label('Destination account')
 				->options($dst_accounts)
 				->rules('required')
@@ -804,20 +804,20 @@ class Transfers_Controller extends Controller
 				)
 				->style('width:450px')
 				->filter_button('transfers');
-		
+
 		// other information
-		$form->group('Transfer');
-		
-		$form->date('datetime')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y') - 20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_transfer->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount_to_send'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->rules('required');
 		
 		$form->submit('Send');
@@ -911,38 +911,38 @@ class Transfers_Controller extends Controller
 		$form = new Forge('transfers/add');
 		
 		// origin account
-		$form->group('Origin account');
-		
-		$form->dropdown('oname')
+		$group_origin = $form->group('Origin account');
+
+		$group_origin->dropdown('oname')
 				->label('Origin account (name, ID, type, member ID)')
 				->options($arr_accounts)
 				->rules('required')
 				->style('width:450px');
 		// destination account
-		$form->group('Destination account');
-		
-		$form->dropdown('aname')
+		$group_destination = $form->group('Destination account');
+
+		$group_destination->dropdown('aname')
 				->label('Destination account (name, ID, type, member ID)')
 				->options($arr_accounts)
 				->rules('required')
 				->selected($operating->id)
 				->style('width:450px');
-		
+
 		// other information
-		$form->group('Transfer');
-		
-		$form->date('datetime')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y') - 20, date('Y'))
 				->rules('required');
-		
-		// no amount on origin account is required, this arbitrary transfers 
+
+		// no amount on origin account is required, this arbitrary transfers
 		// should only admin or accountant of association who knows what is he doing
-		$form->input('amount')
+		$group_transfer->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->rules('required');
 		
 		$form->submit('Send');
@@ -1013,13 +1013,13 @@ class Transfers_Controller extends Controller
 		
 		$form = new Forge('transfers/edit/' . $transfer_id);
 		
-		$form->group('Basic information');
-		
-		$form->input('text')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('text')
 				->rules('required|length[3,50]')
 				->value($transfer->text);
-		
-		$form->input('amount')
+
+		$group_basic->input('amount')
 				->rules('required')
 				->value($transfer->amount)
 				->callback(array($this, 'valid_amount'));
@@ -1435,37 +1435,37 @@ class Transfers_Controller extends Controller
 		// form
 		$form = new Forge('transfers/add_member_fee_payment_by_cash/'.$member_id);
 		
-		$form->group('Transfer');
-		
-		$form->dropdown('credit')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->dropdown('credit')
 				->label('Destination account')
 				->options($accounts)
 				->style('width:200px');
-		
-		$form->date('datetime')
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y') - 20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_transfer->input('amount')
 				->value($amount)
 				->rules('required|valid_numeric')
 				->help('amount_including_transfer_fee')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->value(__('Member fee payment by cash'))
 				->rules('required');
-		
-		$form->group('Transfer fee');
-		
-		$form->input('transfer_fee')
+
+		$group_fee = $form->group('Transfer fee');
+
+		$group_fee->input('transfer_fee')
 				->label('Amount')
 				->value($transfer_fee)
 				->rules('valid_numeric')
 				->callback(array($this, 'valid_fee'));
-		
-		$form->input('fee_text')
+
+		$group_fee->input('fee_text')
 				->label('Text')
 				->value(__('Transfer fee'));
 		
@@ -1562,11 +1562,11 @@ class Transfers_Controller extends Controller
 			$view->title = $headline;
 			$view->content = new View('form');
 			$view->content->headline = $headline;
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 			$view->render(TRUE);
 		}
 	}
-	
+
 	/**
 	 * Perform payment calculator
 	 * 

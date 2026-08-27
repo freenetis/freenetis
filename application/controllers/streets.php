@@ -423,23 +423,23 @@ class Streets_Controller extends Controller  {
 			$name .= $town->quarter ? '-' . $town->quarter : '';
 			$name .= ' ' . $town->zip_code;
 
-			$form->group($name);
+			$group_street = $form->group($name);
 
-			$form->input('town_' . $street->id)
+			$group_street->input('town_' . $street->id)
 				->label('town')
 				->rules('required')
 				->class('whisper')
 				->value($town->town);
 
-			$form->input('district_' . $street->id)
+			$group_street->input('district_' . $street->id)
 				->label('district')
 				->value($town->quarter);
 
-			$form->input('street_' . $street->id)
+			$group_street->input('street_' . $street->id)
 				->label('street')
 				->value($street->street);
 
-			$form->input('zip_code_' . $street->id)
+			$group_street->input('zip_code_' . $street->id)
 				->label('zip code')
 				->rules('required')
 				->value($town->zip_code);

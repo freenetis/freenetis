@@ -253,17 +253,17 @@ class Vlans_Controller extends Controller
 
 		$form = new Forge();
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,250]');
-		
-		$form->input('tag_802_1q')
+
+		$group_basic->input('tag_802_1q')
 				->rules('required|valid_digit')
 				->class('increase_decrease_buttons')
 				->callback(array($this, 'valid_tag_802_1q'));
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,254]')
 				->cols('20')
 				->rows('5');
@@ -350,19 +350,19 @@ class Vlans_Controller extends Controller
 
 		$form = new Forge();
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,250]')
 				->value($vlan->name);
-		
-		$form->input('tag_802_1q')
+
+		$group_basic->input('tag_802_1q')
 				->rules('valid_digit')
 				->value($vlan->tag_802_1q)
 				->class('increase_decrease_buttons')
 				->callback(array($this, 'valid_tag_802_1q'));
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,254]')
 				->value($vlan->comment)
 				->cols('20')

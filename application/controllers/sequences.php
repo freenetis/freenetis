@@ -225,11 +225,11 @@ class Sequences_Controller extends Controller
 		// creates form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
-		
-		$this->form->input('name')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[3,100]');
-		
+
 		if (!$type)
 		{
 			$types = array
@@ -237,25 +237,25 @@ class Sequences_Controller extends Controller
 				NULL => '----- ' . __('Select type') . ' -----'
 			) + $types;
 
-			$this->form->dropdown('type')
+			$group_basic->dropdown('type')
 					->rules('required')
 					->options($types);
 		}
-		
-		$this->form->input('prefix')
+
+		$group_basic->input('prefix')
 				->rules('required|length[1,20]')
 				->callback(array($this, 'valid_prefix'));
-		
-		$this->form->input('starting_value')
+
+		$group_basic->input('starting_value')
 				->rules('required|length[1,10]|valid_numeric')
 				->value(1)
 				->callback(array($this, 'valid_starting_value'));
-		
-		$this->form->input('num_length')
+
+		$group_basic->input('num_length')
 				->rules('required|length[1,5]|valid_numeric')
 				->label('Length');
 
-		$this->form->radio('active')
+		$group_basic->radio('active')
 				->options(arr::bool())
 				->default(TRUE);
 
@@ -337,9 +337,9 @@ class Sequences_Controller extends Controller
 		// creates form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
-		
-		$this->form->input('name')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[3,100]')
 				->value($sequence->name);
 
@@ -347,28 +347,28 @@ class Sequences_Controller extends Controller
 		(
 			NULL => '----- ' . __('Select type') . ' -----'
 		) + Sequence_Model::get_types();
-		
-		$this->form->dropdown('type')
+
+		$group_basic->dropdown('type')
 				->rules('required')
 				->options($types)
 				->selected($sequence->type);
-		
-		$this->form->input('prefix')
+
+		$group_basic->input('prefix')
 				->rules('required|length[1,20]')
 				->value($sequence->prefix)
 				->callback(array($this, 'valid_prefix'));
-		
-		$this->form->input('starting_value')
+
+		$group_basic->input('starting_value')
 				->rules('required|length[1,10]|valid_numeric')
 				->value($sequence->starting_value)
 				->callback(array($this, 'valid_starting_value'));
-		
-		$this->form->input('num_length')
+
+		$group_basic->input('num_length')
 				->rules('required|length[1,5]|valid_numeric')
 				->label('Length')
 				->value($sequence->num_length);
-		
-		$this->form->radio('active')
+
+		$group_basic->radio('active')
 				->options(arr::bool())
 				->default($sequence->active);
 

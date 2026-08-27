@@ -215,41 +215,41 @@ class Approval_types_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,250]')
 				->style('width:500px');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]')
 				->style('width:500px');
-		
-		$form->dropdown('aro_group_id')
+
+		$group_basic->dropdown('aro_group_id')
 				->label('Group')
 				->options($arr_aro_groups)
 				->rules('required')
 				->style('width:500px')
 				->help('Who votes');
-		
-		$form->input('min_suggest_amount')
+
+		$group_basic->input('min_suggest_amount')
 				->label('Minimal suggest amount')
 				->rules('valid_numeric')
 				->help(help::hint('approval_type_min_suggested_amount'));
-		
-		$form->checkbox('one_vote')
+
+		$group_basic->checkbox('one_vote')
 			->label('Single vote is enough?')
 			->value('1')
 			->help(help::hint('approval_type_one_vote'));
-		
-		$form->group('Type');
-		
-		$form->dropdown('type')
+
+		$group_type = $form->group('Type');
+
+		$group_type->dropdown('type')
 				->options(Approval_type_Model::get_type_names())
 				->rules('required')
 				->style('width:200px');
-		
-		$form->input('majority_percent')
+
+		$group_type->input('majority_percent')
 				->label('Percent for majority')
 				->rules('valid_numeric')
 				->value('51')
@@ -368,42 +368,42 @@ class Approval_types_Controller extends Controller
 		// form
 		$form = new Forge('approval_types/edit/'.$at->id);
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,250]')
 				->value($at->name);
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]')
 				->value($at->comment);
-		
-		$form->dropdown('aro_group_id')
+
+		$group_basic->dropdown('aro_group_id')
 				->label('Group')
 				->options($arr_aro_groups)->rules('required')
 				->selected($at->aro_group_id)
 				->help('Who votes');
-		
-		$form->input('min_suggest_amount')
+
+		$group_basic->input('min_suggest_amount')
 				->label('Minimal suggest amount')
 				->rules('valid_numeric')
 				->value($at->min_suggest_amount)
 				->help(help::hint('approval_type_min_suggested_amount'));
-		
-		$form->checkbox('one_vote')
+
+		$group_basic->checkbox('one_vote')
 			->label('Single vote is enough?')
 			->value('1')
 			->help(help::hint('approval_type_one_vote'))
 			->checked($at->one_vote);
-		
-		$form->group('Type');
-		
-		$form->dropdown('type')
+
+		$group_type = $form->group('Type');
+
+		$group_type->dropdown('type')
 				->options(Approval_type_Model::get_type_names())
 				->rules('required')
 				->selected($at->type);
-		
-		$form->input('majority_percent')
+
+		$group_type->input('majority_percent')
 				->label('Percent for majority')
 				->rules('valid_numeric')
 				->value($at->majority_percent)

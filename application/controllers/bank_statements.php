@@ -222,27 +222,27 @@ class Bank_statements_Controller extends Controller
 		// form
 		$form = new Forge('bank_statements/edit/'.$bank_statement_id);
 		
-		$form->group('Basic data');
-		
-		$form->input('statement_number')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->input('statement_number')
 				->value($bs->statement_number);
-		
-		$form->date('from')
+
+		$group_basic->date('from')
 				->label('Date from')
 				->years(date('Y')-100, date('Y'))
 				->rules('required')
 				->value(strtotime($bs->from));
-		
-		$form->date('to')
+
+		$group_basic->date('to')
 				->label('Date to')
 				->years(date('Y')-100, date('Y'))
 				->rules('required')
 				->value(strtotime($bs->to));
-		
-		$form->input('opening_balance')
+
+		$group_basic->input('opening_balance')
 				->value($bs->opening_balance);
-		
-		$form->input('closing_balance')
+
+		$group_basic->input('closing_balance')
 				->value($bs->closing_balance);
 		
 		$form->submit('Edit');

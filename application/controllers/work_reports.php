@@ -1930,30 +1930,30 @@ class Work_reports_Controller extends Controller
 
 		$form = new Forge('work_reports/add_material');
 
-		$form->group('')->label(__('Basic information'));
+		$group_basic = $form->group('')->label(__('Basic information'));
 
-		$form->input('name')
+		$group_basic->input('name')
 			->rules('required');
 
-		$form->dropdown('units')
+		$group_basic->dropdown('units')
 			->label('Default units')
 			->options($all_units);
 
-		$form->input('ean')
+		$group_basic->input('ean')
 			->label('Default EAN');
 
-		$form->input('serial_number')
+		$group_basic->input('serial_number')
 			->label('Default serial number');
 
-		$form->input('part_number')
+		$group_basic->input('part_number')
 			->label('Default part number');
 
 
-		$form->input('unit_price')
+		$group_basic->input('unit_price')
 			->label('Default unit price');
 
 
-		$form->checkbox('is_default')
+		$group_basic->checkbox('is_default')
 			->label(__('Default item'))
 			->checked(0);
 		
@@ -1988,12 +1988,12 @@ class Work_reports_Controller extends Controller
 
 					$material_model->transaction_commit();
 					status::success(__('Item was successfully added.'));
-					
+
 					$this->redirect('work_reports/show_all_material');
 				}
 				else
 				{
-					$form->name->add_error('required', __('Item already exists.'));
+					$group_basic->name->add_error('required', __('Item already exists.'));
 				}
 			}
 			catch (Exception $e)
@@ -2041,51 +2041,51 @@ class Work_reports_Controller extends Controller
 
 		$form = new Forge('work_reports/edit_material/' . $material_model->id);
 
-		$form->group('')->label(__('Basic information'));
+		$group_basic = $form->group('')->label(__('Basic information'));
 
-		$form->input('name')
+		$group_basic->input('name')
 			->value($material_model->name)
 			->rules('required');
 
-		$form->dropdown('units')
+		$group_basic->dropdown('units')
 			->label('Default units')
 			->selected($material_model->default_units)
 			->options($all_units);
 
-		$form->input('ean')
+		$group_basic->input('ean')
 			->value($material_model->ean)
 			->label('Default EAN');
 
-		$form->checkbox('update_all_ean')
+		$group_basic->checkbox('update_all_ean')
 			->label('Update items')
 			->help('update_work_report_items')
 			->value(1);
 
-		$form->input('serial_number')
+		$group_basic->input('serial_number')
 			->value($material_model->serial_number)
 			->label('Default serial number');
 
-		$form->checkbox('update_all_serial_numbers')
+		$group_basic->checkbox('update_all_serial_numbers')
 			->label('Update items')
 			->help('update_work_report_items')
 			->value(1);
 
-		$form->input('part_number')
+		$group_basic->input('part_number')
 			->value($material_model->part_number)
 			->label('Default part number');
 
-		$form->checkbox('update_all_part_numbers')
+		$group_basic->checkbox('update_all_part_numbers')
 			->label('Update items')
 			->help('update_work_report_items')
 			->value(1);
 
 
-		$form->input('unit_price')
+		$group_basic->input('unit_price')
 			->value($material_model->default_unit_price)
 			->label('Default unit price');
 
 
-		$form->checkbox('is_default')
+		$group_basic->checkbox('is_default')
 			->label(__('Default item'))
 			->checked($material_model->is_default ? 1 : 0);
 		
@@ -2139,7 +2139,7 @@ class Work_reports_Controller extends Controller
 				}
 				else
 				{
-					$form->name->add_error('required', __('Item already exists.'));
+					$group_basic->name->add_error('required', __('Item already exists.'));
 				}
 			}
 			catch (Exception $e)

@@ -195,46 +195,46 @@ class Setup_config_Controller extends Controller
 		// new form
 		$form = new Forge('setup_config/setup');
 		
-		$form->group('<h2>'.__('Basic information').'</h2>');
-		
-		$form->dropdown('protocol')
+		$group_basic = $form->group('<h2>'.__('Basic information').'</h2>');
+
+		$group_basic->dropdown('protocol')
     		    ->options(array('http' => 'http', 'https' => 'https'))
     		    ->label('Protocol')
     		    ->selected(url::protocol())
     		    ->rules('required');
-		
-		$form->input('domain')
+
+		$group_basic->input('domain')
 				->label('Domain')
 				->value(url::domain())
 				->rules('required');
-		
-		$form->input('suffix')
+
+		$group_basic->input('suffix')
 				->label('Suffix')
 				->value(url::suffix())
 				->rules('required');
-		
-		$form->group('<h2>'.__('Database information').'</h2>');
-		
-		$form->input('db_name')
+
+		$group_db = $form->group('<h2>'.__('Database information').'</h2>');
+
+		$group_db->input('db_name')
 				->label('Database name')
 				->value('freenetis')
 				->rules('required')
 				->callback(array($this, 'valid_db_name'))
 				->help('The name of the database you want to run FreenetIS in.');
-		
-		$form->input('db_user')
+
+		$group_db->input('db_user')
 				->label('User name')
 				->value('freenetis')
 				->rules('required')
 				->help('Your MySQL username');
-		
-		$form->input('db_password')
+
+		$group_db->input('db_password')
 				->label('Password')
 				->value('password')
 				->rules('required')
 				->help('Your MySQL password');
-		
-		$form->input('db_host')
+
+		$group_db->input('db_host')
 				->label('Database host')
 				->value('localhost')
 				->rules('required')

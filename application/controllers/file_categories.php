@@ -346,14 +346,14 @@ class File_categories_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('file_category_id')
+		$group_basic->dropdown('file_category_id')
 				->label('Parent file category')
 				->options($file_categories)
 				->style('width: 200px');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,255]')
 				->callback(array($this, 'valid_category_name'));
 
@@ -483,14 +483,14 @@ class File_categories_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
 		// $form->dropdown('file_category_id')
 		// 		->label('Parent file category')
 		// 		->options($file_categories)
 		// 		->selected($file_category->file_category_id);
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,255]')
 				->callback(array($this, 'valid_category_name'))
 				->value($file_category->name);
@@ -1089,9 +1089,9 @@ class File_categories_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Access rights');
+		$group_access = $form->group('Access rights');
 
-		$form->dropdown('edit')
+		$group_access->dropdown('edit')
 				->label('Edit rights')
 				->selected($permission_model->edit)
 				->options(array(
@@ -1203,13 +1203,13 @@ class File_categories_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Access rights');
+		$group_access = $form->group('Access rights');
 
-		$form->dropdown('name')
+		$group_access->dropdown('name')
 				->label("Group")
 				->options($aro_groups);
 
-		$form->dropdown('edit_property')
+		$group_access->dropdown('edit_property')
 				->label('Edit rights')
 				->selected($permission_model->edit)
 				->options(array(

@@ -112,37 +112,37 @@ class Invoice_items_Controller extends Controller
 		// creates form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
-		
-		$this->form->dropdown('invoice_id')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->dropdown('invoice_id')
 				->label(__('Invoice number') . ':')
 				->options($arr_invoices)
 				->rules('required')
 				->selected($invoice_id);
-		
-		$this->form->input('name')
+
+		$group_basic->input('name')
 				->rules('required|length[3,40]');
-		
-		$this->form->input('code')
+
+		$group_basic->input('code')
 				->rules('required|length[3,40]');
-		
-		$this->form->input('quantity')
+
+		$group_basic->input('quantity')
 				->rules('required|length[1,40]|valid_numeric');
-		
-		$this->form->input('author_fee')
+
+		$group_basic->input('author_fee')
 				->rules('length[1,40]|valid_numeric');
-		
-		$this->form->input('contractual_increase')
+
+		$group_basic->input('contractual_increase')
 				->rules('length[1,40]|valid_numeric');
-		
-		$this->form->radio('service')
+
+		$group_basic->radio('service')
 				->options(arr::bool())
 				->default(0);
-		
-		$this->form->input('price')
+
+		$group_basic->input('price')
 				->rules('required|length[1,40]|valid_numeric');
-		
-		$this->form->input('vat')
+
+		$group_basic->input('vat')
 				->label('tax rate')
 				->rules('length[1,5]|valid_range|valid_numeric')
 				->value(0);
@@ -219,44 +219,44 @@ class Invoice_items_Controller extends Controller
 
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
-		
-		$this->form->dropdown('invoice_id')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->dropdown('invoice_id')
 				->label(__('Invoice number') . ':')
 				->rules('required')
 				->options($arr_invoices)
 				->selected($invoice_item->invoice_id);
-		
-		$this->form->input('name')
+
+		$group_basic->input('name')
 				->rules('required|length[3,40]')
 				->value($invoice_item->name);
-		
-		$this->form->input('code')
+
+		$group_basic->input('code')
 				->rules('required|length[3,40]')
 				->value($invoice_item->code);
-		
-		$this->form->input('quantity')
+
+		$group_basic->input('quantity')
 				->label(__('Quantity') . ':')
 				->rules('required|length[1,40]|valid_numeric')
 				->value($invoice_item->quantity);
-		
-		$this->form->input('author_fee')
+
+		$group_basic->input('author_fee')
 				->rules('length[1,40]|valid_numeric')
 				->value($invoice_item->author_fee);
-		
-		$this->form->input('contractual_increase')
+
+		$group_basic->input('contractual_increase')
 				->rules('length[1,40]|valid_numeric')
 				->value($invoice_item->contractual_increase);
-		
-		$this->form->radio('service')
+
+		$group_basic->radio('service')
 				->options(arr::bool())
 				->default($invoice_item->service);
-		
-		$this->form->input('price')
+
+		$group_basic->input('price')
 				->rules('required|length[1,40]|valid_numeric')
 				->value($invoice_item->price);
-		
-		$this->form->input('vat')
+
+		$group_basic->input('vat')
 				->label(__('Tax rate') . ':')
 				->rules('length[1,5]|valid_range|valid_numeric')
 				->value($invoice_item->vat * 100);

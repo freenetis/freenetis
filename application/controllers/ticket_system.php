@@ -1423,10 +1423,10 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form');
 
-		$form->group('')
+		$group_choose = $form->group('')
 			->label(__('Choose'));
 
-		$form->dropdown('users[]')
+		$group_choose->dropdown('users[]')
 			->label('Users')
 			->options($enabled_users)
 			->multiple('multiple')
@@ -1528,10 +1528,10 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('')
+		$group_state = $form->group('')
 				->label(__('Set state'));
 
-		$form->dropdown('state')
+		$group_state->dropdown('state')
 				->label('State')
 				->options($states)
 				->selected($ticket->state)
@@ -1546,74 +1546,74 @@ class Ticket_system_Controller extends Controller
 		$done_date = date('Y-m-d H:i', self::check_datetime($ticket->done_date));
 		$agreed_date = date('Y-m-d H:i', self::check_datetime($ticket->agreed_date));
 
-		$form->date('planned_date_start')
+		$group_state->date('planned_date_start')
 				->label('Planned from');			
 
-		$form->date('planned_date_end')
+		$group_state->date('planned_date_end')
 				->label('Planned to');			
 
-		$form->datetime('agreed_date')
+		$group_state->datetime('agreed_date')
 				->label('Agreed on');
 
-		$form->datetime('done_date')
+		$group_state->datetime('done_date')
 				->label('Date of completion');
 
-		$form->checkbox('notify_users_enabled');
+		$group_state->checkbox('notify_users_enabled');
 
-		$form->checkbox('notify_agreed_date_enabled');
+		$group_state->checkbox('notify_agreed_date_enabled');
 
-		$form->input('notify_users');
+		$group_state->input('notify_users');
 
-		$form->input('notify_minutes');
-		$form->input('notify_minutes_enabled');
+		$group_state->input('notify_minutes');
+		$group_state->input('notify_minutes_enabled');
 
-		$form->input('notify_hours');
-		$form->input('notify_hours_enabled');
+		$group_state->input('notify_hours');
+		$group_state->input('notify_hours_enabled');
 
-		$form->input('notify_days');
-		$form->input('notify_days_enabled');
+		$group_state->input('notify_days');
+		$group_state->input('notify_days_enabled');
 
-		$form->time('duration')
+		$group_state->time('duration')
 				->label(__('Duration of work') . ' [h]')
 				->value(date('H:i', strtotime($ticket->duration ?? "")));
 
-		$form->date('waiting_date_end')
+		$group_state->date('waiting_date_end')
 				->label('Auto-close after');
 
-		$form->dropdown('priority')
+		$group_state->dropdown('priority')
 				->label('Priority')
 				->options($priorities)
 				->selected($ticket->priority);
 
-		$form->checkbox('add_attachment')
+		$group_state->checkbox('add_attachment')
 				->label('Add attachment')
 				->checked(FALSE);
 
-		$form->input('attachment_name')
+		$group_state->input('attachment_name')
 				->label('Attachment name')
 				->rules('length[0,200]');
 
-		$form->input('attachment_comment')
+		$group_state->input('attachment_comment')
 				->label('Attachment comment')
 				->rules('length[0,200]');
 
-		$form->upload('file')
+		$group_state->upload('file')
 				->directory(Config::get('files_basepath'));
 
-		$form->textarea('comment')
+		$group_state->textarea('comment')
 			->label("Add comment");
 
-		$form->input('workers[]');
+		$group_state->input('workers[]');
 
-		$form->input('worker_hours[]');
+		$group_state->input('worker_hours[]');
 
-		$form->input('worker_kilometers[]');
+		$group_state->input('worker_kilometers[]');
 
-		$form->input('worker_amount[]');
+		$group_state->input('worker_amount[]');
 
-		$form->input('worker_comments[]');
+		$group_state->input('worker_comments[]');
 
-		$form->input('worker_dates[]');
+		$group_state->input('worker_dates[]');
 
 		//if form is validated
 		if ($form->validate())
@@ -4032,15 +4032,15 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('');
+		$group_attachment = $form->group('');
 
-		$form->input('name')
+		$group_attachment->input('name')
 			->rules('required|length[0,200]');
 
-		$form->input('comment')
+		$group_attachment->input('comment')
 			->rules('length[0,200]');
 		
-		$form->upload('file')
+		$group_attachment->upload('file')
 			->rules('required')
 			->directory(Config::get('files_basepath') . $directory);
 
@@ -4210,13 +4210,13 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 			->rules('required|length[0,200]')
 			->value($file_name);
 
-		$form->input('comment')
+		$group_basic->input('comment')
 			->value($file->comment);
 		
 		$form->submit('save');

@@ -477,7 +477,10 @@ class Subnets_Controller extends Controller
 
 		if ($this->acl_check_delete('Subnets_Controller', 'subnet'))
 		{
-			$links[] = html::anchor('subnets/delete/' . $subnet->id, __('Delete'));
+			$links[] = html::anchor(
+					'subnets/delete/' . $subnet->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		}
 
 		if (module::e('notification') &&

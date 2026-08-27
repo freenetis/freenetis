@@ -127,7 +127,7 @@ class Connection_Requests_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 		));
 		
 		$grid->order_field('id')
@@ -664,6 +664,7 @@ class Connection_Requests_Controller extends Controller
 					->label('MAC address of device')
 					->value($this->session->get('connection_request_mac'))
 					->rules('required|valid_mac_address')
+					->class('mac_address')
 					->help('connection_request_mac_address');
 		}
 		
@@ -889,6 +890,7 @@ class Connection_Requests_Controller extends Controller
 		$form->input('mac_address')
 				->label('MAC address of device')
 				->rules('required|valid_mac_address')
+				->class('mac_address')
 				->value($cr_model->mac_address);
 		
 		$form->textarea('note')

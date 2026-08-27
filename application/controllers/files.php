@@ -678,7 +678,8 @@ class Files_Controller extends Controller
 		{
 			$actions->add_action('id')
 					->icon_action('delete')
-					->url('files/delete');
+					->url('files/delete')
+					->class('delete_link');
 		}
 
 		$grid->datasource($files);
@@ -971,7 +972,7 @@ class Files_Controller extends Controller
 			status::error('Cannot delete permission.');
 		}
 
-		url::redirect('files/show_permissions/' . $file_id);
+		$this->redirect('files/show_permissions/' . $file_id);
 	}
 
 	/**

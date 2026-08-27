@@ -36,7 +36,7 @@ class Members_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('members/show_all');
+		$this->redirect('members/show_all');
 	}
 
 	/**
@@ -1680,7 +1680,7 @@ class Members_Controller extends Controller
 		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
 		{
 			$actions->add_action('id')
-					->icon_action('comment_add')
+					->icon_action('edit')
 					->label('Edit comment')
 					->class('popup_link')
 					->url('user_contacts/edit_comment/'. $user->id);
@@ -3325,14 +3325,14 @@ class Members_Controller extends Controller
 			$member->transaction_commit();
 
 			status::success('Member has been successfully removed.');
-			url::redirect('members/show_all');
+			$this->redirect('members/show_all');
 		}
 		catch (Exception $ex)
 		{
 			$member->transaction_rollback();
 			Log::add_exception($ex);
 			status::error('Error - cannot remove member.', $ex);
-			url::redirect('members/show_all');
+			$this->redirect('members/show_all');
 		}
 	}
 

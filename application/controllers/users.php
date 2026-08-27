@@ -758,7 +758,7 @@ class Users_Controller extends Controller
 		if ($this->acl_check_edit('User_contacts_Controller', 'comments'))
 		{
 			$actions->add_action('id')
-					->icon_action('comment_add')
+					->icon_action('edit')
 					->label('Edit comment')
 					->class('popup_link')
 					->url('user_contacts/edit_comment/'. $user->id);

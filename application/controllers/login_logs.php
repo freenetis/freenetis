@@ -89,7 +89,7 @@ class Login_logs_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 		));
 
 		$grid->order_field('id');
@@ -197,7 +197,7 @@ class Login_logs_Controller extends Controller
 			'limit_results'				=> $limit_results,
 			'variables'					=> $user->id . '/',
 			'url_array_ofset'			=> 1,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 		));
 
 		$grid->order_field('id')

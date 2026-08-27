@@ -1482,15 +1482,15 @@ class Invoices_Controller extends Controller
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice_id || !$invoice->id)
-			url::redirect('invoices');
+			$this->redirect('invoices');
 
 		// success
 		if ($invoice->delete())
 		{
 			status::success('Invoice has been successfully deleted.');
 		}
-		
-		url::redirect('invoices/show_all');
+
+		$this->redirect('invoices/show_all');
 	}
 
 	/**

@@ -312,13 +312,13 @@ class Enum_types_Controller extends Controller
 			$enum_type = new Enum_type_Model($enum_type_id);
 
 			if (!$enum_type->id || $enum_type->read_only)
-				url::redirect('enum_types/show_all');
+				$this->redirect('enum_types/show_all');
 
 			// success
 			if ($enum_type->delete())
 			{
 				status::success('Enum type has been successfully deleted');
-				url::redirect('enum_types/show_all');
+				$this->redirect('enum_types/show_all');
 			}
 		}
 		else

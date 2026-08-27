@@ -370,7 +370,7 @@ class Bank_statements_Controller extends Controller
 			Log::add_exception($e);
 			status::error('Error - cannot delete bank statement.', $e);
 		}
-		url::redirect('bank_statements/show_by_bank_account/' . $ba_id);
+		$this->redirect('bank_statements/show_by_bank_account/' . $ba_id);
 	}
 	
 }

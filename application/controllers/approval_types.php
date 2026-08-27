@@ -512,13 +512,13 @@ class Approval_types_Controller extends Controller
 		if ($state > 0)
 		{
 			status::warning('It is not possible delete used type.');
-			url::redirect('approval_types/show/'.$at->id);
+			$this->redirect('approval_types/show/'.$at->id);
 		}
-		
+
 		if ($at->delete())
 		{
 			status::success('Approval type has been successfully deleted.');
-			url::redirect('approval_types/show_all');
+			$this->redirect('approval_types/show_all');
 		}
 		else
 		{

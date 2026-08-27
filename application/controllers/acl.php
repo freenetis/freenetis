@@ -580,6 +580,6 @@ class Acl_Controller extends Controller
 		else
 			status::error('Error - cannot delete access rule.');
 		
-		url::redirect('acl/show_all');
+		$this->redirect('acl/show_all');
 	}
 }

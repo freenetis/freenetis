@@ -228,7 +228,10 @@ class Vlans_Controller extends Controller
 		if ($this->acl_check_edit('Vlans_Controller', 'vlan'))
 			$links[] = html::anchor('vlans/edit/' . $vlan->id, __('Edit'));
 		if ($this->acl_check_delete('Vlans_Controller', 'vlan'))
-			$links[] = html::anchor('vlans/delete/' . $vlan->id, __('Delete'));
+			$links[] = html::anchor(
+					'vlans/delete/' . $vlan->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 
 		$view = new View('main');
 		$view->title = __('Vlan detail') . ' - ' . $vlan->name;
@@ -451,9 +454,9 @@ class Vlans_Controller extends Controller
 		else
 			status::error ('Vlan hasn\'t been deleted');
 			
-		url::redirect('vlans/show_all');
+		$this->redirect('vlans/show_all');
 	}
-	
+
 	/**
 	 * Function removes vlan from port
 	 * 

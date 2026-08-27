@@ -26,7 +26,7 @@ class Speed_groups_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('speed_groups/show_all');
+		$this->redirect('speed_groups/show_all');
 	}
 	
 	/**
@@ -268,7 +268,10 @@ class Speed_groups_Controller extends Controller
 		// access
 		if ($this->acl_check_delete('Speed_groups_Controller', 'speed_groups'))
 		{
-			$links[] = html::anchor('speed_groups/delete/' . $speed_group_id, __('Delete'));
+			$links[] = html::anchor(
+					'speed_groups/delete/' . $speed_group_id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		}
 
 		$breadcrumbs = breadcrumbs::add()
@@ -702,7 +705,7 @@ class Speed_groups_Controller extends Controller
 			status::error('Error - Cannot delete speed group.', $e);
 		}
 		
-		url::redirect('speed_groups/show_all');
+		$this->redirect('speed_groups/show_all');
 	}
 
 	/**

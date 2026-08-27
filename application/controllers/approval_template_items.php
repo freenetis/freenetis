@@ -365,14 +365,14 @@ class Approval_template_items_Controller extends Controller
 		if ($ati->approval_template->state > 1)
 		{
 			status::warning('It is not possible edit used template.');
-			
-			url::redirect('approval_templates/show/'.$ati->approval_template_id);
+
+			$this->redirect('approval_templates/show/'.$ati->approval_template_id);
 		}
 
 		$ati->delete();
-		
+
 		status::success('Approval template item has been successfully deleted.');
-		url::redirect('approval_templates/show/'.$approval_template_id);
+		$this->redirect('approval_templates/show/'.$approval_template_id);
 	}
 
 	/* CALLBACK FUNCTIONS */

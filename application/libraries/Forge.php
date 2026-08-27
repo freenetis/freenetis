@@ -193,6 +193,24 @@ class Forge implements JsonSerializable {
 	}
 
 	/**
+	 * Marks this form as an intentional mid-step of a wizard: a successful
+	 * submit that only redirects (no new form of its own) points to ANOTHER
+	 * form, not to a final page. The new frontend's ModalFormDialog uses
+	 * this to decide whether to follow that redirect within the same modal
+	 * (continuing the wizard) instead of just closing - mirrors what the
+	 * legacy jQuery UI did by rewriting the popup dialog's own href on
+	 * submit (see application/views/js/ifaces_add.php).
+	 *
+	 * @param   boolean  $enabled
+	 * @return  Forge
+	 */
+	public function follow_redirect($enabled = TRUE)
+	{
+		$this->data['follow_redirect'] = $enabled;
+		return $this;
+	}
+
+	/**
 	 * Set a form attribute. This method is chainable.
 	 *
 	 * @param   string|array  attribute name, or an array of attributes

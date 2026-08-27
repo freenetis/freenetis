@@ -255,8 +255,11 @@ class Ifaces_Controller extends Controller
 			))
 		{
 			$grid_ip_addresses->add_new_button(
-					'ip_addresses/add/'.$iface->device_id.'/'.$iface->id, 
-					'Add new IP address'
+					'ip_addresses/add/'.$iface->device_id.'/'.$iface->id,
+					'Add new IP address', array
+					(
+						'class' => 'popup_link'
+					)
 			);
 		}
 		
@@ -298,7 +301,8 @@ class Ifaces_Controller extends Controller
 		{
 			$actions->add_action()
 					->icon_action('edit')
-					->url('ip_addresses/edit');
+					->url('ip_addresses/edit')
+					->class('popup_link');
 		}
 		
 		if ($this->acl_check_delete(
@@ -382,10 +386,16 @@ class Ifaces_Controller extends Controller
 		$links = array();
 
 		if ($this->acl_check_edit('Ifaces_Controller', 'iface', $iface->device->user->member_id))
-			$links[] = html::anchor('ifaces/edit/'.$iface->id, __('Edit'));
+			$links[] = html::anchor(
+					'ifaces/edit/'.$iface->id, __('Edit'),
+					array('class' => 'popup_link')
+			);
 
 		if ($this->acl_check_delete('Ifaces_Controller', 'iface', $iface->device->user->member_id))
-			$links[] = html::anchor('ifaces/delete/'.$iface->id, __('Delete'));
+			$links[] = html::anchor(
+					'ifaces/delete/'.$iface->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		
 		$headline = __('Interface detail').' - '.$iface->name;		
 		$view = new View('main');
@@ -576,8 +586,31 @@ class Ifaces_Controller extends Controller
 	} // end of show
 	
 	/**
+	 * Prefixes each device's name in a select_list_filtered_device_with_user()
+	 * ($json = FALSE) result with its id - used to pre-load the label of a
+	 * device autocomplete's initial/posted value, so it matches the "id -
+	 * name" format json/device_options shows in its search results (which
+	 * also match by id).
+	 *
+	 * @param array $grouped_devices
+	 * @return array
+	 */
+	private function prefix_device_options_with_id($grouped_devices)
+	{
+		foreach ($grouped_devices as &$devices)
+		{
+			foreach ($devices as $id => $name)
+			{
+				$devices[$id] = $id . ' - ' . $name;
+			}
+		}
+
+		return $grouped_devices;
+	}
+
+	/**
 	 * Function adds new interface.
-	 * 
+	 *
 	 * @param integer $device_id	Device ID
 	 * @param integer $type			Iface type
 	 * @param boolean $add_button	If opened by add button
@@ -687,6 +720,7 @@ class Ifaces_Controller extends Controller
 				$base_form->input('mac')
 					->label('MAC')
 					->rules('valid_mac_address')
+					->class('mac_address')
 					->style('width:620px');
 			}
 			
@@ -922,8 +956,22 @@ class Ifaces_Controller extends Controller
 				$devices = array
 				(
 					NULL => '----- '.__('Select device').' -----'
-				) + $device->select_list_filtered_device_with_user($filter_form->as_sql(), FALSE);
-				
+				);
+
+				$posted_connected_to = $this->input->post('connected_to');
+
+				if (is_numeric($posted_connected_to))
+				{
+					// pre-loads only the previously submitted device (e.g. after a
+					// failed validation), so the autocomplete can show its label
+					// without fetching the whole (filtered) device list up front
+					$devices += $this->prefix_device_options_with_id(
+							ORM::factory('device')->select_list_filtered_device_with_user(
+									'df.device_id = ' . intval($posted_connected_to), FALSE
+							)
+					);
+				}
+
 				$ifaces = array
 				(
 					NULL => '----- '.__('Select interface').' -----'
@@ -971,12 +1019,21 @@ class Ifaces_Controller extends Controller
 				$c_form->dropdown('connected_to')
 					->style('width: 550px')
 					->options($devices)
-					->add_button('devices', 'add_simple', $device->user_id);
-				
+					->add_button('devices', 'add_simple', $device->user_id)
+					->search_options('json/device_options', 2, __('Search device by name or ID'))
+					->selection_effect(array(
+						'type' => 'select_first_iface',
+						'search_url' => 'json/get_ifaces',
+						'itype_field' => 'itype',
+						'wmode_field' => 'wireless_mode',
+						'target_field' => 'connected_to_interface',
+						'local_device_name_field' => '_device_name'
+					));
+
 				$c_form->dropdown('connected_to_interface')
 					->style('width: 550px')
 					->options($ifaces)
-					->search_options('json/get_ifaces', 0, 'Select interface', array(
+					->search_options('json/get_ifaces', 0, __('Select interface'), array(
 						'data' => 'connected_to',
 						'itype' => 'itype',
 						'wmode' => 'wireless_mode'
@@ -988,7 +1045,7 @@ class Ifaces_Controller extends Controller
 						'local_device_name_field' => '_device_name'
 					))
 					->callback(array($this, 'valid_connect_to_iface'))
-					->add_button('ifaces');
+					->add_button('ifaces', 'add', ':connected_to/null/1/:itype');
 			}
 
 			$form->submit('Save');
@@ -1279,8 +1336,22 @@ class Ifaces_Controller extends Controller
 			$devices = array
 			(
 				NULL => '----- '.__('Select device').' -----'
-			) + ORM::factory('device')->select_list_device_with_user();
-			
+			);
+
+			$posted_device_id = $this->input->post('device_id');
+
+			if (is_numeric($posted_device_id))
+			{
+				// pre-loads only the previously submitted device (e.g. after a
+				// failed validation), so the autocomplete can show its label
+				// without fetching the whole device list up front
+				$devices += $this->prefix_device_options_with_id(
+						ORM::factory('device')->select_list_filtered_device_with_user(
+								'df.device_id = ' . intval($posted_device_id), FALSE
+						)
+				);
+			}
+
 			$types = Iface_Model::get_types();
 			$arr_types = array();
 			
@@ -1308,6 +1379,9 @@ class Ifaces_Controller extends Controller
 			
 			$form = new Forge();
 			$form->set_attr('id', 'iface_add_mid-step_form');
+			// this form only ever selects device+type, then redirects into the
+			// actual "add interface" form for them - see Forge::follow_redirect()
+			$form->follow_redirect();
 
 			if (!is_numeric($device_id))
 			{
@@ -1315,6 +1389,7 @@ class Ifaces_Controller extends Controller
 					->label('Device')
 					->options($devices)
 					->rules('required')
+					->search_options('json/device_options', 2, __('Search device by name or ID'))
 					->style('width: 300px');
 			}
 			else
@@ -1336,7 +1411,13 @@ class Ifaces_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();
-				$this->redirect('ifaces/add/'.$form_data['device_id'].'/'.$form_data['type']);
+				// $add_button must be carried over so the following full form
+				// keeps suppressing its own "Link" section below - this
+				// interface is itself about to become the other end of a link
+				// from the form that opened this add_button flow in the first
+				// place, so re-linking it here too would be redundant/conflicting
+				$this->redirect('ifaces/add/'.$form_data['device_id'].'/'.$form_data['type'].
+						($add_button ? '/1' : ''));
 			}
 			else
 			{
@@ -1517,6 +1598,7 @@ class Ifaces_Controller extends Controller
 			$base_form->input('mac')
 				->label('MAC')
 				->rules('valid_mac_address')
+				->class('mac_address')
 				->style('width:620px')
 				->value($iface->mac)
 				->callback(array($this, 'valid_unique_mac_in_subnets'));
@@ -1797,7 +1879,7 @@ class Ifaces_Controller extends Controller
 			$devices = array
 			(
 				NULL => '----- '.__('Select device').' -----'
-			) + ORM::factory('device')->select_list_device_with_user();
+			); // empty - loaded by autocomplete search
 
 			$ifaces = array
 			(
@@ -1808,19 +1890,30 @@ class Ifaces_Controller extends Controller
 			(
 				NULL => '----- '.__('Select link').' -----'
 			) + ORM::factory('link')->select_list_by_iface_type($type);
-			
+
 			$connecte_to_iface_id = null;
 			$connecte_to_iface_device_id = null;
-			
+
 			if ($iface->link_id)
 			{
 				$connecte_to_iface = $iface->get_iface_connected_to_iface();
-				
+
 				if ($connecte_to_iface && $connecte_to_iface->id)
 				{
 					$connecte_to_iface_id = $connecte_to_iface->id;
 					$connecte_to_iface_device_id = $connecte_to_iface->device_id;
 				}
+			}
+
+			if ($connecte_to_iface_device_id)
+			{
+				// pre-loads only the currently connected device, so the
+				// autocomplete can show its label without fetching everyone
+				$devices += $this->prefix_device_options_with_id(
+						ORM::factory('device')->select_list_filtered_device_with_user(
+								'df.device_id = ' . intval($connecte_to_iface_device_id), FALSE
+						)
+				);
 			}
 
 			if ($connecte_to_iface_id)
@@ -1835,8 +1928,9 @@ class Ifaces_Controller extends Controller
 
 			$c_form = $form->group('Link');
 			
-			$form->hidden('device_filter');			
+			$form->hidden('device_filter');
 			$form->hidden('_device_name')->value($iface->device->name);
+			$form->hidden('_iface_id')->value($iface->id);
 			$form->hidden('link_id')->value($iface->link_id);
 			$form->hidden('link_name')->value($iface->link->name);
 			$form->hidden('link_comment')->value($iface->link->comment);
@@ -1852,13 +1946,22 @@ class Ifaces_Controller extends Controller
 
 			$c_form->checkbox('change_link')
 				->checked(isset($_POST['change_link']))
-				->label('Change connected to (link) settings?');
+				->label('Change connected to (link) settings?')
+				->class('checkbox span_full');
 
 			$c_form->dropdown('connected_to')
 				->style('width: 550px')
 				->options($devices)
 				->selected($connecte_to_iface_device_id)
 				->add_button('devices', 'add_simple', $iface->device->user_id)
+				->search_options('json/device_options', 2, __('Search device by name or ID'))
+				->selection_effect(array(
+					'type' => 'select_first_iface',
+					'search_url' => 'json/get_ifaces',
+					'itype_field' => 'itype',
+					'wmode_field' => 'wireless_mode',
+					'target_field' => 'connected_to_interface'
+				))
 				->visible_if(array(
 					'field' => 'change_link',
 					'equals' => 1
@@ -1869,8 +1972,8 @@ class Ifaces_Controller extends Controller
 				->options($ifaces)
 				->callback(array($this, 'valid_connect_to_iface'))
 				->selected($connecte_to_iface_id)
-				->add_button('ifaces')
-				->search_options('json/get_ifaces', 0, 'Select interface', array(
+				->add_button('ifaces', 'add', ':connected_to/null/1/:itype')
+				->search_options('json/get_ifaces', 0, __('Select interface'), array(
 					'data' => 'connected_to',
 					'itype' => 'itype',
 					'wmode' => 'wireless_mode'
@@ -1879,7 +1982,8 @@ class Ifaces_Controller extends Controller
 					'type' => 'iface_link_defaults',
 					'device_field' => 'connected_to',
 					'iface_type_field' => 'itype',
-					'local_device_name_field' => '_device_name'
+					'local_device_name_field' => '_device_name',
+					'own_iface_id_field' => '_iface_id'
 				))
 				->visible_if(array(
 					'field' => 'change_link',
@@ -2367,14 +2471,14 @@ class Ifaces_Controller extends Controller
 		
 		if (url::slice(url_lang::uri(Path::instance()->previous()), 0, 2) == 'ifaces/show')
 		{
-			url::redirect('ifaces/show_all');
+			$this->redirect('ifaces/show_all');
 		}
 		else
 		{
-			url::redirect(Path::instance()->previous());
+			$this->redirect(Path::instance()->previous());
 		}
 	}
-	
+
 	/**
 	 * Function removes iface from bridge
 	 * 

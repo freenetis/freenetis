@@ -382,7 +382,7 @@ class Device_admins_Controller extends Controller
 			status::success('Device admin has been successfully removed.');
 		}
 
-		url::redirect(Path::instance()->previous());
+		$this->redirect(Path::instance()->previous());
 	}
 
 }

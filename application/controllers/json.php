@@ -3148,8 +3148,69 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * Search_options callback for the "connected to (device)" autocomplete
+	 * on the interface edit form - searches devices by name or ID instead of
+	 * loading the whole device list into the dropdown up front.
+	 */
+	public function device_options()
+	{
+		if (!$this->acl_check_view('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array('groups' => new stdClass()));
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$device_model = new Device_Model();
+		$groups = $device_model->select_list_filtered_device_with_user(
+				'(df.device_name LIKE ' . $like . ' OR df.device_id LIKE ' . $like . ')',
+				TRUE
+		);
+
+		$out_groups = array();
+		$total = 0;
+
+		foreach ($groups as $user_name => $devices)
+		{
+			if ($total >= $limit)
+			{
+				break;
+			}
+
+			$devices = array_slice($devices, 0, $limit - $total);
+
+			// shown up front since the search matches on id too - without it
+			// there is no way to tell which result matched by id vs by name
+			foreach ($devices as &$device)
+			{
+				$device['name'] = $device['id'] . ' - ' . $device['name'];
+			}
+			unset($device);
+
+			$out_groups[$user_name] = $devices;
+			$total += count($out_groups[$user_name]);
+		}
+
+		echo json_encode(array('groups' => $out_groups));
+	}
+
+	/**
 	 * Returns all ifaces in in JSON format
-	 * 
+	 *
 	 * @author Michal Kliment, Ondrej Fibich
 	 */
 	public function get_ifaces()

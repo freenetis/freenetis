@@ -205,7 +205,8 @@ class Clouds_Controller extends Controller
 			$actions->add_action()
 					->icon_action('delete')
 					->url('clouds/remove_admin/' . $cloud_id)
-					->label('Remove');
+					->label('Remove')
+					->class('delete_link');
 		}
 		
 		if ($this->acl_check_delete('Clouds_Controller', 'clouds'))
@@ -293,7 +294,8 @@ class Clouds_Controller extends Controller
 			$actions->add_action()
 					->icon_action('delete')
 					->url('clouds/remove_subnet/' . $cloud_id)
-					->label('Remove');
+					->label('Remove')
+					->class('delete_link');
 		}
 		
 		if ($this->acl_check_delete('Clouds_Controller', 'clouds'))
@@ -821,7 +823,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show all
-		url::redirect('clouds/show_all/');
+		$this->redirect('clouds/show_all/');
 	}
 	
 	/**
@@ -869,7 +871,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show
-		url::redirect('clouds/show/' . $cloud_id);
+		$this->redirect('clouds/show/' . $cloud_id);
 	}
 	
 	/**
@@ -917,7 +919,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show
-		url::redirect('clouds/show/' . $cloud_id);
+		$this->redirect('clouds/show/' . $cloud_id);
 	}
 
 }

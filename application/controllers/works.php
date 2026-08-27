@@ -1916,7 +1916,7 @@ class Works_Controller extends Controller
 		if ($work->state > 0)
 		{
 			status::success('It is not possible delete locked work.');
-			url::redirect('works/show/'.$work->id);
+			$this->redirect('works/show/'.$work->id);
 		}
 
 		$is_ticket_work = $work->ticket_id;
@@ -1972,10 +1972,10 @@ class Works_Controller extends Controller
 
 		if($is_ticket_work && $report_id)
 		{
-			url::redirect('work_reports/show/'.$report_id);
+			$this->redirect('work_reports/show/'.$report_id);
 		}
-		
-		url::redirect('works/show_by_user/'.$work_user_id);
+
+		$this->redirect('works/show_by_user/'.$work_user_id);
 	}
 	
 	/**

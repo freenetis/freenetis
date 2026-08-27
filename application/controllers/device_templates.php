@@ -642,7 +642,7 @@ class Device_templates_Controller extends Controller
 		}
 
 		// redirect to show all
-		url::redirect('device_templates/show_all');
+		$this->redirect('device_templates/show_all');
 	}
 	
 	/**

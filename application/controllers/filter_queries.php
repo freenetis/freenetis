@@ -295,6 +295,6 @@ class Filter_queries_Controller extends Controller
 			status::error('Error - Cannot delete filter query.', $e);
 		}
 		
-		url::redirect($this->url('show_all'));
+		$this->redirect($this->url('show_all'));
 	}
 }

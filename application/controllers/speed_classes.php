@@ -151,7 +151,10 @@ class Speed_classes_Controller extends Controller
 		// access
 		if ($this->acl_check_delete('Speed_classes_Controller', 'speed_classes'))
 		{
-			$links[] = html::anchor('speed_classes/delete/' . $speed_class_id, __('Delete'));
+			$links[] = html::anchor(
+					'speed_classes/delete/' . $speed_class_id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		}
 
 		$breadcrumbs = breadcrumbs::add()
@@ -422,6 +425,6 @@ class Speed_classes_Controller extends Controller
 			status::error('Error - Cannot delete speed class.', $e);
 		}
 		
-		url::redirect('speed_classes/show_all');
+		$this->redirect('speed_classes/show_all');
 	}
 }

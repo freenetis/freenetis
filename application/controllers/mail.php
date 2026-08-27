@@ -715,7 +715,7 @@ class Mail_Controller extends Mail_messages_Controller
 		$this->_delete_message_for_user($message, $user_id);
 
 		status::success('Message has been successfully deleted.');
-		url::redirect($was_recipient ? 'mail/inbox' : 'mail/sent');
+		$this->redirect($was_recipient ? 'mail/inbox' : 'mail/sent');
 	}
 
 	/**

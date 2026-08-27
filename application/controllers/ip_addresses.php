@@ -356,16 +356,45 @@ class Ip_addresses_Controller extends Controller
 		$breadcrumbs->disable_translation()
 				->text($ip_address->ip_address . ' (' . $ip_address->id . ')');
 		
+		$links = array();
+
+		if (!$ip_address->member_id && $this->acl_check_edit('Ip_addresses_Controller', 'ip_address'))
+		{
+			$links[] = html::anchor('ip_addresses/edit/'.$ip_address->id, __('Edit'), array('class' => 'popup_link'));
+		}
+
+		if (!$ip_address->member_id && $this->acl_check_delete('Ip_addresses_Controller', 'ip_address'))
+		{
+			$links[] = html::anchor('ip_addresses/delete/'.$ip_address->id, __('Delete'), array('class' => 'delete_link'));
+		}
+
+		if (module::e('redirection') && $this->acl_check_new('Redirect_Controller', 'redirect'))
+		{
+			// a real form (pick which message to redirect to + a comment),
+			// not a one-shot action - open it the same way "Edit" does
+			$links[] = html::anchor('redirect/activate_to_ip_address/'.$ip_address->id, __('Activate redirection'), array('class' => 'popup_link'));
+		}
+
+		if (module::e('redirection') && $this->acl_check_view('Redirect_Controller', 'redirect'))
+		{
+			$links[] = html::anchor(url::base().'redirection/?ip_address='.$ip_address->ip_address, __('Redirection preview'));
+		}
+
 		$view = new View('main');
 		$view->title = __('IP address detail') . ' - ' . $ip_address->ip_address;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($ip_address, $ip_address_id);
 		$view->content = new View('ip_addresses/show');
 		$view->content->ip_address = $ip_address;
-		$view->content->member = $member; 	 
+		$view->content->member = $ip_address->member_id ? $ip_address->member : $member;
 		$view->content->device = $device;
 		$view->content->iface = $iface;
 		$view->content->iface_name = $iface_name;
+		$view->content->subnet = $ip_address->subnet;
+		$view->content->speed_group = $ip_address->speed_group_id ? $ip_address->speed_group : null;
+		$view->content->speed_class = $ip_address->speed_class_id ? $ip_address->speed_class : null;
+		$view->content->can_view_subnet = $this->acl_check_view('Subnets_Controller', 'subnet');
+		$view->content->links = $links;
 		$view->content->whitelist_types = Ip_address_Model::get_whitelist_types();
 		$view->content->grid = '';
 		$view->content->headline = __('IP address detail') . ' - '.$ip_address->ip_address;
@@ -611,9 +640,9 @@ class Ip_addresses_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
-		$view->content->form = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = $title;
 		$view->render(TRUE);
 	} // end of add function
@@ -859,9 +888,9 @@ class Ip_addresses_Controller extends Controller
 
 			$view = new View('main');
 			$view->title = $title;
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('form');
-			$view->content->form = $this->form->html();
+			$view->content->form = $this->form;
 			$view->content->headline = $title;
 			$view->render(TRUE);
 		}

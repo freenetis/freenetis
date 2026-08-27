@@ -581,7 +581,7 @@ class Address_points_Controller extends Controller
 		if ($this->acl_check_edit('Address_points_contacts_Controller', 'comments'))
 		{
 			$actions->add_action('id')
-					->icon_action('comment_add')
+					->icon_action('edit')
 					->label('Edit comment')
 					->class('popup_link')
 					->url('address_points_contacts/edit_comment/'. $address_point_id);
@@ -1362,7 +1362,7 @@ class Address_points_Controller extends Controller
 		}
 
 		// redirect
-		url::redirect('address_points/show_all');
+		$this->redirect('address_points/show_all');
 	}
 
 	/**

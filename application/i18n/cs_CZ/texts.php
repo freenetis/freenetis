@@ -2831,6 +2831,7 @@ return $lang = array
 	'schedule' => 'Plán',
 	'search' => 'Hledat',
 	'search destination account by name, id or member' => 'Začněte psát název účtu, ID nebo člena',
+	'search device by name or id' => 'Začněte psát název nebo ID zařízení',
 	'search subnet by name, address or id' => 'Začněte psát název, adresu nebo ID podsítě',
 	'search user by name or login' => 'Začněte psát jméno nebo login uživatele',
 	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů:

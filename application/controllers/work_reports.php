@@ -3226,7 +3226,7 @@ class Work_reports_Controller extends Controller
 		if ($work_report->state > 0)
 		{
 			status::warning('It is not possible delete locked work report.');
-			url::redirect('work_reports/show/' . $work_report->id);
+			$this->redirect('work_reports/show/' . $work_report->id);
 		}
 		
 		// test if path is from user profile

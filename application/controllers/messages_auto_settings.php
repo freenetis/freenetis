@@ -186,47 +186,47 @@ class Messages_auto_settings_Controller extends Controller
 		// form
 		$form = new Forge('messages_auto_settings/add/' . $message_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('type')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('type')
 				->rules('required')
 				->options(array_map('strtolower', $messages))
 				->style('width:200px');
-		
+
 		for ($i = 0; $i < Time_Activity_Rule::get_attribute_types_max_count(); $i++)
 		{
-			$form->input('attribute[' . $i . ']')
+			$group_basic->input('attribute[' . $i . ']')
 					->callback(array($this, 'valid_attribute'))
 					->label(__('Attribute') . ' ' . ($i + 1));
 		}
-		
+
 		if (Settings::get('redirection_enabled'))
 		{
-			$form->checkbox('redirection_enabled')
+			$group_basic->checkbox('redirection_enabled')
 					->label('Redirection of devices enabled')
 					->value('1')
 					->checked(TRUE);
 		}
-		
+
 		if (Settings::get('email_enabled'))
 		{
-			$form->checkbox('email_enabled')
+			$group_basic->checkbox('email_enabled')
 					->label('Sending of e-mail messages enabled')
 					->value('1');
 		}
-		
+
 		if (Settings::get('sms_enabled'))
 		{
-			$form->checkbox('sms_enabled')
+			$group_basic->checkbox('sms_enabled')
 					->label('Sending of SMS messages enabled')
 					->value('1');
 		}
 
 		if (Settings::get('email_enabled'))
 		{
-			$form->group('Activation report');
+			$group_report = $form->group('Activation report');
 
-			$form->input('send_activation_to_email')
+			$group_report->input('send_activation_to_email')
 					->rules('valid_emails|length[0,255]')
 					->label('Send report to email')
 					->help(help::hint('messages_send_activation_to_email'));
@@ -366,9 +366,9 @@ class Messages_auto_settings_Controller extends Controller
 
 		if (Settings::get('email_enabled'))
 		{
-			$form->group('Activation report');
+			$group_report = $form->group('Activation report');
 
-			$form->input('send_activation_to_email')
+			$group_report->input('send_activation_to_email')
 					->rules('valid_emails|length[0,255]')
 					->label('Send report to email')
 					->help(help::hint('messages_send_activation_to_email'))

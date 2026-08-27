@@ -818,15 +818,15 @@ class Address_points_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[0,200]');
 
-		$form->input('comment')
+		$group_basic->input('comment')
 				->rules('length[0,200]');
 
-		$form->upload('file')
+		$group_basic->upload('file')
 				->rules('required')
 				->directory(Config::get('files_basepath') . $directory)
 				->rules('allow[png,jpg,bmp,gif]');
@@ -1026,13 +1026,13 @@ class Address_points_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[0,200]')
 				->value($file_name);
 
-		$form->input('comment')
+		$group_basic->input('comment')
 				->rules('length[0,200]')
 				->value($file->comment);
 
@@ -1202,9 +1202,9 @@ class Address_points_Controller extends Controller
 		// creates new form
 		$form = new Forge('address_points/add/');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		Address_points_Controller::create_address_point_form($form);
+		Address_points_Controller::create_address_point_form($group_basic);
 
 		$form->submit('Add');
 
@@ -1276,10 +1276,10 @@ class Address_points_Controller extends Controller
 		// creates new form
 		$form = new Forge('address_points/edit/'.$address_point_id);
 		
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		Address_points_Controller::create_address_point_form($form, $address_point);
-		
+		Address_points_Controller::create_address_point_form($group_basic, $address_point);
+
 		$form->submit('Edit');
 
 		// validation

@@ -399,11 +399,11 @@ class Keys_Controller extends Controller
 
         $form = new Forge();
 
-        $form->group('Basic');
+        $group_basic = $form->group('Basic');
 
         if (!$sequence_id)
         {
-            $form->dropdown('sequence_id')
+            $group_basic->dropdown('sequence_id')
                 ->label('Sequence')
                 ->options($sequences)
                 ->rules('required')
@@ -411,20 +411,20 @@ class Keys_Controller extends Controller
         }
         else
         {
-            $form->hidden('sequence_id')
+            $group_basic->hidden('sequence_id')
                 ->value($sequence_id);
         }
 
-        $form->input('sequence_number')
+        $group_basic->input('sequence_number')
             ->rules('required')
             ->value($sequence_number)
             ->callback(array($this, 'valid_sequence_number'));
 
-        $form->input('name')
+        $group_basic->input('name')
             ->rules('required')
             ->style('width: 90%');
 
-        $form->textarea('comment')
+        $group_basic->textarea('comment')
             ->label('Comment');
 
         if (!$address_point_id)
@@ -552,26 +552,26 @@ class Keys_Controller extends Controller
 
         $form = new Forge();
 
-        $form->group('Basic');
+        $group_basic = $form->group('Basic');
 
-        $form->dropdown('sequence_id')
+        $group_basic->dropdown('sequence_id')
             ->label('Sequence')
             ->options($sequences)
             ->rules('required')
             ->selected($key->sequence_id)
             ->add_button('sequences', 'add', Sequence_Model::TYPE_KEY);
 
-        $form->input('sequence_number')
+        $group_basic->input('sequence_number')
             ->rules('required')
             ->value($key->sequence_number)
             ->callback(array($this, 'valid_sequence_number'));
 
-        $form->input('name')
+        $group_basic->input('name')
             ->rules('required')
             ->value($key->name)
             ->style('width: 90%');
 
-        $form->textarea('comment')
+        $group_basic->textarea('comment')
             ->label('Comment')
             ->value($key->note);
 
@@ -822,9 +822,9 @@ class Keys_Controller extends Controller
             $this->redirect('show', $key->id);
         }
         
-        $form->group('Borrowing detail');
-            
-        $form->textarea('comment')
+        $group_borrow = $form->group('Borrowing detail');
+
+        $group_borrow->textarea('comment')
             ->label('Comment');
 
         $form->submit('Borrow');

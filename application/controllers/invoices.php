@@ -843,9 +843,9 @@ class Invoices_Controller extends Controller
 			
 			$form = new Forge('invoices/import');
 
-			$form->group('Select type');
-			
-			$form->dropdown('type')
+			$group_type = $form->group('Select type');
+
+			$group_type->dropdown('type')
 					->options($types)->rules('required');
 
 			$form->submit('Next');
@@ -900,9 +900,9 @@ class Invoices_Controller extends Controller
 
 		$form = new Forge();
 
-		$form->group('Select type');
+		$group_type = $form->group('Select type');
 
-		$form->dropdown('type')
+		$group_type->dropdown('type')
 				->options($types)->rules('required');
 
 		$form->submit('Do export');
@@ -980,9 +980,9 @@ class Invoices_Controller extends Controller
 
 		$form = new Forge(url::base().url::current(TRUE));
 
-		$form->group('Select type');
+		$group_type = $form->group('Select type');
 
-		$form->dropdown('type')
+		$group_type->dropdown('type')
 				->options($types)->rules('required');
 
 		$form->submit('Do export');
@@ -998,7 +998,7 @@ class Invoices_Controller extends Controller
 				status::error('Error - bad template');
 				url::redirect('invoices/show_all/');
 			}
-			
+
 			switch ($invoice_template->type) {
 				case Invoice_template_Model::TYPE_XML:
 					url::redirect(url_lang::base().'export/xml_invoices/'.$form_data['type'].'//'.server::query_string());
@@ -1043,10 +1043,10 @@ class Invoices_Controller extends Controller
 		
 		$this->form = new Forge('invoices/add');
 
-		$this->form->group('')
+		$group_basic = $this->form->group('')
 				->label(__('Basic information'));
-		
-		$this->form->dropdown('invoice_type')
+
+		$group_basic->dropdown('invoice_type')
 				->label('Invoice type')
 				->options(Invoice_Model::types());
 
@@ -1056,110 +1056,110 @@ class Invoices_Controller extends Controller
 		) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_INVOICE, TRUE);
 
-		$this->form->dropdown('sequence_id')
+		$group_basic->dropdown('sequence_id')
 				->options($sequences)
 				->label('Sequence')
 				->rules('required');
-		
-		$this->form->input('invoice_nr')
+
+		$group_basic->input('invoice_nr')
 				->label('Invoice number')
 				->rules('required|length[3,40]|valid_numeric');
-		
-		$this->form->input('account_nr')
+
+		$group_basic->input('account_nr')
 				->label('Account number')
 				->rules('valid_bank_account');
-		
-		$this->form->input('var_sym')
+
+		$group_basic->input('var_sym')
 				->label('Variable symbol')
 				->rules('required|length[3,40]|valid_numeric');
-		
-		$this->form->input('con_sym')
+
+		$group_basic->input('con_sym')
 				->label('Constant symbol')
 				->rules('length[1,40]|valid_numeric');
-		
-		$this->form->date('date_inv')
+
+		$group_basic->date('date_inv')
 				->label('Date of issue')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required');
-		
-		$this->form->date('date_due')
+
+		$group_basic->date('date_due')
 				->label('Due date')
 				->years(date('Y') - 100)
 				->rules('required');
-		
-		$this->form->date('date_vat')
+
+		$group_basic->date('date_vat')
 				->label('Date vat')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required');
-		
-		$this->form->radio('vat')
+
+		$group_basic->radio('vat')
 				->label('VAT')
 				->options(arr::bool())
 				->default(1);
-		
-		$this->form->input('order_nr')
+
+		$group_basic->input('order_nr')
 				->label('Order number')
 				->rules('required|length[3,40]|valid_numeric');
-		
-		$this->form->input('currency')
+
+		$group_basic->input('currency')
 				->rules('required|length[3,3]');
-		
-		$this->form->input('note')
+
+		$group_basic->input('note')
 				->rules('length[3,240]');
-		
-		$this->form->group('')
+
+		$group_contact = $this->form->group('')
 				->label(__('Contact information'));
-		
-		$this->form->dropdown('member_id')
+
+		$group_contact->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
 				->style('width:200px');
-		
-		$this->form->input('partner_company')
+
+		$group_contact->input('partner_company')
 				->label('Company')
 				->rules('length[3,100]');
-		
-		$this->form->input('partner_name')
+
+		$group_contact->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_street')
+
+		$group_contact->input('partner_street')
 				->label('Street')
 				->rules('length[3,30]');
-		
-		$this->form->input('partner_street_number')
+
+		$group_contact->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]')
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_town')
+
+		$group_contact->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]')
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_zip_code')
+
+		$group_contact->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]')
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_country')
+
+		$group_contact->input('partner_country')
 				->label('Country')
 				->rules('length[3,100]')
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('organization_identifier')
+
+		$group_contact->input('organization_identifier')
 				->rules('length[3,20]');
-		
-		$this->form->input('vat_organization_identifier')
+
+		$group_contact->input('vat_organization_identifier')
 				->rules('length[3,30]');
-		
-		$this->form->input('phone_number')
+
+		$group_contact->input('phone_number')
 				->rules('valid_phone');
-		
-		$this->form->input('email')
+
+		$group_contact->input('email')
 				->rules('valid_email');
-		
+
 		$this->form->submit('Add');
 
 		//if form is validated
@@ -1258,9 +1258,9 @@ class Invoices_Controller extends Controller
 		// creates form
 		$this->form = new Forge('invoices/edit/' . $invoice->id);
 
-		$this->form->group('Basic information');
-		
-		$this->form->dropdown('invoice_type')
+		$group_basic = $this->form->group('Basic information');
+
+		$group_basic->dropdown('invoice_type')
 				->label('Invoice type')
 				->options(Invoice_Model::types())
 				->selected($invoice->invoice_type);
@@ -1271,132 +1271,132 @@ class Invoices_Controller extends Controller
 		) + ORM::factory('sequence')
 				->filter_select_list(Sequence_Model::TYPE_INVOICE, TRUE);
 
-		$this->form->dropdown('sequence_id')
+		$group_basic->dropdown('sequence_id')
 				->options($sequences)
 				->label('Sequence')
 				->rules('required')
 				->selected($invoice->sequence_id);
 
-		$this->form->input('invoice_nr')
+		$group_basic->input('invoice_nr')
 				->label(__('Invoice number') . ':')
 				->rules('required|length[3,40]|valid_numeric')
 				->value($invoice->invoice_nr);
-		
-		$this->form->input('account_nr')
+
+		$group_basic->input('account_nr')
 				->label(__('Account number') . ':')
 				->rules('valid_bank_account')
 				->value($invoice->account_nr);
-		
-		$this->form->input('var_sym')
+
+		$group_basic->input('var_sym')
 				->label(__('Variable symbol') . ':')
 				->rules('required|length[3,40]|valid_numeric')
 				->value($invoice->var_sym);
-		
-		$this->form->input('con_sym')
+
+		$group_basic->input('con_sym')
 				->label(__('Constant symbol') . ':')
 				->rules('length[1,40]|valid_numeric')
 				->value($invoice->con_sym);
-		
-		$this->form->date('date_inv')
+
+		$group_basic->date('date_inv')
 				->label(__('Date of issue') . ':')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required')
 				->value(strtotime($invoice->date_inv));
-		
-		$this->form->date('date_due')
+
+		$group_basic->date('date_due')
 				->label(__('Due date') . ':')
 				->years(date('Y') - 100)
 				->rules('required')
 				->value(strtotime($invoice->date_due));
-		
-		$this->form->date('date_vat')
+
+		$group_basic->date('date_vat')
 				->label(__('Date vat') . ':')
 				->years(date('Y') - 100, date('Y'))
 				->rules('required')
 				->value(strtotime($invoice->date_vat));
-		
-		$this->form->radio('vat')
+
+		$group_basic->radio('vat')
 				->label(__('VAT') . ':')
 				->options(arr::bool())
 				->default($invoice->vat);
-		
-		$this->form->input('order_nr')
+
+		$group_basic->input('order_nr')
 				->label(__('Order number') . ':')
 				->rules('required|length[3,40]|valid_numeric')
 				->value($invoice->order_nr);
-		
-		$this->form->input('currency')
+
+		$group_basic->input('currency')
 				->label(__('Currency') . ':')
 				->rules('required|length[3,3]')
 				->value($invoice->currency);
-		
-		$this->form->input('note')
+
+		$group_basic->input('note')
 				->rules('length[3,240]')
 				->value($invoice->note);
 
-		$this->form->group('Contact information');
-		
-		$this->form->dropdown('member_id')
+		$group_contact = $this->form->group('Contact information');
+
+		$group_contact->dropdown('member_id')
 				->label(__('Member') . ':')
 				->options($arr_members)
 				->selected($invoice->member_id);
-		
-		$this->form->input('partner_company')
+
+		$group_contact->input('partner_company')
 				->label('Company')
 				->rules('length[3,100]')
 				->value($invoice->partner_company);
-		
-		$this->form->input('partner_name')
+
+		$group_contact->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
 				->value($invoice->partner_name)
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_street')
+
+		$group_contact->input('partner_street')
 				->label('Street')
 				->rules('length[3,30]')
 				->value($invoice->partner_street);
-		
-		$this->form->input('partner_street_number')
+
+		$group_contact->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]')
 				->value($invoice->partner_street_number)
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_town')
+
+		$group_contact->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]')
 				->value($invoice->partner_town)
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_zip_code')
+
+		$group_contact->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]')
 				->value($invoice->partner_zip_code)
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('partner_country')
+
+		$group_contact->input('partner_country')
 				->label('Country')
 				->rules('length[3,100]')
 				->value($invoice->partner_country)
 				->callback(array($this, 'partner_field'));
-		
-		$this->form->input('organization_identifier')
+
+		$group_contact->input('organization_identifier')
 				->rules('length[3,20]')
 				->value($invoice->organization_identifier);
-		
-		$this->form->input('vat_organization_identifier')
+
+		$group_contact->input('vat_organization_identifier')
 				->rules('length[3,30]')
 				->value($invoice->vat_organization_identifier);
-		
-		$this->form->input('phone_number')
+
+		$group_contact->input('phone_number')
 				->rules('valid_phone')
 				->value($invoice->phone_number);
-		
-		$this->form->input('email')
+
+		$group_contact->input('email')
 				->rules('valid_email')
 				->value($invoice->email);
-		
+
 		$this->form->submit('Edit');
 
 		// if form is validated

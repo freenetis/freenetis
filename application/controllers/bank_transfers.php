@@ -630,39 +630,39 @@ class Bank_transfers_Controller extends Controller
 		// form
 		$form = new Forge('bank_transfers/assign_member_transfer/'.$trans_id);
 		
-		$form->group('Payment');
-		
-		$form->dropdown('name')
+		$group_payment = $form->group('Payment');
+
+		$group_payment->dropdown('name')
 				->label(__('Destination credit account').':')
 				->options($arr_accounts)
 				->selected(0);
-		
-		$form->input('correct_vs')
+
+		$group_payment->input('correct_vs')
 				->label(__('Or enter correct variable symbol').':')
 				->callback(array($this, 'valid_correct_vs'));
-		
-		$form->input('text')
+
+		$group_payment->input('text')
 				->rules('required')
 				->value(__('Assigning of unidentified payment'));
-		
-		$form->group('Penalty');
-		
-		$form->input('penalty')
+
+		$group_penalty = $form->group('Penalty');
+
+		$group_penalty->input('penalty')
 				->value($penalty_fee)
 				->rules('valid_numeric');
-		
-		$form->input('penalty_text')
+
+		$group_penalty->input('penalty_text')
 				->label(__('Text').':')
 				->value(__('Penalty for unidentified transfer'));
-		
-		$form->group('Transfer fee');
-		
-		$form->input('transfer_fee')
+
+		$group_transfer_fee = $form->group('Transfer fee');
+
+		$group_transfer_fee->input('transfer_fee')
 				->label(__('Amount').':')
 				->value($transfer_fee)
 				->rules('valid_numeric');
-		
-		$form->input('fee_text')
+
+		$group_transfer_fee->input('fee_text')
 				->label(__('Text').':')
 				->value(__('Transfer fee'));
 		
@@ -829,17 +829,17 @@ class Bank_transfers_Controller extends Controller
 		// form
 		$form = new Forge('bank_transfers/assign_other_transfer/'.$trans_id);
 
-		$form->group('Payment');
+		$group_payment = $form->group('Payment');
 
-		$form->dropdown('origin_id')
+		$group_payment->dropdown('origin_id')
 				->label('Origin account')
 				->rules('required')
 				->options($arr_accounts);
 
-		$form->input('text')
+		$group_payment->input('text')
 				->rules('required')
 				->value(__('Assigning of unidentified payment'));
-		
+
 		$form->submit('Assign');
 		
 		// validation
@@ -934,59 +934,59 @@ class Bank_transfers_Controller extends Controller
 		$form->set_attr('method', 'post');
 		
 		// counteraccount
-		$form->group('Counteraccount');
-		
-		$form->input('counteraccount')
+		$group_counteraccount = $form->group('Counteraccount');
+
+		$group_counteraccount->input('counteraccount')
 				->label('Counteraccount number')
 				->rules('required');
-		
-		$form->input('counteraccount_bc')
+
+		$group_counteraccount->input('counteraccount_bc')
 				->label('Bank code')
 				->rules('required');
-		
-		$form->input('counteraccount_name')
-				->label('Account name');		
-		
+
+		$group_counteraccount->input('counteraccount_name')
+				->label('Account name');
+
 		// transfer
-		$form->group('Transfer');
-		
-		$form->dropdown('type')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->dropdown('type')
 				->label('Bank transfer type')
 				->options($arr_bt_types)
 				->style('width:200px');
-		
-		$form->date('datetime')
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y')-20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_transfer->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->rules('required');
-		
+
 		// bank transfer
-		$form->group('Bank transfer');
-		
-		$form->input('variable_symbol');
-		
-		$form->input('constant_symbol');
-		
-		$form->input('specific_symbol');
-		
+		$group_bank_transfer = $form->group('Bank transfer');
+
+		$group_bank_transfer->input('variable_symbol');
+
+		$group_bank_transfer->input('constant_symbol');
+
+		$group_bank_transfer->input('specific_symbol');
+
 		// bank transfer fee
-		$form->group('Bank transfer fee');
-		
-		$form->input('bank_transfer_fee')
+		$group_bank_transfer_fee = $form->group('Bank transfer fee');
+
+		$group_bank_transfer_fee->input('bank_transfer_fee')
 				->label('Amount')
 				->value(0);
-		
-		$form->input('fee_text')
+
+		$group_bank_transfer_fee->input('fee_text')
 				->label('Text')
 				->value(__('Bank transfer fee'));
-		
+
 		// submit
 		$form->submit('Add');
 		
@@ -1235,24 +1235,24 @@ class Bank_transfers_Controller extends Controller
 		$form = new Forge('bank_transfers/add_fee/'.$baa_id);
 		
 		// bank transfer fee
-		$form->group('Bank transfer fee');
-		
-		$form->dropdown('type')
+		$group_bank_transfer_fee = $form->group('Bank transfer fee');
+
+		$group_bank_transfer_fee->dropdown('type')
 				->options($types)
 				->style('width:200px');
-		
-		$form->date('datetime')
+
+		$group_bank_transfer_fee->date('datetime')
 				->label('Date and time')
 				->years(date('Y')-20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_bank_transfer_fee->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_bank_transfer_fee->input('text')
 				->rules('required');
-		
+
 		// submit
 		$form->submit('Add');
 		

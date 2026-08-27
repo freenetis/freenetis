@@ -432,57 +432,57 @@ class Links_Controller extends Controller
 			
 		$form = new Forge();
 
-		$form->group('Basic data');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->input('name')
 				->style('width: 600px');
-		
-		$form->dropdown('medium')
+
+		$group_basic->dropdown('medium')
 				->options($medias)
 				->rules('required')
 				->selected($selected_medium)
 				->callback(array($this, 'valid_medium'));
-		
-		$form->input('bitrate')
+
+		$group_basic->input('bitrate')
 				->rules('valid_numeric')
 				->class('join1')
 				->style('width:100px; margin-right:5px;');
-		
-		$form->dropdown('bit_unit')
+
+		$group_basic->dropdown('bit_unit')
 				->options($arr_unit)
 				->class('join2')
 				->selected(1048576)
 				->callback(array($this, 'valid_bitrate'));
-		
-		$form->checkbox('duplex')
+
+		$group_basic->checkbox('duplex')
 				->label('Duplex')
 				->value('1');
-		
-	   	$form->textarea('comment')
+
+	   	$group_basic->textarea('comment')
 				->rules('length[0,254]')
 				->cols('20')
 				->rows('5');
-		
-		$form->group('Wireless setting');
-		
-		$form->input('wireless_ssid')
+
+		$group_wireless = $form->group('Wireless setting');
+
+		$group_wireless->input('wireless_ssid')
 				->label('SSID');
-		
-		$form->dropdown('wireless_norm')
+
+		$group_wireless->dropdown('wireless_norm')
 				->label('Norm')
 				->options($wireless_norms)
 				->style('width: 200px');
-		
-		$form->input('wireless_frequency')
+
+		$group_wireless->input('wireless_frequency')
 				->label('Frequency');
-		
-		$form->input('wireless_channel')
+
+		$group_wireless->input('wireless_channel')
 				->label('Channel');
-		
-		$form->input('wireless_channel_width')
+
+		$group_wireless->input('wireless_channel_width')
 				->label('Channel width');
-		
-		$form->dropdown('wireless_polarization')
+
+		$group_wireless->dropdown('wireless_polarization')
 				->label('Polarization')
 				->options($polarizations)
 				->style('width: 200px');
@@ -600,66 +600,66 @@ class Links_Controller extends Controller
 		// form
 		$form = new Forge('links/edit/'.$link_id);
 		
-		$form->group('Basic data');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->input('name')
 				->style('width: 600px')
 				->value($link->name);
-		
-		$form->dropdown('medium')
+
+		$group_basic->dropdown('medium')
 				->options($media)
 				->rules('required')
 				->selected($link->medium)
 				->callback(array($this, 'valid_medium'));
-		
-		$form->input('bitrate')
+
+		$group_basic->input('bitrate')
 				->rules('valid_numeric')
 				->value($link->bitrate / 1048576)
 				->class('join1')
 				->style('width:100px; margin-right:5px;');
-		
-		$form->dropdown('bit_unit')
+
+		$group_basic->dropdown('bit_unit')
 				->options($arr_unit)
 				->class('join2')
 				->selected(1048576)
 				->callback(array($this, 'valid_bitrate'));
-		
-		$form->checkbox('duplex')
+
+		$group_basic->checkbox('duplex')
 				->label('Duplex')
 				->value('1')
 				->checked($link->duplex);
-		
-	   	$form->textarea('comment')
+
+	   	$group_basic->textarea('comment')
 				->rules('length[0,254]')
 				->value($link->comment)
 				->cols('20')
 				->rows('5');
-		
-		$form->group('Wireless setting');
-		
-		$form->input('wireless_ssid')
+
+		$group_wireless = $form->group('Wireless setting');
+
+		$group_wireless->input('wireless_ssid')
 				->label('SSID')
 				->value($link->wireless_ssid);
-		
-		$form->dropdown('wireless_norm')
+
+		$group_wireless->dropdown('wireless_norm')
 				->label('Norm')
 				->options($norms)
 				->selected($link->wireless_norm)
 				->style('width: 200px');
-		
-		$form->input('wireless_frequency')
+
+		$group_wireless->input('wireless_frequency')
 				->label('Frequency')
 				->value($link->wireless_frequency);
-		
-		$form->input('wireless_channel')
+
+		$group_wireless->input('wireless_channel')
 				->label('Channel')
 				->value($link->wireless_channel);
-		
-		$form->input('wireless_channel_width')
+
+		$group_wireless->input('wireless_channel_width')
 				->label('Channel width')
 				->value($link->wireless_channel_width);
-		
-		$form->dropdown('wireless_polarization')
+
+		$group_wireless->dropdown('wireless_polarization')
 				->label('Polarization')
 				->options($polarizations)
 				->selected($link->wireless_polarization)

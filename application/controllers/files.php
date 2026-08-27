@@ -320,20 +320,20 @@ class Files_Controller extends Controller
 		// create form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
+		$group_basic = $this->form->group('Basic information');
 
-		$this->form->dropdown('file_category_id')
+		$group_basic->dropdown('file_category_id')
 				->label('Parent file category')
 				->options($file_categories)
 				->style('width: 200px')
 				->callback(array($this, 'valid_file_category'));
 
-		$this->form->input('name')
+		$group_basic->input('name')
 				->label('name')
 				->rules('length[3,255]')
 				->callback(array($this, 'valid_filename'));
 
-		$this->form->upload('file')
+		$group_basic->upload('file')
 				->rules('required');
 
 		$this->form->submit('Add');
@@ -368,7 +368,7 @@ class Files_Controller extends Controller
 				$file->save_throwable();
 
 				// delete temporary file
-				unlink($this->form->file->value);
+				unlink($group_basic->file->value);
 
 				// inherit permissions of parent category or 
 				// create permissions for admin group + the groups user is in
@@ -495,16 +495,16 @@ class Files_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('file_category_id')
+		$group_basic->dropdown('file_category_id')
 				->label('Parent file category')
 				->options($file_categories)
 				->style('width: 200px')
 				->selected($file->file_category_id)
 				->callback(array($this, 'valid_file_category'));
 
-		$form->input('name')
+		$group_basic->input('name')
 				->label('name')
 				->rules('required|length[3,255]')
 				->value($file->name);
@@ -895,9 +895,9 @@ class Files_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Access rights');
+		$group_access = $form->group('Access rights');
 
-		$form->dropdown('edit')
+		$group_access->dropdown('edit')
 				->selected($permission_model->edit)
 				->options(array
 				(
@@ -999,13 +999,13 @@ class Files_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Access rights');
+		$group_access = $form->group('Access rights');
 
-		$form->dropdown('name')
+		$group_access->dropdown('name')
 				->label("Group")
 				->options($aro_groups);
 
-		$form->dropdown('edit-property')
+		$group_access->dropdown('edit-property')
 				->selected($permission_model->edit)
 				->options(array
 				(

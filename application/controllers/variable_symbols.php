@@ -110,14 +110,29 @@ class Variable_Symbols_Controller extends Controller
 				->enable_translation()
 				->text('Variable symbols');
 
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('variable_symbols/show_by_account');
 		$view->content->grid_variable_symbols = $grid_variable_symbols;
 		$view->content->account_id = $account_id;
-		
+
 		$view->content->can_add = $this->acl_check_new(
 				'Variable_Symbols_Controller', 'variable_symbols', $account->member_id
 		);
+
+		$links = array();
+
+		if ($view->content->can_add)
+		{
+			$links[] = array(
+				'title' => __('Add variable symbol'),
+				'url' => 'variable_symbols/add/' . $account_id,
+				'attributes' => array('class' => 'popup_link'),
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->headline = __('Variable symbols');
+		$view->content->member = $account->member;
 		$view->render(TRUE);
 	} // end of show_by_account function
 	
@@ -211,7 +226,7 @@ class Variable_Symbols_Controller extends Controller
 			    }
 			}
 
-			$this->redirect('show_by_account/', $account_id);
+			$this->redirect_json_aware('variable_symbols/show_by_account/', $account_id);
 		}
 		else
 		{
@@ -232,10 +247,10 @@ class Variable_Symbols_Controller extends Controller
 						))
 				->text('Add');
 
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('form');
 			$view->content->headline = __('Add variable symbol');
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 			$view->render(TRUE);
 		}
 	} // end of add function
@@ -324,10 +339,10 @@ class Variable_Symbols_Controller extends Controller
 					Log::add_exception($e);
 				    status::error('Error - cant update variable symbols', $e);
 				}
-				
+
 			}
-			
-			$this->redirect('show_by_account/', $account_id); 
+
+			$this->redirect_json_aware('variable_symbols/show_by_account/', $account_id);
 		}
 		else
 		{
@@ -351,9 +366,9 @@ class Variable_Symbols_Controller extends Controller
 				->enable_translation()
 				->text('Edit');
 
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('variable_symbols/edit');
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 			$view->render(TRUE);
 		}
 	} // end of edit function

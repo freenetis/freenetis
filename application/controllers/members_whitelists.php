@@ -307,24 +307,24 @@ class Members_whitelists_Controller extends Controller
 
 		$form = new Forge('members_whitelists/add/'.$member->id);
 		
-		$form->group('Basic data');
-		
-		$form->checkbox('permanent')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->checkbox('permanent')
 				->label('Permanent whitelist')
 				->callback(array($this, 'valid_whitelist_interval'));
-		
-		$form->date('since')
+
+		$group_basic->date('since')
 				->label('Date from')
 				->years(date('Y'), date('Y')+10)
 				->rules('required');
-		
-		$form->date('until')
+
+		$group_basic->date('until')
 				->label('Date to')
 				->years(date('Y'), date('Y')+10)
 				->value(time() + 60*60*24*3) // three days
 				->rules('required');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,250]')
 				->style('width: 350px');
 		
@@ -437,24 +437,24 @@ class Members_whitelists_Controller extends Controller
 
 		$form = new Forge('members_whitelists/edit/'.$mw->id);
 		
-		$form->group('Basic data');
-		
-		$form->checkbox('permanent')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->checkbox('permanent')
 				->label('Permanent whitelist')
 				->callback(array($this, 'valid_whitelist_interval'))
 				->checked($mw->permanent);
-		
-		$form->date('since')
+
+		$group_basic->date('since')
 				->label('Date from')
 				->rules('required')
 				->value(strtotime($mw->since));
-		
-		$form->date('until')
+
+		$group_basic->date('until')
 				->label('Date to')
 				->rules('required')
 				->value(strtotime($mw->until));
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,250]')
 				->style('width: 350px')
 				->value($mw->comment);

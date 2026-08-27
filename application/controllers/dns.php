@@ -105,66 +105,66 @@ class Dns_Controller extends Controller
 			->label('TTL')
 			->value($ttl);
 		
-		$form->group('DNS servers');
-		
-		$form->dropdown('primary')
+		$group_servers = $form->group('DNS servers');
+
+		$group_servers->dropdown('primary')
 			->label('Primary server')
 			->options($dns_servers)
 			->rules('required')
 			->selected($primary_selected);
-		
-		$form->dropdown('secondary[]')
+
+		$group_servers->dropdown('secondary[]')
 			->label('Secondary servers')
 			->options($dns_servers)
 			->selected($secondary_selected)
 			->multiple('multiple');
-		
-		$form->group('SOA record');
-		
-		$form->input('nameserver')
+
+		$group_soa = $form->group('SOA record');
+
+		$group_soa->input('nameserver')
 			->label('Primary name server')
 			->rules('required|length[0,255]')
 			->value($nameserver)
 			->class('domain_name');
-		
-		$form->input('sn')
+
+		$group_soa->input('sn')
 			->label('Zone serial number')
 			->help(__('dns_zone_sn'))
 			->disabled('disabled')
 			->value(date('Ymd')."00");
-		
-		$form->input('email')
+
+		$group_soa->input('email')
 			->label('Zone administrator E-mail')
 			->value($email)
 			->rules('required|length[5,255]')
 			->class('email');
-		
-		$form->input('ref')
+
+		$group_soa->input('ref')
 			->label('Zone refresh time')
 			->value($refresh)
 			->class('ttl')
 			->rules('required');
-		
-		$form->input('ret')
+
+		$group_soa->input('ret')
 			->label('Zone retry update time')
 			->value($retry)
 			->class('ttl')
 			->rules('required');
-		
-		$form->input('exp')
+
+		$group_soa->input('exp')
 			->label('Zone expire time')
 			->value($expire)
 			->class('ttl')
 			->rules('required');
-		
-		$form->input('nxttl')
+
+		$group_soa->input('nxttl')
 			->label('Zone not exists time')
 			->value($nx)
 			->class('ttl')
 			->rules('required');
-		
-		$form->group('DNS records');
-		
+
+		$group_records = $form->group('DNS records');
+
 		$form->submit('Add');
 		
 		if (!$pz)
@@ -307,23 +307,23 @@ class Dns_Controller extends Controller
 			->class('ttl')
 			->value($zone->ttl);
 		
-		$form->group('DNS servers');
-		
-		$form->dropdown('primary')
+		$group_servers = $form->group('DNS servers');
+
+		$group_servers->dropdown('primary')
 			->label('Primary server')
 			->options($dns_servers)
 			->rules('required')
 			->selected($zone->ip_address_id);
-		
-		$form->dropdown('secondary[]')
+
+		$group_servers->dropdown('secondary[]')
 			->label('Secondary servers')
 			->options($dns_servers)
 			->selected($dzm->get_secondary_servers_ids($zone->id))
 			->multiple('multiple');
-		
-		$form->group('SOA record');
-		
-		$form->input('nameserver')
+
+		$group_soa = $form->group('SOA record');
+
+		$group_soa->input('nameserver')
 			->label('Primary name server')
 			->rules('required')
 			->value($zone->nameserver)
@@ -339,44 +339,44 @@ class Dns_Controller extends Controller
 			$sn = date('Ymd').'00';
 		}
 		
-		$form->input('sn')
+		$group_soa->input('sn')
 			->label('Zone serial number')
 			->help(__('dns_zone_sn'))
 			->disabled('disabled')
 			->value($sn);
-		
-		$form->input('email')
+
+		$group_soa->input('email')
 			->label('Zone administrator E-mail')
 			->value($zone->email)
 			->rules('required|length[5,255]')
 			->class('email');
-		
-		$form->input('ref')
+
+		$group_soa->input('ref')
 			->label('Zone refresh time')
 			->value($zone->refresh)
 			->rules('required')
 			->class('ttl');
-		
-		$form->input('ret')
+
+		$group_soa->input('ret')
 			->label('Zone retry update time')
 			->value($zone->retry)
 			->rules('required')
 			->class('ttl');
-		
-		$form->input('exp')
+
+		$group_soa->input('exp')
 			->label('Zone expire time')
 			->value($zone->expire)
 			->rules('required')
 			->class('ttl');
-		
-		$form->input('nxttl')
+
+		$group_soa->input('nxttl')
 			->label('Zone not exists time')
 			->value($zone->nx)
 			->rules('required')
 			->class('ttl');
-		
-		$form->group('DNS records');
-		
+
+		$group_records = $form->group('DNS records');
+
 		$form->submit('Edit');
 		
 		if ($form->validate())

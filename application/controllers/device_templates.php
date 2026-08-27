@@ -244,24 +244,24 @@ class Device_templates_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->label('Trade name')
 				->rules('required')
 				->autocomplete('json/device_trade_name');
-		
-		$form->dropdown('enum_types')
+
+		$group_basic->dropdown('enum_types')
 				->label('Type')
 				->options($enum_types)
 				->selected($enum_type_id)
 				->rules('required')
 				->style('width: 200px');
-		
-		$form->checkbox('default')
+
+		$group_basic->checkbox('default')
 				->label('Default for this device type?');
-		
-		$form->dropdown('active_links_select[]')
+
+		$group_basic->dropdown('active_links_select[]')
 				->label('Device active links')
 				->options($active_links)
 				->multiple('multiple')
@@ -448,26 +448,26 @@ class Device_templates_Controller extends Controller
 		// form
 		$form = new Forge('device_templates/edit/' . $device_templates_id);
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->label('Trade name')
 				->rules('required')
 				->value($device_template_model->name)
 				->autocomplete('json/device_trade_name');
-		
-		$form->dropdown('enum_types')
+
+		$group_basic->dropdown('enum_types')
 				->label('Type')
 				->options($enum_types)
 				->rules('required')
 				->selected($device_template_model->enum_type_id)
 				->style('width: 200px');
-		
-		$form->checkbox('default')
+
+		$group_basic->checkbox('default')
 				->label('Default for this device type?')
 				->checked($device_template_model->default);
-		
-		$form->dropdown('active_links[]')
+
+		$group_basic->dropdown('active_links[]')
 				->label('Device active links')
 				->options($active_links)
 				->selected($selected_active_links)

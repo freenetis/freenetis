@@ -456,61 +456,61 @@ class Users_Controller extends Controller
 			
 		$form = new Forge('users/edit/'.$user_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('member_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('member_id')
 				->label('Member name')
 				->options($arr_members)
 				->selected($user->member_id)
 				->style('width:200px');
-		
+
 		if ($this->acl_check_edit(get_class($this),'login',$user->member_id))
 		{
-			$form->input('username')
+			$group_basic->input('username')
 					->rules('required|length[3,50]')
 					->callback(array($this, 'valid_username'))
 					->value($user->login);
 		}
-					 
-		$form->input('pre_title')
+
+		$group_basic->input('pre_title')
 				->rules('length[3,40]')
 				->value($user->pre_title);
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required|length[3,30]')
 				->value($user->name);
-		
-		$form->input('middle_name')
+
+		$group_basic->input('middle_name')
 				->rules('length[3,30]')
 				->value($user->middle_name);
-		
-		$form->input('surname')
+
+		$group_basic->input('surname')
 				->rules('required|length[3,60]')
 				->value($user->surname);
-		
-		$form->input('post_title')
+
+		$group_basic->input('post_title')
 				->rules('length[3,30]')
 				->value($user->post_title);
-		
-		$form->group('Additional information');
-		
+
+		$group_additional = $form->group('Additional information');
+
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
 
-		$form->date('birthday')
+		$group_additional->date('birthday')
 			->label('Birthday')
 			->years(date('Y') - 100, date('Y'))
 			->value($user->birthday === NULL ? '' : strtotime($user->birthday));
 
 		if ($empty_birthday == 0)
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->rules('required');
 		}
 
 		if ($this->acl_check_edit(get_class($this), 'comment', $user->member_id))
 		{
-			$form->textarea('comment')
+			$group_additional->textarea('comment')
 					->rules('length[0,250]')
 					->value($user->comment);
 		}
@@ -912,65 +912,65 @@ class Users_Controller extends Controller
 
 		$form = new Forge('users/add/'.$member_id);
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
 		if ($this->acl_check_new(get_class($this), 'login', $member_id))
 		{
-			$form->input('username')
+			$group_basic->input('username')
 					->rules('required|length[3,50]')
 					->callback(array($this, 'valid_username'));
 		}
 
-		$form->input('pre_title')
+		$group_basic->input('pre_title')
 				->rules('length[3,40]');
 
-		$form->input('name')
+		$group_basic->input('name')
 				->rules('required|length[3,30]');
 
-		$form->input('middle_name')
+		$group_basic->input('middle_name')
 				->rules('length[3,30]');
 
-		$form->input('surname')
+		$group_basic->input('surname')
 				->rules('required|length[3,60]');
 
-		$form->input('post_title')
+		$group_basic->input('post_title')
 				->rules('length[3,30]');
 
-		$form->group('Password');
-		
+		$group_password = $form->group('Password');
+
 		$pass_min_len = Settings::get('security_password_length');
-		
-		$form->password('password')
+
+		$group_password->password('password')
 				->rules('required|length['.$pass_min_len.',50]')
 				->class('main_password');
 
-		$form->password('confirm_password')
+		$group_password->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
-				->matches($form->password);
+				->matches($group_password->password);
 
-		$form->group('Additional information');
+		$group_additional = $form->group('Additional information');
 
 		$empty_birthday = Settings::get('users_birthday_empty_enabled');
 		$min_age = Settings::get('members_age_min_limit');
 
-		$form->date('birthday')
+		$group_additional->date('birthday')
 			->label('Birthday')
 			->years(date('Y') - 100, date('Y'));
 
 		if ($empty_birthday == 0)
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->rules('required');
 		}
 		else
 		{
-			$form->inputs['birthday']
+			$group_additional->inputs['birthday']
 				->value('');
 		}
 
 		if ($this->acl_check_new(get_class($this),'comment',$member_id))
 		{
-			$form->textarea('comment')
+			$group_additional->textarea('comment')
 					->rules('length[0,250]')
 					->style('width:350px');
 		}

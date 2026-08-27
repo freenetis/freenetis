@@ -214,13 +214,13 @@ class Redirect_Controller extends Controller
 		// form
 		$form = new Forge('redirect/activate_to_ip_address/'.$ip_address_id);
 		
-		$form->group('Redirection of IP address');
-		
-		$form->dropdown('message_id')
+		$group_redirection = $form->group('Redirection of IP address');
+
+		$group_redirection->dropdown('message_id')
 				->label('Redirection')
 				->options($message_array);
-		
-		$form->textarea('comment')
+
+		$group_redirection->textarea('comment')
 				->label('Comment of admin shown to user');
 		
 		$form->submit('Activate');
@@ -454,13 +454,13 @@ class Redirect_Controller extends Controller
 		// form
 		$form = new Forge('redirect/activate_to_member/'.$member_id);
 		
-		$form->group('Redirection');
-		
-		$form->dropdown('message_id')
+		$group_redirection = $form->group('Redirection');
+
+		$group_redirection->dropdown('message_id')
 				->label('Message')
 				->options($message_array);
-		
-		$form->textarea('comment')
+
+		$group_redirection->textarea('comment')
 				->label('Comment of admin shown to user');
 		
 		$form->submit('Activate');

@@ -538,43 +538,43 @@ class Sms_Controller extends Controller
 			'id'	=> 'sms_form'
 		));
 		
-		$form->group('About SMS');
-		
-		$form->dropdown('sender_number')
+		$group_about = $form->group('About SMS');
+
+		$group_about->dropdown('sender_number')
 				->label(__('Number of the sender') . ':')
 				->rules('required')
 				->options($sender_number);
-		
-		$form->dropdown('sms_driver')
+
+		$group_about->dropdown('sms_driver')
 				->label(__('Driver') . ':')
 				->rules('required')
 				->options($drivers)
 				->selected($this->settings->get('sms_driver'));
 
-		$form->group('Recipient information');
+		$group_recipient = $form->group('Recipient information');
 
-		$form->hidden('type_receiver')
+		$group_recipient->hidden('type_receiver')
 				->value('number');
 
-		$form->input('receiver_number')
+		$group_recipient->input('receiver_number')
 				->label(__('Number of the recipient') . ':')
 				->rules('length[9,13]|required|valid_phone')
 				->callback(array($this, 'valid_phone_number'))
 				->value($phone);
 
-		$form->dateselect('stamp')
+		$group_recipient->dateselect('stamp')
 				->label(__('Date') . ':');
-		
-		$form->textarea('sms_text')
+
+		$group_recipient->textarea('sms_text')
 				->label('Text')
 				->rules('length[1,760]|required')
 				->style('width: 530px; height: 150px');
-		
-		$form->input('counter')
+
+		$group_recipient->input('counter')
 				->style('width:530px;')
 				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
 
-		$form->hidden('s_id')
+		$group_recipient->hidden('s_id')
 				->value($sms_id);
 
 		$form->submit('Send');

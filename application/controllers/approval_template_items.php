@@ -87,16 +87,16 @@ class Approval_template_items_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_template_items/add/' . $approval_template_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('approval_type_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('approval_type_id')
 				->label(__('Approval type').':')
 				->rules('required')
 				->options($arr_approval_types)
 				->callback(array($this, 'valid_approval_type'))
 				->add_button('approval_types');
-		
-		$form->input('priority')
+
+		$group_basic->input('priority')
 				->rules('valid_numeric')
 				->value(0)
 				->help(help::hint('approval_priority'));
@@ -197,17 +197,17 @@ class Approval_template_items_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_template_items/edit/'.$approval_template_item_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('approval_type_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('approval_type_id')
 				->label(__('Approval type').':')
 				->rules('required')
 				->options($arr_approval_types)
 				->selected($this->ati->approval_type_id)
 				->callback(array($this, 'valid_approval_type'))
 				->add_button('approval_types');
-		
-		$form->input('priority')
+
+		$group_basic->input('priority')
 				->rules('valid_numeric')
 				->value($this->ati->priority);
 

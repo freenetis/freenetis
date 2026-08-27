@@ -549,52 +549,52 @@ class Subnets_Controller extends Controller
 
 		$form = new Forge();
 		
-        $form->group('Basic data');
-		
-		$form->input('name')
+        $group_basic = $form->group('Basic data');
+
+		$group_basic->input('name')
 				->label(__('Subnet name').':')
 				->rules('required|length[3,250]');
-		
-        $form->input('network_address')
+
+        $group_basic->input('network_address')
 				->label(__('Network address').':')
 				->rules('required|valid_ip_address')
 				->callback(array($this, 'valid_netip'));
-		
-        $form->input('netmask')
+
+        $group_basic->input('netmask')
 				->label(__('Netmask').':')
 				->rules('required|valid_ip_address');
-		
-        $form->input('OSPF_area_id')
+
+        $group_basic->input('OSPF_area_id')
 				->label(__('OSPF area ID').':')
 				->rules('valid_digit');
-		
+
 		// access control
         if ($this->acl_check_new('Subnets_Controller', 'redirect'))
 		{
-        	$form->dropdown('redirect')
+        	$group_basic->dropdown('redirect')
 					->label(__('Redirection enabled'))
 					->options(arr::rbool())
 					->selected(0);
 		}
-		
+
 		// access control
         if ($this->acl_check_new('Subnets_Controller', 'dhcp'))
 		{
-			$form->dropdown('dhcp')
+			$group_basic->dropdown('dhcp')
 					->label('DHCP server')
 					->help(help::hint('subnet_dhcp'))
 					->options(arr::rbool());
 		}
-		
+
 		// access control
         if ($this->acl_check_new('Subnets_Controller', 'dns'))
 		{
-			$form->dropdown('dns')
+			$group_basic->dropdown('dns')
 					->label('DNS server')
 					->help(help::hint('subnet_dns'))
 					->options(arr::rbool());
 		}
-		
+
 		// access control
         if (Settings::get('qos_enabled') && $this->acl_check_new('Subnets_Controller', 'qos'))
 		{
@@ -606,7 +606,7 @@ class Subnets_Controller extends Controller
 			if (!$speed_group_id)
 				$speed_group_id = Settings::get('default_speed_group');
 
-			$form->dropdown('speed_group_id')
+			$group_basic->dropdown('speed_group_id')
 					->options($speed_groups)
 					->selected($speed_group_id)
 					->label('Speed group');
@@ -616,39 +616,39 @@ class Subnets_Controller extends Controller
 				NULL => '---- ' . __('Select class') . ' -----'
 			) + ORM::factory('speed_class')->select_list();
 
-			$form->dropdown('regular_member_speed_class_id')
+			$group_basic->dropdown('regular_member_speed_class_id')
 					->options($speed_classes)
 					->selected(Settings::get('default_regular_member_speed_class'))
 					->label('Default speed class');
 
 			if (Settings::get('self_registration'))
 			{
-				$form->dropdown('applicant_speed_class_id')
+				$group_basic->dropdown('applicant_speed_class_id')
 					->options($speed_classes)
 					->selected(Settings::get('default_applicant_speed_class'))
 					->label('Default speed class for applicants');
 			}
 		}
 
-		$form->dropdown('owner_id')
+		$group_basic->dropdown('owner_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
 				->options($arr_members)
 				->filter_button('members');
 
 		// add cloud to subnet
 		$cloud = new Cloud_Model();
-		
+
 		// add from cloud
 		if ($cloud_id)
 		{
 			$cloud->find($cloud_id);
-			
+
 			if (!$cloud->id)
 			{
 				Controller::error(RECORD);
 			}
-			
-			$form->dropdown('cloud')
+
+			$group_basic->dropdown('cloud')
 					->label(__('Cloud'))
 					->options(array($cloud_id => $cloud->name))
 					->rules('required');
@@ -657,8 +657,8 @@ class Subnets_Controller extends Controller
 		{
 			$first = array('0' => '----- '.__('Select area').' -----');
 			$arr_clouds = $first + $cloud->select_list('id', 'name');
-			
-			$form->dropdown('cloud')
+
+			$group_basic->dropdown('cloud')
 					->label(__('Cloud'))
 					->options($arr_clouds);
 		}
@@ -842,58 +842,58 @@ class Subnets_Controller extends Controller
 		// form
 		$form = new Forge('subnets/edit/'.$subnet_id);
 		
-        $form->group('Basic data');
-		
-		$form->input('name')
+        $group_basic = $form->group('Basic data');
+
+		$group_basic->input('name')
 				->label(__('Subnet name').':')
 				->rules('required|length[3,250]')
 				->value($subnet_model->name);
-		
-        $form->input('network_address')
+
+        $group_basic->input('network_address')
 				->label(__('Network address').':')
 				->rules('required|valid_ip_address')
 				->callback(array($this, 'valid_netip'))
 				->value($subnet_model->network_address);
-		
-        $form->input('netmask')
+
+        $group_basic->input('netmask')
 				->label(__('Netmask').':')
 				->rules('required|valid_ip_address')
 				->value($subnet_model->netmask);
-		
-        $form->input('OSPF_area_id')
+
+        $group_basic->input('OSPF_area_id')
 				->label(__('OSPF area ID').':')
 				->rules('valid_digit')
 				->value($subnet_model->OSPF_area_id);
-		
+
 		// access control
         if ($this->acl_check_edit('Subnets_Controller', 'redirect'))
 		{
-        	$form->dropdown('redirect')
+        	$group_basic->dropdown('redirect')
 					->label(__('Redirection enabled'))
 					->options(arr::rbool())
 					->selected($subnet_model->redirect);
 		}
-		
+
 		// access control
 		if ($this->acl_check_edit('Subnets_Controller', 'dhcp'))
 		{
-			$form->dropdown('dhcp')
+			$group_basic->dropdown('dhcp')
 					->label('DHCP server')
 					->help(help::hint('subnet_dhcp'))
 					->options(arr::rbool())
 					->selected($subnet_model->dhcp);
 		}
-		
+
 		// access control
 		if ($this->acl_check_edit('Subnets_Controller', 'dns'))
 		{
-			$form->dropdown('dns')
+			$group_basic->dropdown('dns')
 					->label('DNS server')
 					->help(help::hint('subnet_dns'))
 					->options(arr::rbool())
 					->selected($subnet_model->dns);
 		}
-		
+
 		// access control
 		if ($this->acl_check_edit('Subnets_Controller', 'qos'))
 		{
@@ -902,7 +902,7 @@ class Subnets_Controller extends Controller
 				NULL => '---- ' . __('Select speed group') . ' -----'
 			) + ORM::factory('speed_group')->tree_select_list();
 
-			$form->dropdown('speed_group_id')
+			$group_basic->dropdown('speed_group_id')
 					->options($speed_groups)
 					->selected($subnet_model->speed_group_id)
 					->label('Speed group');
@@ -912,26 +912,26 @@ class Subnets_Controller extends Controller
 				NULL => '---- ' . __('Select class') . ' -----'
 			) + ORM::factory('speed_class')->select_list();
 
-			$form->dropdown('regular_member_speed_class_id')
+			$group_basic->dropdown('regular_member_speed_class_id')
 					->options($speed_classes)
 					->selected($subnet_model->regular_member_speed_class_id)
 					->label('Default speed class');
 
 			if (Settings::get('self_registration'))
 			{
-				$form->dropdown('applicant_speed_class_id')
+				$group_basic->dropdown('applicant_speed_class_id')
 					->options($speed_classes)
 					->selected($subnet_model->applicant_speed_class_id)
 					->label('Default speed class for applicants');
 			}
 		}
 
-		$form->dropdown('owner_id')
+		$group_basic->dropdown('owner_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
 				->options($arr_members)
 				->selected($subnet_model->subnets_owner->member->id)
 				->filter_button('members');
-		
+
         $form->submit('Update');
 
 		// validate form

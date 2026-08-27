@@ -736,10 +736,10 @@ class Devices_Controller extends Controller
 
 		$form->set_attr('class', 'form');
 
-		$form->group('')
+		$group_choose = $form->group('')
 			->label(__('Choose'));
 
-		$form->dropdown('users[]')
+		$group_choose->dropdown('users[]')
 			->label('Users')
 			->options($enabled_users)
 			->multiple('multiple')

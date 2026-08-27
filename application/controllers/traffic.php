@@ -749,7 +749,15 @@ class Traffic_Controller extends Controller
 		$view->title = $title;
 		$view->content = new View('traffic/show');
 		$view->content->headline = $title;
-		$view->content->grid = $form.'<br />'.$grid;
+		if (Request::accepts_json())
+		{
+			$view->content->form = $form;
+			$view->content->grid = $grid;
+		}
+		else
+		{
+			$view->content->grid = $form.'<br />'.$grid;
+		}
 		$view->content->current = 'time_members_traffic';
 		$view->render(TRUE);
 	}

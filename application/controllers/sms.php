@@ -196,12 +196,12 @@ class Sms_Controller extends Controller
 				->callback('callback::limited_text');
 		
 	    $grid->order_callback_field('type')
-				->callback(array($this, 'type'))
+				->callback('callback::sms_type_field')
 				->class('center');
-		
+
 	    $grid->callback_field('state')
-				->callback(array($this, 'state'));
-		
+				->callback('callback::sms_state_field');
+
 		$grid->grouped_action_field()
 				->add_action()
 				->icon_action('show')
@@ -298,11 +298,11 @@ class Sms_Controller extends Controller
 		
 	    $grid->order_callback_field('type')
 				->class('center')
-				->callback(array($this, 'type'));
-		
+				->callback('callback::sms_type_field');
+
 	    $grid->callback_field('state')
-				->callback(array($this, 'state'));
-		
+				->callback('callback::sms_state_field');
+
 		$grid->grouped_action_field()
 				->add_action()
 				->icon_action('show')
@@ -655,70 +655,6 @@ class Sms_Controller extends Controller
 		}
 	}
 
-	/**
-	 * Callback for type of SMS message
-	 *
-	 * @param object $item
-	 * @param string $name 
-	 */
-	protected static function type($item, $name)
-	{
-		if ($item->type == Sms_message_Model::RECEIVED)
-		{
-			echo html::image(array
-			(
-				'src'	=> resource::sms('receive'),
-				'alt'	=> __('Received message'),
-				'title'	=> __('Received message')
-			));
-		}
-		else if ($item->type == Sms_message_Model::SENT)
-		{
-			echo html::image(array
-			(
-				'src'	=> resource::sms('send'),
-				'alt'	=> __('Sent message'),
-				'title'	=> __('Sent message')
-			));
-		}
-	}
-
-	/**
-	 * Callback for state of SMS message
-	 *
-	 * @param object $item
-	 * @param string $name 
-	 */
-	protected static function state($item, $name)
-	{
-		if ($item->type == Sms_message_Model::RECEIVED)
-		{
-			if ($item->state == Sms_message_Model::RECEIVED_READ)
-			{
-				echo '<div style="color:black;">' . __('Read') . '</div>';
-			}
-			elseif ($item->state == Sms_message_Model::RECEIVED_UNREAD)
-			{
-				echo '<b style="color:black;">' . __('Unread') . '</b>';
-			}
-		}
-		else if ($item->type == Sms_message_Model::SENT)
-		{
-			if ($item->state == Sms_message_Model::SENT_OK)
-			{
-				echo '<div style="color:green;">' . __('Sent') . '</div>';
-			}
-			elseif ($item->state == Sms_message_Model::SENT_UNSENT)
-			{
-				echo '<div style="color:grey;">' . __('Unsent') . '</div>';
-			}
-			elseif ($item->state == Sms_message_Model::SENT_FAILED)
-			{
-				echo '<b style="color:red;">' . __('Failed') . '</b>';
-			}
-		}
-	}
-	
 	/**
 	 * Checks validity of phone number and check if it is enabled operator
 	 * for sending SMS.

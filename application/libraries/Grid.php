@@ -439,7 +439,7 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 						$attr = $f['name'];
 						$callback = $f['callback'];
 
-						if(strpos($callback, '::') === false)
+						if(!is_array($callback) && strpos($callback, '::') === false)
 						{
 							$callback = 'callbacks::' . $callback;
 						}

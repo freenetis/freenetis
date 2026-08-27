@@ -124,7 +124,7 @@ class Fees_Controller extends Controller
 		$grid->order_field('type');
 		
 		$grid->order_callback_field('name')
-				->callback(array($this, 'name_field'));
+				->callback('callback::fees_name_field');
 		
 		$grid->order_callback_field('fee')
 				->callback('callback::money', 'print_zero');
@@ -480,24 +480,6 @@ class Fees_Controller extends Controller
 			$input->add_error('required', __('Minimal duration is one month.'));
 			return;
 		}
-	}
-
-	/**
-	 * Callback function to show name of fee, in read-only fee show translated name
-	 *
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string  $name
-	 */
-	protected static function name_field($item, $name)
-	{
-		// fee is read-only
-		if ($item->readonly)
-		// show trasnslated name
-			echo __('' . $item->name);
-		else
-		// show name
-			echo $item->name;
 	}
 
 }

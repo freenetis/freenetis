@@ -303,7 +303,7 @@ class Devices_Controller extends Controller
 			$subnet_links = array();
 			foreach ($subnets as $s)
 			{
-				$subnet_links[] = html::anchor('subnets/show/' . $s->id, $s->name);
+				$subnet_links[] = html::anchor_html('subnets/show/' . $s->id, $s->name);
 			}
 			
 			$m = 'These subnets have not configured gateway (%s), set them please.';

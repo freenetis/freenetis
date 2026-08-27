@@ -29,6 +29,16 @@ class callback
 	 */
 	public static function is_backend_callback($callback)
 	{
+		// Array-style [instance/class, method] callables (e.g. a Grid field
+		// registered via ->callback(array($this, 'method'))) can't be
+		// described by a bare string name - always evaluate these on the
+		// backend, matching their pre-JSON-API behavior (they were always
+		// server-rendered before the JSON API existed).
+		if (is_array($callback))
+		{
+			return TRUE;
+		}
+
 		$callback = preg_replace('/^callback::/', '', $callback);
 
 		return in_array($callback, array
@@ -36,7 +46,12 @@ class callback
 			'address_point',
 			'member_type_field',
 			'round',
-			'ticket_type_field'
+			'ticket_type_field',
+			'dns_zone_link_field',
+			'dns_zone_records_field',
+			'fees_name_field',
+			'sms_type_field',
+			'sms_state_field'
 		));
 	}
 	
@@ -1365,10 +1380,115 @@ class callback
 			return self::datetime_diff($item, $name);
 		}
 	}
-	
+
+	/**
+	 * Link to the DNS zone's own hostname.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function dns_zone_link_field($item, $name)
+	{
+		return "<a target='_blank' href='http://" . $item->zone . "'>" . $item->zone . "</a>";
+	}
+
+	/**
+	 * List of record types present in a DNS zone.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function dns_zone_records_field($item, $name)
+	{
+		$dr = new Dns_record_Model();
+
+		return $dr->get_records_types_in_zone($item->id);
+	}
+
+	/**
+	 * Callback function to print name of a fee (translated when it's a
+	 * read-only, predefined fee).
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function fees_name_field($item, $name)
+	{
+		return $item->readonly ? __('' . $item->name) : $item->name;
+	}
+
+	/**
+	 * Callback function to print an icon for the type of an SMS message.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function sms_type_field($item, $name)
+	{
+		if ($item->type == Sms_message_Model::RECEIVED)
+		{
+			return html::image(array
+			(
+				'src'	=> resource::sms('receive'),
+				'alt'	=> __('Received message'),
+				'title'	=> __('Received message')
+			));
+		}
+		else if ($item->type == Sms_message_Model::SENT)
+		{
+			return html::image(array
+			(
+				'src'	=> resource::sms('send'),
+				'alt'	=> __('Sent message'),
+				'title'	=> __('Sent message')
+			));
+		}
+	}
+
+	/**
+	 * Callback function to print the state of an SMS message.
+	 *
+	 * @param object $item
+	 * @param string $name
+	 * @return string
+	 */
+	public static function sms_state_field($item, $name)
+	{
+		if ($item->type == Sms_message_Model::RECEIVED)
+		{
+			if ($item->state == Sms_message_Model::RECEIVED_READ)
+			{
+				return '<div style="color:black;">' . __('Read') . '</div>';
+			}
+			else if ($item->state == Sms_message_Model::RECEIVED_UNREAD)
+			{
+				return '<b style="color:black;">' . __('Unread') . '</b>';
+			}
+		}
+		else if ($item->type == Sms_message_Model::SENT)
+		{
+			if ($item->state == Sms_message_Model::SENT_OK)
+			{
+				return '<div style="color:green;">' . __('Sent') . '</div>';
+			}
+			else if ($item->state == Sms_message_Model::SENT_UNSENT)
+			{
+				return '<div style="color:grey;">' . __('Unsent') . '</div>';
+			}
+			else if ($item->state == Sms_message_Model::SENT_FAILED)
+			{
+				return '<b style="color:red;">' . __('Failed') . '</b>';
+			}
+		}
+	}
+
 	/**
 	 * Callback function to print e-mail From address
-	 * 
+	 *
 	 * @author Michal Kliment
 	 * @param object $item
 	 * @param string $name

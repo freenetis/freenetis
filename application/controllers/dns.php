@@ -655,11 +655,11 @@ class Dns_Controller extends Controller
 				->label('ID');
 		
 		$grid->order_callback_field('zone')
-				->callback(array($this, 'zone_link'));
-		
+				->callback('callback::dns_zone_link_field');
+
 		$grid->callback_field('id')
 				->label('Zone records')
-				->callback(array($this, 'zone_records'));
+				->callback('callback::dns_zone_records_field');
 		
 		$grid->order_callback_field('access_time')
 				->callback('callback::dns_servers_last_access_diff_field')
@@ -711,8 +711,7 @@ class Dns_Controller extends Controller
 		
 		// bread crumbs
 		$breadcrumbs = breadcrumbs::add(false)
-				->text('DNS')
-				->html();
+				->text('DNS');
 		
 		$view = new View('main');
 		$view->title = $headline;
@@ -722,31 +721,7 @@ class Dns_Controller extends Controller
 		$view->content->table = $grid;
 		$view->render(TRUE);
 	} // end of show_all function
-	
-	/**
-	 * Callback function for zone name link
-	 * 
-	 * @param object $item
-	 * @param string $name
-	 */
-	public static function zone_link($item, $name)
-	{
-		echo "<a target='_blank' href='http://".$item->zone."'>".$item->zone."</a>";
-	}
-	
-	/**
-	 * Callback function for zone records
-	 * 
-	 * @param object $item
-	 * @param string $name
-	 */
-	public static function zone_records($item, $name)
-	{
-		$dr = new Dns_record_Model();
-		
-		echo $dr->get_records_types_in_zone($item->id);
-	}
-	
+
 	// TODO: move to web_interface controller
 	/**
 	 * Deletes zone and records

@@ -1930,6 +1930,12 @@ class Work_reports_Controller extends Controller
 				: NULL;
 		$view->content->currency = $this->settings->get('currency');
 		$view->content->user_id = $user_id;
+		// The month/year pickers of a monthly report. Sent rather than derived
+		// so both frontends offer the same range and the same month names.
+		$view->content->report_years = date::years(date('Y') - 1, date('Y'));
+		$view->content->report_months = array_map('__', date::$months);
+		$view->content->selected_year = date('Y');
+		$view->content->selected_month = date('n');
 		$view->render(TRUE);
 	}
 

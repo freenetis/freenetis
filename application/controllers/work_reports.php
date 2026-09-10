@@ -1902,6 +1902,14 @@ class Work_reports_Controller extends Controller
 		
 		$breadcrumbs->text('Add new');
 
+		$can_edit_approval_template = $this->acl_check_edit(
+				'Work_reports_Controller', 'approval_template', $member_id
+		);
+		$can_view_approval_template = $this->acl_check_view(
+				'Work_reports_Controller', 'approval_template', $member_id
+		);
+		$default_approval_template = $this->settings->get('default_work_approval_template');
+
 		$view = new View('main');
 		$view->title = __('Add new work report');
 		$view->breadcrumbs = $breadcrumbs->html();
@@ -1910,6 +1918,18 @@ class Work_reports_Controller extends Controller
 		$view->content->selected_user = $selected;
 		$view->content->arr_approval_templates = $arr_approval_templates;
 		$view->content->member_id = $member_id;
+		// Everything below is read only by the frontend renderer - the legacy
+		// view computes the same values inline. The marker picks the renderer.
+		$view->content->form_renderer = 'work_report_add';
+		$view->content->payment_types = Job_report_Model::get_payment_types();
+		$view->content->can_edit_approval_template = $can_edit_approval_template;
+		$view->content->can_view_approval_template = $can_view_approval_template;
+		$view->content->default_approval_template = $default_approval_template;
+		$view->content->default_approval_template_name = $can_view_approval_template
+				? ORM::factory('approval_template', $default_approval_template)->name
+				: NULL;
+		$view->content->currency = $this->settings->get('currency');
+		$view->content->user_id = $user_id;
 		$view->render(TRUE);
 	}
 

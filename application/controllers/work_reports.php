@@ -2477,6 +2477,7 @@ class Work_reports_Controller extends Controller
 		$view->title = __('Add new ticket work report');
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('work_reports/add_ticket_report');
+		$view->content->form_renderer = 'ticket_work_report_add';
 		$view->content->ticket = $ticket;
 		$view->content->works = $works->as_array();
 		$view->content->post_values = isset($post_values) ? $post_values : array();
@@ -2835,6 +2836,7 @@ class Work_reports_Controller extends Controller
 		$view->title = __('Edit ticket work report');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('work_reports/edit_ticket_report');
+		$view->content->form_renderer = 'ticket_work_report_edit';
 		$view->content->ticket = $report->ticket;
 		$view->content->report = $report;
 		$view->content->works = $works->as_array();
@@ -3185,6 +3187,7 @@ class Work_reports_Controller extends Controller
 		$view->title = __('Edit work report');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('work_reports/edit');
+		$view->content->form_renderer = 'work_report_edit';
 		$view->content->work_report = $work_report;
 		$view->content->month = intval(substr($work_report->type ?? "", 5, 6));
 		$view->content->year = intval(substr($work_report->type ?? "", 0, 4));

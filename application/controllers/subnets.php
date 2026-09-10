@@ -40,7 +40,7 @@ class Subnets_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('subnets/show_all');
+		$this->redirect('subnets/show_all');
 	}
 
 	/**
@@ -472,7 +472,7 @@ class Subnets_Controller extends Controller
 
 		if ($this->acl_check_edit('Subnets_Controller', 'subnet'))
 		{
-			$links[] = html::anchor('subnets/edit/' . $subnet->id, __('Edit'));
+			$links[] = html::anchor('subnets/edit/' . $subnet->id, __('Edit'), array('class' => 'popup_link'));
 		}
 
 		if ($this->acl_check_delete('Subnets_Controller', 'subnet'))
@@ -501,14 +501,18 @@ class Subnets_Controller extends Controller
 			);
 		}
 
+		$can_view_subnet_qos = $this->acl_check_view('Subnets_Controller', 'qos');
+
 		// view
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $headline = __('Subnet').' '.$subnet->name;
+		$view->action_logs = action_logs::object_last_modif($subnet, $subnet_id);
 		$view->content = new View('subnets/show');
 		$view->content->subnet = $subnet;
 		$view->content->regular_member_speed_class = $subnet->regular_member_speed_class;
 		$view->content->applicant_speed_class = $subnet->applicant_speed_class;
+		$view->content->speed_group = ($can_view_subnet_qos && $subnet->speed_group_id) ? $subnet->speed_group : null;
 		$view->content->owner_id = $subnet->subnets_owner->member->id;
 		$view->content->self_registration_enabled = (bool) Settings::get('self_registration');
 		$view->content->owner = $subnet->subnets_owner->member->name;
@@ -524,7 +528,7 @@ class Subnets_Controller extends Controller
 			'can_view_subnet_redirections' => $this->acl_check_view('Subnets_Controller', 'redirect'),
 			'can_view_subnet_dhcp' => $this->acl_check_view('Subnets_Controller', 'dhcp'),
 			'can_view_subnet_dns' => $this->acl_check_view('Subnets_Controller', 'dns'),
-			'can_view_subnet_qos' => $this->acl_check_view('Subnets_Controller', 'qos'),
+			'can_view_subnet_qos' => $can_view_subnet_qos,
 		);
 		$view->render(TRUE);
 	} // end of show
@@ -797,7 +801,7 @@ class Subnets_Controller extends Controller
 
 			// view
 			$view = new View('main');
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->title = $headline = __('Add new subnet');
 			$view->subnet = isset($subnet_model) && $subnet_model->id ? $subnet_model : NULL;
 			$view->content = new View('form');
@@ -1071,7 +1075,7 @@ class Subnets_Controller extends Controller
 			// view
 			$view = new View('main');
 			$view->title = $headline = __('Edit subnet').' - '.$subnet_model->name;
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('form');
 			$view->content->form = $form->html();
 			$view->content->headline = $headline;

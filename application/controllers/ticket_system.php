@@ -2117,6 +2117,7 @@ class Ticket_system_Controller extends Controller
 		$view->title = __('Change ticket state');
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('ticket_system/change_ticket_state');
+		$view->content->form_renderer = 'change_ticket_state';
 		$view->content->headline = __('Change ticket state');
 		$view->content->errors = isset($errors) ? $errors : array();
 		$view->content->technicians = $technicians;

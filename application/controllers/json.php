@@ -428,6 +428,65 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Returns worker options for the work report forms.
+	 *
+	 * Same search as device_owner_options(), but guarded by the work report
+	 * permission and labelled the way the work report views label a worker.
+	 * The add form used to be handed every user in the database up front.
+	 */
+	public function work_report_user_options()
+	{
+		if (!$this->acl_check_new('Work_reports_Controller', 'work_report') &&
+			!$this->acl_check_edit('Work_reports_Controller', 'work_report'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$users = Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					' - ', COALESCE(u.login, '')
+				) AS label
+			FROM users u
+			WHERE u.login LIKE " . $like . "
+				OR u.name LIKE " . $like . "
+				OR u.surname LIKE " . $like . "
+				OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+				OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . "
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+
+		$result = array();
+
+		foreach ($users as $user)
+		{
+			$result[] = array(
+				'id' => (string) $user->id,
+				'label' => $user->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
 	 * Returns subnet options for frontend search fields.
 	 */
 	public function subnet_options()

@@ -1687,6 +1687,7 @@ class Work_reports_Controller extends Controller
 			
 			$selected = $user->id;
 			$arr_users[$user->id] = $user->get_full_name() . ' - ' . $user->login;
+			$selected_user_label = $arr_users[$user->id];
 			
 			$member_id = $user->member_id;
 		}
@@ -1703,8 +1704,28 @@ class Work_reports_Controller extends Controller
 					COALESCE(login, '')
 			)";
 			
-			$arr_users = ORM::factory('user')
-					->select_list('id', $concat);
+			// The PHP view needs the whole list to build its dropdown, but the
+			// frontend renderer searches through json/work_report_user_options
+			// instead - serializing every user into the response made the form
+			// slow to open. Only the preselected one travels in that case.
+			if (Request::$accept_type == 'application/json')
+			{
+				$arr_users = array();
+				$user_search_url = 'json/work_report_user_options';
+				
+				$labels = ORM::factory('user')
+						->where('id', $selected)
+						->select_list('id', $concat);
+				
+				$selected_user_label = isset($labels[$selected])
+						? $labels[$selected]
+						: '';
+			}
+			else
+			{
+				$arr_users = ORM::factory('user')
+						->select_list('id', $concat);
+			}
 			
 			$member_id = NULL;
 		}
@@ -1930,6 +1951,14 @@ class Work_reports_Controller extends Controller
 				: NULL;
 		$view->content->currency = $this->settings->get('currency');
 		$view->content->user_id = $user_id;
+		// Empty when the worker is fixed to one user - the frontend then keeps
+		// the plain one-option picker rather than offering a search.
+		$view->content->user_search_url = isset($user_search_url)
+				? $user_search_url
+				: NULL;
+		$view->content->selected_user_label = isset($selected_user_label)
+				? $selected_user_label
+				: '';
 		// The month/year pickers of a monthly report. Sent rather than derived
 		// so both frontends offer the same range and the same month names.
 		$view->content->report_years = date::years(date('Y') - 1, date('Y'));

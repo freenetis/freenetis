@@ -179,6 +179,16 @@ class Variable_Symbols_Controller extends Controller
 		{
 			$form->checkbox('variable_symbol_generate')
 					->label('Generate automatically');
+
+			// The declarative form of what views/js/variable_symbols_add.php
+			// does by hand: the symbol is not editable while it is being
+			// generated. The legacy view keeps using its own script, this is
+			// what the new frontend reads (BEHAV-01).
+			$form->variable_symbol->enabled_if(array
+			(
+				'field' => 'variable_symbol_generate',
+				'equals' => 0
+			));
 		}
 		else
 		{

@@ -396,8 +396,12 @@ class Device_active_links_Controller extends Controller
 		
 		$form->dropdown('devices[]')
 				->label('Devices')
-				->options($devices)
+				->options(whisper::from_list($devices))
 				->multiple('multiple')
+				->search_options(
+						'json/device_active_link_device_options', 2,
+						__('Search device by name or ID')
+				)
 				->size(20);
 		
 		$form->dropdown('device_templates[]')
@@ -553,9 +557,13 @@ class Device_active_links_Controller extends Controller
 		
 		$form->dropdown('devices[]')
 				->label('Devices')
-				->options($devices)
+				->options(whisper::from_list($devices, $selected_devices))
 				->selected($selected_devices)
 				->multiple('multiple')
+				->search_options(
+						'json/device_active_link_device_options', 2,
+						__('Search device by name or ID')
+				)
 				->size(20);
 		
 		$form->dropdown('device_templates[]')

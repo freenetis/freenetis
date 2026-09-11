@@ -162,9 +162,13 @@ class Device_admins_Controller extends Controller
 		
 		$form->dropdown('users[]')
 				->label('Users')
-				->options($users)
+				->options(whisper::from_list($users, $sel_users))
 				->selected($sel_users)
 				->multiple('multiple')
+				->search_options(
+						'json/device_admin_options/' . $device_id, 2,
+						__('Search user by name or login')
+				)
 				->size(20);
 		
 		$form->submit('Update');
@@ -278,9 +282,13 @@ class Device_admins_Controller extends Controller
 		
 		$form->dropdown('devices[]')
 				->label('Devices')
-				->options($devices)
+				->options(whisper::from_list($devices, $sel_devices))
 				->selected($sel_devices)
 				->multiple('multiple')
+				->search_options(
+						'json/device_admin_device_options/' . $user_id, 2,
+						__('Search device by name or ID')
+				)
 				->size(20);
 		
 		$form->submit('Update');

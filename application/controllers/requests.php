@@ -1381,9 +1381,10 @@ class Requests_Controller extends Controller
 		{
 			$group_basic->dropdown('user_id')
 					->label('User')
-					->options($arr_users)
+					->options(whisper::from_list($arr_users, $request->user_id))
 					->rules('required')
 					->selected($request->user_id)
+					->search_options('json/request_user_options', 2, __('Search user by name or login'))
 					->style('width:600px');
 		}
 

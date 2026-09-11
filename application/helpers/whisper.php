@@ -110,13 +110,42 @@ class whisper
 			return $list;
 		}
 
-		$keep = array();
+		$wanted = array();
 
 		foreach ((array) $selected as $key)
 		{
-			if ($key !== NULL && $key !== '' && array_key_exists($key, $list))
+			if ($key !== NULL && $key !== '')
 			{
-				$keep[$key] = $list[$key];
+				$wanted[(string) $key] = TRUE;
+			}
+		}
+
+		$keep = array();
+
+		foreach ($list as $key => $label)
+		{
+			// A grouped list (ORM::select_list_grouped) nests its options one
+			// level down, under the group heading.
+			if (is_array($label))
+			{
+				$group = array();
+
+				foreach ($label as $inner_key => $inner_label)
+				{
+					if (isset($wanted[(string) $inner_key]))
+					{
+						$group[$inner_key] = $inner_label;
+					}
+				}
+
+				if (count($group))
+				{
+					$keep[$key] = $group;
+				}
+			}
+			else if (isset($wanted[(string) $key]))
+			{
+				$keep[$key] = $label;
 			}
 		}
 

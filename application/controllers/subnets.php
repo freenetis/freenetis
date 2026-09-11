@@ -639,7 +639,10 @@ class Subnets_Controller extends Controller
 
 		$group_basic->dropdown('owner_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
-				->options($arr_members)
+				->options(whisper::from_list($arr_members))
+				->search_options(
+						'json/subnet_owner_member_options', 2, __('Search member by name or id')
+				)
 				->filter_button('members');
 
 		// add cloud to subnet
@@ -935,8 +938,13 @@ class Subnets_Controller extends Controller
 
 		$group_basic->dropdown('owner_id')
 				->label(__('Owner').' '.help::hint('subnet_owner'))
-				->options($arr_members)
+				->options(whisper::from_list(
+						$arr_members, $subnet_model->subnets_owner->member->id
+				))
 				->selected($subnet_model->subnets_owner->member->id)
+				->search_options(
+						'json/subnet_owner_member_options', 2, __('Search member by name or id')
+				)
 				->filter_button('members');
 
         $form->submit('Update');

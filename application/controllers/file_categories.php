@@ -248,14 +248,14 @@ class File_categories_Controller extends Controller
 		if ($this->acl_check_new('Files_Controller', 'files'))
 		{
 			// add new file link
-			$links[] = html::anchor('files/add/' . $file_category->id,
+			$links[] = html::anchor_html('files/add/' . $file_category->id,
 							__('Add new file'));
 		}
 
 		if ($this->acl_check_new('File_categories_Controller', 'file_categories'))
 		{
 			// add new subcategory
-			$links[] = html::anchor('file_categories/add/' . $file_category->id,
+			$links[] = html::anchor_html('file_categories/add/' . $file_category->id,
 							__('Add new subcategory'),
 							array(
 								'title' => __('Add new subcategory'),
@@ -268,7 +268,7 @@ class File_categories_Controller extends Controller
 				self::file_cat_acl_check_edit($file_category->id))
 		{
 			// edit link
-			$links[] = html::anchor('file_categories/edit/' . $file_category->id,
+			$links[] = html::anchor_html('file_categories/edit/' . $file_category->id,
 							__('Edit'),
 							array(
 								'title' => __('Edit'),
@@ -279,14 +279,14 @@ class File_categories_Controller extends Controller
 		if ($this->acl_check_edit('File_categories_Controller', 'file_categories'))
 		{
 			// edit permissions link
-			$links[] = html::anchor('file_categories/edit_permissions/' . $file_category->id,
+			$links[] = html::anchor_html('file_categories/edit_permissions/' . $file_category->id,
 							__('Edit permissions'));
 		}
 
 		if ($this->acl_check_delete('File_categories_Controller', 'file_categories'))
 		{
 			// delete link
-			$links[] = html::anchor('file_categories/delete/' . $file_category->id,
+			$links[] = html::anchor_html('file_categories/delete/' . $file_category->id,
 							__('Delete'), array('class' => 'delete_link'));
 		}
 

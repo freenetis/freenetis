@@ -149,9 +149,9 @@ class Towns_Controller extends Controller
 		$grid->datasource($query);
 
 		$links = array();
-		$links[] = html::anchor('address_points', __('Address points'));
+		$links[] = html::anchor_html('address_points', __('Address points'));
 		$links[] = __('Towns');
-		$links[] = html::anchor('streets', __('Streets'));
+		$links[] = html::anchor_html('streets', __('Streets'));
 
 		$view = new View('main');
 		$view->breadcrumbs = __('Towns');

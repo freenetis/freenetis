@@ -89,12 +89,12 @@ class Aro_groups_Controller extends Controller
 					. $ret . $group->name
 					. '</td><td style="width:30px; text-align: center" >'
 					. $count . '</td><td>'
-					. html::anchor('aro_groups/show/'.$group->id, __('Show'))
+					. html::anchor_html('aro_groups/show/'.$group->id, __('Show'))
 					.'</td>';
 				
 				if ($this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
 				{
-					$rows[$i + 1] .= '<td>' . html::anchor(url_lang::base()
+					$rows[$i + 1] .= '<td>' . html::anchor_html(url_lang::base()
 					. 'aro_groups/edit/' . $group->id, __('Edit'))
 					. '</td>';
 				}
@@ -106,7 +106,7 @@ class Aro_groups_Controller extends Controller
 					if (!$aro_group_model->count_childrens($group->id) &&
 						$aro_group_model->is_deletable($group->id))
 					{
-						$rows[$i + 1] .= html::anchor(url_lang::base()
+						$rows[$i + 1] .= html::anchor_html(url_lang::base()
 							. 'aro_groups/delete/' . $group->id, __('Delete'),
 							array('class' => 'delete_link'));
 					}
@@ -124,8 +124,8 @@ class Aro_groups_Controller extends Controller
 		
 		$headline = __('Access control groups of users');
 
-		$links[] = html::anchor('aro_groups/show_all', __('Groups of users'));
-		$links[] = html::anchor('access_rights/show_acl', __('Access control list items'));
+		$links[] = html::anchor_html('aro_groups/show_all', __('Groups of users'));
+		$links[] = html::anchor_html('access_rights/show_acl', __('Access control list items'));
 		
 		$breadcrumbs = breadcrumbs::add()
 				->text('Access control groups of users');

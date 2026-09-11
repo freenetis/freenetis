@@ -325,7 +325,7 @@ class File_Model extends ORM
 			FROM
 			(
 				(
-					SELECT 	f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					SELECT 	f.id, f.name, f.size, f.mime, LOWER(HEX(f.hash)) AS hash, f.file_category_id
 					FROM 	files f
 					JOIN 	file_categories_permissions fcp ON f.file_category_id = fcp.file_category_id
 					JOIN 	aro_groups ag ON ag.id = fcp.aro_group_id
@@ -336,7 +336,7 @@ class File_Model extends ORM
 				)
 				UNION
 				(
-					SELECT  f.id, f.name, f.size, f.mime, f.hash, f.file_category_id
+					SELECT  f.id, f.name, f.size, f.mime, LOWER(HEX(f.hash)) AS hash, f.file_category_id
 					FROM 	files f
 					JOIN 	files_permissions fp ON f.id = fp.file_id	
 					JOIN 	aro_groups ag ON ag.id = fp.aro_group_id

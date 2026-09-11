@@ -656,9 +656,8 @@ class Files_Controller extends Controller
 		$grid->order_callback_field('size')
 				->callback('callback::filesize_field');
 
-		$grid->order_callback_field('hash')
-				->label('Hash')
-				->callback('callback::hash_field');
+		$grid->order_field('hash')
+				->label('Hash');
 
 		// actions
 		$actions = $grid->grouped_action_field();

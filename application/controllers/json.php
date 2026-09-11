@@ -751,7 +751,12 @@ class Json_Controller extends Controller
 	 */
 	public function vlan_options()
 	{
-		if (!$this->acl_check_view('Vlans_Controller', 'vlan'))
+		// Every field this serves sits in an interface form, so editing an
+		// interface has to be enough - a user allowed to open the form but not
+		// to browse VLANs would otherwise face a field that answers nothing.
+		if (!$this->acl_check_view('Vlans_Controller', 'vlan') &&
+			!$this->acl_check_new('Ifaces_Controller', 'iface') &&
+			!$this->acl_check_edit('Ifaces_Controller', 'iface'))
 		{
 			Controller::error(ACCESS);
 		}
@@ -1000,6 +1005,73 @@ class Json_Controller extends Controller
 		}
 
 		$this->answer_account_search();
+	}
+
+	/**
+	 * Interfaces a link can be extended with, grouped by their device.
+	 *
+	 * An air link takes wireless interfaces only, the way the list this
+	 * replaces narrowed itself (Ifaces_Controller::add_iface_to_link) - and
+	 * without that narrowing the field offered every interface there is.
+	 *
+	 * @param integer $link_id
+	 */
+	public function link_iface_options($link_id = NULL)
+	{
+		if (!$this->acl_check_edit('Ifaces_Controller', 'iface'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$link = new Link_Model((int) $link_id);
+
+		if (!$link->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$groups = array();
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => new stdClass()));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+		$of_type = ($link->medium == Link_Model::MEDIUM_AIR)
+				? ' AND i.type = ' . intval(Iface_Model::TYPE_WIRELESS)
+				: '';
+
+		$ifaces = Database::instance()->query("
+			SELECT i.id, i.name, COALESCE(d.name, '') AS device_name
+			FROM ifaces i
+			LEFT JOIN devices d ON d.id = i.device_id
+			WHERE (i.name LIKE " . $like . "
+				OR i.mac LIKE " . $like . "
+				OR d.name LIKE " . $like . ")" . $of_type . "
+			ORDER BY d.name, i.name
+			LIMIT " . $limit . "
+		");
+
+		foreach ($ifaces as $iface)
+		{
+			$group = $iface->device_name;
+
+			if (!isset($groups[$group]))
+			{
+				$groups[$group] = array();
+			}
+
+			$groups[$group][] = array(
+				'id' => (string) $iface->id,
+				'label' => $iface->name
+			);
+		}
+
+		echo json_encode(array('groups' => $groups ? $groups : new stdClass()));
 	}
 
 	/**

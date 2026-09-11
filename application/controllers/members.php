@@ -3473,7 +3473,11 @@ class Members_Controller extends Controller
 		$form->date('leaving_date')
 				->label('Leaving date');
 		
-		$form->submit('End membership');
+		// The declarative form of what views/js/members_end_membership.php does
+		// by hand on the form's submit event. The legacy view keeps its own
+		// script; this is what the new frontend reads (BEHAV-02).
+		$form->submit('End membership')
+				->confirm(__('Do you want to end membership of this member') . '?');
 		
 		// validation
 		if ($form->validate())

@@ -1,8 +1,5 @@
-<h2><?php echo  __('Street detail') ?></h2><br />
-<?php
-if ($this->acl_check_edit('Address_points_Controller', 'street'))
-	echo html::anchor('streets/edit/'.$street->id,__('Edit'));
-?>
+<h2><?php echo $headline ?></h2><br />
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 <table class="extended" style="float:left" cellspacing="0">
 	<tr>

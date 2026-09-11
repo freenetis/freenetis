@@ -1279,6 +1279,69 @@ class Devices_Controller extends Controller
 		$view->content->logs = $logs;
 		$view->content->update = $last_attemp;
 		$view->content->versions = $versions;
+
+		$version_rows = array();
+
+		foreach ($versions as $v)
+		{
+			$version_rows[] = array(
+				$v->datetime,
+				html::anchor(
+						'devices/get_config_backup/' . $device->id . '/' . $v->hash,
+						__('Download'), array('target' => '_blank')
+				)
+			);
+		}
+
+		$view->content->headline = __('Device') . ' ' . $device->name;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('Device ID'), 'value' => $device->id),
+						array(
+							'label' => __('Member'),
+							'value' => html::anchor(
+									'members/show/' . $device->user->member_id,
+									$device->user->member->name . ' (' .
+									$device->user->member_id . ')'
+							)
+						),
+						array(
+							'label' => __('User'),
+							'value' => html::anchor(
+									'users/show/' . $device->user_id,
+									$device->user->get_full_name()
+							)
+						),
+						array('label' => __('Trade name'), 'value' => $device->trade_name),
+						array(
+							'label' => ucfirst(__('Last attempt')),
+							'value' => $last_attemp
+									? date('H:i:s d. m. Y', $last_attemp) : __('Never')
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Versions'),
+					'table'	=> array
+					(
+						'columns'	=> array(__('Date and time'), ''),
+						'rows'		=> $version_rows
+					)
+				),
+				array
+				(
+					'title'		=> __('Logs'),
+					'content'	=> $logs
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

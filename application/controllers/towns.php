@@ -553,13 +553,52 @@ class Towns_Controller extends Controller
 				->disable_translation()
 				->text($town->__toString());
 
+		$headline = __('Town detail');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Address_points_Controller', 'town'))
+		{
+			$links[] = html::anchor('towns/edit/' . $town->id, __('Edit'));
+		}
+
+		$count_address_points = $town->address_points->count();
+
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('Town detail');
+		$view->title = $headline;
 		$view->content = new View('towns/show');
+		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->town = $town;
 		$view->content->grid_streets = $grid_streets;
-		$view->content->count_address_points = $town->address_points->count();
+		$view->content->count_address_points = $count_address_points;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $town->id),
+						array('label' => __('Town'), 'value' => $town->town),
+						array(
+							'label'		=> __('Quarter'),
+							'value'		=> $town->quarter,
+							'condition'	=> $town->quarter != ''
+						),
+						array('label' => __('ZIP code'), 'value' => $town->zip_code),
+						array(
+							'label' => __('Count of address points'),
+							'value' => $count_address_points
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('streets' => $grid_streets);
+		$view->content->labels = array('streets' => __('Streets'));
 		$view->render(TRUE);
 	}
 

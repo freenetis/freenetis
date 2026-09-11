@@ -236,6 +236,46 @@ class Approval_templates_Controller extends Controller
 		$view->content = new View('approval/templates_show');
 		$view->content->approval_template = $approval_template;
 		$view->content->items_grid = $items_grid;
+
+		$links = array();
+
+		if ($approval_template->state < 2 && $this->acl_check_edit('approval', 'templates'))
+		{
+			$links[] = html::anchor(
+					'approval_templates/edit/' . $approval_template->id, __('Edit')
+			);
+		}
+
+		if ($approval_template->state < 1 && $this->acl_check_delete('approval', 'templates'))
+		{
+			$links[] = html::anchor(
+					'approval_templates/delete/' . $approval_template->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$view->content->headline = __('Show approval template');
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $approval_template->id),
+						array('label' => __('Name'), 'value' => $approval_template->name),
+						array(
+							'label' => __('Comment'),
+							'value' => $approval_template->comment
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('items' => $items_grid);
+		$view->content->labels = array('items' => __('Template items'));
 		$view->render(TRUE);
 	}
 

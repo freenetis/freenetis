@@ -540,6 +540,176 @@ class Dns_Controller extends Controller
 		$view->content->ns_records = $record_model->get_fqdn_records_in_zone($zone_id, 'NS');
 		$view->content->mx_records = $record_model->get_fqdn_records_in_zone($zone_id, 'MX');
 		$view->content->secondary_servers = $dzm->get_secondary_servers($zone_id);
+
+		$a_records = $view->content->a_records;
+		$aaaa_records = $view->content->aaaa_records;
+		$cname_records = $view->content->cname_records;
+		$ns_records = $view->content->ns_records;
+		$mx_records = $view->content->mx_records;
+		$secondary_servers = $view->content->secondary_servers;
+
+		$links = array();
+
+		if ($this->acl_check_edit('Dns_Controller', 'zone'))
+		{
+			$links[] = html::anchor('dns/edit/' . $zone->id, __('Edit'));
+		}
+
+		if ($this->acl_check_delete('Dns_Controller', 'zone'))
+		{
+			$links[] = html::anchor(
+					'dns/delete/' . $zone->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		// Each record list is the same four-column table; only the columns of
+		// the last one differ.
+		$record_rows = function ($records, $last_column = NULL)
+		{
+			$rows = array();
+
+			foreach ($records as $r)
+			{
+				$row = array($r->name, $r->ttl, $r->value);
+
+				if ($last_column == 'reverse')
+				{
+					$row[] = ($r->param == 'on') ? __('Yes') : __('No');
+				}
+				else if ($last_column == 'priority')
+				{
+					$row[] = $r->param;
+				}
+
+				$rows[] = $row;
+			}
+
+			return $rows;
+		};
+
+		$secondary_server_links = array();
+
+		foreach ($secondary_servers as $ip)
+		{
+			$secondary_server_links[] = $this->acl_check_view(
+					'Ip_addresses_Controller', 'ip_address',
+					$ip->ip_address->iface->device->user->member->id
+			)
+					? html::anchor(
+							'ip_addresses/show/' . $ip->ip_address_id,
+							(string) $ip->ip_address
+					)
+					: (string) $ip->ip_address;
+		}
+
+		$record_columns = array(__('Name'), __('TTL'), __('Value'));
+
+		$view->content->headline = $headline;
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('Zone ID'), 'value' => $zone->id),
+						array(
+							'label' => __('Zone'),
+							'value' => html::anchor('http://' . $zone->zone, $zone->zone)
+						),
+						array(
+							'label'	=> __('Primary server'),
+							'value'	=> $this->acl_check_view(
+									'Ip_addresses_Controller', 'ip_address',
+									$zone->ip_address->iface->device->user->member->id
+							)
+									? html::anchor(
+											'ip_addresses/show/' . $zone->ip_address_id,
+											(string) $zone->ip_address
+									)
+									: (string) $zone->ip_address
+						),
+						array(
+							'label'		=> __('Secondary servers'),
+							'value'		=> $secondary_server_links,
+							'condition'	=> $secondary_servers->count() > 0
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('SOA record'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Primary name server'),
+							'value' => $zone->nameserver
+						),
+						array(
+							'label' => __('Zone administrator E-mail'),
+							'value' => $zone->email
+						),
+						array('label' => __('Zone serial number'), 'value' => $zone->sn),
+						array('label' => __('Zone refresh time'), 'value' => $zone->refresh),
+						array(
+							'label' => __('Zone retry update time'),
+							'value' => $zone->retry
+						),
+						array('label' => __('Zone expire time'), 'value' => $zone->expire),
+						array('label' => __('Zone not exists time'), 'value' => $zone->nx),
+					)
+				),
+				array
+				(
+					'title'	=> __('A records'),
+					'table'	=> array
+					(
+						'columns'	=> array_merge($record_columns, array(__('Reverse record'))),
+						'rows'		=> $record_rows($a_records, 'reverse')
+					)
+				),
+				array
+				(
+					'title'	=> __('AAAA records'),
+					'table'	=> array
+					(
+						'columns'	=> array_merge($record_columns, array(__('Reverse record'))),
+						'rows'		=> $record_rows($aaaa_records, 'reverse')
+					)
+				),
+				array
+				(
+					'title'	=> __('CNAME records'),
+					'table'	=> array
+					(
+						'columns'	=> $record_columns,
+						'rows'		=> $record_rows($cname_records)
+					)
+				),
+				array
+				(
+					'title'	=> __('NS records'),
+					'table'	=> array
+					(
+						'columns'	=> $record_columns,
+						'rows'		=> $record_rows($ns_records)
+					)
+				),
+				array
+				(
+					'title'	=> __('MX records'),
+					'table'	=> array
+					(
+						'columns'	=> array_merge($record_columns, array(__('Priority'))),
+						'rows'		=> $record_rows($mx_records, 'priority')
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 	

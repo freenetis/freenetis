@@ -76,6 +76,55 @@ class Invoice_items_Controller extends Controller
 		$view->content = new View('invoices/items_show');
 		$view->content->headline = __('Show invoice item');
 		$view->content->invoice_item = $invoice_item;
+		$view->content->links = array(html::anchor(
+				'invoice_items/edit/' . $invoice_item->id, __('Edit')
+		));
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $invoice_item->id),
+						array(
+							'label' => __('Invoice number'),
+							'value' => html::anchor(
+									'invoices/show/' . $invoice_item->invoice_id,
+									$invoice_item->invoice->invoice_nr
+							)
+						),
+						array('label' => __('Name'), 'value' => $invoice_item->name),
+						array('label' => __('Code'), 'value' => $invoice_item->code),
+						array('label' => __('Quantity'), 'value' => $invoice_item->quantity),
+						array(
+							'label' => __('Author fee'),
+							'value' => $invoice_item->author_fee
+						),
+						array(
+							'label' => __('Contractual increase'),
+							'value' => $invoice_item->contractual_increase
+						),
+						array('label' => __('Service'), 'value' => $invoice_item->service),
+						array(
+							'label'	=> __('Price'),
+							'value'	=> callback::money($invoice_item, 'price'),
+							'html'	=> TRUE
+						),
+						array(
+							'label' => __('Tax rate'),
+							'value' => callback::percent2($invoice_item, 'vat')
+						),
+						array(
+							'label'	=> __('Price vat'),
+							'value'	=> callback::price_vat_field($invoice_item, 'price'),
+							'html'	=> TRUE
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

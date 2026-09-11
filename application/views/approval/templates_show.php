@@ -1,15 +1,5 @@
-<h2><?php echo __('Show approval template') ?></h2>
-<?php
-$links = array();
-
-if ($approval_template->state < 2 && $this->acl_check_edit('approval', 'templates'))
-	$links[] = html::anchor('approval_templates/edit/' . $approval_template->id, __('Edit'));
-
-if ($approval_template->state < 1 && $this->acl_check_delete('approval', 'templates'))
-	$links[] = html::anchor('approval_templates/delete/' . $approval_template->id, __('Delete'), array('class' => 'delete_link'));
-
-echo implode(' | ', $links);
-?>
+<h2><?php echo $headline ?></h2>
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 <table class="extended" cellspacing="0">
 	<tr>

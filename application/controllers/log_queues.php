@@ -280,7 +280,83 @@ class Log_queues_Controller extends Controller
 		$view->content->headline = $headline;
 		$view->content->log_queue = $lq_model;
 		$view->content->comments_grid = $comments_grid;
-		
+
+		$links = array();
+
+		if ($this->acl_check_edit('Log_queues_Controller', 'log_queue') &&
+			$lq_model->state != Log_queue_Model::STATE_CLOSED)
+		{
+			$links[] = html::anchor(
+					'log_queues/close_log/' . $lq_model->id, __('Set state closed')
+			);
+		}
+
+		$closed_by_visible = $lq_model->closed_by_user_id &&
+				$this->acl_check_view(
+						'Users_Controller', 'users', $lq_model->closed_by_user->member_id
+				);
+
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $lq_model->id),
+						array(
+							'label'		=> __('Type'),
+							'callback'	=> 'log_queues_type_field',
+							'key'		=> 'type',
+							'object'	=> array('type' => $lq_model->type)
+						),
+						array(
+							'label' => __('Created at'),
+							'value' => $lq_model->created_at
+						),
+						array(
+							'label' => __('Description'),
+							'value' => $lq_model->description
+						),
+						array(
+							'label'		=> ($lq_model->type == Log_queue_Model::TYPE_INFO)
+									? __('Message') : __('Exception'),
+							'value'		=> nl2br($lq_model->exception_backtrace ?? '', TRUE),
+							'html'		=> TRUE,
+							'condition'	=> (bool) $lq_model->exception_backtrace
+						),
+						array(
+							'label'		=> __('State'),
+							'callback'	=> 'log_queues_state_field',
+							'key'		=> 'state',
+							'object'	=> array('state' => $lq_model->state)
+						),
+						array(
+							'label'		=> __('Closed by'),
+							'value'		=> $lq_model->closed_by_user_id
+									? ($closed_by_visible
+											? html::anchor(
+													'users/show/' . $lq_model->closed_by_user_id,
+													$lq_model->closed_by_user->get_full_name()
+											)
+											: $lq_model->closed_by_user->get_full_name())
+									: NULL,
+							'condition'	=> (bool) $lq_model->closed_by_user_id
+						),
+						array(
+							'label'		=> __('Closed at'),
+							'value'		=> $lq_model->closed_at,
+							'condition'	=> (bool) $lq_model->closed_by_user_id
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('comments' => $comments_grid);
+		$view->content->labels = array('comments' => __('Comments'));
+
 		$view->render(TRUE);
 	}
 	

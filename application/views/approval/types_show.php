@@ -1,15 +1,5 @@
-<h2><?php echo __('Show approval type') ?></h2>
-<?php
-$links = array();
-
-if ($state < 2 && $this->acl_check_edit('approval', 'types'))
-	$links[] = html::anchor('approval_types/edit/' . $approval_type->id, __('Edit'));
-
-if ($state < 1 && $this->acl_check_delete('approval', 'types'))
-	$links[] = html::anchor('approval_types/delete/' . $approval_type->id, __('Delete'), array('class' => 'delete_link'));
-
-echo implode(' | ', $links);
-?>
+<h2><?php echo $headline ?></h2>
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 <table class="extended" cellspacing="0">
 	<tr>

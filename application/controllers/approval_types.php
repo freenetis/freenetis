@@ -184,6 +184,64 @@ class Approval_types_Controller extends Controller
 		$view->content = new View('approval/types_show');
 		$view->content->approval_type = $approval_type;
 		$view->content->state = $state;
+
+		$links = array();
+
+		if ($state < 2 && $this->acl_check_edit('approval', 'types'))
+		{
+			$links[] = html::anchor(
+					'approval_types/edit/' . $approval_type->id, __('Edit')
+			);
+		}
+
+		if ($state < 1 && $this->acl_check_delete('approval', 'types'))
+		{
+			$links[] = html::anchor(
+					'approval_types/delete/' . $approval_type->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$view->content->headline = __('Show approval type');
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $approval_type->id),
+						array('label' => __('Name'), 'value' => $approval_type->name),
+						array('label' => __('Comment'), 'value' => $approval_type->comment),
+						array(
+							'label' => __('Group'),
+							'value' => __('' . $approval_type->aro_group->name)
+						),
+						array(
+							'label'	=> __('Minimal suggest amount'),
+							'value'	=> money::format($approval_type->min_suggest_amount),
+							'html'	=> TRUE
+						),
+						array(
+							'label' => __('Type'),
+							'value' => Approval_type_Model::get_type_name($approval_type->type)
+						),
+						array(
+							'label' => __('Percent for majority'),
+							'help'	=> help::hint('approval_type_min_suggested_amount'),
+							'value' => $approval_type->majority_percent . '%'
+						),
+						array(
+							'label' => __('Single vote is enough?'),
+							'help'	=> help::hint('approval_type_one_vote'),
+							'value' => $approval_type->one_vote ? __('Yes') : __('No')
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

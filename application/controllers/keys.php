@@ -415,9 +415,17 @@ class Keys_Controller extends Controller
                 ->value($sequence_id);
         }
 
+        // The declarative form of what views/js/__pieces/sequence_number.php
+        // does by hand; the legacy view keeps its own script (BEHAV-05).
         $group_basic->input('sequence_number')
             ->rules('required')
             ->value($sequence_number)
+            ->derive_value(array
+            (
+                'from'  => 'sequence_id',
+                'url'   => 'json/get_sequence_number',
+                'param' => 'sequence_id'
+            ))
             ->callback(array($this, 'valid_sequence_number'));
 
         $group_basic->input('name')

@@ -475,10 +475,16 @@ class Ip_addresses_Controller extends Controller
 						$this->acl_check_view('Ip_addresses_Controller', 'ip_address')
 					)->text('Add new IP address');
 			
+			// The only branch that would list every interface in the
+			// database - the other three are already narrowed to one device
+			// or one interface (WHISPER-01).
 			$arr_ifaces = array
 			(
 				NULL => '----- '.__('Select interface').' -----'
-			) + ORM::factory('iface')->select_list_grouped_by_device();
+			) + whisper::from_list(
+					ORM::factory('iface')->select_list_grouped_by_device()
+			);
+			$iface_search = 'json/ip_address_iface_options';
 
 			$title = __('Add new IP address');
 			$linkback = 'ip_addresses/show_all';
@@ -491,12 +497,19 @@ class Ip_addresses_Controller extends Controller
 			NULL => '----- '.__('select subnet').' -----'
 		);
 		
-		$this->form->dropdown('iface_id')
+		$iface_field = $this->form->dropdown('iface_id')
 				->label('Interface name')
 				->rules('required')
 				->options($arr_ifaces)
 				->style('width:520px')
 				->callback(array($this, 'valid_mac_address_unique_in_subnet'));
+
+		if (isset($iface_search))
+		{
+			$iface_field->search_options(
+					$iface_search, 2, __('Search interface by name or device')
+			);
+		}
 		
 		$this->form->input('ip_address')
 				->label('IP address')

@@ -308,9 +308,13 @@ class Bank_accounts_Controller extends Controller
 			
 			$form->dropdown('member_id')
 					->label('Member name')
-					->options($arr_members)
+					->options(whisper::from_list($arr_members))
 					->rules('required')
 					->filter_button('members')
+					->search_options(
+							'json/bank_account_member_options', 2,
+							__('Search member by name or id')
+					)
 					->style('width:200px');
 		}
 		else
@@ -622,8 +626,12 @@ class Bank_accounts_Controller extends Controller
 
 		$group_basic->dropdown('member_id')
                 ->label('Owner')
-				->options($members)
+				->options(whisper::from_list($members, $bank_account->member_id))
 				->selected($bank_account->member_id)
+				->search_options(
+						'json/bank_account_member_options', 2,
+						__('Search member by name or id')
+				)
 				->style('width:200px');
 
 		// submit button

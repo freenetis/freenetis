@@ -2434,7 +2434,10 @@ class Settings_Controller extends Controller
 			$group_imap->dropdown('imap_ticket_voip_default_member')
 				->label('Default member')
 				->help('imap_ticket_voip_default_member')
-				->options($members)
+				->options(whisper::from_list(
+						$members, Settings::get('imap_ticket_voip_default_member')
+				))
+				->search_options('json/settings_member_options', 2, __('Search member by name or id'))
 				->selected(Settings::get('imap_ticket_voip_default_member'));
 		}
 

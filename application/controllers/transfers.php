@@ -915,17 +915,19 @@ class Transfers_Controller extends Controller
 
 		$group_origin->dropdown('oname')
 				->label('Origin account (name, ID, type, member ID)')
-				->options($arr_accounts)
+				->options(whisper::from_list($arr_accounts))
 				->rules('required')
+				->search_options('json/transfer_add_account_options', 2, __('Search account by name, id or member id'))
 				->style('width:450px');
 		// destination account
 		$group_destination = $form->group('Destination account');
 
 		$group_destination->dropdown('aname')
 				->label('Destination account (name, ID, type, member ID)')
-				->options($arr_accounts)
+				->options(whisper::from_list($arr_accounts, $operating->id))
 				->rules('required')
 				->selected($operating->id)
+				->search_options('json/transfer_add_account_options', 2, __('Search account by name, id or member id'))
 				->style('width:450px');
 
 		// other information

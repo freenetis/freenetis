@@ -395,7 +395,11 @@ class Members_fees_Controller extends Controller
 
 		$form->dropdown('member_id')
 				->label('Member')
-				->options($arr_members)->rules('required')
+				->options(whisper::from_list($arr_members))->rules('required')
+				->search_options(
+						'json/members_fee_member_options', 2,
+						__('Search member by name or id')
+				)
 				->style('width: 620px');
 		
 		$form->dropdown('fee_type_id')

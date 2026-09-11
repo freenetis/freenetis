@@ -225,7 +225,11 @@ class Address_points_Controller extends Controller
 		$form = new Forge(url::base(TRUE).url::current(TRUE));
 		
 		$form->dropdown('member_id')
-				->options($members)
+				->options(whisper::from_list($members, $member_id))
+				->search_options(
+						'json/address_point_member_options', 2,
+						__('Search member by name or id')
+				)
 				->selected($member_id);
 		
 		$form->submit('submit');

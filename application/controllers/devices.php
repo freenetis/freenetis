@@ -1630,8 +1630,12 @@ class Devices_Controller extends Controller
 		$group_device->dropdown('user_id')
 				->label('User')
 				->rules('required')
-				->options($arr_users)
+				->options(whisper::from_list($arr_users, $selected))
 				->selected($selected)
+				->search_options(
+						'json/device_owner_options', 2,
+						__('Search user by name or login')
+				)
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')
@@ -2343,8 +2347,12 @@ class Devices_Controller extends Controller
 		$group_device->dropdown('user_id')
 				->label('User')
 				->rules('required')
-				->options($arr_users)
+				->options(whisper::from_list($arr_users, $selected))
 				->selected($selected)
+				->search_options(
+						'json/device_owner_options', 2,
+						__('Search user by name or login')
+				)
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')

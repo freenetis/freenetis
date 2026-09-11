@@ -1684,9 +1684,10 @@ class Works_Controller extends Controller
 
 		$group_basic->dropdown('user_id')
 				->label('User')
-				->options($arr_users)
+				->options(whisper::from_list($arr_users, $work->user_id))
 				->rules('required')
 				->selected($work->user_id)
+				->search_options('json/work_user_options', 2, __('Search user by name or login'))
 				->style('width:600px');
 
 		$group_basic->textarea('description')

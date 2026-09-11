@@ -608,7 +608,8 @@ class Json_Controller extends Controller
 
 	public function device_owner_options()
 	{
-		if (!$this->acl_check_edit('Devices_Controller', 'devices'))
+		if (!$this->acl_check_edit('Devices_Controller', 'devices') &&
+			!$this->acl_check_new('Devices_Controller', 'devices'))
 		{
 			Controller::error(ACCESS);
 		}
@@ -936,6 +937,172 @@ class Json_Controller extends Controller
 		}
 
 		$this->search_answer(self::search_devices($input[0], $input[1]));
+	}
+
+	/**
+	 * Members, for the fields that pick one. Each form has its own endpoint
+	 * because each has its own ACL (WHISPER-01) - the set is the same.
+	 */
+	public function address_point_member_options()
+	{
+		// The field is the filter on address_points/show_all, so viewing the
+		// listing is the right bar rather than editing a record.
+		if (!$this->acl_check_view('Address_points_Controller', 'address_point'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function bank_account_member_options()
+	{
+		if (!$this->acl_check_new('Accounts_Controller', 'bank_accounts') &&
+			!$this->acl_check_edit('Accounts_Controller', 'bank_accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function members_fee_member_options()
+	{
+		if (!$this->acl_check_new('Members_Controller', 'fees') &&
+			!$this->acl_check_edit('Members_Controller', 'fees'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	public function subnet_owner_member_options()
+	{
+		if (!$this->acl_check_new('Subnets_Controller', 'subnet') &&
+			!$this->acl_check_edit('Subnets_Controller', 'subnet'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Accounts for transfers/add, where both ends are picked by hand and
+	 * neither is fixed by the URL - unlike transfer_account_options.
+	 */
+	public function transfer_add_account_options()
+	{
+		if (!$this->acl_check_new('Accounts_Controller', 'transfers'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_account_search();
+	}
+
+	/**
+	 * Interfaces, grouped by their device, for ip_addresses/add when it is
+	 * opened without a device or an interface - the only branch that would
+	 * otherwise list all 26 808 of them.
+	 */
+	public function ip_address_iface_options()
+	{
+		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$groups = array();
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => new stdClass()));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$ifaces = Database::instance()->query("
+			SELECT i.id, i.name, COALESCE(d.name, '') AS device_name
+			FROM ifaces i
+			LEFT JOIN devices d ON d.id = i.device_id
+			WHERE i.name LIKE " . $like . "
+				OR i.mac LIKE " . $like . "
+				OR d.name LIKE " . $like . "
+			ORDER BY d.name, i.name
+			LIMIT " . $limit . "
+		");
+
+		foreach ($ifaces as $iface)
+		{
+			$group = $iface->device_name;
+
+			if (!isset($groups[$group]))
+			{
+				$groups[$group] = array();
+			}
+
+			$groups[$group][] = array(
+				'id' => (string) $iface->id,
+				'label' => $iface->name
+			);
+		}
+
+		echo json_encode(array('groups' => $groups ? $groups : new stdClass()));
+	}
+
+	/**
+	 * Accounts, grouped into the association's and the members' the way the
+	 * fields that list them do.
+	 *
+	 */
+	private function answer_account_search()
+	{
+		$keys = array(__('Association'), __('Members'));
+		$groups = array($keys[0] => array(), $keys[1] => array());
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array('groups' => $groups));
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+		$account_id_label = Database::instance()->escape(' - ' . __('Account ID') . ' ');
+		$member_id_label = Database::instance()->escape(' - ' . __('Member ID') . ' ');
+
+		$accounts = Database::instance()->query("
+			SELECT a.id, a.member_id, CONCAT(
+					COALESCE(a.name, ''), " . $account_id_label . ", a.id,
+					" . $member_id_label . ", COALESCE(a.member_id, '')
+				) AS label
+			FROM accounts a
+			JOIN members m ON m.id = a.member_id
+			WHERE (a.name LIKE " . $like . "
+				OR a.id LIKE " . $like . "
+				OR a.member_id LIKE " . $like . ")
+			ORDER BY a.name
+			LIMIT " . $limit . "
+		");
+
+		foreach ($accounts as $account)
+		{
+			$key = ($account->member_id == Member_Model::ASSOCIATION)
+					? $keys[0] : $keys[1];
+
+			$groups[$key][] = array(
+				'id' => (string) $account->id,
+				'label' => $account->label
+			);
+		}
+
+		echo json_encode(array('groups' => $groups));
 	}
 
 	private function answer_subnet_search($not_in_cloud_id = NULL)

@@ -439,7 +439,16 @@ class Connection_Requests_Controller extends Controller
 		{
 			$links[] = html::anchor('connection_requests/edit/'.$cr_model->id, __('Edit'), array('class' => 'popup_link'));
 			$links[] = html::anchor('connection_requests/approve_request/' . $cr_model->id, __('Approve'));
-			$links[] = html::anchor('connection_requests/reject_request/'.$cr_model->id, __('Reject'), array('class' => 'confirm_reject'));
+			// `confirm_reject` stays for the legacy view's own script; `confirm`
+			// carries the wording for the new frontend (BEHAV-02).
+			$links[] = html::anchor(
+					'connection_requests/reject_request/'.$cr_model->id,
+					__('Reject'),
+					array(
+						'class' => 'confirm_reject',
+						'confirm' => __('Do you really want to reject this request') . '?'
+					)
+			);
 		}
 
 		// ACL flags for the info table's link-vs-plain-text rows - was

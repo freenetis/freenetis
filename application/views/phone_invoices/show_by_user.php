@@ -1,6 +1,6 @@
 <h2><?php echo __('Phone invoices of user') ?></h2><br />
 
-<?php echo $grid ?>
+<?php echo $table ?>
 <br />
 <h3><?php echo __('Total price') ?></h3>
 

@@ -203,8 +203,9 @@ class Members_fees_Controller extends Controller
 		$view->content = new View('members/fees_show_by_member');
 		$view->content->links = $links;
 		$view->content->member = $member;
-		$view->content->fee_types = $arr_fee_types;
-		$view->content->members_fees_grids = $members_fees_grids;
+		$view->content->headline = __('List of tariffs of member'). ' '.$member->name;
+		$view->content->labels = $arr_fee_types;
+		$view->content->tables = $members_fees_grids;
 		$view->content->default_fee = $default_fee;
 		$view->render(TRUE);
 	}

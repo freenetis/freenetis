@@ -119,7 +119,8 @@ class Approval_templates_Controller extends Controller
 		$view->breadcrumbs = __('Approval templates');
 		$view->title = __('Approval');
 		$view->content = new View('approval/show_all');
-		$view->content->grid = $grid;
+		$view->content->headline = __('Approval templates');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 

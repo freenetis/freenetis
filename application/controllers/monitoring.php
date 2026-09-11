@@ -268,8 +268,9 @@ class Monitoring_Controller extends Controller
 		$view->content = new View('monitoring/show_all');
 		$view->content->form = $form;
 		$view->content->filter_form = $filter_form;
-		$view->content->grids = $grids;
+		$view->content->tables = $grids;
 		$view->content->labels = $labels;
+		$view->content->headline = $title;
 		$view->content->title = $title;
 		$view->render(TRUE);
 	}

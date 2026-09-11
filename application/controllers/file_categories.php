@@ -1364,8 +1364,9 @@ class File_categories_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('file_categories/show_all');
 		$view->content->links = $links;
+		$view->content->headline = __('File categories');
 		$view->content->headline2 = __('File categories');
-		$view->content->file_categories_grid = $file_categories_grid;
+		$view->content->table = $file_categories_grid;
 		$view->render(TRUE);
 	}
 }

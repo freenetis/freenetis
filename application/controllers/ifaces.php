@@ -809,8 +809,12 @@ class Ifaces_Controller extends Controller
 				) + Iface_Model::get_port_modes();
 				
 				$vlan_model = new Vlan_Model();
-				$arr_vlans = $vlan_model->select_list();
 				$default_vlan = $vlan_model->get_default_vlan();
+				// 827 VLANs, on three fields at once - the new frontend gets
+				// only what is preselected and searches (WHISPER-01).
+				$arr_vlans = whisper::options(
+						new Vlan_Model(), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')", $default_vlan->id
+				);
 				
 				$default_vlans = array
 				(
@@ -842,6 +846,10 @@ class Ifaces_Controller extends Controller
 						->help('port_vlan')
 						->callback(array($this, 'valid_port_vlan'))
 						->style('width:200px')
+						->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+						)
 						->add_button('vlans');
 
 					$vlan_port_form->dropdown('tagged_vlan_id[]')
@@ -849,6 +857,10 @@ class Ifaces_Controller extends Controller
 						->options($arr_vlans)
 						->multiple('multiple')
 						->size(10)
+						->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+						)
 						->add_button('vlans')
 						->visible_if(array(
 							'field' => 'port_mode',
@@ -865,6 +877,10 @@ class Ifaces_Controller extends Controller
 						->callback(array($this, 'valid_vlans'))
 						->multiple('multiple')
 						->size(10)
+						->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+						)
 						->add_button('vlans')
 						->visible_if(array(
 							'field' => 'port_mode',
@@ -1479,8 +1495,17 @@ class Ifaces_Controller extends Controller
 		
 		$form->dropdown('iface_id')
 				->label('Interface')
-				->options($iface->select_list_grouped_by_device(null, $ai_types))
+				// Without a medium to narrow by this offered every interface
+				// in the database (WHISPER-01); nothing is preselected on this
+				// form, so the new frontend starts empty and searches.
+				->options(whisper::from_list(
+						$iface->select_list_grouped_by_device(null, $ai_types)
+				))
 				->rules('required')
+				->search_options(
+						'json/link_iface_options/' . $link->id, 2,
+						__('Search interface by name or device')
+				)
 				->style('width:400px')
 				->callback(array($this, 'valid_iface_for_appending_to_link'));
 		
@@ -1719,14 +1744,6 @@ class Ifaces_Controller extends Controller
                 NULL => '------- '.__('Select mode').' -------'
             ) + Iface_Model::get_port_modes();
 
-            $vlan_model = new Vlan_Model();
-            $arr_vlans = $vlan_model->select_list();
-
-            $default_vlans = array
-            (
-                NULL => '----- ' . __('Select VLAN') . ' -----'
-            ) + $arr_vlans;
-            
             $vlans = ORM::factory('ifaces_vlan')->get_all_vlans_of_iface($iface->id);
             $default_vlan_id = null;
             $tagged_vlans_ids = array();
@@ -1748,7 +1765,22 @@ class Ifaces_Controller extends Controller
                     $default_vlan_id = $vlan->id;
                 }
             }
-                
+
+            // 827 VLANs, on three fields at once - the new frontend gets only
+            // what this interface already has and searches (WHISPER-01).
+            $arr_vlans = whisper::options(
+                    new Vlan_Model(), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')",
+                    array_merge(
+                            $tagged_vlans_ids, $untagged_vlans_ids,
+                            array($default_vlan_id)
+                    )
+            );
+
+            $default_vlans = array
+            (
+                NULL => '----- ' . __('Select VLAN') . ' -----'
+            ) + $arr_vlans;
+
 			$port_form = $form->group('Port setting');
 
 			$port_form->input('number')
@@ -1772,6 +1804,10 @@ class Ifaces_Controller extends Controller
                 ->help('port_vlan')
                 ->callback(array($this, 'valid_port_vlan'))
                 ->style('width:200px')
+                ->search_options(
+                    'json/vlan_options', 2,
+                    __('Search VLAN by name or tag')
+                )
                 ->add_button('vlans');
 
             $vlan_port_form->dropdown('tagged_vlan_id[]')
@@ -1780,6 +1816,10 @@ class Ifaces_Controller extends Controller
                 ->selected($tagged_vlans_ids)
                 ->multiple('multiple')
                 ->size(10)
+                ->search_options(
+                    'json/vlan_options', 2,
+                    __('Search VLAN by name or tag')
+                )
                 ->add_button('vlans')
 				->visible_if(array(
 					'field' => 'port_mode',
@@ -1796,6 +1836,10 @@ class Ifaces_Controller extends Controller
                 ->callback(array($this, 'valid_vlans'))
                 ->multiple('multiple')
                 ->size(10)
+                ->search_options(
+                    'json/vlan_options', 2,
+                    __('Search VLAN by name or tag')
+                )
                 ->add_button('vlans')
 				->visible_if(array(
 					'field' => 'port_mode',

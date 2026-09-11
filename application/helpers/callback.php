@@ -51,7 +51,9 @@ class callback
 			'dns_zone_records_field',
 			'fees_name_field',
 			'sms_type_field',
-			'sms_state_field'
+			'sms_state_field',
+			'votes_of_voter',
+			'member_approve_avaiable'
 		));
 	}
 	

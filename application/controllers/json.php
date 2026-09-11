@@ -1008,6 +1008,117 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Members a membership can be transferred from: former members without
+	 * debt that have not transferred their membership already.
+	 *
+	 * The two fields of membership_transfers do not offer members, they offer
+	 * two narrow sets, and an endpoint that ignored that would offer people
+	 * the form then refuses (WHISPER-01).
+	 */
+	public function membership_transfer_from_options()
+	{
+		if (!$this->acl_check_new('Membership_transfers_Controller', 'membership_transfer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_membership_member_search(
+				"m.type = " . intval(Member_Model::TYPE_FORMER) . "
+					AND EXISTS (
+						SELECT 1 FROM accounts a
+						WHERE a.member_id = m.id AND a.balance >= 0
+					)
+					AND m.id NOT IN (
+						SELECT mt.from_member_id FROM membership_transfers mt
+					)"
+		);
+	}
+
+	/**
+	 * Members a membership can be transferred to: everyone the "from" set
+	 * leaves out, minus those that have already received one. Editing a
+	 * transfer keeps its own recipient on offer, the way the form does.
+	 *
+	 * @param integer $membership_transfer_id
+	 */
+	public function membership_transfer_to_options($membership_transfer_id = NULL)
+	{
+		if (!$this->acl_check_new('Membership_transfers_Controller', 'membership_transfer') &&
+			!$this->acl_check_edit('Membership_transfers_Controller', 'membership_transfer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$keep = '';
+
+		if ($membership_transfer_id !== NULL && is_numeric($membership_transfer_id))
+		{
+			$keep = "m.id = (
+					SELECT mt.to_member_id FROM membership_transfers mt
+					WHERE mt.id = " . intval($membership_transfer_id) . "
+				) OR ";
+		}
+
+		// Mirrors the form's own test: `not former` there means not in the
+		// former-without-debt set, so a former member in debt does pass.
+		$this->answer_membership_member_search(
+				"(" . $keep . "(
+					NOT (
+						m.type = " . intval(Member_Model::TYPE_FORMER) . "
+						AND EXISTS (
+							SELECT 1 FROM accounts a
+							WHERE a.member_id = m.id AND a.balance >= 0
+						)
+					)
+					AND m.id NOT IN (
+						SELECT mt.to_member_id FROM membership_transfers mt
+					)
+				))"
+		);
+	}
+
+	/**
+	 * Members for the membership transfer fields, labelled exactly the way
+	 * Member_Model::get_all_members_to_dropdown() labels them.
+	 *
+	 * @param string $condition  what narrows the set, as SQL
+	 */
+	private function answer_membership_member_search($condition)
+	{
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+		// What the field shows. Searching this rather than the raw columns
+		// means what is typed always appears in what comes back - a company
+		// is found by its own name, a person by theirs either way round.
+		$name = "IF(
+				CONCAT(u.name, ' ', u.surname) = m.name,
+				CONCAT(u.surname, ' ', u.name),
+				m.name
+			)";
+
+		$this->search_answer(Database::instance()->query("
+			SELECT m.id, CONCAT(" . $name . ", ' (ID ', m.id, ')') AS label
+			FROM members m
+			JOIN users u ON u.member_id = m.id AND u.type = " .
+				intval(User_Model::MAIN_USER) . "
+			WHERE " . $condition . "
+				AND (" . $name . " LIKE " . $like . "
+					OR m.id LIKE " . $like . "
+					OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . ")
+			ORDER BY label
+			LIMIT " . $limit . "
+		"));
+	}
+
+	/**
 	 * Interfaces a link can be extended with, grouped by their device.
 	 *
 	 * An air link takes wireless interfaces only, the way the list this

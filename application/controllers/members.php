@@ -1010,8 +1010,18 @@ class Members_Controller extends Controller
 					->label('Sequence')
 					->callback(array($this, 'valid_sequence'));
 
+			// The declarative form of what views/js/__pieces/sequence_number.php
+			// does by hand: the number follows whichever sequence is picked.
+			// The legacy view keeps its own script; this is what the new
+			// frontend reads (BEHAV-05).
 			$group_basic->input('sequence_number')
 					->label('Sequence number')
+					->derive_value(array
+					(
+						'from'  => 'sequence_id',
+						'url'   => 'json/get_sequence_number',
+						'param' => 'sequence_id'
+					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
 
@@ -2393,8 +2403,18 @@ class Members_Controller extends Controller
 					->label('Sequence')
 					->callback(array($this, 'valid_sequence'));
 
+			// The declarative form of what views/js/__pieces/sequence_number.php
+			// does by hand: the number follows whichever sequence is picked.
+			// The legacy view keeps its own script; this is what the new
+			// frontend reads (BEHAV-05).
 			$group_basic->input('sequence_number')
 					->label('Sequence number')
+					->derive_value(array
+					(
+						'from'  => 'sequence_id',
+						'url'   => 'json/get_sequence_number',
+						'param' => 'sequence_id'
+					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
 
@@ -2938,9 +2958,19 @@ class Members_Controller extends Controller
 					->selected($member->sequence_id)
 					->callback(array($this, 'valid_sequence'));
 
+			// The declarative form of what views/js/__pieces/sequence_number.php
+			// does by hand: the number follows whichever sequence is picked.
+			// The legacy view keeps its own script; this is what the new
+			// frontend reads (BEHAV-05).
 			$group_basic->input('sequence_number')
 					->label('Sequence number')
 					->value($member->sequence_number)
+					->derive_value(array
+					(
+						'from'  => 'sequence_id',
+						'url'   => 'json/get_sequence_number',
+						'param' => 'sequence_id'
+					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
 

@@ -447,7 +447,9 @@ class Users_Controller extends Controller
 		if ($user->type != User_Model::MAIN_USER &&
 			$this->acl_check_edit(get_class($this),'member', $user->member_id))
 		{
-			$arr_members = ORM::factory('member')->select_list('id', 'name');
+			$arr_members = whisper::options(
+					ORM::factory('member'), 'id', 'name', $user->member_id
+			);
 		}
 		else
 		{
@@ -462,6 +464,10 @@ class Users_Controller extends Controller
 				->label('Member name')
 				->options($arr_members)
 				->selected($user->member_id)
+				->search_options(
+						'json/user_member_options', 2,
+						__('Search member by name or ID')
+				)
 				->style('width:200px');
 
 		if ($this->acl_check_edit(get_class($this),'login',$user->member_id))

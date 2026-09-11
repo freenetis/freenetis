@@ -752,7 +752,9 @@ class Ifaces_Controller extends Controller
 				$vlan_ifaces = array
 				(
 					NULL => '------- '.__('Select VLAN').' -------'
-				) + ORM::factory('vlan')->select_list();
+				) + whisper::options(
+						ORM::factory('vlan'), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')"
+				);
 
 				$vlan_form = $form->group('VLAN setting');
 
@@ -761,6 +763,10 @@ class Ifaces_Controller extends Controller
 					->options($vlan_ifaces)
 					->rules('required')
 					->add_button('vlans')
+					->search_options(
+							'json/vlan_options', 2,
+							__('Search VLAN by name or tag')
+					)
 					->style('width:200px');
 				
 				$vlan_form->dropdown('parent_iface_id')
@@ -1648,7 +1654,9 @@ class Ifaces_Controller extends Controller
 			$vlans = array
 			(
 				NULL => '------- '.__('Select VLAN').' -------'
-			) + ORM::factory('vlan')->select_list();
+			) + whisper::options(
+					ORM::factory('vlan'), 'id', "CONCAT(COALESCE(name, ''), ' (', tag_802_1q, ')')", $vlan_id
+			);
 
 			$vlan_form = $form->group('VLAN setting');
 
@@ -1657,6 +1665,10 @@ class Ifaces_Controller extends Controller
 				->options($vlans)
 				->selected($vlan_id)
 				->add_button('vlans')
+				->search_options(
+						'json/vlan_options', 2,
+						__('Search VLAN by name or tag')
+				)
 				->style('width:200px');
 
 			$vlan_form->dropdown('parent_iface_id')

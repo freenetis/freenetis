@@ -2830,9 +2830,13 @@ return $lang = array
 	'sc' => 'SZ',
 	'schedule' => 'Plán',
 	'search' => 'Hledat',
+	'search account by name, id or member id' => 'Začněte psát název účtu, ID nebo ID člena',
+	'search address point by name, street or town' => 'Začněte psát název, ulici nebo obec adresního bodu',
 	'search destination account by name, id or member' => 'Začněte psát název účtu, ID nebo člena',
 	'search device by name or id' => 'Začněte psát název nebo ID zařízení',
+	'search member by name or id' => 'Začněte psát jméno nebo ID člena',
 	'search subnet by name, address or id' => 'Začněte psát název, adresu nebo ID podsítě',
+	'search vlan by name or tag' => 'Začněte psát název nebo tag VLAN',
 	'search user by name or login' => 'Začněte psát jméno nebo login uživatele',
 	'search_help' => 'Pro snadné předfiltrování výsledků je možné zadat libovolnou kombinaci následujících tagů:
 	 @m - Členové,

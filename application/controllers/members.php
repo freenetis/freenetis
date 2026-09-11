@@ -2984,10 +2984,16 @@ class Members_Controller extends Controller
 				COALESCE(login, '')
 		)";
 		
+		// Despite the name this was never a list of engineers - it was every
+		// user in the database, five thousand of them, serialized into the
+		// form before it opened (WHISPER-01). The new frontend searches
+		// instead and starts with only the one already picked.
 		$arr_engineers = array
 		(
 			NULL => '----- '.__('select user').' -----'
-		) + ORM::factory('user')->select_list('id', $concat);
+		) + whisper::options(
+				ORM::factory('user'), 'id', $concat, $member->user_id
+		);
 
 		$allowed_subnets_count = ($member->allowed_subnets_count) ?
 				$member->allowed_subnets_count->count : 0;
@@ -3160,6 +3166,10 @@ class Members_Controller extends Controller
 					->label('Added by')
 					->options($arr_engineers)
 					->selected($member->user_id)
+					->search_options(
+							'json/member_user_options', 2,
+							__('Search user by name or login')
+					)
 					->style('width:500px');
 		}
 

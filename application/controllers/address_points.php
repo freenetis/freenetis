@@ -1603,7 +1603,12 @@ class Address_points_Controller extends Controller
 		$named_address_points = array
 		(
 			NULL => '--- ' . __('Select named address point') . ' ---'
-		) + ORM::factory('address_point')->where('name IS NOT NULL')->where('NAME NOT LIKE ""')->select_list('id', 'name');
+		) + whisper::options(
+				ORM::factory('address_point')
+						->where('name IS NOT NULL')->where('NAME NOT LIKE ""'),
+				'id', 'name',
+				$address_point && $address_point->id ? $address_point->id : NULL
+		);
 		
 		// streets
 		// loads all streets if GET parametr with name 'street_id' exists.
@@ -1665,6 +1670,10 @@ class Address_points_Controller extends Controller
 					->label('Named address point')
 					->style('width:300px')
 					->options($named_address_points)
+					->search_options(
+							'json/address_point_options', 2,
+							__('Search address point by name, street or town')
+					)
 					->selected($address_point && $address_point->id ? $address_point->id : NULL);
 
 		if (Controller::instance()->member_id !== 0 && Controller::instance()->acl_check_new('Address_points_Controller', 'invalid_address_point'))

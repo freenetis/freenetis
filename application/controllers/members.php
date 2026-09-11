@@ -1020,7 +1020,13 @@ class Members_Controller extends Controller
 					(
 						'from'  => 'sequence_id',
 						'url'   => 'json/get_sequence_number',
-						'param' => 'sequence_id'
+						'param' => 'sequence_id',
+						// The number this record already has. The endpoint hands
+						// it back rather than treating it as taken, so switching
+						// the sequence away and back keeps it (the legacy script
+						// passes it as original_sequence_number for the same
+						// reason).
+						'original_param' => 'sequence_number'
 					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
@@ -2413,7 +2419,13 @@ class Members_Controller extends Controller
 					(
 						'from'  => 'sequence_id',
 						'url'   => 'json/get_sequence_number',
-						'param' => 'sequence_id'
+						'param' => 'sequence_id',
+						// The number this record already has. The endpoint hands
+						// it back rather than treating it as taken, so switching
+						// the sequence away and back keeps it (the legacy script
+						// passes it as original_sequence_number for the same
+						// reason).
+						'original_param' => 'sequence_number'
 					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
@@ -2969,7 +2981,13 @@ class Members_Controller extends Controller
 					(
 						'from'  => 'sequence_id',
 						'url'   => 'json/get_sequence_number',
-						'param' => 'sequence_id'
+						'param' => 'sequence_id',
+						// The number this record already has. The endpoint hands
+						// it back rather than treating it as taken, so switching
+						// the sequence away and back keeps it (the legacy script
+						// passes it as original_sequence_number for the same
+						// reason).
+						'original_param' => 'sequence_number'
 					))
 					->callback(array($this, 'valid_sequence_number'));
 		}

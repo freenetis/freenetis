@@ -424,7 +424,10 @@ class Keys_Controller extends Controller
             (
                 'from'  => 'sequence_id',
                 'url'   => 'json/get_sequence_number',
-                'param' => 'sequence_id'
+                'param' => 'sequence_id',
+                // The number this record already has; the endpoint hands it
+                // back rather than treating it as taken.
+                'original_param' => 'sequence_number'
             ))
             ->callback(array($this, 'valid_sequence_number'));
 

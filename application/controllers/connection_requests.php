@@ -182,7 +182,8 @@ class Connection_Requests_Controller extends Controller
 					->condition('is_connection_request_undecided')
 					->icon_action('reject')
 					->url('connection_requests/reject_request')
-					->class('confirm_reject');
+					->class('confirm_reject')
+					->confirm(__('Do you really want to reject this request') . '?');
 		}
 		
 		$actions->add_action()

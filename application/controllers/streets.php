@@ -159,11 +159,11 @@ class Streets_Controller extends Controller  {
 		$grid->datasource($query);
 
 		$links = array();
-		$links[] =  html::anchor(
+		$links[] =  html::anchor_html(
 				url_lang::base().'address_points',
 				__('Address points')
 		);
-		$links[] = html::anchor(
+		$links[] = html::anchor_html(
 				url_lang::base().'towns',
 				__('Towns')
 		);

@@ -116,7 +116,7 @@ class Files_Controller extends Controller
 		$links = array();
 
 		// download link
-		$links[] = html::anchor('files/download/' . $file->id, __('Download'));
+		$links[] = html::anchor_html('files/download/' . $file->id, __('Download'));
 
 		// links for files in file categories
 		if ($file->file_category->type == File_category_Model::FILE)
@@ -125,7 +125,7 @@ class Files_Controller extends Controller
 			if ($this->acl_check_edit('Files_Controller', 'files') ||
 					self::file_acl_check_edit($file->id))
 			{
-				$links[] = html::anchor('files/edit/' . $file->id, __('Edit'),
+				$links[] = html::anchor_html('files/edit/' . $file->id, __('Edit'),
 								array(
 									'title' => __('Edit'),
 									'class' => 'popup_link'
@@ -136,14 +136,14 @@ class Files_Controller extends Controller
 			// edit permissions link
 			if ($this->acl_check_edit('Files_Controller', 'files'))
 			{
-				$links[] = html::anchor('files/Show_permissions/' . $file->id,
+				$links[] = html::anchor_html('files/Show_permissions/' . $file->id,
 								__('Show permissions'));
 			}
 
 			// delete link
 			if ($this->acl_check_delete('Files_Controller', 'files'))
 			{
-				$links[] = html::anchor('files/delete/' . $file->id, __('Delete'),
+				$links[] = html::anchor_html('files/delete/' . $file->id, __('Delete'),
 								array('class' => 'delete_link'));
 			}
 		}
@@ -689,7 +689,7 @@ class Files_Controller extends Controller
 		// add new file category link
 		if ($this->acl_check_new('File_categories_Controller', 'file_categories'))
 		{
-			$links[] = html::anchor('file_categories/add',
+			$links[] = html::anchor_html('file_categories/add',
 							__('Add new file category'),
 							array(
 								'title' => __('Add new file category'),
@@ -700,13 +700,13 @@ class Files_Controller extends Controller
 		// add new file link
 		if ($this->acl_check_new('Files_Controller', 'files'))
 		{
-			$links[] = html::anchor('files/add', __('Add new file'));
+			$links[] = html::anchor_html('files/add', __('Add new file'));
 		}
 
 		// show details link
 		if ($this->acl_check_view('File_categories_Controller', 'details'))
 		{
-			$links[] = html::anchor('file_categories/show_details',
+			$links[] = html::anchor_html('file_categories/show_details',
 							__('Details'),
 							array(
 								'title' => __('Details'),

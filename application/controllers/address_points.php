@@ -213,8 +213,8 @@ class Address_points_Controller extends Controller
 
 		$links = array();
 		$links[] = __('Address points');
-		$links[] = html::anchor('towns', __('Towns'));
-		$links[] = html::anchor('streets', __('Streets'));
+		$links[] = html::anchor_html('towns', __('Towns'));
+		$links[] = html::anchor_html('streets', __('Streets'));
 		
 		$members = array
 		(

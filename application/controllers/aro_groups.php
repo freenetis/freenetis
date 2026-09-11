@@ -404,9 +404,13 @@ class Aro_groups_Controller extends Controller
 		
 		$form->dropdown('aro[]')
 				->label('User')
-				->options($users)
+				->options(whisper::from_list($users, $sel_aros))
 				->selected($sel_aros)
 				->multiple('multiple')
+				->search_options(
+						'json/aro_group_user_options', 2,
+						__('Search user by name or login')
+				)
 				->size(20);
 		
 		$form->submit('submit')

@@ -495,52 +495,24 @@ class Json_Controller extends Controller
 			Controller::warning(PARAMETER);
 		}
 
-		$query = trim((string) $this->input->get('query'));
-		$limit = intval($this->input->get('limit'));
+		$input = $this->search_input();
 
-		if ($limit <= 0 || $limit > 100)
-		{
-			$limit = 30;
-		}
-
-		if ($query === '')
+		if ($input === NULL)
 		{
 			echo json_encode(array());
 			return;
 		}
 
-		$like = Database::instance()->escape('%' . $query . '%');
-
-		$users = Database::instance()->query("
-			SELECT u.id, CONCAT(
-					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
-					' (', COALESCE(u.login, ''), ')'
-				) AS label
-			FROM users u
-			WHERE u.id NOT IN (
+		// Labelled `surname name - login`, the same way the field's own
+		// options are, so a user reads the same whether it arrived with the
+		// form or came back from a search.
+		$this->search_answer(self::search_users(
+				$input[0], $input[1], ' - ', '',
+				"AND u.id NOT IN (
 					SELECT da.user_id FROM device_admins da
 					WHERE da.device_id = " . $device_id . "
-				)
-				AND (u.login LIKE " . $like . "
-					OR u.name LIKE " . $like . "
-					OR u.surname LIKE " . $like . "
-					OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
-					OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . ")
-			ORDER BY u.surname, u.name
-			LIMIT " . $limit . "
-		");
-
-		$result = array();
-
-		foreach ($users as $user)
-		{
-			$result[] = array(
-				'id' => (string) $user->id,
-				'label' => $user->label
-			);
-		}
-
-		echo json_encode($result);
+				)"
+		));
 	}
 
 	/**
@@ -839,6 +811,133 @@ class Json_Controller extends Controller
 	 *
 	 * Answers in groups, the shape the searching dropdown reads.
 	 */
+	/**
+	 * Devices the user does not administer yet - the set device_admins/edit_user
+	 * offers, searched rather than listed (WHISPER-01).
+	 *
+	 * @param integer $user_id
+	 */
+	public function device_admin_device_options($user_id = NULL)
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'admin'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$user_id = (int) $user_id;
+
+		if (!$user_id)
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		list ($query, $limit) = $input;
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		$this->search_answer(Database::instance()->query("
+			SELECT d.id, CONCAT(COALESCE(d.name, ''), ' (#', d.id, ')') AS label
+			FROM devices d
+			LEFT JOIN users u ON u.id = d.user_id
+			WHERE d.id NOT IN (
+					SELECT da.device_id FROM device_admins da
+					WHERE da.user_id = " . $user_id . "
+				)
+				AND (d.name LIKE " . $like . "
+					OR d.id LIKE " . $like . "
+					OR CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, '')) LIKE " . $like . ")
+			ORDER BY d.name
+			LIMIT " . $limit . "
+		"));
+	}
+
+	/**
+	 * Users for an ACL group's member list.
+	 */
+	public function aro_group_user_options()
+	{
+		if (!$this->acl_check_edit('Aro_groups_Controller', 'aro_group'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_users($input[0], $input[1], ' - '));
+	}
+
+	/**
+	 * Users a cloud can still be given as admins. With a cloud in the URL the
+	 * ones it already has are left out, the way the list it replaces did.
+	 *
+	 * @param integer $cloud_id
+	 */
+	public function cloud_admin_options($cloud_id = NULL)
+	{
+		if (!$this->acl_check_edit('Clouds_Controller', 'clouds') &&
+			!$this->acl_check_new('Clouds_Controller', 'clouds'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$extra = '';
+
+		if ($cloud_id !== NULL && is_numeric($cloud_id))
+		{
+			$extra = "AND u.id NOT IN (
+					SELECT cu.user_id FROM clouds_users cu
+					WHERE cu.cloud_id = " . intval($cloud_id) . "
+				)";
+		}
+
+		$this->search_answer(
+				self::search_users($input[0], $input[1], ' - ', '', $extra)
+		);
+	}
+
+	/**
+	 * Devices an active link can be attached to.
+	 */
+	public function device_active_link_device_options()
+	{
+		if (!$this->acl_check_new('Device_active_links_Controller', 'active_links') &&
+			!$this->acl_check_edit('Device_active_links_Controller', 'active_links'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_devices($input[0], $input[1]));
+	}
+
 	private function answer_subnet_search($not_in_cloud_id = NULL)
 	{
 		$input = $this->search_input();

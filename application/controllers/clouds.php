@@ -376,14 +376,22 @@ class Clouds_Controller extends Controller
 				->label(__('Subnets') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($subnets)
+				->options(whisper::from_list($subnets))
+				->search_options(
+						'json/cloud_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->class('max');
 
 		$group_basic->dropdown('admins[]')
 				->label(__('Admins') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($users)
+				->options(whisper::from_list($users))
+				->search_options(
+						'json/cloud_admin_options', 2,
+						__('Search user by name or login')
+				)
 				->class('max');
 		
 		$form->submit('Add');
@@ -516,7 +524,13 @@ class Clouds_Controller extends Controller
 				->label(__('Admins') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($arr_admin)
+				// As with the subnets above: the guard needs the whole list,
+				// the new frontend needs none of it.
+				->options(whisper::from_list($arr_admin))
+				->search_options(
+						'json/cloud_admin_options/' . $cloud_id, 2,
+						__('Search user by name or login')
+				)
 				->class('max');
 		
 		$form->submit('Assign');

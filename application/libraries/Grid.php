@@ -352,6 +352,32 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	 * 
 	 * @return array
 	 */
+	/**
+	 * json_encode() returns FALSE rather than throwing when it meets something
+	 * it cannot represent - a binary column selected into the grid is the usual
+	 * cause - and json_decode(FALSE) is NULL, which used to travel on to a
+	 * foreach() below and end the request in a fatal error rendered as HTTP 200.
+	 * A grid that cannot be serialized has to say so.
+	 */
+	private static function _reencode($value, $assoc = NULL)
+	{
+		$encoded = json_encode($value);
+
+		if ($encoded === FALSE)
+		{
+			throw new Exception(
+					'Grid datasource cannot be serialized to JSON: ' .
+					json_last_error_msg() .
+					'. A binary or non-UTF-8 column is usually the cause; ' .
+					'convert it in the query (e.g. HEX()) before it reaches the grid.'
+			);
+		}
+
+		return ($assoc === NULL)
+				? json_decode($encoded)
+				: json_decode($encoded, $assoc);
+	}
+
 	public function jsonSerialize() : mixed
 	{
 		return $this->_toArray();
@@ -384,11 +410,11 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 		$data['selector'] = ($this->use_selector) ? ($json_format ? $this->selector : $this->selector->create()) : '';
 
 		if($this->datasource instanceof ORM_Iterator || $this->datasource instanceof Kohana_Mysqli_Result)
-			$data['datasource'] = json_decode(json_encode($this->datasource->as_array()));
+			$data['datasource'] = self::_reencode($this->datasource->as_array());
 		else if(is_array($this->datasource))
-			$data['datasource'] = json_decode(json_encode(array_values($this->datasource)), false);
+			$data['datasource'] = self::_reencode(array_values($this->datasource), false);
 		else
-			$data['datasource'] = json_decode(json_encode($this->datasource), true); 
+			$data['datasource'] = self::_reencode($this->datasource, true);
 		
 		// Preprocess data
 		$t = $data['datasource'];

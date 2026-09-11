@@ -3259,14 +3259,18 @@ class Devices_Controller extends Controller
 		$devices = array
 		(
 			NULL => '--- ' . __('Select device') . ' ---'
-		) + $device_model->select_list('id', 'name', 'user_id');
+		) + whisper::options($device_model, 'id', 'name', $device_id, 'user_id');
 		
 		$form = new Forge();
 		
 		$form->dropdown('device_id')
 				->label('Device')
 				->options($devices)
-				->selected($device_id);
+				->selected($device_id)
+				->search_options(
+						'json/device_options', 2,
+						__('Search device by name or ID')
+				);
 		
 		// headline
 		$headline = __('Device map');

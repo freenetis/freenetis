@@ -1147,6 +1147,10 @@ class Requests_Controller extends Controller
 				->options($arr_users)
 				->rules('required')
 				->selected($selected)
+				->search_options(
+						'json/request_user_options', 2,
+						__('Search user by name or login')
+				)
 				->style('width:600px');
 		}
 

@@ -272,8 +272,10 @@ class Accounts_Controller extends Controller
 		}
 		
 		// members list
-		$arr_members = ORM::factory('member')
-				->select_list('id', "CONCAT(id, ' - ', COALESCE(name,''))", 'name');
+		$arr_members = whisper::options(
+				ORM::factory('member'), 'id', "CONCAT(id, ' - ', COALESCE(name,''))",
+				NULL, 'name'
+		);
 		
 		// form
 		$form = new Forge('accounts/add_project');
@@ -284,6 +286,10 @@ class Accounts_Controller extends Controller
 				->label(__('Owner') . ':')
 				->rules('required')
 				->options($arr_members)
+				->search_options(
+						'json/account_member_options', 2,
+						__('Search member by name or ID')
+				)
 				->style('width:200px');
 
 		$group_basic->input('name')

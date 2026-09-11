@@ -457,10 +457,16 @@ class Speed_groups_Controller extends Controller
 		}
 
 		$group_basic->dropdown('subnets[]')
-				->options(ORM::factory('subnet')->select_list())
+				->options(whisper::from_list(
+						ORM::factory('subnet')->select_list_by_net(), $subnets
+				))
 				->selected($subnets)
 				->label('Subnets')
 				->multiple('multiple')
+				->search_options(
+						'json/speed_group_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->size(50);
 		
 		$form->submit('Add');
@@ -604,10 +610,16 @@ class Speed_groups_Controller extends Controller
 		}
 
 		$group_basic->dropdown('subnets[]')
-				->options(ORM::factory('subnet')->select_list())
+				->options(whisper::from_list(
+						ORM::factory('subnet')->select_list_by_net(), $subnets
+				))
 				->selected($subnets)
 				->label('Subnets')
 				->multiple('multiple')
+				->search_options(
+						'json/speed_group_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->size(50);
 		
 		$form->submit('Update');

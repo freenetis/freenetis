@@ -633,7 +633,15 @@ class Clouds_Controller extends Controller
 				->label(__('Subnets') . ': ' . help::hint('multiple_dropdown'))
 				->size(20)
 				->multiple('multiple')
-				->options($arr_subnet)
+				// Nothing is preselected on an add form, so the new frontend
+				// starts with no options at all and searches (WHISPER-01).
+				// The guard above still needs the whole list to know whether
+				// there is anything left to assign.
+				->options(whisper::from_list($arr_subnet))
+				->search_options(
+						'json/cloud_subnet_options/' . $cloud_id, 2,
+						__('Search subnet by name, address or id')
+				)
 				->class('max');
 		
 		$form->submit('Insert');

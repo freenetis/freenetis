@@ -2250,7 +2250,10 @@ class Settings_Controller extends Controller
 		$members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		) + whisper::options(
+				ORM::factory('member'), 'id', 'name',
+				Settings::get('default_member_fast_add')
+		);
 
 		// Get all aro groups with access to ticket system
 		$aro_groups = $ticket_model->get_all_aros_with_access();
@@ -2306,7 +2309,11 @@ class Settings_Controller extends Controller
 		$group_default_values_for_adding_ticket->dropdown('default_member_fast_add')
 				->label('Default member for fast add')
 				->options($members)
-				->selected(Settings::get('default_member_fast_add'));
+				->selected(Settings::get('default_member_fast_add'))
+				->search_options(
+						'json/settings_member_options', 2,
+						__('Search member by name or ID')
+				);
 
 		$group_default_values_for_adding_ticket->dropdown('default_techs_fast_add[]')
 				->label('Default technicians for fast add')

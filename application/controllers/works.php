@@ -1394,8 +1394,7 @@ class Works_Controller extends Controller
 			$arr_users = array
 			(
 				NULL => '----- '.__('select user').' -----'
-			) + ORM::factory('user')
-					->select_list('id', $concat);
+			) + whisper::options(ORM::factory('user'), 'id', $concat, $selected);
 			
 			// breadcrumbs navigation
 			$breadcrumbs->link('works/show_all', 'Works',
@@ -1429,6 +1428,10 @@ class Works_Controller extends Controller
 				->options($arr_users)
 				->rules('required')
 				->selected($selected)
+				->search_options(
+						'json/work_user_options', 2,
+						__('Search user by name or login')
+				)
 				->style('width:600px');
 
 		$group_basic->textarea('description')

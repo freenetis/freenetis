@@ -57,6 +57,227 @@ class Json_Controller extends Controller
 	}
 	
 	/**
+	 * The text a search field was typed into, and how many rows it wants.
+	 *
+	 * Every search endpoint below reads its input the same way (WHISPER-01):
+	 * an empty query answers with nothing rather than with the first thirty
+	 * rows of the table, so opening a form asks for no data at all.
+	 *
+	 * @return array|NULL  array(query, limit), or NULL when there is nothing
+	 *                     to search for
+	 */
+	private function search_input()
+	{
+		$query = trim((string) $this->input->get('query'));
+		$limit = intval($this->input->get('limit'));
+
+		if ($limit <= 0 || $limit > 100)
+		{
+			$limit = 30;
+		}
+
+		if ($query === '')
+		{
+			return NULL;
+		}
+
+		return array($query, $limit);
+	}
+
+	/**
+	 * Answers a search field with the options it asked for.
+	 *
+	 * @param array $rows  rows carrying `id` and `label`
+	 */
+	private function search_answer($rows)
+	{
+		$result = array();
+
+		foreach ($rows as $row)
+		{
+			$result[] = array(
+				'id' => (string) $row->id,
+				'label' => $row->label
+			);
+		}
+
+		echo json_encode($result);
+	}
+
+	/**
+	 * Users matching what was typed - by login, by name, by surname, and by
+	 * the two ways a full name gets written.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @param string $login_prefix  what stands between the name and the login
+	 * @param string $login_suffix  what closes the login off, if anything -
+	 *                              each form labels a user its own way
+	 * @return Database_Result
+	 */
+	private static function search_users($query, $limit, $login_prefix = ' - ',
+			$login_suffix = '', $extra_where = '')
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+		$prefix = Database::instance()->escape($login_prefix);
+		$suffix = Database::instance()->escape($login_suffix);
+
+		return Database::instance()->query("
+			SELECT u.id, CONCAT(
+					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
+					" . $prefix . ", COALESCE(u.login, ''), " . $suffix . "
+				) AS label
+			FROM users u
+			WHERE (u.login LIKE " . $like . "
+				OR u.name LIKE " . $like . "
+				OR u.surname LIKE " . $like . "
+				OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
+				OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . ")
+				" . $extra_where . "
+			ORDER BY u.surname, u.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Members matching what was typed - by name or by id, since the id is
+	 * what appears on payments and in most of the printed paperwork.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_members($query, $limit)
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		return Database::instance()->query("
+			SELECT m.id, CONCAT(COALESCE(m.name, ''), ' (#', m.id, ')') AS label
+			FROM members m
+			WHERE m.name LIKE " . $like . "
+				OR m.id LIKE " . $like . "
+			ORDER BY m.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Devices matching what was typed - by name, by id, or by the name of
+	 * the user who owns them.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_devices($query, $limit)
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		return Database::instance()->query("
+			SELECT d.id, CONCAT(
+					COALESCE(d.name, ''), ' (#', d.id, ')'
+				) AS label
+			FROM devices d
+			LEFT JOIN users u ON u.id = d.user_id
+			WHERE d.name LIKE " . $like . "
+				OR d.id LIKE " . $like . "
+				OR CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, '')) LIKE " . $like . "
+			ORDER BY d.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Accounts matching what was typed - by the account name, by its id, or
+	 * by the id of the member it belongs to, labelled the way the transfer
+	 * forms label an account.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @param mixed $attribute_id  restricts the search to one kind of account
+	 * @return Database_Result
+	 */
+	private static function search_accounts($query, $limit, $attribute_id = NULL)
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+		$account_id_label = Database::instance()->escape(' - ' . __('Account ID') . ' ');
+		$member_id_label = Database::instance()->escape(' - ' . __('Member ID') . ' ');
+		$of_attribute = ($attribute_id === NULL)
+				? ''
+				: ' AND a.account_attribute_id = ' .
+						Database::instance()->escape($attribute_id);
+
+		return Database::instance()->query("
+			SELECT a.id, CONCAT(
+					COALESCE(a.name, ''), " . $account_id_label . ", a.id,
+					" . $member_id_label . ", COALESCE(a.member_id, '')
+				) AS label
+			FROM accounts a
+			WHERE (a.name LIKE " . $like . "
+				OR a.id LIKE " . $like . "
+				OR a.member_id LIKE " . $like . ")" . $of_attribute . "
+			ORDER BY a.name
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * Address points matching what was typed - by their own name, by street
+	 * and number, or by town.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_address_points($query, $limit)
+	{
+		// The only field this serves is `named_address_point`, which has
+		// always offered named places only - searching the other four
+		// thousand would change what the field means.
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		// Labelled by name alone, the way the field's own options always were -
+		// street and town are searched, not shown, so a place reads the same
+		// whether it arrived with the form or came back from here.
+		return Database::instance()->query("
+			SELECT ap.id, ap.name AS label
+			FROM address_points ap
+			LEFT JOIN streets s ON s.id = ap.street_id
+			LEFT JOIN towns t ON t.id = ap.town_id
+			WHERE ap.name IS NOT NULL AND ap.name <> ''
+			AND (
+				ap.name LIKE " . $like . "
+				OR s.street LIKE " . $like . "
+				OR t.town LIKE " . $like . "
+				OR CONCAT(COALESCE(s.street, ''), ' ', COALESCE(ap.street_number, '')) LIKE " . $like . "
+			)
+			ORDER BY t.town, s.street, ap.street_number
+			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * VLANs matching what was typed - by name or by tag number.
+	 *
+	 * @param string $query
+	 * @param integer $limit
+	 * @return Database_Result
+	 */
+	private static function search_vlans($query, $limit)
+	{
+		$like = Database::instance()->escape('%' . $query . '%');
+
+		return Database::instance()->query("
+			SELECT v.id, CONCAT(COALESCE(v.name, ''), ' (', v.tag_802_1q, ')') AS label
+			FROM vlans v
+			WHERE v.name LIKE " . $like . "
+				OR v.tag_802_1q LIKE " . $like . "
+			ORDER BY v.name
+			LIMIT " . $limit . "
+		");
+	}
+	
+	/**
 	 * Function to return accounts belong to account type. Returned array has
 	 * name of account as key and its ID as a value due to JSON eval order bug.
 	 * 
@@ -334,48 +555,85 @@ class Json_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$query = trim((string) $this->input->get('query'));
-		$limit = intval($this->input->get('limit'));
+		$this->answer_member_search();
+	}
 
-		if ($limit <= 0 || $limit > 100)
-		{
-			$limit = 30;
-		}
+	/**
+	 * The member search behind every member-picking field, once its own
+	 * endpoint has checked that this user may use it.
+	 */
+	private function answer_member_search()
+	{
+		$input = $this->search_input();
 
-		if ($query === '')
+		if ($input === NULL)
 		{
 			echo json_encode(array());
 			return;
 		}
 
-		$like = Database::instance()->escape('%' . $query . '%');
-
-		$members = Database::instance()->query("
-			SELECT m.id, m.name
-			FROM members m
-			WHERE m.name LIKE " . $like . "
-				OR m.id LIKE " . $like . "
-			ORDER BY m.name
-			LIMIT " . $limit . "
-		");
-
-		$result = array();
-
-		foreach ($members as $member)
-		{
-			$result[] = array(
-				'id' => (string) $member->id,
-				'label' => $member->name . ' (#' . $member->id . ')'
-			);
-		}
-
-		echo json_encode($result);
+		$this->search_answer(self::search_members($input[0], $input[1]));
 	}
 
 	/**
-	 * Returns users that can be assigned as the owner of a device, for
-	 * frontend search fields (devices/edit "User" field).
+	 * Members that can be picked as the partner of an invoice.
 	 */
+	public function invoice_member_options()
+	{
+		if (!$this->acl_check_edit('Accounts_Controller', 'invoices') &&
+			!$this->acl_check_new('Accounts_Controller', 'invoices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Members that can be picked as the owner of an account.
+	 */
+	public function account_member_options()
+	{
+		if (!$this->acl_check_edit('Accounts_Controller', 'accounts') &&
+			!$this->acl_check_new('Accounts_Controller', 'accounts'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Members that can be picked as the member a user belongs to.
+	 */
+	public function user_member_options()
+	{
+		if (!$this->acl_check_edit('Users_Controller', 'users') &&
+			!$this->acl_check_new('Users_Controller', 'users'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
+	/**
+	 * Members that can be picked in the system settings.
+	 */
+	public function settings_member_options()
+	{
+		// The same check settings/ticket_system itself makes, not the nearest
+		// similar one - the ACL of a search endpoint has to match the form
+		// that uses it (the lesson of PAGE-03).
+		if (!module::e('ticket_system') ||
+			!$this->acl_check_edit('Settings_Controller', 'sms_settings'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_member_search();
+	}
+
 	public function device_owner_options()
 	{
 		if (!$this->acl_check_edit('Devices_Controller', 'devices'))
@@ -383,55 +641,35 @@ class Json_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$query = trim((string) $this->input->get('query'));
-		$limit = intval($this->input->get('limit'));
+		$this->answer_user_search(' (', ')');
+	}
 
-		if ($limit <= 0 || $limit > 100)
-		{
-			$limit = 30;
-		}
+	/**
+	 * The user search behind every user-picking field, once its own endpoint
+	 * has checked that this user may use it.
+	 *
+	 * @param string $login_prefix
+	 * @param string $login_suffix
+	 */
+	private function answer_user_search($login_prefix = ' - ', $login_suffix = '',
+			$extra_where = '')
+	{
+		$input = $this->search_input();
 
-		if ($query === '')
+		if ($input === NULL)
 		{
 			echo json_encode(array());
 			return;
 		}
 
-		$like = Database::instance()->escape('%' . $query . '%');
-
-		$users = Database::instance()->query("
-			SELECT u.id, CONCAT(
-					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
-					' (', COALESCE(u.login, ''), ')'
-				) AS label
-			FROM users u
-			WHERE u.login LIKE " . $like . "
-				OR u.name LIKE " . $like . "
-				OR u.surname LIKE " . $like . "
-				OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
-				OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . "
-			ORDER BY u.surname, u.name
-			LIMIT " . $limit . "
-		");
-
-		$result = array();
-
-		foreach ($users as $user)
-		{
-			$result[] = array(
-				'id' => (string) $user->id,
-				'label' => $user->label
-			);
-		}
-
-		echo json_encode($result);
+		$this->search_answer(self::search_users(
+				$input[0], $input[1], $login_prefix, $login_suffix, $extra_where
+		));
 	}
 
 	/**
 	 * Returns worker options for the work report forms.
 	 *
-	 * Same search as device_owner_options(), but guarded by the work report
-	 * permission and labelled the way the work report views label a worker.
 	 * The add form used to be handed every user in the database up front.
 	 */
 	public function work_report_user_options()
@@ -442,53 +680,120 @@ class Json_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$query = trim((string) $this->input->get('query'));
-		$limit = intval($this->input->get('limit'));
+		$this->answer_user_search();
+	}
 
-		if ($limit <= 0 || $limit > 100)
+	/**
+	 * Users that can be picked as the one who added a member.
+	 */
+	public function member_user_options()
+	{
+		if (!$this->acl_check_edit('Members_Controller', 'members') &&
+			!$this->acl_check_new('Members_Controller', 'members'))
 		{
-			$limit = 30;
+			Controller::error(ACCESS);
 		}
 
-		if ($query === '')
+		$this->answer_user_search();
+	}
+
+	/**
+	 * Users that can be picked as the one a work belongs to.
+	 */
+	public function work_user_options()
+	{
+		if (!$this->acl_check_edit('Works_Controller', 'work') &&
+			!$this->acl_check_new('Works_Controller', 'work'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search();
+	}
+
+	/**
+	 * Users that can be picked as the one a request belongs to.
+	 */
+	public function request_user_options()
+	{
+		if (!$this->acl_check_edit('Requests_Controller', 'request') &&
+			!$this->acl_check_new('Requests_Controller', 'request'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		// The association itself cannot file a request against itself, so the
+		// form never offered its users - and neither does the search.
+		$this->answer_user_search(' - ', '', 'AND u.member_id <> ' .
+				Database::instance()->escape(Member_Model::ASSOCIATION));
+	}
+
+	/**
+	 * Accounts that can be picked in a bank transfer.
+	 */
+	public function bank_transfer_account_options()
+	{
+		if (!$this->acl_check_edit('Accounts_Controller', 'bank_transfers') &&
+			!$this->acl_check_new('Accounts_Controller', 'bank_transfers'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
 		{
 			echo json_encode(array());
 			return;
 		}
 
-		$like = Database::instance()->escape('%' . $query . '%');
-
-		$users = Database::instance()->query("
-			SELECT u.id, CONCAT(
-					COALESCE(u.surname, ''), ' ', COALESCE(u.name, ''),
-					' - ', COALESCE(u.login, '')
-				) AS label
-			FROM users u
-			WHERE u.login LIKE " . $like . "
-				OR u.name LIKE " . $like . "
-				OR u.surname LIKE " . $like . "
-				OR CONCAT(u.name, ' ', u.surname) LIKE " . $like . "
-				OR CONCAT(u.surname, ' ', u.name) LIKE " . $like . "
-			ORDER BY u.surname, u.name
-			LIMIT " . $limit . "
-		");
-
-		$result = array();
-
-		foreach ($users as $user)
-		{
-			$result[] = array(
-				'id' => (string) $user->id,
-				'label' => $user->label
-			);
-		}
-
-		echo json_encode($result);
+		$this->search_answer(self::search_accounts(
+				$input[0], $input[1], Account_attribute_Model::CREDIT
+		));
 	}
 
 	/**
-	 * Returns subnet options for frontend search fields.
+	 * Address points that can be picked as the place a device stands at.
 	 */
+	public function address_point_options()
+	{
+		if (!$this->acl_check_view('Address_points_Controller', 'address_point'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_address_points($input[0], $input[1]));
+	}
+
+	/**
+	 * VLANs that can be picked for an interface.
+	 */
+	public function vlan_options()
+	{
+		if (!$this->acl_check_view('Vlans_Controller', 'vlan'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$input = $this->search_input();
+
+		if ($input === NULL)
+		{
+			echo json_encode(array());
+			return;
+		}
+
+		$this->search_answer(self::search_vlans($input[0], $input[1]));
+	}
+
 	public function subnet_options()
 	{
 		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
@@ -497,35 +802,85 @@ class Json_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$query = trim((string) $this->input->get('query'));
-		$limit = intval($this->input->get('limit'));
+		$this->answer_subnet_search();
+	}
 
-		if ($limit <= 0 || $limit > 100)
+	/**
+	 * Subnets that can be picked for a cloud.
+	 */
+	public function cloud_subnet_options($cloud_id = NULL)
+	{
+		if (!$this->acl_check_edit('Clouds_Controller', 'clouds') &&
+			!$this->acl_check_new('Clouds_Controller', 'clouds'))
 		{
-			$limit = 30;
+			Controller::error(ACCESS);
 		}
 
+		$this->answer_subnet_search($cloud_id);
+	}
+
+	/**
+	 * Subnets that can be picked for a speed group.
+	 */
+	public function speed_group_subnet_options()
+	{
+		if (!$this->acl_check_edit('Speed_groups_Controller', 'speed_groups') &&
+			!$this->acl_check_new('Speed_groups_Controller', 'speed_groups'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_subnet_search();
+	}
+
+	/**
+	 * The subnet search behind every subnet-picking field, once its own
+	 * endpoint has checked that this user may use it.
+	 *
+	 * Answers in groups, the shape the searching dropdown reads.
+	 */
+	private function answer_subnet_search($not_in_cloud_id = NULL)
+	{
+		$input = $this->search_input();
 		$groups = array(__('Subnets') => array());
 
-		if ($query === '')
+		if ($input === NULL)
 		{
 			echo json_encode(array('groups' => $groups));
 			return;
 		}
 
+		list ($query, $limit) = $input;
+
 		$like = Database::instance()->escape('%' . $query . '%');
 		$cidr_expr = "CONCAT(s.network_address, '/', " .
 			"32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1))";
+
+		// A field that offers what a record does not have yet must not offer
+		// what it already has - the search has to narrow the same way the
+		// list it replaced did (Cloud_Model::select_list_of_subnets_not_in).
+		$exclude = '';
+
+		if ($not_in_cloud_id !== NULL && is_numeric($not_in_cloud_id))
+		{
+			$exclude = "AND s.id NOT IN (
+					SELECT cs.subnet_id
+					FROM clouds_subnets cs
+					WHERE cs.cloud_id = " . intval($not_in_cloud_id) . "
+				)";
+		}
 
 		$subnets = Database::instance()->query("
 			SELECT s.id, s.name, s.network_address,
 				32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1) AS mask
 			FROM subnets s
-			WHERE s.name LIKE " . $like . "
-				OR s.network_address LIKE " . $like . "
-				OR s.id LIKE " . $like . "
-				OR " . $cidr_expr . " LIKE " . $like . "
-				OR CONCAT(" . $cidr_expr . ", ': ', s.name) LIKE " . $like . "
+			WHERE (
+					s.name LIKE " . $like . "
+					OR s.network_address LIKE " . $like . "
+					OR s.id LIKE " . $like . "
+					OR " . $cidr_expr . " LIKE " . $like . "
+					OR CONCAT(" . $cidr_expr . ", ': ', s.name) LIKE " . $like . "
+				) " . $exclude . "
 			ORDER BY INET_ATON(s.network_address), s.id
 			LIMIT " . $limit . "
 		");

@@ -1158,7 +1158,7 @@ class Invoices_Controller extends Controller
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		) + whisper::options(ORM::factory('member'), 'id', 'name');
 
 		// creates form
 		
@@ -1234,6 +1234,10 @@ class Invoices_Controller extends Controller
 		$group_contact->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
+				->search_options(
+						'json/invoice_member_options', 2,
+						__('Search member by name or ID')
+				)
 				->style('width:200px');
 
 		$group_contact->input('partner_company')
@@ -1374,7 +1378,9 @@ class Invoices_Controller extends Controller
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		) + whisper::options(
+				ORM::factory('member'), 'id', 'name', $invoice->member_id
+		);
 
 		// creates form
 		$this->form = new Forge('invoices/edit/' . $invoice->id);
@@ -1460,7 +1466,11 @@ class Invoices_Controller extends Controller
 		$group_contact->dropdown('member_id')
 				->label(__('Member') . ':')
 				->options($arr_members)
-				->selected($invoice->member_id);
+				->selected($invoice->member_id)
+				->search_options(
+						'json/invoice_member_options', 2,
+						__('Search member by name or ID')
+				);
 
 		$group_contact->input('partner_company')
 				->label('Company')

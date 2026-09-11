@@ -683,9 +683,11 @@ class Bank_transfers_Controller extends Controller
 				COALESCE(member_id, '')
 		)";
 		
-		$arr_accounts = ORM::factory('account')
-				->where('account_attribute_id', Account_attribute_Model::CREDIT)
-				->select_list('id', $concat);
+		$arr_accounts = whisper::options(
+				ORM::factory('account')
+						->where('account_attribute_id', Account_attribute_Model::CREDIT),
+				'id', $concat
+		);
 		
 		$arr_accounts = array
 		(
@@ -726,7 +728,11 @@ class Bank_transfers_Controller extends Controller
 		$group_payment->dropdown('name')
 				->label(__('Destination credit account').':')
 				->options($arr_accounts)
-				->selected(0);
+				->selected(0)
+				->search_options(
+						'json/bank_transfer_account_options', 2,
+						__('Search account by name, ID or member ID')
+				);
 
 		$group_payment->input('correct_vs')
 				->label(__('Or enter correct variable symbol').':')

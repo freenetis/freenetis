@@ -43,6 +43,27 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class File_Model extends ORM
 {
+	/**
+	 * Prepare data for JSON parser.
+	 *
+	 * The hash column is binary(20) - a raw SHA-1 digest - and json_encode()
+	 * cannot represent it, which used to leave the whole response empty. It
+	 * goes out hex-encoded, the same form callback::hash_field prints.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		$data = $this->as_array();
+
+		if (isset($data['hash']) && $data['hash'] !== NULL)
+		{
+			$data['hash'] = bin2hex($data['hash']);
+		}
+
+		return $data;
+	}
+
 	protected $belongs_to = array
 	(
 		'creator' => 'user',

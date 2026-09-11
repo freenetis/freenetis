@@ -428,6 +428,16 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 			}
 
 			$output = json_encode($this, JSON_PRETTY_PRINT);
+
+			if ($output === FALSE)
+			{
+				throw new View_Exception(
+						'View cannot be serialized to JSON: :error. A binary or '
+						. 'non-UTF-8 value in the view data is the usual cause; '
+						. 'convert it before assigning it to the view.',
+						array(':error' => json_last_error_msg())
+				);
+			}
 		}
 
 		// Set and return response

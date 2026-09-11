@@ -1,17 +1,5 @@
 <h2><?php echo __('Device template') ?> - <?php echo $device_template->name ?></h2><br />
-<?php
-
-$arr_links = array();
-
-if ($this->acl_check_edit('Devices_Controller', 'devices'))
-	$arr_links[] = html::anchor('device_templates/edit/' . $device_template->id, __('Edit'));
-
-if ($this->acl_check_delete('Devices_Controller', 'devices'))
-	$arr_links[] =  html::anchor('device_templates/delete/' . $device_template->id, __('Delete'), array('class' => 'delete_link'));
-
-echo implode(' | ', $arr_links);
-
-?>
+<?php echo implode(' | ', $links) ?>
 
 <br /><br />
 

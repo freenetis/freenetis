@@ -1411,6 +1411,20 @@ class Phone_invoices_Controller extends Controller
 		$view->content->grid_fixed_calls = $grid_fixed_calls;
 		$view->content->grid_sms_messages = $grid_sms_messages;
 		$view->content->phone_invoice_user_id = $phone_invoice_user->id;
+		$view->content->headline = __('History of phone services between') . ' ' .
+				$user->name . ' ' . $user->surname . ' ' . __('and') . ' ' . $number;
+		$view->content->tables = array
+		(
+			'calls'			=> $grid_calls,
+			'fixed_calls'	=> $grid_fixed_calls,
+			'sms_messages'	=> $grid_sms_messages
+		);
+		$view->content->labels = array
+		(
+			'calls'			=> __('Calls'),
+			'fixed_calls'	=> __('Fixed calls'),
+			'sms_messages'	=> __('SMS messages')
+		);
 
 		$view->render(TRUE);
 	}

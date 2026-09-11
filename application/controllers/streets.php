@@ -578,12 +578,50 @@ class Streets_Controller extends Controller  {
 				->disable_translation()
 				->text($street->street);
 
+		$headline = __('Street detail');
+
+		$links = array();
+
+		if ($this->acl_check_edit('Address_points_Controller', 'street'))
+		{
+			$links[] = html::anchor('streets/edit/' . $street->id, __('Edit'));
+		}
+
+		$count_address_points = count($street->address_points);
+
 		$view = new View('main');
 		$view->breadcrumbs = $breadcrumbs->html();
-		$view->title = __('Street detail');
+		$view->title = $headline;
 		$view->content = new View('streets/show');
+		$view->content->headline = $headline;
+		$view->content->links = $links;
 		$view->content->street = $street;
-		$view->content->count_address_points = count($street->address_points);
+		$view->content->count_address_points = $count_address_points;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $street->id),
+						array('label' => __('Street'), 'value' => $street->street),
+						array(
+							'label'		=> __('Town'),
+							'value'		=> $street->town_id
+									? html::anchor('towns/show/' . $street->town_id, (string) $street->town)
+									: NULL,
+							'condition'	=> (bool) $street->town_id
+						),
+						array(
+							'label' => __('Count of address points'),
+							'value' => $count_address_points
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 
 	}

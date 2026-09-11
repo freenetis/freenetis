@@ -696,6 +696,33 @@ class Address_points_Controller extends Controller
 		$view->content->gpsx = isset($data['gpsx']) ? $data['gpsx'] : '';
 		$view->content->gpsy = isset($data['gpsy']) ? $data['gpsy'] : '';
 		$view->content->map_query = isset($data['map_query']) ? $data['map_query'] : '';
+
+		$map_query = $view->content->map_query;
+		$full_address = trim(
+				$view->content->address . ' ' . $view->content->town . ' ' .
+				$view->content->country
+		);
+
+		$view->content->headline = $full_address;
+		$view->content->links = $map_query
+				? array(html::anchor(
+						'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
+				))
+				: array();
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Address'),
+					'rows'	=> array
+					(
+						array('label' => __('Address'), 'value' => $full_address),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

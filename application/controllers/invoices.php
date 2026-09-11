@@ -299,6 +299,127 @@ class Invoices_Controller extends Controller
 		$view->content->invoice = $invoice;
 		$view->content->partner = $partner;
 		$view->content->grid = $grid;
+		$view->content->links = array
+		(
+			html::anchor('invoices/edit/' . $invoice->id, __('Edit')),
+			html::anchor('invoices/export_single/' . $invoice->id, __('Export')),
+			html::anchor(
+					'invoice_items/add/' . $invoice->id, __('Add new items'),
+					array('class' => 'popup_link')
+			)
+		);
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $invoice->id),
+						array(
+							'label'	=> __('Partner'),
+							'value'	=> !empty($partner)
+									? html::anchor(
+											'members/show/' . $partner->id, $partner->name
+									)
+									: (!empty($invoice->partner_company)
+											? $invoice->partner_company
+											: $invoice->partner_name)
+						),
+						array(
+							'label'		=> __('Sequence'),
+							'value'		=> $invoice->sequence_id
+									? html::anchor(
+											'sequences/show/' . $invoice->sequence_id,
+											$invoice->sequence->name
+									)
+									: NULL,
+							'condition'	=> (bool) $invoice->sequence_id
+						),
+						array(
+							'label' => __('Invoice number'),
+							'value' => $invoice->invoice_nr
+						),
+						array(
+							'label'		=> __('Invoice type'),
+							'callback'	=> 'invoice_type_field',
+							'key'		=> 'invoice_type',
+							'object'	=> array('invoice_type' => $invoice->invoice_type)
+						),
+						array(
+							'label' => __('Account number'),
+							'value' => $invoice->account_nr
+						),
+						array(
+							'label' => __('Variable symbol'),
+							'value' => $invoice->var_sym
+						),
+						array(
+							'label' => __('Constant symbol'),
+							'value' => $invoice->con_sym
+						),
+						array('label' => __('Date of issue'), 'value' => $invoice->date_inv),
+						array('label' => __('Due date'), 'value' => $invoice->date_due),
+						array('label' => __('Date vat'), 'value' => $invoice->date_vat),
+						array(
+							'label' => __('Vat'),
+							'value' => $invoice->vat ? __('Yes') : __('No')
+						),
+						array('label' => __('Order number'), 'value' => $invoice->order_nr),
+						array('label' => __('Currency'), 'value' => $invoice->currency),
+						array(
+							'label'		=> __('Note'),
+							'value'		=> $invoice->note,
+							'condition'	=> (bool) $invoice->note
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Contact information'),
+					// The legacy view shows this table only for an invoice whose
+					// partner is not a member of the association.
+					'condition' => empty($partner),
+					'rows'	=> array
+					(
+						array(
+							'label'		=> __('Company'),
+							'value'		=> $invoice->partner_company,
+							'condition'	=> !empty($invoice->partner_company)
+						),
+						array(
+							'label'		=> __('Name'),
+							'value'		=> $invoice->partner_name,
+							'condition'	=> !empty($invoice->partner_name)
+						),
+						array('label' => __('Street'), 'value' => $invoice->partner_street),
+						array(
+							'label' => __('Street number'),
+							'value' => $invoice->partner_street_number
+						),
+						array('label' => __('Town'), 'value' => $invoice->partner_town),
+						array(
+							'label' => __('Zip code'),
+							'value' => $invoice->partner_zip_code
+						),
+						array(
+							'label' => __('Country'),
+							'value' => $invoice->partner_country
+						),
+						array(
+							'label' => __('Organization identifier'),
+							'value' => $invoice->organization_identifier
+						),
+						array('label' => __('Phone'), 'value' => $invoice->phone_number),
+						array('label' => __('Email'), 'value' => $invoice->email),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('items' => $grid);
+		$view->content->labels = array('items' => __('Invoice items'));
 		$view->render(TRUE);
 	}
 

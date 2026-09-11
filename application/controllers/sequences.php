@@ -186,12 +186,49 @@ class Sequences_Controller extends Controller
 						$this->acl_check_view('Sequences_Controller', 'sequences'))
 				->text($sequence->name . ' (' . $sequence->id . ')');
 
+		$links = array();
+		$links[] = html::anchor('sequences/edit/' . $sequence->id, __('Edit'));
+		$links[] = html::anchor(
+				'sequences/delete/' . $sequence->id, __('Delete'),
+				array('class' => 'delete_link')
+		);
+
 		$view = new View('main');
 		$view->title = __('Show sequence');
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('sequences/show');
 		$view->content->headline = __('Show sequence');
+		$view->content->links = $links;
 		$view->content->sequence = $sequence;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $sequence->id),
+						array('label' => __('Name'), 'value' => $sequence->name),
+						array(
+							'label' => __('Type'),
+							'value' => __(Sequence_Model::get_type($sequence->type))
+						),
+						array('label' => __('Prefix'), 'value' => $sequence->prefix),
+						array(
+							'label' => __('Starting value'),
+							'value' => $sequence->starting_value
+						),
+						array('label' => __('Length'), 'value' => $sequence->num_length),
+						array(
+							'label' => __('Active'),
+							'value' => callback::boolean($sequence, 'active')
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 	

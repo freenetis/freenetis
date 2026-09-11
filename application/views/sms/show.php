@@ -1,4 +1,4 @@
-<h2><?php echo __('Show SMS message') ?></h2>
+<h2><?php echo $headline ?></h2>
 
 <br />
 <table class="extended" style="margin-right:10px; float:left; width:360px;">

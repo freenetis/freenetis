@@ -1362,6 +1362,55 @@ class Members_Controller extends Controller
 		$view->content = new View('members/show_address_summary');
 		$view->content->connecting = $connecting;
 		$view->content->domicile = $domicile;
+
+		$address_row = function ($data)
+		{
+			return trim(
+					($data['address'] ?? '') . ' ' . ($data['town'] ?? '') . ' ' .
+					($data['country'] ?? '')
+			);
+		};
+
+		$links = array();
+
+		if (!empty($connecting['map_query']))
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($connecting['map_query']) . '&z=18',
+					__('Address of connecting place')
+			);
+		}
+
+		if (!empty($domicile['map_query']))
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($domicile['map_query']) . '&z=18',
+					__('Address of domicile')
+			);
+		}
+
+		$view->content->headline = $member->name;
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array(
+							'label' => __('Address of connecting place'),
+							'value' => $address_row($connecting)
+						),
+						array(
+							'label' => __('Address of domicile'),
+							'value' => $address_row($domicile)
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

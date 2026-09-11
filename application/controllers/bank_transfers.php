@@ -564,7 +564,98 @@ class Bank_transfers_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('bank_transfers/show_unidentified_transfer');
         $view->content->heading = __('Unidentified transfer');
+		$view->content->headline = __('Unidentified transfer');
 		$view->content->mt = $bt;
+		$view->content->links = array
+		(
+			html::anchor(
+					'bank_transfers/assign_member_transfer/' . $bt->id,
+					__('Transfer is member payment')
+			),
+			html::anchor(
+					'bank_transfers/assign_other_transfer/' . $bt->id,
+					__('Transfer is not member payment')
+			)
+		);
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Transfer information'),
+					'rows'	=> array
+					(
+						array('label' => __('Transfer ID'), 'value' => $bt->id),
+						array('label' => __('Date and time'), 'value' => $bt->datetime),
+						array(
+							'label' => __('Date and time of creation'),
+							'value' => $bt->creation_datetime
+						),
+						array('label' => __('Text'), 'value' => $bt->text),
+						array(
+							'label' => __('Amount'),
+							'value' => number_format((float) $bt->amount, 2, ',', ' ')
+						),
+						array('label' => __('Bank transfer ID'), 'value' => $bt->bt_id),
+						array(
+							'label' => __('Variable symbol'),
+							'value' => $bt->variable_symbol
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Origin account'),
+					'rows'	=> array
+					(
+						array(
+							'label'	=> __('Owner of account'),
+							'value'	=> isset($bt->oba_member_id)
+									? html::anchor(
+											'members/show/' . $bt->oba_member_id,
+											$bt->oba_member_name
+									)
+									: NULL
+						),
+						array('label' => __('Account name'), 'value' => $bt->oba_name),
+						array(
+							'label' => __('Account number'),
+							'value' => html::anchor(
+									'bank_transfers/show_by_bank_account/' . $bt->oba_id,
+									$bt->oba_number
+							)
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Destination account'),
+					'rows'	=> array
+					(
+						array(
+							'label'	=> __('Owner of account'),
+							'value'	=> isset($bt->dba_member_id)
+									? html::anchor(
+											'members/show/' . $bt->dba_member_id,
+											$bt->dba_member_name
+									)
+									: NULL
+						),
+						array('label' => __('Account name'), 'value' => $bt->dba_name),
+						array(
+							'label' => __('Account number'),
+							'value' => $bt->dba_number
+						),
+					)
+				),
+				array
+				(
+					'title'		=> __('Options for assigning (match) transfer'),
+					'content'	=> url_lang::lang('help.assign_payment')
+				)
+			)
+		);
 		$view->render(TRUE);
     } // end show_unidentified_transfer function
 

@@ -203,6 +203,176 @@ class Device_templates_Controller extends Controller
 		$view->content->iface_model = new Iface_Model();
 		$view->content->ivals = $device_templates_model->get_value();
 		$view->content->active_links_grid = $active_links_grid;
+
+		$ivals = $view->content->ivals;
+		$device_template = $device_templates_model;
+
+		$links = array();
+
+		if ($this->acl_check_edit('Devices_Controller', 'devices'))
+		{
+			$links[] = html::anchor(
+					'device_templates/edit/' . $device_template->id, __('Edit')
+			);
+		}
+
+		if ($this->acl_check_delete('Devices_Controller', 'devices'))
+		{
+			$links[] = html::anchor(
+					'device_templates/delete/' . $device_template->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$names_of = function ($items)
+		{
+			$names = array();
+
+			foreach ($items as $item)
+			{
+				if (!empty($item['name']))
+				{
+					$names[] = $item['name'];
+				}
+			}
+
+			return $names;
+		};
+
+		$wireless_rows = array();
+
+		foreach ($ivals[Iface_Model::TYPE_WIRELESS]['items'] as $item)
+		{
+			$wireless_rows[] = array(
+				$item['name'],
+				Iface_Model::get_wireless_mode(@$item['wireless_mode']),
+				Iface_Model::get_wireless_antenna(@$item['wireless_antenna']),
+				@$item['wireless_antenna_gain'],
+				@$item['wireless_antenna_azimuth']
+			);
+		}
+
+		$port_rows = array();
+
+		foreach ($ivals[Iface_Model::TYPE_PORT]['items'] as $item)
+		{
+			$port_rows[] = array(
+				$item['name'],
+				__('Port') . ' ' . $item['number'],
+				Iface_Model::get_port_mode($item['port_mode'])
+			);
+		}
+
+		$default_iface = (preg_match('/^(\d+):(\d+)$/', (string) @$ivals['default_iface'], $r))
+				? @$ivals[$r[1]]['items'][$r[2]]['name']
+				: __('Not set');
+
+		$view->content->headline = $headline;
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('Trade name'), 'value' => $device_template->name),
+						array(
+							'label' => __('Type'),
+							'value' => $device_template->enum_type->get_value()
+						),
+						array(
+							'label' => __('Default'),
+							'value' => $device_template->default ? __('Yes') : __('No')
+						),
+						array(
+							'label'	=> __('Default interface'),
+							'help'	=> help::hint(__(
+									'Default iface is used as filled iface in permitting of the connection request'
+							)),
+							'value'	=> $default_iface
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Ethernet interfaces'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Count'),
+							'value' => $ivals[Iface_Model::TYPE_ETHERNET]['count']
+						),
+						array(
+							'label' => __('Names'),
+							'value' => $names_of($ivals[Iface_Model::TYPE_ETHERNET]['items'])
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Wireless interfaces'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Minimal count'),
+							'value' => $ivals[Iface_Model::TYPE_WIRELESS]['min_count']
+						),
+						array(
+							'label' => __('Maximal count'),
+							'value' => $ivals[Iface_Model::TYPE_WIRELESS]['max_count']
+						),
+					),
+					'table'	=> array
+					(
+						'columns'	=> array(
+							__('Name'), __('Wireless mode'), __('Antenna type'),
+							__('Antenna gain'), __('Antenna azimuth')
+						),
+						'rows'		=> $wireless_rows
+					)
+				),
+				array
+				(
+					'title'	=> __('Ports'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Count'),
+							'value' => $ivals[Iface_Model::TYPE_PORT]['count']
+						),
+					),
+					'table'	=> array
+					(
+						'columns'	=> array(__('Name'), __('Port number'), __('Port mode')),
+						'rows'		=> $port_rows
+					)
+				),
+				array
+				(
+					'title'	=> __('Internal interfaces'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Count'),
+							'value' => $ivals[Iface_Model::TYPE_INTERNAL]['count']
+						),
+						array(
+							'label' => __('Names'),
+							'value' => $names_of($ivals[Iface_Model::TYPE_INTERNAL]['items'])
+						),
+					)
+				)
+			)
+		);
+
+		if ($this->acl_check_view('Device_active_links_Controller', 'active_links'))
+		{
+			$view->content->tables = array('active_links' => $active_links_grid);
+			$view->content->labels = array('active_links' => __('Device active links'));
+		}
+
 		$view->render(TRUE);
 	}
 

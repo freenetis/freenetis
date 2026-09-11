@@ -462,11 +462,74 @@ class Sms_Controller extends Controller
 	    $view->title = __('Show SMS message');
 	    $view->content = new View('sms/show');
 		$view->breadcrumbs = $breadcrumbs->html();
-	    $view->content->headline = __('SMS message');
+	    $view->content->headline = __('Show SMS message');
 	    $view->content->sms = $sms;
 	    $view->content->answer = $answer;
 	    $view->content->receiver = $receiver;
 	    $view->content->user = $sms->user;
+	    $view->content->detail = array
+	    (
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('About SMS'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $sms->id),
+						array(
+							'label' => __('Author'),
+							'value' => html::anchor(
+									'users/show/' . $sms->user->id,
+									$sms->user->get_full_name()
+							)
+						),
+						array('label' => __('Create date'), 'value' => $sms->stamp),
+						array('label' => __('Send date'), 'value' => $sms->send_date),
+						array(
+							'label' => __('Number of the sender'),
+							'value' => $sms->sender
+						),
+						array(
+							'label' => __('Number of the recipient'),
+							'value' => $receiver
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Login data'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Type'),
+							'value' => ($sms->type == Sms_message_Model::RECEIVED)
+									? __('Received message') : __('Sent message')
+						),
+						array(
+							'label'	=> __('State'),
+							'value'	=> callback::sms_state_field($sms, 'state'),
+							'html'	=> TRUE
+						),
+						array(
+							'label' => __('Gateway'),
+							'value' => Sms::get_driver_name($sms->driver)
+						),
+						array(
+							'label' => __('Information'),
+							'value' => ($sms->state == Sms_message_Model::SENT_FAILED)
+									? __($sms->message) : $sms->message
+						),
+						array('label' => __('Answer'), 'value' => $answer),
+					)
+				),
+				array
+				(
+					'title'		=> __('Text'),
+					'content'	=> html::specialchars($sms->text ?? '')
+				)
+			)
+	    );
 	    $view->render(true);
 	}
 

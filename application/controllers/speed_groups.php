@@ -295,6 +295,44 @@ class Speed_groups_Controller extends Controller
 		$view->content->speed_group = $speed_group;
 		$view->content->grid = $grid;
 		$view->content->subnet_grid = $subnet_grid;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $speed_group->id),
+						array(
+							'label' => __('Parent'),
+							'value' => $speed_group->speed_group->name
+						),
+						array('label' => __('Name'), 'value' => $speed_group->name),
+						array(
+							'label'		=> __('QoS ceil'),
+							'help'		=> help::hint('qos_ceil'),
+							'callback'	=> 'speed_class_ceil_field',
+							'key'		=> 'u_ceil',
+							'object'	=> array(
+								'u_ceil'	=> $speed_group->u_ceil,
+								'd_ceil'	=> $speed_group->d_ceil
+							)
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array
+		(
+			'children'	=> $grid,
+			'subnets'	=> $subnet_grid
+		);
+		$view->content->labels = array
+		(
+			'children'	=> __('Children speed groups'),
+			'subnets'	=> __('Subnets')
+		);
 		$view->render(TRUE);
 	}
 

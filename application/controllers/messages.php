@@ -453,6 +453,48 @@ class Messages_Controller extends Controller
 		$view->content = new View('messages/show');
 		$view->content->headline = $headline;
 		$view->content->message = $message;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('About notification message'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Message name'),
+							'value' => $message->name
+						),
+						array(
+							'label' => __('User-cancelable'),
+							'value' => callback::boolean($message, 'self_cancel')
+						),
+						array(
+							'label' => __('Ignore whitelist'),
+							'value' => callback::boolean($message, 'ignore_whitelist')
+						),
+						array(
+							'label'		=> __('Content of the message for redirection'),
+							'value'		=> $message->text,
+							'html'		=> TRUE,
+							'condition'	=> module::e('redirection') && $message->text
+						),
+						array(
+							'label'		=> __('Content of the message for E-mail'),
+							'value'		=> $message->email_text,
+							'html'		=> TRUE,
+							'condition'	=> module::e('email') && $message->email_text
+						),
+						array(
+							'label'		=> __('Content of the message for SMS'),
+							'value'		=> $message->sms_text,
+							'condition'	=> module::e('sms') && $message->sms_text
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

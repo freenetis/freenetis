@@ -350,6 +350,91 @@ class Keys_Controller extends Controller
 		$view->content->borrowings = $borrowings_grid;
         $view->content->borrowing = $borrowing;
         $view->content->map_query = $map_query;
+
+		$links = array();
+		$links[] = html::anchor('keys/edit/' . $key->id, __('Edit key'));
+		$links[] = html::anchor(
+				'keys/delete/' . $key->id, __('Delete key'),
+				array('class' => 'delete_link')
+		);
+		$links[] = html::anchor(
+				'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
+		);
+
+		if ($this->acl_check_view('Address_points_Controller', 'address_point'))
+		{
+			$links[] = html::anchor(
+					'address_points/show/' . $key->address_point->id,
+					__('Address point'), array('class' => 'popup_link')
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Availability'),
+							'value' => $borrowing->id ? __('Borrowed') : __('Available')
+						),
+						array('label' => __('ID'), 'value' => $key->id),
+						array('label' => __('Name'), 'value' => $key->name),
+						array(
+							'label' => __('Sequence number'),
+							'value' => $key->sequence_number
+						),
+						array('label' => __('Comment'), 'value' => $key->note),
+						array(
+							'label' => __('Date added'),
+							'value' => date('H:i d.m.Y', strtotime($key->datetime))
+						),
+						array(
+							'label' => __('Added by'),
+							'value' => $key->user->name . ' ' . $key->user->surname
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Address'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Street'),
+							'value' => $key->address_point->street->street
+						),
+						array(
+							'label' => __('Street number'),
+							'value' => $key->address_point->street_number
+						),
+						array(
+							'label' => __('Quarter'),
+							'value' => $key->address_point->town->quarter
+						),
+						array(
+							'label' => __('Town'),
+							'value' => $key->address_point->town->town
+						),
+						array(
+							'label' => __('Zip code'),
+							'value' => $key->address_point->town->zip_code
+						),
+						array(
+							'label' => __('Country'),
+							'value' => $key->address_point->country->country_name
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('borrowings' => $borrowings_grid);
+		$view->content->labels = array('borrowings' => __('Borrowings'));
 		$view->render(TRUE);
     }
 

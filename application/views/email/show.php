@@ -1,6 +1,6 @@
-<h2><?php echo __('Show e-mail message') ?></h2>
+<h2><?php echo $headline ?></h2>
 <br />
-<?= html::anchor("email/show_communication/" . $email->id, __("Show e-mail communication")) ?>
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 <table class="extended" style="margin-right:10px; width:360px;">
 	<tr>

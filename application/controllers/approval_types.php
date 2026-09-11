@@ -140,7 +140,8 @@ class Approval_types_Controller extends Controller
 		$view->title = __('Approval');
 		$view->breadcrumbs = __('Approval types');
 		$view->content = new View('approval/show_all');
-		$view->content->grid = $grid;
+		$view->content->headline = __('Approval types');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 

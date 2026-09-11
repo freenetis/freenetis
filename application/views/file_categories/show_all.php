@@ -11,4 +11,4 @@
  * 
  */?>
 <h2><?php echo $headline2 ?></h2>
-<?php echo $file_categories_grid ?>
+<?php echo $table ?>

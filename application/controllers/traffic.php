@@ -1120,7 +1120,8 @@ class Traffic_Controller extends Controller
 		$view->content->title = __('Traffic of member').' '.$member->name;
 		$view->content->total_traffics = $total_traffics;
 		$view->content->current_unit_id = $current_unit_id;
-		$view->content->grid = $grid;
+		$view->content->headline = __('Traffic of member').' '.$member->name;
+		$view->content->table = $grid;
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}

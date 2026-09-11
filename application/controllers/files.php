@@ -724,7 +724,7 @@ class Files_Controller extends Controller
 		$view->content = new View('files/show_all');
 		$view->content->headline = __('Files');
 		$view->content->links = $links;
-		$view->content->files_grid = $grid;
+		$view->content->table = $grid;
 		$view->content->headline2 = __('File categories');
 		$view->render(TRUE);
 	}

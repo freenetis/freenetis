@@ -338,6 +338,12 @@ class Phone_invoices_Controller extends Controller
 		$view->content->content = new View('show_all');
 		$view->content->content->headline = __('Show all invoices');
 		$view->content->content->table = $grid;
+		// The JSON API flattens one level: View::jsonSerialize() reads
+		// $view->content->_data and drops the key `content`, so the nested view
+		// above never reaches the frontend. Hand the grid over directly too -
+		// the PHP template ignores `table`, so the old frontend is untouched.
+		$view->content->headline = __('Show all invoices');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 
@@ -850,7 +856,8 @@ class Phone_invoices_Controller extends Controller
 		$view = new View('main');
 		$view->title = __('Phone invoices of user');
 		$view->content = new View('phone_invoices/show_by_user');
-		$view->content->grid = $grid;
+		$view->content->headline = __('Phone invoices of user');
+		$view->content->table = $grid;
 		$view->content->total_prices = $phone_inv_user_model->get_total_prices($user_id);
 		$view->render(TRUE);
 	}

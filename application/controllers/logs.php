@@ -100,7 +100,7 @@ class Logs_Controller extends Controller
 		$title = __('Action logs');
 
 		// create grid
-		$grid = new Grid('logs/show_all', $title, array
+		$grid = new Grid('logs/show_all', NULL, array
 		(
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
@@ -143,7 +143,9 @@ class Logs_Controller extends Controller
 		$view = new View('main');
 		$view->title = __('Action logs');
 		$view->breadcrumbs = __('Action logs');
-		$view->content = $grid;
+		$view->content = new View('show_all');
+		$view->content->headline = $title;
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 

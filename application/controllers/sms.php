@@ -133,7 +133,7 @@ class Sms_Controller extends Controller
 
 	    $headline = __('SMS message list');
 		
-	    $grid = new Grid('sms', $headline, array
+	    $grid = new Grid('sms', NULL, array
 		(
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
@@ -211,7 +211,9 @@ class Sms_Controller extends Controller
 		
 	    $view = new View('main');
 	    $view->title = $headline;
-	    $view->content = $grid;
+	    $view->content = new View('show_all');
+	    $view->content->headline = $headline;
+	    $view->content->table = $grid;
 		$view->breadcrumbs = __('SMS messages');
 	    $view->render(TRUE);
 	}
@@ -271,7 +273,7 @@ class Sms_Controller extends Controller
 	    
 	    $headline = __('SMS message list');
 		
-	    $grid = new Grid('sms', $headline, array
+	    $grid = new Grid('sms', NULL, array
 		(
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
@@ -316,7 +318,9 @@ class Sms_Controller extends Controller
 		
 	    $view = new View('main');
 	    $view->title = $headline;
-	    $view->content = $grid;
+	    $view->content = new View('show_all');
+	    $view->content->headline = $headline;
+	    $view->content->table = $grid;
 		$view->breadcrumbs = $breadcrumbs->html();
 	    $view->render(TRUE);
 	}

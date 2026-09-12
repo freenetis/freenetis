@@ -1062,10 +1062,21 @@ class Work_reports_Controller extends Controller
 		$view->content->headline_hint = help::hint('work_report_description');
 		$view->content->user = $user;
 		$view->content->show_concepts = ($user->id == $this->user_id);
-		$view->content->grid_concepts = $grid_concepts;
-		$view->content->grid_approved = $grid_approved;
-		$view->content->grid_rejected = $grid_rejected;
-		$view->content->grid_pending = $grid_pending;
+		$view->content->tables = array();
+		$view->content->labels = array();
+
+		if ($user->id == $this->user_id)
+		{
+			$view->content->tables['concepts'] = $grid_concepts;
+			$view->content->labels['concepts'] = __('Your concepts of work reports');
+		}
+
+		$view->content->tables['pending']  = $grid_pending;
+		$view->content->tables['approved'] = $grid_approved;
+		$view->content->tables['rejected'] = $grid_rejected;
+		$view->content->labels['pending']  = __('Pending work reports');
+		$view->content->labels['approved'] = __('Approved work reports');
+		$view->content->labels['rejected'] = __('Rejected work reports');
 		$view->content->stats_concepts = $concept_stats;
 		$view->content->stats_approved = $approved_stats;
 		$view->content->stats_rejected = $rejected_stats;

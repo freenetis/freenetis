@@ -724,9 +724,18 @@ class Requests_Controller extends Controller
 				. $user->get_full_name();
 		$view->content->headline_hint = help::hint('request_description');
 		$view->content->user = $user;
-		$view->content->pending_requests_grid = $pending_requests_grid;
-		$view->content->approved_requests_grid = $approved_requests_grid;
-		$view->content->rejected_requests_grid = $rejected_requests_grid;
+		$view->content->tables = array
+		(
+			'pending'  => $pending_requests_grid,
+			'approved' => $approved_requests_grid,
+			'rejected' => $rejected_requests_grid
+		);
+		$view->content->labels = array
+		(
+			'pending'  => __('Pending requests'),
+			'approved' => __('Approved requests'),
+			'rejected' => __('Rejected requests')
+		);
 		$view->content->total_pending = $total_pending;
 		$view->content->total_approved = $total_approved;
 		$view->content->total_rejected = $total_rejected;

@@ -775,9 +775,18 @@ class Works_Controller extends Controller
 				. $user->name . ' ' . $user->surname;
 		$view->content->headline_hint = help::hint('work_description');
 		$view->content->user = $user;
-		$view->content->pending_works_grid = $pending_works_grid;
-		$view->content->approved_works_grid = $approved_works_grid;
-		$view->content->rejected_works_grid = $rejected_works_grid;
+		$view->content->tables = array
+		(
+			'pending'  => $pending_works_grid,
+			'approved' => $approved_works_grid,
+			'rejected' => $rejected_works_grid
+		);
+		$view->content->labels = array
+		(
+			'pending'  => __('Pending works'),
+			'approved' => __('Approved works'),
+			'rejected' => __('Rejected works')
+		);
 		$view->content->total_pending = $total_pending;
 		$view->content->total_approved = $total_approved;
 		$view->content->total_rejected = $total_rejected;

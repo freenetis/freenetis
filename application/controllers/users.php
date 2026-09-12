@@ -1138,14 +1138,23 @@ class Users_Controller extends Controller
 		
 		$pass_min_len = Settings::get('security_password_length');
 		
+		// views/js/__pieces/autogen_password.php disables the pair and drops
+		// their rules while the password is generated; the POST branch below
+		// takes the rules off server-side for the same reason. A disabled
+		// field is left out of the request and out of validation, so the one
+		// declaration covers both (JS-12).
+		$autogen_off = array('field' => 'autogen_pass', 'not_equals' => 1);
+
 		$form->password('password')
 				->label(__('New password') . ':&nbsp;' . help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
+				->enabled_if($autogen_off)
 				->class('main_password');
 		
 		$form->password('confirm_password')
 				->label(__('Confirm new password') . ':')
 				->rules('required|length['.$pass_min_len.',50]')
+				->enabled_if($autogen_off)
 				->class('join1')
 				->matches($form->password);
 

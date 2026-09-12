@@ -450,6 +450,12 @@ class Links_Controller extends Controller
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING
 				))
+				// links_add.php marks the field required for anything but a
+				// roaming link, and drops it again for one (JS-12).
+				->rules_if('required', array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->style('width:100px; margin-right:5px;');
 
 		$group_basic->dropdown('bit_unit')
@@ -653,6 +659,12 @@ class Links_Controller extends Controller
 				->value($link->bitrate / 1048576)
 				->class('join1')
 				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
+				// links_edit.php marks the field required for anything but a
+				// roaming link, and drops it again for one (JS-12).
+				->rules_if('required', array(
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING
 				))

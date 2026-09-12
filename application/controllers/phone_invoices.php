@@ -61,8 +61,40 @@ class Phone_invoices_Controller extends Controller
 				->options(Parser_Phone_Invoice::get_parsers_for_dropdown())
 				->rules('required');
 		
+		// views/js/phone_invoices_import.php shows the text area for the
+		// parsers that take pasted text and the file fields for the ones that
+		// take uploads, and marks whatever it shows as required. Which parser
+		// is which is a lookup, so the condition lists them (JS-12); the
+		// checks after validate() below stay as they are.
+		$input_types = Parser_Phone_Invoice::get_parser_input_types();
+		$upload_counts = Parser_Phone_Invoice::get_parser_upload_files();
+		$textarea_parsers = array();
+		$upload_parsers = array(1 => array(), 2 => array(), 3 => array());
+
+		foreach ($input_types as $parser => $type)
+		{
+			if ($type == Parser_Phone_Invoice::TYPE_TEXTAREA)
+			{
+				$textarea_parsers[] = $parser;
+			}
+			else if ($type == Parser_Phone_Invoice::TYPE_UPLOAD)
+			{
+				for ($i = 1; $i <= 3; $i++)
+				{
+					if (isset($upload_counts[$parser]) && $upload_counts[$parser] >= $i)
+					{
+						$upload_parsers[$i][] = $parser;
+					}
+				}
+			}
+		}
+
 		$form->textarea('parse')
-				->label('Text to parse');
+				->label('Text to parse')
+				->visible_if(array('field' => 'parser', 'in' => $textarea_parsers))
+				->rules_if('required', array(
+					'field' => 'parser', 'in' => $textarea_parsers
+				));
 		
 		// directory is writable
 		if (is_writable('upload'))
@@ -70,18 +102,21 @@ class Phone_invoices_Controller extends Controller
 			$form->upload('file1')
 					->label('Phone invoice file')
 					->rules('allow[xml,csv]')
+					->visible_if(array('field' => 'parser', 'in' => $upload_parsers[1]))
 					->new_name('phone_invoice_file_1')
 					->class('files');
 			
 			$form->upload('file2')
 					->label('Detailed listing file')
 					->rules('allow[csv]')
+					->visible_if(array('field' => 'parser', 'in' => $upload_parsers[2]))
 					->new_name('phone_invoice_file_2')
 					->class('files');
 			
 			$form->upload('file3')
 					->label('Phone invoice details file')
 					->rules('allow[csv]')
+					->visible_if(array('field' => 'parser', 'in' => $upload_parsers[3]))
 					->new_name('phone_invoice_file_3')
 					->class('files');
 		}

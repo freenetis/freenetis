@@ -316,13 +316,27 @@ class Members_whitelists_Controller extends Controller
 		$group_basic->date('since')
 				->label('Date from')
 				->years(date('Y'), date('Y')+10)
-				->rules('required');
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				));
 
 		$group_basic->date('until')
 				->label('Date to')
 				->years(date('Y'), date('Y')+10)
 				->value(time() + 60*60*24*3) // three days
-				->rules('required');
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				));
 
 		$group_basic->textarea('comment')
 				->rules('length[0,250]')
@@ -446,12 +460,26 @@ class Members_whitelists_Controller extends Controller
 
 		$group_basic->date('since')
 				->label('Date from')
-				->rules('required')
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
 				->value(strtotime($mw->since));
 
 		$group_basic->date('until')
 				->label('Date to')
-				->rules('required')
+				->visible_if(array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
+				->rules_if('required', array(
+					'field' => 'permanent',
+					'not_equals' => 1
+				))
 				->value(strtotime($mw->until));
 
 		$group_basic->textarea('comment')

@@ -104,6 +104,30 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Sends the user to another address when this field changes.
+	 *
+	 * An interface's edit form is built for one interface type - each type
+	 * has its own fields - so changing the type has to fetch the form for the
+	 * new one rather than leave the old fields on screen over a changed type.
+	 * views/js/ifaces_add.php rewrites window.location by hand for it
+	 * (JS-04).
+	 *
+	 * The address is a template: `:name` segments are filled in from the
+	 * form's own fields, the same way add_button() takes one. Nothing happens
+	 * while any of them is still empty.
+	 *
+	 * @chainable
+	 * @param   string  url template, e.g. 'ifaces/edit/:iface_id/:itype'
+	 * @return  Form_Input
+	 */
+	public function navigate_on_change($url)
+	{
+		$this->data['navigate_on_change'] = $url;
+
+		return $this;
+	}
+
+	/**
 	 * Marks this field as the one that submits the form when it changes.
 	 *
 	 * A handful of forms are a single filter with a button next to it -

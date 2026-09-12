@@ -1474,7 +1474,9 @@ class Devices_Controller extends Controller
 	private function create_iface_rows($groups, $device_template_id,
 			$request = NULL, $selected_user_id = NULL)
 	{
-		if (!$device_template_id)
+		// The legacy page builds these itself; two inputs of every name is
+		// worse than none.
+		if (!$device_template_id || !$this->builds_generated_rows())
 		{
 			return;
 		}

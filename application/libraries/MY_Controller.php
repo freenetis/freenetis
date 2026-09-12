@@ -1683,6 +1683,26 @@ class Controller extends KO7_Controller
 	}
 
 	/**
+	 * Whether this request wants the backend to build a form's generated
+	 * rows, or leaves that to the browser.
+	 *
+	 * Both frontends run against the same controllers, and two forms have
+	 * rows that the legacy page builds in the browser out of a count:
+	 * views/js/devices_add.php makes one row per interface from the chosen
+	 * device template, views/js/device_templates_add.php one per interface
+	 * from the counts typed in. The new frontend has no such generator, so
+	 * the backend builds those rows for it (JS-05, JS-06) - but building
+	 * them for the legacy page too would leave it with two inputs of every
+	 * name, and the browser posts whichever came last.
+	 *
+	 * @return bool
+	 */
+	protected function builds_generated_rows()
+	{
+		return Request::accepts_json();
+	}
+
+	/**
 	 * Like redirect(), but also answers with JSON for any request that
 	 * explicitly asked for it (Request::accepts_json()), not just modal
 	 * ones. A GET-time guard rejection (e.g. "this record can no longer be

@@ -1468,8 +1468,11 @@ class Devices_Controller extends Controller
 	 *
 	 * @param array $groups  iface type => Form_Group to fill
 	 * @param mixed $device_template_id
+	 * @param mixed $request the connection request this device comes from
+	 * @param mixed $selected_user_id the device's user, when the page knows
 	 */
-	private function create_iface_rows($groups, $device_template_id)
+	private function create_iface_rows($groups, $device_template_id,
+			$request = NULL, $selected_user_id = NULL)
 	{
 		if (!$device_template_id)
 		{
@@ -1493,6 +1496,11 @@ class Devices_Controller extends Controller
 		$subnets = array(NULL => '----- ' . __('Select subnet') . ' -----')
 				+ ORM::factory('subnet')->select_list_by_net();
 
+		$default = self::default_iface_of($values, array_keys($groups));
+		$suggestions = $this->connecting_suggestions(
+				$values, $default, $selected_user_id
+		);
+
 		// One counter across all four groups: the POST branch walks `use[]`
 		// by index, so every row needs a number of its own.
 		$index = 0;
@@ -1505,9 +1513,127 @@ class Devices_Controller extends Controller
 			}
 
 			$index = $this->create_iface_rows_of_type(
-					$group, $values[$type], $type, $index, $subnets
+					$group, $values[$type], $type, $index, $subnets,
+					$default['type'] == $type ? $default['row'] : -1,
+					$request,
+					isset($suggestions[$type]) ? $suggestions[$type] : NULL
 			);
 		}
+	}
+
+	/**
+	 * The interface a template says is the device's main one, as
+	 * array(type, row).
+	 *
+	 * A template can name it outright ("2:0" - the first ethernet); most do.
+	 * Otherwise the first row of the first kind that has a fixed count wins,
+	 * which is what views/js/devices_add.php picks too - note that it reads
+	 * `count`, so a kind described only by min_count/max_count is passed over
+	 * rather than chosen.
+	 *
+	 * @param array $values template values
+	 * @param array $types  interface types, in the order they are offered
+	 * @return array
+	 */
+	private static function default_iface_of($values, $types)
+	{
+		if (!empty($values['default_iface']) &&
+			strpos($values['default_iface'], ':') !== FALSE)
+		{
+			list($type, $row) = explode(':', $values['default_iface'], 2);
+
+			return array('type' => intval($type), 'row' => intval($row));
+		}
+
+		foreach ($types as $type)
+		{
+			if (!empty($values[$type]['count']))
+			{
+				return array('type' => $type, 'row' => 0);
+			}
+		}
+
+		return array('type' => -1, 'row' => -1);
+	}
+
+	/**
+	 * The interface each kind's first row should be connected to, keyed by
+	 * type - or an empty list when the setting is off or there is nobody to
+	 * suggest for.
+	 *
+	 * json/get_suggestion_for_connecting_to answers this for the legacy view,
+	 * which asks for it while building the rows and then selects it on the
+	 * first row of each kind (ports excluded - they connect inside the same
+	 * device). The rows are built here now, so the suggestion is looked up
+	 * here as well. A template that names its main interface gets a
+	 * suggestion only for that kind, same as the legacy script.
+	 *
+	 * @param array $values  template values
+	 * @param array $default from default_iface_of()
+	 * @param mixed $selected_user_id the device's user, when the page knows
+	 * @return array type => array('device_id', 'iface_id')
+	 */
+	private function connecting_suggestions($values, $default,
+			$selected_user_id = NULL)
+	{
+		if (!Settings::get('device_add_auto_link_enabled'))
+		{
+			return array();
+		}
+
+		// On a rebuild the chosen user comes back with the form; on the way
+		// in, it is whoever the page was opened for (a connection request
+		// names them) - the legacy script reads the same field either way.
+		$user_id = $this->input->post('user_id');
+
+		if (!$user_id)
+		{
+			$user_id = $selected_user_id;
+		}
+
+		if (!$user_id)
+		{
+			return array();
+		}
+
+		$gpsx = $this->input->post('gpsx');
+		$gpsy = $this->input->post('gpsy');
+		$gps = ($gpsx && $gpsy) ? array('x' => $gpsx, 'y' => $gpsy) : array();
+		$named = !empty($values['default_iface']);
+		$types = array(Iface_Model::TYPE_WIRELESS, Iface_Model::TYPE_ETHERNET);
+		$iface_model = new Iface_Model();
+		$suggestions = array();
+
+		foreach ($types as $type)
+		{
+			if ($named && $default['type'] != $type)
+			{
+				continue;
+			}
+
+			$wmode = ($type == Iface_Model::TYPE_WIRELESS)
+					? $this->input->post('wireless_mode') : NULL;
+
+			if (is_array($wmode))
+			{
+				$wmode = reset($wmode);
+			}
+
+			$suggestion = $iface_model->get_iface_for_connecting_to_iface(
+					$user_id, $type, $gps, '', $wmode
+			);
+
+			if (!empty($suggestion->device_id) && !empty($suggestion->iface_id))
+			{
+				$suggestions[$type] = array
+				(
+					'device_id'	=> $suggestion->device_id,
+					'iface_id'	=> $suggestion->iface_id
+				);
+			}
+		}
+
+		return $suggestions;
 	}
 
 	/**
@@ -1521,7 +1647,8 @@ class Devices_Controller extends Controller
 	 * @param array $subnets
 	 * @return integer
 	 */
-	private function create_iface_rows_of_type($group, $spec, $type, $index, $subnets)
+	private function create_iface_rows_of_type($group, $spec, $type, $index,
+			$subnets, $default_row = -1, $request = NULL, $suggestion = NULL)
 	{
 		// A kind either has a fixed count, or a range where everything from
 		// min_count up is the user's to switch on.
@@ -1589,10 +1716,17 @@ class Devices_Controller extends Controller
 				}
 			}
 
+			// A device added from a connection request starts with what the
+			// request asked for, on the interface the template calls the
+			// device's main one - the legacy view fills the same three
+			// fields on the same row.
+			$is_default_row = ($request && $request->id && $row == $default_row);
+
 			if (!empty($spec['has_mac']))
 			{
 				$group->input('mac[' . $index . ']')
 						->label($row_title ? $row_title . ' - MAC' : 'MAC')
+						->value($is_default_row ? $request->mac_address : '')
 						->rules('valid_mac_address')
 						->class('mac_address');
 			}
@@ -1601,11 +1735,13 @@ class Devices_Controller extends Controller
 			{
 				$group->input('ip[' . $index . ']')
 						->label($row_title ? $row_title . ' - IP' : __('IP address'))
+						->value($is_default_row ? $request->ip_address : '')
 						->rules('valid_ip_address');
 
 				$group->dropdown('subnet[' . $index . ']')
 						->label(__('Subnet'))
-						->options($subnets);
+						->options($subnets)
+						->selected($is_default_row ? $request->subnet_id : NULL);
 
 				foreach (array('dhcp', 'gateway', 'service', 'speed_group',
 						'speed_class') as $key)
@@ -1623,9 +1759,26 @@ class Devices_Controller extends Controller
 						? $row_title . ' - ' . __('Connected to device')
 						: __('Connected to device');
 
+				// The suggestion goes on the first row of the kind, and the
+				// two records go in as the field's only option - a searching
+				// dropdown has no way to look up a label for a key it never
+				// fetched, so a bare selected() would show the id.
+				$suggest_here = ($suggestion && $row == 0 &&
+						$type != Iface_Model::TYPE_PORT);
+				$suggested_device = $suggest_here
+						? new Device_Model($suggestion['device_id']) : NULL;
+				$suggested_iface = $suggest_here
+						? new Iface_Model($suggestion['iface_id']) : NULL;
+				$has_suggestion = $suggested_device && $suggested_device->id &&
+						$suggested_iface && $suggested_iface->id;
+
 				$group->dropdown('connected[' . $index . ']')
 						->label($connected_label)
-						->options(array())
+						->options($has_suggestion ? array
+						(
+							$suggested_device->id => $suggested_device->name
+						) : array())
+						->selected($has_suggestion ? $suggested_device->id : NULL)
 						->search_options(
 								'json/device_options', 2,
 								__('Search device by name or ID')
@@ -1633,7 +1786,11 @@ class Devices_Controller extends Controller
 
 				$group->dropdown('connected_iface[' . $index . ']')
 						->label(__('Connected to interface'))
-						->options(array())
+						->options($has_suggestion ? array
+						(
+							$suggested_iface->id => $suggested_iface->name
+						) : array())
+						->selected($has_suggestion ? $suggested_iface->id : NULL)
 						->search_options(
 								'json/get_ifaces', 0, __('Select interface'),
 								array(
@@ -2006,7 +2163,8 @@ class Devices_Controller extends Controller
 			Iface_Model::TYPE_WIRELESS	=> $group_wireless,
 			Iface_Model::TYPE_PORT		=> $group_port,
 			Iface_Model::TYPE_INTERNAL	=> $group_internal
-		), $selected_template_id);
+		), $selected_template_id, isset($cr_model) ? $cr_model : NULL,
+				isset($selected) ? $selected : NULL);
 
 		// submit button
 		$form->submit('Confirm');

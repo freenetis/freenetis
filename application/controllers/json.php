@@ -4779,11 +4779,17 @@ class Json_Controller extends Controller
 		// success, return device and iface
 		if ($device->id && $iface->id)
 		{
+			// The names ride along for the new frontend: its dropdowns are
+			// autocompletes, and one has no way to look up a label for a key
+			// it never fetched, so a bare id would be all it could show
+			// (JS-05). The legacy script ignores them.
 			die(json_encode(array
 			(
 				'state' => 1,
 				'device_id' => $device->id,
-				'iface_id' => $iface->id
+				'iface_id' => $iface->id,
+				'device_name' => $device->name,
+				'iface_name' => $iface->name
 			)));
 		}
 		// fail

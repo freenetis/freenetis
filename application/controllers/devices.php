@@ -1750,11 +1750,32 @@ class Devices_Controller extends Controller
 
 			if (!empty($spec['has_mac']))
 			{
-				$group->input('mac[' . $index . ']')
+				$mac = $group->input('mac[' . $index . ']')
 						->label($row_title ? $row_title . ' - MAC' : 'MAC')
 						->value($is_default_row ? $request->mac_address : '')
 						->rules('valid_mac_address')
 						->class('mac_address');
+
+				// A device already on the network can say its own MAC, once
+				// it is known where to ask.
+				if (!empty($spec['has_ip']))
+				{
+					$mac->fill_from(array
+					(
+						'url'		=> 'json/obtain_mac_address',
+						'params'	=> array
+						(
+							'ip_address'	=> 'ip[' . $index . ']',
+							'subnet_id'		=> 'subnet[' . $index . ']'
+						),
+						'targets'	=> array
+						(
+							array('field' => 'mac[' . $index . ']', 'value' => 'mac')
+						),
+						'title'		=> __('Automatically load mac address'),
+						'failure'	=> __('Cannot load mac address, reason')
+					));
+				}
 			}
 
 			if (!empty($spec['has_ip']))
@@ -1810,7 +1831,7 @@ class Devices_Controller extends Controller
 				$has_suggestion = $suggested_device && $suggested_device->id &&
 						$suggested_iface && $suggested_iface->id;
 
-				$group->dropdown('connected[' . $index . ']')
+				$connected = $group->dropdown('connected[' . $index . ']')
 						->label($connected_label)
 						->options($has_suggestion ? array
 						(
@@ -1821,6 +1842,39 @@ class Devices_Controller extends Controller
 								'json/device_options', 2,
 								__('Search device by name or ID')
 						);
+
+				// Which device this one hangs off can be worked out from its
+				// MAC and subnet - the lookup walks up from the subnet's
+				// gateway - and it fills both dropdowns at once.
+				if (!empty($spec['has_mac']) && !empty($spec['has_ip']))
+				{
+					$connected->fill_from(array
+					(
+						'url'		=> 'json/get_connected_to_device_and_iface',
+						'params'	=> array
+						(
+							'mac_address'	=> 'mac[' . $index . ']',
+							'subnet_id'		=> 'subnet[' . $index . ']'
+						),
+						'targets'	=> array
+						(
+							array
+							(
+								'field' => 'connected[' . $index . ']',
+								'value' => 'device_id',
+								'label' => 'device_name'
+							),
+							array
+							(
+								'field' => 'connected_iface[' . $index . ']',
+								'value' => 'iface_id',
+								'label' => 'iface_name'
+							)
+						),
+						'title'		=> __('Get Connected to device and iface'),
+						'failure'	=> __('Error - cannot find device')
+					));
+				}
 
 				$group->dropdown('connected_iface[' . $index . ']')
 						->label(__('Connected to interface'))

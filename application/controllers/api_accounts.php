@@ -285,6 +285,20 @@ class Api_accounts_Controller extends Controller
 							'value'		=> $api_account_model->token,
 							'condition'	=> $can_view_token
 						),
+						// The same string the legacy view asks
+						// chart.googleapis.com to draw - Google's Infographics
+						// API is switched off, so that image has very likely
+						// been broken for a while. Drawn here instead, and
+						// kept character for character so an app that already
+						// scans it keeps working (JS-09).
+						array(
+							'label'		=> __('QR code'),
+							'value'		=> url_lang::base() . 'api/' . '*.*'
+									. $api_account_model->username . '*.*'
+									. $api_account_model->token,
+							'qr'		=> TRUE,
+							'condition'	=> $can_view_token
+						),
 					)
 				),
 				array

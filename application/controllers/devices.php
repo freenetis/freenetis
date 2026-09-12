@@ -1534,6 +1534,24 @@ class Devices_Controller extends Controller
 		{
 			$item = isset($items[$row]) ? $items[$row] : array();
 			$name = isset($item['name']) ? $item['name'] : '';
+			// What the row is called on screen. A port has no name of its
+			// own - the legacy view titles it by number and mode instead,
+			// and without that the port rows are four identical pairs of
+			// dropdowns.
+			$row_title = $name;
+
+			if ($type == Iface_Model::TYPE_PORT)
+			{
+				$port_modes = Iface_Model::get_port_modes();
+				$port_mode = isset($item['port_mode']) ? $item['port_mode'] : '';
+				$row_title = __('Port') . ' ' . (isset($item['number'])
+						? $item['number'] : $row + 1);
+
+				if (isset($port_modes[$port_mode]))
+				{
+					$row_title .= ', ' . __('Mode') . ' ' . $port_modes[$port_mode];
+				}
+			}
 
 			// Rows beyond the required ones are optional, and the checkbox is
 			// what says whether they are wanted. The required ones say so
@@ -1545,7 +1563,7 @@ class Devices_Controller extends Controller
 			else
 			{
 				$group->checkbox('use[' . $index . ']')
-						->label($name ? $name : __('Use') . '?')
+						->label($row_title ? $row_title : __('Use') . '?')
 						->value('1');
 			}
 
@@ -1574,7 +1592,7 @@ class Devices_Controller extends Controller
 			if (!empty($spec['has_mac']))
 			{
 				$group->input('mac[' . $index . ']')
-						->label($name ? $name . ' - MAC' : 'MAC')
+						->label($row_title ? $row_title . ' - MAC' : 'MAC')
 						->rules('valid_mac_address')
 						->class('mac_address');
 			}
@@ -1582,7 +1600,7 @@ class Devices_Controller extends Controller
 			if (!empty($spec['has_ip']))
 			{
 				$group->input('ip[' . $index . ']')
-						->label($name ? $name . ' - IP' : __('IP address'))
+						->label($row_title ? $row_title . ' - IP' : __('IP address'))
 						->rules('valid_ip_address');
 
 				$group->dropdown('subnet[' . $index . ']')
@@ -1598,8 +1616,15 @@ class Devices_Controller extends Controller
 
 			if (!empty($spec['has_link']))
 			{
+				// A row that shows neither a MAC nor an IP has said nothing
+				// about which interface it is yet, so the name goes here.
+				$connected_label = (empty($spec['has_mac']) &&
+						empty($spec['has_ip']) && $row_title)
+						? $row_title . ' - ' . __('Connected to device')
+						: __('Connected to device');
+
 				$group->dropdown('connected[' . $index . ']')
-						->label(__('Connected to device'))
+						->label($connected_label)
 						->options(array())
 						->search_options(
 								'json/device_options', 2,
@@ -1857,7 +1882,7 @@ class Devices_Controller extends Controller
 				// Picking a template sends the form back here so the four
 				// interface groups can be rebuilt around it; the guard on
 				// validate() below keeps that from saving the device (JS-05).
-				->submit_on_change()
+				->rebuild_on_change()
 				->style('width: 200px')
 				->add_button('device_templates');
 		
@@ -2000,7 +2025,7 @@ class Devices_Controller extends Controller
 		// A submit that only came from picking a template is not a save: the
 		// form has just been rebuilt around the new one and is handed back
 		// with whatever was already filled in (JS-05).
-		$is_rebuild = (bool) $this->input->post('submit_on_change');
+		$is_rebuild = (bool) $this->input->post('rebuild_on_change');
 
 		// validates form and saves data 
 		if(!$is_rebuild && $form->validate())
@@ -2434,7 +2459,7 @@ class Devices_Controller extends Controller
 						status::success('Device has been successfully saved.');
 					}
 
-					url::redirect('devices/show/'.$device->id);
+					$this->redirect_json_aware('devices/show/'.$device->id);
 				}
 				catch (Exception $e) // failed => rollback and wait 100ms before next attempt
 				{

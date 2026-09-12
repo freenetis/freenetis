@@ -150,6 +150,28 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Marks this field as the one the form is rebuilt around when it changes.
+	 *
+	 * Unlike submit_on_change() above, this is not a save and not a filter:
+	 * devices/add builds its four interface groups out of the chosen device
+	 * template, so picking one has to come back here for the new rows. The
+	 * new frontend posts the form with `rebuild_on_change` naming the field,
+	 * keeps the submit button, and skips its own validation - nothing is
+	 * being saved, so a required field that is still empty is not an error
+	 * yet. The old frontend ignores it and keeps generating the rows in the
+	 * browser (JS-05).
+	 *
+	 * @chainable
+	 * @return Form_Input
+	 */
+	public function rebuild_on_change()
+	{
+		$this->data['rebuild_on_change'] = TRUE;
+
+		return $this;
+	}
+
+	/**
 	 * Adds rules that apply only while another field has a given value.
 	 *
 	 * The declarative form of a pattern the legacy views hand-write in jQuery

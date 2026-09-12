@@ -9,3 +9,11 @@
 /get-docker.sh
 /DockerFile
 /*.sql
+/*.sql.gz
+/*.sql.bz2
+/*.sql.xz
+/*.sql.zip
+/*.dump
+/frontend/
+/.claude/
+/node_modules/

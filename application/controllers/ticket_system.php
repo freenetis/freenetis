@@ -2302,6 +2302,31 @@ class Ticket_system_Controller extends Controller
 				->selected($member->id)
 				->style('width:200px')
 				->filter_button('members')
+				// Picking a member fills the ticket's contact details and
+				// address from the member's own - views/js/__pieces/ticket.php
+				// does the same through json/get_member_detail on change
+				// (JS-07). The quarter and zip code it also fills have no
+				// field of their own here; they are part of the town.
+				->selection_effect(array
+				(
+					'type'		=> 'fill_fields',
+					'url'		=> 'json/get_member_detail',
+					'param'		=> 'id',
+					'fields'	=> array
+					(
+						array('field' => 'name', 'value' => 'name'),
+						array('field' => 'phone', 'value' => 'phones.0'),
+						array('field' => 'email', 'value' => 'emails.0'),
+						array
+						(
+							'field' => 'town_id',
+							'value' => 'town_id',
+							'label' => 'town_label'
+						),
+						array('field' => 'street_id', 'value' => 'street_id'),
+						array('field' => 'street_number', 'value' => 'street_number')
+					)
+				))
 				->search_options('json/member_options', 2, __('Search member by name or ID'));
 
 		$group_contact->input('name')
@@ -2856,6 +2881,31 @@ class Ticket_system_Controller extends Controller
 				->style('width:200px')
 				->selected($ticket->member_id)
 				->search_options('json/member_options', 2, __('Search member by name or ID'))
+				// Picking a member fills the ticket's contact details and
+				// address from the member's own - views/js/__pieces/ticket.php
+				// does the same through json/get_member_detail on change
+				// (JS-07). The quarter and zip code it also fills have no
+				// field of their own here; they are part of the town.
+				->selection_effect(array
+				(
+					'type'		=> 'fill_fields',
+					'url'		=> 'json/get_member_detail',
+					'param'		=> 'id',
+					'fields'	=> array
+					(
+						array('field' => 'name', 'value' => 'name'),
+						array('field' => 'phone', 'value' => 'phones.0'),
+						array('field' => 'email', 'value' => 'emails.0'),
+						array
+						(
+							'field' => 'town_id',
+							'value' => 'town_id',
+							'label' => 'town_label'
+						),
+						array('field' => 'street_id', 'value' => 'street_id'),
+						array('field' => 'street_number', 'value' => 'street_number')
+					)
+				))
 				->filter_button('members');
 
 		$group_contact->input('name')

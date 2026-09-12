@@ -3977,8 +3977,17 @@ class Json_Controller extends Controller
 			'town'          => $member->address_point->town->town,
 			'quarter'       => $member->address_point->town->quarter,
 			'zip_code'      => $member->address_point->town->zip_code,
-			'phones'        => $phones,
-			'emails'        => $emails
+			// The town as the town dropdown spells it (Town_Model's
+			// select_list_with_quater). The new frontend's town field is an
+			// autocomplete and cannot look a label up for a key it never
+			// fetched, so it rides along with the id (JS-07); the legacy
+			// script ignores it.
+			'town_label'    => $member->address_point->town->town
+					. (empty($member->address_point->town->quarter)
+							? '' : ' - ' . $member->address_point->town->quarter)
+					. ', ' . $member->address_point->town->zip_code,
+			'phones'        => array_values($phones),
+			'emails'        => array_values($emails)
 		);
 
 		echo json_encode($data);

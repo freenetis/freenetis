@@ -104,6 +104,28 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Marks this field as the one that submits the form when it changes.
+	 *
+	 * A handful of forms are a single filter with a button next to it -
+	 * traffic groups by whatever the dropdown says, address_points/show_all
+	 * filters by member, devices/ports_vlans_settings picks the VLAN to edit.
+	 * The legacy views hide the button and submit on change (JS-13); this is
+	 * the same thing said once, so both frontends do it.
+	 *
+	 * The new frontend hides the form's submit button when any field carries
+	 * this. The old one ignores it - its own script keeps doing the work.
+	 *
+	 * @chainable
+	 * @return Form_Input
+	 */
+	public function submit_on_change()
+	{
+		$this->data['submit_on_change'] = TRUE;
+
+		return $this;
+	}
+
+	/**
 	 * Adds rules that apply only while another field has a given value.
 	 *
 	 * The declarative form of a pattern the legacy views hand-write in jQuery

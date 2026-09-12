@@ -106,14 +106,15 @@ class Monitoring_Controller extends Controller
 		
 		$form->dropdown('group_by')
 			->options($group_by_options_values)
-			->selected($group_by);
+			->selected($group_by)
+			->submit_on_change();
 		
 		$form->submit('Group by');
 		
 		// redirect to this method group by option
 		if ($form->validate() &&  $form->group_by->value)
 		{
-			$this->redirect(
+			$this->redirect_json_aware(
 				'monitoring/show_all/'.$form->group_by->value
 			);
 		}

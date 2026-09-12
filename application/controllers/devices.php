@@ -4397,6 +4397,7 @@ class Devices_Controller extends Controller
 			->options($vlans)
 			->selected($vlan_id)
 			->label('VLAN')
+			->submit_on_change()
 			->add_button('vlans');
 
 		$form->submit('submit');
@@ -4405,7 +4406,9 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 
-			$this->redirect('devices/ports_vlans_settings/'.$device_id.'/'.$form_data['vlan_id']);
+			$this->redirect_json_aware(
+					'devices/ports_vlans_settings/'.$device_id.'/'.$form_data['vlan_id']
+			);
 		}
 		
 		if ($vlan_id)

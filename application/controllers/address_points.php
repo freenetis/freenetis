@@ -550,20 +550,7 @@ class Address_points_Controller extends Controller
 		$contacts = $contact_model->find_all_address_point_contacts($ap->id);
 		
 		// Get photos
-		$photos = $ap->get_photos_by_address_point($ap->id);
-
-		// check access rights
-		$photos_array = array();
-		if (!$this->acl_check_view('Files_Controller', 'files'))
-		{
-			foreach ($photos as $photo)
-			{
-				if (Files_Controller::file_acl_check_view($photo->id))
-				{
-					$photos_array[] = $photo;
-				}
-			}
-		}
+		$photos_array = self::visible_photos_of($ap);
 
 		$contacts_grid = new Grid('contacts', null, array
 		(
@@ -670,6 +657,40 @@ class Address_points_Controller extends Controller
 	 *
 	 * @param integer $address_point_id
 	 */
+	/**
+	 * The photos of an address point this user may see.
+	 *
+	 * The check used to read `if (!acl_check_view(...))`, which let the
+	 * photos through only for a user who may *not* see files - so anyone with
+	 * the blanket permission saw none at all, on a page whose whole lower
+	 * half is the gallery. Blanket permission now means all of them, and
+	 * without it the ones this user is allowed one by one (JS-09).
+	 *
+	 * @param Address_point_Model $ap
+	 * @return array
+	 */
+	private static function visible_photos_of($ap)
+	{
+		$photos = $ap->get_photos_by_address_point($ap->id);
+
+		if (Controller::instance()->acl_check_view('Files_Controller', 'files'))
+		{
+			return $photos->result_array(FALSE);
+		}
+
+		$visible = array();
+
+		foreach ($photos as $photo)
+		{
+			if (Files_Controller::file_acl_check_view($photo->id))
+			{
+				$visible[] = $photo;
+			}
+		}
+
+		return $visible;
+	}
+
 	public function show_summary($address_point_id = NULL)
 	{
 		// bad parameter
@@ -701,6 +722,20 @@ class Address_points_Controller extends Controller
 		$view->content->gpsx = isset($data['gpsx']) ? $data['gpsx'] : '';
 		$view->content->gpsy = isset($data['gpsy']) ? $data['gpsy'] : '';
 		$view->content->map_query = isset($data['map_query']) ? $data['map_query'] : '';
+		// The gallery the legacy page shows below the details; the new
+		// frontend reads this page for its own (JS-09).
+		$view->content->photos = array_map(function ($photo)
+		{
+			$photo = (object) $photo;
+			$caption = trim((string) $photo->comment);
+
+			return array
+			(
+				'id'			=> $photo->id,
+				'thumbnail_id'	=> $photo->thumbnail_id,
+				'caption'		=> $caption === '' ? $photo->name : $caption
+			);
+		}, self::visible_photos_of($ap));
 
 		$map_query = $view->content->map_query;
 		$full_address = trim(

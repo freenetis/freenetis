@@ -101,28 +101,6 @@ class Form_Dropdown extends Form_Input {
 	 * @param string $args			Other arguments of controller [optional]
 	 * @return						Form_Dropdown
 	 */
-	public function add_button($controller = NULL, $method = 'add', $args = '')
-	{
-		if (empty($controller))
-		{
-			return;
-		}
-		
-		$url = $controller.'/'.$method;
-		
-		if (!empty($args))
-		{
-			$url .= '/'.$args;
-		}
-		
-		$controller_name = inflector::singular(inflector::humanize($controller));
-		
-		$this->data['add_button'] = $url;
-		$this->data['add_button_title'] = __('Add '.$controller_name);
-		
-		return $this;
-	}
-	
 	/**
 	 * Add button for filtering objects to drobdown.
 	 * Content of dropdown is automatically update after submit by AJAX.

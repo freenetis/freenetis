@@ -231,6 +231,46 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Adds a button beside this field that opens a form for making the thing
+	 * the field is about.
+	 *
+	 * It lived on Form_Dropdown, which is where it is nearly always used -
+	 * "no such town yet, make one". It belongs to any field though: the
+	 * payment calculator hangs "record this as paid in cash" off the amount,
+	 * with the amount typed in carried into the address (JS-08).
+	 *
+	 * The arguments may name `:field` segments, filled in from the form's own
+	 * fields; the button waits until each of them has a value.
+	 *
+	 * @chainable
+	 * @param string $controller
+	 * @param string $method     [optional]
+	 * @param string $args       [optional]
+	 * @return Form_Input
+	 */
+	public function add_button($controller = NULL, $method = 'add', $args = '')
+	{
+		if (empty($controller))
+		{
+			return $this;
+		}
+
+		$url = $controller . '/' . $method;
+
+		if (!empty($args))
+		{
+			$url .= '/' . $args;
+		}
+
+		$controller_name = inflector::singular(inflector::humanize($controller));
+
+		$this->data['add_button'] = $url;
+		$this->data['add_button_title'] = __('Add ' . $controller_name);
+
+		return $this;
+	}
+
+	/**
 	 * Adds rules that apply only while another field has a given value.
 	 *
 	 * The declarative form of a pattern the legacy views hand-write in jQuery

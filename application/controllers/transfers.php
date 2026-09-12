@@ -1577,6 +1577,109 @@ class Transfers_Controller extends Controller
 	 * @param type $text 
 	 */
 	/**
+	 * One half of the payment calculator, worked out from the other.
+	 *
+	 * views/js/transfers_payment_calculator.php posts the whole form to the
+	 * action above on every keystroke and drops the answer into the other
+	 * field. The new frontend derives each field from the other instead
+	 * (derive_value), and a derivation asks with a GET, sending only the
+	 * field it derives from - so which half is wanted follows from which one
+	 * arrives, and the answer is a bare JSON scalar (JS-08).
+	 *
+	 * @param integer $account_id
+	 */
+	public function payment_calculator_value($account_id = NULL)
+	{
+		$account = self::payment_calculator_account($account_id);
+		$amount = $this->input->get('amount');
+		$expiration_date = $this->input->get('expiration_date');
+
+		// Which half is asked for follows from which one was given: an amount
+		// says how long it lasts, a date says what to pay until then.
+		if (is_numeric($amount))
+		{
+			$calculate = 'expiration_date';
+		}
+		else if (preg_match('/^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/',
+				(string) $expiration_date))
+		{
+			$calculate = 'amount';
+		}
+		else
+		{
+			// Nothing to work from, so nothing to answer - the field the
+			// answer would go into is left as it is.
+			die(json_encode(NULL));
+		}
+
+		die(json_encode(self::payment_calculator_value_of(
+				$account, self::payment_calculator_context($account),
+				$calculate, $amount, $expiration_date
+		)));
+	}
+
+	/**
+	 * What a QR payment code for this account's member should carry.
+	 *
+	 * The legacy view builds the same thing as a URL to api.paylibo.com over
+	 * plain HTTP and shows the image that answers; here the string is built
+	 * and the frontend draws it (JS-08, and the note in JS-01).
+	 *
+	 * @param integer $account_id
+	 */
+	public function payment_calculator_qr($account_id = NULL)
+	{
+		$account = self::payment_calculator_account($account_id);
+		$bank_account_id = Settings::get('export_header_bank_account');
+		$vss = ORM::factory('variable_symbol')
+				->find_account_variable_symbols($account->id);
+
+		// Same two conditions the legacy view shows its image under: an
+		// account of ours to pay to, and a variable symbol to pay under.
+		if (!$bank_account_id || !$vss->count())
+		{
+			die(json_encode(''));
+		}
+
+		$bank_account = new Bank_account_Model($bank_account_id);
+
+		die(json_encode(bank::czech_payment_string(
+				$bank_account->account_nr, $bank_account->bank_nr,
+				$this->input->get('amount'), Settings::get('currency'),
+				$vss->current()->variable_symbol
+		)));
+	}
+
+	/**
+	 * The account a calculator request is about, or an error.
+	 *
+	 * @param integer $account_id
+	 * @return Account_Model
+	 */
+	private static function payment_calculator_account($account_id)
+	{
+		if (!$account_id || !is_numeric($account_id))
+		{
+			self::warning(PARAMETER);
+		}
+
+		$account = new Account_Model($account_id);
+
+		if (!$account->id)
+		{
+			self::error(RECORD);
+		}
+
+		if (!Controller::instance()->acl_check_view(
+				'Accounts_Controller', 'transfers', $account->member_id))
+		{
+			self::error(ACCESS);
+		}
+
+		return $account;
+	}
+
+	/**
 	 * Everything the payment calculator reckons with, for one account.
 	 *
 	 * Moved out of payment_calculator() unchanged so the same numbers can be
@@ -1788,15 +1891,59 @@ class Transfers_Controller extends Controller
 			    'amount' => __('Amount')
 			));
 		
-		$form->input('amount')
+		$amount_input = $form->input('amount')
 			->rules('valid_numeric')
 			->callback(array($this, 'valid_calculator_item'))
 			->maxlength('4');
 		
-		$form->input('expiration_date')
+		$expiration_input = $form->input('expiration_date')
 			->label('Payed to')
 			->class('date')
 			->callback(array($this, 'valid_calculator_item'));
+
+		// The legacy view hides the dropdown and the button and works each
+		// field out from the other on every keystroke; declaring the same
+		// thing means the form needs no script of its own (JS-08). Only for
+		// the frontend that reads these - the old page keeps its own script,
+		// and two of everything would fight.
+		if ($this->builds_generated_rows())
+		{
+			$amount_input->derive_value(array
+			(
+				'from'	=> 'expiration_date',
+				'url'	=> 'transfers/payment_calculator_value/' . $account->id,
+				'param'	=> 'expiration_date'
+			));
+
+			$expiration_input->derive_value(array
+			(
+				'from'	=> 'amount',
+				'url'	=> 'transfers/payment_calculator_value/' . $account->id,
+				'param'	=> 'amount'
+			));
+
+			// What a payment for this member should carry, as the amount
+			// changes. Drawn as a code rather than shown as text.
+			$form->input('payment_qr')
+				->label('QR payment')
+				->class('qr_payment')
+				->derive_value(array
+				(
+					'from'	=> 'amount',
+					'url'	=> 'transfers/payment_calculator_qr/' . $account->id,
+					'param'	=> 'amount'
+				));
+
+			if ($this->acl_check_new('Accounts_Controller', 'transfers'))
+			{
+				// The legacy view puts the same link next to the amount, with
+				// the amount typed in carried into its address.
+				$amount_input->add_button(
+						'transfers', 'add_member_fee_payment_by_cash',
+						$account->member_id . '/:amount'
+				);
+			}
+		}
 		
 		$form->submit('Calculate');
 		
@@ -1840,6 +1987,75 @@ class Transfers_Controller extends Controller
 			$view->content->devices_fee = $devices_fee;
 			$view->content->devices_fee_payment_rate = $devices_fee_payment_rate;
 			$view->content->devices_fee_left = $devices_fee_left;
+			// The same figures the view above prints, said declaratively so
+			// the new frontend shows them too - it had the form and none of
+			// the numbers the form is about (JS-08).
+			$currency = Settings::get('currency');
+			$view->content->detail = array
+			(
+				'sections' => array
+				(
+					array
+					(
+						'rows' => array
+						(
+							array(
+								'label' => __('Current credit'),
+								'value' => $account->balance . ' ' . $currency
+							),
+							array(
+								'label' => __('Regular member fee'),
+								'value' => $member_fee . ' ' . $currency
+							)
+						)
+					),
+					array
+					(
+						'title'		=> __('Entrance fee repayments'),
+						'condition'	=> (bool) $entrance_fee_left,
+						'rows'		=> array
+						(
+							array(
+								'label' => __('Entrance date'),
+								'value' => $entrance_date
+							),
+							array(
+								'label' => __('Entrance fee'),
+								'value' => $entrance_fee . ' ' . $currency
+							),
+							array(
+								'label' => __('Monthly instalment of entrance'),
+								'value' => $entrance_fee_payment_rate . ' ' . $currency
+							),
+							array(
+								'label' => __('Amount still to be paid'),
+								'value' => $entrance_fee_left . ' ' . $currency
+							)
+						)
+					),
+					array
+					(
+						'title'		=> __('Device repayments'),
+						'condition'	=> (bool) $devices_fee_left,
+						'rows'		=> array
+						(
+							array(
+								'label' => __('Total price'),
+								'value' => $devices_fee . ' ' . $currency
+							),
+							array(
+								'label'		=> __('Monthly payment rate'),
+								'value'		=> $devices_fee_payment_rate . ' ' . $currency,
+								'condition'	=> (bool) $devices_fee_payment_rate
+							),
+							array(
+								'label' => __('Amount still to be paid'),
+								'value' => $devices_fee_left . ' ' . $currency
+							)
+						)
+					)
+				)
+			);
 			$view->render(TRUE);
 		}
 	}

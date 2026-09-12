@@ -1454,6 +1454,201 @@ class Devices_Controller extends Controller
 	 * @param integer $user_id
 	 * @param integer $connection_request_id If device added from connection request
 	 */
+	/**
+	 * Builds the interface rows of devices/add from the chosen template.
+	 *
+	 * views/js/devices_add.php builds these in the browser
+	 * (create_form_from_device_template), which is why the four interface
+	 * groups arrived empty in the new frontend and a device could only be
+	 * created without a single interface. The template says how many rows
+	 * each kind has, what they are called, and which of them carry a MAC, an
+	 * IP or a link; the field names are the ones the POST branch below reads
+	 * (`use[i]`, `name[i]`, `mac[i]`, `ip[i]`, …), so both frontends save the
+	 * same way (JS-05).
+	 *
+	 * @param array $groups  iface type => Form_Group to fill
+	 * @param mixed $device_template_id
+	 */
+	private function create_iface_rows($groups, $device_template_id)
+	{
+		if (!$device_template_id)
+		{
+			return;
+		}
+
+		$template = new Device_template_Model($device_template_id);
+
+		if (!$template->id)
+		{
+			return;
+		}
+
+		$values = $template->get_value();
+
+		if (!is_array($values))
+		{
+			return;
+		}
+
+		$subnets = array(NULL => '----- ' . __('Select subnet') . ' -----')
+				+ ORM::factory('subnet')->select_list_by_net();
+
+		// One counter across all four groups: the POST branch walks `use[]`
+		// by index, so every row needs a number of its own.
+		$index = 0;
+
+		foreach ($groups as $type => $group)
+		{
+			if (empty($values[$type]))
+			{
+				continue;
+			}
+
+			$index = $this->create_iface_rows_of_type(
+					$group, $values[$type], $type, $index, $subnets
+			);
+		}
+	}
+
+	/**
+	 * Builds the rows of one interface kind, and answers with the next free
+	 * row index.
+	 *
+	 * @param Form_Group $group
+	 * @param array $spec   the template's entry for this kind
+	 * @param integer $type
+	 * @param integer $index
+	 * @param array $subnets
+	 * @return integer
+	 */
+	private function create_iface_rows_of_type($group, $spec, $type, $index, $subnets)
+	{
+		// A kind either has a fixed count, or a range where everything from
+		// min_count up is the user's to switch on.
+		$fixed = isset($spec['count']);
+		$count = $fixed ? intval($spec['count']) : intval(@$spec['max_count']);
+		$required = $fixed ? $count : intval(@$spec['min_count']);
+		$items = isset($spec['items']) ? array_values($spec['items']) : array();
+
+		for ($row = 0; $row < $count; $row++, $index++)
+		{
+			$item = isset($items[$row]) ? $items[$row] : array();
+			$name = isset($item['name']) ? $item['name'] : '';
+
+			// Rows beyond the required ones are optional, and the checkbox is
+			// what says whether they are wanted. The required ones say so
+			// without asking.
+			if ($row < $required)
+			{
+				$group->hidden('use[' . $index . ']')->value('1');
+			}
+			else
+			{
+				$group->checkbox('use[' . $index . ']')
+						->label($name ? $name : __('Use') . '?')
+						->value('1');
+			}
+
+			$group->hidden('name[' . $index . ']')->value($name);
+			$group->hidden('comment[' . $index . ']')->value('');
+			$group->hidden('type[' . $index . ']')->value($type);
+
+			if ($type == Iface_Model::TYPE_PORT)
+			{
+				$group->hidden('number[' . $index . ']')
+						->value(isset($item['number']) ? $item['number'] : $row + 1);
+				$group->hidden('port_mode[' . $index . ']')
+						->value(isset($item['port_mode']) ? $item['port_mode'] : '');
+			}
+
+			if ($type == Iface_Model::TYPE_WIRELESS)
+			{
+				foreach (array('wireless_mode', 'wireless_antenna',
+						'wireless_antenna_gain', 'wireless_antenna_azimuth') as $key)
+				{
+					$group->hidden($key . '[' . $index . ']')
+							->value(isset($item[$key]) ? $item[$key] : '');
+				}
+			}
+
+			if (!empty($spec['has_mac']))
+			{
+				$group->input('mac[' . $index . ']')
+						->label($name ? $name . ' - MAC' : 'MAC')
+						->rules('valid_mac_address')
+						->class('mac_address');
+			}
+
+			if (!empty($spec['has_ip']))
+			{
+				$group->input('ip[' . $index . ']')
+						->label($name ? $name . ' - IP' : __('IP address'))
+						->rules('valid_ip_address');
+
+				$group->dropdown('subnet[' . $index . ']')
+						->label(__('Subnet'))
+						->options($subnets);
+
+				foreach (array('dhcp', 'gateway', 'service', 'speed_group',
+						'speed_class') as $key)
+				{
+					$group->hidden($key . '[' . $index . ']')->value('0');
+				}
+			}
+
+			if (!empty($spec['has_link']))
+			{
+				$group->dropdown('connected[' . $index . ']')
+						->label(__('Connected to device'))
+						->options(array())
+						->search_options(
+								'json/device_options', 2,
+								__('Search device by name or ID')
+						);
+
+				$group->dropdown('connected_iface[' . $index . ']')
+						->label(__('Connected to interface'))
+						->options(array())
+						->search_options(
+								'json/get_ifaces', 0, __('Select interface'),
+								array(
+									'data'	=> 'connected[' . $index . ']',
+									'itype'	=> 'type[' . $index . ']'
+								)
+						);
+
+				$group->hidden('link_autosave[' . $index . ']')->value('0');
+				$group->hidden('link_id[' . $index . ']')->value('');
+				$group->hidden('link_name[' . $index . ']')->value('');
+				$group->hidden('link_comment[' . $index . ']')->value('');
+				$group->hidden('medium[' . $index . ']')->value(
+						$type == Iface_Model::TYPE_WIRELESS
+								? Link_Model::MEDIUM_AIR : Link_Model::MEDIUM_CABLE
+				);
+				$group->hidden('bitrate[' . $index . ']')->value(
+						$type == Iface_Model::TYPE_WIRELESS
+								? Link_Model::get_wireless_max_bitrate(
+										Link_Model::NORM_802_11_G) . 'M'
+								: '100M'
+				);
+				$group->hidden('duplex[' . $index . ']')->value('0');
+
+				foreach (array('wireless_ssid', 'wireless_norm',
+						'wireless_frequency', 'wireless_channel',
+						'wireless_channel_width', 'wireless_polarization') as $key)
+				{
+					$group->hidden($key . '[' . $index . ']')->value(
+							($key == 'wireless_norm' &&
+									$type == Iface_Model::TYPE_WIRELESS)
+									? Link_Model::NORM_802_11_G : ''
+					);
+				}
+			}
+		}
+
+		return $index;
+	}
+
 	public function add($user_id = null, $connection_request_id = NULL)
 	{
 		$selected_engineer = $this->session->get('user_id');
@@ -1659,6 +1854,10 @@ class Devices_Controller extends Controller
 						'json/device_template_options', 0, __('Select template'),
 						array('type' => 'device_type')
 				)
+				// Picking a template sends the form back here so the four
+				// interface groups can be rebuilt around it; the guard on
+				// validate() below keeps that from saving the device (JS-05).
+				->submit_on_change()
 				->style('width: 200px')
 				->add_button('device_templates');
 		
@@ -1741,25 +1940,48 @@ class Devices_Controller extends Controller
 		
 		Address_points_Controller::create_address_point_form($group_address, $um->member->address_point);
 
-		$form->group(html::image(array
+		$group_eth = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/ethernet.png')
 		) . ' ' . __('Ethernet interfaces'))->visible(TRUE);
 		
-		$form->group(html::image(array
+		$group_wireless = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/wireless.png')
 		) . ' ' . __('Wireless interfaces'))->visible(TRUE);
 		
-		$form->group(html::image(array
+		$group_port = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/port.png')
 		) . ' ' . __('Ports'))->visible(TRUE);
 		
-		$form->group(html::image(array
+		$group_internal = $form->group(html::image(array
 		(
 			'src' => '/media/images/icons/ifaces/internal.png')
 		) . ' ' . __('Internal interfaces'))->visible(TRUE);
+
+		// The rows of those four groups come from the chosen device template.
+		// views/js/devices_add.php builds them in the browser, which is why
+		// they arrived empty in the new frontend and a device could only be
+		// created without a single interface (JS-05). The template is known
+		// here, so they are built here instead; picking a template submits
+		// the form back to this action, which rebuilds them rather than
+		// saving (see the submit_on_change guard below).
+		$selected_template_id = $this->input->post('device_template_id');
+
+		if (!$selected_template_id)
+		{
+			$selected_template_id = isset($cr_model)
+					? $cr_model->device_template_id : NULL;
+		}
+
+		$this->create_iface_rows(array
+		(
+			Iface_Model::TYPE_ETHERNET	=> $group_eth,
+			Iface_Model::TYPE_WIRELESS	=> $group_wireless,
+			Iface_Model::TYPE_PORT		=> $group_port,
+			Iface_Model::TYPE_INTERNAL	=> $group_internal
+		), $selected_template_id);
 
 		// submit button
 		$form->submit('Confirm');
@@ -1775,8 +1997,13 @@ class Devices_Controller extends Controller
 			}
 		}
 		
+		// A submit that only came from picking a template is not a save: the
+		// form has just been rebuilt around the new one and is handed back
+		// with whatever was already filled in (JS-05).
+		$is_rebuild = (bool) $this->input->post('submit_on_change');
+
 		// validates form and saves data 
-		if($form->validate())
+		if(!$is_rebuild && $form->validate())
 		{
 			$form_data = $form->as_array();
 			$dm = new Device_Model();

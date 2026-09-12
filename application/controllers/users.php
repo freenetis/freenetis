@@ -1336,6 +1336,16 @@ class Users_Controller extends Controller
 			$view->content->user_id = $user_id;
 			$view->content->member_id = $user->member_id;
 			$view->content->password = $user->application_password;
+			$view->content->headline = __('Change application password');
+			$view->content->detail = array('sections' => array(array('rows' => array(
+				array(
+					'label' => __('Current application password is'),
+					'value' => $user->application_password,
+					'condition' => $this->acl_check_view(
+							'Users_Controller', 'application_password', $user->member_id
+					)
+				)
+			))));
 			$view->render(TRUE);
 		}
 	} // end of change password function

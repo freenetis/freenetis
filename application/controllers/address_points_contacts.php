@@ -443,6 +443,18 @@ class Address_points_contacts_Controller extends Controller
 					$contact_model->type
 			);
 			$view->content->country_code = $country_code;
+			$view->content->headline = __('Edit contact');
+			$view->content->detail = array('sections' => array(array('rows' => array(
+				array(
+					'label' => __('Type'),
+					'value' => $enum_type_model->get_value($contact_model->type)
+				),
+				array(
+					'label' => __('Country code'),
+					'value' => $country_code,
+					'condition' => !empty($country_code)
+				)
+			))));
 			$view->content->form = $form->html();
 			$view->render(TRUE);
 		}

@@ -483,11 +483,11 @@ class Phone_invoices_Controller extends Controller
 		$view->content->is_payed = $is_payed;
 		$view->content->phone_invoice = $phone_invoice;
 		$view->content->total_price = $phone_invoice->total_price + $phone_invoice->tax;
-		$view->content->grid = $grid;
+		$view->content->table = $grid;
 
 		if ($form != NULL)
 		{
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 		}
 
 		$view->render(TRUE);

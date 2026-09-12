@@ -230,13 +230,14 @@ class Address_points_Controller extends Controller
 						'json/address_point_member_options', 2,
 						__('Search member by name or id')
 				)
-				->selected($member_id);
+				->selected($member_id)
+				->submit_on_change();
 		
 		$form->submit('submit');
 		
 		if ($form->validate() && !isset($_POST['record_per_page']))
 		{
-			url::redirect('address_points/show_all/'.$form->member_id->value);
+			$this->redirect_json_aware('address_points/show_all/'.$form->member_id->value);
 		}
 		
 		// view

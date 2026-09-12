@@ -266,13 +266,14 @@ class Traffic_Controller extends Controller
 		$form->dropdown('type')
 				->label('Group by')
 				->options($arr_types)
-				->selected($type_number);
+				->selected($type_number)
+				->submit_on_change();
 		
 		$form->submit('Submit');
 		
 		if ($form->validate())
 		{
-			url::redirect('traffic/show_all/'.$allowed_types[$form->type->value]);
+			$this->redirect_json_aware('traffic/show_all/'.$allowed_types[$form->type->value]);
 		}
 		
 		$view = new View('main');
@@ -737,13 +738,14 @@ class Traffic_Controller extends Controller
 		$form->dropdown('type')
 				->label(__('Group by').':')
 				->options($arr_types)
-				->selected($type_number);
+				->selected($type_number)
+				->submit_on_change();
 		
 		$form->submit('Submit');
 		
 		if ($form->validate())
 		{
-			url::redirect(
+			$this->redirect_json_aware(
 					"traffic/members/".
 					$allowed_types[$form->type->value]
 			);
@@ -1037,13 +1039,14 @@ class Traffic_Controller extends Controller
 		$form->dropdown('type')
 				->label('Group by')
 				->options($arr_types)
-				->selected($type_number);
+				->selected($type_number)
+				->submit_on_change();
 		
 		$form->submit('Submit');
 		
 		if ($form->validate())
 		{
-			url::redirect(
+			$this->redirect_json_aware(
 					"traffic/show_by_member/$member_id/".
 					$allowed_types[$form->type->value]
 			);

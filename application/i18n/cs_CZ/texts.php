@@ -857,6 +857,7 @@ return $lang = array
 	'country code' => 'Kód země',
 	'created' => 'Vytvořeno',
 	'create backup' => 'Vytvořit zálohu',
+	'create link even without a connection' => 'Založit spoj i bez připojení',
 	'create date' => 'Datum vytvoření',
 	'create new work from rejected' => 'Vytvoř novou práci ze zamítnuté',
 	'create tickets from incoming emails' => 'Vytvářet tikety z příchozích emailů',

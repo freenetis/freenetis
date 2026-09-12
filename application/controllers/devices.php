@@ -1493,9 +1493,39 @@ class Devices_Controller extends Controller
 			return;
 		}
 
-		$subnets = array(NULL => '----- ' . __('Select subnet') . ' -----')
-				+ ORM::factory('subnet')->select_list_by_net();
-		$speed_classes = self::subnet_speed_classes($selected_user_id);
+		// Everything the row fields choose from, gathered once rather than
+		// per row - the detail fields below need most of what the legacy
+		// dialogs offered.
+		$options = array
+		(
+			'subnets' => array(NULL => '----- ' . __('Select subnet') . ' -----')
+					+ ORM::factory('subnet')->select_list_by_net(),
+			'speed_classes_by_subnet' => self::subnet_speed_classes($selected_user_id),
+			'yes_no' => arr::rbool(),
+			'speed_groups' => array(NULL => '---- ' . __('Select group') . ' -----')
+					+ ORM::factory('speed_group')->tree_select_list(),
+			'speed_classes' => array(NULL => '---- ' . __('Select class') . ' -----')
+					+ ORM::factory('speed_class')->select_list(),
+			'wireless_modes' => Iface_Model::get_wireless_modes(),
+			'wireless_antennas' => array(NULL => '----- ' . __('Select antenna') . ' -----')
+					+ Iface_Model::get_wireless_antennas(),
+			'wireless_norms' => Link_Model::get_wireless_norms(),
+			'wireless_polarizations' => Link_Model::get_wireless_polarizations(),
+			'port_modes' => array(NULL => '----- ' . __('Select mode') . ' -----')
+					+ Iface_Model::get_port_modes(),
+			'mediums' => array
+			(
+				Iface_Model::TYPE_ETHERNET => Iface_Model::get_types_has_link_with_medium(
+						Iface_Model::TYPE_ETHERNET
+				),
+				Iface_Model::TYPE_WIRELESS => Iface_Model::get_types_has_link_with_medium(
+						Iface_Model::TYPE_WIRELESS
+				),
+				Iface_Model::TYPE_PORT => Iface_Model::get_types_has_link_with_medium(
+						Iface_Model::TYPE_PORT
+				)
+			)
+		);
 
 		$default = self::default_iface_of($values, array_keys($groups));
 		$suggestions = $this->connecting_suggestions(
@@ -1514,8 +1544,7 @@ class Devices_Controller extends Controller
 			}
 
 			$index = $this->create_iface_rows_of_type(
-					$group, $values[$type], $type, $index, $subnets,
-					$speed_classes,
+					$group, $values[$type], $type, $index, $options,
 					$default['type'] == $type ? $default['row'] : -1,
 					$request,
 					isset($suggestions[$type]) ? $suggestions[$type] : NULL
@@ -1665,16 +1694,14 @@ class Devices_Controller extends Controller
 	 * @param array $spec   the template's entry for this kind
 	 * @param integer $type
 	 * @param integer $index
-	 * @param array $subnets
-	 * @param array $speed_classes  subnet id => speed class id
+	 * @param array $options        what the row's fields choose from
 	 * @param integer $default_row  the row the connection request fills, or -1
 	 * @param mixed $request        the connection request, when there is one
 	 * @param mixed $suggestion     what this kind's first row connects to
 	 * @return integer
 	 */
 	private function create_iface_rows_of_type($group, $spec, $type, $index,
-			$subnets, $speed_classes = array(), $default_row = -1,
-			$request = NULL, $suggestion = NULL)
+			$options, $default_row = -1, $request = NULL, $suggestion = NULL)
 	{
 		// A kind either has a fixed count, or a range where everything from
 		// min_count up is the user's to switch on.
@@ -1695,7 +1722,7 @@ class Devices_Controller extends Controller
 
 			if ($type == Iface_Model::TYPE_PORT)
 			{
-				$port_modes = Iface_Model::get_port_modes();
+				$port_modes = $options['port_modes'];
 				$port_mode = isset($item['port_mode']) ? $item['port_mode'] : '';
 				$row_title = __('Port') . ' ' . (isset($item['number'])
 						? $item['number'] : $row + 1);
@@ -1720,26 +1747,68 @@ class Devices_Controller extends Controller
 						->value('1');
 			}
 
-			$group->hidden('name[' . $index . ']')->value($name);
-			$group->hidden('comment[' . $index . ']')->value('');
+			// The legacy view keeps the rest of the row behind a settings
+			// icon that opens a dialog - one for the interface, one for its
+			// IP address, one for its link. The new frontend has no dialog
+			// per row, so the same fields sit in the row itself behind a
+			// switch. They are posted either way (reveal_if, not visible_if):
+			// the save reads every one of them by row index.
+			$detail = 'detail[' . $index . ']';
+			$reveal = array('field' => $detail, 'equals' => 1);
+
+			$group->checkbox($detail)
+					->label(($row_title ? $row_title . ' - ' : '') . __('Details'))
+					->value('1');
+
+			$group->input('name[' . $index . ']')
+					->label(__('Interface name'))
+					->value($name)
+					->rules('length[0,250]')
+					->reveal_if($reveal);
+			$group->textarea('comment[' . $index . ']')
+					->label(__('Comment'))
+					->value('')
+					->reveal_if($reveal);
 			$group->hidden('type[' . $index . ']')->value($type);
 
 			if ($type == Iface_Model::TYPE_PORT)
 			{
-				$group->hidden('number[' . $index . ']')
-						->value(isset($item['number']) ? $item['number'] : $row + 1);
-				$group->hidden('port_mode[' . $index . ']')
-						->value(isset($item['port_mode']) ? $item['port_mode'] : '');
+				$group->input('number[' . $index . ']')
+						->label(__('Number'))
+						->value(isset($item['number']) ? $item['number'] : $row + 1)
+						->rules('valid_numeric')
+						->reveal_if($reveal);
+				$group->dropdown('port_mode[' . $index . ']')
+						->label(__('Port mode'))
+						->options($options['port_modes'])
+						->selected(isset($item['port_mode']) ? $item['port_mode'] : NULL)
+						->reveal_if($reveal);
 			}
 
 			if ($type == Iface_Model::TYPE_WIRELESS)
 			{
-				foreach (array('wireless_mode', 'wireless_antenna',
-						'wireless_antenna_gain', 'wireless_antenna_azimuth') as $key)
-				{
-					$group->hidden($key . '[' . $index . ']')
-							->value(isset($item[$key]) ? $item[$key] : '');
-				}
+				$group->dropdown('wireless_mode[' . $index . ']')
+						->label(__('Wireless mode'))
+						->options($options['wireless_modes'])
+						->selected(isset($item['wireless_mode'])
+								? $item['wireless_mode'] : NULL)
+						->reveal_if($reveal);
+				$group->dropdown('wireless_antenna[' . $index . ']')
+						->label(__('Antenna type'))
+						->options($options['wireless_antennas'])
+						->selected(isset($item['wireless_antenna'])
+								? $item['wireless_antenna'] : NULL)
+						->reveal_if($reveal);
+				$group->input('wireless_antenna_gain[' . $index . ']')
+						->label(__('Antenna gain'))
+						->value(isset($item['wireless_antenna_gain'])
+								? $item['wireless_antenna_gain'] : '')
+						->reveal_if($reveal);
+				$group->input('wireless_antenna_azimuth[' . $index . ']')
+						->label(__('Antenna azimuth'))
+						->value(isset($item['wireless_antenna_azimuth'])
+								? $item['wireless_antenna_azimuth'] : '')
+						->reveal_if($reveal);
 			}
 
 			// A device added from a connection request starts with what the
@@ -1787,25 +1856,41 @@ class Devices_Controller extends Controller
 
 				$group->dropdown('subnet[' . $index . ']')
 						->label(__('Subnet'))
-						->options($subnets)
+						->options($options['subnets'])
 						->selected($is_default_row ? $request->subnet_id : NULL);
 
-				foreach (array('dhcp', 'gateway', 'service', 'speed_group') as $key)
-				{
-					$group->hidden($key . '[' . $index . ']')->value('0');
-				}
+				// The IP dialog offers these four; DHCP is not among them and
+				// stays as it was.
+				$group->hidden('dhcp[' . $index . ']')->value('0');
+
+				$group->dropdown('gateway[' . $index . ']')
+						->label(__('Gateway'))
+						->options($options['yes_no'])
+						->selected(0)
+						->reveal_if($reveal);
+				$group->dropdown('service[' . $index . ']')
+						->label(__('Service'))
+						->options($options['yes_no'])
+						->selected(0)
+						->reveal_if($reveal);
+				$group->dropdown('speed_group[' . $index . ']')
+						->label(__('Speed group'))
+						->options($options['speed_groups'])
+						->reveal_if($reveal);
 
 				// The subnet decides the speed class - each one names the
 				// class its addresses get, a different one for an applicant
 				// than for a member. views/js/devices_add.php ships the same
 				// table to the browser and fills this in on every subnet
 				// change.
-				$group->hidden('speed_class[' . $index . ']')
-						->value('0')
+				$group->dropdown('speed_class[' . $index . ']')
+						->label(__('Speed class'))
+						->options($options['speed_classes'])
+						->reveal_if($reveal)
 						->derive_value(array
 						(
 							'from'	=> 'subnet[' . $index . ']',
-							'map'	=> $speed_classes
+							'map'	=> $options['speed_classes_by_subnet']
 						));
 			}
 
@@ -1891,31 +1976,88 @@ class Devices_Controller extends Controller
 								)
 						);
 
-				$group->hidden('link_autosave[' . $index . ']')->value('0');
+				$is_wireless = ($type == Iface_Model::TYPE_WIRELESS);
+
 				$group->hidden('link_id[' . $index . ']')->value('');
-				$group->hidden('link_name[' . $index . ']')->value('');
-				$group->hidden('link_comment[' . $index . ']')->value('');
-				$group->hidden('medium[' . $index . ']')->value(
-						$type == Iface_Model::TYPE_WIRELESS
-								? Link_Model::MEDIUM_AIR : Link_Model::MEDIUM_CABLE
-				);
-				$group->hidden('bitrate[' . $index . ']')->value(
-						$type == Iface_Model::TYPE_WIRELESS
+
+				// Saving the legacy link dialog is what sets this - it makes
+				// a link out of the details below even for a row that is not
+				// connected to anything. A row that is connected gets its
+				// link from the details regardless.
+				$group->checkbox('link_autosave[' . $index . ']')
+						->label(__('Create link even without a connection'))
+						->value('1')
+						->reveal_if($reveal);
+
+				$group->input('link_name[' . $index . ']')
+						->label(__('Link') . ' - ' . __('Name'))
+						->value('')
+						->reveal_if($reveal);
+				$group->textarea('link_comment[' . $index . ']')
+						->label(__('Link') . ' - ' . __('Comment'))
+						->value('')
+						->reveal_if($reveal);
+				$group->dropdown('medium[' . $index . ']')
+						->label(__('Medium'))
+						->options(isset($options['mediums'][$type])
+								? $options['mediums'][$type] : array())
+						->selected($is_wireless
+								? Link_Model::MEDIUM_AIR : Link_Model::MEDIUM_CABLE)
+						->reveal_if($reveal);
+				// One field rather than the dialog's number and unit pair -
+				// this is what gets posted either way.
+				$group->input('bitrate[' . $index . ']')
+						->label(__('Bitrate'))
+						->value($is_wireless
 								? Link_Model::get_wireless_max_bitrate(
 										Link_Model::NORM_802_11_G) . 'M'
-								: '100M'
-				);
-				$group->hidden('duplex[' . $index . ']')->value('0');
+								: '100M')
+						->reveal_if($reveal);
+				$group->dropdown('duplex[' . $index . ']')
+						->label(__('Duplex'))
+						->options($options['yes_no'])
+						->selected(0)
+						->reveal_if($reveal);
 
-				foreach (array('wireless_ssid', 'wireless_norm',
-						'wireless_frequency', 'wireless_channel',
-						'wireless_channel_width', 'wireless_polarization') as $key)
+				if ($is_wireless)
 				{
-					$group->hidden($key . '[' . $index . ']')->value(
-							($key == 'wireless_norm' &&
-									$type == Iface_Model::TYPE_WIRELESS)
-									? Link_Model::NORM_802_11_G : ''
-					);
+					$group->dropdown('wireless_norm[' . $index . ']')
+							->label(__('Norm'))
+							->options($options['wireless_norms'])
+							->selected(Link_Model::NORM_802_11_G)
+							->reveal_if($reveal);
+					$group->input('wireless_ssid[' . $index . ']')
+							->label(__('SSID'))
+							->value('')
+							->reveal_if($reveal);
+					$group->input('wireless_frequency[' . $index . ']')
+							->label(__('Frequency'))
+							->value('')
+							->reveal_if($reveal);
+					$group->input('wireless_channel[' . $index . ']')
+							->label(__('Channel'))
+							->value('')
+							->reveal_if($reveal);
+					$group->input('wireless_channel_width[' . $index . ']')
+							->label(__('Channel width'))
+							->value('')
+							->reveal_if($reveal);
+					$group->dropdown('wireless_polarization[' . $index . ']')
+							->label(__('Polarization'))
+							->options($options['wireless_polarizations'])
+							->reveal_if($reveal);
+				}
+				else
+				{
+					// The save reads these by index for every row, whatever
+					// its kind.
+					foreach (array('wireless_ssid', 'wireless_norm',
+							'wireless_frequency', 'wireless_channel',
+							'wireless_channel_width',
+							'wireless_polarization') as $key)
+					{
+						$group->hidden($key . '[' . $index . ']')->value('');
+					}
 				}
 			}
 		}

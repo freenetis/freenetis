@@ -702,11 +702,50 @@ class Office_Controller extends Controller
         $view->breadcrumbs = __('Keybox');
 		$view->content = new View('office/show_keybox');
         $view->content->keybox_col_count = $grid_width;
-        $view->content->keys = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $key_grid = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $view->content->keys = $key_grid;
+        $view->content->detail = array('sections' => array(array(
+            'keybox' => array
+            (
+                'columns' => $grid_width,
+                'groups'  => array(array(
+                    'slots' => $this->declare_keybox_slots($key_grid)
+                ))
+            )
+        )));
 		$view->content->table = NULL;
 		$view->content->headline = __('Keybox');
 		$view->content->filter_form = $filter_form;
 		$view->render(TRUE);
+    }
+
+    /**
+     * Describes the office key cabinet for the frontend. It has no sequences,
+     * and its slots carry no action - the legacy view draws them as plain
+     * squares.
+     *
+     * @param array $keys Output of prepare_key_grid().
+     * @return array
+     */
+    private function declare_keybox_slots($keys)
+    {
+        $slots = array();
+
+        foreach ($keys as $key_number => $key)
+        {
+            if (!$key->id)
+            {
+                $state = 'disabled';
+            }
+            else
+            {
+                $state = $key->borrowed ? 'inactive' : 'active';
+            }
+
+            $slots[] = array('number' => $key_number, 'state' => $state);
+        }
+
+        return $slots;
     }
 
     /**

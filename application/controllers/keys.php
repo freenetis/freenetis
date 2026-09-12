@@ -818,11 +818,73 @@ class Keys_Controller extends Controller
         $view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('keys/show_keybox');
         $view->content->keybox_col_count = $grid_width;
-        $view->content->keys = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $key_grid = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $view->content->keys = $key_grid;
+        $view->content->detail = array('sections' => array(array(
+            'keybox' => $this->declare_keybox($grid_width, $key_grid)
+        )));
 		$view->content->table = NULL;
 		$view->content->headline = __('Keybox');
 		$view->content->filter_form = $filter_form;
 		$view->render(TRUE);
+    }
+
+    /**
+     * Describes the key cabinet for the frontend: one entry per hook, in the
+     * order and the state the legacy view draws them - keys/show_keybox.php
+     * derives the same three states from the same fields.
+     *
+     * @param int $columns How many hooks fit in a row.
+     * @param array $sequences Output of prepare_key_grid().
+     * @return array
+     */
+    private function declare_keybox($columns, $sequences)
+    {
+        $groups = array();
+
+        foreach ($sequences as $sequence_id => $sequence)
+        {
+            $slots = array();
+
+            foreach ($sequence->keys as $key)
+            {
+                if ($key->id && $key->borrowed)
+                {
+                    $slots[] = array
+                    (
+                        'number' => $key->sequence_number,
+                        'state'  => 'inactive',
+                        'title'  => __('Return key') . ' ' . $key->name,
+                        'url'    => 'keys/return/' . $key->id
+                    );
+                }
+                else if ($key->id)
+                {
+                    $slots[] = array
+                    (
+                        'number' => $key->sequence_number,
+                        'state'  => 'active',
+                        'title'  => __('Borrow key') . ' ' . $key->name,
+                        'url'    => 'keys/borrow/' . $key->id
+                    );
+                }
+                else
+                {
+                    $slots[] = array
+                    (
+                        'number' => $key->sequence_number,
+                        'state'  => 'disabled',
+                        'title'  => __('Add new key') . ' ' . $key->sequence_number,
+                        'url'    => 'keys/add/0/' . $sequence_id . '/'
+                                . $key->sequence_number
+                    );
+                }
+            }
+
+            $groups[] = array('title' => $sequence->name, 'slots' => $slots);
+        }
+
+        return array('columns' => $columns, 'groups' => $groups);
     }
 
     /**

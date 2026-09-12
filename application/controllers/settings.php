@@ -978,6 +978,10 @@ class Settings_Controller extends Controller
 			->rules('valid_digit')
 			->class('increase_decrease_buttons')
 			->style('width:30px')
+			->visible_if(array(
+					'field' => 'users_birthday_empty_enabled',
+					'equals' => 1
+			))
 			->value(Settings::get('members_age_min_limit'));
 
 		$group_security = $this->form->group('Security');
@@ -3133,31 +3137,51 @@ class Settings_Controller extends Controller
 				->rules('valid_email')
 				->value(Settings::get('monitoring_email_to'))
 				->label('Send to e-mail address')
-				->help('monitoring_email_to');
+				->help('monitoring_email_to')
+				->visible_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
 
 		$group_notifications->input('monitoring_notification_interval')
 				->label('Interval of loop')
 				->value(Settings::get('monitoring_notification_interval'))
 				->help('monitoring_notification_interval')
-				->class('number increase_decrease_buttons');
+				->class('number increase_decrease_buttons')
+				->visible_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
 
 		$group_notifications->input('monitoring_notification_down_host_interval')
 				->label('Maximum period of notification from host failure')
 				->value(Settings::get('monitoring_notification_down_host_interval'))
 				->help('monitoring_notification_down_host_interval')
-				->class('number increase_decrease_buttons');
+				->class('number increase_decrease_buttons')
+				->visible_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
 
 		$group_notifications->input('monitoring_notification_up_host_interval')
 				->label('Maximum period of notification from host functionality again')
 				->value(Settings::get('monitoring_notification_up_host_interval'))
 				->help('monitoring_notification_up_host_interval')
-				->class('number increase_decrease_buttons');
+				->class('number increase_decrease_buttons')
+				->visible_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
 
 		$group_notifications->input('monitoring_notification_minimum_down_host_time')
 				->label('Minimum period of notification from host failure')
 				->value(Settings::get('monitoring_notification_minimum_down_host_time'))
 				->help('monitoring_notification_minimum_down_host_time')
-				->class('number increase_decrease_buttons');
+				->class('number increase_decrease_buttons')
+				->visible_if(array(
+						'field' => 'monitoring_notification',
+						'equals' => 1
+				));
 
 		$this->form->submit('Save');
 

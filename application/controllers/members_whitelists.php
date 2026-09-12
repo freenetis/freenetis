@@ -600,8 +600,13 @@ class Members_whitelists_Controller extends Controller
 		}
 		
 		$permanent = $this->input->post('permanent');
-		$since = date_parse($this->input->post('since'));
-		$until = date_parse($this->input->post('until'));
+		// A permanent whitelist posts no dates at all - the old frontend
+		// disables the two fields, the new one leaves them out (visible_if) -
+		// and date_parse(NULL) is fatal on PHP 8. The parsed values are unused
+		// in that case: the interval check is skipped and exists() ignores the
+		// dates when permanent is set.
+		$since = date_parse((string) $this->input->post('since'));
+		$until = date_parse((string) $this->input->post('until'));
 		
 		// prepare
 		$sd = date::create($since['day'], $since['month'], $since['year']);

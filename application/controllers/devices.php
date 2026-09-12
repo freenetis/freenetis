@@ -4188,6 +4188,56 @@ class Devices_Controller extends Controller
 	}
 	
 	/**
+	 * Describes a device's topology for the frontend: a node per interface,
+	 * the devices behind it nested underneath. Mirrors what
+	 * views/devices/topology.php walks, including the permission check that
+	 * decides whether a neighbour's name is a link onward or just a name.
+	 *
+	 * @param object $device_topology
+	 * @return array
+	 */
+	private function declare_topology($device_topology)
+	{
+		$nodes = array();
+
+		foreach ($device_topology->ifaces as $iface)
+		{
+			$children = array();
+
+			foreach (($iface->connected_devices ?: array()) as $connected)
+			{
+				$may_follow = $this->acl_check_view(
+						'Devices_Controller', 'topology', $connected->member_id
+				);
+
+				$children[] = array
+				(
+					'label' => $may_follow
+							? html::anchor(
+									'devices/topology/' . $connected->id,
+									$connected->name
+							)
+							: $connected->name,
+					'values' => array(array('value' => html::anchor(
+							'devices/show/' . $connected->id, __('Detail')
+					)))
+				);
+			}
+
+			$nodes[] = array
+			(
+				'label' => html::anchor('ifaces/show/' . $iface->id, $iface->name),
+				'values' => $children
+						? array()
+						: array(array('value' => __('Not connected'))),
+				'children' => $children
+			);
+		}
+
+		return $nodes;
+	}
+
+	/**
 	 * Displays topology of device in network
 	 * 
 	 * @author Michal Kliment
@@ -4303,8 +4353,12 @@ class Devices_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs;
 		$view->title = $title;
 		$view->content = new View('devices/topology');
+		$view->content->headline = $title;
 		$view->content->device = $device;
 		$view->content->device_topology = $device_topology;
+		$view->content->detail = array('sections' => array(array(
+			'tree' => array('nodes' => $this->declare_topology($device_topology))
+		)));
 		$view->render(TRUE);
 	}
 	

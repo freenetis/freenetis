@@ -145,10 +145,26 @@ class Address_points_contacts_Controller extends Controller
 				->options($countries_list)
 				->id('country_code_dropdown')
 				->selected($this->settings->get('default_country'))
+				->visible_if(array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->style('width:200px');
 
 		$form->input('value')
 				->rules('required')
+				// The edit form knows the type up front and puts these in
+				// rules() directly; here the type is a live dropdown, so the
+				// rule follows it (JS-12). valid_value() checks the same thing
+				// server-side either way.
+				->rules_if('valid_email', array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_EMAIL
+				))
+				->rules_if('valid_phone', array(
+					'field' => 'type',
+					'equals' => Contact_Model::TYPE_PHONE
+				))
 				->callback(array($this, 'valid_value'));
 		
 		$form->textarea('comment');

@@ -104,6 +104,141 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Adds rules that apply only while another field has a given value.
+	 *
+	 * The declarative form of a pattern the legacy views hand-write in jQuery
+	 * (JS-12): a whitelist needs its dates only while it is not permanent, a
+	 * link needs its bitrate unless it is roaming, a password pair is required
+	 * only when it is not generated. Declaring it here means one statement is
+	 * enforced on both sides - validate() below applies the rules when the
+	 * condition holds, and the new frontend reads the same declaration to
+	 * decide what to check and where to draw the required marker.
+	 *
+	 * The condition has the same shape as visible_if(): a `field` plus one of
+	 * `equals` / `value` / `in` / `not_equals` / `not_in`.
+	 *
+	 * Write a checkbox as `equals => 1` or `not_equals => 1`, never
+	 * `equals => 0`: an unticked box is not posted at all, so this side sees
+	 * an empty value where the frontend sees "0", and only comparing against
+	 * 1 makes both read the condition the same way.
+	 *
+	 * The old frontend ignores this - its jQuery keeps doing the same thing -
+	 * and html::attributes() skips array values, so nothing of it reaches the
+	 * rendered HTML.
+	 *
+	 * @chainable
+	 * @param   string  rules, separated by "|" the way rules() takes them
+	 * @param   array   condition under which they apply
+	 * @return  Form_Input
+	 */
+	public function rules_if($rules, array $condition)
+	{
+		if (!isset($this->data['rules_if']))
+		{
+			$this->data['rules_if'] = array();
+		}
+
+		$this->data['rules_if'][] = array_merge($condition, array
+		(
+			'rules' => explode('|', $rules)
+		));
+
+		return $this;
+	}
+
+	/**
+	 * The rules of rules_if() whose condition currently holds.
+	 *
+	 * @return array
+	 */
+	protected function conditional_rules()
+	{
+		$rules = array();
+
+		if (empty($this->data['rules_if']))
+		{
+			return $rules;
+		}
+
+		foreach ($this->data['rules_if'] as $entry)
+		{
+			if ($this->condition_holds($entry))
+			{
+				$rules = array_merge($rules, $entry['rules']);
+			}
+		}
+
+		return $rules;
+	}
+
+	/**
+	 * Evaluates one rules_if() condition against what was posted.
+	 *
+	 * Mirrors matchesFieldCondition() in the frontend's visibilityUtils.ts -
+	 * the two have to agree, or a form passes on one side and fails on the
+	 * other.
+	 *
+	 * @param   array  condition
+	 * @return  boolean
+	 */
+	protected function condition_holds($condition)
+	{
+		if (empty($condition['field']))
+		{
+			return TRUE;
+		}
+
+		$actual = self::condition_values($this->input_value($condition['field']));
+
+		foreach (array('equals', 'value', 'in') as $key)
+		{
+			if (array_key_exists($key, $condition))
+			{
+				return count(array_intersect(
+						$actual, self::condition_values($condition[$key])
+				)) > 0;
+			}
+		}
+
+		foreach (array('not_equals', 'not_in') as $key)
+		{
+			if (array_key_exists($key, $condition))
+			{
+				return count(array_intersect(
+						$actual, self::condition_values($condition[$key])
+				)) == 0;
+			}
+		}
+
+		return TRUE;
+	}
+
+	/**
+	 * A condition's values as a flat array of strings, so that the two sides
+	 * of a comparison are the same type whatever the caller wrote.
+	 *
+	 * @param   mixed  $value
+	 * @return  array
+	 */
+	protected static function condition_values($value)
+	{
+		$values = is_array($value) ? $value : array($value);
+		$out = array();
+
+		foreach ($values as $item)
+		{
+			if ($item === NULL || $item === FALSE)
+			{
+				continue;
+			}
+
+			$out[] = (string) $item;
+		}
+
+		return $out;
+	}
+
+	/**
 	 * Sets a form element that this element must match the value of.
 	 *
 	 * @chainable
@@ -621,14 +756,18 @@ class Form_Input implements JsonSerializable
 
 		// Load the submitted value
 		$this->load_value();
-	
+
+		// Rules that apply only under a condition on another field
+		// (rules_if), evaluated against what was actually posted.
+		$rules = array_merge($this->rules, $this->conditional_rules());
+
 		// No rules to validate
-		if (count($this->rules) == 0 AND count($this->matches) == 0 AND count($this->callbacks) == 0)
+		if (count($rules) == 0 AND count($this->matches) == 0 AND count($this->callbacks) == 0)
 			return $this->is_valid = TRUE;
 
-		if (!empty($this->rules))
+		if (!empty($rules))
 		{
-			foreach ($this->rules as &$rule)
+			foreach ($rules as &$rule)
 			{
 				if (($offset = strpos($rule, '[')) !== FALSE)
 				{

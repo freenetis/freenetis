@@ -1008,6 +1008,10 @@ class Members_Controller extends Controller
 			$group_basic->dropdown('sequence_id')
 					->options($sequences)
 					->label('Sequence')
+					->rules_if('required', array(
+						'field' => 'sequence_number',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence'));
 
 			// The declarative form of what views/js/__pieces/sequence_number.php
@@ -1027,6 +1031,13 @@ class Members_Controller extends Controller
 						// passes it as original_sequence_number for the same
 						// reason).
 						'original_param' => 'sequence_number'
+					))
+					// What views/js/__pieces/sequence_number.php marks by hand:
+					// picking a sequence makes both fields required, and
+					// valid_sequence_number() already enforces it server-side.
+					->rules_if('required', array(
+						'field' => 'sequence_id',
+						'not_equals' => ''
 					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
@@ -2456,6 +2467,10 @@ class Members_Controller extends Controller
 			$group_basic->dropdown('sequence_id')
 					->options($sequences)
 					->label('Sequence')
+					->rules_if('required', array(
+						'field' => 'sequence_number',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence'));
 
 			// The declarative form of what views/js/__pieces/sequence_number.php
@@ -2475,6 +2490,13 @@ class Members_Controller extends Controller
 						// passes it as original_sequence_number for the same
 						// reason).
 						'original_param' => 'sequence_number'
+					))
+					// What views/js/__pieces/sequence_number.php marks by hand:
+					// picking a sequence makes both fields required, and
+					// valid_sequence_number() already enforces it server-side.
+					->rules_if('required', array(
+						'field' => 'sequence_id',
+						'not_equals' => ''
 					))
 					->callback(array($this, 'valid_sequence_number'));
 		}
@@ -2514,15 +2536,24 @@ class Members_Controller extends Controller
 
 		$pass_min_len = Settings::get('security_password_length');
 
+		// views/js/__pieces/autogen_password.php disables the pair and drops
+		// their rules while the password is generated; the POST branch below
+		// takes the rules off server-side for the same reason. A disabled
+		// field is left out of the request and out of validation, so the one
+		// declaration covers both (JS-12).
+		$autogen_off = array('field' => 'autogen_pass', 'not_equals' => 1);
+
 		$group_login->password('password')
 				->label('Password')
 				->help(help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
+				->enabled_if($autogen_off)
 				->class('main_password');
 
 		$group_login->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
 				->matches($group_login->password)
+				->enabled_if($autogen_off)
 				->class('join1');
 
 		$group_login->checkbox('autogen_pass')
@@ -3023,6 +3054,10 @@ class Members_Controller extends Controller
 					->options($sequences)
 					->label('Sequence')
 					->selected($member->sequence_id)
+					->rules_if('required', array(
+						'field' => 'sequence_number',
+						'not_equals' => ''
+					))
 					->callback(array($this, 'valid_sequence'));
 
 			// The declarative form of what views/js/__pieces/sequence_number.php
@@ -3043,6 +3078,13 @@ class Members_Controller extends Controller
 						// passes it as original_sequence_number for the same
 						// reason).
 						'original_param' => 'sequence_number'
+					))
+					// What views/js/__pieces/sequence_number.php marks by hand:
+					// picking a sequence makes both fields required, and
+					// valid_sequence_number() already enforces it server-side.
+					->rules_if('required', array(
+						'field' => 'sequence_id',
+						'not_equals' => ''
 					))
 					->callback(array($this, 'valid_sequence_number'));
 		}

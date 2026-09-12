@@ -1615,6 +1615,11 @@ class Ifaces_Controller extends Controller
 			->label('Type')
 			->options(Iface_Model::get_types())
 			->style('width:620px')
+			// This form is built for one interface type - each type has its
+			// own fields - so changing the type has to fetch the form for the
+			// new one. views/js/ifaces_add.php rewrites window.location by
+			// hand for it (JS-04).
+			->navigate_on_change('ifaces/edit/' . $iface->id . '/:itype')
 			->selected($type);
 
 		$base_form->input('name')

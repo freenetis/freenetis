@@ -752,7 +752,7 @@ class Traffic_Controller extends Controller
 		if (Request::accepts_json())
 		{
 			$view->content->form = $form;
-			$view->content->grid = $grid;
+			$view->content->table = $grid;
 		}
 		else
 		{

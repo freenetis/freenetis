@@ -1381,8 +1381,8 @@ class Ticket_system_Controller extends Controller
 		$view->title = __('Add comment');
 		$view->content = new View('ticket_system/comments');
 		$view->content->headline = __('Add comment');
-		$view->content->grid = $grid;
-		$view->content->form = $this->form->html();
+		$view->content->table = $grid;
+		$view->content->form = $this->form;
 		$view->content->ticket = $ticket;
 		$view->render(TRUE);
 	}

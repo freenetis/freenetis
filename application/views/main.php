@@ -42,7 +42,6 @@
 <?php echo html::script('media/js/jquery.jstree.js', FALSE) ?>
 <?php echo html::script('media/js/messages_cs', FALSE) ?>
 <?php echo html::script('media/js/php.min', FALSE) ?>
-<?php echo html::script('media/js/JsBarcode.all.min', FALSE) ?>
 <?php echo html::script('media/js/markerclusterer.js', FALSE) ?>
 <?php if (isset($google_jsapi_enabled)): ?><script type="text/javascript" src="https://www.google.com/jsapi"></script><?php endif ?>
 <?php if (isset($mapycz_enabled)): ?>

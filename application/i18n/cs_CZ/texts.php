@@ -2661,6 +2661,7 @@ return $lang = array
 	'qos rate' => 'Rate (limit-at) pro QoS',
 	'qos state' => 'Stav QoS',
 	'qos variables have been successfully updated' => 'Proměnné QoSu byly úspěšně aktualizovány. ',
+	'qr code' => 'QR kód',
 	'qr payment' => 'QR platba',
 	'qualified majority' => 'Kvalifikovaná většina',
 	'quantity' => 'Množství',

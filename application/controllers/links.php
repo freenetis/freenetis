@@ -446,6 +446,17 @@ class Links_Controller extends Controller
 		$group_basic->input('bitrate')
 				->rules('valid_numeric')
 				->class('join1')
+				// links_add.php fills the bitrate from the chosen norm and
+				// sets the unit to Mbps with it, because the number it writes
+				// is in Mbps - and it stops doing either the moment the field
+				// holds anything of the user's own (JS-10).
+				->derive_value(array
+				(
+					'from'			=> 'wireless_norm',
+					'map'			=> Link_Model::get_wireless_max_bitrates(),
+					'keep_edited'	=> TRUE,
+					'also'			=> array('bit_unit' => 1048576)
+				))
 				->visible_if(array(
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING
@@ -658,6 +669,17 @@ class Links_Controller extends Controller
 				->rules('valid_numeric')
 				->value($link->bitrate / 1048576)
 				->class('join1')
+				// links_add.php fills the bitrate from the chosen norm and
+				// sets the unit to Mbps with it, because the number it writes
+				// is in Mbps - and it stops doing either the moment the field
+				// holds anything of the user's own (JS-10).
+				->derive_value(array
+				(
+					'from'			=> 'wireless_norm',
+					'map'			=> Link_Model::get_wireless_max_bitrates(),
+					'keep_edited'	=> TRUE,
+					'also'			=> array('bit_unit' => 1048576)
+				))
 				->visible_if(array(
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING

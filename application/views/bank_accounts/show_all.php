@@ -3,9 +3,9 @@
 
 <br />
 
-<?php echo $baa_grid; ?>
+<?php echo $tables['association']; ?>
 
 <br />
 <br />
 
-<?php echo $grid; ?>
+<?php echo $tables['all']; ?>

@@ -691,7 +691,7 @@ class Devices_Controller extends Controller
 			'can_view_ifaces' => $this->acl_check_view('Ifaces_Controller', 'iface', $user->member_id)
 		);
 		$view->content->links = $links;
-		$view->content->base_grid = $base_grid;
+		$view->content->table = $base_grid;
 		$view->content->user = $user;
 		$view->content->user_id = $user->id;
 		$view->content->member_id = $user->member_id;

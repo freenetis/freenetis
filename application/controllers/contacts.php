@@ -183,8 +183,14 @@ class Contacts_Controller extends Controller
 
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('contacts/show_by_user');
-		$view->content->grid_contacts = $grid_contacts;
-		$view->content->grid_private_contacts = $grid_private_contacts;
+		$view->content->tables = array('contacts' => $grid_contacts);
+		$view->content->labels = array('contacts' => __('User contacts'));
+
+		if (Settings::get('phone_invoices_enabled') && !empty($grid_private_contacts))
+		{
+			$view->content->tables['private'] = $grid_private_contacts;
+			$view->content->labels['private'] = __('Private user contacts');
+		}
 		$view->content->user_id = $user_id;
 		$view->content->user_name = $user_name;
 		$view->content->phone_invoices_enabled = (bool) Settings::get('phone_invoices_enabled');

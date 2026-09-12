@@ -2,7 +2,7 @@
 <br />
 
 <h3><?php echo __('Pending works') ?></h3>
-<?php echo $pending_works_grid ?>
+<?php echo $tables['pending'] ?>
 <br />
 <?php echo __('Sum') ?>:
 <?php echo $total_pending['hours'] ?> <?php echo __('Hours') ?>,
@@ -11,7 +11,7 @@
 <br /><br /><br />
 
 <h3><?php echo __('Approved works') ?></h3>
-<?php echo $approved_works_grid ?>
+<?php echo $tables['approved'] ?>
 <br />
 <?php echo __('Sum') ?>:
 <?php echo $total_approved['hours'] ?> <?php echo __('Hours') ?>,
@@ -20,7 +20,7 @@
 <br /><br /><br />
 
 <h3><?php echo __('Rejected works') ?></h3>
-<?php echo $rejected_works_grid ?>
+<?php echo $tables['rejected'] ?>
 <br/>
 <?php echo __('Sum') ?>:
 <?php echo $total_rejected['hours'] ?> <?php echo __('Hours') ?>,

@@ -272,8 +272,16 @@ class Bank_accounts_Controller extends Controller
 		$view->content = new View('bank_accounts/show_all');
 		$view->content->headline = __('Bank accounts');
 		$view->content->baa_headline = new Headline($baa_headline, help::hint('bank_accounts_of_association'));
-		$view->content->baa_grid = $baa_grid;
-		$view->content->grid = $grid;
+		$view->content->tables = array
+		(
+			'association' => $baa_grid,
+			'all'         => $grid
+		);
+		$view->content->labels = array
+		(
+			'association' => $baa_headline,
+			'all'         => __('Bank accounts')
+		);
 		$view->render(TRUE);		
 	}
 	

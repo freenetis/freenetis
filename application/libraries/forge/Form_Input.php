@@ -206,6 +206,31 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Tucks this field behind a disclosure - shown only while another field
+	 * says so, but part of the form either way.
+	 *
+	 * Not the same as visible_if: a field that visible_if has switched off
+	 * does not apply, and is left out of the request as well. This one only
+	 * says the field is out of the way. devices/add needs the difference -
+	 * the legacy view keeps each interface row's name, comment, antenna,
+	 * speed group and link details in dialogs behind a settings icon, while
+	 * the save reads every one of those fields by row index whether anyone
+	 * opened the dialog or not (JS-05).
+	 *
+	 * Same condition shape as visible_if.
+	 *
+	 * @chainable
+	 * @param array $condition
+	 * @return Form_Input
+	 */
+	public function reveal_if(array $condition)
+	{
+		$this->data['reveal_if'] = $condition;
+
+		return $this;
+	}
+
+	/**
 	 * Adds rules that apply only while another field has a given value.
 	 *
 	 * The declarative form of a pattern the legacy views hand-write in jQuery

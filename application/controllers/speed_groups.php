@@ -337,6 +337,56 @@ class Speed_groups_Controller extends Controller
 	}
 
 	/**
+	 * Describes the speed-class tree for the frontend: a node per class, its
+	 * children nested under it, and its two cells named as the callbacks the
+	 * grids use - so a ceiling reads the same here as in a listing.
+	 *
+	 * @param array $classes Output of Speed_group_Model::get_classes().
+	 * @return array
+	 */
+	private function declare_class_tree($classes, $parent = NULL)
+	{
+		$nodes = array();
+
+		foreach ($classes as $class_id => $class)
+		{
+			if ($class->parent !== $parent)
+			{
+				continue;
+			}
+
+			$object = array
+			(
+				'u_ceil' => $class->u_ceil,
+				'd_ceil' => $class->d_ceil,
+				'u_rate' => $class->u_rate,
+				'd_rate' => $class->d_rate
+			);
+
+			$nodes[] = array
+			(
+				'label'  => $class->name,
+				'values' => array
+				(
+					array(
+						'callback' => 'speed_class_ceil_field',
+						'key'      => 'u_ceil',
+						'object'   => $object
+					),
+					array(
+						'callback' => 'speed_class_rate_field',
+						'key'      => 'u_rate',
+						'object'   => $object
+					)
+				),
+				'children' => $this->declare_class_tree($classes, $class_id)
+			);
+		}
+
+		return $nodes;
+	}
+
+	/**
 	 * Show tree of speed classes which belong to given speed group
 	 * 
 	 * @param integer $speed_group_id
@@ -396,6 +446,13 @@ class Speed_groups_Controller extends Controller
 		$view->content->speed_group = $speed_group;
 		$view->content->classes = $classes;
 		$view->content->last = $last;
+		$view->content->detail = array('sections' => array(array(
+			'tree' => array
+			(
+				'columns' => array(__('Ceil'), __('Rate')),
+				'nodes'   => $this->declare_class_tree($classes)
+			)
+		)));
 		$view->render(TRUE);
 	
 	}

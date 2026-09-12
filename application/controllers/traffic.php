@@ -508,7 +508,14 @@ class Traffic_Controller extends Controller
 		$view->title = $title;
 		$view->content = new View('traffic/show');
 		$view->content->headline = $title;
-		$view->content->grid = $grid;
+		if (Request::accepts_json())
+		{
+			$view->content->table = $grid;
+		}
+		else
+		{
+			$view->content->grid = $grid;
+		}
 		$view->content->current = 'actual_ip_addresses_traffic';
 		$view->content->text = __('Traffic for the period').': '.
 				date('Y/m/d H:i:s', $this->ulogd_update_prev) . ' - '.

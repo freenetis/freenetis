@@ -332,10 +332,43 @@ class Acl_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->title = $headline;
 		$view->content = new View('access_rights/acl_show');
+		$links = array();
+
+		if ($this->acl_check_edit('Acl_Controller', 'acl'))
+		{
+			$links[] = html::anchor('acl/edit/' . $acl->id, __('Edit'));
+		}
+
+		if ($this->acl_check_delete('Acl_Controller', 'acl'))
+		{
+			$links[] = html::anchor(
+					'acl/delete/' . $acl->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
 		$view->content->acl = $acl;
+		$view->content->headline = $headline;
+		$view->content->links = $links;
+		$view->content->detail = array('sections' => array(array('rows' => array(
+			array('label' => __('ID'), 'value' => $acl->id),
+			array('label' => __('Description'), 'value' => $acl->note)
+		))));
 		$view->content->aco_grid = $aco_grid;
 		$view->content->aro_groups_grid = $aro_groups_grid;
 		$view->content->axo_grid = $axo_grid;
+		$view->content->tables = array
+		(
+			'aco'        => $aco_grid,
+			'aro_groups' => $aro_groups_grid,
+			'axo'        => $axo_grid
+		);
+		$view->content->labels = array
+		(
+			'aco'        => __('ACO'),
+			'aro_groups' => __('ARO groups'),
+			'axo'        => __('AXO')
+		);
 		$view->render(TRUE);
 	}
 	

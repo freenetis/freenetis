@@ -446,16 +446,28 @@ class Links_Controller extends Controller
 		$group_basic->input('bitrate')
 				->rules('valid_numeric')
 				->class('join1')
+				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->style('width:100px; margin-right:5px;');
 
 		$group_basic->dropdown('bit_unit')
 				->options($arr_unit)
 				->class('join2')
 				->selected(1048576)
+				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->callback(array($this, 'valid_bitrate'));
 
 		$group_basic->checkbox('duplex')
 				->label('Duplex')
+				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->value('1');
 
 	   	$group_basic->textarea('comment')
@@ -466,26 +478,50 @@ class Links_Controller extends Controller
 		$group_wireless = $form->group('Wireless setting');
 
 		$group_wireless->input('wireless_ssid')
-				->label('SSID');
+				->label('SSID')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->dropdown('wireless_norm')
 				->label('Norm')
 				->options($wireless_norms)
-				->style('width: 200px');
+				->style('width: 200px')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->input('wireless_frequency')
-				->label('Frequency');
+				->label('Frequency')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->input('wireless_channel')
-				->label('Channel');
+				->label('Channel')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->input('wireless_channel_width')
-				->label('Channel width');
+				->label('Channel width')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->dropdown('wireless_polarization')
 				->label('Polarization')
 				->options($polarizations)
-				->style('width: 200px');
+				->style('width: 200px')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 		
 		$form->submit('Save');
 		
@@ -616,17 +652,29 @@ class Links_Controller extends Controller
 				->rules('valid_numeric')
 				->value($link->bitrate / 1048576)
 				->class('join1')
+				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->style('width:100px; margin-right:5px;');
 
 		$group_basic->dropdown('bit_unit')
 				->options($arr_unit)
 				->class('join2')
 				->selected(1048576)
+				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->callback(array($this, 'valid_bitrate'));
 
 		$group_basic->checkbox('duplex')
 				->label('Duplex')
 				->value('1')
+				->visible_if(array(
+					'field' => 'medium',
+					'not_equals' => Link_Model::MEDIUM_ROAMING
+				))
 				->checked($link->duplex);
 
 	   	$group_basic->textarea('comment')
@@ -639,31 +687,55 @@ class Links_Controller extends Controller
 
 		$group_wireless->input('wireless_ssid')
 				->label('SSID')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				))
 				->value($link->wireless_ssid);
 
 		$group_wireless->dropdown('wireless_norm')
 				->label('Norm')
 				->options($norms)
 				->selected($link->wireless_norm)
-				->style('width: 200px');
+				->style('width: 200px')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->input('wireless_frequency')
 				->label('Frequency')
-				->value($link->wireless_frequency);
+				->value($link->wireless_frequency)
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->input('wireless_channel')
 				->label('Channel')
-				->value($link->wireless_channel);
+				->value($link->wireless_channel)
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->input('wireless_channel_width')
 				->label('Channel width')
-				->value($link->wireless_channel_width);
+				->value($link->wireless_channel_width)
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 
 		$group_wireless->dropdown('wireless_polarization')
 				->label('Polarization')
 				->options($polarizations)
 				->selected($link->wireless_polarization)
-				->style('width: 200px');
+				->style('width: 200px')
+				->visible_if(array(
+					'field' => 'medium',
+					'equals' => Link_Model::MEDIUM_AIR
+				));
 		
 		$form->submit('submit')
 				->value(__('Update'));

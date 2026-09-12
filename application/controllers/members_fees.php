@@ -411,19 +411,47 @@ class Members_fees_Controller extends Controller
 				->label('Fee')
 				->options($arr_fees)
 				->rules('required')
-				->add_button('fees', 'add', $fee_type_id."?popup=1")
+				// members_fees_add.php reloads this list whenever the type
+				// changes, and repoints the "add a fee" button at the chosen
+				// type; both said once here (JS-10).
+				->search_options(
+						'json/get_fees_by_type', 0, __('Select fee'),
+						array('id' => 'fee_type_id')
+				)
+				->add_button('fees', 'add', ':fee_type_id?popup=1')
 				->style('width: 600px');
 		
+		// Picking a fee sets the dates to the fee's own interval. The legacy
+		// script fills them only when they are empty or fall outside it -
+		// which, with the defaults below (the member's entrance date and
+		// 2111), is nearly always - and the interval is what valid_from()
+		// requires anyway. Setting them every time is one rule rather than
+		// three, at the cost of overwriting a date that was already inside
+		// the interval.
 		$form->date('from')
 				->label('Date from')
 				->rules('required')
 				->callback(array($this, 'valid_from'))
-				->value(strtotime($from));
+				->value(strtotime($from))
+				->derive_value(array
+				(
+					'from'			=> 'fee_id',
+					'url'			=> 'json/get_fee_by_id',
+					'param'			=> 'id',
+					'value'			=> 'from'
+				));
 		
 		$form->date('to')
 				->label('Date to')
 				->callback(array($this, 'valid_to'))
-				->value(strtotime('2111-12-31'));
+				->value(strtotime('2111-12-31'))
+				->derive_value(array
+				(
+					'from'			=> 'fee_id',
+					'url'			=> 'json/get_fee_by_id',
+					'param'			=> 'id',
+					'value'			=> 'to'
+				));
 		
 		$form->textarea('comment');
 

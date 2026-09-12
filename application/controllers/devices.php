@@ -1495,6 +1495,7 @@ class Devices_Controller extends Controller
 
 		$subnets = array(NULL => '----- ' . __('Select subnet') . ' -----')
 				+ ORM::factory('subnet')->select_list_by_net();
+		$speed_classes = self::subnet_speed_classes($selected_user_id);
 
 		$default = self::default_iface_of($values, array_keys($groups));
 		$suggestions = $this->connecting_suggestions(
@@ -1514,11 +1515,31 @@ class Devices_Controller extends Controller
 
 			$index = $this->create_iface_rows_of_type(
 					$group, $values[$type], $type, $index, $subnets,
+					$speed_classes,
 					$default['type'] == $type ? $default['row'] : -1,
 					$request,
 					isset($suggestions[$type]) ? $suggestions[$type] : NULL
 			);
 		}
+	}
+
+	/**
+	 * The speed class each subnet gives out, as subnet id => class id.
+	 *
+	 * A subnet names two - one for a member, one for an applicant - and which
+	 * applies depends on whose device this is. js.php builds the same table
+	 * for views/js/devices_add.php the same way.
+	 *
+	 * @param mixed $user_id
+	 * @return array
+	 */
+	private static function subnet_speed_classes($user_id)
+	{
+		$user = new User_Model($user_id);
+		$column = ($user->id && $user->member->type == Member_Model::TYPE_APPLICANT)
+				? 'applicant_speed_class_id' : 'regular_member_speed_class_id';
+
+		return ORM::factory('subnet')->select_list('id', $column);
 	}
 
 	/**
@@ -1645,10 +1666,15 @@ class Devices_Controller extends Controller
 	 * @param integer $type
 	 * @param integer $index
 	 * @param array $subnets
+	 * @param array $speed_classes  subnet id => speed class id
+	 * @param integer $default_row  the row the connection request fills, or -1
+	 * @param mixed $request        the connection request, when there is one
+	 * @param mixed $suggestion     what this kind's first row connects to
 	 * @return integer
 	 */
 	private function create_iface_rows_of_type($group, $spec, $type, $index,
-			$subnets, $default_row = -1, $request = NULL, $suggestion = NULL)
+			$subnets, $speed_classes = array(), $default_row = -1,
+			$request = NULL, $suggestion = NULL)
 	{
 		// A kind either has a fixed count, or a range where everything from
 		// min_count up is the user's to switch on.
@@ -1743,11 +1769,23 @@ class Devices_Controller extends Controller
 						->options($subnets)
 						->selected($is_default_row ? $request->subnet_id : NULL);
 
-				foreach (array('dhcp', 'gateway', 'service', 'speed_group',
-						'speed_class') as $key)
+				foreach (array('dhcp', 'gateway', 'service', 'speed_group') as $key)
 				{
 					$group->hidden($key . '[' . $index . ']')->value('0');
 				}
+
+				// The subnet decides the speed class - each one names the
+				// class its addresses get, a different one for an applicant
+				// than for a member. views/js/devices_add.php ships the same
+				// table to the browser and fills this in on every subnet
+				// change.
+				$group->hidden('speed_class[' . $index . ']')
+						->value('0')
+						->derive_value(array
+						(
+							'from'	=> 'subnet[' . $index . ']',
+							'map'	=> $speed_classes
+						));
 			}
 
 			if (!empty($spec['has_link']))

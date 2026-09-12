@@ -271,6 +271,61 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Adds a button beside this field that opens the record it names.
+	 *
+	 * A notification's message dropdown has one next to its "add a message"
+	 * button - "show me the one I just picked". The legacy view builds that
+	 * link by hand and rebuilds it on every change
+	 * (views/js/__pieces/notification_message.php, JS-09).
+	 *
+	 * The address is a template: `:name` segments are filled in from the
+	 * form's own fields, and nothing happens while any of them is empty. The
+	 * new frontend opens it in a tab of its own - a half-filled form is not
+	 * something to navigate away from, which is why the legacy link is a
+	 * popup window.
+	 *
+	 * @chainable
+	 * @param string $url    e.g. 'messages/show/:message_id'
+	 * @param string $title  [optional]
+	 * @return Form_Input
+	 */
+	public function show_button($url, $title = NULL)
+	{
+		$this->data['show_button'] = $url;
+		$this->data['show_button_title'] = $title === NULL
+				? __('Show') : $title;
+
+		return $this;
+	}
+
+	/**
+	 * Makes this field a running count of another one's text.
+	 *
+	 * A text message is sent in parts, and the person writing it wants to
+	 * know how many. views/js/__pieces/sms_message_counter.php writes the
+	 * sentence into a disabled input on every keystroke; declaring it means
+	 * the sizes live in one place and the new frontend says the same thing
+	 * (JS-09).
+	 *
+	 * @chainable
+	 * @param string $field      the field whose text is counted
+	 * @param integer $part_size how many characters fit in one part
+	 * @param integer $max_parts how many parts a message may have
+	 * @return Form_Input
+	 */
+	public function character_counter($field, $part_size, $max_parts)
+	{
+		$this->data['character_counter'] = array
+		(
+			'field'		=> $field,
+			'part_size'	=> $part_size,
+			'max_parts'	=> $max_parts
+		);
+
+		return $this;
+	}
+
+	/**
 	 * Adds rules that apply only while another field has a given value.
 	 *
 	 * The declarative form of a pattern the legacy views hand-write in jQuery

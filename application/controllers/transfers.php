@@ -1576,6 +1576,171 @@ class Transfers_Controller extends Controller
 	 * @param type $account_id
 	 * @param type $text 
 	 */
+	/**
+	 * Everything the payment calculator reckons with, for one account.
+	 *
+	 * Moved out of payment_calculator() unchanged so the same numbers can be
+	 * gathered for the field-by-field calculation the new frontend does
+	 * (JS-08) - the figures on the page and the figures behind the two input
+	 * fields have to be the same ones.
+	 *
+	 * @param Account_Model $account
+	 * @return array
+	 */
+	private static function payment_calculator_context($account)
+	{
+		$fee_model = new Fee_Model();
+		$device_model = new Device_Model();
+		$transfer_model = new Transfer_Model();
+
+		$member_fee = $fee_model->get_regular_member_fee_by_member_date($account->member_id, date('Y-m-d'));
+		$entrance_date = $account->member->entrance_date;
+		$entrance_fee = $account->member->entrance_fee;
+		$entrance_fee_payment_rate = $account->member->debt_payment_rate;
+		$entrance_fee_paid = $transfer_model->count_entrance_fee_transfers_of_account($account->id);
+		$entrance_fee_left = $entrance_fee - $entrance_fee_paid;
+		$payments = array();
+
+		$devices_fee = 0;
+		$devices = $device_model->get_member_devices_with_debt_payments($account->member_id);
+		foreach ($devices as $device)
+		{
+			// finds buy date of this device
+			$buy_date = date_parse(date::get_closses_deduct_date_to($device->buy_date));
+
+			$devices_fee += $device->price;
+
+			// finds all debt payments of this device
+			money::find_debt_payments(
+					$payments, $buy_date['month'], $buy_date['year'],
+					$device->price, $device->payment_rate
+			);
+		}
+		$date = date_parse(date::get_closses_deduct_date_to(date('Y-m-d')));
+
+		if (isset($payments[$date['year']][$date['month']]))
+			$devices_fee_payment_rate = $payments[$date['year']][$date['month']];
+		else
+			$devices_fee_payment_rate = NULL;
+
+		$devices_fee_paid = $transfer_model->sum_device_fee_transfers_of_account($account->id);
+		$devices_fee_left = $devices_fee - $devices_fee_paid;
+
+		$entrance_pd = date_parse(date::get_closses_deduct_date_to($entrance_date));
+
+		if (!$entrance_fee_payment_rate)
+			$entrance_fee_payment_rate = $entrance_fee;
+
+		// finds all debt payments of entrance fee
+		money::find_debt_payments(
+			$payments, $entrance_pd['month'], $entrance_pd['year'],
+			$entrance_fee, $entrance_fee_payment_rate
+		);
+
+		$payments = arr::ksort($payments);
+
+		$transfer_fee = $fee_model->get_transfer_fee_by_date(date('Y-m-d'));
+
+		return array
+		(
+			'fee_model'					=> $fee_model,
+			'transfer_model'			=> $transfer_model,
+			'member_fee'				=> $member_fee,
+			'entrance_date'				=> $entrance_date,
+			'entrance_fee'				=> $entrance_fee,
+			'entrance_fee_payment_rate'	=> $entrance_fee_payment_rate,
+			'entrance_fee_paid'			=> $entrance_fee_paid,
+			'entrance_fee_left'			=> $entrance_fee_left,
+			'payments'					=> $payments,
+			'devices_fee'				=> $devices_fee,
+			'devices_fee_payment_rate'	=> $devices_fee_payment_rate,
+			'devices_fee_paid'			=> $devices_fee_paid,
+			'devices_fee_left'			=> $devices_fee_left,
+			'transfer_fee'				=> $transfer_fee
+		);
+	}
+
+	/**
+	 * One half of the calculator worked out from the other, unchanged from
+	 * the switch this was lifted out of.
+	 *
+	 * @param Account_Model $account
+	 * @param array $c                from payment_calculator_context()
+	 * @param string $calculate       'expiration_date' or 'amount'
+	 * @param mixed $amount           what is paid, for 'expiration_date'
+	 * @param mixed $expiration_date  paid until when, for 'amount'
+	 * @return string
+	 */
+	private static function payment_calculator_value_of($account, $c,
+			$calculate, $amount = NULL, $expiration_date = NULL)
+	{
+		$fee_model = $c['fee_model'];
+		$transfer_model = $c['transfer_model'];
+		$payments = $c['payments'];
+
+		if ($calculate == 'expiration_date')
+		{
+			$date = $transfer_model->get_last_transfer_datetime_of_account($account->id);
+
+			if (!$date)
+				$date = $c['entrance_date'];
+
+			$date = date::get_closses_deduct_date_to($date);
+
+			$left = ($account->balance + $amount - $c['transfer_fee']);
+
+			while (true)
+			{
+				$date_arr = date_parse($date);
+				$year = $date_arr['year'];
+				$month = $date_arr['month'];
+				$day = $date_arr['day'];
+
+				$left -= $fee_model->get_regular_member_fee_by_member_date($account->member_id, date::create($day, $month, $year));
+
+				if (isset($payments[$year][$month]))
+					$left -= $payments[$year][$month];
+
+				if ($left < 0)
+					break;
+
+				$date = date::get_next_deduct_date_to($date);
+			}
+
+			return date::create($day, $month, $year);
+		}
+
+		$date = date::get_next_deduct_date_to($transfer_model->find_last_transfer_datetime_by_type(Transfer_Model::DEDUCT_MEMBER_FEE));
+
+		$sum = ($account->balance + $c['entrance_fee_paid']
+				+ $c['devices_fee_paid'] - $c['transfer_fee']) * -1;
+
+		while($date <= $expiration_date)
+		{
+			$sum += $fee_model->get_regular_member_fee_by_member_date($account->member_id, $date);
+
+			$date = date::get_next_deduct_date_to($date);
+		}
+
+		foreach ($payments as $year => $year_payments)
+		{
+			foreach ($year_payments as $month => $payment)
+			{
+				$day = date::get_deduct_day_to($month, $year);
+
+				$date = date::create($day, $month, $year);
+
+				if ($date <= $expiration_date)
+					$sum += $payment;
+			}
+		}
+
+		if ($sum < 0)
+			$sum = 0;
+
+		return num::decimal_point($sum);
+	}
+
 	public function payment_calculator($account_id = NULL, $text = FALSE)
 	{
 		// bad parameter
@@ -1598,58 +1763,21 @@ class Transfers_Controller extends Controller
 			self::error(ACCESS);
 		}
 
-		$fee_model = new Fee_Model();
-		$device_model = new Device_Model();
-		$transfer_model = new Transfer_Model();
-
-		$member_fee = $fee_model->get_regular_member_fee_by_member_date($account->member_id, date('Y-m-d'));
-		$entrance_date = $account->member->entrance_date;
-		$entrance_fee = $account->member->entrance_fee;
-		$entrance_fee_payment_rate = $account->member->debt_payment_rate;
-		$entrance_fee_paid = $transfer_model->count_entrance_fee_transfers_of_account($account->id);
-		$entrance_fee_left = $entrance_fee - $entrance_fee_paid;
-		$payments = array();
-		
-		$devices_fee = 0;
-		$devices = $device_model->get_member_devices_with_debt_payments($account->member_id);
-		foreach ($devices as $device)
-		{
-			// finds buy date of this device
-			$buy_date = date_parse(date::get_closses_deduct_date_to($device->buy_date));
-			
-			$devices_fee += $device->price;
-
-			// finds all debt payments of this device
-			money::find_debt_payments(
-					$payments, $buy_date['month'], $buy_date['year'],
-					$device->price, $device->payment_rate
-			);
-		}
-		$date = date_parse(date::get_closses_deduct_date_to(date('Y-m-d')));
-		
-		if (isset($payments[$date['year']][$date['month']]))
-			$devices_fee_payment_rate = $payments[$date['year']][$date['month']];
-		else
-			$devices_fee_payment_rate = NULL;
-		
-		$devices_fee_paid = $transfer_model->sum_device_fee_transfers_of_account($account_id);
-		$devices_fee_left = $devices_fee - $devices_fee_paid;
-		
-		$entrance_pd = date_parse(date::get_closses_deduct_date_to($entrance_date));
-		
-		if (!$entrance_fee_payment_rate)
-			$entrance_fee_payment_rate = $entrance_fee;
-		
-		$entrance_fee_payments = array();
-		// finds all debt payments of entrance fee
-		money::find_debt_payments(
-			$payments, $entrance_pd['month'], $entrance_pd['year'],
-			$entrance_fee, $entrance_fee_payment_rate
-		);
-		
-		$payments = arr::ksort($payments);
-		
-		$transfer_fee = $fee_model->get_transfer_fee_by_date(date('Y-m-d'));
+		$c = self::payment_calculator_context($account);
+		$fee_model = $c['fee_model'];
+		$transfer_model = $c['transfer_model'];
+		$member_fee = $c['member_fee'];
+		$entrance_date = $c['entrance_date'];
+		$entrance_fee = $c['entrance_fee'];
+		$entrance_fee_payment_rate = $c['entrance_fee_payment_rate'];
+		$entrance_fee_paid = $c['entrance_fee_paid'];
+		$entrance_fee_left = $c['entrance_fee_left'];
+		$payments = $c['payments'];
+		$devices_fee = $c['devices_fee'];
+		$devices_fee_payment_rate = $c['devices_fee_payment_rate'];
+		$devices_fee_paid = $c['devices_fee_paid'];
+		$devices_fee_left = $c['devices_fee_left'];
+		$transfer_fee = $c['transfer_fee'];
 	
 		$form = new Forge(url::base().url::current());
 		
@@ -1676,82 +1804,25 @@ class Transfers_Controller extends Controller
 		if ($form->validate())
 		{
 			$form_data = $form->as_array();
+			$value = self::payment_calculator_value_of(
+					$account, $c, $form_data['calculate'],
+					$form_data['amount'], $form_data['expiration_date']
+			);
 			
-			switch ($form_data['calculate'])
+			if ($text)
 			{
-				case 'expiration_date':
-					
-					$date = $transfer_model->get_last_transfer_datetime_of_account($account_id);
-					
-					if (!$date)
-						$date = $entrance_date;
-					
-					$date = date::get_closses_deduct_date_to($date);
-					
-					$amount = ($account->balance + $form_data['amount'] - $transfer_fee);
-					
-					while (true)
-					{
-                        $date_arr = date_parse($date);
-                        $year = $date_arr['year'];
-                        $month = $date_arr['month'];
-                        $day = $date_arr['day'];
-
-						$amount -= $fee_model->get_regular_member_fee_by_member_date($account->member_id, date::create($day, $month, $year));
-						
-						if (isset($payments[$year][$month]))
-							$amount -= $payments[$year][$month];
-						
-						if ($amount < 0)
-							break;
-
-                        $date = date::get_next_deduct_date_to($date);
-					}
-					
-					if (!$text)
-						status::info('Payed to %s.', TRUE, date::create($day, $month, $year));
-					else
-						echo date::create($day, $month, $year);
-					
-					break;
-				
-				case 'amount':
-					
-					$date = date::get_next_deduct_date_to($transfer_model->find_last_transfer_datetime_by_type(Transfer_Model::DEDUCT_MEMBER_FEE));
-					
-					$amount = ($account->balance + $entrance_fee_paid + $devices_fee_paid - $transfer_fee) * -1;
-					
-					$expiration_date = $form_data['expiration_date'];
-					
-					while($date <= $expiration_date)
-					{						
-						$amount += $fee_model->get_regular_member_fee_by_member_date($account->member_id, $date);
-						
-						$date = date::get_next_deduct_date_to($date);
-					}
-					
-					foreach ($payments as $year => $year_payments)
-					{
-						foreach ($year_payments as $month => $payment)
-						{
-							$day = date::get_deduct_day_to($month, $year);
-							
-							$date = date::create($day, $month, $year);
-							
-							if ($date <= $expiration_date)
-								$amount += $payment;
-						}
-					}
-					
-					if ($amount < 0)
-						$amount = 0;
-					
-					if (!$text)
-						status::info('Amount to pay is %s %s.', TRUE, array($amount, Settings::get('currency')));
-					else
-						echo num::decimal_point ($amount);
-					
-					break;
+				echo $value;
+			}
+			else if ($form_data['calculate'] == 'expiration_date')
+			{
+				status::info('Payed to %s.', TRUE, $value);
+			}
+			else
+			{
+				status::info(
+						'Amount to pay is %s %s.', TRUE,
+						array($value, Settings::get('currency'))
+				);
 			}
 		}
 		else

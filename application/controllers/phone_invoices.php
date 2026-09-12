@@ -1244,7 +1244,7 @@ class Phone_invoices_Controller extends Controller
 		$view->content->phone_invoice_user = $phone_inv_user_model;
 		$view->content->phone_invoice_user_lock_enabled = 
 				$phone_inv_user_model->user_id == $_SESSION['user_id'];
-		$view->content->grid = $grid;
+		$view->content->table = $grid;
 		$view->content->heading = $heading;
 		$view->content->tax_rate = $phone_invoice->tax_rate;
 		$view->content->price = $price;
@@ -1253,6 +1253,111 @@ class Phone_invoices_Controller extends Controller
 		$view->content->price_private = $price_private;
 		$view->content->user = $user;
 		$view->content->detail_of = $detail_of;
+		$currency = __(Settings::get('currency'));
+		$money = function ($value)
+		{
+			return number_format($value, 2, ',', ' ');
+		};
+
+		$payment_rows = array
+		(
+			array(
+				'label' => __('Price out of tax'),
+				'value' => $money($price_private) . ' ' . $currency
+			),
+			array('label' => __('Tax rate'), 'value' => $phone_invoice->tax_rate . '%')
+		);
+
+		if ($phone_inv_user_model->transfer_id)
+		{
+			$payment_rows[] = array
+			(
+				'label' => __('Price vat'),
+				'value' => html::anchor(
+						'transfers/show/' . $phone_inv_user_model->transfer_id,
+						$money($phone_inv_user_model->transfer->amount) . ' ' . $currency
+				)
+			);
+		}
+		else
+		{
+			$payment_rows[] = array
+			(
+				'label' => __('Price vat'),
+				'value' => $money($price) . ' ' . $currency
+			);
+		}
+
+		$view->content->detail = array('sections' => array(
+			array(
+				'title' => __('Since') . ' ' . $phone_inv_model->billing_period_from
+						. ' ' . __('until') . ' ' . $phone_inv_model->billing_period_to,
+				'table' => array
+				(
+					'columns' => array(
+						'', __('Calls'), __('Fixed calls'), __('VPN calls'),
+						__('Connections'), __('SMS messages'),
+						__('Roaming SMS messages'), __('Pays'),
+						__('Price out of tax')
+					),
+					'rows' => array
+					(
+						array(
+							__('Company'),
+							$money($prices->phone_calls_company),
+							$money($prices->phone_fixed_calls_company),
+							$money($prices->phone_vpn_calls_company),
+							$money($prices->phone_connections_company),
+							$money($prices->phone_sms_messages_company),
+							$money($prices->phone_roaming_sms_messages_company),
+							$money($prices->phone_pays_company),
+							$money($price_company)
+						),
+						array(
+							__('Private'),
+							$money($prices->phone_calls_private),
+							$money($prices->phone_fixed_calls_private),
+							$money($prices->phone_vpn_calls_private),
+							$money($prices->phone_connections_private),
+							$money($prices->phone_sms_messages_private),
+							$money($prices->phone_roaming_sms_messages_private),
+							$money($prices->phone_pays_private),
+							$money($price_private)
+						)
+					)
+				)
+			),
+			array('title' => __('Payment'), 'rows' => $payment_rows)
+		));
+
+		$categories = array(
+			'calls' => 'Calls', 'fixed_calls' => 'Fixed calls',
+			'vpn_calls' => 'VPN calls', 'connections' => 'Connections',
+			'sms_messages' => 'SMS messages',
+			'roaming_sms_messages' => 'Roaming SMS messages', 'pays' => 'Pays'
+		);
+		$links = array();
+
+		foreach ($categories as $category => $label)
+		{
+			$links[] = html::anchor(
+					'phone_invoices/show_details/' . $phone_inv_user_model->id
+							. '/' . $category,
+					__($label)
+			);
+		}
+
+		if ($user)
+		{
+			$links[] = html::anchor(
+					'users/show/' . $user->id,
+					trim($user->name . ' ' . $user->middle_name . ' ' . $user->surname)
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->headline = __('Details of') . ' '
+				. $phone_inv_user_model->phone_number;
 		$view->content->intelligent_select_on = array_search(
 						$detail_of, $detail_of_arrgs_intelligent_search
 				) !== false;

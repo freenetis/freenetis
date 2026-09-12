@@ -172,6 +172,40 @@ class Form_Input implements JsonSerializable
 	}
 
 	/**
+	 * Gives this field a button that asks the backend for its value.
+	 *
+	 * devices/add has two: the MAC of a device that is already on the network
+	 * read over SNMP from its IP (json/obtain_mac_address), and the device and
+	 * interface a MAC is connected to, walked from the subnet's gateway
+	 * (json/get_connected_to_device_and_iface). views/js/devices_add.php draws
+	 * a reload icon for each and shows it once the fields the lookup needs are
+	 * filled in (JS-05).
+	 *
+	 * The spec says where to ask and what to do with the answer:
+	 *   'url'     - the endpoint
+	 *   'params'  - request parameter => the form field it is read from
+	 *   'targets' - a list of array('field', 'value', 'label'): which answer
+	 *               key goes into which field, and which key carries its
+	 *               label when the target is a searching dropdown
+	 *   'title'   - the button's tooltip
+	 *   'failure' - what to say when the endpoint says no
+	 *
+	 * Both endpoints answer with a `state` and, when it is not good, a
+	 * `message`; the new frontend reports that instead of writing anything.
+	 * The old frontend ignores this - its own script keeps doing the work.
+	 *
+	 * @chainable
+	 * @param array $spec
+	 * @return Form_Input
+	 */
+	public function fill_from(array $spec)
+	{
+		$this->data['fill_from'] = $spec;
+
+		return $this;
+	}
+
+	/**
 	 * Adds rules that apply only while another field has a given value.
 	 *
 	 * The declarative form of a pattern the legacy views hand-write in jQuery

@@ -1644,11 +1644,21 @@ class Devices_Controller extends Controller
 				->selected(isset($cr_model) ? $cr_model->device_type_id : NULL)
 				->style('width: 200px');
 		
+		// views/js/devices_add.php reloads this list whenever the type
+		// changes; without it the new frontend offered every template there
+		// is, including ones that do not belong to the chosen type (JS-05).
 		$group_device->dropdown('device_template_id')
-				->options($arr_device_templates)
+				->options(whisper::from_list(
+						$arr_device_templates,
+						isset($cr_model) ? $cr_model->device_template_id : NULL
+				))
 				->label('Device template')
 				->rules('required')
 				->selected(isset($cr_model) ? $cr_model->device_template_id : NULL)
+				->search_options(
+						'json/device_template_options', 0, __('Select template'),
+						array('type' => 'device_type')
+				)
 				->style('width: 200px')
 				->add_button('device_templates');
 		

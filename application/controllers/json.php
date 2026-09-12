@@ -840,6 +840,31 @@ class Json_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
+		$this->answer_device_template_options();
+	}
+
+	/**
+	 * The same list for the device form, which picks a template the same way
+	 * (views/js/devices_add.php reloads it on a type change too) - its own
+	 * endpoint, because its own permission guards it.
+	 */
+	public function device_template_options()
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'devices') &&
+			!$this->acl_check_edit('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_device_template_options();
+	}
+
+	/**
+	 * Device templates of one type, once an endpoint of its own has checked
+	 * that this user may ask.
+	 */
+	private function answer_device_template_options()
+	{
 		$templates = ORM::factory('device_template')
 				->where('enum_type_id', $this->input->get('type'))
 				->orderby('name')

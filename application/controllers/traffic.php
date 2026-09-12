@@ -343,7 +343,7 @@ class Traffic_Controller extends Controller
 		$view->content->title = $title;
 		$view->content->total_traffics = $total_traffics;
 		$view->content->current_unit_id = $current_unit_id;
-		$view->content->grid = $grid;
+		$view->content->table = $grid;
 		$view->content->form = $form;
 		$view->render(TRUE);
 	}

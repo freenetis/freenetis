@@ -660,8 +660,23 @@ class Connection_Requests_Controller extends Controller
 		
 		if ($this->acl_check_new('Devices_Controller', 'devices'))
 		{
+			// views/js/connection_requests.php reloads this list by hand
+			// whenever the type changes, and picks the type's default. Said
+			// declaratively (JS-03), the old frontend keeps its script.
 			$form->dropdown('device_template_id')
-					->options($arr_device_templates)
+					->options(whisper::from_list($arr_device_templates))
+					->search_options(
+							'json/connection_request_device_template_options', 0,
+							__('Select template'),
+							array('type' => 'device_type_id')
+					)
+					->derive_value(array
+					(
+						'from'			=> 'device_type_id',
+						'url'			=> 'json/connection_request_default_device_template',
+						'param'			=> 'type',
+						'original_param'	=> 'current'
+					))
 					->rules('required')
 					->label('Device template')
 					->style('width:200px');
@@ -891,7 +906,21 @@ class Connection_Requests_Controller extends Controller
 				->style('width:200px');
 		
 		$form->dropdown('device_template_id')
-				->options($arr_device_templates)
+				->options(whisper::from_list(
+						$arr_device_templates, $cr_model->device_template_id
+				))
+				->search_options(
+						'json/connection_request_device_template_options', 0,
+						__('Select template'),
+						array('type' => 'device_type_id')
+				)
+				->derive_value(array
+				(
+					'from'			=> 'device_type_id',
+					'url'			=> 'json/connection_request_default_device_template',
+					'param'			=> 'type',
+					'original_param'	=> 'current'
+				))
 				->rules('required')
 				->label('Device template')
 				->selected($cr_model->device_template_id)

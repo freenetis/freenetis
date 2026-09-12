@@ -784,6 +784,138 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * The QoS ceiling of a speed group, as the speed field writes it.
+	 *
+	 * views/js/speed_groups.php fills the ceiling from whichever parent group
+	 * is picked - unless the user has typed their own, which it tracks by
+	 * hand. get_speed_group() answers with the group's every column, so it
+	 * cannot be derived from directly; this answers with the one value the
+	 * field wants (JS-03).
+	 */
+	public function speed_group_ceil()
+	{
+		if (!$this->acl_check_new('Speed_groups_Controller', 'speed_groups') &&
+			!$this->acl_check_edit('Speed_groups_Controller', 'speed_groups'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$speed_group = new Speed_group_Model((int) $this->input->get('speed_group_id'));
+
+		if (!$speed_group->id)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		// Worked out the way get_speed_group() does rather than through
+		// Speed_group_Model::get_ceil(), whose property_exists() checks do not
+		// see an ORM row's columns and answer with an empty string.
+		$ceil = network::speed($speed_group->d_ceil);
+
+		if ($speed_group->d_ceil != $speed_group->u_ceil)
+		{
+			$ceil = network::speed($speed_group->u_ceil) . '/' .
+					network::speed($speed_group->d_ceil);
+		}
+
+		echo json_encode($ceil);
+	}
+
+	/**
+	 * Device templates of one type, for the connection request forms.
+	 *
+	 * The legacy view reloads the template dropdown by hand whenever the type
+	 * changes (views/js/connection_requests.php); this is the same list, asked
+	 * for declaratively (JS-03). get_device_templates_by_type() stays where it
+	 * is - the old frontend and devices_add still call it, and it has no
+	 * permission check of its own to tighten without changing what they can
+	 * already do.
+	 */
+	public function connection_request_device_template_options()
+	{
+		if (!$this->acl_check_new('Connection_Requests_Controller', 'request') &&
+			!$this->acl_check_edit('Connection_Requests_Controller', 'request'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$templates = ORM::factory('device_template')
+				->where('enum_type_id', $this->input->get('type'))
+				->orderby('name')
+				->find_all();
+
+		$options = array();
+
+		foreach ($templates as $template)
+		{
+			$options[] = array
+			(
+				'id'	=> (string) $template->id,
+				'label'	=> $template->name
+			);
+		}
+
+		echo json_encode($options);
+	}
+
+	/**
+	 * The device template a connection request should hold for a given type.
+	 *
+	 * The legacy view reloads the list and then selects the template the
+	 * record already has if it is still among them, and the one flagged as
+	 * default otherwise. `current` is what the field arrived holding, so
+	 * switching the type away and back keeps the original choice rather than
+	 * replacing it with the default (JS-03).
+	 */
+	public function connection_request_default_device_template()
+	{
+		if (!$this->acl_check_new('Connection_Requests_Controller', 'request') &&
+			!$this->acl_check_edit('Connection_Requests_Controller', 'request'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$type = $this->input->get('type');
+		$current = $this->input->get('current');
+
+		if ($current)
+		{
+			$kept = ORM::factory('device_template')
+					->where('enum_type_id', $type)
+					->where('id', $current)
+					->find();
+
+			if ($kept->id)
+			{
+				echo json_encode(array
+				(
+					'id'	=> (string) $kept->id,
+					'label'	=> $kept->name
+				));
+				return;
+			}
+		}
+
+		$template = ORM::factory('device_template')
+				->where('enum_type_id', $type)
+				->where('default', 1)
+				->find();
+
+		if (!$template->id)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		echo json_encode(array
+		(
+			'id'	=> (string) $template->id,
+			'label'	=> $template->name
+		));
+	}
+
+	/**
 	 * Subnets that can be picked for a cloud.
 	 */
 	public function cloud_subnet_options($cloud_id = NULL)

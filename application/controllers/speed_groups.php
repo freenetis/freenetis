@@ -501,6 +501,15 @@ class Speed_groups_Controller extends Controller
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
+				// views/js/speed_groups.php fills this from whichever parent is
+				// picked, and stops once the user types their own (JS-03).
+				->derive_value(array
+				(
+					'from'			=> 'speed_group_id',
+					'url'			=> 'json/speed_group_ceil',
+					'param'			=> 'speed_group_id',
+					'keep_edited'	=> TRUE
+				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value($speed_group_id ? Speed_group_Model::get_ceil($speed_group) : '');
 
@@ -657,6 +666,15 @@ class Speed_groups_Controller extends Controller
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
+				// views/js/speed_groups.php fills this from whichever parent is
+				// picked, and stops once the field holds anything (JS-03).
+				->derive_value(array
+				(
+					'from'			=> 'speed_group_id',
+					'url'			=> 'json/speed_group_ceil',
+					'param'			=> 'speed_group_id',
+					'keep_edited'	=> TRUE
+				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value(Speed_group_Model::get_ceil($speed_group));
 

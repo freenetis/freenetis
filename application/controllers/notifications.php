@@ -89,6 +89,10 @@ class Notifications_Controller extends Controller
 				->label('Message')
 				->options($arr_messages)
 				->rules('required')
+				->show_button(
+						'messages/show/:message_id',
+						__('Show selected message')
+				)
 				->add_button('messages');
 		
 		$form->textarea('comment');
@@ -274,6 +278,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -510,6 +518,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -756,6 +768,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');
@@ -998,6 +1014,10 @@ class Notifications_Controller extends Controller
 				->label('Message')
 				->options($arr_messages)
 				->rules('required')
+				->show_button(
+						'messages/show/:message_id',
+						__('Show selected message')
+				)
 				->add_button('messages');
 		
 		$form->textarea('comment');
@@ -1171,6 +1191,10 @@ class Notifications_Controller extends Controller
 					->label('Message')
 					->options($arr_messages)
 					->rules('required')
+					->show_button(
+							'messages/show/:message_id',
+							__('Show selected message')
+					)
 					->add_button('messages');
 
 			$form->submit('Next step');

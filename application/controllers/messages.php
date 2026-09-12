@@ -587,9 +587,11 @@ class Messages_Controller extends Controller
 				->style('width: 100%; max-width: 633px; height: 150px')
 				->value($message->sms_text);
 
+			// Same sizes as sms/send - see the note there.
 			$group_basic->input('counter')
 				->style('width:100%; max-width: 633px;')
-				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
+				->label('<span></span>')	//use empty span element to prevent adding ":" after empty label
+				->character_counter('sms_text', 152, 5);
 		}
 		
 		$form->submit('Edit');

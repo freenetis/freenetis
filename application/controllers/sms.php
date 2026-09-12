@@ -637,9 +637,14 @@ class Sms_Controller extends Controller
 				->rules('length[1,760]|required')
 				->style('width: 530px; height: 150px');
 
+		// The sizes views/js/__pieces/sms_message_counter.php counts with:
+		// 152 characters to a part (156 less a four-character header) and
+		// five parts at most, which is where sms_text's length[1,760] comes
+		// from as well.
 		$group_recipient->input('counter')
 				->style('width:530px;')
-				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
+				->label('<span></span>')	//use empty span element to prevent adding ":" after empty label
+				->character_counter('sms_text', 152, 5);
 
 		$group_recipient->hidden('s_id')
 				->value($sms_id);

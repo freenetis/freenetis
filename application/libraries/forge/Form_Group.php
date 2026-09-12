@@ -119,10 +119,18 @@ class Form_Group extends Forge {
 	{
 		$data = self::extract_help_from_label($this->data);
 
+		// A group's hidden inputs are part of the form as much as its visible
+		// ones - the legacy view renders them inside the group and the
+		// browser posts them - so leaving them out of the JSON meant the new
+		// frontend never sent them (JS-05: devices/add carries every
+		// interface's name, type and link defaults in hidden fields). They go
+		// in a key of their own rather than among the children so nothing
+		// tries to draw them.
 		return array
 		(
 			'data' => $data,
 			'children' => array_values($this->inputs),
+			'hidden' => array_values($this->hidden),
 			'rules' => array(),
 			'matches' => array(),
 			'callbacks' => array(),

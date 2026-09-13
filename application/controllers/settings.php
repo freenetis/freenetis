@@ -652,6 +652,25 @@ class Settings_Controller extends Controller
 						'__', self::$modules[$module]['dependencies'])
 					) . '</b>'
 				);
+
+				// views/js/settings_system.php disables a module while
+				// anything it requires is off - all of them have to be on
+				// (JS-16). A disabled field is not posted, so the setting
+				// keeps the value it had, same as in the old view.
+				$conditions = array();
+
+				foreach (self::$modules[$module]['dependencies'] as $dependency)
+				{
+					$conditions[] = array
+					(
+						'field' => self::$modules[$dependency]['name'],
+						'equals' => 1
+					);
+				}
+
+				$form_modules[$module]->enabled_if(count($conditions) == 1
+						? $conditions[0]
+						: array('all' => $conditions));
 			}
 		}
 
@@ -1405,15 +1424,23 @@ class Settings_Controller extends Controller
 					// 'sendmail'	=> __('Sendmail')
 				))->selected(Settings::get('email_driver'));
 
+		// views/js/settings_email.php disables the five below whenever the
+		// driver is not SMTP - which is also what their help text says. A
+		// disabled field is not posted, so the setting keeps the value it
+		// had, same as in the old view.
+		$smtp_only = array('field' => 'email_driver', 'equals' => 'smtp');
+
 		$group_email_variables->input('email_hostname')
 				->label('Hostname')
 				->value(Settings::get('email_hostname'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
 		$group_email_variables->input('email_port')
 				->label('Port')
 				->rules('valid_numeric')
 				->value(Settings::get('email_port'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
 		$group_email_variables->dropdown('email_encryption')
@@ -1424,16 +1451,19 @@ class Settings_Controller extends Controller
 					'tsl'	=> __('TLS'),
 					'ssl'	=> __('SSL')
 				))->selected(Settings::get('email_encryption'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
 		$group_email_variables->input('email_username')
 				->label('User name')
 				->value(Settings::get('email_username'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
 		$group_email_variables->input('email_password')
 				->label('Password')
 				->value(Settings::get('email_password'))
+				->enabled_if($smtp_only)
 				->help(__('For SMTP settings only.'));
 
 		$group_imap_settings = $this->form->group('IMAP settings');

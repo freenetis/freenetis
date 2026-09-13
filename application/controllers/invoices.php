@@ -1240,50 +1240,71 @@ class Invoices_Controller extends Controller
 				)
 				->style('width:200px');
 
+		// views/js/__pieces/invoice.php hides the partner's details whenever
+		// the invoice is for a member - they come from the member then. The
+		// same condition partner_field() validates against, so the fields are
+		// visible exactly when they are required (JS-16).
+		$non_member = array('any' => array
+		(
+			array('field' => 'member_id', 'equals' => 0),
+			array('field' => 'member_id', 'empty' => TRUE)
+		));
+
 		$group_contact->input('partner_company')
 				->label('Company')
-				->rules('length[3,100]');
+				->rules('length[3,100]')
+				->visible_if($non_member);
 
 		$group_contact->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_street')
 				->label('Street')
-				->rules('length[3,30]');
+				->rules('length[3,30]')
+				->visible_if($non_member);
 
 		$group_contact->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]')
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]')
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]')
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_country')
 				->label('Country')
 				->rules('length[3,100]')
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('organization_identifier')
-				->rules('length[3,20]');
+				->rules('length[3,20]')
+				->visible_if($non_member);
 
 		$group_contact->input('vat_organization_identifier')
-				->rules('length[3,30]');
+				->rules('length[3,30]')
+				->visible_if($non_member);
 
 		$group_contact->input('phone_number')
-				->rules('valid_phone');
+				->rules('valid_phone')
+				->visible_if($non_member);
 
 		$group_contact->input('email')
-				->rules('valid_email');
+				->rules('valid_email')
+				->visible_if($non_member);
 
 		$this->form->submit('Add');
 
@@ -1472,61 +1493,79 @@ class Invoices_Controller extends Controller
 						__('Search member by name or ID')
 				);
 
+		// see invoices/add - the same pair (JS-16).
+		$non_member = array('any' => array
+		(
+			array('field' => 'member_id', 'equals' => 0),
+			array('field' => 'member_id', 'empty' => TRUE)
+		));
+
 		$group_contact->input('partner_company')
 				->label('Company')
 				->rules('length[3,100]')
-				->value($invoice->partner_company);
+				->value($invoice->partner_company)
+				->visible_if($non_member);
 
 		$group_contact->input('partner_name')
 				->label('Name')
 				->rules('length[3,100]')
 				->value($invoice->partner_name)
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_street')
 				->label('Street')
 				->rules('length[3,30]')
-				->value($invoice->partner_street);
+				->value($invoice->partner_street)
+				->visible_if($non_member);
 
 		$group_contact->input('partner_street_number')
 				->label('Street number')
 				->rules('length[1,50]')
 				->value($invoice->partner_street_number)
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_town')
 				->label('Town')
 				->rules('length[3,50]')
 				->value($invoice->partner_town)
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_zip_code')
 				->label('Zip code')
 				->rules('length[3,10]')
 				->value($invoice->partner_zip_code)
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('partner_country')
 				->label('Country')
 				->rules('length[3,100]')
 				->value($invoice->partner_country)
-				->callback(array($this, 'partner_field'));
+				->callback(array($this, 'partner_field'))
+				->visible_if($non_member);
 
 		$group_contact->input('organization_identifier')
 				->rules('length[3,20]')
-				->value($invoice->organization_identifier);
+				->value($invoice->organization_identifier)
+				->visible_if($non_member);
 
 		$group_contact->input('vat_organization_identifier')
 				->rules('length[3,30]')
-				->value($invoice->vat_organization_identifier);
+				->value($invoice->vat_organization_identifier)
+				->visible_if($non_member);
 
 		$group_contact->input('phone_number')
 				->rules('valid_phone')
-				->value($invoice->phone_number);
+				->value($invoice->phone_number)
+				->visible_if($non_member);
 
 		$group_contact->input('email')
 				->rules('valid_email')
-				->value($invoice->email);
+				->value($invoice->email)
+				->visible_if($non_member);
 
 		$this->form->submit('Edit');
 

@@ -2067,6 +2067,34 @@ class Devices_Controller extends Controller
 		return $index;
 	}
 
+	/**
+	 * Taking the owner's own address, as views/js/__pieces/devices.php offers
+	 * it whenever the device changes hands - and asks first, because it
+	 * overwrites whatever is in the address fields (JS-16).
+	 *
+	 * @return array
+	 */
+	private static function owner_address_effect()
+	{
+		return array
+		(
+			'type'		=> 'fill_fields',
+			'url'		=> 'json/get_address_point',
+			'param'		=> 'user_id',
+			'confirm'	=> __('Do you want to update address with user address') . '?',
+			'fields'	=> array
+			(
+				array('field' => 'address_point_name', 'value' => 'name'),
+				array('field' => 'town_id', 'value' => 'town_id'),
+				array('field' => 'street_id', 'value' => 'street_id'),
+				array('field' => 'street_number', 'value' => 'street_number'),
+				array('field' => 'country_id', 'value' => 'country_id'),
+				array('field' => 'gpsx', 'value' => 'gpsx'),
+				array('field' => 'gpsy', 'value' => 'gpsy')
+			)
+		);
+	}
+
 	public function add($user_id = null, $connection_request_id = NULL)
 	{
 		$selected_engineer = $this->session->get('user_id');
@@ -2249,6 +2277,9 @@ class Devices_Controller extends Controller
 						'json/device_owner_options', 2,
 						__('Search user by name or login')
 				)
+				// views/js/__pieces/devices.php offers the owner's own address
+				// when the owner changes (JS-16).
+				->selection_effect(self::owner_address_effect())
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')
@@ -2310,9 +2341,15 @@ class Devices_Controller extends Controller
 			// Set autobackup types
 			$autobackup_types = $autoconfig->get_types(TRUE);
 
+			// views/js/__pieces/device_autobackup.php shows the type only
+			// while autobackup is on (JS-16).
 			$group_device_details->dropdown('config_type')
 				->label('Choose autobackup type')
-				->options($autobackup_types);
+				->options($autobackup_types)
+				->visible_if(array(
+						'field' => 'autobackup_enabled',
+						'equals' => 1
+				));
 		}
 		
 		$group_device_details->dropdown('first_engineer_id')
@@ -3009,6 +3046,9 @@ class Devices_Controller extends Controller
 						'json/device_owner_options', 2,
 						__('Search user by name or login')
 				)
+				// views/js/__pieces/devices.php offers the owner's own address
+				// when the owner changes (JS-16).
+				->selection_effect(self::owner_address_effect())
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')
@@ -3284,6 +3324,8 @@ class Devices_Controller extends Controller
 				->selected($device->user_id)
 				->style('width: 200px')
 				->search_options('json/device_owner_options', 2, __('Search user by name or login'))
+				// see devices/add - the same offer on the same change (JS-16).
+				->selection_effect(self::owner_address_effect())
 				->filter_button('users');
 		
 		$group_device->dropdown('type')
@@ -3334,10 +3376,15 @@ class Devices_Controller extends Controller
 			// Set autobackup types
 			$autobackup_types = $autoconfig->get_types(TRUE);
 
+			// see devices/add - the same pair (JS-16).
 			$group_device_details->dropdown('config_type')
 				->label('Choose autobackup type')
 				->options($autobackup_types)
-				->selected($device->autobackup_type);
+				->selected($device->autobackup_type)
+				->visible_if(array(
+						'field' => 'autobackup_enabled',
+						'equals' => 1
+				));
 		}
 		
 		$group_device_details->html_textarea('comment')

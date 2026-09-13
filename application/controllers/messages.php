@@ -864,6 +864,12 @@ class Messages_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$grid->datasource($members);
 
 				$headline = __('Activate message for all members');
@@ -940,7 +946,7 @@ class Messages_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('messages/show_all');
+				$this->redirect_json_aware('messages/show_all');
 			}
 		}
 		// user message will be activate right now
@@ -1026,7 +1032,7 @@ class Messages_Controller extends Controller
 						Log_queue_Model::info($m, implode("\n", $info_messages));
 					}
 					// redirect
-					url::redirect('messages/show_all');
+					$this->redirect_json_aware('messages/show_all');
 				}
 				catch (Exception $e)
 				{

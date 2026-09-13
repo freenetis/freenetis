@@ -892,7 +892,7 @@ class Votes_Controller extends Controller
 	 * @param string $name
 	 * @param object $input
 	 */
-	protected static function vote_form_field ($item, $name, $input, $args = array())
+	public static function vote_form_field ($item, $name, $input, $args = array())
 	{		
 		if (isset($args[0]) && isset($args[1]))
 		{
@@ -923,7 +923,7 @@ class Votes_Controller extends Controller
 	 * @param string $name
 	 * @param object $input
 	 */
-	protected static function comment_form_field ($item, $name, $input, $args = array())
+	public static function comment_form_field ($item, $name, $input, $args = array())
 	{
 		if (isset($args[0]))
 		{

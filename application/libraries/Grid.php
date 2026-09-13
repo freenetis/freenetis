@@ -22,6 +22,7 @@ require_once dirname(__FILE__) . '/grid/Link_field.php';
 require_once dirname(__FILE__) . '/grid/Order_link_field.php';
 require_once dirname(__FILE__) . '/grid/Form_field.php';
 require_once dirname(__FILE__) . '/grid/Order_form_field.php';
+require_once dirname(__FILE__) . '/grid/Form_Field_Value.php';
 
 /**
  * Grid for display data
@@ -71,6 +72,13 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	protected $form = FALSE;
 	protected $form_submit_value = '';
 	protected $form_extra_buttons = array();
+
+	/**
+	 * What the new frontend asks before it submits the grid's form.
+	 *
+	 * @var string|NULL
+	 */
+	protected $form_confirm = NULL;
 	protected $buttons = array();
 	protected $selectable = FALSE;
 	protected $bulk_actions = array();
@@ -395,7 +403,12 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 
 		foreach($this->fields as $field)
 		{
-			$data['fields'][] = (array)$field;
+			$f = (array) $field;
+			// What kind of column this is. Casting a field to an array loses
+			// that, and "has a `type`" does not answer it - only a form field
+			// is drawn as a control.
+			$f['field_class'] = get_class($field);
+			$data['fields'][] = $f;
 		}
 
 		$json_format = Request::$accept_type == 'application/json';
@@ -484,13 +497,100 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 			}
 		}
 
+		$this->add_form_field_values($data);
+
 		$data['separator'] = $this->separator;
 		$data['method'] = $this->method;
 		$data['form'] = $this->form;
+		$data['form_confirm'] = $this->form_confirm;
 		$data['form_extra_buttons'] = $this->form_extra_buttons;
 		$data['form_submit_value'] = ($this->form_submit_value != '') ? $this->form_submit_value : __('Update');
 		$data['id'] = $this->id;
 		return $data;
+	}
+
+	/**
+	 * Asks before submitting the grid's form.
+	 *
+	 * views/js/__pieces/notification_activate.php puts a confirm() on the
+	 * submit - activating a notification writes to every listed member, and
+	 * there is no undo. Purely additive: the old view keeps asking through
+	 * that script.
+	 *
+	 * @param string $message
+	 * @return Grid
+	 */
+	public function form_confirm($message)
+	{
+		$this->form_confirm = $message;
+
+		return $this;
+	}
+
+	/**
+	 * Fills in what each editable cell of the grid holds.
+	 *
+	 * The old view builds a Form_Input per cell and lets the field's callback
+	 * configure and render it (see views/grid_template.php). The new frontend
+	 * draws the control itself, so the same callback is handed a
+	 * Form_Field_Value instead and what it decided is written into the
+	 * datasource - the value, the options where they are per row, the title,
+	 * and whether the cell has a control at all.
+	 *
+	 * Checkbox columns are left alone: the new grid ticks rows in its own
+	 * selection column (see Grid::selectable()), and turning the old
+	 * bulk-delete checkbox into a second one would only be confusing.
+	 *
+	 * @param array $data  the array being serialized, by reference
+	 */
+	private function add_form_field_values(&$data)
+	{
+		foreach ($data['fields'] as $f_k => $f)
+		{
+			if (!in_array(@$f['field_class'], array('Form_Field', 'Order_Form_Field')) ||
+				empty($f['name']) || @$f['type'] == 'checkbox')
+			{
+				continue;
+			}
+
+			$name = $f['name'];
+			$callback = @$f['callback'];
+			$args = isset($f['args']['callback']) ? $f['args']['callback'] : array();
+
+			foreach ($data['datasource'] as $d_k => $row)
+			{
+				$row_array = (array) $row;
+				$cell = new Form_Field_Value(
+						isset($row_array[$name]) ? $row_array[$name] : NULL,
+						isset($f['options']) ? $f['options'] : array()
+				);
+
+				if ($callback)
+				{
+					// Some of these callbacks return the HTML and some echo
+					// it; neither is wanted here, and an echo in the middle
+					// of serializing would land in the response.
+					ob_start();
+					call_user_func(
+							$callback, (object) $row_array, $name, $cell, $args
+					);
+					ob_end_clean();
+				}
+				else
+				{
+					$cell->html();
+				}
+
+				if (is_object($data['datasource'][$d_k]))
+				{
+					$data['datasource'][$d_k]->$name = $cell->as_array();
+				}
+				else
+				{
+					$data['datasource'][$d_k][$name] = $cell->as_array();
+				}
+			}
+		}
 	}
 
 	/**

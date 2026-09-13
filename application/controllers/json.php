@@ -85,6 +85,18 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * The id a search field is asking to have named, if it is asking for one.
+	 *
+	 * @return integer|NULL
+	 */
+	private function search_id()
+	{
+		$id = trim((string) $this->input->get('id'));
+
+		return ($id !== '' && ctype_digit($id)) ? intval($id) : NULL;
+	}
+
+	/**
 	 * Answers a search field with the options it asked for.
 	 *
 	 * @param array $rows  rows carrying `id` and `label`
@@ -274,6 +286,28 @@ class Json_Controller extends Controller
 				OR v.tag_802_1q LIKE " . $like . "
 			ORDER BY v.name
 			LIMIT " . $limit . "
+		");
+	}
+
+	/**
+	 * The one VLAN a field asks for by id.
+	 *
+	 * A field that has just had a VLAN created behind it knows the new
+	 * record's id and nothing else - the label it has to show is the one
+	 * thing the browser cannot have. Asking for it as text works where the
+	 * id is part of what the field searches, as it is for members and
+	 * devices; a VLAN's numbers are its tag, so searching "1103" there means
+	 * tag 1103, not the record.
+	 *
+	 * @param integer $id
+	 * @return Database_Result
+	 */
+	private static function vlan_by_id($id)
+	{
+		return Database::instance()->query("
+			SELECT v.id, CONCAT(COALESCE(v.name, ''), ' (', v.tag_802_1q, ')') AS label
+			FROM vlans v
+			WHERE v.id = " . intval($id) . "
 		");
 	}
 	
@@ -759,6 +793,14 @@ class Json_Controller extends Controller
 			!$this->acl_check_edit('Ifaces_Controller', 'iface'))
 		{
 			Controller::error(ACCESS);
+		}
+
+		$id = $this->search_id();
+
+		if ($id !== NULL)
+		{
+			$this->search_answer(self::vlan_by_id($id));
+			return;
 		}
 
 		$input = $this->search_input();

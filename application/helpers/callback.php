@@ -2240,7 +2240,11 @@ class callback
 		if ($message instanceof Message_Model && $message && $message->id)
 		{
 			// check object has required attributes
-			if (!test::object_has_attributes($item, array('interrupt', 'type', 'whitelisted', 'ignore_whitelist')))
+			// `ignore_whitelist` is a column of the message, which is the
+			// thing already checked above - asking the listed member for it
+			// meant this returned for every row, and the cells that let you
+			// activate anything have been empty ever since.
+			if (!test::object_has_attributes($item, array('interrupt', 'type', 'whitelisted')))
 				return;
 			
 			switch ($message->type)

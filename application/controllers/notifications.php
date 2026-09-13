@@ -194,7 +194,7 @@ class Notifications_Controller extends Controller
 				Log_queue_Model::info($m, implode("\n", $info_messages));
 			}
 			// redirect
-			url::redirect('members/show/' . $member->id);
+			$this->redirect_json_aware('members/show/' . $member->id);
 		}
 		else
 		{
@@ -408,6 +408,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$breadcrumbs = breadcrumbs::add()
 					->link('members/show_all/'.server::query_string(), 'Members', 
 						$this->acl_check_view('Members_Controller', 'members'))
@@ -469,7 +475,7 @@ class Notifications_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('members/show_all/'.server::query_string());
+				$this->redirect_json_aware('members/show_all/'.server::query_string());
 			}
 		}
 	}
@@ -655,6 +661,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$subnet_text = $subnet->name." ($subnet->network_address/"
 						.network::netmask2cidr($subnet->netmask) .")";
 
@@ -723,7 +735,7 @@ class Notifications_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('subnets/show/'.$subnet->id);
+				$this->redirect_json_aware('subnets/show/'.$subnet->id);
 			}
 		}
 	}
@@ -903,6 +915,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$name = $cloud->name . ' (' . $cloud_id . ')';
 
 			// breadcrumbs		
@@ -970,7 +988,7 @@ class Notifications_Controller extends Controller
 					Log_queue_Model::info($m, implode("\n", $info_messages));
 				}
 				// redirect
-				url::redirect('clouds/show/'.$cloud->id);
+				$this->redirect_json_aware('clouds/show/'.$cloud->id);
 			}
 		}
 	}
@@ -1123,7 +1141,7 @@ class Notifications_Controller extends Controller
 			}
 
 			// redirect
-			$this->redirect('devices/show/' . $device->id);
+			$this->redirect_json_aware('devices/show/' . $device->id);
 		}
 		else
 		{
@@ -1385,6 +1403,12 @@ class Notifications_Controller extends Controller
 				
 				$grid->form_submit_value = __('Activate');
 
+				// views/js/__pieces/notification_activate.php asks the same
+				// thing before it submits.
+				$grid->form_confirm(
+						__('Do you really want to activate notifications')
+				);
+
 				$breadcrumbs = breadcrumbs::add()
 					->link('devices/show_all/'.server::query_string(), 'Devices', 
 						$this->acl_check_view('Devices_Controller', 'devices'))
@@ -1448,7 +1472,7 @@ class Notifications_Controller extends Controller
 				}
 				
 				// redirect
-				$this->redirect('devices/show_all'.server::query_string());
+				$this->redirect_json_aware('devices/show_all'.server::query_string());
 			}
 		}
 	}

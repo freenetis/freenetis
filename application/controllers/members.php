@@ -2408,6 +2408,21 @@ class Members_Controller extends Controller
 	 * Creates user of type member assigned to this member.
 	 */
 	/**
+	 * Trading the two addresses, as views/js/__pieces/members.php offers it
+	 * next to the domicile's own checkbox: the address that was typed into
+	 * one of them regularly belongs in the other.
+	 */
+	private static function toggle_addresses()
+	{
+		return array
+		(
+			'prefix' => '',
+			'label' => __('Toggle addresses'),
+			'title' => __('Toggle address of connecting place with domicile'),
+		);
+	}
+
+	/**
 	 * The ARES lookup that views/js/__pieces/members.php hangs off the
 	 * company number, as the field's own button.
 	 *
@@ -2646,6 +2661,8 @@ class Members_Controller extends Controller
 			'domicile',
 			__('Address of connecting place is different than address of domicile')
 		);
+
+		$group_domicile->domicile_use->swap_with(self::toggle_addresses());
 
 		$group_contact = $form->group('Contact information');
 
@@ -3214,6 +3231,8 @@ class Members_Controller extends Controller
 				'domicile',
 				__('Address of connecting place is different than address of domicile')
 			);
+
+			$group_domicile->domicile_use->swap_with(self::toggle_addresses());
 		}
 
 		if (Settings::get('finance_enabled'))

@@ -218,6 +218,16 @@ class Clouds_Controller extends Controller
 				form::label('mark_all', __('Mark all'), 'class="mark_all_label"')
 			);
 			$grid_admins->form_submit_value = __('Delete');
+
+			// The new frontend ticks rows in the grid itself and its selection
+			// column carries the "mark all" the line above draws (JS-16); the
+			// checkbox column and the submit button stay for the old view.
+			$grid_admins->selectable();
+			$grid_admins->add_bulk_action(
+					'clouds/bulk_remove_admins/' . $cloud_id,
+					'Remove selected admins',
+					array('class' => 'delete_link')
+			);
 		}
 		
 		// load data
@@ -307,6 +317,14 @@ class Clouds_Controller extends Controller
 				form::label('mark_all', __('Mark all'), 'class="mark_all_label"')
 			);
 			$grid_subnets->form_submit_value = __('Delete');
+
+			// see the admins grid above (JS-16).
+			$grid_subnets->selectable();
+			$grid_subnets->add_bulk_action(
+					'clouds/bulk_remove_subnets/' . $cloud_id,
+					'Remove selected subnets',
+					array('class' => 'delete_link')
+			);
 		}
 
 		// load data
@@ -854,6 +872,88 @@ class Clouds_Controller extends Controller
 	 * @param integer $cloud_id 
 	 * @param integer $user_id 
 	 */
+	/**
+	 * Removes every admin ticked in the new frontend's grid from the cloud.
+	 *
+	 * The same thing the checkbox column and the Delete button underneath do
+	 * in the old view; those stay.
+	 *
+	 * @param integer $cloud_id
+	 */
+	public function bulk_remove_admins($cloud_id = NULL)
+	{
+		$this->bulk_remove($cloud_id, 'user');
+	}
+
+	/**
+	 * Removes every subnet ticked in the new frontend's grid from the cloud.
+	 *
+	 * @param integer $cloud_id
+	 */
+	public function bulk_remove_subnets($cloud_id = NULL)
+	{
+		$this->bulk_remove($cloud_id, 'subnet');
+	}
+
+	/**
+	 * What the two above have in common - the cloud is the same, only the
+	 * kind of thing being taken out of it differs.
+	 *
+	 * @param integer $cloud_id
+	 * @param string $type  'user' or 'subnet'
+	 */
+	private function bulk_remove($cloud_id, $type)
+	{
+		if (!$cloud_id || !is_numeric($cloud_id))
+		{
+			Controller::warning(PARAMETER);
+		}
+
+		if (!$this->acl_check_delete('Clouds_Controller', 'clouds'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$cloud_model = new Cloud_Model($cloud_id);
+
+		if (!$cloud_model->id)
+		{
+			Controller::error(RECORD);
+		}
+
+		$ids = (isset($_GET['ids']) && is_array($_GET['ids']))
+				? $_GET['ids'] : array();
+		$removed = 0;
+
+		foreach ($ids as $id)
+		{
+			$item = ORM::factory($type, (int) $id);
+
+			if (!$item->id)
+			{
+				continue;
+			}
+
+			$cloud_model->remove($item);
+			$removed++;
+		}
+
+		if ($removed && !$cloud_model->save())
+		{
+			status::error($type == 'user'
+					? 'Error - cannot remove admin of cloud'
+					: 'Error - cannot remove subnet of cloud');
+		}
+		else if ($removed)
+		{
+			status::success($type == 'user'
+					? 'Admin of cloud has been successfully removed'
+					: 'Subnet has been successfully removed from cloud');
+		}
+
+		$this->redirect_json_aware('clouds/show/' . $cloud_id);
+	}
+
 	public function remove_admin($cloud_id = NULL, $user_id = NULL)
 	{
 		// check param

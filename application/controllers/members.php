@@ -1093,9 +1093,28 @@ class Members_Controller extends Controller
 					->label('Allow additional payment')
 					->value(1);
 
+			// views/js/members_approve_applicant.php recalculates the amount
+			// whenever the entrance date moves, and hands the field back only
+			// while the payment is allowed (JS-16). The date the applicant was
+			// connected belongs to the record, not to a field of this form.
 			$group_additional_payment->input('connection_payment_amount')
 					->label('Amount')
 					->value($additional_payment_amount)
+					->enabled_if(array(
+							'field' => 'allow_additional_payment',
+							'equals' => 1
+					))
+					->derive_value(array
+					(
+						'from'		=> 'entrance_date',
+						'url'		=> 'json/calculate_additional_payment_of_applicant',
+						'param'		=> 'entrance_date',
+						'params'	=> array
+						(
+							'connected_from' => $member->applicant_connected_from
+						),
+						'value'		=> 'amount'
+					))
 					->style('width: 70px');
 		}
 		

@@ -289,6 +289,29 @@ class Form_Input implements JsonSerializable
 	 * @param string $title  [optional]
 	 * @return Form_Input
 	 */
+	/**
+	 * Puts a button beside this checkbox that trades this address section's
+	 * fields with another one's.
+	 *
+	 * members/add and members/edit hold two addresses - where the member is
+	 * connected, and where they live - and the one that was typed is
+	 * regularly the other one. views/js/__pieces/members.php appends the
+	 * button next to the domicile section's own checkbox and swaps every
+	 * field of both through toggle_addresses(); the sections are built by the
+	 * same create_address_point_form(), so naming the other prefix is enough
+	 * to say which fields those are.
+	 *
+	 * @param array $spec  `prefix` of the section to trade with (the empty
+	 *                     string for the unprefixed one), `label`, `title`
+	 * @return Form_Input
+	 */
+	public function swap_with(array $spec)
+	{
+		$this->data['swap_with'] = $spec;
+
+		return $this;
+	}
+
 	public function show_button($url, $title = NULL)
 	{
 		$this->data['show_button'] = $url;

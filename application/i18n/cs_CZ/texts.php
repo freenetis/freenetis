@@ -2772,6 +2772,7 @@ return $lang = array
 	'remove' => 'Odebrat',
 	'remove broadcast ip address' => 'Odebrat IP adresu broadcastu',
 	'remove device from monitoring' => 'Odebrat zařízení z monitoringu',
+	'remove devices from monitoring' => 'Odebrat vybraná zařízení z monitoringu',
 	'remove from favourites' => 'Odstranit z oblíbených',
 	'remove items' => 'Odstranit položky',
 	'remove interface from bridge' => 'Odstranit rozhraní z bridge',

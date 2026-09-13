@@ -1065,6 +1065,15 @@ class Members_Controller extends Controller
 						->checked(TRUE)
 						->class('join2')
 						->style('width:auto;margin-left:5px');
+
+				// views/js/__pieces/members.php disables the symbol while it
+				// is being generated, which is also what keeps it out of the
+				// request - the branch that saves it asks the same question
+				// before reading it.
+				$group_basic->variable_symbol->enabled_if(array(
+					'field' => 'variable_symbol_generate',
+					'not_equals' => 1
+				));
 			}
 		}
 
@@ -2619,6 +2628,12 @@ class Members_Controller extends Controller
 						->checked(TRUE)
 						->class('join2')
 						->style('width:auto;margin-left:5px');
+
+				// see members/approve_applicant above - the same pair.
+				$group_account->variable_symbol->enabled_if(array(
+					'field' => 'variable_symbol_generate',
+					'not_equals' => 1
+				));
 			}
 			else
 			{

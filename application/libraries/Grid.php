@@ -537,9 +537,10 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	 * datasource - the value, the options where they are per row, the title,
 	 * and whether the cell has a control at all.
 	 *
-	 * Checkbox columns are left alone: the new grid ticks rows in its own
-	 * selection column (see Grid::selectable()), and turning the old
-	 * bulk-delete checkbox into a second one would only be confusing.
+	 * A checkbox column is skipped only where the grid is selectable: the
+	 * selection column supersedes the old bulk-delete checkbox there. On a
+	 * grid without one, that column is a value per row and is filled in like
+	 * any other.
 	 *
 	 * @param array $data  the array being serialized, by reference
 	 */
@@ -547,8 +548,14 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	{
 		foreach ($data['fields'] as $f_k => $f)
 		{
+			// A checkbox column is left out only where this grid offers a
+			// selection of its own, which supersedes the old bulk-delete
+			// checkbox. Where it does not, that column is a value per row -
+			// whether a member is registered, whether a call was private -
+			// and there is nothing else to set it with (JS-17).
 			if (!in_array(@$f['field_class'], array('Form_Field', 'Order_Form_Field')) ||
-				empty($f['name']) || @$f['type'] == 'checkbox')
+				empty($f['name']) ||
+				(@$f['type'] == 'checkbox' && $this->selectable))
 			{
 				continue;
 			}

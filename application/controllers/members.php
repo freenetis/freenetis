@@ -329,7 +329,7 @@ class Members_Controller extends Controller
 
 			status::success('Registrations has been successfully updated.');
 
-			url::redirect($_POST['url']);
+			$this->redirect_json_aware($_POST['url']);
 		}
 
 		$headline = __('List of all members');

@@ -441,10 +441,16 @@ class Members_fees_Controller extends Controller
 					'value'			=> 'from'
 				));
 		
+		// views/js/members_fees_edit.php points the two datepickers at each
+		// other on every pick, so neither end of the interval can cross the
+		// other (JS-17).
+		$form->from->max_date(array('field' => 'to'));
+
 		$form->date('to')
 				->label('Date to')
 				->callback(array($this, 'valid_to'))
 				->value(strtotime('2111-12-31'))
+				->min_date(array('field' => 'from'))
 				->derive_value(array
 				(
 					'from'			=> 'fee_id',
@@ -633,11 +639,15 @@ class Members_fees_Controller extends Controller
 				->callback(array($this, 'valid_from'))
 				->value(strtotime($members_fee->activation_date));
 		
+		// see members_fees/add - the same pair (JS-17).
+		$form->from->max_date(array('field' => 'to'));
+
 		$form->date('to')
 				->label('Date to')
 				->rules('required')
 				->callback(array($this, 'valid_to'))
-				->value(strtotime($members_fee->deactivation_date));
+				->value(strtotime($members_fee->deactivation_date))
+				->min_date(array('field' => 'from'));
 		
 		$form->textarea('comment')
 				->value($members_fee->comment);

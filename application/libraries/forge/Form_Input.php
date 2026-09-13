@@ -312,6 +312,37 @@ class Form_Input implements JsonSerializable
 		return $this;
 	}
 
+	/**
+	 * The earliest, and the latest, this date field may be.
+	 *
+	 * A bound is either a date of its own ('2026-09-13') or another field of
+	 * the form (array('field' => 'from')), which is how a from/to pair keeps
+	 * itself in order - views/js/members_fees_edit.php re-points the two
+	 * datepickers at each other on every pick, so neither can cross the other
+	 * (JS-17).
+	 *
+	 * @param string|array $date
+	 * @return Form_Input
+	 */
+	public function min_date($date)
+	{
+		$this->data['min_date'] = $date;
+
+		return $this;
+	}
+
+	/**
+	 * @see Form_Input#min_date()
+	 * @param string|array $date
+	 * @return Form_Input
+	 */
+	public function max_date($date)
+	{
+		$this->data['max_date'] = $date;
+
+		return $this;
+	}
+
 	public function show_button($url, $title = NULL)
 	{
 		$this->data['show_button'] = $url;

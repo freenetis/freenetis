@@ -3830,11 +3830,28 @@ class Json_Controller extends Controller
 	 */
 	public function get_town($create = FALSE)
 	{
-		$town = $this->input->get('town');
-		$district = $this->input->get('district');
-		$street = $this->input->get('street');
-		$zip_code = $this->input->get('zip_code');
+		echo json_encode(self::find_town(
+				$this->input->get('town'),
+				$this->input->get('district'),
+				$this->input->get('street'),
+				$this->input->get('zip_code'),
+				$create
+		)->as_array());
+	}
 
+	/**
+	 * The town an address names, created if it is not on record yet.
+	 *
+	 * @param string $town
+	 * @param string $district  the quarter, as the source of the address
+	 *                          calls it - looked up when it repeats the town
+	 * @param string $street    only used for that lookup
+	 * @param string $zip_code
+	 * @param bool $create
+	 * @return Town_Model
+	 */
+	private static function find_town($town, $district, $street, $zip_code, $create)
+	{
 		if ($district == $town)
 		{
 			$quarter = Address_points_Controller::get_quarter_from_nomanatim(
@@ -3862,7 +3879,7 @@ class Json_Controller extends Controller
 			$town_model->save_throwable();
 		}
 
-		echo json_encode($town_model->as_array());
+		return $town_model;
 	}
 
 
@@ -3873,9 +3890,23 @@ class Json_Controller extends Controller
 	 */
 	public function get_street($create = FALSE)
 	{
-		$town_id = (int) $this->input->get('town_id');
-		$street = $this->input->get('street');
-		
+		echo json_encode(self::find_street(
+				(int) $this->input->get('town_id'),
+				$this->input->get('street'),
+				$create
+		)->as_array());
+	}
+
+	/**
+	 * The street of a town, created if it is not on record yet.
+	 *
+	 * @param integer $town_id
+	 * @param string $street
+	 * @param bool $create
+	 * @return Street_Model
+	 */
+	private static function find_street($town_id, $street, $create)
+	{
 		$town = new Town_Model($town_id);
 
 		$street_model = new Street_Model();
@@ -3893,7 +3924,7 @@ class Json_Controller extends Controller
 			$street_model->save_throwable();
 		}
 
-		echo json_encode($street_model->as_array());
+		return $street_model;
 	}
 	
 	/**
@@ -5081,7 +5112,7 @@ class Json_Controller extends Controller
 	 * 
 	 * @author Michal Kliment
 	 */
-	public function load_member_data_from_ares()
+	public function load_member_data_from_ares($resolve_address = FALSE)
 	{
 		$result = array
 		(
@@ -5173,9 +5204,68 @@ class Json_Controller extends Controller
 			// unset useless variables
 			unset($result['ns']);
 			unset($result['data']);
+
+			if ($resolve_address)
+			{
+				$result = self::resolve_ares_address($result);
+			}
 		}
 		
 		die(json_encode($result));
+	}
+
+	/**
+	 * The town and street of an ARES answer, as the ids a form field holds.
+	 *
+	 * ARES names a place; the address fields hold records. views/js/__pieces/
+	 * address_points.php's update_address() walks that gap in the browser with
+	 * two more requests to get_town/1 and get_street/1, which is also where
+	 * the place gets put on record if it is new. Answering with the ids means
+	 * a field can be filled from here directly. Only asked for when the caller
+	 * says so (`json/load_member_data_from_ares/1`, the same convention
+	 * get_town/1 uses), so the legacy script is left exactly as it was -
+	 * including not paying for a lookup it is about to make itself.
+	 *
+	 * @param array $result  a parsed ARES answer
+	 * @return array
+	 */
+	private static function resolve_ares_address($result)
+	{
+		$town = self::find_town(
+				@$result['town'], @$result['quarter'], @$result['street'],
+				@$result['zip_code'], TRUE
+		);
+
+		if (!$town->id)
+		{
+			return $result;
+		}
+
+		$result['town_id'] = $town->id;
+		$result['town_label'] = $town->town
+				. ($town->quarter ? ' - ' . $town->quarter : '')
+				. ', ' . $town->zip_code;
+
+		// The street is not always a street: where ARES has no street name,
+		// parse_ares_response() falls back to the name of the quarter (see
+		// there), and get_town has just resolved that same quarter - putting
+		// it on record as a street would only duplicate it. The whisper does
+		// the same check for the same reason.
+		if (@$result['street'] === '' ||
+			mb_strtolower(trim((string) @$result['street'])) === mb_strtolower(trim((string) $town->quarter)))
+		{
+			return $result;
+		}
+
+		$street = self::find_street($town->id, $result['street'], TRUE);
+
+		if ($street->id)
+		{
+			$result['street_id'] = $street->id;
+			$result['street_label'] = $street->street;
+		}
+
+		return $result;
 	}
 
 	/**

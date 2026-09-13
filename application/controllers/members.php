@@ -2407,6 +2407,68 @@ class Members_Controller extends Controller
 	 * Function adds new member to database.
 	 * Creates user of type member assigned to this member.
 	 */
+	/**
+	 * The ARES lookup that views/js/__pieces/members.php hangs off the
+	 * company number, as the field's own button.
+	 *
+	 * Looked up by the company number, or - when there is none yet - by the
+	 * organization's name and the town of the connecting place, which is the
+	 * choice the legacy script makes before it sends anything.
+	 *
+	 * The answer names a town and a street; `json/load_member_data_from_ares/1`
+	 * answers with the records they are, so the address fields can be filled
+	 * from it the same way the legacy script fills them through
+	 * update_address().
+	 *
+	 * @param bool $with_person_name  members/add also holds the first and
+	 *                                last name of a person; members/edit does
+	 *                                not, they belong to the user
+	 * @return array
+	 */
+	private static function ares_lookup($with_person_name)
+	{
+		$targets = array(
+			array('field' => 'membername', 'value' => 'name'),
+			array('field' => 'organization_identifier', 'value' => 'organization_identifier'),
+			array('field' => 'vat_organization_identifier', 'value' => 'vat_organization_identifier'),
+			array('field' => 'town_id', 'value' => 'town_id', 'label' => 'town_label'),
+			array('field' => 'street_id', 'value' => 'street_id', 'label' => 'street_label'),
+			array('field' => 'street_number', 'value' => 'street_number'),
+		);
+
+		if ($with_person_name)
+		{
+			$targets[] = array('field' => 'name', 'value' => 'firstname');
+			$targets[] = array('field' => 'surname', 'value' => 'lastname');
+		}
+
+		return array
+		(
+			'url' => 'json/load_member_data_from_ares/1',
+			'title' => __('Load data about member from ARES'),
+			'failure' => __('Item not found'),
+			'params' => array
+			(
+				'organization_identifier' => 'organization_identifier',
+				'name' => 'membername',
+				'town_id' => 'town_id',
+			),
+			'require_any' => array
+			(
+				array('organization_identifier'),
+				array('name', 'town_id'),
+			),
+			// The address that arrives is not the named address point that
+			// was picked before it, nor its coordinates - update_address()
+			// empties the same four.
+			'clears' => array
+			(
+				'named_address_point', 'address_point_name', 'gpsx', 'gpsy'
+			),
+			'targets' => $targets,
+		);
+	}
+
 	public function add()
 	{
 		// access rights
@@ -2526,7 +2588,8 @@ class Members_Controller extends Controller
 		if ($this->acl_check_new('Members_Controller', 'organization_id'))
 		{
 			$group_basic->input('organization_identifier')
-					->rules('length[3,20]');
+					->rules('length[3,20]')
+					->fill_from(self::ares_lookup(TRUE));
 		}
 
 		// access control
@@ -3124,7 +3187,8 @@ class Members_Controller extends Controller
 		{
 			$group_basic->input('organization_identifier')
 					->rules('length[3,20]')
-					->value($member->organization_identifier);
+					->value($member->organization_identifier)
+					->fill_from(self::ares_lookup(FALSE));
 		}
 
 		// access control

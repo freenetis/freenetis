@@ -294,7 +294,7 @@ class Monitor_host_Model extends ORM
 			DELETE FROM monitor_hosts
 			WHERE ".$this->db->escape_column($column)." IN
 			(
-				".implode(', ', $ids)."
+				".implode(', ', array_map('intval', $ids))."
 			)
 		");
 	}

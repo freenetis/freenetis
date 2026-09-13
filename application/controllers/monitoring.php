@@ -236,6 +236,16 @@ class Monitoring_Controller extends Controller
 					->class('delete_link');
 					
 			$grids[$group]->datasource($devices[$group]);
+
+			// The new frontend ticks rows in the grid itself and acts on the
+			// selection; the checkbox column and the submit button below are
+			// how the old view does the same thing, and both stay.
+			$grids[$group]->selectable();
+			$grids[$group]->add_bulk_action(
+					'monitoring/bulk_delete',
+					'Remove devices from monitoring',
+					array('class' => 'delete_link')
+			);
 			
 			// adds extra buttons
 			$grids[$group]->form_extra_buttons = array
@@ -273,9 +283,49 @@ class Monitoring_Controller extends Controller
 		$view->content->labels = $labels;
 		$view->content->headline = $title;
 		$view->content->title = $title;
+		// views/js/monitoring_show_all.php reloads the window every minute:
+		// a monitoring board nobody is typing into is worth nothing once it
+		// is stale.
+		$view->content->auto_refresh = 60;
 		$view->render(TRUE);
 	}
 	
+	/**
+	 * Removes every host ticked in the new frontend's grid from monitoring.
+	 *
+	 * The same thing the checkbox column and the Delete button underneath do
+	 * in the old view, which posts them as host_id[<id>]; those stay. A host
+	 * the user may not remove is skipped rather than refused, the way the
+	 * other bulk actions treat a row that is not theirs.
+	 */
+	public function bulk_delete()
+	{
+		$ids = (isset($_GET['ids']) && is_array($_GET['ids']))
+				? $_GET['ids'] : array();
+		$deletable = array();
+
+		foreach ($ids as $id)
+		{
+			$monitor_host = new Monitor_host_Model((int) $id);
+
+			if ($monitor_host->id && $this->acl_check_delete(
+					'Monitoring_Controller', 'monitoring',
+					$monitor_host->device->user->member_id))
+			{
+				$deletable[] = $monitor_host->id;
+			}
+		}
+
+		if (count($deletable))
+		{
+			$monitor_host_model = new Monitor_host_Model();
+			$monitor_host_model->delete_hosts($deletable, 'id');
+			status::success('Monitoring has been successfully deactivated.');
+		}
+
+		$this->redirect_json_aware('monitoring/show_all');
+	}
+
 	/**
 	 * Deletes host from monitoring
 	 * 

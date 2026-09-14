@@ -418,7 +418,9 @@ class Members_fees_Controller extends Controller
 						'json/get_fees_by_type', 0, __('Select fee'),
 						array('id' => 'fee_type_id')
 				)
-				->add_button('fees', 'add', ':fee_type_id?popup=1')
+				->add_button('fees', 'add', whisper::searches()
+						? ':fee_type_id?popup=1'
+						: $fee_type_id . '?popup=1')
 				->style('width: 600px');
 		
 		// Picking a fee sets the dates to the fee's own interval. The legacy

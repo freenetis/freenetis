@@ -43,6 +43,10 @@ class Comments_Controller extends Controller
 		// finds parent of comment thread
 		$parent = $comments_thread->get_parent();
 
+		// parent of comment thread doesn't exist
+		if (!$parent)
+			Controller::error(RECORD);
+
 		$breadcrumbs = breadcrumbs::add();
 		
 		$title = '';
@@ -368,6 +372,10 @@ class Comments_Controller extends Controller
 		// finds parent of comment thread
 		$parent = $comment->comments_thread->get_parent();
 
+		// parent of comment thread doesn't exist
+		if (!$parent)
+			Controller::error(RECORD);
+
 		$breadcrumbs = breadcrumbs::add();
 		
 		// user who add comment
@@ -641,6 +649,10 @@ class Comments_Controller extends Controller
 		
 		// finds parent of comment thread
 		$parent = $comment->comments_thread->get_parent();
+
+		// parent of comment thread doesn't exist
+		if (!$parent)
+			Controller::error(RECORD);
 		
 		// user who add comment
 		$user = new User_Model($this->user_id);

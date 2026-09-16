@@ -278,8 +278,10 @@ class File_categories_Controller extends Controller
 
 		if ($this->acl_check_edit('File_categories_Controller', 'file_categories'))
 		{
-			// edit permissions link
-			$links[] = html::anchor_html('file_categories/edit_permissions/' . $file_category->id,
+			// edit permissions link - show_permissions is the page that does
+			// this; edit_permissions names a view that does not exist, so this
+			// link has been throwing rather than opening anything
+			$links[] = html::anchor_html('file_categories/show_permissions/' . $file_category->id,
 							__('Edit permissions'));
 		}
 
@@ -306,6 +308,29 @@ class File_categories_Controller extends Controller
 		$view->content->file_category = $file_category;
 		$view->content->file_count = $file_count;
 		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title' => __('Basic information'),
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $file_category->id),
+						array('label' => __('Name'), 'value' => $file_category->name),
+						array(
+							'label' => __('Type'),
+							'value' => $file_category->get_enum_type()
+						),
+						array(
+							'label' => __('Create date'),
+							'value' => $file_category->created
+						)
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 
@@ -897,6 +922,50 @@ class File_categories_Controller extends Controller
 		$view->content->hidden_subcategories_count = $hidden_subcategories_count;
 		$view->content->hidden_file_count = $hidden_file_count;
 		$view->content->hidden_file_size = $hidden_file_size;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title' => __('Basic information'),
+					'rows' => array
+					(
+						array(
+							'label' => __('Number of subcategories'),
+							'value' => $subcategories_count
+						),
+						array(
+							'label' => __('Number of files'),
+							'value' => $file_count
+						),
+						array(
+							'label' => __('Size'),
+							'value' => network::size2($file_size)
+						)
+					)
+				),
+				array
+				(
+					'title' => __('Hidden'),
+					'rows' => array
+					(
+						array(
+							'label' => __('Number of subcategories'),
+							'value' => $hidden_subcategories_count
+						),
+						array(
+							'label' => __('Number of files'),
+							'value' => $hidden_file_count
+						),
+						array(
+							'label' => __('Size'),
+							'value' => network::size2($hidden_file_size)
+						)
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 
@@ -1057,7 +1126,13 @@ class File_categories_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('file_categories/show_permissions');
 		$view->content->headline = __('Edit category permissions') . ' ' . strtolower($file_category->get_enum_type());
+		$view->content->table = $grid;
 		$view->content->permissions_grid = $grid;
+		$view->content->links = array(html::anchor(
+				'file_categories/add_permission/' . $file_category->id,
+				__('Add new permission'),
+				array('title' => __('Add new permission'), 'class' => 'popup_link')
+		));
 		$view->content->file_category = $file_category;
 		$view->render(TRUE);
 	}

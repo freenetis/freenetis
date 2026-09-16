@@ -149,15 +149,15 @@ class Towns_Controller extends Controller
 		$grid->datasource($query);
 
 		$links = array();
-		$links[] = html::anchor_html('address_points', __('Address points'));
+		$links[] = html::anchor('address_points', __('Address points'));
 		$links[] = __('Towns');
-		$links[] = html::anchor_html('streets', __('Streets'));
+		$links[] = html::anchor('streets', __('Streets'));
 
 		$view = new View('main');
 		$view->breadcrumbs = __('Towns');
 		$view->title = __('List of all towns');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ', $links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all towns');
 		$view->content->table = $grid;
 		$view->render(TRUE);

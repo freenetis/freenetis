@@ -1,5 +1,5 @@
 <?php if (isset($submenu)): ?>
-	<?php echo $submenu; ?><br /><br />
+	<?php echo is_array($submenu) ? implode(' | ', $submenu) : $submenu; ?><br /><br />
 <?php endif ?>
 
 <?php
@@ -12,7 +12,7 @@ if (isset($link_back))
 	echo "<br/>$link_back<br/>";
 
 if (isset($description))
-	echo "<p>$description</p>";
+	echo '<p>' . (is_array($description) ? implode('<br />', $description) : $description) . '</p>';
 
 if (isset($create))
 	echo $create;

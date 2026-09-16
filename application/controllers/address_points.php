@@ -213,8 +213,8 @@ class Address_points_Controller extends Controller
 
 		$links = array();
 		$links[] = __('Address points');
-		$links[] = html::anchor_html('towns', __('Towns'));
-		$links[] = html::anchor_html('streets', __('Streets'));
+		$links[] = html::anchor('towns', __('Towns'));
+		$links[] = html::anchor('streets', __('Streets'));
 		
 		$members = array
 		(
@@ -245,7 +245,7 @@ class Address_points_Controller extends Controller
 		$view->breadcrumbs = __('Address points');
 		$view->title = __('List of all address points');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ',$links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all address points');
 		$view->content->form = $form;
 		$view->content->table = $grid;

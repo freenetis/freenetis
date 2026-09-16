@@ -639,12 +639,13 @@ class Members_Controller extends Controller
 				->disable_translation()
 				->text($headline);
 
-		// description
-		$desc = '<br>' . __(
-				'Registered applicants can be approved using action button (placed in each line)'
-		) . '.<br>'. __(
-				'Delete applicants for refusing of their request'
-		) . '.';
+		// description, one line per sentence - the legacy view joins them with
+		// <br>, the frontend prints them as its own lines
+		$desc = array
+		(
+			__('Registered applicants can be approved using action button (placed in each line)') . '.',
+			__('Delete applicants for refusing of their request') . '.'
+		);
 		
 		if (isset($_GET['toapprove']) && is_array($_GET['toapprove']))
 		{
@@ -748,7 +749,7 @@ class Members_Controller extends Controller
 		$form->submit('Approve');
 		
 		//description
-		$desc = __('Variable symbol will be automaticaly generated for every applicant.');
+		$desc = array(__('Variable symbol will be automaticaly generated for every applicant.'));
 		
 		//grid
 		$grid = new Grid('members', __('Selected applicants'), array

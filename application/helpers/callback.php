@@ -53,7 +53,17 @@ class callback
 			'sms_type_field',
 			'sms_state_field',
 			'votes_of_voter',
-			'member_approve_avaiable'
+			'member_approve_avaiable',
+			// These three cannot be said as a row plus a name. phone_number_field
+			// and phone_private_checkbox read the session's member and two
+			// controller-level caches to decide what a number even is, and
+			// phone_private_checkbox renders a form input besides;
+			// device_active_links queries a table per row and fills a URL
+			// pattern from the device. The frontend has none of that, so the
+			// backend keeps rendering them.
+			'phone_number_field',
+			'phone_private_checkbox',
+			'device_active_links'
 		));
 	}
 	

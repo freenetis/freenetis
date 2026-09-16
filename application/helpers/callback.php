@@ -63,7 +63,11 @@ class callback
 			// backend keeps rendering them.
 			'phone_number_field',
 			'phone_private_checkbox',
-			'device_active_links'
+			'device_active_links',
+			// Renders the cell's own form control, and decides its value from
+			// the message being sent, the big-debtor boundary and the member's
+			// balance - none of which travels with the row.
+			'notification_form_field'
 		));
 	}
 	

@@ -207,6 +207,17 @@ class Members_fees_Controller extends Controller
 		$view->content->labels = $arr_fee_types;
 		$view->content->tables = $members_fees_grids;
 		$view->content->default_fee = $default_fee;
+
+		// The view prints this only when the member has no tariff of their own,
+		// which is also the only time it says anything - a member with tariffs
+		// is described by the tables themselves.
+		if (!count($arr_fee_types) && $default_fee !== NULL)
+		{
+			$view->content->description = array(__(
+					'This member has default system member fee %d %s.',
+					array(0 => $default_fee, 1 => __(Settings::get('currency')))
+			));
+		}
 		$view->render(TRUE);
 	}
 

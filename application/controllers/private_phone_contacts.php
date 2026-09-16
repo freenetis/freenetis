@@ -441,6 +441,9 @@ class Private_phone_contacts_Controller extends Controller
 		$view->content->title = __('Add private phone number contact');
 		$view->content->form = $form->html();
 		$view->content->number = $number;
+		// the line the view prints above the form, said as data so the new
+		// frontend has it too
+		$view->content->description = array(__('Phone number') . ': ' . $number);
 		$view->render(TRUE);
 	}
 
@@ -528,6 +531,9 @@ class Private_phone_contacts_Controller extends Controller
 		$view->content->title = __('Edit private phone number contact');
 		$view->content->form = $form->html();
 		$view->content->number = $pucontact->contact->get_phone_prefix() . $pucontact->contact->value;
+		$view->content->description = array(
+			__('Phone number') . ': ' . $view->content->number
+		);
 		$view->render(TRUE);
 	}
 

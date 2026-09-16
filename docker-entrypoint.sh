@@ -24,8 +24,8 @@ then
 	grep -v "php_value" $FREENETIS_HTACCESS_SAMPLE > $FREENETIS_HTACCESS
 fi
 
-echo "Updating composer packages"
-composer update -d application/vendors/
+echo "Installing composer packages"
+composer install -d application/vendors/
 
 ip_address=$(hostname -I)
 echo "IP address: $ip_address"

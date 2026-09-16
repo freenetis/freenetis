@@ -173,7 +173,7 @@ class Streets_Controller extends Controller  {
 		$view->breadcrumbs = __('Streets');
 		$view->title = __('List of all streets');
 		$view->content = new View('show_all');
-		$view->content->submenu = implode(' | ', $links);
+		$view->content->submenu = $links;
 		$view->content->headline = __('List of all streets');
 		$view->content->table = $grid;
 		$view->render(TRUE);

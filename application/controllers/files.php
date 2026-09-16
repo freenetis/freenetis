@@ -149,6 +149,32 @@ class Files_Controller extends Controller
 		}
 
 		$links = implode(' | ', $links);
+
+		// The category and the author are links when the reader may follow them
+		// and plain names when not - the view decides the same way.
+		if (empty($file->file_category_id))
+		{
+			$category_value = __('Root category');
+		}
+		else if ($this->acl_check_view('File_category_Controller', 'file_category'))
+		{
+			$category_value = html::anchor(
+					'file_categories/show/' . $file->file_category_id,
+					$file->file_category->get_enum_type()
+			);
+		}
+		else
+		{
+			$category_value = $file->file_category->get_enum_type();
+		}
+
+		$creator_name = $file->creator->name . ' ' . $file->creator->surname;
+		$creator_value = $this->acl_check_view(
+						'Users_Controller', 'users', $file->creator->member_id
+				)
+				? html::anchor('users/show/' . $file->creator->id, $creator_name)
+				: $creator_name;
+
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('files/show_all', 'Files')
@@ -162,6 +188,44 @@ class Files_Controller extends Controller
 				$file->name;
 		$view->content->file = $file;
 		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title' => __('Details'),
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $file->id),
+						array('label' => __('Name'), 'value' => $file->name),
+						array('label' => __('Comment'), 'value' => $file->comment),
+						array(
+							'label' => __('File category'),
+							'value' => $category_value
+						),
+						array('label' => __('Mime'), 'value' => $file->mime),
+						array(
+							'label' => __('Size'),
+							'value' => network::size2($file->size)
+						),
+						// A binary column: hex is what the view prints, and what
+						// can travel in JSON at all (BE-FILES-01).
+						array(
+							'label' => __('SHA-1 Hash'),
+							'value' => bin2hex($file->hash)
+						),
+						array('label' => __('Added'), 'value' => $file->created),
+						array('label' => __('Added by'), 'value' => $creator_value),
+						array(
+							'label'		=> __('Edited'),
+							'value'		=> $file->edited,
+							'condition'	=> !empty($file->edited)
+						)
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 	
@@ -868,8 +932,13 @@ class Files_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('files/show_permissions');
 		$view->content->headline = __('Edit file permissions') . ' ' . $file->name;
+		$view->content->table = $grid;
 		$view->content->permissions_grid = $grid;
 		$view->content->file = $file;
+		$view->content->links = array(html::anchor(
+				'files/add_permission/' . $file->id, __('Add new permission'),
+				array('title' => __('Add new permission'), 'class' => 'popup_link')
+		));
 		$view->render(TRUE);
 	}
 

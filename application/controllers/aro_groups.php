@@ -177,24 +177,33 @@ class Aro_groups_Controller extends Controller
 			Controller::error(RECORD);
 		
 		/**			AROs			**/
-		$aros = $aro_group->get_aros();
-		
-		// grid
-		$aro_grid = new Grid(url_lang::base().'aro', null, array
-		(
-			'use_paginator'	   			=> false,
-			'use_selector'	   			=> false,
-			'total_items'				=> count($aros)
-		));
-		
-		$aro_grid->field('id')
-				->label(__('ID'));
-		
-		$aro_grid->link_field('user_id')
-				->link('users/show', 'user_name')
-				->label(__('User'));
-		
-		$aro_grid->datasource($aros);
+		// Built only for the old interface, which prints this list in one
+		// table and has nowhere else to get it. A group can hold a row per
+		// user of the whole system, and serializing that into every response
+		// is what made this page hang; the new interface asks show_aros()
+		// for a page of it instead, and only when that tab is opened.
+		$aro_grid = NULL;
+
+		if (!Request::accepts_json())
+		{
+			$aros = $aro_group->get_aros();
+
+			$aro_grid = new Grid(url_lang::base().'aro', null, array
+			(
+				'use_paginator'	   			=> false,
+				'use_selector'	   			=> false,
+				'total_items'				=> count($aros)
+			));
+
+			$aro_grid->field('id')
+					->label(__('ID'));
+
+			$aro_grid->link_field('user_id')
+					->link('users/show', 'user_name')
+					->label(__('User'));
+
+			$aro_grid->datasource($aros);
+		}
 		
 		/**			ACLs			**/
 		$acls = $aro_group->get_acls();
@@ -269,6 +278,98 @@ class Aro_groups_Controller extends Controller
 		$view->render(TRUE);
 	}
 	
+	/**
+	 * One page of the users in an access control group.
+	 *
+	 * show() above builds the same list without a paginator, and keeps doing
+	 * so - the old interface prints it in one table. A group can hold a row
+	 * per user of the whole system, though, which is more than a page can
+	 * carry; this answers with a page of it at a time, and the new interface
+	 * asks for it only when that tab is opened.
+	 *
+	 * @param integer $group_id
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $page_word
+	 * @param integer $page
+	 */
+	public function show_aros(
+			$group_id = NULL, $limit_results = 50, $order_by = 'user_name',
+			$order_by_direction = 'asc', $page_word = NULL, $page = 1)
+	{
+		// access check
+		if (!$this->acl_check_view('Aro_groups_Controller', 'aro_group'))
+			Controller::error(ACCESS);
+
+		// bad parameter
+		if (!$group_id || !is_numeric($group_id))
+			Controller::warning(PARAMETER);
+
+		$aro_group = new Aro_group_Model($group_id);
+
+		// record doesn't exist
+		if (!$aro_group->id)
+			Controller::error(RECORD);
+
+		// gets new selector
+		if (is_numeric($this->input->post('record_per_page')))
+			$limit_results = (int) $this->input->post('record_per_page');
+
+		if (!in_array(strtolower($order_by), array('id', 'user_name', 'login')))
+			$order_by = 'user_name';
+
+		if (strtolower($order_by_direction) != 'desc')
+			$order_by_direction = 'asc';
+
+		$total_aros = $aro_group->count_aros($group_id);
+
+		if (($sql_offset = ($page - 1) * $limit_results) > $total_aros)
+			$sql_offset = 0;
+
+		$aros = $aro_group->get_aros_limited(
+				$group_id, $sql_offset, (int) $limit_results,
+				$order_by, $order_by_direction
+		);
+
+		$grid = new Grid('aro_groups', null, array
+		(
+			'current'					=> $limit_results,
+			'selector_increace'			=> 50,
+			'selector_min'				=> 50,
+			'selector_max_multiplier'	=> 10,
+			'base_url'					=> Config::get('lang') . '/aro_groups/show_aros/'
+										. $group_id . '/' . $limit_results . '/'
+										. $order_by . '/' . $order_by_direction,
+			'uri_segment'				=> 'page',
+			'total_items'				=> $total_aros,
+			'items_per_page'			=> $limit_results,
+			'style'						=> 'classic',
+			'order_by'					=> $order_by,
+			'order_by_direction'		=> $order_by_direction,
+			'limit_results'				=> $limit_results,
+		));
+
+		$grid->order_field('id')
+				->label(__('ID'));
+
+		$grid->order_link_field('user_id')
+				->link('users/show', 'user_name')
+				->label(__('User'));
+
+		$grid->order_field('login')
+				->label(__('Login'));
+
+		$grid->datasource($aros);
+
+		$view = new View('main');
+		$view->title = __('Show access control group of users');
+		$view->content = new View('show_all');
+		$view->content->headline = $aro_group->name;
+		$view->content->table = $grid;
+		$view->render(TRUE);
+	}
+
 	/**
 	 * Adds new access control group
 	 * 

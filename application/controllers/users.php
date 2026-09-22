@@ -647,7 +647,8 @@ class Users_Controller extends Controller
 			if ($this->acl_check_new('Devices_Controller', 'admin'))
 			{
 				$admin_devices_grid->add_new_button(
-						'device_admins/edit_user/'.$user_id, __('Edit')
+						'device_admins/edit_user/'.$user_id, __('Edit'),
+						array('class' => 'popup_link')
 				);
 			}
 
@@ -729,7 +730,8 @@ class Users_Controller extends Controller
 		$actions->add_conditional_action()
 				->icon_action('edit')
 				->url('comments/edit')
-				->condition('is_own');
+				->condition('is_own')
+				->class('popup_link');
 
 		$actions->add_conditional_action()
 				->icon_action('delete')

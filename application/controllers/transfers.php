@@ -544,7 +544,8 @@ class Transfers_Controller extends Controller
 			$actions->add_conditional_action()
 					->icon_action('edit')
 					->url('comments/edit')
-					->condition('is_own');
+					->condition('is_own')
+					->class('popup_link');
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')

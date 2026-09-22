@@ -169,7 +169,7 @@ class User_favourite_pages_Controller extends Controller
 				return;
 			}
 			
-			url::redirect($page);
+			$this->redirect_json_aware($page);
 		}
 
 		// show form

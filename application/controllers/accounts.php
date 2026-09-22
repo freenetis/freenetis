@@ -323,7 +323,7 @@ class Accounts_Controller extends Controller
 				status::error('Error - cant add new account.');
 			}
 			
-			url::redirect('accounts/show_all?name=&group=2&submit=Filter');
+			$this->redirect_json_aware('accounts/show_all?name=&group=2&submit=Filter');
 		}
 		else
 		{
@@ -402,7 +402,7 @@ class Accounts_Controller extends Controller
 				status::error('Error - cant update account.');
 			}
 			
-			url::redirect("accounts/show_all/1");
+			$this->redirect_json_aware("accounts/show_all/1");
 		}
 		else
 		{

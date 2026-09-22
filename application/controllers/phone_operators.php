@@ -216,7 +216,7 @@ class Phone_operators_Controller extends Controller
 				status::success('Phone operator has been successfully added.');
 				
 				// redirection
-				url::redirect('phone_operators/show_all');	
+				$this->redirect_json_aware('phone_operators/show_all');	
 			}
 			catch (Exception $e)
 			{
@@ -365,7 +365,7 @@ class Phone_operators_Controller extends Controller
 				status::success('Phone operator has been successfully edited.');
 				
 				// redirection
-				url::redirect('phone_operators/show_all');	
+				$this->redirect_json_aware('phone_operators/show_all');	
 			}
 			catch (Exception $e)
 			{

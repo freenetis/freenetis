@@ -517,7 +517,7 @@ class Approval_types_Controller extends Controller
 			if ($at->save())
 			{
 				status::success('Approval type has been successfully updated.');
-				url::redirect('approval_types/show/'.$at->id);
+				$this->redirect_json_aware('approval_types/show/'.$at->id);
 			}
 			else
 			{

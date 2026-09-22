@@ -314,7 +314,7 @@ class Approval_templates_Controller extends Controller
 			$at->save();
 
 			status::success('Approval template has been successfully added.');
-			url::redirect('approval_templates/show/'.$at->id);
+			$this->redirect_json_aware('approval_templates/show/'.$at->id);
 		}
 
 		// headline
@@ -391,7 +391,7 @@ class Approval_templates_Controller extends Controller
 			$at->save();
 
 			status::success('Approval template has been successfully updated.');
-			url::redirect('approval_templates/show/'.$at->id);
+			$this->redirect_json_aware('approval_templates/show/'.$at->id);
 		}
 		
 		// breadcrums

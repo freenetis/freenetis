@@ -298,7 +298,7 @@ class Registration_Controller extends Controller
 				}
 				else
 				{
-					url::redirect('registration/complete');
+					$this->redirect_json_aware('registration/complete');
 				}
 			}
 			catch (Exception $ex)

@@ -1026,7 +1026,7 @@ class Address_points_Controller extends Controller
 				$ap->transaction_rollback();
 				status::error($e->getMessage());
 			}
-			url::redirect('address_points/show/' . $ap->id);
+			$this->redirect_json_aware('address_points/show/' . $ap->id);
 
 		}
 
@@ -1170,7 +1170,7 @@ class Address_points_Controller extends Controller
 				$this->redirect('address_points/show' . $ap->id);
 			}
 
-			url::redirect('address_points/show/' . $ap->id);
+			$this->redirect_json_aware('address_points/show/' . $ap->id);
 		}
 		// breadcrumbs navigation
 		$breadcrumbs = breadcrumbs::add()
@@ -1601,7 +1601,7 @@ class Address_points_Controller extends Controller
 					}
 					
 					status::success(__('It has been autocompleted %s GPS coords.', $updated), FALSE);
-					url::redirect('address_points/show_all');
+					$this->redirect_json_aware('address_points/show_all');
 					
 					break;
 			}

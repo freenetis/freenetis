@@ -465,7 +465,7 @@ class Clouds_Controller extends Controller
 				status::success('Cloud has been successfully added.');
 				
 				// redirection
-				url::redirect('clouds/show_all');	
+				$this->redirect_json_aware('clouds/show_all');	
 			}
 			catch (Exception $e)
 			{
@@ -585,7 +585,7 @@ class Clouds_Controller extends Controller
 				status::success('Admins have been successfully assigned to cloud');
 				
 				// redirection
-				url::redirect('clouds/show/' . $cloud_id);	
+				$this->redirect_json_aware('clouds/show/' . $cloud_id);	
 			}
 			catch (Exception $e)
 			{
@@ -709,7 +709,7 @@ class Clouds_Controller extends Controller
 				status::success('Subnets have been successfully assigned to cloud.');
 				
 				// redirection
-				url::redirect('clouds/show/' . $cloud_id);
+				$this->redirect_json_aware('clouds/show/' . $cloud_id);
 			}
 			catch (Exception $e)
 			{
@@ -798,7 +798,7 @@ class Clouds_Controller extends Controller
 				status::error('Error - cloud cannot be updated.');
 			}
 			// redirect
-			url::redirect('clouds/show_all');
+			$this->redirect_json_aware('clouds/show_all');
 		}
 		
 		$headline = __('Edit cloud');

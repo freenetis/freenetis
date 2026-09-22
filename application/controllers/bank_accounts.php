@@ -412,7 +412,7 @@ class Bank_accounts_Controller extends Controller
 				$bank_interests_account->save();
 			}
 			// redirection
-			url::redirect('bank_accounts/show_all');
+			$this->redirect_json_aware('bank_accounts/show_all');
 		}
 		
 		if ($member_id == 1)
@@ -584,7 +584,7 @@ class Bank_accounts_Controller extends Controller
 			$bank_account->save();
 			
 			// redirection
-			url::redirect('bank_accounts/show_all');
+			$this->redirect_json_aware('bank_accounts/show_all');
 		}
 		
 		$headline = __('Edit bank account');

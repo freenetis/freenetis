@@ -857,7 +857,7 @@ class Bank_transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot assign transfer.', $e);
 			}
-			url::redirect('bank_transfers/unidentified_transfers');
+			$this->redirect_json_aware('bank_transfers/unidentified_transfers');
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
@@ -980,7 +980,7 @@ class Bank_transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot assign transfer.', $e);
 			}
-			url::redirect('bank_transfers/unidentified_transfers');
+			$this->redirect_json_aware('bank_transfers/unidentified_transfers');
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
@@ -1279,7 +1279,7 @@ class Bank_transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot add bank transfer.', $e);
 			}
-			url::redirect('bank_transfers/show_by_bank_account/'.$baa_id);
+			$this->redirect_json_aware('bank_transfers/show_by_bank_account/'.$baa_id);
 		}
 		
 		$headline = __('Add new bank transfer');
@@ -1428,7 +1428,7 @@ class Bank_transfers_Controller extends Controller
 				status::error('Error - cannot add bank transfer.', $e);				
 			}
 			
-			url::redirect('bank_transfers/show_by_bank_account/'.$baa_id);
+			$this->redirect_json_aware('bank_transfers/show_by_bank_account/'.$baa_id);
 		}
 		
 		$headline = __('Add new bank transfer without counteraccount');

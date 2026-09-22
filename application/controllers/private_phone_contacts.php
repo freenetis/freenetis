@@ -375,7 +375,7 @@ class Private_phone_contacts_Controller extends Controller
 				if (!$contact->save())
 				{
 					status::error('Error - cant add contacts');
-					url::redirect($_POST['redirect']);
+					$this->redirect_json_aware($_POST['redirect']);
 				}
 				// add country of phone number
 				if ($country != NULL)
@@ -386,7 +386,7 @@ class Private_phone_contacts_Controller extends Controller
 					{
 						$contact->delete();
 						status::error('Error - cant add country contact');
-						url::redirect($_POST['redirect']);
+						$this->redirect_json_aware($_POST['redirect']);
 					}
 				}
 				$contact_id = $contact->id;
@@ -406,7 +406,7 @@ class Private_phone_contacts_Controller extends Controller
 				status::success('Private phone contact has been added');
 			}
 
-			url::redirect($_POST['redirect']);
+			$this->redirect_json_aware($_POST['redirect']);
 		}
 		else
 		{
@@ -492,7 +492,7 @@ class Private_phone_contacts_Controller extends Controller
 			else
 			{
 				status::success('Private phone contact has been updated');
-				url::redirect($_POST['redirect']);
+				$this->redirect_json_aware($_POST['redirect']);
 			}
 		}
 		else

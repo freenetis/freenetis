@@ -491,7 +491,7 @@ class Redirect_Controller extends Controller
 			}
 			// set flash message
 			status::success('Redirection has been successfully set.');
-			url::redirect('members/show/'.$member_id);
+			$this->redirect_json_aware('members/show/'.$member_id);
 		}
 		else
 		{

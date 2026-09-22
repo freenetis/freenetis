@@ -673,7 +673,7 @@ class Sms_Controller extends Controller
 			if (!count($result))
 			{
 				status::warning('No SMS message has been added.');
-				url::redirect('sms/send');
+				$this->redirect_json_aware('sms/send');
 			}
 
 			try
@@ -701,7 +701,7 @@ class Sms_Controller extends Controller
 				
 				$sms->transaction_commit();
 				status::success('SMS message has been successfully added.');
-				url::redirect('sms/show/' . $sms->id);
+				$this->redirect_json_aware('sms/show/' . $sms->id);
 			}
 			catch (Exception $e)
 			{

@@ -755,7 +755,7 @@ class Connection_Requests_Controller extends Controller
 				{
 					// redirect to add form
 					$this->session->del('connection_request_mac');
-					url::redirect('connection_requests/approve_request/' . $cr_model->id);
+					$this->redirect_json_aware('connection_requests/approve_request/' . $cr_model->id);
 				}
 				else if (module::e('notification'))
 				{
@@ -1090,7 +1090,7 @@ class Connection_Requests_Controller extends Controller
 					$cr_model->transaction_commit();
 					
 					// hard redirect, no $this->redirect here!
-					url::redirect('devices/add_from_connection_request/' . $cr_model->id);
+					$this->redirect_json_aware('devices/add_from_connection_request/' . $cr_model->id);
 				}
 				catch (Exception $e)
 				{

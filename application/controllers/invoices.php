@@ -500,7 +500,7 @@ class Invoices_Controller extends Controller
 							if (!$file) 
 							{
 								status::error('File not specified');
-								url::redirect('invoices/import/' . $invoice_template->id);
+								$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 							}
 
 							$text = fread($file, filesize($filename));
@@ -562,7 +562,7 @@ class Invoices_Controller extends Controller
 							{
 								unlink($filename);
 								status::error('Error - invoice does not belong to this association');
-								url::redirect('invoices/import/' . $invoice_template->id);
+								$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 							}
 
 						$member_model = new Member_Model();
@@ -619,7 +619,7 @@ class Invoices_Controller extends Controller
 								{
 									unlink($filename);
 									status::error('Error - invoice does not belong to this association');
-									url::redirect('invoices/import/' . $invoice_template->id);
+									$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 								}
 
 								$invoice_type = $supplier_id == 1 ? Invoice_Model::TYPE_ISSUED 
@@ -774,7 +774,7 @@ class Invoices_Controller extends Controller
 								{
 									unlink($filename);
 									status::error('Error - bad file');
-									url::redirect('invoices/import/' . $invoice_template->id);
+									$this->redirect_json_aware('invoices/import/' . $invoice_template->id);
 								}
 
 								$invoice_item = new Invoice_item_Model();
@@ -934,7 +934,7 @@ class Invoices_Controller extends Controller
 					}
 
 					unlink($filename);
-					url::redirect('invoices/show/' . $invoice->id);
+					$this->redirect_json_aware('invoices/show/' . $invoice->id);
 
 				}
 				else
@@ -974,7 +974,7 @@ class Invoices_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();
-				url::redirect('invoices/import/' . $form_data['type']);
+				$this->redirect_json_aware('invoices/import/' . $form_data['type']);
 			}
 
 			$view = new View('main');
@@ -1037,25 +1037,25 @@ class Invoices_Controller extends Controller
 			if (!$invoice_template)
 			{
 				status::error('Error - bad template');
-				url::redirect('invoices/show_all/');
+				$this->redirect_json_aware('invoices/show_all/');
 			}
 
 			switch ($invoice_template->type) {
 				case Invoice_template_Model::TYPE_EFORM:
-					url::redirect('export/eform_invoices/' . $invoice_id . '/'. $form_data['type']);
+					$this->redirect_json_aware('export/eform_invoices/' . $invoice_id . '/'. $form_data['type']);
 					break;
 				case Invoice_template_Model::TYPE_ISDOC:
-					url::redirect('export/isdoc_invoices/' . $invoice_id . '/'. $form_data['type']);
+					$this->redirect_json_aware('export/isdoc_invoices/' . $invoice_id . '/'. $form_data['type']);
 					break;
 				case Invoice_template_Model::TYPE_XML:
-					url::redirect('export/xml_invoices/' . $form_data['type'] . '/'. $invoice_id);
+					$this->redirect_json_aware('export/xml_invoices/' . $form_data['type'] . '/'. $invoice_id);
 					break;
 				case Invoice_template_Model::TYPE_DBASE:
-					url::redirect('export/dbf_invoices/' . $form_data['type'] . '/'. $invoice_id);
+					$this->redirect_json_aware('export/dbf_invoices/' . $form_data['type'] . '/'. $invoice_id);
 					break;
 				default:
 					status::error('Error - bad template');
-					url::redirect('invoices/show_all/');
+					$this->redirect_json_aware('invoices/show_all/');
 					break;
 			}
 		}
@@ -1117,19 +1117,19 @@ class Invoices_Controller extends Controller
 			if (!$invoice_template)
 			{
 				status::error('Error - bad template');
-				url::redirect('invoices/show_all/');
+				$this->redirect_json_aware('invoices/show_all/');
 			}
 
 			switch ($invoice_template->type) {
 				case Invoice_template_Model::TYPE_XML:
-					url::redirect(url_lang::base().'export/xml_invoices/'.$form_data['type'].'//'.server::query_string());
+					$this->redirect_json_aware(url_lang::base().'export/xml_invoices/'.$form_data['type'].'//'.server::query_string());
 					break;
 				case Invoice_template_Model::TYPE_DBASE:
-					url::redirect(url_lang::base().'export/dbf_invoices/'.$form_data['type'].'//'.server::query_string());
+					$this->redirect_json_aware(url_lang::base().'export/dbf_invoices/'.$form_data['type'].'//'.server::query_string());
 					break;
 				default:
 					status::error('Error - bad template');
-					url::redirect('invoices/show_all/');
+					$this->redirect_json_aware('invoices/show_all/');
 					break;
 			}
 		}

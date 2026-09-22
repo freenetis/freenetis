@@ -443,7 +443,7 @@ class Acl_Controller extends Controller
 			$acl->insert_axo($axo);
 			
 			status::success('Access control rule has been successfully added.');
-			url::redirect('acl/show/'.$acl->id);
+			$this->redirect_json_aware('acl/show/'.$acl->id);
 		}
 		
 		$headline = __('Add access control rule');
@@ -561,7 +561,7 @@ class Acl_Controller extends Controller
 			$acl->insert_axo($axo);
 			
 			status::success('Access control rule has been successfully updated.');
-			url::redirect('acl/show/'.$acl->id);
+			$this->redirect_json_aware('acl/show/'.$acl->id);
 		}
 		
 		$headline = __('Edit access control rule');

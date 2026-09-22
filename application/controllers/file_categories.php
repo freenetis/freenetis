@@ -1197,7 +1197,7 @@ class File_categories_Controller extends Controller
 				return;
 			}
 
-			url::redirect('file_categories/show_permissions/' . $permission_model->file_category_id);
+			$this->redirect_json_aware('file_categories/show_permissions/' . $permission_model->file_category_id);
 		}
 
 		$view = new View('main');
@@ -1307,7 +1307,7 @@ class File_categories_Controller extends Controller
 				if ($permission_model->is_permission_given($form_data['name']))
 				{
 					status::error('Permission for this group is already given');
-					url::redirect('file_categories/show_permissions/' . $file_category_id);
+					$this->redirect_json_aware('file_categories/show_permissions/' . $file_category_id);
 				}
 
 				$permission_model->aro_group_id = $form_data['name'];
@@ -1326,7 +1326,7 @@ class File_categories_Controller extends Controller
 				echo $ex;
 				return;
 			}
-			url::redirect('file_categories/show_permissions/' . $file_category_id);
+			$this->redirect_json_aware('file_categories/show_permissions/' . $file_category_id);
 		}
 
 		$breadcrumbs = breadcrumbs::add()

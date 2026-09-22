@@ -854,7 +854,7 @@ class Transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot add new transfer.', $e);
 			}
-			url::redirect('transfers/show_by_account/' . $origin_account_id);
+			$this->redirect_json_aware('transfers/show_by_account/' . $origin_account_id);
 		}
 		
 		// breadcrumbs navigation
@@ -974,7 +974,7 @@ class Transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::success('Transfer has not been successfully added');
 			}
-			url::redirect('transfers/show_all');
+			$this->redirect_json_aware('transfers/show_all');
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
@@ -1042,14 +1042,14 @@ class Transfers_Controller extends Controller
 				
 				$transfer->transaction_commit();
 				status::success('Transfer has been successfully updated.');
-				url::redirect('transfers/show/' . $transfer_id);
+				$this->redirect_json_aware('transfers/show/' . $transfer_id);
 			}
 			catch (Exception $e)
 			{
 				$transfer->transaction_rollback();
 				Log::add_exception($e);
 				status::error('Error - cant update transfer.', $e);
-				url::redirect('transfers/show/' . $transfer_id);
+				$this->redirect_json_aware('transfers/show/' . $transfer_id);
 			}
 		}
 		else
@@ -1139,7 +1139,7 @@ class Transfers_Controller extends Controller
 			{
 				Log::add_exception($e);
 				status::error('Error - some fees have not been deducted.', $e);
-				url::redirect('transfers/show_all');
+				$this->redirect_json_aware('transfers/show_all');
 			}
 			
 			// end
@@ -1357,7 +1357,7 @@ class Transfers_Controller extends Controller
 			{
 				Log::add_exception($e);
 				status::error('Error - some fees have not been deducted.', $e);
-				url::redirect('transfers/show_all');
+				$this->redirect_json_aware('transfers/show_all');
 			}
 			
 			// end

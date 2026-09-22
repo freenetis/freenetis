@@ -696,7 +696,7 @@ class Messages_Controller extends Controller
 
 				status::success("Message was successfully edited.");
 				
-				url::redirect('messages/show_all');
+				$this->redirect_json_aware('messages/show_all');
 			}
 			catch (Exception $e)
 			{
@@ -1038,7 +1038,7 @@ class Messages_Controller extends Controller
 				{
 					$em = __('Error - cant set redirection.') . '<br>' . $e->getMessage();
 					status::error($em, $e, FALSE);
-					url::redirect('messages/show_all');
+					$this->redirect_json_aware('messages/show_all');
 				}
 
 			}

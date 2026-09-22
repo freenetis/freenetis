@@ -4319,7 +4319,7 @@ class Ticket_system_Controller extends Controller
 				$file->transaction_rollback();
 				status::error('Error ocurred during editing attachment');
 			}
-			url::redirect('ticket_system/show/' . $ticket_id);
+			$this->redirect_json_aware('ticket_system/show/' . $ticket_id);
 		}
 
 		$breadcrumbs = breadcrumbs::add()

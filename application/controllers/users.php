@@ -1031,7 +1031,7 @@ class Users_Controller extends Controller
 			{
 				status::error('Error - cant add new user.');
 			}
-			url::redirect('members/show/'.$member_id);
+			$this->redirect_json_aware('members/show/'.$member_id);
 		}
 		else
 		{

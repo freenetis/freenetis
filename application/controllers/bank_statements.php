@@ -264,7 +264,7 @@ class Bank_statements_Controller extends Controller
 			if ($bs_saved)
 			{
 				status::success('Bank statement has been successfully updated.');
-	 			url::redirect('bank_statements/show_by_bank_account/'.$bs->bank_account_id); 			
+	 			$this->redirect_json_aware('bank_statements/show_by_bank_account/'.$bs->bank_account_id); 			
 			}
 		}
 		

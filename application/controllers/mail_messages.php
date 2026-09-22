@@ -195,7 +195,7 @@ class Mail_messages_Controller extends Controller
 				$user_model->transaction_rollback();
 			}
 
-			url::redirect('mail/sent');
+			$this->redirect_json_aware('mail/sent');
 		}
 
 		$view = new View('main');

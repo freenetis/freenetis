@@ -130,7 +130,7 @@ class Approval_template_items_Controller extends Controller
 				status::error('Error - Cannot add approval template item.');
 			}
 
-			url::redirect('approval_templates/show/'.$this->approval_template->id);
+			$this->redirect_json_aware('approval_templates/show/'.$this->approval_template->id);
 		}
 
 		// headline
@@ -224,7 +224,7 @@ class Approval_template_items_Controller extends Controller
 			$approval_template_item->save();
 
 			status::success('Approval template item has been successfully updated.');
-			url::redirect('approval_templates/show/'.$this->approval_template->id);
+			$this->redirect_json_aware('approval_templates/show/'.$this->approval_template->id);
 		}
 
 		// breadcrums

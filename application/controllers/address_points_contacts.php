@@ -70,7 +70,7 @@ class Address_points_contacts_Controller extends Controller
 			$address_points_contact_model->set_comment_for_contact($address_point_id, $contact_id, $comment);
 
 			status::success('Comment for contact has been successfully edited');
-			url::redirect("address_points/show/" . $address_point_id);
+			$this->redirect_json_aware("address_points/show/" . $address_point_id);
 
 		}
 		$breadcrumbs = breadcrumbs::add()

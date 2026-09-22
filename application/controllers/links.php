@@ -800,7 +800,7 @@ class Links_Controller extends Controller
 			if ($link->save())
 			{
 				status::success('Link has been successfully updated.');
-	 			url::redirect('links/show/'.$link->id);
+	 			$this->redirect_json_aware('links/show/'.$link->id);
 			}
 			
 		}

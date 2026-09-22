@@ -181,7 +181,7 @@ class Translations_Controller extends Controller
 			if ($translation_data->save())
 			{
 				status::success('Translation has been successfully added.');
-				url::redirect('translations/show_all');
+				$this->redirect_json_aware('translations/show_all');
 			}
 			else
 			{
@@ -259,7 +259,7 @@ class Translations_Controller extends Controller
 			if ($translation->save())
 			{
 				status::success('Translation has been successfully updated.');
-				url::redirect('translations/show_all');
+				$this->redirect_json_aware('translations/show_all');
 			}
 		}
 

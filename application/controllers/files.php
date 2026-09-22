@@ -997,7 +997,7 @@ class Files_Controller extends Controller
 				status::error('Error occured during editing permission.');
 			}
 
-			url::redirect('files/show_permissions/' . $permission_model->file_id);
+			$this->redirect_json_aware('files/show_permissions/' . $permission_model->file_id);
 		}
 
 		$view = new View('main');
@@ -1098,7 +1098,7 @@ class Files_Controller extends Controller
 				if ($permission_model->is_permission_given($form_data['name'], $file_model->id))
 				{
 					status::error('Permission for this group is already given.');
-					url::redirect('files/show_permissions/' . $file_id);
+					$this->redirect_json_aware('files/show_permissions/' . $file_id);
 				}
 
 				$permission_model->aro_group_id = $form_data['name'];
@@ -1119,7 +1119,7 @@ class Files_Controller extends Controller
 				status::error('Error occured during adding file permission.');
 			}
 
-			url::redirect('files/show_permissions/' . $file_id);
+			$this->redirect_json_aware('files/show_permissions/' . $file_id);
 		}
 
 		$breadcrumbs = breadcrumbs::add()

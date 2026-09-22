@@ -733,7 +733,7 @@ class Towns_Controller extends Controller
 			{
 				status::success('Town has been successfully updated.');
 			}
-			url::redirect('towns/show_all');
+			$this->redirect_json_aware('towns/show_all');
 		}
 
 		$name = $town->town;

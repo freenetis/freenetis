@@ -182,7 +182,7 @@ class Enum_types_Controller extends Controller
 			if ($enum_type->save())
 			{
 				status::success('Enum type has been successfully added');
-				url::redirect('enum_types/show_all');
+				$this->redirect_json_aware('enum_types/show_all');
 			}
 			else
 			{
@@ -263,7 +263,7 @@ class Enum_types_Controller extends Controller
 				if ($enum_type->save())
 				{
 					status::success('Enum type has been successfully updated');
-					url::redirect('enum_types/show_all');
+					$this->redirect_json_aware('enum_types/show_all');
 				}
 				else
 				{

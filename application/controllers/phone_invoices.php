@@ -211,7 +211,7 @@ class Phone_invoices_Controller extends Controller
 
 					// redirect to edit
 					$phone_invoice->transaction_commit();
-					url::redirect('/phone_invoices/show/' . $phone_invoice->id . '/');
+					$this->redirect_json_aware('/phone_invoices/show/' . $phone_invoice->id . '/');
 				}
 				catch (Exception $e)
 				{
@@ -434,7 +434,7 @@ class Phone_invoices_Controller extends Controller
 				$phone_inv_user_model->save();
 
 				status::success('User has been assigned');
-				url::redirect('phone_invoices/show/' . $phone_invoice_id);
+				$this->redirect_json_aware('phone_invoices/show/' . $phone_invoice_id);
 			}
 
 			$form->submit('Save');

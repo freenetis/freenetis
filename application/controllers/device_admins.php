@@ -214,7 +214,7 @@ class Device_admins_Controller extends Controller
 				status::error('Error - cannot update device admin.', $e);
 			}
 			
-			url::redirect('devices/show/'.$device->id);
+			$this->redirect_json_aware('devices/show/'.$device->id);
 		}
 	
 		$headline = __('Edit admin of devices') . ': ' .$device->name;
@@ -333,7 +333,7 @@ class Device_admins_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot update device admin.', $e);
 			}
-			url::redirect(url_lang::base().'users/show/'.$user->id);
+			$this->redirect_json_aware(url_lang::base().'users/show/'.$user->id);
 		}
 	
 		$headline = __('Edit admin of devices') . ': ' .

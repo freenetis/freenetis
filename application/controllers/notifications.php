@@ -291,7 +291,7 @@ class Notifications_Controller extends Controller
 				$form_data = $form->as_array();	
 				
 				$message_id = arr::remove('message_id', $form_data);
-				url::redirect('notifications/members/'.$message_id.'/'.server::query_string());
+				$this->redirect_json_aware('notifications/members/'.$message_id.'/'.server::query_string());
 			}
 
 			$breadcrumbs = breadcrumbs::add()
@@ -535,7 +535,7 @@ class Notifications_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();	
-				url::redirect('notifications/subnet/'.$subnet_id.'/'.$form_data['message_id']);
+				$this->redirect_json_aware('notifications/subnet/'.$subnet_id.'/'.$form_data['message_id']);
 			}
 
 			$subnet_text = $subnet->name." ($subnet->network_address/"
@@ -791,7 +791,7 @@ class Notifications_Controller extends Controller
 			if ($form->validate())
 			{
 				$form_data = $form->as_array();	
-				url::redirect('notifications/cloud/'.$cloud_id.'/'.$form_data['message_id']);
+				$this->redirect_json_aware('notifications/cloud/'.$cloud_id.'/'.$form_data['message_id']);
 			}
 
 			$name = $cloud->name . ' (' . $cloud_id . ')';
@@ -1222,7 +1222,7 @@ class Notifications_Controller extends Controller
 				$form_data = $form->as_array();	
 				
 				$message_id = arr::remove('message_id', $form_data);
-				url::redirect('notifications/devices/'.$message_id.'/'.server::query_string());
+				$this->redirect_json_aware('notifications/devices/'.$message_id.'/'.server::query_string());
 			}
 
 			$breadcrumbs = breadcrumbs::add()

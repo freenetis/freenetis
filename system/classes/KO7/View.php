@@ -500,7 +500,12 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 		);
 
 		// Current URI must be included for proper parsing!
-		$output['_global']['uri'] = url::current();
+		$query = $_GET;
+
+		unset($query['isModal'], $query['path_qsurl']);
+
+		$output['_global']['uri'] = url::current()
+				. (empty($query) ? '' : '?' . http_build_query($query));
 
 		if (class_exists('status'))
 		{

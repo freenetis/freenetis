@@ -218,7 +218,7 @@ class ExcelWriterXML_Style {
      * @param string $id The named style referenced by Excel.  This is called by
      * ExcelWriterXML object when adding a style
      */
-	function ExcelWriterXML_Style($id){
+	function __construct($id){
 		$this->id = $id;
 	}
 	/////////////////////

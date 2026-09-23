@@ -59,7 +59,7 @@ class ExcelWriterXML{
      * browser.  If not present it will default to "file.xml"
      * @return ExcelWriterXML Instance of the class
      */
-	function ExcelWriterXML($fileName = 'file.xml'){
+	function __construct($fileName = 'file.xml'){
 		// Add default style
 		$style = $this->addStyle('Default');
 		$style->name('Normal');

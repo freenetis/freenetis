@@ -265,7 +265,7 @@ class Mail_Controller extends Mail_messages_Controller
 					}
 				}
 			}
-			url::redirect(url::base(TRUE).url::current(TRUE));
+			$this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 		}
 
 			$view = new View('main');
@@ -427,7 +427,7 @@ class Mail_Controller extends Mail_messages_Controller
 					}
 				}
 			}
-			url::redirect(url::base(TRUE).url::current(TRUE));
+			$this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 		}
 
 			$view = new View('main');

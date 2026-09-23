@@ -940,7 +940,7 @@ class Settings_Controller extends Controller
 				);
 			}
 
-			url::redirect('settings/system');
+			$this->redirect_json_aware('settings/system');
 		}
 
 		$view = new View('main');
@@ -1166,7 +1166,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/users');
+			$this->redirect_json_aware('settings/users');
 		}
 
 		$view = new View('main');
@@ -1253,7 +1253,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/finance');
+			$this->redirect_json_aware('settings/finance');
 		}
 
 		$view = new View('main');
@@ -1374,7 +1374,7 @@ class Settings_Controller extends Controller
 				status::error('QoS variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/qos');
+			$this->redirect_json_aware('settings/qos');
 		}
 
 		$view = new View('main');
@@ -1547,7 +1547,7 @@ class Settings_Controller extends Controller
 				status::error('E-mail variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/email');
+			$this->redirect_json_aware('settings/email');
 		}
 
 		$view = new View('main');
@@ -1639,7 +1639,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/approval');
+			$this->redirect_json_aware('settings/approval');
 		}
 
 		$view = new View('main');
@@ -1971,7 +1971,7 @@ class Settings_Controller extends Controller
 								{
 									$template->transaction_rollback();
 									status::error('Some device settings could not be saved on remote server.', $e);
-									url::redirect('settings/networks');
+									$this->redirect_json_aware('settings/networks');
 								}
 							}
 						}
@@ -1985,7 +1985,7 @@ class Settings_Controller extends Controller
 			if ($issaved)
 			{
 				status::success('System variables have been successfully updated.');
-				url::redirect('settings/networks');
+				$this->redirect_json_aware('settings/networks');
 			}
 			else
 			{
@@ -2160,7 +2160,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 			
-			url::redirect('settings/sms');
+			$this->redirect_json_aware('settings/sms');
 		}
 		
 		// description
@@ -2241,7 +2241,7 @@ class Settings_Controller extends Controller
 				status::error('Error.', $e);
 			}
 			
-			url::redirect('settings/mobile_app');
+			$this->redirect_json_aware('settings/mobile_app');
 		}
 
 		// create view for this template
@@ -2684,7 +2684,7 @@ class Settings_Controller extends Controller
 				status::error('Error during saving ticket watching settings.', $ex);
 			}
 
-			url::redirect('settings/ticket_system');
+			$this->redirect_json_aware('settings/ticket_system');
 		}
 
 		// create view for this template
@@ -2859,7 +2859,7 @@ class Settings_Controller extends Controller
 				status::error('Notification settings have not been updated.');
 			}
 
-			url::redirect('settings/notifications');
+			$this->redirect_json_aware('settings/notifications');
 		}
 		
 		// states of modules
@@ -3120,7 +3120,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 			
-			url::redirect(url::base().url::current());
+			$this->redirect_json_aware(url::base().url::current());
 		}
 		// create view for this template
 		$view = new View('main');
@@ -3635,7 +3635,7 @@ class Settings_Controller extends Controller
 				status::error('System variables havent been successfully updated.');
 			}
 
-			url::redirect('settings/vtiger');
+			$this->redirect_json_aware('settings/vtiger');
 		}
 
 		$view = new View('main');

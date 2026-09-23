@@ -226,7 +226,7 @@ class Invoices_Controller extends Controller
 		if ($_POST)
 		{
 			$item_count = (int) $_POST['item_count'];
-			url::redirect('invoice_items/add/' . $invoice_id . '/' . $item_count);
+			$this->redirect_json_aware('invoice_items/add/' . $invoice_id . '/' . $item_count);
 		}
 
 		// create grid
@@ -1354,14 +1354,14 @@ class Invoices_Controller extends Controller
 			}
 			if ($this->session->get('ssInvoice_Items'))
 			{
-				url::redirect(
+				$this->redirect_json_aware(
 						'invoice_items/add/' . $invoice->id .
 						'/' . count($this->session->get('ssInvoice_Items'))
 				);
 			}
 			else
 			{
-				url::redirect('invoices/show_all');
+				$this->redirect_json_aware('invoices/show_all');
 			}
 		}
 
@@ -1617,7 +1617,7 @@ class Invoices_Controller extends Controller
 			{
 				status::success('Invoice has been successfully updated.');
 			}
-			url::redirect('invoices/show_all');
+			$this->redirect_json_aware('invoices/show_all');
 		}
 
 		// breadcrumbs

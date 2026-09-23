@@ -547,7 +547,7 @@ class Aro_groups_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot update access control group.', $e);
 			}
-			url::redirect (url_lang::base().'aro_groups/show/'.$aro_group->id);
+			$this->redirect_json_aware(url_lang::base().'aro_groups/show/'.$aro_group->id);
 		}
 		
 		$headline = __('Edit access control group of users');
@@ -638,7 +638,7 @@ class Aro_groups_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot update access control groups.', $e);
 			}
-			url::redirect (url_lang::base().'users/show/'.$user_id);
+			$this->redirect_json_aware(url_lang::base().'users/show/'.$user_id);
 		}
 
 		$headline = __('Edit access control groups of user');

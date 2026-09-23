@@ -336,7 +336,7 @@ class Invoice_items_Controller extends Controller
 				status::success('Invoice item has been successfully updated.');
 			}
 			
-			url::redirect('invoices/show/' . $invoice_item->invoice_id);
+			$this->redirect_json_aware('invoices/show/' . $invoice_item->invoice_id);
 		}
 
 		// breadcrumbs

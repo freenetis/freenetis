@@ -447,10 +447,20 @@ class Job_report_Model extends ORM
 		}
 		
 		$where = '';
-		
+
+		if (is_array($preserved_keys))
+		{
+			$preserved_keys = array_map('intval', array_filter(
+					$preserved_keys,
+					function ($key)
+					{
+						return is_numeric($key) && intval($key) > 0;
+					}
+			));
+		}
+
 		if (is_array($preserved_keys) && count($preserved_keys))
 		{
-			array_map('intval', $preserved_keys);
 			$where = "AND id NOT IN(" . implode(', ', $preserved_keys) . ")";
 		}
 		

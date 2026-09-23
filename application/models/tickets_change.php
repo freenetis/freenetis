@@ -64,6 +64,25 @@ class Tickets_change_Model extends ORM
 
 
 	/**
+	 * Returns when the ticket's state was last changed
+	 *
+	 * @param integer $ticket_id
+	 * @return string|NULL
+	 */
+	public function get_last_state_change_date($ticket_id)
+	{
+		$result = $this->db->query("
+			SELECT MAX(tc.create_date) AS create_date
+			FROM tickets_changes tc
+			JOIN tickets_changes_details tcd ON tcd.tickets_change_id = tc.id
+			WHERE tc.ticket_id = ? AND tcd.attribute = 'state'
+		", array($ticket_id));
+
+		return count($result) ? $result->current()->create_date : NULL;
+	}
+
+
+	/**
 	 * Returns ticket changes as string for user-friendly displaying
 	 * Summarize all change details to the one string
 	 * 

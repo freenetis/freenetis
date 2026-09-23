@@ -4038,6 +4038,8 @@ class Ticket_system_Controller extends Controller
 		$view->content->assigned_technicians = $assigned_techs;
 		$view->content->ticket_actions = $ticket_actions;
 		$view->content->map_query = $map_query;
+		$view->content->last_state_change = ORM::factory('tickets_change')
+				->get_last_state_change_date($ticket->id);
 		$view->render(TRUE);
 	}
 

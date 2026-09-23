@@ -772,7 +772,7 @@ class Streets_Controller extends Controller  {
 				status::success('Street has been successfully updated.');
 			}
 			
-			url::redirect('streets/show_all');
+			$this->redirect_json_aware('streets/show_all');
 		}
 
 		// breadcrumbs navigation

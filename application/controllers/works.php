@@ -480,7 +480,7 @@ class Works_Controller extends Controller
 				$vote_model->transaction_rollback();
 			}
 			
-			url::redirect(url::base(TRUE).url::current(TRUE));
+			$this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 		}
 		
 		$title = __('Works');

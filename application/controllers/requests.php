@@ -440,7 +440,7 @@ class Requests_Controller extends Controller
 			
 				$vote_model->transaction_commit();
 				status::success('Votes has been successfully updated.');
-                url::redirect(url::base(TRUE).url::current(TRUE));
+                $this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 			}
 			catch (Exception $e)
 			{

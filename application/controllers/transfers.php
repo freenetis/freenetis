@@ -1948,8 +1948,10 @@ class Transfers_Controller extends Controller
 		
 		$form->submit('Calculate');
 		
+		$calculated = $form->validate();
+
 		// form is validate
-		if ($form->validate())
+		if ($calculated)
 		{
 			$form_data = $form->as_array();
 			$value = self::payment_calculator_value_of(
@@ -1973,7 +1975,8 @@ class Transfers_Controller extends Controller
 				);
 			}
 		}
-		else
+
+		if (!$calculated || (!$text && $this->builds_generated_rows()))
 		{
 			$view = new View('main');
 			$view->title = __('Payment calculator');

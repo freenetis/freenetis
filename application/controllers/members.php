@@ -2801,8 +2801,8 @@ class Members_Controller extends Controller
 		{
 			if (@$_POST['autogen_pass'] == "1")
 			{
-				$form->inputs['password']->rules('-length['.$pass_min_len.',50]')->rules('-required');
-				$form->inputs['confirm_password']->rules('-length['.$pass_min_len.',50]')->rules('-required');
+				$group_login->password->rules('-length['.$pass_min_len.',50]')->rules('-required');
+				$group_login->confirm_password->rules('-length['.$pass_min_len.',50]')->rules('-required');
 			}
 
 			// posted

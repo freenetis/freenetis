@@ -3739,23 +3739,35 @@ class Json_Controller extends Controller
 			$limit = 30;
 		}
 
-		if ($query === '')
+		$id = intval($this->input->get('id'));
+
+		if ($id > 0)
+		{
+			$towns = Database::instance()->query("
+				SELECT id, town, quarter, zip_code
+				FROM towns
+				WHERE id = ?
+			", $id);
+		}
+		else if ($query === '')
 		{
 			echo json_encode(array());
 			return;
 		}
+		else
+		{
+			$like = Database::instance()->escape('%' . $query . '%');
 
-		$like = Database::instance()->escape('%' . $query . '%');
-
-		$towns = Database::instance()->query("
-			SELECT id, town, quarter, zip_code
-			FROM towns
-			WHERE town LIKE " . $like . "
-				OR quarter LIKE " . $like . "
-				OR zip_code LIKE " . $like . "
-			ORDER BY town
-			LIMIT " . $limit . "
-		");
+			$towns = Database::instance()->query("
+				SELECT id, town, quarter, zip_code
+				FROM towns
+				WHERE town LIKE " . $like . "
+					OR quarter LIKE " . $like . "
+					OR zip_code LIKE " . $like . "
+				ORDER BY town
+				LIMIT " . $limit . "
+			");
+		}
 
 		$result = array();
 

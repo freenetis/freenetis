@@ -739,6 +739,40 @@ class Account_Model extends ORM
 
 		return ($result) ? $result->comment: '';
 	}
+
+	/**
+	 * The same comments as get_comments(), one entry each, newest first.
+	 *
+	 * @return array
+	 */
+	public function get_comment_list()
+	{
+		$rows = $this->db->query("
+				SELECT c.id, c.text, c.datetime, u.id AS user_id,
+					CONCAT(u.name, ' ', u.surname) AS user_name
+				FROM accounts a
+				JOIN comments c ON a.comments_thread_id = c.comments_thread_id
+				JOIN users u ON c.user_id = u.id
+				WHERE a.member_id = ? AND a.account_attribute_id = ?
+				ORDER BY c.datetime DESC, c.id DESC
+		", array($this->member_id, $this->account_attribute_id));
+
+		$comments = array();
+
+		foreach ($rows as $row)
+		{
+			$comments[] = array
+			(
+				'id'        => (int) $row->id,
+				'text'      => $row->text,
+				'datetime'  => $row->datetime,
+				'user_id'   => (int) $row->user_id,
+				'user_name' => $row->user_name
+			);
+		}
+
+		return $comments;
+	}
 	
 	/**
 	 * Returns account by given attribute and member

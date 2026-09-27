@@ -2416,6 +2416,7 @@ class Members_Controller extends Controller
 		$view->content->account = (isset($account)) ? $account : NULL;
 		$view->content->fee = (isset($fee)) ? $fee : NULL;
 		$view->content->comments = (isset($account)) ? $account->get_comments() : '';
+		$view->content->account_comments = (isset($account)) ? $account->get_comment_list() : array();
 		$view->content->address_point_data = $address_point_data;
 		$view->content->domicile_address_point_data = $domicile_address_point_data;
         $view->content->lang = Config::get('lang');

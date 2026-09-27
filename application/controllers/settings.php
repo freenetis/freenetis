@@ -2164,7 +2164,7 @@ class Settings_Controller extends Controller
 		}
 		
 		// description
-		$description = html::anchor('phone_operators', __(
+		$description = html::anchor_html('phone_operators', __(
 				'Approved phone operators and prefixes'
 		)) . ' ' . help::hint('sms_enabled');
 

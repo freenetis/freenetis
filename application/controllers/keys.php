@@ -187,7 +187,8 @@ class Keys_Controller extends Controller
                 ->label('Return key')
 				->icon_action('activate')
 				->url('keys/return')
-                ->condition('is_borrowed_key');
+                ->condition('is_borrowed_key')
+                ->class('async_link');
         }
 
         if ($this->acl_check_delete(get_class($this), 'keys'))
@@ -294,7 +295,7 @@ class Keys_Controller extends Controller
             $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', array
             (
                 'title' => __('Return key'),
-                'class' => 'popup_link'
+                'class' => 'async_link'
             ));
         }
         else
@@ -380,8 +381,15 @@ class Keys_Controller extends Controller
 					'rows'	=> array
 					(
 						array(
-							'label' => __('Availability'),
-							'value' => $borrowing->id ? __('Borrowed') : __('Available')
+							'label'    => __('Availability'),
+							'value'    => $borrowing->id ? __('Borrowed') : __('Available'),
+							'callback' => 'key_availability',
+							'key'      => 'borrowed',
+							'object'   => array
+							(
+								'borrowed'        => $borrowing->id ? 1 : 0,
+								'borrow_datetime' => $borrowing->borrow_datetime
+							)
 						),
 						array('label' => __('ID'), 'value' => $key->id),
 						array('label' => __('Name'), 'value' => $key->name),
@@ -855,7 +863,8 @@ class Keys_Controller extends Controller
                         'number' => $key->sequence_number,
                         'state'  => 'inactive',
                         'title'  => __('Return key') . ' ' . $key->name,
-                        'url'    => 'keys/return/' . $key->id
+                        'url'    => 'keys/return/' . $key->id,
+                        'class'  => 'async_link'
                     );
                 }
                 else if ($key->id)
@@ -865,7 +874,8 @@ class Keys_Controller extends Controller
                         'number' => $key->sequence_number,
                         'state'  => 'active',
                         'title'  => __('Borrow key') . ' ' . $key->name,
-                        'url'    => 'keys/borrow/' . $key->id
+                        'url'    => 'keys/borrow/' . $key->id,
+                        'class'  => 'popup_link'
                     );
                 }
                 else
@@ -876,7 +886,8 @@ class Keys_Controller extends Controller
                         'state'  => 'disabled',
                         'title'  => __('Add new key') . ' ' . $key->sequence_number,
                         'url'    => 'keys/add/0/' . $sequence_id . '/'
-                                . $key->sequence_number
+                                . $key->sequence_number,
+                        'class'  => 'popup_link'
                     );
                 }
             }

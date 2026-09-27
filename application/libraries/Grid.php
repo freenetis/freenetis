@@ -79,6 +79,13 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	 * @var string|NULL
 	 */
 	protected $form_confirm = NULL;
+
+	/**
+	 * How the new frontend lays this grid out on a phone.
+	 *
+	 * @var array|NULL
+	 */
+	protected $mobile_layout = NULL;
 	protected $buttons = array();
 	protected $selectable = FALSE;
 	protected $bulk_actions = array();
@@ -468,7 +475,9 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 			}
 
 			// Apply backend callbacks
-			if(isset($f['callback']) && isset($f['name']) && callback::is_backend_callback($f['callback']))
+			$is_form_field = in_array(@$f['field_class'], array('Form_Field', 'Order_Form_Field'));
+
+			if(!$is_form_field && isset($f['callback']) && isset($f['name']) && callback::is_backend_callback($f['callback']))
 			{
 				foreach($t as $key => $row)
 				{
@@ -503,6 +512,7 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 		$data['method'] = $this->method;
 		$data['form'] = $this->form;
 		$data['form_confirm'] = $this->form_confirm;
+		$data['mobile_layout'] = $this->mobile_layout;
 		$data['form_extra_buttons'] = $this->form_extra_buttons;
 		$data['form_submit_value'] = ($this->form_submit_value != '') ? $this->form_submit_value : __('Update');
 		$data['id'] = $this->id;
@@ -525,6 +535,95 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 		$this->form_confirm = $message;
 
 		return $this;
+	}
+
+	/**
+	 * Says which columns carry the grid on a phone, where a row of ten does
+	 * not fit and the new frontend draws a card instead of a table row.
+	 *
+	 * Four slots, all optional: `title` is the one column a record is
+	 * recognised by, `identifier` the number shown beside it, `badges` the
+	 * columns that read as a state or a type, and `meta` the two or three
+	 * label/value lines worth seeing without opening the record. Everything
+	 * else stays on the card behind a tap.
+	 *
+	 * Each entry is a column name, or an array with that name under `column`
+	 * plus what should differ on a phone - a shorter `label`, or a `callback`
+	 * in place of the column's own.
+	 *
+	 *     $grid->mobile_layout(array
+	 *     (
+	 *         'title'  => 'name',
+	 *         'badges' => array('state', 'type'),
+	 *         'meta'   => array('address_point', 'agreed_date'),
+	 *     ));
+	 *
+	 * Purely additive. Without it the frontend works the slots out from the
+	 * field metadata it already has, and the old HTML view never reads the
+	 * key at all. Columns a grid adds only for some permissions may be named
+	 * here freely - the frontend drops what the response did not bring.
+	 *
+	 * @param array $layout
+	 * @return Grid
+	 */
+	public function mobile_layout($layout)
+	{
+		$slots = array();
+
+		foreach (array('title', 'identifier') as $slot)
+		{
+			if (isset($layout[$slot]))
+			{
+				$slots[$slot] = self::mobile_layout_entry($layout[$slot]);
+			}
+		}
+
+		foreach (array('badges', 'meta') as $slot)
+		{
+			if (!isset($layout[$slot]))
+			{
+				continue;
+			}
+
+			$entries = array();
+
+			foreach ((array) $layout[$slot] as $entry)
+			{
+				$entries[] = self::mobile_layout_entry($entry);
+			}
+
+			$slots[$slot] = $entries;
+		}
+
+		$this->mobile_layout = count($slots) ? $slots : NULL;
+
+		return $this;
+	}
+
+	/**
+	 * One slot of a mobile layout, as the frontend reads it.
+	 *
+	 * @param string|array $entry
+	 * @return array
+	 */
+	private static function mobile_layout_entry($entry)
+	{
+		if (!is_array($entry))
+		{
+			return array('column' => (string) $entry);
+		}
+
+		$normalized = array('column' => (string) @$entry['column']);
+
+		foreach (array('label', 'callback') as $key)
+		{
+			if (isset($entry[$key]))
+			{
+				$normalized[$key] = $entry[$key];
+			}
+		}
+
+		return $normalized;
 	}
 
 	/**

@@ -268,6 +268,12 @@ class Ticket_system_Controller extends Controller
 		}
 
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$headline = __('List of all tickets');
@@ -512,6 +518,12 @@ class Ticket_system_Controller extends Controller
 		}
 
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$headline = __('List of tickets of user') . ' ' . $user_model->name . ' ' . $user_model->surname;
@@ -751,6 +763,12 @@ class Ticket_system_Controller extends Controller
 		}
 
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('member_name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$headline = __('List of all tickets of member %s', array($member->name));
@@ -956,6 +974,12 @@ class Ticket_system_Controller extends Controller
 					->class("popup_link");
 		}
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('member_name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$address = $ap->street_id ? $ap->street->street . ' ' : ($ap->town->quarter ? $ap->town->quarter . ' ' : '');

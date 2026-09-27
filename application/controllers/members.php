@@ -307,6 +307,13 @@ class Members_Controller extends Controller
 		if (!$hide_grid)
 		{
 			// load data
+		$grid->mobile_layout(array
+		(
+			'title'  => 'name',
+			'badges' => array('type', 'redirect', 'whitelisted'),
+			'meta'   => array('sequence_number', 'town', 'balance'),
+		));
+
 			$grid->datasource($query);
 		}
 

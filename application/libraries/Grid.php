@@ -459,6 +459,11 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 							continue;
 						}
 
+						if(empty($da[$af->name]))
+						{
+							continue;
+						}
+
 						$url = rtrim($af->url) . '/';
 						if(is_array($da))
 							$url .= $da[$af->name];

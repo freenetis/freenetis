@@ -1152,6 +1152,7 @@ class Users_Controller extends Controller
 				->label(__('New password') . ':&nbsp;' . help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
 				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
 				->class('main_password')
 				->strength_checked();
 		
@@ -1159,6 +1160,7 @@ class Users_Controller extends Controller
 				->label(__('Confirm new password') . ':')
 				->rules('required|length['.$pass_min_len.',50]')
 				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
 				->class('join1')
 				->matches($form->password);
 

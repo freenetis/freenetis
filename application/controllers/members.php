@@ -2667,6 +2667,7 @@ class Members_Controller extends Controller
 				->help(help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
 				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
 				->class('main_password')
 				->strength_checked();
 
@@ -2674,6 +2675,7 @@ class Members_Controller extends Controller
 				->rules('required|length['.$pass_min_len.',50]')
 				->matches($group_login->password)
 				->enabled_if($autogen_off)
+				->reset_on_change('autogen_pass')
 				->class('join1');
 
 		$group_login->checkbox('autogen_pass')

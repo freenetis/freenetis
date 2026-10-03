@@ -508,7 +508,8 @@ class Speed_groups_Controller extends Controller
 					'from'			=> 'speed_group_id',
 					'url'			=> 'json/speed_group_ceil',
 					'param'			=> 'speed_group_id',
-					'keep_edited'	=> TRUE
+					'keep_edited'	=> TRUE,
+					'on_arrival'	=> TRUE
 				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value($speed_group_id ? Speed_group_Model::get_ceil($speed_group) : '');
@@ -673,7 +674,8 @@ class Speed_groups_Controller extends Controller
 					'from'			=> 'speed_group_id',
 					'url'			=> 'json/speed_group_ceil',
 					'param'			=> 'speed_group_id',
-					'keep_edited'	=> TRUE
+					'keep_edited'	=> TRUE,
+					'on_arrival'	=> TRUE
 				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value(Speed_group_Model::get_ceil($speed_group));

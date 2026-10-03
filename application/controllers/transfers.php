@@ -1913,14 +1913,18 @@ class Transfers_Controller extends Controller
 			(
 				'from'	=> 'expiration_date',
 				'url'	=> 'transfers/payment_calculator_value/' . $account->id,
-				'param'	=> 'expiration_date'
+				'param'	=> 'expiration_date',
+				// The legacy script empties the other half while the
+				// one typed into holds nothing it can work from.
+				'clear_on_empty'	=> TRUE
 			));
 
 			$expiration_input->derive_value(array
 			(
 				'from'	=> 'amount',
 				'url'	=> 'transfers/payment_calculator_value/' . $account->id,
-				'param'	=> 'amount'
+				'param'	=> 'amount',
+				'clear_on_empty'	=> TRUE
 			));
 
 			// What a payment for this member should carry, as the amount
@@ -1932,7 +1936,8 @@ class Transfers_Controller extends Controller
 				(
 					'from'	=> 'amount',
 					'url'	=> 'transfers/payment_calculator_qr/' . $account->id,
-					'param'	=> 'amount'
+					'param'	=> 'amount',
+					'clear_on_empty'	=> TRUE
 				));
 
 			if ($this->acl_check_new('Accounts_Controller', 'transfers'))

@@ -89,12 +89,20 @@ class Phone_invoices_Controller extends Controller
 			}
 		}
 
-		$form->textarea('parse')
+		$parse = $form->textarea('parse')
 				->label('Text to parse')
 				->visible_if(array('field' => 'parser', 'in' => $textarea_parsers))
 				->rules_if('required', array(
 					'field' => 'parser', 'in' => $textarea_parsers
 				));
+
+		if (Request::accepts_json())
+		{
+			$parse->additional_info(
+					__('Open Vodafone invoice in Adobe Reader') . '. ' .
+					__('Using CTRL+A copy text to input') . '.'
+			);
+		}
 		
 		// directory is writable
 		if (is_writable('upload'))

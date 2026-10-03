@@ -1192,14 +1192,17 @@ class Work_reports_Controller extends Controller
 			'id'			=> 'work_reports__show_grid'
 		));
 		
-		$works_grid->add_new_button(
-			url::base().url::current(),
-			'Show whole descriptions',
-			array
-			(
-				'id' => 'work_report__show_descr'
-			)
-		);
+		if (!Request::accepts_json())
+		{
+			$works_grid->add_new_button(
+				url::base().url::current(),
+				'Show whole descriptions',
+				array
+				(
+					'id' => 'work_report__show_descr'
+				)
+			);
+		}
 		
 		if ($work_report->state >= 2)
 		{

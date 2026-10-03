@@ -4,12 +4,12 @@
 <?php foreach ($inputs as $input): ?>
 	<?php if ($input->type == 'group'): ?>
 		<?php foreach ($input->inputs AS $i): ?>
-		<?php if ($i->autocomplete != ''): ?>
+		<?php if (is_string($i->autocomplete) && $i->autocomplete != ''): ?>
 			$("#<?php echo $i->name ?>").autocomplete({source: "<?php echo url_lang::base().$i->autocomplete ?>"});
 		<?php endif ?>
 		<?php endforeach ?>
 	<?php else: ?>
-		<?php if ($input->autocomplete != ''): ?>
+		<?php if (is_string($input->autocomplete) && $input->autocomplete != ''): ?>
 			$("#<?php echo $input->name ?>").autocomplete({source: "<?php echo url_lang::base().$input->autocomplete ?>"});
 		<?php endif ?>
 	<?php endif ?>

@@ -817,7 +817,9 @@ class Json_Controller extends Controller
 	public function subnet_options()
 	{
 		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
-			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address'))
+			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_new('Devices_Controller', 'devices') &&
+			!$this->acl_check_edit('Devices_Controller', 'devices'))
 		{
 			Controller::error(ACCESS);
 		}
@@ -1503,6 +1505,15 @@ class Json_Controller extends Controller
 		$like = Database::instance()->escape('%' . $query . '%');
 		$cidr_expr = "CONCAT(s.network_address, '/', " .
 			"32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1))";
+		$contains_ip = '';
+
+		if (valid::ip($query))
+		{
+			$ip_expr = "INET_ATON(" . Database::instance()->escape($query) . ")";
+			$contains_ip = "OR (" . $ip_expr . " >= INET_ATON(s.network_address)
+					AND " . $ip_expr . " < INET_ATON(s.network_address) +
+						((~INET_ATON(s.netmask) & 0xffffffff) + 1))";
+		}
 
 		// A field that offers what a record does not have yet must not offer
 		// what it already has - the search has to narrow the same way the
@@ -1528,6 +1539,7 @@ class Json_Controller extends Controller
 					OR s.id LIKE " . $like . "
 					OR " . $cidr_expr . " LIKE " . $like . "
 					OR CONCAT(" . $cidr_expr . ", ': ', s.name) LIKE " . $like . "
+					" . $contains_ip . "
 				) " . $exclude . "
 			ORDER BY INET_ATON(s.network_address), s.id
 			LIMIT " . $limit . "

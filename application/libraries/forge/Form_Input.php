@@ -737,9 +737,13 @@ class Form_Input implements JsonSerializable
 			{
 				return is_object($input) ? $input->name : $input;
 			}, $this->matches),
-			// Callbacks are raw PHP callables and hold no useful information
-			// for the frontend beyond "a callback-based rule exists".
-			'callbacks' => array_map(function() { return TRUE; }, $this->callbacks),
+			// A callback named valid_* gave the legacy input a class of the
+			// same name, and jQuery Validate checked it in the browser by it.
+			'callbacks' => array_map(function($callback)
+			{
+				return is_array($callback) && isset($callback[1]) && is_string($callback[1])
+					? $callback[1] : TRUE;
+			}, $this->callbacks),
 			'is_valid' => $this->is_valid,
 			'errors' => array_keys($this->errors),
 			'error_messages' => empty($this->errors) ? array() : $this->error_messages()

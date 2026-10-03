@@ -880,7 +880,7 @@ class Ip_address_Model extends ORM
 				SELECT ip_address
 				FROM ip_addresses
 			)
-			AND ip_address LIKE '%$ip_address_like%'
+			AND ip_address LIKE '%" . $this->db->escape_str($ip_address_like) . "%'
 		", $this->id);
 		
 		foreach ($ips as $ip)

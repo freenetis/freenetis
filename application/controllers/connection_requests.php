@@ -660,11 +660,20 @@ class Connection_Requests_Controller extends Controller
 		
 		if ($this->acl_check_new('Devices_Controller', 'devices'))
 		{
+			// The legacy script runs its type change once on load too, so the
+			// form opens on the default type's default template.
+			$default_template = ORM::factory('device_template')
+					->where('enum_type_id', Settings::get('connection_request_device_default_type'))
+					->where('default', 1)
+					->find();
+			$default_template_id = $default_template->id ? $default_template->id : NULL;
+
 			// views/js/connection_requests.php reloads this list by hand
 			// whenever the type changes, and picks the type's default. Said
 			// declaratively (JS-03), the old frontend keeps its script.
 			$form->dropdown('device_template_id')
-					->options(whisper::from_list($arr_device_templates))
+					->options(whisper::from_list($arr_device_templates, $default_template_id))
+					->selected($default_template_id)
 					->search_options(
 							'json/connection_request_device_template_options', 0,
 							__('Select template'),

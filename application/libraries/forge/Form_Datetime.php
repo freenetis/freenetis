@@ -63,6 +63,26 @@ class Form_Datetime extends Form_Input {
 		return parent::__call($method, $args);
 	}
 
+	/**
+	 * Gives the new frontend the bounds the legacy datepicker keeps to.
+	 *
+	 * @return mixed
+	 */
+	public function jsonSerialize(): mixed
+	{
+		$json = parent::jsonSerialize();
+
+		foreach (Form_Date::relative_bounds($this->parts) as $key => $date)
+		{
+			if ($date !== NULL && !isset($json['data'][$key]))
+			{
+				$json['data'][$key] = $date;
+			}
+		}
+
+		return $json;
+	}
+
 	public function html_element()
 	{
 		// Import base data

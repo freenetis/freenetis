@@ -1790,7 +1790,7 @@ class Devices_Controller extends Controller
 			$group->input('name[' . $index . ']')
 					->label(__('Interface name'))
 					->value($name)
-					->rules('length[0,250]')
+					->rules('length[3,250]')
 					->reveal_if($reveal);
 			$group->textarea('comment[' . $index . ']')
 					->label(__('Comment'))
@@ -1828,11 +1828,13 @@ class Devices_Controller extends Controller
 						->reveal_if($reveal);
 				$group->input('wireless_antenna_gain[' . $index . ']')
 						->label(__('Antenna gain'))
+						->class('number')
 						->value(isset($item['wireless_antenna_gain'])
 								? $item['wireless_antenna_gain'] : '')
 						->reveal_if($reveal);
 				$group->input('wireless_antenna_azimuth[' . $index . ']')
 						->label(__('Antenna azimuth'))
+						->class('number azimuth')
 						->value(isset($item['wireless_antenna_azimuth'])
 								? $item['wireless_antenna_azimuth'] : '')
 						->reveal_if($reveal);
@@ -2177,14 +2179,17 @@ class Devices_Controller extends Controller
 							->reveal_if($reveal);
 					$group->input('wireless_frequency[' . $index . ']')
 							->label(__('Frequency'))
+							->class('number')
 							->value($link['wireless_frequency'])
 							->reveal_if($reveal);
 					$group->input('wireless_channel[' . $index . ']')
 							->label(__('Channel'))
+							->class('number')
 							->value($link['wireless_channel'])
 							->reveal_if($reveal);
 					$group->input('wireless_channel_width[' . $index . ']')
 							->label(__('Channel width'))
+							->class('number')
 							->value($link['wireless_channel_width'])
 							->reveal_if($reveal);
 					$group->dropdown('wireless_polarization[' . $index . ']')

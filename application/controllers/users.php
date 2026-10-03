@@ -871,6 +871,9 @@ class Users_Controller extends Controller
 						)
 				)->text("$user->name $user->surname ($user->login)");
 
+		if (!$this->acl_check_view('Users_Controller', 'application_password', $user->member->id))
+			$user->application_password = NULL;
+
 		$view = new View('main');
 		$view->title = __('Display user');
 		$view->breadcrumbs = $breadcrumbs;

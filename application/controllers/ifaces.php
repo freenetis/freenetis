@@ -1026,22 +1026,12 @@ class Ifaces_Controller extends Controller
 
 				$form->hidden('_device_name')->value($device->name);
 				$form->hidden('link_id');
-				$form->hidden('link_name');
-				$form->hidden('link_comment');
-				$form->hidden('medium')->value($medium);
-				$form->hidden('bitrate')->value($bitrate);
-				$form->hidden('duplex')->value(0);
-				$form->hidden('wireless_ssid');
-				$form->hidden('wireless_norm')->value($wnorm);
-				$form->hidden('wireless_frequency');
-				$form->hidden('wireless_channel');
-				$form->hidden('wireless_channel_width');
-				$form->hidden('wireless_polarization');
 
 				$c_form->dropdown('connected_to')
 					->style('width: 550px')
 					->options($devices)
 					->add_button('devices', 'add_simple', $device->user_id)
+					->show_button('devices/show/:connected_to', __('Show selected device'))
 					->search_options('json/device_options', 2, __('Search device by name or ID'))
 					->selection_effect(array(
 						'type' => 'select_first_iface',
@@ -1068,6 +1058,14 @@ class Ifaces_Controller extends Controller
 					))
 					->callback(array($this, 'valid_connect_to_iface'))
 					->add_button('ifaces', 'add', ':connected_to/null/1/:itype');
+
+				self::link_detail_fields($c_form, $type, array
+				(
+					'medium'		=> $medium,
+					'bitrate'		=> $bitrate,
+					'duplex'		=> 0,
+					'wireless_norm'	=> $wnorm
+				), array());
 			}
 
 			$form->submit('Save');
@@ -1420,7 +1418,7 @@ class Ifaces_Controller extends Controller
 					->value($device_id);
 			}
 
-			$form->dropdown('type')
+			$type_input = $form->dropdown('type')
 				->options($types)
 				->rules('required')
 				->style('width: 300px');
@@ -1428,6 +1426,12 @@ class Ifaces_Controller extends Controller
 			if (!$add_button)
 			{
 				$form->submit('Choose');
+			}
+			else
+			{
+				// Opened from another form's add button, the legacy page has
+				// no button here and goes on as soon as a type is picked.
+				$type_input->submit_on_change();
 			}
 			
 			if ($form->validate())
@@ -1993,17 +1997,6 @@ class Ifaces_Controller extends Controller
 			$form->hidden('_device_name')->value($iface->device->name);
 			$form->hidden('_iface_id')->value($iface->id);
 			$form->hidden('link_id')->value($iface->link_id);
-			$form->hidden('link_name')->value($iface->link->name);
-			$form->hidden('link_comment')->value($iface->link->comment);
-			$form->hidden('medium')->value($iface->link->medium);
-			$form->hidden('bitrate')->value($iface->link->bitrate);
-			$form->hidden('duplex')->value($iface->link->duplex);
-			$form->hidden('wireless_ssid')->value($iface->link->wireless_ssid);
-			$form->hidden('wireless_norm')->value($iface->link->wireless_norm);
-			$form->hidden('wireless_frequency')->value($iface->link->wireless_frequency);
-			$form->hidden('wireless_channel')->value($iface->link->wireless_channel);
-			$form->hidden('wireless_channel_width')->value($iface->link->wireless_channel_width);
-			$form->hidden('wireless_polarization')->value($iface->link->wireless_polarization);
 
 			$c_form->checkbox('change_link')
 				->checked(isset($_POST['change_link']))
@@ -2015,6 +2008,7 @@ class Ifaces_Controller extends Controller
 				->options($devices)
 				->selected($connecte_to_iface_device_id)
 				->add_button('devices', 'add_simple', $iface->device->user_id)
+				->show_button('devices/show/:connected_to', __('Show selected device'))
 				->search_options('json/device_options', 2, __('Search device by name or ID'))
 				->selection_effect(array(
 					'type' => 'select_first_iface',
@@ -2050,6 +2044,24 @@ class Ifaces_Controller extends Controller
 					'field' => 'change_link',
 					'equals' => 1
 				));
+
+			$link = $iface->link;
+
+			self::link_detail_fields($c_form, $iface->type, array
+			(
+				'link_name'					=> $link->name,
+				'link_comment'				=> $link->comment,
+				'medium'					=> $link->medium,
+				'bitrate'					=> $link->id
+						? network::bytes2str($link->bitrate, 'M') : '',
+				'duplex'					=> $link->duplex,
+				'wireless_ssid'				=> $link->wireless_ssid,
+				'wireless_norm'				=> $link->wireless_norm,
+				'wireless_frequency'		=> $link->wireless_frequency,
+				'wireless_channel'			=> $link->wireless_channel,
+				'wireless_channel_width'	=> $link->wireless_channel_width,
+				'wireless_polarization'		=> $link->wireless_polarization
+			), array('field' => 'change_link', 'equals' => 1));
 		}
 
 		$form->submit('Save');
@@ -2870,6 +2882,102 @@ class Ifaces_Controller extends Controller
 	 * 
 	 * @param Form_Field $input
 	 */
+	/**
+	 * The link of an interface being connected, as the "Add details to link"
+	 * dialog of views/js/ifaces_add.php edits it: the button appears once an
+	 * interface to connect to is picked, and the dialog offers the medium of
+	 * the interface's kind and, for a wireless one, the radio settings. The
+	 * new frontend has no such dialog, so the fields sit behind a switch.
+	 *
+	 * @param Form_Group $group
+	 * @param integer $type   type of the interface being edited
+	 * @param array $values   what the fields start with
+	 * @param array $shown_if what else has to hold for the switch to show
+	 */
+	private static function link_detail_fields($group, $type, $values, $shown_if)
+	{
+		$value = function ($key) use ($values)
+		{
+			return isset($values[$key]) ? $values[$key] : '';
+		};
+
+		$picked = array('field' => 'connected_to_interface', 'empty' => FALSE);
+
+		$group->checkbox('link_detail')
+				->label('Add details to link')
+				->visible_if(count($shown_if)
+						? array('all' => array($shown_if, $picked)) : $picked);
+
+		$reveal = array('field' => 'link_detail', 'equals' => 1);
+
+		if (count($shown_if))
+		{
+			$reveal = array('all' => array($shown_if, $reveal));
+		}
+
+		$group->input('link_name')
+				->label(__('Link') . ' - ' . __('Name'))
+				->value($value('link_name'))
+				->reveal_if($reveal);
+		$group->textarea('link_comment')
+				->label(__('Link') . ' - ' . __('Comment'))
+				->value($value('link_comment'))
+				->reveal_if($reveal);
+		$group->dropdown('medium')
+				->label('Medium')
+				->options(Iface_Model::get_types_has_link_with_medium($type))
+				->selected($value('medium'))
+				->reveal_if($reveal);
+		$group->input('bitrate')
+				->label('Bitrate')
+				->value($value('bitrate'))
+				->reveal_if($reveal);
+		$group->dropdown('duplex')
+				->label('Duplex')
+				->options(arr::rbool())
+				->selected($value('duplex') ? 1 : 0)
+				->reveal_if($reveal);
+
+		if ($type != Iface_Model::TYPE_WIRELESS)
+		{
+			foreach (array('wireless_ssid', 'wireless_norm',
+					'wireless_frequency', 'wireless_channel',
+					'wireless_channel_width', 'wireless_polarization') as $key)
+			{
+				$group->hidden($key)->value($value($key));
+			}
+
+			return;
+		}
+
+		$group->input('wireless_ssid')
+				->label('SSID')
+				->value($value('wireless_ssid'))
+				->reveal_if($reveal);
+		$group->dropdown('wireless_norm')
+				->label('Norm')
+				->options(Link_Model::get_wireless_norms())
+				->selected($value('wireless_norm'))
+				->reveal_if($reveal);
+		$group->input('wireless_frequency')
+				->label('Frequency')
+				->value($value('wireless_frequency'))
+				->reveal_if($reveal);
+		$group->input('wireless_channel')
+				->label('Channel')
+				->value($value('wireless_channel'))
+				->reveal_if($reveal);
+		$group->input('wireless_channel_width')
+				->label('Channel width')
+				->value($value('wireless_channel_width'))
+				->reveal_if($reveal);
+		$group->dropdown('wireless_polarization')
+				->label('Polarization')
+				->options(Link_Model::get_wireless_polarizations())
+				->selected($value('wireless_polarization'))
+				->reveal_if($reveal);
+	}
+
 	public function valid_connect_to_iface($input = NULL)
 	{
 		if (empty($input) || !is_object($input))

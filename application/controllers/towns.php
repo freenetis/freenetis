@@ -361,20 +361,27 @@ class Towns_Controller extends Controller
 
 			$group_town = $form->group($name);
 
-			$group_town->input('town_' . $town->id)
+			$town_input = $group_town->input('town_' . $town->id)
 				->label('town')
 				->rules('required')
 				->class('whisper')
 				->value($town->town);
 
-			$group_town->input('district_' . $town->id)
+			$district_input = $group_town->input('district_' . $town->id)
 				->label('district')
 				->value($town->quarter);
 
-			$group_town->input('zip_code_' . $town->id)
+			$zip_code_input = $group_town->input('zip_code_' . $town->id)
 				->label('zip code')
 				->rules('required')
 				->value($town->zip_code);
+
+			Ruian::add_whisperers(array
+			(
+				'town'		=> $town_input,
+				'district'	=> $district_input,
+				'zip_code'	=> $zip_code_input
+			));
 
 			$group_town->dropdown('country_' . $town->id)
 				->label('Country')
@@ -700,21 +707,28 @@ class Towns_Controller extends Controller
 		// creates new form
 		$form = new Forge('towns/edit/' . $town_id);
 
-		$form->input('town')
+		$town_input = $form->input('town')
 				->label(__('Town') . ':')
 				->rules('required|length[1,50]')
 				->value($town->town)
 				->callback(array($this, 'check_town'));
 		
-		$form->input('district')
+		$district_input = $form->input('district')
 				->label(__('Quarter') . ':')
 				->rules('length[1,50]')
 				->value($town->quarter);
 		
-		$form->input('zip_code')
+		$zip_code_input = $form->input('zip_code')
 				->label(__('Zip code') . ':')
 				->rules('required|length[5,5]|valid_numeric')
 				->value($town->zip_code);
+
+		Ruian::add_whisperers(array
+		(
+			'town'		=> $town_input,
+			'district'	=> $district_input,
+			'zip_code'	=> $zip_code_input
+		));
 
 		$form->submit('Edit');
 

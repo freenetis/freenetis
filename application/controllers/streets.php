@@ -425,24 +425,32 @@ class Streets_Controller extends Controller  {
 
 			$group_street = $form->group($name);
 
-			$group_street->input('town_' . $street->id)
+			$town_input = $group_street->input('town_' . $street->id)
 				->label('town')
 				->rules('required')
 				->class('whisper')
 				->value($town->town);
 
-			$group_street->input('district_' . $street->id)
+			$district_input = $group_street->input('district_' . $street->id)
 				->label('district')
 				->value($town->quarter);
 
-			$group_street->input('street_' . $street->id)
+			$street_input = $group_street->input('street_' . $street->id)
 				->label('street')
 				->value($street->street);
 
-			$group_street->input('zip_code_' . $street->id)
+			$zip_code_input = $group_street->input('zip_code_' . $street->id)
 				->label('zip code')
 				->rules('required')
 				->value($town->zip_code);
+
+			Ruian::add_whisperers(array
+			(
+				'town'		=> $town_input,
+				'district'	=> $district_input,
+				'street'	=> $street_input,
+				'zip_code'	=> $zip_code_input
+			));
 		}
 
 		$form->submit('Verify');

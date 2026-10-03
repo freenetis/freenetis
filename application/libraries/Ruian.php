@@ -142,6 +142,77 @@ class Ruian
     }
 
     /**
+     * Gives a form's town, quarter and street fields the suggestions
+     * views/js/__pieces/ruian.php binds to them while the RUIAN server can
+     * be reached - a town narrowed by its zip code, a quarter by its town, a
+     * street by both. Only for the new frontend: the legacy page keeps its
+     * own script, and its form template reads `autocomplete` as a plain URL.
+     *
+     * @param array $fields  'town', 'district', 'street', 'zip_code' =>
+     *                       the Form_Input of each that the form has
+     */
+    public static function add_whisperers(array $fields)
+    {
+        static $reachable = NULL;
+
+        if (!Request::accepts_json())
+        {
+            return;
+        }
+
+        if ($reachable === NULL)
+        {
+            $reachable = self::is_reachable();
+        }
+
+        if (!$reachable)
+        {
+            return;
+        }
+
+        $name = function ($key) use ($fields)
+        {
+            return isset($fields[$key]) ? $fields[$key]->name : NULL;
+        };
+
+        $whisperers = array
+        (
+            'town'		=> array('json/whisper_town', array('zip_code' => 'zip_code')),
+            'district'	=> array('json/whisper_district', array('town' => 'town')),
+            'street'	=> array('json/whisper_street', array
+            (
+                'town'		=> 'town',
+                'district'	=> 'district'
+            ))
+        );
+
+        foreach ($whisperers as $key => $whisperer)
+        {
+            if (!isset($fields[$key]))
+            {
+                continue;
+            }
+
+            $params = array();
+
+            foreach ($whisperer[1] as $param => $field)
+            {
+                if ($name($field))
+                {
+                    $params[$param] = $name($field);
+                }
+            }
+
+            $fields[$key]->script('autocomplete', array
+            (
+                'url'					=> $whisperer[0],
+                'minimum_input_length'	=> 3,
+                'params'				=> $params
+            ));
+        }
+    }
+
+    /**
      * Whisper for town input
      * 
      * @param string $val

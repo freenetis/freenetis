@@ -2318,12 +2318,13 @@ class Devices_Controller extends Controller
 			'fields'	=> array
 			(
 				array('field' => 'address_point_name', 'value' => 'name'),
-				array('field' => 'town_id', 'value' => 'town_id'),
-				array('field' => 'street_id', 'value' => 'street_id'),
-				array('field' => 'street_number', 'value' => 'street_number'),
-				array('field' => 'country_id', 'value' => 'country_id'),
-				array('field' => 'gpsx', 'value' => 'gpsx'),
-				array('field' => 'gpsy', 'value' => 'gpsy')
+				array('field' => 'town_id', 'value' => 'town_id', 'when' => 'id'),
+				array('field' => 'street_id', 'value' => 'street_id', 'when' => 'id'),
+				array('field' => 'street_number', 'value' => 'street_number', 'when' => 'id'),
+				array('field' => 'country_id', 'value' => 'country_id', 'when' => 'id'),
+				array('field' => 'gpsx', 'value' => 'gpsx', 'when' => 'id'),
+				array('field' => 'gpsy', 'value' => 'gpsy', 'when' => 'id'),
+				array('field' => 'allow_invalid', 'empty' => 'street_number', 'when' => 'id')
 			)
 		);
 	}
@@ -3350,9 +3351,6 @@ class Devices_Controller extends Controller
 						'json/device_owner_options', 2,
 						__('Search user by name or login')
 				)
-				// views/js/__pieces/devices.php offers the owner's own address
-				// when the owner changes (JS-16).
-				->selection_effect(self::owner_address_effect())
 				->style('width: 200px');
 		
 		$group_device->dropdown('device_type')

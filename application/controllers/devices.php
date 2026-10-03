@@ -1500,8 +1500,6 @@ class Devices_Controller extends Controller
 		// dialogs offered.
 		$options = array
 		(
-			'subnets' => array(NULL => '----- ' . __('Select subnet') . ' -----')
-					+ ORM::factory('subnet')->select_list_by_net(),
 			'speed_classes_by_subnet' => self::subnet_speed_classes($selected_user_id),
 			'yes_no' => arr::rbool(),
 			'speed_groups' => array(NULL => '---- ' . __('Select group') . ' -----')
@@ -1856,10 +1854,23 @@ class Devices_Controller extends Controller
 						->value($is_default_row ? $request->ip_address : '')
 						->rules('valid_ip_address');
 
+				$requested_subnet = $is_default_row
+						? new Subnet_Model($request->subnet_id) : NULL;
+				$has_requested_subnet = $requested_subnet && $requested_subnet->id;
+
 				$group->dropdown('subnet[' . $index . ']')
 						->label(__('Subnet'))
-						->options($options['subnets'])
-						->selected($is_default_row ? $request->subnet_id : NULL);
+						->options($has_requested_subnet ? array
+						(
+							$requested_subnet->id => $requested_subnet->network_address
+									. '/' . network::netmask2cidr($requested_subnet->netmask)
+									. ': ' . $requested_subnet->name
+						) : array())
+						->selected($has_requested_subnet ? $requested_subnet->id : NULL)
+						->search_options(
+								'json/subnet_options', 2,
+								__('Search subnet by name, address or ID')
+						);
 
 				// The IP dialog offers these four; DHCP is not among them and
 				// stays as it was.

@@ -2527,6 +2527,14 @@ class Members_Controller extends Controller
 				'named_address_point', 'address_point_name', 'gpsx', 'gpsy'
 			),
 			'targets' => $targets,
+			// update_address() fires the house number's change afterwards,
+			// which moves the coordinates and looks the address point up.
+			'address' => array
+			(
+				'town' => 'town_id',
+				'street' => 'street_id',
+				'street_number' => 'street_number'
+			),
 		);
 	}
 

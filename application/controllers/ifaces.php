@@ -1059,13 +1059,30 @@ class Ifaces_Controller extends Controller
 					->callback(array($this, 'valid_connect_to_iface'))
 					->add_button('ifaces', 'add', ':connected_to/null/1/:itype');
 
-				self::link_detail_fields($c_form, $type, array
-				(
-					'medium'		=> $medium,
-					'bitrate'		=> $bitrate,
-					'duplex'		=> 0,
-					'wireless_norm'	=> $wnorm
-				), array());
+				if (Request::accepts_json())
+				{
+					self::link_detail_fields($c_form, $type, array
+					(
+						'medium'		=> $medium,
+						'bitrate'		=> $bitrate,
+						'duplex'		=> 0,
+						'wireless_norm'	=> $wnorm
+					), array());
+				}
+				else
+				{
+					$form->hidden('link_name');
+					$form->hidden('link_comment');
+					$form->hidden('medium')->value($medium);
+					$form->hidden('bitrate')->value($bitrate);
+					$form->hidden('duplex')->value(0);
+					$form->hidden('wireless_ssid');
+					$form->hidden('wireless_norm')->value($wnorm);
+					$form->hidden('wireless_frequency');
+					$form->hidden('wireless_channel');
+					$form->hidden('wireless_channel_width');
+					$form->hidden('wireless_polarization');
+				}
 			}
 
 			$form->submit('Save');
@@ -2045,23 +2062,40 @@ class Ifaces_Controller extends Controller
 					'equals' => 1
 				));
 
-			$link = $iface->link;
+			if (Request::accepts_json())
+			{
+				$link = $iface->link;
 
-			self::link_detail_fields($c_form, $iface->type, array
-			(
-				'link_name'					=> $link->name,
-				'link_comment'				=> $link->comment,
-				'medium'					=> $link->medium,
-				'bitrate'					=> $link->id
-						? network::bytes2str($link->bitrate, 'M') : '',
-				'duplex'					=> $link->duplex,
-				'wireless_ssid'				=> $link->wireless_ssid,
-				'wireless_norm'				=> $link->wireless_norm,
-				'wireless_frequency'		=> $link->wireless_frequency,
-				'wireless_channel'			=> $link->wireless_channel,
-				'wireless_channel_width'	=> $link->wireless_channel_width,
-				'wireless_polarization'		=> $link->wireless_polarization
-			), array('field' => 'change_link', 'equals' => 1));
+				self::link_detail_fields($c_form, $iface->type, array
+				(
+					'link_name'					=> $link->name,
+					'link_comment'				=> $link->comment,
+					'medium'					=> $link->medium,
+					'bitrate'					=> $link->id
+							? network::bytes2str($link->bitrate, 'M') : '',
+					'duplex'					=> $link->duplex,
+					'wireless_ssid'				=> $link->wireless_ssid,
+					'wireless_norm'				=> $link->wireless_norm,
+					'wireless_frequency'		=> $link->wireless_frequency,
+					'wireless_channel'			=> $link->wireless_channel,
+					'wireless_channel_width'	=> $link->wireless_channel_width,
+					'wireless_polarization'		=> $link->wireless_polarization
+				), array('field' => 'change_link', 'equals' => 1));
+			}
+			else
+			{
+				$form->hidden('link_name')->value($iface->link->name);
+				$form->hidden('link_comment')->value($iface->link->comment);
+				$form->hidden('medium')->value($iface->link->medium);
+				$form->hidden('bitrate')->value($iface->link->bitrate);
+				$form->hidden('duplex')->value($iface->link->duplex);
+				$form->hidden('wireless_ssid')->value($iface->link->wireless_ssid);
+				$form->hidden('wireless_norm')->value($iface->link->wireless_norm);
+				$form->hidden('wireless_frequency')->value($iface->link->wireless_frequency);
+				$form->hidden('wireless_channel')->value($iface->link->wireless_channel);
+				$form->hidden('wireless_channel_width')->value($iface->link->wireless_channel_width);
+				$form->hidden('wireless_polarization')->value($iface->link->wireless_polarization);
+			}
 		}
 
 		$form->submit('Save');
@@ -2961,14 +2995,17 @@ class Ifaces_Controller extends Controller
 				->reveal_if($reveal);
 		$group->input('wireless_frequency')
 				->label('Frequency')
+				->class('number')
 				->value($value('wireless_frequency'))
 				->reveal_if($reveal);
 		$group->input('wireless_channel')
 				->label('Channel')
+				->class('number')
 				->value($value('wireless_channel'))
 				->reveal_if($reveal);
 		$group->input('wireless_channel_width')
 				->label('Channel width')
+				->class('number')
 				->value($value('wireless_channel_width'))
 				->reveal_if($reveal);
 		$group->dropdown('wireless_polarization')

@@ -2576,7 +2576,7 @@ class Settings_Controller extends Controller
 					if(empty($watching_types))
 					{
 						status::warning(__('Ticket watching was not set up. You must set some watching type.'));
-						$this->redirect('settings/ticket_system');
+						$this->redirect_json_aware('settings/ticket_system');
 					}
 
 					Settings::set('ticket_watching_enabled', "1");
@@ -3230,7 +3230,7 @@ class Settings_Controller extends Controller
 			else
 				status::error('System variables havent been successfully updated.');
 			
-			$this->redirect($this->url());
+			$this->redirect_json_aware($this->url());
 		}
 
 		$view = new View('main');
@@ -3298,7 +3298,7 @@ class Settings_Controller extends Controller
 			else
 				status::error('System variables havent been successfully updated.');
 			
-			$this->redirect($this->url());
+			$this->redirect_json_aware($this->url());
 		}
 
 		$view = new View('main');

@@ -2399,6 +2399,8 @@ class Members_Controller extends Controller
 			'can_add_transfers' => $this->acl_check_new('Accounts_Controller', 'transfers'),
 			'can_add_comment' => $this->acl_check_view('Members_Controller','comment',$member->id),
 			'can_view_users' => $this->acl_check_view('Users_Controller', 'users'),
+			'can_view_application_password' => $this->acl_check_view('Users_Controller', 'application_password', $member->id),
+			'can_view_user_comment' => $this->acl_check_view('Users_Controller', 'comment', $member->id),
 		);
 		// Settings
 		$view->content->settings = (object) array 
@@ -2407,6 +2409,18 @@ class Members_Controller extends Controller
 		);
 		$view->content->member->entrance_date = $view->content->acl->can_view_entrance_date ? $view->content->member->entrance_date : false;
 		$view->content->member->leaving_date = $view->content->acl->can_view_leaving_date ? $view->content->member->leaving_date : false;
+
+		if (!$view->content->acl->can_view_application_password)
+		{
+			$user->application_password = NULL;
+
+			if ($view->content->member_user)
+				$view->content->member_user->application_password = NULL;
+		}
+
+		if (!$view->content->acl->can_view_user_comment)
+			$user->comment = NULL;
+
 		$view->content->traffic_enabled = Settings::get('ulogd_enabled') && $this->acl_check_view('Ulogd_Controller', 'member', $member->id);
 		$view->content->contacts = $contacts;
 		$view->content->contact_types = $contact_types;

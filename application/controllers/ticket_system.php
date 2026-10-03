@@ -2407,7 +2407,7 @@ class Ticket_system_Controller extends Controller
 				->months(date('m'))
 				->days(date('d'))
 				->value(date('Y-m-d ' . $hours . ':' . $minutes, strtotime('+1 days')))
-				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_AGREED)));
+				->reveal_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_AGREED)));
 
 		$group_state->datetime('done_date')
 				->label('Date of completion')

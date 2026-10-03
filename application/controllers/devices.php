@@ -2081,7 +2081,8 @@ class Devices_Controller extends Controller
 			'type'		=> 'fill_fields',
 			'url'		=> 'json/get_address_point',
 			'param'		=> 'user_id',
-			'confirm'	=> __('Do you want to update address with user address') . '?',
+			'confirm_title'	=> __('Update device address') . '?',
+			'confirm'	=> __('Do you want to set the device address by the address of the user (parent member)') . '?',
 			'fields'	=> array
 			(
 				array('field' => 'address_point_name', 'value' => 'name'),

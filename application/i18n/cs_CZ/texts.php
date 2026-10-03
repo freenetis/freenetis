@@ -2496,6 +2496,7 @@ return $lang = array
 	'password' => 'Heslo',
 	'password for voip account' => 'Heslo pro VoIP účet',
 	'password has been successfully changed' => 'Heslo bylo úspěšně změněno.',
+	'password is too weak' => 'Heslo je příliš slabé.',
 	'path' => 'Cesta',
 	'paid amount from entrance' => 'Zaplacená částka z vstupního',
 	'pay from account' => 'Platit z účtu',

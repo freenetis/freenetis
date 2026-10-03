@@ -950,7 +950,8 @@ class Users_Controller extends Controller
 
 		$group_password->password('password')
 				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
+				->class('main_password')
+				->strength_checked();
 
 		$group_password->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')
@@ -1151,7 +1152,8 @@ class Users_Controller extends Controller
 				->label(__('New password') . ':&nbsp;' . help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
 				->enabled_if($autogen_off)
-				->class('main_password');
+				->class('main_password')
+				->strength_checked();
 		
 		$form->password('confirm_password')
 				->label(__('Confirm new password') . ':')

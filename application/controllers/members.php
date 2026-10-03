@@ -2667,7 +2667,8 @@ class Members_Controller extends Controller
 				->help(help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
 				->enabled_if($autogen_off)
-				->class('main_password');
+				->class('main_password')
+				->strength_checked();
 
 		$group_login->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')

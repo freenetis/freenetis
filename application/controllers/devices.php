@@ -1744,7 +1744,8 @@ class Devices_Controller extends Controller
 			{
 				$group->checkbox('use[' . $index . ']')
 						->label($row_title ? $row_title : __('Use') . '?')
-						->value('1');
+						->value('1')
+						->callback(array($this, 'valid_used_iface_row'));
 			}
 
 			// The legacy view keeps the rest of the row behind a settings
@@ -1825,6 +1826,17 @@ class Devices_Controller extends Controller
 						->rules('valid_mac_address')
 						->class('mac_address');
 
+				if (!empty($spec['has_ip']) && !empty($spec['has_link']))
+				{
+					$mac->rules_if('required', array('all' => array
+					(
+						array('field' => 'connected[' . $index . ']', 'empty' => FALSE),
+						array('field' => 'ip[' . $index . ']', 'empty' => TRUE)
+					)))->error_messages('required', __(
+							'Fill in MAC or IP address, otherwise the link to the connected device cannot be created'
+					));
+				}
+
 				// A device already on the network can say its own MAC, once
 				// it is known where to ask.
 				if (!empty($spec['has_ip']))
@@ -1852,7 +1864,14 @@ class Devices_Controller extends Controller
 				$group->input('ip[' . $index . ']')
 						->label($row_title ? $row_title . ' - IP' : __('IP address'))
 						->value($is_default_row ? $request->ip_address : '')
-						->rules('valid_ip_address');
+						->rules('valid_ip_address')
+						->rules_if('required', array
+						(
+							'field' => 'subnet[' . $index . ']', 'empty' => FALSE
+						))
+						->error_messages('required', __(
+								'Fill in IP address, or clear the subnet'
+						));
 
 				$requested_subnet = $is_default_row
 						? new Subnet_Model($request->subnet_id) : NULL;
@@ -1870,7 +1889,11 @@ class Devices_Controller extends Controller
 						->search_options(
 								'json/subnet_options', 2,
 								__('Search subnet by name, address or ID')
-						);
+						)
+						->rules_if('required', array
+						(
+							'field' => 'ip[' . $index . ']', 'empty' => FALSE
+						));
 
 				// The IP dialog offers these four; DHCP is not among them and
 				// stays as it was.
@@ -1981,6 +2004,10 @@ class Devices_Controller extends Controller
 							$suggested_iface->id => $suggested_iface->name
 						) : array())
 						->selected($has_suggestion ? $suggested_iface->id : NULL)
+						->rules_if('required', array
+						(
+							'field' => 'connected[' . $index . ']', 'empty' => FALSE
+						))
 						->search_options(
 								'json/get_ifaces', 0, __('Select interface'),
 								array(
@@ -2492,6 +2519,7 @@ class Devices_Controller extends Controller
 				try
 				{
 					$dm->transaction_start();
+					$subnet_warnings = array();
 
 					// device //////////////////////////////////////////////////////
 					$device = new Device_Model();
@@ -2591,6 +2619,7 @@ class Devices_Controller extends Controller
 
 						// can autosave?
 						$autosave_may = TRUE;
+						$connected_device = NULL;
 
 						if (isset($_POST['connected_iface'][$i]))
 						{
@@ -2698,6 +2727,7 @@ class Devices_Controller extends Controller
 									$im->link_id = $lm->id;
 									$im_connect_to->link_id = $lm->id;
 									$im_connect_to->save_throwable();
+									$connected_device = $im_connect_to->device;
 								}
 							}
 						}
@@ -2761,6 +2791,28 @@ class Devices_Controller extends Controller
 							$ipm->save_throwable();
 
 							$device->set_service_ip_address($_POST['service'][$i] ? $ipm->id : NULL);
+
+							if ($connected_device && $connected_device->id)
+							{
+								$connected_subnets = array();
+
+								foreach ($connected_device->ifaces as $connected_iface)
+								{
+									foreach ($connected_iface->ip_addresses as $connected_ip)
+									{
+										$connected_subnets[] = $connected_ip->subnet_id;
+									}
+								}
+
+								if (count($connected_subnets) &&
+									!in_array($ipm->subnet_id, $connected_subnets))
+								{
+									$subnet_warnings[] = array
+									(
+										$ipm->ip_address, $connected_device->name
+									);
+								}
+							}
 
 							// expired subnet
 							$expired_subnets[] = $ipm->subnet_id;
@@ -2900,6 +2952,14 @@ class Devices_Controller extends Controller
 					else
 					{
 						status::success('Device has been successfully saved.');
+					}
+
+					foreach ($subnet_warnings as $warning)
+					{
+						status::warning(
+								'Subnet of IP address %s is not among the subnets of the connected device %s.',
+								TRUE, $warning
+						);
 					}
 
 					$this->redirect_json_aware('devices/show/'.$device->id);
@@ -4881,6 +4941,47 @@ class Devices_Controller extends Controller
 		return $filter_form;
 	}
 	
+	/**
+	 * An optional interface row that is not ticked is skipped on save, so
+	 * anything filled in it would be lost without a word.
+	 *
+	 * @param Form_Field $input
+	 */
+	public function valid_used_iface_row($input = NULL)
+	{
+		if (empty($input) || !is_object($input))
+		{
+			self::error(PAGE);
+		}
+
+		if (!preg_match('/\[(\d+)\]$/', $input->name, $matches))
+		{
+			return;
+		}
+
+		$index = $matches[1];
+		$use = $this->input->post('use');
+
+		if (is_array($use) && isset($use[$index]) && $use[$index] == 1)
+		{
+			return;
+		}
+
+		foreach (array('connected', 'connected_iface', 'mac', 'ip', 'subnet') as $field)
+		{
+			$values = $this->input->post($field);
+
+			if (is_array($values) && isset($values[$index]) &&
+				trim((string) $values[$index]) !== '')
+			{
+				$input->add_error('required', __(
+						'This interface is not ticked to be used, what is filled in it would not be saved'
+				));
+				return;
+			}
+		}
+	}
+
 	/**
 	 * Validate repayment of device
 	 * 

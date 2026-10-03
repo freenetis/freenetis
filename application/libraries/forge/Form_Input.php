@@ -391,7 +391,8 @@ class Form_Input implements JsonSerializable
 	 * decide what to check and where to draw the required marker.
 	 *
 	 * The condition has the same shape as visible_if(): a `field` plus one of
-	 * `equals` / `value` / `in` / `not_equals` / `not_in`.
+	 * `equals` / `value` / `in` / `not_equals` / `not_in` / `empty`, or
+	 * `all` / `any` over a list of such conditions.
 	 *
 	 * Write a checkbox as `equals => 1` or `not_equals => 1`, never
 	 * `equals => 0`: an unticked box is not posted at all, so this side sees
@@ -459,12 +460,45 @@ class Form_Input implements JsonSerializable
 	 */
 	protected function condition_holds($condition)
 	{
+		if (isset($condition['all']) && is_array($condition['all']))
+		{
+			foreach ($condition['all'] as $sub)
+			{
+				if (!$this->condition_holds($sub))
+				{
+					return FALSE;
+				}
+			}
+
+			return TRUE;
+		}
+
+		if (isset($condition['any']) && is_array($condition['any']))
+		{
+			foreach ($condition['any'] as $sub)
+			{
+				if ($this->condition_holds($sub))
+				{
+					return TRUE;
+				}
+			}
+
+			return FALSE;
+		}
+
 		if (empty($condition['field']))
 		{
 			return TRUE;
 		}
 
 		$actual = self::condition_values($this->input_value($condition['field']));
+
+		if (array_key_exists('empty', $condition))
+		{
+			$is_empty = count(array_diff($actual, array(''))) == 0;
+
+			return $condition['empty'] ? $is_empty : !$is_empty;
+		}
 
 		foreach (array('equals', 'value', 'in') as $key)
 		{
@@ -975,7 +1009,7 @@ class Form_Input implements JsonSerializable
 		{
 			$name = func_get_arg(0);
 
-			if (preg_match("/^([^\[]+)(\[([0-9]?)\])+$/", $name, $matches))
+			if (preg_match("/^([^\[]+)(\[([0-9]*)\])+$/", $name, $matches))
 			{
 				$name = $matches[1];
 				

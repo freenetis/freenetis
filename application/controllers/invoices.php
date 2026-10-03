@@ -1184,7 +1184,8 @@ class Invoices_Controller extends Controller
 
 		$group_basic->input('invoice_nr')
 				->label('Invoice number')
-				->rules('required|length[3,40]|valid_numeric');
+				->rules('required|length[3,40]|valid_numeric')
+				->derive_value(self::invoice_number_derivation());
 
 		$group_basic->input('account_nr')
 				->label('Account number')
@@ -1428,6 +1429,7 @@ class Invoices_Controller extends Controller
 		$group_basic->input('invoice_nr')
 				->label(__('Invoice number') . ':')
 				->rules('required|length[3,40]|valid_numeric')
+				->derive_value(self::invoice_number_derivation())
 				->value($invoice->invoice_nr);
 
 		$group_basic->input('account_nr')
@@ -1786,5 +1788,23 @@ class Invoices_Controller extends Controller
 		{
 			$input->add_error('required', __('This information is required.'));
 		}
+	}
+
+	/**
+	 * views/js/__pieces/invoice.php puts the chosen sequence's next number
+	 * into the invoice number whenever the sequence changes - or nothing, for
+	 * a sequence that has none.
+	 *
+	 * @return array
+	 */
+	private static function invoice_number_derivation()
+	{
+		return array
+		(
+			'from'				=> 'sequence_id',
+			'url'				=> 'json/get_sequence_number',
+			'param'				=> 'sequence_id',
+			'clear_on_empty'	=> TRUE
+		);
 	}
 }

@@ -167,10 +167,26 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 				->options(array_map('strtolower', $types))
 				->style('width:200px');
 
+		// views/js/__pieces/time_activity_rule.php shows only the attributes
+		// the chosen kind of rule has, names each after what it is for that
+		// kind, and empties them all when the kind changes.
 		for ($i = 0; $i < Time_Activity_Rule::get_attribute_types_max_count(); $i++)
 		{
+			$attribute = Time_Activity_Rule::get_attribute_field($i);
+
 			$group_basic->input('attribute[' . $i . ']')
 					->callback(array($this, 'valid_attribute'))
+					->visible_if(array(
+							'field' => 'type',
+							'in' => $attribute['types']
+					))
+					->label_by(array
+					(
+						'field'		=> 'type',
+						'labels'	=> $attribute['labels'],
+						'help'		=> $attribute['help']
+					))
+					->reset_on_change('type')
 					->label(__('Attribute') . ' ' . ($i + 1));
 		}
 

@@ -1038,7 +1038,9 @@ class Members_Controller extends Controller
 						// the sequence away and back keeps it (the legacy script
 						// passes it as original_sequence_number for the same
 						// reason).
-						'original_param' => 'sequence_number'
+						'original_param' => 'sequence_number',
+						// The legacy script asks again when the number is emptied.
+						'refill_when_emptied' => TRUE
 					))
 					// What views/js/__pieces/sequence_number.php marks by hand:
 					// picking a sequence makes both fields required, and
@@ -2603,7 +2605,9 @@ class Members_Controller extends Controller
 						// the sequence away and back keeps it (the legacy script
 						// passes it as original_sequence_number for the same
 						// reason).
-						'original_param' => 'sequence_number'
+						'original_param' => 'sequence_number',
+						// The legacy script asks again when the number is emptied.
+						'refill_when_emptied' => TRUE
 					))
 					// What views/js/__pieces/sequence_number.php marks by hand:
 					// picking a sequence makes both fields required, and
@@ -3200,7 +3204,9 @@ class Members_Controller extends Controller
 						// the sequence away and back keeps it (the legacy script
 						// passes it as original_sequence_number for the same
 						// reason).
-						'original_param' => 'sequence_number'
+						'original_param' => 'sequence_number',
+						// The legacy script asks again when the number is emptied.
+						'refill_when_emptied' => TRUE
 					))
 					// What views/js/__pieces/sequence_number.php marks by hand:
 					// picking a sequence makes both fields required, and

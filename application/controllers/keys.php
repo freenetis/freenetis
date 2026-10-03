@@ -520,11 +520,13 @@ class Keys_Controller extends Controller
                 'param' => 'sequence_id',
                 // The number this record already has; the endpoint hands it
                 // back rather than treating it as taken.
-                'original_param' => 'sequence_number'
+                'original_param' => 'sequence_number',
+                // The legacy script asks again when the number is emptied.
+                'refill_when_emptied' => TRUE
             ))
             ->callback(array($this, 'valid_sequence_number'));
 
-        $group_basic->input('name')
+        $name_input = $group_basic->input('name')
             ->rules('required')
             ->style('width: 90%');
 
@@ -533,6 +535,15 @@ class Keys_Controller extends Controller
 
         if (!$address_point_id)
         {
+            // views/js/keys_add.php names the key after the address point
+            // whenever its town is filled in, until the name is the user's.
+            $name_input->derive_value(array
+            (
+                'from'  => 'town_id',
+                'copy'  => 'address_point_name',
+                'keep_edited' => TRUE
+            ));
+
             $group_address = $form->group('Address');
 
             Address_points_Controller::create_address_point_form($group_address);
@@ -665,9 +676,18 @@ class Keys_Controller extends Controller
             ->selected($key->sequence_id)
             ->add_button('sequences', 'add', Sequence_Model::TYPE_KEY);
 
+        // views/js/__pieces/sequence_number.php runs on this form too.
         $group_basic->input('sequence_number')
             ->rules('required')
             ->value($key->sequence_number)
+            ->derive_value(array
+            (
+                'from'  => 'sequence_id',
+                'url'   => 'json/get_sequence_number',
+                'param' => 'sequence_id',
+                'original_param' => 'sequence_number',
+                'refill_when_emptied' => TRUE
+            ))
             ->callback(array($this, 'valid_sequence_number'));
 
         $group_basic->input('name')

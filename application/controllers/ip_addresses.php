@@ -526,7 +526,10 @@ class Ip_addresses_Controller extends Controller
 					'target' => 'subnet_id',
 					'url' => 'json/subnet_for_ip',
 					'param' => 'ip_address',
-					'minimum_input_length' => 1
+					'minimum_input_length' => 1,
+					// views/js/base.php empties the subnet when the typed
+					// address belongs to none.
+					'clear_on_miss' => TRUE
 				))
 				->style('width:200px');
 		
@@ -727,7 +730,10 @@ class Ip_addresses_Controller extends Controller
 					'target' => 'subnet_id',
 					'url' => 'json/subnet_for_ip',
 					'param' => 'ip_address',
-					'minimum_input_length' => 1
+					'minimum_input_length' => 1,
+					// views/js/base.php empties the subnet when the typed
+					// address belongs to none.
+					'clear_on_miss' => TRUE
 				))
 				->callback(array($this, 'valid_ip'));		
 		

@@ -929,6 +929,79 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * The template devices/add picks when the device type changes.
+	 *
+	 * views/js/devices_add.php reloads the template list for the type and
+	 * selects the one flagged as default - and since that list has no empty
+	 * option, the browser leaves the first one selected when none is.
+	 */
+	public function device_default_template()
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$type = $this->input->get('type');
+
+		$template = ORM::factory('device_template')
+				->where('enum_type_id', $type)
+				->where('default', 1)
+				->find();
+
+		if (!$template->id)
+		{
+			$template = ORM::factory('device_template')
+					->where('enum_type_id', $type)
+					->orderby('name')
+					->find();
+		}
+
+		if (!$template->id)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		echo json_encode(array
+		(
+			'id'	=> (string) $template->id,
+			'label'	=> $template->name
+		));
+	}
+
+	/**
+	 * The device name devices/add shows after the type changes.
+	 *
+	 * views/js/devices_add.php renames the device only while its name has at
+	 * most two words - the owner's surname and the type it was given last -
+	 * and then keeps the first of them with the new type's name after it.
+	 */
+	public function device_name_for_type()
+	{
+		if (!$this->acl_check_new('Devices_Controller', 'devices'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$name = (string) $this->input->get('name');
+		$parts = explode(' ', $name);
+
+		if (count($parts) > 2)
+		{
+			echo json_encode(NULL);
+			return;
+		}
+
+		$enum_type = new Enum_type_Model();
+		$types = $enum_type->get_values(Enum_type_Model::DEVICE_TYPE_ID);
+		$type = $this->input->get('type');
+		$text = isset($types[$type]) ? $types[$type] : '';
+
+		echo json_encode(trim($parts[0] . ($text ? ' ' . $text : '')));
+	}
+
+	/**
 	 * The device template a connection request should hold for a given type.
 	 *
 	 * The legacy view reloads the list and then selects the template the
@@ -1564,7 +1637,8 @@ class Json_Controller extends Controller
 	public function subnet_for_ip()
 	{
 		if (!$this->acl_check_new('Ip_addresses_Controller', 'ip_address') &&
-			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address'))
+			!$this->acl_check_edit('Ip_addresses_Controller', 'ip_address') &&
+			!$this->acl_check_new('Devices_Controller', 'devices'))
 		{
 			Controller::error(ACCESS);
 		}

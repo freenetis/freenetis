@@ -2285,6 +2285,21 @@ class Devices_Controller extends Controller
 	}
 
 	/**
+	 * views/js/__pieces/device_autobackup.php will not let the backup be
+	 * switched on before the device's login and password are filled in.
+	 *
+	 * @return array
+	 */
+	private static function autobackup_requirement()
+	{
+		return array
+		(
+			'fields'	=> array('login', 'login_password'),
+			'message'	=> __('Login and password must be filled in.')
+		);
+	}
+
+	/**
 	 * Taking the owner's own address, as views/js/__pieces/devices.php offers
 	 * it whenever the device changes hands - and asks first, because it
 	 * overwrites whatever is in the address fields (JS-16).
@@ -2571,7 +2586,8 @@ class Devices_Controller extends Controller
 			$autoconfig_enabled)
 		{
 			$group_device_details->checkbox('autobackup_enabled')
-				->label('Enable autobackup');
+				->label('Enable autobackup')
+				->check_requires(self::autobackup_requirement());
 
 			// Set autobackup types
 			$autobackup_types = $autoconfig->get_types(TRUE);
@@ -3659,6 +3675,7 @@ class Devices_Controller extends Controller
 		{
 			$group_device_details->checkbox('autobackup_enabled')
 				->label('Enable autobackup')
+				->check_requires(self::autobackup_requirement())
 				->checked($device->autobackup_type ? True : False);
 
 			// Set autobackup types

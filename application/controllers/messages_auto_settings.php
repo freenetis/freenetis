@@ -195,28 +195,27 @@ class Messages_auto_settings_Controller extends Controller
 
 		// views/js/__pieces/time_activity_rule.php shows only the attributes
 		// the chosen kind of rule actually has - a monthly rule takes a day
-		// and an hour, a daily one only an hour (JS-16). Which index belongs
-		// to which kind comes from the same map the script reads.
-		$attribute_types = Time_Activity_Rule::get_attribute_types();
-
+		// and an hour, a daily one only an hour (JS-16) - names each after
+		// what it is for that kind, and empties them all when the kind
+		// changes. Which index belongs to which kind comes from the same map
+		// the script reads.
 		for ($i = 0; $i < Time_Activity_Rule::get_attribute_types_max_count(); $i++)
 		{
-			$types_with_attribute = array();
-
-			foreach ($attribute_types as $type => $attributes)
-			{
-				if (isset($attributes[$i]) && !empty($attributes[$i]['type']))
-				{
-					$types_with_attribute[] = $type;
-				}
-			}
+			$attribute = Time_Activity_Rule::get_attribute_field($i);
 
 			$group_basic->input('attribute[' . $i . ']')
 					->callback(array($this, 'valid_attribute'))
 					->visible_if(array(
 							'field' => 'type',
-							'in' => $types_with_attribute
+							'in' => $attribute['types']
 					))
+					->label_by(array
+					(
+						'field'		=> 'type',
+						'labels'	=> $attribute['labels'],
+						'help'		=> $attribute['help']
+					))
+					->reset_on_change('type')
 					->label(__('Attribute') . ' ' . ($i + 1));
 		}
 

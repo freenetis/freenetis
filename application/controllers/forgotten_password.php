@@ -207,7 +207,8 @@ class Forgotten_password_Controller extends Controller
 			$form->password('password')
 					->label(__('New password') . ':&nbsp;' . help::hint('password'))
 					->rules('required|length['.$pass_min_len.',50]')
-					->class('main_password');
+					->class('main_password')
+					->strength_checked();
 			
 			$form->password('confirm_password')
 					->label('Confirm new password')

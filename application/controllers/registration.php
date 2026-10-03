@@ -71,7 +71,8 @@ class Registration_Controller extends Controller
 		$group_login->password('password')
 				->help(help::hint('password'))
 				->rules('required|length['.$pass_min_len.',50]')
-				->class('main_password');
+				->class('main_password')
+				->strength_checked();
 
 		$group_login->password('confirm_password')
 				->rules('required|length['.$pass_min_len.',50]')

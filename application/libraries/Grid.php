@@ -89,6 +89,7 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 	protected $buttons = array();
 	protected $selectable = FALSE;
 	protected $bulk_actions = array();
+	protected $leave_confirm = NULL;
 	protected $id = NULL;
 	protected $method = 'post';
 	protected $pagination;
@@ -206,6 +207,20 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 		// $this->buttons[] = html::anchor(
 		// 		$uri, __($label), $options
 		// ) . (($help == '') ? '' : '&nbsp;' . $help);
+	}
+
+	/**
+	 * Asks the new frontend to confirm every link followed from the page, as
+	 * views/js/members_show_all.php does while registrations are edited.
+	 * The legacy HTML render is unaffected.
+	 *
+	 * @param string $message
+	 * @return Grid
+	 */
+	public function leave_confirm($message)
+	{
+		$this->leave_confirm = $message;
+		return $this;
 	}
 
 	/**
@@ -424,6 +439,7 @@ class Grid extends KO7_ArrConverter implements JsonSerializable
 		$data['buttons'] = $this->buttons;
 		$data['selectable'] = $this->selectable;
 		$data['bulk_actions'] = $this->bulk_actions;
+		$data['leave_confirm'] = $this->leave_confirm;
 		$data['filter'] = $this->filter;
 		$data['action_fields'] = $this->action_fields;
 		$data['paginator'] = ($this->use_paginator) ? ($json_format ? $this->pagination : $this->pagination->create_links('digg')) : '';

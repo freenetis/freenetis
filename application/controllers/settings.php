@@ -653,6 +653,11 @@ class Settings_Controller extends Controller
 					) . '</b>'
 				);
 
+				if (Request::accepts_json())
+				{
+					$form_modules[$module]->additional_info_while_disabled(TRUE);
+				}
+
 				// views/js/settings_system.php disables a module while
 				// anything it requires is off - all of them have to be on
 				// (JS-16). A disabled field is not posted, so the setting

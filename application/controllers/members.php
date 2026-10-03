@@ -181,6 +181,8 @@ class Members_Controller extends Controller
 					'/'.$page_word.'/'.$page.'/0'.server::query_string(),
 					'End editing of registrations'
 				);
+
+				$grid->leave_confirm(__('Do you really want to end editing of registrations') . '?');
 			}
 		}
 

@@ -434,13 +434,9 @@ class Members_fees_Controller extends Controller
 						: $fee_type_id . '?popup=1')
 				->style('width: 600px');
 		
-		// Picking a fee sets the dates to the fee's own interval. The legacy
-		// script fills them only when they are empty or fall outside it -
-		// which, with the defaults below (the member's entrance date and
-		// 2111), is nearly always - and the interval is what valid_from()
-		// requires anyway. Setting them every time is one rule rather than
-		// three, at the cost of overwriting a date that was already inside
-		// the interval.
+		// Picking a fee moves the dates into the fee's own interval - only
+		// those that are empty or fall outside it, as the legacy script
+		// does.
 		$form->date('from')
 				->label('Date from')
 				->rules('required')
@@ -451,7 +447,8 @@ class Members_fees_Controller extends Controller
 					'from'			=> 'fee_id',
 					'url'			=> 'json/get_fee_by_id',
 					'param'			=> 'id',
-					'value'			=> 'from'
+					'value'			=> 'from',
+					'keep_within'	=> array('from', 'to')
 				));
 		
 		// views/js/members_fees_edit.php points the two datepickers at each
@@ -469,7 +466,8 @@ class Members_fees_Controller extends Controller
 					'from'			=> 'fee_id',
 					'url'			=> 'json/get_fee_by_id',
 					'param'			=> 'id',
-					'value'			=> 'to'
+					'value'			=> 'to',
+					'keep_within'	=> array('from', 'to')
 				));
 		
 		$form->textarea('comment');

@@ -3178,6 +3178,8 @@ class Settings_Controller extends Controller
 				->value(Settings::get('monitoring_notification_interval'))
 				->help('monitoring_notification_interval')
 				->class('number increase_decrease_buttons')
+				// The legacy form checks the number in the browser only.
+				->rules('valid_numeric')
 				->visible_if(array(
 						'field' => 'monitoring_notification',
 						'equals' => 1
@@ -3188,6 +3190,7 @@ class Settings_Controller extends Controller
 				->value(Settings::get('monitoring_notification_down_host_interval'))
 				->help('monitoring_notification_down_host_interval')
 				->class('number increase_decrease_buttons')
+				->rules('valid_numeric')
 				->visible_if(array(
 						'field' => 'monitoring_notification',
 						'equals' => 1
@@ -3198,6 +3201,7 @@ class Settings_Controller extends Controller
 				->value(Settings::get('monitoring_notification_up_host_interval'))
 				->help('monitoring_notification_up_host_interval')
 				->class('number increase_decrease_buttons')
+				->rules('valid_numeric')
 				->visible_if(array(
 						'field' => 'monitoring_notification',
 						'equals' => 1
@@ -3208,6 +3212,7 @@ class Settings_Controller extends Controller
 				->value(Settings::get('monitoring_notification_minimum_down_host_time'))
 				->help('monitoring_notification_minimum_down_host_time')
 				->class('number increase_decrease_buttons')
+				->rules('valid_numeric')
 				->visible_if(array(
 						'field' => 'monitoring_notification',
 						'equals' => 1

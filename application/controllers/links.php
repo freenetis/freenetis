@@ -680,7 +680,7 @@ class Links_Controller extends Controller
 					'keep_edited'	=> TRUE,
 					'also'			=> array('bit_unit' => 1048576)
 				))
-				->visible_if(array(
+				->reveal_if(array(
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING
 				))
@@ -696,7 +696,7 @@ class Links_Controller extends Controller
 				->options($arr_unit)
 				->class('join2')
 				->selected(1048576)
-				->visible_if(array(
+				->reveal_if(array(
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING
 				))
@@ -705,7 +705,7 @@ class Links_Controller extends Controller
 		$group_basic->checkbox('duplex')
 				->label('Duplex')
 				->value('1')
-				->visible_if(array(
+				->reveal_if(array(
 					'field' => 'medium',
 					'not_equals' => Link_Model::MEDIUM_ROAMING
 				))

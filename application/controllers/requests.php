@@ -1190,10 +1190,18 @@ class Requests_Controller extends Controller
 				->options($arr_approval_templates)
 				->selected(Settings::get('default_request_support_approval_template'))
 				->style('width:200px')
-				->default_if(array(
-					'field' => 'type',
-					'not_equals' => Request_Model::TYPE_SUPPORT,
-					'set' => Settings::get('default_request_approval_template')
+				->default_if(array
+				(
+					array(
+						'field' => 'type',
+						'not_equals' => Request_Model::TYPE_SUPPORT,
+						'set' => Settings::get('default_request_approval_template')
+					),
+					array(
+						'field' => 'type',
+						'equals' => Request_Model::TYPE_SUPPORT,
+						'set' => Settings::get('default_request_support_approval_template')
+					)
 				));
 		}
 		
@@ -1432,10 +1440,18 @@ class Requests_Controller extends Controller
 					->rules('required')
 					->options($arr_approval_templates)
 					->selected($request->approval_template_id)
-					->default_if(array(
-						'field' => 'type',
-						'not_equals' => Request_Model::TYPE_SUPPORT,
-						'set' => Settings::get('default_request_approval_template')
+					->default_if(array
+					(
+						array(
+							'field' => 'type',
+							'not_equals' => Request_Model::TYPE_SUPPORT,
+							'set' => Settings::get('default_request_approval_template')
+						),
+						array(
+							'field' => 'type',
+							'equals' => Request_Model::TYPE_SUPPORT,
+							'set' => Settings::get('default_request_support_approval_template')
+						)
 					));
 		}
 

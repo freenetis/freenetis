@@ -1293,7 +1293,24 @@ class Invoices_Controller extends Controller
 
 		$group_contact->input('organization_identifier')
 				->rules('length[3,20]')
-				->visible_if($non_member);
+				->visible_if($non_member)
+				// __pieces/members.php puts its ARES button here too, and
+				// fills the two numbers it finds.
+				->fill_from(array
+				(
+					'url' => 'json/load_member_data_from_ares/1',
+					'title' => __('Load data about member from ARES'),
+					'failure' => __('Item not found'),
+					'params' => array
+					(
+						'organization_identifier' => 'organization_identifier'
+					),
+					'targets' => array
+					(
+						array('field' => 'organization_identifier', 'value' => 'organization_identifier'),
+						array('field' => 'vat_organization_identifier', 'value' => 'vat_organization_identifier')
+					)
+				));
 
 		$group_contact->input('vat_organization_identifier')
 				->rules('length[3,30]')

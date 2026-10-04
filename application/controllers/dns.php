@@ -265,6 +265,12 @@ class Dns_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form->html();
+
+		if (Request::accepts_json())
+		{
+			$view->content->form_renderer = 'dns_zone';
+		}
+
 		$view->render(TRUE);
 	}
 	
@@ -485,6 +491,16 @@ class Dns_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form->html();
+
+		if (Request::accepts_json())
+		{
+			$result = ORM::factory('dns_record')->get_records_in_zone($zone->id);
+
+			$view->content->form_renderer = 'dns_zone';
+			$view->content->dns_zone_id = $zone->id;
+			$view->content->records = $result ? $result->result_array() : array();
+		}
+
 		$view->render(TRUE);
 	}
 	

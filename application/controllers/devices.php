@@ -5804,6 +5804,12 @@ class Devices_Controller extends Controller
 			$view->content->vlan = $vlan;
 			$view->content->ports = $ports;
 		}
+
+		if (Request::accepts_json())
+		{
+			$view->content->form_renderer = 'ports_vlans_settings';
+			$view->content->port_modes = Iface_Model::get_port_modes();
+		}
 		
 		$view->render(TRUE);
 	}

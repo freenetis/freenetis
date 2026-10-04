@@ -50,6 +50,9 @@ class Frontend_Controller extends Controller
             "currency" => Settings::get("currency"),
             'favourites' => $this->get_user_favourites($pm, $user_id),
             "ip_address" => server::remote_addr(),
+            // Mapy.cz API key - managed by administrator in Settings, sent to
+            // the frontend at runtime so the built image is not bound to it.
+            "mapycz_token" => Settings::get("mapycz_token"),
             'member_account_id' => $pm->get_first_member_account_id($member_id),
             'member_id' => $member_id,
             'menu_badges' => $this->get_menu_badges($pm, $user_id, $member_id),

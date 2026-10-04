@@ -39,6 +39,28 @@ services:
       - .:/var/www/html
       - upload_data:/var/www/html/upload
       - logs_data:/var/www/html/logs
+    # `dev.sh` starts the stack with `--wait`, which only means anything for a
+    # service that reports health. The entrypoint runs `composer install`
+    # before handing over to Apache, so the first start needs a grace period
+    # well past the usual few seconds. `/` answers 302 to the login page, which
+    # curl -f counts as success - it only fails from 400 up.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 90s
+
+# There is deliberately no `frontend` service here; `dev.sh` runs `next dev` on
+# the host instead. The frontend reads one backend URL
+# (`NEXT_PUBLIC_BACKEND_*`, see frontend/config.tsx) that has to be correct for
+# two different callers at once: the browser, which reaches the backend on the
+# published `localhost:1515`, and the Next.js server itself, which fetches
+# through it in every `app/api/freenetis/*` route. In a container
+# `localhost:1515` is that container's own loopback, so every server-side fetch
+# would fail. Giving the frontend a container therefore needs a separate
+# server-side backend URL in the frontend code first - see README.md,
+# "Proč frontend neběží v containeru".
 
 volumes:
   db_data:

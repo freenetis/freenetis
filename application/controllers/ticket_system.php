@@ -2470,7 +2470,7 @@ class Ticket_system_Controller extends Controller
 
 			// Agreed date
 			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);
-			$auto_close_date = date("Y-m-d", $form_data['waiting_date_end'] == "" ? null : $form_data['waiting_date_end']);
+			$auto_close_date = date("Y-m-d", empty($form_data['waiting_date_end']) ? null : $form_data['waiting_date_end']);
 
 			// Get datetime of done work
 			$done_date = date('Y-m-d H:i', $form_data['done_date']);

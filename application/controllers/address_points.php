@@ -675,7 +675,7 @@ class Address_points_Controller extends Controller
 
 		if (Controller::instance()->acl_check_view('Files_Controller', 'files'))
 		{
-			return $photos->result_array(FALSE);
+			return $photos->result_array(TRUE);
 		}
 
 		$visible = array();

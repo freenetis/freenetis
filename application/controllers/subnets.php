@@ -472,7 +472,7 @@ class Subnets_Controller extends Controller
 
 		if ($this->acl_check_edit('Subnets_Controller', 'subnet'))
 		{
-			$links[] = html::anchor('subnets/edit/' . $subnet->id, __('Edit'), array('class' => 'popup_link'));
+			$links[] = html::anchor('subnets/edit/' . $subnet->id, __('Edit'), html::with_frontend_class(array(), 'popup_link'));
 		}
 
 		if ($this->acl_check_delete('Subnets_Controller', 'subnet'))

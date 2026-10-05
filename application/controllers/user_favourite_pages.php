@@ -305,7 +305,7 @@ class User_favourite_pages_Controller extends Controller
 		$actions->add_action('id')
 					->icon_action('edit')
 					->url('user_favourite_pages/edit')
-					->class('edit_link popup_link');
+					->class(html::frontend_class('edit_link popup_link', 'edit_link'));
 		
 		$actions->add_action('id')
 					->icon_action('delete')

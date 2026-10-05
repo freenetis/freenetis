@@ -406,6 +406,40 @@ class html {
 	}
 
 	/**
+	 * Returns the class meant for the new frontend, or the one the legacy
+	 * page had before the new frontend when the request is not JSON.
+	 *
+	 * @param string $class
+	 * @param string $legacy_class
+	 * @return string|NULL
+	 */
+	public static function frontend_class($class, $legacy_class = NULL)
+	{
+		return Request::accepts_json() ? $class : $legacy_class;
+	}
+
+	/**
+	 * Adds frontend_class() to link attributes, leaving the class out when
+	 * the legacy page had none.
+	 *
+	 * @param array $attrs
+	 * @param string $class
+	 * @param string $legacy_class
+	 * @return array
+	 */
+	public static function with_frontend_class($attrs, $class, $legacy_class = NULL)
+	{
+		$class = self::frontend_class($class, $legacy_class);
+
+		if ($class !== NULL)
+		{
+			$attrs['class'] = $class;
+		}
+
+		return $attrs;
+	}
+
+	/**
 	 * Compiles an array of HTML attributes into an attribute string.
 	 *
 	 * @param   string|array  array of attributes

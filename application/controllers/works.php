@@ -545,7 +545,7 @@ class Works_Controller extends Controller
 			$pending_works_grid->add_new_button(
 					'works/add/'.$user->id,
 					__('Add new work'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 
@@ -1039,7 +1039,7 @@ class Works_Controller extends Controller
 			if ($this->acl_check_edit('Works_Controller','work',$work->user->member_id) &&
 				$work->state == 0)
 			{
-				$links[] = html::anchor('works/edit/'.$work->id,__('Edit'), array('class' => 'popup_link'));
+				$links[] = html::anchor('works/edit/'.$work->id,__('Edit'), html::with_frontend_class(array(), 'popup_link'));
 			}
 			
 			if ($this->acl_check_delete('Works_Controller','work',$work->user->member_id) &&
@@ -1070,7 +1070,7 @@ class Works_Controller extends Controller
 
 			$comments_grid->add_new_button(
 					$url, __('Add comment to work'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 
 			$comments_grid->field('text')
@@ -1089,7 +1089,7 @@ class Works_Controller extends Controller
 					->icon_action('edit')
 					->url('comments/edit')
 					->condition('is_own')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')
@@ -1274,7 +1274,7 @@ class Works_Controller extends Controller
 
 			$comments_grid->add_new_button(
 					$url, __('Add comment to work'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 
 			$comments_grid->field('text')
@@ -1293,7 +1293,7 @@ class Works_Controller extends Controller
 					->icon_action('edit')
 					->url('comments/edit')
 					->condition('is_own')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')

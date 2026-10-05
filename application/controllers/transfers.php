@@ -239,7 +239,7 @@ class Transfers_Controller extends Controller
 					->icon_action('show')
 					->url('transfers/show')
 					->label('Show transfer')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		$grid->datasource($alltransfers);
@@ -437,7 +437,7 @@ class Transfers_Controller extends Controller
 			$transfers_grid->add_new_button(
 					'transfers/add_member_fee_payment_by_cash/' .
 					$account->member->id, __('Payment by cash'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 		
@@ -446,7 +446,7 @@ class Transfers_Controller extends Controller
 			$transfers_grid->add_new_button(
 					'transfers/add_from_account/' . $account_id,
 					__('Send money to other account'),
-					array('class' => 'popup_link'), help::hint('add_from_account')
+					html::with_frontend_class(array(), 'popup_link'), help::hint('add_from_account')
 			);
 
 			$account = ORM::factory('account')->where('id', $account_id)->find();
@@ -458,7 +458,7 @@ class Transfers_Controller extends Controller
 				$transfers_grid->add_new_button(
 						'accounts/recalculate_fees/' . $account->id,
 						__('Recount of fees'),
-						array('class' => 'async_link'),
+						html::with_frontend_class(array(), 'async_link'),
 						help::hint('recalculate_fees')
 				);
 			}
@@ -497,7 +497,7 @@ class Transfers_Controller extends Controller
 					->icon_action('show')
 					->url('transfers/show')
 					->label('Show transfer')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if($is_credit_account)
@@ -527,7 +527,7 @@ class Transfers_Controller extends Controller
 			
 			$comments_grid->add_new_button(
 					$url, __('Add comment to financial state of member'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 
 			$comments_grid->field('text');
@@ -545,7 +545,7 @@ class Transfers_Controller extends Controller
 					->icon_action('edit')
 					->url('comments/edit')
 					->condition('is_own')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')

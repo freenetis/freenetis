@@ -398,7 +398,7 @@ class Work_reports_Controller extends Controller
 					->icon_action('edit')
 					->condition('is_item_new')
 					->url('work_reports/edit')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
@@ -610,7 +610,7 @@ class Work_reports_Controller extends Controller
 					->icon_action('edit')
 					->condition('is_item_new')
 					->url('work_reports/edit')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if ($this->acl_check_edit('Work_reports_Controller', 'work_report'))
@@ -821,7 +821,7 @@ class Work_reports_Controller extends Controller
 			$actions->add_action()
 					->icon_action('edit')
 					->url('work_reports/edit')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 
 		if ($this->acl_check_delete('Work_reports_Controller', 'work_report', $user->member_id))
@@ -893,7 +893,7 @@ class Work_reports_Controller extends Controller
 					->icon_action('edit')
 					->condition('is_item_new')
 					->url('work_reports/edit')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if ($this->acl_check_delete('Work_reports_Controller', 'work_report'))
@@ -1419,7 +1419,7 @@ class Work_reports_Controller extends Controller
 
 			$links[] = html::anchor(
 					$edit_uri,
-					__('Edit'), array('class' => 'popup_link')
+					__('Edit'), html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 

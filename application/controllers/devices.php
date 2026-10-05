@@ -4600,7 +4600,7 @@ class Devices_Controller extends Controller
 			{
 				$grids['ifaces']->add_new_button(
 						'ifaces/add/' . $device->id, 'Add new interface',
-						array('class' => 'popup_link')
+						html::with_frontend_class(array(), 'popup_link')
 				);
 			}
 
@@ -4634,7 +4634,7 @@ class Devices_Controller extends Controller
 				$actions->add_action('id')
 						->icon_action('edit')
 						->url('ifaces/edit')
-						->class('popup_link');
+						->class(html::frontend_class('popup_link'));
 			}
 
 			if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -4674,7 +4674,7 @@ class Devices_Controller extends Controller
 					$grids['internal_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_INTERNAL,
 							'Add new internal interface',
-							array('class' => 'popup_link')
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -4698,7 +4698,7 @@ class Devices_Controller extends Controller
 					$actions->add_action('id')
 							->icon_action('edit')
 							->url('ifaces/edit')
-							->class('popup_link');
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -4739,7 +4739,7 @@ class Devices_Controller extends Controller
 					$grids['ethernet_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_ETHERNET,
 							'Add new ethernet interface',
-							array('class' => 'popup_link')
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -4766,7 +4766,7 @@ class Devices_Controller extends Controller
 					$actions->add_action('id')
 							->icon_action('edit')
 							->url('ifaces/edit')
-							->class('popup_link');
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -4805,7 +4805,7 @@ class Devices_Controller extends Controller
 					$grids['wireless_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_WIRELESS,
 							'Add new wireless interface',
-							array('class' => 'popup_link')
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 				
@@ -4816,7 +4816,7 @@ class Devices_Controller extends Controller
 					$grids['wireless_ifaces']->add_new_button(
 						'devices/show_wireless_info/'.$device->id,
 						'Show wireless info',
-						array('class' => 'popup_link')
+						html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -4851,7 +4851,7 @@ class Devices_Controller extends Controller
 					$actions->add_action('id')
 							->icon_action('edit')
 							->url('ifaces/edit')
-							->class('popup_link');
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -4889,7 +4889,7 @@ class Devices_Controller extends Controller
 					$grids['vlan_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_VLAN,
 							'Add new VLAN interface',
-							array('class' => 'popup_link')
+							html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -4922,7 +4922,7 @@ class Devices_Controller extends Controller
 					$actions->add_action('id')
 							->icon_action('edit')
 							->url('ifaces/edit')
-							->class('popup_link');
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -4961,11 +4961,10 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_PORT,
-							'Add new port', array
+							'Add new port', html::with_frontend_class(array
 							(
-								'title' => __('Add new port'),
-								'class' => 'popup_link'
-							)
+								'title' => __('Add new port')
+							), 'popup_link')
 					);
 				}
 
@@ -4973,11 +4972,10 @@ class Devices_Controller extends Controller
 				{
 					$grids['ports']->add_new_button(
 								'devices/ports_vlans_settings/'.$device->id,
-								'Ports and VLANs settings', array
+								'Ports and VLANs settings', html::with_frontend_class(array
 								(
-									'title' => __('Ports and VLANs settings'),
-									'class' => 'popup_link'
-								)
+									'title' => __('Ports and VLANs settings')
+								), 'popup_link')
 						);
 				}
 				
@@ -4999,7 +4997,7 @@ class Devices_Controller extends Controller
 					$grids['ports']->add_new_button(
 						'devices/show_mac_table/'.$device->id,
 						'Show MAC table',
-						array('class' => 'popup_link')
+						html::with_frontend_class(array(), 'popup_link')
 					);
 				}
 
@@ -5046,7 +5044,7 @@ class Devices_Controller extends Controller
 					$actions->add_action('id')
 							->icon_action('edit')
 							->url('ifaces/edit')
-							->class('popup_link');
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))
@@ -5085,11 +5083,10 @@ class Devices_Controller extends Controller
 				{
 					$grids['bridge_ifaces']->add_new_button(
 							'ifaces/add/'.$device->id.'/'.Iface_Model::TYPE_BRIDGE,
-							'Add new bridge interface', array
+							'Add new bridge interface', html::with_frontend_class(array
 							(
-								'title' => __('Add new bridge interface'),
-								'class' => 'popup_link'
-							)
+								'title' => __('Add new bridge interface')
+							), 'popup_link')
 					);
 				}
 
@@ -5115,7 +5112,7 @@ class Devices_Controller extends Controller
 					$actions->add_action('id')
 							->icon_action('edit')
 							->url('ifaces/edit')
-							->class('popup_link');
+							->class(html::frontend_class('popup_link'));
 				}
 
 				if ($this->acl_check_delete('Ifaces_Controller', 'iface', $member_id))

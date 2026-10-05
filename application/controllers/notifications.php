@@ -1141,7 +1141,7 @@ class Notifications_Controller extends Controller
 			}
 
 			// redirect
-			$this->redirect_json_aware('devices/show/' . $device->id);
+			$this->dialog_redirect_json_aware('devices/show/' . $device->id);
 		}
 		else
 		{
@@ -1472,7 +1472,7 @@ class Notifications_Controller extends Controller
 				}
 				
 				// redirect
-				$this->redirect_json_aware('devices/show_all'.server::query_string());
+				$this->dialog_redirect_json_aware('devices/show_all'.server::query_string());
 			}
 		}
 	}

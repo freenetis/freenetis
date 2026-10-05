@@ -613,6 +613,6 @@ class Acl_Controller extends Controller
 		else
 			status::error('Error - cannot delete access rule.');
 		
-		$this->redirect('acl/show_all');
+		$this->redirect_plain_for_legacy('acl/show_all');
 	}
 }

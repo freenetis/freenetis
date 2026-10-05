@@ -372,7 +372,7 @@ class Votes_Controller extends Controller
 				Log::add_exception($e);
 			}
 			
-			$this->redirect($object_url);
+			$this->redirect_plain_for_legacy($object_url);
 		}
 		else
 		{
@@ -711,7 +711,7 @@ class Votes_Controller extends Controller
 				Log::add_exception($e);
 			}
 			
-			$this->redirect($object_url);
+			$this->redirect_plain_for_legacy($object_url);
 		}
 		else
 		{

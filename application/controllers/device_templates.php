@@ -1021,7 +1021,7 @@ class Device_templates_Controller extends Controller
 		}
 
 		// redirect to show all
-		$this->redirect('device_templates/show_all');
+		$this->redirect_plain_for_legacy('device_templates/show_all');
 	}
 	
 	/**

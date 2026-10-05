@@ -3896,7 +3896,7 @@ class Devices_Controller extends Controller
 				$device->transaction_commit();
 				status::success('Device has been successfully updated.');
 				$previous_uri = Path::instance()->previous();
-				$this->redirect($previous_uri ? $previous_uri : 'devices/show/'.$device_id);
+				$this->redirect_plain_for_legacy($previous_uri ? $previous_uri : 'devices/show/'.$device_id);
 			}
 			catch (Exception $e)
 			{
@@ -5651,7 +5651,7 @@ class Devices_Controller extends Controller
 		{
 			$form_data = $form->as_array();
 
-			$this->redirect_json_aware(
+			$this->dialog_redirect_json_aware(
 					'devices/ports_vlans_settings/'.$device_id.'/'.$form_data['vlan_id']
 			);
 		}

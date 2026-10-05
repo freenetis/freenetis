@@ -850,7 +850,7 @@ class Links_Controller extends Controller
 		if (count($link->ifaces))
 		{
 			status::warning('At least one interface or port still uses this link.');
-			$this->redirect(Path::instance()->previous());
+			$this->redirect_plain_for_legacy(Path::instance()->previous());
 		}
 
 		// successfully deleted
@@ -861,11 +861,11 @@ class Links_Controller extends Controller
 
 		if (url::slice(url_lang::uri(Path::instance()->previous()), 0, 2) == 'links/show')
 		{
-			$this->redirect('links/show_all');
+			$this->redirect_plain_for_legacy('links/show_all');
 		}
 		else
 		{
-			$this->redirect(Path::instance()->previous());
+			$this->redirect_plain_for_legacy(Path::instance()->previous());
 		}
 	}
 

@@ -340,7 +340,7 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 		}
 
 		// redirect to show all
-		$this->redirect('bank_accounts_auto_down_settings/show/' . $bank_account_id);
+		$this->redirect_plain_for_legacy('bank_accounts_auto_down_settings/show/' . $bank_account_id);
 	}
 	
 	/**

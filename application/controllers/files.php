@@ -1040,7 +1040,7 @@ class Files_Controller extends Controller
 			status::error('Cannot delete permission.');
 		}
 
-		$this->redirect('files/show_permissions/' . $file_id);
+		$this->redirect_plain_for_legacy('files/show_permissions/' . $file_id);
 	}
 
 	/**

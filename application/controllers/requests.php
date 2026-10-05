@@ -1681,7 +1681,7 @@ class Requests_Controller extends Controller
 		if ($request->state > 0)
 		{
 			status::success('It is not possible delete locked request.');
-			$this->redirect('requests/show/'.$request->id);
+			$this->redirect_plain_for_legacy('requests/show/'.$request->id);
 		}
 		
 		// test if path is from user profile
@@ -1737,11 +1737,11 @@ class Requests_Controller extends Controller
 		
 		if ($is_from_user)
 		{
-			$this->redirect('requests/show_by_user/'.$request_user_id);
+			$this->redirect_plain_for_legacy('requests/show_by_user/'.$request_user_id);
 		}
 		else
 		{
-			$this->redirect('requests/show_all');
+			$this->redirect_plain_for_legacy('requests/show_all');
 		}
 	}
 }

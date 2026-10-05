@@ -1671,7 +1671,7 @@ class Invoices_Controller extends Controller
 		$invoice = new Invoice_Model($invoice_id);
 
 		if (!$invoice_id || !$invoice->id)
-			$this->redirect('invoices');
+			$this->redirect_plain_for_legacy('invoices');
 
 		// success
 		if ($invoice->delete())
@@ -1679,7 +1679,7 @@ class Invoices_Controller extends Controller
 			status::success('Invoice has been successfully deleted.');
 		}
 
-		$this->redirect('invoices/show_all');
+		$this->redirect_plain_for_legacy('invoices/show_all');
 	}
 
 	/**

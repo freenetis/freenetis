@@ -40,7 +40,7 @@ class Subnets_Controller extends Controller
 	 */
 	public function index()
 	{
-		$this->redirect('subnets/show_all');
+		$this->redirect_plain_for_legacy('subnets/show_all');
 	}
 
 	/**

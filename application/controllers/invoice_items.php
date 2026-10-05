@@ -375,7 +375,7 @@ class Invoice_items_Controller extends Controller
 		$invoice_item = new Invoice_item_Model($invoice_item_id);
 
 		if (!$invoice_item_id || !$invoice_item->id)
-			$this->redirect('invoices');
+			$this->redirect_plain_for_legacy('invoices');
 
 		$invoice_id = $invoice_item->invoice_id;
 
@@ -384,7 +384,7 @@ class Invoice_items_Controller extends Controller
 		{
 			status::success('Invoice item has been successfully deleted.');
 		}
-		$this->redirect('invoices/show/' . $invoice_id);
+		$this->redirect_plain_for_legacy('invoices/show/' . $invoice_id);
 	}
 
 	/**

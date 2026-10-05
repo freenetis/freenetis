@@ -1249,7 +1249,7 @@ class File_categories_Controller extends Controller
 		}
 
 		status::success('Permission has been successfully deleted');
-		$this->redirect('file_categories/show_permissions/' . $file_category_id);
+		$this->redirect_plain_for_legacy('file_categories/show_permissions/' . $file_category_id);
 	}
 
 	/**

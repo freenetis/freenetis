@@ -425,6 +425,6 @@ class Speed_classes_Controller extends Controller
 			status::error('Error - Cannot delete speed class.', $e);
 		}
 		
-		$this->redirect('speed_classes/show_all');
+		$this->redirect_plain_for_legacy('speed_classes/show_all');
 	}
 }

@@ -1710,11 +1710,28 @@ class Controller extends KO7_Controller
 	 * frontend's fetch call silently auto-follows, rendering the redirect
 	 * target's content in place of the rejection.
 	 *
+	 * The legacy page gets a plain url::redirect(), which is what these
+	 * places did before the new frontend.
+	 *
 	 * @param string $uri
 	 * @param integer $id [optional]
 	 * @param string $glue [optional]
 	 */
 	protected function redirect_json_aware($uri = NULL, $id = NULL, $glue = '/')
+	{
+		$this->url_redirect_legacy_request($uri, $id, $glue);
+		$this->dialog_redirect_json_aware($uri, $id, $glue);
+	}
+
+	/**
+	 * Like redirect_json_aware(), but the legacy page gets redirect(), so a
+	 * legacy dialog (noredirect) is answered as redirect() answers it.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function dialog_redirect_json_aware($uri = NULL, $id = NULL, $glue = '/')
 	{
 		if (!$this->is_modal_request() && Request::accepts_json())
 		{
@@ -1722,5 +1739,42 @@ class Controller extends KO7_Controller
 		}
 
 		$this->redirect($uri, $id, $glue);
+	}
+
+	/**
+	 * Like redirect(), but the legacy page gets a plain url::redirect(),
+	 * which is what these places did before the new frontend.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	protected function redirect_plain_for_legacy($uri = NULL, $id = NULL, $glue = '/')
+	{
+		$this->url_redirect_legacy_request($uri, $id, $glue);
+		$this->redirect($uri, $id, $glue);
+	}
+
+	/**
+	 * Redirects with url::redirect() when the request comes from the legacy
+	 * page, i.e. it neither asks for JSON nor comes from a new frontend modal.
+	 *
+	 * @param string $uri
+	 * @param integer $id [optional]
+	 * @param string $glue [optional]
+	 */
+	private function url_redirect_legacy_request($uri, $id, $glue)
+	{
+		if ($this->is_modal_request() || Request::accepts_json())
+		{
+			return;
+		}
+
+		if ($id)
+		{
+			$uri = text::trim($uri, '/') . $glue . $id;
+		}
+
+		url::redirect($uri);
 	}
 }

@@ -366,13 +366,13 @@ class Approval_template_items_Controller extends Controller
 		{
 			status::warning('It is not possible edit used template.');
 
-			$this->redirect('approval_templates/show/'.$ati->approval_template_id);
+			$this->redirect_plain_for_legacy('approval_templates/show/'.$ati->approval_template_id);
 		}
 
 		$ati->delete();
 
 		status::success('Approval template item has been successfully deleted.');
-		$this->redirect('approval_templates/show/'.$approval_template_id);
+		$this->redirect_plain_for_legacy('approval_templates/show/'.$approval_template_id);
 	}
 
 	/* CALLBACK FUNCTIONS */

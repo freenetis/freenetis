@@ -438,7 +438,7 @@ class Approval_templates_Controller extends Controller
 		if ($approval_template->state > 0)
 		{
 			status::warning('It is not possible delete used template.');
-			$this->redirect('approval_templates/show/'.$approval_template->id);
+			$this->redirect_plain_for_legacy('approval_templates/show/'.$approval_template->id);
 		}
 
 		// finding all items belong to template
@@ -452,13 +452,13 @@ class Approval_templates_Controller extends Controller
 		{
 			// approval template still contains some items
 			status::warning('Approval template still contains some items.');
-			$this->redirect('approval_templates/show/'.$approval_template->id);
+			$this->redirect_plain_for_legacy('approval_templates/show/'.$approval_template->id);
 		}
 
 		// template is empthy - delete it
 		$approval_template->delete();
 		status::success('Approval template has been successfully deleted.');
-		$this->redirect('approval_templates/show_all');
+		$this->redirect_plain_for_legacy('approval_templates/show_all');
 	}
 
 	/* CALLBACK FUNCTIONS */

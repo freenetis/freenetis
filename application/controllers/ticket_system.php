@@ -2095,7 +2095,7 @@ class Ticket_system_Controller extends Controller
 
 					status::success('Ticket was successfully edited.');
 					$this->noredirect = false;
-					$this->redirect_json_aware('ticket_system/show/' . $ticket->id);
+					$this->dialog_redirect_json_aware('ticket_system/show/' . $ticket->id);
 				}
 				catch (Exception $ex)
 				{
@@ -2751,7 +2751,7 @@ class Ticket_system_Controller extends Controller
 				$ticket->transaction_commit();
 
 				status::success('New ticket was successfully added.');
-				$this->redirect_json_aware('ticket_system/show/', $ticket->id);
+				$this->dialog_redirect_json_aware('ticket_system/show/', $ticket->id);
 			}
 			catch (Exception $ex)
 			{
@@ -3360,7 +3360,7 @@ class Ticket_system_Controller extends Controller
 
 				status::success('Ticket was successfully edited.');
 
-				$this->redirect_json_aware('ticket_system/show/', $ticket->id);
+				$this->dialog_redirect_json_aware('ticket_system/show/', $ticket->id);
 			}
 			catch (Exception $ex)
 			{
@@ -3566,7 +3566,7 @@ class Ticket_system_Controller extends Controller
 			status::error('Watcher cannot be set.');
 		}
 
-		$this->redirect_json_aware('ticket_system/show/' . $ticket->id);
+		$this->dialog_redirect_json_aware('ticket_system/show/' . $ticket->id);
 	}
 
 
@@ -4110,7 +4110,7 @@ class Ticket_system_Controller extends Controller
 		else
 		{
 			status::error('Permission denied');
-			$this->redirect_json_aware('ticket_system/show/' . $ticket_id);
+			$this->dialog_redirect_json_aware('ticket_system/show/' . $ticket_id);
 		}
 
 		$form = new Forge();

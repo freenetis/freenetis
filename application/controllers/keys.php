@@ -188,7 +188,7 @@ class Keys_Controller extends Controller
 				->icon_action('activate')
 				->url('keys/return')
                 ->condition('is_borrowed_key')
-                ->class('async_link');
+                ->class(html::frontend_class('async_link'));
         }
 
         if ($this->acl_check_delete(get_class($this), 'keys'))
@@ -292,11 +292,10 @@ class Keys_Controller extends Controller
 
         if($borrowing->id)
         {
-            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', array
+            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', html::with_frontend_class(array
             (
-                'title' => __('Return key'),
-                'class' => 'async_link'
-            ));
+                'title' => __('Return key')
+            ), 'async_link', 'popup_link'));
         }
         else
         {

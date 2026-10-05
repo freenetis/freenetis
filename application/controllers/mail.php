@@ -150,7 +150,7 @@ class Mail_Controller extends Mail_messages_Controller
 		
 		$grid->add_new_button(
 			'mail/mark_inbox_read', 'Mark all messages as read',
-			array('class' => 'async_link')
+			html::with_frontend_class(array(), 'async_link')
 		);
 
 		$grid->selectable();

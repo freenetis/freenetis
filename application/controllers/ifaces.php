@@ -256,10 +256,8 @@ class Ifaces_Controller extends Controller
 		{
 			$grid_ip_addresses->add_new_button(
 					'ip_addresses/add/'.$iface->device_id.'/'.$iface->id,
-					'Add new IP address', array
-					(
-						'class' => 'popup_link'
-					)
+					'Add new IP address',
+					html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 		
@@ -302,7 +300,7 @@ class Ifaces_Controller extends Controller
 			$actions->add_action()
 					->icon_action('edit')
 					->url('ip_addresses/edit')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if ($this->acl_check_delete(
@@ -388,7 +386,7 @@ class Ifaces_Controller extends Controller
 		if ($this->acl_check_edit('Ifaces_Controller', 'iface', $iface->device->user->member_id))
 			$links[] = html::anchor(
 					'ifaces/edit/'.$iface->id, __('Edit'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 
 		if ($this->acl_check_delete('Ifaces_Controller', 'iface', $iface->device->user->member_id))
@@ -3046,7 +3044,9 @@ class Ifaces_Controller extends Controller
 				$input->add_error('required', __(
 						'Selected interface for connecting to is already ' .
 						'connected throught different link - ' .
-						'<a href="%s/ifaces/remove_from_link/%s" id="remove_from_link" class="async_link">Remove from link</a>',
+						'<a href="%s/ifaces/remove_from_link/%s" id="remove_from_link"' .
+						(Request::accepts_json() ? ' class="async_link"' : '') .
+						'>Remove from link</a>',
 						array(Settings::get('suffix').Config::get('lang'), $iface_to->id)
 				));
 			}

@@ -648,7 +648,7 @@ class Users_Controller extends Controller
 			{
 				$admin_devices_grid->add_new_button(
 						'device_admins/edit_user/'.$user_id, __('Edit'),
-						array('class' => 'popup_link')
+						html::with_frontend_class(array(), 'popup_link')
 				);
 			}
 
@@ -731,7 +731,7 @@ class Users_Controller extends Controller
 				->icon_action('edit')
 				->url('comments/edit')
 				->condition('is_own')
-				->class('popup_link');
+				->class(html::frontend_class('popup_link'));
 
 		$actions->add_conditional_action()
 				->icon_action('delete')
@@ -811,7 +811,7 @@ class Users_Controller extends Controller
 			$contacts_grid->add_new_button(
 					'contacts/show_by_user/'.$user->id,
 					__('Administrate additional contacts'),
-					array('class' => 'popup_link')
+					html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 

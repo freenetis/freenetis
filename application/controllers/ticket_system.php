@@ -252,7 +252,7 @@ class Ticket_system_Controller extends Controller
 					->icon_action('edit')
 					->url('ticket_system/edit')
 					->label('Edit ticket')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -502,7 +502,7 @@ class Ticket_system_Controller extends Controller
 					->icon_action('edit')
 					->url('ticket_system/edit')
 					->label('Edit ticket')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -747,7 +747,7 @@ class Ticket_system_Controller extends Controller
 					->icon_action('edit')
 					->url('ticket_system/edit')
 					->label('Edit ticket')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -959,7 +959,7 @@ class Ticket_system_Controller extends Controller
 					->icon_action('edit')
 					->url('ticket_system/edit')
 					->label('Edit ticket')
-					->class('popup_link');
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')

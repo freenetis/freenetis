@@ -2940,6 +2940,11 @@ class Work_reports_Controller extends Controller
 
 		if($work_report->ticket_id)
 		{
+			if (!Request::accepts_json())
+			{
+				$this->redirect('work_reports/edit_ticket_work_report/' . $work_report->id);
+			}
+
 			$this->edit_ticket_work_report($work_report_id);
 			return;
 		}

@@ -976,7 +976,16 @@ class Devices_Controller extends Controller
 			'total_items'				=> count($da)
 		));
 		
-		if ($this->acl_check_new('Devices_Controller', 'admin', $member_id))
+		if (!Request::accepts_json())
+		{
+			if ($this->acl_check_edit('Devices_Controller', 'admin', $member_id))
+			{
+				$grid_device_admins->add_new_button(
+						'device_admins/edit/' . $device_id, 'Edit device admins'
+				);
+			}
+		}
+		else if ($this->acl_check_new('Devices_Controller', 'admin', $member_id))
 		{
 			$grid_device_admins->add_new_button(
 					'device_admins/add/' . $device_id,

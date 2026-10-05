@@ -2043,8 +2043,10 @@ class Phone_invoices_Controller extends Controller
 	 * @return type
 	 * @author Filip Miskarik, Michal Kliment
 	 */
-	public function import_voipex($date)
+	public static function import_voipex($date)
 	{
+		$count = 0;
+
 		$phone_invoice = new Phone_invoice_Model();
 		
 		try
@@ -2065,7 +2067,7 @@ class Phone_invoices_Controller extends Controller
 				)
 			)
 			{
-				return FALSE;
+				return 0;
 			}
 			
 			$phone_invoice->transaction_start();
@@ -2190,6 +2192,8 @@ class Phone_invoices_Controller extends Controller
 						$contact->add($country);
 						$contact->save_throwable();
 					}
+
+					$count++;
 					
 					$phone_invoice_user = new Phone_invoice_user_Model();
 					$phone_invoice_user->phone_invoice_id = $phone_invoice->id;
@@ -2226,13 +2230,13 @@ class Phone_invoices_Controller extends Controller
 			
 			$phone_invoice->transaction_commit();
 			
-			return TRUE;
+			return $count;
 		}
 		catch (Exception $e)
 		{
 			$phone_invoice->transaction_rollback();
 		
-			return FALSE;
+			return 0;
 		}
 	}
 }

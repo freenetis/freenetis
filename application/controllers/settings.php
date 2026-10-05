@@ -687,6 +687,11 @@ class Settings_Controller extends Controller
 				->help('Time threshold in minutes, before module is shown as inactive');
 				
 		$this->form->group(__('CRON (scheduler) settings'));
+
+		$this->form->input('cron_interval')
+			->rules('required|valid_numeric')
+			->value(Settings::get('cron_interval'))
+			->help('cron_interval');
 		
 		$this->form->textarea('cron_allowed_addresses')
 			->value(implode("\n", explode(",", Settings::get('cron_allowed_addresses'))))

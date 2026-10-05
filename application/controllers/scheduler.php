@@ -84,8 +84,19 @@ class Scheduler_Controller extends Controller
 	 */
 	public function __construct()
 	{
-		parent::__construct();
-		$this->t = time();
+        parent::__construct();
+        
+        header('X-Accel-Buffering: no');
+        header('Content-Encoding: none');
+
+        set_time_limit(0);
+
+        @ini_set('zlib.output_compression', 0);
+        @ini_set('implicit_flush', 1);
+        ob_implicit_flush(true);
+        
+        while (ob_get_level() > 0)
+            ob_end_flush();
 	}
 
 	/**
@@ -109,238 +120,216 @@ class Scheduler_Controller extends Controller
 			die(__('CRON (scheduler) can be run only from server or from allowed IP addresses.') . ' ' . __('Add IP address %s to allowed addresses.',  server::remote_addr()));
 		}
 
-		// CRON failure detection (#754)
-		$last_active = intval(Settings::get('cron_last_active'));
+		echo "Cron started: " . date('Y-m-d H:i:s') . "\n";
+		echo "Next tick in " . date('Y-m-d H:i:s', intval(Settings::get('cron_next'))) . ".\n";
 
-		if ($last_active > 0) // not for the first time
-		{
-			if (($this->t - $last_active) > 110) // diff higher than 110 seconds => log failure
-			{
+		// CRON failure detection (#754)
+  		$last_active = intval(Settings::get('cron_last_active'));
+            
+  		if ($last_active > 0) // not for the first time
+  		{
+  			$t = time();
+            $offline = $t - $last_active;
+
+            if ($offline > Settings::get('cron_interval'))
+ 			{
 				$data = array
 				(
-					'from'	=> date('Y-m-d H:i:s', $last_active),
-					'to'	=> date('Y-m-d H:i:s', $this->t)
+   					'from'	=> date('Y-m-d H:i:s', $last_active),
+   					'to'	=> date('Y-m-d H:i:s', $t)
 				);
-
+            
 				$desc = __(
-					'CRON (scheduler) was offline from %s to %s (%s) some ' .
-					'system operation may not be performed', array
-					(
-						$data['from'], $data['to'],
-						($this->t - $last_active) . ' ' . __('seconds')
-					)
+   					'CRON (scheduler) was offline from %s to %s (%s) some ' .
+   					'system operation may not be performed', array
+   					(
+  						$data['from'], $data['to'],
+  						$offline . ' ' . __('seconds')
+   					)
 				);
-
+            
 				Log_queue_Model::ferror(__('CRON failure'), $desc);
-			}
-		}
+            
+				echo "Cron was offline for " . $offline . " seconds.\n";
+ 			}
+  		}
 
-		Settings::set('cron_last_active', $this->t);
+		while (TRUE)
+        {
+            $next = intval(Settings::get('cron_next'));
+            echo "\n";
 
-		// daily actions
+            if (time() < $next)
+                sleep($next - time());
 
-		if (date('H:i', $this->t) == '00:00')
-		{
-			try
-			{
-				if (Settings::get('ulogd_enabled') == '1')
-				{
-					$this->members_traffic_partitions_daily();
-				}
-			}
-			catch (Exception $e)
-			{
-				self::log_error('members_traffic_partitions_daily', $e);
-			}
+            echo "Cron tick: " . date('Y-m-d H:i:s') . "\n";
 
-			try
-			{
-				// first day in month (per month)
-				if (date('d', $this->t) == '01' && Settings::get('ulogd_enabled') == '1')
-				{
-					$this->members_traffic_partitions_montly();
-				}
-			}
-			catch (Exception $e)
-			{
-				self::log_error('members_traffic_partitions_monthly', $e);
-			}
+            $this->t = time();
+    
+    		// daily actions
+    
+    		if (date('H:i', $this->t) == '00:00' && Settings::get('action_logs_active'))
+    		{
+				echo "Updating action logs daily...";
 
-			try
-			{
-				if (Settings::get('action_logs_active') == '1')
-				{
-					$this->logs_partitions_daily();
-				}
-			}
-			catch (Exception $e)
-			{
-				self::log_error('action_logs_active', $e);
-			}
-		}
+				try
+    			{
+   					$this->logs_partitions_daily();
+   					echo "Done.\n";
+    			}
+    			catch (Exception $e)
+    			{
+    				self::log_error('action_logs_active', $e);
+    				echo "Error: " . $e->getMessage() . "\n";
+    			}
+    		}
+                    
+    		/* Send new invoices every day at 6:00 */
+    		if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
+    		{
+    			try
+    			{
+    				//$this->send_invoices();
+    			} 
+    			catch (Exception $ex) {
+    				self::log_error('send_invoices', $ex);
+    			}
+    		}
+                 
+    		/** Checks invoices */
+    		if(date("H:i", $this->t) == Settings::get('pohoda_sync_time'))
+    		{
+                echo "Updating pohoda invoices...";
 
-		/* Each day at 5:xx */
-		if (date('H:i', $this->t) == '05:' . self::AM_CONNECTION_TEST)
-		{
-			try
-			{
-				$this->update_applicant_connection_test();
-			}
-			catch (Exception $e)
-			{
-				self::log_error('update_applicant_connection_test', $e);
-			}
-		}
-                
-		/* Send new invoices every day at 6:00 */
-		if(date('H:i', $this->t) == Settings::get('invoices_send_time'))
-		{
-			try
-			{
-				//$this->send_invoices();
-			} 
-			catch (Exception $ex) {
-				self::log_error('send_invoices', $ex);
-			}
-		}
-             
-		/** Checks invoices */
-		if(date("H:i", $this->t) == Settings::get('pohoda_sync_time'))
-		{
-			try
-			{
-				$this->pohoda_invoices_update();
-			}
-			catch(Exception $e)
-			{
-				self::log_error('pohoda_update_invoices', $ex);
-			}
-		}
-             
-		/** Send notifiactions about unpaid invoices */
-		if(date("H:i", $this->t) == Settings::get('auto_notif_non_payment_time'))
-		{
-			try
-			{
-				$this->invoices_notifications();
-			}
-			catch(Exception $e)
-			{
-				self::log_error('invoice_notifications', $ex);
-			}
-		}
+                try
+    			{
+    				$count = $this->pohoda_invoices_update();
+    				echo " updated $count invoices.\n";
+    			}
+    			catch(Exception $e)
+    			{
+    				self::log_error('pohoda_update_invoices', $e);
+    				echo "Error: " . $e->getMessage() . "\n";
+    			}
+    		}
+                 
+    		/** Send notifiactions about unpaid invoices */
+    		if(date("H:i", $this->t) == Settings::get('auto_notif_non_payment_time'))
+    		{
+    			echo "Sending invoice notifications...";
 
-		// send emails
-		try
-		{
-			if (Settings::get('email_enabled'))
-				$this->send_quened_emails();
-		}
-		catch (Exception $e)
-		{
-			self::log_error('send_quened_emails', $e);
-		}
-                
-		// SMS should not be send at night
-		if(date("H:i", $this->t) > Settings::get('sms_send_start_time') &&
-				date("H:i", $this->t) < Settings::get('sms_send_end_time'))
-		{
-			try
-			{
-				if (Settings::get('sms_enabled') && Sms::enabled())
-				{
-					// send  SMS
-					$this->send_sms_messages();
+    			try
+    			{
+    				$count = $this->invoices_notifications();
+    				echo " sent $count notifications.\n";
+    			}
+    			catch(Exception $e)
+    			{
+    				self::log_error('invoice_notifications', $e);
+    				echo "Error: " . $e->getMessage() . "\n";
+    			}
+    		}
+    
+    		// send emails
+    		if (Settings::get('email_enabled'))
+    		{
+    			echo "Sending queued e-mails...";
 
-					// receive SMS and reports
-					$this->receive_sms_messages();
+    			try
+    			{
+    				$count = $this->send_queued_emails();
+    				echo " sent $count e-mails.\n";
+    			}
+        		catch (Exception $e)
+        		{
+        			self::log_error('send_queued_emails', $e);
+        			echo "Error: " . $e->getMessage() . "\n";
+        		}
+    		}
 
-					// Check delivery status
-					$this->check_delivery_status();
-				}
-			}
-			catch (Exception $e)
-			{
-				self::log_error('send_quened_sms|receive_sms', $e);
-				throw new Exception($e->getMessage());
-			}
-		}
-                
-		// update allowed subnets
+ 			if (Settings::get('sms_enabled') && Sms::enabled())
+ 			{
+				// send  SMS
+				echo "Sending SMS messages...";
 
-		try
-		{
-			if (Settings::get('allowed_subnets_enabled'))
-			{
-				$this->update_allowed_subnets();
-			}
-		}
-		catch (Exception $e)
-		{
-			self::log_error('update_allowed_subnets', $e);
-		}
+                try
+                {
+   					$count = $this->send_sms_messages();
+   					echo " sent $count SMS messages.\n";
+                }
+                catch (Exception $e)
+                {
+   					self::log_error('send_sms_messages', $e);
+   					echo "Error: " . $e->getMessage() . "\n";
+                }
 
-		// update local subnets
-		$this->update_local_subnets();
+				// receive SMS and reports
+				echo "Receiving SMS messages...";
 
-		if (Settings::get('monitoring_enabled'))
-		{
-			// send notification from monitoring
-			$this->monitoring_notification();
-		}
+                try
+                {
+   					$count = $this->receive_sms_messages();
+   					echo " received $count SMS messages.\n";
+                }
+                catch (Exception $e)
+                {
+   					self::log_error('receive_sms_messages', $e);
+   					echo "Error: " . $e->getMessage() . "\n";
+                }
 
-		// update ulogd
-		try
-		{
-			if (Settings::get('ulogd_enabled'))
-			{
-				$this->update_ulogd();
-			}
-		}
-		catch (Exception $e)
-		{
-			self::log_error('update_ulogd', $e);
-		}
+                // Check delivery status
+                echo "Checking delivery status...";
+                try
+                {
+   					$count = $this->check_delivery_status();
+   					echo " checked $count delivery status.\n";
+                }
+                catch (Exception $e)
+                {
+   					self::log_error('check_delivery_status', $e);
+   					echo "Error: " . $e->getMessage() . "\n";
+                }
+ 			}
+    
+    		if (Settings::get('notification_contract_expiration'))
+    		{
+    			// send mail about member contract end
+    			echo "Sending contract expiration notifications...";
+    			$count = $this->notification_contract_expiration();
+    			echo " sent $count notifications.\n";
+    		}
+    
+    		echo "Switching contracts to indefinite...";
+    		$count = $this->switch_contracts_to_indefinite();
+    		echo " switched $count contracts.\n";
+    
+    		// automatic notification messages activation
+    		echo "Activating notification messages...";
+    		$count = $this->notification_activation();
+    		echo " $count notifications activated.\n";
+    
+    		//finance
+    		if (Settings::get('finance_enabled'))
+    		{
+                // invoice voip (monthly)
+       			$this->import_voipex();
+          
+    			// invoice member fees
+    			$this->invoice_member_fees();
 
-		// interuption message activation and notification on interuption
-		// start and end (each day after midnight)
-		$this->update_and_redirect_interrupted_members();
+    		}
+    
+    		// set state of module (last activation time)
+    		Settings::set('cron_state', date('Y-m-d H:i:s'));
+    		Settings::set('cron_last_active', time());
+    
+    		$duration = time() - $this->t;
+            $next = time() + max(Settings::get('cron_interval') - $duration, 0);
 
-		// former members message activation (each day after midnight)
-		$this->update_and_redirect_former_members();
+    		Settings::set('cron_next', $next);
 
-		if (Settings::get('notification_contract_expiration'))
-		{
-			// send mail about member contract end
-			$this->notification_contract_expiration();
-		}
-
-		$this->switch_contracts_to_indefinite();
-
-		// bank statements import
-		$this->bank_statements_import();
-
-		// automatic notification messages activation
-		$this->notification_activation();
-
-		//finance
-		if (Settings::get('finance_enabled'))
-		{
-			// fee deduction (monthly)
-			$this->fee_deduction();
-
-			// invoice member fees
-			$this->invoice_member_fees();
-
-			// invoice voip (monthly)
-			$this->import_voipex();
-		}
-
-		//synchronize with vtiger CRM
-		$this->vtiger_sync();
-
-		// set state of module (last activation time)
-		Settings::set('cron_state', date('Y-m-d H:i:s'));
+    		echo "Cron tasks took $duration seconds, next tick in " . date('Y-m-d H:i:s', $next) . ".\n";
+        }
 	}
 
 
@@ -353,7 +342,7 @@ class Scheduler_Controller extends Controller
 	{
 		if(!Settings::get("auto_notif_non_payment_enabled"))
 		{
-			return;
+			return 0;
 		}
 
 		// Check days
@@ -362,7 +351,7 @@ class Scheduler_Controller extends Controller
 
 		if(!in_array($current_day_number, $valid_days))
 		{
-			return;
+			return 0;
 		}
 
 		// Check, if notification should be send
@@ -816,6 +805,8 @@ class Scheduler_Controller extends Controller
 
 			// Save info about sending notifications
 			Settings::set('invoices_last_notif_sent', date('Y-m-d H:i:s'));
+
+			return $total_sent;
 		}
 
 		catch(Exception $ex)
@@ -824,6 +815,8 @@ class Scheduler_Controller extends Controller
 			$text = __('Error occured during sending notifications about non-pays.' . $ex->getMessage());
 			self::log_error($text, $ex, FALSE);
 			Log_queue_Model::error($text, $ex);
+
+			return 0;
 		}
 	}
 
@@ -836,7 +829,7 @@ class Scheduler_Controller extends Controller
 	{
 		if(!Settings::get('pohoda_sync_enabled'))
 		{
-			return;
+			return 0;
 		}
 
 		$filter = new Pohoda_filter();
@@ -985,122 +978,8 @@ class Scheduler_Controller extends Controller
 		{
 			Settings::set('pohoda_last_update', date('Y-m-d H:i'));
 		}
-	}
 
-	/**
-	 * Auto download of statements of bank accounts of association
-	 *
-	 * @author Ondrej Fibich
-	 */
-	private function bank_statements_import()
-	{
-		$error_prefix = __('Error during automatic import of bank statements');
-
-		try
-		{
-			// models and data
-			$bank_account_model = new Bank_account_Model();
-			$baad_model = new Bank_accounts_automatical_download_Model();
-
-			// for each bank account of association
-			$accounts = $bank_account_model->get_assoc_bank_accounts();
-
-			// try for each account
-			foreach ($accounts as $account)
-			{
-				// get settings
-				try
-				{
-					$settings = Bank_Account_Settings::factory($account->type);
-					$settings->load_column_data($account->settings);
-				}
-				catch (InvalidArgumentException $e) // no settings
-				{
-					continue;
-				}
-
-				// check if enabled
-				if (!$settings->can_download_statements_automatically())
-				{
-					continue;
-				}
-
-				// bank account
-				$bank_account_model->find($account->id);
-				$rules = $baad_model->get_bank_account_settings($account->id);
-
-				// activate flags
-				$activate = $a_email = $a_sms = FALSE;
-				// get all rules that match
-				$filtered_rules = Time_Activity_Rule::filter_rules(
-						$rules, self::AM_BANK_STATEMENTS, $this->t
-				);
-				// check all rules if redir/email/sms should be activated now
-				foreach ($filtered_rules as $rule)
-				{
-					$activate = TRUE;
-					$a_email = $a_email || $rule->email_enabled;
-					$a_sms = $a_sms || $rule->sms_enabled;
-				}
-				// global options
-				$a_email = $a_email && Settings::get('email_enabled');
-				$a_sms = $a_sms && Settings::get('sms_enabled');
-				// any rule?
-				if (!$activate)
-				{
-					continue;
-				}
-				// import
-				try
-				{
-					// download&import
-					$bs = Bank_Statement_File_Importer::download(
-							$bank_account_model, $settings, $a_email, $a_sms
-					);
-
-					// inform
-					if ($bs)
-					{
-						$tc = $bs->bank_transfers->count();
-						$aurl = '/bank_transfers/show_by_bank_statement/' . $bs->id;
-
-						$args = array
-						(
-							($tc > 0) ? html::anchor($aurl, $bs->id) : __('empty', array(), 1),
-							$tc,
-							$bank_account_model->name . ' - ' .
-							$bank_account_model->account_nr . '/' .
-							$bank_account_model->bank_nr
-						);
-
-						$m = __('Bank statement (%s) with %d transfers for bank account '
-								. '"%s" has been automatically downloaded and imported',
-								$args);
-
-						Log_queue_Model::info($m);
-
-						// if empty => delete
-						if (!$tc)
-						{
-							$bs->delete();
-						}
-					}
-				}
-				catch (Exception $e)
-				{
-					$m = $error_prefix . ': ' . $bank_account_model->account_nr
-						. '/' . $bank_account_model->bank_nr
-						. ' ' . __('caused by') . ': ' . $e->getMessage();
-					self::log_error($m, $e, FALSE);
-					Log_queue_Model::error($m, $e);
-				}
-			}
-		}
-		catch (Exception $e)
-		{
-			self::log_error($error_prefix, $e, FALSE);
-			Log_queue_Model::error($error_prefix, $e);
-		}
+		return $success;
 	}
 
 	/**
@@ -1110,6 +989,8 @@ class Scheduler_Controller extends Controller
 	 */
 	private function notification_activation()
 	{
+		$count = 0;
+
 		if (module::e('notification'))
 		{
 			$error_prefix = __('Error during automatic activation of notification messages');
@@ -1174,6 +1055,8 @@ class Scheduler_Controller extends Controller
 									array(__($message->name)));
 							Log_queue_Model::info($m, implode("\n", $info_messages));
 						}
+
+						$count += count($info_messages);
 					}
 					catch (Exception $e)
 					{
@@ -1181,95 +1064,15 @@ class Scheduler_Controller extends Controller
 						Log_queue_Model::error($e->getMessage(), $e);
 					}
 				}
+
+				return $count;
 			}
 			catch (Exception $e)
 			{
 				self::log_error($error_prefix, $e, FALSE);
 				Log_queue_Model::error($error_prefix, $e);
-			}
-		}
-	}
 
-	/**
-	 * Deduct all fees automatically if enabled
-	 *
-	 * @author Ondrej Fibich
-	 */
-	private function fee_deduction()
-	{
-		$day_of_deduct = date::get_deduct_day_to(date('m', $this->t), date('Y', $this->t));
-
-		if (Settings::get('deduct_fees_automatically_enabled') &&
-			intval(date('j', $this->t)) == intval($day_of_deduct))
-		{
-			// preparations
-			$association = new Member_Model(Member_Model::ASSOCIATION);
-			$user_id = $association->get_main_user();
-
-			// members fees (at deduct date 3 minutes after midnight)
-			if (date('H:i', $this->t) == '00:' . self::AM_MEMBER_FEES)
-			{
-				try
-				{
-					// perform
-					$c = Transfers_Controller::worker_deduct_members_fees(
-							date('m', $this->t), date('Y', $this->t), $user_id
-					);
-					// info to logs
-					$m = __('Member fees deducted automatically (in sum %d)', $c);
-					Log_queue_Model::info($m);
-				}
-				catch (Exception $e)
-				{
-					$m = __('Error during automatical deduction of members fees,' .
-							'please use manual deduction of fees');
-					self::log_error($m, $e, FALSE);
-					Log_queue_Model::error($m, $e);
-				}
-			}
-
-			// entrance fees (at deduct date 5 minutes after midnight)
-			if (date('H:i', $this->t) == '00:' . self::AM_ENTRANCE_FEES)
-			{
-				try
-				{
-					// perform
-					$c = Transfers_Controller::worker_deduct_entrance_fees(
-							date('m', $this->t), date('Y', $this->t), $user_id
-					);
-					// info to logs
-					$m = __('Entrance fees deducted automatically (in sum %d)', $c);
-					Log_queue_Model::info($m);
-				}
-				catch (Exception $e)
-				{
-					$m = __('Error during automatical deduction of entrance fees,' .
-							'please use manual deduction of fees');
-					self::log_error($m, $e, FALSE);
-					Log_queue_Model::error($m, $e);
-				}
-			}
-
-			// device deduct fees (at deduct date 7 minutes after midnight)
-			if (date('H:i', $this->t) == '00:' . self::AM_DEVICE_FEES)
-			{
-				try
-				{
-					// perform
-					$c = Transfers_Controller::worker_deduct_devices_fees(
-							date('m', $this->t), date('Y', $this->t), $user_id
-					);
-					// info to logs
-					$m = __('Device fees deducted automatically (in sum %d)', $c);
-					Log_queue_Model::info($m);
-				}
-				catch (Exception $e)
-				{
-					$m = __('Error during automatical deduction of device fees,' .
-							'please use manual deduction of fees');
-					self::log_error($m, $e, FALSE);
-					Log_queue_Model::error($m, $e);
-				}
+				return 0;
 			}
 		}
 	}
@@ -1288,36 +1091,6 @@ class Scheduler_Controller extends Controller
 		$model_log->remove_old_partitions();
 		// add partition for today
 		$model_log->add_partition();
-	}
-
-	/**
-	 * Manage partitions of members_traffic_daily table.
-	 * Add partition for current day and removes old partition.
-	 *
-	 * @author Ondřej Fibich
-	 */
-	private function members_traffic_partitions_daily()
-	{
-		$model_members_traffic_daily = new Members_traffic_Model();
-		// remove log partition
-		$model_members_traffic_daily->remove_daily_old_partitions();
-		// add partition for today
-		$model_members_traffic_daily->add_daily_partition();
-	}
-
-	/**
-	 * Manage partitions of members_traffic_montly table.
-	 * Add partition for current month and removes old partition.
-	 *
-	 * @author Ondřej Fibich
-	 */
-	private function members_traffic_partitions_montly()
-	{
-		$model_members_traffic_montly = new Members_traffic_Model();
-		// remove log partition
-		$model_members_traffic_montly->remove_monthly_old_partitions();
-		// add partition for today
-		$model_members_traffic_montly->add_monthly_partition();
 	}
 	
 	/**
@@ -1466,6 +1239,8 @@ class Scheduler_Controller extends Controller
 				$sms_message->send_date = date('Y-m-d H:i:s');
 
 				$sms_message->save_throwable();
+
+				
 			}
 
 			if ($count)
@@ -1479,12 +1254,16 @@ class Scheduler_Controller extends Controller
 			}
 
 			$sms_message_model->transaction_commit();
+
+			return $count;
 		}
 		catch (Exception $e)
 		{
 			$sms_message_model->transaction_rollback();
 			self::log_error('Cannot send SMS messages', $e, FALSE);
 			Log_queue_Model::error('Cannot send SMS messages', $e);
+
+			return 0;
 		}
 	}
 
@@ -1733,6 +1512,8 @@ class Scheduler_Controller extends Controller
 	 */
 	private function check_delivery_status()
 	{
+		$count = 0;
+	
 		$sms_message = new Sms_message_Model();
 
 		// Get not delivered messages
@@ -1812,10 +1593,14 @@ class Scheduler_Controller extends Controller
 
 					$sms_message->delivered_date = $delivered_date;
 					$sms_message->save_throwable();
+
+					$count++;
 				}
 			}
 
 			$sms_message->transaction_commit();
+
+			return $count;
 		} 
 		catch (Exception $e) 
 		{
@@ -1944,6 +1729,8 @@ class Scheduler_Controller extends Controller
 
 				// Saved, then label sms on remote server as saved
 				$driver->label_as_received($recieved_remote_ids);
+
+				return count($recieved_remote_ids);
 			}
 			catch (Exception $e)
 			{
@@ -1955,109 +1742,13 @@ class Scheduler_Controller extends Controller
 	}
 
 	/**
-	 * Update ulogd
-	 *
-	 * @author Michal Kliment
-	 */
-	private function update_ulogd()
-	{
-		// it's time to update
-		if ((
-				Settings::get('ulogd_update_last') +
-				Settings::get('ulogd_update_interval')
-			) < time())
-		{
-			$members_traffic_model = new Members_traffic_Model();
-
-			// finding of count of active members
-			$ulogd_active_count = Settings::get('ulogd_active_count');
-
-			// count is in percents
-			if (substr($ulogd_active_count, -1) == '%')
-			{
-				// finds total members to ulogd
-				$total = ORM::factory('member')->count_all_members_to_ulogd();
-
-				// calculates count of active members from percents
-				$ulogd_active_count = (int) round(
-						((int) substr($ulogd_active_count, 0, -1)) / 100 * $total
-				);
-			}
-
-			// finding of avarage
-			$avg = $members_traffic_model->avg_daily_traffics(
-					date('Y-m-d', $this->t), Settings::get('ulogd_active_type')
-			);
-
-			if (($ulogd_active_min = Settings::get('ulogd_active_min')) != '')
-			{
-				$min = doubleval($ulogd_active_min);
-
-				switch (substr($ulogd_active_min, -2, 1))
-				{
-					case 'k':
-						// do nothing
-						break;
-					case 'M':
-						$min *= 1024;
-						break;
-					case 'G':
-						$min *= 1024 * 1024;
-						break;
-					case 'T':
-						$min *= 1024 * 1024 * 1024;
-						break;
-					default:
-						$min /= 1024;
-						break;
-				}
-
-				if ($avg < $min)
-					$avg = $min;
-			}
-
-			// updates active members
-			$members_traffic_model->update_active_members(
-					$avg, $ulogd_active_count,
-					Settings::get('ulogd_active_type'),
-					date('Y-m-d', $this->t)
-			);
-
-			// updates variable
-			Settings::set('ulogd_update_last', time());
-		}
-	}
-
-	/**
-	 * Updates allowed subnets
-	 *
-	 * @author Michal Kliment
-	 */
-	private function update_allowed_subnets()
-	{
-		// it's time to update
-		if (Settings::get('allowed_subnets_enabled') &&
-			(
-				strtotime(Settings::get('allowed_subnets_update_state')) +
-				intval(Settings::get('allowed_subnets_update_interval'))
-			) < time())
-		{
-			// activate
-			ORM::factory('message')->activate_unallowed_connecting_place_message(
-					User_Model::ASSOCIATION
-			);
-			// set last update info
-			Settings::set('allowed_subnets_update_state', date('Y-m-d H:i:s'));
-		}
-	}
-
-	/**
 	 * Notifies adminstrator about end of member contract
 	 *
 	 * @author David Raška
 	 */
 	private function notification_contract_expiration()
 	{
+		$count = 0;
 		if (date('H:i', $this->t) == '00:' . self::AM_FINANCE_AUTOMATIC_ACTIONS)
 		{
 			if (Settings::get('notification_contract_expiration_group'))
@@ -2099,6 +1790,8 @@ class Scheduler_Controller extends Controller
 									))
 							);
 						}
+
+						$count++;
 					}
 				} catch (Exception $e)
 				{
@@ -2106,6 +1799,8 @@ class Scheduler_Controller extends Controller
 				}
 			}
 		}
+
+		return $count;
 	}
 
 	/**
@@ -2115,6 +1810,7 @@ class Scheduler_Controller extends Controller
 	 */
 	private function switch_contracts_to_indefinite()
 	{
+		$count = 0;
 		if (date('H:i', $this->t) == '00:' . self::AM_FINANCE_AUTOMATIC_ACTIONS)
 		{
 			try
@@ -2142,6 +1838,8 @@ class Scheduler_Controller extends Controller
 
 					$contract->duration = 0;
 					$contract->save_throwable();
+
+					$count++;
 				}
 				$cm->transaction_commit();
 			} catch (Exception $e)
@@ -2150,147 +1848,8 @@ class Scheduler_Controller extends Controller
 				self::log_error('notification_contract_expiration', $e);
 			}
 		}
-	}
 
-	/**
-	 * Update former members and redirect them or if enabled devices of todays
-	 * former members are deleted.
-	 *
-	 * @author Ondrej Fibich
-	 */
-	private function update_and_redirect_former_members()
-	{
-		if (date('H:i', $this->t) == '00:' . self::AM_FORMER_MEMBER)
-		{
-			$member_model = new Member_Model();
-
-			try
-			{
-				// get message
-				$message = ORM::factory('message')->get_message_by_type(
-						Message_Model::FORMER_MEMBER_MESSAGE
-				);
-				// gets today former members
-				$today_former_members = $member_model->get_today_former_members();
-				// adds new former members
-				$member_model->add_today_former_members();
-				// gets all former members
-				$former_members = $member_model->get_all_former_members();
-				// remove devices of todays members if enabled
-				if (Settings::get('former_member_auto_device_remove'))
-				{
-					try
-					{
-						$mids = array();
-						// get member IDs
-						foreach ($today_former_members as $m)
-						{
-							$mids[] = $m->member_id;
-						}
-						// delete
-						$member_model->delete_members_devices($mids);
-					}
-					catch (Exception $e)
-					{
-						self::log_error('update_and_redirect_former_members: device delete', $e);
-					}
-				}
-				// only if notification enabled
-				if (module::e('notification'))
-				{
-					// redirect all former members
-					Notifications_Controller::notify(
-							$message, $former_members, NULL, NULL,
-							TRUE, FALSE, FALSE, TRUE
-					);
-					// inform new former members (email and sms)
-					Notifications_Controller::notify(
-							$message, $today_former_members, NULL, NULL,
-							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
-					);
-				}
-			}
-			catch (Exception $e)
-			{
-				self::log_error('update_and_redirect_former_members', $e);
-			}
-		}
-	}
-
-	/**
-	 * Notify new iterrupted members and redirect all of them.
-	 *
-	 * @author Ondrej Fibich
-	 */
-	private function update_and_redirect_interrupted_members()
-	{
-		if (date('H:i', $this->t) == '00:' . self::AM_INTERRUPTED_MEMBER &&
-			Settings::get('membership_interrupt_enabled') &&
-			module::e('notification'))
-		{
-			$m_model = new Member_Model();
-
-			try
-			{
-				// get messages
-				$i_message = ORM::factory('message')->get_message_by_type(
-						Message_Model::INTERRUPTED_MEMBERSHIP_MESSAGE
-				);
-				$bi_message = ORM::factory('message')->get_message_by_type(
-						Message_Model::INTERRUPTED_MEMBERSHIP_BEGIN_NOTIFY_MESSAGE
-				);
-				$ei_message = ORM::factory('message')->get_message_by_type(
-						Message_Model::INTERRUPTED_MEMBERSHIP_END_NOTIFY_MESSAGE
-				);
-				// get members
-				$interr_members = $m_model->get_interrupted_members_on(
-						date('Y-m-d', $this->t)
-				);
-				$begin_interr_members = $m_model->get_interrupted_members_on(
-						date('Y-m-d', $this->t), 2
-				);
-				$end_interr_members = $m_model->get_interrupted_members_on(
-						date('Y-m-d', strtotime('-1 day', $this->t)), 3
-				);
-				// redirect all interrupt members
-				Notifications_Controller::notify(
-						$i_message, $interr_members, NULL, NULL,
-						TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE
-				);
-				// inform interrupted members which is interupted from today
-				Notifications_Controller::notify(
-						$bi_message, $begin_interr_members, NULL, NULL,
-						FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE
-				);
-				// inform interrupted members which was interupted yesterday
-				Notifications_Controller::notify(
-						$ei_message, $end_interr_members, NULL, NULL,
-						FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE
-				);
-			}
-			catch (Exception $e)
-			{
-				self::log_error('update_and_redirect_former_members', $e);
-			}
-		}
-	}
-
-	/**
-	 * If  self member registration is enabled then this rutine denies test
-	 * connections of applicants after count of days stored in settings property
-	 * 'applicant_connection_test_duration'. Connections will not be denyed
-	 * if the applicant became member or submit member registration.
-	 *
-	 * @author Ondrej Fibich
-	 */
-	private function update_applicant_connection_test()
-	{
-		if (Settings::get('self_registration') &&
-			(Settings::get('applicant_connection_test_duration') > 0))
-		{
-			ORM::factory('message')
-					->activate_test_connection_end_message(User_Model::ASSOCIATION);
-		}
+		return $count;
 	}
 
 	/**
@@ -2298,14 +1857,16 @@ class Scheduler_Controller extends Controller
 	 *
 	 * @author Michal Kliment
 	 */
-	private function send_quened_emails()
+	private function send_queued_emails()
 	{
+	    $count = 0;
+	
 		$email_queue_model = new Email_queue_Model();
 
 		$email_queue = $email_queue_model->get_current_queue();
 
 		if (!count($email_queue))
-			return; // do not connect to SMTP server for no reason (fixes #336)
+			return 0; // do not connect to SMTP server for no reason (fixes #336)
 
 		$swift = email::connect();
 
@@ -2361,177 +1922,13 @@ class Scheduler_Controller extends Controller
 
 			$email_queue->send_time = date('Y-m-d H:i:s');
 			$email->save();
+
+			$count++;
 		}
 
 		$swift->disconnect();
-	}
 
-	/**
-	 * Updates local subnets from web
-	 *
-	 * @author Michal Kliment
-	 * @return type
-	 */
-	private function update_local_subnets()
-	{
-		// it's time to update
-		if ((
-				Settings::get('local_subnets_update_last') +
-				Settings::get('local_subnets_update_interval')
-			) < time())
-		{
-			define('URL', "http://software77.net/geo-ip/?DL=1");
-
-			$country = new Country_Model(Settings::get('default_country'));
-
-			// default country is not set
-			if (!$country->id)
-				return;
-
-			// read file with all subnets
-			$file = @gzfile(URL);
-
-			// bad file
-			if (!$file)
-				return;
-
-			// select only subnets belongs to default counrty
-			$lines = preg_grep("/\"".$country->country_iso."\"/", $file);
-
-			$local_subnet_model = new Local_subnet_Model();
-
-			$subnets = array();
-			foreach ($lines as $line)
-			{
-				// this shouldn't be happen
-				if (!preg_match ("/\"([0-9]+)\"\,\"([0-9]+)\"\,\"([a-zA-Z]+)\"\,\"([0-9]+)\"\,\"([A-Z]+)\"\,\"([A-Z]+)\"\,\"([a-zA-Z \(\)\:;\'\.\-]+)\"/", $line, $matches))
-					continue;
-
-				$network_address = long2ip($matches[1]);
-
-				$netmask = long2ip(~($matches[2]-$matches[1]));
-
-				$subnets[] = array
-				(
-					'network_address' => $network_address,
-					'netmask' => $netmask
-				);
-			}
-
-			// no subnets
-			if (!count($subnets))
-				return;
-
-			// do it in transaction
-			try
-			{
-				$local_subnet_model->transaction_start();
-
-				// deletes all subnets
-				$local_subnet_model->delete_subnets();
-
-				// adds new subnets
-				$local_subnet_model->add_subnets($subnets);
-
-				$local_subnet_model->transaction_commit();
-			}
-			catch (Exception $e)
-			{
-				$local_subnet_model->transaction_rollback();
-				self::log_error('update_local_subnets', $e);
-			}
-
-			// updates variable
-			Settings::set('local_subnets_update_last', time());
-		}
-	}
-
-	/**
-	 * Send notification of down hosts or hosts which returned from down state
-	 *
-	 * @author Michal Kliment
-	 */
-	private function monitoring_notification()
-	{
-		if (module::e('monitoring') && (
-				Settings::get('monitoring_notification_update_last') +
-				Settings::get('monitoring_notification_interval')*60
-			) < time())
-		{
-			// prepare models
-			$monitor_host_model	= new Monitor_host_Model();
-			$message_model		= new Message_Model();
-
-			try
-			{
-				$monitor_host_model->transaction_start();
-
-				// find message for host down
-				$monitoring_host_down_message = $message_model->
-						where('type', Message_Model::MONITORING_HOST_DOWN)->find();
-
-				// find all down hosts
-				$down_hosts = $monitor_host_model->get_all_hosts_by_state(
-						Monitor_host_Model::STATE_DOWN);
-
-				foreach ($down_hosts as $down_host)
-				{
-					Message_Model::send_email(
-							$monitoring_host_down_message,
-							Settings::get('monitoring_email_to'),
-							$down_host
-					);
-				}
-
-				// find message for host up
-				$monitoring_host_up_message = $message_model->
-						where('type', Message_Model::MONITORING_HOST_UP)->find();
-
-				// find all up hosts
-				$up_hosts = $monitor_host_model->get_all_hosts_by_state(
-						Monitor_host_Model::STATE_UP);
-
-				foreach ($up_hosts as $up_host)
-				{
-					Message_Model::send_email(
-							$monitoring_host_up_message,
-							Settings::get('monitoring_email_to'),
-							$up_host
-					);
-				}
-
-				$monitor_host_model->transaction_start();
-			}
-			catch (Exception $e)
-			{
-				$monitor_host_model->transaction_rollback();
-				self::log_error('monitoring_notification', $e);
-			}
-
-			Settings::set('monitoring_notification_update_last', time());
-		}
-	}
-
-	/**
-	 * Synchronize members and users to vtiger CRM.
-	 * Runs every 30 minutes if Vtiger integration is enabled in settings.
-	 *
-	 * @author Jan Dubina
-	 */
-	private function vtiger_sync()
-	{
-		if (Settings::get('vtiger_integration') &&
-            date('i', $this->t) == self::AM_VTIGER_SYNC)
-		{
-			try
-			{
-				Members_Controller::vtiger_sync();
-			}
-			catch (Exception $e)
-			{
-				self::log_error('vtiger_synchronization', $e);
-			}
-		}
+		return $count;
 	}
 
 	/**
@@ -2540,21 +1937,27 @@ class Scheduler_Controller extends Controller
 	 * @author Jan Dubina
 	 */
 	public function import_voipex()
-	{	
+	{
 		if (Settings::get('invoicing_voip_automatically_enabled') &&
-			date('H:i', $this->t) == '00:' . self::AM_VOIP_INVOICING)
+			date('i', $this->t) == self::AM_VOIP_INVOICING)
 		{
+		    echo "Importing VOIP...";
+
 			$date = new Datetime('last day of previous month');
 			
 			try
 			{
-				Phone_invoices_Controller::import_voipex(
+				$count = Phone_invoices_Controller::import_voipex(
 					$date->format('Y-m-d')
 				);
+
+				echo " $count items imported.\n";
 			}
 			catch (Exception $e)
 			{
 				self::log_error('voip_invoicing', $e);
+
+				echo "Error: " . $e->getMessage() . "\n";
 			}
 		}
 	}
@@ -2567,17 +1970,22 @@ class Scheduler_Controller extends Controller
 	public function invoice_member_fees()
 	{
 		if (Settings::get('automatic_invoicing_enabled') &&
-			date('H:i', $this->t) == '00:' . self::AM_MEMBERS_FEES_INVOICING)
+			date('H:i', $this->t) == '04:' . self::AM_MEMBERS_FEES_INVOICING)
 		{
-			$date = date('Y-m-d', $this->t);
+            echo "Invoicing member fees...";
+
+            $date = date('Y-m-d', $this->t);
 
 			try
 			{
-				Invoices_Controller::worker_invoicing_members_fees($date);
+				$count = Invoices_Controller::worker_invoicing_members_fees($date);
+				echo " $count invoices generated.\n";
 			}
 			catch (Exception $e)
 			{
 				self::log_error('voip_invoicing', $e);
+
+				echo "Error: " . $e->getMessage() . "\n";
 			}
 		}
 	}

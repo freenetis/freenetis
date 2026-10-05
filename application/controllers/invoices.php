@@ -3138,11 +3138,11 @@ class Invoices_Controller extends Controller
 						$invoice_data['debt']
 					);
 
-					// $message->add_standing_payment_table(
-					// 	$invoice_data['account_nr'],
-					// 	$invoice_data['member_variable_symbol'],
-					// 	$invoice_data['total_payment']
-					// );
+					$message->add_standing_payment_table(
+						$invoice_data['account_nr'],
+						$invoice_data['member_variable_symbol'],
+						$invoice_data['total_payment']
+					);
 
 					$message->add_qr_code($invoice);
 
@@ -3779,7 +3779,6 @@ class Invoices_Controller extends Controller
 				$invoice->clear();
 				
 				$invoice->text = $text;
-				$invoice->note = $note;
 
 				foreach ($member_data as $key => $value)
 				{
@@ -3808,7 +3807,10 @@ class Invoices_Controller extends Controller
 				$invoice->date_due = $date_due;
 
 			}
-			
+
+			if ($note != '' && strpos($invoice->note, $note) === FALSE)
+				$invoice->note .= ($invoice->note ? "\n\n" : "") . $note;
+
 			$invoice->issuer_id = $user->id;
 			
 			if ($account_assignment_id)
@@ -3948,7 +3950,8 @@ class Invoices_Controller extends Controller
 				
 				if (array_key_exists($members_fee->member_id, $data))
 				{
-					$data[$members_fee->member_id]['note'] .= $note;
+				    if ($note && strpos($data[$members_fee->member_id]['note'], $note) === false)
+						$data[$members_fee->member_id]['note'] .= $note;
 				
 					$data[$members_fee->member_id]['items'] = array_merge(
 						$data[$members_fee->member_id]['items'],
@@ -3998,10 +4001,8 @@ class Invoices_Controller extends Controller
 			{
 			}
 		}
-		
-		echo $generated_invoices_count;
 
-		// return $generated_invoices_count;
+		return $generated_invoices_count;
 	}
 
 

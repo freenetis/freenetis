@@ -907,6 +907,7 @@ $lang = array
 	'cron (scheduler) settings' => 'Nastavení CRONu (plánovače)',
 	'cron (scheduler) was offline from %s to %s (%s) some system operation may not be performed' => 'CRON (plánovač) byl neaktivní od %s do %s (%s), některé systémové operace možná nemohly být provedeny',
 	'cron failure' => 'Výpadek CRONu',
+	'cron interval' => 'Interval CRONu',
 	'cron state' => 'Stav CRONu',
 	'crs' => 'Dal',
 	'csv file template' => 'Šablona CSV souboru',

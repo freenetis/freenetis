@@ -599,11 +599,13 @@ class Members_fee_Model extends ORM
 			return $this->db->query('
 					SELECT mf.*, sc.d_ceil as download_max, sc.u_ceil as upload_max, sc.d_normal as download_normal,
 						sc.u_normal as upload_normal, sc.u_rate as upload_min, sc.d_rate as download_min,
-						f.id as tarif_id,  f.name as tarif, c.start_date, c.end_date, c.duration
+						f.id as tarif_id,  f.name as tarif, c.start_date, c.end_date, c.duration,
+						ct.short_name AS cto_connection_type
 					FROM members_fees mf
 					JOIN fees f ON mf.fee_id = f.id
 					LEFT JOIN speed_classes sc ON sc.id = f.speed_class_id
 					JOIN contracts as c ON c.id = mf.contract_id
+					LEFT JOIN cto_connection_types ct ON ct.id = f.cto_connection_type_id
 					WHERE mf.member_id = ? AND mf.contract_id = ? AND mf.oku_code LIKE ?
 					ORDER BY mf.activation_date DESC
 					LIMIT 1

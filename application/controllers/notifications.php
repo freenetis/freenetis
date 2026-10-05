@@ -1040,12 +1040,14 @@ class Notifications_Controller extends Controller
 		
 		$form->textarea('comment');
 		
+		$default_action = Request::accepts_json() ? Notifications_Controller::KEEP : NULL;
+
 		if (module::e('redirection'))
 		{
 			$form->dropdown('redirection')
 					->options(notification::redirection_form_array())
 					->class('toggle_switch')
-					->selected(Notifications_Controller::KEEP);
+					->selected($default_action);
 		}
 
 		if (module::e('email'))
@@ -1054,7 +1056,7 @@ class Notifications_Controller extends Controller
 					->label('E-mail')
 					->options(notification::redirection_form_array(TRUE))
 					->class('toggle_switch')
-					->selected(Notifications_Controller::KEEP);
+					->selected($default_action);
 		}
 
 		if (module::e('sms'))
@@ -1063,7 +1065,7 @@ class Notifications_Controller extends Controller
 					->label('SMS message')
 					->options(notification::redirection_form_array(TRUE))
 					->class('toggle_switch')
-					->selected(Notifications_Controller::KEEP);
+					->selected($default_action);
 		}
 
 		$form->submit('Activate');

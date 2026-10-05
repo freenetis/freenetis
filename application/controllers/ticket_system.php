@@ -2095,7 +2095,9 @@ class Ticket_system_Controller extends Controller
 
 					status::success('Ticket was successfully edited.');
 					$this->noredirect = false;
-					$this->dialog_redirect_json_aware('ticket_system/show/' . $ticket->id);
+					$this->dialog_redirect_json_aware(Request::accepts_json()
+							? 'ticket_system/show/' . $ticket->id
+							: Path::instance()->previous());
 				}
 				catch (Exception $ex)
 				{
@@ -2562,13 +2564,13 @@ class Ticket_system_Controller extends Controller
 				// of states - when hidden, the frontend omits them from the
 				// POST and $form_data[...] arrives NULL, which would
 				// otherwise store a bogus 0 instead of leaving them unset.
-				if (in_array($state, array(Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
+				if (!Request::accepts_json() || in_array($state, array(Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
 						Ticket_Model::STATE_AGREED, Ticket_Model::STATE_IN_PROGRESS)))
 				{
 					$ticket->priority = $form_data['priority'];
 				}
 
-				if ($state != Ticket_Model::STATE_WAITING)
+				if (!Request::accepts_json() || $state != Ticket_Model::STATE_WAITING)
 				{
 					$ticket->duration = $form_data['duration'];
 				}
@@ -3161,13 +3163,13 @@ class Ticket_system_Controller extends Controller
 				// of states - when hidden, the frontend omits them from the
 				// POST and $form_data[...] arrives NULL/empty, which would
 				// otherwise blow the ticket's real value away with a bogus 0.
-				if (in_array($state, array(Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
+				if (!Request::accepts_json() || in_array($state, array(Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
 						Ticket_Model::STATE_AGREED, Ticket_Model::STATE_IN_PROGRESS)))
 				{
 					$ticket->priority = $form_data['priority'];
 				}
 
-				if ($state != Ticket_Model::STATE_WAITING)
+				if (!Request::accepts_json() || $state != Ticket_Model::STATE_WAITING)
 				{
 					$ticket->duration = $form_data['duration'];
 				}

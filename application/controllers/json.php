@@ -909,10 +909,16 @@ class Json_Controller extends Controller
 	 */
 	private function answer_device_template_options()
 	{
+		$query = trim((string) $this->input->get('query'));
 		$templates = ORM::factory('device_template')
-				->where('enum_type_id', $this->input->get('type'))
-				->orderby('name')
-				->find_all();
+				->where('enum_type_id', $this->input->get('type'));
+
+		if ($query !== '')
+		{
+			$templates->like('name', $query);
+		}
+
+		$templates = $templates->orderby('name')->find_all();
 
 		$options = array();
 

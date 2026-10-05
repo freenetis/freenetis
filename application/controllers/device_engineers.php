@@ -52,12 +52,28 @@ class Device_engineers_Controller extends Controller
 		if ($device->id == 0)
 			Controller::error(RECORD);
 
+		$arr_users = array();
+
+		if (!whisper::searches())
+		{
+			$users = ORM::factory('user')->get_users_not_in_engineer_of($device_id);
+
+			foreach ($users as $user)
+			{
+				$arr_users[$user->id] = $user->name;
+			}
+
+			$arr_users = array(
+				NULL => '----- ' . __('select user') . ' -----'
+			) + $arr_users;
+		}
+
 		// form
 		$form = new Forge('device_engineers/add/' . $device_id);
 
 		$form->dropdown('user_id')
 				->label(__('Engineer') . ':')
-				->options(array())
+				->options($arr_users)
 				->rules('required')
 				->selected(0)
 				->search_options(

@@ -982,7 +982,11 @@ class Ifaces_Controller extends Controller
 
 				$posted_connected_to = $this->input->post('connected_to');
 
-				if (is_numeric($posted_connected_to))
+				if (!whisper::searches())
+				{
+					$devices += $device->select_list_filtered_device_with_user($filter_form->as_sql(), FALSE);
+				}
+				else if (is_numeric($posted_connected_to))
 				{
 					// pre-loads only the previously submitted device (e.g. after a
 					// failed validation), so the autocomplete can show its label
@@ -1377,7 +1381,11 @@ class Ifaces_Controller extends Controller
 
 			$posted_device_id = $this->input->post('device_id');
 
-			if (is_numeric($posted_device_id))
+			if (!whisper::searches())
+			{
+				$devices += ORM::factory('device')->select_list_device_with_user();
+			}
+			else if (is_numeric($posted_device_id))
 			{
 				// pre-loads only the previously submitted device (e.g. after a
 				// failed validation), so the autocomplete can show its label
@@ -1987,7 +1995,11 @@ class Ifaces_Controller extends Controller
 				}
 			}
 
-			if ($connecte_to_iface_device_id)
+			if (!whisper::searches())
+			{
+				$devices += ORM::factory('device')->select_list_device_with_user();
+			}
+			else if ($connecte_to_iface_device_id)
 			{
 				// pre-loads only the currently connected device, so the
 				// autocomplete can show its label without fetching everyone

@@ -496,6 +496,11 @@ class Ip_addresses_Controller extends Controller
 		(
 			NULL => '----- '.__('select subnet').' -----'
 		);
+
+		if (!whisper::searches())
+		{
+			$arr_subnets += ORM::factory('subnet')->select_list_by_net();
+		}
 		
 		$iface_field = $this->form->dropdown('iface_id')
 				->label('Interface name')
@@ -696,7 +701,11 @@ class Ip_addresses_Controller extends Controller
 			NULL => '----- '.__('Select subnet').' -----'
 		);
 
-		if ($ip_address->subnet_id)
+		if (!whisper::searches())
+		{
+			$arr_subnets += ORM::factory('subnet')->select_list_by_net();
+		}
+		else if ($ip_address->subnet_id)
 		{
 			$arr_subnets[$ip_address->subnet_id] =
 					$ip_address->subnet->network_address . '/' .

@@ -42,28 +42,30 @@ před předáním řízení Apachi ještě pouští `composer install`.
 
 Zastavení: `Ctrl-C` ukončí frontend, `docker compose down` zbytek.
 
-### Proč frontend neběží v containeru
+### Proč frontend (pro vývoj) neběží v containeru
 
-`docker-compose.yml` záměrně nemá službu `frontend`. Frontend má jednu jedinou
-adresu backendu (`NEXT_PUBLIC_BACKEND_*`, viz
-[`frontend/config.tsx`](frontend/config.tsx)) a ta musí být současně správná pro
-dva různé volající:
+`docker-compose.yml` službu `frontend` **má** — jako produkční image
+(`frontend/Dockerfile`, `node server.js`), schovanou za profilem `frontend`,
+takže ji běžné `docker compose up` (a tedy `./dev.sh`) nespouští. Nahodit ji
+jde samostatně:
 
-* **prohlížeč** — ten se na backend dostane na publikovaném `localhost:1515`;
-* **samotný Next.js server** — přes tutéž adresu fetchuje v každé route
-  `app/api/freenetis/*` a v server actions přihlášení.
+```bash
+docker compose up frontend   # http://localhost:3000
+```
 
-V containeru je `localhost:1515` jeho vlastní loopback, takže by každý
-server-side fetch selhal — a protože přes ně jdou všechna data, nefungovalo by
-nic. Adresa, která vyjde oběma stranám, proto vyžaduje nejdřív **oddělenou
-server-side adresu backendu v kódu frontendu**; dokud ta není, je služba
-`frontend` v compose nutně rozbitá.
+Prohlížeč se v ní dál dostává na backend přes build-time `NEXT_PUBLIC_BACKEND_*`
+(publikované `localhost:1515`), ale server-side fetche (`app/api/freenetis/*`,
+server actions přihlášení) čtou za běhu `BACKEND_INTERNAL_URL` — v compose síti
+`http://app:80`, protože `localhost` by byl v containeru jeho vlastní loopback.
+Vývojový provoz (`./dev.sh`) proměnnou nenastavuje, takže se chová jako dřív.
 
-Mimo to by containerizace `next dev` na macOS stála víc, než by přinesla:
-Turbopack HMR přes bind mount je výrazně pomalejší a `node_modules` i `.next` by
-musely být container-only volumes, protože nativní závislosti (`sharp`,
-`lightningcss`, `@next/swc`) jsou vázané na platformu — hostitelské
-`node_modules` postavené na macOS v linuxovém containeru nefungují.
+Vývoj jako takový ale zůstává na hostiteli: containerizace `next dev` na macOS
+by stála víc, než by přinesla. Turbopack HMR přes bind mount je výrazně
+pomalejší a `node_modules` i `.next` by musely být container-only volumes,
+protože nativní závislosti (`sharp`, `lightningcss`, `@next/swc`) jsou vázané
+na platformu — hostitelské `node_modules` postavené na macOS v linuxovém
+containeru nefungují. Containerizovaný frontend dává smysl hlavně pro CI a
+prostředí, kde se nedevelopuje na macOS.
 
 ### Docker
 

@@ -51,16 +51,30 @@ services:
       retries: 30
       start_period: 90s
 
-# There is deliberately no `frontend` service here; `dev.sh` runs `next dev` on
-# the host instead. The frontend reads one backend URL
-# (`NEXT_PUBLIC_BACKEND_*`, see frontend/config.tsx) that has to be correct for
-# two different callers at once: the browser, which reaches the backend on the
-# published `localhost:1515`, and the Next.js server itself, which fetches
-# through it in every `app/api/freenetis/*` route. In a container
-# `localhost:1515` is that container's own loopback, so every server-side fetch
-# would fail. Giving the frontend a container therefore needs a separate
-# server-side backend URL in the frontend code first - see README.md,
-# "Proč frontend neběží v containeru".
+  # The new frontend as its production image (frontend/Dockerfile,
+  # `node server.js`). Behind the `frontend` profile on purpose: `dev.sh`
+  # starts the whole default stack with `docker compose up`, and local
+  # development keeps `next dev` on the host (see README.md, "Proč frontend
+  # (pro vývoj) neběží v containeru"). Start just this service with
+  # `docker compose up frontend` - for CI or a quick production-like check.
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    profiles: ["frontend"]
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      # The browser's view of the backend (NEXT_PUBLIC_BACKEND_*) is baked
+      # into the image at build time and points at the published
+      # localhost:1515 - the Dockerfile defaults already match. The Next.js
+      # server itself fetches through the compose network instead, where
+      # localhost would be its own loopback.
+      BACKEND_INTERNAL_URL: http://app:80
+    ports:
+      - "3000:3000"
 
 volumes:
   db_data:

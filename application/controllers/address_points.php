@@ -1429,7 +1429,7 @@ class Address_points_Controller extends Controller
 		}
 
 		// redirect
-		$this->redirect('address_points/show_all');
+		$this->redirect_plain_for_legacy('address_points/show_all');
 	}
 
 	/**

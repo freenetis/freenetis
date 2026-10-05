@@ -209,7 +209,7 @@ class Redirect_Controller extends Controller
 		if (empty($message_array))
 		{
 			status::warning('No redirection is possible to set for this IP address.');
-			$this->redirect('ip_addresses/show/'.$ip_address_id);
+			$this->redirect_plain_for_legacy('ip_addresses/show/'.$ip_address_id);
 		}
 		// form
 		$form = new Forge('redirect/activate_to_ip_address/'.$ip_address_id);
@@ -397,11 +397,11 @@ class Redirect_Controller extends Controller
 				$member_id = $ip->member_id;
 			}
 
-			$this->redirect('members/show/'.$member_id);
+			$this->redirect_plain_for_legacy('members/show/'.$member_id);
 		}
 		else
 		{
-			$this->redirect('ip_addresses/show/'.$ip_address_id);
+			$this->redirect_plain_for_legacy('ip_addresses/show/'.$ip_address_id);
 		}
 	}
 	

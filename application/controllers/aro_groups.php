@@ -24,7 +24,7 @@ class Aro_groups_Controller extends Controller
 	 */
 	public function index()
 	{
-		$this->redirect('aro_groups/show_all');
+		$this->redirect_plain_for_legacy('aro_groups/show_all');
 	}
 	
 	/**
@@ -448,7 +448,7 @@ class Aro_groups_Controller extends Controller
 				}
 			}
 			
-			$this->redirect('aro_groups/show_all');
+			$this->redirect_plain_for_legacy('aro_groups/show_all');
 		}
 		
 		$headline = __('Add new group');
@@ -701,14 +701,14 @@ class Aro_groups_Controller extends Controller
 		if (!$group->is_deletable())
 		{
 			status::warning('Cannot delete group - this group is protected against deletion');
-			$this->redirect('aro_groups/show_all');
+			$this->redirect_plain_for_legacy('aro_groups/show_all');
 		}
 		
 		// cannot delete group with some childrens
 		if ($group->count_childrens())
 		{
 			status::warning('Cannot delete group - it has at least one children group');
-			$this->redirect('aro_groups/show_all');
+			$this->redirect_plain_for_legacy('aro_groups/show_all');
 		}
 		
 		$group->transaction_start();
@@ -729,6 +729,6 @@ class Aro_groups_Controller extends Controller
 			Log::add_exception($e);
 			status::error('Error - cannot delete group.', $e);
 		}
-		$this->redirect('aro_groups/show_all');
+		$this->redirect_plain_for_legacy('aro_groups/show_all');
 	}
 }

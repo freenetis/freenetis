@@ -182,7 +182,7 @@ class Device_engineers_Controller extends Controller
 			status::error('Error - it is not possible to remove engineer.');
 		}
 		
-		$this->redirect(Path::instance()->previous());
+		$this->redirect_plain_for_legacy(Path::instance()->previous());
 	}
 
 }

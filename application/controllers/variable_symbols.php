@@ -236,7 +236,7 @@ class Variable_Symbols_Controller extends Controller
 			    }
 			}
 
-			$this->redirect_json_aware('variable_symbols/show_by_account/', $account_id);
+			$this->dialog_redirect_json_aware('variable_symbols/show_by_account/', $account_id);
 		}
 		else
 		{
@@ -352,7 +352,7 @@ class Variable_Symbols_Controller extends Controller
 
 			}
 
-			$this->redirect_json_aware('variable_symbols/show_by_account/', $account_id);
+			$this->dialog_redirect_json_aware('variable_symbols/show_by_account/', $account_id);
 		}
 		else
 		{

@@ -36,7 +36,7 @@ class Members_Controller extends Controller
 	 */
 	public function index()
 	{
-		$this->redirect('members/show_all');
+		$this->redirect_plain_for_legacy('members/show_all');
 	}
 
 	/**
@@ -1370,7 +1370,7 @@ class Members_Controller extends Controller
 		$member->delete();
 
 		// redirection to registered applicants
-		$this->redirect('members/applicants');
+		$this->redirect_plain_for_legacy('members/applicants');
 	}
 
 	/**
@@ -3100,7 +3100,7 @@ class Members_Controller extends Controller
 					$member->transaction_rollback();
 					Log::add_exception($e);
 					status::error('Error - cant add new member.', $e);
-					$this->redirect_json_aware('members/show_all');
+					$this->dialog_redirect_json_aware('members/show_all');
 				}
 			}
 		}
@@ -3633,14 +3633,14 @@ class Members_Controller extends Controller
 			$member->transaction_commit();
 
 			status::success('Member has been successfully removed.');
-			$this->redirect('members/show_all');
+			$this->redirect_plain_for_legacy('members/show_all');
 		}
 		catch (Exception $ex)
 		{
 			$member->transaction_rollback();
 			Log::add_exception($ex);
 			status::error('Error - cannot remove member.', $ex);
-			$this->redirect('members/show_all');
+			$this->redirect_plain_for_legacy('members/show_all');
 		}
 	}
 

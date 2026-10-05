@@ -948,7 +948,7 @@ class Dns_Controller extends Controller
 		}
 
 		// redirect to show all
-		$this->redirect('dns/show_all/');
+		$this->redirect_plain_for_legacy('dns/show_all/');
 	}
 	
 	public static function generate_config($ip_address)

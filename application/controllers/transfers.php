@@ -1152,7 +1152,7 @@ class Transfers_Controller extends Controller
 			}
 			
 			// end
-			$this->redirect('transfers/show_all');		
+			$this->redirect_plain_for_legacy('transfers/show_all');		
 		}
 		else
 		{
@@ -1370,7 +1370,7 @@ class Transfers_Controller extends Controller
 			}
 			
 			// end
-			$this->redirect('transfers/show_all');			
+			$this->redirect_plain_for_legacy('transfers/show_all');			
 		}
 		else
 		{

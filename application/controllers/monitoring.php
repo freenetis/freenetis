@@ -114,7 +114,7 @@ class Monitoring_Controller extends Controller
 		// redirect to this method group by option
 		if ($form->validate() &&  $form->group_by->value)
 		{
-			$this->redirect_json_aware(
+			$this->dialog_redirect_json_aware(
 				'monitoring/show_all/'.$form->group_by->value
 			);
 		}

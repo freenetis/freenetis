@@ -863,7 +863,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show all
-		$this->redirect('clouds/show_all/');
+		$this->redirect_plain_for_legacy('clouds/show_all/');
 	}
 	
 	/**
@@ -993,7 +993,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show
-		$this->redirect('clouds/show/' . $cloud_id);
+		$this->redirect_plain_for_legacy('clouds/show/' . $cloud_id);
 	}
 	
 	/**
@@ -1041,7 +1041,7 @@ class Clouds_Controller extends Controller
 		}
 
 		// redirect to show
-		$this->redirect('clouds/show/' . $cloud_id);
+		$this->redirect_plain_for_legacy('clouds/show/' . $cloud_id);
 	}
 
 }

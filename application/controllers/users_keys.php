@@ -77,7 +77,7 @@ class Users_keys_Controller extends Controller
 				status::success('Key has been successfully added.');
 			}
 
-			$this->redirect('users/show/', $user->id);
+			$this->redirect_plain_for_legacy('users/show/', $user->id);
 		}
 
 		// breadcrumbs navigation
@@ -174,7 +174,7 @@ class Users_keys_Controller extends Controller
 				status::success('Key has been successfully updated.');
 			}
 
-			$this->redirect('users/show/', $users_key->user->id);
+			$this->redirect_plain_for_legacy('users/show/', $users_key->user->id);
 		}
 		
 		// breadcrumbs navigation

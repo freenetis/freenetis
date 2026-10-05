@@ -349,7 +349,7 @@ class Membership_transfers_Controller extends Controller
 				status::error('Error - Cannot add membership transfer.', $e);
 			}
 			
-			$this->redirect(Path::instance()->previous());
+			$this->redirect_plain_for_legacy(Path::instance()->previous());
 		}
 		else
 		{

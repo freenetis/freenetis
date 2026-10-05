@@ -2590,11 +2590,11 @@ class Ifaces_Controller extends Controller
 		
 		if (url::slice(url_lang::uri(Path::instance()->previous()), 0, 2) == 'ifaces/show')
 		{
-			$this->redirect('ifaces/show_all');
+			$this->redirect_plain_for_legacy('ifaces/show_all');
 		}
 		else
 		{
-			$this->redirect(Path::instance()->previous());
+			$this->redirect_plain_for_legacy(Path::instance()->previous());
 		}
 	}
 

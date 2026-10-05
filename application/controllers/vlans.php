@@ -454,7 +454,7 @@ class Vlans_Controller extends Controller
 		else
 			status::error ('Vlan hasn\'t been deleted');
 			
-		$this->redirect('vlans/show_all');
+		$this->redirect_plain_for_legacy('vlans/show_all');
 	}
 
 	/**

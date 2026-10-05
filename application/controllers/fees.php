@@ -427,7 +427,7 @@ class Fees_Controller extends Controller
 		if ($fee->members_fees->count())
 		{
 			status::warning('Fee is used in some tariffs');
-			$this->redirect(url_lang::base() . 'fees/show_all');
+			$this->redirect_plain_for_legacy(url_lang::base() . 'fees/show_all');
 		}
 
 		// success
@@ -436,7 +436,7 @@ class Fees_Controller extends Controller
 			status::success('Fee has been successfully deleted');
 		}
 
-		$this->redirect(url_lang::base() . 'fees/show_all');
+		$this->redirect_plain_for_legacy(url_lang::base() . 'fees/show_all');
 	}
 
 	/**

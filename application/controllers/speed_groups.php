@@ -26,7 +26,7 @@ class Speed_groups_Controller extends Controller
 	 */
 	public function index()
 	{
-		$this->redirect('speed_groups/show_all');
+		$this->redirect_plain_for_legacy('speed_groups/show_all');
 	}
 	
 	/**
@@ -832,7 +832,7 @@ class Speed_groups_Controller extends Controller
 			status::error('Error - Cannot delete speed group.', $e);
 		}
 		
-		$this->redirect('speed_groups/show_all');
+		$this->redirect_plain_for_legacy('speed_groups/show_all');
 	}
 
 	/**

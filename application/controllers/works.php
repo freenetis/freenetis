@@ -1605,16 +1605,16 @@ class Works_Controller extends Controller
 				status::success('Work has been successfully added');
 
 				if ($user_id)
-					$this->redirect('users/show_work/' . $work->id);
+					$this->redirect_plain_for_legacy('users/show_work/' . $work->id);
 				else
-					$this->redirect('works/show/' . $work->id);
+					$this->redirect_plain_for_legacy('works/show/' . $work->id);
 			}
 			catch (Exception $e)
 			{
 				$work->transaction_rollback();
 				Log::add_exception($e);
 				status::error('Error - Cannot add work', $e);
-				$this->redirect('works/show_all');
+				$this->redirect_plain_for_legacy('works/show_all');
 			}
 		}
 
@@ -1655,7 +1655,7 @@ class Works_Controller extends Controller
 		if ($work->state > 0)
 		{
 			status::warning('It is not possible edit locked work.');
-			$this->redirect('works/show/' . $work->id);
+			$this->redirect_plain_for_legacy('works/show/' . $work->id);
 		}
 		
 		// test if path is from user profile
@@ -1929,7 +1929,7 @@ class Works_Controller extends Controller
 		if ($work->state > 0)
 		{
 			status::success('It is not possible delete locked work.');
-			$this->redirect('works/show/'.$work->id);
+			$this->redirect_plain_for_legacy('works/show/'.$work->id);
 		}
 
 		$is_ticket_work = $work->ticket_id;
@@ -1985,10 +1985,10 @@ class Works_Controller extends Controller
 
 		if($is_ticket_work && $report_id)
 		{
-			$this->redirect('work_reports/show/'.$report_id);
+			$this->redirect_plain_for_legacy('work_reports/show/'.$report_id);
 		}
 
-		$this->redirect('works/show_by_user/'.$work_user_id);
+		$this->redirect_plain_for_legacy('works/show_by_user/'.$work_user_id);
 	}
 	
 	/**

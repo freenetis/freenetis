@@ -2311,7 +2311,7 @@ class Work_reports_Controller extends Controller
 		{
 			// Add info message and redirect to EDIT
 			status::warning('Work report for given ticket already exists.');
-			$this->redirect_json_aware('work_reports/show/' . $exists->id);
+			$this->dialog_redirect_json_aware('work_reports/show/' . $exists->id);
 		}
 
 		$works = ORM::factory('job')
@@ -2582,7 +2582,7 @@ class Work_reports_Controller extends Controller
 		{
 			status::error('Cannot edit closed work report.');
 			$p = Path::instance()->previous();
-			$this->redirect_json_aware($p ? $p : 'work_reports/show/' . $report->id);
+			$this->dialog_redirect_json_aware($p ? $p : 'work_reports/show/' . $report->id);
 		}
 
 		// Cannot access detail of ticket report, if ticket_system is disabled
@@ -3298,7 +3298,7 @@ class Work_reports_Controller extends Controller
 		if ($work_report->state > 0)
 		{
 			status::warning('It is not possible delete locked work report.');
-			$this->redirect('work_reports/show/' . $work_report->id);
+			$this->redirect_plain_for_legacy('work_reports/show/' . $work_report->id);
 		}
 		
 		// test if path is from user profile

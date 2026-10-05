@@ -330,6 +330,47 @@ class Forge implements JsonSerializable {
 	}
 
 	/**
+	 * Returns hidden inputs of the form including those of its groups
+	 *
+	 * @param Forge $object
+	 * @return array
+	 */
+	private function collect_hidden($object)
+	{
+		$hidden = array_values($object->hidden);
+
+		foreach ($object->inputs as $input)
+		{
+			if ($input instanceof Form_Group)
+			{
+				$hidden = array_merge($hidden, $this->collect_hidden($input));
+			}
+		}
+
+		return $hidden;
+	}
+
+	/**
+	 * Checks whether the form or any of its groups contains an upload input
+	 *
+	 * @param Forge $object
+	 * @return boolean
+	 */
+	private function has_upload($object)
+	{
+		foreach ($object->inputs as $input)
+		{
+			if ($input instanceof Form_Upload ||
+				($input instanceof Form_Group && $this->has_upload($input)))
+			{
+				return TRUE;
+			}
+		}
+
+		return FALSE;
+	}
+
+	/**
 	 * Creates the form HTML
 	 *
 	 * @param   string   form view template name
@@ -373,24 +414,13 @@ class Forge implements JsonSerializable {
 
 			$form->set($this->template);
 			$hidden = array();
-			if ( ! empty($this->hidden))
+			foreach ($this->collect_hidden($this) as $input)
 			{
-				foreach($this->hidden as $input)
-				{	
-					$input->validate();
-					$hidden[$input->name] = $input->value;
-				}
+				$input->validate();
+				$hidden[$input->name] = $input->value;
 			}
 
-			$form_type = 'open';
-			// See if we need a multipart form
-			foreach ($this->inputs as $input)
-			{
-				if ($input instanceof Form_Upload)
-				{
-					$form_type = 'open_multipart';
-				}
-			}
+			$form_type = $this->has_upload($this) ? 'open_multipart' : 'open';
 
 			// Set the form open and close
 			$form->open  = form::$form_type(arr::remove('action', $this->attr), $this->attr, $hidden);

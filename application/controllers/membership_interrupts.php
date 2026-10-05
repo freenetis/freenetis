@@ -621,7 +621,7 @@ class Membership_interrupts_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$method = $this->form->from->method;
+		$method = $this->group_basic->from->method;
 		$member_id = $this->input->$method('member_id');
 		$from = date_parse($this->input->$method('from'));
 		$to = date_parse($this->input->$method('to'));
@@ -691,7 +691,7 @@ class Membership_interrupts_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$method = $this->form->from->method;
+		$method = $this->group_basic->from->method;
 		$to_array = date_parse($this->input->$method('to'));
 		$checked = $this->input->$method('end_after_interrupt_end');
 		
@@ -700,7 +700,7 @@ class Membership_interrupts_Controller extends Controller
 		if ($checked == '1' &&
 			$to <= mktime(23, 59, 59))
 		{
-			$this->form->to->add_error('required', __('Date to must be in future if End membership is selected'));
+			$this->group_basic->to->add_error('required', __('Date to must be in future if End membership is selected'));
 		}
 	}
 }

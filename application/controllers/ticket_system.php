@@ -2250,7 +2250,11 @@ class Ticket_system_Controller extends Controller
 			$address_point_id = $member->address_point_id;
 		}
 
-		if ($member->id)
+		if (!whisper::searches())
+		{
+			$arr_members += ORM::factory('member')->select_list('id', 'name');
+		}
+		else if ($member->id)
 		{
 			$arr_members[$member->id] = $member->name;
 		}
@@ -2801,7 +2805,11 @@ class Ticket_system_Controller extends Controller
 			0 => '--- ' . __('Non-member') . ' ---'
 		);
 
-		if ($ticket->member_id && $ticket->member->id)
+		if (!whisper::searches())
+		{
+			$arr_members += ORM::factory('member')->select_list('id', 'name');
+		}
+		else if ($ticket->member_id && $ticket->member->id)
 		{
 			$arr_members[$ticket->member_id] = $ticket->member->name;
 		}

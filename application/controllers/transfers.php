@@ -774,6 +774,14 @@ class Transfers_Controller extends Controller
 				. $operating->account_attribute_id . ', '
 				. $operating->member_id . ')'
 		);
+
+		if (!whisper::searches())
+		{
+			$dst_accounts = arr::merge(array
+			(
+				NULL => '----- ' . __('Select account') . ' -----'
+			), $oa->get_some_doubleentry_account_names_grouped($origin_account_id));
+		}
 		// array with only one origin account
 		$arr_orig_accounts[$oa->id] = $oa->name . ' (' . $oa->id . ', '
                 . $oa->account_attribute_id . ', ' . $oa->member_id . ')';

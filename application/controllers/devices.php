@@ -3579,7 +3579,14 @@ class Devices_Controller extends Controller
 		// users
 		$arr_users = array();
 
-		if ($device->user_id && $device->user->id)
+		if (!whisper::searches())
+		{
+			$arr_users = array
+			(
+				NULL => '----- '.__('select user').' -----'
+			) + ORM::factory('user')->select_list_grouped();
+		}
+		else if ($device->user_id && $device->user->id)
 		{
 			$arr_users[$device->user_id] = trim(
 				$device->user->surname.' '.$device->user->name

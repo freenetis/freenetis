@@ -8,8 +8,9 @@
 # are both gitignored, which is why a fresh clone needs them seeded from the
 # samples the repository does track.
 #
-# Why the frontend runs on the host rather than as a compose service is
-# explained in README.md, "Proč frontend neběží v containeru".
+# Why the frontend is developed on the host rather than as a compose service is
+# explained in README.md, "Proč frontend (pro vývoj) neběží v containeru" (the
+# compose file does carry a containerized frontend, but behind a profile).
 
 set -euo pipefail
 

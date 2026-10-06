@@ -2579,7 +2579,7 @@ class Members_Controller extends Controller
 		{
 			$is_imported = ORM::factory('member')
 			    ->where('import_id', $import_id)
-				->where('sequnce_id', Settings::get('default_member_order_number_sequence'))
+				->where('sequence_id', Settings::get('default_member_order_number_sequence'))
 				->find();
 
 			if($is_imported->id)

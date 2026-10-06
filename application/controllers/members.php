@@ -2577,7 +2577,10 @@ class Members_Controller extends Controller
 		// Load data from remote server
 		if($import_id)
 		{
-			$is_imported = ORM::factory('member')->where('import_id', $import_id)->find();
+			$is_imported = ORM::factory('member')
+			    ->where('import_id', $import_id)
+				->where('sequnce_id', Settings::get('default_member_order_number_sequence'))
+				->find();
 
 			if($is_imported->id)
 			{

@@ -4439,17 +4439,7 @@ class Members_Controller extends Controller
 					// find his address point
 					$address_point_model = new Address_point_Model();
 					
-					if($use_simple_address && $parsed_addr['town'])
-					{
-						$address_point = $address_point_model->get_by_string(
-							$parsed_addr['town'], 
-							$parsed_addr['district'], 
-							$parsed_addr['street'], 
-							$parsed_addr['street_number'], 
-							$parsed_addr['zip_code'],
-							Settings::get('default_country')); // Only for czech republic
-					}
-					else if($form_data['town_id'])
+					if($form_data['town_id'])
 						$address_point = $address_point_model->get_address_point(
 								$form_data['country_id'], $form_data['town_id'],
 								$form_data['street_id'], $form_data['street_number'],
@@ -4496,25 +4486,12 @@ class Members_Controller extends Controller
 					// address of connecting place is different than address of domicile
 					if ($form_data['use_domicile'])
 					{
-						if($use_domicile_simple_address && $parsed_domicile_addr['town'])
-						{
-							$address_point = $address_point_model->get_by_string(
-								$parsed_domicile_addr['town'], 
-								$parsed_domicile_addr['district'], 
-								$parsed_domicile_addr['street'], 
-								$parsed_domicile_addr['street_number'], 
-								$parsed_domicile_addr['zip_code'],
-								Settings::get('default_country')); // Only for czech republic
-						}
-						else
-						{
-							$address_point = $address_point_model->get_address_point(
-								$form_data['domicile_country_id'],
-								$form_data['domicile_town_id'],
-								$form_data['domicile_street_id'],
-								$form_data['domicile_street_number'],
-								$domicile_gpsx, $domicile_gpsy);
-						}
+						$address_point = $address_point_model->get_address_point(
+							$form_data['domicile_country_id'],
+							$form_data['domicile_town_id'],
+							$form_data['domicile_street_id'],
+							$form_data['domicile_street_number'],
+							$domicile_gpsx, $domicile_gpsy);
 
 						// add address point if there is no such
 						if (!$address_point->id && $address_point->town_id)

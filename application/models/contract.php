@@ -121,6 +121,7 @@ class Contract_Model extends ORM
 	const TEMPLATE_TYPE_INTERNET = 1;
 	const TEMPLATE_TYPE_PUBLIC_IP = 2;
 	const TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET = 3;
+	const TEMPLATE_TYPE_INTERNET_INDIVIDUAL = 4;
 	const TEMPLATE_TYPE_AMENDMENT_EDIT = 5;
 	const TEMPLATE_TYPE_DEVICE_REPLACEMENT = 6;
 	const TEMPLATE_TYPE_CONTRACT_TERMINATION = 7;
@@ -128,6 +129,7 @@ class Contract_Model extends ORM
 	public static $enum_template_types = array
 	(
 		self::TEMPLATE_TYPE_INTERNET     	=>  'Internet contract', 
+		self::TEMPLATE_TYPE_INTERNET_INDIVIDUAL =>  'Internet contract - individual', 
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'Amendment - public IP',
 		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'Amendment - internet tariff change',
 		self::TEMPLATE_TYPE_AMENDMENT_EDIT  =>  'Amendment - personal data change',
@@ -143,6 +145,7 @@ class Contract_Model extends ORM
 	public static function template_is_fee_based($template_type)
 	{
 		return $template_type == self::TEMPLATE_TYPE_INTERNET ||
+		    $template_type == self::TEMPLATE_TYPE_INTERNET_INDIVIDUAL ||
 			$template_type == self::TEMPLATE_TYPE_PUBLIC_IP || 
 			$template_type == self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET || 
 			$template_type == self::TEMPLATE_TYPE_DEVICE_REPLACEMENT || 
@@ -222,6 +225,7 @@ class Contract_Model extends ORM
 	public static $templates = array
 	(
 		self::TEMPLATE_TYPE_INTERNET     	=>  'contract_html_internet',  
+		self::TEMPLATE_TYPE_INTERNET_INDIVIDUAL =>  'contract_html_internet_individual',  
 		self::TEMPLATE_TYPE_PUBLIC_IP		=>  'contract_html_public_ip',
 		self::TEMPLATE_TYPE_AMENDMENT_EDIT 	=>  'contract_html_amendment_edit',
 		self::TEMPLATE_TYPE_TARIFF_CHANGE_INTERNET	=> 	'contract_html_tariff_change_internet',
@@ -283,15 +287,16 @@ class Contract_Model extends ORM
 	/**
 	 * Defines contract shards, such as "Terms and conditions", ...
 	 */
-	const TEMPLATE_SHARD_FEES					= 'fees';
-	const TEMPLATE_SHARD_FOOTER					= 'footer';
-	const TEMPLATE_SHARD_INFOTABLE				= 'infotable';
-	const TEMPLATE_SHARD_INSTALL_PRICE			= 'install_price';
-	const TEMPLATE_SHARD_LOGO					= 'logo';
-	const TEMPLATE_SHARD_PROTOCOL				= 'protocol';
-	const TEMPLATE_SHARD_TERMS_AND_CONDITIONS 	= 'terms_conditions';
-	const TEMPLATE_SHARD_TEXT_1 				= 'text_1';
-	const TEMPLATE_SHARD_TEXT_2 				= 'text_2';
+	const TEMPLATE_SHARD_FEES					   = 'fees';
+	const TEMPLATE_SHARD_FOOTER					   = 'footer';
+	const TEMPLATE_SHARD_INFOTABLE				   = 'infotable';
+	const TEMPLATE_SHARD_INSTALL_PRICE			   = 'install_price';
+	const TEMPLATE_SHARD_INSTALL_PRICE_INDIVIDUAL  = 'install_price_individual';
+	const TEMPLATE_SHARD_LOGO					   = 'logo';
+	const TEMPLATE_SHARD_PROTOCOL				   = 'protocol';
+	const TEMPLATE_SHARD_TERMS_AND_CONDITIONS 	   = 'terms_conditions';
+	const TEMPLATE_SHARD_TEXT_1 				   = 'text_1';
+	const TEMPLATE_SHARD_TEXT_2 				   = 'text_2';
 
 	/**
 	 * Valid shard?
@@ -302,6 +307,7 @@ class Contract_Model extends ORM
 		self::TEMPLATE_SHARD_FOOTER,
 		self::TEMPLATE_SHARD_INFOTABLE,
 		self::TEMPLATE_SHARD_INSTALL_PRICE,
+		self::TEMPLATE_SHARD_INSTALL_PRICE_INDIVIDUAL,
 		self::TEMPLATE_SHARD_LOGO,
 		self::TEMPLATE_SHARD_PROTOCOL,
 		self::TEMPLATE_SHARD_TERMS_AND_CONDITIONS,
@@ -318,6 +324,7 @@ class Contract_Model extends ORM
 		self::TEMPLATE_SHARD_FOOTER => 'shards/footer',
 		self::TEMPLATE_SHARD_INFOTABLE => 'shards/detail_table',
 		self::TEMPLATE_SHARD_INSTALL_PRICE => 'shards/install_price',
+		self::TEMPLATE_SHARD_INSTALL_PRICE_INDIVIDUAL => 'shards/install_price_individual',
 		self::TEMPLATE_SHARD_LOGO => 'shards/logo',
 		self::TEMPLATE_SHARD_PROTOCOL => 'shards/protocol',
 		self::TEMPLATE_SHARD_TERMS_AND_CONDITIONS => 'shards/terms_and_conditions',

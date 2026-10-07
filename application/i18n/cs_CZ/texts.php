@@ -1989,6 +1989,7 @@ $lang = array
 	'internal' => 'vnitřní',
 	'internal interfaces' => 'Vnitřní rozhraní',
 	'internet contract' => 'Smlouva - internet',
+	'internet contract - individual' => 'Smlouva - internet - individuální',
 	'internal note' => 'Interní poznámka',
 	'internal note was successfuly updated' => 'Interní poznámka byla aktualizována.',
 	'internet tariff change' => 'Změna internetového tarifu',

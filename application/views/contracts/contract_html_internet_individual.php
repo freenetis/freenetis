@@ -189,11 +189,6 @@
             var vop = await html2canvas(document.querySelector("#vop"), {scale: 4});
             vop.toDataURL('image/png');
             doc.addImage(vop, 0, 0, 211, 298);
-            doc.addPage();
-            // Add protocol
-            var vop = await html2canvas(document.querySelector("#protocol"), {scale: 4});
-            vop.toDataURL('image/png');
-            doc.addImage(vop, 0, 0, 211, 298);
             if(member_id)
                 doc.save("Smlouva c." + member_id + ".pdf");
             else

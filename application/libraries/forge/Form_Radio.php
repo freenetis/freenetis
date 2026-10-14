@@ -86,7 +86,7 @@ class Form_Radio extends Form_Input
 		{
 			if ($key == 'type')
 				$next = true;
-			if ($next)
+			if ($next && !is_array($val))
 				$next_data .= $key . '="' . $val . '"';
 		}
 		

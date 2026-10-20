@@ -6,19 +6,13 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 
 | tabulka | řádků | PK | FK | verdikt | proč | zdroj |
 | --- | ---: | --- | ---: | --- | --- | --- |
-| `bth` | 29 | `id` | 0 | **?** | — | — |
-| `cash` | 0 | `id` | 2 | **?** | — | — |
-| `ip_addresses_traffics` | 8920 | `ip_address` | 0 | **?** | — | — |
-| `iptv` | 474 | **chybí** | 0 | **?** | — | — |
-| `private_users_contacts` | 559 | `id` | 2 | **?** | — | — |
-| `users_old` | 2859 | `id` | 0 | **?** | — | — |
 | `sessions` | 0 | `session_id` | 0 | **nahrazuje framework** | sessions si vede Laravel vlastní tabulkou | kapitola 5.4 |
 | `account_attributes` | 195 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `accounts` | 5055 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `accounts_bank_accounts` | 20 | `account_id`, `bank_account_id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `address_points` | 4554 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `address_points_contacts` | 10 | `address_point_id`, `contact_id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `address_points_files` | 1212 | **chybí** | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `address_points_files` | 1212 | `address_point_id`, `file_id` *(doplněn)* | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `allowed_subnets` | 5633 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `allowed_subnets_counts` | 4957 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `api_account_logs` | 6667105 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -40,7 +34,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `contacts_countries` | 6078 | `contact_id`, `country_id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `countries` | 234 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `device_active_links` | 16 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `device_active_links_map` | 16043 | **chybí** | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `device_active_links_map` | 16043 | `device_active_link_id`, `device_id`, `type` *(doplněn)* | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `device_admins` | 1967 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `device_engineers` | 6021 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `device_templates` | 219 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -48,7 +42,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `dhcp_leases` | 0 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `dns_records` | 0 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `dns_zones` | 0 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `dns_zones_map` | 0 | **chybí** | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `dns_zones_map` | 0 | `dns_zone_id`, `ip_address_id` *(doplněn)* | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `email_queues` | 2654220 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `enum_type_names` | 16 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `enum_types` | 118 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -72,7 +66,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `local_subnets` | 1593 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `log_queues` | 2536 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `login_logs` | 80019 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `logs` | 132838 | **chybí** | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `logs` | 132838 | `id` *(doplněn)* | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `mail_messages` | 194375 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `materials` | 456 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `members` | 5017 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -85,6 +79,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `messages_automatical_activations` | 7 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `messages_ip_addresses` | 94 | `message_id`, `ip_address_id` | 5 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `monitor_hosts` | 1209 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `private_users_contacts` | 559 | `id` | 2 | **port** | `db_upgrades` ji zakládá od `1.0.0~rc1`, takže ji mají i jiné instalace, a portovaný `contacts.php` ji čte. Zahazuje se jen její editor `private_phone_contacts.php` (8.2) | rozhodnuto 2026-10-20 |
 | `requests` | 59 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `sequences` | 4 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `sms_messages` | 34497 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -97,9 +92,9 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `tickets_changes` | 8862 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `tickets_changes_details` | 19146 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `tickets_comments` | 4764 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `tickets_files` | 412 | **chybí** | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `tickets_files` | 412 | `ticket_id`, `file_id` *(doplněn)* | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `tickets_reminders` | 224 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `tickets_users` | 15023 | **chybí** | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `tickets_users` | 15023 | `ticket_id`, `user_id` *(doplněn)* | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `towns` | 257 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `transfers` | 573384 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `translations` | 56 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -123,7 +118,11 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `filter_queries` | 66 | `id` | 0 | **převést a zahodit** | uložené dotazy nahrazuje grid_views; data se jednorázově převedou | kapitola 5.2.4, kapitola 8 (8.1) |
 | `groups_aro_map` | 9457 | `group_id`, `aro_id` | 2 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |
 | `api_account_devices` | 67 | `id` | 1 | **zahodit** | modul mobile_app se ruší spolu se starou mobilní aplikací | kapitola 8 (8.2) |
+| `bth` | 29 | `id` | 0 | **zahodit** | `db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1) | rozhodnuto 2026-10-20 |
+| `cash` | 0 | `id` | 2 | **zahodit** | `db_upgrades` ji zakládá od `1.0.0~rc1`, ale nemá model a žádný dotaz na ni nesahá — jediný výskyt v kódu je překlad „Pokladna“, takže do ní tímhle kódem nikdy nezapsala žádná instance | rozhodnuto 2026-10-20 |
 | `invoice_templates` | 6 | `id` | 0 | **zahodit** | šablony faktur se ruší, faktury na ně nemají vazbu | kapitola 8 (8.2) |
+| `ip_addresses_traffics` | 8920 | `ip_address` | 0 | **zahodit** | má model i controller `traffic.php`, je to tedy modul ulogd/traffic, který se ruší spolu s `members_traffics_*` | kapitola 8 (8.2) |
+| `iptv` | 474 | **chybí** | 0 | **zahodit** | `db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1) | rozhodnuto 2026-10-20 |
 | `members_traffics_daily` | 103109 | `member_id`, `date` | 0 | **zahodit** | modul ulogd/traffic se ruší; data se nepřenášejí, nabídne se export. S nimi mizí ruční partitioning dvou tabulek | kapitola 8 (8.2) |
 | `members_traffics_monthly` | 483380 | `member_id`, `date` | 0 | **zahodit** | modul ulogd/traffic se ruší; data se nepřenášejí, nabídne se export. S nimi mizí ruční partitioning dvou tabulek | kapitola 8 (8.2) |
 | `members_traffics_yearly` | 53605 | `member_id`, `date` | 0 | **zahodit** | modul ulogd/traffic se ruší; data se nepřenášejí, nabídne se export. S nimi mizí ruční partitioning dvou tabulek | kapitola 8 (8.2) |
@@ -139,3 +138,4 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `phone_sms_messages` | 21025 | `id` | 1 | **zahodit** | modul phone_invoices se ruší; žádný sloupec jiné tabulky na ně nevede a transfery z nich zůstávají jako účetní historie | kapitola 8 (8.2) |
 | `phone_vpn_calls` | 21165 | `id` | 1 | **zahodit** | modul phone_invoices se ruší; žádný sloupec jiné tabulky na ně nevede a transfery z nich zůstávají jako účetní historie | kapitola 8 (8.2) |
 | `ulog2_ct` | 0 | **chybí** | 0 | **zahodit** | tabulka ulogd, prázdná a na MyISAM | kapitola 8 (8.2) |
+| `users_old` | 2859 | `id` | 0 | **zahodit** | `db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1) | rozhodnuto 2026-10-20 |

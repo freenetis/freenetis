@@ -11,6 +11,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -180,6 +181,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "accounts_ibfk_1",
@@ -325,6 +327,7 @@
     "account_id",
     "bank_account_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "accounts_bank_accounts_ibfk_1",
@@ -389,6 +392,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -403,6 +407,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -422,6 +427,7 @@
     "acl_id",
     "value"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "aco_map_ibfk_1",
@@ -447,6 +453,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "address_points_ibfk_2",
@@ -592,6 +599,7 @@
     "address_point_id",
     "contact_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "address_points_contacts_ibfk_1",
@@ -667,7 +675,11 @@
    "source": "kapitola 8 (8.1)",
    "rows": 1212,
    "engine": "InnoDB",
-   "primary_key": [],
+   "primary_key": [
+    "address_point_id",
+    "file_id"
+   ],
+   "primary_key_added": true,
    "foreign_keys": [
     {
      "name": "address_points_files_ibfk_1",
@@ -732,6 +744,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "allowed_subnets_ibfk_1",
@@ -838,6 +851,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "allowed_subnets_counts_ibfk_1",
@@ -906,6 +920,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "api_account_devices_ibfk_1",
@@ -931,6 +946,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "api_account_id_fk",
@@ -1051,6 +1067,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -1080,8 +1097,8 @@
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost písmen; preflight ověřil, že sloučení nezpůsobí kolizi (users.login 5151 hodnot, api_accounts.username 18, žádná kolize)",
-     "source": "kapitola 5.8 (F1.3), preflight 2026-10-03 (O4)",
+     "reason": "porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou)",
+     "source": "kapitola 5.8 (F1.3), preflight 2026-10-03 (O4), rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": 50,
      "used_length": 13
@@ -1182,6 +1199,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "approval_template_items_ibfk_1",
@@ -1274,6 +1292,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -1345,6 +1364,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -1501,6 +1521,7 @@
     "id",
     "value"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -1520,6 +1541,7 @@
     "acl_id",
     "group_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "aro_groups_map_ibfk_1",
@@ -1555,6 +1577,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -1576,6 +1599,7 @@
     "section_value",
     "value"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "axo_map_ibfk_1",
@@ -1601,6 +1625,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -1619,6 +1644,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "bank_accounts_ibfk_1",
@@ -1771,6 +1797,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "bank_accounts_automatical_downloads_ibfk_1",
@@ -1881,6 +1908,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "bank_statements_ibfk_1",
@@ -2043,6 +2071,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "bank_transfers_ibfk_1",
@@ -2245,28 +2274,30 @@
   },
   {
    "name": "bth",
-   "verdict": "?",
-   "reason": "",
-   "source": "",
+   "verdict": "zahodit",
+   "reason": "`db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1)",
+   "source": "rozhodnuto 2026-10-20",
    "rows": 29,
    "engine": "InnoDB",
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
   },
   {
    "name": "cash",
-   "verdict": "?",
-   "reason": "",
-   "source": "",
+   "verdict": "zahodit",
+   "reason": "`db_upgrades` ji zakládá od `1.0.0~rc1`, ale nemá model a žádný dotaz na ni nesahá — jediný výskyt v kódu je překlad „Pokladna“, takže do ní tímhle kódem nikdy nezapsala žádná instance",
+   "source": "rozhodnuto 2026-10-20",
    "rows": 0,
    "engine": "InnoDB",
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "cash_ibfk_1",
@@ -2302,6 +2333,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -2346,6 +2378,7 @@
     "cloud_id",
     "subnet_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "clouds_subnets_ibfk_1",
@@ -2411,6 +2444,7 @@
     "cloud_id",
     "user_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "clouds_users_ibfk_1",
@@ -2475,6 +2509,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "comments_ibfk_1",
@@ -2581,6 +2616,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -2624,6 +2660,7 @@
    "primary_key": [
     "name"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -2638,6 +2675,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "connection_requests_ibfk_1",
@@ -2944,6 +2982,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -2978,13 +3017,13 @@
     {
      "name": "value",
      "legacy_type": "varchar(255)",
-     "type": "varchar(255)",
+     "type": "citext",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
+     "reason": "porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou)",
+     "source": "kapitola 5.8 (F1.3), preflight 2026-10-03 (O4), rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": 255,
      "used_length": 36
@@ -3016,6 +3055,7 @@
     "contact_id",
     "country_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "contacts_countries_ibfk_1",
@@ -3080,6 +3120,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -3165,6 +3206,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -3275,7 +3317,12 @@
    "source": "kapitola 8 (8.1)",
    "rows": 16043,
    "engine": "InnoDB",
-   "primary_key": [],
+   "primary_key": [
+    "device_active_link_id",
+    "device_id",
+    "type"
+   ],
+   "primary_key_added": true,
    "foreign_keys": [
     {
      "name": "device_active_links_map_ibfk_1",
@@ -3344,6 +3391,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "device_admins_ibfk_1",
@@ -3422,6 +3470,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "device_engineers_ibfk_1",
@@ -3500,6 +3549,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "device_templates_ibfk_enum_type",
@@ -3610,6 +3660,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "devices_ibfk_1",
@@ -3884,6 +3935,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "dhcp_leases_ibfk_1",
@@ -4022,6 +4074,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "dns_records_ibfk_1",
@@ -4146,6 +4199,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "dns_zones_ibfk_1",
@@ -4351,7 +4405,11 @@
    "source": "kapitola 8 (8.1)",
    "rows": 0,
    "engine": "InnoDB",
-   "primary_key": [],
+   "primary_key": [
+    "dns_zone_id",
+    "ip_address_id"
+   ],
+   "primary_key_added": true,
    "foreign_keys": [
     {
      "name": "dns_zones_map_ibfk_2",
@@ -4416,6 +4474,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "email_queues_ibfk_1",
@@ -4638,6 +4697,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -4681,6 +4741,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "enum_types_ibfk_1",
@@ -4763,6 +4824,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "fees_ibfk_1",
@@ -4878,13 +4940,13 @@
     {
      "name": "special_type_id",
      "legacy_type": "int(11)",
-     "type": "bigint",
+     "type": "smallint",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
+     "reason": "nese výčet ze `Fee_Model`, ne identifikátor řádku",
+     "source": "rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": null,
      "used_length": null
@@ -4901,6 +4963,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "file_categories_ibfk_1",
@@ -5035,6 +5098,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "file_categories_permissions_ibfk_1",
@@ -5127,6 +5191,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "files_ibfk_1",
@@ -5369,6 +5434,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "files_permissions_ibfk_1",
@@ -5461,6 +5527,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -5476,6 +5543,7 @@
     "group_id",
     "aro_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "groups_aro_map_ibfk_1",
@@ -5511,6 +5579,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "ifaces_ibfk_1",
@@ -5729,6 +5798,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "ifaces_relationships_ibfk_1",
@@ -5807,6 +5877,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "ifaces_vlans_ibfk_1",
@@ -5913,6 +5984,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "invoice_items_ibfk_1",
@@ -5986,14 +6058,14 @@
     {
      "name": "quantity",
      "legacy_type": "double",
-     "type": "double precision",
+     "type": "numeric(12, 3)",
      "nullable": false,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství krát cena zůstane přesná",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
@@ -6079,6 +6151,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -6093,6 +6166,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "invoices_ibfk_1",
@@ -6316,14 +6390,14 @@
     {
      "name": "invoice_nr",
      "legacy_type": "double",
-     "type": "double precision",
+     "type": "bigint",
      "nullable": false,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "číslo faktury a objednávky se řadí číselně a generuje posloupností; `double` u nich nad 2^53 ztrácí přesnost",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
@@ -6358,28 +6432,28 @@
     {
      "name": "var_sym",
      "legacy_type": "double",
-     "type": "double precision",
+     "type": "text",
      "nullable": false,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "variabilní i konstantní symbol může mít úvodní nuly, stejně jako `variable_symbols.variable_symbol`",
+     "source": "rozhodnuto 2026-10-20, preflight 2026-10-03 (N11)",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
     {
      "name": "con_sym",
      "legacy_type": "double",
-     "type": "double precision",
+     "type": "text",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "variabilní i konstantní symbol může mít úvodní nuly, stejně jako `variable_symbols.variable_symbol`",
+     "source": "rozhodnuto 2026-10-20, preflight 2026-10-03 (N11)",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
@@ -6442,14 +6516,14 @@
     {
      "name": "order_nr",
      "legacy_type": "double",
-     "type": "double precision",
+     "type": "bigint",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "číslo faktury a objednávky se řadí číselně a generuje posloupností; `double` u nich nad 2^53 ztrácí přesnost",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
@@ -6493,6 +6567,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "ip_addresses_ibfk_1",
@@ -6705,26 +6780,28 @@
   },
   {
    "name": "ip_addresses_traffics",
-   "verdict": "?",
-   "reason": "",
-   "source": "",
+   "verdict": "zahodit",
+   "reason": "má model i controller `traffic.php`, je to tedy modul ulogd/traffic, který se ruší spolu s `members_traffics_*`",
+   "source": "kapitola 8 (8.2)",
    "rows": 8920,
    "engine": "InnoDB",
    "primary_key": [
     "ip_address"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
   },
   {
    "name": "iptv",
-   "verdict": "?",
-   "reason": "",
-   "source": "",
+   "verdict": "zahodit",
+   "reason": "`db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1)",
+   "source": "rozhodnuto 2026-10-20",
    "rows": 474,
    "engine": "MyISAM",
    "primary_key": [],
+   "primary_key_added": true,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -6739,6 +6816,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "job_report_materials_ibfk_1",
@@ -6870,14 +6948,14 @@
     {
      "name": "quantity",
      "legacy_type": "float",
-     "type": "double precision",
+     "type": "numeric(12, 3)",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství krát cena zůstane přesná",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
@@ -6977,6 +7055,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "job_reports_ibfk_1",
@@ -7225,6 +7304,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "jobs_ibfk_1",
@@ -7466,14 +7546,14 @@
     {
      "name": "hours",
      "legacy_type": "float",
-     "type": "double precision",
+     "type": "numeric(12, 3)",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": false,
+     "reason": "nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství krát cena zůstane přesná",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
      "legacy_length": null,
      "used_length": null
     },
@@ -7545,6 +7625,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "key_borrowings_user",
@@ -7665,6 +7746,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "keys_address_point",
@@ -7710,13 +7792,13 @@
     {
      "name": "name",
      "legacy_type": "varchar(255)",
-     "type": "varchar(255)",
+     "type": "citext",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "cs-CZ-x-icu",
-     "reason": "",
-     "source": "snímek alpha29",
+     "reason": "porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou)",
+     "source": "kapitola 5.8 (F1.3), preflight 2026-10-03 (O4), rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": 255,
      "used_length": 41
@@ -7817,6 +7899,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -8014,6 +8097,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -8038,30 +8122,16 @@
     {
      "name": "network_address",
      "legacy_type": "varchar(15)",
-     "type": "varchar(15)",
+     "type": "cidr",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
+     "reason": "`cidr` nese síť i prefix v jednom sloupci, takže dotaz „která adresa patří do subnetu“ je operátor `>>=`; prefix převod spočítá z masky deterministicky a masku si UI dopočítá přes `masklen()`",
+     "source": "kapitola 5.8, rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": 15,
      "used_length": 13
-    },
-    {
-     "name": "netmask",
-     "legacy_type": "varchar(15)",
-     "type": "varchar(15)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "legacy_length": 15,
-     "used_length": 15
     }
    ]
   },
@@ -8075,6 +8145,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "log_queues_ibfk_1",
@@ -8237,6 +8308,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "login_logs_ibfk_1",
@@ -8316,7 +8388,10 @@
    "source": "kapitola 8 (8.1)",
    "rows": 132838,
    "engine": "InnoDB",
-   "primary_key": [],
+   "primary_key": [
+    "id"
+   ],
+   "primary_key_added": true,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -8430,6 +8505,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "mail_messages_ibfk_1",
@@ -8592,6 +8668,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -8719,6 +8796,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "members_ibfk_1",
@@ -9133,6 +9211,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "members_domiciles_ibfk_1",
@@ -9211,6 +9290,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "members_fees_ibfk_1",
@@ -9346,6 +9426,7 @@
     "member_id",
     "date"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -9361,6 +9442,7 @@
     "member_id",
     "date"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -9376,6 +9458,7 @@
     "member_id",
     "date"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -9390,6 +9473,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "members_whitelists_ibfk_1",
@@ -9524,6 +9608,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "membership_interrupts_ibfk_1",
@@ -9630,6 +9715,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "membership_transfers_ibfk_1",
@@ -9708,6 +9794,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -9835,6 +9922,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "messages_automatical_activations_ibfk_1",
@@ -9974,6 +10062,7 @@
     "message_id",
     "ip_address_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "messages_ip_addresses_ibfk_1",
@@ -10110,6 +10199,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "monitor_hosts_ibfk_1",
@@ -10234,6 +10324,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_calls_ibfk_1",
@@ -10259,6 +10350,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_connections_ibfk_1",
@@ -10284,6 +10376,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_fixed_calls_ibfk_1",
@@ -10309,6 +10402,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_invoice_users_ibfk_1",
@@ -10354,6 +10448,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -10368,6 +10463,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_operator_prefixes_ibfk_1",
@@ -10397,6 +10493,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_operators_ibfk_1",
@@ -10422,6 +10519,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_pays_ibfk_1",
@@ -10447,6 +10545,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_roaming_sms_messages_ibfk_1",
@@ -10472,6 +10571,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_sms_messages_ibfk_1",
@@ -10497,6 +10597,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "phone_vpn_calls_ibfk_1",
@@ -10514,14 +10615,15 @@
   },
   {
    "name": "private_users_contacts",
-   "verdict": "?",
-   "reason": "",
-   "source": "",
+   "verdict": "port",
+   "reason": "`db_upgrades` ji zakládá od `1.0.0~rc1`, takže ji mají i jiné instalace, a portovaný `contacts.php` ji čte. Zahazuje se jen její editor `private_phone_contacts.php` (8.2)",
+   "source": "rozhodnuto 2026-10-20",
    "rows": 559,
    "engine": "InnoDB",
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "private_users_contacts_ibfk_1",
@@ -10545,7 +10647,64 @@
     }
    ],
    "unique": [],
-   "columns": []
+   "columns": [
+    {
+     "name": "id",
+     "legacy_type": "int(10)",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
+     "source": "kapitola 5.8",
+     "decided": true,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "user_id",
+     "legacy_type": "int(10)",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
+     "source": "kapitola 5.8",
+     "decided": true,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "contact_id",
+     "legacy_type": "int(10)",
+     "type": "bigint",
+     "nullable": false,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
+     "source": "kapitola 5.8",
+     "decided": true,
+     "legacy_length": null,
+     "used_length": null
+    },
+    {
+     "name": "description",
+     "legacy_type": "varchar(255)",
+     "type": "varchar(255)",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "",
+     "source": "snímek alpha29",
+     "decided": true,
+     "legacy_length": 255,
+     "used_length": 36
+    }
+   ]
   },
   {
    "name": "requests",
@@ -10557,6 +10716,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "requests_ibfk_1",
@@ -10729,6 +10889,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -10842,6 +11003,7 @@
    "primary_key": [
     "session_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -10856,6 +11018,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "sms_messages_ibfk_1",
@@ -11060,6 +11223,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -11159,6 +11323,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "parent_speed_group",
@@ -11255,6 +11420,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "streets_ibfk_1",
@@ -11337,6 +11503,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "subnets_ibfk_1",
@@ -11458,30 +11625,16 @@
     {
      "name": "network_address",
      "legacy_type": "varchar(15)",
-     "type": "varchar(15)",
+     "type": "cidr",
      "nullable": true,
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
+     "reason": "`cidr` nese síť i prefix v jednom sloupci, takže dotaz „která adresa patří do subnetu“ je operátor `>>=`; prefix převod spočítá z masky deterministicky a masku si UI dopočítá přes `masklen()`",
+     "source": "kapitola 5.8, rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": 15,
      "used_length": 14
-    },
-    {
-     "name": "netmask",
-     "legacy_type": "varchar(15)",
-     "type": "varchar(15)",
-     "nullable": true,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "",
-     "source": "snímek alpha29",
-     "decided": true,
-     "legacy_length": 15,
-     "used_length": 15
     },
     {
      "name": "redirect",
@@ -11551,6 +11704,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "subnets_owners_ibfk_1",
@@ -11643,6 +11797,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "tickets_ibfk_1",
@@ -11993,6 +12148,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "tickets_changes_ibfk_1",
@@ -12085,6 +12241,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "tickets_changes_details_ibfk_1",
@@ -12181,6 +12338,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "tickets_comments_ibfk_1",
@@ -12284,7 +12442,11 @@
    "source": "kapitola 8 (8.1)",
    "rows": 412,
    "engine": "InnoDB",
-   "primary_key": [],
+   "primary_key": [
+    "ticket_id",
+    "file_id"
+   ],
+   "primary_key_added": true,
    "foreign_keys": [
     {
      "name": "tickets_files_ibfk_1",
@@ -12349,6 +12511,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "tickets_reminders_ibfk_1",
@@ -12522,7 +12685,11 @@
    "source": "kapitola 8 (8.1)",
    "rows": 15023,
    "engine": "InnoDB",
-   "primary_key": [],
+   "primary_key": [
+    "ticket_id",
+    "user_id"
+   ],
+   "primary_key_added": true,
    "foreign_keys": [
     {
      "name": "tickets_users_ibfk_1",
@@ -12587,6 +12754,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -12672,6 +12840,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "transfers_ibfk_1",
@@ -12882,6 +13051,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [
@@ -12951,6 +13121,7 @@
    "rows": 0,
    "engine": "MyISAM",
    "primary_key": [],
+   "primary_key_added": true,
    "foreign_keys": [],
    "unique": [],
    "columns": []
@@ -12965,6 +13136,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "user_favourite_pages_ibfk_1",
@@ -13061,6 +13233,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "users_ibfk_1",
@@ -13199,8 +13372,8 @@
      "null_reason": "",
      "default": null,
      "collation": "",
-     "reason": "identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost písmen; preflight ověřil, že sloučení nezpůsobí kolizi (users.login 5151 hodnot, api_accounts.username 18, žádná kolize)",
-     "source": "kapitola 5.8 (F1.3), preflight 2026-10-03 (O4)",
+     "reason": "porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou)",
+     "source": "kapitola 5.8 (F1.3), preflight 2026-10-03 (O4), rozhodnuto 2026-10-20",
      "decided": true,
      "legacy_length": 50,
      "used_length": 22
@@ -13316,6 +13489,7 @@
     "user_id",
     "contact_id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "users_contacts_ibfk_1",
@@ -13408,6 +13582,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "users_keys_ibfk_1",
@@ -13468,14 +13643,15 @@
   },
   {
    "name": "users_old",
-   "verdict": "?",
-   "reason": "",
-   "source": "",
+   "verdict": "zahodit",
+   "reason": "`db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — jsou to lokální tabulky téhle instalace, ne oficiální schéma. `bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1)",
+   "source": "rozhodnuto 2026-10-20",
    "rows": 2859,
    "engine": "InnoDB",
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -13494,6 +13670,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "variable_symbols_ibfk_1",
@@ -13566,6 +13743,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [
     [
@@ -13641,6 +13819,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [
     {
      "name": "votes_ibfk_1",
@@ -13803,6 +13982,7 @@
    "primary_key": [
     "id"
    ],
+   "primary_key_added": false,
    "foreign_keys": [],
    "unique": [],
    "columns": [

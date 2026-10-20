@@ -111,13 +111,17 @@ def build():
             "source": source,
             "rows": raw["rows"],
             "engine": raw["engine"],
-            "primary_key": next((i["columns"] for i in raw["indexes"] if i["primary"]), []),
+            "primary_key": next((i["columns"] for i in raw["indexes"] if i["primary"]),
+                                rules.PRIMARY_KEYS.get(raw["name"], ([], ""))[0]),
+            "primary_key_added": not any(i["primary"] for i in raw["indexes"]),
             "foreign_keys": raw["foreign_keys"],
             "unique": [i["columns"] for i in raw["indexes"] if i["unique"] and not i["primary"]],
             "columns": [],
         }
         if verdict in BASELINE_VERDICTS:
             for column in raw["columns"]:
+                if (raw["name"], column["name"]) in rules.DROPPED_COLUMNS:
+                    continue
                 pg_type, type_reason, type_source, decided = target_type(raw, column)
                 nullable, null_reason = nullability(column)
                 entry = {
@@ -173,6 +177,8 @@ def missing_foreign_keys(model):
                 continue
             if (table["name"], name) in rules.POLYMORPHIC:
                 continue
+            if (table["name"], name) in rules.NOT_A_REFERENCE:
+                continue
             target = resolve_target(table["name"], name, names)
             out.append((table["name"], name, target,
                         target is not None and target not in baseline))
@@ -206,6 +212,8 @@ def md_tables(model):
            "| --- | ---: | --- | ---: | --- | --- | --- |"]
     for table in sorted(model["tables"], key=lambda t: (t["verdict"], t["name"])):
         pk = ", ".join("`%s`" % c for c in table["primary_key"]) or "**chybí**"
+        if table.get("primary_key_added") and table["primary_key"]:
+            pk += " *(doplněn)*"
         out.append("| `%s` | %d | %s | %d | **%s** | %s | %s |"
                    % (table["name"], table["rows"], pk, len(table["foreign_keys"]),
                       table["verdict"], table["reason"] or "—", table["source"] or "—"))
@@ -309,14 +317,15 @@ def md_readme(model, open_columns):
     out += ["", "## Cizí klíče", "",
             "Deklarovaných je dnes **%d** na tabulkách, které jdou do "
             "baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit "
-            "zbývá **%d** vazeb: u %d se cíl odvodí ze jména, %d míří na "
-            "tabulku, která zaniká, a u %d se cíl ze jména odvodit nedá — ty "
-            "patří do ručně sestavené mapy, kterou si vyžádal preflight. "
-            "Polymorfní vazby (D4) mezi nimi nejsou — ty cizí klíč mít "
-            "nemohou." % (declared, len(missing), len(known), len(dropped),
-                          len(unknown)), "",
-            "Zavedení klíče se zastaví na osiřelých řádcích — viz otevřenou "
-            "otázku níže.", "",
+            "zbývá **%d** vazeb: u %d se cíl odvodí ze jména a %d míří na "
+            "tabulku, která zaniká.%s Polymorfní vazby cizí klíč mít "
+            "nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou."
+            % (declared, len(missing), len(known), len(dropped),
+               (" U %d se cíl ze jména odvodit nedá — ty patří do ručně "
+                "sestavené mapy, kterou si vyžádal preflight."
+                % len(unknown)) if unknown else ""), "",
+            "Zavedení klíče se zastaví na osiřelých řádcích; to neřeší "
+            "baseline, ale převod — viz Nálezy.", "",
             "| sloupec | cíl |", "| --- | --- |"]
     for table_name, column_name, target, gone in missing:
         if target is None:
@@ -326,9 +335,10 @@ def md_readme(model, open_columns):
         else:
             cell = "`%s`" % target
         out.append("| `%s.%s` | %s |" % (table_name, column_name, cell))
-    out += ["", "Polymorfní (`morphTo()`, zdroj %s):" % rules.POLYMORPHIC_SOURCE, ""]
-    for (table_name, column_name), note in sorted(rules.POLYMORPHIC.items()):
-        out.append("- `%s.%s` — %s" % (table_name, column_name, note))
+    out += ["", "Polymorfní vazby cizí klíč mít nemohou — v Eloquentu je to "
+            "`morphTo()`:", ""]
+    for (table_name, column_name), (note, source) in sorted(rules.POLYMORPHIC.items()):
+        out.append("- `%s.%s` — %s (%s)" % (table_name, column_name, note, source))
 
     dangling = dangling_foreign_keys(model)
     out += ["", "### Vazby na tabulky, které zanikají", "",
@@ -368,40 +378,72 @@ def md_readme(model, open_columns):
 
     out += ["", "## Řazení a porovnávání textu (F1.3)", "",
             rules.SORTING_REASON + ".", "",
-            "**Identita** (`citext`): " +
+            "**Porovnání bez ohledu na velikost písmen** (`citext`): " +
             ", ".join("`%s.%s`" % c for c in rules.CITEXT) + ". " +
             "Preflight ověřil, že sloučení velkých a malých písmen nezpůsobí "
             "kolizi.", "",
             "**Řazení jako jména** (kolace `%s`): " % rules.ICU_COLLATION +
             ", ".join("`%s.%s`" % c for c in rules.SORTED_AS_NAMES) + ".", "",
             "Zdroj: " + rules.SORTING_SOURCE + ".", "",
-            "## Čeká na rozhodnutí", "",
-            "Plán tohle nepokrývá a je to volba, ne fakt. Každá položka "
-            "zastaví baseline na konkrétním sloupci nebo tabulce, takže je "
-            "levnější ji zavřít teď než uprostřed migrace.", "",
-            "### Tabulky bez verdiktu", ""]
+            "## Co baseline doplňuje", "",
+            "### Primární klíče", "",
+            "Šest tabulek dnes PK nemá. Měřeno na snímku: žádná z kombinací "
+            "nemá duplikát, takže klíč jde postavit z existujících sloupců a "
+            "nový `id` se nikam nepřidává. Zdroj: %s." % rules.PRIMARY_KEYS_SOURCE,
+            "", "| tabulka | klíč | ověřeno |", "| --- | --- | --- |"]
+    for name in sorted(rules.PRIMARY_KEYS):
+        columns, evidence = rules.PRIMARY_KEYS[name]
+        out.append("| `%s` | %s | %s |"
+                   % (name, ", ".join("`%s`" % c for c in columns), evidence))
 
+    out += ["", "### Unikátní indexy", "",
+            "| sloupec | proč | zdroj |", "| --- | --- | --- |"]
+    for (table_name, column_name), (reason, source) in sorted(rules.UNIQUE_INDEXES.items()):
+        out.append("| `%s.%s` | %s | %s |" % (table_name, column_name, reason, source))
+
+    out += ["", "### Sloupce, které v baseline nevznikají", "",
+            "Tabulka se portuje, sloupec ne. Není to přejmenování — obsah "
+            "přechází jinam a dva zdroje pravdy o téže hodnotě nevznikají. "
+            "Zdroj: %s." % rules.DROPPED_COLUMNS_SOURCE, "",
+            "| sloupec | kam se poděl |", "| --- | --- |"]
+    for (table_name, column_name), reason in sorted(rules.DROPPED_COLUMNS.items()):
+        out.append("| `%s.%s` | %s |" % (table_name, column_name, reason))
+
+    out += ["", "### Údržba místo partitioningu", ""]
+    for name in sorted(rules.RETENTION):
+        target, reason, source = rules.RETENTION[name]
+        out.append("**`%s`** — %s.\n\n%s (%s)." % (name, target, reason, source))
+        out.append("")
+
+    out += ["## Nálezy", "",
+            "Nejsou to rozhodnutí o schématu, ale je potřeba o nich vědět.", ""]
+    for title, explanation in rules.NOTES:
+        out.append("**%s** — %s" % (title, explanation))
+        out.append("")
+
+    out += ["## Čeká na rozhodnutí", ""]
     open_tables = [t for t in model["tables"] if t["verdict"] == rules.OPEN]
+    if not (open_tables or rules.OPEN_COLUMNS or rules.OPEN_STRUCTURE or open_columns):
+        out += ["Nic — každá tabulka má verdikt a každý sloupec cílový typ se "
+                "zdrojem.", ""]
+        return "\n".join(out) + "\n"
+
+    out += ["Plán tohle nepokrývá a je to volba, ne fakt. Každá položka "
+            "zastaví baseline na konkrétním sloupci nebo tabulce, takže je "
+            "levnější ji zavřít teď než uprostřed migrace.", ""]
     if open_tables:
-        out += ["| tabulka | řádků | co se o ní ví |", "| --- | ---: | --- |"]
+        out += ["### Tabulky bez verdiktu", "",
+                "| tabulka | řádků |", "| --- | ---: |"]
         for table in open_tables:
-            out.append("| `%s` | %d | %s |"
-                       % (table["name"], table["rows"],
-                          rules.OPEN_TABLES.get(table["name"], "—")))
-    else:
-        out.append("Žádná.")
+            out.append("| `%s` | %d |" % (table["name"], table["rows"]))
+        out.append("")
 
-    out += ["", "### Typy sloupců", ""]
     for columns, question, explanation in rules.OPEN_COLUMNS:
-        out.append("**%s** — %s" % (question, explanation))
-        out.append("")
-        out.append("Týká se: " + ", ".join("`%s`" % c for c in columns) + ".")
-        out.append("")
+        out += ["**%s** — %s" % (question, explanation), "",
+                "Týká se: " + ", ".join("`%s`" % c for c in columns) + ".", ""]
 
-    out += ["### Struktura", ""]
     for question, explanation in rules.OPEN_STRUCTURE:
-        out.append("**%s** — %s" % (question, explanation))
-        out.append("")
+        out += ["**%s** — %s" % (question, explanation), ""]
 
     if open_columns:
         out += ["### Sloupce, které nepokrývá žádné pravidlo", "",

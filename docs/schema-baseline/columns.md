@@ -102,7 +102,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `username` | `varchar(50)` | `citext` | ne | — | identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost písmen; preflight ověřil, že sloučení nezpůsobí kolizi (users.login 5151 hodnot, api_accounts.username 18, žádná kolize) |
+| `username` | `varchar(50)` | `citext` | ne | — | porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou) |
 | `token` | `char(32)` | `char(32)` | ne | — | — |
 | `notification_token` | `varchar(255)` | `varchar(255)` | ano | — | — |
 | `enabled` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
@@ -262,7 +262,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `type` | `int(11)` | `integer` | ne | — | — |
-| `value` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `value` | `varchar(255)` | `citext` | ano | — | porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou) |
 | `verify` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 
 ## `contacts_countries`
@@ -447,7 +447,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `to` | `date` | `date` | ne | — | — |
 | `type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(100)` | `varchar(100)` | ano | — | — |
-| `special_type_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `special_type_id` | `int(11)` | `smallint` | ano | — | nese výčet ze `Fee_Model`, ne identifikátor řádku |
 
 ## `file_categories`
 
@@ -541,7 +541,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `invoice_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
 | `code` | `varchar(100)` | `varchar(100)` | ne | — | — |
-| `quantity` | `double` | `double precision` | ne | — | **čeká na rozhodnutí** — viz README |
+| `quantity` | `double` | `numeric(12, 3)` | ne | — | nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství krát cena zůstane přesná |
 | `author_fee` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `contractual_increase` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `service` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
@@ -566,16 +566,16 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `vat_organization_identifier` | `varchar(30)` | `varchar(30)` | ano | — | — |
 | `phone_number` | `varchar(15)` | `varchar(15)` | ano | — | — |
 | `email` | `varchar(255)` | `varchar(255)` | ano | — | — |
-| `invoice_nr` | `double` | `double precision` | ne | — | **čeká na rozhodnutí** — viz README |
+| `invoice_nr` | `double` | `bigint` | ne | — | číslo faktury a objednávky se řadí číselně a generuje posloupností; `double` u nich nad 2^53 ztrácí přesnost |
 | `invoice_type` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `account_nr` | `varchar(254)` | `varchar(254)` | ano | — | — |
-| `var_sym` | `double` | `double precision` | ne | — | **čeká na rozhodnutí** — viz README |
-| `con_sym` | `double` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `var_sym` | `double` | `text` | ne | — | variabilní i konstantní symbol může mít úvodní nuly, stejně jako `variable_symbols.variable_symbol` |
+| `con_sym` | `double` | `text` | ano | — | variabilní i konstantní symbol může mít úvodní nuly, stejně jako `variable_symbols.variable_symbol` |
 | `date_inv` | `date` | `date` | ne | — | — |
 | `date_due` | `date` | `date` | ne | — | — |
 | `date_vat` | `date` | `date` | ne | — | — |
 | `vat` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
-| `order_nr` | `double` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `order_nr` | `double` | `bigint` | ano | — | číslo faktury a objednávky se řadí číselně a generuje posloupností; `double` u nich nad 2^53 ztrácí přesnost |
 | `currency` | `varchar(3)` | `varchar(3)` | ne | — | — |
 | `note` | `varchar(240)` | `varchar(240)` | ano | — | — |
 
@@ -605,7 +605,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `added_by_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `last_edit_by_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `comment` | `text` | `text` | ano | — | — |
-| `quantity` | `float` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `quantity` | `float` | `numeric(12, 3)` | ano | — | nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství krát cena zůstane přesná |
 | `units` | `varchar(10)` | `varchar(10)` | ano | — | — |
 | `ean` | `varchar(70)` | `varchar(70)` | ano | — | — |
 | `serial_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
@@ -646,7 +646,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `suggest_amount` | `int(11)` | `integer` | ano | — | — |
 | `date` | `date` | `date` | ano | — | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `create_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
-| `hours` | `float` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `hours` | `float` | `numeric(12, 3)` | ano | — | nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství krát cena zůstane přesná |
 | `km` | `int(11)` | `integer` | ano | — | — |
 | `state` | `tinyint(1)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
 | `transfer_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
@@ -668,7 +668,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `name` | `varchar(255)` | `varchar(255)` | ano | `cs-CZ-x-icu` | — |
+| `name` | `varchar(255)` | `citext` | ano | `cs-CZ-x-icu` | porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou) |
 | `sequence_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `address_point_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `sequence_number` | `varchar(255)` | `varchar(255)` | ne | — | — |
@@ -699,8 +699,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `network_address` | `varchar(15)` | `varchar(15)` | ano | — | — |
-| `netmask` | `varchar(15)` | `varchar(15)` | ano | — | — |
+| `network_address` | `varchar(15)` | `cidr` | ano | — | `cidr` nese síť i prefix v jednom sloupci, takže dotaz „která adresa patří do subnetu“ je operátor `>>=`; prefix převod spočítá z masky deterministicky a masku si UI dopočítá přes `masklen()` |
 
 ## `log_queues`
 
@@ -893,6 +892,15 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `last_attempt_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb; `0000-00-00` v jednom řádku se převádí na NULL, takže sloupec musí NULL připouštět |
 | `last_notification_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 
+## `private_users_contacts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `contact_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `description` | `varchar(255)` | `varchar(255)` | ano | — | — |
+
 ## `requests`
 
 | sloupec | dnes | nově | null | řazení | proč |
@@ -976,8 +984,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `applicant_speed_class_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `OSPF_area_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `name` | `varchar(254)` | `varchar(254)` | ano | — | — |
-| `network_address` | `varchar(15)` | `varchar(15)` | ano | — | — |
-| `netmask` | `varchar(15)` | `varchar(15)` | ano | — | — |
+| `network_address` | `varchar(15)` | `cidr` | ano | — | `cidr` nese síť i prefix v jednom sloupci, takže dotaz „která adresa patří do subnetu“ je operátor `>>=`; prefix převod spočítá z masky deterministicky a masku si UI dopočítá přes `masklen()` |
 | `redirect` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
 | `dhcp` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `dhcp_expired` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
@@ -1133,7 +1140,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `pre_title` | `varchar(40)` | `varchar(40)` | ano | — | — |
 | `post_title` | `varchar(30)` | `varchar(30)` | ano | — | — |
 | `birthday` | `date` | `date` | ano | — | — |
-| `login` | `varchar(50)` | `citext` | ano | — | identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost písmen; preflight ověřil, že sloučení nezpůsobí kolizi (users.login 5151 hodnot, api_accounts.username 18, žádná kolize) |
+| `login` | `varchar(50)` | `citext` | ano | — | porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, `keys.name` 146, `api_accounts.username` 18 — nikde žádnou) |
 | `password` | `varchar(50)` | `varchar(255)` | ano | — | dnes `varchar(50)` a nejdelší uložený hash má 40 znaků; bcrypt má 60 a argon2id přes 90, takže by se do sloupce nevešly a přihlášení by se tiše rozbilo při prvním přenastavení hesla |
 | `password_request` | `varchar(10)` | `varchar(10)` | ano | — | — |
 | `password_is_onetime` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |

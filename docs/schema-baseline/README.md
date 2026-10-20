@@ -17,37 +17,38 @@ Vychází ze schématu `1.2.0~alpha29`.
 
 | verdikt | tabulek |
 | --- | ---: |
-| **port** | 98 |
+| **port** | 99 |
 | **převést a zahodit** | 11 |
 | **nahrazuje framework** | 1 |
-| **zahodit** | 17 |
-| **?** | 6 |
+| **zahodit** | 22 |
 
-Do baseline jde **98 tabulek a 704 sloupců**.
+Do baseline jde **99 tabulek a 706 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
 
 | dnes | nově | sloupců |
 | --- | --- | ---: |
-| `int` | `bigint` | 261 |
+| `int` | `bigint` | 263 |
 | `tinyint` | `boolean` | 57 |
 | `datetime` | `timestamptz` | 44 |
 | `int` | `integer` | 42 |
 | `tinyint` | `smallint` | 27 |
-| `double` | `numeric` | 16 |
+| `double` | `numeric` | 17 |
 | `mediumtext` | `text` | 5 |
-| `double` | `double precision` | 5 |
+| `varchar` | `citext` | 4 |
 | `text` | `jsonb` | 4 |
 | `varchar` | `inet` | 4 |
+| `float` | `numeric` | 4 |
 | `smallint` | `bigint` | 3 |
 | `varchar` | `macaddr` | 3 |
-| `varchar` | `citext` | 2 |
-| `float` | `double precision` | 2 |
-| `float` | `numeric` | 2 |
+| `double` | `bigint` | 2 |
+| `double` | `text` | 2 |
+| `varchar` | `cidr` | 2 |
 | `polygon` | `geometry` | 2 |
 | `point` | `geometry` | 1 |
 | `timestamp` | `timestamptz` | 1 |
+| `int` | `smallint` | 1 |
 | `binary` | `bytea` | 1 |
 | `linestring` | `geometry` | 1 |
 | `int` | `numeric` | 1 |
@@ -66,9 +67,9 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **168** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **10** vazeb: u 6 se cíl odvodí ze jména, 1 míří na tabulku, která zaniká, a u 3 se cíl ze jména odvodit nedá — ty patří do ručně sestavené mapy, kterou si vyžádal preflight. Polymorfní vazby (D4) mezi nimi nejsou — ty cizí klíč mít nemohou.
+Deklarovaných je dnes **170** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **7** vazeb: u 6 se cíl odvodí ze jména a 1 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
-Zavedení klíče se zastaví na osiřelých řádcích — viz otevřenou otázku níže.
+Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 
 | sloupec | cíl |
 | --- | --- |
@@ -76,18 +77,16 @@ Zavedení klíče se zastaví na osiřelých řádcích — viz otevřenou otáz
 | `approval_types.aro_group_id` | `aro_groups` — **zaniká** |
 | `device_active_links_map.device_id` | `devices` |
 | `email_queues.message_id` | `messages` |
-| `fees.special_type_id` | **neurčeno** |
 | `keys.sequence_id` | `sequences` |
 | `logs.user_id` | `users` |
-| `subnets.OSPF_area_id` | **neurčeno** |
 | `transfers.previous_transfer_id` | `transfers` |
-| `votes.fk_id` | **neurčeno** |
 
-Polymorfní (`morphTo()`, zdroj kapitola 11 (D4)):
+Polymorfní vazby cizí klíč mít nemohou — v Eloquentu je to `morphTo()`:
 
-- `logs.object_id` — `table_name` + `object_id`, v Eloquentu `morphTo()`
-- `watchers.aro_id` — `aro_type` + `aro_id`, kdo sleduje
-- `watchers.fk_id` — `type` + `fk_id`, co sleduje
+- `logs.object_id` — `table_name` + `object_id` (kapitola 11 (D4))
+- `votes.fk_id` — `type` + `fk_id`; `Vote_Model` má `WORK = 1` (`jobs`), `WORK_REPORT = 2` (`job_reports`) a `REQUEST = 3` (`requests`), v datech jsou typy 1 (12 059 řádků) a 3 (69). D4 ji nejmenuje, je to ale tentýž tvar jako `watchers` (rozhodnuto 2026-10-20)
+- `watchers.aro_id` — `aro_type` + `aro_id`, kdo sleduje (kapitola 11 (D4))
+- `watchers.fk_id` — `type` + `fk_id`, co sleduje (kapitola 11 (D4))
 
 ### Vazby na tabulky, které zanikají
 
@@ -119,10 +118,8 @@ Jedno z toho Postgres vyřeší sám: `text` v něm strop nemá, zatímco MySQL 
 | `users.password_request` | `varchar(10)` | 10 | 5162 |
 | `links.name` | `varchar(100)` | 100 | 4347 |
 | `files.mime` | `varchar(50)` | 50 | 2887 |
-| `local_subnets.netmask` | `varchar(15)` | 15 | 1593 |
 | `job_reports.type` | `char(7)` | 7 | 1457 |
 | `connection_requests.mac_address` | `varchar(17)` | 17 | 678 |
-| `subnets.netmask` | `varchar(15)` | 15 | 667 |
 | `countries.country_iso` | `char(3)` | 3 | 234 |
 | `countries.country_code` | `varchar(4)` | 4 | 234 |
 | `user_favourite_pages.page` | `varchar(255)` | 255 | 76 |
@@ -133,66 +130,59 @@ Jedno z toho Postgres vyřeší sám: `text` v něm strop nemá, zatímco MySQL 
 
 MySQL řadilo `utf8_czech_ci`, PostgreSQL by bez kolace řadil podle bajtů a `Čapek` by skončil za `Žák`. Měřeno 2026-10-02: `č`, `ř`, `š`, `ž` jsou samostatná písmena, `a` = `á`.
 
-**Identita** (`citext`): `users.login`, `api_accounts.username`. Preflight ověřil, že sloučení velkých a malých písmen nezpůsobí kolizi.
+**Porovnání bez ohledu na velikost písmen** (`citext`): `users.login`, `api_accounts.username`, `contacts.value`, `keys.name`. Preflight ověřil, že sloučení velkých a malých písmen nezpůsobí kolizi.
 
 **Řazení jako jména** (kolace `cs-CZ-x-icu`): `users.name`, `users.middle_name`, `users.surname`, `members.name`, `towns.town`, `towns.quarter`, `streets.street`, `address_points.name`, `devices.name`, `clouds.name`, `keys.name`, `materials.name`, `countries.country_name`.
 
 Zdroj: kapitola 5.8 (F1.3).
 
+## Co baseline doplňuje
+
+### Primární klíče
+
+Šest tabulek dnes PK nemá. Měřeno na snímku: žádná z kombinací nemá duplikát, takže klíč jde postavit z existujících sloupců a nový `id` se nikam nepřidává. Zdroj: kapitola 5.8, rozhodnuto 2026-10-20, snímek alpha29.
+
+| tabulka | klíč | ověřeno |
+| --- | --- | --- |
+| `address_points_files` | `address_point_id`, `file_id` | 1212 řádků, 1212 kombinací |
+| `device_active_links_map` | `device_active_link_id`, `device_id`, `type` | 16 043 řádků, 16 043 kombinací |
+| `dns_zones_map` | `dns_zone_id`, `ip_address_id` | prázdná |
+| `logs` | `id` | 132 838 řádků, 132 838 hodnot `id` — sloupec existuje, chybí jen index |
+| `tickets_files` | `ticket_id`, `file_id` | 412 řádků, 412 kombinací |
+| `tickets_users` | `ticket_id`, `user_id` | 15 023 řádků, 15 023 kombinací |
+
+### Unikátní indexy
+
+| sloupec | proč | zdroj |
+| --- | --- | --- |
+| `ip_addresses.ip_address` | adresa má být jedinečná; deset řádků ji dnes sdílí s jiným, což `legacy:preflight` vypíše a nabídne možnosti se zápisem do `resolutions` | rozhodnuto 2026-10-20, preflight 2026-10-03 |
+
+### Sloupce, které v baseline nevznikají
+
+Tabulka se portuje, sloupec ne. Není to přejmenování — obsah přechází jinam a dva zdroje pravdy o téže hodnotě nevznikají. Zdroj: kapitola 5.8, rozhodnuto 2026-10-20.
+
+| sloupec | kam se poděl |
+| --- | --- |
+| `local_subnets.netmask` | obsah přechází do `network_address` jako prefix `cidr`, stejně jako u `subnets` |
+| `subnets.netmask` | obsah přechází do `network_address` jako prefix `cidr`; dva zdroje pravdy o téže masce nevznikají |
+
+### Údržba místo partitioningu
+
+**`logs`** — bez partitioningu — index na `time` a naplánovaný `DELETE … WHERE time < now() - interval '31 days'`.
+
+Stará verze má denní oddíly přes `TO_DAYS()`, které cron přidává a po 31 dnech zahazuje. Na 132 838 řádcích ve 42 dnech je partitioning režie navíc — v MySQL byl jen proto, že `DROP PARTITION` je levnější než `DELETE` (rozhodnuto 2026-10-20, snímek alpha29).
+
+## Nálezy
+
+Nejsou to rozhodnutí o schématu, ale je potřeba o nich vědět.
+
+**Osiřelé vazby a duplicitní adresy neřeší baseline, ale převod** — Preflight našel 5765 řádků, které po zavedení cizích klíčů neprojdou — 5709 z nich je `device_active_links_map.device_id`. Baseline klíč deklaruje; na datech se zastaví `legacy:preflight`, vypíše je a nabídne možnosti, a rozhodnutí se zapíše do `resolutions`, takže zkušební i ostrý běh dopadnou stejně. Stejně se řeší deset duplicitních IP. Platí to pro každou instalaci, ne jen pro tuhle.
+
+**`users.application_password` je v databázi v otevřené podobě** — Není to pozůstatek `mobile_app`. Je to heslo pro služby za RADIUSem (VPN, aktivní prvky), nastavuje se z karty člena a nápověda staré verze sama říká, že se ukládá nezašifrované — RADIUS ho jinak použít neumí. `varchar(50)` mu proto stačí, hash to není. Jestli s tím jde něco udělat, je samostatná otázka mimo přepis schématu.
+
+**`email_queues.body` naráží na strop MySQL `TEXT`** — Ve 2,65 mil. řádků je nejdelší hodnota přesně 65 535 znaků, takže část odeslaných e-mailů je dnes uříznutá. V Postgresu `text` strop nemá a nové zprávy se zkracovat přestanou; uříznutý obsah se ale nevrátí.
+
 ## Čeká na rozhodnutí
 
-Plán tohle nepokrývá a je to volba, ne fakt. Každá položka zastaví baseline na konkrétním sloupci nebo tabulce, takže je levnější ji zavřít teď než uprostřed migrace.
-
-### Tabulky bez verdiktu
-
-| tabulka | řádků | co se o ní ví |
-| --- | ---: | --- |
-| `bth` | 29 | 29 řádků, sloupce `ulice`, `od`, `do`; čte je pohled `bth_lidi`. Kapitola 8 to nepokrývá a v modulech se to nejmenuje. |
-| `cash` | 0 | prázdná, sloupce `member_id`, `transfer_id`. Patří k financím, které se portují, ale nemá data ani zřejmé použití. |
-| `ip_addresses_traffics` | 8920 | 8920 řádků se stejnými sloupci jako `members_traffics_*`, které 8.2 ruší s ulogd. Jmenovitě uvedená ale není. |
-| `iptv` | 474 | 474 řádků na MyISAM, sloupce `name`, `login`. Modul `iptv` není v 8.1 ani v 8.2. |
-| `private_users_contacts` | 559 | 559 řádků. 8.2 ruší `private_phone_contacts`, tabulka se ale jmenuje jinak a váže `users` na `contacts`, ne na telefonní fakturaci. |
-| `users_old` | 2859 | 2859 řádků, struktura shodná s `users` (16 sloupců). Vypadá jako pozůstatek staré migrace, ne jako živá tabulka. |
-
-### Typy sloupců
-
-**Jeden sloupec `cidr`, nebo dva `inet`?** — Kapitola 5.8 posílá subnety na `cidr`, jenže síť a maska jsou dnes dva sloupce a `cidr` je nese v jednom. Sloučit znamená sloupec zrušit, což je přejmenování schématu — a to se podle téže kapitoly nedělá. Druhá možnost je nechat dva sloupce `inet` a `cidr` přidat až samostatnou migrací po 2.0.0.
-
-Týká se: `subnets.network_address`, `subnets.netmask`, `local_subnets.network_address`, `local_subnets.netmask`.
-
-**Číslo faktury a symboly: `text`, nebo `bigint`?** — Jsou dnes `double`, tedy ani jedno. U `variable_symbols.variable_symbol` rozhodl preflight pro `text` kvůli úvodním nulám; tyhle čtyři sloupce mají stejný problém, ale kapitola o nich nemluví. Tabulka má jeden řádek.
-
-Týká se: `invoices.invoice_nr`, `invoices.var_sym`, `invoices.con_sym`, `invoices.order_nr`.
-
-**Množství a hodiny: jaká přesnost `numeric`?** — Nejsou to peníze, takže `numeric(14, 2)` pro ně neplatí, ale `double` jim také nesvědčí — `jobs.hours` je v preflightu mezi sloupci, které se zaokrouhlují. Potřebují vlastní přesnost, třeba `numeric(12, 3)`.
-
-Týká se: `invoice_items.quantity`, `job_report_materials.quantity`, `jobs.hours`.
-
-**Kontakt jako `citext`?** — Sloupec drží e-maily i telefony podle `type`. Preflight ověřil, že e-maily nekolidují (5351 hodnot, 5335 odlišných, shodné i binárně), ale `citext` by platil i pro telefonní čísla, kde nemá význam.
-
-Týká se: `contacts.value`.
-
-**Jméno klíče jako `citext`?** — Preflight ho měřil mezi identitami (146 hodnot, žádná kolize), ale jméno klíče není přihlašovací údaj; `citext` by změnil chování kontroly unikátnosti.
-
-Týká se: `keys.name`.
-
-### Struktura
-
-**Primární klíč pro šest tabulek bez něj** — `address_points_files`, `device_active_links_map`, `dns_zones_map`, `logs`, `tickets_files`, `tickets_users` nemají PK (zbylé dvě z osmi se zahazují). Kapitola 5.8 říká, že baseline PK doplní, ale ne jaký: složený z existujících sloupců, nebo nový `id`? U `logs` (132 838 řádků, partitionovaná) to souvisí s tím, že partitioning v Postgresu vyžaduje partiční klíč v PK.
-
-**Osiřelé vazby před zavedením cizích klíčů** — Preflight našel 5765 řádků, které po zavedení FK neprojdou — z toho 5709 je `device_active_links_map.device_id`. Převod se u nich zastaví a čeká na zápis v `resolutions`; rozhodnutí (smazat řádek, nebo vazbu vynulovat) ale v plánu není.
-
-**Unikátní index na `ip_addresses.ip_address`** — Deset řádků sdílí adresu s jiným. Dokud index není unikátní, převod projde; s ním se zastaví. Kapitola 5.8 to jmenuje jako podmíněný nález, nerozhoduje ho.
-
-**`votes.fk_id` — polymorfní vazba, nebo cizí klíč?** — Tabulka má `type` + `fk_id` stejně jako `watchers`, jenže D4 mezi polymorfními vazbami jmenuje `logs`, `watchers`, `comments_threads` a `log_queues`, nikoliv `votes` (12 128 řádků). Na odpovědi visí, jestli sloupec dostane cizí klíč, nebo `morphTo()`.
-
-**`users.application_password` — zůstává?** — `varchar(50)`, v datech nejdéle 24 znaků. Kapitola 8.2 ruší `mobile_app`, která bývala jeho hlavním konzumentem; jestli ho používá ještě něco jiného, plán neříká. Pokud zůstane, platí pro něj totéž co pro `password` — musí unést dnešní hash.
-
-**Partitioning `logs`** — Dnes ruční přes `TO_DAYS()` skládané cronem. Kapitola 5.8 chce deklarativní partitioning, neříká ale rozsah oddílu ani jak dlouho se oddíly drží.
-
-### Sloupce, které nepokrývá žádné pravidlo
-
-Generátor je nechal na výchozím typu a označil v [columns.md](columns.md):
-
-`invoice_items.quantity (double)`, `invoices.con_sym (double)`, `invoices.invoice_nr (double)`, `invoices.order_nr (double)`, `invoices.var_sym (double)`, `job_report_materials.quantity (float)`, `jobs.hours (float)`
+Nic — každá tabulka má verdikt a každý sloupec cílový typ se zdrojem.
 

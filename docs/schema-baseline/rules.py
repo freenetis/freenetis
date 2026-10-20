@@ -17,6 +17,7 @@ FRAMEWORK = "nahrazuje framework"
 OPEN = "?"
 
 PLAN = "kapitola 8"
+DECIDED = "rozhodnuto 2026-10-20"
 PG = "kapitola 5.8"
 PREFLIGHT = "preflight 2026-10-03"
 SNAPSHOT = "snímek alpha29"
@@ -68,30 +69,27 @@ _tables(["config"], CONVERT,
 _tables(["sessions"], FRAMEWORK,
         "sessions si vede Laravel vlastní tabulkou", "kapitola 5.4")
 
-_tables([
-    "bth", "users_old", "iptv", "ip_addresses_traffics",
-    "private_users_contacts", "cash",
-], OPEN, "", "")
+_tables(["ip_addresses_traffics"], DROP,
+        "má model i controller `traffic.php`, je to tedy modul ulogd/traffic, "
+        "který se ruší spolu s `members_traffics_*`", PLAN + " (8.2)")
+
+_tables(["bth", "users_old", "iptv"], DROP,
+        "`db_upgrades` je nezakládá a v aplikaci na ně nesahá žádný kód — "
+        "jsou to lokální tabulky téhle instalace, ne oficiální schéma. "
+        "`bth` čte jen pohled `bth_lidi`, který zaniká s ostatními pohledy (D1)",
+        DECIDED)
+
+_tables(["cash"], DROP,
+        "`db_upgrades` ji zakládá od `1.0.0~rc1`, ale nemá model a žádný dotaz "
+        "na ni nesahá — jediný výskyt v kódu je překlad „Pokladna“, takže do ní "
+        "tímhle kódem nikdy nezapsala žádná instance", DECIDED)
+
+_tables(["private_users_contacts"], PORT,
+        "`db_upgrades` ji zakládá od `1.0.0~rc1`, takže ji mají i jiné "
+        "instalace, a portovaný `contacts.php` ji čte. Zahazuje se jen její "
+        "editor `private_phone_contacts.php` (8.2)", DECIDED)
 
 TABLE_DEFAULT = (PORT, "doména, která se portuje bez výhrad", PLAN + " (8.1)")
-
-# Co se o otevřených tabulkách ví, aby se rozhodovalo z faktů, ne z názvu.
-OPEN_TABLES = {
-    "bth": "29 řádků, sloupce `ulice`, `od`, `do`; čte je pohled `bth_lidi`. "
-           "Kapitola 8 to nepokrývá a v modulech se to nejmenuje.",
-    "users_old": "2859 řádků, struktura shodná s `users` (16 sloupců). "
-                 "Vypadá jako pozůstatek staré migrace, ne jako živá tabulka.",
-    "iptv": "474 řádků na MyISAM, sloupce `name`, `login`. Modul `iptv` není "
-            "v 8.1 ani v 8.2.",
-    "ip_addresses_traffics": "8920 řádků se stejnými sloupci jako "
-                             "`members_traffics_*`, které 8.2 ruší s ulogd. "
-                             "Jmenovitě uvedená ale není.",
-    "private_users_contacts": "559 řádků. 8.2 ruší `private_phone_contacts`, "
-                              "tabulka se ale jmenuje jinak a váže `users` na "
-                              "`contacts`, ne na telefonní fakturaci.",
-    "cash": "prázdná, sloupce `member_id`, `transfer_id`. Patří k financím, "
-            "které se portují, ale nemá data ani zřejmé použití.",
-}
 
 # --- sloupce: rozhodnutý typ ----------------------------------------------
 
@@ -138,6 +136,39 @@ _columns([
     "dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků "
     "`logs.values` je platný JSON a ostatní sloupce nemají vadu", PG + ", " + PREFLIGHT)
 
+_columns([("subnets", "network_address"),
+          ("local_subnets", "network_address")], "cidr",
+         "`cidr` nese síť i prefix v jednom sloupci, takže dotaz „která adresa "
+         "patří do subnetu“ je operátor `>>=`; prefix převod spočítá z masky "
+         "deterministicky a masku si UI dopočítá přes `masklen()`",
+         PG + ", " + DECIDED)
+
+# Sloupce, které v baseline nevznikají, i když jejich tabulka ano.
+DROPPED_COLUMNS = {
+    ("subnets", "netmask"): "obsah přechází do `network_address` jako prefix "
+                            "`cidr`; dva zdroje pravdy o téže masce nevznikají",
+    ("local_subnets", "netmask"): "obsah přechází do `network_address` jako "
+                                  "prefix `cidr`, stejně jako u `subnets`",
+}
+DROPPED_COLUMNS_SOURCE = PG + ", " + DECIDED
+
+_columns([("invoices", "var_sym"), ("invoices", "con_sym")], "text",
+         "variabilní i konstantní symbol může mít úvodní nuly, stejně jako "
+         "`variable_symbols.variable_symbol`", DECIDED + ", " + PREFLIGHT + " (N11)")
+
+_columns([("invoices", "invoice_nr"), ("invoices", "order_nr")], "bigint",
+         "číslo faktury a objednávky se řadí číselně a generuje posloupností; "
+         "`double` u nich nad 2^53 ztrácí přesnost", DECIDED)
+
+_columns([("invoice_items", "quantity"), ("job_report_materials", "quantity"),
+          ("jobs", "hours")], "numeric(12, 3)",
+         "nejsou to peníze, ale `double` jim nesvědčí — tři desetinná místa "
+         "unesou metry kabelu i čtvrthodiny a částka spočítaná jako množství "
+         "krát cena zůstane přesná", DECIDED)
+
+_columns([("fees", "special_type_id")], "smallint",
+         "nese výčet ze `Fee_Model`, ne identifikátor řádku", DECIDED)
+
 _columns([("files", "hash")], "bytea",
          "binary(20) je SHA-1 obsahu; nové úložiště pojmenovává soubory podle "
          "SHA-256, sloupec ale zůstává jako otisk staré instalace",
@@ -175,12 +206,15 @@ _columns(MONEY, "numeric(14, 2)",
 CITEXT = [
     ("users", "login"),
     ("api_accounts", "username"),
+    ("contacts", "value"),
+    ("keys", "name"),
 ]
 _columns(CITEXT, "citext",
-         "identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost "
-         "písmen; preflight ověřil, že sloučení nezpůsobí kolizi "
-         "(users.login 5151 hodnot, api_accounts.username 18, žádná kolize)",
-         PG + " (F1.3), " + PREFLIGHT + " (O4)")
+         "porovnání se pod `utf8_czech_ci` nedívalo na velikost písmen a nová "
+         "verze to má dělat taky; preflight ověřil, že sloučení nezpůsobí "
+         "kolizi (`users.login` 5151 hodnot, `contacts.value` 5351, "
+         "`keys.name` 146, `api_accounts.username` 18 — nikde žádnou)",
+         PG + " (F1.3), " + PREFLIGHT + " (O4), " + DECIDED)
 
 # --- sloupce: řazení (F1.3) ------------------------------------------------
 
@@ -250,76 +284,89 @@ IDENTIFIER = ("bigint",
 
 # --- co plán neříká a je to volba -----------------------------------------
 
-OPEN_COLUMNS = [
-    (["subnets.network_address", "subnets.netmask",
-      "local_subnets.network_address", "local_subnets.netmask"],
-     "Jeden sloupec `cidr`, nebo dva `inet`?",
-     "Kapitola 5.8 posílá subnety na `cidr`, jenže síť a maska jsou dnes dva "
-     "sloupce a `cidr` je nese v jednom. Sloučit znamená sloupec zrušit, což "
-     "je přejmenování schématu — a to se podle téže kapitoly nedělá. "
-     "Druhá možnost je nechat dva sloupce `inet` a `cidr` přidat až "
-     "samostatnou migrací po 2.0.0."),
-    (["invoices.invoice_nr", "invoices.var_sym", "invoices.con_sym",
-      "invoices.order_nr"],
-     "Číslo faktury a symboly: `text`, nebo `bigint`?",
-     "Jsou dnes `double`, tedy ani jedno. U `variable_symbols.variable_symbol` "
-     "rozhodl preflight pro `text` kvůli úvodním nulám; tyhle čtyři sloupce "
-     "mají stejný problém, ale kapitola o nich nemluví. Tabulka má jeden řádek."),
-    (["invoice_items.quantity", "job_report_materials.quantity",
-      "jobs.hours"],
-     "Množství a hodiny: jaká přesnost `numeric`?",
-     "Nejsou to peníze, takže `numeric(14, 2)` pro ně neplatí, ale `double` "
-     "jim také nesvědčí — `jobs.hours` je v preflightu mezi sloupci, které se "
-     "zaokrouhlují. Potřebují vlastní přesnost, třeba `numeric(12, 3)`."),
-    (["contacts.value"],
-     "Kontakt jako `citext`?",
-     "Sloupec drží e-maily i telefony podle `type`. Preflight ověřil, že "
-     "e-maily nekolidují (5351 hodnot, 5335 odlišných, shodné i binárně), "
-     "ale `citext` by platil i pro telefonní čísla, kde nemá význam."),
-    (["keys.name"],
-     "Jméno klíče jako `citext`?",
-     "Preflight ho měřil mezi identitami (146 hodnot, žádná kolize), ale "
-     "jméno klíče není přihlašovací údaj; `citext` by změnil chování "
-     "kontroly unikátnosti."),
-]
+OPEN_COLUMNS = []
 
-# Polymorfní vazby cizí klíč mít nemohou (D4).
+OPEN_STRUCTURE = []
+
+# --- vazby, klíče a údržba -------------------------------------------------
+
+# Polymorfní vazbu cizí klíč nést nemůže; v Eloquentu je to `morphTo()`.
 POLYMORPHIC = {
-    ("logs", "object_id"): "`table_name` + `object_id`, v Eloquentu `morphTo()`",
-    ("watchers", "aro_id"): "`aro_type` + `aro_id`, kdo sleduje",
-    ("watchers", "fk_id"): "`type` + `fk_id`, co sleduje",
+    ("logs", "object_id"): ("`table_name` + `object_id`", "kapitola 11 (D4)"),
+    ("watchers", "aro_id"): ("`aro_type` + `aro_id`, kdo sleduje",
+                             "kapitola 11 (D4)"),
+    ("watchers", "fk_id"): ("`type` + `fk_id`, co sleduje", "kapitola 11 (D4)"),
+    ("votes", "fk_id"): ("`type` + `fk_id`; `Vote_Model` má `WORK = 1` "
+                         "(`jobs`), `WORK_REPORT = 2` (`job_reports`) a "
+                         "`REQUEST = 3` (`requests`), v datech jsou typy 1 "
+                         "(12 059 řádků) a 3 (69). D4 ji nejmenuje, je to ale "
+                         "tentýž tvar jako `watchers`", DECIDED),
 }
-POLYMORPHIC_SOURCE = "kapitola 11 (D4)"
 
-OPEN_STRUCTURE = [
-    ("Primární klíč pro šest tabulek bez něj",
-     "`address_points_files`, `device_active_links_map`, `dns_zones_map`, "
-     "`logs`, `tickets_files`, `tickets_users` nemají PK (zbylé dvě z osmi se "
-     "zahazují). Kapitola 5.8 říká, že baseline PK doplní, ale ne jaký: "
-     "složený z existujících sloupců, nebo nový `id`? U `logs` (132 838 řádků, "
-     "partitionovaná) to souvisí s tím, že partitioning v Postgresu vyžaduje "
-     "partiční klíč v PK."),
-    ("Osiřelé vazby před zavedením cizích klíčů",
-     "Preflight našel 5765 řádků, které po zavedení FK neprojdou — z toho "
-     "5709 je `device_active_links_map.device_id`. Převod se u nich zastaví a "
-     "čeká na zápis v `resolutions`; rozhodnutí (smazat řádek, nebo vazbu "
-     "vynulovat) ale v plánu není."),
-    ("Unikátní index na `ip_addresses.ip_address`",
-     "Deset řádků sdílí adresu s jiným. Dokud index není unikátní, převod "
-     "projde; s ním se zastaví. Kapitola 5.8 to jmenuje jako podmíněný nález, "
-     "nerozhoduje ho."),
-    ("`votes.fk_id` — polymorfní vazba, nebo cizí klíč?",
-     "Tabulka má `type` + `fk_id` stejně jako `watchers`, jenže D4 mezi "
-     "polymorfními vazbami jmenuje `logs`, `watchers`, `comments_threads` a "
-     "`log_queues`, nikoliv `votes` (12 128 řádků). Na odpovědi visí, jestli "
-     "sloupec dostane cizí klíč, nebo `morphTo()`."),
-    ("`users.application_password` — zůstává?",
-     "`varchar(50)`, v datech nejdéle 24 znaků. Kapitola 8.2 ruší "
-     "`mobile_app`, která bývala jeho hlavním konzumentem; jestli ho používá "
-     "ještě něco jiného, plán neříká. Pokud zůstane, platí pro něj totéž co "
-     "pro `password` — musí unést dnešní hash."),
-    ("Partitioning `logs`",
-     "Dnes ruční přes `TO_DAYS()` skládané cronem. Kapitola 5.8 chce "
-     "deklarativní partitioning, neříká ale rozsah oddílu ani jak dlouho se "
-     "oddíly drží."),
+# Sloupce, které končí na `_id`, ale na nic neodkazují.
+NOT_A_REFERENCE = {
+    ("subnets", "OSPF_area_id"): "číslo OSPF oblasti, ne odkaz na řádek",
+    ("fees", "special_type_id"): "výčet v kódu, ne odkaz: `Fee_Model` má "
+                                 "`MEMBERSHIP_INTERRUPT = 1`, "
+                                 "`FEE_FREE_REGULAR_MEMBER = 2`, "
+                                 "`NON_MEMBER = 3` a `HONORARY_MEMBER = 4`; "
+                                 "v datech je po jednom řádku od každého "
+                                 "a 28× NULL",
+}
+
+# Tabulky, které dnes primární klíč nemají. Měřeno na snímku: žádná z uvedených
+# kombinací nemá duplikát, takže PK jde postavit z existujících sloupců a nic
+# se nepřidává.
+PRIMARY_KEYS = {
+    "address_points_files": (["address_point_id", "file_id"],
+                             "1212 řádků, 1212 kombinací"),
+    "tickets_files": (["ticket_id", "file_id"], "412 řádků, 412 kombinací"),
+    "tickets_users": (["ticket_id", "user_id"], "15 023 řádků, 15 023 kombinací"),
+    "dns_zones_map": (["dns_zone_id", "ip_address_id"], "prázdná"),
+    "device_active_links_map": (["device_active_link_id", "device_id", "type"],
+                                "16 043 řádků, 16 043 kombinací"),
+    "logs": (["id"], "132 838 řádků, 132 838 hodnot `id` — sloupec existuje, "
+                     "chybí jen index"),
+}
+PRIMARY_KEYS_SOURCE = PG + ", " + DECIDED + ", " + SNAPSHOT
+
+# Unikátní indexy, které ve staré verzi nejsou.
+UNIQUE_INDEXES = {
+    ("ip_addresses", "ip_address"):
+        ("adresa má být jedinečná; deset řádků ji dnes sdílí s jiným, což "
+         "`legacy:preflight` vypíše a nabídne možnosti se zápisem do "
+         "`resolutions`", DECIDED + ", " + PREFLIGHT),
+}
+
+# Kde se mění způsob údržby, ne tvar.
+RETENTION = {
+    "logs": ("bez partitioningu — index na `time` a naplánovaný "
+             "`DELETE … WHERE time < now() - interval '31 days'`",
+             "Stará verze má denní oddíly přes `TO_DAYS()`, které cron "
+             "přidává a po 31 dnech zahazuje. Na 132 838 řádcích ve 42 dnech "
+             "je partitioning režie navíc — v MySQL byl jen proto, že "
+             "`DROP PARTITION` je levnější než `DELETE`",
+             DECIDED + ", " + SNAPSHOT),
+}
+
+# --- nálezy, které nejsou rozhodnutí o schématu ---------------------------
+
+NOTES = [
+    ("Osiřelé vazby a duplicitní adresy neřeší baseline, ale převod",
+     "Preflight našel 5765 řádků, které po zavedení cizích klíčů neprojdou — "
+     "5709 z nich je `device_active_links_map.device_id`. Baseline klíč "
+     "deklaruje; na datech se zastaví `legacy:preflight`, vypíše je a nabídne "
+     "možnosti, a rozhodnutí se zapíše do `resolutions`, takže zkušební i "
+     "ostrý běh dopadnou stejně. Stejně se řeší deset duplicitních IP. Platí "
+     "to pro každou instalaci, ne jen pro tuhle."),
+    ("`users.application_password` je v databázi v otevřené podobě",
+     "Není to pozůstatek `mobile_app`. Je to heslo pro služby za RADIUSem "
+     "(VPN, aktivní prvky), nastavuje se z karty člena a nápověda staré verze "
+     "sama říká, že se ukládá nezašifrované — RADIUS ho jinak použít neumí. "
+     "`varchar(50)` mu proto stačí, hash to není. Jestli s tím jde něco "
+     "udělat, je samostatná otázka mimo přepis schématu."),
+    ("`email_queues.body` naráží na strop MySQL `TEXT`",
+     "Ve 2,65 mil. řádků je nejdelší hodnota přesně 65 535 znaků, takže část "
+     "odeslaných e-mailů je dnes uříznutá. V Postgresu `text` strop nemá a "
+     "nové zprávy se zkracovat přestanou; uříznutý obsah se ale nevrátí."),
 ]

@@ -23,7 +23,6 @@ class CountryFactory extends Factory
             'country_name' => Str::limit(fake()->sentence(), 100, ''),
             'country_iso' => Str::upper(Str::random(3)),
             'country_code' => Str::upper(Str::random(4)),
-            'enabled' => fake()->boolean(),
         ];
     }
 }

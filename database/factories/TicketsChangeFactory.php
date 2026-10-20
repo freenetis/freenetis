@@ -21,7 +21,6 @@ class TicketsChangeFactory extends Factory
     {
         return [
             'ticket_id' => Ticket::factory(),
-            'create_date' => fake()->dateTime(),
         ];
     }
 }

@@ -26,7 +26,6 @@ class TicketFactory extends Factory
             'comment' => fake()->paragraph(),
             'state' => fake()->numberBetween(1, 1000),
             'priority' => fake()->numberBetween(1, 1000),
-            'create_date' => fake()->dateTime(),
         ];
     }
 }

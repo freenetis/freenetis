@@ -24,7 +24,6 @@ class TicketsReminderFactory extends Factory
             'ticket_id' => Ticket::factory(),
             'user_id' => User::factory(),
             'state' => fake()->numberBetween(1, 1000),
-            'create_date' => fake()->dateTime(),
         ];
     }
 }

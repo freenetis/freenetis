@@ -18,10 +18,6 @@ class SubnetFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        return [
-            'dhcp' => fake()->boolean(),
-            'dhcp_expired' => fake()->boolean(),
-            'dns' => fake()->boolean(),
-        ];
+        return [];
     }
 }

@@ -23,7 +23,6 @@ class SubnetsOwnerFactory extends Factory
         return [
             'subnet_id' => Subnet::factory(),
             'member_id' => Member::factory(),
-            'redirect' => fake()->boolean(),
         ];
     }
 }

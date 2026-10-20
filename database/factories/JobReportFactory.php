@@ -24,8 +24,6 @@ class JobReportFactory extends Factory
             'description' => fake()->paragraph(),
             'price_per_hour' => fake()->randomFloat(2, 0, 10000),
             'price_per_km' => fake()->randomFloat(2, 0, 10000),
-            'concept' => fake()->boolean(),
-            'payment_type' => fake()->boolean(),
         ];
     }
 }

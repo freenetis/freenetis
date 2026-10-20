@@ -20,7 +20,6 @@ class ContactFactory extends Factory
     {
         return [
             'type' => fake()->numberBetween(1, 1000),
-            'verify' => fake()->boolean(),
         ];
     }
 }

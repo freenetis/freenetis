@@ -22,7 +22,6 @@ class FileCategoryFactory extends Factory
         return [
             'name' => Str::limit(fake()->sentence(), 255, ''),
             'type' => fake()->numberBetween(1, 1000),
-            'created' => fake()->dateTime(),
         ];
     }
 }

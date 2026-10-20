@@ -23,7 +23,6 @@ class JobReportMaterialFactory extends Factory
         return [
             'material_id' => Material::factory(),
             'job_report_id' => JobReport::factory(),
-            'create_date' => fake()->dateTime(),
         ];
     }
 }

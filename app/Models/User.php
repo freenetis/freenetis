@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
@@ -60,6 +61,19 @@ class User extends Authenticatable
         'password_request',
         'application_password',
     ];
+
+    /**
+     * Člen, pod kterého uživatel patří.
+     *
+     * Vztahy se jinak dodělávají ve fázi 3; tenhle je tu dřív, protože
+     * přihlášení odmítá uživatele zamčeného člena (5.4).
+     *
+     * @return BelongsTo<Member, $this>
+     */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
 
     /** Stará tabulka sloupec `remember_token` nemá. */
     public function getRememberTokenName(): string

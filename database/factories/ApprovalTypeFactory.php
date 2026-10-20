@@ -26,7 +26,6 @@ class ApprovalTypeFactory extends Factory
             'majority_percent' => fake()->numberBetween(1, 1000),
             'aro_group_id' => fake()->numberBetween(1, 1000),
             'min_suggest_amount' => fake()->numberBetween(1, 1000),
-            'one_vote' => fake()->boolean(),
         ];
     }
 }

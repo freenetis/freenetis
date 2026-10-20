@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Support\Database\PostgresTypes;
+use App\Support\Hashing\LegacyAwareHasher;
+use Illuminate\Hashing\BcryptHasher;
+use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -23,5 +27,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         PostgresTypes::register();
+
+        Hash::extend('freenetis', fn (): LegacyAwareHasher => new LegacyAwareHasher(
+            new BcryptHasher([
+                'rounds' => Config::integer('hashing.bcrypt.rounds', 12),
+                'verify' => true,
+            ]),
+        ));
     }
 }

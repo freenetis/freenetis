@@ -21,7 +21,6 @@ class RequestFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'type' => fake()->numberBetween(1, 1000),
             'suggest_amount' => fake()->randomFloat(2, 0, 10000),
             'date' => fake()->date(),
             'state' => fake()->numberBetween(1, 1000),

@@ -24,7 +24,6 @@ class DeviceTemplateFactory extends Factory
             'enum_type_id' => EnumType::factory(),
             'name' => Str::limit(fake()->sentence(), 80, ''),
             'values' => [],
-            'default' => fake()->boolean(),
         ];
     }
 }

@@ -22,9 +22,6 @@ class MessagesAutomaticalActivationFactory extends Factory
         return [
             'message_id' => Message::factory(),
             'type' => fake()->numberBetween(1, 1000),
-            'redirection_enabled' => fake()->boolean(),
-            'email_enabled' => fake()->boolean(),
-            'sms_enabled' => fake()->boolean(),
         ];
     }
 }

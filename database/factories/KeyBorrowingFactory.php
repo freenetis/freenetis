@@ -22,7 +22,6 @@ class KeyBorrowingFactory extends Factory
         return [
             'user_id' => User::factory(),
             'note' => fake()->paragraph(),
-            'borrow_datetime' => fake()->dateTime(),
         ];
     }
 }

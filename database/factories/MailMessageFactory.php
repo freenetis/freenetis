@@ -25,9 +25,6 @@ class MailMessageFactory extends Factory
             'to_id' => User::factory(),
             'subject' => Str::limit(fake()->sentence(), 150, ''),
             'body' => fake()->paragraph(),
-            'readed' => fake()->boolean(),
-            'from_deleted' => fake()->boolean(),
-            'to_deleted' => fake()->boolean(),
         ];
     }
 }

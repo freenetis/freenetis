@@ -22,7 +22,6 @@ class LogFactory extends Factory
     {
         return [
             'table_name' => Str::limit(fake()->sentence(), 255, ''),
-            'action' => fake()->numberBetween(1, 1000),
             'object_id' => fake()->numberBetween(1, 1000),
             'user_id' => User::factory(),
         ];

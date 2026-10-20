@@ -25,7 +25,6 @@ class FileFactory extends Factory
             'size' => fake()->numberBetween(1, 1000),
             'hash' => '\x'.bin2hex(random_bytes(20)),
             'path' => Str::limit(fake()->sentence(), 255, ''),
-            'created' => fake()->dateTime(),
         ];
     }
 }

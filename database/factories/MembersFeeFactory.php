@@ -24,7 +24,6 @@ class MembersFeeFactory extends Factory
             'fee_id' => Fee::factory(),
             'member_id' => Member::factory(),
             'activation_date' => fake()->date(),
-            'priority' => fake()->numberBetween(1, 1000),
             'comment' => fake()->paragraph(),
         ];
     }

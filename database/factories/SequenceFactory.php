@@ -22,9 +22,6 @@ class SequenceFactory extends Factory
         return [
             'name' => Str::limit(fake()->sentence(), 100, ''),
             'prefix' => Str::limit(fake()->sentence(), 20, ''),
-            'starting_value' => fake()->numberBetween(1, 1000),
-            'num_length' => fake()->numberBetween(1, 1000),
-            'active' => fake()->boolean(),
             'type' => fake()->numberBetween(1, 1000),
         ];
     }

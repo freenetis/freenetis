@@ -20,7 +20,6 @@ class WatcherFactory extends Factory
     {
         return [
             'aro_id' => fake()->numberBetween(1, 1000),
-            'aro_type' => fake()->numberBetween(1, 1000),
             'type' => fake()->numberBetween(1, 1000),
             'fk_id' => fake()->numberBetween(1, 1000),
         ];

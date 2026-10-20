@@ -25,7 +25,6 @@ class EmailQueueFactory extends Factory
             'subject' => Str::limit(fake()->sentence(), 255, ''),
             'body' => fake()->paragraph(),
             'state' => fake()->numberBetween(1, 1000),
-            'access_time' => fake()->dateTime(),
             'hash' => Str::limit(fake()->sentence(), 50, ''),
         ];
     }

@@ -24,10 +24,6 @@ class MemberFactory extends Factory
             'registration' => fake()->boolean(),
             'name' => Str::limit(fake()->sentence(), 100, ''),
             'address_point_id' => AddressPoint::factory(),
-            'locked' => fake()->boolean(),
-            'notification_by_redirection' => fake()->boolean(),
-            'notification_by_email' => fake()->boolean(),
-            'notification_by_sms' => fake()->boolean(),
         ];
     }
 }

@@ -22,8 +22,6 @@ class ApiAccountFactory extends Factory
         return [
             'username' => fake()->unique()->userName(),
             'token' => Str::upper(Str::random(32)),
-            'enabled' => fake()->boolean(),
-            'readonly' => fake()->boolean(),
             'allowed_paths' => fake()->paragraph(),
         ];
     }

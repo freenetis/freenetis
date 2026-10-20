@@ -22,8 +22,6 @@ class BankAccountsAutomaticalDownloadFactory extends Factory
         return [
             'bank_account_id' => BankAccount::factory(),
             'type' => fake()->numberBetween(1, 1000),
-            'email_enabled' => fake()->boolean(),
-            'sms_enabled' => fake()->boolean(),
         ];
     }
 }

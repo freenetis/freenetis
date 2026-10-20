@@ -22,7 +22,6 @@ class FilesPermissionFactory extends Factory
         return [
             'file_id' => File::factory(),
             'aro_group_id' => fake()->numberBetween(1, 1000),
-            'edit' => fake()->numberBetween(1, 1000),
         ];
     }
 }

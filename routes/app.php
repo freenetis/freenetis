@@ -1,0 +1,25 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Http\Controllers\Auth\OneTimePasswordController;
+use App\Http\Controllers\Auth\SessionController;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| /app/v1 — surface frontendu
+|--------------------------------------------------------------------------
+|
+| Běží ve skupině `web`, takže nese session v cookie i CSRF. Sanctum tu
+| není: frontend sahá na backend ze serveru Nextu a jeho fetch neposílá
+| `Origin` ani `Referer`, podle kterých Sanctum rozhoduje, jestli je
+| požadavek „od frontendu“ — session by ignoroval. Tokeny pro stroje
+| přijdou s fází 7.
+|
+*/
+
+Route::post('login', [SessionController::class, 'store'])->name('app.login');
+Route::post('logout', [SessionController::class, 'destroy'])->name('app.logout');
+Route::post('password/one-time', [OneTimePasswordController::class, 'update'])
+    ->name('app.password.one-time');

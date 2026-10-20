@@ -23,7 +23,6 @@ class KeyFactory extends Factory
         return [
             'sequence_id' => Sequence::factory(),
             'sequence_number' => Str::limit(fake()->sentence(), 255, ''),
-            'datetime' => fake()->dateTime(),
         ];
     }
 }

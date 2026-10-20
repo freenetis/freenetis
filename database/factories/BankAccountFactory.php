@@ -21,7 +21,6 @@ class BankAccountFactory extends Factory
     {
         return [
             'name' => Str::limit(fake()->sentence(), 254, ''),
-            'type' => fake()->numberBetween(1, 1000),
         ];
     }
 }

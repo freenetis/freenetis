@@ -23,7 +23,6 @@ class AllowedSubnetFactory extends Factory
         return [
             'member_id' => Member::factory(),
             'subnet_id' => Subnet::factory(),
-            'enabled' => fake()->boolean(),
         ];
     }
 }

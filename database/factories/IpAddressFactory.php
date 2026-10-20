@@ -18,11 +18,6 @@ class IpAddressFactory extends Factory
     /** @return array<string, mixed> */
     public function definition(): array
     {
-        return [
-            'dhcp' => fake()->boolean(),
-            'gateway' => fake()->boolean(),
-            'service' => fake()->boolean(),
-            'dns' => fake()->boolean(),
-        ];
+        return [];
     }
 }

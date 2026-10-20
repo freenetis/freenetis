@@ -108,6 +108,18 @@ jinak — platí tahle sekce.
 | soubory | privátní disk, jména podle SHA-256 obsahu | dnešní `media/upload/` je dostupné bez přihlášení (5.15) |
 | veřejné a strojové API | nová logika, **zachovaný tvar odpovědí** | volá je síťová infrastruktura, kterou nelze nasadit ve stejnou chvíli (5.3, 8.3) |
 
+## Vývojová databáze
+
+```bash
+docker compose -f compose.dev.yaml up -d
+```
+
+PostgreSQL 17 s PostGIS na portu **5433**, databáze `freenetis` pro vývoj
+a `freenetis_test` pro testy. SQLite se nepoužívá ani lokálně — baseline sahá
+na PostGIS, `inet` a `macaddr`, takže by na ní neproběhla migrace a rozdíl by
+se ukázal až v pipeline. Rozšíření zapínají migrace, ne init skript: schéma
+vzniká jen z migrací (5.8).
+
 ## Stará verze
 
 Při portu se čte vedle v `../Freenetis`. Běží tam docker stack staré verze

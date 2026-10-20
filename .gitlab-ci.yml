@@ -45,8 +45,8 @@ konvence:
     - php tools/check-conventions.php
 
 # Testy běží proti PostgreSQL, protože na SQLite se nepozná přesně to, co nás
-# u přechodu pálí: přísnější GROUP BY, chování řazení a kolace. Lokálně
-# zůstává SQLite z phpunit.xml, dokud nebude vývojový stack (N8).
+# u přechodu pálí: přísnější GROUP BY, chování řazení a kolace. Lokálně je to
+# týž image z `compose.dev.yaml`, jen na jiném hostiteli a portu.
 testy:
   stage: test
   services:

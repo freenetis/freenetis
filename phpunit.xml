@@ -23,10 +23,16 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <!-- Bez force, takže DB_CONNECTION z prostředí vyhraje: CI pouští
-             testy proti PostgreSQL (ověřeno), lokálně zůstává SQLite. -->
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
+        <!-- Bez force, takže DB_CONNECTION z prostředí vyhraje a CI si
+             nastaví vlastní hostitele. Lokálně je to Postgres z
+             `compose.dev.yaml`: baseline sahá na PostGIS, `inet` a `macaddr`,
+             takže na SQLite by neproběhla ani migrace. -->
+        <env name="DB_CONNECTION" value="pgsql"/>
+        <env name="DB_HOST" value="127.0.0.1"/>
+        <env name="DB_PORT" value="5433"/>
+        <env name="DB_DATABASE" value="freenetis_test"/>
+        <env name="DB_USERNAME" value="freenetis"/>
+        <env name="DB_PASSWORD" value="freenetis"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -1,0 +1,38 @@
+# Vývojová databáze nové verze. Provozní tvar kontejnerů je F2.3; tohle je
+# jen to, nad čím jde psát a pouštět baseline migrace.
+#
+# PostGIS tu je proto, že na něj baseline sahá spolu s `inet` a `macaddr` —
+# na holém Postgresu ani na SQLite by migrace neproběhla a rozdíl by se ukázal
+# až v pipeline. Verze (PostgreSQL 17, PostGIS 3.5) je shodná s `services` CI
+# (`.gitlab-ci.yml`), ale image je jiný: `postgis/postgis` se staví jen pro
+# amd64, takže na arm64 se vývojový stack vůbec nespustí. `imresamu/postgis`
+# je multi-arch sestavení z týchž Dockerfilů od správce `postgis/docker-postgis`.
+#
+# Port 5433 je volný mimo starý stack (MariaDB na 3306) i mimo Postgres jiných
+# projektů na 5432. Jméno projektu drží kontejnery oddělené od `freenetis-*`
+# staré verze.
+#
+#   docker compose -f compose.dev.yaml up -d
+#
+name: freenetis-laravel
+
+services:
+  postgres:
+    image: imresamu/postgis:17-3.5
+    environment:
+      POSTGRES_DB: freenetis
+      POSTGRES_USER: freenetis
+      POSTGRES_PASSWORD: freenetis
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/dev/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U freenetis -d freenetis"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres-data:

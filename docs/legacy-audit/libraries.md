@@ -4,12 +4,8 @@
 
 | soubor | řádků | verdikt | proč | zdroj |
 | --- | ---: | --- | --- | --- |
-| `Filter_form.php` | 1030 | **?** | patří zřejmě do app/Ui vedle Forge a Grid (5.2.4 ho nahrazuje grid_views) | - |
-| `Path.php` | 134 | **?** | volá ho 45 souborů; s novým routingem zřejmě zaniká, ale je to práce navíc | - |
-| `Menu_builder.php` | 133 | **?** | menu je dnes metadata odpovědi; kam patří v nové verzi, kapitola 8 neříká | - |
-| `Filter.php` | 124 | **?** | patří zřejmě do app/Ui vedle Forge a Grid | - |
-| `Selector.php` | 107 | **?** | patří zřejmě do app/Ui vedle Forge a Grid | - |
-| `Headline.php` | 45 | **?** | patří zřejmě do app/Ui vedle Forge a Grid | - |
+| `Filter_form.php` | 1030 | **přepsat** | do app/Ui/, ale novou implementací — uložené dotazy nahrazuje grid_views | 8.5, 5.2.4 |
+| `Menu_builder.php` | 133 | **přepsat** | zaniká třída, ne odpovědnost — menu dál chodí jako metadata, nově z app/Ui/ | 8.5, 5.2 |
 | `Parser_Phone_Invoice_Vodafone2.php` | 970 | **zahodit** | telefonní faktury se ruší | 8.2 |
 | `Parser_Phone_Invoice_Vodafone.php` | 914 | **zahodit** | telefonní faktury se ruší | 8.2 |
 | `Vodafone_Onenet_Xml.php` | 660 | **zahodit** | telefonní faktury se ruší | 8.2 |
@@ -70,9 +66,12 @@
 | `Order_field.php` | 142 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `API_request.php` | 139 | **zaniká** | nahrazuje HTTP klient frameworku | 8.4 |
 | `SqlScriptParser.php` | 139 | **zaniká** | nahrazují migrace | 8.4 |
+| `Path.php` | 134 | **zaniká** | nahrazuje routing Laravelu; volá ho 45 souborů, takže je to práce rozprostřená do portu | 8.5 |
+| `Filter.php` | 124 | **zaniká** | deklarace filtrovaného sloupce → app/Ui/ vedle Forge a Grid | 8.5, 5.2 |
 | `Link_field.php` | 121 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Form_Radio.php` | 120 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Form_Field_Value.php` | 116 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
+| `Selector.php` | 107 | **zaniká** | volba počtu řádků je metadata gridu → app/Ui/ | 8.5, 5.2 |
 | `Order_link_field.php` | 104 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Form_Checklist.php` | 98 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Grouped_action_field.php` | 95 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
@@ -82,6 +81,7 @@
 | `Form_field.php` | 67 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Form_Hidden.php` | 60 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Form_Password.php` | 53 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
+| `Headline.php` | 45 | **zaniká** | nadpis stránky je metadata odpovědi → app/Ui/ | 8.5, 5.2 |
 | `Form_Submit.php` | 44 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Action_conditional_field.php` | 31 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |
 | `Callback_field.php` | 27 | **zaniká** | přechází do app/Ui/ | 8.4, 5.2 |

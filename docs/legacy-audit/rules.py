@@ -109,7 +109,7 @@ RULES += [
     ("models", "monitor_host.php", DROP, "monitoring_hosts se ruší, sonda je nová", "5.12"),
     ("models", "filter_query.php", COND, "data se převedou do grid_views", "8.1, 5.2.4"),
     ("models", "config.php", GONE, "nahrazuje typovaná settings třída", "8.4, 5.5"),
-    ("models", "preprocessor.php", OPEN, "agregátor dotazů kvůli paměti, volají ho 3 místa; v Eloquentu nejspíš zbytečný", "-"),
+    ("models", "preprocessor.php", GONE, "mechanika MY_Controller kvůli paměti; v Eloquentu je to eager loading, metody se rozpadnou do domén", "8.5, 3.4"),
     ("models", "index.html", GONE, "zástupný soubor", "-"),
     # --- helpers (rozpad podle 5.14) --------------------------------------
     ("helpers", "callback.php", GONE, "5063 ř. renderování gridů → app/Ui/ a doména", "8.4, 5.14"),
@@ -136,7 +136,7 @@ RULES += [
     # --- vendors -----------------------------------------------------------
     ("vendors", "unit_tester/", GONE, "nahrazuje Pest", "8.4, 5.10"),
     ("vendors", "axo_doc/", DROP, "katalog ACL; poslouží jen při převodu na spatie", "5.5"),
-    ("vendors", "proj4php/", OPEN, "souřadnice pro RÚIAN - ověřit náhradu", "-"),
+    ("vendors", "proj4php/", DROP, "jediné použití je Ruian::transform_coordinates (WGS84 ↔ Křovák); umí to PostGIS přes ST_Transform", "8.5, K12"),
     ("vendors", "vendor/", GONE, "composer závislosti se vybírají znovu", "5.13"),
     ("vendors", "composer.json", GONE, "composer závislosti se vybírají znovu", "5.13"),
     ("vendors", "composer.lock", GONE, "composer závislosti se vybírají znovu", "5.13"),
@@ -159,12 +159,12 @@ AREA_DEFAULTS = {
 RULES += [
     # Vrstva, která staví metadata odpovědi. Forge a Grid kapitola 8.4 posílá
     # do app/Ui/, tyhle jmenovitě neuvádí - a přitom patří k nim.
-    ("libraries", "Filter_form.php", OPEN, "patří zřejmě do app/Ui vedle Forge a Grid (5.2.4 ho nahrazuje grid_views)", "-"),
-    ("libraries", "Filter.php", OPEN, "patří zřejmě do app/Ui vedle Forge a Grid", "-"),
-    ("libraries", "Selector.php", OPEN, "patří zřejmě do app/Ui vedle Forge a Grid", "-"),
-    ("libraries", "Headline.php", OPEN, "patří zřejmě do app/Ui vedle Forge a Grid", "-"),
-    ("libraries", "Menu_builder.php", OPEN, "menu je dnes metadata odpovědi; kam patří v nové verzi, kapitola 8 neříká", "-"),
-    ("libraries", "Path.php", OPEN, "volá ho 45 souborů; s novým routingem zřejmě zaniká, ale je to práce navíc", "-"),
+    ("libraries", "Filter_form.php", REWRITE, "do app/Ui/, ale novou implementací — uložené dotazy nahrazuje grid_views", "8.5, 5.2.4"),
+    ("libraries", "Filter.php", GONE, "deklarace filtrovaného sloupce → app/Ui/ vedle Forge a Grid", "8.5, 5.2"),
+    ("libraries", "Selector.php", GONE, "volba počtu řádků je metadata gridu → app/Ui/", "8.5, 5.2"),
+    ("libraries", "Headline.php", GONE, "nadpis stránky je metadata odpovědi → app/Ui/", "8.5, 5.2"),
+    ("libraries", "Menu_builder.php", REWRITE, "zaniká třída, ne odpovědnost — menu dál chodí jako metadata, nově z app/Ui/", "8.5, 5.2"),
+    ("libraries", "Path.php", GONE, "nahrazuje routing Laravelu; volá ho 45 souborů, takže je to práce rozprostřená do portu", "8.5"),
     ("libraries", "MY_ORM.php", GONE, "nahrazuje Eloquent", "3.4, 8.4"),
     ("libraries", "Time_Activity_Rule.php", PORT, "doménová logika prací a výkazů", "8.1"),
     ("libraries", "Bank_Account_Settings.php", PORT, "doménová logika financí", "8.1"),

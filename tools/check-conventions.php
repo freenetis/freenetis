@@ -1,0 +1,145 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Hlídá dvě pravidla kapitoly 6, která žádný hotový nástroj nezná:
+ * délku metody a hranice mezi vrstvami.
+ *
+ *     php tools/check-conventions.php
+ *
+ * Pravidlo, které hlídá jen dohoda, se do roka přestane dodržovat — proto
+ * tohle běží v CI a shazuje build.
+ */
+
+use PhpParser\Node;
+use PhpParser\Node\Expr\FuncCall;
+use PhpParser\Node\Expr\StaticCall;
+use PhpParser\Node\Stmt\ClassMethod;
+use PhpParser\Node\Stmt\Use_;
+use PhpParser\NodeFinder;
+use PhpParser\ParserFactory;
+
+require __DIR__.'/../vendor/autoload.php';
+
+/** Metoda se vejde na obrazovku. Číslo potvrdí nebo posune fáze 4. */
+const MAX_METHOD_LINES = 40;
+
+/** Cíl, ne závora: překročení je upozornění, ne chyba. */
+const FILE_LINES_WARNING = 300;
+
+/**
+ * Co která vrstva nesmí znát. Klíč je prefix cesty pod `app/`.
+ *
+ * @var array<string, array{imports: list<string>, calls: list<string>, why: string}>
+ */
+const LAYERS = [
+    'Domain' => [
+        'imports' => [
+            'Illuminate\\Http\\',
+            'Illuminate\\Support\\Facades\\Request',
+            'Illuminate\\Support\\Facades\\Session',
+            'Illuminate\\Support\\Facades\\Auth',
+            'Illuminate\\Support\\Facades\\Cookie',
+        ],
+        'calls' => ['request', 'session', 'auth', 'cookie'],
+        'why' => 'doména o HTTP neví, jinak ji nejde testovat bez bootování aplikace',
+    ],
+    'Http' => [
+        'imports' => ['Illuminate\\Support\\Facades\\DB'],
+        'calls' => ['DB'],
+        'why' => 'controller nedělá SQL — čtení patří do query objektu, zápis do doménové akce',
+    ],
+    'Ui' => [
+        'imports' => ['App\\Domain\\'],
+        'calls' => [],
+        'why' => 'app/Ui staví tvar odpovědi, doménová pravidla do něj nepatří',
+    ],
+];
+
+$root = dirname(__DIR__);
+$parser = (new ParserFactory)->createForNewestSupportedVersion();
+$finder = new NodeFinder;
+
+$errors = [];
+$warnings = [];
+
+$files = new RegexIterator(
+    new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/app')),
+    '/\.php$/'
+);
+
+/** @var SplFileInfo $file */
+foreach ($files as $file) {
+    $path = $file->getPathname();
+    $relative = substr($path, strlen($root) + 1);
+    $code = (string) file_get_contents($path);
+    $ast = $parser->parse($code) ?? [];
+
+    $lines = substr_count($code, "\n") + 1;
+    if ($lines > FILE_LINES_WARNING) {
+        $warnings[] = sprintf('%s má %d řádků (cíl je %d)', $relative, $lines, FILE_LINES_WARNING);
+    }
+
+    /** @var list<ClassMethod> $methods */
+    $methods = $finder->findInstanceOf($ast, ClassMethod::class);
+    foreach ($methods as $method) {
+        $length = $method->getEndLine() - $method->getStartLine() + 1;
+        if ($length > MAX_METHOD_LINES) {
+            $errors[] = sprintf(
+                '%s:%d — metoda %s() má %d řádků, limit je %d. Co se nevejde, patří do doménové akce nebo query objektu.',
+                $relative, $method->getStartLine(), $method->name->toString(), $length, MAX_METHOD_LINES
+            );
+        }
+    }
+
+    foreach (LAYERS as $layer => $rule) {
+        if (! str_starts_with($relative, 'app/'.$layer.'/')) {
+            continue;
+        }
+
+        /** @var list<Use_> $uses */
+        $uses = $finder->findInstanceOf($ast, Use_::class);
+        foreach ($uses as $use) {
+            foreach ($use->uses as $useUse) {
+                $name = $useUse->name->toString();
+                foreach ($rule['imports'] as $forbidden) {
+                    if (str_starts_with($name, $forbidden)) {
+                        $errors[] = sprintf('%s:%d — %s importuje %s; %s',
+                            $relative, $use->getStartLine(), $layer, $name, $rule['why']);
+                    }
+                }
+            }
+        }
+
+        /** @var list<FuncCall|StaticCall> $calls */
+        $calls = $finder->find($ast, fn (Node $node): bool => $node instanceof FuncCall || $node instanceof StaticCall);
+        foreach ($calls as $call) {
+            $name = $call instanceof FuncCall ? $call->name : $call->class;
+            if (! $name instanceof Node\Name) {
+                continue;
+            }
+            if (in_array($name->toString(), $rule['calls'], true)) {
+                $errors[] = sprintf('%s:%d — %s používá %s; %s',
+                    $relative, $call->getStartLine(), $layer,
+                    $call instanceof StaticCall ? $name->toString().'::' : $name->toString().'()',
+                    $rule['why']);
+            }
+        }
+    }
+}
+
+sort($errors);
+sort($warnings);
+
+foreach ($warnings as $warning) {
+    echo "upozornění: {$warning}\n";
+}
+
+foreach ($errors as $error) {
+    echo "CHYBA: {$error}\n";
+}
+
+echo sprintf("\nkontrola konvencí: %d chyb, %d upozornění\n", count($errors), count($warnings));
+
+exit($errors === [] ? 0 : 1);

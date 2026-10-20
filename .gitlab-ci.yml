@@ -1,80 +1,66 @@
+# Pipeline nové verze. Stará (build Kohana image, `unit_tester`, Jekyll
+# `pages`) zůstává na větvi `develop-frontend`; sem se vrátí stavění image
+# spolu s nasazením podle kapitoly 15 plánu.
+#
+# Všechno ve stage `verify` je blokující. Pravidlo, které hlídá jen dohoda,
+# se do roka přestane dodržovat.
+
 stages:
-- build
-- test
-- deploy
-  
-variables:
-  IMAGE_COMMIT: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:$CI_COMMIT_SHA
-  IMAGE_LATEST: $CI_REGISTRY/$CI_PROJECT_PATH/$CI_COMMIT_BRANCH:latest
+  - verify
+  - test
 
-  DOCKER_DRIVER: overlay2
-  
-image: docker:cli
-  
-build:
-  stage: build
-  script:
-  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
-  - docker build --cache-from $IMAGE_LATEST -t $IMAGE_COMMIT .
-  - docker push $IMAGE_COMMIT
-  
-.test: &test
-  stage: test
-  image: $IMAGE_COMMIT
-  variables:
-    FREENETIS_DB_HOST: database
-    FREENETIS_DB_NAME: freenetis
-    FREENETIS_DB_USER: freenetis
-    FREENETIS_DB_PASSWORD: freenetis
-    FREENETIS_UNIT_TESTER: TRUE
-  services:
-  - name: mariadb:10.1
-    alias: database
-    variables:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: freenetis
-      MYSQL_USER: freenetis
-      MYSQL_PASSWORD: freenetis
+default:
+  image: php:8.5-cli
+  cache:
+    key:
+      files:
+        - composer.lock
+    paths:
+      - vendor/
   before_script:
-  - apt-get update -qq
-  - apt-get install -qq --no-install-recommends mariadb-client curl
-  - cat tests/test.sql | mysql -u root -proot -h database freenetis
-  - docker-entrypoint.sh
-  - cp config.php /var/www/html/
-  - apache2ctl start 2>/dev/null
+    - apt-get update -qq && apt-get install -qq -y git unzip libzip-dev libpq-dev > /dev/null
+    - docker-php-ext-install -j"$(nproc)" zip pdo_pgsql > /dev/null
+    - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
+    - composer install --no-interaction --prefer-dist --no-progress
 
-unit_test:
-  <<: *test
+formát:
+  stage: verify
   script:
-  - apt-get install -qq --no-install-recommends perl libxml-writer-perl libxml-dom-perl
-  - cd application/vendors/unit_tester/
-  - ./tester.sh http://localhost admin admin123
-  artifacts:
-    paths:
-    - application/vendors/unit_tester/curl
-    when: always
-    
-phpunit:
-  <<: *test
-  script:
-  - sed 's/^domain = .*$/domain = localhost/;s/^path = .*$/path = \//;s/^pass =.*$/pass = root/;s/^host = .*$/host = database/;s/^database = .*$/database = freenetis/' tests/config.sample.ini > tests/config.ini
-  - mkdir -m ugo+w upload logs
-  - application/vendors/vendor/bin/phpunit
+    - vendor/bin/pint --test
 
-push:
-  stage: deploy
+statická analýza:
+  stage: verify
   script:
-  - docker login -u $CI_REGISTRY_USER -p $CI_JOB_TOKEN $CI_REGISTRY || true
-  - docker pull $IMAGE_COMMIT
-  - docker tag $IMAGE_COMMIT $IMAGE_LATEST
-  - docker push $IMAGE_LATEST
+    - vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
-pages:
-  image: ruby:3.2.3
-  stage: deploy
+rector:
+  stage: verify
   script:
-  - bundle update --gemfile web/Gemfile
-  - bundle exec --gemfile web/Gemfile jekyll build -s web -d public
-  artifacts:
-    paths:
-    - public
+    - vendor/bin/rector process --dry-run --no-progress-bar
+
+# Délka metody a hranice vrstev (kapitola 6). Žádný hotový nástroj je nezná.
+konvence:
+  stage: verify
+  script:
+    - php tools/check-conventions.php
+
+# Testy běží proti PostgreSQL, protože na SQLite se nepozná přesně to, co nás
+# u přechodu pálí: přísnější GROUP BY, chování řazení a kolace. Lokálně
+# zůstává SQLite z phpunit.xml, dokud nebude vývojový stack (N8).
+testy:
+  stage: test
+  services:
+    - name: postgis/postgis:17-3.5
+      alias: postgres
+  variables:
+    POSTGRES_DB: freenetis_test
+    POSTGRES_USER: freenetis
+    POSTGRES_PASSWORD: freenetis
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: freenetis_test
+    DB_USERNAME: freenetis
+    DB_PASSWORD: freenetis
+  script:
+    - php artisan test

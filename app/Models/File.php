@@ -6,11 +6,12 @@ namespace App\Models;
 
 use Database\Factories\FileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class File extends Model
 {
     /** @use HasFactory<FileFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'files';
 

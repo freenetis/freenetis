@@ -181,7 +181,8 @@
      "legacy_length": 255,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "accounts",
@@ -347,7 +348,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "accounts_bank_accounts",
@@ -420,7 +422,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "acl",
@@ -436,7 +439,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "aco",
@@ -452,7 +456,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "aco_map",
@@ -469,7 +474,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "address_points",
@@ -631,8 +637,24 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: kaskáduje do vazeb na kontakty a soubory",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "address_points_contacts",
@@ -720,7 +742,8 @@
      "legacy_length": 255,
      "used_length": 32
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "address_points_files",
@@ -796,7 +819,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "allowed_subnets",
@@ -916,7 +940,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "allowed_subnets_counts",
@@ -993,7 +1018,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "api_account_devices",
@@ -1009,7 +1035,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "api_account_logs",
@@ -1150,7 +1177,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "api_accounts",
@@ -1303,7 +1331,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "approval_template_items",
@@ -1408,7 +1437,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "approval_templates",
@@ -1485,7 +1515,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "approval_types",
@@ -1652,7 +1683,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "aro_groups",
@@ -1669,7 +1701,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "aro_groups_map",
@@ -1686,7 +1719,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "axo",
@@ -1702,7 +1736,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "axo_map",
@@ -1720,7 +1755,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "axo_sections",
@@ -1736,7 +1772,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "bank_accounts",
@@ -1903,7 +1940,8 @@
      "legacy_length": 254,
      "used_length": 0
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "bank_accounts_automatical_downloads",
@@ -2025,7 +2063,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "bank_statements",
@@ -2205,7 +2244,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "bank_transfers",
@@ -2445,7 +2485,8 @@
      "legacy_length": 250,
      "used_length": 93
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "bth",
@@ -2461,7 +2502,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "cash",
@@ -2477,7 +2519,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "clouds",
@@ -2524,7 +2567,8 @@
      "legacy_length": 50,
      "used_length": 29
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "clouds_subnets",
@@ -2597,7 +2641,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "clouds_users",
@@ -2670,7 +2715,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "comments",
@@ -2790,7 +2836,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "comments_threads",
@@ -2837,7 +2884,8 @@
      "legacy_length": 255,
      "used_length": 18
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "config",
@@ -2853,7 +2901,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "connection_requests",
@@ -3201,7 +3250,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "contacts",
@@ -3285,7 +3335,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "contacts_countries",
@@ -3358,7 +3409,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "countries",
@@ -3450,7 +3502,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "device_active_links",
@@ -3572,7 +3625,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "device_active_links_map",
@@ -3663,7 +3717,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "device_admins",
@@ -3753,7 +3808,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "device_engineers",
@@ -3843,7 +3899,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "device_templates",
@@ -3965,7 +4022,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "devices",
@@ -4264,8 +4322,24 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: 27 smazání za 42 dní; kaskáduje do `ifaces`, `device_admins`, `device_engineers`, `dhcp_leases` a `monitor_hosts`",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "dhcp_leases",
@@ -4432,7 +4506,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "dns_records",
@@ -4569,7 +4644,8 @@
      "legacy_length": 30,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "dns_zones",
@@ -4799,7 +4875,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "dns_zones_map",
@@ -4875,7 +4952,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "email_queues",
@@ -5124,7 +5202,8 @@
      "legacy_length": 50,
      "used_length": 40
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "enum_type_names",
@@ -5171,7 +5250,8 @@
      "legacy_length": 255,
      "used_length": 17
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "enum_types",
@@ -5263,7 +5343,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "fees",
@@ -5415,7 +5496,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "file_categories",
@@ -5565,7 +5647,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "file_categories_permissions",
@@ -5660,7 +5743,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "files",
@@ -5929,8 +6013,24 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: řádek nese cestu k souboru na disku, takže smazání bez stopy znamená osiřelý soubor, nebo ztracený obsah",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "files_permissions",
@@ -6025,7 +6125,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "filter_queries",
@@ -6041,7 +6142,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "groups_aro_map",
@@ -6058,7 +6160,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "ifaces",
@@ -6303,8 +6406,24 @@
      "identity": false,
      "legacy_length": 254,
      "used_length": 100
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: 53 smazání za 42 dní; kaskáduje do `ifaces_vlans`, `ifaces_relationships` a `ip_addresses`",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "ifaces_relationships",
@@ -6394,7 +6513,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "ifaces_vlans",
@@ -6514,7 +6634,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "invoice_items",
@@ -6696,7 +6817,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "invoice_templates",
@@ -6712,7 +6834,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "invoices",
@@ -7147,7 +7270,8 @@
      "legacy_length": 240,
      "used_length": 0
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "ip_addresses",
@@ -7415,7 +7539,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "ip_addresses_traffics",
@@ -7431,7 +7556,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "iptv",
@@ -7445,7 +7571,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "job_report_materials",
@@ -7711,7 +7838,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "job_reports",
@@ -7990,7 +8118,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "jobs",
@@ -8353,7 +8482,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "key_borrowings",
@@ -8488,7 +8618,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "keys",
@@ -8674,7 +8805,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "links",
@@ -8890,7 +9022,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "local_subnets",
@@ -8945,7 +9078,8 @@
      "legacy_length": 15,
      "used_length": 13
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "log_queues",
@@ -9125,7 +9259,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "login_logs",
@@ -9220,7 +9355,8 @@
      "legacy_length": 15,
      "used_length": 15
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "logs",
@@ -9367,7 +9503,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "mail_messages",
@@ -9547,7 +9684,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "materials",
@@ -9684,7 +9822,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "members",
@@ -10135,8 +10274,24 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: smazání kaskáduje do 14 tabulek včetně `users` a `invoices`",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "members_domiciles",
@@ -10227,7 +10382,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "members_fees",
@@ -10381,7 +10537,8 @@
      "legacy_length": 65535,
      "used_length": 221
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "members_traffics_daily",
@@ -10398,7 +10555,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "members_traffics_monthly",
@@ -10415,7 +10573,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "members_traffics_yearly",
@@ -10432,7 +10591,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "members_whitelists",
@@ -10588,7 +10748,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "membership_interrupts",
@@ -10708,7 +10869,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "membership_transfers",
@@ -10798,7 +10960,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "messages",
@@ -10935,7 +11098,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "messages_automatical_activations",
@@ -11087,7 +11251,8 @@
      "legacy_length": 255,
      "used_length": 14
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "messages_ip_addresses",
@@ -11218,7 +11383,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "monitor_hosts",
@@ -11361,7 +11527,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "phone_calls",
@@ -11377,7 +11544,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_connections",
@@ -11393,7 +11561,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_fixed_calls",
@@ -11409,7 +11578,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_invoice_users",
@@ -11425,7 +11595,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_invoices",
@@ -11441,7 +11612,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_operator_prefixes",
@@ -11457,7 +11629,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_operators",
@@ -11473,7 +11646,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_pays",
@@ -11489,7 +11663,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_roaming_sms_messages",
@@ -11505,7 +11680,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_sms_messages",
@@ -11521,7 +11697,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "phone_vpn_calls",
@@ -11537,7 +11714,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "private_users_contacts",
@@ -11643,7 +11821,8 @@
      "legacy_length": 255,
      "used_length": 36
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "requests",
@@ -11836,7 +12015,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "sequences",
@@ -11958,7 +12138,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "sessions",
@@ -11974,7 +12155,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "sms_messages",
@@ -12205,7 +12387,8 @@
      "legacy_length": 100,
      "used_length": 60
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "speed_classes",
@@ -12312,7 +12495,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "speed_groups",
@@ -12419,7 +12603,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "streets",
@@ -12514,7 +12699,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "subnets",
@@ -12742,8 +12928,24 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: 60 smazání za 42 dní; kaskáduje do pěti tabulek",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "subnets_owners",
@@ -12851,7 +13053,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "tickets",
@@ -13236,8 +13439,24 @@
      "identity": false,
      "legacy_length": null,
      "used_length": null
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: kaskáduje do `tickets_comments`, `tickets_changes`, `tickets_files` a `tickets_users`",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "tickets_changes",
@@ -13342,7 +13561,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "tickets_changes_details",
@@ -13449,7 +13669,8 @@
      "legacy_length": 65535,
      "used_length": 65533
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "tickets_comments",
@@ -13569,7 +13790,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "tickets_files",
@@ -13645,7 +13867,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "tickets_reminders",
@@ -13840,7 +14063,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "tickets_users",
@@ -13916,7 +14140,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "towns",
@@ -14015,7 +14240,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "transfers",
@@ -14266,7 +14492,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "translations",
@@ -14347,7 +14574,8 @@
      "legacy_length": 50,
      "used_length": 2
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "ulog2_ct",
@@ -14361,7 +14589,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "user_favourite_pages",
@@ -14468,7 +14697,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "users",
@@ -14749,8 +14979,24 @@
      "identity": false,
      "legacy_length": 65535,
      "used_length": 42
+    },
+    {
+     "name": "deleted_at",
+     "legacy_type": "—",
+     "type": "timestamptz",
+     "nullable": true,
+     "null_reason": "",
+     "default": null,
+     "collation": "",
+     "reason": "měkké mazání: smazání kaskáduje do 20 tabulek včetně `jobs`, `job_reports`, `sms_messages` a `mail_messages`, tedy do historie práce",
+     "source": "rozhodnuto 2026-10-20",
+     "decided": true,
+     "identity": false,
+     "legacy_length": null,
+     "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": true
   },
   {
    "name": "users_contacts",
@@ -14853,7 +15099,8 @@
      "legacy_length": 255,
      "used_length": 162
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "users_keys",
@@ -14930,7 +15177,8 @@
      "legacy_length": 65535,
      "used_length": 733
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "users_old",
@@ -14946,7 +15194,8 @@
    "foreign_keys": [],
    "unique": [],
    "indexes": [],
-   "columns": []
+   "columns": [],
+   "soft_deletes": false
   },
   {
    "name": "variable_symbols",
@@ -15027,7 +15276,8 @@
      "legacy_length": 10,
      "used_length": 10
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "vlans",
@@ -15112,7 +15362,8 @@
      "legacy_length": 254,
      "used_length": 58
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "votes",
@@ -15285,7 +15536,8 @@
      "legacy_length": 16777215,
      "used_length": 1070
     }
-   ]
+   ],
+   "soft_deletes": false
   },
   {
    "name": "watchers",
@@ -15383,7 +15635,8 @@
      "legacy_length": null,
      "used_length": null
     }
-   ]
+   ],
+   "soft_deletes": false
   }
  ]
 }

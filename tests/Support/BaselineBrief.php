@@ -17,7 +17,8 @@ use RuntimeException;
  * @phpstan-type Column array{name: string, type: string, nullable: bool}
  * @phpstan-type ForeignKey array{column: string, references: array{table: string, column: string}}
  * @phpstan-type Table array{name: string, columns: list<Column>, primary_key: list<string>,
- *     foreign_keys: list<ForeignKey>, unique: list<list<string>>, indexes: list<list<string>>}
+ *     foreign_keys: list<ForeignKey>, unique: list<list<string>>, indexes: list<list<string>>,
+ *     soft_deletes: bool}
  */
 final class BaselineBrief
 {
@@ -30,6 +31,19 @@ final class BaselineBrief
         $names = [];
         foreach (self::load() as $table) {
             $names[] = $table['name'];
+        }
+
+        return $names;
+    }
+
+    /** @return list<string> tabulky, které podle zadání mažou měkce */
+    public static function softDeletedTables(): array
+    {
+        $names = [];
+        foreach (self::load() as $table) {
+            if ($table['soft_deletes']) {
+                $names[] = $table['name'];
+            }
         }
 
         return $names;

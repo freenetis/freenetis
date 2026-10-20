@@ -352,6 +352,45 @@ RETENTION = {
              DECIDED + ", " + SNAPSHOT),
 }
 
+# --- měkké mazání ---------------------------------------------------------
+#
+# Stará verze maže natvrdo a cestu zpátky nemá: `logs` sice smazání zaznamená
+# (`action = 2`), ale obsah řádku v `values` neukládá a log drží 31 dní.
+# `deleted_at` dostávají rodiče, jejichž smazání kaskáduje dál.
+
+SOFT_DELETES = {
+    "members": "smazání kaskáduje do 14 tabulek včetně `users` a `invoices`",
+    "users": "smazání kaskáduje do 20 tabulek včetně `jobs`, `job_reports`, "
+             "`sms_messages` a `mail_messages`, tedy do historie práce",
+    "devices": "27 smazání za 42 dní; kaskáduje do `ifaces`, `device_admins`, "
+               "`device_engineers`, `dhcp_leases` a `monitor_hosts`",
+    "ifaces": "53 smazání za 42 dní; kaskáduje do `ifaces_vlans`, "
+              "`ifaces_relationships` a `ip_addresses`",
+    "subnets": "60 smazání za 42 dní; kaskáduje do pěti tabulek",
+    "tickets": "kaskáduje do `tickets_comments`, `tickets_changes`, "
+               "`tickets_files` a `tickets_users`",
+    "files": "řádek nese cestu k souboru na disku, takže smazání bez stopy "
+             "znamená osiřelý soubor, nebo ztracený obsah",
+    "address_points": "kaskáduje do vazeb na kontakty a soubory",
+}
+SOFT_DELETES_SOURCE = DECIDED
+
+# Proč ne u ostatních — ať se to nerozhoduje znovu.
+NO_SOFT_DELETES = {
+    "ip_addresses": "adresa má unikátní index a smazání ji má **uvolnit**; "
+                    "měkce smazaná by zůstala obsazená",
+    "transfers": "u peněz je měkce smazaný záznam past — převod ověřuje shodu "
+                 "zůstatků na haléř a `deleted_at` dělá otázku, jestli se "
+                 "řádek počítá. Mazání se zakazuje v Policy, ne sloupcem",
+    "accounts": "totéž co u `transfers`",
+    "bank_transfers": "totéž co u `transfers`",
+    "invoices": "totéž co u `transfers`",
+}
+
+# Unikátní index zůstává plný i na měkce mazaných tabulkách: login ani cesta
+# k souboru se nemají recyklovat a číslo člena je historický údaj.
+SOFT_DELETE_UNIQUE_STAYS_FULL = True
+
 # --- nálezy, které nejsou rozhodnutí o schématu ---------------------------
 
 NOTES = [

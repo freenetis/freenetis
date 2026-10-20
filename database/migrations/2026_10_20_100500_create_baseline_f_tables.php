@@ -35,6 +35,7 @@ return new class extends Migration
             $table->timestampTz('edited')->nullable();
             $table->bigInteger('file_category_id')->nullable();
             $table->bigInteger('email_queue_id')->nullable();
+            $table->softDeletesTz();
             $table->unique('path');
             $table->index('creator_id');
             $table->index('email_queue_id');

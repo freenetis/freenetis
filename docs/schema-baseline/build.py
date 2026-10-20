@@ -154,6 +154,25 @@ def build():
                 if not decided:
                     open_columns.append("%s.%s (%s)" % (raw["name"], column["name"],
                                                         column["column_type"]))
+        table["soft_deletes"] = (raw["name"] in rules.SOFT_DELETES
+                                 and verdict in BASELINE_VERDICTS)
+        if table["soft_deletes"]:
+            table["columns"].append({
+                "name": "deleted_at",
+                "legacy_type": "—",
+                "type": "timestamptz",
+                "nullable": True,
+                "null_reason": "",
+                "default": None,
+                "collation": "",
+                "reason": "měkké mazání: " + rules.SOFT_DELETES[raw["name"]],
+                "source": rules.SOFT_DELETES_SOURCE,
+                "decided": True,
+                "identity": False,
+                "legacy_length": None,
+                "used_length": None,
+            })
+
         tables.append(table)
 
     model = {"schema_version": data["schema_version"], "tables": tables}
@@ -497,7 +516,25 @@ def md_readme(model, open_columns):
         out.append("**`%s`** — %s.\n\n%s (%s)." % (name, target, reason, source))
         out.append("")
 
-    out += ["## Nálezy", "",
+    out += ["## Měkké mazání", "",
+            "Stará verze maže natvrdo a cestu zpátky nemá: `logs` smazání "
+            "zaznamená (`action = 2`), ale obsah řádku v `values` neukládá a "
+            "log drží 31 dní. `deleted_at` proto dostávají rodiče, jejichž "
+            "smazání kaskáduje dál. Zdroj: %s." % rules.SOFT_DELETES_SOURCE, "",
+            "| tabulka | proč |", "| --- | --- |"]
+    for name in sorted(rules.SOFT_DELETES):
+        out.append("| `%s` | %s |" % (name, rules.SOFT_DELETES[name]))
+
+    out += ["", "Kde se naopak **nedělá**, aby se to nerozhodovalo znovu:", "",
+            "| tabulka | proč ne |", "| --- | --- |"]
+    for name in sorted(rules.NO_SOFT_DELETES):
+        out.append("| `%s` | %s |" % (name, rules.NO_SOFT_DELETES[name]))
+
+    out += ["", "Unikátní indexy zůstávají plné (`users.login`, "
+            "`members.sequence_number`, `files.path`): login ani cesta "
+            "k souboru se nemají recyklovat a číslo člena je historický údaj. "
+            "Měkce smazaný řádek si hodnotu drží.", "",
+            "## Nálezy", "",
             "Nejsou to rozhodnutí o schématu, ale je potřeba o nich vědět.", ""]
     for title, explanation in rules.NOTES:
         out.append("**%s** — %s" % (title, explanation))

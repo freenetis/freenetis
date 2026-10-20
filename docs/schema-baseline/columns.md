@@ -52,6 +52,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `street_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `street_number` | `varchar(50)` | `varchar(50)` | ano | — | — |
 | `gps` | `point` | `geometry(Point, 4326)` | ano | — | bod adresy; PostGIS nahrazuje prostorové typy MySQL a převod Křovák ↔ WGS84 (ST_Transform) ruší proj4php |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: kaskáduje do vazeb na kontakty a soubory |
 
 ## `address_points_contacts`
 
@@ -350,6 +351,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `autobackup_type` | `smallint(6)` | `smallint` | ano | — | — |
 | `autobackup_state` | `smallint(6)` | `smallint` | ano | — | — |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: 27 smazání za 42 dní; kaskáduje do `ifaces`, `device_admins`, `device_engineers`, `dhcp_leases` a `monitor_hosts` |
 
 ## `dhcp_leases`
 
@@ -487,6 +489,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `edited` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `file_category_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `email_queue_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: řádek nese cestu k souboru na disku, takže smazání bez stopy znamená osiřelý soubor, nebo ztracený obsah |
 
 ## `files_permissions`
 
@@ -514,6 +517,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `wireless_antenna_azimuth` | `int(11)` | `integer` | ano | — | — |
 | `port_mode` | `int(11)` | `integer` | ano | — | — |
 | `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: 53 smazání za 42 dní; kaskáduje do `ifaces_vlans`, `ifaces_relationships` a `ip_addresses` |
 
 ## `ifaces_relationships`
 
@@ -793,6 +797,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `notification_by_redirection` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `notification_by_email` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `notification_by_sms` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: smazání kaskáduje do 14 tabulek včetně `users` a `invoices` |
 
 ## `members_domiciles`
 
@@ -989,6 +994,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `dhcp` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `dhcp_expired` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
 | `dns` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: 60 smazání za 42 dní; kaskáduje do pěti tabulek |
 
 ## `subnets_owners`
 
@@ -1024,6 +1030,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `done_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `auto_close_date` | `date` | `date` | ano | — | — |
 | `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: kaskáduje do `tickets_comments`, `tickets_changes`, `tickets_files` a `tickets_users` |
 
 ## `tickets_changes`
 
@@ -1148,6 +1155,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `comment` | `varchar(250)` | `varchar(250)` | ano | — | — |
 | `application_password` | `varchar(50)` | `varchar(50)` | ne | — | — |
 | `settings` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: smazání kaskáduje do 20 tabulek včetně `jobs`, `job_reports`, `sms_messages` a `mail_messages`, tedy do historie práce |
 
 ## `users_contacts`
 

@@ -22,7 +22,7 @@ Vychází ze schématu `1.2.0~alpha29`.
 | **nahrazuje framework** | 1 |
 | **zahodit** | 22 |
 
-Do baseline jde **99 tabulek a 706 sloupců**.
+Do baseline jde **99 tabulek a 714 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
@@ -35,6 +35,7 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | `int` | `integer` | 42 |
 | `tinyint` | `smallint` | 27 |
 | `double` | `numeric` | 17 |
+| `—` | `timestamptz` | 8 |
 | `mediumtext` | `text` | 5 |
 | `varchar` | `citext` | 4 |
 | `text` | `jsonb` | 4 |
@@ -178,6 +179,33 @@ Tabulka se portuje, sloupec ne. Není to přejmenování — obsah přechází j
 **`logs`** — bez partitioningu — index na `time` a naplánovaný `DELETE … WHERE time < now() - interval '31 days'`.
 
 Stará verze má denní oddíly přes `TO_DAYS()`, které cron přidává a po 31 dnech zahazuje. Na 132 838 řádcích ve 42 dnech je partitioning režie navíc — v MySQL byl jen proto, že `DROP PARTITION` je levnější než `DELETE` (rozhodnuto 2026-10-20, snímek alpha29).
+
+## Měkké mazání
+
+Stará verze maže natvrdo a cestu zpátky nemá: `logs` smazání zaznamená (`action = 2`), ale obsah řádku v `values` neukládá a log drží 31 dní. `deleted_at` proto dostávají rodiče, jejichž smazání kaskáduje dál. Zdroj: rozhodnuto 2026-10-20.
+
+| tabulka | proč |
+| --- | --- |
+| `address_points` | kaskáduje do vazeb na kontakty a soubory |
+| `devices` | 27 smazání za 42 dní; kaskáduje do `ifaces`, `device_admins`, `device_engineers`, `dhcp_leases` a `monitor_hosts` |
+| `files` | řádek nese cestu k souboru na disku, takže smazání bez stopy znamená osiřelý soubor, nebo ztracený obsah |
+| `ifaces` | 53 smazání za 42 dní; kaskáduje do `ifaces_vlans`, `ifaces_relationships` a `ip_addresses` |
+| `members` | smazání kaskáduje do 14 tabulek včetně `users` a `invoices` |
+| `subnets` | 60 smazání za 42 dní; kaskáduje do pěti tabulek |
+| `tickets` | kaskáduje do `tickets_comments`, `tickets_changes`, `tickets_files` a `tickets_users` |
+| `users` | smazání kaskáduje do 20 tabulek včetně `jobs`, `job_reports`, `sms_messages` a `mail_messages`, tedy do historie práce |
+
+Kde se naopak **nedělá**, aby se to nerozhodovalo znovu:
+
+| tabulka | proč ne |
+| --- | --- |
+| `accounts` | totéž co u `transfers` |
+| `bank_transfers` | totéž co u `transfers` |
+| `invoices` | totéž co u `transfers` |
+| `ip_addresses` | adresa má unikátní index a smazání ji má **uvolnit**; měkce smazaná by zůstala obsazená |
+| `transfers` | u peněz je měkce smazaný záznam past — převod ověřuje shodu zůstatků na haléř a `deleted_at` dělá otázku, jestli se řádek počítá. Mazání se zakazuje v Policy, ne sloupcem |
+
+Unikátní indexy zůstávají plné (`users.login`, `members.sequence_number`, `files.path`): login ani cesta k souboru se nemají recyklovat a číslo člena je historický údaj. Měkce smazaný řádek si hodnotu drží.
 
 ## Nálezy
 

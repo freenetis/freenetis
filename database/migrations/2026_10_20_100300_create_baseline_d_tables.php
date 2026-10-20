@@ -43,6 +43,7 @@ return new class extends Migration
             $table->timestampTz('done_date')->nullable();
             $table->date('auto_close_date')->nullable();
             $table->timestampTz('create_date')->useCurrent();
+            $table->softDeletesTz();
             $table->index('address_point_id');
             $table->index('email_queue_id');
             $table->index('member_id');

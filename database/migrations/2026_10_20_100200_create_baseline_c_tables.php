@@ -58,6 +58,7 @@ return new class extends Migration
             $table->string('comment', 254)->nullable();
             $table->smallInteger('autobackup_type')->nullable();
             $table->smallInteger('autobackup_state')->nullable();
+            $table->softDeletesTz();
             $table->index('address_point_id');
             $table->index('user_id');
         });
@@ -120,6 +121,7 @@ return new class extends Migration
             $table->integer('wireless_antenna_azimuth')->nullable();
             $table->integer('port_mode')->nullable();
             $table->string('comment', 254)->nullable();
+            $table->softDeletesTz();
             $table->index('device_id');
             $table->index('link_id');
             $table->index('mac');
@@ -182,6 +184,7 @@ return new class extends Migration
             $table->boolean('dhcp')->default(false);
             $table->boolean('dhcp_expired')->default(false);
             $table->boolean('dns')->default(false);
+            $table->softDeletesTz();
             $table->index('applicant_speed_class_id');
             $table->index('name');
             $table->index('network_address');

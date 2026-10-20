@@ -6,11 +6,12 @@ namespace App\Models;
 
 use Database\Factories\SubnetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Subnet extends Model
 {
     /** @use HasFactory<SubnetFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'subnets';
 

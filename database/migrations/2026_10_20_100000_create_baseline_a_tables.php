@@ -56,6 +56,7 @@ return new class extends Migration
             $table->bigInteger('street_id')->nullable();
             $table->string('street_number', 50)->nullable();
             $table->geometry('gps', 'point', 4326)->nullable();
+            $table->softDeletesTz();
             $table->index('country_id');
             $table->index('street_id');
             $table->index('town_id');
@@ -120,6 +121,7 @@ return new class extends Migration
             $table->boolean('notification_by_redirection')->default(false);
             $table->boolean('notification_by_email')->default(true);
             $table->boolean('notification_by_sms')->default(true);
+            $table->softDeletesTz();
             $table->unique('sequence_number');
             $table->index('address_point_id');
             $table->index('sequence_id');
@@ -183,6 +185,7 @@ return new class extends Migration
             $table->string('comment', 250)->nullable();
             $table->string('application_password', 50);
             $table->jsonb('settings');
+            $table->softDeletesTz();
             $table->unique('login');
             $table->index('member_id');
             $table->index('name');

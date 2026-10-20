@@ -6,11 +6,12 @@ namespace App\Models;
 
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Device extends Model
 {
     /** @use HasFactory<DeviceFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'devices';
 

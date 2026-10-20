@@ -6,11 +6,12 @@ namespace App\Models;
 
 use Database\Factories\AddressPointFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class AddressPoint extends Model
 {
     /** @use HasFactory<AddressPointFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'address_points';
 

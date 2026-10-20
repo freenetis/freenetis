@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 /**
@@ -13,6 +14,11 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
  *
  * Nestojí na `App\Models\Model`, protože přihlášení potřebuje
  * `Authenticatable`; `$timestamps` proto vypíná sám.
+ *
+ * Maže se měkce: smazání uživatele kaskáduje do dvaceti tabulek včetně
+ * `jobs`, `job_reports`, `sms_messages` a `mail_messages`. Unikátní index na
+ * `login` zůstává plný, takže smazaný uživatel si přihlašovací jméno drží
+ * a nikdo ho nedostane znovu.
  *
  * Heslo se zatím nepřetypovává na `hashed` — stará verze má vlastní tvar
  * hashe a jak se bude ověřovat a přehashovávat, rozhoduje F2.3.
@@ -23,7 +29,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     public $timestamps = false;
 

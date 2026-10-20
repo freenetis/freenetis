@@ -6,11 +6,12 @@ namespace App\Models;
 
 use Database\Factories\IfaceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Iface extends Model
 {
     /** @use HasFactory<IfaceFactory> */
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'ifaces';
 

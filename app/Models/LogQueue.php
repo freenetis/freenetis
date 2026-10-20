@@ -1,0 +1,41 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Database\Factories\LogQueueFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class LogQueue extends Model
+{
+    /** @use HasFactory<LogQueueFactory> */
+    use HasFactory;
+
+    protected $table = 'log_queues';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'type',
+        'state',
+        'created_at',
+        'closed_by_user_id',
+        'closed_at',
+        'description',
+        'exception_backtrace',
+        'comments_thread_id',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'type' => 'integer',
+            'state' => 'integer',
+            'created_at' => 'datetime',
+            'closed_by_user_id' => 'integer',
+            'closed_at' => 'datetime',
+            'comments_thread_id' => 'integer',
+        ];
+    }
+}

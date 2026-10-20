@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Database\Factories\VoteFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Vote extends Model
+{
+    /** @use HasFactory<VoteFactory> */
+    use HasFactory;
+
+    protected $table = 'votes';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'user_id',
+        'type',
+        'fk_id',
+        'aro_group_id',
+        'priority',
+        'vote',
+        'time',
+        'comment',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'user_id' => 'integer',
+            'type' => 'integer',
+            'fk_id' => 'integer',
+            'aro_group_id' => 'integer',
+            'priority' => 'integer',
+            'vote' => 'integer',
+            'time' => 'datetime',
+        ];
+    }
+}

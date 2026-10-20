@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Database\Factories\MonitorHostFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class MonitorHost extends Model
+{
+    /** @use HasFactory<MonitorHostFactory> */
+    use HasFactory;
+
+    protected $table = 'monitor_hosts';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'device_id',
+        'state',
+        'state_changed',
+        'state_changed_date',
+        'last_attempt_date',
+        'last_notification_date',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'device_id' => 'integer',
+            'state' => 'integer',
+            'state_changed' => 'boolean',
+            'state_changed_date' => 'datetime',
+            'last_attempt_date' => 'datetime',
+            'last_notification_date' => 'datetime',
+        ];
+    }
+}

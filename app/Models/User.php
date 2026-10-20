@@ -4,31 +4,72 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * Přihlášený uživatel nad převedenou tabulkou `users`.
+ *
+ * Nestojí na `App\Models\Model`, protože přihlášení potřebuje
+ * `Authenticatable`; `$timestamps` proto vypíná sám.
+ *
+ * Heslo se zatím nepřetypovává na `hashed` — stará verze má vlastní tvar
+ * hashe a jak se bude ověřovat a přehashovávat, rozhoduje F2.3.
+ *
+ * `application_password` je heslo ke službám za RADIUSem a leží v databázi
+ * v otevřené podobě (nález F1.2), takže nesmí odejít v odpovědi.
+ */
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    public $timestamps = false;
+
+    protected $table = 'users';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'member_id',
+        'name',
+        'middle_name',
+        'surname',
+        'pre_title',
+        'post_title',
+        'birthday',
+        'login',
+        'password',
+        'password_request',
+        'password_is_onetime',
+        'type',
+        'comment',
+        'application_password',
+        'settings',
+    ];
+
+    /** @var list<string> */
+    protected $hidden = [
+        'password',
+        'password_request',
+        'application_password',
+    ];
+
+    /** Stará tabulka sloupec `remember_token` nemá. */
+    public function getRememberTokenName(): string
+    {
+        return '';
+    }
+
+    /** @return array<string, string> */
     protected function casts(): array
     {
         return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
+            'member_id' => 'integer',
+            'birthday' => 'date',
+            'password_is_onetime' => 'boolean',
+            'type' => 'integer',
+            'settings' => 'array',
         ];
     }
 }

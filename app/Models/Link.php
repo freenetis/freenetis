@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use Database\Factories\LinkFactory;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Link extends Model
+{
+    /** @use HasFactory<LinkFactory> */
+    use HasFactory;
+
+    protected $table = 'links';
+
+    /** @var list<string> */
+    protected $fillable = [
+        'name',
+        'medium',
+        'bitrate',
+        'duplex',
+        'wireless_ssid',
+        'wireless_norm',
+        'wireless_frequency',
+        'wireless_channel',
+        'wireless_channel_width',
+        'wireless_polarization',
+        'comment',
+        'gps',
+    ];
+
+    /** @return array<string, string> */
+    protected function casts(): array
+    {
+        return [
+            'medium' => 'integer',
+            'bitrate' => 'integer',
+            'duplex' => 'boolean',
+            'wireless_norm' => 'integer',
+            'wireless_frequency' => 'integer',
+            'wireless_channel' => 'integer',
+            'wireless_channel_width' => 'integer',
+            'wireless_polarization' => 'integer',
+        ];
+    }
+}

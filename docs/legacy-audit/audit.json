@@ -86,18 +86,18 @@
       "area": "libraries",
       "name": "Filter.php",
       "lines": 124,
-      "verdict": "?",
-      "reason": "patří zřejmě do app/Ui vedle Forge a Grid",
-      "source": "-"
+      "verdict": "zaniká",
+      "reason": "deklarace filtrovaného sloupce → app/Ui/ vedle Forge a Grid",
+      "source": "8.5, 5.2"
     },
     {
       "path": "application/libraries/Filter_form.php",
       "area": "libraries",
       "name": "Filter_form.php",
       "lines": 1030,
-      "verdict": "?",
-      "reason": "patří zřejmě do app/Ui vedle Forge a Grid (5.2.4 ho nahrazuje grid_views)",
-      "source": "-"
+      "verdict": "přepsat",
+      "reason": "do app/Ui/, ale novou implementací — uložené dotazy nahrazuje grid_views",
+      "source": "8.5, 5.2.4"
     },
     {
       "path": "application/libraries/Forge.php",
@@ -122,9 +122,9 @@
       "area": "libraries",
       "name": "Headline.php",
       "lines": 45,
-      "verdict": "?",
-      "reason": "patří zřejmě do app/Ui vedle Forge a Grid",
-      "source": "-"
+      "verdict": "zaniká",
+      "reason": "nadpis stránky je metadata odpovědi → app/Ui/",
+      "source": "8.5, 5.2"
     },
     {
       "path": "application/libraries/Image.php",
@@ -158,9 +158,9 @@
       "area": "libraries",
       "name": "Menu_builder.php",
       "lines": 133,
-      "verdict": "?",
-      "reason": "menu je dnes metadata odpovědi; kam patří v nové verzi, kapitola 8 neříká",
-      "source": "-"
+      "verdict": "přepsat",
+      "reason": "zaniká třída, ne odpovědnost — menu dál chodí jako metadata, nově z app/Ui/",
+      "source": "8.5, 5.2"
     },
     {
       "path": "application/libraries/Parser_ED_Invoice.php",
@@ -194,9 +194,9 @@
       "area": "libraries",
       "name": "Path.php",
       "lines": 134,
-      "verdict": "?",
-      "reason": "volá ho 45 souborů; s novým routingem zřejmě zaniká, ale je to práce navíc",
-      "source": "-"
+      "verdict": "zaniká",
+      "reason": "nahrazuje routing Laravelu; volá ho 45 souborů, takže je to práce rozprostřená do portu",
+      "source": "8.5"
     },
     {
       "path": "application/libraries/Phone_notifications.php",
@@ -221,9 +221,9 @@
       "area": "libraries",
       "name": "Selector.php",
       "lines": 107,
-      "verdict": "?",
-      "reason": "patří zřejmě do app/Ui vedle Forge a Grid",
-      "source": "-"
+      "verdict": "zaniká",
+      "reason": "volba počtu řádků je metadata gridu → app/Ui/",
+      "source": "8.5, 5.2"
     },
     {
       "path": "application/libraries/Settings.php",
@@ -1940,9 +1940,9 @@
       "area": "models",
       "name": "preprocessor.php",
       "lines": 476,
-      "verdict": "?",
-      "reason": "agregátor dotazů kvůli paměti, volají ho 3 místa; v Eloquentu nejspíš zbytečný",
-      "source": "-"
+      "verdict": "zaniká",
+      "reason": "mechanika MY_Controller kvůli paměti; v Eloquentu je to eager loading, metody se rozpadnou do domén",
+      "source": "8.5, 3.4"
     },
     {
       "path": "application/models/private_users_contact.php",
@@ -3859,9 +3859,9 @@
       "area": "vendors",
       "name": "proj4php/",
       "lines": 10177,
-      "verdict": "?",
-      "reason": "souřadnice pro RÚIAN - ověřit náhradu",
-      "source": "-",
+      "verdict": "zahodit",
+      "reason": "jediné použití je Ruian::transform_coordinates (WGS84 ↔ Křovák); umí to PostGIS přes ST_Transform",
+      "source": "8.5, K12",
       "files": 92
     },
     {
@@ -4646,11 +4646,10 @@
     }
   ],
   "summary": {
-    "zaniká": 152,
+    "zaniká": 157,
     "port": 254,
-    "zahodit": 82,
-    "?": 8,
-    "podmíněně": 9,
-    "přepsat": 2
+    "zahodit": 83,
+    "přepsat": 4,
+    "podmíněně": 9
   }
 }

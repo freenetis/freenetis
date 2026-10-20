@@ -28,11 +28,10 @@ neportuje; stará verze zůstává beze změny, dokud běží.
 
 | verdikt | souborů | řádků |
 | --- | ---: | ---: |
-| **?** | 8 | 12226 |
 | **podmíněně** | 9 | 5874 |
-| **přepsat** | 2 | 764 |
-| **zahodit** | 82 | 26735 |
-| **zaniká** | 152 | 59082 |
+| **přepsat** | 4 | 1927 |
+| **zahodit** | 83 | 36912 |
+| **zaniká** | 157 | 59968 |
 | **port** | 254 | 135795 |
 
 Rozpad po oblastech: [controllers](controllers.md) ·
@@ -49,16 +48,7 @@ controlleru nový frontend obsluhuje.
 Tohle kapitola 8 nepokrývá. Je to krátký seznam a stojí za to ho zavřít dřív,
 než začne port — u každé položky jinak rozhodne ten, kdo ji bude zrovna psát.
 
-| soubor | řádků | co je potřeba rozhodnout |
-| --- | ---: | --- |
-| `application/vendors/proj4php/` | 10177 | souřadnice pro RÚIAN - ověřit náhradu |
-| `application/libraries/Filter_form.php` | 1030 | patří zřejmě do app/Ui vedle Forge a Grid (5.2.4 ho nahrazuje grid_views) |
-| `application/models/preprocessor.php` | 476 | agregátor dotazů kvůli paměti, volají ho 3 místa; v Eloquentu nejspíš zbytečný |
-| `application/libraries/Path.php` | 134 | volá ho 45 souborů; s novým routingem zřejmě zaniká, ale je to práce navíc |
-| `application/libraries/Menu_builder.php` | 133 | menu je dnes metadata odpovědi; kam patří v nové verzi, kapitola 8 neříká |
-| `application/libraries/Filter.php` | 124 | patří zřejmě do app/Ui vedle Forge a Grid |
-| `application/libraries/Selector.php` | 107 | patří zřejmě do app/Ui vedle Forge a Grid |
-| `application/libraries/Headline.php` | 45 | patří zřejmě do app/Ui vedle Forge a Grid |
+Nic — každý soubor má verdikt se zdrojem.
 
 ## Posuzováno jako celek
 
@@ -144,7 +134,7 @@ Balík nebo složka se stejným verdiktem je jedno rozhodnutí, ne sto.
 | `application/views/selector.php/` | 1 | 5 | **zaniká** | backend přestává posílat HTML |
 | `application/views/table.php/` | 1 | 3 | **zaniká** | backend přestává posílat HTML |
 | `application/views/template.php/` | 1 | 3 | **zaniká** | backend přestává posílat HTML |
-| `application/vendors/proj4php/` | 92 | 10177 | **?** | souřadnice pro RÚIAN - ověřit náhradu |
+| `application/vendors/proj4php/` | 92 | 10177 | **zahodit** | jediné použití je Ruian::transform_coordinates (WGS84 ↔ Křovák); umí to PostGIS přes ST_Transform |
 | `application/vendors/phpax-rs/` | 12 | 1689 | **zaniká** | nahrazuje routing Laravelu |
 | `application/vendors/php-http-auth-server/` | 6 | 516 | **zaniká** | nahrazuje Sanctum |
 | `application/i18n/` | 1 | 3772 | **port** | překlady zůstávají, nově přes Accept-Language |

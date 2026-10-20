@@ -170,9 +170,12 @@ def main():
             summarised += (f"| `{label}` | {count} | {r['lines']} "
                            f"| **{r['verdict']}** | {r['reason']} |\n")
 
-    openlist = "| soubor | řádků | co je potřeba rozhodnout |\n| --- | ---: | --- |\n"
-    for r in sorted(open_rows, key=lambda x: -x["lines"]):
-        openlist += f"| `{r['path']}` | {r['lines']} | {r['reason']} |\n"
+    if open_rows:
+        openlist = "| soubor | řádků | co je potřeba rozhodnout |\n| --- | ---: | --- |\n"
+        for r in sorted(open_rows, key=lambda x: -x["lines"]):
+            openlist += f"| `{r['path']}` | {r['lines']} | {r['reason']} |\n"
+    else:
+        openlist = "Nic — každý soubor má verdikt se zdrojem.\n"
 
     with open(os.path.join(HERE, "README.md"), "w", encoding="utf-8") as fh:
         fh.write(README % (summary, openlist, summarised))

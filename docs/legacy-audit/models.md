@@ -4,7 +4,6 @@
 
 | soubor | řádků | verdikt | proč | zdroj |
 | --- | ---: | --- | --- | --- |
-| `preprocessor.php` | 476 | **?** | agregátor dotazů kvůli paměti, volají ho 3 místa; v Eloquentu nejspíš zbytečný | - |
 | `filter_query.php` | 111 | **podmíněně** | data se převedou do grid_views | 8.1, 5.2.4 |
 | `members_traffic.php` | 828 | **zahodit** | ulogd se ruší | 8.2 |
 | `aro_group.php` | 466 | **zahodit** | nahrazuje spatie | 8.2, 5.5 |
@@ -29,6 +28,7 @@
 | `phone_vpn_call.php` | 80 | **zahodit** | telefonní faktury se ruší | 8.2 |
 | `private_users_contact.php` | 67 | **zahodit** | soukromé telefonní kontakty se ruší | 8.2 |
 | `phone_operator_prefix.php` | 51 | **zahodit** | telefonní faktury se ruší | 8.2 |
+| `preprocessor.php` | 476 | **zaniká** | mechanika MY_Controller kvůli paměti; v Eloquentu je to eager loading, metody se rozpadnou do domén | 8.5, 3.4 |
 | `config.php` | 126 | **zaniká** | nahrazuje typovaná settings třída | 8.4, 5.5 |
 | `index.html` | 15 | **zaniká** | zástupný soubor | - |
 | `device.php` | 2031 | **port** | port do Eloquentu | 3.4, fáze 3 |

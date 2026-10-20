@@ -6,7 +6,8 @@ při každém portu.
 
 Plán přepisu a slovník pojmů: `~/.claude/plans/sestaven-pl-nu-pro-update-cheeky-kahan.md`
 a `GLOSSARY.md` vedle něj. Verdikt „portuje se / zahazuje" na každý soubor
-staré verze je v `../Freenetis/docs/legacy-audit/`.
+staré verze je v `docs/legacy-audit/`, zadání cílového schématu pro baseline
+migraci v `docs/schema-baseline/`.
 
 ## Tenhle backend není REST API
 

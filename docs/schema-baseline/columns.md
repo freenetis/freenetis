@@ -1,0 +1,1202 @@
+# Sloupce (F1.2, F1.3)
+
+**Generovaný soubor — needitovat ručně.** Vzniká z `rules.py` příkazem `python3 docs/schema-baseline/build.py`.
+
+Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabulek tu nejsou — v novém schématu nevzniknou.
+
+`null` je cílová nullabilita; kde se liší od staré, stojí důvod u sloupce. `řazení` je kolace ICU pro sloupce, které se řadí jako jména (F1.3).
+
+## `account_attributes`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(230)` | `varchar(230)` | ano | — | — |
+| `type` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `kind` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `activity` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `track_balance` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `line` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `line_short` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `line_credits` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `line_credits_short` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+
+## `accounts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `account_attribute_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `balance` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `accounts_bank_accounts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `bank_account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `address_points`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ano | `cs-CZ-x-icu` | — |
+| `country_id` | `smallint(6)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `town_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `street_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `street_number` | `varchar(50)` | `varchar(50)` | ano | — | — |
+| `gps` | `point` | `geometry(Point, 4326)` | ano | — | bod adresy; PostGIS nahrazuje prostorové typy MySQL a převod Křovák ↔ WGS84 (ST_Transform) ruší proj4php |
+
+## `address_points_contacts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `address_point_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `contact_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+
+## `address_points_files`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `allowed_subnets`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `last_update` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `allowed_subnets_counts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `count` | `int(11)` | `integer` | ne | — | — |
+
+## `api_account_logs`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `api_account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `description` | `text` | `text` | ano | — | — |
+| `responsible_user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `api_accounts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `username` | `varchar(50)` | `citext` | ne | — | identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost písmen; preflight ověřil, že sloučení nezpůsobí kolizi (users.login 5151 hodnot, api_accounts.username 18, žádná kolize) |
+| `token` | `char(32)` | `char(32)` | ne | — | — |
+| `notification_token` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `enabled` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `readonly` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `allowed_paths` | `text` | `text` | ne | — | — |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `approval_template_items`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `approval_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `approval_type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `priority` | `int(11)` | `integer` | ne | — | — |
+
+## `approval_templates`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `comment` | `mediumtext` | `text` | ne | — | — |
+| `state` | `int(11)` | `integer` | ne | — | — |
+
+## `approval_types`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `comment` | `mediumtext` | `text` | ne | — | — |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `majority_percent` | `int(11)` | `integer` | ne | — | — |
+| `aro_group_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `interval` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `default_vote` | `tinyint(1)` | `smallint` | ano | — | tabulka je prázdná, rozsah hodnot se nedá změřit |
+| `min_suggest_amount` | `int(11)` | `integer` | ne | — | — |
+| `one_vote` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `bank_accounts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(254)` | `varchar(254)` | ne | — | — |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `account_nr` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `bank_nr` | `varchar(20)` | `varchar(20)` | ano | — | — |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `settings` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `IBAN` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `SWIFT` | `varchar(254)` | `varchar(254)` | ano | — | — |
+
+## `bank_accounts_automatical_downloads`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `bank_account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `smallint(6)` | `smallint` | ne | — | — |
+| `attribute` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `email_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `sms_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `bank_statements`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `bank_account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `statement_number` | `int(11)` | `integer` | ano | — | — |
+| `type` | `varchar(40)` | `varchar(40)` | ano | — | — |
+| `from` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `to` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `opening_balance` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `closing_balance` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+
+## `bank_transfers`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `origin_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `destination_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `transfer_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `bank_statement_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `transaction_code` | `bigint(20)` | `bigint` | ano | — | — |
+| `number` | `int(11)` | `integer` | ano | — | — |
+| `variable_symbol` | `bigint(20)` | `bigint` | ano | — | — |
+| `constant_symbol` | `bigint(20)` | `bigint` | ano | — | — |
+| `specific_symbol` | `bigint(20)` | `bigint` | ano | — | — |
+| `comment` | `varchar(250)` | `varchar(250)` | ano | — | — |
+
+## `clouds`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(50)` | `varchar(50)` | ne | `cs-CZ-x-icu` | — |
+
+## `clouds_subnets`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `cloud_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `clouds_users`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `cloud_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `comments`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comments_thread_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `text` | `text` | `text` | ne | — | — |
+| `datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `comments_threads`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `varchar(255)` | `varchar(255)` | ne | — | — |
+
+## `connection_requests`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `added_user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `decided_user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `state` | `int(11)` | `integer` | ano | — | — |
+| `created_at` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `decided_at` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `ip_address` | `varchar(39)` | `inet` | ne | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=` |
+| `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `mac_address` | `varchar(17)` | `macaddr` | ne | — | normalizace tvaru a validace zadarmo v databázi |
+| `device_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_type_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comment` | `text` | `text` | ano | — | — |
+| `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `contacts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `value` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `verify` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `contacts_countries`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `contact_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `country_id` | `smallint(6)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `countries`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `smallint(6)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `country_name` | `varchar(100)` | `varchar(100)` | ne | `cs-CZ-x-icu` | — |
+| `country_iso` | `char(3)` | `char(3)` | ne | — | — |
+| `country_code` | `varchar(4)` | `varchar(4)` | ne | — | — |
+| `enabled` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `device_active_links`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `url_pattern` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `name` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `title` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `show_in_user_grid` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `show_in_grid` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `as_form` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `device_active_links_map`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `device_active_link_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `smallint(6)` | `smallint` | ne | — | — |
+
+## `device_admins`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `device_engineers`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `device_templates`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `enum_type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(80)` | `varchar(80)` | ne | — | — |
+| `values` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `default` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `autobackup_type` | `smallint(6)` | `smallint` | ano | — | — |
+
+## `devices`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `address_point_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ano | `cs-CZ-x-icu` | — |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `trade_name` | `varchar(50)` | `varchar(50)` | ano | — | — |
+| `operating_system` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `PPPoE_logging_in` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `login` | `varchar(30)` | `varchar(30)` | ano | — | — |
+| `password` | `varchar(30)` | `varchar(30)` | ano | — | — |
+| `access_time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `price` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `payment_rate` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `buy_date` | `date` | `date` | ano | — | — |
+| `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `autobackup_type` | `smallint(6)` | `smallint` | ano | — | — |
+| `autobackup_state` | `smallint(6)` | `smallint` | ano | — | — |
+
+## `dhcp_leases`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ip_address` | `varchar(15)` | `inet` | ne | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=` |
+| `mac_address` | `varchar(20)` | `macaddr` | ne | — | normalizace tvaru a validace zadarmo v databázi |
+| `hostname` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `start` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `end` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `count` | `int(11)` | `integer` | ne | — | — |
+
+## `dns_records`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `dns_zone_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `ttl` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `type` | `varchar(10)` | `varchar(10)` | ne | — | — |
+| `value` | `text` | `text` | ne | — | — |
+| `param` | `varchar(30)` | `varchar(30)` | ne | — | — |
+
+## `dns_zones`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `zone` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `fqdn` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `ttl` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `nameserver` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `email` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `sn` | `varchar(12)` | `varchar(12)` | ne | — | — |
+| `refresh` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `retry` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `expire` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `nx` | `varchar(30)` | `varchar(30)` | ne | — | — |
+| `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `access_time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `dns_zones_map`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `dns_zone_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `email_queues`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `message_id` | `text` | `text` | ano | — | — |
+| `prev_email_queue_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `from` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `from_name` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `to` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `to_name` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `subject` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `body` | `text` | `text` | ne | — | — |
+| `body_plain_text` | `text` | `text` | ano | — | — |
+| `state` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `access_time` | `timestamp` | `timestamptz` | ne | — | — |
+| `create_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `hash` | `varchar(50)` | `varchar(50)` | ne | — | — |
+
+## `enum_type_names`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type_name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+
+## `enum_types`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `value` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `read_only` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
+
+## `fees`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `readonly` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `fee` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `from` | `date` | `date` | ne | — | — |
+| `to` | `date` | `date` | ne | — | — |
+| `type_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `special_type_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `file_categories`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `type` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `file_category_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `created` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `creator_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `edited` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `file_categories_permissions`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `file_category_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `aro_group_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `edit` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `files`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `file_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `mime` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `size` | `bigint(20)` | `bigint` | ne | — | — |
+| `hash` | `binary(20)` | `bytea` | ne | — | binary(20) je SHA-1 obsahu; nové úložiště pojmenovává soubory podle SHA-256, sloupec ale zůstává jako otisk staré instalace |
+| `path` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `created` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `creator_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `edited` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `file_category_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `email_queue_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `files_permissions`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `aro_group_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `edit` | `tinyint(1)` | `smallint` | ne | — | tabulka je prázdná, rozsah hodnot se nedá změřit |
+
+## `ifaces`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `link_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `mac` | `varchar(20)` | `macaddr` | ano | — | normalizace tvaru a validace zadarmo v databázi |
+| `name` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `number` | `int(11)` | `integer` | ano | — | — |
+| `wireless_mode` | `int(11)` | `integer` | ano | — | — |
+| `wireless_antenna` | `int(11)` | `integer` | ano | — | — |
+| `wireless_antenna_gain` | `int(11)` | `integer` | ano | — | — |
+| `wireless_antenna_azimuth` | `int(11)` | `integer` | ano | — | — |
+| `port_mode` | `int(11)` | `integer` | ano | — | — |
+| `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+
+## `ifaces_relationships`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `parent_iface_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `iface_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `ifaces_vlans`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `iface_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `vlan_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tagged` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `port_vlan` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
+
+## `invoice_items`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `invoice_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `code` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `quantity` | `double` | `double precision` | ne | — | **čeká na rozhodnutí** — viz README |
+| `author_fee` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `contractual_increase` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `service` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `price` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `vat` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+
+## `invoices`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `sequence_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `partner_company` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `partner_name` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `partner_street` | `varchar(30)` | `varchar(30)` | ano | — | — |
+| `partner_street_number` | `varchar(50)` | `varchar(50)` | ano | — | — |
+| `partner_town` | `varchar(50)` | `varchar(50)` | ano | — | — |
+| `partner_zip_code` | `varchar(10)` | `varchar(10)` | ano | — | — |
+| `partner_country` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `organization_identifier` | `varchar(20)` | `varchar(20)` | ano | — | — |
+| `vat_organization_identifier` | `varchar(30)` | `varchar(30)` | ano | — | — |
+| `phone_number` | `varchar(15)` | `varchar(15)` | ano | — | — |
+| `email` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `invoice_nr` | `double` | `double precision` | ne | — | **čeká na rozhodnutí** — viz README |
+| `invoice_type` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `account_nr` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `var_sym` | `double` | `double precision` | ne | — | **čeká na rozhodnutí** — viz README |
+| `con_sym` | `double` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `date_inv` | `date` | `date` | ne | — | — |
+| `date_due` | `date` | `date` | ne | — | — |
+| `date_vat` | `date` | `date` | ne | — | — |
+| `vat` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `order_nr` | `double` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `currency` | `varchar(3)` | `varchar(3)` | ne | — | — |
+| `note` | `varchar(240)` | `varchar(240)` | ano | — | — |
+
+## `ip_addresses`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `iface_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `subnet_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `speed_group_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `speed_class_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ip_address` | `varchar(15)` | `inet` | ano | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=` |
+| `dhcp` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `gateway` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `service` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `dns` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `job_report_materials`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `material_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `job_report_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `added_by_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `last_edit_by_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comment` | `text` | `text` | ano | — | — |
+| `quantity` | `float` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `units` | `varchar(10)` | `varchar(10)` | ano | — | — |
+| `ean` | `varchar(70)` | `varchar(70)` | ano | — | — |
+| `serial_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `part_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `unit_price` | `float` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `job_reports`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `added_by_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `transfer_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `approval_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `description` | `text` | `text` | ne | — | — |
+| `type` | `char(7)` | `char(7)` | ano | — | — |
+| `state` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `price_per_hour` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `price_per_km` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `concept` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `payment_type` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `jobs`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `job_report_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `previous_rejected_work_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `added_by_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `approval_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `description` | `mediumtext` | `text` | ano | — | — |
+| `suggest_amount` | `int(11)` | `integer` | ano | — | — |
+| `date` | `date` | `date` | ano | — | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
+| `create_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `hours` | `float` | `double precision` | ano | — | **čeká na rozhodnutí** — viz README |
+| `km` | `int(11)` | `integer` | ano | — | — |
+| `state` | `tinyint(1)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `transfer_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `key_borrowings`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `key_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `note` | `text` | `text` | ne | — | — |
+| `borrow_datetime` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `return_datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `keys`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ano | `cs-CZ-x-icu` | — |
+| `sequence_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `address_point_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `sequence_number` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `note` | `text` | `text` | ano | — | — |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `datetime` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `links`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ano | — | — |
+| `medium` | `int(11)` | `integer` | ne | — | — |
+| `bitrate` | `bigint(20)` | `bigint` | ano | — | — |
+| `duplex` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `wireless_ssid` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `wireless_norm` | `int(11)` | `integer` | ano | — | — |
+| `wireless_frequency` | `int(11)` | `integer` | ano | — | — |
+| `wireless_channel` | `int(11)` | `integer` | ano | — | — |
+| `wireless_channel_width` | `int(11)` | `integer` | ano | — | — |
+| `wireless_polarization` | `int(11)` | `integer` | ano | — | — |
+| `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `gps` | `linestring` | `geometry(LineString, 4326)` | ano | — | trasa spoje |
+
+## `local_subnets`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `network_address` | `varchar(15)` | `varchar(15)` | ano | — | — |
+| `netmask` | `varchar(15)` | `varchar(15)` | ano | — | — |
+
+## `log_queues`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `smallint(6)` | `smallint` | ne | — | — |
+| `state` | `smallint(6)` | `smallint` | ne | — | — |
+| `created_at` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `closed_by_user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `closed_at` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `description` | `text` | `text` | ne | — | — |
+| `exception_backtrace` | `text` | `text` | ano | — | — |
+| `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `login_logs`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `IP_address` | `varchar(15)` | `inet` | ne | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=` |
+
+## `logs`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `table_name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `values` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+| `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `action` | `tinyint(2)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `object_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `mail_messages`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `from_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `to_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `subject` | `varchar(150)` | `varchar(150)` | ne | — | — |
+| `body` | `text` | `text` | ne | — | — |
+| `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `readed` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `from_deleted` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `to_deleted` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `materials`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ne | `cs-CZ-x-icu` | — |
+| `default_units` | `varchar(10)` | `varchar(10)` | ne | — | — |
+| `ean` | `varchar(70)` | `varchar(70)` | ano | — | — |
+| `serial_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `part_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `default_unit_price` | `float` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `is_default` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+
+## `members`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `sequence_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `sequence_number` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `registration` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `name` | `varchar(100)` | `varchar(100)` | ne | `cs-CZ-x-icu` | — |
+| `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `external_type` | `tinyint(4)` | `smallint` | ano | — | tabulka je prázdná, rozsah hodnot se nedá změřit |
+| `organization_identifier` | `varchar(20)` | `varchar(20)` | ano | — | — |
+| `vat_organization_identifier` | `varchar(30)` | `varchar(30)` | ano | — | — |
+| `entrance_fee` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `debt_payment_rate` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `entrance_fee_left` | `double` | `numeric(14, 2)` | ano | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `entrance_fee_date` | `date` | `date` | ano | — | — |
+| `entrance_date` | `date` | `date` | ano | — | — |
+| `entrance_form_received` | `date` | `date` | ano | — | — |
+| `entrance_form_accepted` | `date` | `date` | ano | — | — |
+| `leaving_date` | `date` | `date` | ano | — | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
+| `applicant_registration_datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `applicant_connected_from` | `date` | `date` | ano | — | — |
+| `locked` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `comment` | `varchar(250)` | `varchar(250)` | ano | — | — |
+| `notification_by_redirection` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `notification_by_email` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `notification_by_sms` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `members_domiciles`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `members_fees`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `fee_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `activation_date` | `date` | `date` | ne | — | — |
+| `deactivation_date` | `date` | `date` | ano | — | — |
+| `priority` | `int(11)` | `integer` | ne | — | — |
+| `comment` | `text` | `text` | ne | — | — |
+
+## `members_whitelists`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `permanent` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `since` | `date` | `date` | ano | — | `0000-00-00` v 3958 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
+| `until` | `date` | `date` | ne | — | — |
+| `comment` | `text` | `text` | ano | — | — |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `membership_interrupts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `members_fee_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `end_after_interrupt_end` | `smallint(6)` | `smallint` | ne | — | — |
+
+## `membership_transfers`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `from_member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `to_member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `messages`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `text` | `text` | `text` | ano | — | — |
+| `email_text` | `text` | `text` | ano | — | — |
+| `sms_text` | `varchar(760)` | `varchar(760)` | ano | — | — |
+| `type` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `self_cancel` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `ignore_whitelist` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+
+## `messages_automatical_activations`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `message_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `smallint(6)` | `smallint` | ne | — | — |
+| `attribute` | `varchar(255)` | `varchar(255)` | ano | — | — |
+| `redirection_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `email_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `sms_enabled` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `send_activation_to_email` | `varchar(255)` | `varchar(255)` | ano | — | — |
+
+## `messages_ip_addresses`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `message_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comment` | `text` | `text` | ano | — | — |
+| `datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `monitor_hosts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `state` | `tinyint(1)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `state_changed` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `state_changed_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `last_attempt_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb; `0000-00-00` v jednom řádku se převádí na NULL, takže sloupec musí NULL připouštět |
+| `last_notification_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `requests`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `approval_template_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `smallint(6)` | `smallint` | ne | — | — |
+| `description` | `mediumtext` | `text` | ano | — | — |
+| `suggest_amount` | `int(11)` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+| `date` | `date` | `date` | ne | — | — |
+| `state` | `tinyint(1)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `comments_thread_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `sequences`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `prefix` | `varchar(20)` | `varchar(20)` | ne | — | — |
+| `starting_value` | `int(11)` | `integer` | ne | — | — |
+| `num_length` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `active` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `type` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+
+## `sms_messages`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `sms_message_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `stamp` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `send_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `text` | `varchar(800)` | `varchar(800)` | ne | — | — |
+| `sender` | `varchar(14)` | `varchar(14)` | ne | — | — |
+| `receiver` | `varchar(14)` | `varchar(14)` | ne | — | — |
+| `driver` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `type` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `state` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `message` | `varchar(100)` | `varchar(100)` | ano | — | — |
+
+## `speed_classes`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `d_ceil` | `bigint(11)` | `bigint` | ne | — | — |
+| `d_rate` | `bigint(11)` | `bigint` | ne | — | — |
+| `u_ceil` | `bigint(11)` | `bigint` | ne | — | — |
+| `u_rate` | `bigint(11)` | `bigint` | ne | — | — |
+
+## `speed_groups`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `speed_group_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `d_ceil` | `bigint(11)` | `bigint` | ne | — | — |
+| `u_ceil` | `bigint(11)` | `bigint` | ne | — | — |
+
+## `streets`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `town_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `street` | `varchar(30)` | `varchar(30)` | ne | `cs-CZ-x-icu` | — |
+| `gps` | `polygon` | `geometry(Polygon, 4326)` | ano | — | hranice ulice a obce |
+
+## `subnets`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `speed_group_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `regular_member_speed_class_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `applicant_speed_class_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `OSPF_area_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `network_address` | `varchar(15)` | `varchar(15)` | ano | — | — |
+| `netmask` | `varchar(15)` | `varchar(15)` | ano | — | — |
+| `redirect` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `dhcp` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `dhcp_expired` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `dns` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `subnets_owners`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `subnet_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `redirect` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+
+## `tickets`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `remote_identifier` | `varchar(50)` | `varchar(50)` | ano | — | — |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `address_point_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `email_queue_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `title` | `varchar(40)` | `varchar(40)` | ano | — | — |
+| `name` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `email` | `varchar(100)` | `varchar(100)` | ne | — | — |
+| `phone` | `varchar(20)` | `varchar(20)` | ano | — | — |
+| `comment` | `text` | `text` | ne | — | — |
+| `duration` | `varchar(10)` | `varchar(10)` | ano | — | — |
+| `state` | `int(11)` | `integer` | ne | — | — |
+| `priority` | `int(11)` | `integer` | ne | — | — |
+| `planned_date_start` | `date` | `date` | ano | — | — |
+| `planned_date_end` | `date` | `date` | ano | — | — |
+| `agreed_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `done_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `auto_close_date` | `date` | `date` | ano | — | — |
+| `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `tickets_changes`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `tickets_changes_details`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `tickets_change_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `attribute` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `old_value` | `text` | `text` | ne | — | — |
+| `new_value` | `text` | `text` | ne | — | — |
+
+## `tickets_comments`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `comment` | `text` | `text` | ne | — | — |
+| `create_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `tickets_files`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `tickets_reminders`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `minutes` | `int(11)` | `integer` | ano | — | — |
+| `hours` | `int(11)` | `integer` | ano | — | — |
+| `days` | `int(11)` | `integer` | ano | — | — |
+| `state` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `self_created` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `create_date` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `update_date` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+
+## `tickets_users`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+
+## `towns`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `zip_code` | `varchar(10)` | `varchar(10)` | ne | — | — |
+| `town` | `varchar(50)` | `varchar(50)` | ne | `cs-CZ-x-icu` | — |
+| `quarter` | `varchar(50)` | `varchar(50)` | ano | `cs-CZ-x-icu` | — |
+| `gps` | `polygon` | `geometry(Polygon, 4326)` | ano | — | hranice ulice a obce |
+
+## `transfers`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `origin_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `destination_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `previous_transfer_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `member_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `creation_datetime` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `text` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `amount` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
+
+## `translations`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `original_term` | `varchar(254)` | `varchar(254)` | ne | — | — |
+| `translated_term` | `varchar(254)` | `varchar(254)` | ne | — | — |
+| `lang` | `varchar(50)` | `varchar(50)` | ne | — | — |
+
+## `user_favourite_pages`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(30)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `title` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `page` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `default_page` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
+
+## `users`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `member_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(30)` | `varchar(30)` | ano | `cs-CZ-x-icu` | — |
+| `middle_name` | `varchar(30)` | `varchar(30)` | ano | `cs-CZ-x-icu` | — |
+| `surname` | `varchar(60)` | `varchar(60)` | ano | `cs-CZ-x-icu` | — |
+| `pre_title` | `varchar(40)` | `varchar(40)` | ano | — | — |
+| `post_title` | `varchar(30)` | `varchar(30)` | ano | — | — |
+| `birthday` | `date` | `date` | ano | — | — |
+| `login` | `varchar(50)` | `citext` | ano | — | identita se pod `utf8_czech_ci` porovnávala bez ohledu na velikost písmen; preflight ověřil, že sloučení nezpůsobí kolizi (users.login 5151 hodnot, api_accounts.username 18, žádná kolize) |
+| `password` | `varchar(50)` | `varchar(255)` | ano | — | dnes `varchar(50)` a nejdelší uložený hash má 40 znaků; bcrypt má 60 a argon2id přes 90, takže by se do sloupce nevešly a přihlášení by se tiše rozbilo při prvním přenastavení hesla |
+| `password_request` | `varchar(10)` | `varchar(10)` | ano | — | — |
+| `password_is_onetime` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `type` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
+| `comment` | `varchar(250)` | `varchar(250)` | ano | — | — |
+| `application_password` | `varchar(50)` | `varchar(50)` | ne | — | — |
+| `settings` | `text` | `jsonb` | ne | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
+
+## `users_contacts`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `user_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `contact_id` | `int(10)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `mail_redirection` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `comment` | `varchar(255)` | `varchar(255)` | ano | — | — |
+
+## `users_keys`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `key` | `text` | `text` | ne | — | — |
+
+## `variable_symbols`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `account_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `variable_symbol` | `varchar(10)` | `text` | ne | — | 15 symbolů má úvodní nulu a tři nejsou číselné, takže číselný typ data ztrácí |
+
+## `vlans`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `name` | `varchar(254)` | `varchar(254)` | ano | — | — |
+| `tag_802_1q` | `int(11)` | `integer` | ano | — | — |
+| `comment` | `varchar(254)` | `varchar(254)` | ano | — | — |
+
+## `votes`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `fk_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `aro_group_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `priority` | `int(11)` | `integer` | ne | — | — |
+| `vote` | `tinyint(1)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
+| `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
+| `comment` | `mediumtext` | `text` | ne | — | — |
+
+## `watchers`
+
+| sloupec | dnes | nově | null | řazení | proč |
+| --- | --- | --- | --- | --- | --- |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `aro_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `aro_type` | `int(11)` | `integer` | ne | — | — |
+| `type` | `int(11)` | `integer` | ne | — | — |
+| `fk_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+

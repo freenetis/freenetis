@@ -184,16 +184,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "accounts_ibfk_1",
-     "column": "member_id",
-     "references": {
-      "table": "members",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "accounts_ibfk_2",
      "column": "account_attribute_id",
      "references": {
@@ -208,6 +198,16 @@
      "column": "comments_thread_id",
      "references": {
       "table": "comments_threads",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "accounts_ibfk_1",
+     "column": "member_id",
+     "references": {
+      "table": "members",
       "column": "id"
      },
      "on_delete": "SET NULL",
@@ -409,11 +409,7 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [],
-   "unique": [
-    [
-     "value"
-    ]
-   ],
+   "unique": [],
    "columns": []
   },
   {
@@ -428,18 +424,7 @@
     "value"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "aco_map_ibfk_1",
-     "column": "acl_id",
-     "references": {
-      "table": "acl",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -456,16 +441,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "address_points_ibfk_2",
-     "column": "town_id",
-     "references": {
-      "table": "towns",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "address_points_ibfk_3",
      "column": "country_id",
      "references": {
@@ -480,6 +455,16 @@
      "column": "street_id",
      "references": {
       "table": "streets",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "address_points_ibfk_2",
+     "column": "town_id",
+     "references": {
+      "table": "towns",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -921,18 +906,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "api_account_devices_ibfk_1",
-     "column": "api_account_id",
-     "references": {
-      "table": "api_accounts",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -1068,7 +1042,19 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": null,
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "NO ACTION",
+     "on_update": "NO ACTION",
+     "added": true
+    }
+   ],
    "unique": [
     [
      "username"
@@ -1523,11 +1509,7 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [],
-   "unique": [
-    [
-     "value"
-    ]
-   ],
+   "unique": [],
    "columns": []
   },
   {
@@ -1542,28 +1524,7 @@
     "group_id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "aro_groups_map_ibfk_1",
-     "column": "acl_id",
-     "references": {
-      "table": "acl",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "aro_groups_map_ibfk_2",
-     "column": "group_id",
-     "references": {
-      "table": "aro_groups",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -1579,12 +1540,7 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [],
-   "unique": [
-    [
-     "section_value",
-     "value"
-    ]
-   ],
+   "unique": [],
    "columns": []
   },
   {
@@ -1600,18 +1556,7 @@
     "value"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "axo_map_ibfk_1",
-     "column": "acl_id",
-     "references": {
-      "table": "acl",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -1627,11 +1572,7 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [],
-   "unique": [
-    [
-     "value"
-    ]
-   ],
+   "unique": [],
    "columns": []
   },
   {
@@ -2074,10 +2015,10 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "bank_transfers_ibfk_1",
-     "column": "origin_id",
+     "name": "bank_transfers_ibfk_4",
+     "column": "bank_statement_id",
      "references": {
-      "table": "bank_accounts",
+      "table": "bank_statements",
       "column": "id"
      },
      "on_delete": "SET NULL",
@@ -2094,20 +2035,20 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "bank_transfers_ibfk_3",
-     "column": "transfer_id",
+     "name": "bank_transfers_ibfk_1",
+     "column": "origin_id",
      "references": {
-      "table": "transfers",
+      "table": "bank_accounts",
       "column": "id"
      },
      "on_delete": "SET NULL",
      "on_update": "RESTRICT"
     },
     {
-     "name": "bank_transfers_ibfk_4",
-     "column": "bank_statement_id",
+     "name": "bank_transfers_ibfk_3",
+     "column": "transfer_id",
      "references": {
-      "table": "bank_statements",
+      "table": "transfers",
       "column": "id"
      },
      "on_delete": "SET NULL",
@@ -2298,28 +2239,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "cash_ibfk_1",
-     "column": "member_id",
-     "references": {
-      "table": "members",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "cash_ibfk_2",
-     "column": "transfer_id",
-     "references": {
-      "table": "transfers",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -2512,20 +2432,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "comments_ibfk_1",
-     "column": "user_id",
+     "name": "comments_ibfk_2",
+     "column": "comments_thread_id",
      "references": {
-      "table": "users",
+      "table": "comments_threads",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "comments_ibfk_2",
-     "column": "comments_thread_id",
+     "name": "comments_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "comments_threads",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -2678,40 +2598,10 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "connection_requests_ibfk_1",
-     "column": "member_id",
+     "name": "connection_requests_ibfk_9",
+     "column": "added_user_id",
      "references": {
-      "table": "members",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "connection_requests_ibfk_3",
-     "column": "subnet_id",
-     "references": {
-      "table": "subnets",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "connection_requests_ibfk_4",
-     "column": "device_type_id",
-     "references": {
-      "table": "enum_types",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "connection_requests_ibfk_5",
-     "column": "device_template_id",
-     "references": {
-      "table": "device_templates",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "SET NULL",
@@ -2748,13 +2638,43 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "connection_requests_ibfk_9",
-     "column": "added_user_id",
+     "name": "connection_requests_ibfk_5",
+     "column": "device_template_id",
      "references": {
-      "table": "users",
+      "table": "device_templates",
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "connection_requests_ibfk_4",
+     "column": "device_type_id",
+     "references": {
+      "table": "enum_types",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "connection_requests_ibfk_1",
+     "column": "member_id",
+     "references": {
+      "table": "members",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "connection_requests_ibfk_3",
+     "column": "subnet_id",
+     "references": {
+      "table": "subnets",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],
@@ -3058,20 +2978,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "contacts_countries_ibfk_1",
-     "column": "country_id",
+     "name": "contacts_countries_ibfk_2",
+     "column": "contact_id",
      "references": {
-      "table": "countries",
+      "table": "contacts",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "contacts_countries_ibfk_2",
-     "column": "contact_id",
+     "name": "contacts_countries_ibfk_1",
+     "column": "country_id",
      "references": {
-      "table": "contacts",
+      "table": "countries",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -3333,6 +3253,17 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": null,
+     "column": "device_id",
+     "references": {
+      "table": "devices",
+      "column": "id"
+     },
+     "on_delete": "NO ACTION",
+     "on_update": "NO ACTION",
+     "added": true
     }
    ],
    "unique": [],
@@ -3394,20 +3325,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "device_admins_ibfk_1",
-     "column": "user_id",
+     "name": "device_admins_ibfk_2",
+     "column": "device_id",
      "references": {
-      "table": "users",
+      "table": "devices",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "device_admins_ibfk_2",
-     "column": "device_id",
+     "name": "device_admins_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "devices",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -3473,20 +3404,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "device_engineers_ibfk_1",
-     "column": "user_id",
+     "name": "device_engineers_ibfk_2",
+     "column": "device_id",
      "references": {
-      "table": "users",
+      "table": "devices",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "device_engineers_ibfk_2",
-     "column": "device_id",
+     "name": "device_engineers_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "devices",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -3663,16 +3594,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "devices_ibfk_1",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "devices_ibfk_2",
      "column": "address_point_id",
      "references": {
@@ -3680,6 +3601,16 @@
       "column": "id"
      },
      "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "devices_ibfk_1",
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],
@@ -4412,16 +4343,6 @@
    "primary_key_added": true,
    "foreign_keys": [
     {
-     "name": "dns_zones_map_ibfk_2",
-     "column": "ip_address_id",
-     "references": {
-      "table": "ip_addresses",
-      "column": "id"
-     },
-     "on_delete": "RESTRICT",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "dns_zones_map_ibfk_3",
      "column": "dns_zone_id",
      "references": {
@@ -4429,6 +4350,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "dns_zones_map_ibfk_2",
+     "column": "ip_address_id",
+     "references": {
+      "table": "ip_addresses",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -4476,6 +4407,17 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [
+    {
+     "name": null,
+     "column": "message_id",
+     "references": {
+      "table": "messages",
+      "column": "id"
+     },
+     "on_delete": "NO ACTION",
+     "on_update": "NO ACTION",
+     "added": true
+    },
     {
      "name": "email_queues_ibfk_1",
      "column": "prev_email_queue_id",
@@ -4966,20 +4908,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "file_categories_ibfk_1",
-     "column": "file_category_id",
+     "name": "file_categories_ibfk_2",
+     "column": "creator_id",
      "references": {
-      "table": "file_categories",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "file_categories_ibfk_2",
-     "column": "creator_id",
+     "name": "file_categories_ibfk_1",
+     "column": "file_category_id",
      "references": {
-      "table": "users",
+      "table": "file_categories",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -5101,16 +5043,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "file_categories_permissions_ibfk_1",
-     "column": "aro_group_id",
-     "references": {
-      "table": "aro_groups",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "file_categories_permissions_ibfk_2",
      "column": "file_category_id",
      "references": {
@@ -5204,6 +5136,16 @@
      "on_update": "RESTRICT"
     },
     {
+     "name": "files_ibfk_4",
+     "column": "email_queue_id",
+     "references": {
+      "table": "email_queues",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "SET NULL"
+    },
+    {
      "name": "files_ibfk_2",
      "column": "file_category_id",
      "references": {
@@ -5222,16 +5164,6 @@
      },
      "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
-    },
-    {
-     "name": "files_ibfk_4",
-     "column": "email_queue_id",
-     "references": {
-      "table": "email_queues",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "SET NULL"
     }
    ],
    "unique": [
@@ -5445,16 +5377,6 @@
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
-    },
-    {
-     "name": "files_permissions_ibfk_2",
-     "column": "aro_group_id",
-     "references": {
-      "table": "aro_groups",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -5544,28 +5466,7 @@
     "aro_id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "groups_aro_map_ibfk_1",
-     "column": "aro_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "groups_aro_map_ibfk_2",
-     "column": "group_id",
-     "references": {
-      "table": "aro_groups",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -5801,8 +5702,8 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "ifaces_relationships_ibfk_1",
-     "column": "parent_iface_id",
+     "name": "ifaces_relationships_ibfk_2",
+     "column": "iface_id",
      "references": {
       "table": "ifaces",
       "column": "id"
@@ -5811,8 +5712,8 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "ifaces_relationships_ibfk_2",
-     "column": "iface_id",
+     "name": "ifaces_relationships_ibfk_1",
+     "column": "parent_iface_id",
      "references": {
       "table": "ifaces",
       "column": "id"
@@ -6570,16 +6471,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "ip_addresses_ibfk_1",
-     "column": "member_id",
-     "references": {
-      "table": "members",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "ip_addresses_ibfk_5",
      "column": "iface_id",
      "references": {
@@ -6590,13 +6481,13 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "ip_addresses_ibfk_6",
-     "column": "subnet_id",
+     "name": "ip_addresses_ibfk_1",
+     "column": "member_id",
      "references": {
-      "table": "subnets",
+      "table": "members",
       "column": "id"
      },
-     "on_delete": "CASCADE",
+     "on_delete": "SET NULL",
      "on_update": "RESTRICT"
     },
     {
@@ -6618,9 +6509,23 @@
      },
      "on_delete": "SET NULL",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "ip_addresses_ibfk_6",
+     "column": "subnet_id",
+     "references": {
+      "table": "subnets",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
     }
    ],
-   "unique": [],
+   "unique": [
+    [
+     "ip_address"
+    ]
+   ],
    "columns": [
     {
      "name": "iface_id",
@@ -6819,26 +6724,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "job_report_materials_ibfk_1",
-     "column": "job_report_id",
-     "references": {
-      "table": "job_reports",
-      "column": "id"
-     },
-     "on_delete": "RESTRICT",
-     "on_update": "CASCADE"
-    },
-    {
-     "name": "job_report_materials_ibfk_2",
-     "column": "material_id",
-     "references": {
-      "table": "materials",
-      "column": "id"
-     },
-     "on_delete": "RESTRICT",
-     "on_update": "CASCADE"
-    },
-    {
      "name": "job_report_materials_ibfk_3",
      "column": "added_by_id",
      "references": {
@@ -6849,6 +6734,16 @@
      "on_update": "CASCADE"
     },
     {
+     "name": "job_report_materials_ibfk_1",
+     "column": "job_report_id",
+     "references": {
+      "table": "job_reports",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
+     "on_update": "CASCADE"
+    },
+    {
      "name": "job_report_materials_ibfk_4",
      "column": "last_edit_by_id",
      "references": {
@@ -6856,6 +6751,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "CASCADE"
+    },
+    {
+     "name": "job_report_materials_ibfk_2",
+     "column": "material_id",
+     "references": {
+      "table": "materials",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "CASCADE"
     }
    ],
@@ -7058,13 +6963,13 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "job_reports_ibfk_1",
-     "column": "user_id",
+     "name": "job_reports_ibfk_4",
+     "column": "added_by_id",
      "references": {
       "table": "users",
       "column": "id"
      },
-     "on_delete": "CASCADE",
+     "on_delete": "SET NULL",
      "on_update": "RESTRICT"
     },
     {
@@ -7078,13 +6983,13 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "job_reports_ibfk_4",
-     "column": "added_by_id",
+     "name": "job_reports_ibfk_6",
+     "column": "ticket_id",
      "references": {
-      "table": "users",
+      "table": "tickets",
       "column": "id"
      },
-     "on_delete": "SET NULL",
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     },
     {
@@ -7098,13 +7003,13 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "job_reports_ibfk_6",
-     "column": "ticket_id",
+     "name": "job_reports_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "tickets",
+      "table": "users",
       "column": "id"
      },
-     "on_delete": "RESTRICT",
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],
@@ -7307,26 +7212,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "jobs_ibfk_1",
-     "column": "job_report_id",
-     "references": {
-      "table": "job_reports",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "jobs_ibfk_2",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "jobs_ibfk_3",
      "column": "added_by_id",
      "references": {
@@ -7347,16 +7232,6 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "jobs_ibfk_5",
-     "column": "transfer_id",
-     "references": {
-      "table": "transfers",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "jobs_ibfk_6",
      "column": "comments_thread_id",
      "references": {
@@ -7364,6 +7239,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "jobs_ibfk_1",
+     "column": "job_report_id",
+     "references": {
+      "table": "job_reports",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
@@ -7385,6 +7270,26 @@
      },
      "on_delete": "SET NULL",
      "on_update": "CASCADE"
+    },
+    {
+     "name": "jobs_ibfk_5",
+     "column": "transfer_id",
+     "references": {
+      "table": "transfers",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "jobs_ibfk_2",
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -7628,16 +7533,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "key_borrowings_user",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "RESTRICT",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "key_borrowing_key",
      "column": "key_id",
      "references": {
@@ -7645,6 +7540,16 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "key_borrowings_user",
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
     }
    ],
@@ -7757,6 +7662,17 @@
      },
      "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": null,
+     "column": "sequence_id",
+     "references": {
+      "table": "sequences",
+      "column": "id"
+     },
+     "on_delete": "NO ACTION",
+     "on_update": "NO ACTION",
+     "added": true
     },
     {
      "name": "keys_user",
@@ -8392,7 +8308,19 @@
     "id"
    ],
    "primary_key_added": true,
-   "foreign_keys": [],
+   "foreign_keys": [
+    {
+     "name": null,
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "NO ACTION",
+     "on_update": "NO ACTION",
+     "added": true
+    }
+   ],
    "unique": [],
    "columns": [
     {
@@ -8799,16 +8727,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "members_ibfk_1",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "members_ibfk_2",
      "column": "address_point_id",
      "references": {
@@ -8823,6 +8741,16 @@
      "column": "sequence_id",
      "references": {
       "table": "sequences",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "members_ibfk_1",
+     "column": "user_id",
+     "references": {
+      "table": "users",
       "column": "id"
      },
      "on_delete": "SET NULL",
@@ -9214,16 +9142,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "members_domiciles_ibfk_1",
-     "column": "member_id",
-     "references": {
-      "table": "members",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "members_domiciles_ibfk_2",
      "column": "address_point_id",
      "references": {
@@ -9231,6 +9149,16 @@
       "column": "id"
      },
      "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "members_domiciles_ibfk_1",
+     "column": "member_id",
+     "references": {
+      "table": "members",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],
@@ -9293,20 +9221,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "members_fees_ibfk_1",
-     "column": "member_id",
+     "name": "members_fees_ibfk_2",
+     "column": "fee_id",
      "references": {
-      "table": "members",
+      "table": "fees",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "members_fees_ibfk_2",
-     "column": "fee_id",
+     "name": "members_fees_ibfk_1",
+     "column": "member_id",
      "references": {
-      "table": "fees",
+      "table": "members",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -9718,8 +9646,8 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "membership_transfers_ibfk_1",
-     "column": "to_member_id",
+     "name": "membership_transfers_ibfk_2",
+     "column": "from_member_id",
      "references": {
       "table": "members",
       "column": "id"
@@ -9728,8 +9656,8 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "membership_transfers_ibfk_2",
-     "column": "from_member_id",
+     "name": "membership_transfers_ibfk_1",
+     "column": "to_member_id",
      "references": {
       "table": "members",
       "column": "id"
@@ -10065,40 +9993,10 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "messages_ip_addresses_ibfk_1",
-     "column": "message_id",
-     "references": {
-      "table": "messages",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "messages_ip_addresses_ibfk_2",
      "column": "ip_address_id",
      "references": {
       "table": "ip_addresses",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "messages_ip_addresses_ibfk_3",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "messages_ip_addresses_ibfk_4",
-     "column": "message_id",
-     "references": {
-      "table": "messages",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -10112,6 +10010,36 @@
       "column": "id"
      },
      "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "messages_ip_addresses_ibfk_1",
+     "column": "message_id",
+     "references": {
+      "table": "messages",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "messages_ip_addresses_ibfk_4",
+     "column": "message_id",
+     "references": {
+      "table": "messages",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "messages_ip_addresses_ibfk_3",
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
      "on_update": "RESTRICT"
     }
    ],
@@ -10325,18 +10253,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_calls_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10351,18 +10268,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_connections_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10377,18 +10283,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_fixed_calls_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10403,38 +10298,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_invoice_users_ibfk_1",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "phone_invoice_users_ibfk_2",
-     "column": "phone_invoice_id",
-     "references": {
-      "table": "phone_invoices",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "phone_invoice_users_ibfk_3",
-     "column": "transfer_id",
-     "references": {
-      "table": "transfers",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10464,23 +10328,8 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_operator_prefixes_ibfk_1",
-     "column": "phone_operator_id",
-     "references": {
-      "table": "phone_operators",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
-   "unique": [
-    [
-     "prefix"
-    ]
-   ],
+   "foreign_keys": [],
+   "unique": [],
    "columns": []
   },
   {
@@ -10494,18 +10343,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_operators_ibfk_1",
-     "column": "country_id",
-     "references": {
-      "table": "countries",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10520,18 +10358,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_pays_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10546,18 +10373,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_roaming_sms_messages_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10572,18 +10388,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_sms_messages_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10598,18 +10403,7 @@
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "phone_vpn_calls_ibfk_1",
-     "column": "phone_invoice_user_id",
-     "references": {
-      "table": "phone_invoice_users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
    "columns": []
   },
@@ -10626,20 +10420,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "private_users_contacts_ibfk_1",
-     "column": "user_id",
+     "name": "private_users_contacts_ibfk_2",
+     "column": "contact_id",
      "references": {
-      "table": "users",
+      "table": "contacts",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "private_users_contacts_ibfk_2",
-     "column": "contact_id",
+     "name": "private_users_contacts_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "contacts",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -10719,16 +10513,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "requests_ibfk_1",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "requests_ibfk_2",
      "column": "approval_template_id",
      "references": {
@@ -10746,6 +10530,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "requests_ibfk_1",
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],
@@ -11021,16 +10815,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "sms_messages_ibfk_1",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "sms_messages_ibfk_2",
      "column": "sms_message_id",
      "references": {
@@ -11038,6 +10822,16 @@
       "column": "id"
      },
      "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": "sms_messages_ibfk_1",
+     "column": "user_id",
+     "references": {
+      "table": "users",
+      "column": "id"
+     },
+     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],
@@ -11506,8 +11300,8 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "subnets_ibfk_1",
-     "column": "regular_member_speed_class_id",
+     "name": "subnets_ibfk_2",
+     "column": "applicant_speed_class_id",
      "references": {
       "table": "speed_classes",
       "column": "id"
@@ -11516,8 +11310,8 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "subnets_ibfk_2",
-     "column": "applicant_speed_class_id",
+     "name": "subnets_ibfk_1",
+     "column": "regular_member_speed_class_id",
      "references": {
       "table": "speed_classes",
       "column": "id"
@@ -11707,20 +11501,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "subnets_owners_ibfk_1",
-     "column": "subnet_id",
+     "name": "subnets_owners_ibfk_2",
+     "column": "member_id",
      "references": {
-      "table": "subnets",
+      "table": "members",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "subnets_owners_ibfk_2",
-     "column": "member_id",
+     "name": "subnets_owners_ibfk_1",
+     "column": "subnet_id",
      "references": {
-      "table": "members",
+      "table": "subnets",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -11800,16 +11594,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "tickets_ibfk_1",
-     "column": "user_id",
-     "references": {
-      "table": "users",
-      "column": "id"
-     },
-     "on_delete": "RESTRICT",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "tickets_ibfk_2",
      "column": "address_point_id",
      "references": {
@@ -11818,6 +11602,16 @@
      },
      "on_delete": "RESTRICT",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "tickets_ibfk_4",
+     "column": "email_queue_id",
+     "references": {
+      "table": "email_queues",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "SET NULL"
     },
     {
      "name": "tickets_ibfk_3",
@@ -11830,14 +11624,14 @@
      "on_update": "RESTRICT"
     },
     {
-     "name": "tickets_ibfk_4",
-     "column": "email_queue_id",
+     "name": "tickets_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "email_queues",
+      "table": "users",
       "column": "id"
      },
-     "on_delete": "SET NULL",
-     "on_update": "SET NULL"
+     "on_delete": "RESTRICT",
+     "on_update": "RESTRICT"
     }
    ],
    "unique": [],
@@ -12449,20 +12243,20 @@
    "primary_key_added": true,
    "foreign_keys": [
     {
-     "name": "tickets_files_ibfk_1",
-     "column": "ticket_id",
+     "name": "tickets_files_ibfk_2",
+     "column": "file_id",
      "references": {
-      "table": "tickets",
+      "table": "files",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "tickets_files_ibfk_2",
-     "column": "file_id",
+     "name": "tickets_files_ibfk_1",
+     "column": "ticket_id",
      "references": {
-      "table": "files",
+      "table": "tickets",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -12843,16 +12637,6 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "transfers_ibfk_1",
-     "column": "origin_id",
-     "references": {
-      "table": "accounts",
-      "column": "id"
-     },
-     "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
-    },
-    {
      "name": "transfers_ibfk_2",
      "column": "destination_id",
      "references": {
@@ -12871,6 +12655,27 @@
      },
      "on_delete": "SET NULL",
      "on_update": "RESTRICT"
+    },
+    {
+     "name": "transfers_ibfk_1",
+     "column": "origin_id",
+     "references": {
+      "table": "accounts",
+      "column": "id"
+     },
+     "on_delete": "SET NULL",
+     "on_update": "RESTRICT"
+    },
+    {
+     "name": null,
+     "column": "previous_transfer_id",
+     "references": {
+      "table": "transfers",
+      "column": "id"
+     },
+     "on_delete": "NO ACTION",
+     "on_update": "NO ACTION",
+     "added": true
     },
     {
      "name": "transfers_ibfk_4",
@@ -13492,20 +13297,20 @@
    "primary_key_added": false,
    "foreign_keys": [
     {
-     "name": "users_contacts_ibfk_1",
-     "column": "user_id",
+     "name": "users_contacts_ibfk_2",
+     "column": "contact_id",
      "references": {
-      "table": "users",
+      "table": "contacts",
       "column": "id"
      },
      "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     },
     {
-     "name": "users_contacts_ibfk_2",
-     "column": "contact_id",
+     "name": "users_contacts_ibfk_1",
+     "column": "user_id",
      "references": {
-      "table": "contacts",
+      "table": "users",
       "column": "id"
      },
      "on_delete": "CASCADE",
@@ -13653,11 +13458,7 @@
    ],
    "primary_key_added": false,
    "foreign_keys": [],
-   "unique": [
-    [
-     "login"
-    ]
-   ],
+   "unique": [],
    "columns": []
   },
   {
@@ -13829,16 +13630,6 @@
       "column": "id"
      },
      "on_delete": "RESTRICT",
-     "on_update": "RESTRICT"
-    },
-    {
-     "name": "votes_ibfk_3",
-     "column": "aro_group_id",
-     "references": {
-      "table": "aro_groups",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
      "on_update": "RESTRICT"
     }
    ],

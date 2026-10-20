@@ -145,7 +145,51 @@ def build():
                                                         column["column_type"]))
         tables.append(table)
 
-    return {"schema_version": data["schema_version"], "tables": tables}, open_columns
+    model = {"schema_version": data["schema_version"], "tables": tables}
+    retarget_foreign_keys(model)
+    add_unique_indexes(model)
+    return model, open_columns
+
+
+def retarget_foreign_keys(model):
+    """Z vazeb staré verze udělá cílový seznam: zaniklé pryč, chybějící dovnitř."""
+    baseline = {t["name"] for t in model["tables"] if t["columns"]}
+    missing = {}
+    for table_name, column_name, target, gone in missing_foreign_keys(model):
+        if target is not None and not gone:
+            missing.setdefault(table_name, []).append((column_name, target))
+
+    for table in model["tables"]:
+        if not table["columns"]:
+            table["foreign_keys"] = []
+            continue
+        columns = {c["name"] for c in table["columns"]}
+        kept = [fk for fk in table["foreign_keys"]
+                if fk["references"]["table"] in baseline and fk["column"] in columns]
+        for column_name, target in missing.get(table["name"], []):
+            kept.append({
+                "name": None,
+                "column": column_name,
+                "references": {"table": target, "column": "id"},
+                "on_delete": "NO ACTION",
+                "on_update": "NO ACTION",
+                "added": True,
+            })
+        table["foreign_keys"] = sorted(kept, key=lambda fk: fk["column"])
+
+
+def add_unique_indexes(model):
+    """Unikátní indexy staré verze bez zaniklých sloupců, plus doplněné."""
+    for table in model["tables"]:
+        if not table["columns"]:
+            table["unique"] = []
+            continue
+        columns = {c["name"] for c in table["columns"]}
+        kept = [index for index in table["unique"] if set(index) <= columns]
+        for (table_name, column_name) in rules.UNIQUE_INDEXES:
+            if table_name == table["name"] and [column_name] not in kept:
+                kept.append([column_name])
+        table["unique"] = sorted(kept)
 
 
 def dangling_foreign_keys(model):

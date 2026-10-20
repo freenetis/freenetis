@@ -67,19 +67,16 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **170** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **7** vazeb: u 6 se cíl odvodí ze jména a 1 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **173** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **4** vazeb: u 0 se cíl odvodí ze jména a 4 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 
 | sloupec | cíl |
 | --- | --- |
-| `api_accounts.user_id` | `users` |
 | `approval_types.aro_group_id` | `aro_groups` — **zaniká** |
-| `device_active_links_map.device_id` | `devices` |
-| `email_queues.message_id` | `messages` |
-| `keys.sequence_id` | `sequences` |
-| `logs.user_id` | `users` |
-| `transfers.previous_transfer_id` | `transfers` |
+| `file_categories_permissions.aro_group_id` | `aro_groups` — **zaniká** |
+| `files_permissions.aro_group_id` | `aro_groups` — **zaniká** |
+| `votes.aro_group_id` | `aro_groups` — **zaniká** |
 
 Polymorfní vazby cizí klíč mít nemohou — v Eloquentu je to `morphTo()`:
 
@@ -90,13 +87,11 @@ Polymorfní vazby cizí klíč mít nemohou — v Eloquentu je to `morphTo()`:
 
 ### Vazby na tabulky, které zanikají
 
-Tyhle klíče jsou dnes deklarované a jejich cíl v novém schématu nevzniká. Baseline je buď nesmí převzít, nebo musí sloupec mířit jinam — u oprávnění na role spatie (F2b.4). Jsou to 3 vazby.
+Tyhle klíče jsou dnes deklarované a jejich cíl v novém schématu nevzniká. Baseline je buď nesmí převzít, nebo musí sloupec mířit jinam — u oprávnění na role spatie (F2b.4). Jsou to 0 vazby.
 
 | sloupec | míří na | co se s cílem děje |
 | --- | --- | --- |
-| `file_categories_permissions.aro_group_id` | `aro_groups` | **převést a zahodit** |
-| `files_permissions.aro_group_id` | `aro_groups` | **převést a zahodit** |
-| `votes.aro_group_id` | `aro_groups` | **převést a zahodit** |
+| — | — | žádná |
 
 ## Sloupce, kde data narážejí na deklarovanou délku
 

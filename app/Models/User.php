@@ -9,12 +9,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
  * Přihlášený uživatel nad převedenou tabulkou `users`.
  *
  * Nestojí na `App\Models\Model`, protože přihlášení potřebuje
  * `Authenticatable`; `$timestamps` proto vypíná sám.
+ *
+ * Oprávnění drží `spatie/laravel-permission` jako úložiště pod Policies
+ * (5.5): `$user->can('members.edit')` se ptá na katalog, rozhodnutí
+ * „vlastní vs. cizí záznam“ dělá Policy, která má záznam po ruce.
  *
  * Maže se měkce: smazání uživatele kaskáduje do dvaceti tabulek včetně
  * `jobs`, `job_reports`, `sms_messages` a `mail_messages`. Unikátní index na
@@ -30,7 +35,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, HasRoles, SoftDeletes;
 
     public $timestamps = false;
 

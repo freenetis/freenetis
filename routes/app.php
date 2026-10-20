@@ -19,7 +19,15 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::post('login', [SessionController::class, 'store'])->name('app.login');
-Route::post('logout', [SessionController::class, 'destroy'])->name('app.logout');
+Route::post('login', [SessionController::class, 'store'])
+    ->name('app.login')
+    ->withoutAuthorization('přihlášení nemůže vyžadovat přihlášení');
+
+Route::post('logout', [SessionController::class, 'destroy'])
+    ->name('app.logout')
+    ->withoutAuthorization('odhlásit se smí každý, kdo je přihlášený');
+
 Route::post('password/one-time', [OneTimePasswordController::class, 'update'])
-    ->name('app.password.one-time');
+    ->name('app.password.one-time')
+    ->withoutAuthorization('mění heslo uživatel, který se ještě nepřihlásil — '
+        .'povolení drží session, ne oprávnění');

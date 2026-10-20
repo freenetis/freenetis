@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
+use App\Support\Routing\AuthorizationWaiver;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         PostgresTypes::register();
+        AuthorizationWaiver::register();
 
         Hash::extend('freenetis', fn (): LegacyAwareHasher => new LegacyAwareHasher(
             new BcryptHasher([

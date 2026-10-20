@@ -1,3 +1,4 @@
+# --- stará verze (Kohana), dokud v tomhle stromu zůstává ---
 /.htaccess
 /config.php
 /upload/
@@ -15,5 +16,37 @@
 /*.sql.zip
 /*.dump
 /frontend/
-/.claude/
 /node_modules/
+
+# --- Laravel ---
+*.log
+.DS_Store
+.env
+.env.backup
+.env.production
+.phpactor.json
+.phpunit.result.cache
+/.codex
+/.cursor/
+/.idea
+/.nova
+/.phpunit.cache
+/.vscode
+/.zed
+/auth.json
+/public/build
+/public/fonts-manifest.dev.json
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+_ide_helper.php
+Homestead.json
+Homestead.yaml
+Thumbs.db
+
+# Skills řídí, jak se tenhle projekt píše, takže patří do verzí; zbytek
+# nastavení agenta je věc stroje.
+/.claude/*
+!/.claude/skills/

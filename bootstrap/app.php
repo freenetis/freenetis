@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\EnsureModuleIsEnabled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -20,7 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias(['module' => EnsureModuleIsEnabled::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // `/app/*` odpovídá frontendu, který čeká JSON i u chyby — včetně

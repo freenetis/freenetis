@@ -7,6 +7,8 @@ namespace App\Providers;
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
 use App\Support\Routing\AuthorizationWaiver;
+use App\Support\Settings\SettingCatalogue;
+use App\Support\Settings\Settings;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -19,7 +21,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(SettingCatalogue::class);
+        $this->app->singleton(Settings::class);
     }
 
     /**

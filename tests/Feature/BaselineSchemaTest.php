@@ -74,7 +74,9 @@ it('builds nothing the brief does not describe', function (): void {
         'failed_jobs', 'sessions', 'password_reset_tokens', 'spatial_ref_sys',
         // spatie/laravel-permission — oprávnění, role a jejich přiřazení (5.5)
         'permissions', 'roles', 'model_has_permissions', 'model_has_roles',
-        'role_has_permissions'];
+        'role_has_permissions',
+        // nastavení aplikace — náhrada za k/v tabulku `config` (5.5)
+        'settings'];
 
     expect(array_values(array_diff(BaselineBrief::tablesInDatabase(), $framework)))
         ->toEqualCanonicalizing(BaselineBrief::tableNames());

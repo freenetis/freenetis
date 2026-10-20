@@ -1,0 +1,98 @@
+# -*- coding: utf-8 -*-
+"""Rozhodnutí o nastavení (F2.5).
+
+Typ klíče se nedá uhodnout z hodnoty: `'0'` v k/v tabulce může být vypnutý
+přepínač i číslo. Autoritou je **formulář nastavení** staré verze
+(`controllers/settings.php`), který u každého klíče říká, čím se vyplňuje —
+`checkbox`, `dropdown`, `textarea` nebo `input`. U `input` rozhoduje výchozí
+hodnota v `libraries/Settings.php`.
+"""
+
+DECIDED = "rozhodnuto 2026-10-20"
+PLAN = "kapitola 5.5"
+FORM = "formulář `controllers/settings.php`"
+DEFAULTS = "`libraries/Settings.php`"
+
+BOOL, INT, STRING = "bool", "int", "string"
+
+WIDGET_TYPES = {
+    "checkbox": BOOL,
+    "dropdown": STRING,
+    "textarea": STRING,
+}
+
+# Přepínače modulů. Ve formuláři nastavení nejsou — zapínají se jinde —
+# takže typ jim neurčí ani formulář, ani výchozí hodnota v kódu. Autoritou
+# je registr modulů `controllers/settings.php:34`, který je vyjmenovává.
+MODULE_SWITCHES = {
+    "allowed_subnets_enabled", "api_enabled", "approval_enabled",
+    "connection_request_enable", "email_enabled", "finance_enabled",
+    "forgotten_password", "ipv6_enabled", "keys_enabled",
+    "membership_interrupt_enabled", "monitoring_enabled", "networks_enabled",
+    "notification_enabled", "qos_enabled", "redirection_enabled",
+    "sms_enabled", "snmp_enabled", "ticket_system_enabled", "works_enabled",
+}
+MODULE_SWITCHES_SOURCE = "registr modulů `controllers/settings.php:34`"
+
+# Klíče, jejichž hodnota je tajemství. Ukládají se zašifrovaně (P2) a nesmí
+# odejít v odpovědi. Stará verze je drží v otevřené podobě.
+SECRET_PATTERNS = ("password", "token", "secret", "api_key", "private_key")
+
+SECRET_EXCEPTIONS = {
+    # Není tajemství, jen jméno sloupce nebo přepínač.
+    "security_password_length",
+    "security_password_level",
+    "forgotten_password",
+    "pasword_check_for_md5",
+}
+
+# Klíče, které se nepřevádějí: patří modulům, které se ruší (kapitola 8),
+# nebo jsou provozním stavem, který si nová verze vede jinak.
+DROPPED_PREFIXES = (
+    "sms_",            # modul SMS se po převodu vypíná (kapitola 12)
+    "vtiger",
+    "cgi_",
+    "ulogd_",
+    "mobile_app",
+    "imap_",
+    "eon_",
+    "phone_",
+    "self_registration",
+    "device_autobackup",  # modul se ruší (kapitola 8.2)
+)
+
+# Klíč, který by prefix zahodil, ale zůstat musí.
+KEPT_DESPITE_PREFIX = {
+    "sms_enabled": "modul SMS se portuje (8.1), jen se po převodu vypíná "
+                   "a jeho nastavení driverů je odložené (kapitola 12) — "
+                   "přepínač sám ale existovat musí",
+}
+
+DROPPED_KEYS = {
+    "pasword_check_for_md5": "md5 fallback se zahodil (F2.3)",
+    "cron_state": "běh cronu si nová verze vede ve `schedule:`",
+    "cron_last_active": "běh cronu si nová verze vede ve `schedule:`",
+}
+
+DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED
+
+
+# Klíče, které stará verze nemá a nová je přidává.
+NEW_KEYS = {
+    "ipv6_enabled": (BOOL, "false", "nový modul IPv6 (kapitola 5.18)"),
+}
+NEW_KEYS_SOURCE = "kapitola 5.18, " + DECIDED
+
+
+def is_secret(key):
+    if key in SECRET_EXCEPTIONS:
+        return False
+    return any(pattern in key for pattern in SECRET_PATTERNS)
+
+
+def is_dropped(key):
+    if key in KEPT_DESPITE_PREFIX:
+        return False
+    if key in DROPPED_KEYS:
+        return True
+    return any(key.startswith(prefix) for prefix in DROPPED_PREFIXES)

@@ -4,7 +4,7 @@
 /upload/
 /media/upload/
 /logs/*
-/tests/config.ini
+/tests-legacy/config.ini
 /nbproject/private/
 /docker-compose.yml
 /get-docker.sh

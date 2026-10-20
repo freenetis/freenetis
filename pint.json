@@ -1,0 +1,28 @@
+{
+    "preset": "laravel",
+    "exclude": [
+        "application",
+        "system",
+        "modules",
+        "db_upgrades",
+        "redirection",
+        "doc",
+        "docs",
+        "media",
+        "web",
+        "tests-legacy"
+    ],
+    "notPath": [
+        "index.php",
+        "version.php",
+        "config-sample.php"
+    ],
+    "rules": {
+        "declare_strict_types": true,
+        "strict_comparison": true,
+        "strict_param": true,
+        "ordered_imports": {
+            "sort_algorithm": "alpha"
+        }
+    }
+}

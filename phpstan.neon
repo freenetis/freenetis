@@ -1,0 +1,15 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    level: max
+
+    # Jen nová aplikace. Stará Kohana ve `application/`, `system/`
+    # a `modules/` se neanalyzuje — mizí portem, ne statickou analýzou.
+    paths:
+        - app
+        - database
+        - routes
+        - tests
+
+    checkMissingCallableSignature: true

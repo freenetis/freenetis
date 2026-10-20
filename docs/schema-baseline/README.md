@@ -60,14 +60,26 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 | sloupec | proč |
 | --- | --- |
+| `address_points_files.address_point_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `address_points_files.file_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `device_active_links_map.device_active_link_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `device_active_links_map.device_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `device_active_links_map.type` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `dns_zones_map.dns_zone_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `dns_zones_map.ip_address_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `jobs.date` | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
+| `logs.id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `members.leaving_date` | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `members_whitelists.since` | `0000-00-00` v 3958 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `monitor_hosts.last_attempt_date` | `0000-00-00` v jednom řádku se převádí na NULL, takže sloupec musí NULL připouštět |
+| `tickets_files.ticket_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tickets_files.file_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tickets_users.ticket_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `tickets_users.user_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 
 ## Cizí klíče
 
-Deklarovaných je dnes **173** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **4** vazeb: u 0 se cíl odvodí ze jména a 4 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **170** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **4** vazeb: u 0 se cíl odvodí ze jména a 4 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 

@@ -69,8 +69,12 @@ def target_type(table, column):
     return pg_type, reason, source, True
 
 
-def nullability(column):
+def nullability(column, in_added_key=False):
     """Cílová nullabilita a důvod, pokud se proti staré liší."""
+    if in_added_key:
+        return False, "patří do primárního klíče, který baseline doplňuje, " \
+                      "a ten NULL nepřipouští"
+
     zero_dates = int(column["probe"].get("zero_dates") or 0)
     if zero_dates and not column["nullable"]:
         return True, "`0000-00-00` v %s se převádí na NULL, takže sloupec " \
@@ -116,6 +120,8 @@ def build():
             "primary_key_added": not any(i["primary"] for i in raw["indexes"]),
             "foreign_keys": raw["foreign_keys"],
             "unique": [i["columns"] for i in raw["indexes"] if i["unique"] and not i["primary"]],
+            "indexes": [i["columns"] for i in raw["indexes"]
+                        if not i["unique"] and not i["primary"]],
             "columns": [],
         }
         if verdict in BASELINE_VERDICTS:
@@ -123,7 +129,11 @@ def build():
                 if (raw["name"], column["name"]) in rules.DROPPED_COLUMNS:
                     continue
                 pg_type, type_reason, type_source, decided = target_type(raw, column)
-                nullable, null_reason = nullability(column)
+                nullable, null_reason = nullability(
+                    column,
+                    raw["name"] in rules.PRIMARY_KEYS
+                    and column["name"] in rules.PRIMARY_KEYS[raw["name"]][0],
+                )
                 entry = {
                     "name": column["name"],
                     "legacy_type": column["column_type"],
@@ -135,6 +145,7 @@ def build():
                     "reason": type_reason,
                     "source": type_source,
                     "decided": decided,
+                    "identity": "auto_increment" in column["extra"],
                     "legacy_length": column["char_length"],
                     "used_length": (int(column["probe"]["max_length"])
                                     if column["probe"].get("max_length") else None),
@@ -148,6 +159,7 @@ def build():
     model = {"schema_version": data["schema_version"], "tables": tables}
     retarget_foreign_keys(model)
     add_unique_indexes(model)
+    keep_indexes(model)
     return model, open_columns
 
 
@@ -164,9 +176,18 @@ def retarget_foreign_keys(model):
             table["foreign_keys"] = []
             continue
         columns = {c["name"] for c in table["columns"]}
-        kept = [fk for fk in table["foreign_keys"]
-                if fk["references"]["table"] in baseline and fk["column"] in columns]
+        kept, seen = [], set()
+        for fk in table["foreign_keys"]:
+            if fk["references"]["table"] not in baseline or fk["column"] not in columns:
+                continue
+            if fk["column"] in seen:
+                continue
+            seen.add(fk["column"])
+            kept.append(fk)
         for column_name, target in missing.get(table["name"], []):
+            if column_name in seen:
+                continue
+            seen.add(column_name)
             kept.append({
                 "name": None,
                 "column": column_name,
@@ -178,6 +199,20 @@ def retarget_foreign_keys(model):
         table["foreign_keys"] = sorted(kept, key=lambda fk: fk["column"])
 
 
+def keep_indexes(model):
+    """Indexy staré verze bez sloupců, které v baseline nevznikají."""
+    for table in model["tables"]:
+        if not table["columns"]:
+            table["indexes"] = []
+            continue
+        columns = {c["name"] for c in table["columns"]}
+        kept = []
+        for index in table["indexes"]:
+            if set(index) <= columns and index not in kept:
+                kept.append(index)
+        table["indexes"] = sorted(kept)
+
+
 def add_unique_indexes(model):
     """Unikátní indexy staré verze bez zaniklých sloupců, plus doplněné."""
     for table in model["tables"]:
@@ -185,7 +220,10 @@ def add_unique_indexes(model):
             table["unique"] = []
             continue
         columns = {c["name"] for c in table["columns"]}
-        kept = [index for index in table["unique"] if set(index) <= columns]
+        kept = []
+        for index in table["unique"]:
+            if set(index) <= columns and index not in kept:
+                kept.append(index)
         for (table_name, column_name) in rules.UNIQUE_INDEXES:
             if table_name == table["name"] and [column_name] not in kept:
                 kept.append([column_name])

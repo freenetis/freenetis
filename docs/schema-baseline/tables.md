@@ -43,7 +43,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `dns_records` | 0 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `dns_zones` | 0 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `dns_zones_map` | 0 | `dns_zone_id`, `ip_address_id` *(doplněn)* | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `email_queues` | 2654220 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `email_queues` | 2654220 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `enum_type_names` | 16 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `enum_types` | 118 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `fees` | 32 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -77,7 +77,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `membership_transfers` | 145 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `messages` | 64 | `id` | 0 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `messages_automatical_activations` | 7 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `messages_ip_addresses` | 94 | `message_id`, `ip_address_id` | 5 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
+| `messages_ip_addresses` | 94 | `message_id`, `ip_address_id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `monitor_hosts` | 1209 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `private_users_contacts` | 559 | `id` | 2 | **port** | `db_upgrades` ji zakládá od `1.0.0~rc1`, takže ji mají i jiné instalace, a portovaný `contacts.php` ji čte. Zahazuje se jen její editor `private_phone_contacts.php` (8.2) | rozhodnuto 2026-10-20 |
 | `requests` | 59 | `id` | 3 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |

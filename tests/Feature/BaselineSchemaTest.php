@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\BaselineBrief;
+
+/**
+ * Baseline je zdroj pravdy pro převod (5.8); zadání v `docs/schema-baseline/`
+ * jsou rozhodnutí, ze kterých vznikla (F1.2). Tenhle test hlídá, že se
+ * nerozejdou — jinak by se rozdíl ukázal až na produkčním dumpu.
+ *
+ * Výchozí hodnoty sloupců test neporovnává: zadání je nese v zápisu MySQL
+ * a převod je stejně nepoužije, protože `legacy:import` píše každý sloupec.
+ */
+/**
+ * Indexy ze zadání, které v databázi nestojí.
+ *
+ * @param  list<list<string>>  $expected
+ * @param  list<list<string>>  $actual
+ * @return list<string>
+ */
+function missingIndexes(array $expected, array $actual): array
+{
+    $built = array_map(static fn (array $columns): string => implode(', ', $columns), $actual);
+
+    $missing = [];
+    foreach ($expected as $columns) {
+        $index = implode(', ', $columns);
+        if (! in_array($index, $built, true)) {
+            $missing[] = $index;
+        }
+    }
+
+    return $missing;
+}
+
+dataset('baseline tables', fn (): array => array_map(
+    static fn (string $name): array => [$name],
+    BaselineBrief::tableNames(),
+));
+
+it('builds every table the brief describes', function (string $name): void {
+    expect(Schema::hasTable($name))->toBeTrue();
+})->with('baseline tables');
+
+it('gives every column the type and nullability the brief decided', function (string $name): void {
+    expect(BaselineBrief::columnsInDatabase($name))->toBe(BaselineBrief::columns($name));
+})->with('baseline tables');
+
+it('gives every table the primary key the brief decided', function (string $name): void {
+    expect(BaselineBrief::primaryKeyInDatabase($name))->toBe(BaselineBrief::primaryKey($name));
+})->with('baseline tables');
+
+it('declares every foreign key the brief lists', function (string $name): void {
+    expect(BaselineBrief::foreignKeyColumnsInDatabase($name))
+        ->toEqualCanonicalizing(BaselineBrief::foreignKeyColumns($name));
+})->with('baseline tables');
+
+it('keeps every index the brief lists', function (string $name): void {
+    expect(missingIndexes(BaselineBrief::indexes($name), BaselineBrief::indexesInDatabase($name)))
+        ->toBe([]);
+})->with('baseline tables');
+
+it('declares every unique index the brief lists', function (string $name): void {
+    expect(missingIndexes(
+        BaselineBrief::uniqueIndexes($name),
+        BaselineBrief::uniqueIndexesInDatabase($name),
+    ))->toBe([]);
+})->with('baseline tables');
+
+it('builds nothing the brief does not describe', function (): void {
+    $framework = ['migrations', 'cache', 'cache_locks', 'queue_jobs', 'job_batches',
+        'failed_jobs', 'sessions', 'password_reset_tokens', 'spatial_ref_sys'];
+
+    expect(array_values(array_diff(BaselineBrief::tablesInDatabase(), $framework)))
+        ->toEqualCanonicalizing(BaselineBrief::tableNames());
+});

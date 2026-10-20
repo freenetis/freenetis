@@ -65,8 +65,8 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `address_point_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 
 ## `allowed_subnets`
 
@@ -298,9 +298,9 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `device_active_link_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `type` | `smallint(6)` | `smallint` | ne | — | — |
+| `device_active_link_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `device_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `type` | `smallint(6)` | `smallint` | ne | — | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 
 ## `device_admins`
 
@@ -398,8 +398,8 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `dns_zone_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `dns_zone_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `ip_address_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 
 ## `email_queues`
 
@@ -728,7 +728,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `table_name` | `varchar(255)` | `varchar(255)` | ne | — | — |
 | `values` | `text` | `jsonb` | ano | — | dotazovatelné a indexovatelné; preflight ověřil, že všech 130 550 řádků `logs.values` je platný JSON a ostatní sloupce nemají vadu |
 | `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
@@ -1058,8 +1058,8 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 
 ## `tickets_reminders`
 
@@ -1080,8 +1080,8 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 
 | sloupec | dnes | nově | null | řazení | proč |
 | --- | --- | --- | --- | --- | --- |
-| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `user_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
+| `ticket_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`; patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 
 ## `towns`
 

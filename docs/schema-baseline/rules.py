@@ -306,6 +306,9 @@ POLYMORPHIC = {
 # Sloupce, které končí na `_id`, ale na nic neodkazují.
 NOT_A_REFERENCE = {
     ("subnets", "OSPF_area_id"): "číslo OSPF oblasti, ne odkaz na řádek",
+    ("email_queues", "message_id"): "hlavička `Message-ID` odeslaného "
+                                    "e-mailu, ne odkaz na `messages` — "
+                                    "sloupec je `text`",
     ("fees", "special_type_id"): "výčet v kódu, ne odkaz: `Fee_Model` má "
                                  "`MEMBERSHIP_INTERRUPT = 1`, "
                                  "`FEE_FREE_REGULAR_MEMBER = 2`, "

@@ -6,6 +6,13 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * Fronty, `job_batches` a `failed_jobs`.
+ *
+ * Tabulka fronty se jmenuje `queue_jobs`, ne `jobs`: `jobs` ve staré verzi
+ * drží práce na tiketech a schéma se nepřejmenovává (5.8), takže ustupuje
+ * framework. Jméno nese `config/queue.php`.
+ */
 return new class extends Migration
 {
     /**
@@ -13,7 +20,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('jobs', function (Blueprint $table): void {
+        Schema::create('queue_jobs', function (Blueprint $table): void {
             $table->id();
             $table->string('queue')->index();
             $table->longText('payload');
@@ -54,7 +61,7 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('jobs');
+        Schema::dropIfExists('queue_jobs');
         Schema::dropIfExists('job_batches');
         Schema::dropIfExists('failed_jobs');
     }

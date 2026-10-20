@@ -13,39 +13,73 @@ use RuntimeException;
  *
  * Zadání je generované z rozhodnutí se zdrojem (F1.2), baseline je zdroj
  * pravdy pro převod (5.8). Test mezi nimi hlídá, že se nerozejdou.
+ *
+ * @phpstan-type Column array{name: string, type: string, nullable: bool}
+ * @phpstan-type ForeignKey array{column: string, references: array{table: string, column: string}}
+ * @phpstan-type Table array{name: string, columns: list<Column>, primary_key: list<string>,
+ *     foreign_keys: list<ForeignKey>, unique: list<list<string>>, indexes: list<list<string>>}
  */
 final class BaselineBrief
 {
-    /** @var array{schema_version: string, tables: list<array<string, mixed>>}|null */
+    /** @var list<Table>|null */
     private static ?array $brief = null;
 
-    /**
-     * Tabulky, které baseline staví.
-     *
-     * @return list<array<string, mixed>>
-     */
-    public static function tables(): array
+    /** @return list<string> jména tabulek, které baseline staví */
+    public static function tableNames(): array
     {
-        $tables = [];
-        foreach (self::load()['tables'] as $table) {
-            if ($table['columns'] !== []) {
-                $tables[] = $table;
-            }
+        $names = [];
+        foreach (self::load() as $table) {
+            $names[] = $table['name'];
         }
 
-        return $tables;
+        return $names;
     }
 
-    /** @return array<string, mixed> */
-    public static function table(string $name): array
+    /**
+     * Cílové sloupce tabulky podle zadání.
+     *
+     * @return array<string, array{type: string, nullable: bool}>
+     */
+    public static function columns(string $name): array
     {
-        foreach (self::tables() as $table) {
-            if ($table['name'] === $name) {
-                return $table;
-            }
+        $columns = [];
+        foreach (self::table($name)['columns'] as $column) {
+            $columns[$column['name']] = [
+                'type' => self::normaliseType($column['type']),
+                'nullable' => $column['nullable'],
+            ];
         }
 
-        throw new RuntimeException("Zadání tabulku `{$name}` nepopisuje.");
+        return $columns;
+    }
+
+    /** @return list<string> */
+    public static function primaryKey(string $name): array
+    {
+        return self::table($name)['primary_key'];
+    }
+
+    /** @return list<string> sloupce, na kterých má tabulka mít cizí klíč */
+    public static function foreignKeyColumns(string $name): array
+    {
+        $columns = [];
+        foreach (self::table($name)['foreign_keys'] as $key) {
+            $columns[] = $key['column'];
+        }
+
+        return array_values(array_unique($columns));
+    }
+
+    /** @return list<list<string>> */
+    public static function uniqueIndexes(string $name): array
+    {
+        return self::table($name)['unique'];
+    }
+
+    /** @return list<list<string>> */
+    public static function indexes(string $name): array
+    {
+        return self::table($name)['indexes'];
     }
 
     /**
@@ -135,6 +169,29 @@ final class BaselineBrief
         return $indexes;
     }
 
+    /** @return list<list<string>> indexy kromě primárního klíče */
+    public static function indexesInDatabase(string $table): array
+    {
+        $rows = self::query(<<<'SQL'
+            SELECT string_agg(a.attname, ',' ORDER BY array_position(i.indkey, a.attnum)) AS columns
+            FROM pg_index i
+            JOIN pg_class c ON c.oid = i.indrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY (i.indkey)
+            WHERE n.nspname = current_schema()
+              AND c.relname = ?
+              AND NOT i.indisprimary
+            GROUP BY i.indexrelid
+        SQL, [$table]);
+
+        $indexes = [];
+        foreach ($rows as $row) {
+            $indexes[] = explode(',', $row['columns'] ?? '');
+        }
+
+        return $indexes;
+    }
+
     /** @return list<string> jména tabulek, které v databázi stojí */
     public static function tablesInDatabase(): array
     {
@@ -198,7 +255,23 @@ final class BaselineBrief
         return $rows;
     }
 
-    /** @return array{schema_version: string, tables: list<array<string, mixed>>} */
+    /** @return Table */
+    private static function table(string $name): array
+    {
+        foreach (self::load() as $table) {
+            if ($table['name'] === $name) {
+                return $table;
+            }
+        }
+
+        throw new RuntimeException("Zadání tabulku `{$name}` nepopisuje.");
+    }
+
+    /**
+     * Tabulky zadání, které baseline staví.
+     *
+     * @return list<Table>
+     */
     private static function load(): array
     {
         if (self::$brief === null) {
@@ -208,9 +281,16 @@ final class BaselineBrief
                 throw new RuntimeException("Zadání schématu chybí: {$path}");
             }
 
-            /** @var array{schema_version: string, tables: list<array<string, mixed>>} $brief */
+            /** @var array{tables: list<Table>} $brief */
             $brief = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
-            self::$brief = $brief;
+
+            $tables = [];
+            foreach ($brief['tables'] as $table) {
+                if ($table['columns'] !== []) {
+                    $tables[] = $table;
+                }
+            }
+            self::$brief = $tables;
         }
 
         return self::$brief;

@@ -1,0 +1,96 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use PHPUnit\Framework\Assert;
+
+/**
+ * Čtení serializovaného gridu v testech.
+ *
+ * `toUiArray()` vrací `array<string, mixed>`, protože tvar odpovědi
+ * popisuje kontraktové schéma, ne typ v PHP. Testy proto do pole nesahají
+ * přímo — tohle je jediné místo, kde se mixed zužuje, a dělá to s
+ * tvrzením, takže špatný tvar spadne na testu, ne na typové chybě.
+ */
+final class GridPayloadReader
+{
+    /** @param array<string, mixed> $payload */
+    private function __construct(private array $payload) {}
+
+    /** @param array<string, mixed> $payload */
+    public static function of(array $payload): self
+    {
+        return new self($payload);
+    }
+
+    /** @return array<string, array<string, mixed>> Pole podle jména sloupce. */
+    public function fields(): array
+    {
+        $fields = [];
+
+        foreach ($this->listAt('fields') as $field) {
+            $name = $field['name'] ?? null;
+            Assert::assertIsString($name, 'Pole gridu nemá jméno.');
+            $fields[$name] = $field;
+        }
+
+        return $fields;
+    }
+
+    /** @return list<string> Jména polí v pořadí, ve kterém odešla. */
+    public function fieldNames(): array
+    {
+        return array_keys($this->fields());
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function rows(): array
+    {
+        return $this->listAt('datasource');
+    }
+
+    /** @return array<string, mixed> */
+    public function row(int $index): array
+    {
+        $rows = $this->rows();
+        Assert::assertArrayHasKey($index, $rows, "Řádek {$index} v odpovědi není.");
+
+        return $rows[$index];
+    }
+
+    /** @return list<array<string, mixed>> */
+    public function listAt(string $key): array
+    {
+        $value = $this->payload[$key] ?? null;
+        Assert::assertIsArray($value, "Klíč `{$key}` není seznam.");
+
+        $items = [];
+
+        foreach ($value as $item) {
+            Assert::assertIsArray($item, "Položka v `{$key}` není objekt.");
+            /** @var array<string, mixed> $item */
+            $items[] = $item;
+        }
+
+        return $items;
+    }
+
+    public function text(string $key): string
+    {
+        $value = $this->payload[$key] ?? null;
+        Assert::assertIsString($value, "Klíč `{$key}` není řetězec.");
+
+        return $value;
+    }
+
+    /** @param array<string, mixed> $from */
+    public static function stringIn(array $from, string $key): string
+    {
+        $value = $from[$key] ?? null;
+        Assert::assertIsString($value, "Klíč `{$key}` není řetězec.");
+
+        return $value;
+    }
+}

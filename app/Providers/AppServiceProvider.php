@@ -10,6 +10,7 @@ use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
 use App\Ui\Envelope\StatusMessages;
+use App\Ui\Grid\Rows\BackendCallbacks;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -25,6 +26,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(SettingCatalogue::class);
         $this->app->singleton(Settings::class);
         $this->app->scoped(StatusMessages::class);
+        $this->app->singleton(BackendCallbacks::class);
     }
 
     /**

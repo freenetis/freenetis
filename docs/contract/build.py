@@ -172,11 +172,84 @@ def write_enum(rows):
         "",
     ]
 
-    path = os.path.join(ROOT, "app", "Ui", "Callbacks", "CallbackName.php")
+    write_php("app/Ui/Callbacks/CallbackName.php", lines)
+
+    return len(live), len(backend)
+
+
+def write_filter_enums(ops):
+    """Enum operátorů a typů sloupců — projekce téhož katalogu do PHP."""
+    lines = [
+        "<?php", "", "declare(strict_types=1);", "",
+        "namespace App\\Ui\\Grid\\Filter;", "",
+        "/**",
+        " * Operátory filtru gridu.",
+        " *",
+        " * Generováno `python3 docs/contract/build.py` — needitovat ručně.",
+        " * Převodní tabulka na číselník staré verze je v `docs/contract/filters.md`.",
+        " */",
+        "enum FilterOperator: string",
+        "{",
+    ]
+    for op in ops:
+        lines.append("    case %s = '%s';" % (enum_case(op["name"]), op["name"]))
+    lines += [
+        "",
+        "    /** Kolik hodnot operátor bere; `null` znamená libovolně mnoho. */",
+        "    public function values(): ?int",
+        "    {",
+        "        return match ($this) {",
+    ]
+    by_arity = {}
+    for op in ops:
+        by_arity.setdefault(op["values"], []).append(enum_case(op["name"]))
+    for arity, names in sorted(by_arity.items(), key=lambda pair: str(pair[0])):
+        lines.append("            %s => %s," % (
+            ", ".join("self::" + name for name in names),
+            "null" if arity == "n" else str(arity),
+        ))
+    lines += ["        };", "    }", "}", ""]
+
+    write_php("app/Ui/Grid/Filter/FilterOperator.php", lines)
+
+    types = sorted(rules.TYPE_OPERATORS.items())
+    lines = [
+        "<?php", "", "declare(strict_types=1);", "",
+        "namespace App\\Ui\\Grid;", "",
+        "use App\\Ui\\Grid\\Filter\\FilterOperator;", "",
+        "/**",
+        " * Čím je sloupec vyplněný, a tím pádem čím se dá filtrovat.",
+        " *",
+        " * Generováno `python3 docs/contract/build.py` — needitovat ručně.",
+        " * Důvody u jednotlivých operátorů jsou v `docs/contract/filters.md`.",
+        " */",
+        "enum ColumnType: string",
+        "{",
+    ]
+    for name, _ in types:
+        lines.append("    case %s = '%s';" % (enum_case(name), name))
+    lines += [
+        "",
+        "    /** @return list<FilterOperator> */",
+        "    public function operators(): array",
+        "    {",
+        "        return match ($this) {",
+    ]
+    for name, allowed in types:
+        lines.append("            self::%s => [%s]," % (
+            enum_case(name),
+            ", ".join("FilterOperator::%s" % enum_case(op) for op in allowed),
+        ))
+    lines += ["        };", "    }", "}", ""]
+
+    write_php("app/Ui/Grid/ColumnType.php", lines)
+
+
+def write_php(relative, lines):
+    path = os.path.join(ROOT, *relative.split("/"))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines))
-    return len(live), len(backend)
 
 
 def table(header, aligns, rows):
@@ -400,6 +473,7 @@ def main():
     rows = catalogue()
     ops = operators()
     live, backend = write_enum(rows)
+    write_filter_enums(ops)
     write_callbacks(rows)
     write_filters(ops)
     write_readme(rows, ops, live, backend)

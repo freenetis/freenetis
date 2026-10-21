@@ -1,0 +1,195 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Ui\Grid;
+
+use App\Ui\Callbacks\CallbackName;
+use App\Ui\Envelope\UiPayload;
+
+/**
+ * Jeden deklarovaný sloupec gridu.
+ *
+ * Deklarace je zároveň jediná cesta, kterou se hodnota dostane do
+ * odpovědi: datasource se skládá výhradně z toho, co je tady. Stará verze
+ * serializovala celý řádek ORM, a proto `users/show_all` dodnes posílá
+ * heslo (kapitola 5.2).
+ */
+class Column implements UiPayload
+{
+    private string $label;
+
+    private bool $orderable = false;
+
+    private ?CallbackName $callback = null;
+
+    /** @var list<mixed> */
+    private array $callbackArgs = [];
+
+    private ?string $help = null;
+
+    private ?string $class = null;
+
+    private ?string $style = null;
+
+    private ColumnType $type = ColumnType::Text;
+
+    private bool $visible = true;
+
+    private bool $filterable = false;
+
+    private bool $searchable = false;
+
+    private ?Summary $summary = null;
+
+    public function __construct(public readonly string $name, ?string $label = null)
+    {
+        $this->label = $label ?? $name;
+    }
+
+    public function label(string $label): static
+    {
+        $this->label = $label;
+
+        return $this;
+    }
+
+    public function orderable(bool $orderable = true): static
+    {
+        $this->orderable = $orderable;
+
+        return $this;
+    }
+
+    public function callback(CallbackName $callback, mixed ...$args): static
+    {
+        $this->callback = $callback;
+        $this->callbackArgs = array_values($args);
+
+        return $this;
+    }
+
+    public function help(string $help): static
+    {
+        $this->help = $help;
+
+        return $this;
+    }
+
+    public function css(?string $class = null, ?string $style = null): static
+    {
+        $this->class = $class;
+        $this->style = $style;
+
+        return $this;
+    }
+
+    public function type(ColumnType $type): static
+    {
+        $this->type = $type;
+
+        return $this;
+    }
+
+    /** Sloupec, který se při prvním zobrazení neukáže; uživatel si ho zapne. */
+    public function hiddenByDefault(): static
+    {
+        $this->visible = false;
+
+        return $this;
+    }
+
+    public function filterable(bool $filterable = true): static
+    {
+        $this->filterable = $filterable;
+
+        return $this;
+    }
+
+    public function searchable(bool $searchable = true): static
+    {
+        $this->searchable = $searchable;
+
+        return $this;
+    }
+
+    public function summary(Summary $summary): static
+    {
+        $this->summary = $summary;
+
+        return $this;
+    }
+
+    public function isOrderable(): bool
+    {
+        return $this->orderable;
+    }
+
+    public function isFilterable(): bool
+    {
+        return $this->filterable;
+    }
+
+    public function isSearchable(): bool
+    {
+        return $this->searchable;
+    }
+
+    public function isVisible(): bool
+    {
+        return $this->visible;
+    }
+
+    public function columnType(): ColumnType
+    {
+        return $this->type;
+    }
+
+    public function summaryKind(): ?Summary
+    {
+        return $this->summary;
+    }
+
+    public function backendCallback(): ?CallbackName
+    {
+        return $this->callback?->rendersOnBackend() === true ? $this->callback : null;
+    }
+
+    /** @return list<mixed> */
+    public function callbackArguments(): array
+    {
+        return $this->callbackArgs;
+    }
+
+    /**
+     * Pole tak, jak ho čte frontend.
+     *
+     * Klíče jsou převzaté ze staré verze včetně těch, které nová verze
+     * nepoužívá (`bool`, `direction_label`) — frontend je čte a kontrakt
+     * je zmrazený. `callback` jde holým jménem; prefix `callback::`
+     * frontend stejně zahazuje.
+     *
+     * @return array<string, mixed>
+     */
+    public function toUiArray(): array
+    {
+        return [
+            'name' => $this->name,
+            'label' => $this->label,
+            'order' => $this->orderable,
+            'callback' => $this->callback?->value,
+            'applied_callback' => $this->callback?->rendersOnBackend() ?? false,
+            'args' => $this->callbackArgs === [] ? null : ['callback' => $this->callbackArgs],
+            'help' => $this->help,
+            'class' => $this->class,
+            'style' => $this->style,
+            'bool' => null,
+            'direction' => null,
+            'direction_label' => null,
+            'return_link' => null,
+            'type' => $this->type->value,
+            'visible' => $this->visible,
+            'summary' => $this->summary?->value,
+        ];
+    }
+}

@@ -36,6 +36,31 @@ class ContractSchemaTest extends TestCase
         $this->assertSame([], $differences, 'Spusť `python3 docs/contract/build.py`.');
     }
 
+    /**
+     * Měřidlo se ověřuje na odpovědi staré verze.
+     *
+     * Kdyby schéma odmítalo i to, co dnes chodí z produkce a frontend to
+     * vykresluje, neměřilo by odchylku nové verze, ale samo sebe. Právě
+     * takový případ tu byl: `propertyNames: {type: "string"}` v PHP
+     * neprojde u mapy s číselnými klíči, protože z `"1"` se cestou stane
+     * číslo. Zachycené volby `dropdownu` to odhalily.
+     */
+    public function test_the_measure_accepts_what_the_old_version_really_answers(): void
+    {
+        if (! is_dir(ContractSchema::SOURCE)) {
+            $this->markTestSkipped('Repozitář staré verze není vedle, zachycené odpovědi chybí.');
+        }
+
+        $captured = (string) file_get_contents(
+            ContractSchema::SOURCE.'/../../tests/fixtures/forge.members-add.json'
+        );
+        $payload = json_decode($captured, true);
+
+        $this->assertIsArray($payload);
+        ContractSchema::assertMatches('envelope', $captured);
+        ContractSchema::assertMatches('forge', json_encode(data_get($payload, 'data.form.data')));
+    }
+
     public function test_every_shape_the_contract_knows_has_a_schema_to_measure_against(): void
     {
         $copies = array_map(basename(...), glob(ContractSchema::DIRECTORY.'/*.json') ?: []);

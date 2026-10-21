@@ -469,6 +469,23 @@ def copy_schemas():
     return copied, changed
 
 
+def frontend_rule_tokens():
+    """Jména pravidel, která frontend opravdu umí ověřit.
+
+    Token, který neumí, vypadá v odpovědi jako validace a nehlídá nic —
+    proto se seznam bere z jeho registru, ne z plánu.
+    """
+    source = read("frontend", "components", "_core", "shared", "forge", "validation", "rules.ts")
+    block = re.search(r"VALID_PREDICATES.*?= \{\n(.*?)\n\};", source, re.S)
+    predicates = re.findall(r"^\s*(\w+)\s*:", block.group(1), re.M)
+
+    # Pravidla, která registr predikátů nenese, protože je `index.ts`
+    # obsluhuje zvlášť — mají argumenty nebo se neptají hodnoty samotné.
+    handled = ["required", "length", "allow", "size", "gps", "preg_regex", "matches"]
+
+    return sorted(set(predicates) | set(handled))
+
+
 def main():
     rows = catalogue()
     ops = operators()
@@ -486,9 +503,16 @@ def main():
             "type_operators": rules.TYPE_OPERATORS,
         }, handle, ensure_ascii=False, indent=2, sort_keys=False)
         handle.write("\n")
+    tokens = frontend_rule_tokens()
+    with open(os.path.join(ROOT, "tests", "Contract", "frontend-rules.json"), "w",
+              encoding="utf-8") as handle:
+        json.dump(tokens, handle, ensure_ascii=False, indent=2)
+        handle.write("\n")
+
     copied, changed = copy_schemas()
     print("callbacků %d, z toho v enumu %d (%d na serveru); operátorů %d"
           % (len(rows), live, backend, len(ops)))
+    print("pravidel, která frontend ověří: %d" % len(tokens))
     print("schémat zkopírováno %d%s"
           % (copied, ", změněno: " + ", ".join(changed) if changed else ""))
 

@@ -61,7 +61,39 @@ final class ContractSchema
 
         // Bez `true`: `{}` ve schématu musí zůstat objektem, jinak z něj
         // po cestě přes pole vznikne `[]` a validátor ho odmítne.
-        return (object) json_decode((string) file_get_contents($path));
+        return (object) self::withoutStringKeyNames(json_decode((string) file_get_contents($path)));
+    }
+
+    /**
+     * Zahodí `propertyNames: {type: "string"}`.
+     *
+     * V JSON je jméno vlastnosti řetězec vždycky, takže to pravidlo
+     * nic neomezuje. V PHP ale `{"1": "…"}` projde přes `get_object_vars()`
+     * a klíč `"1"` se stane číslem — validátor pak odmítne i odpověď,
+     * kterou stará verze posílá každý den a frontend ji vykresluje.
+     * Ověřeno na zachycené odpovědi: padá na ní stejně.
+     */
+    private static function withoutStringKeyNames(mixed $schema): mixed
+    {
+        if (is_array($schema)) {
+            return array_map(self::withoutStringKeyNames(...), $schema);
+        }
+
+        if (! $schema instanceof \stdClass) {
+            return $schema;
+        }
+
+        $names = $schema->propertyNames ?? null;
+
+        if ($names instanceof \stdClass && (array) $names === ['type' => 'string']) {
+            unset($schema->propertyNames);
+        }
+
+        foreach (get_object_vars($schema) as $key => $value) {
+            $schema->{$key} = self::withoutStringKeyNames($value);
+        }
+
+        return $schema;
     }
 
     /**

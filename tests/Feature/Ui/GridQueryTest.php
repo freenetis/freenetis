@@ -19,7 +19,7 @@ use App\Ui\Grid\Sorting;
 use App\Ui\Grid\Summary;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\Support\GridPayloadReader;
+use Tests\Support\PayloadReader;
 use Tests\TestCase;
 
 /**
@@ -49,9 +49,9 @@ class GridQueryTest extends TestCase
         }
     }
 
-    private function load(GridState $state, bool $countExactly = true): GridPayloadReader
+    private function load(GridState $state, bool $countExactly = true): PayloadReader
     {
-        return GridPayloadReader::of(
+        return PayloadReader::of(
             GridQuery::load($this->grid(), User::query(), $state, $countExactly)->toUiArray(),
         );
     }
@@ -94,7 +94,7 @@ class GridQueryTest extends TestCase
         $grid->column('id')->orderable()->type(ColumnType::Number)->filterable()->summary(Summary::Count);
 
         $payload = GridQuery::load($grid, User::query(), new GridState(perPage: 1))->toUiArray();
-        $reader = GridPayloadReader::of($payload);
+        $reader = PayloadReader::of($payload);
 
         $this->assertCount(1, $reader->rows());
         $this->assertSame(3, $reader->integerIn('summaries', 'id'));

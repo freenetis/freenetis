@@ -18,7 +18,7 @@ use App\Ui\Grid\SortDirection;
 use App\Ui\Grid\Sorting;
 use RuntimeException;
 use Tests\Support\ContractSchema;
-use Tests\Support\GridPayloadReader;
+use Tests\Support\PayloadReader;
 use Tests\TestCase;
 
 /**
@@ -46,9 +46,9 @@ class GridContractTest extends TestCase
     }
 
     /** @param array<string, mixed> $row */
-    private function read(GridDefinition $grid, array ...$row): GridPayloadReader
+    private function read(GridDefinition $grid, array ...$row): PayloadReader
     {
-        return GridPayloadReader::of($grid->rows($row)->toUiArray());
+        return PayloadReader::of($grid->rows($row)->toUiArray());
     }
 
     public function test_the_payload_has_the_shape_the_frontend_has_frozen(): void
@@ -78,7 +78,7 @@ class GridContractTest extends TestCase
 
         $this->assertSame(
             ['id', 'surname', 'login', 'actions'],
-            array_keys(GridPayloadReader::of($payload)->row(0)),
+            array_keys(PayloadReader::of($payload)->row(0)),
         );
         $this->assertStringNotContainsString('otevřeným textem', (string) json_encode($payload));
     }
@@ -86,12 +86,12 @@ class GridContractTest extends TestCase
     public function test_the_sort_link_is_relative_named_after_the_grid_and_flips_the_sorted_column(): void
     {
         $grid = $this->grid()->state(new GridState(sort: [new Sorting('surname', SortDirection::Asc)]));
-        $fields = GridPayloadReader::of($grid->toUiArray())->fields();
+        $fields = PayloadReader::of($grid->toUiArray())->fields();
 
         $this->assertSame('asc', $fields['surname']['direction']);
 
-        $sorted = urldecode(GridPayloadReader::stringIn($fields['surname'], 'return_link'));
-        $unsorted = urldecode(GridPayloadReader::stringIn($fields['id'], 'return_link'));
+        $sorted = urldecode(PayloadReader::stringIn($fields['surname'], 'return_link'));
+        $unsorted = urldecode(PayloadReader::stringIn($fields['id'], 'return_link'));
 
         $this->assertStringStartsWith('users/show_all?', $sorted);
         $this->assertStringContainsString('g[users-show-all-grid][dir]=desc', $sorted);
@@ -101,7 +101,7 @@ class GridContractTest extends TestCase
 
     public function test_a_column_that_cannot_be_ordered_offers_no_link(): void
     {
-        $fields = GridPayloadReader::of($this->grid()->toUiArray())->fields();
+        $fields = PayloadReader::of($this->grid()->toUiArray())->fields();
 
         $this->assertFalse($fields['login']['order']);
         $this->assertNull($fields['login']['return_link']);
@@ -131,12 +131,12 @@ class GridContractTest extends TestCase
         $grid = $this->grid();
         $grid->column('comment', 'Poznámka')->hiddenByDefault();
 
-        $this->assertNotContains('comment', GridPayloadReader::of($grid->toUiArray())->fieldNames());
+        $this->assertNotContains('comment', PayloadReader::of($grid->toUiArray())->fieldNames());
 
         // Pořadí určuje deklarace, ne výběr: přetahování sloupců je až
         // „později" (kapitola 5.2.5), takže výběr sloupec jen zapíná.
         $chosen = $grid->state(new GridState(columns: ['id', 'comment']))->toUiArray();
-        $this->assertSame(['id', 'actions', 'comment'], GridPayloadReader::of($chosen)->fieldNames());
+        $this->assertSame(['id', 'actions', 'comment'], PayloadReader::of($chosen)->fieldNames());
     }
 
     public function test_the_mobile_card_says_which_columns_carry_the_record(): void
@@ -214,7 +214,7 @@ class GridContractTest extends TestCase
             ],
         ], $grid->columns());
 
-        $reader = GridPayloadReader::of($grid->state(new GridState(filter: $parsed))->toUiArray());
+        $reader = PayloadReader::of($grid->state(new GridState(filter: $parsed))->toUiArray());
 
         $this->assertFalse($parsed->isComplete());
         $this->assertCount(1, $parsed->filter->conditions);

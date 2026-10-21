@@ -4,17 +4,18 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Support\StringKeys;
 use PHPUnit\Framework\Assert;
 
 /**
- * Čtení serializovaného gridu v testech.
+ * Čtení serializované odpovědi v testech.
  *
  * `toUiArray()` vrací `array<string, mixed>`, protože tvar odpovědi
  * popisuje kontraktové schéma, ne typ v PHP. Testy proto do pole nesahají
  * přímo — tohle je jediné místo, kde se mixed zužuje, a dělá to s
  * tvrzením, takže špatný tvar spadne na testu, ne na typové chybě.
  */
-final class GridPayloadReader
+final class PayloadReader
 {
     /** @param array<string, mixed> $payload */
     private function __construct(private array $payload) {}
@@ -83,10 +84,33 @@ final class GridPayloadReader
         return (int) $value;
     }
 
+    /** Hodnota na tečkové cestě, např. `inputs.0.data.type`. */
+    public function at(string $path): mixed
+    {
+        return data_get($this->payload, $path);
+    }
+
+    public function stringAt(string $path): string
+    {
+        $value = $this->at($path);
+        Assert::assertIsString($value, "Na cestě `{$path}` není řetězec.");
+
+        return $value;
+    }
+
+    /** @return array<string, mixed> */
+    public function objectAt(string $path): array
+    {
+        $value = $this->at($path);
+        Assert::assertIsArray($value, "Na cestě `{$path}` není objekt.");
+
+        return StringKeys::of($value);
+    }
+
     /** @return list<array<string, mixed>> */
     public function listAt(string $key): array
     {
-        $value = $this->payload[$key] ?? null;
+        $value = $this->at($key);
         Assert::assertIsArray($value, "Klíč `{$key}` není seznam.");
 
         $items = [];
@@ -98,14 +122,6 @@ final class GridPayloadReader
         }
 
         return $items;
-    }
-
-    public function text(string $key): string
-    {
-        $value = $this->payload[$key] ?? null;
-        Assert::assertIsString($value, "Klíč `{$key}` není řetězec.");
-
-        return $value;
     }
 
     /** @param array<string, mixed> $from */

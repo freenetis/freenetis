@@ -408,7 +408,7 @@ def write_filters(ops):
         handle.write("\n".join(body))
 
 
-def write_readme(rows, ops, live, backend):
+def write_readme(rows, ops, live, backend, tokens):
     body = [
         "# Kontraktová vrstva (F2.6)",
         "",
@@ -424,13 +424,19 @@ def write_readme(rows, ops, live, backend):
         "| [`filters.md`](filters.md) | %d operátorů filtru a co smí který typ sloupce |" % len(ops),
         "| [`contract.json`](contract.json) | totéž strojově |",
         "| `app/Ui/Callbacks/CallbackName.php` | enum %d jmen, z toho %d vykresluje server |" % (live, backend),
+        "| `app/Ui/Grid/Filter/FilterOperator.php` | enum %d operátorů |" % len(ops),
+        "| `app/Ui/Grid/ColumnType.php` | typy sloupců a co smí který |",
+        "| `tests/Contract/schema/` | kopie zmrazených schémat z frontendu |",
+        "| `tests/Contract/frontend-rules.json` | %d pravidel validace, která prohlížeč opravdu ověří |" % len(tokens),
         "",
         "## Co tady není",
         "",
         "**Tvar odpovědí.** Ten je zmrazený ve frontendovém balíčku: zod "
         "schémata v `../Freenetis/frontend/contract/` a z nich vygenerovaná "
-        "JSON Schema v `contract/schema/*.json`. Kontraktový test nové verze "
-        "čte přímo je — opisovat je sem by znamenalo mít dvě pravdy.",
+        "JSON Schema v `contract/schema/*.json`. Sem se jen **kopírují**, "
+        "protože pipeline backendu frontendový repozitář nevidí; že se kopie "
+        "od předlohy neliší, hlídá `ContractSchemaTest` všude, kde je "
+        "předloha po ruce. Psát je znovu by znamenalo mít dvě pravdy.",
         "",
         "Tenhle katalog drží to, co ze schématu vyčíst nejde: schéma říká "
         "`callback: string`, ale ne která jména existují, a o operátorech "
@@ -493,7 +499,6 @@ def main():
     write_filter_enums(ops)
     write_callbacks(rows)
     write_filters(ops)
-    write_readme(rows, ops, live, backend)
     with open(os.path.join(HERE, "contract.json"), "w", encoding="utf-8") as handle:
         json.dump({
             "decided": rules.DECIDED,
@@ -510,6 +515,7 @@ def main():
         handle.write("\n")
 
     copied, changed = copy_schemas()
+    write_readme(rows, ops, live, backend, tokens)
     print("callbacků %d, z toho v enumu %d (%d na serveru); operátorů %d"
           % (len(rows), live, backend, len(ops)))
     print("pravidel, která frontend ověří: %d" % len(tokens))

@@ -89,7 +89,8 @@
             "@rector",
             "@conventions",
             "@php artisan test"
-        ]
+        ],
+        "contract": "@php artisan test tests/Feature/Ui"
     },
     "extra": {
         "laravel": {

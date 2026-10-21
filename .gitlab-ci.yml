@@ -64,3 +64,26 @@ testy:
     DB_PASSWORD: freenetis
   script:
     - php artisan test
+
+# Tvar odpovědí proti zmrazeným schématům z frontendu. Běží zvlášť, aby se
+# rozchod s kontraktem hlásil sám za sebe a neztratil se mezi stovkami
+# ostatních testů — kontraktový test je přejímací podmínka portu, ne
+# formalita. Schémata jsou commitnutá kopie (`tests/Contract/schema/`),
+# protože frontendový repozitář pipeline backendu nevidí.
+kontrakt:
+  stage: test
+  services:
+    - name: postgis/postgis:17-3.5
+      alias: postgres
+  variables:
+    POSTGRES_DB: freenetis_test
+    POSTGRES_USER: freenetis
+    POSTGRES_PASSWORD: freenetis
+    DB_CONNECTION: pgsql
+    DB_HOST: postgres
+    DB_PORT: "5432"
+    DB_DATABASE: freenetis_test
+    DB_USERNAME: freenetis
+    DB_PASSWORD: freenetis
+  script:
+    - php artisan test tests/Feature/Ui

@@ -60,6 +60,29 @@ final class GridPayloadReader
         return $rows[$index];
     }
 
+    /** @return array<string, mixed> */
+    public function mapAt(string $key): array
+    {
+        $value = $this->payload[$key] ?? null;
+        Assert::assertIsArray($value, "Klíč `{$key}` není objekt.");
+
+        $map = [];
+
+        foreach ($value as $name => $item) {
+            $map[(string) $name] = $item;
+        }
+
+        return $map;
+    }
+
+    public function integerIn(string $key, string $inner): int
+    {
+        $value = $this->mapAt($key)[$inner] ?? null;
+        Assert::assertIsNumeric($value, "Klíč `{$key}.{$inner}` není číslo.");
+
+        return (int) $value;
+    }
+
     /** @return list<array<string, mixed>> */
     public function listAt(string $key): array
     {

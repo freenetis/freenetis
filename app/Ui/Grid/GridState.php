@@ -19,6 +19,7 @@ final readonly class GridState
     /**
      * @param  list<Sorting>  $sort
      * @param  list<string>|null  $columns  vybrané sloupce; `null` = výchozí viditelnost
+     * @param  array<string, mixed>  $summaries  souhrny nad celým odfiltrovaným výsledkem
      */
     public function __construct(
         public int $page = 1,
@@ -29,6 +30,7 @@ final readonly class GridState
         public ?array $columns = null,
         public int $totalItems = 0,
         public bool $totalKnown = true,
+        public array $summaries = [],
     ) {}
 
     public function sortedBy(string $column): ?Sorting
@@ -46,7 +48,16 @@ final readonly class GridState
     {
         return new self(
             $this->page, $this->perPage, $this->sort, $this->filter,
-            $this->search, $this->columns, $totalItems, $known,
+            $this->search, $this->columns, $totalItems, $known, $this->summaries,
+        );
+    }
+
+    /** @param array<string, mixed> $summaries */
+    public function withSummaries(array $summaries): self
+    {
+        return new self(
+            $this->page, $this->perPage, $this->sort, $this->filter,
+            $this->search, $this->columns, $this->totalItems, $this->totalKnown, $summaries,
         );
     }
 

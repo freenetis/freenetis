@@ -68,6 +68,7 @@ final class GridPayload
                 static fn (Column $column): string => $column->name,
                 $grid->searchableColumns(),
             ),
+            'summaries' => $state->summaries,
             'group_by' => $grid->groupColumn(),
             'record_url' => $grid->recordTarget(),
             'row_tone' => $grid->toneColumn(),

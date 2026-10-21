@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ui\Grid\Rows;
 
+use App\Support\StringKeys;
 use App\Ui\Callbacks\CallbackName;
 use App\Ui\Grid\ActionColumn;
 use App\Ui\Grid\Column;
@@ -98,18 +99,10 @@ final readonly class Datasource
     /** @return array<string, mixed> */
     private function toArray(mixed $record): array
     {
-        $values = match (true) {
+        return StringKeys::of(match (true) {
             $record instanceof Arrayable => $record->toArray(),
             is_array($record) => $record,
             default => (array) $record,
-        };
-
-        $normalized = [];
-
-        foreach ($values as $key => $value) {
-            $normalized[(string) $key] = $value;
-        }
-
-        return $normalized;
+        });
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Ui\Grid;
 
+use App\Support\StringKeys;
 use App\Ui\Grid\Filter\FilterParser;
 use App\Ui\Grid\Payload\Selector;
 
@@ -51,24 +52,7 @@ final class GridRequest
             return [];
         }
 
-        return self::stringKeyed($grids[$gridId]);
-    }
-
-    /**
-     * Parametry dotazu mají klíče, jaké pošle klient — i čísla.
-     *
-     * @param  array<array-key, mixed>  $values
-     * @return array<string, mixed>
-     */
-    private static function stringKeyed(array $values): array
-    {
-        $keyed = [];
-
-        foreach ($values as $key => $value) {
-            $keyed[(string) $key] = $value;
-        }
-
-        return $keyed;
+        return StringKeys::of($grids[$gridId]);
     }
 
     /**
@@ -137,7 +121,7 @@ final class GridRequest
             $filter = json_decode($filter, true);
         }
 
-        return is_array($filter) ? self::stringKeyed($filter) : [];
+        return is_array($filter) ? StringKeys::of($filter) : [];
     }
 
     /**

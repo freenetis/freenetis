@@ -76,7 +76,9 @@ it('builds nothing the brief does not describe', function (): void {
         'permissions', 'roles', 'model_has_permissions', 'model_has_roles',
         'role_has_permissions',
         // nastavení aplikace — náhrada za k/v tabulku `config` (5.5)
-        'settings'];
+        'settings',
+        // uložené pohledy na grid — náhrada za `filter_queries` (5.2.4)
+        'grid_views'];
 
     expect(array_values(array_diff(BaselineBrief::tablesInDatabase(), $framework)))
         ->toEqualCanonicalizing(BaselineBrief::tableNames());

@@ -142,7 +142,7 @@ echo implode(' | ', $links)
 	<tr>
 	<th><?php echo __('Device active links') ?></th>
 		<td>
-		<?php callback::device_active_links($device, 'device_show') ?>
+		<?php echo callback::device_active_links($device, 'device_show') ?>
 		</td>
 	</tr>
 	<?php endif; ?>
@@ -152,7 +152,7 @@ echo implode(' | ', $links)
 			<?php echo __('Monitoring')?>
 		</th>
 		<td>
-			<?php callback::device_monitoring_state($device);?>
+			<?php echo callback::device_monitoring_state($device);?>
 		</td>
 	</tr>
 	<?php endif;?>

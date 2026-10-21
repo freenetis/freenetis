@@ -16,10 +16,12 @@ frontend zná tři jména navíc a 18 jmen z helperu žádný grid nepojmenuje.
 Vedle dokumentace vzniká `app/Ui/Callbacks/CallbackName.php`, takže překlep
 ve jménu callbacku spadne při statické analýze, ne v prohlížeči.
 """
+import filecmp
 import importlib.util
 import json
 import os
 import re
+import shutil
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
@@ -366,6 +368,34 @@ def write_readme(rows, ops, live, backend):
         handle.write("\n".join(body))
 
 
+SCHEMA_SOURCE = ("frontend", "contract", "schema")
+SCHEMA_COPY = ("tests", "Contract", "schema")
+
+
+def copy_schemas():
+    """Zmrazená schémata z frontendu vedle testů, aby je měla i pipeline.
+
+    Pipeline backendu frontendový repozitář nevidí, takže test by se v ní
+    neměl čeho chytit. Kopie je proto commitnutá a `tests/Feature/Ui/
+    ContractSchemaTest.php` hlídá, že se od předlohy neliší — stejným
+    způsobem, jakým si frontend hlídá vygenerovaná schémata proti zodu.
+    """
+    source = os.path.join(LEGACY, *SCHEMA_SOURCE)
+    target = os.path.join(ROOT, *SCHEMA_COPY)
+    os.makedirs(target, exist_ok=True)
+
+    copied, changed = 0, []
+    for name in sorted(os.listdir(source)):
+        if not name.endswith(".json"):
+            continue
+        src, dst = os.path.join(source, name), os.path.join(target, name)
+        if not os.path.exists(dst) or not filecmp.cmp(src, dst, shallow=False):
+            changed.append(name)
+        shutil.copyfile(src, dst)
+        copied += 1
+    return copied, changed
+
+
 def main():
     rows = catalogue()
     ops = operators()
@@ -382,8 +412,11 @@ def main():
             "type_operators": rules.TYPE_OPERATORS,
         }, handle, ensure_ascii=False, indent=2, sort_keys=False)
         handle.write("\n")
+    copied, changed = copy_schemas()
     print("callbacků %d, z toho v enumu %d (%d na serveru); operátorů %d"
           % (len(rows), live, backend, len(ops)))
+    print("schémat zkopírováno %d%s"
+          % (copied, ", změněno: " + ", ".join(changed) if changed else ""))
 
 
 if __name__ == "__main__":

@@ -4,3 +4,5 @@ config.php
 /logs/
 /media/upload/
 *.sql
+/address_points_photos/
+/device_photos/

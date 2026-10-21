@@ -20,6 +20,27 @@
 class Bank_accounts_auto_down_settings_Controller extends Controller
 {
 	/**
+	 * Can be statements of the given bank account downloaded automatically?
+	 * Bank accounts of a type without settings driver cannot.
+	 * 
+	 * @param Bank_account_Model $ba
+	 * @return boolean
+	 */
+	private static function can_download_automatically(Bank_account_Model $ba)
+	{
+		try
+		{
+			$ba_settings = Bank_Account_Settings::factory($ba->type);
+			$ba_settings->load_column_data($ba->settings);
+			return $ba_settings->can_download_statements_automatically();
+		}
+		catch (InvalidArgumentException $e)
+		{
+			return FALSE;
+		}
+	}
+
+	/**
 	 * Shows all settings of the given bank account.
 	 */
 	public function show($bank_account_id = NULL)
@@ -33,12 +54,8 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 		$ba = new Bank_account_Model($bank_account_id);
 		$ba_ad = new Bank_accounts_automatical_download_Model();
 		
-		$ba_settings = Bank_Account_Settings::factory($ba->type);
-		$ba_settings->load_column_data($ba->settings);
-		
 		// check if exists
-		if (!$ba || !$ba->id ||
-			!$ba_settings->can_download_statements_automatically())
+		if (!$ba || !$ba->id || !self::can_download_automatically($ba))
 		{
 			self::error(RECORD);
 		}
@@ -147,12 +164,8 @@ class Bank_accounts_auto_down_settings_Controller extends Controller
 		$ba = new Bank_account_Model($bank_account_id);
 		$types = Bank_accounts_automatical_download_Model::get_type_messages();
 		
-		$ba_settings = Bank_Account_Settings::factory($ba->type);
-		$ba_settings->load_column_data($ba->settings);
-		
 		// check if exists
-		if (!$ba || !$ba->id ||
-			!$ba_settings->can_download_statements_automatically())
+		if (!$ba || !$ba->id || !self::can_download_automatically($ba))
 		{
 			self::error(RECORD);
 		}

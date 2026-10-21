@@ -191,6 +191,18 @@ class File_Model extends ORM
 			$file_id = $this->id;
 		}
 
+		// only known columns can be used for sorting
+		if (!in_array($order_by, array('id', 'name', 'aro_group_id', 'edit')))
+		{
+			$order_by = 'id';
+		}
+
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+
 		return $this->db->query("
 						SELECT ag.name, fp.aro_group_id, fp.edit, fp.id
 						FROM files_permissions fp

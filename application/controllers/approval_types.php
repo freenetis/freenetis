@@ -154,7 +154,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_view('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_type_id || !is_numeric($approval_type_id))
@@ -195,7 +195,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_new('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		$aro_group_model = new Aro_group_Model();
 		$aro_groups = $aro_group_model->get_traverz_tree();
@@ -327,7 +327,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_edit('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_type_id || !is_numeric($approval_type_id))
@@ -494,7 +494,7 @@ class Approval_types_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_delete('approval', 'types'))
-			self::error('ACCESS');
+			self::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_type_id || !is_numeric($approval_type_id))

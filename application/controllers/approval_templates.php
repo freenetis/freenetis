@@ -133,7 +133,7 @@ class Approval_templates_Controller extends Controller
 	{
 		// access control
 		if (!$this->acl_check_view('approval', 'templates'))
-			Controller::error('ACCESS');
+			Controller::error(ACCESS);
 
 		// bad parameter
 		if (!$approval_template_id || !is_numeric($approval_template_id))

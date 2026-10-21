@@ -1151,7 +1151,7 @@ class File_categories_Controller extends Controller
 		
 		// permission not found
 		if (!$permission_model->id)
-			Controller::error(RECOR);
+			Controller::error(RECORD);
 		
 		$file_category_id = $permission_model->file_category_id;
 

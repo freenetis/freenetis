@@ -950,7 +950,7 @@ class Json_Controller extends Controller
 					$realtime_data[$d->id] = $row;
 				}
 			}
-			catch(ErrorException $e)
+			catch(Exception $e) // unreachable device, missing ssh2 extension, ...
 			{
 
 			}
@@ -2718,28 +2718,12 @@ class Json_Controller extends Controller
 		{
 			$um = new User_Model($user_id);
 			
-			$result = array();
-			
-			if (Address_points_Controller::is_address_point_server_active())
-			{
-				$result = array(
-					'country_id' => $um->member->address_point->country_id,
-					'town' => $um->member->address_point->town->town,
-					'quarter' => $um->member->address_point->town->quarter,
-					'street' => $um->member->address_point->street->street,
-					'street_number' => $um->member->address_point->street_number,
-					'zip' => $um->member->address_point->town->zip_code,
-				);
-			}
-			else
-			{
-				$result = array(
-					'country_id' => $um->member->address_point->country_id,
-					'town_id' => $um->member->address_point->town_id,
-					'street_id' => $um->member->address_point->street_id,
-					'street_number' => $um->member->address_point->street_number,
-				);
-			}
+			$result = array(
+				'country_id' => $um->member->address_point->country_id,
+				'town_id' => $um->member->address_point->town_id,
+				'street_id' => $um->member->address_point->street_id,
+				'street_number' => $um->member->address_point->street_number,
+			);
 
 			echo json_encode($result);
 		}

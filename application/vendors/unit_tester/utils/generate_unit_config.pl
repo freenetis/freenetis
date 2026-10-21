@@ -106,6 +106,9 @@ eval
 {
 	$output_file = new IO::File(">$XML_CONFIG");
 	$output_file or die();
+	# XML::DOM returns decoded strings, write them back as UTF-8
+	# (without it characters up to U+00FF are written as single Latin-1 bytes)
+	$output_file->binmode(':encoding(UTF-8)');
 };
 # Error in open?
 Error("Cannot write to file: $XML_CONFIG", 3) if ($@);

@@ -258,18 +258,29 @@ class Monitor_host_Model extends ORM
 	 */
 	public function insert_hosts($ids = array())
 	{
-		if (!count($ids)){
+		if (!is_array($ids) || !count($ids)){
 			return;
 		}
 		
 		$rows = array();
 		foreach ($ids as $id)
 		{
-			$rows[] = '('.$this->db->escape($id).', NOW(), NOW())';
+			// device IDs only, skip invalid values
+			if (!is_numeric($id) || intval($id) <= 0)
+			{
+				continue;
+			}
+
+			$rows[] = '('.intval($id).', NOW(), NOW(), 0, 0)';
 		}
-		
+
+		if (!count($rows))
+		{
+			return;
+		}
+
 		return $this->db->query("
-			INSERT INTO monitor_hosts (device_id, state_changed_date, last_notification_date) VALUES
+			INSERT INTO monitor_hosts (device_id, state_changed_date, last_notification_date, state, state_changed) VALUES
 			".implode(', ',$rows)
 		);
 	}

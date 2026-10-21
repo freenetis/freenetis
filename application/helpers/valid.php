@@ -171,7 +171,7 @@ class valid {
 		if (($number = preg_replace('/\D+/', '', $number)) === '')
 			return FALSE;
 
-		$cards = Config::item('credit_cards');
+		$cards = KO7::$config->load('credit_cards');
 
 		// Check card type
 		$type = strtolower($type);

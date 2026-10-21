@@ -52,6 +52,80 @@ class dateTest extends AbstractItCase
     }
 
     /**
+     * @covers date::dos2unix
+     */
+    public function test_dos2unix()
+    {
+        $timestamp = mktime(12, 30, 40, 6, 15, 2017);
+        $this->assertEquals($timestamp, date::dos2unix(date::unix2dos($timestamp)));
+        // empty value from URL/form must not fail (bitwise operation on string)
+        $this->assertEquals(date::dos2unix(0), date::dos2unix(''));
+    }
+
+    /**
+     * @covers date::interval
+     * @covers date::day_diff
+     */
+    public function test_interval()
+    {
+        $this->assertEquals(59, date::day_diff('2017-03-01', '2017-01-01'));
+        $this->assertEquals(365, date::day_diff('2018-01-01', '2017-01-01'));
+
+        $interval = date::interval('2017-03-01 12:00:00', '2017-01-01 10:00:00');
+        $this->assertEquals(2, $interval['m']);
+        $this->assertEquals(2, $interval['h']);
+    }
+
+    /**
+     * Invalid dates used to cause endless loop (FALSE year never increases).
+     * Interval is computed in a separate PHP process with time limit,
+     * so possible endless loop fails only this test.
+     *
+     * @covers date::interval
+     */
+    public function test_interval_invalid_dates()
+    {
+        $code = 'define("SYSPATH", 1); require ' . var_export(APPPATH . 'helpers/date.php', TRUE) . ';'
+              . 'echo json_encode(array('
+              . 'date::interval("aaa", "bbb"), date::interval("", "2017-01-01"),'
+              . 'date::day_diff("aaa", "bbb")));';
+
+        $process = proc_open(
+            array(PHP_BINARY, '-r', $code),
+            array(1 => array('pipe', 'w'), 2 => array('pipe', 'w')),
+            $pipes
+        );
+        $this->assertIsResource($process);
+        stream_set_blocking($pipes[1], FALSE);
+
+        $output = '';
+        $deadline = microtime(TRUE) + 10;
+        do
+        {
+            usleep(10000);
+            $output .= stream_get_contents($pipes[1]);
+            $status = proc_get_status($process);
+        }
+        while ($status['running'] && microtime(TRUE) < $deadline);
+
+        if ($status['running'])
+        {
+            proc_terminate($process, 9);
+            proc_close($process);
+            $this->fail('date::interval with invalid dates does not finish');
+        }
+
+        $output .= stream_get_contents($pipes[1]);
+        proc_close($process);
+
+        $result = json_decode($output, TRUE);
+        $this->assertIsArray($result, $output);
+        $this->assertIsArray($result[0]);
+        $this->assertIsArray($result[1]);
+        $this->assertEquals(0, $result[2]);
+    }
+
+    /**
      * @covers date::get_next_deduct_date_to
      * @dataProvider provider_arithmetic
      */

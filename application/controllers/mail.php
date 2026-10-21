@@ -51,6 +51,9 @@ class Mail_Controller extends Mail_messages_Controller
 	 */
 	public function inbox($limit_results = 10, $page_word = null, $page = 1)
 	{	
+		$limit_results = max(1, (int) $limit_results);
+		$page = max(1, (int) $page);
+
 		$mail_message_model = new Mail_message_Model();
 		
 		$total_messages = $mail_message_model->count_all_inbox_messages_by_user_id(
@@ -245,6 +248,9 @@ class Mail_Controller extends Mail_messages_Controller
 	 */
 	public function sent($limit_results = 10, $page_word = null, $page = 1)
 	{
+		$limit_results = max(1, (int) $limit_results);
+		$page = max(1, (int) $page);
+
 		$mail_message_model = new Mail_message_Model();
 		
 		$total_messages = $mail_message_model->count_all_sent_messages_by_user_id(

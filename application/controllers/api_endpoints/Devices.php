@@ -13,6 +13,9 @@
 
 use \phpaxrs\http\ResponseBuilder;
 
+// endpoint is also used outside of the API (e.g. by Json_Controller)
+require_once APPPATH . '/vendors/phpax-rs/loader.php';
+
 /**
  * The "Devices_Api" end point class 
  * that provides devices data

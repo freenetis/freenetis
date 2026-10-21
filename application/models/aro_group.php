@@ -162,6 +162,11 @@ class Aro_group_Model extends ORM
 	 */
 	public function decrease($lft, $decrease = 2)
 	{
+		$lft = intval($lft);
+		
+		if (!$lft)
+			return;
+		
 		$this->db->query("
 			UPDATE aro_groups
 			SET lft = lft - ".intval($decrease)."
@@ -333,6 +338,11 @@ class Aro_group_Model extends ORM
 	 */
 	public function increase($rgt, $increase = 2)
 	{
+		$rgt = intval($rgt);
+		
+		if (!$rgt)
+			return;
+		
 		$this->db->query("
 			UPDATE aro_groups
 			SET lft = lft + ".intval($increase)."

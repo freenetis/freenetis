@@ -218,6 +218,11 @@ class Email_Controller extends Controller
 		
 		$contact = new Contact_Model($contact_id);
 		
+		if (!$contact->id)
+		{
+			Controller::error(RECORD);
+		}
+		
 		$form = new Forge();
 		
 		$form->input('from')
@@ -271,7 +276,7 @@ class Email_Controller extends Controller
 				->text('Write email');
 
 			$view = new View('main');
-			$view->content = new View('Form');
+			$view->content = new View('form');
 			$view->breadcrumbs = $breadcrumbs;
 			$view->title = __('Write email');
 			$view->content->headline = __('Write email');

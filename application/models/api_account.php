@@ -94,7 +94,7 @@ class Api_account_Model extends ORM
 				? $this->id : $api_account_id;
 		$log->responsible_user_id = $user_id;
 		$log->description = $description;
-        $log->date = date(DATE_W3C);
+        $log->date = date('Y-m-d H:i:s');
 		return $log;
 	}
 	
@@ -119,7 +119,7 @@ class Api_account_Model extends ORM
 		$log->api_account_id = ($api_account_id === NULL)
 				? $this->id : $api_account_id;
 		$log->description = $description;
-        $log->date = date(DATE_W3C);
+        $log->date = date('Y-m-d H:i:s');
 		return $log;
 	}
 

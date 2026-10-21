@@ -338,7 +338,7 @@ class Vlans_Controller extends Controller
 
 		if (!$vlan->id)
 		{
-			Controller::warning(RECORD);
+			Controller::error(RECORD);
 		}
 
 		if (!$this->acl_check_edit('Vlans_Controller', 'vlan'))

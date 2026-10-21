@@ -391,6 +391,9 @@ class Stats_Controller extends Controller
 		$association = new Member_Model(Member_Model::ASSOCIATION);
 		$association_entrance_date = date_parse($association->entrance_date);
 
+		$start_year = (int) $start_year;
+		$end_year = (int) $end_year;
+
 		// start year is not set, use date of creation of association
 		if (!$start_year)
 			$start_year = $association_entrance_date['year'];
@@ -529,6 +532,9 @@ class Stats_Controller extends Controller
 		// creates instance of member ID=1 (Association)
 		$association = new Member_Model(Member_Model::ASSOCIATION);
 		$association_entrance_date = date_parse($association->entrance_date);
+
+		$start_year = (int) $start_year;
+		$end_year = (int) $end_year;
 
 		// start year is not set, use date of creation of association
 		if (!$start_year)

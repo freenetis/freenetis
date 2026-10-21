@@ -62,6 +62,11 @@ class Ssh
     {
         $this->logAction( "Connecting to {$this->host}" );
 
+        if (!function_exists('ssh2_connect'))
+        {
+            throw new Exception("PHP extension ssh2 is not installed");
+        }
+
         if ($this->conn = ssh2_connect($this->host, $this->port)) 
         {
             return $this;

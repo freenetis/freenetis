@@ -60,6 +60,7 @@ class date
 	 */
 	public static function dos2unix($timestamp = FALSE)
 	{
+		$timestamp = (int) $timestamp;
 		$sec  = 2 * ($timestamp & 0x1f);
 		$min  = ($timestamp >>  5) & 0x3f;
 		$hrs  = ($timestamp >> 11) & 0x1f;
@@ -792,6 +793,13 @@ class date
 		// parse dates
 		$pd1 = date_parse($date1 ?? "0000-00-00 00:00:00");
 		$pd2 = date_parse($date2 ?? "0000-00-00 00:00:00");
+
+		// invalid date parts are FALSE (FALSE++ stays FALSE => endless loop below)
+		foreach (array('year', 'month', 'day', 'hour', 'minute', 'second') as $part)
+		{
+			$pd1[$part] = (int) $pd1[$part];
+			$pd2[$part] = (int) $pd2[$part];
+		}
 
 		//convert time from string to int
 		$time1 = $pd1['hour']*60*60 + $pd1['minute']*60 + $pd1['second'];

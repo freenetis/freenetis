@@ -336,6 +336,67 @@ class File_category_Model extends ORM
 	// }
 
 	/**
+	 * Returns IDs of all subcategories (recursively) of given file category
+	 * (replaces former DB function get_subcategories)
+	 *
+	 * @param integer $file_category_id
+	 * @return array
+	 */
+	private function get_subcategory_ids($file_category_id)
+	{
+		$result = array();
+		$queue = array(intval($file_category_id));
+
+		while (count($queue))
+		{
+			$children = $this->db->query("
+					SELECT id
+					FROM file_categories
+					WHERE file_category_id = ? AND type = ?
+				", array_shift($queue), self::FILE);
+
+			foreach ($children as $child)
+			{
+				if (!in_array($child->id, $result))
+				{
+					$result[] = $child->id;
+					$queue[] = $child->id;
+				}
+			}
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Returns IDs of all files in given file category and its subcategories
+	 * (replaces former DB function get_files_in_category)
+	 *
+	 * @param integer $file_category_id
+	 * @return array
+	 */
+	private function get_file_ids_in_category($file_category_id)
+	{
+		$category_ids = $this->get_subcategory_ids($file_category_id);
+		$category_ids[] = intval($file_category_id);
+
+		$files = $this->db->query("
+				SELECT id
+				FROM files
+				WHERE file_category_id IN (" . implode(',', array_map('intval', $category_ids)) . ")
+			");
+
+		$result = array();
+
+		foreach ($files as $file)
+		{
+			$result[] = $file->id;
+		}
+
+		return $result;
+	}
+
+	/**
 	 * Returns all subcategories for given file category
 	 * 
 	 * @param integer $file_category_id
@@ -343,6 +404,18 @@ class File_category_Model extends ORM
 	 */
 	public function get_all_categories($order_by = 'id', $order_by_direction = 'asc')
 	{
+		// only known columns can be used for sorting
+		if (!$this->has_column($order_by))
+		{
+			$order_by = 'id';
+		}
+
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+
 		return $this->db->query("
 				SELECT id
 				FROM file_categories 
@@ -407,19 +480,15 @@ class File_category_Model extends ORM
 				$file_category_id = $this->id;
 			}
 
-			$this->check_requirements();
-
-			$file_ids = $this->db->query("
-							SELECT get_files_in_category(?) AS ids
-						", $file_category_id)->current()->ids;
+			$file_ids = implode(',', $this->get_file_ids_in_category($file_category_id));
 
 			if (!empty($file_ids))
 			{
 				return $this->db->query("
-							SELECT id, name, f.mime, f.size
-							FROM files
-							WHERE id IN ($file_ids)
-							ORDER BY name
+							SELECT f.id, f.name, f.mime, f.size
+							FROM files f
+							WHERE f.id IN ($file_ids)
+							ORDER BY f.name
 						")->as_array();
 			}
 			else
@@ -484,20 +553,7 @@ class File_category_Model extends ORM
 				$file_category_id = $this->id;
 			}
 
-			$this->check_requirements();
-
-			$cat_ids = $this->db->query("
-							SELECT get_subcategories(?) AS cat_ids
-						", $file_category_id)->current()->cat_ids;
-
-			if (empty($cat_ids))
-			{
-				return 0;
-			}
-			else
-			{
-				return substr_count($cat_ids, ',') + 1;
-			}
+			return count($this->get_subcategory_ids($file_category_id));
 		}
 	}
 
@@ -571,11 +627,7 @@ class File_category_Model extends ORM
 				$file_category_id = $this->id;
 			}
 
-			$this->check_requirements();
-
-			$file_ids = $this->db->query("
-								SELECT @ids:=get_files_in_category(?) AS ids
-						", $file_category_id)->current()->ids;
+			$file_ids = implode(',', $this->get_file_ids_in_category($file_category_id));
 
 			if (!empty($file_ids))
 			{
@@ -608,6 +660,18 @@ class File_category_Model extends ORM
 		if (empty($file_category_id))
 		{
 			$file_category_id = $this->id;
+		}
+
+		// only known columns can be used for sorting
+		if (!in_array($order_by, array('id', 'name', 'aro_group_id', 'edit')))
+		{
+			$order_by = 'id';
+		}
+
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
 		}
 
 		return $this->db->query("

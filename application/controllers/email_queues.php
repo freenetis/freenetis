@@ -426,9 +426,18 @@ class Email_queues_Controller extends Controller
 		// record doens't exist
 		if (!$email_queue->id)
 			Controller::error(RECORD);
-		
-		$swift = email::connect();
-		
+
+		try
+		{
+			$swift = email::connect();
+		}
+		catch (Exception $e) // e.g. e-mail driver is not set
+		{
+			Log::add_exception($e);
+			status::error('Error - e-mail has not been successfully sent', $e);
+			url::redirect('email_queues/show_all_unsent');
+		}
+
 		// Build recipient lists
 		$recipients = new Swift_RecipientList;
 		$recipients->addTo($email_queue->to);

@@ -6,7 +6,7 @@
 python3 docs/settings/build.py
 ```
 
-Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nová má typovanou třídu nad tabulkou (kapitola 5.5), takže každý klíč potřebuje typ, výchozí hodnotu a informaci, jestli je tajemství. Katalog je v `database/seeders/data/settings.php` — **146 klíčů**.
+Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nová má typovanou třídu nad tabulkou (kapitola 5.5), takže každý klíč potřebuje typ, výchozí hodnotu a informaci, jestli je tajemství. Katalog je v `database/seeders/data/settings.php` — **155 klíčů**.
 
 ## Typ se nedá uhodnout z hodnoty
 
@@ -18,13 +18,14 @@ Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nov
 | `libraries/Settings.php` | 38 |
 | výchozí odhad | 30 |
 | registr modulů `controllers/settings.php:34` | 18 |
+| kapitola 5.15, rozhodnuto 2026-10-21 | 9 |
 | kapitola 5.18, rozhodnuto 2026-10-20 | 1 |
 
 | typ | klíčů |
 | --- | ---: |
-| `string` | 86 |
-| `bool` | 33 |
-| `int` | 27 |
+| `string` | 90 |
+| `bool` | 36 |
+| `int` | 29 |
 
 ## Co o sobě zdroje nevědí
 
@@ -44,17 +45,26 @@ Nejsou ve formuláři a nemají výchozí hodnotu v kódu — berou se jako `str
 
 `address_point_url`, `allowed_subnets_update_state`, `connection_request_info`, `default_ticket_address_point`, `default_ticket_device`, `default_ticket_fast_add`, `default_ticket_member`, `last_mobile_app_version_notified`, `logging_state`, `monitoring_notification_update_last`, `monitoring_state`, `notification_phone_enabled`, `notification_server_token`, `notification_server_url`, `office_enabled`, `qos_state`, `redirection_logo_url`, `redirection_state`, `registration_form_info`, `registration_info`, `registration_license`, `registration_logo`, `ticket_notification_technicians`, `ticket_technicians_autowatch`, `ticket_watching_add`, `ticket_watching_aro_group_id`, `ticket_watching_comments`, `ticket_watching_edit`, `ticket_watching_enabled`, `upgrade_midpoint_error`
 
-## Klíče, které stará verze nemá (1)
+## Klíče, které stará verze nemá (10)
 
-| klíč | typ | proč |
-| --- | --- | --- |
-| `ipv6_enabled` | `bool` | nový modul IPv6 (kapitola 5.18) |
+| klíč | typ | proč | zdroj |
+| --- | --- | --- | --- |
+| `backup_disks` | `string` | cíle oddělené čárkou; disk z `config/filesystems.php`, takže místní cesta, SFTP i S3 jsou konfigurace, ne kód | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_enabled` | `bool` | zapnutí plánované zálohy | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_encrypt` | `bool` | šifrování archivu; při odesílání mimo server doporučené | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_include_files` | `bool` | 5,7 GB fotek se nemusí vozit denně, databáze je to podstatné | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_keep_archives` | `int` | kolik archivů se na cíli drží; 0 = nemazat | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_keep_days` | `int` | jak dlouho se archiv drží, i když se vejde do počtu | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_password` | `string` | heslo k šifrovanému archivu — tajemství (P2) | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_path` | `string` | složka na cíli, do které archivy padají | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `backup_schedule` | `string` | jak často plánovaná záloha běží | kapitola 5.15, rozhodnuto 2026-10-21 |
+| `ipv6_enabled` | `bool` | nový modul IPv6 (kapitola 5.18) | kapitola 5.18, rozhodnuto 2026-10-20 |
 
-## Tajemství (4)
+## Tajemství (5)
 
 Ukládají se **zašifrovaně** a nesmí odejít v odpovědi. Stará verze je drží v otevřené podobě, což je samo o sobě nález:
 
-`email_password`, `google_maps_token`, `mapycz_token`, `notification_server_token`
+`backup_password`, `email_password`, `google_maps_token`, `mapycz_token`, `notification_server_token`
 
 ## Klíče, které se nepřevádějí (59)
 

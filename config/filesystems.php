@@ -49,6 +49,23 @@ return [
             'report' => false,
         ],
 
+        /*
+         * Nahrané soubory — fotky adresních bodů a přílohy tiketů (5.15).
+         *
+         * Privátní, mimo `public/` a bez symlinku. Stará verze je servíruje
+         * přímo přes Apache: `.htaccess:10` vyjímá `media` z přepisu URL
+         * a uvnitř `media/` žádný `.htaccess` není, takže jsou dostupné
+         * bez přihlášení. Jsou to osobní údaje členů; tady ke stažení vede
+         * jen routa, která se předtím zeptá Policy.
+         */
+        'files' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/freenetis'),
+            'serve' => false,
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

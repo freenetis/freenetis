@@ -77,11 +77,32 @@ DROPPED_KEYS = {
 DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED
 
 
-# Klíče, které stará verze nemá a nová je přidává.
+# Klíče, které stará verze nemá a nová je přidává. Každý nese svůj
+# vlastní zdroj, protože nevznikly ze stejného rozhodnutí.
 NEW_KEYS = {
-    "ipv6_enabled": (BOOL, "false", "nový modul IPv6 (kapitola 5.18)"),
+    "ipv6_enabled": (BOOL, "false", "nový modul IPv6 (kapitola 5.18)",
+                     "kapitola 5.18, " + DECIDED),
 }
-NEW_KEYS_SOURCE = "kapitola 5.18, " + DECIDED
+
+# Záloha a obnova (F2.0, kapitola 5.15). Příkaz bez rozvrhu a bez cíle není
+# záloha, takže je všechno kolem ní nastavení, ne konstanta — a tím pádem
+# něco, co správce mění za běhu, ne hodnota v `config/`.
+BACKUP_DECIDED = "kapitola 5.15, rozhodnuto 2026-10-21"
+BACKUP_KEYS = {
+    "backup_enabled": (BOOL, "false", "zapnutí plánované zálohy"),
+    "backup_disks": (STRING, "'local'", "cíle oddělené čárkou; disk z `config/filesystems.php`, "
+                                        "takže místní cesta, SFTP i S3 jsou konfigurace, ne kód"),
+    "backup_path": (STRING, "'freenetis-backup'", "složka na cíli, do které archivy padají"),
+    "backup_schedule": (STRING, "'daily'", "jak často plánovaná záloha běží"),
+    "backup_include_files": (BOOL, "false", "5,7 GB fotek se nemusí vozit denně, "
+                                            "databáze je to podstatné"),
+    "backup_encrypt": (BOOL, "false", "šifrování archivu; při odesílání mimo server doporučené"),
+    "backup_password": (STRING, "''", "heslo k šifrovanému archivu — tajemství (P2)"),
+    "backup_keep_archives": (INT, "7", "kolik archivů se na cíli drží; 0 = nemazat"),
+    "backup_keep_days": (INT, "30", "jak dlouho se archiv drží, i když se vejde do počtu"),
+}
+for _key, (_kind, _default, _why) in BACKUP_KEYS.items():
+    NEW_KEYS[_key] = (_kind, _default, _why, BACKUP_DECIDED)
 
 
 def is_secret(key):

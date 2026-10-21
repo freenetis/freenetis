@@ -121,13 +121,13 @@ def main():
             "source": source,
         })
 
-    for key, (kind, default, _why) in sorted(rules.NEW_KEYS.items()):
+    for key, (kind, default, _why, source) in sorted(rules.NEW_KEYS.items()):
         entries.append({
             "key": key,
             "type": kind,
             "default": default,
             "secret": rules.is_secret(key),
-            "source": rules.NEW_KEYS_SOURCE,
+            "source": source,
         })
     entries.sort(key=lambda entry: entry["key"])
 
@@ -197,9 +197,9 @@ def readme(entries, dropped, guessed, live, default, widget):
                 ", ".join("`%s`" % key for key in guessed), ""]
 
     out += ["## Klíče, které stará verze nemá (%d)" % len(rules.NEW_KEYS), "",
-            "| klíč | typ | proč |", "| --- | --- | --- |"]
-    for key, (kind, _default, why) in sorted(rules.NEW_KEYS.items()):
-        out.append("| `%s` | `%s` | %s |" % (key, kind, why))
+            "| klíč | typ | proč | zdroj |", "| --- | --- | --- | --- |"]
+    for key, (kind, _default, why, source) in sorted(rules.NEW_KEYS.items()):
+        out.append("| `%s` | `%s` | %s | %s |" % (key, kind, why, source))
 
     out += ["", "## Tajemství (%d)" % len(secrets), "",
             "Ukládají se **zašifrovaně** a nesmí odejít v odpovědi. Stará "

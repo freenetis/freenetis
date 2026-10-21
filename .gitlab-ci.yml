@@ -18,7 +18,16 @@ default:
     paths:
       - vendor/
   before_script:
-    - apt-get update -qq && apt-get install -qq -y git unzip libzip-dev libpq-dev > /dev/null
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update -qq && apt-get install -qq -y git unzip libzip-dev libpq-dev curl gnupg > /dev/null
+    # `pg_dump` a `pg_restore` kvůli `freenetis:backup` (5.15). Verze klienta
+    # se bere z PGDG, aby byla svázaná s **verzí serveru** (17), ne s tím, co
+    # zrovna nese základní image: klient starší než server dump odmítne,
+    # a Debian pod `php:8.5-cli` se časem posune bez nás.
+    - install -d /usr/share/postgresql-common/pgdg
+    - curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
+    - echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
+    - apt-get update -qq && apt-get install -qq -y postgresql-client-17 > /dev/null
     - docker-php-ext-install -j"$(nproc)" zip pdo_pgsql > /dev/null
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-interaction --prefer-dist --no-progress

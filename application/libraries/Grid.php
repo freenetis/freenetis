@@ -36,6 +36,7 @@ require_once dirname(__FILE__) . '/grid/Order_form_field.php';
  * @method Grouped_Action_Field grouped_action_field(string $column)
  * @method Order_Form_Field order_form_field(string $column)
  */
+#[\AllowDynamicProperties]
 class Grid extends KO7_ArrConverter implements JsonSerializable
 {
 	protected $fields = [];

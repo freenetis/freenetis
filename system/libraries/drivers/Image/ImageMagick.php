@@ -11,6 +11,10 @@ class Image_ImageMagick_Driver extends Image_Driver {
 	// Temporary image filename
 	protected $tmp_image;
 
+	// Image paths used during processing
+	protected $cmd_image;
+	protected $new_image;
+
 	/**
 	 * Attempts to detect the ImageMagick installation directory.
 	 *

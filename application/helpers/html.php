@@ -77,7 +77,7 @@ class html {
 	 * @return  string|array
 	 */
 	public static function anchor($uri, $title = "", mixed $attributes = NULL, 
-			string $protocol = NULL, bool $id_as_title = TRUE) : string|array
+			?string $protocol = NULL, bool $id_as_title = TRUE) : string|array
 	{
 		if(!$title)
 		{
@@ -185,7 +185,7 @@ class html {
 	 * @param   array   HTML anchor attributes
 	 * @return  string
 	 */
-	public static function panchor(string $protocol, string $uri, string $title = null, array $attributes = null) : string
+	public static function panchor(string $protocol, string $uri, ?string $title = null, ?array $attributes = null) : string
 	{
 		return html::anchor($uri, $title, $attributes, $protocol);
 	}

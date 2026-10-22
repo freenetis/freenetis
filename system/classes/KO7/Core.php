@@ -11,7 +11,7 @@ function shutdown_function()
 {
 	if (($error_pushed = error_get_last()) !== NULL &&
 		($error_pushed['type'] & (E_WARNING | E_NOTICE | E_USER_DEPRECATED | E_USER_ERROR |
-								E_USER_NOTICE | E_USER_WARNING | E_STRICT | E_DEPRECATED |
+								E_USER_NOTICE | E_USER_WARNING | E_DEPRECATED |
 								E_USER_DEPRECATED)) == 0
 		)
 	{
@@ -270,7 +270,7 @@ class KO7_Core {
 	 * @uses    KO7::cache
 	 * @uses    Profiler
 	 */
-	public static function init(array $settings = NULL)
+	public static function init(?array $settings = NULL)
 	{
 		if (KO7::$_init)
 		{
@@ -795,7 +795,7 @@ class KO7_Core {
 	 * @param   array   $modules    list of module paths
 	 * @return  array   enabled modules
 	 */
-	public static function modules(array $modules = NULL)
+	public static function modules(?array $modules = NULL)
 	{
 		if ($modules === NULL)
 		{
@@ -1016,7 +1016,7 @@ class KO7_Core {
 	 *
 	 * @return  array
 	 */
-	public static function list_files($directory = NULL, array $paths = NULL, $ext = NULL, $sort = NULL)
+	public static function list_files($directory = NULL, ?array $paths = NULL, $ext = NULL, $sort = NULL)
 	{
 		if ($directory !== NULL)
 		{

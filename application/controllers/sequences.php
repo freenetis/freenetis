@@ -19,6 +19,9 @@
  */
 class Sequences_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	protected $_sequence_id = NULL;
 	
 	/**

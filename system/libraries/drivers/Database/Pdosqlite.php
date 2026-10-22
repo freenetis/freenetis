@@ -307,7 +307,7 @@ class Pdosqlite_Result extends Database_Result {
 	 * @param  boolean   return objects or arrays
 	 * @param  string    SQL query that was run
 	 */
-	public function __construct($result, $link, $object = TRUE, $sql)
+	public function __construct($result, $link, $object, $sql)
 	{
 		if (is_object($result) OR $result = $link->prepare($sql))
 		{

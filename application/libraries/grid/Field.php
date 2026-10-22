@@ -23,6 +23,7 @@
  * @method Field help(string $help)
  * @method Field args(string $array)
  */
+#[\AllowDynamicProperties]
 class Field extends KO7_ArrConverter
 {
 	/**

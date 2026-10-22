@@ -131,7 +131,7 @@ class KO7_Log {
 	 * @param   array   $additional  additional custom parameters to supply to the log writer
 	 * @return  Log
 	 */
-	public static function add($level, $message, array $values = NULL, array $additional = NULL)
+	public static function add($level, $message, ?array $values = NULL, ?array $additional = NULL)
 	{
 		if(array_key_exists($level, self::$old_level_links))
 		{

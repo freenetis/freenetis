@@ -20,6 +20,9 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class Ticket_system_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	/** Types of new tickets used for autofilling form during adding new ticket */
 	const T_MEMBER = 1;
 	const T_DEVICE = 2;

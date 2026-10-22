@@ -552,8 +552,11 @@ class date
     public static function get_next_deduct_date_to($date)
     {
         $d_arr = date_parse($date);
-        // increase month
-        $d_arr['month']++;
+        // increase month (date_parse returns FALSE for invalid month)
+        if ($d_arr['month'] !== FALSE)
+        {
+            $d_arr['month']++;
+        }
         if ($d_arr['month'] > 12)
         {
             $d_arr['month'] = 1;

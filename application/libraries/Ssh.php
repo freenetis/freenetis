@@ -19,6 +19,10 @@ class Ssh
     /** LOG HOLDER */
     private $log = '';
 
+    private $lastLog;
+
+    private $shellStream;
+
     public function __construct ( $host, $user, $pass, $port = 22) {
         $this->host = $host;
         $this->user = $user;
@@ -36,7 +40,7 @@ class Ssh
      */
     public function is_connected() 
     {
-        return ( boolean ) $this->conn;
+        return (bool) $this->conn;
     }
 
     /**

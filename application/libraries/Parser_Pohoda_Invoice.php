@@ -136,9 +136,9 @@ class Parser_Pohoda_Invoice
 		$documentTax = $this->data->eform->invoice->documentTax;
 		
         $this->values->supplier_id	= $supplier->id;
-        $this->values->invoice_nr	= (double) $documentTax['number'];
-        $this->values->var_sym		= (double) $documentTax['symVar'];
-        $this->values->con_sym		= (double) $documentTax['symConst'];
+        $this->values->invoice_nr	= (float) $documentTax['number'];
+        $this->values->var_sym		= (float) $documentTax['symVar'];
+        $this->values->con_sym		= (float) $documentTax['symConst'];
         $this->values->date_inv		= (string) $documentTax['date'];
         $this->values->date_due		= (string) $documentTax['dateDue'];
         $this->values->date_vat		= (string) $documentTax['dateTax'];
@@ -151,15 +151,15 @@ class Parser_Pohoda_Invoice
 
         foreach ($this->data->eform->invoice->invoiceItem as $item)
         {
-			$price_vat = $this->values->items[$i]->price + (double) $item['priceSumVAT'];
+			$price_vat = $this->values->items[$i]->price + (float) $item['priceSumVAT'];
 			
             $this->values->items[$i]->name = (string) $item;
             $this->values->items[$i]->code = (string) $item['code'];
-            $this->values->items[$i]->quantity = (double) $item['quantity'];
+            $this->values->items[$i]->quantity = (float) $item['quantity'];
             $this->values->items[$i]->author_fee = 0;
             $this->values->items[$i]->contractual_increase = 0;
             $this->values->items[$i]->service = !isset($item['refStockItem']);
-            $this->values->items[$i]->price = (double) $item['priceSum'];
+            $this->values->items[$i]->price = (float) $item['priceSum'];
             $this->values->items[$i]->price_vat = $price_vat;
             $i++;
         }

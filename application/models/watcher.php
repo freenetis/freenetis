@@ -288,11 +288,9 @@ class Watcher_Model extends ORM
 			return false;
 		}
 
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $message->email_text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
-
-		$text = htmlspecialchars_decode($twig->render('index', $data));
+		$text = htmlspecialchars_decode(
+			Message_Model::render_template($message->email_text, $data)
+		);
 
 		// Send internal messages
 		foreach($watchers as $user_id)

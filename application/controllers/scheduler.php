@@ -109,8 +109,8 @@ class Scheduler_Controller extends Controller
 		if (server::remote_addr() != server::server_addr() &&
 			server::remote_addr() != "127.0.0.1")
 		{
-			// echo 'access denied';
-			// die();
+			echo 'access denied';
+			die();
 		}
 		
 		// CRON failure detection (#754)
@@ -391,12 +391,9 @@ class Scheduler_Controller extends Controller
 					'techs'	=> $techs_text
 				);
 
-				$message_text = $message->email_text;
-
-				foreach($message_data as $key => $value)
-				{
-					$message_text = str_replace("{{{$key}}}", $value ?? "", $message_text ?? "");
-				}
+				$message_text = htmlspecialchars_decode(
+					Message_Model::render_template($message->email_text, $message_data)
+				);
 
 				// Send internal message
 				Mail_message_Model::create(
@@ -497,9 +494,6 @@ class Scheduler_Controller extends Controller
 			{
 				$mm = new Message_Model();
 				$message = $mm->get_message_by_type($mm::TICKET_AUTO_CLOSE);
-				$text = $message->email_text;
-
-				$text = str_replace('{{total}}', count($to_close), $text);
 				$list = [];
 
 				foreach($to_close as $ticket)
@@ -511,7 +505,13 @@ class Scheduler_Controller extends Controller
 						'/' .$last->username . ']';
 				}
 
-				$text = str_replace('{{ticket_list}}', implode('<br/>', $list), $text);
+				$text = htmlspecialchars_decode(Message_Model::render_template(
+					$message->email_text, array
+					(
+						'total'			=> count($to_close),
+						'ticket_list'	=> implode('<br/>', $list)
+					)
+				));
 
 				// Finally, send email
 				$aro = new Aro_group_Model();

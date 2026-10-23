@@ -69,7 +69,7 @@ class Device_Model extends ORM
 		'device_name' => 'd.name',
 		'username'	  => 'concat(u.name,\' \',u.surname)',
 		'device_type' => 'd.type',
-		'member_id'	  => 'users.member_id',
+		'member_id'	  => 'member_id',
 		'service_ip_address' => 'INET_ATON(service_ip_address)'
 	);
 

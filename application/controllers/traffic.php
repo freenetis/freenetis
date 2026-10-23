@@ -195,6 +195,8 @@ class Traffic_Controller extends Controller
 			'uri_segment'				=> 'page',
 			'style'						=> 'classic',
 			'items_per_page'			=> $limit_results,
+			'variables'					=> $type.'/',
+			'url_array_ofset'			=> 1,
 			'filter'					=> $filter_form
 		));
 		

@@ -353,6 +353,9 @@ class File_Model extends ORM
 
 		$thumbnail_category = $file_cat->get_category_id($file_cat::T_IMAGE_THUMBNAILS);
 
+		// file target is the address point's address, not a column of the file
+		$order_by = ($order_by == 'file_target') ? 'file_target' : "f.$order_by";
+
 		return $this->db->query("
 			SELECT f.*, apf.address as file_target
 			FROM
@@ -390,7 +393,7 @@ class File_Model extends ORM
 				) apf 
 
 			$where
-			ORDER BY f.$order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results)
+			ORDER BY $order_by $order_by_direction LIMIT " . intval($limit_from) . ", " . intval($limit_results)
 			, array($user_id, $thumbnail_category, $user_id, $thumbnail_category));
 	}
 

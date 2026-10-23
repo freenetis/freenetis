@@ -247,7 +247,7 @@ class network
 		
 		$size = isset(self::$sizes[$unit]) ? self::$sizes[$unit] : 1;
 		
-		return ((int) $str) * $size;
+		return (int) round(((float) $str) * $size);
 	}
 	
 	/**
@@ -265,7 +265,7 @@ class network
 		
 		return array
 		(
-			'size' => (int) $str,
+			'size' => (float) $str,
 			'unit' => $unit
 		);
 	}
@@ -299,7 +299,7 @@ class network
 		$from_size = isset(self::$sizes[$from_unit]) ? self::$sizes[$from_unit] : 1;
 		$to_size = isset(self::$sizes[$to_unit]) ? self::$sizes[$to_unit] : 1;
 		
-		return ceil((int) $size*($from_size/$to_size*10))/10;
+		return ceil((float) $size*($from_size/$to_size*10))/10;
 	}
 	
 	/**

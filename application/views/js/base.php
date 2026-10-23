@@ -1544,7 +1544,7 @@ $(document).ready(function()
 	
 	$.validator.addMethod('speed_size', function(value)
 	{
-		return (value == '' || value.match(/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i));
+		return (value == '' || value.match(/^([0-9]+(\.[0-9]+)?[k|M|G|T]?)(\/[0-9]+(\.[0-9]+)?[k|M|G|T]?)?$/i));
 	}, '<?php echo __('Bad format.') ?>');
 
 	$.validator.addMethod('azimuth', function(value)

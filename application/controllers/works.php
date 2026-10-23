@@ -30,6 +30,8 @@ class Works_Controller extends Controller
 	private $form;
 	/** @var Forge */
 	private $_form;
+	/** @var Form_Group */
+	private $_group_basic;
 
 	/**
 	 * Only checks whether works are enabled

@@ -744,6 +744,7 @@ class Address_points_Controller extends Controller
 		);
 
 		$view->content->headline = $full_address;
+		$view->title = $view->content->headline;
 		$view->content->links = $map_query
 				? array(html::anchor(
 						'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')

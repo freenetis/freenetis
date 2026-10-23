@@ -1431,6 +1431,7 @@ class Members_Controller extends Controller
 		}
 
 		$view->content->headline = $member->name;
+		$view->title = $view->content->headline;
 		$view->content->links = $links;
 		$view->content->detail = array
 		(

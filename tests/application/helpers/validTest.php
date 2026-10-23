@@ -36,4 +36,23 @@ class validTest extends TestCase
 		$this->assertFalse(valid::credit_card(''));
 	}
 
+	/**
+	 * Speed size may contain decimal numbers (#1287).
+	 *
+	 * @covers valid::speed_size
+	 */
+	public function test_speed_size()
+	{
+		$this->assertEquals(1, valid::speed_size('16M'));
+		$this->assertEquals(1, valid::speed_size('8M/16M'));
+		$this->assertEquals(1, valid::speed_size('2.5M/5M'));
+		$this->assertEquals(1, valid::speed_size('1.25G'));
+		$this->assertEquals(1, valid::speed_size('512k'));
+		$this->assertEquals(0, valid::speed_size('2.M'));
+		$this->assertEquals(0, valid::speed_size('.5M'));
+		$this->assertEquals(0, valid::speed_size('2,5M'));
+		$this->assertEquals(0, valid::speed_size('5M/'));
+		$this->assertEquals(0, valid::speed_size(''));
+	}
+
 }

@@ -32,18 +32,229 @@ class Speed_class_Model extends ORM
 	protected $has_many = array('members');
 	
 	/**
+	 * Returns object as string
+	 * 
+	 * @author Michal Kliment
+	 * @return string
+	 */
+	public function __toString()
+	{
+		return $this->id ? (string) $this->name : '';
+	}
+	
+	/**
 	 * Gets all speed classes
 	 * 
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * This method does not have protection
+	 * for SQL injections, security should be made at controller site using
+	 * Filter_form class.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * 
+	 * @param integer $limit_from
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
 	 * @return Mysql_Result
 	 */
-	public function get_all_speed_classes()
+	public function get_all_speed_classes(
+			$limit_from = 0, $limit_results = 50, $order_by = 'id',
+			$order_by_direction = 'ASC', $filter_sql = '')
 	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		// order by check
+		if ($order_by == 'ceil' || $order_by == 'rate')
+		{
+			$order_by = 'd_' . $order_by;
+		}
+		else if ($order_by != 'ip_addresses_count' && !$this->has_column($order_by))
+		{
+			$order_by = 'id';
+		}
+		
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
 		return $this->db->query("
-			SELECT
-				sc.*
-			FROM speed_classes sc
-			GROUP BY sc.id
+			SELECT * FROM
+			(
+				SELECT sc.*, IFNULL(ip.ip_addresses_count, 0) AS ip_addresses_count
+				FROM speed_classes sc
+				LEFT JOIN
+				(
+					SELECT speed_class_id, COUNT(*) AS ip_addresses_count
+					FROM ip_addresses
+					WHERE speed_class_id IS NOT NULL
+					GROUP BY speed_class_id
+				) ip ON ip.speed_class_id = sc.id
+			) sc
+			$where
+			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
 		");
+	}
+	
+	/**
+	 * Counts all speed classes
+	 * 
+	 * @param string $filter_sql
+	 * @return integer
+	 */
+	public function count_all_speed_classes($filter_sql = '')
+	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		return $this->db->query("
+			SELECT COUNT(*) AS total FROM
+			(
+				SELECT sc.*, IFNULL(ip.ip_addresses_count, 0) AS ip_addresses_count
+				FROM speed_classes sc
+				LEFT JOIN
+				(
+					SELECT speed_class_id, COUNT(*) AS ip_addresses_count
+					FROM ip_addresses
+					WHERE speed_class_id IS NOT NULL
+					GROUP BY speed_class_id
+				) ip ON ip.speed_class_id = sc.id
+			) sc
+			$where
+		")->current()->total;
+	}
+	
+	/**
+	 * Gets IP addresses of speed class (with their subnets, devices and members)
+	 * 
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * This method does not have protection
+	 * for SQL injections, security should be made at controller site using
+	 * Filter_form class.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * 
+	 * @param integer $speed_class_id
+	 * @param integer $limit_from
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
+	 * @return Mysql_Result
+	 */
+	public function get_ip_addresses_of_speed_class(
+			$speed_class_id, $limit_from = 0, $limit_results = 50,
+			$order_by = 'ip_address', $order_by_direction = 'ASC',
+			$filter_sql = '')
+	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		// order by check
+		$order_by_columns = array
+		(
+			'id', 'ip_address', 'subnet_name', 'device_name', 'member_name'
+		);
+		
+		if (!in_array($order_by, $order_by_columns))
+		{
+			$order_by = 'ip_address';
+		}
+		
+		if ($order_by == 'ip_address')
+		{
+			$order_by = 'INET_ATON(ip.ip_address)';
+		}
+		else
+		{
+			$order_by = $this->db->escape_column($order_by);
+		}
+		
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
+		return $this->db->query("
+			SELECT * FROM
+			(
+				" . $this->get_ip_addresses_of_speed_class_sql($speed_class_id) . "
+			) ip
+			$where
+			ORDER BY $order_by $order_by_direction
+			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
+		");
+	}
+	
+	/**
+	 * Counts IP addresses of speed class
+	 * 
+	 * @param integer $speed_class_id
+	 * @param string $filter_sql
+	 * @return integer
+	 */
+	public function count_ip_addresses_of_speed_class(
+			$speed_class_id, $filter_sql = '')
+	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		return $this->db->query("
+			SELECT COUNT(*) AS total FROM
+			(
+				" . $this->get_ip_addresses_of_speed_class_sql($speed_class_id) . "
+			) ip
+			$where
+		")->current()->total;
+	}
+	
+	/**
+	 * Returns SQL query of IP addresses of speed class (both IP addresses
+	 * of devices and IP addresses of members)
+	 * 
+	 * @param integer $speed_class_id
+	 * @return string
+	 */
+	private function get_ip_addresses_of_speed_class_sql($speed_class_id)
+	{
+		return "
+				SELECT
+					ip.id, ip.id AS ip_address_id, ip.ip_address,
+					ip.subnet_id, s.name AS subnet_name,
+					d.id AS device_id, d.name AS device_name,
+					m.id AS member_id, m.name AS member_name
+				FROM ip_addresses ip
+				LEFT JOIN subnets s ON s.id = ip.subnet_id
+				LEFT JOIN ifaces i ON i.id = ip.iface_id
+				LEFT JOIN devices d ON d.id = i.device_id
+				LEFT JOIN users u ON u.id = d.user_id
+				LEFT JOIN members m ON m.id = IFNULL(u.member_id, ip.member_id)
+				WHERE ip.speed_class_id = " . intval($speed_class_id) . "
+		";
 	}
 	
 	/**

@@ -2054,32 +2054,36 @@ class Scheduler_Controller extends Controller
 		if (!count($email_queue))
 			return; // do not connect to SMTP server for no reason (fixes #336)
 		
-		$swift = email::connect();
+		$mailer = email::connect();
 		
 		foreach ($email_queue as $email)
 		{
-			// Build recipient lists
-			$recipients = [$email->to];
-			
 			// E-mail hash
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
 			
 			// Build the HTML message
 			$html_message = email::create_preview_link($hash) . $email->body;
-			$message = new Swift_Message($email->subject, $html_message, 'text/html');
-			$message->setFrom($email->from, $email->from_name)
-				->setTo($recipients);
+			$message = (new Symfony\Component\Mime\Email())
+				->subject($email->subject)
+				->html($html_message)
+				->from(email::address([$email->from, $email->from_name]))
+				->to(email::address([$email->to, $email->to_name]));
 			
 			// Send
-			if (Config::get('unit_tester') || 
-				$swift->send($message))
+			$email->state = Email_queue_Model::STATE_OK;
+
+			if (!Config::get('unit_tester'))
 			{
-				$email->state = Email_queue_Model::STATE_OK;
-			}
-			else
-			{
-				$email->state = Email_queue_Model::STATE_FAIL;
+				try
+				{
+					$mailer->send($message);
+				}
+				catch (Exception $e)
+				{
+					Log::add_exception($e);
+					$email->state = Email_queue_Model::STATE_FAIL;
+				}
 			}
 				
 			$email->access_time = date('Y-m-d H:i:s');

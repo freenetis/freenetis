@@ -71,7 +71,7 @@ class Juniper_Snmp extends Abstract_Snmp
 
 		if (array_key_exists($device_ip, $arp_table))
 		{
-			return $arp_table[$device_ip];
+			return $arp_table[$device_ip]->mac_address;
 		}
 		else
 		{
@@ -120,14 +120,7 @@ class Juniper_Snmp extends Abstract_Snmp
 	 */
 	public function getIfaces()
 	{
-		$this->startErrorHandler();
-		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
-		$ifaces = snmp2_real_walk(
-				$this->deviceIp, $this->comunity, 
-				'iso.3.6.1.2.1.31.1.1.1.1',
-				$this->timeout, $this->retries
-		);
-		$this->stopErrorHandler();
+		$ifaces = $this->realWalk('iso.3.6.1.2.1.31.1.1.1.1');
 
 		$items = array();
 
@@ -166,28 +159,29 @@ class Juniper_Snmp extends Abstract_Snmp
 	public function getARPTable()
 	{
 		// obtain whole ARP table
-		$this->startErrorHandler();
-		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
-		$arp_table = snmp2_real_walk(
-				$this->deviceIp, $this->comunity, 
-				'iso.3.6.1.2.1.4.22.1.2',
-				$this->timeout, $this->retries
-		);
-		$this->stopErrorHandler();
+		$arp_table = $this->realWalk('iso.3.6.1.2.1.4.22.1.2');
 
-		$table = array();
+		$ifaces = $this->getIfaces();
+
+		$items = array();
 
 		foreach($arp_table as $key => $value)
 		{
 			$pieces = explode('.', $key);
 
-			$ip_address = implode('.', array_slice($pieces, count($pieces) - 4, 4));
-			$mac = network::bin2mac($value);
+			$iface_id = implode('.', array_slice($pieces, -5, 1));
 
-			$table[$ip_address] = $mac;
+			$item = new stdClass();
+
+			$item->ip_address = implode('.', array_slice($pieces, -4));
+			$item->mac_address = network::bin2mac($value);
+			$item->iface_name = array_key_exists($iface_id, $ifaces) ?
+					$ifaces[$iface_id] : NULL;
+
+			$items[$item->ip_address] = $item;
 		}
-		
-		return $table;
+
+		return $items;
 	}
 	
 	/**

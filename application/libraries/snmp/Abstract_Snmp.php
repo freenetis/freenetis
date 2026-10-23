@@ -239,6 +239,26 @@ abstract class Abstract_Snmp
 	{
 		return $this->deviceIp;
 	}
+
+	/**
+	 * Walks the given OID subtree of device (values are in plain format).
+	 *
+	 * @param string $oid Root OID of subtree
+	 * @return array Values indexed by full OIDs
+	 * @throws Exception On SNMP error or wrong SNMP response
+	 */
+	protected function realWalk($oid)
+	{
+		$this->startErrorHandler();
+		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
+		$data = snmp2_real_walk(
+				$this->deviceIp, $this->comunity, $oid,
+				$this->timeout, $this->retries
+		);
+		$this->stopErrorHandler();
+
+		return $data;
+	}
 		
 	/**
 	 * Handles errors (throws exceptions)

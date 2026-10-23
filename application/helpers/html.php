@@ -92,7 +92,7 @@ class html {
 	 * @return  string
 	 */
 	public static function anchor_html($uri, $title = "", mixed $attributes = NULL,
-			string $protocol = NULL, bool $id_as_title = TRUE) : string
+			?string $protocol = NULL, bool $id_as_title = TRUE) : string
 	{
 		$prev_accept_type = Request::$accept_type;
 		Request::$accept_type = 'text/html';
@@ -105,7 +105,7 @@ class html {
 	}
 
 	public static function anchor($uri, $title = "", mixed $attributes = NULL,
-			string $protocol = NULL, bool $id_as_title = TRUE) : string|array
+			?string $protocol = NULL, bool $id_as_title = TRUE) : string|array
 	{
 		if(!$title)
 		{
@@ -213,7 +213,7 @@ class html {
 	 * @param   array   HTML anchor attributes
 	 * @return  string
 	 */
-	public static function panchor(string $protocol, string $uri, string $title = null, array $attributes = null) : string
+	public static function panchor(string $protocol, string $uri, ?string $title = null, ?array $attributes = null) : string
 	{
 		return html::anchor($uri, $title, $attributes, $protocol);
 	}

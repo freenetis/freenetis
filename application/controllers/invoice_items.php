@@ -22,6 +22,9 @@
  */
 class Invoice_items_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	/**
 	 * Constructor, only test if finance is enabled
 	 */
@@ -209,12 +212,12 @@ class Invoice_items_Controller extends Controller
 			$invoice_item->invoice_id = $form_data['invoice_id'];
 			$invoice_item->name = $form_data['name'];
 			$invoice_item->code = $form_data['code'];
-			$invoice_item->quantity = (double) $form_data['quantity'];
-			$invoice_item->author_fee = (double) $form_data['author_fee'];
-			$invoice_item->contractual_increase = (double) $form_data['contractual_increase'];
+			$invoice_item->quantity = (float) $form_data['quantity'];
+			$invoice_item->author_fee = (float) $form_data['author_fee'];
+			$invoice_item->contractual_increase = (float) $form_data['contractual_increase'];
 			$invoice_item->service = $form_data['service'];
-			$invoice_item->price = (double) $form_data['price'];
-			$invoice_item->vat = (double) !empty($form_data['vat']) ? $form_data['vat'] / 100 : 0;
+			$invoice_item->price = (float) $form_data['price'];
+			$invoice_item->vat = (float) !empty($form_data['vat']) ? $form_data['vat'] / 100 : 0;
 			
 			// success
 			if ($invoice_item->save())
@@ -323,12 +326,12 @@ class Invoice_items_Controller extends Controller
 			$invoice_item->invoice_id = $form_data['invoice_id'];
 			$invoice_item->name = $form_data['name'];
 			$invoice_item->code = $form_data['code'];
-			$invoice_item->quantity = (double) $form_data['quantity'];
-			$invoice_item->author_fee = (double) $form_data['author_fee'];
-			$invoice_item->contractual_increase = (double) $form_data['contractual_increase'];
+			$invoice_item->quantity = (float) $form_data['quantity'];
+			$invoice_item->author_fee = (float) $form_data['author_fee'];
+			$invoice_item->contractual_increase = (float) $form_data['contractual_increase'];
 			$invoice_item->service = $form_data['service'];
-			$invoice_item->price = (double) $form_data['price'];
-			$invoice_item->vat = (double) !empty($form_data['vat']) ? $form_data['vat'] / 100 : 0;
+			$invoice_item->price = (float) $form_data['price'];
+			$invoice_item->vat = (float) !empty($form_data['vat']) ? $form_data['vat'] / 100 : 0;
 
 			// succes
 			if ($invoice_item->save())

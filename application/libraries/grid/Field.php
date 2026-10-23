@@ -24,6 +24,7 @@
  * @method Field args(string $array)
  * @method Field modal(string $url, string $id_field, string $title)
  */
+#[\AllowDynamicProperties]
 class Field extends KO7_ArrConverter
 {
 	/**

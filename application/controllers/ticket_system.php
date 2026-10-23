@@ -20,6 +20,9 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class Ticket_system_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	/** Types of new tickets used for autofilling form during adding new ticket */
 	const T_MEMBER = 1;
 	const T_DEVICE = 2;
@@ -2695,11 +2698,9 @@ class Ticket_system_Controller extends Controller
 						$message_tech = $message_model->get_message_by_type(Message_Model::TICKET_NOTIF_TECHS);
 						$email_tech_subject = __('Ticket') . " [ID:$ticket->id]";
 
-						$array_loader = new Twig\Loader\ArrayLoader(['index' => $message_tech->email_text]);
-						$loader = new Twig\Loader\ChainLoader([$array_loader]);
-						$twig = new Twig\Environment($loader);
-
-						$message_text = htmlspecialchars_decode($twig->render('index', $message_data));
+						$message_text = htmlspecialchars_decode(
+							Message_Model::render_template($message_tech->email_text, $message_data)
+						);
 
 						// Set watching to technicians?
 						if(Settings::get('ticket_technicians_autowatch'))

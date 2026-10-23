@@ -28,7 +28,7 @@ build:
     FREENETIS_DB_PASSWORD: freenetis
     FREENETIS_UNIT_TESTER: TRUE
   services:
-  - name: mariadb:10.1
+  - name: mariadb:13.0
     alias: database
     variables:
       MYSQL_ROOT_PASSWORD: root

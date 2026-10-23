@@ -20,7 +20,6 @@ class KO7_KO7_Exception extends Exception {
         E_PARSE              => 'Parse Error',
         E_WARNING            => 'Warning',
         E_USER_WARNING       => 'User Warning',
-        E_STRICT             => 'Strict',
         E_NOTICE             => 'Notice',
         E_RECOVERABLE_ERROR  => 'Recoverable Error',
         E_DEPRECATED         => 'Deprecated',
@@ -48,7 +47,7 @@ class KO7_KO7_Exception extends Exception {
      * @param   Throwable       $previous   Previous throwable
      * @return  void
      */
-    public function __construct(string $message = "", mixed $variables = NULL, $code = 0, Throwable $previous = NULL)
+    public function __construct(string $message = "", mixed $variables = NULL, $code = 0, ?Throwable $previous = NULL)
     {
         if(is_string($variables))
         {

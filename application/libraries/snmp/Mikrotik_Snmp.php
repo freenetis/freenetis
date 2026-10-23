@@ -144,14 +144,7 @@ class Mikrotik_Snmp extends Abstract_Snmp
 	 */
 	public function getIfaces()
 	{
-		$this->startErrorHandler();
-		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
-		$data = snmp2_real_walk(
-				$this->deviceIp, $this->comunity, 
-				'iso.3.6.1.2.1.31.1.1.1.1',
-				$this->timeout, $this->retries
-		);
-		$this->stopErrorHandler();
+		$data = $this->realWalk('iso.3.6.1.2.1.31.1.1.1.1');
 		
 		$ifaces = array();
 		foreach ($data as $key => $value)
@@ -186,14 +179,7 @@ class Mikrotik_Snmp extends Abstract_Snmp
 	public function getARPTable()
 	{
 		// obtain whole ARP table
-		$this->startErrorHandler();
-		snmp_set_valueretrieval(SNMP_VALUE_PLAIN);
-		$arp_table = snmp2_real_walk(
-				$this->deviceIp, $this->comunity, 
-				'iso.3.6.1.2.1.4.22.1.2',
-				$this->timeout, $this->retries
-		);
-		$this->stopErrorHandler();
+		$arp_table = $this->realWalk('iso.3.6.1.2.1.4.22.1.2');
 		
 		$ifaces = self::getIfaces();
 		
@@ -216,7 +202,7 @@ class Mikrotik_Snmp extends Abstract_Snmp
 			$item->mac_address = $mac;
 			$item->iface_name = $ifaces[$iface_id];
 			
-			$items[] = $item;
+			$items[$item->ip_address] = $item;
 		}
 		
 		return $items;

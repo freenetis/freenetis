@@ -130,7 +130,7 @@ class Invoice_Model extends ORM
 		$select_email = '';
 		
 		//HACK FOR IMPROVING PERFORMANCE
-		if (strpos($filter_sql, '`iv`.`phone` LIKE '))
+		if (strpos($filter_sql, '`iv`.`phone` LIKE ') !== FALSE)
 		{
 			$join_phone = "
 					LEFT JOIN
@@ -150,7 +150,7 @@ class Invoice_Model extends ORM
 			$select_phone = ", IF(iv.member_id IS NULL,iv.phone_number, cp.phone) AS phone";
 		}
 		
-		if (strpos($filter_sql, '`iv`.`email` LIKE '))
+		if (strpos($filter_sql, '`iv`.`email` LIKE ') !== FALSE)
 		{
 			$join_email = "
 					LEFT JOIN
@@ -372,7 +372,7 @@ class Invoice_Model extends ORM
 		$select_email = '';
 		
 		//HACK FOR IMPROVING PERFORMANCE
-		if (strpos($filter_sql, '`iv`.`phone` LIKE '))
+		if (strpos($filter_sql, '`iv`.`phone` LIKE ') !== FALSE)
 		{
 			$join_phone = "
 					LEFT JOIN
@@ -392,7 +392,7 @@ class Invoice_Model extends ORM
 			$select_phone = ", IF(iv.member_id IS NULL,iv.phone_number, cp.phone) AS phone";
 		}
 		
-		if (strpos($filter_sql, '`iv`.`email` LIKE '))
+		if (strpos($filter_sql, '`iv`.`email` LIKE ') !== FALSE)
 		{
 			$join_email = "
 					LEFT JOIN

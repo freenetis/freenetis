@@ -144,11 +144,11 @@ class Ticket_Model extends ORM
 	
 	private static $attributes_callbacks = array
 	(
-		'type' => 'self::get_ticket_type',
-		'state' => 'self::get_ticket_state',
-		'priority' => 'self::get_ticket_priority',
-		'member_id'	=> 'self::callback_member',
-		'address_point_id'	=> 'self::callback_address_point'
+		'type' => 'Ticket_Model::get_ticket_type',
+		'state' => 'Ticket_Model::get_ticket_state',
+		'priority' => 'Ticket_Model::get_ticket_priority',
+		'member_id'	=> 'Ticket_Model::callback_member',
+		'address_point_id'	=> 'Ticket_Model::callback_address_point'
 	);
 	
 	protected $has_many = array

@@ -21,6 +21,9 @@ defined('SYSPATH') or die('No direct script access.');
  */
 class Files_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	/*
 	 * inner constants for file permissions
 	 */

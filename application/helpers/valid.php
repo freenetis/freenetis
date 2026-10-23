@@ -171,7 +171,7 @@ class valid {
 		if (($number = preg_replace('/\D+/', '', $number)) === '')
 			return FALSE;
 
-		$cards = Config::item('credit_cards');
+		$cards = KO7::$config->load('credit_cards');
 
 		// Check card type
 		$type = strtolower($type);
@@ -541,7 +541,7 @@ class valid {
 	}
 	
 	/**
-	 * Checks whether string is valid speed size (eg. in format 2M/8M)
+	 * Checks whether string is valid speed size (eg. in format 2M/8M or 2.5M/8M)
 	 * 
 	 * @author Michal Kliment
 	 * @param string $str
@@ -549,7 +549,7 @@ class valid {
 	 */
 	public static function speed_size ($str)
 	{
-		return preg_match ("/^([0-9]+[k|M|G|T]?)(\/[0-9]+[k|M|G|T]?)?$/i", $str ?? "");
+		return preg_match ("/^([0-9]+(\.[0-9]+)?[k|M|G|T]?)(\/[0-9]+(\.[0-9]+)?[k|M|G|T]?)?$/i", $str ?? "");
 	}
 
 	/**

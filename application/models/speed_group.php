@@ -50,7 +50,7 @@ class Speed_group_Model extends ORM
 	public static function get_text($speed_group)
 	{
 		// invalid speed group
-		if (!$speed_group || !is_object($speed_group) || !property_exists($speed_group, 'id'))
+		if (!test::object_has_attribute($speed_group, 'id') || !$speed_group->id)
 			return '';
 		
 		return $speed_group->name. "  (" . self::get_ceil($speed_group) . ")";
@@ -66,7 +66,7 @@ class Speed_group_Model extends ORM
 	public static function get_ceil($speed_group)
 	{
 		// invalid speed group
-		if (!$speed_group || !is_object($speed_group) || !property_exists($speed_group, 'd_ceil') || !property_exists($speed_group, 'u_ceil'))
+		if (!test::object_has_attributes($speed_group, array('d_ceil', 'u_ceil')))
 			return '';
 		
 		$ceil = network::speed($speed_group->d_ceil);
@@ -82,46 +82,239 @@ class Speed_group_Model extends ORM
 	/**
 	 * Gets all speed groups
 	 * 
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * This method does not have protection
+	 * for SQL injections, security should be made at controller site using
+	 * Filter_form class.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * 
+	 * @param integer $speed_group_id Parent speed group (NULL for all)
+	 * @param integer $limit_from
+	 * @param integer $limit_results NULL for no limit
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
 	 * @return Mysql_Result
 	 */
-	public function get_all_speed_groups($speed_group_id = NULL)
+	public function get_all_speed_groups(
+			$speed_group_id = NULL, $limit_from = 0, $limit_results = NULL,
+			$order_by = 'name', $order_by_direction = 'ASC', $filter_sql = '')
 	{
-		$where = "";
-
+		$where = array();
+		
 		if ($speed_group_id)
-			$where = "WHERE sg.speed_group_id = ".intval($speed_group_id);
-
+		{
+			$where[] = 'sg.speed_group_id = ' . intval($speed_group_id);
+		}
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where[] = $filter_sql;
+		}
+		
+		$where = count($where) ? 'WHERE ' . implode(' AND ', $where) : '';
+		
+		// order by check
+		$order_by_columns = array
+		(
+			'id', 'name', 'speed_group_id', 'speed_group_name',
+			'subnets_count', 'children_count'
+		);
+		
+		if ($order_by == 'ceil')
+		{
+			$order_by = 'd_ceil';
+		}
+		else if ($order_by == 'speed_group_id')
+		{
+			$order_by = 'speed_group_name';
+		}
+		else if (!in_array($order_by, $order_by_columns))
+		{
+			$order_by = 'name';
+		}
+		
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
+		$limit = '';
+		
+		if ($limit_results !== NULL)
+		{
+			$limit = 'LIMIT ' . intval($limit_from) . ', ' . intval($limit_results);
+		}
+		
 		return $this->db->query("
-			SELECT
-				sg.*,
-				psg.name AS speed_group_name
-			FROM speed_groups sg
-			LEFT JOIN speed_groups psg ON sg.speed_group_id = psg.id
+			SELECT * FROM
+			(
+				" . $this->get_all_speed_groups_sql() . "
+			) sg
 			$where
-			ORDER BY sg.name
+			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			$limit
 		");
+	}
+	
+	/**
+	 * Counts all speed groups
+	 * 
+	 * @param string $filter_sql
+	 * @return integer
+	 */
+	public function count_all_speed_groups($filter_sql = '')
+	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		return $this->db->query("
+			SELECT COUNT(*) AS total FROM
+			(
+				" . $this->get_all_speed_groups_sql() . "
+			) sg
+			$where
+		")->current()->total;
+	}
+	
+	/**
+	 * Returns SQL query of all speed groups with name of parent group
+	 * and counts of subnets and children groups
+	 * 
+	 * @return string
+	 */
+	private function get_all_speed_groups_sql()
+	{
+		return "
+				SELECT
+					sg.*,
+					psg.name AS speed_group_name,
+					IFNULL(s.subnets_count, 0) AS subnets_count,
+					IFNULL(csg.children_count, 0) AS children_count
+				FROM speed_groups sg
+				LEFT JOIN speed_groups psg ON sg.speed_group_id = psg.id
+				LEFT JOIN
+				(
+					SELECT speed_group_id, COUNT(*) AS subnets_count
+					FROM subnets
+					WHERE speed_group_id IS NOT NULL
+					GROUP BY speed_group_id
+				) s ON s.speed_group_id = sg.id
+				LEFT JOIN
+				(
+					SELECT speed_group_id, COUNT(*) AS children_count
+					FROM speed_groups
+					WHERE speed_group_id IS NOT NULL
+					GROUP BY speed_group_id
+				) csg ON csg.speed_group_id = sg.id
+		";
 	}
 
 	/**
 	 * Returns all subnet which belong to given speed group
 	 * 
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * This method does not have protection
+	 * for SQL injections, security should be made at controller site using
+	 * Filter_form class.
+	 * !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+	 * 
 	 * @author Michal Kliment
-	 * @param $speed_group_id
+	 * @param integer $speed_group_id
+	 * @param integer $limit_from
+	 * @param integer $limit_results
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @param string $filter_sql
 	 * @return Mysql_Result
 	 */
-	public function get_all_subnets($speed_group_id)
+	public function get_all_subnets(
+			$speed_group_id, $limit_from = 0, $limit_results = 50,
+			$order_by = 'cidr', $order_by_direction = 'ASC', $filter_sql = '')
 	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		// order by check
+		if (!in_array($order_by, array('id', 'name', 'cidr')))
+		{
+			$order_by = 'cidr';
+		}
+		
+		// order by direction check
+		if (strtolower($order_by_direction) != 'desc')
+		{
+			$order_by_direction = 'asc';
+		}
+		
 		return $this->db->query("
-			SELECT
-				s.id,
-				s.name,
-				s.network_address,
-				s.netmask,
-				CONCAT(network_address,'/', 32-log2((~inet_aton(netmask) & 0xffffffff) + 1)) AS cidr_address
-			FROM subnets s
-			WHERE s.speed_group_id = ?
-			ORDER BY s.name
-		", $speed_group_id);
+			SELECT * FROM
+			(
+				" . $this->get_all_subnets_sql($speed_group_id) . "
+			) s
+			$where
+			ORDER BY " . $this->db->escape_column($order_by) . " $order_by_direction
+			LIMIT " . intval($limit_from) . ", " . intval($limit_results) . "
+		");
+	}
+	
+	/**
+	 * Counts all subnet which belong to given speed group
+	 * 
+	 * @param integer $speed_group_id
+	 * @param string $filter_sql
+	 * @return integer
+	 */
+	public function count_all_subnets($speed_group_id, $filter_sql = '')
+	{
+		$where = '';
+		
+		// filter
+		if ($filter_sql != '')
+		{
+			$where = "WHERE $filter_sql";
+		}
+		
+		return $this->db->query("
+			SELECT COUNT(*) AS total FROM
+			(
+				" . $this->get_all_subnets_sql($speed_group_id) . "
+			) s
+			$where
+		")->current()->total;
+	}
+	
+	/**
+	 * Returns SQL query of all subnets which belong to given speed group
+	 * 
+	 * @param integer $speed_group_id
+	 * @return string
+	 */
+	private function get_all_subnets_sql($speed_group_id)
+	{
+		return "
+				SELECT
+					s.id,
+					s.name,
+					s.network_address,
+					s.netmask,
+					CONCAT(network_address,'/', 32-log2((~inet_aton(netmask) & 0xffffffff) + 1)) AS cidr_address,
+					INET_ATON(network_address) AS cidr
+				FROM subnets s
+				WHERE s.speed_group_id = " . intval($speed_group_id) . "
+		";
 	}
 
 	/**

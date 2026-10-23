@@ -14,6 +14,7 @@
  * @method Form_Group value(string $value)
  * @method Form_Group message(string $message)
  */
+#[\AllowDynamicProperties]
 class Form_Group extends Forge {
 
 	public $data = array

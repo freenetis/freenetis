@@ -14,6 +14,7 @@
 /**
  * Holds info about smtp message
  */
+#[\AllowDynamicProperties]
 class imap_message
 {
 	// #### HEADER #####

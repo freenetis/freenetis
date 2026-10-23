@@ -1,21 +1,4 @@
-FROM php:8.1.16-apache
-
-# Debian 11 (bullseye) is past end of life. deb.debian.org still answers for the
-# bullseye-security indices, but its pool no longer carries the .deb files, so
-# every package the install below pulls from -security came back 404 and the
-# build died on its first layer. The base image ships snapshot.debian.org lines
-# for exactly this situation, commented out next to the live ones - switch over
-# to them, which also pins apt to the package versions this image was published
-# with. Staying on bullseye is deliberate: the imap extension needs
-# libc-client-dev (a virtual package of uw-imap), and Debian dropped uw-imap in
-# bookworm, so a newer base image would mean dropping imap from the app.
-# Snapshot indices are older than apt's freshness window, hence Check-Valid-Until.
-RUN sed -i \
-		-e 's|^deb http://deb.debian.org|# deb http://deb.debian.org|' \
-		-e 's|^# deb http://snapshot.debian.org|deb http://snapshot.debian.org|' \
-		/etc/apt/sources.list && \
-	printf 'Acquire::Check-Valid-Until "false";\nAcquire::Retries "5";\n' \
-		> /etc/apt/apt.conf.d/10-snapshot
+FROM php:8.4-apache-bookworm
 
 RUN apt-get update && \
 	apt-get install -y --no-install-recommends \
@@ -34,8 +17,11 @@ RUN sed -i 's/^# \(cs_CZ.UTF-8 UTF-8\|en_US.UTF-8 UTF-8\)/\1/' /etc/locale.gen &
 	locale-gen
 
 RUN docker-php-ext-configure gd --with-jpeg && \
-    docker-php-ext-configure imap --with-kerberos --with-imap-ssl && \
-	docker-php-ext-install mysqli zip gd snmp imap
+	docker-php-ext-install mysqli zip gd snmp
+
+# imap was moved from PHP core to PECL in PHP 8.4
+RUN PHP_OPENSSL=yes pecl install --configureoptions 'with-kerberos="yes" with-imap-ssl="yes"' imap && \
+	docker-php-ext-enable imap
 
 COPY --from=composer/composer:2.2-bin /composer /usr/bin/composer
 

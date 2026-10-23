@@ -23,6 +23,9 @@
  */
 class Requests_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	
 	/**
 	 * Only checks whether approval are enabled

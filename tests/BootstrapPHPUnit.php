@@ -157,6 +157,7 @@ TestConfig::init(); // set DB configuration
 
 // test classes
 require __DIR__.'/AbstractItCase'.EXT;
+require __DIR__.'/AbstractModelItCase'.EXT;
 
 Settings::set_offline_mode(FALSE);
 

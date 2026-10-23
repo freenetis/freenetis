@@ -147,7 +147,7 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 	 * @param   string|null  $file   view filename
 	 * @param   iterable     $data   array of values
 	 */
-	public function __construct($file = NULL, array $data = NULL, $type = NULL)
+	public function __construct($file = NULL, ?array $data = NULL, $type = NULL)
 	{
 		$this->_raw_file = $file;
 		if ($file !== NULL && empty($type))

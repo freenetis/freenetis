@@ -371,10 +371,10 @@ class Controller extends KO7_Controller
 				$message = url_lang::lang('states.Directory or file is not writable.');
 				$response_code = 500; // Internal server error
 				break;
-			// case READONLY:
-			// 	$message = url_lang::lang('states.Item is read only.');
-			// 	$response_code = 403; // Internal server error
-			// 	break;
+			case READ_ONLY:
+				$message = url_lang::lang('states.Item is read only.');
+				$response_code = 403; // Forbidden
+				break;
 			default:
 				$message = url_lang::lang('states.Unknown error message');
 				$response_code = 500; // Internal server error

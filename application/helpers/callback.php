@@ -1406,6 +1406,10 @@ class callback
 	 */
 	public static function dns_zone_link_field($item, $name)
 	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, 'zone'))
+			return;
+
 		return "<a target='_blank' href='http://" . $item->zone . "'>" . $item->zone . "</a>";
 	}
 
@@ -1418,6 +1422,10 @@ class callback
 	 */
 	public static function dns_zone_records_field($item, $name)
 	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, 'id'))
+			return;
+
 		$dr = new Dns_record_Model();
 
 		return $dr->get_records_types_in_zone($item->id);
@@ -1433,6 +1441,10 @@ class callback
 	 */
 	public static function fees_name_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readonly', 'name')))
+			return;
+
 		return $item->readonly ? __('' . $item->name) : $item->name;
 	}
 
@@ -1445,6 +1457,10 @@ class callback
 	 */
 	public static function sms_type_field($item, $name)
 	{
+		// check object has required attribute
+		if (!test::object_has_attribute($item, 'type'))
+			return;
+
 		if ($item->type == Sms_message_Model::RECEIVED)
 		{
 			return html::image(array
@@ -1474,6 +1490,10 @@ class callback
 	 */
 	public static function sms_state_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('type', 'state')))
+			return;
+
 		if ($item->type == Sms_message_Model::RECEIVED)
 		{
 			if ($item->state == Sms_message_Model::RECEIVED_READ)
@@ -1646,6 +1666,10 @@ class callback
 	 */
 	public static function mail_from_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'user_name', 'from_id', 'member_id')))
+			return;
+
 		if (!$item->readed)	echo '<b>';
 
 		$user_name = $item->user_name;
@@ -1683,6 +1707,10 @@ class callback
 	 */
 	public static function mail_to_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'user_name', 'to_id', 'member_id')))
+			return;
+
 		if (!$item->readed) echo '<b>';
 
 		// access conntrol
@@ -1713,6 +1741,10 @@ class callback
 	 */
 	public static function mail_subject_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'subject', 'id')))
+			return;
+
 		$subject = $item->subject;
 
 		if (mail_message::is_formated($subject))
@@ -1742,6 +1774,10 @@ class callback
 	 */
 	public static function mail_time_field($item, $name)
 	{
+		// check object has required attributes
+		if (!test::object_has_attributes($item, array('readed', 'time')))
+			return;
+
 		if (!$item->readed)
 			echo '<b>';
 

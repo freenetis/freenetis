@@ -429,6 +429,11 @@ class html {
 	 */
 	public static function with_frontend_class($attrs, $class, $legacy_class = NULL)
 	{
+		if (!is_array($attrs))
+		{
+			$attrs = array();
+		}
+
 		$class = self::frontend_class($class, $legacy_class);
 
 		if ($class !== NULL)

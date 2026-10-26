@@ -24,6 +24,9 @@ require_once APPPATH."libraries/dbase/Dbase_Column.php";
  */
 class Invoices_Controller extends Controller
 {
+	/** @var Forge */
+	private $form;
+
 	/**
 	 * Constructor, only test if finance is enabled
 	 */

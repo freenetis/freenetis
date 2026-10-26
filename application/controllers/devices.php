@@ -3741,7 +3741,7 @@ class Devices_Controller extends Controller
 			$group_payment->date('buy_date')
 					->label('Buy date')
 					->years(date('Y')-100, date('Y'))
-					->value(strtotime($device->buy_date));
+					->value(strtotime($device->buy_date ?? ""));
 		}
 		
 		$group_address = $form->group('Address', 'group span_full');

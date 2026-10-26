@@ -34,30 +34,30 @@ class File_categories_permission_Model extends ORM
 		);
 
 		/**
-		 * Returns file permissions
-		 * 
-		 * @param integer $file_id
-		 * 
+		 * Returns file category permissions
+		 *
+		 * @param integer $file_category_id
+		 *
 		 * @author Filip Miskarik
-		 * 
+		 *
 		 * @return Mysql_Result|boolean
 		 */
-		public function get_permissions($file_id = null) {
-				if (empty($file_id) && empty($this->id))
+		public function get_permissions($file_category_id = null) {
+				if (empty($file_category_id) && empty($this->file_category_id))
 				{
 						return false;
 				}
-				if (empty($file_id))
+				if (empty($file_category_id))
 				{
-						$file_id = $this->id;
+						$file_category_id = $this->file_category_id;
 				}
 
 				return $this->db->query("
-						SELECT ag.name, fp.aro_group_id, fp.edit, fp.id
-						FROM files_categories_permissions fp
-						JOIN aro_groups ag ON ag.id = fp.aro_group_id
-						WHERE file_id =  ?
-					", $file_id);
+						SELECT ag.name, fcp.aro_group_id, fcp.edit, fcp.id
+						FROM file_categories_permissions fcp
+						JOIN aro_groups ag ON ag.id = fcp.aro_group_id
+						WHERE fcp.file_category_id = ?
+					", $file_category_id);
 		}
 
 		public function is_permission_given($aro_group_id) {

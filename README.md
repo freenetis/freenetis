@@ -23,7 +23,7 @@ Pak odpovídá:
 | | |
 | --- | --- |
 | <http://localhost:3000> | nový frontend (`next dev`) |
-| <http://localhost:1515> | legacy backend (Apache + PHP 8.1) |
+| <http://localhost:1515> | legacy backend (Apache + PHP 8.4) |
 | `localhost:3306` | MariaDB (`freenetis` / `freenetis`, root `root`) |
 
 Skript nic nepřepisuje — co chybí, doplní, a jinak nechá věci být. Na čisté
@@ -69,9 +69,6 @@ prostředí, kde se nedevelopuje na macOS.
 
 ### Docker
 
-`docker compose build` stojí na `php:8.1.16-apache`, tedy na Debianu 11
-(bullseye). Ten je po EOL a `deb.debian.org` už jeho `.deb` soubory neservíruje,
-takže [`Dockerfile`](Dockerfile) přepíná apt na `snapshot.debian.org`.
-Na bullseye zůstáváme kvůli rozšíření `imap`: potřebuje `libc-client-dev`
-(virtuální balík uw-imapu), a uw-imap Debian od bookwormu nemá — novější base
-image by tedy znamenal `imap` z aplikace vyhodit.
+`docker compose build` stojí na `php:8.4-apache-bookworm` (Debian 12).
+Rozšíření `imap` už od PHP 8.4 není součástí jádra, proto ho
+[`Dockerfile`](Dockerfile) instaluje z PECL.

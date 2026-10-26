@@ -156,7 +156,7 @@ class Vodafone_Onenet_Csv_Le_7_2012 extends Parser_Phone_Invoice
      */
     public static function parse($text, $integrity_test_enabled = TRUE)
     {	
-		$csv = str_getcsv(iconv("Windows-1250", "UTF-8", $text), ';');
+		$csv = str_getcsv(iconv("Windows-1250", "UTF-8", $text), ';', '"', '\\');
 		
 		if ($csv[0] != "Podrobné vyúčtování používání služeb")
 		{

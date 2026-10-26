@@ -173,15 +173,18 @@ class Watcher_Model extends ORM
 	 */
 	public function add_group_to_object($aro_group_id, $type, $fk_id)
 	{
+		if (!$aro_group_id)
+			return;
+
 		$this->db->query("
 			INSERT INTO watchers (aro_id, aro_type, type, fk_id)
 			VALUES (?, ?, ?, ?)
 		", array
 		(
-			$aro_group_id,
+			intval($aro_group_id),
 			self::ARO_GROUP,
-			$type,
-			$fk_id
+			intval($type),
+			intval($fk_id)
 		));
 	}
 
@@ -285,11 +288,9 @@ class Watcher_Model extends ORM
 			return false;
 		}
 
-		$array_loader = new Twig\Loader\ArrayLoader(['index' => $message->email_text]);
-		$loader = new Twig\Loader\ChainLoader([$array_loader]);
-		$twig = new Twig\Environment($loader);
-
-		$text = htmlspecialchars_decode($twig->render('index', $data));
+		$text = htmlspecialchars_decode(
+			Message_Model::render_template($message->email_text, $data)
+		);
 
 		// Send internal messages
 		foreach($watchers as $user_id)

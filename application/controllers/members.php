@@ -744,16 +744,6 @@ class Members_Controller extends Controller
 					->label('Sequence')
 					->callback(array($this, 'valid_sequence'));
 		}
-
-		$speed_class = new Speed_class_Model();
-		$speed_classes = array(NULL => '') + $speed_class->select_list();
-		$def_speed_class = $speed_class->get_members_default_class();
-
-		$group_basic->dropdown('speed_class')
-				->options($speed_classes)
-				->selected($def_speed_class ? $def_speed_class->id : NULL)
-				->add_button('speed_classes')
-				->style('width:200px');
 		
 		$form->submit('Approve');
 		
@@ -1441,6 +1431,7 @@ class Members_Controller extends Controller
 		}
 
 		$view->content->headline = $member->name;
+		$view->title = $view->content->headline;
 		$view->content->links = $links;
 		$view->content->detail = array
 		(

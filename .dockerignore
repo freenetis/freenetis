@@ -4,6 +4,8 @@ config.php
 /logs/
 /media/upload/
 *.sql
+/address_points_photos/
+/device_photos/
 
 # The backend image is the legacy PHP app only; the new frontend builds from
 # frontend/Dockerfile with frontend/ as its own context. Sending frontend's

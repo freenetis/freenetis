@@ -218,6 +218,11 @@ class Email_Controller extends Controller
 		
 		$contact = new Contact_Model($contact_id);
 		
+		if (!$contact->id)
+		{
+			Controller::error(RECORD);
+		}
+		
 		$form = new Forge();
 		
 		$form->input('from')
@@ -271,7 +276,7 @@ class Email_Controller extends Controller
 				->text('Write email');
 
 			$view = new View('main');
-			$view->content = new View('Form');
+			$view->content = new View('form');
 			$view->breadcrumbs = $breadcrumbs;
 			$view->title = __('Write email');
 			$view->content->headline = __('Write email');
@@ -319,9 +324,9 @@ class Email_Controller extends Controller
 			url::redirect(url::base());
 		}
 		
-		// Use connect() method to load Swiftmailer and connect using the 
+		// Use connect() method to load Mailer and connect using the 
 		// parameters set in the email config file
-		$swift = email::connect();
+		$mailer = email::connect();
 
 		$fn_version = '-';
 		
@@ -347,18 +352,16 @@ class Email_Controller extends Controller
 				'</body></html>';
 		$attachment = text::cs_utf2ascii($attachment);
 		
-		// Build recipient lists
-		$recipients = array(DEVELOPER_EMAIL_ADDRESS);
-
-		// Build the HTML message
-		$message = new Swift_Message($subject);
-		$message->setBody($message_body);
-		$message->attach(new Swift_Attachment($attachment, 'log.html', 'text/html'));
-		$message->setTo($recipients);
-		$message->setFrom($sender_email);
+		// Build the message
+		$message = (new Symfony\Component\Mime\Email())
+			->subject($subject)
+			->text($message_body)
+			->attach($attachment, 'log.html', 'text/html')
+			->to(DEVELOPER_EMAIL_ADDRESS)
+			->from($sender_email);
 
 		// Send
-		$swift->send($message, $recipients, $email);
+		$mailer->send($message);
 
 		// Redirect
 		status::success('Thank you for your error report');

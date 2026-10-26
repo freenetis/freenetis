@@ -803,6 +803,17 @@ class ORM_Core implements JsonSerializable {
 			}
 			else
 			{
+				// fill NOT NULL columns without default value which were not set
+				// (non-strict SQL mode did it implicitly, strict mode fails)
+				foreach ($this->table_columns as $name => $column)
+				{
+					if ( ! array_key_exists($name, $data) AND
+						empty($column['has_default']) AND empty($column['sequenced']))
+					{
+						$data[$name] = $this->object[$name] = self::implicit_default($column);
+					}
+				}
+
 				$query = $this->db
 					->insert($this->table_name, $data);
 
@@ -1399,11 +1410,45 @@ class ORM_Core implements JsonSerializable {
 				$value = (bool) $value;
 			break;
 			case 'string':
-				$value = (string) $value;
+				if ($value === '' AND isset($column['format']))
+				{
+					// Empty date/time from forms (strict SQL mode rejects '')
+					$value = empty($column['null']) ? $column['format'] : NULL;
+				}
+				else
+				{
+					$value = (string) $value;
+				}
 			break;
 		}
 
 		return $value;
+	}
+
+	/**
+	 * Returns implicit default value of column, i.e. value which MySQL
+	 * used in non-strict SQL mode for NOT NULL column without default value
+	 * omitted in INSERT.
+	 *
+	 * @param array $column Column data from list_fields
+	 * @return mixed
+	 */
+	protected static function implicit_default($column)
+	{
+		if (isset($column['format']))
+		{
+			return $column['format'];
+		}
+
+		switch ($column['type'])
+		{
+			case 'int':
+			case 'float':
+			case 'boolean':
+				return 0;
+			default:
+				return '';
+		}
 	}
 
 	/**

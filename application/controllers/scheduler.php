@@ -109,8 +109,8 @@ class Scheduler_Controller extends Controller
 		if (server::remote_addr() != server::server_addr() &&
 			server::remote_addr() != "127.0.0.1")
 		{
-			// echo 'access denied';
-			// die();
+			echo 'access denied';
+			die();
 		}
 		
 		// CRON failure detection (#754)
@@ -391,12 +391,9 @@ class Scheduler_Controller extends Controller
 					'techs'	=> $techs_text
 				);
 
-				$message_text = $message->email_text;
-
-				foreach($message_data as $key => $value)
-				{
-					$message_text = str_replace("{{{$key}}}", $value ?? "", $message_text ?? "");
-				}
+				$message_text = htmlspecialchars_decode(
+					Message_Model::render_template($message->email_text, $message_data)
+				);
 
 				// Send internal message
 				Mail_message_Model::create(
@@ -497,9 +494,6 @@ class Scheduler_Controller extends Controller
 			{
 				$mm = new Message_Model();
 				$message = $mm->get_message_by_type($mm::TICKET_AUTO_CLOSE);
-				$text = $message->email_text;
-
-				$text = str_replace('{{total}}', count($to_close), $text);
 				$list = [];
 
 				foreach($to_close as $ticket)
@@ -511,7 +505,13 @@ class Scheduler_Controller extends Controller
 						'/' .$last->username . ']';
 				}
 
-				$text = str_replace('{{ticket_list}}', implode('<br/>', $list), $text);
+				$text = htmlspecialchars_decode(Message_Model::render_template(
+					$message->email_text, array
+					(
+						'total'			=> count($to_close),
+						'ticket_list'	=> implode('<br/>', $list)
+					)
+				));
 
 				// Finally, send email
 				$aro = new Aro_group_Model();
@@ -2054,32 +2054,36 @@ class Scheduler_Controller extends Controller
 		if (!count($email_queue))
 			return; // do not connect to SMTP server for no reason (fixes #336)
 		
-		$swift = email::connect();
+		$mailer = email::connect();
 		
 		foreach ($email_queue as $email)
 		{
-			// Build recipient lists
-			$recipients = [$email->to];
-			
 			// E-mail hash
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
 			
 			// Build the HTML message
 			$html_message = email::create_preview_link($hash) . $email->body;
-			$message = new Swift_Message($email->subject, $html_message, 'text/html');
-			$message->setFrom($email->from, $email->from_name)
-				->setTo($recipients);
+			$message = (new Symfony\Component\Mime\Email())
+				->subject($email->subject)
+				->html($html_message)
+				->from(email::address([$email->from, $email->from_name]))
+				->to(email::address([$email->to, $email->to_name]));
 			
 			// Send
-			if (Config::get('unit_tester') || 
-				$swift->send($message))
+			$email->state = Email_queue_Model::STATE_OK;
+
+			if (!Config::get('unit_tester'))
 			{
-				$email->state = Email_queue_Model::STATE_OK;
-			}
-			else
-			{
-				$email->state = Email_queue_Model::STATE_FAIL;
+				try
+				{
+					$mailer->send($message);
+				}
+				catch (Exception $e)
+				{
+					Log::add_exception($e);
+					$email->state = Email_queue_Model::STATE_FAIL;
+				}
 			}
 				
 			$email->access_time = date('Y-m-d H:i:s');

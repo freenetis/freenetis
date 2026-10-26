@@ -365,7 +365,8 @@ class Office_Controller extends Controller
 
         $arr_orders = ORM::factory('office_key_order')->orderby('id')->select_list('id', 'name');
 
-        $address_point_server_active = Address_points_Controller::is_address_point_server_active();
+        // address point server was removed (refs #1239)
+        $address_point_server_active = FALSE;
 
         $form = new Forge('office/add_key');
 
@@ -953,7 +954,8 @@ class Office_Controller extends Controller
                 NULL => '--- ' . __('Without street') . ' ---'
         ) + ORM::factory('street')->select_list('id', 'street');
 
-        $address_point_server_active = Address_points_Controller::is_address_point_server_active();
+        // address point server was removed (refs #1239)
+        $address_point_server_active = FALSE;
 
         $arr_orders = ORM::factory('office_key_order')->orderby('id')->select_list('id', 'name');
 

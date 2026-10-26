@@ -1801,10 +1801,8 @@ class Work_reports_Controller extends Controller
 					$work_report->type = $form_data['type'];
 				}
 				
-				if (is_numeric($form_data['price_per_km']))
-				{
-					$work_report->price_per_km = $form_data['price_per_km'];
-				}
+				$work_report->price_per_km = is_numeric($form_data['price_per_km']) ?
+						$form_data['price_per_km'] : 0;
 				
 				$work_report->save_throwable();
 				
@@ -2050,7 +2048,7 @@ class Work_reports_Controller extends Controller
 					$material->ean = $form_data['ean'];
 					$material->serial_number = $form_data['serial_number'];
 					$material->part_number = $form_data['part_number'];
-					$material->default_unit_price = $form_data['unit_price'];
+					$material->default_unit_price = self::number_or_null($form_data['unit_price']);
 					$material->is_default = $form_data['is_default'] ? 1 : 0;
 
 					$material->save_throwable();
@@ -2183,7 +2181,7 @@ class Work_reports_Controller extends Controller
 					$material_model->ean = $form_data['ean'];
 					$material_model->serial_number = $form_data['serial_number'];
 					$material_model->part_number = $form_data['part_number'];
-					$material_model->default_unit_price = $form_data['unit_price'];
+					$material_model->default_unit_price = self::number_or_null($form_data['unit_price']);
 					$material_model->is_default = $form_data['is_default'] ? 1 : 0;
 
 					$material_model->save_throwable();
@@ -2274,6 +2272,17 @@ class Work_reports_Controller extends Controller
 		}
 		
 		$this->redirect('show_all_material');
+	}
+
+	/**
+	 * Converts empty form value to NULL, strict SQL mode rejects '' in numeric columns
+	 *
+	 * @param mixed $value
+	 * @return mixed
+	 */
+	private static function number_or_null($value)
+	{
+		return (is_null($value) || text::trim($value) === '') ? NULL : $value;
 	}
 
 	/**
@@ -2390,6 +2399,8 @@ class Work_reports_Controller extends Controller
 				$report->added_by_id = $this->session->get('user_id');
 				$report->description = $form_data['comment'];
 				$report->state = Job_report_Model::STATE_NEW;
+				$report->price_per_hour = 0;
+				$report->price_per_km = 0;
 
 				$report->save_throwable();
 
@@ -2420,12 +2431,15 @@ class Work_reports_Controller extends Controller
 						}
 
 						$work->job_report_id = $report->id;
-						$work->km = $form_data['existing_worker_kilometres'][$order];
+						$work->km = self::number_or_null($form_data['existing_worker_kilometres'][$order]);
 						$work->hours = $hours;
 						$work->description = $form_data['existing_worker_comments'][$order];
-						$work->date = $form_data['existing_worker_dates'][$order];
+						if ($form_data['existing_worker_dates'][$order])
+						{
+							$work->date = $form_data['existing_worker_dates'][$order];
+						}
 						$work->ticket_id = $ticket->id;
-						$work->suggest_amount = $form_data['existing_worker_amounts'][$order];
+						$work->suggest_amount = self::number_or_null($form_data['existing_worker_amounts'][$order]);
 
 						$work->save_throwable();
 					}
@@ -2463,11 +2477,11 @@ class Work_reports_Controller extends Controller
 						$work->user_id = $user->id;
 						$work->description = $form_data['worker_comments'][$i];
 						$work->hours = $hours;
-						$work->km = $form_data['worker_kilometres'][$i];
+						$work->km = self::number_or_null($form_data['worker_kilometres'][$i]);
 						$work->state = Vote_Model::STATE_NEW;
 						$work->create_date = date('Y-m-d H:i:s');
-						$work->date = $form_data['worker_dates'][$i];
-						$work->suggest_amount = $form_data['worker_amounts'][$i];
+						$work->date = $form_data['worker_dates'][$i] ? $form_data['worker_dates'][$i] : date('Y-m-d');
+						$work->suggest_amount = self::number_or_null($form_data['worker_amounts'][$i]);
 
 						$work->save_throwable();
 					}
@@ -2496,7 +2510,7 @@ class Work_reports_Controller extends Controller
 						$material->serial_number = NULL;
 						$material->default_unit_price = NULL;
 						$material->is_default = NULL;
-						$material->default_unit_price = $form_data['material_price'][$i];
+						$material->default_unit_price = self::number_or_null($form_data['material_price'][$i]);
 
 						$material->save_throwable();
 					}
@@ -2508,12 +2522,12 @@ class Work_reports_Controller extends Controller
 					$record->added_by_id = $this->session->get('user_id');
 					$record->last_edit_by_id = $this->session->get('user_id');
 					$record->comment = $form_data['material_comment'][$i];
-					$record->quantity = $form_data['material_amount'][$i];
+					$record->quantity = self::number_or_null($form_data['material_amount'][$i]);
 					$record->units = $form_data['material_units'][$i];
 					$record->ean = $form_data['material_ean'][$i];
 					$record->serial_number = $form_data['material_sn'][$i];
 					$record->part_number = $form_data['material_pn'][$i];
-					$record->unit_price = $form_data['material_price'][$i];
+					$record->unit_price = self::number_or_null($form_data['material_price'][$i]);
 
 					$record->save_throwable();
 				}
@@ -2696,12 +2710,15 @@ class Work_reports_Controller extends Controller
 						}
 
 						$work->job_report_id = $report->id;
-						$work->km = $form_data['existing_worker_kilometres'][$order];
+						$work->km = self::number_or_null($form_data['existing_worker_kilometres'][$order]);
 						$work->hours = $hours;
 						$work->description = $form_data['existing_worker_comments'][$order];
-						$work->date = $form_data['existing_worker_dates'][$order];
+						if ($form_data['existing_worker_dates'][$order])
+						{
+							$work->date = $form_data['existing_worker_dates'][$order];
+						}
 						$work->ticket_id = $report->ticket_id;
-						$work->suggest_amount = $form_data['existing_worker_amounts'][$order];
+						$work->suggest_amount = self::number_or_null($form_data['existing_worker_amounts'][$order]);
 
 						$work->save_throwable();
 					}
@@ -2739,11 +2756,11 @@ class Work_reports_Controller extends Controller
 						$work->user_id = $user->id;
 						$work->description = $form_data['worker_comments'][$i];
 						$work->hours = $hours;
-						$work->km = $form_data['worker_kilometres'][$i];
+						$work->km = self::number_or_null($form_data['worker_kilometres'][$i]);
 						$work->state = Vote_Model::STATE_NEW;
 						$work->create_date = date('Y-m-d H:i:s');
-						$work->date = $form_data['worker_dates'][$i];
-						$work->suggest_amount = $form_data['worker_amounts'][$i];
+						$work->date = $form_data['worker_dates'][$i] ? $form_data['worker_dates'][$i] : date('Y-m-d');
+						$work->suggest_amount = self::number_or_null($form_data['worker_amounts'][$i]);
 
 						$work->save_throwable();
 					}
@@ -2762,10 +2779,6 @@ class Work_reports_Controller extends Controller
 						continue;
 					}
 
-					$material_price = ($form_data['material_price'][$i] === '' || $form_data['material_price'][$i] === NULL)
-							? NULL
-							: $form_data['material_price'][$i];
-
 					$material = ORM::factory('material')->where('name', $form_data['material_name'][$i])->find();
 
 					// If not exists, add new material info
@@ -2779,7 +2792,7 @@ class Work_reports_Controller extends Controller
 						$material->serial_number = NULL;
 						$material->default_unit_price = NULL;
 						$material->is_default = NULL;
-						$material->default_unit_price = $material_price;
+						$material->default_unit_price = self::number_or_null($form_data['material_price'][$i]);
 
 						$material->save_throwable();
 					}
@@ -2817,7 +2830,7 @@ class Work_reports_Controller extends Controller
 					$record->ean = $form_data['material_ean'][$i];
 					$record->serial_number = $form_data['material_sn'][$i];
 					$record->part_number = $form_data['material_pn'][$i];
-					$record->unit_price = $material_price;
+					$record->unit_price = self::number_or_null($form_data['material_price'][$i]);
 
 					$record->save_throwable();
 
@@ -3013,7 +3026,7 @@ class Work_reports_Controller extends Controller
 			
 			if (empty($form_data['price_per_km'])) 
 			{
-				$price_per_km = NULL;
+				$price_per_km = 0;
 			}
 			else
 			{
@@ -3389,6 +3402,11 @@ class Work_reports_Controller extends Controller
 		
 		$work_report_model = new Job_report_Model($work_report_id);
 		$work_report = $work_report_model->get_work_report();
+		
+		if (!$work_report_model->id || !$work_report)
+		{
+			Controller::error(RECORD);
+		}
 		
 		$member_id = $work_report_model->user->member_id;
 		

@@ -1800,6 +1800,7 @@ class Transfers_Controller extends Controller
 			$date = date::get_closses_deduct_date_to($date);
 
 			$left = ($account->balance + $amount - $c['transfer_fee']);
+			$months = 0;
 
 			while (true)
 			{
@@ -1816,13 +1817,23 @@ class Transfers_Controller extends Controller
 				if ($left < 0)
 					break;
 
+				// a member with no fees to pay (e.g. the association) never
+				// runs out of money, so there is no date to answer
+				if (++$months > 1200)
+					return NULL;
+
 				$date = date::get_next_deduct_date_to($date);
 			}
 
 			return date::create($day, $month, $year);
 		}
 
-		$date = date::get_next_deduct_date_to($transfer_model->find_last_transfer_datetime_by_type(Transfer_Model::DEDUCT_MEMBER_FEE));
+		$last_deduct_date = $transfer_model->find_last_transfer_datetime_by_type(Transfer_Model::DEDUCT_MEMBER_FEE);
+
+		// no member fees deducted yet, so the first deduction is the next one
+		$date = $last_deduct_date
+				? date::get_next_deduct_date_to($last_deduct_date)
+				: date::get_closses_deduct_date_to(date('Y-m-d'));
 
 		$sum = ($account->balance + $c['entrance_fee_paid']
 				+ $c['devices_fee_paid'] - $c['transfer_fee']) * -1;

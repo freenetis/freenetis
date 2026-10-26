@@ -53,6 +53,20 @@ konvence:
   script:
     - php tools/check-conventions.php
 
+# Známé zranitelnosti v závislostech (P4). Opuštěný balíček se jen hlásí —
+# dnes je jediný a vývojový (`symplify/rule-doc-generator-contracts` přes
+# Rector), build kvůli němu padat nemá; zranitelnost ano.
+audit:
+  stage: verify
+  script:
+    - composer audit --locked --abandoned=report
+
+# Závislosti, které jdou s aplikací ven, musí smět pod GPLv3 (P8).
+licence:
+  stage: verify
+  script:
+    - php tools/check-licenses.php
+
 # Testy běží proti PostgreSQL, protože na SQLite se nepozná přesně to, co nás
 # u přechodu pálí: přísnější GROUP BY, chování řazení a kolace. Lokálně je to
 # týž image z `compose.dev.yaml`, jen na jiném hostiteli a portu.

@@ -1,13 +1,13 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "freenetis/freenetis",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
+    "description": "Information system of a community network: members, double-entry accounting, network devices, tickets.",
     "keywords": [
         "laravel",
         "framework"
     ],
-    "license": "MIT",
+    "license": "GPL-3.0-or-later",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
@@ -83,11 +83,15 @@
         "stan": "phpstan analyse --no-progress --memory-limit=1G",
         "rector": "rector process --dry-run --no-progress-bar",
         "conventions": "@php tools/check-conventions.php",
+        "license-check": "@php tools/check-licenses.php",
+        "security-audit": "@composer audit --locked --abandoned=report",
         "check": [
             "@lint",
             "@stan",
             "@rector",
             "@conventions",
+            "@license-check",
+            "@security-audit",
             "@php artisan test"
         ],
         "contract": "@php artisan test tests/Feature/Ui"

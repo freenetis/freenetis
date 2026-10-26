@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
+use App\Support\Locale\Locales;
 use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
@@ -27,6 +28,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Settings::class);
         $this->app->scoped(StatusMessages::class);
         $this->app->singleton(BackendCallbacks::class);
+        $this->app->bind(Locales::class, fn (): Locales => new Locales(
+            array_values(array_filter(Config::array('freenetis.locales'), is_string(...))),
+            Config::string('app.locale'),
+        ));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Middleware\ThrottleLoginAttempts;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -21,6 +22,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('login', [SessionController::class, 'store'])
     ->name('app.login')
+    ->middleware(ThrottleLoginAttempts::class)
     ->withoutAuthorization('přihlášení nemůže vyžadovat přihlášení');
 
 Route::post('logout', [SessionController::class, 'destroy'])

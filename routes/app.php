@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Auth\CsrfCookieController;
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
@@ -22,6 +23,10 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::get('csrf', CsrfCookieController::class)
+    ->name('app.csrf')
+    ->withoutAuthorization('jen vydá session a CSRF cookie, aby šel odeslat první POST');
+
 Route::post('login', [SessionController::class, 'store'])
     ->name('app.login')
     ->middleware(ThrottleLoginAttempts::class)
@@ -37,6 +42,10 @@ Route::post('password/one-time', [OneTimePasswordController::class, 'update'])
         .'povolení drží session, ne oprávnění');
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('session', [SessionController::class, 'show'])
+        ->name('app.session')
+        ->withoutAuthorization('přihlášený se smí ptát sám na sebe');
+
     Route::get('dashboard', [DashboardController::class, 'show'])
         ->name('app.dashboard')
         ->withoutAuthorization('úvodní stránku má každý přihlášený; které widgety na ní smí vidět, rozhoduje katalog');

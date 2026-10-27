@@ -6,9 +6,15 @@ namespace App\Http\Controllers\Auth;
 
 use App\Domain\Auth\AttemptLogin;
 use App\Domain\Auth\LoginOutcome;
+use App\Domain\Auth\Queries\FirstMemberAccount;
+use App\Domain\Dashboard\Queries\FavouritePages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Models\User;
+use App\Models\UserFavouritePage;
+use App\Support\Settings\Settings;
+use App\Ui\Envelope\UiView;
+use App\Ui\Session\SessionPayload;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -21,6 +27,33 @@ use Illuminate\Support\Facades\Auth;
  */
 class SessionController extends Controller
 {
+    /** Kdo je přihlášený — z toho frontend staví menu, hlavičku a oblíbené. */
+    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account): UiView
+    {
+        $user = $request->user();
+        abort_unless($user instanceof User, 401);
+
+        return UiView::make('session', (new SessionPayload(
+            userId: $user->id,
+            username: is_string($user->login) ? $user->login : '',
+            fullName: $user->fullName(),
+            userType: $user->type,
+            memberId: $user->member_id,
+            memberAccountId: $account->of($user->member_id),
+            currency: $settings->string('currency'),
+            mapyczToken: $settings->string('mapycz_token'),
+            favourites: array_values($favourites->of($user)->map(
+                static fn (UserFavouritePage $page): array => [
+                    'id' => $page->id,
+                    'title' => $page->title,
+                    'page' => $page->page,
+                    'default_page' => $page->default_page === true,
+                ],
+            )->all()),
+            ipAddress: $request->ip(),
+        ))->toUiArray());
+    }
+
     public function store(LoginRequest $request, AttemptLogin $attempt): JsonResponse
     {
         $result = $attempt(

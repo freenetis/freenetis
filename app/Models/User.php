@@ -80,6 +80,21 @@ class User extends Authenticatable
         return $this->belongsTo(Member::class);
     }
 
+    /** Celé jméno s tituly, jak ho skládá stará verze (`User_Model::get_full_name`). */
+    public function fullName(): string
+    {
+        $name = trim(implode(' ', array_filter([
+            $this->pre_title,
+            $this->name,
+            $this->middle_name,
+            $this->surname,
+        ], static fn (mixed $part): bool => is_string($part) && $part !== '')));
+
+        return is_string($this->post_title) && $this->post_title !== ''
+            ? $name.', '.$this->post_title
+            : $name;
+    }
+
     /** Stará tabulka sloupec `remember_token` nemá. */
     public function getRememberTokenName(): string
     {

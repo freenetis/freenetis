@@ -7,8 +7,10 @@ namespace Tests\Feature\Auth;
 use App\Models\LoginLog;
 use App\Models\Member;
 use App\Models\User;
+use App\Models\UserFavouritePage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -107,6 +109,42 @@ class LoginTest extends TestCase
 
         $this->assertSame('10.1.2.3', $log->IP_address);
         $this->assertNotNull($log->time);
+    }
+
+    public function test_after_login_it_sends_the_reader_where_the_old_version_did(): void
+    {
+        $user = $this->userWithPassword('tajne-heslo');
+
+        $this->login()->assertJsonPath('redirect', 'members/show/'.$user->member_id);
+    }
+
+    public function test_a_default_favourite_page_wins_over_the_member_detail(): void
+    {
+        $user = $this->userWithPassword('tajne-heslo');
+        UserFavouritePage::factory()->createOne(['user_id' => $user->id, 'page' => 'vlans/show_all', 'default_page' => true]);
+
+        $this->login()->assertJsonPath('redirect', 'vlans/show_all');
+    }
+
+    public function test_an_ordinary_user_lands_on_their_own_detail(): void
+    {
+        $user = $this->userWithPassword('tajne-heslo');
+        $user->update(['type' => 2]);
+
+        $this->login()->assertJsonPath('redirect', 'users/show/'.$user->id);
+    }
+
+    public function test_the_session_and_csrf_cookies_keep_their_value_between_answers(): void
+    {
+        $name = Config::string('session.cookie');
+        $first = $this->get('/app/v1/csrf');
+        $session = (string) $first->getCookie($name, decrypt: false)?->getValue();
+        $token = $first->getCookie('XSRF-TOKEN', decrypt: false)?->getValue();
+
+        $second = $this->withUnencryptedCookie($name, $session)->get('/app/v1/csrf');
+
+        $this->assertSame($session, $second->getCookie($name, decrypt: false)?->getValue());
+        $this->assertSame($token, $second->getCookie('XSRF-TOKEN', decrypt: false)?->getValue());
     }
 
     public function test_it_logs_out(): void

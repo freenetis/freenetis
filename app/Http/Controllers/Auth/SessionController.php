@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Domain\Auth\AttemptLogin;
 use App\Domain\Auth\LoginOutcome;
 use App\Domain\Auth\Queries\FirstMemberAccount;
+use App\Domain\Auth\Queries\LandingPage;
 use App\Domain\Dashboard\Queries\FavouritePages;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
@@ -54,7 +55,7 @@ class SessionController extends Controller
         ))->toUiArray());
     }
 
-    public function store(LoginRequest $request, AttemptLogin $attempt): JsonResponse
+    public function store(LoginRequest $request, AttemptLogin $attempt, LandingPage $landing): JsonResponse
     {
         $result = $attempt(
             $request->string('username')->toString(),
@@ -75,7 +76,11 @@ class SessionController extends Controller
         Auth::login($result->user);
         $request->session()->regenerate();
 
-        return response()->json(['user' => ['id' => $result->user->id]]);
+        return response()->json([
+            'success' => true,
+            'redirect' => $landing->for($result->user),
+            'user' => ['id' => $result->user->id],
+        ]);
     }
 
     public function destroy(Request $request): JsonResponse

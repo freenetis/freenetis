@@ -14,6 +14,7 @@ use App\Support\Settings\Settings;
 use App\Support\Version\ProductVersion;
 use App\Ui\Envelope\StatusMessages;
 use App\Ui\Grid\Rows\BackendCallbacks;
+use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Hashing\BcryptHasher;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
@@ -49,6 +50,14 @@ class AppServiceProvider extends ServiceProvider
     {
         PostgresTypes::register();
         AuthorizationWaiver::register();
+
+        // Session a CSRF token si drží server frontendu ve vlastních cookies
+        // `httpOnly` a posílá je zpátky (15.3); prohlížeč backend nevidí.
+        // Šifrovaná cookie má při každé odpovědi jiný tvar (nový IV), takže
+        // by ji frontend musel přepisovat po každém požadavku — a zápis
+        // cookie v Nextu obnoví stránku. Nešifrované zůstávají stejné, dokud
+        // se session neobnoví; token pak jde jako `X-CSRF-TOKEN`.
+        EncryptCookies::except([Config::string('session.cookie'), 'XSRF-TOKEN']);
 
         Hash::extend('freenetis', fn (): LegacyAwareHasher => new LegacyAwareHasher(
             new BcryptHasher([

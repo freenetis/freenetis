@@ -46,7 +46,6 @@ final readonly class Manifest
         return [
             'format' => self::FORMAT,
             'created_at' => $this->createdAt,
-            // Verzi aplikace doplní F2.7, až `/version` vznikne.
             'app_version' => $this->appVersion,
             'schema' => ['last_migration' => $this->schemaVersion, 'migrations' => $this->migrations],
             'database' => ['sha256' => $this->databaseSha256, 'bytes' => $this->databaseBytes],

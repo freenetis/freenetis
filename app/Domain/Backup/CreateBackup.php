@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Backup;
 
+use App\Support\Version\ProductVersion;
 use Illuminate\Contracts\Filesystem\Factory as Filesystems;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Carbon;
@@ -26,6 +27,7 @@ final readonly class CreateBackup
         private Filesystems $filesystems,
         private Filesystem $disk,
         private Retention $retention,
+        private ProductVersion $version,
     ) {}
 
     public function at(string $workingDirectory, BackupOptions $options, ?string $out = null): BackupResult
@@ -65,6 +67,7 @@ final readonly class CreateBackup
             databaseSha256: (string) hash_file('sha256', $dump),
             databaseBytes: (int) $this->disk->size($dump),
             files: $files,
+            appVersion: $this->version->full(),
         );
 
         $archive->addString(Manifest::NAME, (string) json_encode($manifest->toArray(), JSON_PRETTY_PRINT));

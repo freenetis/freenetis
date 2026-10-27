@@ -1,0 +1,142 @@
+{
+  "$id": "https://freenetis.org/contract/0.2.0/version.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "product": {
+      "type": "string",
+      "const": "freenetis"
+    },
+    "version": {
+      "type": "string"
+    },
+    "build": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "app_api": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "string"
+        },
+        "contract": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "current",
+        "contract"
+      ],
+      "additionalProperties": {}
+    },
+    "public_api": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "string"
+        },
+        "supported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deprecated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "current",
+        "supported",
+        "deprecated"
+      ],
+      "additionalProperties": {}
+    },
+    "machine_api": {
+      "type": "object",
+      "properties": {
+        "current": {
+          "type": "string"
+        },
+        "supported": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deprecated": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "current",
+        "supported",
+        "deprecated"
+      ],
+      "additionalProperties": {}
+    },
+    "modules": {
+      "anyOf": [
+        {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "boolean"
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "capabilities": {
+      "type": "object",
+      "properties": {
+        "push": {
+          "type": "boolean"
+        },
+        "webauthn": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "push",
+        "webauthn"
+      ],
+      "additionalProperties": {}
+    },
+    "locales": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "product",
+    "version",
+    "build",
+    "app_api",
+    "public_api",
+    "machine_api",
+    "modules",
+    "capabilities",
+    "locales"
+  ],
+  "additionalProperties": {}
+}

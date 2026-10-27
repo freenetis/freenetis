@@ -13,6 +13,7 @@ use App\Domain\Backup\RestoreBackup;
 use App\Domain\Backup\SchemaVersion;
 use App\Domain\Backup\UnreadableArchive;
 use App\Models\User;
+use App\Support\Version\ProductVersion;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -71,6 +72,7 @@ class BackupTest extends TestCase
         $this->assertSame(app(SchemaVersion::class)->last(), $result->manifest->schemaVersion);
         $this->assertNotSame('', $result->manifest->databaseSha256);
         $this->assertGreaterThan(0, $result->manifest->databaseBytes);
+        $this->assertSame(app(ProductVersion::class)->full(), $result->manifest->appVersion);
     }
 
     /** `.env` nese tajemství a patří do správy serveru, ne do archivu. */

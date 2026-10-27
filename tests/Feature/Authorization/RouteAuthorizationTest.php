@@ -21,7 +21,7 @@ use Tests\TestCase;
 class RouteAuthorizationTest extends TestCase
 {
     /** Cesty, které obsluhuje aplikace; ostatní patří frameworku. */
-    private const array PREFIXES = ['app/v1/', 'api/v1/', 'machine/v1/'];
+    private const array PREFIXES = ['app/v1/', 'api/v1/', 'machine/v1/', 'version'];
 
     public function test_every_route_states_whether_it_authorizes(): void
     {

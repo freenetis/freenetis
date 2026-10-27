@@ -10,6 +10,7 @@ use App\Support\Locale\Locales;
 use App\Support\Routing\AuthorizationWaiver;
 use App\Support\Settings\SettingCatalogue;
 use App\Support\Settings\Settings;
+use App\Support\Version\ProductVersion;
 use App\Ui\Envelope\StatusMessages;
 use App\Ui\Grid\Rows\BackendCallbacks;
 use Illuminate\Hashing\BcryptHasher;
@@ -32,6 +33,11 @@ class AppServiceProvider extends ServiceProvider
             array_values(array_filter(Config::array('freenetis.locales'), is_string(...))),
             Config::string('app.locale'),
         ));
+        $this->app->singleton(ProductVersion::class, function (): ProductVersion {
+            $build = Config::get('freenetis.build');
+
+            return new ProductVersion(is_string($build) && $build !== '' ? $build : null);
+        });
     }
 
     /**

@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.1.0/breadcrumbs.json",
+  "$id": "https://freenetis.org/contract/0.2.0/breadcrumbs.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "anyOf": [
     {

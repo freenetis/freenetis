@@ -39,6 +39,12 @@ final readonly class UiView implements Responsable
         return new self('statesbox', ['message' => $message], $status);
     }
 
+    /** Tatáž stránka s jiným stavovým kódem — formulář, který neprošel validací, je 422. */
+    public function withStatus(int $status): self
+    {
+        return new self($this->name, $this->data, $status);
+    }
+
     /** @return array<string, mixed> */
     public function toUiArray(): array
     {

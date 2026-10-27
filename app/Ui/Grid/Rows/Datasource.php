@@ -49,6 +49,10 @@ final readonly class Datasource
             $row[$name] = $column instanceof ActionColumn
                 ? $this->actions($column, $record)
                 : $this->value($column, $record);
+
+            foreach ($column->readFields() as $field) {
+                $row[$field] = $record[$field] ?? null;
+            }
         }
 
         $tone = $grid->toneColumn();

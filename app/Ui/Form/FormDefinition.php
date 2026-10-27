@@ -87,6 +87,47 @@ final class FormDefinition implements UiPayload
         return $this;
     }
 
+    /**
+     * Hodnoty, se kterými se formulář vrací — po neúspěšném odeslání to,
+     * co uživatel napsal, aby o to nepřišel.
+     *
+     * @param  array<array-key, mixed>  $values
+     */
+    public function fill(array $values): self
+    {
+        foreach ($this->fields() as $field) {
+            if (array_key_exists($field->name, $values)) {
+                $field->value($values[$field->name]);
+            }
+        }
+
+        return $this;
+    }
+
+    /** @param  array<string, array{rules: list<string>, messages: list<string>}>  $failures */
+    public function invalidate(array $failures): self
+    {
+        foreach ($this->fields() as $field) {
+            if (isset($failures[$field->name])) {
+                $field->invalid($failures[$field->name]['rules'], $failures[$field->name]['messages']);
+            }
+        }
+
+        return $this;
+    }
+
+    /** @return list<Field> */
+    private function fields(): array
+    {
+        $fields = [];
+
+        foreach ($this->items as $item) {
+            array_push($fields, ...($item instanceof Group ? $item->fields() : [$item]));
+        }
+
+        return $fields;
+    }
+
     /** @return array<string, mixed> */
     public function toUiArray(): array
     {

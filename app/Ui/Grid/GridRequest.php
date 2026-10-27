@@ -33,7 +33,7 @@ final class GridRequest
         return new GridState(
             page: max(1, self::integer($own, $shared, 'page', 1)),
             perPage: max(1, min(self::MAX_PER_PAGE, $perPage)),
-            sort: $sort,
+            sort: $sort !== [] ? $sort : $grid->defaultSorting(),
             filter: FilterParser::parse(self::filter($own, $shared), $grid->columns()),
             search: trim(self::text($own, $shared, 'search')),
             columns: self::columns($grid, $own, $shared),

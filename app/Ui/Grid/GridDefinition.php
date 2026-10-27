@@ -45,6 +45,8 @@ final class GridDefinition implements UiPayload
 
     private ?string $leaveConfirm = null;
 
+    private ?Sorting $defaultSort = null;
+
     private GridState $state;
 
     /** @var iterable<array-key, mixed> */
@@ -139,6 +141,20 @@ final class GridDefinition implements UiPayload
         $this->leaveConfirm = $message;
 
         return $this;
+    }
+
+    /** Řazení, dokud si uživatel nevybere jiné — jako `order_by` ve staré verzi. */
+    public function defaultSort(string $column, SortDirection $direction = SortDirection::Asc): self
+    {
+        $this->defaultSort = new Sorting($column, $direction);
+
+        return $this;
+    }
+
+    /** @return list<Sorting> */
+    public function defaultSorting(): array
+    {
+        return $this->defaultSort instanceof Sorting ? [$this->defaultSort] : [];
     }
 
     public function state(GridState $state): self
@@ -259,5 +275,11 @@ final class GridDefinition implements UiPayload
     public function toUiArray(): array
     {
         return GridPayload::of($this);
+    }
+
+    /** Obálka, podle které frontend pozná grid od jiného objektu. */
+    public function wrapped(): UiPayload
+    {
+        return new WrappedGrid($this);
     }
 }

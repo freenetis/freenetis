@@ -7,7 +7,9 @@ use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
+use App\Http\Controllers\Network\VlanController;
 use App\Http\Middleware\ThrottleLoginAttempts;
+use App\Models\Vlan;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -57,4 +59,16 @@ Route::middleware('auth')->group(function (): void {
     Route::get('dashboard/widgets/{widget}', WidgetController::class)
         ->name('app.dashboard.widget')
         ->withoutAuthorization('widget mimo katalog uživatele odpoví 404 — rozhoduje katalog podle modulů a oprávnění');
+
+    Route::get('vlans/show_all', [VlanController::class, 'showAll'])
+        ->name('app.vlans.show_all')
+        ->can('viewAny', Vlan::class);
+
+    Route::get('vlans/add', [VlanController::class, 'add'])
+        ->name('app.vlans.add')
+        ->can('create', Vlan::class);
+
+    Route::post('vlans/add', [VlanController::class, 'store'])
+        ->name('app.vlans.store')
+        ->can('create', Vlan::class);
 });

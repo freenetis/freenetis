@@ -42,6 +42,9 @@ class Column implements UiPayload
 
     private ?Summary $summary = null;
 
+    /** @var list<string> */
+    private array $reads = [];
+
     public function __construct(public readonly string $name, ?string $label = null)
     {
         $this->label = $label ?? $name;
@@ -118,6 +121,27 @@ class Column implements UiPayload
         $this->summary = $summary;
 
         return $this;
+    }
+
+    /**
+     * Další pole záznamu, která potřebuje callback ve frontendu.
+     *
+     * Do řádku jde jen to, co je deklarované (5.2). Callback ale někdy čte
+     * sousední pole — `devices_field` počet zařízení i jejich jména do
+     * tooltipu. Stará verze je posílala, protože posílala celý řádek; nová
+     * je pošle, jen když o ně sloupec výslovně řekne.
+     */
+    public function reads(string ...$fields): static
+    {
+        $this->reads = array_values($fields);
+
+        return $this;
+    }
+
+    /** @return list<string> */
+    public function readFields(): array
+    {
+        return $this->reads;
     }
 
     public function isOrderable(): bool

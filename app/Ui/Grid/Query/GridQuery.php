@@ -77,6 +77,10 @@ final class GridQuery
             }
 
             $names[$column->name] = true;
+
+            foreach ($column->readFields() as $field) {
+                $names[$field] = true;
+            }
         }
 
         $names[$query->getModel()->getKeyName()] = true;

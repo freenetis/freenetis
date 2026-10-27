@@ -28,7 +28,34 @@ final class RuleTranslator
         'url' => 'valid_url',
         'ip' => 'valid_ip_address',
         'mac_address' => 'valid_mac_address',
+        'digits_between' => 'valid_digit',
     ];
+
+    /**
+     * Pravidlo, které při odeslání neprošlo → token, který frontend umí
+     * přeložit. Jména jsou, jak je hlásí `Validator::failed()`. Co token
+     * nemá (unikátnost, vlastní pravidla), nese hlášku.
+     */
+    private const array FAILURES = [
+        'Required' => 'required',
+        'Integer' => 'valid_digit',
+        'Digits' => 'valid_digit',
+        'DigitsBetween' => 'valid_digit',
+        'Numeric' => 'valid_numeric',
+        'Email' => 'valid_email',
+        'Url' => 'valid_url',
+        'Ip' => 'valid_ip_address',
+        'MacAddress' => 'valid_mac_address',
+        'Same' => 'matches',
+        'Min' => 'min_length',
+        'Max' => 'max_length',
+        'Size' => 'exact_length',
+    ];
+
+    public static function failureToken(string $failedRule): ?string
+    {
+        return self::FAILURES[$failedRule] ?? null;
+    }
 
     /**
      * @param  list<string>  $rules  pravidla jednoho pole, jako je píše FormRequest

@@ -34,6 +34,12 @@ class Field implements UiPayload
     /** @var list<string> */
     private array $matches = [];
 
+    /** @var list<string> Pravidla, která neprošla, jako tokeny frontendu. */
+    private array $failedRules = [];
+
+    /** @var list<string> Hlášky k pravidlům, která token nemají. */
+    private array $failureMessages = [];
+
     public function __construct(
         public readonly string $name,
         public readonly FieldType $type,
@@ -122,6 +128,21 @@ class Field implements UiPayload
         return $this;
     }
 
+    /**
+     * Pole, které neprošlo validací. Frontend ukáže hlášku, a když žádná
+     * není, přeloží si token pravidla sám — jako u staré verze.
+     *
+     * @param  list<string>  $rules
+     * @param  list<string>  $messages
+     */
+    public function invalid(array $rules, array $messages): static
+    {
+        $this->failedRules = $rules;
+        $this->failureMessages = $messages;
+
+        return $this;
+    }
+
     /** @return array<string, mixed> */
     public function toUiArray(): array
     {
@@ -149,9 +170,9 @@ class Field implements UiPayload
             'data' => $data,
             'rules' => $this->rules,
             'matches' => $this->matches,
-            'errors' => [],
-            'error_messages' => [],
-            'is_valid' => true,
+            'errors' => $this->failedRules,
+            'error_messages' => $this->failureMessages,
+            'is_valid' => $this->failedRules === [] && $this->failureMessages === [],
         ];
     }
 }

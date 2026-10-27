@@ -64,6 +64,11 @@ Route::middleware('auth')->group(function (): void {
         ->name('app.vlans.show_all')
         ->can('viewAny', Vlan::class);
 
+    Route::get('vlans/show/{vlan}', [VlanController::class, 'show'])
+        ->name('app.vlans.show')
+        ->whereNumber('vlan')
+        ->can('viewAny', Vlan::class);
+
     Route::get('vlans/add', [VlanController::class, 'add'])
         ->name('app.vlans.add')
         ->can('create', Vlan::class);

@@ -47,6 +47,8 @@ final class GridDefinition implements UiPayload
 
     private ?Sorting $defaultSort = null;
 
+    private bool $paged = true;
+
     private GridState $state;
 
     /** @var iterable<array-key, mixed> */
@@ -141,6 +143,19 @@ final class GridDefinition implements UiPayload
         $this->leaveConfirm = $message;
 
         return $this;
+    }
+
+    /** Bez stránkování (`use_paginator => false`) — jen pro výpis omezený svou povahou. */
+    public function unpaged(): self
+    {
+        $this->paged = false;
+
+        return $this;
+    }
+
+    public function isPaged(): bool
+    {
+        return $this->paged;
     }
 
     /** Řazení, dokud si uživatel nevybere jiné — jako `order_by` ve staré verzi. */

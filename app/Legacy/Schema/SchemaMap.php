@@ -17,16 +17,22 @@ final readonly class SchemaMap
         public TargetSchema $target,
     ) {}
 
+    /**
+     * Tabulky nové aplikace, které se jmenují stejně jako tabulka staré
+     * verze, ale nesou něco jiného: `sessions` Kohany nejsou sezení Laravelu.
+     */
+    public const array FRAMEWORK = ['sessions'];
+
     /** @return list<string> Tabulky, které se přenášejí. */
     public function convertedTables(): array
     {
-        return array_values(array_intersect($this->legacy->tables(), $this->target->tables()));
+        return array_values(array_diff(array_intersect($this->legacy->tables(), $this->target->tables()), self::FRAMEWORK));
     }
 
     /** @return list<string> Tabulky staré databáze, pro které cíl místo nemá. */
     public function leftBehind(): array
     {
-        return array_values(array_diff($this->legacy->tables(), $this->target->tables()));
+        return array_values(array_diff($this->legacy->tables(), $this->convertedTables()));
     }
 
     /** @return list<ColumnPair> */

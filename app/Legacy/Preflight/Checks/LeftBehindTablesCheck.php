@@ -45,6 +45,12 @@ final class LeftBehindTablesCheck implements Check
 
             $elsewhere = self::CONVERTED_ELSEWHERE[$table] ?? null;
 
+            if (in_array($table, SchemaMap::FRAMEWORK, true)) {
+                yield new Finding('table.framework', Severity::Info, 'Nepřenáší se — stejné jméno má tabulka nové aplikace s jiným obsahem. Přihlášení ze staré verze neplatí, uživatelé se přihlásí znovu.', $table, count: $rows);
+
+                continue;
+            }
+
             yield $elsewhere === null
                 ? new Finding(
                     'table.left_behind',

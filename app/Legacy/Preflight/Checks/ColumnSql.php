@@ -41,6 +41,19 @@ final class ColumnSql
         );
     }
 
+    /**
+     * Prázdný řetězec se převádí na NULL — pokud ho cílový sloupec unese.
+     * Jinak je to blokující nález: co tam patří, musí říct správce.
+     */
+    public static function emptyString(SchemaMap $map, ColumnPair $pair): ?Finding
+    {
+        $where = self::column($pair)." = ''";
+
+        return $pair->target->nullable
+            ? self::finding($map, $pair, $where, 'value.empty_as_null', Severity::Info, 'Prázdný řetězec se převede na NULL.')
+            : self::finding($map, $pair, $where, 'value.empty_required', Severity::Blocker, 'Prázdný řetězec ve sloupci, který v cíli vyžaduje hodnotu.');
+    }
+
     public static function column(ColumnPair $pair): string
     {
         return "`{$pair->name()}`";

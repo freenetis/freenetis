@@ -37,6 +37,8 @@ final readonly class Resolutions
         'value.required_null' => ['delete-rows', 'set-value'],
         'unique.duplicate' => ['keep-lowest-id', 'set-null'],
         'value.zero_date' => ['delete-rows', 'set-value'],
+        'value.empty_required' => ['set-value', 'delete-rows'],
+        'value.truncated_ipv6' => ['set-value', 'delete-rows'],
         'value.not_boolean' => ['delete-rows', 'set-value'],
         'value.not_whole' => ['delete-rows', 'round'],
         'value.out_of_range' => ['delete-rows', 'set-null'],

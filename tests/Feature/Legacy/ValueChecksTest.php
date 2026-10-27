@@ -120,6 +120,25 @@ class ValueChecksTest extends TestCase
         $this->assertFinding('value.empty_as_null', Severity::Info, 1, [3]);
     }
 
+    public function test_an_empty_value_where_the_target_requires_one_blocks_instead_of_becoming_null(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->jsonb('settings'), 'settings text NOT NULL', [
+            ['id' => 1, 'settings' => ''],
+        ]);
+
+        $this->assertFinding('value.empty_required', Severity::Blocker, 1, [1]);
+        $this->assertNoFinding('value.empty_as_null');
+    }
+
+    public function test_a_cut_ipv6_where_the_target_requires_an_address_blocks(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip'), 'ip varchar(15) NOT NULL', [
+            ['id' => 1, 'ip' => '2a05:2100:87a0:'],
+        ]);
+
+        $this->assertFinding('value.truncated_ipv6', Severity::Blocker, 1, [1]);
+    }
+
     public function test_the_autumn_hour_that_happens_twice_takes_its_first_occurrence(): void
     {
         $this->probe(static fn (Blueprint $t) => $t->timestampTz('at')->nullable(), 'at datetime', [

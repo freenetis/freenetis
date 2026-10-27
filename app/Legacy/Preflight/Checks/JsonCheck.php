@@ -24,7 +24,7 @@ final class JsonCheck implements Check
                 continue;
             }
 
-            $empty = ColumnSql::finding($map, $pair, ColumnSql::column($pair)." = ''", 'value.empty_as_null', Severity::Info, 'Prázdný řetězec se převede na NULL.');
+            $empty = ColumnSql::emptyString($map, $pair);
 
             if ($empty instanceof Finding) {
                 yield $empty;

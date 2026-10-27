@@ -194,6 +194,15 @@ class PreflightTest extends TestCase
         $this->assertSame('config', $finding->table);
     }
 
+    public function test_old_sessions_are_not_taken_for_the_framework_table_of_the_same_name(): void
+    {
+        $this->legacyTable('CREATE TABLE sessions (session_id varchar(127) NOT NULL PRIMARY KEY, data text)');
+        $this->legacyRows('sessions', [['session_id' => 'abc', 'data' => '']]);
+
+        $this->assertNotContains('sessions', app(SchemaMap::class)->convertedTables());
+        $this->assertSame('sessions', $this->only('table.framework')->table);
+    }
+
     public function test_a_decision_the_conversion_cannot_carry_out_is_refused(): void
     {
         $this->expectException(InvalidArgumentException::class);

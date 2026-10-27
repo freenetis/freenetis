@@ -28,7 +28,7 @@ final class AddressCheck implements Check
                 continue;
             }
 
-            $empty = ColumnSql::finding($map, $pair, ColumnSql::column($pair)." = ''", 'value.empty_as_null', Severity::Info, 'Prázdný řetězec se převede na NULL.');
+            $empty = ColumnSql::emptyString($map, $pair);
 
             if ($empty instanceof Finding) {
                 yield $empty;
@@ -55,7 +55,9 @@ final class AddressCheck implements Check
         }
 
         if ($truncated !== []) {
-            yield $this->finding($map, $pair, $truncated, 'value.truncated_ipv6', Severity::Info, 'IPv6 uříznutá na 15 znaků — celá adresa se z ní sestavit nedá, převede se na NULL.');
+            yield $pair->target->nullable
+                ? $this->finding($map, $pair, $truncated, 'value.truncated_ipv6', Severity::Info, 'IPv6 uříznutá na 15 znaků — celá adresa se z ní sestavit nedá, převede se na NULL.')
+                : $this->finding($map, $pair, $truncated, 'value.truncated_ipv6', Severity::Blocker, 'IPv6 uříznutá na 15 znaků ve sloupci, který vyžaduje hodnotu — celá adresa se z ní sestavit nedá.');
         }
 
         if ($invalid !== []) {

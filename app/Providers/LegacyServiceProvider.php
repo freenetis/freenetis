@@ -4,8 +4,13 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Legacy\Preflight\Checks\AddressCheck;
+use App\Legacy\Preflight\Checks\DaylightSavingCheck;
 use App\Legacy\Preflight\Checks\DuplicateCheck;
+use App\Legacy\Preflight\Checks\JsonCheck;
 use App\Legacy\Preflight\Checks\LeftBehindTablesCheck;
+use App\Legacy\Preflight\Checks\LengthCheck;
+use App\Legacy\Preflight\Checks\NumberCheck;
 use App\Legacy\Preflight\Checks\OrphanCheck;
 use App\Legacy\Preflight\Checks\RequiredNullCheck;
 use App\Legacy\Preflight\Checks\SchemaVersionCheck;
@@ -27,6 +32,11 @@ class LegacyServiceProvider extends ServiceProvider
         RequiredNullCheck::class,
         OrphanCheck::class,
         DuplicateCheck::class,
+        NumberCheck::class,
+        LengthCheck::class,
+        AddressCheck::class,
+        JsonCheck::class,
+        DaylightSavingCheck::class,
     ];
 
     public function register(): void

@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Legacy\Preflight\Checks;
+
+use App\Legacy\Preflight\Check;
+use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Severity;
+use App\Legacy\Schema\ColumnPair;
+use App\Legacy\Schema\SchemaMap;
+
+/**
+ * Adresy, které se z textu stávají `inet`, `macaddr` a `cidr` (5.8) — a ty
+ * nesmysl neuloží.
+ *
+ * Deterministicky se převádí: prázdný řetězec na NULL, a IPv6 uříznutá na
+ * 15 znaků v `login_logs` (`varchar(15)`) na NULL — celou adresu už z ní
+ * nikdo nesestaví. Ostatní neplatné hodnoty převod zastaví.
+ */
+final class AddressCheck implements Check
+{
+    public function findings(SchemaMap $map): iterable
+    {
+        foreach ($map->allColumns() as $pair) {
+            if (! in_array($pair->target->typeName, ['inet', 'macaddr', 'cidr'], true)) {
+                continue;
+            }
+
+            $empty = ColumnSql::finding($map, $pair, ColumnSql::column($pair)." = ''", 'value.empty_as_null', Severity::Info, 'Prázdný řetězec se převede na NULL.');
+
+            if ($empty instanceof Finding) {
+                yield $empty;
+            }
+
+            yield from $this->invalid($map, $pair);
+        }
+    }
+
+    /** @return iterable<Finding> */
+    private function invalid(SchemaMap $map, ColumnPair $pair): iterable
+    {
+        $truncated = [];
+        $invalid = [];
+
+        foreach ($this->values($map, $pair) as $value => $count) {
+            if ($this->isValid($pair, $value)) {
+                continue;
+            }
+
+            str_contains($value, ':') && $pair->target->typeName === 'inet' && $pair->legacy->maxLength === 15
+                ? $truncated[$value] = $count
+                : $invalid[$value] = $count;
+        }
+
+        if ($truncated !== []) {
+            yield $this->finding($map, $pair, $truncated, 'value.truncated_ipv6', Severity::Info, 'IPv6 uříznutá na 15 znaků — celá adresa se z ní sestavit nedá, převede se na NULL.');
+        }
+
+        if ($invalid !== []) {
+            yield $this->finding($map, $pair, $invalid, 'value.invalid_address', Severity::Blocker, 'Hodnota, kterou cílový typ adresy nepřijme.');
+        }
+    }
+
+    private function isValid(ColumnPair $pair, string $value): bool
+    {
+        return match ($pair->target->typeName) {
+            'macaddr' => AddressFormat::isMac($value),
+            'cidr' => $this->isNetwork($value),
+            default => AddressFormat::isIp($value),
+        };
+    }
+
+    /** Síť se skládá z adresy a masky — klíč hodnoty je `adresa/maska`. */
+    private function isNetwork(string $value): bool
+    {
+        [$address, $mask] = array_pad(explode('/', $value, 2), 2, '');
+
+        return AddressFormat::isNetwork($address, $mask);
+    }
+
+    /** @return array<string, int> různé hodnoty sloupce a kolikrát se opakují */
+    private function values(SchemaMap $map, ColumnPair $pair): array
+    {
+        $column = ColumnSql::column($pair);
+        $value = $pair->target->typeName === 'cidr' && isset($map->legacy->columns($pair->table)['netmask'])
+            ? "CONCAT({$column}, '/', COALESCE(`netmask`, ''))"
+            : $column;
+
+        $rows = $map->legacy->connection()->select(
+            "SELECT {$value} AS v, COUNT(*) AS c FROM `{$pair->table}` WHERE {$column} IS NOT NULL AND {$column} <> '' GROUP BY {$value}",
+        );
+
+        $values = [];
+
+        foreach ($rows as $row) {
+            if (is_object($row) && is_scalar($row->v ?? null) && is_numeric($row->c ?? null)) {
+                $values[(string) $row->v] = (int) $row->c;
+            }
+        }
+
+        return $values;
+    }
+
+    /** @param  array<string, int>  $values */
+    private function finding(SchemaMap $map, ColumnPair $pair, array $values, string $code, Severity $severity, string $message): Finding
+    {
+        $addresses = array_map(static fn (string $value): string => explode('/', $value)[0], array_keys($values));
+        $placeholders = implode(', ', array_fill(0, count($addresses), '?'));
+
+        return new Finding(
+            $code,
+            $severity,
+            $message,
+            $pair->table,
+            $pair->name(),
+            array_sum($values),
+            Sample::ids($map, $pair->table, ColumnSql::column($pair)." IN ({$placeholders})", $addresses),
+        );
+    }
+}

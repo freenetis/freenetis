@@ -27,6 +27,14 @@ final readonly class Resolutions
         'reference.orphan' => ['delete-rows', 'set-null'],
         'value.required_null' => ['delete-rows', 'set-value'],
         'unique.duplicate' => ['keep-lowest-id', 'set-null'],
+        'value.zero_date' => ['delete-rows', 'set-value'],
+        'value.not_boolean' => ['delete-rows', 'set-value'],
+        'value.not_whole' => ['delete-rows', 'round'],
+        'value.out_of_range' => ['delete-rows', 'set-null'],
+        'value.too_long' => ['delete-rows', 'truncate'],
+        'value.invalid_address' => ['delete-rows', 'set-null'],
+        'value.invalid_json' => ['delete-rows', 'set-null'],
+        'time.nonexistent' => ['shift-forward'],
     ];
 
     /** @param  list<array{code: string, table: string|null, column: string|null, action: string}>  $entries */

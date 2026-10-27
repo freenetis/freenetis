@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Legacy;
+
+use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Preflight;
+use App\Legacy\Preflight\Severity;
+use App\Legacy\Resolutions;
+use App\Legacy\Schema\SchemaMap;
+use Closure;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
+use Tests\Support\LegacyTestDatabase;
+use Tests\TestCase;
+
+/**
+ * Hodnoty, které cílový typ nepřijme nebo v něm změní význam (5.8).
+ * Každý test postaví dvojici tabulek `probe` — v cíli a ve staré databázi.
+ */
+class ValueChecksTest extends TestCase
+{
+    use LegacyTestDatabase;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->setUpLegacyDatabase();
+        $this->legacySchemaVersion();
+    }
+
+    public function test_a_value_other_than_zero_or_one_cannot_become_a_boolean(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->boolean('active')->nullable(), 'active tinyint(1)', [['id' => 1, 'active' => 1], ['id' => 2, 'active' => 3]]);
+
+        $this->assertFinding('value.not_boolean', Severity::Blocker, 1, [2]);
+    }
+
+    public function test_money_with_more_than_cents_is_rounded_and_logged(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->decimal('amount', 14, 2)->nullable(), 'amount double', [['id' => 1, 'amount' => 0.1], ['id' => 2, 'amount' => 55.295999]]);
+
+        $this->assertFinding('value.rounded', Severity::Info, 1, [2]);
+    }
+
+    public function test_single_precision_noise_is_not_taken_for_extra_decimals(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->decimal('hours', 12, 3)->nullable(), 'hours float', [['id' => 1, 'hours' => 0.1], ['id' => 2, 'hours' => 2.75]]);
+
+        $this->assertNoFinding('value.rounded');
+    }
+
+    public function test_an_invoice_number_kept_as_double_must_be_whole(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->bigInteger('invoice_nr')->nullable(), 'invoice_nr double', [['id' => 1, 'invoice_nr' => 2026001], ['id' => 2, 'invoice_nr' => 12.5]]);
+
+        $this->assertFinding('value.not_whole', Severity::Blocker, 1, [2]);
+    }
+
+    public function test_a_number_too_big_for_the_target_type_blocks(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->smallInteger('kind')->nullable(), 'kind int', [['id' => 1, 'kind' => 40000]]);
+
+        $this->assertFinding('value.out_of_range', Severity::Blocker, 1, [1]);
+    }
+
+    public function test_text_longer_than_the_target_column_blocks(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->string('name', 5)->nullable(), 'name varchar(50)', [['id' => 1, 'name' => 'krátké'], ['id' => 2, 'name' => 'abc']]);
+
+        $this->assertFinding('value.too_long', Severity::Blocker, 1, [1]);
+    }
+
+    public function test_an_empty_address_becomes_null_and_a_bad_one_blocks(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->macAddress('mac')->nullable(), 'mac varchar(20)', [
+            ['id' => 1, 'mac' => ''],
+            ['id' => 2, 'mac' => '08:00:2b:01:02:03'],
+            ['id' => 3, 'mac' => 'win 98 neviim'],
+        ]);
+
+        $this->assertFinding('value.empty_as_null', Severity::Info, 1, [1]);
+        $this->assertFinding('value.invalid_address', Severity::Blocker, 1, [3]);
+    }
+
+    public function test_an_ipv6_cut_to_fifteen_characters_becomes_null(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(15)', [
+            ['id' => 1, 'ip' => '10.0.0.1'],
+            ['id' => 2, 'ip' => '2a05:2100:87a0:'],
+        ]);
+
+        $this->assertFinding('value.truncated_ipv6', Severity::Info, 1, [2]);
+        $this->assertNoFinding('value.invalid_address');
+    }
+
+    public function test_a_network_is_checked_together_with_its_mask(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->cidr('network_address')->nullable(), 'network_address varchar(15), netmask varchar(15)', [
+            ['id' => 1, 'network_address' => '10.143.48.224', 'netmask' => '255.255.255.224'],
+            ['id' => 2, 'network_address' => '91.202.4.0', 'netmask' => '255.255.253.0'],
+        ]);
+
+        $this->assertFinding('value.invalid_address', Severity::Blocker, 1, [2]);
+    }
+
+    public function test_text_that_is_not_json_cannot_become_jsonb(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->jsonb('settings')->nullable(), 'settings text', [
+            ['id' => 1, 'settings' => '{"a":1}'],
+            ['id' => 2, 'settings' => '{nedokončené'],
+            ['id' => 3, 'settings' => ''],
+        ]);
+
+        $this->assertFinding('value.invalid_json', Severity::Blocker, 1, [2]);
+        $this->assertFinding('value.empty_as_null', Severity::Info, 1, [3]);
+    }
+
+    public function test_the_autumn_hour_that_happens_twice_takes_its_first_occurrence(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->timestampTz('at')->nullable(), 'at datetime', [
+            ['id' => 1, 'at' => '2025-10-26 02:30:00'],
+            ['id' => 2, 'at' => '2025-03-30 02:30:00'],
+            ['id' => 3, 'at' => '2025-06-01 02:30:00'],
+        ]);
+
+        $this->assertFinding('time.ambiguous', Severity::Info, 1, [1]);
+        $this->assertFinding('time.nonexistent', Severity::Blocker, 1, [2]);
+    }
+
+    /**
+     * `TIMESTAMP` je okamžik v UTC, ne místní čas — u `email_queues`
+     * vypadal jako stovky časů v hodině, která neexistuje.
+     */
+    public function test_a_timestamp_has_no_local_hour_to_be_missing(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->timestampTz('at')->nullable(), 'at timestamp NULL', [['id' => 1, 'at' => '2025-03-30 02:30:00']]);
+
+        $this->assertNoFinding('time.nonexistent');
+    }
+
+    /**
+     * @param  Closure(Blueprint): mixed  $target
+     * @param  list<array<string, mixed>>  $rows
+     */
+    private function probe(Closure $target, string $legacyColumns, array $rows): void
+    {
+        Schema::create('probe', static function (Blueprint $table) use ($target): void {
+            $table->bigIncrements('id');
+            $target($table);
+        });
+        $this->legacyTable("CREATE TABLE probe (id int NOT NULL PRIMARY KEY, {$legacyColumns})");
+        $this->legacyRows('probe', $rows);
+    }
+
+    /** @return list<Finding> */
+    private function findings(string $code): array
+    {
+        $report = app(Preflight::class)->run(app(SchemaMap::class), Resolutions::none());
+
+        return array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->code === $code && $f->table === 'probe'));
+    }
+
+    /** @param  list<int>  $sample */
+    private function assertFinding(string $code, Severity $severity, int $count, array $sample): void
+    {
+        $found = $this->findings($code);
+
+        $this->assertCount(1, $found, "Čekal jsem nález {$code}.");
+        $this->assertSame($severity, $found[0]->severity);
+        $this->assertSame($count, $found[0]->count);
+        $this->assertSame($sample, $found[0]->sample);
+    }
+
+    private function assertNoFinding(string $code): void
+    {
+        $this->assertSame([], $this->findings($code));
+    }
+}

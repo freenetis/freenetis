@@ -14,8 +14,11 @@ final class Sample
 {
     public const int SIZE = 5;
 
-    /** @return list<int|string> */
-    public static function ids(SchemaMap $map, string $table, string $where): array
+    /**
+     * @param  list<string>  $bindings
+     * @return list<int|string>
+     */
+    public static function ids(SchemaMap $map, string $table, string $where, array $bindings = []): array
     {
         if (! $map->legacy->hasId($table)) {
             return [];
@@ -23,6 +26,7 @@ final class Sample
 
         return self::column($map->legacy->connection()->select(
             "SELECT `id` AS v FROM `{$table}` WHERE {$where} ORDER BY `id` LIMIT ".self::SIZE,
+            $bindings,
         ));
     }
 

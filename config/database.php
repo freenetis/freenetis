@@ -72,7 +72,10 @@ return [
          * odchází spolu s `app/Legacy/`. Bez `strict` a s prázdným
          * `sql_mode`, jinak by se nedalo přečíst `0000-00-00`, kvůli
          * kterému převod existuje. Kódování `utf8`, ne `utf8mb4`: tak jsou
-         * staré tabulky (N12).
+         * staré tabulky (N12). Zóna spojení UTC výslovně: sloupce typu
+         * `TIMESTAMP` MySQL ukládá v UTC a vrací v zóně spojení, takže by
+         * jinak čas závisel na nastavení serveru (`DATETIME` zónu nemá
+         * a převádí se jako pražský čas, N3).
          */
         'legacy' => [
             'driver' => 'mysql',
@@ -87,6 +90,7 @@ return [
             'strict' => false,
             'modes' => [],
             'engine' => null,
+            'timezone' => '+00:00',
         ],
 
         'mariadb' => [

@@ -66,6 +66,29 @@ return [
             ]) : [],
         ],
 
+        /*
+         * Stará instalace (MySQL/MariaDB), ze které čtou příkazy
+         * `freenetis:legacy:*` (5.8). Jen pro převod — po okně přepnutí
+         * odchází spolu s `app/Legacy/`. Bez `strict` a s prázdným
+         * `sql_mode`, jinak by se nedalo přečíst `0000-00-00`, kvůli
+         * kterému převod existuje. Kódování `utf8`, ne `utf8mb4`: tak jsou
+         * staré tabulky (N12).
+         */
+        'legacy' => [
+            'driver' => 'mysql',
+            'host' => env('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => env('LEGACY_DB_PORT', '3306'),
+            'database' => env('LEGACY_DB_DATABASE', 'freenetis'),
+            'username' => env('LEGACY_DB_USERNAME', 'freenetis'),
+            'password' => env('LEGACY_DB_PASSWORD', ''),
+            'charset' => 'utf8',
+            'collation' => 'utf8_czech_ci',
+            'prefix' => '',
+            'strict' => false,
+            'modes' => [],
+            'engine' => null,
+        ],
+
         'mariadb' => [
             'driver' => 'mariadb',
             'url' => env('DB_URL'),

@@ -28,7 +28,7 @@ default:
     - curl -fsSL https://www.postgresql.org/media/keys/ACCC4CF8.asc -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc
     - echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(. /etc/os-release && echo $VERSION_CODENAME)-pgdg main" > /etc/apt/sources.list.d/pgdg.list
     - apt-get update -qq && apt-get install -qq -y postgresql-client-17 > /dev/null
-    - docker-php-ext-install -j"$(nproc)" zip pdo_pgsql > /dev/null
+    - docker-php-ext-install -j"$(nproc)" zip pdo_pgsql pdo_mysql > /dev/null
     - curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
     - composer install --no-interaction --prefer-dist --no-progress
 
@@ -75,7 +75,18 @@ testy:
   services:
     - name: postgis/postgis:17-3.5
       alias: postgres
+    # Stará databáze pro testy převodu (F2b). Stejná verze jako stará
+    # instalace: převod čte to, co MariaDB 10.1 dovolila (`0000-00-00`,
+    # prázdný `sql_mode`), a novější verze by to schovala.
+    - name: mariadb:10.1
+      alias: legacy-db
   variables:
+    MYSQL_ROOT_PASSWORD: root
+    LEGACY_DB_HOST: legacy-db
+    LEGACY_DB_PORT: "3306"
+    LEGACY_DB_DATABASE: freenetis_legacy_test
+    LEGACY_DB_USERNAME: root
+    LEGACY_DB_PASSWORD: root
     POSTGRES_DB: freenetis_test
     POSTGRES_USER: freenetis
     POSTGRES_PASSWORD: freenetis

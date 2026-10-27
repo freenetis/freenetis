@@ -34,6 +34,14 @@
         <env name="DB_USERNAME" value="freenetis"/>
         <env name="DB_PASSWORD" value="freenetis"/>
         <env name="DB_URL" value=""/>
+        <!-- Stará databáze pro testy převodu (F2b). Vlastní databáze
+             `*_test` — kopie produkce ve `freenetis` se v testech nesmí
+             dotknout; `LegacyTestDatabase` jinou ani neotevře. -->
+        <env name="LEGACY_DB_HOST" value="127.0.0.1"/>
+        <env name="LEGACY_DB_PORT" value="3306"/>
+        <env name="LEGACY_DB_DATABASE" value="freenetis_legacy_test"/>
+        <env name="LEGACY_DB_USERNAME" value="root"/>
+        <env name="LEGACY_DB_PASSWORD" value="root"/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

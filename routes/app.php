@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\Dashboard\DashboardController;
+use App\Http\Controllers\Dashboard\WidgetController;
 use App\Http\Middleware\ThrottleLoginAttempts;
 use Illuminate\Support\Facades\Route;
 
@@ -33,3 +35,17 @@ Route::post('password/one-time', [OneTimePasswordController::class, 'update'])
     ->name('app.password.one-time')
     ->withoutAuthorization('mění heslo uživatel, který se ještě nepřihlásil — '
         .'povolení drží session, ne oprávnění');
+
+Route::middleware('auth')->group(function (): void {
+    Route::get('dashboard', [DashboardController::class, 'show'])
+        ->name('app.dashboard')
+        ->withoutAuthorization('úvodní stránku má každý přihlášený; které widgety na ní smí vidět, rozhoduje katalog');
+
+    Route::put('dashboard', [DashboardController::class, 'update'])
+        ->name('app.dashboard.update')
+        ->withoutAuthorization('uživatel si uspořádává jen vlastní úvodní stránku');
+
+    Route::get('dashboard/widgets/{widget}', WidgetController::class)
+        ->name('app.dashboard.widget')
+        ->withoutAuthorization('widget mimo katalog uživatele odpoví 404 — rozhoduje katalog podle modulů a oprávnění');
+});

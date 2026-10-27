@@ -78,7 +78,9 @@ it('builds nothing the brief does not describe', function (): void {
         // nastavení aplikace — náhrada za k/v tabulku `config` (5.5)
         'settings',
         // uložené pohledy na grid — náhrada za `filter_queries` (5.2.4)
-        'grid_views'];
+        'grid_views',
+        // rozložení úvodní stránky uživatele (5.17)
+        'user_dashboards'];
 
     expect(array_values(array_diff(BaselineBrief::tablesInDatabase(), $framework)))
         ->toEqualCanonicalizing(BaselineBrief::tableNames());

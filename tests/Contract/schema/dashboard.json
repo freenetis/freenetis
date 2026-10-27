@@ -1,0 +1,38 @@
+{
+  "$id": "https://freenetis.org/contract/0.3.0/dashboard.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "widgets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source",
+          "hidden"
+        ],
+        "additionalProperties": {}
+      }
+    }
+  },
+  "required": [
+    "widgets"
+  ],
+  "additionalProperties": {}
+}

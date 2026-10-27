@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Domain\Dashboard\WidgetRegistry;
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
 use App\Support\Locale\Locales;
@@ -29,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Settings::class);
         $this->app->scoped(StatusMessages::class);
         $this->app->singleton(BackendCallbacks::class);
+        $this->app->singleton(WidgetRegistry::class, WidgetRegistry::standard(...));
         $this->app->bind(Locales::class, fn (): Locales => new Locales(
             array_values(array_filter(Config::array('freenetis.locales'), is_string(...))),
             Config::string('app.locale'),

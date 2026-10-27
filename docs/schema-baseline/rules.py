@@ -341,6 +341,23 @@ UNIQUE_INDEXES = {
          "`resolutions`", DECIDED + ", " + PREFLIGHT),
 }
 
+# Unikátní indexy staré verze, které nová ruší — a nechávají obyčejný.
+DROPPED_UNIQUE_INDEXES = {
+    ("files", "path"):
+        ("`path` je klíč obsahu v novém úložišti (SHA-256), ne cesta s "
+         "uživatelským jménem; tentýž obsah nahraný víckrát (40 hašů se "
+         "opakuje) sdílí jeden klíč. Index zůstává kvůli otázce, jestli obsah "
+         "ještě někdo čte", "kapitola 5.15, F2b.3"),
+}
+
+# Sloupce, které nově NULL připouštějí, i když stará data žádný nemají.
+NULLABLE = {
+    ("files", "path"):
+        ("prázdný klíč znamená, že obsah k dispozici není — při převodu na "
+         "disku chyběl; záznam o souboru se kvůli tomu nemaže",
+         "kapitola 5.15, F2b.3"),
+}
+
 # Kde se mění způsob údržby, ne tvar.
 RETENTION = {
     "logs": ("bez partitioningu — index na `time` a naplánovaný "

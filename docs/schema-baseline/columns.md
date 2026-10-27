@@ -483,7 +483,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `mime` | `varchar(50)` | `varchar(50)` | ne | — | — |
 | `size` | `bigint(20)` | `bigint` | ne | — | — |
 | `hash` | `binary(20)` | `bytea` | ne | — | binary(20) je SHA-1 obsahu; nové úložiště pojmenovává soubory podle SHA-256, sloupec ale zůstává jako otisk staré instalace |
-| `path` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `path` | `varchar(255)` | `varchar(255)` | ano | — | prázdný klíč znamená, že obsah k dispozici není — při převodu na disku chyběl; záznam o souboru se kvůli tomu nemaže |
 | `created` | `datetime` | `timestamptz` | ne | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 | `creator_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `edited` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |

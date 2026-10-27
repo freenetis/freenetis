@@ -134,6 +134,8 @@ def build():
                     raw["name"] in rules.PRIMARY_KEYS
                     and column["name"] in rules.PRIMARY_KEYS[raw["name"]][0],
                 )
+                if (raw["name"], column["name"]) in rules.NULLABLE:
+                    nullable, null_reason = True, rules.NULLABLE[(raw["name"], column["name"])][0]
                 entry = {
                     "name": column["name"],
                     "legacy_type": column["column_type"],
@@ -241,7 +243,10 @@ def add_unique_indexes(model):
         columns = {c["name"] for c in table["columns"]}
         kept = []
         for index in table["unique"]:
-            if set(index) <= columns and index not in kept:
+            dropped = len(index) == 1 and (table["name"], index[0]) in rules.DROPPED_UNIQUE_INDEXES
+            if dropped and index not in table["indexes"]:
+                table["indexes"] = sorted(table["indexes"] + [index])
+            if set(index) <= columns and index not in kept and not dropped:
                 kept.append(index)
         for (table_name, column_name) in rules.UNIQUE_INDEXES:
             if table_name == table["name"] and [column_name] not in kept:

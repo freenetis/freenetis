@@ -68,6 +68,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 | `device_active_links_map.type` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `dns_zones_map.dns_zone_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `dns_zones_map.ip_address_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
+| `files.path` | prázdný klíč znamená, že obsah k dispozici není — při převodu na disku chyběl; záznam o souboru se kvůli tomu nemaže |
 | `jobs.date` | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `logs.id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `members.leaving_date` | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |

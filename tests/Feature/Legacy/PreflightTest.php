@@ -1,0 +1,226 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Legacy;
+
+use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Preflight;
+use App\Legacy\Preflight\Report;
+use App\Legacy\Preflight\Severity;
+use App\Legacy\Resolutions;
+use App\Legacy\Schema\SchemaMap;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\PendingCommand;
+use InvalidArgumentException;
+use Tests\Support\LegacyTestDatabase;
+use Tests\TestCase;
+
+/**
+ * Preflight (F2b.1, 5.8): co ze staré databáze v Postgresu neprojde.
+ *
+ * Kontroly se zkoušejí na dvojici tabulek `probe_*`, kterou si test postaví
+ * v cíli (uvnitř transakce testu) i ve staré databázi — tak jde nastavit
+ * přesně tu nullabilitu, vazbu nebo unikátnost, o kterou jde.
+ */
+class PreflightTest extends TestCase
+{
+    use LegacyTestDatabase;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->setUpLegacyDatabase();
+        $this->legacySchemaVersion();
+    }
+
+    public function test_an_old_version_of_the_schema_blocks_the_conversion(): void
+    {
+        $this->legacyRows('config', []);
+        DB::connection('legacy')->table('config')->update(['value' => '1.2.0~alpha28']);
+
+        $this->assertSame(Severity::Blocker, $this->only('schema.version')->severity);
+    }
+
+    public function test_a_zero_date_becomes_null_where_the_target_allows_it(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->date('since')->nullable();
+        });
+        $this->legacyTable("CREATE TABLE probe (id int NOT NULL PRIMARY KEY, since date NOT NULL DEFAULT '0000-00-00')");
+        $this->legacyRows('probe', [['id' => 7, 'since' => '0000-00-00'], ['id' => 8, 'since' => '2026-01-01']]);
+
+        $finding = $this->only('value.zero_date');
+
+        $this->assertSame(Severity::Info, $finding->severity);
+        $this->assertSame(1, $finding->count);
+        $this->assertSame([7], $finding->sample);
+    }
+
+    public function test_a_zero_date_blocks_where_the_target_requires_a_date(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->date('since');
+        });
+        $this->legacyTable("CREATE TABLE probe (id int NOT NULL PRIMARY KEY, since date NOT NULL DEFAULT '0000-00-00')");
+        $this->legacyRows('probe', [['id' => 1, 'since' => '0000-00-00']]);
+
+        $this->assertSame(Severity::Blocker, $this->only('value.zero_date')->severity);
+    }
+
+    public function test_a_null_where_the_target_requires_a_value_blocks_until_someone_decides(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->integer('type');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, type int NULL)');
+        $this->legacyRows('probe', [['id' => 3, 'type' => null]]);
+
+        $this->assertTrue($this->only('value.required_null')->isOpenBlocker());
+
+        $decided = $this->preflight(Resolutions::fromFile($this->resolutionsFile([
+            ['code' => 'value.required_null', 'table' => 'probe', 'column' => 'type', 'action' => 'set-value', 'value' => 0],
+        ])));
+
+        $this->assertTrue($decided->canConvert());
+    }
+
+    public function test_a_reference_to_a_missing_record_blocks_and_names_the_missing_ids(): void
+    {
+        $this->probeParentAndChild();
+        $this->legacyRows('probe_parent', [['id' => 1]]);
+        $this->legacyRows('probe_child', [
+            ['id' => 1, 'parent_id' => 1],
+            ['id' => 2, 'parent_id' => 404],
+            ['id' => 3, 'parent_id' => 404],
+            ['id' => 4, 'parent_id' => 0],
+            ['id' => 5, 'parent_id' => null],
+        ]);
+
+        $orphan = $this->only('reference.orphan');
+        $this->assertSame(2, $orphan->count);
+        $this->assertSame([404], $orphan->sample);
+
+        $zero = $this->only('reference.zero_as_null');
+        $this->assertSame(Severity::Info, $zero->severity);
+        $this->assertSame(1, $zero->count);
+    }
+
+    public function test_duplicates_count_the_way_postgres_will_compare(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->citext('login')->nullable()->unique();
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, login varchar(50) NULL)');
+        $this->legacyRows('probe', [
+            ['id' => 1, 'login' => 'novak'],
+            ['id' => 2, 'login' => 'Novak'],
+            ['id' => 3, 'login' => 'novák'],
+            ['id' => 4, 'login' => null],
+            ['id' => 5, 'login' => null],
+        ]);
+
+        $duplicate = $this->only('unique.duplicate');
+
+        $this->assertSame(2, $duplicate->count);
+        $this->assertSame([1], $duplicate->sample, 'Ukázka nese id, ne hodnotu — login je osobní údaj.');
+    }
+
+    public function test_a_table_the_target_has_no_place_for_is_listed_not_skipped_quietly(): void
+    {
+        $this->legacyTable('CREATE TABLE iptv (id int NOT NULL)');
+        $this->legacyRows('iptv', [['id' => 1], ['id' => 2]]);
+
+        $finding = $this->only('table.left_behind');
+
+        $this->assertSame('iptv', $finding->table);
+        $this->assertSame(2, $finding->count);
+    }
+
+    public function test_settings_are_not_reported_as_a_dropped_module(): void
+    {
+        $finding = $this->only('table.converted_elsewhere');
+
+        $this->assertSame('config', $finding->table);
+    }
+
+    public function test_a_decision_the_conversion_cannot_carry_out_is_refused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        Resolutions::fromFile($this->resolutionsFile([
+            ['code' => 'reference.orphan', 'table' => 'probe', 'column' => 'x', 'action' => 'ignore'],
+        ]));
+    }
+
+    public function test_the_command_fails_while_a_blocker_is_open_and_saves_the_report(): void
+    {
+        DB::connection('legacy')->table('config')->update(['value' => '1.0.0']);
+        $json = tempnam(sys_get_temp_dir(), 'preflight');
+
+        $this->command(['--json' => $json])->assertFailed();
+
+        $report = json_decode((string) file_get_contents((string) $json), true);
+        $this->assertIsArray($report);
+        $this->assertFalse($report['can_convert']);
+    }
+
+    public function test_the_command_succeeds_when_nothing_blocks(): void
+    {
+        $this->command()->assertSuccessful();
+    }
+
+    /** @param  array<string, mixed>  $arguments */
+    private function command(array $arguments = []): PendingCommand
+    {
+        $pending = $this->artisan('freenetis:legacy:preflight', $arguments);
+        $this->assertInstanceOf(PendingCommand::class, $pending);
+
+        return $pending;
+    }
+
+    private function probeParentAndChild(): void
+    {
+        Schema::create('probe_parent', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+        });
+        Schema::create('probe_child', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->foreignId('parent_id')->nullable()->constrained('probe_parent');
+        });
+        $this->legacyTable('CREATE TABLE probe_parent (id int NOT NULL PRIMARY KEY)');
+        $this->legacyTable('CREATE TABLE probe_child (id int NOT NULL PRIMARY KEY, parent_id int NULL)');
+    }
+
+    private function preflight(?Resolutions $resolutions = null): Report
+    {
+        return app(Preflight::class)->run(app(SchemaMap::class), $resolutions ?? Resolutions::none());
+    }
+
+    private function only(string $code): Finding
+    {
+        $found = array_values(array_filter($this->preflight()->findings, static fn (Finding $f): bool => $f->code === $code));
+
+        $this->assertCount(1, $found, "Čekal jsem právě jeden nález {$code}.");
+
+        return $found[0];
+    }
+
+    /** @param  list<array<string, mixed>>  $resolutions */
+    private function resolutionsFile(array $resolutions): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'resolutions');
+        file_put_contents($path, (string) json_encode(['resolutions' => $resolutions]));
+
+        return $path;
+    }
+}

@@ -42,8 +42,8 @@ final class TargetSchema
     }
 
     /**
-     * Unikátní indexy kromě primárního klíče — ten doplněné tabulky
-     * dostávají nový a stará data o něm nic neříkají.
+     * Unikátní indexy včetně primárního klíče — tabulky bez klíče ho
+     * v baseline dostaly ze svých sloupců a duplicita by ho porušila.
      *
      * @return list<list<string>>
      */
@@ -52,7 +52,7 @@ final class TargetSchema
         $keys = [];
 
         foreach (Schema::getIndexes($table) as $index) {
-            if ($index['unique'] === true && $index['primary'] !== true) {
+            if ($index['unique']) {
                 $keys[] = $index['columns'];
             }
         }

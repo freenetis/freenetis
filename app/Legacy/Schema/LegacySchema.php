@@ -7,6 +7,7 @@ namespace App\Legacy\Schema;
 use App\Support\StringKeys;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Stará databáze, ze které převod čte (připojení `legacy`).
@@ -44,6 +45,26 @@ final class LegacySchema
         $version = $this->connection()->table('config')->where('name', 'db_schema_version')->value('value');
 
         return is_string($version) ? $version : null;
+    }
+
+    /** @return list<list<string>> Sloupce unikátních indexů staré tabulky. */
+    public function uniqueKeys(string $table): array
+    {
+        $keys = [];
+
+        foreach (Schema::connection(self::CONNECTION)->getIndexes($table) as $index) {
+            if ($index['unique']) {
+                $keys[] = $index['columns'];
+            }
+        }
+
+        return $keys;
+    }
+
+    /** Identifikátory řádků pro ukázku v nálezu, nebo nic, když tabulka `id` nemá. */
+    public function hasId(string $table): bool
+    {
+        return isset($this->columns($table)['id']);
     }
 
     public function rowCount(string $table): int

@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Legacy\Preflight\Checks\DuplicateCheck;
+use App\Legacy\Preflight\Checks\LeftBehindTablesCheck;
+use App\Legacy\Preflight\Checks\OrphanCheck;
+use App\Legacy\Preflight\Checks\RequiredNullCheck;
+use App\Legacy\Preflight\Checks\SchemaVersionCheck;
+use App\Legacy\Preflight\Checks\ZeroDateCheck;
+use App\Legacy\Preflight\Preflight;
+use Illuminate\Support\ServiceProvider;
+
+/**
+ * Převod staré instalace (fáze 2b). Celé `app/Legacy/` po okně přepnutí
+ * odchází (5.8) — i s tímhle providerem.
+ */
+class LegacyServiceProvider extends ServiceProvider
+{
+    /** Pořadí je pořadí v reportu: nejdřív to, co rozhoduje o všem. */
+    private const array CHECKS = [
+        SchemaVersionCheck::class,
+        LeftBehindTablesCheck::class,
+        ZeroDateCheck::class,
+        RequiredNullCheck::class,
+        OrphanCheck::class,
+        DuplicateCheck::class,
+    ];
+
+    public function register(): void
+    {
+        $this->app->bind(Preflight::class, fn (): Preflight => new Preflight(
+            array_map(fn (string $check): object => $this->app->make($check), self::CHECKS),
+        ));
+    }
+}

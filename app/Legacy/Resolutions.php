@@ -35,6 +35,8 @@ final readonly class Resolutions
         'value.invalid_address' => ['delete-rows', 'set-null'],
         'value.invalid_json' => ['delete-rows', 'set-null'],
         'time.nonexistent' => ['shift-forward'],
+        'money.balance_drift' => ['recalculate', 'keep'],
+        'gps.swapped' => ['swap-back', 'set-null'],
     ];
 
     /** @param  list<array{code: string, table: string|null, column: string|null, action: string}>  $entries */

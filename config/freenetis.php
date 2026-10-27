@@ -43,4 +43,8 @@ return [
 
     'legacy_resolutions' => env('FREENETIS_LEGACY_RESOLUTIONS', storage_path('app/legacy/resolutions.json')),
 
+    // Protokol importu (F2b.2): co se přeneslo a co změnila která rozhodnutí
+    // a převody. Jen počty, žádný obsah řádků.
+    'legacy_protocol' => env('FREENETIS_LEGACY_PROTOCOL', storage_path('app/legacy/import-protocol.json')),
+
 ];

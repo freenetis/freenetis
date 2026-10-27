@@ -1,0 +1,128 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Legacy\Import;
+
+use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Report;
+use App\Legacy\Resolutions;
+use App\Legacy\Schema\SchemaMap;
+use Closure;
+use Illuminate\Support\Facades\DB;
+use PDOException;
+
+/**
+ * `freenetis:legacy:import` (F2b.2, 5.8) — data ze staré databáze do
+ * zmigrovaného Postgresu, tabulku po tabulce.
+ *
+ * Běží jen nad reportem preflightu bez otevřeného blokujícího nálezu
+ * a jen do prázdného cíle; seedovaný katalog (role, oprávnění, nastavení)
+ * se nepočítá, ve staré databázi takové tabulky nejsou. Každý krok je
+ * transakce; přerušený import pokračuje prvním nedokončeným.
+ */
+final readonly class Importer
+{
+    public function __construct(
+        private SchemaMap $map,
+        private TableImport $tables,
+        private DeferredFill $fills,
+        private ImportLog $log,
+    ) {}
+
+    public function plan(): ImportPlan
+    {
+        return ImportPlan::for($this->map);
+    }
+
+    /** @return list<Step> všechny kroky, které import nad reportem udělá */
+    public function steps(Report $report): array
+    {
+        return [...$this->plan()->steps, ...$this->closing($report)];
+    }
+
+    /**
+     * @param  (Closure(Step, StepResult|null): mixed)|null  $after  po každém kroku; null = krok byl hotový z dřívějška
+     * @return list<StepResult> protokol celého importu
+     */
+    public function run(Report $report, Resolutions $resolutions, ?Closure $after = null): array
+    {
+        if (! $report->canConvert()) {
+            throw new ImportFailure('Preflight hlásí blokující nálezy bez rozhodnutí; import se nespustí.');
+        }
+
+        $plan = $this->plan();
+        $this->prepare($plan);
+
+        foreach ([...$plan->steps, ...$this->closing($report)] as $step) {
+            $result = $this->log->done($step) ? null : $this->transaction($step, $plan, $report, $resolutions);
+
+            if ($after instanceof Closure) {
+                $after($step, $result);
+            }
+        }
+
+        $results = $this->log->results();
+        $this->log->finish();
+
+        return $results;
+    }
+
+    /** Do cíle s daty se nenahrává — leda pokračuje import, který tam data dal. */
+    private function prepare(ImportPlan $plan): void
+    {
+        $resuming = $this->log->exists();
+        $filled = [];
+
+        foreach ($plan->steps as $step) {
+            if (! $step->isFill() && (! $resuming || ! $this->log->done($step)) && DB::table($step->table)->exists()) {
+                $filled[] = $step->table;
+            }
+        }
+
+        if ($filled !== []) {
+            throw new ImportFailure('Cílová databáze už obsahuje data ('.implode(', ', array_slice($filled, 0, 10)).'). Import nahrává jen do prázdné databáze po `php artisan migrate`.');
+        }
+
+        if (! $resuming) {
+            $this->log->start();
+        }
+    }
+
+    /** @return list<Step> kroky po nahrání všech tabulek */
+    private function closing(Report $report): array
+    {
+        return $this->recalculates($report) ? [Step::fill('accounts', 'balance')] : [];
+    }
+
+    /** Krok i záznam o něm v jedné transakci; chyba databáze řekne, ve kterém kroku nastala. */
+    private function transaction(Step $step, ImportPlan $plan, Report $report, Resolutions $resolutions): StepResult
+    {
+        try {
+            return DB::transaction(function () use ($step, $plan, $report, $resolutions): StepResult {
+                $result = $this->step($step, $plan, $report, $resolutions);
+                $this->log->record($result);
+
+                return $result;
+            });
+        } catch (PDOException $failure) {
+            throw new ImportFailure("{$step->key()}: {$failure->getMessage()}", 0, $failure);
+        }
+    }
+
+    private function step(Step $step, ImportPlan $plan, Report $report, Resolutions $resolutions): StepResult
+    {
+        $fates = Fate::forTable($step->table, $report->findings, static fn (Finding $finding): ?string => $resolutions->decisionFor($finding)?->value);
+
+        return match (true) {
+            $step->key() === 'accounts.balance' && $this->recalculates($report) => BalanceRecalculation::run(),
+            $step->isFill() => $this->fills->run($step->table, (string) $step->column, $fates),
+            default => $this->tables->run($step->table, $fates, $plan->deferredColumns($step->table)),
+        };
+    }
+
+    private function recalculates(Report $report): bool
+    {
+        return array_filter($report->findings, static fn (Finding $finding): bool => $finding->code === 'money.balance_drift' && $finding->resolution === 'recalculate') !== [];
+    }
+}

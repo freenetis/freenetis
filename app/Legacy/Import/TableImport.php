@@ -1,0 +1,90 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Legacy\Import;
+
+use App\Legacy\Preflight\Rows;
+use App\Legacy\Schema\ColumnPair;
+use App\Legacy\Schema\SchemaMap;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Jedna tabulka ze staré databáze do cíle: přečte řádky s příznaky nálezů,
+ * provede rozhodnutí a deterministické převody, převede hodnoty na cílové
+ * typy a zapíše je. Sloupce, které cíl nemá, odpadnou; sloupce, které stará
+ * databáze nemá, dostanou výchozí hodnotu cíle.
+ */
+final readonly class TableImport
+{
+    public function __construct(
+        private SchemaMap $map,
+        private LegacyReader $reader,
+        private ValueConverter $converter,
+    ) {}
+
+    /**
+     * @param  list<Fate>  $fates
+     * @param  list<string>  $deferred  sloupce, které se nahrají prázdné a doplní později
+     */
+    public function run(string $table, array $fates, array $deferred): StepResult
+    {
+        $started = microtime(true);
+        $pairs = [];
+
+        foreach ($this->map->columns($table) as $pair) {
+            $pairs[$pair->name()] = $pair;
+        }
+
+        // Co se týká jen odloženého sloupce, provede až jeho doplnění.
+        $fates = array_values(array_filter($fates, static fn (Fate $fate): bool => $fate->deletes() || array_diff($fate->columns(), $deferred) !== []));
+        $writer = new CopyWriter($table, array_keys($pairs));
+        $read = 0;
+        $changes = [];
+
+        foreach ($this->reader->rows($table, null, array_map(static fn (Fate $fate): Rows => $fate->rows, $fates)) as $row) {
+            $read++;
+            $hit = RowFates::hit($fates, $row);
+            RowFates::count($hit, $changes);
+
+            if (! RowFates::deletes($hit)) {
+                $writer->write($this->values($pairs, RowFates::apply($hit, $row, $pairs), $deferred, RowFates::swapsAxes($hit)));
+            }
+        }
+
+        $written = $writer->finish();
+        $this->resetSequence($table);
+
+        return new StepResult($table, $read, $written, $changes, microtime(true) - $started);
+    }
+
+    /**
+     * @param  array<string, ColumnPair>  $pairs
+     * @param  array<string, mixed>  $row
+     * @param  list<string>  $deferred
+     * @return list<?string>
+     */
+    private function values(array $pairs, array $row, array $deferred, bool $swapAxes): array
+    {
+        $values = [];
+
+        foreach ($pairs as $name => $pair) {
+            $values[] = in_array($name, $deferred, true) ? null : $this->converter->convert($pair, $row[$name] ?? null, $row, $swapAxes);
+        }
+
+        return $values;
+    }
+
+    /** Další id z posloupnosti musí navázat na převedená, jinak by první nový záznam narazil na existující. */
+    private function resetSequence(string $table): void
+    {
+        if (! in_array($this->map->target->column($table, 'id')?->typeName, ['int2', 'int4', 'int8'], true)) {
+            return;
+        }
+
+        DB::select(
+            "SELECT setval(pg_get_serial_sequence(?, 'id'), COALESCE(MAX(\"id\"), 1), MAX(\"id\") IS NOT NULL) FROM \"{$table}\"",
+            ['"'.$table.'"'],
+        );
+    }
+}

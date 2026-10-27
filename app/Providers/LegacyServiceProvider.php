@@ -10,6 +10,7 @@ use App\Legacy\Preflight\Checks\DaylightSavingCheck;
 use App\Legacy\Preflight\Checks\DuplicateCheck;
 use App\Legacy\Preflight\Checks\EncodingCheck;
 use App\Legacy\Preflight\Checks\FilesCheck;
+use App\Legacy\Preflight\Checks\FileSyncCheck;
 use App\Legacy\Preflight\Checks\GpsCheck;
 use App\Legacy\Preflight\Checks\JsonCheck;
 use App\Legacy\Preflight\Checks\LeftBehindTablesCheck;
@@ -45,6 +46,7 @@ class LegacyServiceProvider extends ServiceProvider
         BalanceCheck::class,
         GpsCheck::class,
         FilesCheck::class,
+        FileSyncCheck::class,
     ];
 
     public function register(): void

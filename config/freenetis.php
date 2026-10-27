@@ -47,4 +47,8 @@ return [
     // a převody. Jen počty, žádný obsah řádků.
     'legacy_protocol' => env('FREENETIS_LEGACY_PROTOCOL', storage_path('app/legacy/import-protocol.json')),
 
+    // Manifest přenosu souborů (F2b.3): co leželo na disku staré instalace
+    // a pod jakým klíčem je to v novém úložišti.
+    'legacy_files_manifest' => env('FREENETIS_LEGACY_FILES_MANIFEST', storage_path('app/legacy/files.json')),
+
 ];

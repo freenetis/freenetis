@@ -30,6 +30,8 @@ final class Choices
         'recalculate' => 'Přepočítat zůstatek z převodů',
         'keep' => 'Ponechat uložený zůstatek',
         'swap-back' => 'Osy u těchto bodů neprohazovat — už jsou správně',
+        'keep-record' => 'Záznam ponechat, soubor označit jako nedostupný',
+        'take-disk' => 'Přenést soubor tak, jak je na disku (opraví velikost a součet v záznamu)',
     ];
 
     /** Kde obecný popis akce u konkrétního nálezu neříká, co se stane. */

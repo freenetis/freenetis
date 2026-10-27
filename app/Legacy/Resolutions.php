@@ -48,6 +48,8 @@ final readonly class Resolutions
         'time.nonexistent' => ['shift-forward'],
         'money.balance_drift' => ['recalculate', 'keep'],
         'gps.swapped' => ['swap-back', 'set-null'],
+        'files.missing' => ['keep-record', 'delete-rows'],
+        'files.changed' => ['take-disk', 'keep-record', 'delete-rows'],
     ];
 
     /** @param  list<Decision>  $decisions */

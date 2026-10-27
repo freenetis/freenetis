@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 namespace App\Legacy\Import;
 
+use App\Legacy\Files\FileManifest;
+use App\Legacy\Files\FilesRow;
 use App\Legacy\Preflight\Rows;
 use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Jedna tabulka ze staré databáze do cíle: přečte řádky s příznaky nálezů,
  * provede rozhodnutí a deterministické převody, převede hodnoty na cílové
  * typy a zapíše je. Sloupce, které cíl nemá, odpadnou; sloupce, které stará
- * databáze nemá, dostanou výchozí hodnotu cíle.
+ * databáze nemá, dostanou výchozí hodnotu cíle. U `files` se cesta mění na
+ * klíč v novém úložišti (`FilesRow`).
  */
 final readonly class TableImport
 {
@@ -39,6 +43,7 @@ final readonly class TableImport
         // Co se týká jen odloženého sloupce, provede až jeho doplnění.
         $fates = array_values(array_filter($fates, static fn (Fate $fate): bool => $fate->deletes() || array_diff($fate->columns(), $deferred) !== []));
         $writer = new CopyWriter($table, array_keys($pairs));
+        $files = $table === 'files' ? new FilesRow(FileManifest::load(Config::string('freenetis.legacy_files_manifest'))) : null;
         $read = 0;
         $changes = [];
 
@@ -48,7 +53,8 @@ final readonly class TableImport
             RowFates::count($hit, $changes);
 
             if (! RowFates::deletes($hit)) {
-                $writer->write($this->values($pairs, RowFates::apply($hit, $row, $pairs), $deferred, RowFates::swapsAxes($hit)));
+                $row = RowFates::apply($hit, $files?->rewrite($row) ?? $row, $pairs);
+                $writer->write($this->values($pairs, $row, $deferred, RowFates::swapsAxes($hit)));
             }
         }
 

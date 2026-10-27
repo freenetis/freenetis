@@ -74,12 +74,13 @@ final class RowFates
     private static function changed(Fate $fate, mixed $value, ?ColumnPair $pair): mixed
     {
         return match ($fate->action) {
-            Fate::SET_NULL => null,
+            Fate::SET_NULL, 'keep-record' => null,
             'set-value' => $fate->value,
             'round' => is_numeric($value) ? round((float) $value) : $value,
             'truncate' => is_string($value) ? mb_substr($value, 0, $pair?->target->length() ?? mb_strlen($value)) : $value,
             // `shift-forward` udělá převod času sám: neexistující pražský čas
-            // PHP posune na první platný. `swap-back` a `keep` hodnotu nemění.
+            // PHP posune na první platný. `swap-back`, `take-disk` a `keep`
+            // hodnotu nemění.
             default => $value,
         };
     }

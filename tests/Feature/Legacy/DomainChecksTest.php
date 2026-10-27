@@ -91,8 +91,8 @@ class DomainChecksTest extends TestCase
 
     public function test_the_files_to_carry_are_counted_and_a_missing_checksum_is_flagged(): void
     {
-        $this->legacyTable('CREATE TABLE files (id int NOT NULL PRIMARY KEY, size bigint NULL, hash binary(20) NULL)');
-        $this->legacyRows('files', [['id' => 1, 'size' => 2_000_000_000, 'hash' => str_repeat('a', 20)], ['id' => 2, 'size' => 500, 'hash' => null]]);
+        $this->legacyTable('CREATE TABLE files (id int NOT NULL PRIMARY KEY, path varchar(255) NOT NULL, size bigint NULL, hash binary(20) NULL)');
+        $this->legacyRows('files', [['id' => 1, 'path' => 'a.jpg', 'size' => 2_000_000_000, 'hash' => str_repeat('a', 20)], ['id' => 2, 'path' => 'b.jpg', 'size' => 500, 'hash' => null]]);
 
         $this->assertSame(2, $this->only('files.inventory')->count);
         $this->assertSame([2], $this->only('files.without_hash')->sample);

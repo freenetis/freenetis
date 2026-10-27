@@ -28,6 +28,12 @@ trait LegacyTestDatabase
             throw new RuntimeException("Testy převodu smí jen do databáze *_test, ne do `{$name}`.");
         }
 
+        // Manifest souborů a protokol importu patří vývojové instanci; test
+        // si je založí stranou.
+        $scratch = sys_get_temp_dir().'/freenetis-legacy-'.bin2hex(random_bytes(6));
+        Config::set('freenetis.legacy_files_manifest', $scratch.'/files.json');
+        Config::set('freenetis.legacy_protocol', $scratch.'/import-protocol.json');
+
         $this->server()->exec("CREATE DATABASE IF NOT EXISTS `{$name}` CHARACTER SET utf8 COLLATE utf8_czech_ci");
         DB::purge(LegacySchema::CONNECTION);
 

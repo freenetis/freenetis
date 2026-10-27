@@ -25,8 +25,8 @@ use function Laravel\Prompts\select;
 use function Laravel\Prompts\table;
 
 /**
- * Průvodce převodem staré instalace (5.8): odkud čte a kam píše →
- * preflight → rozhodnutí o blokujících nálezech → shrnutí → převod.
+ * Průvodce převodem staré instalace (5.8): odkud čte a kam píše → soubory
+ * → preflight → rozhodnutí o blokujících nálezech → shrnutí → převod.
  *
  * O blokujících nálezech rozhoduje správce instalace, ne kód: jedna instance
  * osiřelé řádky smaže, jiná je chce ponechat bez odkazu. Každé rozhodnutí se
@@ -40,6 +40,7 @@ final readonly class Wizard
         private SchemaMap $map,
         private DecisionPrompt $prompt,
         private ImportStep $import,
+        private FilesStep $files,
     ) {}
 
     /** @return bool false = převod nemůže pokračovat */
@@ -49,6 +50,7 @@ final readonly class Wizard
             return true;
         }
 
+        $this->files->run();
         $report = $this->check($resolutions, interactive: true);
 
         if ($report->unresolvable() !== []) {

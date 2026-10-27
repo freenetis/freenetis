@@ -6,6 +6,7 @@ namespace App\Legacy\Preflight\Checks;
 
 use App\Legacy\Preflight\Check;
 use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
@@ -33,7 +34,7 @@ final class OrphanCheck implements Check
         }
     }
 
-    /** @param  array{columns: list<string>, foreign_table: string, foreign_columns: list<string>}  $key */
+    /** @param  array{columns: list<string>, foreign_table: string, foreign_columns: list<string>, on_delete: string}  $key */
     private function checkable(SchemaMap $map, string $table, array $key): ?ColumnPair
     {
         if (count($key['columns']) !== 1 || ! in_array($key['foreign_table'], $map->convertedTables(), true)) {
@@ -70,6 +71,7 @@ final class OrphanCheck implements Check
                 Sample::column($map->legacy->connection()->select(
                     "SELECT DISTINCT {$column} AS v FROM `{$pair->table}` WHERE {$orphans} ORDER BY v LIMIT ".Sample::SIZE,
                 )),
+                rows: new Rows($orphans),
             );
         }
 
@@ -81,7 +83,8 @@ final class OrphanCheck implements Check
     /** @return iterable<Finding> */
     private function zeros(SchemaMap $map, ColumnPair $pair, string $missing): iterable
     {
-        $count = Sample::count($map, "SELECT COUNT(*) AS n FROM `{$pair->table}` WHERE `{$pair->name()}` = 0 AND {$missing}");
+        $zero = "`{$pair->table}`.`{$pair->name()}` = 0 AND {$missing}";
+        $count = Sample::count($map, "SELECT COUNT(*) AS n FROM `{$pair->table}` WHERE {$zero}");
 
         if ($count > 0) {
             yield new Finding(
@@ -91,6 +94,7 @@ final class OrphanCheck implements Check
                 $pair->table,
                 $pair->name(),
                 $count,
+                rows: new Rows($zero),
             );
         }
     }

@@ -142,21 +142,38 @@ final readonly class Wizard
         return confirm($warnings > 0 ? "Varování ({$warnings}) jsou přečtená, pokračovat?" : 'Pokračovat?');
     }
 
+    /**
+     * Ptá se, dokud se objevují nové nerozhodnuté nálezy: rozhodnutí smazat
+     * řádky může strhnout další (kaskáda), o kterých je pak potřeba rozhodnout.
+     */
     private function decideOpen(Report $report, Resolutions $resolutions, string $path): Resolutions
     {
-        $open = $report->openBlockers();
+        $asked = [];
 
-        if ($open === []) {
-            return $resolutions;
-        }
+        while (($open = $this->unasked($report, $asked)) !== []) {
+            info(sprintf('Blokujících nálezů k rozhodnutí: %d. Každé rozhodnutí se hned ukládá do %s.', count($open), $path));
 
-        info(sprintf('Blokujících nálezů k rozhodnutí: %d. Každé rozhodnutí se hned ukládá do %s.', count($open), $path));
+            foreach ($open as $index => $finding) {
+                $asked[] = $finding->code.' '.$finding->place();
+                $resolutions = $this->decide($finding, sprintf('[%d/%d]', $index + 1, count($open)), $resolutions, $path);
+            }
 
-        foreach ($open as $index => $finding) {
-            $resolutions = $this->decide($finding, sprintf('[%d/%d]', $index + 1, count($open)), $resolutions, $path);
+            $report = $this->preflight->decided($this->map, $report, $resolutions);
         }
 
         return $resolutions;
+    }
+
+    /**
+     * @param  list<string>  $asked
+     * @return list<Finding>
+     */
+    private function unasked(Report $report, array $asked): array
+    {
+        return array_values(array_filter(
+            $report->openBlockers(),
+            static fn (Finding $finding): bool => ! in_array($finding->code.' '.$finding->place(), $asked, true),
+        ));
     }
 
     private function decide(Finding $finding, string $position, Resolutions $resolutions, string $path): Resolutions
@@ -176,7 +193,7 @@ final readonly class Wizard
     private function review(Report $report, Resolutions $resolutions, string $path): bool
     {
         while (true) {
-            $current = $report->resolvedBy($resolutions);
+            $current = $this->preflight->decided($this->map, $report, $resolutions);
 
             if ($current->blockers() === []) {
                 return $this->convert($path);

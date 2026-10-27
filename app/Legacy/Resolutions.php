@@ -33,6 +33,7 @@ final readonly class Resolutions
     /** Akce, které k nálezu dávají smysl. */
     private const array ACTIONS = [
         'reference.orphan' => ['delete-rows', 'set-null'],
+        'reference.cascade' => ['delete-rows', 'set-null'],
         'value.required_null' => ['delete-rows', 'set-value'],
         'unique.duplicate' => ['keep-lowest-id', 'set-null'],
         'value.zero_date' => ['delete-rows', 'set-value'],

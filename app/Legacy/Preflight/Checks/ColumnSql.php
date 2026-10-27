@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Legacy\Preflight\Checks;
 
 use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
@@ -15,6 +16,7 @@ use App\Legacy\Schema\SchemaMap;
  */
 final class ColumnSql
 {
+    /** @param  list<string>  $bindings */
     public static function finding(
         SchemaMap $map,
         ColumnPair $pair,
@@ -22,8 +24,10 @@ final class ColumnSql
         string $code,
         Severity $severity,
         string $message,
+        array $bindings = [],
     ): ?Finding {
-        $count = Sample::count($map, "SELECT COUNT(*) AS n FROM `{$pair->table}` WHERE {$where}");
+        $row = $map->legacy->connection()->selectOne("SELECT COUNT(*) AS n FROM `{$pair->table}` WHERE {$where}", $bindings);
+        $count = is_object($row) && is_numeric($row->n ?? null) ? (int) $row->n : 0;
 
         return $count === 0 ? null : new Finding(
             $code,
@@ -32,7 +36,8 @@ final class ColumnSql
             $pair->table,
             $pair->name(),
             $count,
-            Sample::ids($map, $pair->table, $where),
+            Sample::ids($map, $pair->table, $where, $bindings),
+            rows: new Rows($where, $bindings),
         );
     }
 

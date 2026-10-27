@@ -12,12 +12,6 @@ final readonly class Report
     /** @param  list<Finding>  $findings */
     public function __construct(public array $findings) {}
 
-    /** Týž report, jen podle (změněných) rozhodnutí. */
-    public function resolvedBy(Resolutions $resolutions): self
-    {
-        return new self(array_map($resolutions->apply(...), $this->findings));
-    }
-
     /** @return list<Finding> */
     public function blockers(): array
     {

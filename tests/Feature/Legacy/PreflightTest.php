@@ -115,6 +115,46 @@ class PreflightTest extends TestCase
         $this->assertSame(1, $zero->count);
     }
 
+    public function test_rows_deleted_by_a_decision_take_their_children_along_as_the_target_schema_says(): void
+    {
+        $this->probeParentAndChild();
+        Schema::create('probe_cascade', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->foreignId('child_id')->constrained('probe_child')->cascadeOnDelete();
+        });
+        Schema::create('probe_nulled', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->foreignId('child_id')->nullable()->constrained('probe_child')->nullOnDelete();
+        });
+        Schema::create('probe_kept', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->foreignId('child_id')->constrained('probe_child');
+        });
+        foreach (['probe_cascade', 'probe_nulled', 'probe_kept'] as $table) {
+            $this->legacyTable("CREATE TABLE {$table} (id int NOT NULL PRIMARY KEY, child_id int NULL)");
+            $this->legacyRows($table, [['id' => 1, 'child_id' => 5], ['id' => 2, 'child_id' => 6]]);
+        }
+        $this->legacyRows('probe_parent', [['id' => 1]]);
+        $this->legacyRows('probe_child', [['id' => 5, 'parent_id' => 99], ['id' => 6, 'parent_id' => 1]]);
+
+        $deleteOrphans = ['code' => 'reference.orphan', 'table' => 'probe_child', 'column' => 'parent_id', 'action' => 'delete-rows'];
+        $report = $this->preflight(Resolutions::fromFile($this->resolutionsFile([$deleteOrphans])));
+        $cascades = array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->isCascade()));
+
+        $this->assertSame(
+            [['reference.cascade_delete', 'probe_cascade.child_id', 1, [1]], ['reference.cascade', 'probe_kept.child_id', 1, [1]], ['reference.cascade_null', 'probe_nulled.child_id', 1, [1]]],
+            array_map(static fn (Finding $f): array => [$f->code, $f->place(), $f->count, $f->sample], $cascades),
+        );
+        $this->assertSame(['probe_kept.child_id'], array_map(static fn (Finding $f): string => $f->place(), $report->openBlockers()));
+
+        $decided = $this->preflight(Resolutions::fromFile($this->resolutionsFile([
+            $deleteOrphans,
+            ['code' => 'reference.cascade', 'table' => 'probe_kept', 'column' => 'child_id', 'action' => 'delete-rows'],
+        ])));
+
+        $this->assertTrue($decided->canConvert());
+    }
+
     public function test_duplicates_count_the_way_postgres_will_compare(): void
     {
         Schema::create('probe', static function (Blueprint $table): void {

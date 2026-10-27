@@ -6,6 +6,7 @@ namespace App\Legacy\Preflight\Checks;
 
 use App\Legacy\Preflight\Check;
 use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\ColumnPair;
 use App\Legacy\Schema\SchemaMap;
@@ -83,9 +84,7 @@ final class AddressCheck implements Check
     private function values(SchemaMap $map, ColumnPair $pair): array
     {
         $column = ColumnSql::column($pair);
-        $value = $pair->target->typeName === 'cidr' && isset($map->legacy->columns($pair->table)['netmask'])
-            ? "CONCAT({$column}, '/', COALESCE(`netmask`, ''))"
-            : $column;
+        $value = $this->value($map, $pair);
 
         $rows = $map->legacy->connection()->select(
             "SELECT {$value} AS v, COUNT(*) AS c FROM `{$pair->table}` WHERE {$column} IS NOT NULL AND {$column} <> '' GROUP BY {$value}",
@@ -105,8 +104,9 @@ final class AddressCheck implements Check
     /** @param  array<string, int>  $values */
     private function finding(SchemaMap $map, ColumnPair $pair, array $values, string $code, Severity $severity, string $message): Finding
     {
-        $addresses = array_map(static fn (string $value): string => explode('/', $value)[0], array_keys($values));
-        $placeholders = implode(', ', array_fill(0, count($addresses), '?'));
+        $placeholders = implode(', ', array_fill(0, count($values), '?'));
+        $where = $this->value($map, $pair)." IN ({$placeholders})";
+        $bindings = array_map(strval(...), array_keys($values));
 
         return new Finding(
             $code,
@@ -115,7 +115,18 @@ final class AddressCheck implements Check
             $pair->table,
             $pair->name(),
             array_sum($values),
-            Sample::ids($map, $pair->table, ColumnSql::column($pair)." IN ({$placeholders})", $addresses),
+            Sample::ids($map, $pair->table, $where, $bindings),
+            rows: new Rows($where, $bindings),
         );
+    }
+
+    /** Co se ověřuje: u `cidr` adresa i maska ze sousedního sloupce, jinak hodnota sama. */
+    private function value(SchemaMap $map, ColumnPair $pair): string
+    {
+        $column = ColumnSql::column($pair);
+
+        return $pair->target->typeName === 'cidr' && isset($map->legacy->columns($pair->table)['netmask'])
+            ? "CONCAT({$column}, '/', COALESCE(`netmask`, ''))"
+            : $column;
     }
 }

@@ -16,7 +16,10 @@ use Closure;
 final readonly class Preflight
 {
     /** @param  list<Check>  $checks */
-    public function __construct(private array $checks) {}
+    public function __construct(
+        private array $checks,
+        private Cascades $cascades = new Cascades,
+    ) {}
 
     /** Kolik kontrol proběhne — pro ukazatel průběhu. */
     public function steps(): int
@@ -31,7 +34,7 @@ final readonly class Preflight
 
         foreach ($this->checks as $check) {
             foreach ($check->findings($map) as $finding) {
-                $findings[] = $resolutions->apply($finding);
+                $findings[] = $finding;
             }
 
             if ($advance instanceof Closure) {
@@ -39,6 +42,20 @@ final readonly class Preflight
             }
         }
 
-        return new Report($findings);
+        return $this->decided($map, new Report($findings), $resolutions);
+    }
+
+    /**
+     * Týž report pod jinými rozhodnutími — bez nového čtení dat. Kaskády se
+     * počítají znovu, protože na rozhodnutích závisejí.
+     */
+    public function decided(SchemaMap $map, Report $report, Resolutions $resolutions): Report
+    {
+        $checked = array_map(
+            $resolutions->apply(...),
+            array_values(array_filter($report->findings, static fn (Finding $finding): bool => ! $finding->isCascade())),
+        );
+
+        return new Report([...$checked, ...$this->cascades->findings($map, $checked, $resolutions)]);
     }
 }

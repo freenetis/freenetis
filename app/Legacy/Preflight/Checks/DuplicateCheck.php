@@ -6,6 +6,7 @@ namespace App\Legacy\Preflight\Checks;
 
 use App\Legacy\Preflight\Check;
 use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
@@ -38,7 +39,7 @@ final class DuplicateCheck implements Check
 
     /**
      * @param  list<string>  $key
-     * @return list<string> výrazy, podle kterých se porovnává, nebo nic, když klíč ve staré tabulce není celý
+     * @return list<string> výrazy, podle kterých se porovnává (`:t` = kvalifikace tabulky), nebo nic, když klíč ve staré tabulce není celý
      */
     private function expressions(SchemaMap $map, string $table, array $key): array
     {
@@ -56,8 +57,8 @@ final class DuplicateCheck implements Check
             }
 
             $expressions[] = $pairs[$column]->target->typeName === 'citext'
-                ? "CONVERT(LOWER(`{$column}`) USING utf8) COLLATE utf8_bin"
-                : "BINARY `{$column}`";
+                ? "CONVERT(LOWER(:t`{$column}`) USING utf8) COLLATE utf8_bin"
+                : "BINARY :t`{$column}`";
         }
 
         return $expressions;
@@ -71,7 +72,7 @@ final class DuplicateCheck implements Check
     private function check(SchemaMap $map, string $table, array $key, array $expressions): iterable
     {
         $notNull = implode(' AND ', array_map(static fn (string $column): string => "`{$column}` IS NOT NULL", $key));
-        $groupBy = implode(', ', $expressions);
+        $groupBy = str_replace(':t', '', implode(', ', $expressions));
         $id = $map->legacy->hasId($table) ? 'MIN(`id`)' : 'NULL';
         $groups = "SELECT {$id} AS v, COUNT(*) AS c FROM `{$table}` WHERE {$notNull} GROUP BY {$groupBy} HAVING COUNT(*) > 1";
 
@@ -86,7 +87,24 @@ final class DuplicateCheck implements Check
                 implode(',', $key),
                 $count,
                 Sample::column($map->legacy->connection()->select("SELECT v FROM ({$groups}) d ORDER BY v LIMIT ".Sample::SIZE)),
+                rows: $map->legacy->hasId($table) ? new Rows($this->notFirst($table, $expressions)) : null,
             );
         }
+    }
+
+    /**
+     * Řádky, které ve skupině stejných hodnot nejsou první (nejnižší id) —
+     * ty, kterých se rozhodnutí týká; první zůstává.
+     *
+     * @param  list<string>  $expressions
+     */
+    private function notFirst(string $table, array $expressions): string
+    {
+        $same = implode(' AND ', array_map(
+            static fn (string $expression): string => str_replace(':t', 'd.', $expression).' = '.str_replace(':t', "`{$table}`.", $expression),
+            $expressions,
+        ));
+
+        return "EXISTS (SELECT 1 FROM `{$table}` d WHERE {$same} AND d.`id` < `{$table}`.`id`)";
     }
 }

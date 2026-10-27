@@ -35,6 +35,7 @@ final class Choices
     /** Kde obecný popis akce u konkrétního nálezu neříká, co se stane. */
     private const array LABELS_FOR = [
         'reference.orphan.set-null' => 'Vyprázdnit odkaz (NULL), řádky ponechat',
+        'reference.cascade.set-null' => 'Vyprázdnit odkaz (NULL), řádky ponechat',
         'unique.duplicate.set-null' => 'Hodnotu nechat jen u nejnižšího id, ostatním vyprázdnit (NULL)',
         'gps.swapped.set-null' => 'Polohu u těchto bodů smazat',
     ];

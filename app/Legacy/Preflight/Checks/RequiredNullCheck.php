@@ -6,6 +6,7 @@ namespace App\Legacy\Preflight\Checks;
 
 use App\Legacy\Preflight\Check;
 use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Rows;
 use App\Legacy\Preflight\Severity;
 use App\Legacy\Schema\SchemaMap;
 
@@ -35,6 +36,7 @@ final class RequiredNullCheck implements Check
                     $pair->name(),
                     $count,
                     Sample::ids($map, $pair->table, $where),
+                    rows: new Rows($where),
                 );
             }
         }

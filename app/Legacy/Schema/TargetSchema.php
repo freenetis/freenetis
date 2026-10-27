@@ -18,6 +18,9 @@ final class TargetSchema
     /** @var array<string, array<string, TargetColumn>> */
     private array $columns = [];
 
+    /** @var array<string, list<array{columns: list<string>, foreign_table: string, foreign_columns: list<string>, on_delete: string}>> */
+    private array $foreignKeys = [];
+
     /** @return list<string> */
     public function tables(): array
     {
@@ -59,13 +62,14 @@ final class TargetSchema
         return true;
     }
 
-    /** @return list<array{columns: list<string>, foreign_table: string, foreign_columns: list<string>}> */
+    /** @return list<array{columns: list<string>, foreign_table: string, foreign_columns: list<string>, on_delete: string}> */
     public function foreignKeys(string $table): array
     {
-        return array_map(static fn (array $key): array => [
+        return $this->foreignKeys[$table] ??= array_map(static fn (array $key): array => [
             'columns' => $key['columns'],
             'foreign_table' => $key['foreign_table'],
             'foreign_columns' => $key['foreign_columns'],
+            'on_delete' => $key['on_delete'] ?? 'no action',
         ], Schema::getForeignKeys($table));
     }
 

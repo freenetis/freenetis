@@ -23,6 +23,7 @@ final readonly class Finding
         public int $count = 0,
         public array $sample = [],
         public ?string $resolution = null,
+        public ?Rows $rows = null,
     ) {}
 
     public function place(): string
@@ -32,7 +33,19 @@ final readonly class Finding
 
     public function resolvedBy(string $action): self
     {
-        return new self($this->code, $this->severity, $this->message, $this->table, $this->column, $this->count, $this->sample, $action);
+        return new self($this->code, $this->severity, $this->message, $this->table, $this->column, $this->count, $this->sample, $action, $this->rows);
+    }
+
+    /** @return list<string> sloupce nálezu — u složeného klíče víc */
+    public function columns(): array
+    {
+        return $this->column === null ? [] : explode(',', $this->column);
+    }
+
+    /** Nález kaskády — nepochází z kontroly, ale z jiných rozhodnutí (`Cascades`). */
+    public function isCascade(): bool
+    {
+        return str_starts_with($this->code, 'reference.cascade');
     }
 
     public function isOpenBlocker(): bool

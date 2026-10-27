@@ -131,6 +131,17 @@ class FormContractTest extends TestCase
         $this->assertSame('Uložit', $reader->at('inputs.1.data.value'));
     }
 
+    /**
+     * Frontend nevykresluje jako pole jen to, co nemá jméno. Tlačítko se
+     * jménem se v prohlížeči ukázalo jako textový vstup s nápisem „Uložit“.
+     */
+    public function test_the_submit_button_has_no_name_so_it_is_not_drawn_as_a_field(): void
+    {
+        $reader = PayloadReader::of($this->form()->toUiArray());
+
+        $this->assertSame(['type' => 'submit', 'class' => 'submit', 'value' => 'Uložit'], $reader->objectAt('inputs.1.data'));
+    }
+
     public function test_a_connector_the_frontend_already_understands_travels_with_the_field(): void
     {
         $form = FormDefinition::withRules([], 'members/add');

@@ -137,7 +137,7 @@ final class FormDefinition implements UiPayload
         );
 
         if ($this->submitLabel !== '') {
-            $inputs[] = (new Field('submit', FieldType::Submit))->value($this->submitLabel)->toUiArray();
+            $inputs[] = $this->submitButton();
         }
 
         return [
@@ -145,6 +145,25 @@ final class FormDefinition implements UiPayload
             'data' => new stdClass,
             'inputs' => $inputs,
             'hidden' => array_map(static fn (Field $f): array => $f->toUiArray(), $this->hidden),
+        ];
+    }
+
+    /**
+     * Tlačítko odeslání v tvaru staré verze — **bez jména**. Podle chybějícího
+     * jména ho frontend nevykreslí jako pole (`FormItemRenderer`) a vezme si
+     * z něj jen popisek tlačítka; se jménem z něj byl textový vstup.
+     *
+     * @return array<string, mixed>
+     */
+    private function submitButton(): array
+    {
+        return [
+            'data' => ['type' => FieldType::Submit->value, 'class' => 'submit', 'value' => $this->submitLabel],
+            'rules' => [],
+            'matches' => [],
+            'errors' => [],
+            'error_messages' => [],
+            'is_valid' => true,
         ];
     }
 

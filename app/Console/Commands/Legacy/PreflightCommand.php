@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Legacy;
 
-use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\FindingsTable;
 use App\Legacy\Preflight\Preflight;
 use App\Legacy\Preflight\Report;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Config;
 use InvalidArgumentException;
 
 /**
@@ -22,7 +23,7 @@ use InvalidArgumentException;
 final class PreflightCommand extends Command
 {
     protected $signature = 'freenetis:legacy:preflight
-        {--resolutions= : soubor s rozhodnutími o blokujících nálezech}
+        {--resolutions= : soubor s rozhodnutími o blokujících nálezech (výchozí ten, který píše průvodce)}
         {--json= : kam uložit celý report}';
 
     protected $description = 'Zkontroluje starou databázi před převodem (jen čte).';
@@ -48,7 +49,7 @@ final class PreflightCommand extends Command
         $path = $this->option('resolutions');
 
         if (! is_string($path)) {
-            return Resolutions::none();
+            return Resolutions::load(Config::string('freenetis.legacy_resolutions'));
         }
 
         if (! is_file($path)) {
@@ -60,18 +61,7 @@ final class PreflightCommand extends Command
 
     private function print(Report $report): void
     {
-        $this->table(['závažnost', 'nález', 'kde', 'řádků', 'popis', 'ukázka id', 'rozhodnutí'], array_map(
-            static fn (Finding $finding): array => [
-                $finding->severity->label(),
-                $finding->code,
-                $finding->place(),
-                $finding->count,
-                $finding->message,
-                implode(', ', $finding->sample),
-                $finding->resolution ?? '',
-            ],
-            $report->findings,
-        ));
+        $this->table(FindingsTable::HEADERS, FindingsTable::rows($report->findings));
 
         $open = count($report->openBlockers());
 

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Legacy\Schema;
 
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -29,6 +31,32 @@ final class TargetSchema
     public function columns(string $table): array
     {
         return $this->columns[$table] ??= $this->read($table);
+    }
+
+    public function column(?string $table, ?string $column): ?TargetColumn
+    {
+        return $table === null || $column === null ? null : ($this->columns($table)[$column] ?? null);
+    }
+
+    /**
+     * Přijme sloupec hodnotu? Ptá se rovnou Postgresu — přetypování na typ
+     * sloupce zná formáty adres, dat i rozsahy čísel líp než cokoli
+     * napsaného vedle. Délku textu hlídá zvlášť: na `varchar(n)` přetypování
+     * dlouhý text tiše zkrátí.
+     */
+    public function accepts(TargetColumn $column, string $value): bool
+    {
+        if ($column->length() !== null && mb_strlen($value) > $column->length()) {
+            return false;
+        }
+
+        try {
+            DB::transaction(static fn (): mixed => DB::selectOne("SELECT CAST(? AS {$column->type}) AS v", [$value]));
+        } catch (QueryException) {
+            return false;
+        }
+
+        return true;
     }
 
     /** @return list<array{columns: list<string>, foreign_table: string, foreign_columns: list<string>}> */

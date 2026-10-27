@@ -6,6 +6,8 @@ namespace App\Legacy;
 
 use App\Legacy\Preflight\Finding;
 use InvalidArgumentException;
+use JsonException;
+use RuntimeException;
 
 /**
  * Rozhodnutí o blokujících nálezech (5.8), uložená v souboru, aby zkušební
@@ -16,12 +18,18 @@ use InvalidArgumentException;
  *        "action": "delete-rows", "note": "proč"}
  *     ]}
  *
+ * Soubor píše průvodce `freenetis:migrate-from-legacy`, ale jde psát i ručně.
+ * Patří k instalaci: jiná instance o stejném nálezu rozhodne po svém.
+ *
  * Preflight podle nich blokující nález označí za vyřešený, převod (F2b.2)
  * je provede. Neznámá akce je chyba, ne tichý ignor — rozhodnutí, které
  * se neprovede, je horší než žádné.
  */
 final readonly class Resolutions
 {
+    /** Akce, ke které patří hodnota zadaná správcem. */
+    public const string SET_VALUE = 'set-value';
+
     /** Akce, které k nálezu dávají smysl. */
     private const array ACTIONS = [
         'reference.orphan' => ['delete-rows', 'set-null'],
@@ -39,55 +47,124 @@ final readonly class Resolutions
         'gps.swapped' => ['swap-back', 'set-null'],
     ];
 
-    /** @param  list<array{code: string, table: string|null, column: string|null, action: string}>  $entries */
-    private function __construct(private array $entries) {}
+    /** @param  list<Decision>  $decisions */
+    private function __construct(private array $decisions) {}
 
     public static function none(): self
     {
         return new self([]);
     }
 
+    /** Rozbitý soubor je chyba: brát ho jako prázdný by průvodce při prvním uložení přepsal. */
     public static function fromFile(string $path): self
     {
-        $decoded = json_decode((string) file_get_contents($path), true);
-        $entries = [];
-
-        foreach (is_array($decoded) && is_array($decoded['resolutions'] ?? null) ? $decoded['resolutions'] : [] as $entry) {
-            $entries[] = self::entry(is_array($entry) ? $entry : []);
+        try {
+            $decoded = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException) {
+            $decoded = null;
         }
 
-        return new self($entries);
+        if (! is_array($decoded) || ! is_array($decoded['resolutions'] ?? null)) {
+            throw new InvalidArgumentException("Soubor {$path} není soubor s rozhodnutími (čekám {\"resolutions\": [...]}).");
+        }
+
+        $decisions = [];
+
+        foreach ($decoded['resolutions'] as $entry) {
+            $decisions[] = self::checked(self::entry(is_array($entry) ? $entry : []));
+        }
+
+        return new self($decisions);
+    }
+
+    /** Jako `fromFile()`, jen chybějící soubor znamená „zatím nic nerozhodnuto". */
+    public static function load(string $path): self
+    {
+        return is_file($path) ? self::fromFile($path) : self::none();
+    }
+
+    /** @return list<string> Akce, které převod u nálezu umí; prázdné = rozhodnutím se vyřešit nedá. */
+    public static function actionsFor(string $code): array
+    {
+        return self::ACTIONS[$code] ?? [];
+    }
+
+    public function count(): int
+    {
+        return count($this->decisions);
     }
 
     public function apply(Finding $finding): Finding
     {
-        foreach ($this->entries as $entry) {
-            if ($entry['code'] === $finding->code && $entry['table'] === $finding->table && $entry['column'] === $finding->column) {
-                return $finding->resolvedBy($entry['action']);
+        $decision = $this->decisionFor($finding);
+
+        return $decision instanceof Decision ? $finding->resolvedBy($decision->action) : $finding;
+    }
+
+    public function decisionFor(Finding $finding): ?Decision
+    {
+        foreach ($this->decisions as $decision) {
+            if ($decision->concerns($finding)) {
+                return $decision;
             }
         }
 
-        return $finding;
+        return null;
     }
 
-    /**
-     * @param  array<mixed>  $entry
-     * @return array{code: string, table: string|null, column: string|null, action: string}
-     */
-    private static function entry(array $entry): array
+    /** Nové rozhodnutí; dřívější o témže místě nahradí. */
+    public function with(Decision $decision): self
     {
-        $code = is_string($entry['code'] ?? null) ? $entry['code'] : '';
-        $action = is_string($entry['action'] ?? null) ? $entry['action'] : '';
+        $kept = array_filter($this->decisions, static fn (Decision $other): bool => ! $other->samePlaceAs($decision));
 
-        if (! in_array($action, self::ACTIONS[$code] ?? [], true)) {
-            throw new InvalidArgumentException("Rozhodnutí `{$action}` k nálezu `{$code}` neexistuje.");
+        return new self([...array_values($kept), self::checked($decision)]);
+    }
+
+    /** Zapíše celý soubor naráz — přerušený zápis nesmí nechat polovinu rozhodnutí. */
+    public function save(string $path): void
+    {
+        $directory = dirname($path);
+
+        if (! is_dir($directory) && ! mkdir($directory, 0o750, true) && ! is_dir($directory)) {
+            throw new RuntimeException("Adresář {$directory} nejde založit.");
         }
 
-        return [
-            'code' => $code,
-            'table' => is_string($entry['table'] ?? null) ? $entry['table'] : null,
-            'column' => is_string($entry['column'] ?? null) ? $entry['column'] : null,
-            'action' => $action,
-        ];
+        $json = json_encode(
+            ['resolutions' => array_map(static fn (Decision $decision): array => $decision->toArray(), $this->decisions)],
+            JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR,
+        );
+
+        $temporary = $path.'.tmp';
+        file_put_contents($temporary, $json."\n");
+        rename($temporary, $path);
+    }
+
+    /** @param  array<mixed>  $entry */
+    private static function entry(array $entry): Decision
+    {
+        $text = static fn (string $key): ?string => is_string($entry[$key] ?? null) ? $entry[$key] : null;
+        $value = $entry['value'] ?? null;
+
+        return new Decision(
+            $text('code') ?? '',
+            $text('table'),
+            $text('column'),
+            $text('action') ?? '',
+            is_int($value) || is_float($value) ? (string) $value : $text('value'),
+            $text('note'),
+        );
+    }
+
+    private static function checked(Decision $decision): Decision
+    {
+        if (! in_array($decision->action, self::actionsFor($decision->code), true)) {
+            throw new InvalidArgumentException("Rozhodnutí `{$decision->action}` k nálezu `{$decision->code}` neexistuje.");
+        }
+
+        if ($decision->action === self::SET_VALUE && $decision->value === null) {
+            throw new InvalidArgumentException("Rozhodnutí `set-value` u `{$decision->table}.{$decision->column}` nemá hodnotu.");
+        }
+
+        return $decision;
     }
 }

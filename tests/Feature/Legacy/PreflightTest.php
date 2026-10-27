@@ -37,6 +37,7 @@ class PreflightTest extends TestCase
 
         $this->setUpLegacyDatabase();
         $this->legacySchemaVersion();
+        $this->scratchResolutions();
     }
 
     public function test_an_old_version_of_the_schema_blocks_the_conversion(): void

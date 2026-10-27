@@ -30,4 +30,17 @@ return [
 
     'build' => env('FREENETIS_BUILD'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Převod staré instalace
+    |--------------------------------------------------------------------------
+    |
+    | Soubor s rozhodnutími o blokujících nálezech převodu (5.8). Píše ho
+    | průvodce `freenetis:migrate-from-legacy`, čte i preflight. Patří
+    | instalaci, ne repozitáři — každá instance rozhoduje po svém.
+    |
+    */
+
+    'legacy_resolutions' => env('FREENETIS_LEGACY_RESOLUTIONS', storage_path('app/legacy/resolutions.json')),
+
 ];

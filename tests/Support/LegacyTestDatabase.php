@@ -42,6 +42,18 @@ trait LegacyTestDatabase
         }
     }
 
+    /**
+     * Soubor s rozhodnutími v dočasném adresáři, ne ten skutečný ve
+     * `storage/` — ten patří vývojové instanci a test ho nesmí číst ani psát.
+     */
+    protected function scratchResolutions(): string
+    {
+        $path = sys_get_temp_dir().'/freenetis-resolutions-'.bin2hex(random_bytes(6)).'/resolutions.json';
+        Config::set('freenetis.legacy_resolutions', $path);
+
+        return $path;
+    }
+
     /** Tabulka staré databáze, jak ji zakládá stará verze — `CREATE TABLE …`. */
     protected function legacyTable(string $definition): void
     {

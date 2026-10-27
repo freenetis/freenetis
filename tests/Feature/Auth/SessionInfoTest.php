@@ -48,7 +48,8 @@ class SessionInfoTest extends TestCase
             ->assertJsonPath('data.user_full_name', 'Ing. Jan Novák, Ph.D.')
             ->assertJsonPath('data.member_id', $member->id)
             ->assertJsonPath('data.user_type', 1)
-            ->assertJsonPath('data.menu_badges', []);
+            ->assertJsonPath('data.menu_badges', [])
+            ->assertJsonPath('data.landing', 'members/show/'.$member->id);
     }
 
     public function test_my_account_leads_to_the_members_first_account(): void

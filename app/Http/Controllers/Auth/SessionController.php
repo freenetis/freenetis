@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Auth;
 class SessionController extends Controller
 {
     /** Kdo je přihlášený — z toho frontend staví menu, hlavičku a oblíbené. */
-    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account): UiView
+    public function show(Request $request, Settings $settings, FavouritePages $favourites, FirstMemberAccount $account, LandingPage $landing): UiView
     {
         $user = $request->user();
         abort_unless($user instanceof User, 401);
@@ -52,6 +52,7 @@ class SessionController extends Controller
                 ],
             )->all()),
             ipAddress: $request->ip(),
+            landing: $landing->for($user),
         ))->toUiArray());
     }
 

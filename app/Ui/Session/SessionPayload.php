@@ -28,6 +28,7 @@ final readonly class SessionPayload implements UiPayload
         private string $mapyczToken,
         private array $favourites,
         private ?string $ipAddress,
+        private string $landing,
     ) {}
 
     /** @return array<string, mixed> */
@@ -45,6 +46,7 @@ final readonly class SessionPayload implements UiPayload
             'user_id' => $this->userId,
             'user_type' => $this->userType,
             'username' => $this->username,
+            'landing' => $this->landing,
         ];
     }
 }

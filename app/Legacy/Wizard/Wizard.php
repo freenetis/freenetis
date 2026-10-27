@@ -23,7 +23,6 @@ use function Laravel\Prompts\note;
 use function Laravel\Prompts\progress;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\table;
-use function Laravel\Prompts\warning;
 
 /**
  * Průvodce převodem staré instalace (5.8): odkud čte a kam píše →
@@ -40,6 +39,7 @@ final readonly class Wizard
         private Preflight $preflight,
         private SchemaMap $map,
         private DecisionPrompt $prompt,
+        private ImportStep $import,
     ) {}
 
     /** @return bool false = převod nemůže pokračovat */
@@ -77,7 +77,7 @@ final readonly class Wizard
             return false;
         }
 
-        return $this->convert($path);
+        return $this->import->run($report, $resolutions, $this->where(Config::string('database.default')), interactive: false);
     }
 
     private function introduce(string $path, Resolutions $resolutions): bool
@@ -196,7 +196,7 @@ final readonly class Wizard
             $current = $this->preflight->decided($this->map, $report, $resolutions);
 
             if ($current->blockers() === []) {
-                return $this->convert($path);
+                return $this->convert($current, $resolutions);
             }
 
             $this->summarize($current->blockers(), $resolutions);
@@ -211,7 +211,7 @@ final readonly class Wizard
             );
 
             if ($next !== 'change') {
-                return $next === 'convert' ? $this->convert($path) : $this->leave($path, $open);
+                return $next === 'convert' ? $this->convert($current, $resolutions) : $this->leave($path, $open);
             }
 
             $resolutions = $this->change($current->blockers(), $resolutions, $path);
@@ -250,12 +250,9 @@ final readonly class Wizard
         return $open === 0;
     }
 
-    private function convert(string $path): bool
+    private function convert(Report $report, Resolutions $resolutions): bool
     {
-        info('Žádný blokující nález nezůstal bez rozhodnutí.');
-        warning("Přenos dat (F2b.2) ještě není hotový, průvodce zatím končí tady. Rozhodnutí jsou uložená v {$path} a převod na ně naváže.");
-
-        return true;
+        return $this->import->run($report, $resolutions, $this->where(Config::string('database.default')), interactive: true);
     }
 
     private function where(string $connection): string

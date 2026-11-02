@@ -644,6 +644,199 @@ class Address_points_Controller extends Controller
         $view->content->lang = Config::get('lang');
 		$view->content->contacts = $contacts;
 		$view->content->contacts_grid = $contacts_grid;
+
+		// What the new frontend draws this page from (PAGE-11). The view
+		// above reads none of it, so the legacy page is left as it was: it
+		// prints its own heading, its own links and each grid by name.
+		$ap_links = array();
+
+		if ($this->acl_check_edit(get_class($this), 'address_point'))
+		{
+			$ap_links[] = $gps == ''
+					? html::anchor(
+							'address_points/edit/' . $ap->id, __('Fill in GPS')
+					)
+					: html::anchor(
+							'address_points/edit/' . $ap->id, __('Edit'),
+							array('title' => __('Edit'), 'class' => 'popup_link')
+					);
+		}
+
+		if ($this->acl_check_delete(get_class($this), 'address_point'))
+		{
+			$ap_links[] = html::anchor(
+					'address_points/delete/' . $ap->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$may_change_photos = File_categories_Controller::file_cat_acl_check_edit(
+				File_category_Model::T_DEVICE_PHOTOS
+		);
+
+		$gallery = array();
+
+		foreach ($photos_array as $photo)
+		{
+			$photo = (object) $photo;
+			$caption = trim((string) $photo->comment);
+			$photo_links = array();
+
+			if ($may_change_photos || Files_Controller::file_acl_check_edit($photo->id))
+			{
+				$photo_links[] = html::anchor(
+						'address_points/edit_photo/' . $photo->id . '/' .
+						$photo->thumbnail_id . '/' . $ap->id,
+						__('Edit'), array('class' => 'popup_link')
+				);
+
+				$photo_links[] = html::anchor(
+						'address_points/delete_photo/' . $photo->id . '/' .
+						$photo->thumbnail_id,
+						__('Delete'), array('class' => 'delete_link')
+				);
+			}
+
+			$gallery[] = array
+			(
+				'id'			=> $photo->id,
+				'thumbnail_id'	=> $photo->thumbnail_id,
+				'caption'		=> $caption === '' ? $photo->name : $caption,
+				'links'			=> $photo_links
+			);
+		}
+
+		$ap_data = self::get_address_point_data($ap);
+
+		$view->content->headline = trim(__('Address point detail') . ' ' . $ap->name);
+		$view->content->links = $ap_links;
+
+		$ap_street = trim(
+				(empty($ap->street->id) ? '' : $ap->street->street) . ' ' .
+				$ap->street_number
+		);
+
+		$view->content->detail = array
+		(
+			'subtitle' => implode(', ', array_filter(array(
+				$ap_street,
+				$ap->town->town . ($ap->town->quarter ? ' - ' . $ap->town->quarter : ''),
+				$ap->town->zip_code
+			))),
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $ap->id),
+						array(
+							'label' => __('Country'),
+							'value' => $ap->country->country_name
+						),
+						array(
+							'label' => __('Town'),
+							'value' => html::anchor(
+									'towns/show/' . $ap->town->id, $ap->town->town
+							)
+						),
+						array(
+							'label'		=> __('Quarter'),
+							'value'		=> html::anchor(
+									'towns/show/' . $ap->town->id, $ap->town->quarter
+							),
+							'condition'	=> $ap->town->quarter != ''
+						),
+						array(
+							'label' => __('ZIP code'),
+							'value' => html::anchor(
+									'towns/show/' . $ap->town->id, $ap->town->zip_code
+							)
+						),
+						array(
+							'label'		=> __('Street'),
+							'value'		=> empty($ap->street->id) ? '' : html::anchor(
+									'streets/show/' . $ap->street->id,
+									$ap->street->street
+							),
+							'condition'	=> !empty($ap->street->id)
+						),
+						array(
+							'label'		=> __('Street number'),
+							'value'		=> $ap->street_number,
+							'condition'	=> !empty($ap->street_number)
+						),
+						array(
+							// gps::degrees() writes the degree and minute
+							// marks as html entities.
+							'label'		=> __('GPS'),
+							'value'		=> $gps,
+							'html'		=> TRUE,
+							'condition'	=> !empty($gps)
+						)
+					)
+				),
+				array
+				(
+					'title'	=> __('Map'),
+					'map'	=> array
+					(
+						'gpsx'		=> !empty($gps) ? $gps_result->gpsx : NULL,
+						'gpsy'		=> !empty($gps) ? $gps_result->gpsy : NULL,
+						'address'	=> trim(
+								(isset($ap_data['address']) ? $ap_data['address'] : '') . ' ' .
+								(isset($ap_data['town']) ? $ap_data['town'] : '') . ' ' .
+								(isset($ap_data['country']) ? $ap_data['country'] : '')
+						)
+					)
+				),
+				// The legacy view prints the gallery under its grids, so this
+				// one is drawn there too.
+				array
+				(
+					'title'			=> __('Device photos on this address'),
+					'below_tables'	=> TRUE,
+					'links'			=> $may_change_photos ? array(html::anchor(
+							'address_points/add_photo/' . $ap->id, __('Add photo'),
+							array('title' => __('Add photo'), 'class' => 'popup_link')
+					)) : array(),
+					'gallery'		=> array('photos' => $gallery)
+				)
+			)
+		);
+
+		$tables = array('members' => $members_grid);
+		$table_labels = array('members' => __('Members on this address'));
+
+		if ($show_keys_grid)
+		{
+			$tables['keys'] = $keys_grid;
+			$table_labels['keys'] = __('Keys for this address point');
+		}
+
+		$tables['contacts'] = $contacts_grid;
+		$table_labels['contacts'] = __('Contacts');
+		$tables['devices'] = $devices_grid;
+		$table_labels['devices'] = __('Devices on this address');
+
+		if ($show_tickets_grid)
+		{
+			$tables['tickets'] = $tickets_grid;
+			$table_labels['tickets'] = __('Recent tickets on that address point');
+		}
+
+		$view->content->tables = $tables;
+		$view->content->labels = $table_labels;
+		// The legacy view prints "Add contact" above the contacts table; the
+		// grid itself carries no such button, and giving it one would add it
+		// to the legacy page as well, next to the anchor already there.
+		$view->content->table_links = $this->acl_check_new(
+				'Address_points_Controller', 'contact'
+		) ? array('contacts' => array(html::anchor(
+				'address_points_contacts/add/' . $ap->id, __('Add contact'),
+				array('title' => __('Add contact'), 'class' => 'popup_link')
+		))) : array();
 		$view->render(TRUE);
 	}
 

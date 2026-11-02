@@ -106,8 +106,8 @@ class Scheduler_Controller extends Controller
 	public function run()
 	{
 		// script needs to be run from its server machine
-		if (server::remote_addr() != server::server_addr() &&
-			server::remote_addr() != "127.0.0.1")
+		if (server::connection_addr() != server::server_addr() &&
+			server::connection_addr() != "127.0.0.1")
 		{
 			echo 'access denied';
 			die();

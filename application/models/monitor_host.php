@@ -248,6 +248,34 @@ class Monitor_host_Model extends ORM
 			ORDER BY state_changed_diff
 		", array($state));
 	}
+
+	/**
+	 * Counts monitored hosts by their state
+	 *
+	 * @return array	state => count, every state present
+	 */
+	public function count_hosts_by_state()
+	{
+		$counts = array
+		(
+			self::STATE_UNKNOWN	=> 0,
+			self::STATE_UP		=> 0,
+			self::STATE_DOWN	=> 0
+		);
+
+		$rows = $this->db->query("
+			SELECT state, COUNT(*) AS total
+			FROM monitor_hosts
+			GROUP BY state
+		");
+
+		foreach ($rows as $row)
+		{
+			$counts[$row->state] = (int) $row->total;
+		}
+
+		return $counts;
+	}
 	
 	/**
 	 * Adds hosts to monitoring

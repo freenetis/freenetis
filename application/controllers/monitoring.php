@@ -235,6 +235,13 @@ class Monitoring_Controller extends Controller
 					->label('Remove device from monitoring')
 					->class('delete_link');
 					
+			$grids[$group]->mobile_layout(array
+			(
+				'title'		=> 'device_id',
+				'badges'	=> array('state'),
+				'meta'		=> array('state_changed_date', 'ip_address')
+			));
+
 			$grids[$group]->datasource($devices[$group]);
 
 			// The new frontend ticks rows in the grid itself and acts on the
@@ -287,6 +294,27 @@ class Monitoring_Controller extends Controller
 		// a monitoring board nobody is typing into is worth nothing once it
 		// is stale.
 		$view->content->auto_refresh = 60;
+
+		$state_counts = $monitor_host_model->count_hosts_by_state();
+
+		$view->content->summary = array
+		(
+			'online'	=> $state_counts[Monitor_host_Model::STATE_UP],
+			'offline'	=> $state_counts[Monitor_host_Model::STATE_DOWN],
+			'unknown'	=> $state_counts[Monitor_host_Model::STATE_UNKNOWN],
+			'total'		=> array_sum($state_counts)
+		);
+
+		$last_check = Settings::get('monitoring_state');
+		$seconds_ago = $last_check ? time() - strtotime($last_check) : NULL;
+
+		$view->content->monitoring_state = array
+		(
+			'last_check'	=> $last_check ? $last_check : NULL,
+			'seconds_ago'	=> $seconds_ago,
+			'active'		=> $seconds_ago !== NULL &&
+					$seconds_ago < Settings::get('module_status_timeout') * 60
+		);
 		$view->render(TRUE);
 	}
 	

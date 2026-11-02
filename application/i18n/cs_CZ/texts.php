@@ -2980,6 +2980,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'set notification to devices admins' => 'Nastavit notifikaci správcům zařízení',
 	'set notification to member' => 'Nastavit notifikace členovi',
 	'set state' => 'Nastavit stav',
+	'set the ticket address by the member' => 'Nastavit adresu tiketu podle člena',
 	'set up group' => 'Nastavit skupinu',
 	'set up watching' => 'Nastavit sledování',
 	'set votes to' => 'Nastavit hlasy na',

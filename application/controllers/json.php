@@ -4164,10 +4164,51 @@ class Json_Controller extends Controller
 							? '' : ' - ' . $member->address_point->town->quarter)
 					. ', ' . $member->address_point->town->zip_code,
 			'phones'        => array_values($phones),
-			'emails'        => array_values($emails)
+			'emails'        => array_values($emails),
+			'address_points' => self::member_address_points($member)
 		);
 
 		echo json_encode($data);
+	}
+
+	/**
+	 * Addresses of the given member that a ticket can take over.
+	 *
+	 * @param Member_Model $member
+	 * @return array
+	 */
+	private static function member_address_points($member)
+	{
+		$address_points = array();
+
+		$candidates = array
+		(
+			array(__('Connecting place'), $member->address_point),
+			array(__('Domicile'), $member->members_domicile->address_point)
+		);
+
+		foreach ($candidates as $candidate)
+		{
+			list($title, $address_point) = $candidate;
+
+			if (!$address_point->id || ($address_points &&
+				$address_points[0]['id'] == $address_point->id))
+			{
+				continue;
+			}
+
+			$address_points[] = array
+			(
+				'id'            => $address_point->id,
+				'title'         => $title,
+				'label'         => $address_point->to_str(),
+				'town_id'       => $address_point->town_id,
+				'street_id'     => $address_point->street_id,
+				'street_number' => $address_point->street_number
+			);
+		}
+
+		return $address_points;
 	}
 	
 	/**

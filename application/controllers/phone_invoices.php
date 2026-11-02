@@ -2093,7 +2093,7 @@ class Phone_invoices_Controller extends Controller
 			
 			$customers_api = new API_request(
 				Settings::get('voipex_api_remote_server_address')
-				. "/v1/customers "
+				. "/v1/customers"
 			);
 			$customers_api->set_authorization_header($data->accessToken);
 			$customers_data = $customers_api->send_request();

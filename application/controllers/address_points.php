@@ -1280,8 +1280,8 @@ class Address_points_Controller extends Controller
 			Controller::error(ACCESS);
 		}
 
-		$file_name = substr($file->name, 0, -4);
-		$file_suffix = substr($file->name, -4);
+		$file_name = pathinfo($file->name, PATHINFO_FILENAME);
+		$file_suffix = '.' . pathinfo($file->name, PATHINFO_EXTENSION);
 
 		$form = new Forge();
 
@@ -1319,7 +1319,8 @@ class Address_points_Controller extends Controller
 				$file_append = '';
 				do
 				{
-					$exists = $file->file_path_exists($temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix);
+					$new_path = $temp_path . '/' . $form_data['name'] . $file_append . '.' . $suffix;
+					$exists = $new_path != $file->path && $file->file_path_exists($new_path);
 					if($exists)
 					{
 						$file_append = '('. $iterator . ')';
@@ -1335,9 +1336,6 @@ class Address_points_Controller extends Controller
 				$file->comment = $form_data['comment'];
 				$file->path = $temp_path . '/' . $file_name . $file_suffix;
 
-				echo Config::get('files_basepath') . $old_path . '<br>';
-				echo Config::get('files_basepath') . $file->path;
-				
 				if (!(file_exists(Config::get('files_basepath') . $old_path) && rename(Config::get('files_basepath') . $old_path, Config::get('files_basepath') . $file->path)))
 				{
 					throw new Exception('Error with saving file.');
@@ -1360,8 +1358,8 @@ class Address_points_Controller extends Controller
 			}
 			catch (Exception $ex)
 			{
+				$file->transaction_rollback();
 				status::error('Error ocurred during editing photo detail.');
-				$this->redirect('address_points/show' . $ap->id);
 			}
 
 			$this->redirect_json_aware('address_points/show/' . $ap->id);

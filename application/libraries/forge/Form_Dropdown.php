@@ -206,5 +206,51 @@ class Form_Dropdown extends Form_Input {
 
 		return $this->html_element();
 	}
-	
+
+	public function jsonSerialize(): mixed
+	{
+		$json = parent::jsonSerialize();
+
+		if (isset($json['data']['options']) && is_array($json['data']['options']))
+		{
+			$json['data']['options'] = self::listed_options($json['data']['options']);
+		}
+
+		return $json;
+	}
+
+	/**
+	 * The options as a list, so the order they were built in survives.
+	 *
+	 * Keyed by the option's own value, they reach the new frontend as a JSON
+	 * object, and a JavaScript object puts whole-number keys in ascending
+	 * order - the order a list of users sorted by anything but their id is
+	 * lost before it is ever read. A group keeps its name as the key; group
+	 * names are words, which an object leaves alone.
+	 *
+	 * @param array $options
+	 * @return array
+	 */
+	private static function listed_options($options)
+	{
+		$listed = array();
+
+		foreach ($options as $value => $label)
+		{
+			if (is_array($label))
+			{
+				$listed[$value] = self::listed_options($label);
+				continue;
+			}
+
+			$listed[] = array
+			(
+				'id' => (string) $value,
+				'name' => $label
+			);
+		}
+
+		return $listed;
+	}
+
 } // End Form Dropdown

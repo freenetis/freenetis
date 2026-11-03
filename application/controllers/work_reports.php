@@ -681,11 +681,7 @@ class Work_reports_Controller extends Controller
 				->label('State')
 				->options($states)
 				->selected($wr->state)
-				->rules('required')
-				// states have a meaningful chronological order - the new
-				// frontend alphabetically sorts dropdown options by default,
-				// this class opts this one out of that
-				->class('no_sort');
+				->rules('required');
 
 		$form->submit('Change');
 

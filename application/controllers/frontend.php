@@ -49,6 +49,7 @@ class Frontend_Controller extends Controller
         (
             "currency" => Settings::get("currency"),
             'favourites' => $this->get_user_favourites($pm, $user_id),
+            'home_page' => $this->get_home_page($user_id, $member_id),
             "ip_address" => server::remote_addr(),
             // Mapy.cz API key - managed by administrator in Settings, sent to
             // the frontend at runtime so the built image is not bound to it.
@@ -61,6 +62,34 @@ class Frontend_Controller extends Controller
             'user_type' => Session::instance()->get('user_type'),
             'username' => Session::instance()->get('username'),
         )));
+    }
+
+    /**
+     * Where the new frontend's logo leads: the page a user reaches by
+     * signing in. Login_Controller::index() decides it this way, and the
+     * frontend cannot reach that decision without going through the login
+     * screen itself.
+     *
+     * @param integer $user_id
+     * @param integer $member_id
+     * @return string
+     */
+    private function get_home_page($user_id, $member_id)
+    {
+        $favourite = ORM::factory('user_favourite_pages')
+                ->get_user_default_page($user_id);
+
+        if ($favourite)
+        {
+            return $favourite->page;
+        }
+
+        if (Session::instance()->get('username') == Session::instance()->get('member_login'))
+        {
+            return 'members/show/' . $member_id;
+        }
+
+        return 'users/show/' . $user_id;
     }
 
     /**

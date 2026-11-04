@@ -50,51 +50,7 @@ class server
 
 	public static function remote_addr()
 	{
-		$address = self::connection_addr();
-		$proxies = Config::get('trusted_proxies');
-
-		if (empty($proxies) || empty($_SERVER['HTTP_X_FORWARDED_FOR']) ||
-			!self::is_trusted_proxy($address, $proxies))
-		{
-			return $address;
-		}
-
-		$hops = array_reverse(array_map(
-				'trim', explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'])
-		));
-
-		foreach ($hops as $hop)
-		{
-			if (!valid::ip($hop))
-			{
-				break;
-			}
-
-			if (!self::is_trusted_proxy($hop, $proxies))
-			{
-				return $hop;
-			}
-		}
-
-		return $address;
-	}
-
-	public static function connection_addr()
-	{
 		return $_SERVER['REMOTE_ADDR'];
-	}
-
-	private static function is_trusted_proxy($address, $proxies)
-	{
-		foreach ((array) $proxies as $proxy)
-		{
-			if (network::ip_address_in_range($address, $proxy))
-			{
-				return TRUE;
-			}
-		}
-
-		return FALSE;
 	}
 	
 	public static function content_length()

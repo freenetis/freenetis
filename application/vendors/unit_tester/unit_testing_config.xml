@@ -3929,6 +3929,12 @@
             <values>
                 <input/>
             </values>
+        </method>
+        <method name="version" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+            </values>
         </method></controller>
     <controller name="ifaces">
         <method name="index" autogenerate="off">

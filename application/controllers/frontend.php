@@ -93,6 +93,18 @@ class Frontend_Controller extends Controller
     }
 
     /**
+     * Returns the version of FreenetIS, so that a client can check it works
+     * with this backend.
+     */
+    public function version()
+    {
+        KO7::$response->body(json_encode(array
+        (
+            'version' => Version::get_version(),
+        )));
+    }
+
+    /**
      * Returns favourite pages used by frontend menu and header star.
      *
      * @param Preprocessor_Model $pm

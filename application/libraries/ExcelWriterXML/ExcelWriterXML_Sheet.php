@@ -61,7 +61,7 @@ class ExcelWriterXML_Sheet {
      * @param string $id The name of the sheet to be referenced within the
      * spreadsheet
      */
-	function ExcelWriterXML_Sheet($id){
+	function __construct($id){
 		$this->id = $id;
 	}
 	

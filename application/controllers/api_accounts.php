@@ -202,6 +202,122 @@ class Api_accounts_Controller extends Controller
 		$view->content->can_view_logs = $this->acl_check_view(
 				'Api_Controller', 'account_log'
 		);
+
+		$can_edit = $this->acl_check_edit('Api_Controller', 'account');
+		$can_delete = $this->acl_check_delete('Api_Controller', 'account');
+		$can_view_token = $this->acl_check_view('Api_Controller', 'account_token');
+		$can_reset_token = $this->acl_check_edit('Api_Controller', 'account_token');
+		$can_view_logs = $this->acl_check_view('Api_Controller', 'account_log');
+
+		$links = array();
+
+		if ($can_edit)
+		{
+			$links[] = html::anchor(
+					'api_accounts/edit/' . $api_account_model->id, __('Edit'),
+					array('class' => 'popup_link')
+			);
+		}
+
+		if ($can_delete)
+		{
+			$links[] = html::anchor(
+					'api_accounts/delete/' . $api_account_model->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		if ($can_view_logs)
+		{
+			$links[] = html::anchor(
+					'api_accounts/show_logs/' . $api_account_model->id,
+					__('Show logs')
+			);
+		}
+
+		// The legacy view puts this next to the token itself; here it belongs
+		// with the other actions of the record.
+		if ($can_view_token && $can_reset_token)
+		{
+			$links[] = html::anchor(
+					'api_accounts/token_reset/' . $api_account_model->id,
+					__('Generate')
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $api_account_model->id),
+						array(
+							'label' => __('Enabled'),
+							'value' => callback::boolean($api_account_model, 'enabled')
+						),
+						array(
+							'label'	=> __('User'),
+							'value'	=> ($api_account_model->user && $api_account_model->user->id)
+									? html::anchor(
+											'users/show/' . $api_account_model->user->id,
+											$api_account_model->user->name . ' ' .
+											$api_account_model->user->surname
+									)
+									: NULL
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Login data'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Username'),
+							'value' => $api_account_model->username
+						),
+						array(
+							'label'		=> __('Token'),
+							'value'		=> $api_account_model->token,
+							'condition'	=> $can_view_token
+						),
+						// The same string the legacy view asks
+						// chart.googleapis.com to draw - Google's Infographics
+						// API is switched off, so that image has very likely
+						// been broken for a while. Drawn here instead, and
+						// kept character for character so an app that already
+						// scans it keeps working (JS-09).
+						array(
+							'label'		=> __('QR code'),
+							'value'		=> url_lang::base() . 'api/' . '*.*'
+									. $api_account_model->username . '*.*'
+									. $api_account_model->token,
+							'qr'		=> TRUE,
+							'condition'	=> $can_view_token
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Access rights'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Readonly'),
+							'value' => callback::boolean($api_account_model, 'readonly')
+						),
+						array(
+							'label' => __('Allowed URL paths'),
+							'value' => array_filter(explode(',', $api_account_model->allowed_paths))
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 

@@ -172,6 +172,26 @@ class Ticket_Model extends ORM
 	);
 
 	/**
+	 * Prepare data for JSON parser - the default ORM jsonSerialize() only
+	 * exposes this model's own columns, so the relations (and the
+	 * computed type label, matching callback::ticket_type_field()) the new
+	 * frontend's work_reports/show page needs for a ticket-backed report are
+	 * added explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		$enum_model = new Enum_type_Model();
+
+		return $this->as_array() + [
+			'member' => $this->member,
+			'address_point' => $this->address_point,
+			'type_value' => $this->type ? $enum_model->get_value($this->type) : NULL,
+		];
+	}
+
+	/**
 	 * Checks ticket type validity
 	 * 
 	 * @param int $type
@@ -1305,7 +1325,7 @@ class Ticket_Model extends ORM
 	 */
 	public static function get_ticket_priority($priority)
 	{
-		if ($priority == null )
+		if ($priority == null || !isset(self::$enum_priorities[$priority]))
 		{
 			return null;
 		}
@@ -1390,7 +1410,7 @@ class Ticket_Model extends ORM
 			return $member_id;
 		}
 		
-		return html::anchor('members/show/' . $member->id, $member->name, array('target' => '_blank'));
+		return html::anchor_html('members/show/' . $member->id, $member->name, array('target' => '_blank'));
 	}
 	
 	/**
@@ -1412,7 +1432,7 @@ class Ticket_Model extends ORM
 		$ap_shortcut = $ap->street->street != '' ? $ap->street->street : $ap->town->quarter;
 		$ap_shortcut .= ' ' . $ap->street_number . ', ' . $ap->town->town;
 		
-		return html::anchor('address_points/show/' . $ap->id, $ap_shortcut, array('class' => 'popup_link'));
+		return html::anchor_html('address_points/show/' . $ap->id, $ap_shortcut, array('class' => 'popup_link'));
 	}
 	
 	/** 
@@ -1458,6 +1478,7 @@ class Ticket_Model extends ORM
 			JOIN files f ON tf.file_id = f.id
 			JOIN users u ON f.creator_id = u.id
 			WHERE tf.ticket_id = ? AND f.file_category_id = ?
+			ORDER BY f.created DESC, f.id DESC
 		", array($ticket_id, File_category_Model::T_TICKET_ATTACHMENTS));
 	}
 

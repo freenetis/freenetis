@@ -46,7 +46,28 @@ class Job_report_Model extends ORM
 	);
 	
 	protected $has_many = array('jobs', 'job_report_materials');
-	
+
+	/**
+	 * Prepare data for JSON parser - the default ORM jsonSerialize() only
+	 * exposes this model's own columns, so the relations (and the
+	 * get_rating() computed value) the new frontend's work_reports/show page
+	 * needs are added explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array() + [
+			'user' => $this->user,
+			'added_by' => $this->added_by,
+			'approval_template' => $this->approval_template,
+			'ticket' => $this->ticket,
+			'transfer' => $this->transfer,
+			'payment_type_name' => self::get_name_of_payment_type($this->payment_type),
+			'rating' => $this->get_rating(),
+		];
+	}
+
 	/** Constant of credit payment for column payment_type */
 	const PAYMENT_BY_CREDIT = 0;
 	/** Constant of cash payment for column payment_type */
@@ -426,10 +447,20 @@ class Job_report_Model extends ORM
 		}
 		
 		$where = '';
-		
+
+		if (is_array($preserved_keys))
+		{
+			$preserved_keys = array_map('intval', array_filter(
+					$preserved_keys,
+					function ($key)
+					{
+						return is_numeric($key) && intval($key) > 0;
+					}
+			));
+		}
+
 		if (is_array($preserved_keys) && count($preserved_keys))
 		{
-			array_map('intval', $preserved_keys);
 			$where = "AND id NOT IN(" . implode(', ', $preserved_keys) . ")";
 		}
 		
@@ -655,9 +686,10 @@ class Job_report_Model extends ORM
 				SELECT r.id, r.user_id, CONCAT(u.name, \' \', u.surname) as uname,
 					r.description, ROUND(SUM(j.suggest_amount), 2) AS suggest_amount,
 					MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
-					SUM(j.hours) AS hours, ROUND(SUM(j.km), 2) AS km, r.transfer_id, 
+					SUM(j.hours) AS hours, ROUND(SUM(j.km), 2) AS km, r.transfer_id,
 					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
-					IFNULL(t.amount, IF(r.payment_type = 1, ?, 0)) AS rating
+					IFNULL(t.amount, IF(r.payment_type = 1, ?, 0)) AS rating,
+					r.state as report_state
 				FROM job_reports r
 				LEFT JOIN users u ON u.id = r.user_id
 				LEFT JOIN transfers t ON t.id = r.transfer_id
@@ -753,7 +785,8 @@ class Job_report_Model extends ORM
 					MIN(j.date) AS date_from, MAX(j.date) AS date_to, r.type,
 					IFNULL(ROUND(SUM(j.hours), 2), 0) AS hours,
 					IFNULL(SUM(j.km), 0) AS km,
-					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state
+					IF(MIN(j.state) <= 1, MIN(j.state), MAX(j.state)) AS state,
+					r.state as report_state
 				FROM job_reports r
 				LEFT JOIN users u ON u.id = r.user_id
 				LEFT JOIN jobs j ON r.id = j.job_report_id

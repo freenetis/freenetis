@@ -515,8 +515,8 @@ class Email_queues_Controller extends Controller
 		}
 		else
 			status::error('Error - it is not possible delete already sent message');
-		
-		url::redirect('email_queues/show_all_unsent');
+
+		$this->redirect_plain_for_legacy('email_queues/show_all_unsent');
 	}
 	
 	/**
@@ -550,7 +550,7 @@ class Email_queues_Controller extends Controller
 		// send notification
 		status::success('%d unsended e-mails has been deleted.', TRUE, $count);
 		// redirects
-		url::redirect('email_queues/show_all_unsent');
+		$this->redirect_plain_for_legacy('email_queues/show_all_unsent');
 	}
 	
 	/**
@@ -583,7 +583,7 @@ class Email_queues_Controller extends Controller
 		// send notification
 		status::success('%d sended e-mails has been deleted.', TRUE, $count);
 		// redirects
-		url::redirect('email_queues/show_all_sent');
+		$this->redirect_plain_for_legacy('email_queues/show_all_sent');
 	}
 	
 }

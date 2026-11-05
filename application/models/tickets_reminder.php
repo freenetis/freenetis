@@ -55,6 +55,21 @@ class Tickets_reminder_Model extends ORM
 	const STATE_ERROR = 3;
 
 	/**
+	 * The default ORM jsonSerialize() only exposes this model's own
+	 * columns - the new frontend renders the technician's name itself
+	 * (mirroring callback::user_field()'s User_Model lookup), so the
+	 * relation needs to be attached explicitly here.
+	 *
+	 * @return array
+	 */
+	public function jsonSerialize() : mixed
+	{
+		return $this->as_array() + [
+			'user' => $this->user,
+		];
+	}
+
+	/**
 	 * Removes all managable reminders for given ticket and user
 	 * Model situation:
 	 * - User 1 (with id 1) set reminder for all technicians, e.g. ids 1,2,3,4

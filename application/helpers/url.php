@@ -28,6 +28,33 @@ class url {
 	
 
 	/**
+	 * Returns the base URL of the new Next.js frontend (its own domain, e.g.
+	 * "http://localhost:3000/"), configured via $config['allowed_frontend_domain']
+	 * in the root config.php (bridged into Config:: in bootstrap.php - it's
+	 * the same value already used for the CORS Access-Control-Allow-Origin
+	 * header). Falls back to url::base() if not configured.
+	 *
+	 * Use this (via url_lang::frontend_site()) only for links meant to be
+	 * opened by a user in their browser on a page the new frontend serves
+	 * (e.g. notification message bodies) - most other URL generation in this
+	 * codebase should keep using url::base()/url_lang::site() as before.
+	 *
+	 * @param mixed $protocol
+	 * @return string
+	 */
+	public static function frontend_base($protocol = FALSE)
+	{
+		$frontend_domain = Config::get('allowed_frontend_domain');
+
+		if (empty($frontend_domain))
+		{
+			return url::base(FALSE, $protocol);
+		}
+
+		return text::rtrim($frontend_domain, '/') . '/';
+	}
+
+	/**
 	 * @author Michal Kliment
 	 * Returns domain
 	 * @return string
@@ -175,6 +202,12 @@ class url {
 
 	/**
 	 * Sends a page redirect header.
+	 *
+	 * @deprecated Prefer Controller::redirect() / $this->redirect() inside
+	 * controllers. The controller redirect wrapper preserves the old full-page
+	 * redirect behavior and also handles modal/API-style JSON responses used by
+	 * the new frontend, including status messages. Keep this helper only for
+	 * legacy non-controller code or direct low-level redirects.
 	 *
 	 * @param  string  site URI or URL to redirect to
 	 * @param  string  HTTP method of redirect

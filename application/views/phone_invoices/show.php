@@ -67,4 +67,4 @@
 </table><br />
 
 <h2><?php echo __('Phones in invoice') ?></h2><br />
-<?php echo $grid ?>
+<?php echo $table ?>

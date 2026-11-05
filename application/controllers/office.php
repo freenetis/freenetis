@@ -28,7 +28,8 @@ class Office_Controller extends Controller
     {
         parent::__construct();
 
-        if(!Settings::get("office_enabled"))
+        if(!Settings::get("office_enabled") &&
+            !(Router::$method == 'show_all_keys' && Settings::get('keys_enabled')))
         {
             Controller::error(ACCESS);
         }        
@@ -46,59 +47,19 @@ class Office_Controller extends Controller
 	 * @author Jakub Juračka
 	 */
 	public function show_all_keys(
-        $limit_results = 25, $order_by = 'key_number',
-        $order_by_direction = 'ASC', $page_word = 'page', $page = 1)
-    {
-        // access rights
-        if (!$this->acl_check_view(get_class($this), 'keys'))
-        {
-            Controller::Error(ACCESS);
-        }
+		$limit_results = 25, $order_by = 'sequence_number',
+		$order_by_direction = 'ASC', $page_word = 'page', $page = 1)
+	{
+		// access rights
+		if (!$this->acl_check_view('Keys_Controller', 'keys'))
+		{
+			Controller::Error(ACCESS);
+		}
 
-        // Get all possible borrowing authors
-        $borr_model = new Office_key_borrowing_Model();
-        $authors = $borr_model->get_all_authors();
+		$key_model = new Key_Model();
 
-        $key_model = new Office_key_Model();
-
-        // Filter form
-        $filter_form = new Filter_form('t');
-
-        $filter_form->add('id')
-                ->type('number');
-
-        $filter_form->add('full_key_number')
-                ->label('Key number')
-                ->type('text');
-
-        $filter_form->add('order_name')
-                ->label('Series')
-                ->type('select')
-                ->values(ORM::factory('office_key_order')->select_list('id', 'name'));
-
-        $filter_form->add('note')
-                ->label('comment')
-                ->type('text');
-
-        $filter_form->add('name')
-                ->label('Key name');
-        
-        $filter_form->add('address_point')
-                ->label('Address point');
-
-        $filter_form->add('borrowed')
-                ->label('Availability')
-                ->type('select')
-                ->values([__('Available'), __('Borrowed')]);
-
-        $filter_form->add('author')
-                ->label('Author of borrowing')
-                ->type('select')
-                ->values($authors);
-
-        $filter_form->add('borrow_note')
-                ->label('Note')
-                ->type('text');
+		// Filter form
+		$filter_form = self::create_keys_filter_form();
 
         // gets new selector
         if (is_numeric($this->input->post('record_per_page')))
@@ -151,16 +112,17 @@ class Office_Controller extends Controller
         //     'title' => __('Show graphically'),
         // ));
 
-        $grid->order_field('id')
-                ->class("center")
-                ->label('ID');
+	        $grid->order_field('id')
+	                ->class("center")
+	                ->label('ID');
 
-        $grid->order_field('full_key_number')
-                ->class("center")
-                ->label('Key number');
+	        $grid->order_link_field('sequence_id')
+	                ->link('sequences/show', 'sequence_name')
+	                ->label('Sequence');
 
-        $grid->order_field('order_name')
-                ->label('Series');
+	        $grid->order_field('sequence_number')
+	                ->class("center")
+	                ->label('Key number');
 
         $grid->order_callback_field('name')
                 ->label('Key name');
@@ -169,9 +131,9 @@ class Office_Controller extends Controller
                 ->label('availability')
                 ->callback('callback::key_availability');
 
-        $grid->order_callback_field('address_point_id')
-                ->label('address point')
-                ->callback('callback::address_point');
+	        $grid->order_callback_field('address_point')
+	                ->label('address point')
+	                ->callback('callback::address_point');
 
         $grid->order_callback_field('note')
                 ->label('Comment')
@@ -185,12 +147,12 @@ class Office_Controller extends Controller
                 ->label('Returned')
                 ->callback('callback::datetime');
 
-        $grid->order_field('author')
-                ->label('Author')
-                ->callback('callback::user_field');
+	        $grid->order_callback_field('borrow_note')
+	                ->label('Note');
 
-        $grid->order_callback_field('borrow_note')
-                ->label('Note');
+	        $grid->order_link_field('user_id')
+	                ->link('users/show', 'user_name')
+	                ->label('Author');
 
         // action fields
         $actions = $grid->grouped_action_field();
@@ -200,7 +162,7 @@ class Office_Controller extends Controller
                 ->url('office/show_key')
                 ->label(__('Show'));
 
-        if ($this->acl_check_edit('Office_Controller', 'keys'))
+	        if ($this->acl_check_edit('Keys_Controller', 'keys'))
         {
             $actions->add_action('id')
                 ->icon_action('edit')
@@ -221,7 +183,7 @@ class Office_Controller extends Controller
                 ->condition('is_borrowed_key');
         }
 
-        if ($this->acl_check_delete(get_class($this), 'keys'))
+	        if ($this->acl_check_delete('Keys_Controller', 'keys'))
 		{
 			$actions->add_action('id')
 					->icon_action('delete')
@@ -233,14 +195,65 @@ class Office_Controller extends Controller
 
         $headline = __('List of all keys');
         
-        $view = new View('main');
-        $view->title = $headline;
-        $view->breadcrumbs = breadcrumbs::add()->text(__('Keys'));
-        $view->content = new View('show_all');
-        $view->content->table = $grid;
-        $view->content->headline = $headline;
-        $view->render(TRUE);
-    }
+	        $view = new View('main');
+	        $view->title = $headline;
+	        $view->breadcrumbs = breadcrumbs::add()->text(__('Keys'));
+	        $view->content = new View('show_all');
+	        $view->content->table = $grid;
+	        $view->content->headline = $headline;
+	        $view->render(TRUE);
+	    }
+
+	    /**
+	     * Creates filter form for legacy office keys list.
+	     *
+	     * The list uses current keys tables and models; only the office URL is kept
+	     * for backward compatibility with the existing menu entry.
+	     *
+	     * @return Filter_form
+	     */
+	    private static function create_keys_filter_form()
+	    {
+	        $authors = ORM::factory('key_borrowing')
+	            ->get_all_authors();
+
+	        $filter_form = new Filter_form('k');
+
+	        $filter_form->add('sequence_number')
+	                ->label('Key number')
+	                ->type('text');
+
+	        $filter_form->add('sequence_id')
+	                ->label('Sequence')
+	                ->type('select')
+	                ->values(ORM::factory('sequence')->select_list('id', 'name'));
+
+	        $filter_form->add('note')
+	                ->label('comment')
+	                ->type('text');
+
+	        $filter_form->add('name')
+	                ->label('Key name');
+
+	        $filter_form->add('address_point')
+	                ->label('Address point');
+
+	        $filter_form->add('borrowed')
+	                ->label('Availability')
+	                ->type('select')
+	                ->values([__('Available'), __('Borrowed')]);
+
+	        $filter_form->add('user_id')
+	                ->label('Author of borrowing')
+	                ->type('select')
+	                ->values($authors);
+
+	        $filter_form->add('borrow_note')
+	                ->label('Note')
+	                ->type('text');
+
+	        return $filter_form;
+	    }
 
     /**
      * Makes new key order
@@ -257,14 +270,14 @@ class Office_Controller extends Controller
 
         $form = new Forge();
 
-        $form->group('')
+        $group_basic = $form->group('')
             ->label(__('Basic'));
 
-        $form->input('name')
+        $group_basic->input('name')
             ->label('Order name')
             ->rules('required');
 
-        $form->input('prefix')
+        $group_basic->input('prefix')
             ->rules('required|length[1,3]');
 
         $form->submit('Add');
@@ -280,13 +293,13 @@ class Office_Controller extends Controller
 
             // validate address
             if($exists_name->id)
-            {   
-                $form->name->add_error('required', __('Value already exists [ID: %s].', [$exists_name->id]));
+            {
+                $group_basic->name->add_error('required', __('Value already exists [ID: %s].', [$exists_name->id]));
             }
             // Check name validity
             else if($exists_prefix->id)
             {
-                $form->prefix->add_error('required', __('Value already exists [%s].', [$exists_prefix->name]));
+                $group_basic->prefix->add_error('required', __('Value already exists [%s].', [$exists_prefix->name]));
             }
             else
             {
@@ -357,61 +370,61 @@ class Office_Controller extends Controller
 
         $form = new Forge('office/add_key');
 
-        $form->group('')
+        $group_basic = $form->group('')
             ->label(__('Basic'));
 
-        $form->dropdown('order_id')
+        $group_basic->dropdown('order_id')
             ->label('Series')
             ->options($arr_orders)
             ->rules('required')
             ->add_button('office', 'add_key_order');
 
-        $form->input('name')
+        $group_basic->input('name')
             ->rules('required');
 
-        $form->input('key_number')
+        $group_basic->input('key_number')
             ->label("Key number")
             ->rules('required');
 
-        $form->textarea('comment')
+        $group_basic->textarea('comment')
             ->label('Comment');
 
-        $form->group('')
+        $group_address = $form->group('')
             ->label(__('Address'));
 
 
         $ruian = new Ruian();
-    
+
         // If address database application is set show new form
         if($ruian->is_connected())
         {
-            $form->checkbox('simple_adress_format')
+            $group_address->checkbox('simple_adress_format')
                 ->label(__(
                     'Use simple format'
                 ))
                 ->value('1')
                 ->checked(false);
 
-            $form->input('simple_address')
+            $group_address->input('simple_address')
                 ->label('Address point')
                 ->style('width: 400px;');
 
-            $form->dropdown('town_id')
+            $group_address->dropdown('town_id')
                 ->label('Town')
                 ->options($arr_towns)
                 ->style('width:200px')
                 ->add_button('towns');
 
-            $form->dropdown('street_id')
+            $group_address->dropdown('street_id')
                 ->label('Street')
                 ->options($arr_streets)
                 ->style('width:200px')
                 ->add_button('streets');
 
-            $form->input('street_number')
+            $group_address->input('street_number')
                 ->rules('length[1,50]');
 
-            $form->dropdown('country_id')
+            $group_address->dropdown('country_id')
                 ->label('Country')
                 ->options($arr_countries)
                 ->style('width:200px');
@@ -420,7 +433,7 @@ class Office_Controller extends Controller
         {
             $ap = new Address_point_Model();
 
-            $form->dropdown('town_id')
+            $group_address->dropdown('town_id')
                 ->label('Town')
                 ->rules('required')
                 ->options($arr_towns)
@@ -428,18 +441,18 @@ class Office_Controller extends Controller
                 ->style('width:200px')
                 ->add_button('towns');
 
-            $form->dropdown('street_id')
+            $group_address->dropdown('street_id')
                 ->label('Street')
                 ->options($arr_streets)
                 ->selected($ap->street_id)
                 ->style('width:200px')
                 ->add_button('streets');
 
-            $form->input('street_number')
+            $group_address->input('street_number')
                 ->value($ap->street_number)
                 ->rules('length[1,50]');
 
-            $form->dropdown('country_id')
+            $group_address->dropdown('country_id')
                 ->label('Country')
                 ->rules('required')
                 ->selected($ap->country_id)
@@ -449,36 +462,36 @@ class Office_Controller extends Controller
         }
         else
         {
-            $form->dropdown('country_id')
+            $group_address->dropdown('country_id')
                 ->label('Country')
                 ->rules('required')
                 ->options($arr_countries)
                 ->style('width:200px')
                 ->selected(Settings::get('default_country'));
 
-            $form->input('town')
+            $group_address->input('town')
                 ->label('Town')
                 ->rules('required')
                 ->style('width:200px');
 
-            $form->input('district')
+            $group_address->input('district')
                 ->label('District')
                 ->rules('required')
                 ->style('width:200px');
 
-            $form->input('street')
+            $group_address->input('street')
                 ->label('Street');
 
-            $form->input('zip_code')
+            $group_address->input('zip_code')
                 ->label('Zip code')
                 ->rules('required');
         }
 
-        $form->input('gpsx')
+        $group_address->input('gpsx')
             ->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
             ->rules('gps');
-		
-        $form->input('gpsy')
+
+        $group_address->input('gpsy')
             ->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
             ->rules('gps');
 
@@ -531,7 +544,7 @@ class Office_Controller extends Controller
 
 			if($ruian_error)
 			{
-				$form->simple_address->add_error('required', __($ruian_error));
+				$group_address->simple_address->add_error('required', __($ruian_error));
 			}
 			else if ($address_point_server_active &&
                 (
@@ -545,17 +558,17 @@ class Office_Controller extends Controller
                     !preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
                 ))
             {
-                $form->street->add_error('required', __('Invalid address point.'));
+                $group_address->street->add_error('required', __('Invalid address point.'));
             }
             // Check key validity
             else if($exists_key->id)
             {
-                $form->key_number->add_error('required', __('Key number already exists [%s].', [$exists_key->name]));
+                $group_basic->key_number->add_error('required', __('Key number already exists [%s].', [$exists_key->name]));
             }
             // Check name validity
             else if($exists_name->id)
             {
-                $form->name->add_error('required', __('Key with given name already exists [ID: %s].', [$exists_name->id]));
+                $group_basic->name->add_error('required', __('Key with given name already exists [ID: %s].', [$exists_name->id]));
             }
             else
             {
@@ -690,11 +703,50 @@ class Office_Controller extends Controller
         $view->breadcrumbs = __('Keybox');
 		$view->content = new View('office/show_keybox');
         $view->content->keybox_col_count = $grid_width;
-        $view->content->keys = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $key_grid = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $view->content->keys = $key_grid;
+        $view->content->detail = array('sections' => array(array(
+            'keybox' => array
+            (
+                'columns' => $grid_width,
+                'groups'  => array(array(
+                    'slots' => $this->declare_keybox_slots($key_grid)
+                ))
+            )
+        )));
 		$view->content->table = NULL;
 		$view->content->headline = __('Keybox');
 		$view->content->filter_form = $filter_form;
 		$view->render(TRUE);
+    }
+
+    /**
+     * Describes the office key cabinet for the frontend. It has no sequences,
+     * and its slots carry no action - the legacy view draws them as plain
+     * squares.
+     *
+     * @param array $keys Output of prepare_key_grid().
+     * @return array
+     */
+    private function declare_keybox_slots($keys)
+    {
+        $slots = array();
+
+        foreach ($keys as $key_number => $key)
+        {
+            if (!$key->id)
+            {
+                $state = 'disabled';
+            }
+            else
+            {
+                $state = $key->borrowed ? 'inactive' : 'active';
+            }
+
+            $slots[] = array('number' => $key_number, 'state' => $state);
+        }
+
+        return $slots;
     }
 
     /**
@@ -909,77 +961,77 @@ class Office_Controller extends Controller
 
         $form = new Forge('office/edit_key/' . $key->id);
 
-        $form->group('')
+        $group_basic = $form->group('')
             ->label(__('Basic'));
 
-        $form->dropdown('order_id')
+        $group_basic->dropdown('order_id')
             ->label('Series')
             ->options($arr_orders)
             ->selected($key->office_key_order_id)
             ->rules('required')
             ->add_button('office', 'add_key_order');
 
-        $form->input('name')
+        $group_basic->input('name')
             ->rules('required')
             ->value($key->name);
 
-        $form->input('key_number')
+        $group_basic->input('key_number')
             ->label("Key number")
             ->rules('required')
             ->value($key->key_number);
 
-        $form->textarea('comment')
+        $group_basic->textarea('comment')
             ->label('Comment')
             ->value($key->note);
 
-        $form->group('')
+        $group_address = $form->group('')
             ->label(__('Address'));
 
         $ap = new Address_point_Model($key->address_point_id);
 
         $ruian = new Ruian();
-		
+
 		// If address database application is set show new form
 		if($ruian->is_connected())
 		{
-			$form->checkbox('simple_adress_format')
+			$group_address->checkbox('simple_adress_format')
 				->label(__(
 					'Use simple format'
 				))
 				->value('1')
 				->checked(false);
 
-			$form->input('simple_address')
+			$group_address->input('simple_address')
 				->label('Address point')
 				->style('width: 400px;')
 				->value($ap->to_str());
 
-			$form->dropdown('town_id')
+			$group_address->dropdown('town_id')
 				->label('Town')
 				->options($arr_towns)
 				->selected($ap->town_id)
 				->add_button('towns')
 				->style('width: 200px');
 
-			$form->dropdown('street_id')
+			$group_address->dropdown('street_id')
 				->label('Street')
 				->options($arr_streets)
 				->selected($ap->street_id)
 				->add_button('streets')
 				->style('width: 200px');
 
-			$form->input('street_number')
+			$group_address->input('street_number')
 				->rules('length[1,50]')
 				->value($ap->street_number);
 
-			$form->dropdown('country_id')
+			$group_address->dropdown('country_id')
 				->label('country')
 				->options($arr_countries)
 				->selected($ap->country_id);
 		}
 		else if (!$address_point_server_active)
         {
-            $form->dropdown('town_id')
+            $group_address->dropdown('town_id')
                 ->label('Town')
                 ->rules('required')
                 ->options($arr_towns)
@@ -987,18 +1039,18 @@ class Office_Controller extends Controller
                 ->style('width:200px')
                 ->add_button('towns');
 
-            $form->dropdown('street_id')
+            $group_address->dropdown('street_id')
                 ->label('Street')
                 ->options($arr_streets)
                 ->selected($ap->street_id)
                 ->style('width:200px')
                 ->add_button('streets');
 
-            $form->input('street_number')
+            $group_address->input('street_number')
                 ->value($ap->street_number)
                 ->rules('length[1,50]');
 
-            $form->dropdown('country_id')
+            $group_address->dropdown('country_id')
                 ->label('Country')
                 ->rules('required')
                 ->selected($ap->country_id)
@@ -1008,7 +1060,7 @@ class Office_Controller extends Controller
         }
         else
         {
-            $form->dropdown('country_id')
+            $group_address->dropdown('country_id')
                 ->label('Country')
                 ->rules('required')
                 ->options($arr_countries)
@@ -1016,23 +1068,23 @@ class Office_Controller extends Controller
                 ->style('width:200px')
                 ->selected(Settings::get('default_country'));
 
-            $form->input('town')
+            $group_address->input('town')
                 ->label('Town')
                 ->rules('required')
                 ->value($ap->town->town)
                 ->style('width:200px');
 
-            $form->input('district')
+            $group_address->input('district')
                 ->label('District')
                 ->rules('required')
                 ->value($ap->town->quarter)
                 ->style('width:200px');
 
-            $form->input('street')
+            $group_address->input('street')
                 ->value($ap->street->street)
                 ->label('Street');
 
-            $form->input('zip_code')
+            $group_address->input('zip_code')
                 ->value($ap->town->zip_code)
                 ->label('Zip code')
                 ->rules('required');
@@ -1040,12 +1092,12 @@ class Office_Controller extends Controller
 
         $gps = $ap->get_gps_coordinates();
 
-        $form->input('gpsx')
+        $group_address->input('gpsx')
             ->label(__('GPS').'&nbsp;X:&nbsp;'.help::hint('gps_coordinates'))
             ->rules('gps')
             ->value($gps ? $gps->gpsx : '');
-		
-        $form->input('gpsy')
+
+        $group_address->input('gpsy')
             ->label(__('GPS').'&nbsp;Y:&nbsp;'.help::hint('gps_coordinates'))
             ->rules('gps')
             ->value($gps ? $gps->gpsy : '');
@@ -1104,7 +1156,7 @@ class Office_Controller extends Controller
 			// validate address
 			if($ruian_error)
 			{
-				$form->simple_address->add_error('required', __($ruian_error));
+				$group_address->simple_address->add_error('required', __($ruian_error));
 			}
 			else if ($address_point_server_active &&
                 (
@@ -1118,17 +1170,17 @@ class Office_Controller extends Controller
                     !preg_match('((ev\.č\.)?[0-9][0-9]*(/[0-9][0-9]*[a-zA-Z]*)*)', $form_data['street'], $match)
                 ))
             {
-                $form->street->add_error('required', __('Invalid address point.'));
+                $group_address->street->add_error('required', __('Invalid address point.'));
             }
             // Check key validity
             else if($exists_key->id)
             {
-                $form->key_number->add_error('required', __('Key number already exists [%s].', [$exists_key->name]));
+                $group_basic->key_number->add_error('required', __('Key number already exists [%s].', [$exists_key->name]));
             }
             // Check name validity
             else if($exists_name->id)
             {
-                $form->name->add_error('required', __('Key with given name already exists [ID: %s].', [$exists_name->id]));
+                $group_basic->name->add_error('required', __('Key with given name already exists [ID: %s].', [$exists_name->id]));
             }
             else
             {
@@ -1237,18 +1289,18 @@ class Office_Controller extends Controller
             status::warning('Key was not still returned.');
             $this->redirect('office/show_all_keys');
         }
-        $form->group('')
+        $group_borrowing = $form->group('')
             ->label(__('Borrowing detail'));
 
-        $form->input('key_name')
+        $group_borrowing->input('key_name')
             ->disabled('disabled')
             ->value($key->name);
 
-        $form->input('key_number')
+        $group_borrowing->input('key_number')
             ->disabled('disabled')
             ->value($key->key_number);
-            
-        $form->textarea('comment')
+
+        $group_borrowing->textarea('comment')
             ->label('Comment');
 
         $form->submit('Borrow');

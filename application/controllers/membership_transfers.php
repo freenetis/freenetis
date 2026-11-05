@@ -275,6 +275,12 @@ class Membership_transfers_Controller extends Controller
 					$arr_from_members[$member_id] = $member;
 				}
 			}
+
+			// Only this branch is a choice at all - with a member in the URL
+			// the field holds that one member and has nothing to search for
+			// (WHISPER-01).
+			$arr_from_members = whisper::from_list($arr_from_members);
+			$from_search = 'json/membership_transfer_from_options';
 			
 			$breadcrumbs->link('membership_transfers/show_all', 'Membership transfers',
 				$this->acl_check_view('Membership_transfers_Controller','membership_transfer'));
@@ -297,15 +303,23 @@ class Membership_transfers_Controller extends Controller
 		
 		$form = new Forge();
 		
-		$form->dropdown('from_member_id')
+		$from_field = $form->dropdown('from_member_id')
 				->options($arr_from_members)
 				->label('From member')
 				->rules('required');
+
+		if (isset($from_search))
+		{
+			$from_field->search_options($from_search, 2, __('Search member by name or id'));
+		}
 		
 		$form->dropdown('to_member_id')
-				->options($arr_to_members)
+				->options(whisper::from_list($arr_to_members))
 				->label('To member')
-				->rules('required');
+				->rules('required')
+				->search_options(
+						'json/membership_transfer_to_options', 2, __('Search member by name or id')
+				);
 		
 		$form->submit('Submit');
 		
@@ -335,7 +349,7 @@ class Membership_transfers_Controller extends Controller
 				status::error('Error - Cannot add membership transfer.', $e);
 			}
 			
-			$this->redirect(Path::instance()->previous());
+			$this->redirect_plain_for_legacy(Path::instance()->previous());
 		}
 		else
 		{
@@ -439,9 +453,16 @@ class Membership_transfers_Controller extends Controller
 				->rules('required');
 		
 		$form->dropdown('to_member_id')
-				->options($arr_to_members)
+				->options(whisper::from_list(
+						$arr_to_members, $membership_transfer->to_member_id
+				))
 				->label('To member')
 				->rules('required')
+				->search_options(
+						'json/membership_transfer_to_options/' .
+								$membership_transfer->id,
+						2, __('Search member by name or id')
+				)
 				->selected($membership_transfer->to_member_id);
 		
 		$form->submit('Submit');

@@ -182,7 +182,7 @@ class Accounts_Controller extends Controller
 				$grid->add_new_button(
 						'accounts/recalculate_account_balances',
 						__('Recalculate account balances'),
-						array(), help::hint('recalculate_account_balances')
+						html::with_frontend_class(array(), 'async_link'), help::hint('recalculate_account_balances')
 				);
 			}
 			
@@ -272,25 +272,31 @@ class Accounts_Controller extends Controller
 		}
 		
 		// members list
-		$arr_members = ORM::factory('member')
-				->select_list('id', "CONCAT(id, ' - ', COALESCE(name,''))", 'name');
+		$arr_members = whisper::options(
+				ORM::factory('member'), 'id', "CONCAT(id, ' - ', COALESCE(name,''))",
+				NULL, 'name'
+		);
 		
 		// form
 		$form = new Forge('accounts/add_project');
 		
-		$form->group('Basic information');
-		
-		$form->dropdown('member')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('member')
 				->label(__('Owner') . ':')
 				->rules('required')
 				->options($arr_members)
+				->search_options(
+						'json/account_member_options', 2,
+						__('Search member by name or ID')
+				)
 				->style('width:200px');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->label(__('Account name') . ':')
 				->rules('required|length[3,50]');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,250]');
 		
 		$form->submit('Add');
@@ -317,7 +323,7 @@ class Accounts_Controller extends Controller
 				status::error('Error - cant add new account.');
 			}
 			
-			url::redirect('accounts/show_all?name=&group=2&submit=Filter');
+			$this->redirect_json_aware('accounts/show_all?name=&group=2&submit=Filter');
 		}
 		else
 		{
@@ -363,14 +369,14 @@ class Accounts_Controller extends Controller
 		
 		$form = new Forge('accounts/edit/' . $acc_id);
 		
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[3,50]')
 				->value($model_account->name)
 				->style('width:600px');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,250]')
 				->value($model_account->comment)
 				->style('width:600px');
@@ -396,7 +402,7 @@ class Accounts_Controller extends Controller
 				status::error('Error - cant update account.');
 			}
 			
-			url::redirect("accounts/show_all/1");
+			$this->redirect_json_aware("accounts/show_all/1");
 		}
 		else
 		{

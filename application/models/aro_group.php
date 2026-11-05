@@ -248,6 +248,70 @@ class Aro_group_Model extends ORM
 	}
 	
 	/**
+	 * Counts AROs (users) of the given group.
+	 *
+	 * Companion of get_aros_limited() - a group can hold a row per user of the
+	 * whole system, which is more than one page can show.
+	 *
+	 * @param integer $group_id
+	 * @return integer
+	 */
+	public function count_aros($group_id = NULL)
+	{
+		if (!$group_id)
+			$group_id = $this->id;
+
+		$result = $this->db->query("
+			SELECT COUNT(*) AS count
+			FROM groups_aro_map grm
+			JOIN users u ON grm.aro_id = u.id
+			WHERE grm.group_id = ?
+		", $group_id);
+
+		if ($result && $result->current())
+			return (int) $result->current()->count;
+
+		return 0;
+	}
+
+	/**
+	 * One page of the group's AROs (users).
+	 *
+	 * get_aros() above returns the lot and stays as it is - the old interface
+	 * asks for it that way and prints it in one table.
+	 *
+	 * @param integer $group_id
+	 * @param integer $offset
+	 * @param integer $limit
+	 * @param string $order_by
+	 * @param string $order_by_direction
+	 * @return Database_Result
+	 */
+	public function get_aros_limited(
+			$group_id = NULL, $offset = 0, $limit = 50,
+			$order_by = 'user_name', $order_by_direction = 'asc')
+	{
+		if (!$group_id)
+			$group_id = $this->id;
+
+		if (!in_array($order_by, array('id', 'user_name', 'login')))
+			$order_by = 'user_name';
+
+		if (strtolower($order_by_direction) != 'desc')
+			$order_by_direction = 'asc';
+
+		return $this->db->query("
+			SELECT u.id, u.id as user_id,
+				CONCAT(u.surname,' ',u.name) AS user_name, u.login
+			FROM groups_aro_map grm
+			JOIN users u ON grm.aro_id = u.id
+			WHERE grm.group_id = ?
+			ORDER BY " . $order_by . " " . $order_by_direction . "
+			LIMIT " . intval($offset) . ", " . intval($limit) . "
+		", $group_id);
+	}
+
+	/**
 	 * Get all with ID
 	 * @param integer $id
 	 * @return Database_Result

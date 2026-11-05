@@ -375,7 +375,7 @@ class Stats_Controller extends Controller
 				$end_year = $start_year;
 
 			// redirect to this method with correct parameters
-			url::redirect(
+			$this->redirect_json_aware(
 					'stats/incoming_member_payment/' .
 					$start_year . '/' . $end_year
 			);
@@ -518,7 +518,7 @@ class Stats_Controller extends Controller
 				$end_year = $start_year;
 
 			// redirect to this method with correct parameters
-			url::redirect(
+			$this->redirect_json_aware(
 					'stats/members_fees/' . $start_year . '/' . $end_year
 			);
 		}

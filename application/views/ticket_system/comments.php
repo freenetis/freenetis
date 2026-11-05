@@ -3,5 +3,5 @@
 <?= $form ?>
 <br class="clear"/>
 <h3><?= __('Last comments') ?></h3>
-<?= $grid ?>
+<?= $table ?>
 

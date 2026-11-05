@@ -356,16 +356,45 @@ class Ip_addresses_Controller extends Controller
 		$breadcrumbs->disable_translation()
 				->text($ip_address->ip_address . ' (' . $ip_address->id . ')');
 		
+		$links = array();
+
+		if (!$ip_address->member_id && $this->acl_check_edit('Ip_addresses_Controller', 'ip_address'))
+		{
+			$links[] = html::anchor('ip_addresses/edit/'.$ip_address->id, __('Edit'), array('class' => 'popup_link'));
+		}
+
+		if (!$ip_address->member_id && $this->acl_check_delete('Ip_addresses_Controller', 'ip_address'))
+		{
+			$links[] = html::anchor('ip_addresses/delete/'.$ip_address->id, __('Delete'), array('class' => 'delete_link'));
+		}
+
+		if (module::e('redirection') && $this->acl_check_new('Redirect_Controller', 'redirect'))
+		{
+			// a real form (pick which message to redirect to + a comment),
+			// not a one-shot action - open it the same way "Edit" does
+			$links[] = html::anchor('redirect/activate_to_ip_address/'.$ip_address->id, __('Activate redirection'), array('class' => 'popup_link'));
+		}
+
+		if (module::e('redirection') && $this->acl_check_view('Redirect_Controller', 'redirect'))
+		{
+			$links[] = html::anchor(url::base().'redirection/?ip_address='.$ip_address->ip_address, __('Redirection preview'));
+		}
+
 		$view = new View('main');
 		$view->title = __('IP address detail') . ' - ' . $ip_address->ip_address;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->action_logs = action_logs::object_last_modif($ip_address, $ip_address_id);
 		$view->content = new View('ip_addresses/show');
 		$view->content->ip_address = $ip_address;
-		$view->content->member = $member; 	 
+		$view->content->member = $ip_address->member_id ? $ip_address->member : $member;
 		$view->content->device = $device;
 		$view->content->iface = $iface;
 		$view->content->iface_name = $iface_name;
+		$view->content->subnet = $ip_address->subnet;
+		$view->content->speed_group = $ip_address->speed_group_id ? $ip_address->speed_group : null;
+		$view->content->speed_class = $ip_address->speed_class_id ? $ip_address->speed_class : null;
+		$view->content->can_view_subnet = $this->acl_check_view('Subnets_Controller', 'subnet');
+		$view->content->links = $links;
 		$view->content->whitelist_types = Ip_address_Model::get_whitelist_types();
 		$view->content->grid = '';
 		$view->content->headline = __('IP address detail') . ' - '.$ip_address->ip_address;
@@ -446,10 +475,16 @@ class Ip_addresses_Controller extends Controller
 						$this->acl_check_view('Ip_addresses_Controller', 'ip_address')
 					)->text('Add new IP address');
 			
+			// The only branch that would list every interface in the
+			// database - the other three are already narrowed to one device
+			// or one interface (WHISPER-01).
 			$arr_ifaces = array
 			(
 				NULL => '----- '.__('Select interface').' -----'
-			) + ORM::factory('iface')->select_list_grouped_by_device();
+			) + whisper::from_list(
+					ORM::factory('iface')->select_list_grouped_by_device()
+			);
+			$iface_search = 'json/ip_address_iface_options';
 
 			$title = __('Add new IP address');
 			$linkback = 'ip_addresses/show_all';
@@ -460,25 +495,58 @@ class Ip_addresses_Controller extends Controller
  		$arr_subnets = array
 		(
 			NULL => '----- '.__('select subnet').' -----'
-		) + ORM::factory('subnet')->select_list_by_net();
+		);
+
+		if (!whisper::searches())
+		{
+			$arr_subnets += ORM::factory('subnet')->select_list_by_net();
+		}
 		
-		$this->form->dropdown('iface_id')
+		$iface_field = $this->form->dropdown('iface_id')
 				->label('Interface name')
 				->rules('required')
 				->options($arr_ifaces)
 				->style('width:520px')
 				->callback(array($this, 'valid_mac_address_unique_in_subnet'));
+
+		if (isset($iface_search))
+		{
+			$iface_field->search_options(
+					$iface_search, 2, __('Search interface by name or device')
+			);
+		}
 		
 		$this->form->input('ip_address')
 				->label('IP address')
 				->rules('required|valid_ip_address')
 				->callback(array($this, 'valid_ip'))
+				->script('autocomplete', array
+				(
+					'url' => 'json/get_free_ip_addresses',
+					'minimum_input_length' => 2,
+					'placeholder' => __('Start typing IP address')
+				))
+				->script('auto_select', array
+				(
+					'target' => 'subnet_id',
+					'url' => 'json/subnet_for_ip',
+					'param' => 'ip_address',
+					'minimum_input_length' => 1,
+					// views/js/base.php empties the subnet when the typed
+					// address belongs to none.
+					'clear_on_miss' => TRUE
+				))
 				->style('width:200px');
 		
 		$this->form->dropdown('subnet_id')
 				->label('Select subnet name')
 				->options($arr_subnets)
 				->rules('required')
+				->search_options(
+						'json/subnet_options',
+						2,
+						'Search subnet by name, address or ID'
+				)
 				->add_button('subnets')
 				->style('width:500px');
 				
@@ -593,9 +661,9 @@ class Ip_addresses_Controller extends Controller
 		
 		$view = new View('main');
 		$view->title = $title;
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
-		$view->content->form = $this->form->html();
+		$view->content->form = $this->form;
 		$view->content->headline = $title;
 		$view->render(TRUE);
 	} // end of add function
@@ -631,7 +699,19 @@ class Ip_addresses_Controller extends Controller
  		$arr_subnets = array
 		(
 			NULL => '----- '.__('Select subnet').' -----'
-		) + ORM::factory('subnet')->select_list_by_net();
+		);
+
+		if (!whisper::searches())
+		{
+			$arr_subnets += ORM::factory('subnet')->select_list_by_net();
+		}
+		else if ($ip_address->subnet_id)
+		{
+			$arr_subnets[$ip_address->subnet_id] =
+					$ip_address->subnet->network_address . '/' .
+					network::netmask2cidr($ip_address->subnet->netmask) .
+					': ' . $ip_address->subnet->name;
+		}
 		
 		$this->form = new Forge();
 		
@@ -648,6 +728,22 @@ class Ip_addresses_Controller extends Controller
 				->rules('required|valid_ip_address')
 				->value($ip_address->ip_address)
 				->style('width:200px')
+				->script('autocomplete', array
+				(
+					'url' => 'json/get_free_ip_addresses',
+					'minimum_input_length' => 2,
+					'placeholder' => __('Start typing IP address')
+				))
+				->script('auto_select', array
+				(
+					'target' => 'subnet_id',
+					'url' => 'json/subnet_for_ip',
+					'param' => 'ip_address',
+					'minimum_input_length' => 1,
+					// views/js/base.php empties the subnet when the typed
+					// address belongs to none.
+					'clear_on_miss' => TRUE
+				))
 				->callback(array($this, 'valid_ip'));		
 		
 		$this->form->dropdown('subnet_id')
@@ -655,6 +751,11 @@ class Ip_addresses_Controller extends Controller
 				->options($arr_subnets)
 				->selected($ip_address->subnet_id)
 				->rules('required')
+				->search_options(
+						'json/subnet_options',
+						2,
+						'Search subnet by name, address or ID'
+				)
 				->style('width:500px')
 				->add_button('subnets');
 				
@@ -815,9 +916,9 @@ class Ip_addresses_Controller extends Controller
 
 			$view = new View('main');
 			$view->title = $title;
-			$view->breadcrumbs = $breadcrumbs->html();
+			$view->breadcrumbs = $breadcrumbs;
 			$view->content = new View('form');
-			$view->content->form = $this->form->html();
+			$view->content->form = $this->form;
 			$view->content->headline = $title;
 			$view->render(TRUE);
 		}

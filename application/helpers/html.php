@@ -76,7 +76,35 @@ class html {
 	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
 	 * @return  string|array
 	 */
-	public static function anchor($uri, $title = "", mixed $attributes = NULL, 
+	/**
+	 * Same as anchor(), but always returns the HTML <a> string, even when
+	 * Request::$accept_type is "application/json" - for callers that embed
+	 * the result into something other than a direct JSON API response
+	 * (e-mail/message templates, change-history text, etc.), where an array
+	 * would break string handling downstream (concatenation, strip_tags(),
+	 * Twig rendering...).
+	 *
+	 * @param   string  site URI to link to
+	 * @param   string  link text
+	 * @param   array   HTML anchor attributes
+	 * @param   string  non-default protocol, eg: https
+	 * @param   $id_as_title if title is empty and link ends with ID, use ID or full uri as title?
+	 * @return  string
+	 */
+	public static function anchor_html($uri, $title = "", mixed $attributes = NULL,
+			?string $protocol = NULL, bool $id_as_title = TRUE) : string
+	{
+		$prev_accept_type = Request::$accept_type;
+		Request::$accept_type = 'text/html';
+
+		$anchor = self::anchor($uri, $title, $attributes, $protocol, $id_as_title);
+
+		Request::$accept_type = $prev_accept_type;
+
+		return $anchor;
+	}
+
+	public static function anchor($uri, $title = "", mixed $attributes = NULL,
 			?string $protocol = NULL, bool $id_as_title = TRUE) : string|array
 	{
 		if(!$title)
@@ -378,6 +406,45 @@ class html {
 	}
 
 	/**
+	 * Returns the class meant for the new frontend, or the one the legacy
+	 * page had before the new frontend when the request is not JSON.
+	 *
+	 * @param string $class
+	 * @param string $legacy_class
+	 * @return string|NULL
+	 */
+	public static function frontend_class($class, $legacy_class = NULL)
+	{
+		return Request::accepts_json() ? $class : $legacy_class;
+	}
+
+	/**
+	 * Adds frontend_class() to link attributes, leaving the class out when
+	 * the legacy page had none.
+	 *
+	 * @param array $attrs
+	 * @param string $class
+	 * @param string $legacy_class
+	 * @return array
+	 */
+	public static function with_frontend_class($attrs, $class, $legacy_class = NULL)
+	{
+		if (!is_array($attrs))
+		{
+			$attrs = array();
+		}
+
+		$class = self::frontend_class($class, $legacy_class);
+
+		if ($class !== NULL)
+		{
+			$attrs['class'] = $class;
+		}
+
+		return $attrs;
+	}
+
+	/**
 	 * Compiles an array of HTML attributes into an attribute string.
 	 *
 	 * @param   string|array  array of attributes
@@ -394,7 +461,17 @@ class html {
 		$compiled = '';
 		foreach($attrs as $key => $val)
 		{
-			$compiled .= ' '.$key.'="'.$val.'"';
+			if (is_array($val))
+			{
+				// Not a renderable HTML attribute value (e.g. Forge fields can
+				// carry frontend-only hints like visible_if/default_if, whose
+				// value is an array meant for the new frontend's JSON API,
+				// never for legacy HTML rendering) - skip instead of a fatal
+				// "Array to string conversion" warning.
+				continue;
+			}
+
+			$compiled .= ' '.$key.'="'.htmlspecialchars((string) $val, ENT_QUOTES, 'UTF-8', FALSE).'"';
 		}
 
 		return $compiled;

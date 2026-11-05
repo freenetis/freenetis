@@ -119,7 +119,7 @@ class Files_Controller extends Controller
 		$links = array();
 
 		// download link
-		$links[] = html::anchor('files/download/' . $file->id, __('Download'));
+		$links[] = html::anchor_html('files/download/' . $file->id, __('Download'));
 
 		// links for files in file categories
 		if ($file->file_category->type == File_category_Model::FILE)
@@ -128,7 +128,7 @@ class Files_Controller extends Controller
 			if ($this->acl_check_edit('Files_Controller', 'files') ||
 					self::file_acl_check_edit($file->id))
 			{
-				$links[] = html::anchor('files/edit/' . $file->id, __('Edit'),
+				$links[] = html::anchor_html('files/edit/' . $file->id, __('Edit'),
 								array(
 									'title' => __('Edit'),
 									'class' => 'popup_link'
@@ -139,19 +139,45 @@ class Files_Controller extends Controller
 			// edit permissions link
 			if ($this->acl_check_edit('Files_Controller', 'files'))
 			{
-				$links[] = html::anchor('files/Show_permissions/' . $file->id,
+				$links[] = html::anchor_html('files/Show_permissions/' . $file->id,
 								__('Show permissions'));
 			}
 
 			// delete link
 			if ($this->acl_check_delete('Files_Controller', 'files'))
 			{
-				$links[] = html::anchor('files/delete/' . $file->id, __('Delete'),
+				$links[] = html::anchor_html('files/delete/' . $file->id, __('Delete'),
 								array('class' => 'delete_link'));
 			}
 		}
 
 		$links = implode(' | ', $links);
+
+		// The category and the author are links when the reader may follow them
+		// and plain names when not - the view decides the same way.
+		if (empty($file->file_category_id))
+		{
+			$category_value = __('Root category');
+		}
+		else if ($this->acl_check_view('File_category_Controller', 'file_category'))
+		{
+			$category_value = html::anchor(
+					'file_categories/show/' . $file->file_category_id,
+					$file->file_category->get_enum_type()
+			);
+		}
+		else
+		{
+			$category_value = $file->file_category->get_enum_type();
+		}
+
+		$creator_name = $file->creator->name . ' ' . $file->creator->surname;
+		$creator_value = $this->acl_check_view(
+						'Users_Controller', 'users', $file->creator->member_id
+				)
+				? html::anchor('users/show/' . $file->creator->id, $creator_name)
+				: $creator_name;
+
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
 				->link('files/show_all', 'Files')
@@ -165,6 +191,44 @@ class Files_Controller extends Controller
 				$file->name;
 		$view->content->file = $file;
 		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title' => __('Details'),
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $file->id),
+						array('label' => __('Name'), 'value' => $file->name),
+						array('label' => __('Comment'), 'value' => $file->comment),
+						array(
+							'label' => __('File category'),
+							'value' => $category_value
+						),
+						array('label' => __('Mime'), 'value' => $file->mime),
+						array(
+							'label' => __('Size'),
+							'value' => network::size2($file->size)
+						),
+						// A binary column: hex is what the view prints, and what
+						// can travel in JSON at all (BE-FILES-01).
+						array(
+							'label' => __('SHA-1 Hash'),
+							'value' => bin2hex($file->hash)
+						),
+						array('label' => __('Added'), 'value' => $file->created),
+						array('label' => __('Added by'), 'value' => $creator_value),
+						array(
+							'label'		=> __('Edited'),
+							'value'		=> $file->edited,
+							'condition'	=> !empty($file->edited)
+						)
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	}
 	
@@ -323,20 +387,20 @@ class Files_Controller extends Controller
 		// create form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
+		$group_basic = $this->form->group('Basic information');
 
-		$this->form->dropdown('file_category_id')
+		$group_basic->dropdown('file_category_id')
 				->label('Parent file category')
 				->options($file_categories)
 				->style('width: 200px')
 				->callback(array($this, 'valid_file_category'));
 
-		$this->form->input('name')
+		$group_basic->input('name')
 				->label('name')
 				->rules('length[3,255]')
 				->callback(array($this, 'valid_filename'));
 
-		$this->form->upload('file')
+		$group_basic->upload('file')
 				->rules('required');
 
 		$this->form->submit('Add');
@@ -371,7 +435,7 @@ class Files_Controller extends Controller
 				$file->save_throwable();
 
 				// delete temporary file
-				unlink($this->form->file->value);
+				unlink($group_basic->file->value);
 
 				// inherit permissions of parent category or 
 				// create permissions for admin group + the groups user is in
@@ -498,16 +562,16 @@ class Files_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('file_category_id')
+		$group_basic->dropdown('file_category_id')
 				->label('Parent file category')
 				->options($file_categories)
 				->style('width: 200px')
 				->selected($file->file_category_id)
 				->callback(array($this, 'valid_file_category'));
 
-		$form->input('name')
+		$group_basic->input('name')
 				->label('name')
 				->rules('required|length[3,255]')
 				->value($file->name);
@@ -659,9 +723,8 @@ class Files_Controller extends Controller
 		$grid->order_callback_field('size')
 				->callback('callback::filesize_field');
 
-		$grid->order_callback_field('hash')
-				->label('Hash')
-				->callback('callback::hash_field');
+		$grid->order_field('hash')
+				->label('Hash');
 
 		// actions
 		$actions = $grid->grouped_action_field();
@@ -681,7 +744,8 @@ class Files_Controller extends Controller
 		{
 			$actions->add_action('id')
 					->icon_action('delete')
-					->url('files/delete');
+					->url('files/delete')
+					->class('delete_link');
 		}
 
 		$grid->datasource($files);
@@ -692,7 +756,7 @@ class Files_Controller extends Controller
 		// add new file category link
 		if ($this->acl_check_new('File_categories_Controller', 'file_categories'))
 		{
-			$links[] = html::anchor('file_categories/add',
+			$links[] = html::anchor_html('file_categories/add',
 							__('Add new file category'),
 							array(
 								'title' => __('Add new file category'),
@@ -703,13 +767,13 @@ class Files_Controller extends Controller
 		// add new file link
 		if ($this->acl_check_new('Files_Controller', 'files'))
 		{
-			$links[] = html::anchor('files/add', __('Add new file'));
+			$links[] = html::anchor_html('files/add', __('Add new file'));
 		}
 
 		// show details link
 		if ($this->acl_check_view('File_categories_Controller', 'details'))
 		{
-			$links[] = html::anchor('file_categories/show_details',
+			$links[] = html::anchor_html('file_categories/show_details',
 							__('Details'),
 							array(
 								'title' => __('Details'),
@@ -726,7 +790,7 @@ class Files_Controller extends Controller
 		$view->content = new View('files/show_all');
 		$view->content->headline = __('Files');
 		$view->content->links = $links;
-		$view->content->files_grid = $grid;
+		$view->content->table = $grid;
 		$view->content->headline2 = __('File categories');
 		$view->render(TRUE);
 	}
@@ -871,8 +935,13 @@ class Files_Controller extends Controller
 		$view->breadcrumbs = $breadcrumbs->html();
 		$view->content = new View('files/show_permissions');
 		$view->content->headline = __('Edit file permissions') . ' ' . $file->name;
+		$view->content->table = $grid;
 		$view->content->permissions_grid = $grid;
 		$view->content->file = $file;
+		$view->content->links = array(html::anchor(
+				'files/add_permission/' . $file->id, __('Add new permission'),
+				array('title' => __('Add new permission'), 'class' => 'popup_link')
+		));
 		$view->render(TRUE);
 	}
 
@@ -898,9 +967,9 @@ class Files_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Access rights');
+		$group_access = $form->group('Access rights');
 
-		$form->dropdown('edit')
+		$group_access->dropdown('edit')
 				->selected($permission_model->edit)
 				->options(array
 				(
@@ -931,7 +1000,7 @@ class Files_Controller extends Controller
 				status::error('Error occured during editing permission.');
 			}
 
-			url::redirect('files/show_permissions/' . $permission_model->file_id);
+			$this->redirect_json_aware('files/show_permissions/' . $permission_model->file_id);
 		}
 
 		$view = new View('main');
@@ -974,7 +1043,7 @@ class Files_Controller extends Controller
 			status::error('Cannot delete permission.');
 		}
 
-		url::redirect('files/show_permissions/' . $file_id);
+		$this->redirect_plain_for_legacy('files/show_permissions/' . $file_id);
 	}
 
 	/**
@@ -1002,13 +1071,13 @@ class Files_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Access rights');
+		$group_access = $form->group('Access rights');
 
-		$form->dropdown('name')
+		$group_access->dropdown('name')
 				->label("Group")
 				->options($aro_groups);
 
-		$form->dropdown('edit-property')
+		$group_access->dropdown('edit-property')
 				->selected($permission_model->edit)
 				->options(array
 				(
@@ -1032,7 +1101,7 @@ class Files_Controller extends Controller
 				if ($permission_model->is_permission_given($form_data['name'], $file_model->id))
 				{
 					status::error('Permission for this group is already given.');
-					url::redirect('files/show_permissions/' . $file_id);
+					$this->redirect_json_aware('files/show_permissions/' . $file_id);
 				}
 
 				$permission_model->aro_group_id = $form_data['name'];
@@ -1053,7 +1122,7 @@ class Files_Controller extends Controller
 				status::error('Error occured during adding file permission.');
 			}
 
-			url::redirect('files/show_permissions/' . $file_id);
+			$this->redirect_json_aware('files/show_permissions/' . $file_id);
 		}
 
 		$breadcrumbs = breadcrumbs::add()

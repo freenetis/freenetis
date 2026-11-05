@@ -37,7 +37,7 @@ class Sms_Controller extends Controller
 			$view->title = __('SMS Messages');
 			$view->content = new View('sms/not_enabled');
 			$view->content->headline = __('Error - SMS not enabled');
-			$view->render(TRUE);
+			echo $view->render(TRUE);
 			exit;
 		}
 	}
@@ -133,7 +133,7 @@ class Sms_Controller extends Controller
 
 	    $headline = __('SMS message list');
 		
-	    $grid = new Grid('sms', $headline, array
+	    $grid = new Grid('sms', NULL, array
 		(
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
@@ -150,7 +150,7 @@ class Sms_Controller extends Controller
 			'order_by'					=> $order_by,
 			'order_by_direction'		=> $order_by_direction,
 			'limit_results'				=> $limit_results,
-			'filter'					=> $filter_form->html()
+			'filter'					=> $filter_form
 	    ));
 
 	    $grid->add_new_button('sms/show_unread', __('Show unread messages'));
@@ -196,12 +196,12 @@ class Sms_Controller extends Controller
 				->callback('callback::limited_text');
 		
 	    $grid->order_callback_field('type')
-				->callback(array($this, 'type'))
+				->callback('callback::sms_type_field')
 				->class('center');
-		
+
 	    $grid->callback_field('state')
-				->callback(array($this, 'state'));
-		
+				->callback('callback::sms_state_field');
+
 		$grid->grouped_action_field()
 				->add_action()
 				->icon_action('show')
@@ -211,7 +211,9 @@ class Sms_Controller extends Controller
 		
 	    $view = new View('main');
 	    $view->title = $headline;
-	    $view->content = $grid;
+	    $view->content = new View('show_all');
+	    $view->content->headline = $headline;
+	    $view->content->table = $grid;
 		$view->breadcrumbs = __('SMS messages');
 	    $view->render(TRUE);
 	}
@@ -271,7 +273,7 @@ class Sms_Controller extends Controller
 	    
 	    $headline = __('SMS message list');
 		
-	    $grid = new Grid('sms', $headline, array
+	    $grid = new Grid('sms', NULL, array
 		(
 			'use_paginator'				=> true,
 			'use_selector'				=> true,
@@ -298,11 +300,11 @@ class Sms_Controller extends Controller
 		
 	    $grid->order_callback_field('type')
 				->class('center')
-				->callback(array($this, 'type'));
-		
+				->callback('callback::sms_type_field');
+
 	    $grid->callback_field('state')
-				->callback(array($this, 'state'));
-		
+				->callback('callback::sms_state_field');
+
 		$grid->grouped_action_field()
 				->add_action()
 				->icon_action('show')
@@ -316,7 +318,9 @@ class Sms_Controller extends Controller
 		
 	    $view = new View('main');
 	    $view->title = $headline;
-	    $view->content = $grid;
+	    $view->content = new View('show_all');
+	    $view->content->headline = $headline;
+	    $view->content->table = $grid;
 		$view->breadcrumbs = $breadcrumbs->html();
 	    $view->render(TRUE);
 	}
@@ -458,11 +462,74 @@ class Sms_Controller extends Controller
 	    $view->title = __('Show SMS message');
 	    $view->content = new View('sms/show');
 		$view->breadcrumbs = $breadcrumbs->html();
-	    $view->content->headline = __('SMS message');
+	    $view->content->headline = __('Show SMS message');
 	    $view->content->sms = $sms;
 	    $view->content->answer = $answer;
 	    $view->content->receiver = $receiver;
 	    $view->content->user = $sms->user;
+	    $view->content->detail = array
+	    (
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('About SMS'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $sms->id),
+						array(
+							'label' => __('Author'),
+							'value' => html::anchor(
+									'users/show/' . $sms->user->id,
+									$sms->user->get_full_name()
+							)
+						),
+						array('label' => __('Create date'), 'value' => $sms->stamp),
+						array('label' => __('Send date'), 'value' => $sms->send_date),
+						array(
+							'label' => __('Number of the sender'),
+							'value' => $sms->sender
+						),
+						array(
+							'label' => __('Number of the recipient'),
+							'value' => $receiver
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Login data'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Type'),
+							'value' => ($sms->type == Sms_message_Model::RECEIVED)
+									? __('Received message') : __('Sent message')
+						),
+						array(
+							'label'	=> __('State'),
+							'value'	=> callback::sms_state_field($sms, 'state'),
+							'html'	=> TRUE
+						),
+						array(
+							'label' => __('Gateway'),
+							'value' => Sms::get_driver_name($sms->driver)
+						),
+						array(
+							'label' => __('Information'),
+							'value' => ($sms->state == Sms_message_Model::SENT_FAILED)
+									? __($sms->message) : $sms->message
+						),
+						array('label' => __('Answer'), 'value' => $answer),
+					)
+				),
+				array
+				(
+					'title'		=> __('Text'),
+					'content'	=> html::specialchars($sms->text ?? '')
+				)
+			)
+	    );
 	    $view->render(true);
 	}
 
@@ -538,43 +605,48 @@ class Sms_Controller extends Controller
 			'id'	=> 'sms_form'
 		));
 		
-		$form->group('About SMS');
-		
-		$form->dropdown('sender_number')
+		$group_about = $form->group('About SMS');
+
+		$group_about->dropdown('sender_number')
 				->label(__('Number of the sender') . ':')
 				->rules('required')
 				->options($sender_number);
-		
-		$form->dropdown('sms_driver')
+
+		$group_about->dropdown('sms_driver')
 				->label(__('Driver') . ':')
 				->rules('required')
 				->options($drivers)
 				->selected($this->settings->get('sms_driver'));
 
-		$form->group('Recipient information');
+		$group_recipient = $form->group('Recipient information');
 
-		$form->hidden('type_receiver')
+		$group_recipient->hidden('type_receiver')
 				->value('number');
 
-		$form->input('receiver_number')
+		$group_recipient->input('receiver_number')
 				->label(__('Number of the recipient') . ':')
 				->rules('length[9,13]|required|valid_phone')
 				->callback(array($this, 'valid_phone_number'))
 				->value($phone);
 
-		$form->dateselect('stamp')
+		$group_recipient->dateselect('stamp')
 				->label(__('Date') . ':');
-		
-		$form->textarea('sms_text')
+
+		$group_recipient->textarea('sms_text')
 				->label('Text')
 				->rules('length[1,760]|required')
 				->style('width: 530px; height: 150px');
-		
-		$form->input('counter')
-				->style('width:530px;')
-				->label('<span></span>');	//use empty span element to prevent adding ":" after empty label
 
-		$form->hidden('s_id')
+		// The sizes views/js/__pieces/sms_message_counter.php counts with:
+		// 152 characters to a part (156 less a four-character header) and
+		// five parts at most, which is where sms_text's length[1,760] comes
+		// from as well.
+		$group_recipient->input('counter')
+				->style('width:530px;')
+				->label('<span></span>')	//use empty span element to prevent adding ":" after empty label
+				->character_counter('sms_text', 152, 5);
+
+		$group_recipient->hidden('s_id')
 				->value($sms_id);
 
 		$form->submit('Send');
@@ -601,7 +673,7 @@ class Sms_Controller extends Controller
 			if (!count($result))
 			{
 				status::warning('No SMS message has been added.');
-				url::redirect('sms/send');
+				$this->redirect_json_aware('sms/send');
 			}
 
 			try
@@ -629,7 +701,7 @@ class Sms_Controller extends Controller
 				
 				$sms->transaction_commit();
 				status::success('SMS message has been successfully added.');
-				url::redirect('sms/show/' . $sms->id);
+				$this->redirect_json_aware('sms/show/' . $sms->id);
 			}
 			catch (Exception $e)
 			{
@@ -655,70 +727,6 @@ class Sms_Controller extends Controller
 		}
 	}
 
-	/**
-	 * Callback for type of SMS message
-	 *
-	 * @param object $item
-	 * @param string $name 
-	 */
-	protected static function type($item, $name)
-	{
-		if ($item->type == Sms_message_Model::RECEIVED)
-		{
-			echo html::image(array
-			(
-				'src'	=> resource::sms('receive'),
-				'alt'	=> __('Received message'),
-				'title'	=> __('Received message')
-			));
-		}
-		else if ($item->type == Sms_message_Model::SENT)
-		{
-			echo html::image(array
-			(
-				'src'	=> resource::sms('send'),
-				'alt'	=> __('Sent message'),
-				'title'	=> __('Sent message')
-			));
-		}
-	}
-
-	/**
-	 * Callback for state of SMS message
-	 *
-	 * @param object $item
-	 * @param string $name 
-	 */
-	protected static function state($item, $name)
-	{
-		if ($item->type == Sms_message_Model::RECEIVED)
-		{
-			if ($item->state == Sms_message_Model::RECEIVED_READ)
-			{
-				echo '<div style="color:black;">' . __('Read') . '</div>';
-			}
-			elseif ($item->state == Sms_message_Model::RECEIVED_UNREAD)
-			{
-				echo '<b style="color:black;">' . __('Unread') . '</b>';
-			}
-		}
-		else if ($item->type == Sms_message_Model::SENT)
-		{
-			if ($item->state == Sms_message_Model::SENT_OK)
-			{
-				echo '<div style="color:green;">' . __('Sent') . '</div>';
-			}
-			elseif ($item->state == Sms_message_Model::SENT_UNSENT)
-			{
-				echo '<div style="color:grey;">' . __('Unsent') . '</div>';
-			}
-			elseif ($item->state == Sms_message_Model::SENT_FAILED)
-			{
-				echo '<b style="color:red;">' . __('Failed') . '</b>';
-			}
-		}
-	}
-	
 	/**
 	 * Checks validity of phone number and check if it is enabled operator
 	 * for sending SMS.

@@ -350,6 +350,26 @@
             <values>
                 <input/>
             </values>
+        </method>
+        <method name="show_summary" autogenerate="off">
+            <attributes>
+                <attribute name="address_point_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
         </method></controller>
     <controller name="address_points_contacts">
         <method name="edit_comment" autogenerate="off">
@@ -1538,6 +1558,44 @@
                     <param value="x'@#"/>
                 </input>
             </values>
+        </method>
+        <method name="bulk_remove_admins" autogenerate="off">
+            <attributes>
+                <attribute name="cloud_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="ids[]" value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                    <param type="get" name="ids[]" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="bulk_remove_subnets" autogenerate="off">
+            <attributes>
+                <attribute name="cloud_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="ids[]" value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                    <param type="get" name="ids[]" value="x'@#"/>
+                </input>
+            </values>
         </method></controller>
     <controller name="comments">
         <method name="add" autogenerate="off">
@@ -2026,6 +2084,36 @@
                 <input/>
                 <input>
                     <param value=""/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="add" autogenerate="off">
+            <attributes>
+                <attribute name="device_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="post" name="user_id" value="1"/>
+                    <param type="post" name="submit" value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="post" name="user_id" value="x'@#"/>
+                    <param type="post" name="submit" value=""/>
                 </input>
                 <input>
                     <param value="99999"/>
@@ -3837,6 +3925,12 @@
         </method></controller>
     <controller name="frontend">
         <method name="user_info" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+            </values>
+        </method>
+        <method name="version" autogenerate="off">
             <attributes/>
             <values>
                 <input/>
@@ -5836,6 +5930,906 @@
                     <param type="get" name="sequence_id" value="99999"/>
                 </input>
             </values>
+        </method>
+        <method name="transfer_account_options" autogenerate="off">
+            <attributes>
+                <attribute name="origin_account_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_engineer_options" autogenerate="off">
+            <attributes>
+                <attribute name="device_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_admin_options" autogenerate="off">
+            <attributes>
+                <attribute name="device_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="cloud_subnet_options" autogenerate="off">
+            <attributes>
+                <attribute name="cloud_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_admin_device_options" autogenerate="off">
+            <attributes>
+                <attribute name="user_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="cloud_admin_options" autogenerate="off">
+            <attributes>
+                <attribute name="cloud_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="membership_transfer_to_options" autogenerate="off">
+            <attributes>
+                <attribute name="membership_transfer_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="link_iface_options" autogenerate="off">
+            <attributes>
+                <attribute name="link_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="invoice_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="account_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="user_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="settings_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_owner_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="work_report_user_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="member_user_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="work_user_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="request_user_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="bank_transfer_account_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="address_point_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="vlan_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="subnet_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="connection_request_device_template_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_template_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="speed_group_subnet_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="aro_group_user_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_active_link_device_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="address_point_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="bank_account_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="members_fee_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="subnet_owner_member_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="transfer_add_account_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="membership_transfer_from_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="ip_address_iface_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="town_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_options" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="Te"/>
+                    <param type="get" name="limit" value="5"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="query" value="x'@#"/>
+                </input>
+                <input>
+                    <param type="get" name="id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="speed_group_ceil" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="speed_group_id" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="speed_group_id" value="99999"/>
+                </input>
+                <input>
+                    <param type="get" name="speed_group_id" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_default_template" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="type" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="type" value="99999"/>
+                </input>
+                <input>
+                    <param type="get" name="type" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="device_name_for_type" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="type" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="type" value="1"/>
+                    <param type="get" name="name" value="Test"/>
+                </input>
+                <input>
+                    <param type="get" name="type" value="x'@#"/>
+                    <param type="get" name="name" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="connection_request_default_device_template" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="type" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="type" value="1"/>
+                    <param type="get" name="current" value="1"/>
+                </input>
+                <input>
+                    <param type="get" name="type" value="x'@#"/>
+                    <param type="get" name="current" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="subnet_for_ip" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="ip_address" value="10.0.0.1"/>
+                </input>
+                <input>
+                    <param type="get" name="ip_address" value="x'@#"/>
+                </input>
+            </values>
         </method></controller>
     <controller name="keys">
         <method name="index" autogenerate="off">
@@ -6358,6 +7352,41 @@
             <values>
                 <input/>
             </values>
+        </method>
+        <method name="bulk_delete_messages" autogenerate="off">
+            <attributes>
+                <attribute name="context" default_value="inbox"/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value="inbox"/>
+                    <param type="get" name="ids[]" value="99999"/>
+                </input>
+                <input>
+                    <param value="sent"/>
+                    <param type="get" name="ids[]" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="bulk_mark_messages" autogenerate="off">
+            <attributes>
+                <attribute name="operation" default_value="read"/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value="read"/>
+                    <param type="get" name="ids[]" value="99999"/>
+                </input>
+                <input>
+                    <param value="unread"/>
+                    <param type="get" name="ids[]" value="x'@#"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
         </method></controller>
     <controller name="mail_messages">
         <method name="show" autogenerate="off">
@@ -6704,6 +7733,26 @@
             <attributes/>
             <values>
                 <input/>
+            </values>
+        </method>
+        <method name="show_address_summary" autogenerate="off">
+            <attributes>
+                <attribute name="member_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
             </values>
         </method></controller>
     <controller name="members_fees">
@@ -7393,6 +8442,18 @@
                 </input>
                 <input>
                     <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="bulk_delete" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+                <input>
+                    <param type="get" name="ids[]" value="99999"/>
+                </input>
+                <input>
+                    <param type="get" name="ids[]" value="x'@#"/>
                 </input>
             </values>
         </method></controller>
@@ -9750,6 +10811,56 @@
             <values>
                 <input/>
             </values>
+        </method>
+        <method name="payment_calculator_value" autogenerate="off">
+            <attributes>
+                <attribute name="account_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="amount" value="100"/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="expiration_date" value="2030-12-31"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="amount" value="100"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                    <param type="get" name="amount" value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="payment_calculator_qr" autogenerate="off">
+            <attributes>
+                <attribute name="account_id" default_value=""/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                    <param type="get" name="amount" value="100"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                    <param type="get" name="amount" value="100"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                    <param type="get" name="amount" value="x'@#"/>
+                </input>
+            </values>
         </method></controller>
     <controller name="translations">
         <method name="index" autogenerate="off">
@@ -11402,6 +12513,12 @@
                     <param value="(`mname` LIKE '%Test%')"/>
                 </input>
             </values>
+        </method>
+        <method name="get_comment_list" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+            </values>
         </method></model>
     <model name="account_attribute">
         <method name="get_accounting_system_count" autogenerate="off">
@@ -12635,6 +13752,25 @@
                 <input>
                     <param value="array()"/>
                     <param value="32"/>
+                </input>
+            </values>
+        </method>
+        <method name="count_aros" autogenerate="off">
+            <attributes>
+                <attribute name="group_id" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="21"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
                 </input>
             </values>
         </method></model>
@@ -23485,6 +24621,30 @@
                     <param value="99999"/>
                 </input>
             </values>
+        </method>
+        <method name="save" autogenerate="off">
+            <attributes/>
+            <values>
+            </values>
+        </method>
+        <method name="get_last_state_change_date" autogenerate="off">
+            <attributes>
+                <attribute name="ticket_id" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="1"/>
+                </input>
+                <input>
+                    <param value="99999"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
         </method></model>
     <model name="tickets_changes_detail"></model>
     <model name="tickets_comment">
@@ -25377,6 +26537,31 @@
                 <input>
                     <param value=""/>
                     <param value="12"/>
+                </input>
+            </values>
+        </method></helper>
+    <helper name="bank">
+        <method name="czech_iban" autogenerate="off">
+            <attributes>
+                <attribute name="account_nr" default_value=""/>
+                <attribute name="bank_nr" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="123456789"/>
+                    <param value="0800"/>
+                </input>
+                <input>
+                    <param value="19-2000145399"/>
+                    <param value="0800"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                    <param value="x'@#"/>
                 </input>
             </values>
         </method></helper>
@@ -27279,6 +28464,206 @@
                     <param value="array(id=&gt;1)"/>
                 </input>
             </values>
+        </method>
+        <method name="dns_zone_link_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="dns_zone_records_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="fees_name_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="sms_type_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="sms_state_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="relative_datetime_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="mail_from_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="mail_to_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="mail_subject_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
+        </method>
+        <method name="mail_time_field" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+                <attribute name="name" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                    <param value="name"/>
+                </input>
+                <input>
+                    <param value="array(name=&gt;Test)"/>
+                    <param value="name"/>
+                </input>
+            </values>
         </method></helper>
     <helper name="condition">
         <method name="is_borrowed_key" autogenerate="off">
@@ -27541,6 +28926,22 @@
                 </input>
                 <input>
                     <param value="array(type=&gt;20,verify=&gt;0,borrowed=&gt;1)"/>
+                </input>
+            </values>
+        </method>
+        <method name="is_work_report_editable" autogenerate="off">
+            <attributes>
+                <attribute name="item" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaa"/>
+                </input>
+                <input>
+                    <param value="array(state=&gt;0)"/>
                 </input>
             </values>
         </method></helper>
@@ -29563,6 +30964,49 @@
                     <param value="red"/>
                 </input>
             </values>
+        </method>
+        <method name="frontend_class" autogenerate="off">
+            <attributes>
+                <attribute name="class" default_value=""/>
+                <attribute name="legacy_class" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="popup_link"/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="popup_link"/>
+                    <param value="popup_link"/>
+                </input>
+            </values>
+        </method>
+        <method name="with_frontend_class" autogenerate="off">
+            <attributes>
+                <attribute name="attrs" default_value=""/>
+                <attribute name="class" default_value=""/>
+                <attribute name="legacy_class" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="array()"/>
+                    <param value="popup_link"/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="array(title=&gt;Test)"/>
+                    <param value="popup_link"/>
+                    <param value="popup_link"/>
+                </input>
+            </values>
         </method></helper>
     <helper name="imap"></helper>
     <helper name="imap_message">
@@ -30681,6 +32125,18 @@
             <values>
                 <input/>
             </values>
+        </method>
+        <method name="consume" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+            </values>
+        </method>
+        <method name="consume_memory" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+            </values>
         </method></helper>
     <helper name="test">
         <method name="object_has_attribute" autogenerate="off">
@@ -31558,6 +33014,20 @@
                     <param value="array(a,b)"/>
                 </input>
             </values>
+        </method>
+        <method name="frontend_base" autogenerate="off">
+            <attributes>
+                <attribute name="protocol" default_value="FALSE"/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value="FALSE"/>
+                </input>
+                <input>
+                    <param value="https"/>
+                </input>
+            </values>
         </method></helper>
     <helper name="url_lang">
         <method name="lang" autogenerate="off">
@@ -31697,6 +33167,27 @@
                 </input>
                 <input>
                     <param value="aaa"/>
+                </input>
+            </values>
+        </method>
+        <method name="frontend_site" autogenerate="off">
+            <attributes>
+                <attribute name="uri" default_value=""/>
+                <attribute name="lang" default_value="FALSE"/>
+            </attributes>
+            <values>
+                <input/>
+                <input>
+                    <param value=""/>
+                    <param value="FALSE"/>
+                </input>
+                <input>
+                    <param value="works/show/1"/>
+                    <param value="FALSE"/>
+                </input>
+                <input>
+                    <param value="works/show/1"/>
+                    <param value="cs"/>
                 </input>
             </values>
         </method></helper>
@@ -32508,6 +33999,44 @@
                     <param value="-1"/>
                 </input>
             </values>
+        </method>
+        <method name="password_rating" autogenerate="off">
+            <attributes>
+                <attribute name="password" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaaaaaaaaa"/>
+                </input>
+                <input>
+                    <param value="Ab1-xyzQwerty"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
+        </method>
+        <method name="strong_password" autogenerate="off">
+            <attributes>
+                <attribute name="password" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="aaaaaaaaaa"/>
+                </input>
+                <input>
+                    <param value="Ab1-xyzQwerty"/>
+                </input>
+                <input>
+                    <param value="x'@#"/>
+                </input>
+            </values>
         </method></helper>
     <helper name="variable_symbol">
         <method name="crc16" autogenerate="off">
@@ -32545,6 +34074,33 @@
                 </input>
                 <input>
                     <param value="12345"/>
+                </input>
+            </values>
+        </method></helper>
+    <helper name="whisper">
+        <method name="searches" autogenerate="off">
+            <attributes/>
+            <values>
+                <input/>
+            </values>
+        </method>
+        <method name="from_list" autogenerate="off">
+            <attributes>
+                <attribute name="list" default_value=""/>
+                <attribute name="selected" default_value=""/>
+            </attributes>
+            <values>
+                <input>
+                    <param value=""/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="array()"/>
+                    <param value=""/>
+                </input>
+                <input>
+                    <param value="array(1=&gt;Test, 2=&gt;Test2)"/>
+                    <param value="1"/>
                 </input>
             </values>
         </method></helper>

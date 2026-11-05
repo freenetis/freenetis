@@ -335,12 +335,16 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 	$('input[id*="allow_invalid"]').live('change', function (){
 		var allow_invalid = $(this).is(':checked');
 		var prefix = $(this).attr('id').replace('allow_invalid', '');
+		// an address that is not used (e.g. unticked domicile) requires nothing,
+		// its hidden fields would otherwise block the form from submitting
+		var use = $('#' + prefix + 'use');
+		var required = !allow_invalid && (!use.length || use.is(':checked'));
 
-		$('#' + prefix + 'street_id').toggleClass('required', !allow_invalid);
-		$('#' + prefix + 'street_id').parent().parent().find('label').toggleClass('label_required', !allow_invalid);
+		$('#' + prefix + 'street_id').toggleClass('required', required);
+		$('#' + prefix + 'street_id').parent().parent().find('label').toggleClass('label_required', required);
 
-		$('#' + prefix + 'street_number').toggleClass('required', !allow_invalid);
-		$('#' + prefix + 'street_number').parent().parent().find('label').toggleClass('label_required', !allow_invalid);
+		$('#' + prefix + 'street_number').toggleClass('required', required);
+		$('#' + prefix + 'street_number').parent().parent().find('label').toggleClass('label_required', required);
 	});
 
 	/**
@@ -534,6 +538,9 @@ if (FALSE): ?><script type='text/javascript'><?php endif
 		{
 			tr.toggle(use);
 		}
+
+		// street and street number are required only for a valid address point
+		$('#' + prefix + 'allow_invalid').trigger('change');
 	});
 
 	$('input[id*="use"]').trigger('change');

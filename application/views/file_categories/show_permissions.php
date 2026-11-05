@@ -14,7 +14,7 @@ defined('SYSPATH') or die('No direct script access.');
 ?>
 <h2><?php echo $headline ?></h2>
 <br />
-<?php echo html::anchor('file_categories/add_permission/' . $file_category->id, __('Add new permission'), array('title' => __(' Add new permission'), 'class' => 'popup_link')); ?>
+<?php echo implode(' | ', $links) ?>
 <br /><br />
 <?php
 echo $permissions_grid;

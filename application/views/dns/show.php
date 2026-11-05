@@ -1,18 +1,7 @@
 <h2><?php echo $zone->zone ?></h2>
 
 <br />
-<?php
-$links = array();
-if ($this->acl_check_edit('Dns_Controller', 'zone'))
-{
-	$links[] = html::anchor('dns/edit/' . $zone->id, __('Edit'));
-}
-if ($this->acl_check_delete('Dns_Controller', 'zone'))
-{
-	$links[] = html::anchor('dns/delete/' . $zone->id, __('Delete'), array('class' => 'delete_link'));
-}
-echo implode(' | ', $links)
-?>
+<?php echo implode(' | ', $links) ?>
 
 <br /><br />
 

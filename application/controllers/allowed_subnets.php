@@ -384,7 +384,6 @@ class Allowed_subnets_Controller extends Controller
 						$allowed_subnet_model->clear();
 						$allowed_subnet_model->member_id = $member->id;
 						$allowed_subnet_model->subnet_id = $subnet;
-						Debug::printr($allowed_subnet_model->as_array());
 					}
 
 					$allowed_subnet_model->enabled = ($enabled < $max_enabled);

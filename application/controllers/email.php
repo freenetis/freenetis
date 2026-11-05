@@ -405,8 +405,44 @@ class Email_Controller extends Controller
 	    $view->title = __('Show e-mail message');
 	    $view->content = new View('email/show');
 		$view->breadcrumbs = $breadcrumbs->html();
-	    $view->content->headline = __('e-mail message');
+	    $view->content->headline = __('Show e-mail message');
+	    $view->content->links = array(html::anchor(
+			'email/show_communication/' . $email->id,
+			__('Show e-mail communication')
+	    ));
 	    $view->content->email = $email;
+	    $view->content->detail = array
+	    (
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('About e-mail message'),
+					'rows'	=> array
+					(
+						array('label' => __('ID'), 'value' => $email->id),
+						array('label' => __('Receiver'), 'value' => $email->to),
+						array(
+							'label'		=> __('State'),
+							'callback'	=> 'email_state_field',
+							'key'		=> 'state',
+							'object'	=> array('state' => $email->state)
+						),
+						array(
+							'label' => __('Date and time'),
+							'value' => $email->access_time
+						),
+						array('label' => __('Subject'), 'value' => $email->subject),
+						array('label' => __('Sender'), 'value' => $email->from),
+					)
+				),
+				array
+				(
+					'title'		=> __('Text'),
+					'content'	=> $email->body
+				)
+			)
+	    );
 	    $view->render(true);
 	}
 	

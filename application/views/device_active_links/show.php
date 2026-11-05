@@ -1,18 +1,7 @@
 <h2><?php echo $headline ?></h2>
 <br />
 
-<?php
-
-$links = array();
-
-if ($this->acl_check_edit('Device_active_links_Controller', 'active_links')) 
-	$links[] = html::anchor('device_active_links/edit/'.$active_link->id, __('Edit'));
-
-if ($this->acl_check_delete('Device_active_links_Controller', 'active_links')) 
-	$links[] = html::anchor('device_active_links/delete/'.$active_link->id, __('Delete'), array('class' => 'delete_link'));
-
-echo implode(' | ', $links)
-?>
+<?php echo implode(' | ', $links) ?>
 <br />
 <br />
 

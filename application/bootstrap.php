@@ -187,6 +187,15 @@ KO7::init(array(
 	'base_url'   => '/kohana/',
 ));
 
+// Expose the frontend's own domain (already set for the CORS header above)
+// through Config::get(), so url::frontend_base()/url_lang::frontend_site()
+// can build links that point at the new Next.js frontend instead of this
+// backend's own host.
+if (array_key_exists('allowed_frontend_domain', $config))
+{
+	Config::set('allowed_frontend_domain', $config['allowed_frontend_domain']);
+}
+
 /** Set language */
 $allowed_langs = array
 (

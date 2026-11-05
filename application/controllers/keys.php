@@ -187,7 +187,8 @@ class Keys_Controller extends Controller
                 ->label('Return key')
 				->icon_action('activate')
 				->url('keys/return')
-                ->condition('is_borrowed_key');
+                ->condition('is_borrowed_key')
+                ->class(html::frontend_class('async_link'));
         }
 
         if ($this->acl_check_delete(get_class($this), 'keys'))
@@ -291,11 +292,10 @@ class Keys_Controller extends Controller
 
         if($borrowing->id)
         {
-            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', array
+            $borrowings_grid->add_new_button('keys/return/' . $key->id, 'Return key', html::with_frontend_class(array
             (
-                'title' => __('Return key'),
-                'class' => 'popup_link'
-            ));
+                'title' => __('Return key')
+            ), 'async_link', 'popup_link'));
         }
         else
         {
@@ -350,6 +350,98 @@ class Keys_Controller extends Controller
 		$view->content->borrowings = $borrowings_grid;
         $view->content->borrowing = $borrowing;
         $view->content->map_query = $map_query;
+
+		$links = array();
+		$links[] = html::anchor('keys/edit/' . $key->id, __('Edit key'));
+		$links[] = html::anchor(
+				'keys/delete/' . $key->id, __('Delete key'),
+				array('class' => 'delete_link')
+		);
+		$links[] = html::anchor(
+				'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
+		);
+
+		if ($this->acl_check_view('Address_points_Controller', 'address_point'))
+		{
+			$links[] = html::anchor(
+					'address_points/show/' . $key->address_point->id,
+					__('Address point'), array('class' => 'popup_link')
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'title'	=> __('Basic information'),
+					'rows'	=> array
+					(
+						array(
+							'label'    => __('Availability'),
+							'value'    => $borrowing->id ? __('Borrowed') : __('Available'),
+							'callback' => 'key_availability',
+							'key'      => 'borrowed',
+							'object'   => array
+							(
+								'borrowed'        => $borrowing->id ? 1 : 0,
+								'borrow_datetime' => $borrowing->borrow_datetime
+							)
+						),
+						array('label' => __('ID'), 'value' => $key->id),
+						array('label' => __('Name'), 'value' => $key->name),
+						array(
+							'label' => __('Sequence number'),
+							'value' => $key->sequence_number
+						),
+						array('label' => __('Comment'), 'value' => $key->note),
+						array(
+							'label' => __('Date added'),
+							'value' => date('H:i d.m.Y', strtotime($key->datetime))
+						),
+						array(
+							'label' => __('Added by'),
+							'value' => $key->user->name . ' ' . $key->user->surname
+						),
+					)
+				),
+				array
+				(
+					'title'	=> __('Address'),
+					'rows'	=> array
+					(
+						array(
+							'label' => __('Street'),
+							'value' => $key->address_point->street->street
+						),
+						array(
+							'label' => __('Street number'),
+							'value' => $key->address_point->street_number
+						),
+						array(
+							'label' => __('Quarter'),
+							'value' => $key->address_point->town->quarter
+						),
+						array(
+							'label' => __('Town'),
+							'value' => $key->address_point->town->town
+						),
+						array(
+							'label' => __('Zip code'),
+							'value' => $key->address_point->town->zip_code
+						),
+						array(
+							'label' => __('Country'),
+							'value' => $key->address_point->country->country_name
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('borrowings' => $borrowings_grid);
+		$view->content->labels = array('borrowings' => __('Borrowings'));
 		$view->render(TRUE);
     }
 
@@ -399,11 +491,11 @@ class Keys_Controller extends Controller
 
         $form = new Forge();
 
-        $form->group('Basic');
+        $group_basic = $form->group('Basic');
 
         if (!$sequence_id)
         {
-            $form->dropdown('sequence_id')
+            $group_basic->dropdown('sequence_id')
                 ->label('Sequence')
                 ->options($sequences)
                 ->rules('required')
@@ -411,24 +503,46 @@ class Keys_Controller extends Controller
         }
         else
         {
-            $form->hidden('sequence_id')
+            $group_basic->hidden('sequence_id')
                 ->value($sequence_id);
         }
 
-        $form->input('sequence_number')
+        // The declarative form of what views/js/__pieces/sequence_number.php
+        // does by hand; the legacy view keeps its own script (BEHAV-05).
+        $group_basic->input('sequence_number')
             ->rules('required')
             ->value($sequence_number)
+            ->derive_value(array
+            (
+                'from'  => 'sequence_id',
+                'url'   => 'json/get_sequence_number',
+                'param' => 'sequence_id',
+                // The number this record already has; the endpoint hands it
+                // back rather than treating it as taken.
+                'original_param' => 'sequence_number',
+                // The legacy script asks again when the number is emptied.
+                'refill_when_emptied' => TRUE
+            ))
             ->callback(array($this, 'valid_sequence_number'));
 
-        $form->input('name')
+        $name_input = $group_basic->input('name')
             ->rules('required')
             ->style('width: 90%');
 
-        $form->textarea('comment')
+        $group_basic->textarea('comment')
             ->label('Comment');
 
         if (!$address_point_id)
         {
+            // views/js/keys_add.php names the key after the address point
+            // whenever its town is filled in, until the name is the user's.
+            $name_input->derive_value(array
+            (
+                'from'  => 'town_id',
+                'copy'  => 'address_point_name',
+                'keep_edited' => TRUE
+            ));
+
             $group_address = $form->group('Address');
 
             Address_points_Controller::create_address_point_form($group_address);
@@ -552,26 +666,35 @@ class Keys_Controller extends Controller
 
         $form = new Forge();
 
-        $form->group('Basic');
+        $group_basic = $form->group('Basic');
 
-        $form->dropdown('sequence_id')
+        $group_basic->dropdown('sequence_id')
             ->label('Sequence')
             ->options($sequences)
             ->rules('required')
             ->selected($key->sequence_id)
             ->add_button('sequences', 'add', Sequence_Model::TYPE_KEY);
 
-        $form->input('sequence_number')
+        // views/js/__pieces/sequence_number.php runs on this form too.
+        $group_basic->input('sequence_number')
             ->rules('required')
             ->value($key->sequence_number)
+            ->derive_value(array
+            (
+                'from'  => 'sequence_id',
+                'url'   => 'json/get_sequence_number',
+                'param' => 'sequence_id',
+                'original_param' => 'sequence_number',
+                'refill_when_emptied' => TRUE
+            ))
             ->callback(array($this, 'valid_sequence_number'));
 
-        $form->input('name')
+        $group_basic->input('name')
             ->rules('required')
             ->value($key->name)
             ->style('width: 90%');
 
-        $form->textarea('comment')
+        $group_basic->textarea('comment')
             ->label('Comment')
             ->value($key->note);
 
@@ -722,11 +845,76 @@ class Keys_Controller extends Controller
         $view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('keys/show_keybox');
         $view->content->keybox_col_count = $grid_width;
-        $view->content->keys = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $key_grid = $this->prepare_key_grid($grid_height * $grid_width, $all_keys);
+        $view->content->keys = $key_grid;
+        $view->content->detail = array('sections' => array(array(
+            'keybox' => $this->declare_keybox($grid_width, $key_grid)
+        )));
 		$view->content->table = NULL;
 		$view->content->headline = __('Keybox');
 		$view->content->filter_form = $filter_form;
 		$view->render(TRUE);
+    }
+
+    /**
+     * Describes the key cabinet for the frontend: one entry per hook, in the
+     * order and the state the legacy view draws them - keys/show_keybox.php
+     * derives the same three states from the same fields.
+     *
+     * @param int $columns How many hooks fit in a row.
+     * @param array $sequences Output of prepare_key_grid().
+     * @return array
+     */
+    private function declare_keybox($columns, $sequences)
+    {
+        $groups = array();
+
+        foreach ($sequences as $sequence_id => $sequence)
+        {
+            $slots = array();
+
+            foreach ($sequence->keys as $key)
+            {
+                if ($key->id && $key->borrowed)
+                {
+                    $slots[] = array
+                    (
+                        'number' => $key->sequence_number,
+                        'state'  => 'inactive',
+                        'title'  => __('Return key') . ' ' . $key->name,
+                        'url'    => 'keys/return/' . $key->id,
+                        'class'  => 'async_link'
+                    );
+                }
+                else if ($key->id)
+                {
+                    $slots[] = array
+                    (
+                        'number' => $key->sequence_number,
+                        'state'  => 'active',
+                        'title'  => __('Borrow key') . ' ' . $key->name,
+                        'url'    => 'keys/borrow/' . $key->id,
+                        'class'  => 'popup_link'
+                    );
+                }
+                else
+                {
+                    $slots[] = array
+                    (
+                        'number' => $key->sequence_number,
+                        'state'  => 'disabled',
+                        'title'  => __('Add new key') . ' ' . $key->sequence_number,
+                        'url'    => 'keys/add/0/' . $sequence_id . '/'
+                                . $key->sequence_number,
+                        'class'  => 'popup_link'
+                    );
+                }
+            }
+
+            $groups[] = array('title' => $sequence->name, 'slots' => $slots);
+        }
+
+        return array('columns' => $columns, 'groups' => $groups);
     }
 
     /**
@@ -822,9 +1010,9 @@ class Keys_Controller extends Controller
             $this->redirect('show', $key->id);
         }
         
-        $form->group('Borrowing detail');
-            
-        $form->textarea('comment')
+        $group_borrow = $form->group('Borrowing detail');
+
+        $group_borrow->textarea('comment')
             ->label('Comment');
 
         $form->submit('Borrow');

@@ -238,7 +238,8 @@ class Transfers_Controller extends Controller
 					->add_action('id')
 					->icon_action('show')
 					->url('transfers/show')
-					->label('Show transfer');
+					->label('Show transfer')
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		$grid->datasource($alltransfers);
@@ -435,7 +436,8 @@ class Transfers_Controller extends Controller
 		{
 			$transfers_grid->add_new_button(
 					'transfers/add_member_fee_payment_by_cash/' .
-					$account->member->id, __('Payment by cash')
+					$account->member->id, __('Payment by cash'),
+					html::with_frontend_class(array(), 'popup_link')
 			);
 		}
 		
@@ -444,7 +446,7 @@ class Transfers_Controller extends Controller
 			$transfers_grid->add_new_button(
 					'transfers/add_from_account/' . $account_id,
 					__('Send money to other account'),
-					array(), help::hint('add_from_account')
+					html::with_frontend_class(array(), 'popup_link'), help::hint('add_from_account')
 			);
 
 			$account = ORM::factory('account')->where('id', $account_id)->find();
@@ -456,7 +458,7 @@ class Transfers_Controller extends Controller
 				$transfers_grid->add_new_button(
 						'accounts/recalculate_fees/' . $account->id,
 						__('Recount of fees'),
-						array(),
+						html::with_frontend_class(array(), 'async_link'),
 						help::hint('recalculate_fees')
 				);
 			}
@@ -494,7 +496,8 @@ class Transfers_Controller extends Controller
 					->add_action('id')
 					->icon_action('show')
 					->url('transfers/show')
-					->label('Show transfer');
+					->label('Show transfer')
+					->class(html::frontend_class('popup_link'));
 		}
 		
 		if($is_credit_account)
@@ -523,7 +526,8 @@ class Transfers_Controller extends Controller
 						'comments/add_thread/account/' . $account->id;
 			
 			$comments_grid->add_new_button(
-					$url, __('Add comment to financial state of member')
+					$url, __('Add comment to financial state of member'),
+					html::with_frontend_class(array(), 'popup_link')
 			);
 
 			$comments_grid->field('text');
@@ -535,12 +539,13 @@ class Transfers_Controller extends Controller
 			$comments_grid->field('datetime')
 					->label(__('Time'));
 			
-			$actions = $comments_grid->grouped_action_field();
+			$actions = $comments_grid->grouped_action_field()->inline_actions();
 			
 			$actions->add_conditional_action()
 					->icon_action('edit')
 					->url('comments/edit')
-					->condition('is_own');
+					->condition('is_own')
+					->class(html::frontend_class('popup_link'));
 			
 			$actions->add_conditional_action()
 					->icon_action('delete')
@@ -674,8 +679,38 @@ class Transfers_Controller extends Controller
 		$work = new Job_Model($transfer->job_id);
 
 		$headline = __('Detail of transfer number') . ' ' . $transfer->id;
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members')
+				);
+		if ($member_id && $member_id != Member_Model::ASSOCIATION) {
+			$member = new Member_Model($member_id);
+			$breadcrumbs->disable_translation()
+					->link('members/show/' . $member_id,
+							$member,
+							$this->acl_check_view(
+									'Members_Controller', 'members',
+									$member_id
+							)
+					)
+					->enable_translation()
+					->link('transfers/show_by_account/' . (
+							$oa->member_id == $member_id ? $oa->id : $da->id
+					), 'Transfers');
+		}
+		else
+		{
+			$breadcrumbs->link('transfers/show_all', 'Transfers',
+					$this->acl_check_view('Accounts_Controller', 'transfers')
+			);
+		}
+		$breadcrumbs->disable_translation()
+				->text($headline)
+				->enable_translation();
+
 		$view = new View('main');
 		$view->title = $headline;
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('transfers/show');
 		$view->content->origin_account = $oa;
 		$view->content->origin_bank_account = new Bank_account_Model($bt ?$bt->oba_id : null);
@@ -696,7 +731,7 @@ class Transfers_Controller extends Controller
 		$view->content->transfer = $transfer;
 		$view->content->dependent_transfers = $dependent_transfers;
 		$view->content->work_report = $work_report;
-		$view->content->works_enabled = Settings::get('works_enabled');
+		$view->content->works_enabled = (bool) Settings::get('works_enabled');
 		$view->content->bt = $bt;
 		$view->render(TRUE);
 	}
@@ -729,16 +764,24 @@ class Transfers_Controller extends Controller
 			self::error(ACCESS);
 		}
 
-		// destination account, instead of origin one
-		$dst_accounts = $oa->get_some_doubleentry_account_names_grouped($origin_account_id);
-		$dst_accounts = arr::merge(array
-		(
-			NULL => '----- ' . __('Select account') . ' -----'
-		), $dst_accounts);
 		// default destination account
 		$operating = ORM::factory('account')->where(
 				'account_attribute_id', Account_attribute_Model::OPERATING
 		)->find();
+		$dst_accounts = array(
+			NULL => '----- ' . __('Select account') . ' -----',
+			$operating->id => $operating->name . ' (' . $operating->id . ', '
+				. $operating->account_attribute_id . ', '
+				. $operating->member_id . ')'
+		);
+
+		if (!whisper::searches())
+		{
+			$dst_accounts = arr::merge(array
+			(
+				NULL => '----- ' . __('Select account') . ' -----'
+			), $oa->get_some_doubleentry_account_names_grouped($origin_account_id));
+		}
 		// array with only one origin account
 		$arr_orig_accounts[$oa->id] = $oa->name . ' (' . $oa->id . ', '
                 . $oa->account_attribute_id . ', ' . $oa->member_id . ')';
@@ -747,38 +790,43 @@ class Transfers_Controller extends Controller
 		$form = new Forge('transfers/add_from_account/' . $origin_account_id);
 		
 		// origin account
-		$form->group('Origin account');
-		
-		$form->dropdown('oname')
+		$group_origin = $form->group('Origin account');
+
+		$group_origin->dropdown('oname')
 				->label('Origin account (name, ID, type, member ID)')
 				->options($arr_orig_accounts)
 				->rules('required')
 				->style('width:450px');
-		
+
 		// destination account
-		$form->group('Destination account');
-		
-		$form->dropdown('aname')
-				->label('Destination account (name, ID, type, member ID)')
+		$group_destination = $form->group('Destination account');
+
+		$group_destination->dropdown('aname')
+				->label('Destination account')
 				->options($dst_accounts)
 				->rules('required')
 				->selected($operating->id)
+				->search_options(
+						'json/transfer_account_options/' . $origin_account_id,
+						2,
+						'Search destination account by name, ID or member'
+				)
 				->style('width:450px')
 				->filter_button('transfers');
-		
+
 		// other information
-		$form->group('Transfer');
-		
-		$form->date('datetime')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y') - 20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_transfer->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount_to_send'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->rules('required');
 		
 		$form->submit('Send');
@@ -815,7 +863,7 @@ class Transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::error('Error - cannot add new transfer.', $e);
 			}
-			url::redirect('transfers/show_by_account/' . $origin_account_id);
+			$this->redirect_json_aware('transfers/show_by_account/' . $origin_account_id);
 		}
 		
 		// breadcrumbs navigation
@@ -872,38 +920,40 @@ class Transfers_Controller extends Controller
 		$form = new Forge('transfers/add');
 		
 		// origin account
-		$form->group('Origin account');
-		
-		$form->dropdown('oname')
+		$group_origin = $form->group('Origin account');
+
+		$group_origin->dropdown('oname')
 				->label('Origin account (name, ID, type, member ID)')
-				->options($arr_accounts)
+				->options(whisper::from_list($arr_accounts))
 				->rules('required')
+				->search_options('json/transfer_add_account_options', 2, __('Search account by name, id or member id'))
 				->style('width:450px');
 		// destination account
-		$form->group('Destination account');
-		
-		$form->dropdown('aname')
+		$group_destination = $form->group('Destination account');
+
+		$group_destination->dropdown('aname')
 				->label('Destination account (name, ID, type, member ID)')
-				->options($arr_accounts)
+				->options(whisper::from_list($arr_accounts, $operating->id))
 				->rules('required')
 				->selected($operating->id)
+				->search_options('json/transfer_add_account_options', 2, __('Search account by name, id or member id'))
 				->style('width:450px');
-		
+
 		// other information
-		$form->group('Transfer');
-		
-		$form->date('datetime')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y') - 20, date('Y'))
 				->rules('required');
-		
-		// no amount on origin account is required, this arbitrary transfers 
+
+		// no amount on origin account is required, this arbitrary transfers
 		// should only admin or accountant of association who knows what is he doing
-		$form->input('amount')
+		$group_transfer->input('amount')
 				->rules('required|valid_numeric')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->rules('required');
 		
 		$form->submit('Send');
@@ -933,7 +983,7 @@ class Transfers_Controller extends Controller
 				Log::add_exception($e);
 				status::success('Transfer has not been successfully added');
 			}
-			url::redirect('transfers/show_all');
+			$this->redirect_json_aware('transfers/show_all');
 		}
 		
 		$breadcrumbs = breadcrumbs::add()
@@ -974,13 +1024,13 @@ class Transfers_Controller extends Controller
 		
 		$form = new Forge('transfers/edit/' . $transfer_id);
 		
-		$form->group('Basic information');
-		
-		$form->input('text')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('text')
 				->rules('required|length[3,50]')
 				->value($transfer->text);
-		
-		$form->input('amount')
+
+		$group_basic->input('amount')
 				->rules('required')
 				->value($transfer->amount)
 				->callback(array($this, 'valid_amount'));
@@ -1001,14 +1051,14 @@ class Transfers_Controller extends Controller
 				
 				$transfer->transaction_commit();
 				status::success('Transfer has been successfully updated.');
-				url::redirect('transfers/show/' . $transfer_id);
+				$this->redirect_json_aware('transfers/show/' . $transfer_id);
 			}
 			catch (Exception $e)
 			{
 				$transfer->transaction_rollback();
 				Log::add_exception($e);
 				status::error('Error - cant update transfer.', $e);
-				url::redirect('transfers/show/' . $transfer_id);
+				$this->redirect_json_aware('transfers/show/' . $transfer_id);
 			}
 		}
 		else
@@ -1098,11 +1148,11 @@ class Transfers_Controller extends Controller
 			{
 				Log::add_exception($e);
 				status::error('Error - some fees have not been deducted.', $e);
-				url::redirect('transfers/show_all');
+				$this->redirect_json_aware('transfers/show_all');
 			}
 			
 			// end
-			$this->redirect('transfers/show_all');		
+			$this->redirect_plain_for_legacy('transfers/show_all');		
 		}
 		else
 		{
@@ -1316,11 +1366,11 @@ class Transfers_Controller extends Controller
 			{
 				Log::add_exception($e);
 				status::error('Error - some fees have not been deducted.', $e);
-				url::redirect('transfers/show_all');
+				$this->redirect_json_aware('transfers/show_all');
 			}
 			
 			// end
-			$this->redirect('transfers/show_all');			
+			$this->redirect_plain_for_legacy('transfers/show_all');			
 		}
 		else
 		{
@@ -1396,37 +1446,37 @@ class Transfers_Controller extends Controller
 		// form
 		$form = new Forge('transfers/add_member_fee_payment_by_cash/'.$member_id);
 		
-		$form->group('Transfer');
-		
-		$form->dropdown('credit')
+		$group_transfer = $form->group('Transfer');
+
+		$group_transfer->dropdown('credit')
 				->label('Destination account')
 				->options($accounts)
 				->style('width:200px');
-		
-		$form->date('datetime')
+
+		$group_transfer->date('datetime')
 				->label('Date and time')
 				->years(date('Y') - 20, date('Y'))
 				->rules('required');
-		
-		$form->input('amount')
+
+		$group_transfer->input('amount')
 				->value($amount)
 				->rules('required|valid_numeric')
 				->help('amount_including_transfer_fee')
 				->callback(array($this, 'valid_amount'));
-		
-		$form->input('text')
+
+		$group_transfer->input('text')
 				->value(__('Member fee payment by cash'))
 				->rules('required');
-		
-		$form->group('Transfer fee');
-		
-		$form->input('transfer_fee')
+
+		$group_fee = $form->group('Transfer fee');
+
+		$group_fee->input('transfer_fee')
 				->label('Amount')
 				->value($transfer_fee)
 				->rules('valid_numeric')
 				->callback(array($this, 'valid_fee'));
-		
-		$form->input('fee_text')
+
+		$group_fee->input('fee_text')
 				->label('Text')
 				->value(__('Transfer fee'));
 		
@@ -1523,11 +1573,11 @@ class Transfers_Controller extends Controller
 			$view->title = $headline;
 			$view->content = new View('form');
 			$view->content->headline = $headline;
-			$view->content->form = $form->html();
+			$view->content->form = $form;
 			$view->render(TRUE);
 		}
 	}
-	
+
 	/**
 	 * Perform payment calculator
 	 * 
@@ -1535,6 +1585,285 @@ class Transfers_Controller extends Controller
 	 * @param type $account_id
 	 * @param type $text 
 	 */
+	/**
+	 * One half of the payment calculator, worked out from the other.
+	 *
+	 * views/js/transfers_payment_calculator.php posts the whole form to the
+	 * action above on every keystroke and drops the answer into the other
+	 * field. The new frontend derives each field from the other instead
+	 * (derive_value), and a derivation asks with a GET, sending only the
+	 * field it derives from - so which half is wanted follows from which one
+	 * arrives, and the answer is a bare JSON scalar (JS-08).
+	 *
+	 * @param integer $account_id
+	 */
+	public function payment_calculator_value($account_id = NULL)
+	{
+		$account = self::payment_calculator_account($account_id);
+		$amount = $this->input->get('amount');
+		$expiration_date = $this->input->get('expiration_date');
+
+		// Which half is asked for follows from which one was given: an amount
+		// says how long it lasts, a date says what to pay until then.
+		if (is_numeric($amount))
+		{
+			$calculate = 'expiration_date';
+		}
+		else if (preg_match('/^[0-9]{4}-[0-9]{1,2}-[0-9]{1,2}$/',
+				(string) $expiration_date))
+		{
+			$calculate = 'amount';
+		}
+		else
+		{
+			// Nothing to work from, so nothing to answer - the field the
+			// answer would go into is left as it is.
+			die(json_encode(NULL));
+		}
+
+		die(json_encode(self::payment_calculator_value_of(
+				$account, self::payment_calculator_context($account),
+				$calculate, $amount, $expiration_date
+		)));
+	}
+
+	/**
+	 * What a QR payment code for this account's member should carry.
+	 *
+	 * The legacy view builds the same thing as a URL to api.paylibo.com over
+	 * plain HTTP and shows the image that answers; here the string is built
+	 * and the frontend draws it (JS-08, and the note in JS-01).
+	 *
+	 * @param integer $account_id
+	 */
+	public function payment_calculator_qr($account_id = NULL)
+	{
+		$account = self::payment_calculator_account($account_id);
+		$bank_account_id = Settings::get('export_header_bank_account');
+		$vss = ORM::factory('variable_symbol')
+				->find_account_variable_symbols($account->id);
+
+		// Same two conditions the legacy view shows its image under: an
+		// account of ours to pay to, and a variable symbol to pay under.
+		if (!$bank_account_id || !$vss->count())
+		{
+			die(json_encode(''));
+		}
+
+		$bank_account = new Bank_account_Model($bank_account_id);
+
+		die(json_encode(bank::czech_payment_string(
+				$bank_account->account_nr, $bank_account->bank_nr,
+				$this->input->get('amount'), Settings::get('currency'),
+				$vss->current()->variable_symbol
+		)));
+	}
+
+	/**
+	 * The account a calculator request is about, or an error.
+	 *
+	 * @param integer $account_id
+	 * @return Account_Model
+	 */
+	private static function payment_calculator_account($account_id)
+	{
+		if (!$account_id || !is_numeric($account_id))
+		{
+			self::warning(PARAMETER);
+		}
+
+		$account = new Account_Model($account_id);
+
+		if (!$account->id)
+		{
+			self::error(RECORD);
+		}
+
+		if (!Controller::instance()->acl_check_view(
+				'Accounts_Controller', 'transfers', $account->member_id))
+		{
+			self::error(ACCESS);
+		}
+
+		return $account;
+	}
+
+	/**
+	 * Everything the payment calculator reckons with, for one account.
+	 *
+	 * Moved out of payment_calculator() unchanged so the same numbers can be
+	 * gathered for the field-by-field calculation the new frontend does
+	 * (JS-08) - the figures on the page and the figures behind the two input
+	 * fields have to be the same ones.
+	 *
+	 * @param Account_Model $account
+	 * @return array
+	 */
+	private static function payment_calculator_context($account)
+	{
+		$fee_model = new Fee_Model();
+		$device_model = new Device_Model();
+		$transfer_model = new Transfer_Model();
+
+		$member_fee = $fee_model->get_regular_member_fee_by_member_date($account->member_id, date('Y-m-d'));
+		$entrance_date = $account->member->entrance_date;
+		$entrance_fee = $account->member->entrance_fee;
+		$entrance_fee_payment_rate = $account->member->debt_payment_rate;
+		$entrance_fee_paid = $transfer_model->count_entrance_fee_transfers_of_account($account->id);
+		$entrance_fee_left = $entrance_fee - $entrance_fee_paid;
+		$payments = array();
+
+		$devices_fee = 0;
+		$devices = $device_model->get_member_devices_with_debt_payments($account->member_id);
+		foreach ($devices as $device)
+		{
+			// finds buy date of this device
+			$buy_date = date_parse(date::get_closses_deduct_date_to($device->buy_date));
+
+			$devices_fee += $device->price;
+
+			// finds all debt payments of this device
+			money::find_debt_payments(
+					$payments, $buy_date['month'], $buy_date['year'],
+					$device->price, $device->payment_rate
+			);
+		}
+		$date = date_parse(date::get_closses_deduct_date_to(date('Y-m-d')));
+
+		if (isset($payments[$date['year']][$date['month']]))
+			$devices_fee_payment_rate = $payments[$date['year']][$date['month']];
+		else
+			$devices_fee_payment_rate = NULL;
+
+		$devices_fee_paid = $transfer_model->sum_device_fee_transfers_of_account($account->id);
+		$devices_fee_left = $devices_fee - $devices_fee_paid;
+
+		$entrance_pd = date_parse(date::get_closses_deduct_date_to($entrance_date));
+
+		if (!$entrance_fee_payment_rate)
+			$entrance_fee_payment_rate = $entrance_fee;
+
+		// finds all debt payments of entrance fee
+		money::find_debt_payments(
+			$payments, $entrance_pd['month'], $entrance_pd['year'],
+			$entrance_fee, $entrance_fee_payment_rate
+		);
+
+		$payments = arr::ksort($payments);
+
+		$transfer_fee = $fee_model->get_transfer_fee_by_date(date('Y-m-d'));
+
+		return array
+		(
+			'fee_model'					=> $fee_model,
+			'transfer_model'			=> $transfer_model,
+			'member_fee'				=> $member_fee,
+			'entrance_date'				=> $entrance_date,
+			'entrance_fee'				=> $entrance_fee,
+			'entrance_fee_payment_rate'	=> $entrance_fee_payment_rate,
+			'entrance_fee_paid'			=> $entrance_fee_paid,
+			'entrance_fee_left'			=> $entrance_fee_left,
+			'payments'					=> $payments,
+			'devices_fee'				=> $devices_fee,
+			'devices_fee_payment_rate'	=> $devices_fee_payment_rate,
+			'devices_fee_paid'			=> $devices_fee_paid,
+			'devices_fee_left'			=> $devices_fee_left,
+			'transfer_fee'				=> $transfer_fee
+		);
+	}
+
+	/**
+	 * One half of the calculator worked out from the other, unchanged from
+	 * the switch this was lifted out of.
+	 *
+	 * @param Account_Model $account
+	 * @param array $c                from payment_calculator_context()
+	 * @param string $calculate       'expiration_date' or 'amount'
+	 * @param mixed $amount           what is paid, for 'expiration_date'
+	 * @param mixed $expiration_date  paid until when, for 'amount'
+	 * @return string
+	 */
+	private static function payment_calculator_value_of($account, $c,
+			$calculate, $amount = NULL, $expiration_date = NULL)
+	{
+		$fee_model = $c['fee_model'];
+		$transfer_model = $c['transfer_model'];
+		$payments = $c['payments'];
+
+		if ($calculate == 'expiration_date')
+		{
+			$date = $transfer_model->get_last_transfer_datetime_of_account($account->id);
+
+			if (!$date)
+				$date = $c['entrance_date'];
+
+			$date = date::get_closses_deduct_date_to($date);
+
+			$left = ($account->balance + $amount - $c['transfer_fee']);
+			$months = 0;
+
+			while (true)
+			{
+				$date_arr = date_parse($date);
+				$year = $date_arr['year'];
+				$month = $date_arr['month'];
+				$day = $date_arr['day'];
+
+				$left -= $fee_model->get_regular_member_fee_by_member_date($account->member_id, date::create($day, $month, $year));
+
+				if (isset($payments[$year][$month]))
+					$left -= $payments[$year][$month];
+
+				if ($left < 0)
+					break;
+
+				// a member with no fees to pay (e.g. the association) never
+				// runs out of money, so there is no date to answer
+				if (++$months > 1200)
+					return NULL;
+
+				$date = date::get_next_deduct_date_to($date);
+			}
+
+			return date::create($day, $month, $year);
+		}
+
+		$last_deduct_date = $transfer_model->find_last_transfer_datetime_by_type(Transfer_Model::DEDUCT_MEMBER_FEE);
+
+		// no member fees deducted yet, so the first deduction is the next one
+		$date = $last_deduct_date
+				? date::get_next_deduct_date_to($last_deduct_date)
+				: date::get_closses_deduct_date_to(date('Y-m-d'));
+
+		$sum = ($account->balance + $c['entrance_fee_paid']
+				+ $c['devices_fee_paid'] - $c['transfer_fee']) * -1;
+
+		while($date <= $expiration_date)
+		{
+			$sum += $fee_model->get_regular_member_fee_by_member_date($account->member_id, $date);
+
+			$date = date::get_next_deduct_date_to($date);
+		}
+
+		foreach ($payments as $year => $year_payments)
+		{
+			foreach ($year_payments as $month => $payment)
+			{
+				$day = date::get_deduct_day_to($month, $year);
+
+				$date = date::create($day, $month, $year);
+
+				if ($date <= $expiration_date)
+					$sum += $payment;
+			}
+		}
+
+		if ($sum < 0)
+			$sum = 0;
+
+		return num::decimal_point($sum);
+	}
+
 	public function payment_calculator($account_id = NULL, $text = FALSE)
 	{
 		// bad parameter
@@ -1557,58 +1886,21 @@ class Transfers_Controller extends Controller
 			self::error(ACCESS);
 		}
 
-		$fee_model = new Fee_Model();
-		$device_model = new Device_Model();
-		$transfer_model = new Transfer_Model();
-
-		$member_fee = $fee_model->get_regular_member_fee_by_member_date($account->member_id, date('Y-m-d'));
-		$entrance_date = $account->member->entrance_date;
-		$entrance_fee = $account->member->entrance_fee;
-		$entrance_fee_payment_rate = $account->member->debt_payment_rate;
-		$entrance_fee_paid = $transfer_model->count_entrance_fee_transfers_of_account($account->id);
-		$entrance_fee_left = $entrance_fee - $entrance_fee_paid;
-		$payments = array();
-		
-		$devices_fee = 0;
-		$devices = $device_model->get_member_devices_with_debt_payments($account->member_id);
-		foreach ($devices as $device)
-		{
-			// finds buy date of this device
-			$buy_date = date_parse(date::get_closses_deduct_date_to($device->buy_date));
-			
-			$devices_fee += $device->price;
-
-			// finds all debt payments of this device
-			money::find_debt_payments(
-					$payments, $buy_date['month'], $buy_date['year'],
-					$device->price, $device->payment_rate
-			);
-		}
-		$date = date_parse(date::get_closses_deduct_date_to(date('Y-m-d')));
-		
-		if (isset($payments[$date['year']][$date['month']]))
-			$devices_fee_payment_rate = $payments[$date['year']][$date['month']];
-		else
-			$devices_fee_payment_rate = NULL;
-		
-		$devices_fee_paid = $transfer_model->sum_device_fee_transfers_of_account($account_id);
-		$devices_fee_left = $devices_fee - $devices_fee_paid;
-		
-		$entrance_pd = date_parse(date::get_closses_deduct_date_to($entrance_date));
-		
-		if (!$entrance_fee_payment_rate)
-			$entrance_fee_payment_rate = $entrance_fee;
-		
-		$entrance_fee_payments = array();
-		// finds all debt payments of entrance fee
-		money::find_debt_payments(
-			$payments, $entrance_pd['month'], $entrance_pd['year'],
-			$entrance_fee, $entrance_fee_payment_rate
-		);
-		
-		$payments = arr::ksort($payments);
-		
-		$transfer_fee = $fee_model->get_transfer_fee_by_date(date('Y-m-d'));
+		$c = self::payment_calculator_context($account);
+		$fee_model = $c['fee_model'];
+		$transfer_model = $c['transfer_model'];
+		$member_fee = $c['member_fee'];
+		$entrance_date = $c['entrance_date'];
+		$entrance_fee = $c['entrance_fee'];
+		$entrance_fee_payment_rate = $c['entrance_fee_payment_rate'];
+		$entrance_fee_paid = $c['entrance_fee_paid'];
+		$entrance_fee_left = $c['entrance_fee_left'];
+		$payments = $c['payments'];
+		$devices_fee = $c['devices_fee'];
+		$devices_fee_payment_rate = $c['devices_fee_payment_rate'];
+		$devices_fee_paid = $c['devices_fee_paid'];
+		$devices_fee_left = $c['devices_fee_left'];
+		$transfer_fee = $c['transfer_fee'];
 	
 		$form = new Forge(url::base().url::current());
 		
@@ -1619,101 +1911,96 @@ class Transfers_Controller extends Controller
 			    'amount' => __('Amount')
 			));
 		
-		$form->input('amount')
+		$amount_input = $form->input('amount')
 			->rules('valid_numeric')
 			->callback(array($this, 'valid_calculator_item'))
 			->maxlength('4');
 		
-		$form->input('expiration_date')
+		$expiration_input = $form->input('expiration_date')
 			->label('Payed to')
 			->class('date')
 			->callback(array($this, 'valid_calculator_item'));
+
+		// The legacy view hides the dropdown and the button and works each
+		// field out from the other on every keystroke; declaring the same
+		// thing means the form needs no script of its own (JS-08). Only for
+		// the frontend that reads these - the old page keeps its own script,
+		// and two of everything would fight.
+		if ($this->builds_generated_rows())
+		{
+			$amount_input->derive_value(array
+			(
+				'from'	=> 'expiration_date',
+				'url'	=> 'transfers/payment_calculator_value/' . $account->id,
+				'param'	=> 'expiration_date',
+				// The legacy script empties the other half while the
+				// one typed into holds nothing it can work from.
+				'clear_on_empty'	=> TRUE
+			));
+
+			$expiration_input->derive_value(array
+			(
+				'from'	=> 'amount',
+				'url'	=> 'transfers/payment_calculator_value/' . $account->id,
+				'param'	=> 'amount',
+				'clear_on_empty'	=> TRUE
+			));
+
+			// What a payment for this member should carry, as the amount
+			// changes. Drawn as a code rather than shown as text.
+			$form->input('payment_qr')
+				->label('QR payment')
+				->class('qr_payment')
+				->derive_value(array
+				(
+					'from'	=> 'amount',
+					'url'	=> 'transfers/payment_calculator_qr/' . $account->id,
+					'param'	=> 'amount',
+					'clear_on_empty'	=> TRUE
+				));
+
+			if ($this->acl_check_new('Accounts_Controller', 'transfers'))
+			{
+				// The legacy view puts the same link next to the amount, with
+				// the amount typed in carried into its address.
+				$amount_input->add_button(
+						'transfers', 'add_member_fee_payment_by_cash',
+						$account->member_id . '/:amount'
+				);
+			}
+		}
 		
 		$form->submit('Calculate');
 		
+		$calculated = $form->validate();
+
 		// form is validate
-		if ($form->validate())
+		if ($calculated)
 		{
 			$form_data = $form->as_array();
+			$value = self::payment_calculator_value_of(
+					$account, $c, $form_data['calculate'],
+					$form_data['amount'], $form_data['expiration_date']
+			);
 			
-			switch ($form_data['calculate'])
+			if ($text)
 			{
-				case 'expiration_date':
-					
-					$date = $transfer_model->get_last_transfer_datetime_of_account($account_id);
-					
-					if (!$date)
-						$date = $entrance_date;
-					
-					$date = date::get_closses_deduct_date_to($date);
-					
-					$amount = ($account->balance + $form_data['amount'] - $transfer_fee);
-					
-					while (true)
-					{
-                        $date_arr = date_parse($date);
-                        $year = $date_arr['year'];
-                        $month = $date_arr['month'];
-                        $day = $date_arr['day'];
-
-						$amount -= $fee_model->get_regular_member_fee_by_member_date($account->member_id, date::create($day, $month, $year));
-						
-						if (isset($payments[$year][$month]))
-							$amount -= $payments[$year][$month];
-						
-						if ($amount < 0)
-							break;
-
-                        $date = date::get_next_deduct_date_to($date);
-					}
-					
-					if (!$text)
-						status::info('Payed to %s.', TRUE, date::create($day, $month, $year));
-					else
-						echo date::create($day, $month, $year);
-					
-					break;
-				
-				case 'amount':
-					
-					$date = date::get_next_deduct_date_to($transfer_model->find_last_transfer_datetime_by_type(Transfer_Model::DEDUCT_MEMBER_FEE));
-					
-					$amount = ($account->balance + $entrance_fee_paid + $devices_fee_paid - $transfer_fee) * -1;
-					
-					$expiration_date = $form_data['expiration_date'];
-					
-					while($date <= $expiration_date)
-					{						
-						$amount += $fee_model->get_regular_member_fee_by_member_date($account->member_id, $date);
-						
-						$date = date::get_next_deduct_date_to($date);
-					}
-					
-					foreach ($payments as $year => $year_payments)
-					{
-						foreach ($year_payments as $month => $payment)
-						{
-							$day = date::get_deduct_day_to($month, $year);
-							
-							$date = date::create($day, $month, $year);
-							
-							if ($date <= $expiration_date)
-								$amount += $payment;
-						}
-					}
-					
-					if ($amount < 0)
-						$amount = 0;
-					
-					if (!$text)
-						status::info('Amount to pay is %s %s.', TRUE, array($amount, Settings::get('currency')));
-					else
-						echo num::decimal_point ($amount);
-					
-					break;
+				echo $value;
+			}
+			else if ($form_data['calculate'] == 'expiration_date')
+			{
+				status::info('Payed to %s.', TRUE, $value);
+			}
+			else
+			{
+				status::info(
+						'Amount to pay is %s %s.', TRUE,
+						array($value, Settings::get('currency'))
+				);
 			}
 		}
-		else
+
+		if (!$calculated || (!$text && $this->builds_generated_rows()))
 		{
 			$view = new View('main');
 			$view->title = __('Payment calculator');
@@ -1728,6 +2015,75 @@ class Transfers_Controller extends Controller
 			$view->content->devices_fee = $devices_fee;
 			$view->content->devices_fee_payment_rate = $devices_fee_payment_rate;
 			$view->content->devices_fee_left = $devices_fee_left;
+			// The same figures the view above prints, said declaratively so
+			// the new frontend shows them too - it had the form and none of
+			// the numbers the form is about (JS-08).
+			$currency = Settings::get('currency');
+			$view->content->detail = array
+			(
+				'sections' => array
+				(
+					array
+					(
+						'rows' => array
+						(
+							array(
+								'label' => __('Current credit'),
+								'value' => $account->balance . ' ' . $currency
+							),
+							array(
+								'label' => __('Regular member fee'),
+								'value' => $member_fee . ' ' . $currency
+							)
+						)
+					),
+					array
+					(
+						'title'		=> __('Entrance fee repayments'),
+						'condition'	=> (bool) $entrance_fee_left,
+						'rows'		=> array
+						(
+							array(
+								'label' => __('Entrance date'),
+								'value' => $entrance_date
+							),
+							array(
+								'label' => __('Entrance fee'),
+								'value' => $entrance_fee . ' ' . $currency
+							),
+							array(
+								'label' => __('Monthly instalment of entrance'),
+								'value' => $entrance_fee_payment_rate . ' ' . $currency
+							),
+							array(
+								'label' => __('Amount still to be paid'),
+								'value' => $entrance_fee_left . ' ' . $currency
+							)
+						)
+					),
+					array
+					(
+						'title'		=> __('Device repayments'),
+						'condition'	=> (bool) $devices_fee_left,
+						'rows'		=> array
+						(
+							array(
+								'label' => __('Total price'),
+								'value' => $devices_fee . ' ' . $currency
+							),
+							array(
+								'label'		=> __('Monthly payment rate'),
+								'value'		=> $devices_fee_payment_rate . ' ' . $currency,
+								'condition'	=> (bool) $devices_fee_payment_rate
+							),
+							array(
+								'label' => __('Amount still to be paid'),
+								'value' => $devices_fee_left . ' ' . $currency
+							)
+						)
+					)
+				)
+			);
 			$view->render(TRUE);
 		}
 	}

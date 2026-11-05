@@ -43,4 +43,4 @@
 
 <?php echo $form ?><br />
 
-<?php echo $grid ?><br /><br />
+<?php echo $table ?><br /><br />

@@ -332,7 +332,7 @@ class Requests_Controller extends Controller
 							(
 								$user->name.' '.$user->surname,
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 						}
 						// new vote is empty, delete old
@@ -345,7 +345,7 @@ class Requests_Controller extends Controller
 							(
 								$user->name.' '.$user->surname,
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 						}
 						
@@ -375,7 +375,7 @@ class Requests_Controller extends Controller
 						(
 							$user->name.' '.$user->surname,
 							$request->user->name.' '.$request->user->surname,
-							url_lang::base().'requests/show/'.$request->id
+							url_lang::frontend_site('requests/show/'.$request->id)
 						));
 						
 						// send message about adding vote to all watchers
@@ -401,7 +401,7 @@ class Requests_Controller extends Controller
 							$body = mail_message::format('request_approve', array
 							(
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 							
 							// send messages about request approve to all watchers
@@ -421,7 +421,7 @@ class Requests_Controller extends Controller
 							$body = mail_message::format('request_reject', array
 							(
 								$request->user->name.' '.$request->user->surname,
-								url_lang::base().'requests/show/'.$request->id
+								url_lang::frontend_site('requests/show/'.$request->id)
 							));
 							
 							// send messages about request reject to all watchers
@@ -443,7 +443,7 @@ class Requests_Controller extends Controller
 			
 				$vote_model->transaction_commit();
 				status::success('Votes has been successfully updated.');
-                url::redirect(url::base(TRUE).url::current(TRUE));
+                $this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 			}
 			catch (Exception $e)
 			{
@@ -727,9 +727,18 @@ class Requests_Controller extends Controller
 				. $user->get_full_name();
 		$view->content->headline_hint = help::hint('request_description');
 		$view->content->user = $user;
-		$view->content->pending_requests_grid = $pending_requests_grid;
-		$view->content->approved_requests_grid = $approved_requests_grid;
-		$view->content->rejected_requests_grid = $rejected_requests_grid;
+		$view->content->tables = array
+		(
+			'pending'  => $pending_requests_grid,
+			'approved' => $approved_requests_grid,
+			'rejected' => $rejected_requests_grid
+		);
+		$view->content->labels = array
+		(
+			'pending'  => __('Pending requests'),
+			'approved' => __('Approved requests'),
+			'rejected' => __('Rejected requests')
+		);
 		$view->content->total_pending = $total_pending;
 		$view->content->total_approved = $total_approved;
 		$view->content->total_rejected = $total_rejected;
@@ -1014,10 +1023,10 @@ class Requests_Controller extends Controller
 		}
 		
 		$view = new View('main');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->title = __('Show request');
 		$view->content = new View('requests/show');
-		$view->content->links = implode(' | ', $links);
+		$view->content->links = $links;
 		$view->content->request = $request;
 		$view->content->state_text = Request_Model::get_state_name($request->state);
 		$view->content->vote_groups = $vote_groups;
@@ -1140,41 +1149,63 @@ class Requests_Controller extends Controller
 		}
 		
 		$form = new Forge();
-		
-		$form->group('Basic information');
-		
+
+		$group_basic = $form->group('Basic information');
+
 		if (isset($arr_users))
 		{
-			$form->dropdown('user_id')
+			$group_basic->dropdown('user_id')
 				->label('User')
 				->options($arr_users)
 				->rules('required')
 				->selected($selected)
+				->search_options(
+						'json/request_user_options', 2,
+						__('Search user by name or login')
+				)
 				->style('width:600px');
 		}
-		
-		$form->radio('type')
+
+		$group_basic->radio('type')
 			->label('Type')
 			->options(Request_Model::get_types())
 			->default(Request_Model::TYPE_SUPPORT)
-			->help(help::hint('request_type'));
-		
-		$form->textarea('description')
+			->help(help::hint('request_type'))
+			->class('no_bool_switch');
+
+		$group_basic->textarea('description')
 			->rules('required');
-		
-		$form->input('suggest_amount')
-			->rules('valid_numeric');
-		
+
+		$group_basic->input('suggest_amount')
+			->rules('valid_numeric')
+			->visible_if(array(
+				'field' => 'type',
+				'not_equals' => Request_Model::TYPE_SUPPORT
+			));
+
 		if ($this->acl_check_view(get_class($this), 'approval_template', $member_id))
 		{
-			$form->group('Advanced information');
-			
-			$form->dropdown('approval_template_id')
+			$group_advanced = $form->group('Advanced information');
+
+			$group_advanced->dropdown('approval_template_id')
 				->label('Approval template')
 				->rules('required')
 				->options($arr_approval_templates)
 				->selected(Settings::get('default_request_support_approval_template'))
-				->style('width:200px');
+				->style('width:200px')
+				->default_if(array
+				(
+					array(
+						'field' => 'type',
+						'not_equals' => Request_Model::TYPE_SUPPORT,
+						'set' => Settings::get('default_request_approval_template')
+					),
+					array(
+						'field' => 'type',
+						'equals' => Request_Model::TYPE_SUPPORT,
+						'set' => Settings::get('default_request_support_approval_template')
+					)
+				));
 		}
 		
 		$form->submit('Submit');
@@ -1259,7 +1290,7 @@ class Requests_Controller extends Controller
 				$body = mail_message::format('request_add', array
 				(
 					$request->user->name . ' ' . $request->user->surname,
-					url_lang::base().'requests/show/'.$request->id
+					url_lang::frontend_site('requests/show/'.$request->id)
 				));
 				
 				// send message about request adding to all watchers
@@ -1334,7 +1365,7 @@ class Requests_Controller extends Controller
 		if ($request->state != Request_Model::STATE_NEW)
 		{
 			status::warning('It is not possible edit locked request.');
-			url::redirect('requests/show/' . $request->id);
+			$this->redirect_json_aware('requests/show/' . $request->id);
 		}
 		
 		// test if path is from user profile
@@ -1364,48 +1395,67 @@ class Requests_Controller extends Controller
 		// creates form
 		$this->form = new Forge();
 
-		$this->form->group('Basic information');
-		
+		$group_basic = $this->form->group('Basic information');
+
 		if (isset($arr_users))
 		{
-			$this->form->dropdown('user_id')
+			$group_basic->dropdown('user_id')
 					->label('User')
-					->options($arr_users)
+					->options(whisper::from_list($arr_users, $request->user_id))
 					->rules('required')
 					->selected($request->user_id)
+					->search_options('json/request_user_options', 2, __('Search user by name or login'))
 					->style('width:600px');
 		}
-		
-		$this->form->radio('type')
+
+		$group_basic->radio('type')
 			->label('Type')
 			->options(Request_Model::get_types())
 			->default($request->type)
-			->help(help::hint('request_type'));
-		
-		$this->form->textarea('description')
+			->help(help::hint('request_type'))
+			->class('no_bool_switch');
+
+		$group_basic->textarea('description')
 				->rules('required|length[0,65535]')
 				->value($request->description)
 				->style('width:600px');
-		
-		$this->form->date('date')
+
+		$group_basic->date('date')
 				->label('Date')
 				->years(date('Y') - 10, date('Y'))
 				->rules('required')
 				->value(strtotime($request->date));
-		
-		$this->form->input('suggest_amount')
+
+		$group_basic->input('suggest_amount')
 				->rules('valid_numeric')
-				->value(num::decimal_point($request->suggest_amount));
+				->value(num::decimal_point($request->suggest_amount))
+				->visible_if(array(
+					'field' => 'type',
+					'not_equals' => Request_Model::TYPE_SUPPORT
+				));
 
 		if ($this->acl_check_view(get_class($this), 'approval_template', $request->user->member_id))
 		{
-			$this->form->group('Advanced information');
-			
-			$this->form->dropdown('approval_template_id')
+			$group_advanced = $this->form->group('Advanced information');
+
+			$group_advanced->dropdown('approval_template_id')
 					->label('Approval template')
 					->rules('required')
 					->options($arr_approval_templates)
-					->selected($request->approval_template_id);
+					->selected($request->approval_template_id)
+					->default_if(array
+					(
+						array(
+							'field' => 'type',
+							'not_equals' => Request_Model::TYPE_SUPPORT,
+							'set' => Settings::get('default_request_approval_template')
+						),
+						array(
+							'field' => 'type',
+							'equals' => Request_Model::TYPE_SUPPORT,
+							'set' => Settings::get('default_request_support_approval_template')
+						)
+					));
 		}
 
 		$this->form->submit('Save');
@@ -1505,7 +1555,7 @@ class Requests_Controller extends Controller
 				$body = mail_message::format('request_update', array
 				(
 					$request->user->name . ' ' . $request->user->surname,
-					url_lang::base().'requests/show/'.$request->id
+					url_lang::frontend_site('requests/show/'.$request->id)
 				));
 				
 				// send message about request update to all watchers
@@ -1634,7 +1684,7 @@ class Requests_Controller extends Controller
 		if ($request->state > 0)
 		{
 			status::success('It is not possible delete locked request.');
-			url::redirect('requests/show/'.$request->id);
+			$this->redirect_plain_for_legacy('requests/show/'.$request->id);
 		}
 		
 		// test if path is from user profile
@@ -1653,7 +1703,7 @@ class Requests_Controller extends Controller
 			(
 				$request->user->name.' '.$request->user->surname,
 				$request->description,
-				url_lang::base().'requests/show/'.$request->id
+				url_lang::frontend_site('requests/show/'.$request->id)
 			));
 
 			// send message about request delete to all watchers
@@ -1690,11 +1740,11 @@ class Requests_Controller extends Controller
 		
 		if ($is_from_user)
 		{
-			url::redirect('requests/show_by_user/'.$request_user_id);
+			$this->redirect_plain_for_legacy('requests/show_by_user/'.$request_user_id);
 		}
 		else
 		{
-			url::redirect('requests/show_all');
+			$this->redirect_plain_for_legacy('requests/show_all');
 		}
 	}
 }

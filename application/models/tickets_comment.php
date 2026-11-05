@@ -96,12 +96,17 @@ class Tickets_comment_Model extends ORM
 		for($i = 0; $i < count($data); $i++)
 		{
 			$result[$i] = $data[$i];
-			
+
+			// stable, non-localized discriminator - the "type" field below
+			// gets overwritten with a translated label, so it can't be used
+			// by the new frontend to tell comments and changes apart.
+			$result[$i]->is_change = ($result[$i]->type == $TICKET_CHANGE);
+
 			if($result[$i]->type != $TICKET_CHANGE)
 			{
 				continue;
 			}
-			
+
 			$ticket_change = new Tickets_change_Model($result[$i]->id);
 			
 			$result[$i]->type = __('Ticket change');

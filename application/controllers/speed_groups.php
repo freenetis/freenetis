@@ -26,7 +26,7 @@ class Speed_groups_Controller extends Controller
 	 */
 	public function index()
 	{
-		url::redirect('speed_groups/show_all');
+		$this->redirect_plain_for_legacy('speed_groups/show_all');
 	}
 	
 	/**
@@ -376,7 +376,10 @@ class Speed_groups_Controller extends Controller
 		// access
 		if ($this->acl_check_delete('Speed_groups_Controller', 'speed_groups'))
 		{
-			$links[] = html::anchor('speed_groups/delete/' . $speed_group_id, __('Delete'));
+			$links[] = html::anchor(
+					'speed_groups/delete/' . $speed_group_id, __('Delete'),
+					array('class' => 'delete_link')
+			);
 		}
 
 		$breadcrumbs = breadcrumbs::add()
@@ -400,7 +403,95 @@ class Speed_groups_Controller extends Controller
 		$view->content->speed_group = $speed_group;
 		$view->content->grid = $grid;
 		$view->content->subnet_grid = $subnet_grid;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $speed_group->id),
+						array(
+							'label' => __('Parent'),
+							'value' => $speed_group->speed_group->name
+						),
+						array('label' => __('Name'), 'value' => $speed_group->name),
+						array(
+							'label'		=> __('QoS ceil'),
+							'help'		=> help::hint('qos_ceil'),
+							'callback'	=> 'speed_class_ceil_field',
+							'key'		=> 'u_ceil',
+							'object'	=> array(
+								'u_ceil'	=> $speed_group->u_ceil,
+								'd_ceil'	=> $speed_group->d_ceil
+							)
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array
+		(
+			'children'	=> $grid,
+			'subnets'	=> $subnet_grid
+		);
+		$view->content->labels = array
+		(
+			'children'	=> __('Children speed groups'),
+			'subnets'	=> __('Subnets')
+		);
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Describes the speed-class tree for the frontend: a node per class, its
+	 * children nested under it, and its two cells named as the callbacks the
+	 * grids use - so a ceiling reads the same here as in a listing.
+	 *
+	 * @param array $classes Output of Speed_group_Model::get_classes().
+	 * @return array
+	 */
+	private function declare_class_tree($classes, $parent = NULL)
+	{
+		$nodes = array();
+
+		foreach ($classes as $class_id => $class)
+		{
+			if ($class->parent !== $parent)
+			{
+				continue;
+			}
+
+			$object = array
+			(
+				'u_ceil' => $class->u_ceil,
+				'd_ceil' => $class->d_ceil,
+				'u_rate' => $class->u_rate,
+				'd_rate' => $class->d_rate
+			);
+
+			$nodes[] = array
+			(
+				'label'  => $class->name,
+				'values' => array
+				(
+					array(
+						'callback' => 'speed_class_ceil_field',
+						'key'      => 'u_ceil',
+						'object'   => $object
+					),
+					array(
+						'callback' => 'speed_class_rate_field',
+						'key'      => 'u_rate',
+						'object'   => $object
+					)
+				),
+				'children' => $this->declare_class_tree($classes, $class_id)
+			);
+		}
+
+		return $nodes;
 	}
 
 	/**
@@ -463,6 +554,13 @@ class Speed_groups_Controller extends Controller
 		$view->content->speed_group = $speed_group;
 		$view->content->classes = $classes;
 		$view->content->last = $last;
+		$view->content->detail = array('sections' => array(array(
+			'tree' => array
+			(
+				'columns' => array(__('Ceil'), __('Rate')),
+				'nodes'   => $this->declare_class_tree($classes)
+			)
+		)));
 		$view->render(TRUE);
 	
 	}
@@ -493,9 +591,9 @@ class Speed_groups_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('speed_group_id')
+		$group_basic->dropdown('speed_group_id')
 				->options(array
 				(
 					NULL => '----- ' . __('Select speed group') . ' -----'
@@ -503,14 +601,24 @@ class Speed_groups_Controller extends Controller
 				->selected($speed_group_id)
 				->label('Parent')
 				->add_button('speed_groups');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required');
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
+				// views/js/speed_groups.php fills this from whichever parent is
+				// picked, and stops once the user types their own (JS-03).
+				->derive_value(array
+				(
+					'from'			=> 'speed_group_id',
+					'url'			=> 'json/speed_group_ceil',
+					'param'			=> 'speed_group_id',
+					'keep_edited'	=> TRUE,
+					'on_arrival'	=> TRUE
+				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value($speed_group_id ? Speed_group_Model::get_ceil($speed_group) : '');
 
@@ -523,11 +631,17 @@ class Speed_groups_Controller extends Controller
 			}
 		}
 
-		$form->dropdown('subnets[]')
-				->options(ORM::factory('subnet')->select_list())
+		$group_basic->dropdown('subnets[]')
+				->options(whisper::from_list(
+						ORM::factory('subnet')->select_list_by_net(), $subnets
+				))
 				->selected($subnets)
 				->label('Subnets')
 				->multiple('multiple')
+				->search_options(
+						'json/speed_group_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->size(50);
 		
 		$form->submit('Add');
@@ -641,9 +755,9 @@ class Speed_groups_Controller extends Controller
 		// form
 		$form = new Forge();
 
-		$form->group('Basic information');
+		$group_basic = $form->group('Basic information');
 
-		$form->dropdown('speed_group_id')
+		$group_basic->dropdown('speed_group_id')
 				->options(array
 				(
 					NULL => '----- ' . __('Select speed group') . ' -----'
@@ -652,15 +766,25 @@ class Speed_groups_Controller extends Controller
 				->selected($speed_group->speed_group_id)
 				->label('Parent')
 				->add_button('speed_groups');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required')
 				->value($speed_group->name);
-		
-		$form->input('qos_ceil')
+
+		$group_basic->input('qos_ceil')
 				->label('QoS ceil')
 				->help(help::hint('qos_ceil'))
 				->rules('required|valid_speed_size')
+				// views/js/speed_groups.php fills this from whichever parent is
+				// picked, and stops once the field holds anything (JS-03).
+				->derive_value(array
+				(
+					'from'			=> 'speed_group_id',
+					'url'			=> 'json/speed_group_ceil',
+					'param'			=> 'speed_group_id',
+					'keep_edited'	=> TRUE,
+					'on_arrival'	=> TRUE
+				))
 				->callback(array($this, 'valid_qos_ceil'))
 				->value(Speed_group_Model::get_ceil($speed_group));
 
@@ -670,11 +794,17 @@ class Speed_groups_Controller extends Controller
 			$subnets[] = $subnet->id;
 		}
 
-		$form->dropdown('subnets[]')
-				->options(ORM::factory('subnet')->select_list())
+		$group_basic->dropdown('subnets[]')
+				->options(whisper::from_list(
+						ORM::factory('subnet')->select_list_by_net(), $subnets
+				))
 				->selected($subnets)
 				->label('Subnets')
 				->multiple('multiple')
+				->search_options(
+						'json/speed_group_subnet_options', 2,
+						__('Search subnet by name, address or id')
+				)
 				->size(50);
 		
 		$form->submit('Update');
@@ -810,7 +940,7 @@ class Speed_groups_Controller extends Controller
 			status::error('Error - Cannot delete speed group.', $e);
 		}
 		
-		url::redirect('speed_groups/show_all');
+		$this->redirect_plain_for_legacy('speed_groups/show_all');
 	}
 
 	/**

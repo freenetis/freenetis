@@ -33,6 +33,18 @@ class Mail_Controller extends Mail_messages_Controller
 		'mail/write_message'	=> 'Write new message'
 	);
 
+	private function breadcrumbs($current = NULL)
+	{
+		$breadcrumbs = breadcrumbs::add()->link('mail/inbox', 'Mail');
+
+		if ($current)
+		{
+			$breadcrumbs->text($current);
+		}
+
+		return $breadcrumbs;
+	}
+
 	/**
 	 * index redirects to inbox
 	 */
@@ -71,15 +83,26 @@ class Mail_Controller extends Mail_messages_Controller
 		}
 
 		// finds all user's inbox messages
+		// materialized to a plain array (instead of the raw Mysqli_Result) so
+		// the subject expansion below actually reaches $grid->datasource() -
+		// Grid re-fetches straight from the mysqli buffer otherwise, which
+		// would silently discard any mutation made on this result's objects
 		$messages = $mail_message_model->get_all_inbox_messages_by_user_id(
 				$this->user_id, $sql_offset, (int) $limit_results
-		);
+		)->as_array();
 
 		// finds ids of all messages - for javascript mark-all function
 		$arr_ids = array();
-		
+
 		foreach ($messages as $message)
 		{
+			// expands formated system message subjects (e.g.
+			// "#####request_delete_subject") into their translated text
+			if (mail_message::is_formated($message->subject))
+			{
+				$message->subject = mail_message::printf($message->subject);
+			}
+
 			$arr_ids[] = $message->id;
 		}
 		
@@ -88,9 +111,11 @@ class Mail_Controller extends Mail_messages_Controller
 				'Users_Controller', 'additional_contacts', $this->member_id
 			))
 		{
-			$uc_model = new Users_contacts_Model();
-			$email_redirections = $uc_model->get_redirected_email_boxes_of($this->user_id);
-			$contacts_link = html::anchor('/contacts/show_by_user/' . $this->user_id, __('here'));
+				$uc_model = new Users_contacts_Model();
+				$email_redirections = $uc_model->get_redirected_email_boxes_of($this->user_id);
+				$contacts_url = url_lang::site('/contacts/show_by_user/' . $this->user_id);
+				$contacts_link = '<a href="' . html::specialchars($contacts_url, FALSE) . '">'
+						. __('here') . '</a>';
 
 			if (count($email_redirections))
 			{
@@ -127,9 +152,22 @@ class Mail_Controller extends Mail_messages_Controller
 		));
 		
 		$grid->add_new_button(
-			'mail/mark_inbox_read', 'Mark all messages as read'
+			'mail/mark_inbox_read', 'Mark all messages as read',
+			html::with_frontend_class(array(), 'async_link')
 		);
-		
+
+		$grid->selectable();
+		$grid->add_bulk_action(
+			'mail/bulk_delete_messages/inbox', 'Delete selected messages',
+			array('class' => 'delete_link')
+		);
+		$grid->add_bulk_action(
+			'mail/bulk_mark_messages/read', 'Mark selected messages as read'
+		);
+		$grid->add_bulk_action(
+			'mail/bulk_mark_messages/unread', 'Mark selected messages as unread'
+		);
+
 		$grid->form_field('delete')
 				->order(false)
 				->type('checkbox');
@@ -138,22 +176,25 @@ class Mail_Controller extends Mail_messages_Controller
 				->label(__('From'))
 				->class('grid_mail_from')
 				->order(false)
-				->callback('Mail_Controller::from_field');
-		
+				->callback('mail_from_field');
+
 		$grid->callback_field('subject')
 				->label(__('Subject'))
 				->class('grid_mail_subject')
 				->order(false)
-				->callback('Mail_Controller::subject_field');
-		
+				->callback('mail_subject_field');
+
 		$grid->callback_field('time')
 				->label(__('Time'))
 				->class('grid_mail_time')
 				->order(false)
-				->callback('Mail_Controller::time_field');
-		
-		$grid->grouped_action_field()
-				->add_action()
+				->callback('mail_time_field');
+
+		$actions = $grid->grouped_action_field();
+		$actions->add_action()
+				->icon_action('show')
+				->url('mail/show_message');
+		$actions->add_action()
 				->icon_action('delete')
 				->url('mail/delete_message')
 				->class('delete_link');
@@ -227,14 +268,16 @@ class Mail_Controller extends Mail_messages_Controller
 					}
 				}
 			}
-			url::redirect(url::base(TRUE).url::current(TRUE));
+			$this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 		}
 
-		$view = new View('main');
-		$view->title = __('Mail inbox');
-		$view->content = new View('mail/main');
+			$view = new View('main');
+			$view->title = __('Mail inbox');
+			$view->breadcrumbs = $this->breadcrumbs('Mail inbox');
+			$view->content = new View('mail/main');
 		$view->content->title = __('Mail inbox');
 		$view->content->content = $grid;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 
@@ -268,15 +311,22 @@ class Mail_Controller extends Mail_messages_Controller
 		}
 
 		// finds all user's sent messages
+		// materialized to a plain array, see inbox() for why
 		$messages = $mail_message_model->get_all_sent_messages_by_user_id(
 				$this->session->get('user_id'), $sql_offset, (int) $limit_results
-		);
+		)->as_array();
 
 		// finds ids of all messages - for javascript mark-all function
 		$arr_ids = array();
-		
+
 		foreach ($messages as $message)
 		{
+			// expands formated system message subjects, see inbox()
+			if (mail_message::is_formated($message->subject))
+			{
+				$message->subject = mail_message::printf($message->subject);
+			}
+
 			$arr_ids[] = $message->id;
 		}
 
@@ -295,28 +345,37 @@ class Mail_Controller extends Mail_messages_Controller
 			'limit_results'				=> $limit_results,
 		));
 
+		$grid->selectable();
+		$grid->add_bulk_action(
+			'mail/bulk_delete_messages/sent', 'Delete selected messages',
+			array('class' => 'delete_link')
+		);
+
 		$grid->form_field('delete')
 				->order(false)
 				->type('checkbox');
-		
+
 		$grid->callback_field('to_id')
 				->label(__('To'))
 				->class('grid_mail_to')
 				->order(false)
-				->callback('Mail_Controller::to_field');
-		
+				->callback('mail_to_field');
+
 		$grid->callback_field('subject')
 				->class('grid_mail_subject')
 				->order(false)
-				->callback('Mail_Controller::subject_field');
-		
+				->callback('mail_subject_field');
+
 		$grid->callback_field('time')
 				->class('grid_mail_time')
 				->order(false)
-				->callback('Mail_Controller::time_field');
-		
-		$grid->grouped_action_field()
-				->add_action()
+				->callback('mail_time_field');
+
+		$actions = $grid->grouped_action_field();
+		$actions->add_action()
+				->icon_action('show')
+				->url('mail/show_message');
+		$actions->add_action()
 				->icon_action('delete')
 				->url('mail/delete_message')
 				->class('delete_link');
@@ -374,14 +433,16 @@ class Mail_Controller extends Mail_messages_Controller
 					}
 				}
 			}
-			url::redirect(url::base(TRUE).url::current(TRUE));
+			$this->redirect_json_aware(url::base(TRUE).url::current(TRUE));
 		}
 
-		$view = new View('main');
-		$view->title = __('Mail sent');
-		$view->content = new View('mail/main');
+			$view = new View('main');
+			$view->title = __('Mail sent');
+			$view->breadcrumbs = $this->breadcrumbs('Mail sent');
+			$view->content = new View('mail/main');
 		$view->content->title = __('Mail sent');
 		$view->content->content = $grid;
+		$view->content->grid = $grid;
 		$view->render(TRUE);
 	}
 
@@ -432,11 +493,46 @@ class Mail_Controller extends Mail_messages_Controller
 			$message->save();
 		}
 
-		$view = new View('main');
-		$view->title = __('Show mail message');
-		$view->content = new View('mail/main');
+		// expands formated system message subject/body (e.g.
+		// "#####request_delete_subject") into their translated text - done
+		// in-memory only (after the readed save() above) so it's never
+		// persisted back over the original templated value
+		if (mail_message::is_formated($message->subject))
+		{
+			$message->subject = mail_message::printf($message->subject);
+		}
+		if (mail_message::is_formated($message->body))
+		{
+			$message->body = mail_message::printf($message->body);
+		}
+
+		// links for the new frontend - the legacy view (mail/show.php) builds
+		// its own Reply/Delete anchors inline, this is a flat, JSON-only copy
+		$links = array();
+
+		if ($from_user && $from_user->id != User_Model::ASSOCIATION)
+		{
+			$links[] = html::anchor(
+				'mail/write_message/0/' . $message->id, __('Reply'),
+				array('class' => 'button_link')
+			);
+		}
+
+		$links[] = html::anchor(
+			'mail/delete_message/' . $message->id, __('Delete'),
+			array('class' => 'button_link delete_link')
+		);
+
+			$view = new View('main');
+			$view->title = __('Show mail message');
+			$view->breadcrumbs = $this->breadcrumbs('Show mail message');
+			$view->content = new View('mail/main');
 		$view->content->current = $current;
 		$view->content->title = __('Show mail message');
+		$view->content->links = $links;
+		$view->content->message = $message;
+		$view->content->from_user = $from_user;
+		$view->content->to_user = $to_user;
 		$view->content->content = new View('mail/show');
 		$view->content->content->message = $message;
 		$view->content->content->from_user = $from_user;
@@ -478,7 +574,7 @@ class Mail_Controller extends Mail_messages_Controller
 			else
 			{ // user will reply to recipient, not to himself :-)
 			    $to_user = new User_Model($origin->to_id);
-				$prev_user = $to_user = new User_Model($origin->from_id);
+				$prev_user = new User_Model($origin->from_id);
 			}
 
 			// record doesn't exist
@@ -556,7 +652,7 @@ class Mail_Controller extends Mail_messages_Controller
 				
 				$user_model->transaction_commit();
 				status::success('Message has been successfully sent.');
-				url::redirect('mail/sent');
+				$this->redirect_json_aware('mail/sent');
 			}
 			catch (Exception $e)
 			{
@@ -565,12 +661,33 @@ class Mail_Controller extends Mail_messages_Controller
 				Log::add_exception($e);
 			}
 		}
-		
-		$view = new View('main');
-		$view->title = __('Write new message');
-		$view->content = new View('mail/main');
+
+		// recipient list for the new frontend's "to" picker - same data/query
+		// as the legacy jQuery UI autocomplete (js.php::_js_mail_write_message())
+		$users_list = array();
+
+		if ($this->acl_check_view('Users_Controller', 'users'))
+		{
+			$user_list = (new User_Model())->select_list(
+					'login',
+					"CONCAT(surname, ' ', COALESCE(name,''), ' - ', login)",
+					'surname'
+			);
+
+			foreach ($user_list as $login => $label)
+			{
+				$users_list[] = array('login' => $login, 'label' => $label);
+			}
+		}
+
+			$view = new View('main');
+			$view->title = __('Write new message');
+			$view->breadcrumbs = $this->breadcrumbs('Write new message');
+			$view->content = new View('mail/main');
 		$view->content->title = __('Write new message');
-		$view->content->content = $form->html();
+		$view->content->content = $form;
+		$view->content->form = $form;
+		$view->content->users_list = $users_list;
 		$view->render(TRUE);
 	}
 
@@ -598,6 +715,26 @@ class Mail_Controller extends Mail_messages_Controller
 		if ($message->from_id != $user_id && $message->to_id != $user_id)
 			Controller::error(ACCESS);
 
+		// captured before the delete below, which may clear the ORM object
+		$was_recipient = ($message->to_id == $user_id);
+
+		$this->_delete_message_for_user($message, $user_id);
+
+		status::success('Message has been successfully deleted.');
+		$this->redirect_plain_for_legacy($was_recipient ? 'mail/inbox' : 'mail/sent');
+	}
+
+	/**
+	 * Deletes (or asymmetrically soft-deletes) a single message on behalf of
+	 * the given user - shared by delete_message() and bulk_delete_messages().
+	 * Caller is responsible for access control (the message must belong to
+	 * the given user as sender or recipient).
+	 *
+	 * @param Mail_message_Model $message
+	 * @param number $user_id
+	 */
+	private function _delete_message_for_user($message, $user_id)
+	{
 		// user is recipient
 		if ($message->to_id == $user_id)
 		{
@@ -608,8 +745,6 @@ class Mail_Controller extends Mail_messages_Controller
 				$message->to_deleted = 1;
 				$message->save();
 			}
-			status::success('Message has been successfully deleted.');
-			url::redirect('mail/inbox');
 		}
 		// user is sender
 		else if ($message->from_id == $user_id)
@@ -621,11 +756,9 @@ class Mail_Controller extends Mail_messages_Controller
 				$message->from_deleted = 1;
 				$message->save();
 			}
-			status::success('Message has been successfully deleted.');
-			url::redirect('mail/sent');
 		}
 	}
-	
+
 	/**
 	 * Function to mark all messages as read
 	 */
@@ -633,122 +766,69 @@ class Mail_Controller extends Mail_messages_Controller
 	{
 		$user_id = $this->session->get('user_id');
 		$mail_message_model = new Mail_message_Model();
-		
+
 		$mail_message_model->mark_all_inbox_messages_as_read_by_user_id($user_id);
-		
+
+		status::success('All messages were marked as read.');
 		$this->redirect('mail/inbox');
 	}
 
-	/* ********************* CALLBACK FUNCTION ********************************/
-
 	/**
-	 * Callback function to return sender as link, marks unread message
-	 * 
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
+	 * Deletes all messages selected via the new frontend's bulk-actions bar.
+	 *
+	 * @param string $context 'inbox' or 'sent', used only to pick the redirect
 	 */
-	protected static function from_field($item, $name)
+	public function bulk_delete_messages($context = 'inbox')
 	{
-		if (!$item->readed)	echo '<b>';
+		$ids = (isset($_GET['ids']) && is_array($_GET['ids'])) ? $_GET['ids'] : array();
+		$user_id = $this->session->get('user_id');
+		$mail_message_model = new Mail_message_Model();
 
-		$user_name = $item->user_name;
-		
-		if ($item->from_id == Member_Model::ASSOCIATION)
+		foreach ($ids as $message_id)
 		{
-			$user_name = __('System message');
+			$message = $mail_message_model->where('id', $message_id)->find();
+
+			// message doesn't exist or doesn't belong to user
+			if (!$message->id ||
+				($message->from_id != $user_id && $message->to_id != $user_id))
+				continue;
+
+			$this->_delete_message_for_user($message, $user_id);
 		}
-		
-		// access conntrol
-		if (Controller::instance()->acl_check_view(
-				'Users_Controller', 'users', $item->member_id
-			))
-		{
-			echo html::anchor('users/show/'.$item->from_id, $user_name, array
-			(
-				'title' => __('Show user')
-			));
-		}
-		else
-		{
-			echo $user_name;
-		}
-		
-		if (!$item->readed) echo '</b>';
+
+		status::success('Selected messages were successfully deleted.');
+		$this->redirect_json_aware($context == 'sent' ? 'mail/sent' : 'mail/inbox');
 	}
 
 	/**
-	 * Callback function to return recipient as link, marks unread message
-	 * 
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
+	 * Marks all messages selected via the new frontend's bulk-actions bar as
+	 * read or unread. Only applicable to inbox messages (readed makes sense
+	 * only for the recipient).
+	 *
+	 * @param string $operation 'read' or 'unread'
 	 */
-	protected static function to_field($item, $name)
+	public function bulk_mark_messages($operation = 'read')
 	{
-		if (!$item->readed) echo '<b>';
+		$ids = (isset($_GET['ids']) && is_array($_GET['ids'])) ? $_GET['ids'] : array();
+		$user_id = $this->session->get('user_id');
+		$mail_message_model = new Mail_message_Model();
 
-		// access conntrol
-		if (Controller::instance()->acl_check_view(
-				'Users_Controller', 'users', $item->member_id
-			))
+		foreach ($ids as $message_id)
 		{
-			echo html::anchor('users/show/' . $item->to_id, $item->user_name, array
-			(
-				'title' => __('Show user')
-			));
-		}
-		else
-		{
-			echo $item->user_name;
+			$message = $mail_message_model->where('id', $message_id)->find();
+
+			// message doesn't exist or user isn't the recipient
+			if (!$message->id || $message->to_id != $user_id)
+				continue;
+
+			$message->readed = ($operation == 'read') ? 1 : 0;
+			$message->save();
 		}
 
-		if (!$item->readed) echo '</b>';
+		status::success($operation == 'read'
+			? 'Selected messages were successfully marked as read.'
+			: 'Selected messages were successfully marked as unread.');
+		$this->redirect_json_aware('mail/inbox');
 	}
 
-	/**
-	 * Callback function to return subject as link, marks unread message
-	 * 
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 */
-	protected static function subject_field($item, $name)
-	{
-		$subject = $item->subject;
-
-		if (mail_message::is_formated($subject))
-		{
-			$subject = mail_message::printf($subject);
-		}
-
-		if (!$item->readed) echo '<b>';
-		{
-			echo html::anchor('mail/show_message/'.$item->id, $subject, array
-			(
-				'title' => __('Read message')
-			));
-		}
-		
-		if (!$item->readed)
-			echo '</b> ('.strtolower(__('unread')).')';
-	}
-
-	/**
-	 * Callback function to return time in human format (Google style)
-	 * 
-	 * @author Michal Kliment
-	 * @param object $item
-	 * @param string $name
-	 */
-	protected static function time_field($item, $name)
-	{
-		if (!$item->readed)
-			echo '<b>';
-		
-		echo date::mail_time($item->time);
-		
-		if (!$item->readed)
-			echo '</b>';
-	}
 }

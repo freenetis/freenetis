@@ -52,26 +52,35 @@ class Device_engineers_Controller extends Controller
 		if ($device->id == 0)
 			Controller::error(RECORD);
 
-		$users = ORM::factory('user')->get_users_not_in_engineer_of($device_id);
 		$arr_users = array();
-		
-		foreach ($users as $user)
+
+		if (!whisper::searches())
 		{
-			$arr_users[$user->id] = $user->name;
+			$users = ORM::factory('user')->get_users_not_in_engineer_of($device_id);
+
+			foreach ($users as $user)
+			{
+				$arr_users[$user->id] = $user->name;
+			}
+
+			$arr_users = array(
+				NULL => '----- ' . __('select user') . ' -----'
+			) + $arr_users;
 		}
-		
-		$arr_users = array(
-			NULL => '----- ' . __('select user') . ' -----'
-		) + $arr_users;
-		
+
 		// form
 		$form = new Forge('device_engineers/add/' . $device_id);
-		
+
 		$form->dropdown('user_id')
 				->label(__('Engineer') . ':')
 				->options($arr_users)
 				->rules('required')
-				->selected(0);
+				->selected(0)
+				->search_options(
+						'json/device_engineer_options/' . $device_id,
+						2,
+						__('Search user by name or login')
+				);
 		
 		$form->submit('Save');
 
@@ -173,7 +182,7 @@ class Device_engineers_Controller extends Controller
 			status::error('Error - it is not possible to remove engineer.');
 		}
 		
-		url::redirect(Path::instance()->previous());
+		$this->redirect_plain_for_legacy(Path::instance()->previous());
 	}
 
 }

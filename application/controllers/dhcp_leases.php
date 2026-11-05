@@ -237,6 +237,66 @@ class Dhcp_leases_Controller extends Controller
 		$view->content->subnet = $subnet;
 		$view->content->member = $member;
 		$view->content->device = $device;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $dhcp_lease->id),
+						array(
+							'label' => __('IP address'),
+							'value' => $dhcp_lease->ip_address
+						),
+						array(
+							'label'		=> __('Subnet'),
+							'value'		=> $subnet
+									? html::anchor('subnets/show/' . $subnet->id, $subnet->name)
+									: NULL,
+							'condition'	=> (bool) $subnet
+						),
+						array(
+							'label' => __('MAC address'),
+							'value' => $dhcp_lease->mac_address
+						),
+						array('label' => __('Start'), 'value' => $dhcp_lease->start),
+						array('label' => __('End'), 'value' => $dhcp_lease->end),
+						array(
+							'label' => __('Requests count'),
+							'value' => $dhcp_lease->count
+						),
+						array(
+							'label'		=> __('Member'),
+							'value'		=> $member
+									? html::anchor('members/show/' . $member->id, $member->name)
+									: NULL,
+							'condition'	=> (bool) $member
+						),
+						array(
+							'label'		=> __('Device'),
+							'value'		=> $device
+									? html::anchor('devices/show/' . $device->id, $device->name)
+									: NULL,
+							'condition'	=> (bool) $device
+						),
+						array(
+							'label'		=> __('Hostname'),
+							'value'		=> $dhcp_lease->hostname,
+							'condition'	=> $dhcp_lease->hostname != ''
+						),
+						array(
+							'label' => __('DHCP server'),
+							'value' => html::anchor(
+									'devices/show/' . $dhcp_lease->device_id,
+									$dhcp_lease->device->name
+							)
+						),
+					)
+				)
+			)
+		);
 		$view->render(TRUE);
 	} // end of show
 }

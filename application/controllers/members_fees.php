@@ -203,9 +203,21 @@ class Members_fees_Controller extends Controller
 		$view->content = new View('members/fees_show_by_member');
 		$view->content->links = $links;
 		$view->content->member = $member;
-		$view->content->fee_types = $arr_fee_types;
-		$view->content->members_fees_grids = $members_fees_grids;
+		$view->content->headline = __('List of tariffs of member'). ' '.$member->name;
+		$view->content->labels = $arr_fee_types;
+		$view->content->tables = $members_fees_grids;
 		$view->content->default_fee = $default_fee;
+
+		// The view prints this only when the member has no tariff of their own,
+		// which is also the only time it says anything - a member with tariffs
+		// is described by the tables themselves.
+		if (!count($arr_fee_types) && $default_fee !== NULL)
+		{
+			$view->content->description = array(__(
+					'This member has default system member fee %d %s.',
+					array(0 => $default_fee, 1 => __(Settings::get('currency')))
+			));
+		}
 		$view->render(TRUE);
 	}
 
@@ -394,7 +406,11 @@ class Members_fees_Controller extends Controller
 
 		$form->dropdown('member_id')
 				->label('Member')
-				->options($arr_members)->rules('required')
+				->options(whisper::from_list($arr_members))->rules('required')
+				->search_options(
+						'json/members_fee_member_options', 2,
+						__('Search member by name or id')
+				)
 				->style('width: 620px');
 		
 		$form->dropdown('fee_type_id')
@@ -406,19 +422,53 @@ class Members_fees_Controller extends Controller
 				->label('Fee')
 				->options($arr_fees)
 				->rules('required')
-				->add_button('fees', 'add', $fee_type_id."?popup=1")
+				// members_fees_add.php reloads this list whenever the type
+				// changes, and repoints the "add a fee" button at the chosen
+				// type; both said once here (JS-10).
+				->search_options(
+						'json/get_fees_by_type', 0, __('Select fee'),
+						array('id' => 'fee_type_id')
+				)
+				->add_button('fees', 'add', whisper::searches()
+						? ':fee_type_id?popup=1'
+						: $fee_type_id . '?popup=1')
 				->style('width: 600px');
 		
+		// Picking a fee moves the dates into the fee's own interval - only
+		// those that are empty or fall outside it, as the legacy script
+		// does.
 		$form->date('from')
 				->label('Date from')
 				->rules('required')
 				->callback(array($this, 'valid_from'))
-				->value(strtotime($from));
+				->value(strtotime($from))
+				->derive_value(array
+				(
+					'from'			=> 'fee_id',
+					'url'			=> 'json/get_fee_by_id',
+					'param'			=> 'id',
+					'value'			=> 'from',
+					'keep_within'	=> array('from', 'to')
+				));
 		
+		// views/js/members_fees_edit.php points the two datepickers at each
+		// other on every pick, so neither end of the interval can cross the
+		// other (JS-17).
+		$form->from->max_date(array('field' => 'to'));
+
 		$form->date('to')
 				->label('Date to')
 				->callback(array($this, 'valid_to'))
-				->value(strtotime('2111-12-31'));
+				->value(strtotime('2111-12-31'))
+				->min_date(array('field' => 'from'))
+				->derive_value(array
+				(
+					'from'			=> 'fee_id',
+					'url'			=> 'json/get_fee_by_id',
+					'param'			=> 'id',
+					'value'			=> 'to',
+					'keep_within'	=> array('from', 'to')
+				));
 		
 		$form->textarea('comment');
 
@@ -600,11 +650,15 @@ class Members_fees_Controller extends Controller
 				->callback(array($this, 'valid_from'))
 				->value(strtotime($members_fee->activation_date));
 		
+		// see members_fees/add - the same pair (JS-17).
+		$form->from->max_date(array('field' => 'to'));
+
 		$form->date('to')
 				->label('Date to')
 				->rules('required')
 				->callback(array($this, 'valid_to'))
-				->value(strtotime($members_fee->deactivation_date));
+				->value(strtotime($members_fee->deactivation_date))
+				->min_date(array('field' => 'from'));
 		
 		$form->textarea('comment')
 				->value($members_fee->comment);

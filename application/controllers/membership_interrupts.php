@@ -26,6 +26,9 @@ class Membership_interrupts_Controller extends Controller
 	/** @var Forge */
 	private $form;
 
+	/** @var Form_Group */
+	private $group_basic;
+
 	/**
 	 * Only checks whether membership interrupts are enabled
 	 * 
@@ -200,24 +203,24 @@ class Membership_interrupts_Controller extends Controller
 
 		$this->form = new Forge('membership_interrupts/add/'.$member->id);
 		
-		$this->form->group('Basic data');
+		$this->group_basic = $this->form->group('Basic data');
 
-		$this->form->hidden('member_id')
+		$this->group_basic->hidden('member_id')
 			->value($member->id);
-		
+
 		if ($member->type != Member_Model::TYPE_FORMER)
 		{
-			$this->form->checkbox('end_after_interrupt_end')
+			$this->group_basic->checkbox('end_after_interrupt_end')
 					->label('End membership after end of interrupt')
 					->callback(array($this, 'valid_end_after_interrupt_end'));
 		}
-		
-		$this->form->date('from')
+
+		$this->group_basic->date('from')
 				->label('Date from')
 				->years(date('Y')-10, date('Y')+10)
 				->rules('required');
-		
-		$to_date = $this->form->date('to')
+
+		$to_date = $this->group_basic->date('to')
 				->label('Date to')
 				->years(date('Y')-10, date('Y')+10)
 				->rules('required')
@@ -225,10 +228,10 @@ class Membership_interrupts_Controller extends Controller
 
 		if (intval(Settings::get('membership_interrupt_maximum')) == 0)
 		{
-			$to_date->infinity($this->form);
+			$to_date->infinity($this->group_basic);
 		}
-		
-		$this->form->textarea('comment')
+
+		$this->group_basic->textarea('comment')
 				->rules('length[0,250]|required')
 				->style('width: 350px');
 		
@@ -245,8 +248,8 @@ class Membership_interrupts_Controller extends Controller
 
 				$membership_interrupt->transaction_start();
 
-				$from = $this->form->from->get_string_value_with_infinite();
-				$to = $this->form->to->get_string_value_with_infinite();
+				$from = $this->group_basic->from->get_string_value_with_infinite();
+				$to = $this->group_basic->to->get_string_value_with_infinite();
 
 				$fee_model = new Fee_Model();
 				$fee = $fee_model->get_by_special_type(Fee_Model::MEMBERSHIP_INTERRUPT);
@@ -391,26 +394,26 @@ class Membership_interrupts_Controller extends Controller
 		// form
 		$this->form = new Forge();
 		
-		$this->form->group('Basic data');
+		$this->group_basic = $this->form->group('Basic data');
 
-		$this->form->hidden('member_id')
+		$this->group_basic->hidden('member_id')
 			->value($member->id);
-		
+
 		if ($member->type != Member_Model::TYPE_FORMER)
 		{
-			$this->form->checkbox('end_after_interrupt_end')
+			$this->group_basic->checkbox('end_after_interrupt_end')
 					->label('End membership after end of interrupt')
 					->callback(array($this, 'valid_end_after_interrupt_end'))
 					->checked($membership_interrupt->end_after_interrupt_end);
 		}
-		
-		$this->form->date('from')
+
+		$this->group_basic->date('from')
 				->label('Date from (first day in month)')
 				->years(date('Y')-10, date('Y')+10)
 				->rules('required')
 				->value(strtotime($membership_interrupt->members_fee->activation_date));
 
-		$to_date = $this->form->date('to')
+		$to_date = $this->group_basic->date('to')
 				->label('Date to (last day in month)')
 				->years(date('Y')-10, date('Y')+10)
 				->rules('required')
@@ -419,16 +422,16 @@ class Membership_interrupts_Controller extends Controller
 
 		if (intval(Settings::get('membership_interrupt_maximum')) == 0)
 		{
-			$to_date->infinity($this->form);
+			$to_date->infinity($this->group_basic);
 
 			if ($membership_interrupt->members_fee->deactivation_date == '9999-12-31')
 			{
-				$this->form->inputs['to_infinity']->checked(TRUE);
-				$this->form->inputs['to']->disabled('disabled');
+				$this->group_basic->inputs['to_infinity']->checked(TRUE);
+				$this->group_basic->inputs['to']->disabled('disabled');
 			}
 		}
-		
-		$this->form->textarea('comment')
+
+		$this->group_basic->textarea('comment')
 				->rules('length[0,250]|required')
 				->value($membership_interrupt->comment)
 				->style('width:350px');
@@ -444,8 +447,8 @@ class Membership_interrupts_Controller extends Controller
 			{
 				$membership_interrupt->transaction_start();
 
-				$from = $this->form->from->get_string_value_with_infinite();
-				$to = $this->form->to->get_string_value_with_infinite();
+				$from = $this->group_basic->from->get_string_value_with_infinite();
+				$to = $this->group_basic->to->get_string_value_with_infinite();
 
 				$membership_interrupt->comment = $form_data['comment'];
 				
@@ -618,7 +621,7 @@ class Membership_interrupts_Controller extends Controller
 			self::error(PAGE);
 		}
 
-		$method = $this->form->from->method;
+		$method = $this->group_basic->from->method;
 		$member_id = $this->input->$method('member_id');
 		$from = date_parse($this->input->$method('from'));
 		$to = date_parse($this->input->$method('to'));
@@ -688,7 +691,7 @@ class Membership_interrupts_Controller extends Controller
 			self::error(PAGE);
 		}
 		
-		$method = $this->form->from->method;
+		$method = $this->group_basic->from->method;
 		$to_array = date_parse($this->input->$method('to'));
 		$checked = $this->input->$method('end_after_interrupt_end');
 		
@@ -697,7 +700,7 @@ class Membership_interrupts_Controller extends Controller
 		if ($checked == '1' &&
 			$to <= mktime(23, 59, 59))
 		{
-			$this->form->to->add_error('required', __('Date to must be in future if End membership is selected'));
+			$this->group_basic->to->add_error('required', __('Date to must be in future if End membership is selected'));
 		}
 	}
 }

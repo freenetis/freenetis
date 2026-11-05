@@ -144,29 +144,29 @@ class Phone_operators_Controller extends Controller
 		// form
 		$form = new Forge('phone_operators/add');
 
-		$form->group('Basic information');
-		
-		$form->dropdown('country_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('country_id')
 				->rules('required')
 				->label('Country')
 				->options($countries)
 				->selected(Settings::get('default_country'))
 				->style('width:200px');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required');
-		
-		$form->input('phone_number_length')
+
+		$group_basic->input('phone_number_length')
 				->help(__('Without prefixes'))
 				->rules('required|valid_numeric')
 				->value(6);
-		
-		$form->input('prefixes')
+
+		$group_basic->input('prefixes')
 				->label('Phone prefixes')
 				->help(__('Prefixes separated by semicolon'))
 				->callback(array($this, 'valid_prefix'));
-		
-		$form->checkbox('sms_enabled')
+
+		$group_basic->checkbox('sms_enabled')
 				->label('SMS messages enabled')
 				->help(help::hint('sms_enabled'))
 				->value('1');
@@ -216,7 +216,7 @@ class Phone_operators_Controller extends Controller
 				status::success('Phone operator has been successfully added.');
 				
 				// redirection
-				url::redirect('phone_operators/show_all');	
+				$this->redirect_json_aware('phone_operators/show_all');	
 			}
 			catch (Exception $e)
 			{
@@ -285,31 +285,31 @@ class Phone_operators_Controller extends Controller
 		// form
 		$form = new Forge('phone_operators/edit/' . $phone_operator_id);
 
-		$form->group('Basic information');
-		
-		$form->dropdown('country_id')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->dropdown('country_id')
 				->rules('required')
 				->label('Country')
 				->options($countries)
 				->selected($phone_operator_model->country_id)
 				->style('width:200px');
-		
-		$form->input('name')
+
+		$group_basic->input('name')
 				->rules('required')
 				->value($phone_operator_model->name);
-		
-		$form->input('phone_number_length')
+
+		$group_basic->input('phone_number_length')
 				->help(__('Without prefixes'))
 				->rules('required|valid_numeric')
 				->value($phone_operator_model->phone_number_length);
-		
-		$form->input('prefixes')
+
+		$group_basic->input('prefixes')
 				->label('Phone prefixes')
 				->help(__('Prefixes separated by semicolon'))
 				->callback(array($this, 'valid_prefix'))
 				->value($phone_operator_model->get_grouped_prefixes());
-		
-		$form->checkbox('sms_enabled')
+
+		$group_basic->checkbox('sms_enabled')
 				->label('SMS messages enabled')
 				->help(help::hint('sms_enabled'))
 				->value('1')
@@ -365,7 +365,7 @@ class Phone_operators_Controller extends Controller
 				status::success('Phone operator has been successfully edited.');
 				
 				// redirection
-				url::redirect('phone_operators/show_all');	
+				$this->redirect_json_aware('phone_operators/show_all');	
 			}
 			catch (Exception $e)
 			{

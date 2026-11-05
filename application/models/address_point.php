@@ -534,7 +534,7 @@ class Address_point_Model extends ORM
 		$result = $this->db->query("
 				SELECT X(gps) AS gpsx, Y(gps) AS gpsy
 				FROM address_points
-				WHERE id = ? AND gps NOT LIKE ''
+				WHERE id = ? AND gps IS NOT NULL
 		", array($address_point_id));
 
 		return ($result && $result->current()) ? $result->current() : NULL;
@@ -551,6 +551,15 @@ class Address_point_Model extends ORM
 	 */
 	public function update_gps_coordinates($address_point_id, $gpsx, $gpsy)
 	{
+		if ($gpsx === NULL || $gpsy === NULL || $gpsx === '' || $gpsy === '')
+		{
+			return $this->db->query("
+				UPDATE address_points
+				SET gps = NULL
+				WHERE id = ?
+			", array($address_point_id));
+		}
+
 		return $this->db->query("
 			UPDATE address_points
 			SET gps = POINT(?, ?)

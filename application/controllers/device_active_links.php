@@ -279,6 +279,66 @@ class Device_active_links_Controller extends Controller
 		$view->content->device_templates_grid = $device_templates_grid;
 		$view->content->headline = __('Device active link').' '.
 					(!$active_link->name ? $active_link->title : $active_link->name);
+
+		$links = array();
+
+		if ($this->acl_check_edit('Device_active_links_Controller', 'active_links'))
+		{
+			$links[] = html::anchor(
+					'device_active_links/edit/' . $active_link->id, __('Edit')
+			);
+		}
+
+		if ($this->acl_check_delete('Device_active_links_Controller', 'active_links'))
+		{
+			$links[] = html::anchor(
+					'device_active_links/delete/' . $active_link->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $active_link->id),
+						array(
+							'label' => __('URL pattern'),
+							'value' => $active_link->url_pattern
+						),
+						array('label' => __('Name'), 'value' => $active_link->name),
+						array('label' => __('Title'), 'value' => $active_link->title),
+						array(
+							'label' => __('Send as form'),
+							'value' => callback::boolean($active_link, 'as_form')
+						),
+						array(
+							'label' => __('Show in user grid'),
+							'value' => callback::boolean($active_link, 'show_in_user_grid')
+						),
+						array(
+							'label' => __('Show in grid'),
+							'value' => callback::boolean($active_link, 'show_in_grid')
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array
+		(
+			'devices'			=> $devices_grid,
+			'device_templates'	=> $device_templates_grid
+		);
+		$view->content->labels = array
+		(
+			'devices'			=> __('Devices'),
+			'device_templates'	=> __('Device templates')
+		);
 		$view->render(TRUE);
 	} // end of show
 	
@@ -336,8 +396,12 @@ class Device_active_links_Controller extends Controller
 		
 		$form->dropdown('devices[]')
 				->label('Devices')
-				->options($devices)
+				->options(whisper::from_list($devices))
 				->multiple('multiple')
+				->search_options(
+						'json/device_active_link_device_options', 2,
+						__('Search device by name or ID')
+				)
 				->size(20);
 		
 		$form->dropdown('device_templates[]')
@@ -493,9 +557,13 @@ class Device_active_links_Controller extends Controller
 		
 		$form->dropdown('devices[]')
 				->label('Devices')
-				->options($devices)
+				->options(whisper::from_list($devices, $selected_devices))
 				->selected($selected_devices)
 				->multiple('multiple')
+				->search_options(
+						'json/device_active_link_device_options', 2,
+						__('Search device by name or ID')
+				)
 				->size(20);
 		
 		$form->dropdown('device_templates[]')

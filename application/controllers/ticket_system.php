@@ -203,7 +203,8 @@ class Ticket_system_Controller extends Controller
 
 		$grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 
 		$grid->order_callback_field('type')
 				->label('Type')
@@ -220,13 +221,13 @@ class Ticket_system_Controller extends Controller
 		$grid->order_field('address_point')
 				->label('Address point');
 
-		$grid->order_callback_field('create_date')
-				->label('Created')
-				->callback('callback::datetime', 'user_friendly');
+		// $grid->order_callback_field('create_date')
+		// 		->label('Created')
+		// 		->callback('callback::datetime', 'user_friendly');
 
-		$grid->order_callback_field('last_change')
-				->label('Last change')
-				->callback('callback::datetime', 'user_friendly');
+		// $grid->order_callback_field('last_change')
+		// 		->label('Last change')
+		// 		->callback('callback::datetime', 'user_friendly');
 
 		$grid->order_callback_field('planned_date_start')
 				->label('Planned')
@@ -253,7 +254,8 @@ class Ticket_system_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('ticket_system/edit')
-					->label('Edit ticket');
+					->label('Edit ticket')
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -269,6 +271,12 @@ class Ticket_system_Controller extends Controller
 		}
 
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$headline = __('List of all tickets');
@@ -444,7 +452,8 @@ class Ticket_system_Controller extends Controller
 
 		$grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 
 		$grid->order_callback_field('type')
 				->label('Type')
@@ -495,7 +504,8 @@ class Ticket_system_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('ticket_system/edit')
-					->label('Edit ticket');
+					->label('Edit ticket')
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -511,13 +521,46 @@ class Ticket_system_Controller extends Controller
 		}
 
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$headline = __('List of tickets of user') . ' ' . $user_model->name . ' ' . $user_model->surname;
-		
+
+		$breadcrumbs = breadcrumbs::add()
+				->link('members/show_all', 'Members',
+						$this->acl_check_view('Members_Controller', 'members'))
+				->disable_translation()
+				->link('members/show/' . $user_model->member->id,
+						$user_model->member,
+						$this->acl_check_view(
+								'Members_Controller', 'members',
+								$user_model->member->id
+						)
+				)->enable_translation()
+				->link('users/show_by_member/' . $user_model->member_id,
+						'Users',
+						$this->acl_check_view(
+								'Users_Controller', 'users',
+								$user_model->member_id
+						)
+				)->disable_translation()
+				->link('users/show/' . $user_model->id,
+						$user_model->get_full_name_with_login(),
+						$this->acl_check_view(
+								'Users_Controller', 'users',
+								$user_model->member_id
+						)
+				)->enable_translation()
+				->text('Tickets');
+			
 		$view = new View('main');
 		$view->title = $headline;
-		$view->breadcrumbs = __('Tickets');
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('show_all');
 		$view->content->table = $grid;
 		$view->content->headline = $headline;
@@ -658,7 +701,8 @@ class Ticket_system_Controller extends Controller
 
 		$grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 
 		$grid->order_callback_field('type')
 				->label('Type')
@@ -705,7 +749,8 @@ class Ticket_system_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('ticket_system/edit')
-					->label('Edit ticket');
+					->label('Edit ticket')
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -721,6 +766,12 @@ class Ticket_system_Controller extends Controller
 		}
 
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('member_name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$headline = __('List of all tickets of member %s', array($member->name));
@@ -866,7 +917,8 @@ class Ticket_system_Controller extends Controller
 
 		$grid->order_callback_field('state')
 				->label('Status')
-				->callback('callback::ticket_state_field');
+				->callback('callback::ticket_state_field')
+				->modal('ticket_system/change_ticket_state', 'id', __('Change ticket state'));
 
 		$grid->order_callback_field('type')
 				->label('Type')
@@ -909,7 +961,8 @@ class Ticket_system_Controller extends Controller
 			$actions->add_action('id')
 					->icon_action('edit')
 					->url('ticket_system/edit')
-					->label('Edit ticket');
+					->label('Edit ticket')
+					->class(html::frontend_class('popup_link'));
 
 			$actions->add_action('id')
 					->icon_action('new')
@@ -924,6 +977,12 @@ class Ticket_system_Controller extends Controller
 					->class("popup_link");
 		}
 
+		$grid->mobile_layout(array
+		(
+			'title'  => 'comment',
+			'badges' => array('state', 'priority'),
+			'meta'   => array('member_name', 'address_point', 'agreed_date'),
+		));
 		$grid->datasource($data);
 
 		$address = $ap->street_id ? $ap->street->street . ' ' : ($ap->town->quarter ? $ap->town->quarter . ' ' : '');
@@ -1349,8 +1408,8 @@ class Ticket_system_Controller extends Controller
 		$view->title = __('Add comment');
 		$view->content = new View('ticket_system/comments');
 		$view->content->headline = __('Add comment');
-		$view->content->grid = $grid;
-		$view->content->form = $this->form->html();
+		$view->content->table = $grid;
+		$view->content->form = $this->form;
 		$view->content->ticket = $ticket;
 		$view->render(TRUE);
 	}
@@ -1391,10 +1450,10 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form');
 
-		$form->group('')
+		$group_choose = $form->group('')
 			->label(__('Choose'));
 
-		$form->dropdown('users[]')
+		$group_choose->dropdown('users[]')
 			->label('Users')
 			->options($enabled_users)
 			->multiple('multiple')
@@ -1496,14 +1555,15 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('')
+		$group_state = $form->group('')
 				->label(__('Set state'));
 
-		$form->dropdown('state')
+		$group_state->dropdown('state')
 				->label('State')
 				->options($states)
 				->selected($ticket->state)
-				->rules('required');
+				->rules('required')
+				->class('ticket_state_order');
 
 		// // Load planned date
 		$planned_date_start = date('Y-m-d', self::check_datetime($ticket->planned_date_start));
@@ -1513,74 +1573,74 @@ class Ticket_system_Controller extends Controller
 		$done_date = date('Y-m-d H:i', self::check_datetime($ticket->done_date));
 		$agreed_date = date('Y-m-d H:i', self::check_datetime($ticket->agreed_date));
 
-		$form->date('planned_date_start')
+		$group_state->date('planned_date_start')
 				->label('Planned from');			
 
-		$form->date('planned_date_end')
+		$group_state->date('planned_date_end')
 				->label('Planned to');			
 
-		$form->datetime('agreed_date')
+		$group_state->datetime('agreed_date')
 				->label('Agreed on');
 
-		$form->datetime('done_date')
+		$group_state->datetime('done_date')
 				->label('Date of completion');
 
-		$form->checkbox('notify_users_enabled');
+		$group_state->checkbox('notify_users_enabled');
 
-		$form->checkbox('notify_agreed_date_enabled');
+		$group_state->checkbox('notify_agreed_date_enabled');
 
-		$form->input('notify_users');
+		$group_state->input('notify_users');
 
-		$form->input('notify_minutes');
-		$form->input('notify_minutes_enabled');
+		$group_state->input('notify_minutes');
+		$group_state->input('notify_minutes_enabled');
 
-		$form->input('notify_hours');
-		$form->input('notify_hours_enabled');
+		$group_state->input('notify_hours');
+		$group_state->input('notify_hours_enabled');
 
-		$form->input('notify_days');
-		$form->input('notify_days_enabled');
+		$group_state->input('notify_days');
+		$group_state->input('notify_days_enabled');
 
-		$form->time('duration')
+		$group_state->time('duration')
 				->label(__('Duration of work') . ' [h]')
 				->value(date('H:i', strtotime($ticket->duration ?? "")));
 
-		$form->date('waiting_date_end')
+		$group_state->date('waiting_date_end')
 				->label('Auto-close after');
 
-		$form->dropdown('priority')
+		$group_state->dropdown('priority')
 				->label('Priority')
 				->options($priorities)
 				->selected($ticket->priority);
 
-		$form->checkbox('add_attachment')
+		$group_state->checkbox('add_attachment')
 				->label('Add attachment')
 				->checked(FALSE);
 
-		$form->input('attachment_name')
+		$group_state->input('attachment_name')
 				->label('Attachment name')
 				->rules('length[0,200]');
 
-		$form->input('attachment_comment')
+		$group_state->input('attachment_comment')
 				->label('Attachment comment')
 				->rules('length[0,200]');
 
-		$form->upload('file')
+		$group_state->upload('file')
 				->directory(Config::get('files_basepath'));
 
-		$form->textarea('comment')
+		$group_state->textarea('comment')
 			->label("Add comment");
 
-		$form->input('workers[]');
+		$group_state->input('workers[]');
 
-		$form->input('worker_hours[]');
+		$group_state->input('worker_hours[]');
 
-		$form->input('worker_kilometers[]');
+		$group_state->input('worker_kilometers[]');
 
-		$form->input('worker_amount[]');
+		$group_state->input('worker_amount[]');
 
-		$form->input('worker_comments[]');
+		$group_state->input('worker_comments[]');
 
-		$form->input('worker_dates[]');
+		$group_state->input('worker_dates[]');
 
 		//if form is validated
 		if ($form->validate())
@@ -1625,13 +1685,13 @@ class Ticket_system_Controller extends Controller
 					$errors['planned_date_start'] = __('Planned from must be lower or equal to Planned to date');
 				}
 			}
-			else if ($state == Ticket_Model::STATE_AGREED || $state == Ticket_Model::STATE_IN_PROGRESS)
+			else if ($state == Ticket_Model::STATE_AGREED)
 			{
 				if(!$form_data['agreed_date'])
 				{
 					$errors['agreed_date'] = __('Invalid date');
 				}
-				else if($state == Ticket_Model::STATE_AGREED && $form_data['notify_users_enabled'])
+				else if($form_data['notify_users_enabled'])
 				{
 					if($form_data['notify_agreed_date_enabled'] && strtotime('now') - $form_data['agreed_date'] >= 0)
 					{
@@ -2038,7 +2098,9 @@ class Ticket_system_Controller extends Controller
 
 					status::success('Ticket was successfully edited.');
 					$this->noredirect = false;
-					$this->redirect(Path::instance()->previous());
+					$this->dialog_redirect_json_aware(Request::accepts_json()
+							? 'ticket_system/show/' . $ticket->id
+							: Path::instance()->previous());
 				}
 				catch (Exception $ex)
 				{
@@ -2075,10 +2137,16 @@ class Ticket_system_Controller extends Controller
 			'notify_days_enabled' => $grouped_reminders['in_days'] || false
 		);
 
+		// Same gate the legacy view uses to decide between the "log work"
+		// table and the "cannot add work" message.
+		$can_add_work = !count($ticket->job_reports) ||
+				$ticket->job_reports[0]->state == Job_report_Model::STATE_NEW;
+
 		$view = new View('main');
 		$view->title = __('Change ticket state');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('ticket_system/change_ticket_state');
+		$view->content->form_renderer = 'change_ticket_state';
 		$view->content->headline = __('Change ticket state');
 		$view->content->errors = isset($errors) ? $errors : array();
 		$view->content->technicians = $technicians;
@@ -2086,13 +2154,65 @@ class Ticket_system_Controller extends Controller
 		$view->content->states = $states;
 		$view->content->priorities = $priorities;
 		$view->content->ticket = $ticket;
+		$view->content->ticket_type = __($ticket->get_ticket_type($ticket->type));
 		$view->content->planned_date_start = $planned_date_start;
 		$view->content->planned_date_end = $planned_date_end;
 		$view->content->done_date = $done_date;
 		$view->content->agreed_date = $agreed_date;
 		$view->content->reminder_data = $reminder_data;
+		$view->content->can_add_work = $can_add_work;
+		$view->content->default_waiting_date_end = Ticket_Model::get_default_waiting_end_date();
 		$view->content->form_data = isset($form_data) ? $form_data : null;
 		$view->render(TRUE);
+	}
+
+	/**
+	 * Picking a member fills the ticket's contact details from the member's
+	 * own, as views/js/__pieces/ticket.php does through
+	 * json/get_member_detail on change (JS-07). The address is only offered:
+	 * the member's connecting place or domicile, whichever differs from the
+	 * ticket's, replaces the whole address point once picked (#9).
+	 *
+	 * @return array
+	 */
+	private static function member_effect()
+	{
+		return array
+		(
+			'type'		=> 'fill_fields',
+			'url'		=> 'json/get_member_detail',
+			'param'		=> 'id',
+			'fields'	=> array
+			(
+				array('field' => 'name', 'value' => 'name'),
+				array('field' => 'phone', 'value' => 'phones.0'),
+				array('field' => 'email', 'value' => 'emails.0')
+			),
+			'offer'		=> array
+			(
+				'title'		=> __('Set the ticket address by the member') . '?',
+				'options'	=> 'address_points',
+				'compare'	=> array('town_id', 'street_id', 'street_number'),
+				'selection_effect' => array
+				(
+					'type'		=> 'fill_fields',
+					'url'		=> 'json/get_address_point',
+					'param'		=> 'id',
+					'clears'	=> array('named_address_point'),
+					'fields'	=> array
+					(
+						array('field' => 'address_point_name', 'value' => 'name'),
+						array('field' => 'town_id', 'value' => 'town_id', 'when' => 'id'),
+						array('field' => 'street_id', 'value' => 'street_id', 'when' => 'id'),
+						array('field' => 'street_number', 'value' => 'street_number', 'when' => 'id'),
+						array('field' => 'country_id', 'value' => 'country_id', 'when' => 'id'),
+						array('field' => 'gpsx', 'value' => 'gpsx', 'when' => 'id'),
+						array('field' => 'gpsy', 'value' => 'gpsy', 'when' => 'id'),
+						array('field' => 'allow_invalid', 'empty' => 'street_number', 'when' => 'id')
+					)
+				)
+			)
+		);
 	}
 
 	/**
@@ -2143,11 +2263,13 @@ class Ticket_system_Controller extends Controller
 			$default_techs = explode(',', Settings::get('default_techs_fast_add'));
 		}
 
-		// Get members to dropdown
+		// Get members to dropdown - only the pre-selected one (if any) is
+		// included, the rest are found via search_options() below instead
+		// of loading the entire members table.
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		);
 
 		// towns with zip code and quarter
 		$arr_towns = array
@@ -2182,6 +2304,15 @@ class Ticket_system_Controller extends Controller
 			$address_point_id = $member->address_point_id;
 		}
 
+		if (!whisper::searches())
+		{
+			$arr_members += ORM::factory('member')->select_list('id', 'name');
+		}
+		else if ($member->id)
+		{
+			$arr_members[$member->id] = $member->name;
+		}
+
 		$address_point = new Address_point_Model($address_point_id);
 
 		// Get enum types
@@ -2213,53 +2344,58 @@ class Ticket_system_Controller extends Controller
 
 		$this->form = new Forge('ticket_system/add');
 
-		$this->form->group('')
+		$group_basic = $this->form->group('')
 				->label(__('Basic'));
 
-		$this->form->input('title')
+		$group_basic->input('title')
 			->label('Ticket subject')
 			->rules('length[0,40]');
 
-		$this->form->dropdown('type')
+		$group_basic->dropdown('type')
 				->label('Ticket type')
 				->options($types)
-				->selected($default_type);	
+				->selected($default_type);
 
-		$this->form->textarea('comment')
+		$group_basic->textarea('comment')
 				->label('Comment');
 
-		$this->form->checkbox('add_attachment')
-				->label('Add attachment')
-				->checked(FALSE);
+		if (!Request::accepts_json())
+		{
+			$group_basic->checkbox('add_attachment')
+					->label('Add attachment')
+					->checked(FALSE);
 
-		$this->form->input('attachment_name')
-				->rules('length[0,200]');
+			$group_basic->input('attachment_name')
+					->rules('length[0,200]');
 
-		$this->form->input('attachment_comment')
-				->rules('length[0,200]');
+			$group_basic->input('attachment_comment')
+					->rules('length[0,200]');
 
-		$this->form->upload('file')
-			->directory(Config::get('files_basepath'));
+			$group_basic->upload('file')
+				->directory(Config::get('files_basepath'));
+		}
 
-		$this->form->group('')
+		$group_contact = $this->form->group('')
 				->label(__('Contact info'));
 
-		$this->form->dropdown('member_id')
+		$group_contact->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
 				->selected($member->id)
 				->style('width:200px')
-				->filter_button('members');
+				->filter_button('members')
+				->selection_effect(self::member_effect())
+				->search_options('json/member_options', 2, __('Search member by name or ID'));
 
-		$this->form->input('name')
+		$group_contact->input('name')
 				->label('Name and surname')
 				->value($member ? $member->name : '');
 
-		$this->form->input('phone')
+		$group_contact->input('phone')
 				->label('phone')
 				->value(isset($phones[0]) ? $phones[0] : '');
 
-		$this->form->input('email')
+		$group_contact->input('email')
 				->label('email')
 				->value(isset($emails[0]) ? $emails[0] : '');
 
@@ -2267,14 +2403,15 @@ class Ticket_system_Controller extends Controller
 
 		Address_points_Controller::create_address_point_form($address_group, $address_point);
 
-		$this->form->group('')
+		$group_state = $this->form->group('')
 				->label(__('State info'));
 
-		$this->form->dropdown('state')
+		$group_state->dropdown('state')
 				->label('State')
 				->options($states)
 				->selected(($type == self::T_FAST_TICKET) ? Ticket_Model::STATE_NEW : NULL)
-				->rules('required');
+				->rules('required')
+				->class('ticket_state_order');
 
 		//Rounding for default value of Planned date
 		$minutes = intval(date('i')) < 30;
@@ -2282,54 +2419,62 @@ class Ticket_system_Controller extends Controller
 		$hours = $minutes ? date('H') : date('H', strtotime('+1 hour'));
 		$minutes = $minutes ? '30' : '00';
 
-		$this->form->date('planned_date_start')
+		$group_state->date('planned_date_start')
 				->label('Planned from')
 				->years(date('Y'))
 				->months(date('m'))
 				->days(date('d'))
 				->value(date('Y-m-d'))
-				->disable_button('Not planned');
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_PLANNED)));
 
-		$this->form->date('planned_date_end')
+		$group_state->date('planned_date_end')
 				->label('Planned to')
 				->years(date('Y'))
 				->months(date('m'))
 				->days(date('d'))
 				->value(date('Y-m-d', strtotime('+10 days')))
-				->disable_button('Not planned');
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_PLANNED)));
 
-		$this->form->datetime('agreed_date')
+		$group_state->datetime('agreed_date')
 				->label('Agreed on')
 				->years(date('Y'))
 				->months(date('m'))
 				->days(date('d'))
 				->value(date('Y-m-d ' . $hours . ':' . $minutes, strtotime('+1 days')))
-				->disable_button('Not planned');
+				->reveal_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_AGREED)));
 
-		$this->form->datetime('done_date')
+		$group_state->datetime('done_date')
 				->label('Date of completion')
 				->years(date('Y'))
 				->months(date('m'))
 				->days(date('d'))
 				->value(date('Y-m-d H:i'))
-				->disable_button('Not planned');
+				->visible_if(array('field' => 'state', 'in' => array(
+					Ticket_Model::STATE_DONE, Ticket_Model::STATE_FOR_INVOICING, Ticket_Model::STATE_MAKE_CONTRACT
+				)));
 
-		$this->form->time('duration')
+		$group_state->time('duration')
 				->value('02:00')
-				->label(__('Duration of work') . ' [h]');
+				->label(__('Duration of work') . ' [h]')
+				->visible_if(array('field' => 'state', 'not_in' => array(Ticket_Model::STATE_WAITING)));
 
-		$this->form->date('waiting_date_end')
+		$group_state->date('waiting_date_end')
 				->label('Auto-close after')
-				->value(null);
+				->value(Ticket_Model::get_default_waiting_end_date())
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_WAITING)));
 
-		$this->form->dropdown('priority')
+		$group_state->dropdown('priority')
 				->label('Priority')
-				->options($priorities);
+				->options($priorities)
+				->visible_if(array('field' => 'state', 'in' => array(
+					Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
+					Ticket_Model::STATE_AGREED, Ticket_Model::STATE_IN_PROGRESS
+				)));
 
-		$this->form->group('')
+		$group_technicians = $this->form->group('')
 				->label(__('Assigned technicians'));
 
-		$this->form->dropdown('assigned_users[]')
+		$group_technicians->dropdown('assigned_users[]')
 				->label('Users')
 				->options($users)
 				->selected($default_techs)
@@ -2353,7 +2498,7 @@ class Ticket_system_Controller extends Controller
 
 			// Agreed date
 			$agreed_date = date('Y-m-d H:i', $form_data['agreed_date']);
-			$auto_close_date = date("Y-m-d", $form_data['waiting_date_end'] == "" ? null : $form_data['waiting_date_end']);
+			$auto_close_date = date("Y-m-d", empty($form_data['waiting_date_end']) ? null : $form_data['waiting_date_end']);
 
 			// Get datetime of done work
 			$done_date = date('Y-m-d H:i', $form_data['done_date']);
@@ -2442,16 +2587,30 @@ class Ticket_system_Controller extends Controller
 				$ticket->title = $form_data['title'];
 				$ticket->member_id = $form_data['member_id'] == 0 ? NULL : $form_data['member_id'];
 				$ticket->state = $form_data['state'];
-				$ticket->priority = $form_data['priority'];
-				$ticket->duration = $form_data['duration'];
+
+				// priority/duration are only shown (visible_if()) for a subset
+				// of states - when hidden, the frontend omits them from the
+				// POST and $form_data[...] arrives NULL, which would
+				// otherwise store a bogus 0 instead of leaving them unset.
+				if (!Request::accepts_json() || in_array($state, array(Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
+						Ticket_Model::STATE_AGREED, Ticket_Model::STATE_IN_PROGRESS)))
+				{
+					$ticket->priority = $form_data['priority'];
+				}
+
+				if (!Request::accepts_json() || $state != Ticket_Model::STATE_WAITING)
+				{
+					$ticket->duration = $form_data['duration'];
+				}
+
 				$ticket->name = $form_data['name'];
 				$ticket->phone = $form_data['phone'];
 				$ticket->email = $form_data['email'];
 
 				$ticket->save_throwable();
-				
-				if($form_data['add_attachment'])
-				{	
+
+				if(!empty($form_data['add_attachment']))
+				{
 					$directory = '';
 					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
 					{
@@ -2526,7 +2685,7 @@ class Ticket_system_Controller extends Controller
 						'user'	=> $ticket->user->name . ' ' . $ticket->user->surname,
 						'name'	=> $ticket->name,
 						'address' => $ticket->address_point,
-						'contact' => html::anchor("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor("mailto:$ticket->email", $ticket->email),
+						'contact' => html::anchor_html("tel:$ticket->phone", $ticket->phone) . ' ; ' . html::anchor_html("mailto:$ticket->email", $ticket->email),
 						'type'	=> $ticket->get_ticket_type($ticket->type),
 						'comment'	=> $ticket->comment,
 						'priority'	=> $ticket->get_ticket_priority($ticket->priority),
@@ -2536,7 +2695,7 @@ class Ticket_system_Controller extends Controller
 						'agreed_date' => $ticket->agreed_date ? date('d.m.Y H:i', strtotime($ticket->agreed_date)) : __('Not set'),
 						'done_date' => $ticket->done_date ? date('d.m.Y', strtotime($ticket->done_date)) : __('Not set'),
 						'duration'	=> $ticket->duration ? $ticket->duration . 'h' : __('Not set'),
-						'link'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
+						'link'	=> html::anchor_html(url_lang::base() . 'ticket_system/show/' . $ticket->id, 'Link'),
 						'techs'	=> $techs_text
 					);
 
@@ -2574,7 +2733,7 @@ class Ticket_system_Controller extends Controller
 							$watcher->add_watchers_to_object($techs, Watcher_Model::TICKET, $ticket->id);
 
 							$message_suffix = __('You will be automatically informed on future ticket changes.');
-							$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor(url_lang::base() . 'ticket_system/show/' . $ticket->id, __('here')));
+							$message_suffix .= ' ' .  __('Ticket watching can be turned off in %s.', html::anchor_html(url_lang::base() . 'ticket_system/show/' . $ticket->id, __('here')));
 
 							$message_text .= '<br/><label style="color: red;">' . $message_suffix . '</label>';
 						}
@@ -2620,7 +2779,7 @@ class Ticket_system_Controller extends Controller
 				$ticket->transaction_commit();
 
 				status::success('New ticket was successfully added.');
-				$this->redirect('show_all');
+				$this->dialog_redirect_json_aware('ticket_system/show/', $ticket->id);
 			}
 			catch (Exception $ex)
 			{
@@ -2637,10 +2796,10 @@ class Ticket_system_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Add new ticket');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
 		$view->content->headline = __('Add new ticket');
-		$view->content->form = $this->form->html();
+		$view->content->form = $this->form;
 		$view->render(TRUE);
 	}
 
@@ -2665,11 +2824,23 @@ class Ticket_system_Controller extends Controller
 			Controller::warning(PARAMETER);
 		}
 
-		// Get members to dropdown
+		// Member dropdown is searched asynchronously (see search_options()
+		// below) instead of loading the whole members table - only the
+		// currently selected member (if any) needs to be here, to supply its
+		// label until the user searches for something else.
 		$arr_members = array
 		(
 			0 => '--- ' . __('Non-member') . ' ---'
-		) + ORM::factory('member')->select_list('id', 'name');
+		);
+
+		if (!whisper::searches())
+		{
+			$arr_members += ORM::factory('member')->select_list('id', 'name');
+		}
+		else if ($ticket->member_id && $ticket->member->id)
+		{
+			$arr_members[$ticket->member_id] = $ticket->member->name;
+		}
 
 		// towns with zip code and quarter
 		$arr_towns = array
@@ -2717,61 +2888,71 @@ class Ticket_system_Controller extends Controller
 
 		$form = new Forge('ticket_system/edit/' . $ticket_id);
 
-		$form->group('')
+		$group_basic = $form->group('')
 				->label(__('Basic'));
 
-		$form->input('title')
+		$group_basic->input('title')
 				->label('Ticket subject')
 				->value(htmlspecialchars_decode($ticket->title ?? ""))
 				->rules('length[0,40]');
 
-		$form->dropdown('type')
+		$group_basic->dropdown('type')
 				->label('Ticket type')
 				->options($types)
 				->selected($ticket->type);
 
-		$form->textarea('comment')
+		$group_basic->textarea('comment')
 				->label('Comment')
 				->value($ticket->comment);
-		
+
 		$attachments = $ticket->get_ticket_attachments($ticket->id);
 
-		if(count($attachments) < 10)
+		// The new frontend posts this form as application/x-www-form-urlencoded
+		// (see postRequest's {contentType: "form"}), which can't carry a real
+		// file upload - rather than show a file picker that silently can't
+		// work, this whole cluster is left out of the JSON/API response
+		// entirely. The legacy HTML view (a real multipart <form>) is
+		// unaffected - it still gets these fields exactly as before.
+		// Ticket attachments have their own working "Add attachment" action
+		// elsewhere on the ticket page either way.
+		if(count($attachments) < 10 && !Request::accepts_json())
 		{
-			$form->checkbox('add_attachment')
+			$group_basic->checkbox('add_attachment')
 							->label('Add attachment')
 							->checked(FALSE);
 
-			$form->input('attachment_name')
+			$group_basic->input('attachment_name')
 					->rules('length[0,200]');
 
-			$form->input('attachment_comment')
+			$group_basic->input('attachment_comment')
 					->rules('length[0,200]');
 
-			$form->upload('file')
+			$group_basic->upload('file')
 				->directory(Config::get('files_basepath'));
 		}
-		
 
-		$form->group('')
+
+		$group_contact = $form->group('')
 				->label(__('Contact info'));
 
-		$form->dropdown('member_id')
+		$group_contact->dropdown('member_id')
 				->label('Member')
 				->options($arr_members)
 				->style('width:200px')
 				->selected($ticket->member_id)
+				->search_options('json/member_options', 2, __('Search member by name or ID'))
+				->selection_effect(self::member_effect())
 				->filter_button('members');
 
-		$form->input('name')
+		$group_contact->input('name')
 				->label('Name and surname')
 				->value($ticket->name);
 
-		$form->input('phone')
+		$group_contact->input('phone')
 				->label('phone')
 				->value($ticket->phone);
 
-		$form->input('email')
+		$group_contact->input('email')
 				->label('email')
 				->value($ticket->email);
 
@@ -2779,14 +2960,15 @@ class Ticket_system_Controller extends Controller
 
 		Address_points_Controller::create_address_point_form($address_group, $ticket->address_point);
 
-		$form->group('')
+		$group_state = $form->group('')
 				->label(__('State info'));
 
-		$form->dropdown('state')
+		$group_state->dropdown('state')
 				->label('State')
 				->options($states)
 				->rules('required')
-				->selected($ticket->state);
+				->selected($ticket->state)
+				->class('ticket_state_order');
 
 		// Load planned date
 		$planned_date_start = self::check_datetime($ticket->planned_date_start);
@@ -2795,38 +2977,55 @@ class Ticket_system_Controller extends Controller
 		// Load done date
 		$done_date = self::check_datetime($ticket->done_date);
 
-		$form->date('planned_date_start')
-				->label('Planned from')				
-				->value($planned_date_start);
+		$group_state->date('planned_date_start')
+				->label('Planned from')
+				->value($planned_date_start)
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_PLANNED)));
 
-		$form->date('planned_date_end')
-				->label('Planned to')				
-				->value($planned_date_end);
+		$group_state->date('planned_date_end')
+				->label('Planned to')
+				->value($planned_date_end)
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_PLANNED)));
 
-		$form->datetime('agreed_date')
+		$group_state->datetime('agreed_date')
 				->label('Agreed on')
-				->value($ticket->agreed_date ? $ticket->agreed_date : strtotime('now'));
+				->value($ticket->agreed_date ? $ticket->agreed_date : strtotime('now'))
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_AGREED)));
 
-		$form->datetime('done_date')
+		$group_state->datetime('done_date')
 				->label('Date of completion')
-				->value($done_date);
+				->value($done_date)
+				->visible_if(array('field' => 'state', 'in' => array(
+					Ticket_Model::STATE_DONE, Ticket_Model::STATE_FOR_INVOICING, Ticket_Model::STATE_MAKE_CONTRACT
+				)));
 
-		$form->time('duration')
+		$group_state->time('duration')
 				->value($ticket->duration)
-				->label(__('Duration of work') . ' [h]');
+				->label(__('Duration of work') . ' [h]')
+				->visible_if(array('field' => 'state', 'not_in' => array(Ticket_Model::STATE_WAITING)));
 
-		$form->date('waiting_date_end')
-				->label('Auto-close after');
+		// The legacy edit() form never seeded this from the ticket's own
+		// stored auto_close_date (unlike add(), which explicitly sets it to
+		// null) - re-opening edit on a WAITING ticket showed today's date
+		// instead of the real value. Fixed here rather than left as-is.
+		$group_state->date('waiting_date_end')
+				->label('Auto-close after')
+				->value($ticket->auto_close_date ? $ticket->auto_close_date : Ticket_Model::get_default_waiting_end_date())
+				->visible_if(array('field' => 'state', 'in' => array(Ticket_Model::STATE_WAITING)));
 
-		$form->dropdown('priority')
+		$group_state->dropdown('priority')
 				->label('Priority')
 				->options($priorities)
-				->selected($ticket->priority);
+				->selected($ticket->priority)
+				->visible_if(array('field' => 'state', 'in' => array(
+					Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
+					Ticket_Model::STATE_AGREED, Ticket_Model::STATE_IN_PROGRESS
+				)));
 
-		$form->group('')
+		$group_technicians = $form->group('')
 				->label(__('Assigned technicians'));
 
-		$form->dropdown('assigned_users[]')
+		$group_technicians->dropdown('assigned_users[]')
 				->label('Users')
 				->options($users)
 				->selected($assigned_users)
@@ -2961,8 +3160,22 @@ class Ticket_system_Controller extends Controller
 				$ticket->member_id = $form_data['member_id'] ? $form_data['member_id'] : NULL;
 				$ticket->name = $form_data['name'];
 				$ticket->state = $form_data['state'];
-				$ticket->priority = $form_data['priority'];
-				$ticket->duration = $form_data['duration'];
+
+				// priority/duration are only shown (visible_if()) for a subset
+				// of states - when hidden, the frontend omits them from the
+				// POST and $form_data[...] arrives NULL/empty, which would
+				// otherwise blow the ticket's real value away with a bogus 0.
+				if (!Request::accepts_json() || in_array($state, array(Ticket_Model::STATE_NEW, Ticket_Model::STATE_PLANNED,
+						Ticket_Model::STATE_AGREED, Ticket_Model::STATE_IN_PROGRESS)))
+				{
+					$ticket->priority = $form_data['priority'];
+				}
+
+				if (!Request::accepts_json() || $state != Ticket_Model::STATE_WAITING)
+				{
+					$ticket->duration = $form_data['duration'];
+				}
+
 				$ticket->phone = $form_data['phone'];
 				$ticket->email = $form_data['email'];
 
@@ -2993,9 +3206,11 @@ class Ticket_system_Controller extends Controller
 
 				$ticket->save_throwable();
 
-				
-				if($form_data['add_attachment'])
-				{	
+				// Absent entirely (not just falsy) when this form was built
+				// for the new frontend's JSON/API path, which never adds
+				// these fields at all - see the group_basic block above.
+				if(!empty($form_data['add_attachment']))
+				{
 					$directory = '';
 					if (File_Model::check_path($ticket->id, 'tickets_attachments'))
 					{
@@ -3148,8 +3363,8 @@ class Ticket_system_Controller extends Controller
 				$user_model->transaction_commit();
 
 				status::success('Ticket was successfully edited.');
-				
-				$this->redirect('ticket_system/show/', $ticket->id);
+
+				$this->dialog_redirect_json_aware('ticket_system/show/', $ticket->id);
 			}
 			catch (Exception $ex)
 			{
@@ -3170,10 +3385,14 @@ class Ticket_system_Controller extends Controller
 
 		$view = new View('main');
 		$view->title = __('Edit ticket');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('form');
 		$view->content->headline = __('Edit ticket');
-		$view->content->form = $form->html();
+		// The bare Forge object (not ->html()) so JSON/API responses can
+		// carry its structured field data - the legacy HTML view still
+		// renders it fine, since Forge::__toString() is invoked automatically
+		// when the object is echoed by application/views/form.php.
+		$view->content->form = $form;
 		$view->render(TRUE);
 	}
 
@@ -3221,7 +3440,7 @@ class Ticket_system_Controller extends Controller
 			'done_date'	=> self::compare_changes(strtotime($old_ticket->done_date ?? ""), strtotime($new_ticket->done_date ?? ""), True),
 			'duration'	=> self::compare_changes($old_ticket->duration, $new_ticket->duration) . 'h',
 			'techs'		=> self::compare_changes($old_techs, $new_techs),
-			'ticket_anchor'	=> html::anchor(url_lang::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
+			'ticket_anchor'	=> html::anchor_html(url_lang::base() . 'ticket_system/show/' . $new_ticket->id, 'Link')
 		);
 
 		return $changes;
@@ -3351,7 +3570,7 @@ class Ticket_system_Controller extends Controller
 			status::error('Watcher cannot be set.');
 		}
 
-		$this->redirect(Path::instance()->previous());
+		$this->dialog_redirect_json_aware('ticket_system/show/' . $ticket->id);
 	}
 
 
@@ -3393,7 +3612,15 @@ class Ticket_system_Controller extends Controller
 			$ticket->state == Ticket_Model::STATE_MAKE_CONTRACT
 			) && !count($ticket->job_reports))
 		{
-			status::warning('Missing report - new report can be added %s.', TRUE, array(html::anchor('work_reports/add_ticket_work_report/' . $ticket->id, __('Here'))));
+			$add_work_report_link = '<a href="' . html::specialchars(
+				url_lang::site('work_reports/add_ticket_work_report/' . $ticket->id),
+				FALSE
+			) . '">' . __('Here') . '</a>';
+			status::warning(
+				'Missing report - new report can be added %s.',
+				TRUE,
+				array($add_work_report_link)
+			);
 		}
 
 		$comment_model = new Tickets_comment_Model();
@@ -3414,10 +3641,47 @@ class Ticket_system_Controller extends Controller
 		// Is active watching?
 		$watcher_model = new Watcher_Model();
 		$is_active_watching = $watcher_model->is_set_watcher(
-			$this->session->get('user_id'), 
-			Watcher_Model::ARO_USER, 
-			Watcher_Model::TICKET, 
+			$this->session->get('user_id'),
+			Watcher_Model::ARO_USER,
+			Watcher_Model::TICKET,
 			$ticket->id);
+
+		// Page-level actions for the new frontend (the legacy view
+		// ticket_system/show.php builds these same anchors inline at the
+		// top of the page) - structured objects, matching PageHeader's
+		// links shape, not html::anchor() strings.
+		$links = array();
+
+		if ($this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			$links[] = array(
+				'title' => __('Edit'),
+				'url' => 'ticket_system/edit/' . $ticket->id,
+				'attributes' => array('class' => 'popup_link'),
+			);
+
+			$links[] = array(
+				'title' => __('Change state'),
+				'url' => 'ticket_system/change_ticket_state/' . $ticket->id,
+				'attributes' => array('class' => 'popup_link'),
+			);
+		}
+
+		$links[] = array(
+			'title' => $is_active_watching
+				? __('Turn off ticket watching')
+				: __('Turn on ticket watching'),
+			'url' => 'ticket_system/toggle_watcher/' . $ticket->id,
+		);
+
+		if (module::e('mobile_app') && Settings::get('notification_phone_enabled'))
+		{
+			$links[] = array(
+				'title' => __('Send to the device'),
+				'url' => 'ticket_system/send_to_device/' . $ticket->id,
+				'attributes' => array('class' => 'popup_link'),
+			);
+		}
 
 		// Address point to string
 		$ap = $ticket->address_point;
@@ -3663,6 +3927,97 @@ class Ticket_system_Controller extends Controller
 
 		$comments_grid->datasource($comments_changes);
 
+		$ticket_actions = array
+		(
+			'comments' => array
+			(
+				array
+				(
+					'label' => __('Add comment'),
+					'url' => 'ticket_system/add_comment/' . $ticket->id,
+					'class' => 'popup_link'
+				)
+			),
+			'attachments' => array(),
+			'works' => array(),
+			'material' => array()
+		);
+
+		if ($count_attachments < 10 && $this->acl_check_edit(get_class($this), 'ticket'))
+		{
+			$ticket_actions['attachments'][] = array
+			(
+				'label' => __('Add attachment'),
+				'url' => 'ticket_system/add_attachment/' . $ticket->id,
+				'class' => 'popup_link'
+			);
+		}
+
+		if ($avail_work_reports && $this->acl_check_view('Works_Controller', 'work'))
+		{
+			if (!count($ticket->job_reports))
+			{
+				$ticket_actions['works'][] = array
+				(
+					'label' => __('Add work report'),
+					'url' => 'work_reports/add_ticket_work_report/' . $ticket->id
+				);
+			}
+			else
+			{
+				$ticket_actions['works'][] = array
+				(
+					'label' => __('Show work report'),
+					'url' => 'work_reports/show/' . $ticket->job_reports[0]->id
+				);
+
+				if ($ticket->job_reports[0]->state == Job_report_Model::STATE_NEW)
+				{
+					$ticket_actions['works'][] = array
+					(
+						'label' => __('Add work'),
+						'url' => 'ticket_system/change_ticket_state/' . $ticket->id,
+						'class' => 'popup_link'
+					);
+				}
+			}
+		}
+
+		if ($avail_work_reports && $this->acl_check_view('Work_reports_Controller', 'material'))
+		{
+			if (!count($ticket->job_reports))
+			{
+				$ticket_actions['material'][] = array
+				(
+					'label' => __('Add work report'),
+					'url' => 'work_reports/add_ticket_work_report/' . $ticket->id
+				);
+			}
+			else
+			{
+				$ticket_actions['material'][] = array
+				(
+					'label' => __('Show work report'),
+					'url' => 'work_reports/show/' . $ticket->job_reports[0]->id
+				);
+
+				if ($ticket->job_reports[0]->state == Job_report_Model::STATE_NEW)
+				{
+					$ticket_actions['material'][] = array
+					(
+						'label' => __('Edit work report'),
+						'url' => 'work_reports/edit_ticket_work_report/' . $ticket->job_reports[0]->id
+					);
+				}
+			}
+
+			$ticket_actions['material'][] = array
+			(
+				'label' => __('Manage all material'),
+				'url' => 'work_reports/show_all_material'
+			);
+		}
+
 		// query for GMaps
 		if (empty($gps))
 		{
@@ -3675,17 +4030,37 @@ class Ticket_system_Controller extends Controller
 		
 		// breadcrumbs
 		$breadcrumbs = breadcrumbs::add()
-			->link('ticket_system/show_all', 'Tickets',
-			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
+			->link('members/show_all', 'Members',
+			$this->acl_check_view('Members_Controller', 'member'))
 			->link('members/show/' . $ticket->member_id, __("Member") . ": " . $ticket->member->name)
+			->link('ticket_system/show_by_member/' . $ticket->member_id, 'Tickets',
+			$this->acl_check_view('Ticket_system_Controller', 'ticket'))
 			->text(__('Ticket') . " $ticket->id: " . ($ticket->title ? $ticket->title : $ticket->get_ticket_type($ticket->type)));
 		
+		// Member's own contacts (phone/email) aren't columns on the member
+		// itself - resolve them the same way users_Controller::show() does.
+		$us_cont_model = new Users_contacts_Model();
+		$member_phones = $ticket->member->id
+			? $us_cont_model->get_contacts_by_member_and_type(
+				$ticket->member->id, Contact_Model::TYPE_PHONE, TRUE, TRUE, TRUE, TRUE)
+			: array();
+		$member_emails = $ticket->member->id
+			? $us_cont_model->get_contacts_by_member_and_type(
+				$ticket->member->id, Contact_Model::TYPE_EMAIL, TRUE, TRUE, TRUE, TRUE)
+			: array();
+
 		$view = new View('main');
 		$view->title = __('Show ticket');
-		$view->breadcrumbs = $breadcrumbs->html();
+		$view->breadcrumbs = $breadcrumbs;
 		$view->content = new View('ticket_system/show');
 		$view->content->headline = __('Show ticket');
+		$view->content->links = $links;
 		$view->content->ticket = $ticket;
+		$view->content->author = $ticket->user;
+		$view->content->member = $ticket->member;
+		$view->content->type = $ticket->get_ticket_type($ticket->type);
+		$view->content->main_phone = count($member_phones) ? $member_phones[0]->value : null;
+		$view->content->main_email = count($member_emails) ? $member_emails[0]->value : null;
 		$view->content->is_active_watching = $is_active_watching;
 		$view->content->priority = $priority;
 		$view->content->comments = $comments_grid;
@@ -3697,7 +4072,10 @@ class Ticket_system_Controller extends Controller
 		$view->content->reminders_grid = $reminders_grid;
 		$view->content->count_attachments = $count_attachments;
 		$view->content->assigned_technicians = $assigned_techs;
+		$view->content->ticket_actions = $ticket_actions;
 		$view->content->map_query = $map_query;
+		$view->content->last_state_change = ORM::factory('tickets_change')
+				->get_last_state_change_date($ticket->id);
 		$view->render(TRUE);
 	}
 
@@ -3736,22 +4114,22 @@ class Ticket_system_Controller extends Controller
 		else
 		{
 			status::error('Permission denied');
-			$this->redirect('ticket_system/show/' . $ticket_id);
+			$this->dialog_redirect_json_aware('ticket_system/show/' . $ticket_id);
 		}
 
 		$form = new Forge();
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('');
+		$group_attachment = $form->group('');
 
-		$form->input('name')
+		$group_attachment->input('name')
 			->rules('required|length[0,200]');
 
-		$form->input('comment')
+		$group_attachment->input('comment')
 			->rules('length[0,200]');
 		
-		$form->upload('file')
+		$group_attachment->upload('file')
 			->rules('required')
 			->directory(Config::get('files_basepath') . $directory);
 
@@ -3817,7 +4195,7 @@ class Ticket_system_Controller extends Controller
 				$ticket->transaction_rollback();
 				status::error($e->getMessage());
 			}
-			url::redirect('ticket_system/show/' . $ticket->id);
+			$this->redirect_json_aware('ticket_system/show/' . $ticket->id);
 		}
 		
 		//breadcrumbs
@@ -3921,13 +4299,13 @@ class Ticket_system_Controller extends Controller
 
 		$form->set_attr('class', 'form nopopup');
 
-		$form->group('Basic data');
+		$group_basic = $form->group('Basic data');
 
-		$form->input('name')
+		$group_basic->input('name')
 			->rules('required|length[0,200]')
 			->value($file_name);
 
-		$form->input('comment')
+		$group_basic->input('comment')
 			->value($file->comment);
 		
 		$form->submit('save');
@@ -3979,7 +4357,7 @@ class Ticket_system_Controller extends Controller
 				$file->transaction_rollback();
 				status::error('Error ocurred during editing attachment');
 			}
-			url::redirect('ticket_system/show/' . $ticket_id);
+			$this->redirect_json_aware('ticket_system/show/' . $ticket_id);
 		}
 
 		$breadcrumbs = breadcrumbs::add()

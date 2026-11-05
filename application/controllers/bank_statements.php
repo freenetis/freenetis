@@ -222,27 +222,27 @@ class Bank_statements_Controller extends Controller
 		// form
 		$form = new Forge('bank_statements/edit/'.$bank_statement_id);
 		
-		$form->group('Basic data');
-		
-		$form->input('statement_number')
+		$group_basic = $form->group('Basic data');
+
+		$group_basic->input('statement_number')
 				->value($bs->statement_number);
-		
-		$form->date('from')
+
+		$group_basic->date('from')
 				->label('Date from')
 				->years(date('Y')-100, date('Y'))
 				->rules('required')
 				->value(strtotime($bs->from));
-		
-		$form->date('to')
+
+		$group_basic->date('to')
 				->label('Date to')
 				->years(date('Y')-100, date('Y'))
 				->rules('required')
 				->value(strtotime($bs->to));
-		
-		$form->input('opening_balance')
+
+		$group_basic->input('opening_balance')
 				->value($bs->opening_balance);
-		
-		$form->input('closing_balance')
+
+		$group_basic->input('closing_balance')
 				->value($bs->closing_balance);
 		
 		$form->submit('Edit');
@@ -264,7 +264,7 @@ class Bank_statements_Controller extends Controller
 			if ($bs_saved)
 			{
 				status::success('Bank statement has been successfully updated.');
-	 			url::redirect('bank_statements/show_by_bank_account/'.$bs->bank_account_id); 			
+	 			$this->redirect_json_aware('bank_statements/show_by_bank_account/'.$bs->bank_account_id); 			
 			}
 		}
 		
@@ -370,7 +370,7 @@ class Bank_statements_Controller extends Controller
 			Log::add_exception($e);
 			status::error('Error - cannot delete bank statement.', $e);
 		}
-		url::redirect('bank_statements/show_by_bank_account/' . $ba_id);
+		$this->redirect_plain_for_legacy('bank_statements/show_by_bank_account/' . $ba_id);
 	}
 	
 }

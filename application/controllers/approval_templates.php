@@ -119,7 +119,8 @@ class Approval_templates_Controller extends Controller
 		$view->breadcrumbs = __('Approval templates');
 		$view->title = __('Approval');
 		$view->content = new View('approval/show_all');
-		$view->content->grid = $grid;
+		$view->content->headline = __('Approval templates');
+		$view->content->table = $grid;
 		$view->render(TRUE);
 	}
 
@@ -235,6 +236,46 @@ class Approval_templates_Controller extends Controller
 		$view->content = new View('approval/templates_show');
 		$view->content->approval_template = $approval_template;
 		$view->content->items_grid = $items_grid;
+
+		$links = array();
+
+		if ($approval_template->state < 2 && $this->acl_check_edit('approval', 'templates'))
+		{
+			$links[] = html::anchor(
+					'approval_templates/edit/' . $approval_template->id, __('Edit')
+			);
+		}
+
+		if ($approval_template->state < 1 && $this->acl_check_delete('approval', 'templates'))
+		{
+			$links[] = html::anchor(
+					'approval_templates/delete/' . $approval_template->id, __('Delete'),
+					array('class' => 'delete_link')
+			);
+		}
+
+		$view->content->headline = __('Show approval template');
+		$view->content->links = $links;
+		$view->content->detail = array
+		(
+			'sections' => array
+			(
+				array
+				(
+					'rows' => array
+					(
+						array('label' => __('ID'), 'value' => $approval_template->id),
+						array('label' => __('Name'), 'value' => $approval_template->name),
+						array(
+							'label' => __('Comment'),
+							'value' => $approval_template->comment
+						),
+					)
+				)
+			)
+		);
+		$view->content->tables = array('items' => $items_grid);
+		$view->content->labels = array('items' => __('Template items'));
 		$view->render(TRUE);
 	}
 
@@ -252,12 +293,12 @@ class Approval_templates_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_templates/add');
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,100]');
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]');
 
 		$form->submit('Save');
@@ -273,7 +314,7 @@ class Approval_templates_Controller extends Controller
 			$at->save();
 
 			status::success('Approval template has been successfully added.');
-			url::redirect('approval_templates/show/'.$at->id);
+			$this->redirect_json_aware('approval_templates/show/'.$at->id);
 		}
 
 		// headline
@@ -328,13 +369,13 @@ class Approval_templates_Controller extends Controller
 		// creates form
 		$form = new Forge('approval_templates/edit/'.$at->id);
 
-		$form->group('Basic information');
-		
-		$form->input('name')
+		$group_basic = $form->group('Basic information');
+
+		$group_basic->input('name')
 				->rules('required|length[0,100]')
 				->value($at->name);
-		
-		$form->textarea('comment')
+
+		$group_basic->textarea('comment')
 				->rules('length[0,65535]')
 				->value($at->comment);
 
@@ -350,7 +391,7 @@ class Approval_templates_Controller extends Controller
 			$at->save();
 
 			status::success('Approval template has been successfully updated.');
-			url::redirect('approval_templates/show/'.$at->id);
+			$this->redirect_json_aware('approval_templates/show/'.$at->id);
 		}
 		
 		// breadcrums
@@ -397,7 +438,7 @@ class Approval_templates_Controller extends Controller
 		if ($approval_template->state > 0)
 		{
 			status::warning('It is not possible delete used template.');
-			url::redirect('approval_templates/show/'.$approval_template->id);
+			$this->redirect_plain_for_legacy('approval_templates/show/'.$approval_template->id);
 		}
 
 		// finding all items belong to template
@@ -411,13 +452,13 @@ class Approval_templates_Controller extends Controller
 		{
 			// approval template still contains some items
 			status::warning('Approval template still contains some items.');
-			url::redirect('approval_templates/show/'.$approval_template->id);
+			$this->redirect_plain_for_legacy('approval_templates/show/'.$approval_template->id);
 		}
 
 		// template is empthy - delete it
 		$approval_template->delete();
 		status::success('Approval template has been successfully deleted.');
-		url::redirect('approval_templates/show_all');
+		$this->redirect_plain_for_legacy('approval_templates/show_all');
 	}
 
 	/* CALLBACK FUNCTIONS */

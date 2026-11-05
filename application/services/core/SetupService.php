@@ -15,7 +15,7 @@ namespace freenetis\service\core;
 
 use AbstractService;
 use Settings;
-use security;
+use Security;
 
 /**
  * Service that handles FreenetIS database setup for organization such as
@@ -127,7 +127,7 @@ class SetupService extends AbstractService
             $user->login = $d->login;
             $user->password = sha1($d->password);
             $user->type = \User_Model::MAIN_USER;
-            $user->application_password = security::generate_password();
+            $user->application_password = Security::generate_password();
             $user->save_throwable();
 
             // add user to access list as admin

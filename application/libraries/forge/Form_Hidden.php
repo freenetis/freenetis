@@ -34,6 +34,11 @@ class Form_Hidden extends Form_Input {
 		if (is_bool($this->is_valid))
 			return;
 
+		// A rebuild posts the form it replaces, which knows nothing of the
+		// hidden fields the new one adds (JS-05).
+		if ($this->input_value('rebuild_on_change'))
+			return;
+
 		if ($name = $this->name)
 		{
 			// Load POSTed value, but only for named inputs

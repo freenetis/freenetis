@@ -368,8 +368,12 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 			throw new View_Exception('You must set the file to use within your view before rendering');
 		}
 
+		// Anything other than JSON falls back to the HTML render path below - this
+		// keeps rendering robust if Request::$accept_type ever ends up unset/FALSE
+		// (e.g. an Accept header that matches neither 'text/html', 'application/json'
+		// nor a wildcard), instead of silently leaving $output undefined.
 		$format = Request::$accept_type;
-		if($format == 'text/html')
+		if($format != 'application/json')
 		{
 			// // Set response headers
 			// KO7::$response->headers('Content-Type', 'text/html');
@@ -415,7 +419,7 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 				$output = file_get_contents($this->kohana_filename);
 			}
 		}
-		else if($format == 'application/json')
+		else
 		{
 			// Set response headers
 			if(KO7::$response)
@@ -424,6 +428,16 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 			}
 
 			$output = json_encode($this, JSON_PRETTY_PRINT);
+
+			if ($output === FALSE)
+			{
+				throw new View_Exception(
+						'View cannot be serialized to JSON: :error. A binary or '
+						. 'non-UTF-8 value in the view data is the usual cause; '
+						. 'convert it before assigning it to the view.',
+						array(':error' => json_last_error_msg())
+				);
+			}
 		}
 
 		// Set and return response
@@ -486,7 +500,20 @@ abstract class KO7_View extends KO7_ArrConverter implements JsonSerializable {
 		);
 
 		// Current URI must be included for proper parsing!
-		$output['_global']['uri'] = url::current();
+		$query = $_GET;
+
+		unset($query['isModal'], $query['path_qsurl']);
+
+		$output['_global']['uri'] = url::current()
+				. (empty($query) ? '' : '?' . http_build_query($query));
+
+		if (class_exists('status'))
+		{
+			$output['_global']['status_messages'] =
+				(!empty($_GET['isModal']) || !empty($_POST['isModal']))
+					? status::consume_memory()
+					: status::consume();
+		}
 		
         return $output;
     }

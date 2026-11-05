@@ -2062,28 +2062,29 @@ class Scheduler_Controller extends Controller
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
 			
-			// Build the HTML message
-			$html_message = email::create_preview_link($hash) . $email->body;
-			$message = (new Symfony\Component\Mime\Email())
-				->subject($email->subject)
-				->html($html_message)
-				->from(email::address([$email->from, $email->from_name]))
-				->to(email::address([$email->to, $email->to_name]));
-			
 			// Send
 			$email->state = Email_queue_Model::STATE_OK;
 
-			if (!Config::get('unit_tester'))
+			try
 			{
-				try
+				// Build the HTML message (invalid address throws an exception
+				// here, it must not stop sending of the rest of the queue)
+				$html_message = email::create_preview_link($hash) . $email->body;
+				$message = (new Symfony\Component\Mime\Email())
+					->subject($email->subject)
+					->html($html_message)
+					->from(email::address([$email->from, $email->from_name]))
+					->to(email::address([$email->to, $email->to_name]));
+
+				if (!Config::get('unit_tester'))
 				{
 					$mailer->send($message);
 				}
-				catch (Exception $e)
-				{
-					Log::add_exception($e);
-					$email->state = Email_queue_Model::STATE_FAIL;
-				}
+			}
+			catch (Exception $e)
+			{
+				Log::add_exception($e);
+				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 				
 			$email->access_time = date('Y-m-d H:i:s');

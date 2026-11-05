@@ -1953,7 +1953,7 @@ class Scheduler_Controller extends Controller
 					// inform new former members (email and sms)
 					Notifications_Controller::notify(
 							$message, $today_former_members, NULL, NULL,
-							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
+							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE
 					);
 				}
 			}

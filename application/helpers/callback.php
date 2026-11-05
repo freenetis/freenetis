@@ -2397,7 +2397,7 @@ class callback
 			}
 
 			$input->selected($selected);
-			return $input->html();
+			echo $input->html();
 		}
 	}
 

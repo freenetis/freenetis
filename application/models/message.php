@@ -1071,7 +1071,7 @@ class Message_Model extends ORM
 	public static function send_emails(
 			Message_Model $message, $contacts, $comment = NULL)
 	{
-		$text = htmlspecialchars_decode($message->email_text);	
+		$text = htmlspecialchars_decode($message->email_text ?? '');	
 		// param check
 		if (!$message->id || !is_object($contacts))
 		{

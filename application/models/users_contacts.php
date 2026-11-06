@@ -60,8 +60,7 @@ class Users_contacts_Model extends Model
 				(
 					SELECT mw.member_id
 					FROM members_whitelists mw
-					WHERE mw.member_id = " . intval($member_id) . "
-						AND mw.since <= CURDATE()
+					WHERE mw.since <= CURDATE()
 						AND mw.until >= CURDATE()
 				)";
 		}
@@ -100,8 +99,7 @@ class Users_contacts_Model extends Model
 					SELECT mi.member_id
 					FROM membership_interrupts mi
 					JOIN members_fees mf ON mi.members_fee_id = mf.id
-					WHERE mi.member_id = " . intval($member_id) . "
-						AND mf.activation_date <= CURDATE()
+					WHERE mf.activation_date <= CURDATE()
 						AND mf.deactivation_date >= CURDATE()
 				) ";
 		}
@@ -166,8 +164,7 @@ class Users_contacts_Model extends Model
 				(
 					SELECT mw.member_id
 					FROM members_whitelists mw
-					WHERE mw.member_id = " . intval($user_id) . "
-						AND mw.since <= CURDATE()
+					WHERE mw.since <= CURDATE()
 						AND mw.until >= CURDATE()
 				)";
 		}
@@ -206,8 +203,7 @@ class Users_contacts_Model extends Model
 					SELECT mi.member_id
 					FROM membership_interrupts mi
 					JOIN members_fees mf ON mi.members_fee_id = mf.id
-					WHERE mi.member_id = " . intval($user_id) . "
-						AND mf.activation_date <= CURDATE()
+					WHERE mf.activation_date <= CURDATE()
 						AND mf.deactivation_date >= CURDATE()
 				) ";
 		}

@@ -3830,7 +3830,7 @@ class Members_Controller extends Controller
 					// notify by email
 					Notifications_Controller::notify(
 							$message, array($member_notif), $this->user_id,
-							NULL, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
+							NULL, FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE
 					);
 				}
 				

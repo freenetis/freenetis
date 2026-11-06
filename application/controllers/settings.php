@@ -2082,7 +2082,7 @@ class Settings_Controller extends Controller
 			{
 				$group_sms_driver->input('sms_hostname' . $key)
 						->label('Hostname')
-						->rules('length[1,50]')
+						->rules('length[1,255]')
 						->value(Settings::get('sms_hostname' . $key));
 			}
 

@@ -28,6 +28,7 @@ abstract class Sms
 	// ids of drivers (these are used in database table sms_messages)
 	const SOUNDWINV100 = 2;
 	const KLIKNIAVOLEJ = 3;
+	const SMSOPERATOR = 5;
 	
 	/**
 	 * Array of availables drivers for factory method.
@@ -62,6 +63,15 @@ abstract class Sms
 			'hostname'			=> 'api.klikniavolej.cz:80',
 			'help'				=> 'sms_driver_klikniavolej',
 			'test_mode_enabled'	=> TRUE,
+		),
+		'SMSOPERATOR' => array
+		(
+			'id'				=> self::SMSOPERATOR,
+			'name'				=> 'SMS Operator',
+			'class'				=> 'Operator',
+			'description'		=> 'SMS',
+			'help'				=> 'sms_driver_smsoperator',
+			'test_mode_enabled'	=> FALSE,
 		),
 	);
 	
@@ -305,9 +315,10 @@ abstract class Sms
 	 * @param string $sender	Sender of message
 	 * @param string $recipient	Recipier of message
 	 * @param string $message	Text of message
+	 * @param integer $message_id	ID of message in database [optional]
 	 * @return boolean			FALSE on error TRUE on success 
 	 */
-	abstract public function send($sender, $recipient, $message);
+	abstract public function send($sender, $recipient, $message, $message_id = NULL);
 
 	/**
 	 * Try to receive SMS messages
@@ -322,5 +333,16 @@ abstract class Sms
 	 * @return array
 	 */
 	abstract public function get_received_messages();
+
+	/**
+	 * Confirms to gate that messages obtained by last receive were stored,
+	 * so the gate will not return them again. Do nothing by default.
+	 *
+	 * @return boolean		FALSE on error TRUE on success
+	 */
+	public function confirm_received_messages()
+	{
+		return TRUE;
+	}
 
 }

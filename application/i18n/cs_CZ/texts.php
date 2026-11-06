@@ -3302,6 +3302,7 @@ Příklad vyhledávání: `@md Slavičín` => Najde všechny zařízení a člen
 	'this member has already set up this fee type for this interval' => 'Tento člen má již nastaven tento typ poplatku pro tento interval.',
 	'this member has default system member fee %d %s' => 'Tento člen má výchozí systémový členský příspěvek %d %s.',
 	'this member do not want to be notified by: %s' => 'Tento člen nechce být upozorňován pomocí: %s',
+	'this member is whitelisted, so notification is not activated by default' => 'Tento člen je na bílé listině, proto upozornění není ve výchozím stavu aktivováno.',
 	'this message was redirected to you from your account at %s' => 'Tato zpráva byla přesměrována z vašeho účtu na %s',
 	'this month has been already deducted!' => 'Tento měsíc už byl stržen!',
 	'this month traffic' => 'Provoz za tento měsíc',

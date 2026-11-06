@@ -1729,7 +1729,7 @@ class Scheduler_Controller extends Controller
 			$text = htmlspecialchars_decode($m->text);
 			
 			// sends SMS
-			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text))
+			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text, $m->id))
 			{
 				$m->state = Sms_message_Model::SENT_OK;
 				$m->message = $sms_drivers[$m->driver]->get_status();
@@ -1797,6 +1797,12 @@ class Scheduler_Controller extends Controller
 					$sms_model->type = Sms_message_Model::RECEIVED;
 					$sms_model->state = Sms_message_Model::RECEIVED_UNREAD;
 					$sms_model->save();
+				}
+
+				// messages are stored, gate may forget them
+				if (count($messages))
+				{
+					$sms->confirm_received_messages();
 				}
 			}
 		}

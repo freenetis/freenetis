@@ -233,14 +233,15 @@ class Devices_Controller extends Controller
 				->callback('callback::autobackup_type_state');
 		}
 		
-		// Moved to the device quick-preview drawer on the new frontend - no
-		// longer needed as its own grid column.
-		// if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
-		// {
-		// 	$grid->callback_field('device_grid')
-		// 		->label('Device active links')
-		// 		->callback('callback::device_active_links');
-		// }
+		// The new frontend shows active links in the device quick-preview
+		// drawer, so the column is kept for the legacy views only.
+		if (Request::$accept_type != 'application/json' &&
+			$this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		{
+			$grid->callback_field('device_grid')
+				->label('Device active links')
+				->callback('callback::device_active_links');
+		}
 
 		$actions = $grid->grouped_action_field();
 		
@@ -576,14 +577,15 @@ class Devices_Controller extends Controller
 			->link('speed_classes/show', 'speed_class_name')
 			->label('Speed class');
 		
-		// Moved to the device quick-preview drawer on the new frontend - no
-		// longer needed as its own grid column.
-		// if ($this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
-		// {
-		// 	$base_grid->callback_field('show_by_user')
-		// 		->label('Device active links')
-		// 		->callback('callback::device_active_links');
-		// }
+		// The new frontend shows active links in the device quick-preview
+		// drawer, so the column is kept for the legacy views only.
+		if (Request::$accept_type != 'application/json' &&
+			$this->acl_check_view('Device_active_links_Controller', 'display_device_active_links'))
+		{
+			$base_grid->callback_field('show_by_user')
+				->label('Device active links')
+				->callback('callback::device_active_links');
+		}
 
 		$actions = $base_grid->grouped_action_field()->inline_actions();
 		

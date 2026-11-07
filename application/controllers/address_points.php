@@ -1241,6 +1241,11 @@ class Address_points_Controller extends Controller
 		$view->content = new View('form');
 		$view->content->headline = $title;
 		$view->content->form = $form;
+		// The new frontend draws this one itself: it takes several photos at
+		// once and sends them here one after another, each under its own name,
+		// which is all this action accepts at a time. The legacy view reads
+		// none of this and prints the form as before.
+		$view->content->form_renderer = 'address_point_photos';
 		$view->render(TRUE);
 	}
 	

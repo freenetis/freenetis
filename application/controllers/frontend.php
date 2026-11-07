@@ -57,11 +57,56 @@ class Frontend_Controller extends Controller
             'member_account_id' => $pm->get_first_member_account_id($member_id),
             'member_id' => $member_id,
             'menu_badges' => $this->get_menu_badges($pm, $user_id, $member_id),
+            'max_upload_size' => self::max_upload_size(),
             'user_full_name' => Session::instance()->get('user_full_name'),
             'user_id' => $user_id,
             'user_type' => Session::instance()->get('user_type'),
             'username' => Session::instance()->get('username'),
         )));
+    }
+
+    /**
+     * The largest file this server will take, in bytes, so the new frontend
+     * can say so before a reader waits for an upload that cannot be accepted.
+     * The smaller of the two caps decides: a single file cannot be larger
+     * than the whole request it travels in.
+     *
+     * @return integer
+     */
+    private static function max_upload_size()
+    {
+        $sizes = array_filter(array_map(
+                'self::ini_bytes',
+                array(ini_get('upload_max_filesize'), ini_get('post_max_size'))
+        ));
+
+        return $sizes ? min($sizes) : 0;
+    }
+
+    /**
+     * An ini size such as "16M" as a number of bytes. Zero means no limit,
+     * which PHP allows for post_max_size.
+     *
+     * @param string $value
+     * @return integer
+     */
+    private static function ini_bytes($value)
+    {
+        $value = trim((string) $value);
+        $number = (int) $value;
+        $unit = strtolower(substr($value, -1));
+
+        switch ($unit)
+        {
+            case 'g':
+                return $number * 1024 * 1024 * 1024;
+            case 'm':
+                return $number * 1024 * 1024;
+            case 'k':
+                return $number * 1024;
+            default:
+                return $number;
+        }
     }
 
     /**

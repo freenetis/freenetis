@@ -32,19 +32,25 @@ final class SearchApplier
             return;
         }
 
-        $pattern = '%'.$term.'%';
+        $pattern = LikePattern::contains($term);
+        $names = array_map(
+            static fn (Column $column): string => QualifiedName::of($query, $column->name),
+            $columns,
+        );
 
-        $query->where(static function (Builder $nested) use ($columns, $pattern): void {
-            foreach ($columns as $column) {
+        $query->where(static function (Builder $nested) use ($columns, $names, $pattern): void {
+            foreach ($columns as $index => $column) {
+                $name = $names[$index];
+
                 if ($column->columnType() === ColumnType::Text) {
-                    $nested->orWhere($column->name, 'ilike', $pattern);
+                    $nested->orWhere($name, 'ilike', $pattern);
 
                     continue;
                 }
 
                 // `10.143` ve fulltextu nenajde `10.143.20.5`; přetypování
                 // na text je u adres a čísel jediné, co podřetězec najde.
-                $nested->whereRaw(new ColumnExpression('%s::text ILIKE ?', $column->name), [$pattern], 'or');
+                $nested->whereRaw(new ColumnExpression('%s::text ILIKE ?', $name), [$pattern], 'or');
             }
         });
     }

@@ -102,6 +102,14 @@ final class RuleTranslator
      */
     private static function length(array $parsed): ?string
     {
+        // Na čísle je `max` horní hranice hodnoty, ne délky: `['integer',
+        // 'max:4094']` by jako `length[0,4094]` pustilo `99999` a hlídalo
+        // místo rozsahu počet znaků. Token pro rozsah kontrakt nemá, takže
+        // tohle pravidlo hlídá server.
+        if (self::isNumber($parsed)) {
+            return null;
+        }
+
         $min = $parsed['min'] ?? null;
         $max = $parsed['max'] ?? null;
 
@@ -114,6 +122,18 @@ final class RuleTranslator
         }
 
         return null;
+    }
+
+    /** @param  array<string, string>  $parsed */
+    private static function isNumber(array $parsed): bool
+    {
+        foreach (['integer', 'numeric', 'digits', 'digits_between'] as $rule) {
+            if (array_key_exists($rule, $parsed)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

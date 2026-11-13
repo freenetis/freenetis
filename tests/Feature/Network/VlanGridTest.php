@@ -65,6 +65,27 @@ class VlanGridTest extends TestCase
             ->assertJsonPath('data.table.data.datasource.0.name', 'Alfa');
     }
 
+    /**
+     * Hledání a filtr jdou nad dotaz, který spojuje tři tabulky.
+     *
+     * `name` i `id` mají `vlans`, `ifaces` i `devices`, takže nekvalifikované
+     * jméno sloupce v `WHERE` Postgres odmítne jako dvojznačné a z výpisu
+     * se stane chyba serveru.
+     */
+    public function test_searching_the_list_narrows_it_instead_of_failing(): void
+    {
+        $vlan = Vlan::factory()->createOne(['name' => 'Správa', 'tag_802_1q' => 20]);
+        Vlan::factory()->createOne(['name' => 'Klienti', 'tag_802_1q' => 10]);
+
+        $iface = Iface::factory()->createOne(['device_id' => Device::factory()->createOne(['name' => 'AP Klienti'])->id]);
+        IfacesVlan::factory()->createOne(['iface_id' => $iface->id, 'vlan_id' => $vlan->id]);
+
+        $this->list('?g[vlans-show-all-grid][search]=spr')
+            ->assertOk()
+            ->assertJsonCount(1, 'data.table.data.datasource')
+            ->assertJsonPath('data.table.data.datasource.0.name', 'Správa');
+    }
+
     public function test_a_reader_who_may_only_look_gets_neither_the_add_button_nor_edit_and_delete(): void
     {
         Vlan::factory()->createOne();

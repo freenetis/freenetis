@@ -4,9 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ui;
 
+use App\Support\StringKeys;
 use App\Ui\Grid\ColumnType;
+use App\Ui\Grid\Filter\Condition;
+use App\Ui\Grid\Filter\Filter;
+use App\Ui\Grid\Filter\FilterOperator;
+use App\Ui\Grid\Filter\ParsedFilter;
 use App\Ui\Grid\GridDefinition;
 use App\Ui\Grid\GridRequest;
+use App\Ui\Grid\GridState;
+use App\Ui\Grid\Payload\GridLinks;
 use App\Ui\Grid\SortDirection;
 use Tests\TestCase;
 
@@ -26,6 +33,31 @@ class GridRequestTest extends TestCase
         $grid->column('login');
 
         return $grid;
+    }
+
+    /**
+     * Stav gridu je celý v odkazu.
+     *
+     * Co v něm chybí, zmizí kliknutím na hlavičku sloupce nebo na další
+     * stránku — a filtr s vybranými sloupci v něm chyběly.
+     */
+    public function test_a_link_of_the_grid_carries_its_filter_and_columns_back(): void
+    {
+        $state = new GridState(
+            filter: new ParsedFilter(new Filter([new Condition('surname', FilterOperator::Contains, 'novák')])),
+            columns: ['id', 'surname'],
+        );
+
+        $url = (new GridLinks('users-show-all-grid', 'users/show_all'))->sortBy($state, 'surname');
+
+        parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+        $read = GridRequest::stateFor($this->grid(), StringKeys::of($query));
+
+        $this->assertSame(['id', 'surname'], $read->columns);
+        $this->assertSame([], $read->filter->rejected);
+        $this->assertSame('surname', $read->filter->filter->conditions[0]->field);
+        $this->assertSame('novák', $read->filter->filter->conditions[0]->value);
     }
 
     public function test_two_grids_on_one_page_keep_their_own_page_and_sorting(): void

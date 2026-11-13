@@ -48,7 +48,7 @@ final class FilterApplier
     /** @param Builder<covariant \Illuminate\Database\Eloquent\Model> $query */
     private static function condition(Builder $query, Condition $condition): void
     {
-        $column = $condition->field;
+        $column = QualifiedName::of($query, $condition->field);
         $value = $condition->value;
 
         match ($condition->operator) {
@@ -58,10 +58,10 @@ final class FilterApplier
             FilterOperator::Lte => $query->where($column, '<=', $value),
             FilterOperator::Gt => $query->where($column, '>', $value),
             FilterOperator::Gte => $query->where($column, '>=', $value),
-            FilterOperator::Contains => $query->where($column, 'ilike', '%'.self::text($value).'%'),
-            FilterOperator::NotContains => $query->where($column, 'not ilike', '%'.self::text($value).'%'),
-            FilterOperator::StartsWith => $query->where($column, 'ilike', self::text($value).'%'),
-            FilterOperator::EndsWith => $query->where($column, 'ilike', '%'.self::text($value)),
+            FilterOperator::Contains => $query->where($column, 'ilike', LikePattern::contains(self::text($value))),
+            FilterOperator::NotContains => $query->where($column, 'not ilike', LikePattern::contains(self::text($value))),
+            FilterOperator::StartsWith => $query->where($column, 'ilike', LikePattern::escape(self::text($value)).'%'),
+            FilterOperator::EndsWith => $query->where($column, 'ilike', '%'.LikePattern::escape(self::text($value))),
             FilterOperator::In => $query->whereIn($column, self::values($value)),
             FilterOperator::NotIn => $query->whereNotIn($column, self::values($value)),
             FilterOperator::Between => $query->whereBetween($column, self::pair($value)),

@@ -77,6 +77,25 @@ class FormContractTest extends TestCase
         $this->assertSame(['length[0,30]'], RuleTranslator::of(['max:30'])['rules']);
     }
 
+    /**
+     * Na čísle je `max` hranice hodnoty, ne délky.
+     *
+     * `length[0,4094]` by u VLAN tagu pustilo `99999` a hlídalo počet
+     * znaků; token pro rozsah kontrakt nemá, takže pravidlo zůstane na
+     * serveru.
+     */
+    public function test_a_limit_on_a_number_is_not_sent_as_a_length(): void
+    {
+        foreach ([['integer', 'max:4094'], ['numeric', 'min:1', 'max:4094']] as $rules) {
+            $lengths = array_values(array_filter(
+                RuleTranslator::of($rules)['rules'],
+                static fn (string $token): bool => str_starts_with($token, 'length['),
+            ));
+
+            $this->assertSame([], $lengths, implode(' + ', $rules).' poslalo délku.');
+        }
+    }
+
     public function test_every_rule_the_translator_can_send_is_one_the_browser_knows(): void
     {
         $known = json_decode((string) file_get_contents(__DIR__.'/../../Contract/frontend-rules.json'), true);

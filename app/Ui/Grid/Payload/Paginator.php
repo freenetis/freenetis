@@ -20,9 +20,12 @@ final class Paginator
     public static function of(GridState $state, GridLinks $links): array
     {
         $perPage = max(1, $state->perPage);
-        $totalPages = $state->totalKnown
-            ? max(1, (int) ceil($state->totalItems / $perPage))
-            : $state->page + 1;
+
+        // Bez přesného počtu je `total_items` dolní odhad: tolik, kolik se
+        // přečetlo, plus jeden řádek, pokud další stránka je. Počítá se
+        // z něj stejně jako z přesného počtu, takže za posledním řádkem
+        // další stránka nevznikne.
+        $totalPages = max(1, (int) ceil($state->totalItems / $perPage));
 
         $first = $state->offset() + 1;
 
@@ -35,9 +38,7 @@ final class Paginator
             'total_pages' => $totalPages,
             'total_known' => $state->totalKnown,
             'current_first_item' => $first,
-            'current_last_item' => $state->totalKnown
-                ? min($state->totalItems, $first + $perPage - 1)
-                : $first + $perPage - 1,
+            'current_last_item' => min($state->totalItems, $first + $perPage - 1),
             'first_page' => $state->page > 1 ? 1 : false,
             'last_page' => $state->totalKnown && $state->page < $totalPages ? $totalPages : false,
             'previous_page' => $state->page > 1 ? $state->page - 1 : false,

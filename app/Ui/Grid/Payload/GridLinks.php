@@ -33,10 +33,28 @@ final readonly class GridLinks
             'sort' => ($state->sort[0] ?? null)?->column,
             'dir' => ($state->sort[0] ?? null)?->direction->value,
             'search' => $state->search !== '' ? $state->search : null,
+            'filter' => $this->filterOf($state),
+            'columns' => $state->columns === null ? null : implode(',', $state->columns),
             ...$overrides,
         ], static fn (mixed $value): bool => $value !== null);
 
         return $this->target.'?'.http_build_query(['g' => [$this->gridId => $parameters]]);
+    }
+
+    /**
+     * Filtr jako text, ve kterém ho `GridRequest` čte zpátky.
+     *
+     * Bez něj by kliknutí na hlavičku sloupce nebo na další stránku filtr
+     * i vybrané sloupce zahodilo — stav gridu je celý v `g[<id>][…]`, takže
+     * co v odkazu není, tím klikem zmizí.
+     */
+    private function filterOf(GridState $state): ?string
+    {
+        if ($state->filter->filter->isEmpty()) {
+            return null;
+        }
+
+        return json_encode($state->filter->filter->toUiArray(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: null;
     }
 
     /**

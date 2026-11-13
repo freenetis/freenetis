@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ui;
 
+use App\Domain\Network\Queries\VlansOverview;
+use App\Models\Device;
+use App\Models\Iface;
+use App\Models\IfacesVlan;
 use App\Models\User;
+use App\Models\Vlan;
 use App\Ui\Grid\ColumnType;
 use App\Ui\Grid\Filter\Condition;
 use App\Ui\Grid\Filter\Filter;
@@ -84,6 +89,57 @@ class GridQueryTest extends TestCase
         $this->assertSame(2, $reader->mapAt('paginator')['next_page']);
         $this->assertFalse($reader->mapAt('paginator')['last_page']);
         $this->assertCount(2, $reader->rows());
+    }
+
+    public function test_without_an_exact_count_the_last_page_offers_no_next_one(): void
+    {
+        $this->users('Adamec', 'Bartoš', 'Cejp');
+
+        $reader = $this->load(new GridState(page: 2, perPage: 2), countExactly: false);
+
+        $this->assertFalse($reader->mapAt('paginator')['total_known']);
+        $this->assertFalse($reader->mapAt('paginator')['next_page']);
+        $this->assertCount(1, $reader->rows());
+    }
+
+    /**
+     * Filtr nad dotazem, který spojuje tabulky.
+     *
+     * `id` i `name` mají `vlans`, `ifaces` i `devices`, takže bez tabulky
+     * před jménem Postgres odpoví „column reference is ambiguous“ a z výpisu
+     * se stane chyba serveru.
+     */
+    public function test_a_filter_over_a_joined_query_says_which_table_it_means(): void
+    {
+        $wanted = Vlan::factory()->createOne(['name' => 'Správa', 'tag_802_1q' => 20]);
+        Vlan::factory()->createOne(['name' => 'Klienti', 'tag_802_1q' => 10]);
+
+        $iface = Iface::factory()->createOne(['device_id' => Device::factory()->createOne(['name' => 'AP'])->id]);
+        IfacesVlan::factory()->createOne(['iface_id' => $iface->id, 'vlan_id' => $wanted->id]);
+
+        $grid = GridDefinition::for('vlans-show-all-grid', 'vlans/show_all');
+        $grid->column('id')->type(ColumnType::Number)->filterable();
+        $grid->column('name')->filterable()->searchable();
+
+        $state = new GridState(filter: new ParsedFilter(
+            new Filter([new Condition('id', FilterOperator::Eq, $wanted->id)], FilterMatch::All),
+        ));
+
+        $reader = PayloadReader::of(
+            GridQuery::load($grid, app(VlansOverview::class)->query(), $state)->toUiArray(),
+        );
+
+        $this->assertCount(1, $reader->rows());
+        $this->assertSame('Správa', $reader->rows()[0]['name'] ?? null);
+    }
+
+    public function test_an_underscore_in_the_search_is_a_character_not_a_wildcard(): void
+    {
+        $this->users('Ab', 'A_b');
+
+        $reader = $this->load(new GridState(search: 'a_b'));
+
+        $this->assertCount(1, $reader->rows());
     }
 
     public function test_a_summary_counts_the_whole_filtered_result_not_the_page(): void

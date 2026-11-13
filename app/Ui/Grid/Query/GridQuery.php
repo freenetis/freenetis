@@ -36,14 +36,21 @@ final class GridQuery
 
         $summaries = Summaries::of($grid, $query);
 
-        $total = $countExactly
-            ? $query->toBase()->getCountForPagination()
-            : $state->offset() + $state->perPage + 1;
-
         self::narrow($grid, $query);
         self::order($query, $state);
 
-        $rows = $query->offset($state->offset())->limit($state->perPage)->get();
+        // Bez přesného počtu se čte o řádek víc, než se vejde na stránku:
+        // ten řádek je jediná odpověď na otázku, jestli další stránka je.
+        // Bez něj stránkovač nabízel „další“ i za posledním řádkem.
+        $rows = $query->offset($state->offset())->limit($state->perPage + ($countExactly ? 0 : 1))->get();
+
+        if ($countExactly) {
+            $total = $query->toBase()->getCountForPagination();
+        } else {
+            $total = $state->offset() + min($rows->count(), $state->perPage)
+                + ($rows->count() > $state->perPage ? 1 : 0);
+            $rows = $rows->slice(0, $state->perPage)->values();
+        }
 
         return $grid
             ->state($state->withTotal($total, $countExactly)->withSummaries($summaries))

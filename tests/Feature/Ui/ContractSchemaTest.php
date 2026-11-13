@@ -23,6 +23,17 @@ class ContractSchemaTest extends TestCase
             $this->markTestSkipped('Repozitář staré verze není vedle, předloha schémat chybí.');
         }
 
+        $source = ContractSchema::versionOf(ContractSchema::SOURCE);
+        $copy = ContractSchema::versionOf(ContractSchema::DIRECTORY);
+
+        if ($source !== $copy) {
+            $this->markTestSkipped(sprintf(
+                'Vedlejší checkout frontendu nese kontrakt %s, kopie %s — porovnat jde jen tentýž kontrakt (přepis je na větvi `develop-laravel`).',
+                $source ?? 'neznámý',
+                $copy ?? 'neznámý',
+            ));
+        }
+
         $differences = [];
 
         foreach (glob(ContractSchema::SOURCE.'/*.json') ?: [] as $source) {

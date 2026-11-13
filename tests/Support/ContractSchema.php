@@ -26,6 +26,27 @@ final class ContractSchema
     /** Předloha vedle v repozitáři staré verze — v pipeline nemusí být. */
     public const string SOURCE = __DIR__.'/../../../Freenetis/frontend/contract/schema';
 
+    /**
+     * Verze kontraktu, kterou schémata v adresáři nesou (`$id`).
+     *
+     * Vedlejší checkout frontendu může stát na kterékoli větvi — na `main`
+     * je produkce proti staré verzi, kontrakt přepisu je na `develop-laravel`
+     * —, takže se předloha porovnává jen tehdy, když mluví o témž kontraktu.
+     */
+    public static function versionOf(string $directory): ?string
+    {
+        $file = $directory.'/envelope.json';
+
+        if (! is_file($file)) {
+            return null;
+        }
+
+        $schema = json_decode((string) file_get_contents($file), true);
+        $id = is_array($schema) && is_string($schema['$id'] ?? null) ? $schema['$id'] : '';
+
+        return preg_match('#/contract/([^/]+)/#', $id, $matches) === 1 ? $matches[1] : null;
+    }
+
     /** @param  mixed  $payload  Hotový JSON jako řetězec, nebo data k zakódování. */
     public static function assertMatches(string $name, mixed $payload, string $message = ''): void
     {

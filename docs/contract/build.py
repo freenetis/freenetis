@@ -463,6 +463,8 @@ def copy_schemas():
     target = os.path.join(ROOT, *SCHEMA_COPY)
     os.makedirs(target, exist_ok=True)
 
+    refuse_older_contract(source, target)
+
     copied, changed = 0, []
     for name in sorted(os.listdir(source)):
         if not name.endswith(".json"):
@@ -473,6 +475,39 @@ def copy_schemas():
         shutil.copyfile(src, dst)
         copied += 1
     return copied, changed
+
+
+def contract_version(directory):
+    """Verze kontraktu, kterou schémata v adresáři nesou (`$id`)."""
+    path = os.path.join(directory, "envelope.json")
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as handle:
+        found = re.search(r"/contract/([^/]+)/", json.load(handle).get("$id", ""))
+    return found.group(1) if found else None
+
+
+def refuse_older_contract(source, target):
+    """Starší kontrakt kopii nepřepíše.
+
+    Vedlejší checkout frontendu stojí na kterékoli větvi — na `main` je
+    produkce proti staré verzi. Zkopírovat její schémata by kontrakt
+    backendu tiše vrátilo o verze zpět a kontrola dvojice by pak pouštěla
+    dál, co nefunguje.
+    """
+    new, old = contract_version(source), contract_version(target)
+    if new is None or old is None:
+        return
+
+    def parts(version):
+        return [int(piece) if piece.isdigit() else 0 for piece in version.split(".")]
+
+    if parts(new) < parts(old):
+        raise SystemExit(
+            f"Předloha vedle nese kontrakt {new}, kopie {old}. Přepsat ji starší "
+            f"verzí by kontrakt vrátilo zpět — ve frontendu si přepni na větev "
+            f"s kontraktem {old} (přepis je na `develop-laravel`)."
+        )
 
 
 def frontend_rule_tokens():

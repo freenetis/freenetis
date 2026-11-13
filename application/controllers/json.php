@@ -174,6 +174,50 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * A condition that holds when every word typed is found somewhere in the
+	 * columns given, whatever order they came in.
+	 *
+	 * One LIKE over the whole query asks for the words together and in the
+	 * order they were typed, so a device named "Slavicin Pilot - router" is
+	 * not found by "router slavicin"; and the columns carry a Czech
+	 * collation, which reads 'c' and the accented one as different letters,
+	 * so the accents have to be typed as well. Each word is matched on its
+	 * own here, against any of the columns, under a collation that reads a
+	 * letter and its accented form as the same.
+	 *
+	 * @param string $query
+	 * @param array $columns  column names or SQL expressions
+	 * @return string         SQL condition, true when there is nothing to ask
+	 */
+	private static function matches_every_word($query, array $columns)
+	{
+		$words = preg_split('/\s+/u', trim((string) $query), -1, PREG_SPLIT_NO_EMPTY);
+
+		if (!count($words) || !count($columns))
+		{
+			return '1';
+		}
+
+		$conditions = array();
+
+		foreach ($words as $word)
+		{
+			$like = Database::instance()->escape('%' . $word . '%');
+			$anywhere = array();
+
+			foreach ($columns as $column)
+			{
+				$anywhere[] = 'CONVERT(' . $column . ' USING utf8) '
+						. 'COLLATE utf8_general_ci LIKE ' . $like;
+			}
+
+			$conditions[] = '(' . implode(' OR ', $anywhere) . ')';
+		}
+
+		return '(' . implode(' AND ', $conditions) . ')';
+	}
+
+	/**
 	 * Devices matching what was typed - by name, by id, or by the name of
 	 * the user who owns them.
 	 *
@@ -183,7 +227,10 @@ class Json_Controller extends Controller
 	 */
 	private static function search_devices($query, $limit)
 	{
-		$like = Database::instance()->escape('%' . $query . '%');
+		$where = self::matches_every_word($query, array(
+			'd.name', 'd.id',
+			"CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, ''))"
+		));
 
 		return Database::instance()->query("
 			SELECT d.id, CONCAT(
@@ -191,9 +238,7 @@ class Json_Controller extends Controller
 				) AS label
 			FROM devices d
 			LEFT JOIN users u ON u.id = d.user_id
-			WHERE d.name LIKE " . $like . "
-				OR d.id LIKE " . $like . "
-				OR CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, '')) LIKE " . $like . "
+			WHERE " . $where . "
 			ORDER BY d.name
 			LIMIT " . $limit . "
 		");
@@ -277,13 +322,14 @@ class Json_Controller extends Controller
 	 */
 	private static function search_vlans($query, $limit)
 	{
-		$like = Database::instance()->escape('%' . $query . '%');
+		$where = self::matches_every_word($query, array(
+			'v.name', 'v.tag_802_1q'
+		));
 
 		return Database::instance()->query("
 			SELECT v.id, CONCAT(COALESCE(v.name, ''), ' (', v.tag_802_1q, ')') AS label
 			FROM vlans v
-			WHERE v.name LIKE " . $like . "
-				OR v.tag_802_1q LIKE " . $like . "
+			WHERE " . $where . "
 			ORDER BY v.name
 			LIMIT " . $limit . "
 		");
@@ -1140,7 +1186,10 @@ class Json_Controller extends Controller
 		}
 
 		list ($query, $limit) = $input;
-		$like = Database::instance()->escape('%' . $query . '%');
+		$where = self::matches_every_word($query, array(
+			'd.name', 'd.id',
+			"CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, ''))"
+		));
 
 		$this->search_answer(Database::instance()->query("
 			SELECT d.id, CONCAT(COALESCE(d.name, ''), ' (#', d.id, ')') AS label
@@ -1150,9 +1199,7 @@ class Json_Controller extends Controller
 					SELECT da.device_id FROM device_admins da
 					WHERE da.user_id = " . $user_id . "
 				)
-				AND (d.name LIKE " . $like . "
-					OR d.id LIKE " . $like . "
-					OR CONCAT(COALESCE(u.name, ''), ' ', COALESCE(u.surname, '')) LIKE " . $like . ")
+				AND " . $where . "
 			ORDER BY d.name
 			LIMIT " . $limit . "
 		"));
@@ -1445,7 +1492,9 @@ class Json_Controller extends Controller
 		}
 
 		list ($query, $limit) = $input;
-		$like = Database::instance()->escape('%' . $query . '%');
+		$where = self::matches_every_word($query, array(
+			'i.name', 'i.mac', 'd.name'
+		));
 		$of_type = ($link->medium == Link_Model::MEDIUM_AIR)
 				? ' AND i.type = ' . intval(Iface_Model::TYPE_WIRELESS)
 				: '';
@@ -1454,9 +1503,7 @@ class Json_Controller extends Controller
 			SELECT i.id, i.name, COALESCE(d.name, '') AS device_name
 			FROM ifaces i
 			LEFT JOIN devices d ON d.id = i.device_id
-			WHERE (i.name LIKE " . $like . "
-				OR i.mac LIKE " . $like . "
-				OR d.name LIKE " . $like . ")" . $of_type . "
+			WHERE " . $where . $of_type . "
 			ORDER BY d.name, i.name
 			LIMIT " . $limit . "
 		");
@@ -1501,15 +1548,15 @@ class Json_Controller extends Controller
 		}
 
 		list ($query, $limit) = $input;
-		$like = Database::instance()->escape('%' . $query . '%');
+		$where = self::matches_every_word($query, array(
+			'i.name', 'i.mac', 'd.name'
+		));
 
 		$ifaces = Database::instance()->query("
 			SELECT i.id, i.name, COALESCE(d.name, '') AS device_name
 			FROM ifaces i
 			LEFT JOIN devices d ON d.id = i.device_id
-			WHERE i.name LIKE " . $like . "
-				OR i.mac LIKE " . $like . "
-				OR d.name LIKE " . $like . "
+			WHERE " . $where . "
 			ORDER BY d.name, i.name
 			LIMIT " . $limit . "
 		");
@@ -1595,9 +1642,12 @@ class Json_Controller extends Controller
 
 		list ($query, $limit) = $input;
 
-		$like = Database::instance()->escape('%' . $query . '%');
 		$cidr_expr = "CONCAT(s.network_address, '/', " .
 			"32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1))";
+		$where = self::matches_every_word($query, array(
+			's.name', 's.network_address', 's.id', $cidr_expr,
+			"CONCAT(" . $cidr_expr . ", ': ', s.name)"
+		));
 		$contains_ip = '';
 
 		if (valid::ip($query))
@@ -1626,14 +1676,7 @@ class Json_Controller extends Controller
 			SELECT s.id, s.name, s.network_address,
 				32-log2((~inet_aton(s.netmask) & 0xffffffff) + 1) AS mask
 			FROM subnets s
-			WHERE (
-					s.name LIKE " . $like . "
-					OR s.network_address LIKE " . $like . "
-					OR s.id LIKE " . $like . "
-					OR " . $cidr_expr . " LIKE " . $like . "
-					OR CONCAT(" . $cidr_expr . ", ': ', s.name) LIKE " . $like . "
-					" . $contains_ip . "
-				) " . $exclude . "
+			WHERE (" . $where . " " . $contains_ip . ") " . $exclude . "
 			ORDER BY INET_ATON(s.network_address), s.id
 			LIMIT " . $limit . "
 		");
@@ -4434,11 +4477,14 @@ class Json_Controller extends Controller
 			return;
 		}
 
-		$like = Database::instance()->escape('%' . $query . '%');
-
 		$device_model = new Device_Model();
+		// Not the owner's name: nearly every device on an installation
+		// belongs to the association itself, so a word of its name matches
+		// all of them and buries what was actually being looked for.
 		$groups = $device_model->select_list_filtered_device_with_user(
-				'(df.device_name LIKE ' . $like . ' OR df.device_id LIKE ' . $like . ')',
+				self::matches_every_word($query, array(
+					'df.device_name', 'df.device_id', 'df.ip_address'
+				)),
 				TRUE
 		);
 
@@ -4482,6 +4528,11 @@ class Json_Controller extends Controller
 		$ifaces = array();
 		$arr_ifaces = array();
 		$concat = 'CONCAT(IFNULL(mac, \'- \'),\': \',IFNULL(name,\'\'))';
+		// The new frontend's field searches as it is typed into; the legacy
+		// scripts ask for the whole list and send nothing to narrow it by.
+		$search = self::matches_every_word(
+				$this->input->get('query'), array('name', 'mac')
+		);
 		
 		if ($device_id && is_numeric($itype))
 		{
@@ -4504,6 +4555,7 @@ class Json_Controller extends Controller
 					$ifaces = ORM::factory('iface')
 						->where('device_id', $device_id)
 						->where('wireless_mode', $wmode)
+						->where($search)
 						->in('type', $itypes)
 						->select_list('id', $concat);
 				}
@@ -4511,6 +4563,7 @@ class Json_Controller extends Controller
 				{
 					$ifaces = ORM::factory('iface')
 						->where('device_id', $device_id)
+						->where($search)
 						->in('type', $itypes)
 						->select_list('id', $concat);
 				}

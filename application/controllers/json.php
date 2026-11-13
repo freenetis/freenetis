@@ -191,9 +191,12 @@ class Json_Controller extends Controller
 	 */
 	private static function matches_every_word($query, array $columns)
 	{
+		// preg_split answers FALSE, not an array, for a query that is not
+		// valid UTF-8 - a stray %C3 in the address bar would take the whole
+		// endpoint down with it.
 		$words = preg_split('/\s+/u', trim((string) $query), -1, PREG_SPLIT_NO_EMPTY);
 
-		if (!count($words) || !count($columns))
+		if (!is_array($words) || !count($words) || !count($columns))
 		{
 			return '1';
 		}

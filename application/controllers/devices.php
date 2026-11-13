@@ -1098,11 +1098,19 @@ class Devices_Controller extends Controller
 		{
 			if ($monitor_host == NULL)
 			{
-				$links[] = html::anchor('monitoring/enable_monitoring/' . $device->id, __('Enable monitoring'));
+				$links[] = html::anchor(
+						'monitoring/enable_monitoring/' . $device->id,
+						__('Enable monitoring'),
+						array('class' => 'async_link')
+				);
 			}
 			else
 			{
-				$links[] = html::anchor('monitoring/disable_monitoring/' . $device->id, __('Disable monitoring'));
+				$links[] = html::anchor(
+						'monitoring/disable_monitoring/' . $device->id,
+						__('Disable monitoring'),
+						array('class' => 'async_link')
+				);
 			}
 		}
 

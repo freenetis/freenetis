@@ -10,6 +10,7 @@ use App\Support\Settings\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -64,6 +65,38 @@ class SettingsTest extends TestCase
         $this->settings()->set('allowed_subnets_update_interval', 'sto dvacet');
     }
 
+    /**
+     * Hodnoty do tabulky přinese převod staré instalace, kde `config`
+     * typy nehlídá — tiché přetypování by zapnutý přepínač vypnulo
+     * a z limitu udělalo nulu.
+     */
+    public function test_a_boolean_the_table_holds_in_another_form_is_an_error(): void
+    {
+        $this->store('action_logs_active', 'yes');
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->settings()->bool('action_logs_active');
+    }
+
+    public function test_a_number_the_table_holds_in_another_form_is_an_error(): void
+    {
+        $this->store('allowed_subnets_update_interval', '1 500');
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $this->settings()->int('allowed_subnets_update_interval');
+    }
+
+    public function test_a_secret_that_no_longer_decrypts_is_an_error(): void
+    {
+        $this->store('email_password', 'tohle-neni-sifrovane');
+
+        $this->expectException(RuntimeException::class);
+
+        $this->settings()->string('email_password');
+    }
+
     public function test_a_secret_is_not_readable_from_the_table(): void
     {
         $settings = $this->settings();
@@ -92,5 +125,11 @@ class SettingsTest extends TestCase
     private function settings(): Settings
     {
         return app(Settings::class);
+    }
+
+    /** Hodnota vložená do tabulky rovnou, jak ji tam může nechat převod. */
+    private function store(string $key, string $value): void
+    {
+        DB::table('settings')->insert(['name' => $key, 'value' => $value, 'updated_at' => now()]);
     }
 }

@@ -15,28 +15,30 @@ use App\Support\Settings\Settings;
  * dokud neběží všechno, na čem stojí — jinak se zapnutý monitoring ptá sítí,
  * které neexistují.
  */
-final class Modules
+final readonly class Modules
 {
-    /** @var array<string, bool> */
-    private array $resolved = [];
+    public function __construct(private Settings $settings) {}
 
-    public function __construct(private readonly Settings $settings) {}
-
+    /**
+     * Stav se tu nepamatuje: hodnoty drží `Settings` a zahodí je, jakmile
+     * se nastavení změní. Druhá vrstva paměti by po přepnutí modulu
+     * odpovídala podle starého stavu, a protože ji nikdo nezahazoval, drželo
+     * by to až do konce požadavku. Že graf závislostí nemá cyklus — a tedy
+     * že tahle rekurze skončí — hlídá `ModulesTest`.
+     */
     public function enabled(Module $module): bool
     {
-        if (isset($this->resolved[$module->value])) {
-            return $this->resolved[$module->value];
+        if (! $this->settings->bool($module->setting())) {
+            return false;
         }
 
-        // Rozepsané kvůli cyklu: závislost se ptá dřív, než se uloží výsledek.
-        $this->resolved[$module->value] = false;
-
-        $enabled = $this->settings->bool($module->setting());
         foreach ($module->dependencies() as $dependency) {
-            $enabled = $enabled && $this->enabled($dependency);
+            if (! $this->enabled($dependency)) {
+                return false;
+            }
         }
 
-        return $this->resolved[$module->value] = $enabled;
+        return true;
     }
 
     /**
@@ -52,11 +54,5 @@ final class Modules
         }
 
         return $state;
-    }
-
-    /** Zahodí zapamatovaný stav; používá se po změně nastavení. */
-    public function forget(): void
-    {
-        $this->resolved = [];
     }
 }

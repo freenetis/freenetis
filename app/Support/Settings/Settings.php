@@ -7,6 +7,8 @@ namespace App\Support\Settings;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Nastavení aplikace — typovaně, nad tabulkou `settings` (5.5).
@@ -66,7 +68,7 @@ final class Settings
         $definition = $this->catalogue->get($key);
 
         if ($definition->type !== $expected) {
-            throw new \InvalidArgumentException(
+            throw new InvalidArgumentException(
                 "Nastavení `{$key}` je `{$definition->type->value}`, ne `{$expected->value}`."
             );
         }
@@ -94,12 +96,16 @@ final class Settings
             if ($definition->secret) {
                 try {
                     $stored = Crypt::decryptString($stored);
-                } catch (DecryptException) {
-                    continue;
+                } catch (DecryptException $failed) {
+                    throw new RuntimeException("Nastavení `{$key}` nejde rozšifrovat; `APP_KEY` je jiný, než když se ukládalo.", $failed->getCode(), previous: $failed);
                 }
             }
 
-            $values[$key] = $definition->type->fromStorage($stored);
+            try {
+                $values[$key] = $definition->type->fromStorage($stored);
+            } catch (InvalidArgumentException $wrongType) {
+                throw new InvalidArgumentException("Nastavení `{$key}`: ".$wrongType->getMessage(), $wrongType->getCode(), previous: $wrongType);
+            }
         }
 
         return $this->values = $values;

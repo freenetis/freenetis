@@ -120,6 +120,11 @@ class Form_Group extends Forge {
 	{
 		$data = self::extract_help_from_label($this->data);
 
+		if ($this->visible !== NULL)
+		{
+			$data['collapsed'] = !$this->visible;
+		}
+
 		// A group's hidden inputs are part of the form as much as its visible
 		// ones - the legacy view renders them inside the group and the
 		// browser posts them - so leaving them out of the JSON meant the new

@@ -47,13 +47,13 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | `double` | `text` | 2 |
 | `varchar` | `cidr` | 2 |
 | `polygon` | `geometry` | 2 |
+| `varchar` | `text` | 2 |
 | `point` | `geometry` | 1 |
 | `timestamp` | `timestamptz` | 1 |
 | `int` | `smallint` | 1 |
 | `binary` | `bytea` | 1 |
 | `linestring` | `geometry` | 1 |
 | `int` | `numeric` | 1 |
-| `varchar` | `text` | 1 |
 
 ## Sloupce, které musí začít připouštět NULL
 
@@ -165,6 +165,15 @@ Zdroj: kapitola 5.8 (F1.3).
 | sloupec | proč | zdroj |
 | --- | --- | --- |
 | `ip_addresses.ip_address` | adresa má být jedinečná; deset řádků ji dnes sdílí s jiným, což `legacy:preflight` vypíše a nabídne možnosti se zápisem do `resolutions` | rozhodnuto 2026-10-20, preflight 2026-10-03 |
+
+### Obyčejné indexy
+
+Co stará verze nemá a baseline přidává, a co naopak ruší.
+
+| sloupec | je, nebo není | proč | zdroj |
+| --- | --- | --- | --- |
+| `logs.time` | přidán | partitioning se nepřenáší a maže se místo něj plánovaným `DELETE` podle `time`; bez indexu je to sekvenční čtení celé tabulky | rozhodnuto 2026-10-20, snímek alpha29 |
+| `logs.id` | zrušen | `logs` dnes primární klíč nemá a `id` nese obyčejný index; v baseline je `id` primární klíč, takže by nad týmž sloupcem stály dva indexy — a to u tabulky s nejvyšším obratem zápisů | rozhodnuto 2026-10-20, snímek alpha29 |
 
 ### Sloupce, které v baseline nevznikají
 

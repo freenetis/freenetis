@@ -221,7 +221,7 @@ def retarget_foreign_keys(model):
 
 
 def keep_indexes(model):
-    """Indexy staré verze bez sloupců, které v baseline nevznikají."""
+    """Indexy staré verze bez zaniklých sloupců, bez zrušených a s doplněnými."""
     for table in model["tables"]:
         if not table["columns"]:
             table["indexes"] = []
@@ -229,8 +229,12 @@ def keep_indexes(model):
         columns = {c["name"] for c in table["columns"]}
         kept = []
         for index in table["indexes"]:
-            if set(index) <= columns and index not in kept:
+            dropped = len(index) == 1 and (table["name"], index[0]) in rules.DROPPED_INDEXES
+            if set(index) <= columns and index not in kept and not dropped:
                 kept.append(index)
+        for (table_name, column_name) in rules.ADDED_INDEXES:
+            if table_name == table["name"] and column_name in columns and [column_name] not in kept:
+                kept.append([column_name])
         table["indexes"] = sorted(kept)
 
 
@@ -506,6 +510,14 @@ def md_readme(model, open_columns):
             "| sloupec | proč | zdroj |", "| --- | --- | --- |"]
     for (table_name, column_name), (reason, source) in sorted(rules.UNIQUE_INDEXES.items()):
         out.append("| `%s.%s` | %s | %s |" % (table_name, column_name, reason, source))
+
+    out += ["", "### Obyčejné indexy", "",
+            "Co stará verze nemá a baseline přidává, a co naopak ruší.", "",
+            "| sloupec | je, nebo není | proč | zdroj |", "| --- | --- | --- | --- |"]
+    for (table_name, column_name), (reason, source) in sorted(rules.ADDED_INDEXES.items()):
+        out.append("| `%s.%s` | přidán | %s | %s |" % (table_name, column_name, reason, source))
+    for (table_name, column_name), (reason, source) in sorted(rules.DROPPED_INDEXES.items()):
+        out.append("| `%s.%s` | zrušen | %s | %s |" % (table_name, column_name, reason, source))
 
     out += ["", "### Sloupce, které v baseline nevznikají", "",
             "Tabulka se portuje, sloupec ne. Není to přejmenování — obsah "

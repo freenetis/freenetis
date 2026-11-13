@@ -184,6 +184,19 @@ _columns([("users", "password")], "varchar(255)",
          "by se tiše rozbilo při prvním přenastavení hesla",
          "kapitola 5.4, " + SNAPSHOT)
 
+_columns([("user_favourite_pages", "page")], "text",
+         "adresa oblíbené stránky nese i query: grid s jedním filtrem se přes "
+         "255 znaků dostane běžně (DHCP výpůjčky mají 311), MySQL ji s "
+         "prázdným `sql_mode` uloží useknutou uprostřed query a Postgres nemá "
+         "důvod ji omezovat vůbec",
+         "kapitola 5.17, issue freenetis/freenetis-frontend#13")
+
+_columns([("user_favourite_pages", "title")], "varchar(255)",
+         "dnes `varchar(50)`, do kterých stará verze krátí `substr()`, tedy po "
+         "bajtech — řez uprostřed české litery udělá neplatné UTF-8 a odpověď "
+         "nejde zakódovat (ověřeno na 49 znacích a `č`)",
+         "kapitola 5.17, issue freenetis/freenetis-frontend#13")
+
 MONEY = [
     ("accounts", "balance"), ("transfers", "amount"),
     ("bank_statements", "opening_balance"), ("bank_statements", "closing_balance"),
@@ -339,6 +352,23 @@ UNIQUE_INDEXES = {
         ("adresa má být jedinečná; deset řádků ji dnes sdílí s jiným, což "
          "`legacy:preflight` vypíše a nabídne možnosti se zápisem do "
          "`resolutions`", DECIDED + ", " + PREFLIGHT),
+}
+
+# Obyčejné indexy, které nová verze přidává; stará je nemá.
+ADDED_INDEXES = {
+    ("logs", "time"):
+        ("partitioning se nepřenáší a maže se místo něj plánovaným `DELETE` "
+         "podle `time`; bez indexu je to sekvenční čtení celé tabulky",
+         DECIDED + ", " + SNAPSHOT),
+}
+
+# Obyčejné indexy staré verze, které v baseline nevznikají.
+DROPPED_INDEXES = {
+    ("logs", "id"):
+        ("`logs` dnes primární klíč nemá a `id` nese obyčejný index; v baseline "
+         "je `id` primární klíč, takže by nad týmž sloupcem stály dva indexy — "
+         "a to u tabulky s nejvyšším obratem zápisů",
+         DECIDED + ", " + SNAPSHOT),
 }
 
 # Unikátní indexy staré verze, které nová ruší — a nechávají obyčejný.

@@ -62,6 +62,18 @@ it('keeps every index the brief lists', function (string $name): void {
         ->toBe([]);
 })->with('baseline tables');
 
+/**
+ * A tím, že se index nestaví navíc, se pozná i ten, který nic nepřidává:
+ * `logs` nesla ve staré verzi obyčejný index nad `id`, které je v baseline
+ * primární klíč — dva indexy nad týmž sloupcem u tabulky, do které se píše
+ * nejvíc ze všech.
+ */
+it('builds no index the brief does not list', function (string $name): void {
+    $declared = [...BaselineBrief::indexes($name), ...BaselineBrief::uniqueIndexes($name)];
+
+    expect(missingIndexes(BaselineBrief::indexesInDatabase($name), $declared))->toBe([]);
+})->with('baseline tables');
+
 it('declares every unique index the brief lists', function (string $name): void {
     expect(missingIndexes(
         BaselineBrief::uniqueIndexes($name),

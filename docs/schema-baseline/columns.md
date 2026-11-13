@@ -1131,8 +1131,8 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | --- | --- | --- | --- | --- | --- |
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(30)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `title` | `varchar(50)` | `varchar(50)` | ne | — | — |
-| `page` | `varchar(255)` | `varchar(255)` | ne | — | — |
+| `title` | `varchar(50)` | `varchar(255)` | ne | — | dnes `varchar(50)`, do kterých stará verze krátí `substr()`, tedy po bajtech — řez uprostřed české litery udělá neplatné UTF-8 a odpověď nejde zakódovat (ověřeno na 49 znacích a `č`) |
+| `page` | `varchar(255)` | `text` | ne | — | adresa oblíbené stránky nese i query: grid s jedním filtrem se přes 255 znaků dostane běžně (DHCP výpůjčky mají 311), MySQL ji s prázdným `sql_mode` uloží useknutou uprostřed query a Postgres nemá důvod ji omezovat vůbec |
 | `default_page` | `tinyint(1)` | `boolean` | ano | — | drží jen 0 a 1 |
 
 ## `users`

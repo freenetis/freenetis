@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Import;
 
+use App\Legacy\Acl\AclConversion;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Report;
 use App\Legacy\Resolutions;
@@ -27,6 +28,7 @@ final readonly class Importer
         private SchemaMap $map,
         private TableImport $tables,
         private DeferredFill $fills,
+        private AclConversion $acl,
         private ImportLog $log,
     ) {}
 
@@ -114,10 +116,24 @@ final readonly class Importer
         }
     }
 
-    /** @return list<Step> kroky po nahrání všech tabulek */
+    /**
+     * Kroky po nahrání všech tabulek: oprávnění až tady, protože je přiřazují
+     * uživatelům, a ti musí být v cíli celí.
+     *
+     * @return list<Step>
+     */
     private function closing(Report $report): array
     {
-        return $this->recalculates($report) ? [Step::fill('accounts', 'balance')] : [];
+        return [
+            ...$this->recalculates($report) ? [Step::fill('accounts', 'balance')] : [],
+            ...$this->convertsAcl() ? [Step::semantic('acl')] : [],
+        ];
+    }
+
+    /** Instalace bez ACL tabulek není chyba — nemá jen co převádět. */
+    private function convertsAcl(): bool
+    {
+        return array_diff(AclConversion::TABLES, $this->map->legacy->tables()) === [];
     }
 
     /** Krok i záznam o něm v jedné transakci; chyba databáze řekne, ve kterém kroku nastala. */
@@ -140,6 +156,7 @@ final readonly class Importer
         $fates = Fate::forTable($step->table, $report->findings, static fn (Finding $finding): ?string => $resolutions->decisionFor($finding)?->value);
 
         return match (true) {
+            $step->key() === AclConversion::STEP => $this->acl->run(),
             $step->key() === 'accounts.balance' && $this->recalculates($report) => BalanceRecalculation::run(),
             $step->isFill() => $this->fills->run($step->table, (string) $step->column, $fates),
             default => $this->tables->run($step->table, $fates, $plan->deferredColumns($step->table)),

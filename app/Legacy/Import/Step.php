@@ -6,7 +6,8 @@ namespace App\Legacy\Import;
 
 /**
  * Jeden krok importu — jedna transakce v cíli. Buď se nahraje celá tabulka,
- * nebo se doplní odložený sloupec. Přerušený import pokračuje prvním
+ * nebo se doplní odložený sloupec, nebo se převede něco, co v cíli tabulku
+ * jedna ku jedné nemá (oprávnění, F2b.4). Přerušený import pokračuje prvním
  * krokem, který nedoběhl.
  */
 final readonly class Step
@@ -14,6 +15,7 @@ final readonly class Step
     private function __construct(
         public string $table,
         public ?string $column = null,
+        public bool $semantic = false,
     ) {}
 
     public static function table(string $table): self
@@ -27,6 +29,12 @@ final readonly class Step
         return new self($table, $column);
     }
 
+    /** Sémantický převod — jméno je předmět převodu, ne tabulka v cíli. */
+    public static function semantic(string $subject): self
+    {
+        return new self($subject, null, true);
+    }
+
     public function isFill(): bool
     {
         return $this->column !== null;
@@ -34,6 +42,10 @@ final readonly class Step
 
     public function key(): string
     {
-        return $this->column === null ? $this->table : "{$this->table}.{$this->column}";
+        return match (true) {
+            $this->semantic => '@'.$this->table,
+            $this->column === null => $this->table,
+            default => "{$this->table}.{$this->column}",
+        };
     }
 }

@@ -25,6 +25,10 @@ use Illuminate\Support\Facades\DB;
  * u rodičovské role po převodu nepropíše potomkům — proto ji protokol
  * vypisuje, a ne aby se na ni přišlo až v provozu.
  *
+ * **Jméno role je `aro_groups.value`** (`admins`), protože je v celé staré
+ * databázi unikátní; lidský popisek (`Systémoví administrátoři`) spatie
+ * uložit kam nemá a správce ho roli po převodu přepíše.
+ *
  * **Udělení se nezahazuje.** Oprávnění, které katalog nezná (jiná
  * instalace má v `axo` něco navíc), se založí a spočítá; u systému, kde
  * oprávnění rozhodují o přístupu k osobním údajům a k financím, je tichá
@@ -35,7 +39,7 @@ final readonly class AclConversion
     public const string STEP = '@acl';
 
     /** Bez těchhle tabulek není co převádět — instalace bez ACL není chyba. */
-    public const array TABLES = ['aro_groups', 'acl', 'aro_groups_map', 'axo_map', 'aco_map', 'groups_aro_map'];
+    public const array TABLES = ['aro_groups', 'acl', 'aro_groups_map', 'axo_map', 'aco', 'aco_map', 'groups_aro_map'];
 
     private const int BATCH = 1000;
 
@@ -48,34 +52,47 @@ final readonly class AclConversion
 
         $groups = $this->rules->groups();
         $grants = $this->rules->grants();
-        $files = $this->rules->fileGrants();
-        $wanted = $this->rules->spread([...$grants, ...$files], $groups);
+        [$files, $fileRows] = $this->rules->fileGrants();
+        $assignments = $this->rules->assignments();
+
+        $wanted = $this->both(
+            $this->rules->spread($grants, $groups, fromRoots: false),
+            $this->rules->spread($files, $groups, fromRoots: true),
+        );
 
         $roles = $this->roles($groups);
         [$permissions, $added] = $this->permissions($wanted);
-        $granted = $this->grant($wanted, $roles, $permissions);
-        [$assigned, $withoutUser] = $this->assign($roles);
+        [$granted, $withoutGroup] = $this->grant($wanted, $roles, $permissions);
+        [$assigned, $withoutUser] = $this->assign($roles, $assignments);
 
-        $changes = [
+        $changes = $this->protocol([
             'acl.roles (aro_groups)' => count($roles),
-            'acl.granted (flattened)' => $granted,
             'acl.granted (before flattening)' => count($grants),
+            'acl.granted (flattened)' => $granted,
             'acl.users (groups_aro_map)' => $assigned,
-        ];
+        ], [
+            'acl.files (file_categories_permissions)' => $fileRows,
+            'acl.permissions beyond the catalogue' => $added,
+            'acl.granted to a group that is not there' => $withoutGroup,
+            'acl.assignments without a user' => $withoutUser,
+        ]);
 
-        if ($files !== []) {
-            $changes['acl.files (file_categories_permissions)'] = count($files);
-        }
+        $read = count($grants) + $fileRows + count($assignments);
 
-        if ($added > 0) {
-            $changes['acl.permissions beyond the catalogue'] = $added;
-        }
+        return new StepResult(self::STEP, $read, count($roles) + $granted + $assigned, $changes, microtime(true) - $started);
+    }
 
-        if ($withoutUser > 0) {
-            $changes['acl.assignments without a user'] = $withoutUser;
-        }
-
-        return new StepResult(self::STEP, count($grants) + count($files), count($roles) + $granted + $assigned, $changes, microtime(true) - $started);
+    /**
+     * Co převod udělal. Nula se vypisuje jen tam, kde je sama o sobě
+     * zpráva — „žádné udělení se neztratilo" protokol neplní.
+     *
+     * @param  array<string, int>  $always
+     * @param  array<string, int>  $whenAny
+     * @return array<string, int>
+     */
+    private function protocol(array $always, array $whenAny): array
+    {
+        return [...$always, ...array_filter($whenAny, static fn (int $count): bool => $count > 0)];
     }
 
     private function refuseIfRolesExist(): void
@@ -144,19 +161,29 @@ final readonly class AclConversion
     }
 
     /**
+     * Udělení skupině, která v `aro_groups` není, nemá komu patřit — stará
+     * verze ho taky ignoruje (joinuje přes `aro_groups`), ale spočítat se
+     * musí, aby bylo z protokolu vidět, že tam něco takového je.
+     *
      * @param  array<int, array<string, true>>  $wanted
      * @param  array<int, int>  $roles
      * @param  array<string, int>  $permissions
+     * @return array{int, int} zapsaných a zahozených bez skupiny
      */
-    private function grant(array $wanted, array $roles, array $permissions): int
+    private function grant(array $wanted, array $roles, array $permissions): array
     {
         $rows = [];
+        $withoutGroup = 0;
 
         foreach ($wanted as $group => $granted) {
             foreach (array_keys($granted) as $name) {
                 if (isset($roles[$group])) {
                     $rows[] = ['role_id' => $roles[$group], 'permission_id' => $permissions[$name]];
+
+                    continue;
                 }
+
+                $withoutGroup++;
             }
         }
 
@@ -164,16 +191,31 @@ final readonly class AclConversion
             DB::table('role_has_permissions')->insert($chunk);
         }
 
-        return count($rows);
+        return [count($rows), $withoutGroup];
+    }
+
+    /**
+     * @param  array<int, array<string, true>>  $acl
+     * @param  array<int, array<string, true>>  $files
+     * @return array<int, array<string, true>>
+     */
+    private function both(array $acl, array $files): array
+    {
+        foreach ($files as $group => $granted) {
+            $acl[$group] = ($acl[$group] ?? []) + $granted;
+        }
+
+        return $acl;
     }
 
     /**
      * Uživatel dostane roli své skupiny; předky už nese role sama.
      *
      * @param  array<int, int>  $roles
-     * @return array{int, int} přiřazených a zahozených, protože uživatel v cíli není
+     * @param  list<array{group: int, user: int}>  $assignments
+     * @return array{int, int} přiřazených a zahozených, protože uživatel nebo skupina v cíli není
      */
-    private function assign(array $roles): array
+    private function assign(array $roles, array $assignments): array
     {
         $type = (new User)->getMorphClass();
         $exists = [];
@@ -185,7 +227,7 @@ final readonly class AclConversion
         $rows = [];
         $withoutUser = 0;
 
-        foreach ($this->rules->assignments() as $assignment) {
+        foreach ($assignments as $assignment) {
             ['group' => $group, 'user' => $user] = $assignment;
 
             if (! isset($exists[$user]) || ! isset($roles[$group])) {

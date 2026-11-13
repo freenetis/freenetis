@@ -463,15 +463,6 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `creator_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `edited` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
 
-## `file_categories_permissions`
-
-| sloupec | dnes | nově | null | řazení | proč |
-| --- | --- | --- | --- | --- | --- |
-| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `file_category_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `aro_group_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `edit` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
-
 ## `files`
 
 | sloupec | dnes | nově | null | řazení | proč |
@@ -490,15 +481,6 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `file_category_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `email_queue_id` | `int(11)` | `bigint` | ano | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `deleted_at` | `—` | `timestamptz` | ano | — | měkké mazání: řádek nese cestu k souboru na disku, takže smazání bez stopy znamená osiřelý soubor, nebo ztracený obsah |
-
-## `files_permissions`
-
-| sloupec | dnes | nově | null | řazení | proč |
-| --- | --- | --- | --- | --- | --- |
-| `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `file_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `aro_group_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
-| `edit` | `tinyint(1)` | `smallint` | ne | — | tabulka je prázdná, rozsah hodnot se nedá změřit |
 
 ## `ifaces`
 

@@ -32,6 +32,8 @@ final class LeftBehindTablesCheck implements Check
         'axo_map' => 'do rolí a oprávnění (5.5)',
         'axo_sections' => 'do rolí a oprávnění (5.5)',
         'groups_aro_map' => 'do rolí a oprávnění (5.5)',
+        'files_permissions' => 'do globálních oprávnění k souborům (N5)',
+        'file_categories_permissions' => 'do globálních oprávnění k souborům (N5)',
     ];
 
     public function findings(SchemaMap $map): iterable

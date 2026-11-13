@@ -18,7 +18,11 @@ namespace App\Legacy\Acl;
  */
 final class PermissionName
 {
-    /** `Dns_Contoller` je překlep staré verze, ne náš — v živých datech je taky. */
+    /**
+     * `Dns_Contoller` je překlep v dokumentaci (`axo_doc.xml`), ne náš;
+     * živá data ho nemají a `rules.py` ho opravuje podle nich. Odřezává se
+     * tu jen proto, aby pravidlo bylo stejné na obou stranách.
+     */
     private const array SECTION_TAILS = ['_Controller', '_Contoller'];
 
     private const string SUFFIX_OWN = 'own';
@@ -39,8 +43,14 @@ final class PermissionName
 
     /**
      * `view_all` → akce `view` na cizí, `view_own` → na vlastní záznamy.
-     * Hodnota bez přípony je celá akcí: udělení se nesmí ztratit proto, že
-     * instalace má v `aco` něco, co tenhle tvar nemá.
+     *
+     * Hodnota bez přípony `_all`/`_own` je celá akcí: udělení se nesmí
+     * ztratit proto, že instalace má v `aco` něco, co tenhle tvar nemá.
+     * **Tady se generátor katalogu liší** — `build.py` odřízne poslední
+     * podtržítko bez ohledu na to, co za ním je, a na hodnotě bez
+     * podtržítka spadne. V produkci je jen osm standardních hodnot, takže
+     * se obě strany potkávají; jiná instalace dostane jméno navíc, ne
+     * udělení míň.
      *
      * @return array{string, bool}
      */

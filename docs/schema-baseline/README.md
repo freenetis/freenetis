@@ -17,23 +17,23 @@ Vychází ze schématu `1.2.0~alpha29`.
 
 | verdikt | tabulek |
 | --- | ---: |
-| **port** | 99 |
-| **převést a zahodit** | 11 |
+| **port** | 97 |
+| **převést a zahodit** | 13 |
 | **nahrazuje framework** | 1 |
 | **zahodit** | 22 |
 
-Do baseline jde **99 tabulek a 714 sloupců**.
+Do baseline jde **97 tabulek a 706 sloupců**.
 Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podoba je v `schema-baseline.json`, snímek staré databáze v `legacy-schema.json`.
 
 ## Co se narovnává
 
 | dnes | nově | sloupců |
 | --- | --- | ---: |
-| `int` | `bigint` | 263 |
-| `tinyint` | `boolean` | 57 |
+| `int` | `bigint` | 257 |
+| `tinyint` | `boolean` | 56 |
 | `datetime` | `timestamptz` | 44 |
 | `int` | `integer` | 42 |
-| `tinyint` | `smallint` | 27 |
+| `tinyint` | `smallint` | 26 |
 | `double` | `numeric` | 17 |
 | `—` | `timestamptz` | 8 |
 | `mediumtext` | `text` | 5 |
@@ -81,15 +81,13 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 
 ## Cizí klíče
 
-Deklarovaných je dnes **170** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **4** vazeb: u 0 se cíl odvodí ze jména a 4 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
+Deklarovaných je dnes **168** na tabulkách, které jdou do baseline, takže D6 je krátký seznam, ne celé schéma. Doplnit zbývá **2** vazeb: u 0 se cíl odvodí ze jména a 2 míří na tabulku, která zaniká. Polymorfní vazby cizí klíč mít nemohou a sloupce, které na `_id` jen končí, mezi nimi nejsou.
 
 Zavedení klíče se zastaví na osiřelých řádcích; to neřeší baseline, ale převod — viz Nálezy.
 
 | sloupec | cíl |
 | --- | --- |
 | `approval_types.aro_group_id` | `aro_groups` — **zaniká** |
-| `file_categories_permissions.aro_group_id` | `aro_groups` — **zaniká** |
-| `files_permissions.aro_group_id` | `aro_groups` — **zaniká** |
 | `votes.aro_group_id` | `aro_groups` — **zaniká** |
 
 Polymorfní vazby cizí klíč mít nemohou — v Eloquentu je to `morphTo()`:

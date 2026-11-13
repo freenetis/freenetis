@@ -67,11 +67,62 @@ class AclTest extends TestCase
             'files.edit',
             'files.view',
             'local_extension.view',
-            'members.view',
         ], $this->permissionsOf('admins'));
 
         // Opačným směrem se nic nedědí: co má potomek, rodič nemá.
         $this->assertNotContains('devices.view.own', $this->permissionsOf('engineers'));
+    }
+
+    /**
+     * Udělení kořenové skupině platí jen pro její vlastní členy.
+     *
+     * Stará verze počítá předky tak, že předka přidá, jen když sám má
+     * nenulového rodiče (`models/groups_aro_map.php:74`) — kořen se do
+     * dědičnosti nikdy nezapočítá. Bez té výjimky by převod rozdal
+     * oprávnění kořene celému stromu, tedy všem.
+     */
+    public function test_a_grant_to_the_root_group_stays_with_its_own_members(): void
+    {
+        $this->legacyAcl();
+
+        app(AclConversion::class)->run();
+
+        $this->assertSame(['members.view'], $this->permissionsOf('all'));
+        $this->assertNotContains('members.view', $this->permissionsOf('engineers'));
+        $this->assertNotContains('members.view', $this->permissionsOf('admins'));
+    }
+
+    /**
+     * Práva ke kategoriím souborů se ptají jinak než ACL — vnořenou
+     * množinou `lft`/`rgt` bez výjimky pro kořen
+     * (`models/file_category.php:190`) — a jdou proto dolů i z něj.
+     */
+    public function test_a_right_to_a_file_category_reaches_the_tree_from_the_root_too(): void
+    {
+        $this->legacyAcl();
+        $this->legacyRows('file_categories_permissions', [
+            ['id' => 2, 'file_category_id' => 6, 'aro_group_id' => 1, 'edit' => 0],
+        ]);
+
+        app(AclConversion::class)->run();
+
+        $this->assertContains('files.view', $this->permissionsOf('all'));
+        $this->assertContains('files.view', $this->permissionsOf('engineers'));
+        $this->assertContains('files.view', $this->permissionsOf('admins'));
+    }
+
+    /**
+     * Udělení skupině, která v `aro_groups` není, stará verze taky
+     * ignoruje — ale musí se spočítat, ne zmizet.
+     */
+    public function test_a_grant_to_a_group_that_is_not_there_is_counted(): void
+    {
+        $this->legacyAcl();
+        $this->legacyRows('aro_groups_map', [['acl_id' => 10, 'group_id' => 404]]);
+
+        $result = app(AclConversion::class)->run();
+
+        $this->assertSame(1, $result->changes['acl.granted to a group that is not there'] ?? null);
     }
 
     /**
@@ -88,7 +139,7 @@ class AclTest extends TestCase
 
         app(AclConversion::class)->run();
 
-        $this->assertSame(['devices.view', 'files.view', 'local_extension.view', 'members.view'], $this->permissionsOf('engineers'));
+        $this->assertSame(['devices.view', 'files.view', 'local_extension.view'], $this->permissionsOf('engineers'));
     }
 
     /**
@@ -168,6 +219,7 @@ class AclTest extends TestCase
         $this->legacyTable('CREATE TABLE acl (id int NOT NULL PRIMARY KEY, note text)');
         $this->legacyTable('CREATE TABLE aro_groups_map (acl_id int NOT NULL, group_id int NOT NULL)');
         $this->legacyTable('CREATE TABLE axo_map (acl_id int NOT NULL, section_value varchar(230) NOT NULL, value varchar(230) NOT NULL)');
+        $this->legacyTable('CREATE TABLE aco (id int NOT NULL PRIMARY KEY, value varchar(240) NOT NULL, name varchar(255) NOT NULL)');
         $this->legacyTable('CREATE TABLE aco_map (acl_id int NOT NULL, value varchar(230) NOT NULL)');
         $this->legacyTable('CREATE TABLE groups_aro_map (group_id int NOT NULL, aro_id int NOT NULL)');
         $this->legacyTable('CREATE TABLE file_categories_permissions (id int NOT NULL PRIMARY KEY, file_category_id int NOT NULL, aro_group_id int NOT NULL, edit tinyint(1) NOT NULL)');
@@ -188,6 +240,10 @@ class AclTest extends TestCase
             ['acl_id' => 11, 'section_value' => 'Devices_Controller', 'value' => 'devices'],
             ['acl_id' => 11, 'section_value' => 'Local_extension_Controller', 'value' => 'local_extension'],
             ['acl_id' => 12, 'section_value' => 'Devices_Controller', 'value' => 'devices'],
+        ]);
+        $this->legacyRows('aco', [
+            ['id' => 1, 'value' => 'view_all', 'name' => 'Zobrazit vše'],
+            ['id' => 2, 'value' => 'view_own', 'name' => 'Zobrazit vlastní'],
         ]);
         $this->legacyRows('aco_map', [
             ['acl_id' => 10, 'value' => 'view_all'],

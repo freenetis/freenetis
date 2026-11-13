@@ -59,9 +59,9 @@ Tři sekce měly v `axo_doc.xml` překlep nebo jinou velikost písmen; opravuje 
 
 ## Skupiny jsou strom, role spatie jsou ploché
 
-`aro_groups` je strom o 24 skupinách a hloubce 12 a **pravidlo rodiče platí pro potomky** — `has_access()` si k uživatelově skupině dopočítá všechny její předky (`models/groups_aro_map.php:59`). spatie hierarchii rolí nezná, takže převod musí dědičnost **zploštit**: role dostane svá oprávnění a navíc všechna oprávnění svých předků.
+`aro_groups` je strom o 24 skupinách a hloubce 11 a **pravidlo rodiče platí pro potomky** — `has_access()` si k uživatelově skupině dopočítá všechny její předky (`models/groups_aro_map.php:59`). spatie hierarchii rolí nezná, takže převod musí dědičnost **zploštit**: role dostane svá oprávnění a navíc všechna oprávnění svých předků.
 
-Dnešních **1991 udělení** (pravidlo × skupina × akce) se tím rozpadne na **7340**.
+Dnešních **1991 udělení** (pravidlo × skupina × akce) se tím rozpadne na **5135** dvojic role × oprávnění — tolik řádků zapíše převod do `role_has_permissions` a tolik jich hlásí jeho protokol.
 
 **Co se tím ztrácí:** po zploštění se změna u rodičovské role nepropíše potomkům. Je to vědomá cena za to, že spatie je úložiště pod Policies (kapitola 5.5), a převod ji musí vypsat do reportu.
 
@@ -72,7 +72,9 @@ Dnešních **1991 udělení** (pravidlo × skupina × akce) se tím rozpadne na 
 | skupin (`aro_groups` → `roles`) | 24 |
 | přiřazení uživatelů (`groups_aro_map` → `model_has_roles`) | 9457 |
 | udělení před zploštěním | 1991 |
-| udělení po zploštění | 7340 |
+| udělení po zploštění | 5135 |
 | oprávnění v katalogu | 908 |
+| oprávnění, o kterých rozhodla nová verze (`permissions-decided.php`) | 3 |
+| oprávnění, se kterými pracuje `PermissionSeeder` | 911 |
 
 Samotný převod dat dělá `freenetis:legacy:*` ve fázi 2b (F2b.4), protože potřebuje druhé připojení do staré MySQL. Tohle je jeho zadání a kontrolní čísla.

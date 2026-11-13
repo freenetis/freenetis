@@ -58,6 +58,11 @@ _tables(["acl", "aco", "aco_map", "aro_groups", "aro_groups_map",
         "oprávnění přecházejí na spatie/laravel-permission a Policies; staré "
         "tabulky se po převodu ruší", "kapitola 5.5, F2b.4")
 
+_tables(["files_permissions", "file_categories_permissions"], CONVERT,
+        "práva k souborům přecházejí na globální oprávnění `files.view/edit/delete` "
+        "a odvození od záznamu, ke kterému soubor patří; obě tabulky visí na "
+        "`aro_group_id`, které po převodu nikam nevede", "N5, F2b.4")
+
 _tables(["filter_queries"], CONVERT,
         "uložené dotazy nahrazuje grid_views; data se jednorázově převedou",
         "kapitola 5.2.4, " + PLAN + " (8.1)")

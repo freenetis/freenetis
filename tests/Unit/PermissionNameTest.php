@@ -32,7 +32,7 @@ class PermissionNameTest extends TestCase
         $this->assertSame('members.edit.own', PermissionName::of('Members_Controller', 'members', 'edit', true));
     }
 
-    /** `Dns_Contoller` je překlep staré verze a je i v živých datech. */
+    /** Překlep z dokumentace; pravidlo ho má odříznout stejně jako `rules.py`. */
     public function test_a_misspelled_controller_is_read_as_a_controller(): void
     {
         $this->assertSame('dns.view', PermissionName::of('Dns_Contoller', 'dns', 'view', false));
@@ -46,7 +46,9 @@ class PermissionNameTest extends TestCase
 
     /**
      * Udělení se nesmí ztratit proto, že instalace má v `aco` hodnotu
-     * mimo tvar `<akce>_<rozsah>`.
+     * mimo tvar `<akce>_<rozsah>`. Generátor katalogu tady dělá něco
+     * jiného (uřízne poslední podtržítko) — v produkci taková hodnota
+     * není, viz `PermissionName::action()`.
      */
     public function test_a_value_without_a_scope_is_the_action_itself(): void
     {
@@ -54,6 +56,11 @@ class PermissionNameTest extends TestCase
         $this->assertSame(['edit_everything', false], PermissionName::action('edit_everything'));
     }
 
+    /**
+     * Snímek nese akci a rozsah už rozdělené (`build.py` je dělí při
+     * čtení), takže se tu měří obojí: že PHP rozdělí stejnou hodnotu
+     * stejně a že jméno z ní složené katalog zná.
+     */
     public function test_every_rule_in_production_names_a_permission_the_catalogue_holds(): void
     {
         $catalogue = array_flip((new PermissionSeeder)->catalogue());
@@ -72,6 +79,12 @@ class PermissionNameTest extends TestCase
                 $this->text($rule, 'value'),
                 $this->text($rule, 'action'),
                 ($rule['own'] ?? null) === true,
+            );
+
+            $own = ($rule['own'] ?? null) === true;
+            $this->assertSame(
+                [$this->text($rule, 'action'), $own],
+                PermissionName::action($this->text($rule, 'action').($own ? '_own' : '_all')),
             );
 
             if (! isset($catalogue[$name])) {

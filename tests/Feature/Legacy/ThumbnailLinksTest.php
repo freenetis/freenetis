@@ -40,12 +40,42 @@ class ThumbnailLinksTest extends TestCase
     /** Soubor bez náhledu se nemá čím otočit a zůstane, jak byl. */
     public function test_a_file_without_a_thumbnail_is_left_alone(): void
     {
-        $this->file(1);
+        $this->file(2);
+        $this->file(1, thumbnail: 2);
+        $this->file(3);
 
         ThumbnailLinks::run();
 
-        $this->assertNull(DB::table('files')->where('id', 1)->value('file_id'));
-        $this->assertSame(1, DB::table('files')->count());
+        $this->assertNull(DB::table('files')->where('id', 3)->value('file_id'));
+    }
+
+    /**
+     * Dva originály nad jedním náhledem: otočený odkaz unese jeden.
+     * Vybere se nejstarší a zbytek se spočítá — tiše zmizet nesmí.
+     */
+    public function test_a_thumbnail_shared_by_two_files_points_at_the_older_one(): void
+    {
+        $this->file(3);
+        $this->file(1, thumbnail: 3);
+        $this->file(2, thumbnail: 3);
+
+        $result = ThumbnailLinks::run();
+
+        $this->assertEquals(1, DB::table('files')->where('id', 3)->value('file_id'));
+        $this->assertSame(1, $result->changes['files.thumbnail (reversed)'] ?? null);
+        $this->assertSame(1, $result->changes['files.thumbnail (shared by more files)'] ?? null);
+    }
+
+    /** Řetěz náhledů se otočí celý. */
+    public function test_a_chain_is_turned_all_the_way(): void
+    {
+        $this->file(3);
+        $this->file(2, thumbnail: 3);
+        $this->file(1, thumbnail: 2);
+
+        ThumbnailLinks::run();
+
+        $this->assertEquals([1 => null, 2 => 1, 3 => 2], DB::table('files')->orderBy('id')->pluck('file_id', 'id')->all());
     }
 
     /** Dvojice se neprohodí zpátky: otočení je jednosměrné. */

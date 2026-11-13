@@ -5652,98 +5652,19 @@
   },
   {
    "name": "file_categories_permissions",
-   "verdict": "port",
-   "reason": "doména, která se portuje bez výhrad",
-   "source": "kapitola 8 (8.1)",
+   "verdict": "převést a zahodit",
+   "reason": "práva k souborům přecházejí na globální oprávnění `files.view/edit/delete` a odvození od záznamu, ke kterému soubor patří; obě tabulky visí na `aro_group_id`, které po převodu nikam nevede",
+   "source": "N5, F2b.4",
    "rows": 6,
    "engine": "InnoDB",
    "primary_key": [
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "file_categories_permissions_ibfk_2",
-     "column": "file_category_id",
-     "references": {
-      "table": "file_categories",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
-   "indexes": [
-    [
-     "aro_group_id"
-    ],
-    [
-     "file_category_id"
-    ]
-   ],
-   "columns": [
-    {
-     "name": "id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": true,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "file_category_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "aro_group_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "edit",
-     "legacy_type": "tinyint(1)",
-     "type": "boolean",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "drží jen 0 a 1",
-     "source": "kapitola 5.8, preflight 2026-10-03 (69 ze 102 sloupců)",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    }
-   ],
+   "indexes": [],
+   "columns": [],
    "soft_deletes": false
   },
   {
@@ -6033,98 +5954,19 @@
   },
   {
    "name": "files_permissions",
-   "verdict": "port",
-   "reason": "doména, která se portuje bez výhrad",
-   "source": "kapitola 8 (8.1)",
+   "verdict": "převést a zahodit",
+   "reason": "práva k souborům přecházejí na globální oprávnění `files.view/edit/delete` a odvození od záznamu, ke kterému soubor patří; obě tabulky visí na `aro_group_id`, které po převodu nikam nevede",
+   "source": "N5, F2b.4",
    "rows": 0,
    "engine": "InnoDB",
    "primary_key": [
     "id"
    ],
    "primary_key_added": false,
-   "foreign_keys": [
-    {
-     "name": "files_permissions_ibfk_1",
-     "column": "file_id",
-     "references": {
-      "table": "files",
-      "column": "id"
-     },
-     "on_delete": "CASCADE",
-     "on_update": "RESTRICT"
-    }
-   ],
+   "foreign_keys": [],
    "unique": [],
-   "indexes": [
-    [
-     "aro_group_id"
-    ],
-    [
-     "file_id"
-    ]
-   ],
-   "columns": [
-    {
-     "name": "id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": true,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "file_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "aro_group_id",
-     "legacy_type": "int(11)",
-     "type": "bigint",
-     "nullable": false,
-     "null_reason": "",
-     "default": null,
-     "collation": "",
-     "reason": "identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int`",
-     "source": "kapitola 5.8",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    },
-    {
-     "name": "edit",
-     "legacy_type": "tinyint(1)",
-     "type": "smallint",
-     "nullable": false,
-     "null_reason": "",
-     "default": "0",
-     "collation": "",
-     "reason": "tabulka je prázdná, rozsah hodnot se nedá změřit",
-     "source": "snímek alpha29",
-     "decided": true,
-     "identity": false,
-     "legacy_length": null,
-     "used_length": null
-    }
-   ],
+   "indexes": [],
+   "columns": [],
    "soft_deletes": false
   },
   {

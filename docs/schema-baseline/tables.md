@@ -48,9 +48,7 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `enum_types` | 118 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `fees` | 32 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `file_categories` | 6 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `file_categories_permissions` | 6 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `files` | 2887 | `id` | 4 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
-| `files_permissions` | 0 | `id` | 1 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ifaces` | 26817 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ifaces_relationships` | 2812 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
 | `ifaces_vlans` | 4166 | `id` | 2 | **port** | doména, která se portuje bez výhrad | kapitola 8 (8.1) |
@@ -115,6 +113,8 @@ Verdikt na každou tabulku staré databáze. Baseline staví jen tabulky `port`.
 | `axo_map` | 652 | `acl_id`, `section_value`, `value` | 0 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |
 | `axo_sections` | 34 | `id` | 0 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |
 | `config` | 189 | `name` | 0 | **převést a zahodit** | 203 klíčů přechází do typované settings tabulky; klíče zrušených modulů se nepřevádějí a sms_* se zahazují | kapitola 5.8, kapitola 12 |
+| `file_categories_permissions` | 6 | `id` | 0 | **převést a zahodit** | práva k souborům přecházejí na globální oprávnění `files.view/edit/delete` a odvození od záznamu, ke kterému soubor patří; obě tabulky visí na `aro_group_id`, které po převodu nikam nevede | N5, F2b.4 |
+| `files_permissions` | 0 | `id` | 0 | **převést a zahodit** | práva k souborům přecházejí na globální oprávnění `files.view/edit/delete` a odvození od záznamu, ke kterému soubor patří; obě tabulky visí na `aro_group_id`, které po převodu nikam nevede | N5, F2b.4 |
 | `filter_queries` | 66 | `id` | 0 | **převést a zahodit** | uložené dotazy nahrazuje grid_views; data se jednorázově převedou | kapitola 5.2.4, kapitola 8 (8.1) |
 | `groups_aro_map` | 9457 | `group_id`, `aro_id` | 0 | **převést a zahodit** | oprávnění přecházejí na spatie/laravel-permission a Policies; staré tabulky se po převodu ruší | kapitola 5.5, F2b.4 |
 | `api_account_devices` | 67 | `id` | 0 | **zahodit** | modul mobile_app se ruší spolu se starou mobilní aplikací | kapitola 8 (8.2) |

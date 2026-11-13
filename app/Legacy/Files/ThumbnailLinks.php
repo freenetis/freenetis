@@ -30,16 +30,30 @@ final class ThumbnailLinks
         $started = microtime(true);
 
         DB::statement('DROP TABLE IF EXISTS '.self::PAIRS);
-        DB::statement('CREATE TEMPORARY TABLE '.self::PAIRS.' AS SELECT id AS original, file_id AS thumbnail FROM files WHERE file_id IS NOT NULL');
+
+        // Na jeden náhled může ukazovat víc originálů — staré schéma to
+        // nezakazuje (`files.file_id` má jen `KEY`). Otočený odkaz unese
+        // jeden, takže se vybere nejstarší z nich a zbytek se spočítá;
+        // bez toho by Postgres vybral kterýkoli a zbylé vazby by zmizely
+        // potichu.
+        DB::statement('CREATE TEMPORARY TABLE '.self::PAIRS.' AS SELECT file_id AS thumbnail, MIN(id) AS original FROM files WHERE file_id IS NOT NULL GROUP BY file_id');
+
+        $read = DB::table('files')->whereNotNull('file_id')->count();
 
         // Nejdřív se odkaz z originálu zahodí, pak se zapíše z náhledu:
         // cizí klíč `files.file_id` platí po každém příkazu, takže dvojice
         // nesmí ani na chvíli ukazovat na sebe navzájem.
-        DB::update('UPDATE files SET file_id = NULL WHERE id IN (SELECT original FROM '.self::PAIRS.')');
+        DB::update('UPDATE files SET file_id = NULL WHERE file_id IS NOT NULL');
         $reversed = DB::update('UPDATE files f SET file_id = p.original FROM '.self::PAIRS.' p WHERE f.id = p.thumbnail');
 
         DB::statement('DROP TABLE '.self::PAIRS);
 
-        return new StepResult(self::STEP, $reversed, $reversed, ['files.thumbnail (reversed)' => $reversed], microtime(true) - $started);
+        $changes = ['files.thumbnail (reversed)' => $reversed];
+
+        if ($read > $reversed) {
+            $changes['files.thumbnail (shared by more files)'] = $read - $reversed;
+        }
+
+        return new StepResult(self::STEP, $read, $reversed, $changes, microtime(true) - $started);
     }
 }

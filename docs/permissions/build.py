@@ -98,16 +98,31 @@ def snapshot():
 
 
 def ancestors(groups):
-    """Pravidlo rodiče platí pro potomky (`groups_aro_map.php:59`)."""
+    """Předci skupiny tak, jak si je počítá `groups_aro_map.php:59`.
+
+    Předek se do množiny přidá, jen když sám má nenulového rodiče — kořen
+    se do dědičnosti nikdy nezapočítá a jeho pravidlo platí jen pro jeho
+    vlastní členy.
+    """
     parent = {g["id"]: g["parent_id"] for g in groups}
     out = {}
     for group_id in parent:
         chain, current = [], group_id
         while current in parent and parent[current] != 0:
             current = parent[current]
-            chain.append(current)
+            if parent.get(current, 0) != 0:
+                chain.append(current)
         out[group_id] = chain
     return out
+
+
+def decided():
+    """Oprávnění, která stará verze nemá a nová o nich rozhodla (N5)."""
+    path = os.path.join(ROOT, "database", "seeders", "data",
+                        "permissions-decided.php")
+    with open(path, encoding="utf-8") as fh:
+        return [line.strip().strip("',") for line in fh
+                if line.strip().startswith("'")]
 
 
 def main():
@@ -135,11 +150,18 @@ def main():
         fh.write("];\n")
 
     inherited = ancestors(live["groups"])
-    flattened = 0
+
+    # Role dostane oprávnění jednou, i když k ní vede víc pravidel: spatie
+    # má `role_has_permissions` klíčované dvojicí, víc řádků tam nevznikne.
+    pairs = set()
     for rule in live["granted"]:
-        flattened += 1 + sum(
-            1 for other in live["groups"] if rule["group_id"] in inherited.get(other["id"], [])
-        )
+        name = rules.permission_name(
+            rule["section"], rule["value"], rule["action"], rule["own"])
+        pairs.add((rule["group_id"], name))
+        for other in live["groups"]:
+            if rule["group_id"] in inherited.get(other["id"], []):
+                pairs.add((other["id"], name))
+    flattened = len(pairs)
 
     readme(live, doc, live_axos, doc_axos, catalogue, granted, inherited, flattened)
     print("katalog: %d oprávnění | živých pravidel: %d | po zploštění: %d"
@@ -196,7 +218,9 @@ def readme(live, doc, live_axos, doc_axos, catalogue, granted, inherited, flatte
             "oprávnění a navíc všechna oprávnění svých předků."
             % (len(live["groups"]), depth), "",
             "Dnešních **%d udělení** (pravidlo × skupina × akce) se tím "
-            "rozpadne na **%d**." % (len(live["granted"]), flattened), "",
+            "rozpadne na **%d** dvojic role × oprávnění — tolik řádků "
+            "zapíše převod do `role_has_permissions` a tolik jich hlásí "
+            "jeho protokol." % (len(live["granted"]), flattened), "",
             "**Co se tím ztrácí:** po zploštění se změna u rodičovské role "
             "nepropíše potomkům. Je to vědomá cena za to, že spatie je "
             "úložiště pod Policies (%s), a převod ji musí vypsat do reportu."
@@ -209,6 +233,10 @@ def readme(live, doc, live_axos, doc_axos, catalogue, granted, inherited, flatte
             "| udělení před zploštěním | %d |" % len(live["granted"]),
             "| udělení po zploštění | %d |" % flattened,
             "| oprávnění v katalogu | %d |" % len(catalogue),
+            "| oprávnění, o kterých rozhodla nová verze (`permissions-decided.php`) | %d |"
+            % len(decided()),
+            "| oprávnění, se kterými pracuje `PermissionSeeder` | %d |"
+            % (len(catalogue) + len(decided())),
             "", "Samotný převod dat dělá `freenetis:legacy:*` ve fázi 2b "
             "(F2b.4), protože potřebuje druhé připojení do staré MySQL. "
             "Tohle je jeho zadání a kontrolní čísla.", ""]

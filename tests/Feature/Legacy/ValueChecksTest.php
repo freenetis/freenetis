@@ -40,6 +40,19 @@ class ValueChecksTest extends TestCase
         $this->assertFinding('value.not_boolean', Severity::Blocker, 1, [2]);
     }
 
+    /**
+     * MySQL bajt NUL v textu dovolí, Postgres ne.
+     *
+     * Bez nálezu projede import ostatní tabulky a spadne až na tomhle
+     * řádku — v okně přepnutí je to hodina práce ve staré databázi.
+     */
+    public function test_a_nul_byte_in_text_blocks_before_anything_is_written(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->text('note')->nullable(), 'note text', [['id' => 1, 'note' => 'v pořádku'], ['id' => 2, 'note' => "nul \0 bajt"]]);
+
+        $this->assertFinding('value.nul_byte', Severity::Blocker, 1, [2]);
+    }
+
     public function test_money_with_more_than_cents_is_rounded_and_logged(): void
     {
         $this->probe(static fn (Blueprint $t) => $t->decimal('amount', 14, 2)->nullable(), 'amount double', [['id' => 1, 'amount' => 0.1], ['id' => 2, 'amount' => 55.295999]]);

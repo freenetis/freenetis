@@ -114,6 +114,33 @@ class FilesTest extends TestCase
         $this->assertSame([FileStore::key(hash('sha256', 'jiný obsah')), strlen('jiný obsah'), sha1('jiný obsah')], $rows[4]);
     }
 
+    /**
+     * Záznam bez obsahu si nechá, co o souboru říká stará databáze.
+     *
+     * Velikost a haš popisují obsah, o kterém záznam mluví; u rozhodnutí
+     * „obsah nepřevzít" by přepsané hodnoty tvrdily o záznamu něco, co
+     * nikde není.
+     */
+    public function test_a_record_kept_without_its_content_keeps_what_the_old_database_said(): void
+    {
+        $this->files()->assertSuccessful();
+
+        $this->command('freenetis:legacy:import', ['--resolutions' => $this->decisions([
+            ['code' => 'files.missing', 'table' => 'files', 'column' => 'path', 'action' => 'keep-record'],
+            ['code' => 'files.changed', 'table' => 'files', 'column' => 'path', 'action' => 'keep-record'],
+        ])])->assertSuccessful();
+
+        $row = DB::table('files')
+            ->where('id', 4)
+            ->select(['path', 'size', DB::raw("encode(hash, 'hex') AS sha1")])
+            ->first();
+
+        $this->assertIsObject($row);
+        $this->assertNull($row->path);
+        $this->assertEquals(strlen('původní obsah'), $row->size);
+        $this->assertSame(sha1('původní obsah'), $row->sha1);
+    }
+
     public function test_stored_content_is_checked_against_its_name(): void
     {
         $this->files()->assertSuccessful();

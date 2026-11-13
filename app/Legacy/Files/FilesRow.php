@@ -16,10 +16,17 @@ final readonly class FilesRow
 
     /**
      * @param  array<string, mixed>  $row
+     * @param  bool  $withoutContent  rozhodnutí `keep-record`: záznam zůstane, obsah ne
      * @return array<string, mixed>
      */
-    public function rewrite(array $row): array
+    public function rewrite(array $row, bool $withoutContent = false): array
     {
+        // Velikost a haš pak zůstanou z staré databáze: popisují obsah,
+        // o kterém záznam mluví, ne ten, který se vědomě nepřevzal.
+        if ($withoutContent) {
+            return ['path' => null] + $row;
+        }
+
         $entry = is_int($row['id'] ?? null) ? $this->manifest->entry($row['id']) : null;
 
         if (! $entry instanceof ManifestEntry || $entry->key === null || $entry->sha1 === null) {

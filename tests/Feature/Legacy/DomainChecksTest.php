@@ -54,6 +54,25 @@ class DomainChecksTest extends TestCase
         $this->assertSame([], $this->found('money.balance_drift'));
     }
 
+    /**
+     * Rozdíl, který udělá až zaokrouhlení převodu, se pozná předem.
+     *
+     * Dva převody po 55,295999 dají po zaokrouhlení 110,60, zůstatek
+     * 110,591998 se zaokrouhlí na 110,59 — ve starých datech rozdíl není
+     * a bez rozhodnutí správce by se neohlásil ani nepřepočítal.
+     */
+    public function test_a_drift_the_rounding_of_the_conversion_makes_blocks_too(): void
+    {
+        $this->accountsAndTransfers();
+        $this->legacyRows('accounts', [['id' => 1, 'balance' => 110.591998], ['id' => 2, 'balance' => -110.591998]]);
+        $this->legacyRows('transfers', [
+            ['id' => 1, 'origin_id' => 2, 'destination_id' => 1, 'amount' => 55.295999],
+            ['id' => 2, 'origin_id' => 2, 'destination_id' => 1, 'amount' => 55.295999],
+        ]);
+
+        $this->assertSame([1, 2], $this->only('money.balance_drift')->sample);
+    }
+
     public function test_a_one_sided_transfer_is_counted_not_blocked(): void
     {
         $this->accountsAndTransfers();

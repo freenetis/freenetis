@@ -49,6 +49,12 @@ final class RowFates
     }
 
     /** @param  list<Fate>  $hit */
+    public static function keepsRecord(array $hit): bool
+    {
+        return array_filter($hit, static fn (Fate $fate): bool => $fate->action === 'keep-record') !== [];
+    }
+
+    /** @param  list<Fate>  $hit */
     public static function swapsAxes(array $hit): bool
     {
         return array_filter($hit, static fn (Fate $fate): bool => $fate->action === 'swap-back') === [];

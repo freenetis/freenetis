@@ -140,8 +140,12 @@ class ImportTest extends TestCase
             });
             $this->legacyTable("CREATE TABLE {$table} (id int NOT NULL PRIMARY KEY, note text NOT NULL)");
         }
+        // Pád musí přijít z něčeho, co preflight nevidí — podmínku `CHECK`
+        // v cíli nečte, zatímco hodnoty, které zná (NUL, délka, duplicita),
+        // blokuje dřív, než se zapíše první řádek.
+        DB::statement("ALTER TABLE probe_z ADD CONSTRAINT probe_z_note_check CHECK (note <> 'spadni')");
         $this->legacyRows('probe_a', [['id' => 1, 'note' => 'a']]);
-        $this->legacyRows('probe_z', [['id' => 1, 'note' => "nul \0 bajt"]]);
+        $this->legacyRows('probe_z', [['id' => 1, 'note' => 'spadni']]);
 
         $this->import()->expectsOutputToContain('probe_z')->assertFailed();
 
@@ -154,6 +158,20 @@ class ImportTest extends TestCase
 
         $this->assertSame(['a', 'z'], [DB::table('probe_a')->value('note'), DB::table('probe_z')->value('note')]);
         $this->assertSame(1, DB::table('probe_a')->count());
+    }
+
+    /**
+     * Do cíle bez schématu nové verze se nenahrává.
+     *
+     * Tabulky se párují podle jména, takže nad nezmigrovanou databází je
+     * průnik prázdný — a import bez tohoto odmítnutí ohlásil „Import je
+     * hotový" a nenahrál nic.
+     */
+    public function test_an_import_with_nothing_to_pair_refuses_instead_of_reporting_success(): void
+    {
+        $this->legacyTable('CREATE TABLE only_in_the_old_version (id int NOT NULL PRIMARY KEY)');
+
+        $this->import()->assertFailed();
     }
 
     /** @param  list<array<string, mixed>>  $resolutions */

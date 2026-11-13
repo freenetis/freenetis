@@ -226,7 +226,16 @@ class PreflightTest extends TestCase
 
     public function test_the_command_succeeds_when_nothing_blocks(): void
     {
+        $this->pairedProbe();
+
         $this->command()->assertSuccessful();
+    }
+
+    public function test_a_target_without_the_new_schema_blocks(): void
+    {
+        $this->legacyTable('CREATE TABLE only_in_the_old_version (id int NOT NULL PRIMARY KEY)');
+
+        $this->command()->assertFailed();
     }
 
     /** @param  array<string, mixed>  $arguments */
@@ -236,6 +245,15 @@ class PreflightTest extends TestCase
         $this->assertInstanceOf(PendingCommand::class, $pending);
 
         return $pending;
+    }
+
+    /** Tabulka, která je v obou databázích — bez ní není co párovat a preflight to blokuje. */
+    private function pairedProbe(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY)');
     }
 
     private function probeParentAndChild(): void

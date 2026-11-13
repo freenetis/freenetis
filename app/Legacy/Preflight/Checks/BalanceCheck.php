@@ -27,11 +27,16 @@ final class BalanceCheck implements Check
             return;
         }
 
+        // Měří se stav **po převodu**: ten zaokrouhluje zůstatek i každý
+        // převod zvlášť na haléře (`ValueConverter`), takže rozdíl může
+        // vzniknout až jím — dva převody po 55,295999 dají 110,60, zůstatek
+        // 110,591998 se zaokrouhlí na 110,59. Nezaokrouhlená čísla by
+        // odpověděla na jinou otázku, než o kterou u převodu jde.
         $sums = 'SELECT account, SUM(delta) AS total FROM ('
-            .'SELECT destination_id AS account, amount AS delta FROM transfers WHERE destination_id IS NOT NULL '
-            .'UNION ALL SELECT origin_id, -amount FROM transfers WHERE origin_id IS NOT NULL'
+            .'SELECT destination_id AS account, ROUND(amount, 2) AS delta FROM transfers WHERE destination_id IS NOT NULL '
+            .'UNION ALL SELECT origin_id, -ROUND(amount, 2) FROM transfers WHERE origin_id IS NOT NULL'
             .') moves GROUP BY account';
-        $drift = 'ABS(COALESCE(a.balance, 0) - COALESCE(s.total, 0)) >= 0.005';
+        $drift = 'ABS(ROUND(COALESCE(a.balance, 0), 2) - COALESCE(s.total, 0)) >= 0.005';
         $from = "accounts a LEFT JOIN ({$sums}) s ON s.account = a.id WHERE {$drift}";
 
         $count = Sample::count($map, "SELECT COUNT(*) AS n FROM {$from}");

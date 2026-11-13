@@ -53,7 +53,7 @@ final readonly class TableImport
             RowFates::count($hit, $changes);
 
             if (! RowFates::deletes($hit)) {
-                $row = RowFates::apply($hit, $files?->rewrite($row) ?? $row, $pairs);
+                $row = RowFates::apply($hit, $files?->rewrite($row, RowFates::keepsRecord($hit)) ?? $row, $pairs);
                 $writer->write($this->values($pairs, $row, $deferred, RowFates::swapsAxes($hit)));
             }
         }

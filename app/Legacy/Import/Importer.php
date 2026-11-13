@@ -71,6 +71,12 @@ final readonly class Importer
     /** Do cíle s daty se nenahrává — leda pokračuje import, který tam data dal. */
     private function prepare(ImportPlan $plan): void
     {
+        // Párování podle jména dá nad nezmigrovaným cílem prázdný plán
+        // a import by „proběhl" bez jediného zápisu.
+        if ($plan->steps === []) {
+            throw new ImportFailure('Není co nahrát: cíl nemá ani jednu tabulku staré verze. Zmigroval jsi ho (`php artisan migrate`) a míří připojení, kam má?');
+        }
+
         $resuming = $this->log->exists();
         $filled = [];
 

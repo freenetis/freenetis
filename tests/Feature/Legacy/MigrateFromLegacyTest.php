@@ -124,6 +124,10 @@ class MigrateFromLegacyTest extends TestCase
 
     public function test_tables_that_are_not_carried_over_can_be_exported_first(): void
     {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY)');
         $this->legacyTable('CREATE TABLE probe_gone (id int NOT NULL PRIMARY KEY, note varchar(20) NULL)');
         $this->legacyRows('probe_gone', [['id' => 1, 'note' => 'a, "b"']]);
         config(['freenetis.legacy_protocol' => dirname($this->resolutions).'/protocol.json']);

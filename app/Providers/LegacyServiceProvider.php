@@ -15,10 +15,12 @@ use App\Legacy\Preflight\Checks\GpsCheck;
 use App\Legacy\Preflight\Checks\JsonCheck;
 use App\Legacy\Preflight\Checks\LeftBehindTablesCheck;
 use App\Legacy\Preflight\Checks\LengthCheck;
+use App\Legacy\Preflight\Checks\NulByteCheck;
 use App\Legacy\Preflight\Checks\NumberCheck;
 use App\Legacy\Preflight\Checks\OrphanCheck;
 use App\Legacy\Preflight\Checks\RequiredNullCheck;
 use App\Legacy\Preflight\Checks\SchemaVersionCheck;
+use App\Legacy\Preflight\Checks\TargetSchemaCheck;
 use App\Legacy\Preflight\Checks\ZeroDateCheck;
 use App\Legacy\Preflight\Preflight;
 use Illuminate\Support\ServiceProvider;
@@ -32,11 +34,13 @@ class LegacyServiceProvider extends ServiceProvider
     /** Pořadí je pořadí v reportu: nejdřív to, co rozhoduje o všem. */
     private const array CHECKS = [
         SchemaVersionCheck::class,
+        TargetSchemaCheck::class,
         LeftBehindTablesCheck::class,
         ZeroDateCheck::class,
         RequiredNullCheck::class,
         OrphanCheck::class,
         DuplicateCheck::class,
+        NulByteCheck::class,
         NumberCheck::class,
         LengthCheck::class,
         AddressCheck::class,

@@ -675,6 +675,20 @@ class Json_Controller extends Controller
 	}
 
 	/**
+	 * Users that can be picked as the engineer of a device.
+	 */
+	public function device_engineer_user_options()
+	{
+		if (!$this->acl_check_edit('Devices_Controller', 'engineer') &&
+			!$this->acl_check_new('Devices_Controller', 'engineer'))
+		{
+			Controller::error(ACCESS);
+		}
+
+		$this->answer_user_search();
+	}
+
+	/**
 	 * Returns worker options for the work report forms.
 	 *
 	 * The add form used to be handed every user in the database up front.

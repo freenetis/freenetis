@@ -2463,9 +2463,12 @@ class Devices_Controller extends Controller
 		$port_mediums = Iface_Model::get_types_has_link_with_medium(Iface_Model::TYPE_PORT);
 
 		// list of engineers
+		$engineers_searchable = FALSE;
+
 		if ($this->acl_check_edit('Devices_Controller', 'engineer', $member_id))
 		{
 			$arr_engineers = $um->select_list_grouped();
+			$engineers_searchable = TRUE;
 		}
 		else
 		{
@@ -2627,12 +2630,22 @@ class Devices_Controller extends Controller
 				));
 		}
 		
-		$group_device_details->dropdown('first_engineer_id')
+		$engineer_dropdown = $group_device_details->dropdown('first_engineer_id')
 				->label(__('Engineer').help::hint('engineer'))
-				->options($arr_engineers)
+				->options($engineers_searchable
+						? whisper::from_list($arr_engineers, $selected_engineer)
+						: $arr_engineers)
 				->rules('required')
 				->selected($selected_engineer)
 				->style('width: 200px');
+
+		if ($engineers_searchable)
+		{
+			$engineer_dropdown->search_options(
+					'json/device_engineer_user_options', 2,
+					__('Search user by name or login')
+			);
+		}
 		
 		$group_device_details->html_textarea('device_comment')
 				->mode('simple')
@@ -3330,9 +3343,12 @@ class Devices_Controller extends Controller
 		asort($types);
 		
 		// list of engineers
+		$engineers_searchable = FALSE;
+
 		if ($this->acl_check_edit('Devices_Controller', 'engineer'))
 		{
 			$arr_engineers = $um->select_list_grouped();
+			$engineers_searchable = TRUE;
 		}
 		else
 		{
@@ -3393,12 +3409,22 @@ class Devices_Controller extends Controller
 					->autocomplete('json/device_password');
 		}
 		
-		$group_device_details->dropdown('first_engineer_id')
+		$engineer_dropdown = $group_device_details->dropdown('first_engineer_id')
 				->label('Engineer')
-				->options($arr_engineers)
+				->options($engineers_searchable
+						? whisper::from_list($arr_engineers, $selected_engineer)
+						: $arr_engineers)
 				->rules('required')
 				->selected($selected_engineer)
 				->style('width: 200px');
+
+		if ($engineers_searchable)
+		{
+			$engineer_dropdown->search_options(
+					'json/device_engineer_user_options', 2,
+					__('Search user by name or login')
+			);
+		}
 		
 		$group_device_details->html_textarea('device_comment')
 				->mode('simple')

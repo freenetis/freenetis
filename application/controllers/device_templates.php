@@ -431,6 +431,10 @@ class Device_templates_Controller extends Controller
 								($type == Iface_Model::TYPE_INTERNAL
 										? $row : $row + 1);
 
+				$group->row($row, $name
+						? $name
+						: __('Interface') . ' ' . ($row + 1));
+
 				$group->input($prefix . $row . '][name]')
 						->label(__('Name'))
 						->value($name);
@@ -484,6 +488,8 @@ class Device_templates_Controller extends Controller
 					$candidates[$type . ':' . $row] = $name;
 				}
 			}
+
+			$group->row(NULL);
 		}
 
 		return $candidates;

@@ -32,11 +32,15 @@ final class BalanceCheck implements Check
         // vzniknout až jím — dva převody po 55,295999 dají 110,60, zůstatek
         // 110,591998 se zaokrouhlí na 110,59. Nezaokrouhlená čísla by
         // odpověděla na jinou otázku, než o kterou u převodu jde.
+        // Zaokrouhluje se přetypováním, ne `ROUND`: import zaokrouhluje
+        // v PHP (půlku nahoru), zatímco `ROUND` v MySQL k sudé číslici —
+        // a kontrola po převodu (F2b.5) měří touž otázku, takže se obě
+        // musí ptát stejně.
         $sums = 'SELECT account, SUM(delta) AS total FROM ('
-            .'SELECT destination_id AS account, ROUND(amount, 2) AS delta FROM transfers WHERE destination_id IS NOT NULL '
-            .'UNION ALL SELECT origin_id, -ROUND(amount, 2) FROM transfers WHERE origin_id IS NOT NULL'
+            .'SELECT destination_id AS account, CAST(amount AS DECIMAL(20,2)) AS delta FROM transfers WHERE destination_id IS NOT NULL '
+            .'UNION ALL SELECT origin_id, -CAST(amount AS DECIMAL(20,2)) FROM transfers WHERE origin_id IS NOT NULL'
             .') moves GROUP BY account';
-        $drift = 'ABS(ROUND(COALESCE(a.balance, 0), 2) - COALESCE(s.total, 0)) >= 0.005';
+        $drift = 'ABS(CAST(COALESCE(a.balance, 0) AS DECIMAL(20,2)) - COALESCE(s.total, 0)) >= 0.005';
         $from = "accounts a LEFT JOIN ({$sums}) s ON s.account = a.id WHERE {$drift}";
 
         $count = Sample::count($map, "SELECT COUNT(*) AS n FROM {$from}");

@@ -76,6 +76,7 @@ class MigrateFromLegacyTest extends TestCase
             ->expectsConfirmation(self::NOTICES, 'yes')
             ->expectsChoice(self::NEXT, 'convert', ['convert', 'change', 'quit', 'Pokračovat k převodu', 'Rozhodnout nebo změnit rozhodnutí', 'Skončit — rozhodnutí zůstanou uložená'])
             ->expectsConfirmation($this->importQuestion(), 'yes')
+            ->expectsOutputToContain('sedí na starou')
             ->assertSuccessful();
 
         $this->assertSame([2], DB::table('probe_child')->pluck('id')->all());

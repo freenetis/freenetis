@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Legacy\Import;
 
+use JsonException;
 use RuntimeException;
 
 /**
@@ -44,7 +45,11 @@ final class Protocol
             return [];
         }
 
-        $saved = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        try {
+            $saved = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+        } catch (JsonException $broken) {
+            throw new RuntimeException("Protokol importu {$path} nejde přečíst: {$broken->getMessage()}.", 0, $broken);
+        }
 
         if (! is_array($saved) || ! is_array($saved['steps'] ?? null)) {
             throw new RuntimeException("Protokol importu {$path} nejde přečíst — chybí seznam kroků.");

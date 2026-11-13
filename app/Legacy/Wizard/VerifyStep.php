@@ -16,6 +16,8 @@ use function Laravel\Prompts\note;
 use function Laravel\Prompts\progress;
 use function Laravel\Prompts\table;
 
+use RuntimeException;
+
 /**
  * Poslední krok průvodce: sedí převedená databáze na starou (F2b.5)?
  */
@@ -25,21 +27,40 @@ final readonly class VerifyStep
 
     public function run(bool $interactive): bool
     {
-        $measurements = $this->measure($interactive);
+        try {
+            $measurements = $this->measure($interactive);
+        } catch (RuntimeException $failure) {
+            error($failure->getMessage());
+            note('Data zůstávají nahraná. Kontrolu jde pustit znovu příkazem `freenetis:legacy:verify`.');
+
+            return false;
+        }
         $off = array_values(array_filter($measurements, static fn (Measurement $measurement): bool => ! $measurement->matches()));
 
         if ($off === []) {
             table(MeasurementsTable::HEADERS, MeasurementsTable::rows($measurements));
-            info('Převedená databáze sedí na starou: počty řádků, tytéž řádky i peníze na haléř.');
+            $this->skipped($measurements);
+            info('Převedená databáze sedí na starou: počty řádků, tytéž řádky i částky na haléř.');
 
             return true;
         }
 
         table(MeasurementsTable::HEADERS, MeasurementsTable::rows($off));
+        $this->skipped($measurements);
         error(sprintf('Odchylek: %d. Převedená databáze neodpovídá staré.', count($off)));
         note('Data zůstávají nahraná. Odchylku je potřeba vysvětlit dřív, než se na novou verzi přepne — stará databáze je nedotčená.');
 
         return false;
+    }
+
+    /** @param  list<Measurement>  $measurements */
+    private function skipped(array $measurements): void
+    {
+        $lines = MeasurementsTable::skipped($measurements);
+
+        if ($lines !== []) {
+            note(implode(PHP_EOL, $lines));
+        }
     }
 
     /** @return list<Measurement> */

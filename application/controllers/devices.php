@@ -1746,6 +1746,10 @@ class Devices_Controller extends Controller
 				}
 			}
 
+			$group->row($index, $row_title
+					? $row_title
+					: __('Interface') . ' ' . ($row + 1));
+
 			// Rows beyond the required ones are optional, and the checkbox is
 			// what says whether they are wanted. The required ones say so
 			// without asking.
@@ -1773,7 +1777,7 @@ class Devices_Controller extends Controller
 				}
 
 				$use = $group->checkbox('use[' . $index . ']')
-						->label($row_title ? $row_title : __('Use') . '?')
+						->label(__('Use') . '?')
 						->value('1')
 						->callback(array($this, 'valid_used_iface_row'));
 
@@ -1793,7 +1797,7 @@ class Devices_Controller extends Controller
 			$reveal = array('field' => $detail, 'equals' => 1);
 
 			$group->checkbox($detail)
-					->label(($row_title ? $row_title . ' - ' : '') . __('Details'))
+					->label(__('Details'))
 					->value('1');
 
 			$group->input('name[' . $index . ']')
@@ -1858,7 +1862,7 @@ class Devices_Controller extends Controller
 			if (!empty($spec['has_mac']))
 			{
 				$mac = $group->input('mac[' . $index . ']')
-						->label($row_title ? $row_title . ' - MAC' : 'MAC')
+						->label('MAC')
 						->value($is_default_row ? $request->mac_address : '')
 						->rules('valid_mac_address')
 						->callback(array($this, 'valid_iface_row_mac'))
@@ -1900,7 +1904,7 @@ class Devices_Controller extends Controller
 			if (!empty($spec['has_ip']))
 			{
 				$group->input('ip[' . $index . ']')
-						->label($row_title ? $row_title . ' - IP' : __('IP address'))
+						->label(__('IP address'))
 						->value($is_default_row ? $request->ip_address : '')
 						->rules('valid_ip_address')
 						->rules_if('required', array
@@ -1988,13 +1992,6 @@ class Devices_Controller extends Controller
 
 			if (!empty($spec['has_link']))
 			{
-				// A row that shows neither a MAC nor an IP has said nothing
-				// about which interface it is yet, so the name goes here.
-				$connected_label = (empty($spec['has_mac']) &&
-						empty($spec['has_ip']) && $row_title)
-						? $row_title . ' - ' . __('Connected to device')
-						: __('Connected to device');
-
 				// The suggestion goes on the first row of the kind, and the
 				// two records go in as the field's only option - a searching
 				// dropdown has no way to look up a label for a key it never
@@ -2043,7 +2040,7 @@ class Devices_Controller extends Controller
 				);
 
 				$connected = $group->dropdown('connected[' . $index . ']')
-						->label($connected_label)
+						->label(__('Connected to device'))
 						->options($has_suggestion ? array
 						(
 							$suggested_device->id => $suggested_device->name
@@ -2221,6 +2218,8 @@ class Devices_Controller extends Controller
 				}
 			}
 		}
+
+		$group->row(NULL);
 
 		return $index;
 	}

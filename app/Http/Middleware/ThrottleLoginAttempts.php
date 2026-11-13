@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Ui\Envelope\UiView;
 use Closure;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Http\JsonResponse;
@@ -41,7 +42,7 @@ class ThrottleLoginAttempts
 
         foreach ($limits as $key => $attempts) {
             if ($this->limiter->tooManyAttempts($key, $attempts)) {
-                return $this->lockedOut($this->limiter->availableIn($key));
+                return $this->lockedOut($request, $this->limiter->availableIn($key));
             }
         }
 
@@ -58,13 +59,12 @@ class ThrottleLoginAttempts
         return $response;
     }
 
-    private function lockedOut(int $seconds): JsonResponse
+    private function lockedOut(Request $request, int $seconds): JsonResponse
     {
-        return response()->json(
-            ['message' => __('auth.throttle', ['seconds' => $seconds])],
+        return UiView::refused(
+            __('auth.throttle', ['seconds' => $seconds]),
             Response::HTTP_TOO_MANY_REQUESTS,
-            ['Retry-After' => (string) $seconds],
-        );
+        )->toResponse($request)->withHeaders(['Retry-After' => (string) $seconds]);
     }
 
     /** Jméno jde do klíče zahašované: klíč cache je `varchar(255)`, jméno omezené není. */

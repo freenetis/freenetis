@@ -12,6 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
@@ -28,10 +29,14 @@ class LoginThrottleTest extends TestCase
         $this->user();
         $this->failTimes(ThrottleLoginAttempts::ATTEMPTS_PER_ACCOUNT);
 
-        $this->login('tajne-heslo')
-            ->assertStatus(429)
-            ->assertHeader('Retry-After')
-            ->assertJsonPath('message', fn (string $message): bool => $message !== '');
+        $response = $this->login('tajne-heslo');
+
+        $response->assertStatus(429);
+        $response->assertHeader('Retry-After');
+        $response->assertJsonPath('_view.name', 'statesbox');
+        $response->assertJsonPath('data.message', fn (string $message): bool => $message !== '');
+        $response->assertJsonMissingPath('message');
+        ContractSchema::assertMatches('envelope', $response->getContent());
 
         $this->assertFalse(auth()->check());
     }

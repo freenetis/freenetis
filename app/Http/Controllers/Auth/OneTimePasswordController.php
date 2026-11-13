@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Auth;
 use App\Domain\Auth\ChangeOneTimePassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeOneTimePasswordRequest;
+use App\Ui\Envelope\UiView;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -18,7 +19,7 @@ use Illuminate\Http\JsonResponse;
  */
 class OneTimePasswordController extends Controller
 {
-    public function update(ChangeOneTimePasswordRequest $request, ChangeOneTimePassword $change): JsonResponse
+    public function update(ChangeOneTimePasswordRequest $request, ChangeOneTimePassword $change): JsonResponse|UiView
     {
         $changed = $change(
             $this->stored($request, 'one_time_password_user'),
@@ -27,7 +28,7 @@ class OneTimePasswordController extends Controller
         );
 
         if (! $changed) {
-            return response()->json(['message' => __('auth.denied')], 403);
+            return UiView::refused(__('auth.denied'), 403);
         }
 
         $request->session()->forget(['one_time_password_user', 'one_time_password_at']);

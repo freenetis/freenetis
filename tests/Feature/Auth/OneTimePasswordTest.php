@@ -12,6 +12,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
@@ -33,6 +34,40 @@ class OneTimePasswordTest extends TestCase
 
         $this->assertFalse(auth()->check());
         $this->assertFalse(LoginLog::query()->where('user_id', $user->id)->exists());
+    }
+
+    /**
+     * Odmítnutá změna je odmítnutí jako každé jiné — `statesbox` se zprávou
+     * v obálce, ne věta napsaná po svém, kterou frontend nepřečte.
+     */
+    public function test_a_refused_change_is_a_refusal_like_any_other(): void
+    {
+        $this->userWithOneTimePassword();
+
+        $response = $this->changePassword();
+
+        $response->assertStatus(403);
+        $response->assertJsonPath('_view.name', 'statesbox');
+        $response->assertJsonPath('data.message', __('auth.denied'));
+        ContractSchema::assertMatches('envelope', $response->getContent());
+    }
+
+    /**
+     * Pravidlo, které neprošlo, je odmítnutí taky — a svou větu si nese
+     * s sebou: obrazovka ukazuje jednu, ne chyby po polích.
+     */
+    public function test_a_rule_that_did_not_pass_refuses_the_same_way(): void
+    {
+        $this->userWithOneTimePassword();
+        $this->login();
+
+        $response = $this->changePassword('nove-heslo', 'jine-heslo');
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('_view.name', 'statesbox');
+        $response->assertJsonPath('data.message', fn (string $message): bool => $message !== '');
+        $response->assertJsonMissingPath('message');
+        ContractSchema::assertMatches('envelope', $response->getContent());
     }
 
     public function test_it_changes_the_password_and_clears_the_one_time_flag(): void

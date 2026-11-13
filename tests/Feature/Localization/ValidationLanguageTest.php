@@ -41,16 +41,22 @@ class ValidationLanguageTest extends TestCase
 
     public function test_a_refused_login_says_why_in_czech(): void
     {
-        $this->withHeader('Accept-Language', 'cs')
-            ->postJson('/app/v1/login', [])
-            ->assertUnprocessable()
-            ->assertJsonPath('message', 'Pole Uživatelské jméno musí být vyplněno. (a ještě 1 chyba)');
+        $response = $this->withHeader('Accept-Language', 'cs')->postJson('/app/v1/login', []);
+
+        $response->assertUnprocessable();
+        $response->assertJsonPath('_view.name', 'statesbox');
+        $response->assertJsonPath('data.message', 'Pole Uživatelské jméno musí být vyplněno. (a ještě 1 chyba)');
+
+        // Věta patří do obálky, jinak ji frontend nepřečte — a chyby po
+        // polích jsou tu k ničemu, obrazovka ukazuje jednu větu.
+        $response->assertJsonMissingPath('message');
+        $response->assertJsonMissingPath('errors');
     }
 
     public function test_english_stays_english(): void
     {
         $this->withHeader('Accept-Language', 'en')
             ->postJson('/app/v1/login', [])
-            ->assertJsonPath('message', 'The Username field is required. (and 1 more error)');
+            ->assertJsonPath('data.message', 'The Username field is required. (and 1 more error)');
     }
 }

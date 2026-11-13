@@ -56,7 +56,7 @@ class SessionController extends Controller
         ))->toUiArray());
     }
 
-    public function store(LoginRequest $request, AttemptLogin $attempt, LandingPage $landing): JsonResponse
+    public function store(LoginRequest $request, AttemptLogin $attempt, LandingPage $landing): JsonResponse|UiView
     {
         $result = $attempt(
             $request->string('username')->toString(),
@@ -73,7 +73,7 @@ class SessionController extends Controller
         }
 
         if ($result->outcome !== LoginOutcome::Ok || ! $result->user instanceof User) {
-            return response()->json(['message' => $this->refusal($result->outcome)], 422);
+            return UiView::refused($this->refusal($result->outcome), 422);
         }
 
         Auth::login($result->user);

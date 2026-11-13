@@ -13,6 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
+use Tests\Support\ContractSchema;
 use Tests\TestCase;
 
 /**
@@ -103,6 +104,23 @@ class LoginTest extends TestCase
         $this->login()->assertStatus(422);
     }
 
+    /**
+     * Odmítnuté přihlášení je odmítnutí jako každé jiné — `statesbox` se
+     * zprávou v obálce. Frontend čte odmítnutí jen takhle: kdyby si tenhle
+     * endpoint psal větu po svém, zůstala by v prohlížeči nepřečtená.
+     */
+    public function test_a_refused_login_is_a_refusal_like_any_other(): void
+    {
+        $this->userWithPassword('tajne-heslo');
+
+        $response = $this->login('spatne-heslo');
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('_view.name', 'statesbox');
+        $response->assertJsonPath('data.message', __('auth.failed'));
+        ContractSchema::assertMatches('envelope', $response->getContent());
+    }
+
     public function test_it_refuses_a_user_whose_member_is_locked(): void
     {
         $member = Member::factory()->createOne(['locked' => true]);
@@ -110,7 +128,8 @@ class LoginTest extends TestCase
 
         $this->login()
             ->assertStatus(422)
-            ->assertJsonPath('message', __('auth.locked'));
+            ->assertJsonPath('_view.name', 'statesbox')
+            ->assertJsonPath('data.message', __('auth.locked'));
 
         $this->assertFalse(auth()->check());
     }

@@ -4,7 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Legacy;
 
+use App\Legacy\Import\Importer;
+use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\ImportLog;
+use App\Legacy\Preflight\Finding;
+use App\Legacy\Preflight\Report;
+use App\Legacy\Preflight\Severity;
+use App\Legacy\Resolutions;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -158,6 +164,148 @@ class ImportTest extends TestCase
 
         $this->assertSame(['a', 'z'], [DB::table('probe_a')->value('note'), DB::table('probe_z')->value('note')]);
         $this->assertSame(1, DB::table('probe_a')->count());
+    }
+
+    /**
+     * `swap-back` platí pro sloupec nálezu, ne pro celý řádek.
+     *
+     * Stará verze ukládá souřadnice prohozeně (9.1 K10), takže se převod
+     * osy prohazuje; rozhodnutí „tyhle už jsou správně" se týká bodů
+     * v jednom sloupci — tabulka jich může nést víc.
+     */
+    public function test_keeping_the_axes_applies_to_the_column_it_was_decided_for(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->geometry('home', subtype: 'point', srid: 4326)->nullable();
+            $table->geometry('work', subtype: 'point', srid: 4326)->nullable();
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, home point NULL, work point NULL)');
+        // `home` je už prohozený (délka, šířka), takže ho preflight najde;
+        // `work` je v pořadí staré verze a převod ho prohodit má.
+        DB::connection('legacy')->insert(
+            "INSERT INTO probe VALUES (1, PointFromText('POINT(17 49)'), PointFromText('POINT(50.5 16.5)'))",
+        );
+
+        $this->import([[
+            'code' => 'gps.swapped', 'table' => 'probe', 'column' => 'home', 'action' => 'swap-back',
+        ]])->assertSuccessful();
+
+        $row = DB::selectOne('SELECT ST_AsText(home) AS home, ST_AsText(work) AS work FROM probe WHERE id = 1');
+
+        $this->assertEquals((object) ['home' => 'POINT(17 49)', 'work' => 'POINT(16.5 50.5)'], $row);
+    }
+
+    /**
+     * Dvě tabulky, které na sebe ukazují navzájem — `members.user_id` ↔
+     * `users.member_id`. Cyklus se rozetne na sloupci, který smí být chvíli
+     * prázdný, a doplní se samostatným krokem.
+     */
+    public function test_two_tables_that_point_at_each_other_are_both_loaded(): void
+    {
+        Schema::create('probe_m', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('user_id')->nullable();
+        });
+        Schema::create('probe_u', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->unsignedBigInteger('member_id');
+        });
+        Schema::table('probe_m', static function (Blueprint $table): void {
+            $table->foreign('user_id')->references('id')->on('probe_u');
+        });
+        Schema::table('probe_u', static function (Blueprint $table): void {
+            $table->foreign('member_id')->references('id')->on('probe_m');
+        });
+        $this->legacyTable('CREATE TABLE probe_m (id int NOT NULL PRIMARY KEY, user_id int NULL)');
+        $this->legacyTable('CREATE TABLE probe_u (id int NOT NULL PRIMARY KEY, member_id int NOT NULL)');
+        $this->legacyRows('probe_m', [['id' => 1, 'user_id' => 1]]);
+        $this->legacyRows('probe_u', [['id' => 1, 'member_id' => 1]]);
+
+        $this->import()->assertSuccessful();
+
+        $this->assertEquals(1, DB::table('probe_m')->value('user_id'));
+        $this->assertEquals(1, DB::table('probe_u')->value('member_id'));
+    }
+
+    /** Bajt NUL Postgres v textu neunese; o tom, co s takovým textem, rozhoduje správce. */
+    public function test_a_nul_byte_is_stripped_when_the_administrator_says_so(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->text('note');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, note text NOT NULL)');
+        $this->legacyRows('probe', [['id' => 1, 'note' => "nul \0 bajt"]]);
+
+        $this->import([[
+            'code' => 'value.nul_byte', 'table' => 'probe', 'column' => 'note', 'action' => 'strip-nul',
+        ]])->assertSuccessful();
+
+        $this->assertSame('nul  bajt', DB::table('probe')->value('note'));
+    }
+
+    /**
+     * Pokračovat se smí jen pod týmiž rozhodnutími.
+     *
+     * Nahrané tabulky nesou ta dřívější, takže by převod vznikl napůl podle
+     * jedněch a napůl podle druhých — a soubor rozhodnutí je právě proto,
+     * aby zkušební i ostrý běh dopadly stejně.
+     */
+    public function test_an_interrupted_import_refuses_to_continue_under_other_decisions(): void
+    {
+        foreach (['probe_a', 'probe_z'] as $table) {
+            Schema::create($table, static function (Blueprint $table): void {
+                $table->bigIncrements('id');
+                $table->text('note');
+            });
+            $this->legacyTable("CREATE TABLE {$table} (id int NOT NULL PRIMARY KEY, note text NOT NULL)");
+        }
+        DB::statement("ALTER TABLE probe_z ADD CONSTRAINT probe_z_note_check CHECK (note <> 'spadni')");
+        $this->legacyRows('probe_a', [['id' => 1, 'note' => 'a']]);
+        $this->legacyRows('probe_z', [['id' => 1, 'note' => 'spadni']]);
+
+        $this->import()->assertFailed();
+
+        $this->import([[
+            'code' => 'value.zero_date', 'table' => 'probe_a', 'column' => 'note',
+            'action' => 'set-value', 'value' => 'cokoliv',
+        ]])->expectsOutputToContain('Rozhodnutí se od přerušeného běhu změnila')->assertFailed();
+
+        $this->assertSame(1, DB::table('probe_a')->count());
+    }
+
+    /**
+     * Nález, který nejmenuje řádky, zastaví import před prvním zápisem.
+     *
+     * Dřív se to poznalo až u té tabulky, tedy v půlce převodu a s hotovými
+     * kroky za sebou.
+     */
+    public function test_a_decision_that_cannot_be_carried_out_stops_before_the_first_write(): void
+    {
+        foreach (['probe_a', 'probe_z'] as $table) {
+            Schema::create($table, static function (Blueprint $table): void {
+                $table->bigIncrements('id');
+                $table->text('note')->nullable();
+            });
+            $this->legacyTable("CREATE TABLE {$table} (id int NOT NULL PRIMARY KEY, note text NULL)");
+        }
+        $this->legacyRows('probe_a', [['id' => 1, 'note' => 'a']]);
+
+        $report = new Report([
+            (new Finding('value.required_null', Severity::Blocker, 'nález bez řádků', 'probe_z', 'note', 1))
+                ->resolvedBy('delete-rows'),
+        ]);
+
+        try {
+            app(Importer::class)->run($report, Resolutions::none());
+            $this->fail('Import měl odmítnout rozhodnutí, které nejde provést.');
+        } catch (ImportFailure $failure) {
+            $this->assertStringContainsString('probe_z', $failure->getMessage());
+        }
+
+        $this->assertSame(0, DB::table('probe_a')->count());
+        $this->assertFalse(Schema::hasTable(ImportLog::TABLE));
     }
 
     /**

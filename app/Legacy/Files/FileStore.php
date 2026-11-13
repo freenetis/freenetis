@@ -37,18 +37,53 @@ final class FileStore
     public function store(string $source): array
     {
         $temporary = $this->path('.incoming-'.bin2hex(random_bytes(8)));
-        [$sha1, $sha256, $size] = $this->copy($source, $temporary);
-        $key = self::key($sha256);
 
-        if ($this->has($key)) {
-            unlink($temporary);
-        } else {
-            $this->verified($temporary, $sha256);
-            $this->ensureDirectory(dirname($this->path($key)));
-            rename($temporary, $this->path($key));
+        try {
+            [$sha1, $sha256, $size] = $this->copy($source, $temporary);
+            $key = self::key($sha256);
+
+            if (! $this->has($key)) {
+                $this->verified($temporary, $sha256);
+                $this->ensureDirectory(dirname($this->path($key)));
+                rename($temporary, $this->path($key));
+            }
+
+            return ['sha1' => $sha1, 'key' => $key, 'size' => $size];
+        } finally {
+            // Po přejmenování tu soubor není; po pádu uprostřed kopie nebo
+            // u obsahu, který v úložišti už je, ano — a 5,7 GB přenosu by
+            // takových zbytků nasbíralo.
+            if (is_file($temporary)) {
+                unlink($temporary);
+            }
+        }
+    }
+
+    /**
+     * Zbytky po přerušeném přenosu. Přenosy se nepřekrývají, takže na
+     * začátku dalšího běhu nemá co zůstat — a `damaged()` je nevidí,
+     * protože k žádnému záznamu nepatří.
+     */
+    public function sweep(): int
+    {
+        $removed = 0;
+
+        foreach (glob($this->path('.incoming-*')) ?: [] as $leftover) {
+            if (is_file($leftover) && unlink($leftover)) {
+                $removed++;
+            }
         }
 
-        return ['sha1' => $sha1, 'key' => $key, 'size' => $size];
+        return $removed;
+    }
+
+    /** Velikost uloženého obsahu, nebo `null`, když pod klíčem nic není. */
+    public function size(string $key): ?int
+    {
+        $path = $this->path($key);
+        $size = is_file($path) ? filesize($path) : false;
+
+        return $size === false ? null : $size;
     }
 
     /** Přečte uložený soubor znovu a porovná ho se jménem (5.15, krok 3). */

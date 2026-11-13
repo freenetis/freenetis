@@ -28,11 +28,19 @@ final readonly class DecisionPrompt
     {
         $column = $this->target->column($finding->table, $finding->column);
 
+        // U složeného klíče nese nález sloupců víc (`a,b`) a jako jedno
+        // jméno se v cíli nenajde žádný; vyprázdnit jde jen to, co prázdné
+        // smí být, takže se ptáme na všechny.
+        $columns = array_map(
+            fn (string $name): ?TargetColumn => $this->target->column($finding->table, $name),
+            $finding->columns(),
+        );
+
         note($this->describe($finding, $position));
 
         $action = (string) select(
             label: 'Co s tím má převod udělat?',
-            options: Choices::for($finding, $column, $current instanceof Decision),
+            options: Choices::for($finding, $columns, $current instanceof Decision),
             default: $current?->action,
             scroll: 10,
         );

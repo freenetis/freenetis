@@ -54,7 +54,7 @@ final readonly class TableImport
 
             if (! RowFates::deletes($hit)) {
                 $row = RowFates::apply($hit, $files?->rewrite($row, RowFates::keepsRecord($hit)) ?? $row, $pairs);
-                $writer->write($this->values($pairs, $row, $deferred, RowFates::swapsAxes($hit)));
+                $writer->write($this->values($pairs, $row, $deferred, RowFates::keepsAxes($hit)));
             }
         }
 
@@ -68,14 +68,17 @@ final readonly class TableImport
      * @param  array<string, ColumnPair>  $pairs
      * @param  array<string, mixed>  $row
      * @param  list<string>  $deferred
+     * @param  list<string>  $keepAxes  sloupce, u kterých se osy neprohazují
      * @return list<?string>
      */
-    private function values(array $pairs, array $row, array $deferred, bool $swapAxes): array
+    private function values(array $pairs, array $row, array $deferred, array $keepAxes): array
     {
         $values = [];
 
         foreach ($pairs as $name => $pair) {
-            $values[] = in_array($name, $deferred, true) ? null : $this->converter->convert($pair, $row[$name] ?? null, $row, $swapAxes);
+            $values[] = in_array($name, $deferred, true)
+                ? null
+                : $this->converter->convert($pair, $row[$name] ?? null, $row, ! in_array($name, $keepAxes, true));
         }
 
         return $values;

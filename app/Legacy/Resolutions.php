@@ -45,6 +45,7 @@ final readonly class Resolutions
         'value.too_long' => ['delete-rows', 'truncate'],
         'value.invalid_address' => ['delete-rows', 'set-null'],
         'value.invalid_json' => ['delete-rows', 'set-null'],
+        'value.nul_byte' => ['strip-nul', 'delete-rows', 'set-value'],
         'time.nonexistent' => ['shift-forward'],
         'money.balance_drift' => ['recalculate', 'keep'],
         'gps.swapped' => ['swap-back', 'set-null'],
@@ -92,6 +93,21 @@ final readonly class Resolutions
     public static function actionsFor(string $code): array
     {
         return self::ACTIONS[$code] ?? [];
+    }
+
+    /**
+     * Otisk rozhodnutí, pod kterými běh začal.
+     *
+     * Přerušený import pokračuje tam, kde skončil — ale jen pod týmiž
+     * rozhodnutími: nahrané tabulky už nesou ta dřívější, a smysl souboru
+     * je, že zkušební i ostrý běh dopadnou stejně.
+     */
+    public function fingerprint(): string
+    {
+        $decisions = array_map(static fn (Decision $decision): array => $decision->toArray(), $this->decisions);
+        sort($decisions);
+
+        return hash('sha256', json_encode($decisions, JSON_THROW_ON_ERROR));
     }
 
     public function count(): int

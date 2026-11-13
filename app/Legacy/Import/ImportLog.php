@@ -21,18 +21,40 @@ final class ImportLog
 {
     public const string TABLE = 'legacy_import_steps';
 
+    /** Rozhodnutí, pod kterými běh začal — podle nich se pozná, že se mezitím změnila. */
+    public const string RUN = 'legacy_import_run';
+
     public function exists(): bool
     {
         return Schema::hasTable(self::TABLE);
     }
 
-    public function start(): void
+    public function start(string $resolutions): void
     {
         Schema::create(self::TABLE, static function (Blueprint $table): void {
             $table->string('step')->primary();
             $table->jsonb('result');
             $table->timestampTz('finished_at')->useCurrent();
         });
+
+        Schema::create(self::RUN, static function (Blueprint $table): void {
+            $table->string('resolutions');
+            $table->timestampTz('started_at')->useCurrent();
+        });
+
+        DB::table(self::RUN)->insert(['resolutions' => $resolutions]);
+    }
+
+    /** Otisk rozhodnutí přerušeného běhu; `null`, když tu po něm nezůstal. */
+    public function resolutions(): ?string
+    {
+        if (! Schema::hasTable(self::RUN)) {
+            return null;
+        }
+
+        $value = DB::table(self::RUN)->value('resolutions');
+
+        return is_string($value) ? $value : null;
     }
 
     public function done(Step $step): bool
@@ -62,5 +84,6 @@ final class ImportLog
     public function finish(): void
     {
         Schema::drop(self::TABLE);
+        Schema::dropIfExists(self::RUN);
     }
 }

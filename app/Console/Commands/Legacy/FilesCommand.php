@@ -63,15 +63,27 @@ final class FilesCommand extends Command
 
     private function verify(FileSync $sync, string $manifest): int
     {
-        $damaged = $sync->damaged($manifest);
+        $audit = $sync->audit($manifest);
 
-        if ($damaged !== []) {
-            $this->error('Uložený obsah nesouhlasí se jménem u záznamů: '.implode(', ', array_slice($damaged, 0, 20)).(count($damaged) > 20 ? ' …' : ''));
+        $this->table(['', ''], $audit->rows());
+
+        foreach ([
+            'Pod klíčem nic neleží u záznamů' => $audit->absent,
+            'Jinou velikost, než se přenesla, má obsah záznamů' => $audit->resized,
+            'Uložený obsah nesouhlasí se jménem u záznamů' => $audit->damaged,
+        ] as $message => $ids) {
+            if ($ids !== []) {
+                $this->error($message.': '.implode(', ', array_slice($ids, 0, 20)).(count($ids) > 20 ? ' …' : ''));
+            }
+        }
+
+        if (! $audit->fits()) {
+            $this->error('Úložiště neodpovídá reportu přenosu.');
 
             return self::FAILURE;
         }
 
-        $this->info('Všechny uložené soubory odpovídají svému jménu.');
+        $this->info('Počty i velikosti sedí s reportem přenosu a každý soubor odpovídá svému jménu.');
 
         return self::SUCCESS;
     }

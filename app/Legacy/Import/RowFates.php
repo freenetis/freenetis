@@ -54,10 +54,26 @@ final class RowFates
         return array_filter($hit, static fn (Fate $fate): bool => $fate->action === 'keep-record') !== [];
     }
 
-    /** @param  list<Fate>  $hit */
-    public static function swapsAxes(array $hit): bool
+    /**
+     * Sloupce, u kterých se osy prohazovat nemají (rozhodnutí `swap-back`).
+     *
+     * Platí pro sloupec nálezu, ne pro celý řádek: tabulka může nést
+     * souřadnic víc a prohozené být jen v jednom sloupci.
+     *
+     * @param  list<Fate>  $hit
+     * @return list<string>
+     */
+    public static function keepsAxes(array $hit): array
     {
-        return array_filter($hit, static fn (Fate $fate): bool => $fate->action === 'swap-back') === [];
+        $columns = [];
+
+        foreach ($hit as $fate) {
+            if ($fate->action === 'swap-back') {
+                array_push($columns, ...$fate->columns());
+            }
+        }
+
+        return $columns;
     }
 
     /**
@@ -83,6 +99,7 @@ final class RowFates
             Fate::SET_NULL, 'keep-record' => null,
             'set-value' => $fate->value,
             'round' => is_numeric($value) ? round((float) $value) : $value,
+            'strip-nul' => is_string($value) ? str_replace("\0", '', $value) : $value,
             'truncate' => is_string($value) ? mb_substr($value, 0, $pair?->target->length() ?? mb_strlen($value)) : $value,
             // `shift-forward` udělá převod času sám: neexistující pražský čas
             // PHP posune na první platný. `swap-back`, `take-disk` a `keep`

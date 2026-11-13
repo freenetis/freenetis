@@ -52,7 +52,8 @@ final readonly class Importer
         }
 
         $plan = $this->plan();
-        $this->prepare($plan);
+        $this->checkFates($report, $resolutions);
+        $this->prepare($plan, $resolutions);
 
         foreach ([...$plan->steps, ...$this->closing($report)] as $step) {
             $result = $this->log->done($step) ? null : $this->transaction($step, $plan, $report, $resolutions);
@@ -68,8 +69,22 @@ final readonly class Importer
         return $results;
     }
 
+    /**
+     * Rozhodnutí se ověří nad všemi tabulkami, než se zapíše první řádek.
+     *
+     * `Fate::forTable()` odmítne nález, který nejmenuje řádky, takže by se
+     * jinak import zastavil až u té tabulky — v půlce, s hotovými kroky za
+     * sebou.
+     */
+    private function checkFates(Report $report, Resolutions $resolutions): void
+    {
+        foreach ($this->map->convertedTables() as $table) {
+            Fate::forTable($table, $report->findings, static fn (Finding $finding): ?string => $resolutions->decisionFor($finding)?->value);
+        }
+    }
+
     /** Do cíle s daty se nenahrává — leda pokračuje import, který tam data dal. */
-    private function prepare(ImportPlan $plan): void
+    private function prepare(ImportPlan $plan, Resolutions $resolutions): void
     {
         // Párování podle jména dá nad nezmigrovaným cílem prázdný plán
         // a import by „proběhl" bez jediného zápisu.
@@ -90,8 +105,12 @@ final readonly class Importer
             throw new ImportFailure('Cílová databáze už obsahuje data ('.implode(', ', array_slice($filled, 0, 10)).'). Import nahrává jen do prázdné databáze po `php artisan migrate`.');
         }
 
+        if ($resuming && $this->log->resolutions() !== $resolutions->fingerprint()) {
+            throw new ImportFailure('Rozhodnutí se od přerušeného běhu změnila. Nahrané tabulky nesou ta dřívější, takže by převod vznikl napůl podle jedněch a napůl podle druhých — buď rozhodnutí vrať, nebo začni načisto do prázdné databáze.');
+        }
+
         if (! $resuming) {
-            $this->log->start();
+            $this->log->start($resolutions->fingerprint());
         }
     }
 

@@ -44,6 +44,8 @@ final readonly class FileSync
             throw new InvalidArgumentException("Adresář se soubory staré instalace {$source} neexistuje.");
         }
 
+        $this->store->sweep();
+
         $manifest = FileManifest::load($manifestPath);
         $manifest->setSource($root);
         $summary = new SyncSummary;
@@ -74,21 +76,50 @@ final readonly class FileSync
         return $summary;
     }
 
-    /** @return list<int> záznamy, jejichž uložený obsah neodpovídá svému jménu */
-    public function damaged(string $manifestPath): array
+    /**
+     * Co o přenesených souborech říká manifest a co o nich říká úložiště
+     * (5.15, krok 3): obsah proti jménu, a k tomu počty a velikost proti
+     * reportu přenosu — jinak se pozná poškozený soubor, ale ne chybějící
+     * nebo useknutý.
+     */
+    public function audit(string $manifestPath): SyncAudit
     {
         $manifest = FileManifest::load($manifestPath);
-        $damaged = [];
+        $audit = new SyncAudit;
 
         foreach (array_keys($this->rows()) as $id) {
             $entry = $manifest->entry($id);
 
-            if ($entry instanceof ManifestEntry && $entry->key !== null && ! $this->store->intact($entry->key)) {
-                $damaged[] = $id;
+            if (! $entry instanceof ManifestEntry || $entry->key === null) {
+                continue;
+            }
+
+            $audit->records++;
+            $audit->bytes += $entry->size ?? 0;
+            $stored = $this->store->size($entry->key);
+
+            if ($stored === null) {
+                $audit->absent[] = $id;
+
+                continue;
+            }
+
+            $audit->stored += $stored;
+
+            if ($stored !== $entry->size) {
+                $audit->resized[] = $id;
+            } elseif (! $this->store->intact($entry->key)) {
+                $audit->damaged[] = $id;
             }
         }
 
-        return $damaged;
+        return $audit;
+    }
+
+    /** @return list<int> záznamy, jejichž uložený obsah neodpovídá svému jménu */
+    public function damaged(string $manifestPath): array
+    {
+        return $this->audit($manifestPath)->damaged;
     }
 
     /** @return array<int, string> id => cesta ve starém stromu */

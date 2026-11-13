@@ -26,6 +26,7 @@ final class Choices
         'keep-lowest-id' => 'Nechat řádek s nejnižším id, ostatní duplicitní smazat',
         'round' => 'Zaokrouhlit na celé číslo',
         'truncate' => 'Zkrátit na délku, kterou cíl dovolí',
+        'strip-nul' => 'Bajty NUL z textu odstranit, text jinak ponechat',
         'shift-forward' => 'Posunout o hodinu dopředu, tedy za změnu na letní čas',
         'recalculate' => 'Přepočítat zůstatek z převodů',
         'keep' => 'Ponechat uložený zůstatek',
@@ -42,18 +43,43 @@ final class Choices
         'gps.swapped.set-null' => 'Polohu u těchto bodů smazat',
     ];
 
-    /** @return array<string, string> akce => popis, poslední je „rozhodnu později" */
-    public static function for(Finding $finding, ?TargetColumn $column, bool $decided = false): array
+    /**
+     * @param  list<?TargetColumn>  $columns  sloupce nálezu; u složeného klíče víc než jeden
+     * @return array<string, string> akce => popis, poslední je „rozhodnu později"
+     */
+    public static function for(Finding $finding, array $columns, bool $decided = false): array
     {
         $choices = [];
 
         foreach (Resolutions::actionsFor($finding->code) as $action) {
-            if ($action !== 'set-null' || ! $column instanceof TargetColumn || $column->nullable) {
+            if ($action !== 'set-null' || self::emptiable($columns)) {
                 $choices[$action] = self::label($finding->code, $action);
             }
         }
 
         return $choices + [self::LATER => $decided ? 'Nechat beze změny' : 'Rozhodnu později'];
+    }
+
+    /**
+     * Vyprázdnit jde jen to, co prázdné smí být — u složeného klíče všechny
+     * jeho sloupce. Nález bez sloupce se netýká hodnoty, takže se u něj
+     * `set-null` nenabízí vůbec.
+     *
+     * @param  list<?TargetColumn>  $columns
+     */
+    private static function emptiable(array $columns): bool
+    {
+        if ($columns === []) {
+            return false;
+        }
+
+        foreach ($columns as $column) {
+            if (! $column instanceof TargetColumn || ! $column->nullable) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public static function describe(Decision $decision): string

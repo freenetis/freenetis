@@ -146,9 +146,37 @@ class FilesTest extends TestCase
         $this->files()->assertSuccessful();
         $this->files(['--verify' => true])->assertSuccessful();
 
-        Storage::disk('files')->put(FileStore::key(hash('sha256', 'snímek')), 'poškozené');
+        // Stejně dlouhý, jiný obsah: na velikosti se to nepozná, na jméně ano.
+        Storage::disk('files')->put(FileStore::key(hash('sha256', 'snímek')), 'jiné!!');
 
-        $this->files(['--verify' => true])->expectsOutputToContain('u záznamů: 3')->assertFailed();
+        $this->files(['--verify' => true])
+            ->expectsOutputToContain('nesouhlasí se jménem u záznamů: 3')
+            ->assertFailed();
+    }
+
+    /**
+     * Ověření porovnává i počty a velikost proti reportu přenosu (5.15,
+     * krok 3): soubor, který v úložišti není, se na kontrole jména pozná
+     * jako „nepoškozený", protože není co číst.
+     */
+    public function test_verification_misses_a_file_that_is_not_in_the_store(): void
+    {
+        $this->files()->assertSuccessful();
+
+        Storage::disk('files')->delete(FileStore::key(hash('sha256', 'snímek')));
+
+        $this->files(['--verify' => true])
+            ->expectsOutputToContain('Pod klíčem nic neleží u záznamů: 3')
+            ->assertFailed();
+    }
+
+    public function test_a_leftover_of_an_interrupted_transfer_does_not_stay_in_the_store(): void
+    {
+        Storage::disk('files')->put('.incoming-6e65636f', 'půlka souboru');
+
+        $this->files()->assertSuccessful();
+
+        $this->assertFalse(Storage::disk('files')->exists('.incoming-6e65636f'));
     }
 
     public function test_the_wizard_carries_the_files_before_the_preflight_and_asks_about_the_piles(): void

@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Authorization;
 
 use App\Models\Member;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Spatie\Permission\Models\Permission;
-use Spatie\Permission\PermissionRegistrar;
+use Tests\Support\UserWithPermissions;
 use Tests\TestCase;
 
 /**
@@ -20,6 +18,7 @@ use Tests\TestCase;
 class MemberPolicyTest extends TestCase
 {
     use RefreshDatabase;
+    use UserWithPermissions;
 
     public function test_a_user_with_rights_to_all_records_may_edit_a_stranger(): void
     {
@@ -53,24 +52,18 @@ class MemberPolicyTest extends TestCase
         $this->assertFalse($user->can('update', $own));
     }
 
+    public function test_only_rights_to_all_records_may_delete_one(): void
+    {
+        $owner = $this->userWith('members.edit.own');
+        $own = Member::query()->findOrFail($owner->member_id);
+
+        $this->assertFalse($owner->can('delete', $own));
+        $this->assertTrue($this->userWith('members.delete')->can('delete', $own));
+    }
+
     public function test_viewing_a_list_asks_only_for_the_permission(): void
     {
         $this->assertTrue($this->userWith('members.view')->can('viewAny', Member::class));
         $this->assertFalse($this->userWith('members.edit')->can('viewAny', Member::class));
-    }
-
-    private function userWith(string ...$permissions): User
-    {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
-
-        $user = User::factory()->createOne(['member_id' => Member::factory()]);
-
-        foreach ($permissions as $permission) {
-            Permission::findOrCreate($permission);
-        }
-
-        $user->givePermissionTo($permissions);
-
-        return $user;
     }
 }

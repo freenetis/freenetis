@@ -26,7 +26,7 @@ class MemberPolicy
 
     public function view(User $user, Member $member): bool
     {
-        return $this->allows($user, 'members.view', $member);
+        return $this->allows($user, 'members.view', 'members.view.own', $member);
     }
 
     public function create(User $user): bool
@@ -36,21 +36,28 @@ class MemberPolicy
 
     public function update(User $user, Member $member): bool
     {
-        return $this->allows($user, 'members.edit', $member);
+        return $this->allows($user, 'members.edit', 'members.edit.own', $member);
     }
 
+    /** Mazání `own` variantu nemá: stará verze se ptá bez záznamu (`MY_Controller:941`) a v katalogu `members.delete.own` není. */
     public function delete(User $user, Member $member): bool
     {
-        return $this->allows($user, 'members.delete', $member);
+        return $user->can('members.delete');
     }
 
-    /** Právo na všechny záznamy, nebo právo na vlastní a je to vlastní. */
-    private function allows(User $user, string $permission, Member $member): bool
+    /**
+     * Právo na všechny záznamy, nebo právo na vlastní a je to vlastní.
+     *
+     * Obě jména jsou ve volání vypsaná, aby šlo strojem ověřit, že jsou
+     * v katalogu: na jméno, které v katalogu není, odpoví spatie „nesmí“,
+     * takže by překlep vypadal jako fungující autorizace.
+     */
+    private function allows(User $user, string $all, string $own, Member $member): bool
     {
-        if ($user->can($permission)) {
+        if ($user->can($all)) {
             return true;
         }
 
-        return $user->can($permission.'.own') && $member->id === $user->member_id;
+        return $user->can($own) && $member->id === $user->member_id;
     }
 }

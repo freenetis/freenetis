@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Auth;
 use App\Domain\Auth\ChangeOneTimePassword;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangeOneTimePasswordRequest;
-use App\Models\User;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -19,20 +18,27 @@ use Illuminate\Http\JsonResponse;
  */
 class OneTimePasswordController extends Controller
 {
-    public function update(
-        ChangeOneTimePasswordRequest $request,
-        ChangeOneTimePassword $change,
-    ): JsonResponse {
-        $userId = $request->session()->get('one_time_password_user');
-        $user = User::query()->whereKey($userId)->first();
+    public function update(ChangeOneTimePasswordRequest $request, ChangeOneTimePassword $change): JsonResponse
+    {
+        $changed = $change(
+            $this->stored($request, 'one_time_password_user'),
+            $this->stored($request, 'one_time_password_at'),
+            $request->string('password')->toString(),
+        );
 
-        if ($user === null || $user->password_is_onetime !== true) {
+        if (! $changed) {
             return response()->json(['message' => __('auth.denied')], 403);
         }
 
-        $change($user, $request->string('password')->toString());
-        $request->session()->forget('one_time_password_user');
+        $request->session()->forget(['one_time_password_user', 'one_time_password_at']);
 
         return response()->json(['message' => __('auth.password_changed')]);
+    }
+
+    private function stored(ChangeOneTimePasswordRequest $request, string $key): ?int
+    {
+        $value = $request->session()->get($key);
+
+        return is_int($value) ? $value : null;
     }
 }

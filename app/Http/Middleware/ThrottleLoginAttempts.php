@@ -67,9 +67,10 @@ class ThrottleLoginAttempts
         );
     }
 
+    /** Jméno jde do klíče zahašované: klíč cache je `varchar(255)`, jméno omezené není. */
     private function accountKey(Request $request): string
     {
-        return 'login:'.Str::lower($request->string('username')->toString()).'|'.$request->ip();
+        return 'login:'.sha1(Str::lower($request->string('username')->toString())).'|'.$request->ip();
     }
 
     private function addressKey(Request $request): string

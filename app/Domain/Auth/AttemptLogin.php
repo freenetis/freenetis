@@ -19,11 +19,20 @@ use Illuminate\Support\Facades\Hash;
  */
 final class AttemptLogin
 {
+    /** Hash hesla, které nikdo nezná — jen aby bylo co ověřovat, když uživatel není. */
+    private const string ABSENT_USER = '$2y$12$o2LiPKXCEF6Ar65zdIj1.eCRzo7lAxdnLUyhCH4SD67hEVBkGAYYu';
+
     public function __invoke(string $login, string $password, ?string $ipAddress): LoginAttempt
     {
         $user = User::query()->where('login', $login)->first();
 
-        if ($user === null || ! Hash::check($password, (string) $user->password)) {
+        if ($user === null) {
+            $this->hashAbsentUser($password);
+
+            return LoginAttempt::invalidCredentials();
+        }
+
+        if (! Hash::check($password, (string) $user->password)) {
             return LoginAttempt::invalidCredentials();
         }
 
@@ -44,6 +53,18 @@ final class AttemptLogin
         ]);
 
         return LoginAttempt::ok($user);
+    }
+
+    /**
+     * Neexistující jméno musí trvat stejně dlouho jako špatné heslo.
+     *
+     * Stará verze porovnávala heslo v témže dotazu, takže oba případy
+     * trvaly stejně; bcrypt bez uživatele vůbec nepočítá, a z doby odpovědi
+     * by tak šlo vyčíst, která přihlašovací jména existují.
+     */
+    private function hashAbsentUser(string $password): void
+    {
+        Hash::check($password, self::ABSENT_USER);
     }
 
     /** Staré `sha1` se při prvním úspěšném přihlášení tiše přepíše na bcrypt. */

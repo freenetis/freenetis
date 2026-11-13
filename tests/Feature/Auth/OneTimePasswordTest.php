@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Auth;
 
+use App\Domain\Auth\ChangeOneTimePassword;
 use App\Models\LoginLog;
 use App\Models\Member;
 use App\Models\User;
@@ -71,6 +72,26 @@ class OneTimePasswordTest extends TestCase
         $this->login();
 
         $this->changePassword(confirmation: 'jine-heslo')->assertStatus(422);
+    }
+
+    /** Stará verze povolení po hodině zahodí (`controllers/login.php:238`). */
+    public function test_it_refuses_a_change_an_hour_after_the_login_that_permits_it(): void
+    {
+        $this->userWithOneTimePassword();
+        $this->login();
+
+        $this->travel(ChangeOneTimePassword::GRANT_SECONDS + 1)->seconds();
+
+        $this->changePassword()->assertStatus(403);
+    }
+
+    public function test_the_permission_is_spent_by_the_change_it_allowed(): void
+    {
+        $this->userWithOneTimePassword();
+        $this->login();
+        $this->changePassword()->assertOk();
+
+        $this->changePassword('jeste-jine-heslo')->assertStatus(403);
     }
 
     private function userWithOneTimePassword(string $password = 'docasne'): User

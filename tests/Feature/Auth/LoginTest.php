@@ -75,6 +75,23 @@ class LoginTest extends TestCase
         $this->assertFalse(auth()->check());
     }
 
+    /**
+     * Doba odpovědi nesmí prozradit, která jména existují.
+     *
+     * Bez uživatele by se bcrypt nepočítal vůbec a odpověď by přišla
+     * řádově dřív než u existujícího jména se špatným heslem.
+     */
+    public function test_it_verifies_a_password_even_when_the_login_does_not_exist(): void
+    {
+        $this->userWithPassword('tajne-heslo');
+
+        $hasher = Hash::spy();
+
+        $this->login(username: 'nikdo.takovy')->assertStatus(422);
+
+        $hasher->shouldHaveReceived('check')->once();
+    }
+
     public function test_it_no_longer_accepts_a_password_hashed_with_md5(): void
     {
         User::factory()->createOne([

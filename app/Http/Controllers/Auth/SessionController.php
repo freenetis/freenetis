@@ -66,6 +66,8 @@ class SessionController extends Controller
 
         if ($result->outcome === LoginOutcome::PasswordChangeRequired) {
             $request->session()->put('one_time_password_user', $result->user?->id);
+            $request->session()->put('one_time_password_at', now()->getTimestamp());
+            $request->session()->regenerate();
 
             return response()->json(['password_change_required' => true]);
         }

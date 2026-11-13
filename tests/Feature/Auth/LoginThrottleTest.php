@@ -9,6 +9,7 @@ use App\Models\Member;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -83,6 +84,21 @@ class LoginThrottleTest extends TestCase
         $this->failTimes(ThrottleLoginAttempts::ATTEMPTS_PER_ACCOUNT);
 
         $this->login('tajne-heslo', 'Jan.Novak')->assertStatus(429);
+    }
+
+    /**
+     * Klíč počítadla musí snést jméno jakékoli délky.
+     *
+     * V produkci je cache v databázi a `cache.key` je `varchar(255)`;
+     * dlouhé jméno by z odmítnutého přihlášení udělalo chybu serveru
+     * a pokus by se ani nepočítal.
+     */
+    public function test_a_login_longer_than_the_cache_key_still_only_fails(): void
+    {
+        Config::set('cache.default', 'database');
+        $this->user();
+
+        $this->login('jine-heslo', str_repeat('a', 300))->assertStatus(422);
     }
 
     private function user(string $login = 'jan.novak'): void

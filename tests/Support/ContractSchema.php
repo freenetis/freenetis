@@ -23,8 +23,21 @@ final class ContractSchema
 {
     public const string DIRECTORY = __DIR__.'/../Contract/schema';
 
-    /** Předloha vedle v repozitáři staré verze — v pipeline nemusí být. */
-    public const string SOURCE = __DIR__.'/../../../Freenetis/frontend/contract/schema';
+    /**
+     * Předloha s kontraktem — v pipeline nemusí být vůbec.
+     *
+     * Frontend nové verze nemusí stát v hlavním checkoutu: na `main` je
+     * produkce proti staré verzi, přepis se dělá na `develop-laravel`,
+     * klidně ve worktree vedle. `FREENETIS_FRONTEND` řekne kde.
+     */
+    public static function source(): string
+    {
+        $frontend = getenv('FREENETIS_FRONTEND');
+
+        return is_string($frontend) && $frontend !== ''
+            ? rtrim($frontend, '/').'/contract/schema'
+            : __DIR__.'/../../../Freenetis/frontend/contract/schema';
+    }
 
     /**
      * Verze kontraktu, kterou schémata v adresáři nesou (`$id`).

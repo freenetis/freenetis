@@ -19,16 +19,16 @@ class ContractSchemaTest extends TestCase
 {
     public function test_the_committed_copy_says_the_same_as_the_frozen_source(): void
     {
-        if (! is_dir(ContractSchema::SOURCE)) {
+        if (! is_dir(ContractSchema::source())) {
             $this->markTestSkipped('Repozitář staré verze není vedle, předloha schémat chybí.');
         }
 
-        $source = ContractSchema::versionOf(ContractSchema::SOURCE);
+        $source = ContractSchema::versionOf(ContractSchema::source());
         $copy = ContractSchema::versionOf(ContractSchema::DIRECTORY);
 
         if ($source !== $copy) {
             $this->markTestSkipped(sprintf(
-                'Vedlejší checkout frontendu nese kontrakt %s, kopie %s — porovnat jde jen tentýž kontrakt (přepis je na větvi `develop-laravel`).',
+                'Předloha nese kontrakt %s, kopie %s — porovnat jde jen tentýž kontrakt. Přepis je na větvi `develop-laravel`; jinde než v hlavním checkoutu ji najde `FREENETIS_FRONTEND`.',
                 $source ?? 'neznámý',
                 $copy ?? 'neznámý',
             ));
@@ -36,7 +36,7 @@ class ContractSchemaTest extends TestCase
 
         $differences = [];
 
-        foreach (glob(ContractSchema::SOURCE.'/*.json') ?: [] as $source) {
+        foreach (glob(ContractSchema::source().'/*.json') ?: [] as $source) {
             $copy = ContractSchema::DIRECTORY.'/'.basename($source);
 
             if (! is_file($copy) || file_get_contents($copy) !== file_get_contents($source)) {
@@ -58,12 +58,12 @@ class ContractSchemaTest extends TestCase
      */
     public function test_the_measure_accepts_what_the_old_version_really_answers(): void
     {
-        if (! is_dir(ContractSchema::SOURCE)) {
+        if (! is_dir(ContractSchema::source())) {
             $this->markTestSkipped('Repozitář staré verze není vedle, zachycené odpovědi chybí.');
         }
 
         $captured = (string) file_get_contents(
-            ContractSchema::SOURCE.'/../../tests/fixtures/forge.members-add.json'
+            ContractSchema::source().'/../../tests/fixtures/forge.members-add.json'
         );
         $payload = json_decode($captured, true);
 

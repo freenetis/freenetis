@@ -27,6 +27,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 LEGACY = os.path.abspath(os.path.join(ROOT, "..", "Freenetis"))
 
+# Frontend nové verze nemusí být v hlavním checkoutu: na `main` je produkce
+# proti staré verzi, přepis se dělá na `develop-laravel` — klidně ve worktree
+# vedle. `FREENETIS_FRONTEND` řekne kde.
+FRONTEND = os.environ.get("FREENETIS_FRONTEND") or os.path.join(LEGACY, "frontend")
+
 spec = importlib.util.spec_from_file_location("rules", os.path.join(HERE, "rules.py"))
 rules = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(rules)
@@ -34,6 +39,11 @@ spec.loader.exec_module(rules)
 
 def read(*parts):
     with open(os.path.join(LEGACY, *parts), encoding="utf-8", errors="replace") as handle:
+        return handle.read()
+
+
+def read_frontend(*parts):
+    with open(os.path.join(FRONTEND, *parts), encoding="utf-8", errors="replace") as handle:
         return handle.read()
 
 
@@ -61,7 +71,7 @@ def used_by_grids():
 
 
 def frontend_names():
-    source = read("frontend", "components", "helpers", "callbacks", "index.ts")
+    source = read_frontend("components", "helpers", "callbacks", "index.ts")
     block = re.search(r"const callbacks\s*=\s*\{(.*?)\n\};", source, re.S)
     found = re.findall(r"^\s*([A-Za-z_][A-Za-z0-9_]*),\s*$", block.group(1), re.M)
     return [name for name in found if name != "setTranslator"]
@@ -447,7 +457,7 @@ def write_readme(rows, ops, live, backend, tokens):
         handle.write("\n".join(body))
 
 
-SCHEMA_SOURCE = ("frontend", "contract", "schema")
+SCHEMA_SOURCE = ("contract", "schema")
 SCHEMA_COPY = ("tests", "Contract", "schema")
 
 
@@ -459,7 +469,7 @@ def copy_schemas():
     ContractSchemaTest.php` hlídá, že se od předlohy neliší — stejným
     způsobem, jakým si frontend hlídá vygenerovaná schémata proti zodu.
     """
-    source = os.path.join(LEGACY, *SCHEMA_SOURCE)
+    source = os.path.join(FRONTEND, *SCHEMA_SOURCE)
     target = os.path.join(ROOT, *SCHEMA_COPY)
     os.makedirs(target, exist_ok=True)
 
@@ -516,7 +526,7 @@ def frontend_rule_tokens():
     Token, který neumí, vypadá v odpovědi jako validace a nehlídá nic —
     proto se seznam bere z jeho registru, ne z plánu.
     """
-    source = read("frontend", "components", "_core", "shared", "forge", "validation", "rules.ts")
+    source = read_frontend("components", "_core", "shared", "forge", "validation", "rules.ts")
     block = re.search(r"VALID_PREDICATES.*?= \{\n(.*?)\n\};", source, re.S)
     predicates = re.findall(r"^\s*(\w+)\s*:", block.group(1), re.M)
 

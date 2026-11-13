@@ -40,6 +40,7 @@ final readonly class Wizard
         private SchemaMap $map,
         private DecisionPrompt $prompt,
         private ImportStep $import,
+        private VerifyStep $verify,
         private FilesStep $files,
     ) {}
 
@@ -79,7 +80,7 @@ final readonly class Wizard
             return false;
         }
 
-        return $this->import->run($report, $resolutions, $this->where(Config::string('database.default')), interactive: false);
+        return $this->convert($report, $resolutions, interactive: false);
     }
 
     private function introduce(string $path, Resolutions $resolutions): bool
@@ -252,9 +253,14 @@ final readonly class Wizard
         return $open === 0;
     }
 
-    private function convert(Report $report, Resolutions $resolutions): bool
+    /** Nahrát a hned zkontrolovat: převod je hotový, až když sedí (F2b.5). */
+    private function convert(Report $report, Resolutions $resolutions, bool $interactive = true): bool
     {
-        return $this->import->run($report, $resolutions, $this->where(Config::string('database.default')), interactive: true);
+        return match ($this->import->run($report, $resolutions, $this->where(Config::string('database.default')), $interactive)) {
+            ImportOutcome::Loaded => $this->verify->run($interactive),
+            ImportOutcome::Skipped => true,
+            ImportOutcome::Failed => false,
+        };
     }
 
     private function where(string $connection): string

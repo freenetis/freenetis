@@ -33,6 +33,36 @@ final class Protocol
     }
 
     /**
+     * Protokol posledního importu — podle něj se po převodu pozná, kolik
+     * řádků která tabulka ztratila rozhodnutím správce (F2b.5).
+     *
+     * @return array<string, array{read: int, written: int, changes: array<string, int>, seconds: float}>
+     */
+    public static function load(string $path): array
+    {
+        if (! is_file($path)) {
+            return [];
+        }
+
+        $saved = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($saved) || ! is_array($saved['steps'] ?? null)) {
+            throw new RuntimeException("Protokol importu {$path} nejde přečíst — chybí seznam kroků.");
+        }
+
+        $steps = [];
+
+        foreach ($saved['steps'] as $step => $values) {
+            if (is_string($step) && is_array($values)) {
+                $result = StepResult::fromArray($step, $values);
+                $steps[$step] = $result->toArray();
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
      * @param  list<StepResult>  $results
      * @return list<list<string>>
      */

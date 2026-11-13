@@ -33,14 +33,14 @@ final readonly class ImportStep
         private LeftBehindExport $export,
     ) {}
 
-    public function run(Report $report, Resolutions $resolutions, string $target, bool $interactive): bool
+    public function run(Report $report, Resolutions $resolutions, string $target, bool $interactive): ImportOutcome
     {
         info('Žádný blokující nález nezůstal bez rozhodnutí.');
 
         if ($interactive && ! $this->confirmed($report, $target)) {
             info('Nic se nenahrálo. Rozhodnutí zůstávají uložená.');
 
-            return true;
+            return ImportOutcome::Skipped;
         }
 
         try {
@@ -49,12 +49,12 @@ final readonly class ImportStep
             error($failure->getMessage());
             warning('Hotové tabulky zůstávají nahrané. Po opravě spusť průvodce znovu — import naváže, kde skončil.');
 
-            return false;
+            return ImportOutcome::Failed;
         }
 
         $this->protocol($results);
 
-        return true;
+        return ImportOutcome::Loaded;
     }
 
     private function confirmed(Report $report, string $target): bool

@@ -19,8 +19,14 @@ use App\Legacy\Schema\SchemaMap;
  */
 final class EncodingCheck implements Check
 {
-    /** á é í ó ú ý č ď ě ň ř š ť ů ž po dvojím zakódování. */
-    private const array DOUBLE_ENCODED = ['Ã¡', 'Ã©', 'Ã­', 'Ã³', 'Ãº', 'Ã½', 'Ä', 'Ä', 'Ä›', 'Åˆ', 'Å™', 'Å¡', 'Å¥', 'Å¯', 'Å¾'];
+    /**
+     * á é í ó ú ý č ď ě ň ř š ť ů ž po dvojím zakódování.
+     *
+     * Druhý bajt `č` (0x8D) a `ď` (0x8F) nemá cp1252 znak; latin1 v MySQL
+     * je ale mapuje na řídicí U+008D a U+008F, takže i ty dvě dvojice jdou
+     * napsat celé. Samotné „Ä" by hledat nešlo — to je německé písmeno.
+     */
+    private const array DOUBLE_ENCODED = ['Ã¡', 'Ã©', 'Ã­', 'Ã³', 'Ãº', 'Ã½', "Ä\u{8D}", "Ä\u{8F}", 'Ä›', 'Åˆ', 'Å™', 'Å¡', 'Å¥', 'Å¯', 'Å¾'];
 
     public function findings(SchemaMap $map): iterable
     {

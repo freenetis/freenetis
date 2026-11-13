@@ -90,9 +90,16 @@ class DomainChecksTest extends TestCase
             $table->string('name')->nullable();
         });
         $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY, name varchar(255))');
-        $this->legacyRows('probe', [['id' => 1, 'name' => 'Šimek'], ['id' => 2, 'name' => 'Å imek Å¡']]);
+        $this->legacyRows('probe', [
+            ['id' => 1, 'name' => 'Šimek'],
+            ['id' => 2, 'name' => 'Å imek Å¡'],
+            // `č` dvakrát zakódované: druhý bajt je řídicí U+008D.
+            ['id' => 3, 'name' => "Ä\u{8D}ern\u{fd}"],
+            // Německé jméno není dvojí zakódování, i když „Ä" obsahuje.
+            ['id' => 4, 'name' => 'Käse'],
+        ]);
 
-        $this->assertSame([2], $this->only('text.double_encoded')->sample);
+        $this->assertSame([2, 3], $this->only('text.double_encoded')->sample);
     }
 
     public function test_gps_points_are_sorted_into_what_converts_and_what_does_not(): void

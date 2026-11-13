@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Legacy\Import;
 
 use App\Legacy\Acl\AclConversion;
+use App\Legacy\Files\ThumbnailLinks;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Report;
 use App\Legacy\Resolutions;
@@ -126,6 +127,7 @@ final readonly class Importer
     {
         return [
             ...$this->recalculates($report) ? [Step::fill('accounts', 'balance')] : [],
+            ...in_array('files', $this->map->convertedTables(), true) ? [Step::semantic('thumbnails')] : [],
             ...$this->convertsAcl() ? [Step::semantic('acl')] : [],
         ];
     }
@@ -157,6 +159,7 @@ final readonly class Importer
 
         return match (true) {
             $step->key() === AclConversion::STEP => $this->acl->run(),
+            $step->key() === ThumbnailLinks::STEP => ThumbnailLinks::run(),
             $step->key() === 'accounts.balance' && $this->recalculates($report) => BalanceRecalculation::run(),
             $step->isFill() => $this->fills->run($step->table, (string) $step->column, $fates),
             default => $this->tables->run($step->table, $fates, $plan->deferredColumns($step->table)),

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Legacy;
 
+use App\Legacy\Preflight\Check;
+use App\Legacy\Preflight\Checks\SchemaVersionCheck;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Preflight;
 use App\Legacy\Preflight\Report;
@@ -16,6 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\PendingCommand;
 use InvalidArgumentException;
+use RuntimeException;
 use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
@@ -222,6 +225,35 @@ class PreflightTest extends TestCase
         $report = json_decode((string) file_get_contents((string) $json), true);
         $this->assertIsArray($report);
         $this->assertFalse($report['can_convert']);
+    }
+
+    /**
+     * Jedna selhavší kontrola nesmí shodit celý běh.
+     *
+     * Nad kopií produkce trvá preflight dvě minuty a končil by
+     * stacktracem bez jediného nálezu — třeba na sloupci v jiné znakové
+     * sadě, než s jakou kontrola počítá.
+     */
+    public function test_a_check_that_fails_is_reported_as_a_blocker_and_the_rest_runs(): void
+    {
+        $this->pairedProbe();
+
+        $exploding = new class implements Check
+        {
+            public function findings(SchemaMap $map): iterable
+            {
+                throw new RuntimeException('tahle kontrola neumí utf16');
+            }
+        };
+
+        $report = (new Preflight([$exploding, new SchemaVersionCheck]))->run(app(SchemaMap::class), Resolutions::none());
+
+        $failed = array_values(array_filter($report->findings, static fn (Finding $f): bool => $f->code === 'check.failed'));
+
+        $this->assertCount(1, $failed);
+        $this->assertSame(Severity::Blocker, $failed[0]->severity);
+        $this->assertStringNotContainsString('utf16', $failed[0]->message);
+        $this->assertFalse($report->canConvert());
     }
 
     public function test_the_command_succeeds_when_nothing_blocks(): void

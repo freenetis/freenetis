@@ -26,7 +26,7 @@ final class Choices
         'keep-lowest-id' => 'Nechat řádek s nejnižším id, ostatní duplicitní smazat',
         'round' => 'Zaokrouhlit na celé číslo',
         'truncate' => 'Zkrátit na délku, kterou cíl dovolí',
-        'shift-forward' => 'Posunout na první platný čas po změně na letní čas',
+        'shift-forward' => 'Posunout o hodinu dopředu, tedy za změnu na letní čas',
         'recalculate' => 'Přepočítat zůstatek z převodů',
         'keep' => 'Ponechat uložený zůstatek',
         'swap-back' => 'Osy u těchto bodů neprohazovat — už jsou správně',

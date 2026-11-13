@@ -42,11 +42,40 @@ final class NumberCheck implements Check
 
         return match (true) {
             $target->typeName === 'bool' => ColumnSql::finding($map, $pair, "{$column} NOT IN (0, 1)", 'value.not_boolean', Severity::Blocker, 'Hodnota jiná než 0/1 ve sloupci, který je v cíli ano/ne.'),
-            $target->typeName === 'numeric' && $floating && $target->scale() !== null => $this->rounding($map, $pair),
+            $target->typeName === 'numeric' && $floating && $target->scale() !== null => $this->overflow($map, $pair) ?? $this->rounding($map, $pair),
             in_array($target->typeName, ['int8', 'text'], true) && $floating => ColumnSql::finding($map, $pair, "{$column} <> FLOOR({$column})", 'value.not_whole', Severity::Blocker, 'Neceločíselná hodnota ve sloupci, který je v cíli celé číslo nebo symbol.'),
             $target->integerMaximum() !== null => $this->range($map, $pair, $target->integerMaximum()),
             default => null,
         };
+    }
+
+    /**
+     * Číslo, které se do `numeric(p,s)` nevejde.
+     *
+     * `double` unese řádově víc než `numeric(14,2)`, a `COPY` takovou
+     * hodnotu odmítne uprostřed importu („numeric field overflow"), takže
+     * se musí poznat předem — týká se to i `accounts.balance`
+     * a `transfers.amount`.
+     */
+    private function overflow(SchemaMap $map, ColumnPair $pair): ?Finding
+    {
+        $precision = $pair->target->precision();
+        $scale = $pair->target->scale();
+
+        if ($precision === null || $scale === null) {
+            return null;
+        }
+
+        $limit = 10 ** ($precision - $scale);
+
+        return ColumnSql::finding(
+            $map,
+            $pair,
+            'ABS('.ColumnSql::column($pair).") >= {$limit}",
+            'value.out_of_range',
+            Severity::Blocker,
+            "Číslo se do {$pair->target->type} nevejde.",
+        );
     }
 
     private function rounding(SchemaMap $map, ColumnPair $pair): ?Finding

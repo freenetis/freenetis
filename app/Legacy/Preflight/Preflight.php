@@ -7,6 +7,7 @@ namespace App\Legacy\Preflight;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 use Closure;
+use Throwable;
 
 /**
  * `freenetis:legacy:preflight` (F2b.1, 5.8) — co v Postgresu neprojde.
@@ -33,8 +34,26 @@ final readonly class Preflight
         $findings = [];
 
         foreach ($this->checks as $check) {
-            foreach ($check->findings($map) as $finding) {
-                $findings[] = $finding;
+            try {
+                foreach ($check->findings($map) as $finding) {
+                    $findings[] = $finding;
+                }
+            } catch (Throwable $failure) {
+                // Jedna selhavší kontrola nesmí shodit celý běh: nad kopií
+                // produkce trvá dvě minuty a bez reportu neví správce nic.
+                // Hlášení nese jen jméno kontroly a druh chyby — podrobnost
+                // patří do logu, protože výjimka databáze nese i hodnoty.
+                report($failure);
+
+                $findings[] = new Finding(
+                    'check.failed',
+                    Severity::Blocker,
+                    sprintf(
+                        'Kontrola %s neproběhla (%s) — podrobnost je v logu. Bez ní se o datech nedá rozhodnout.',
+                        class_basename($check),
+                        class_basename($failure),
+                    ),
+                );
             }
 
             if ($advance instanceof Closure) {

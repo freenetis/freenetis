@@ -41,6 +41,32 @@ class ValueChecksTest extends TestCase
     }
 
     /**
+     * Nula nemusí být jen v celém datu.
+     *
+     * Stará instalace běží s prázdným `sql_mode`, takže MySQL vzala
+     * i `2011-05-00`; Postgres ho odmítne stejně jako `0000-00-00`.
+     */
+    public function test_a_date_with_a_zero_month_or_day_is_found_too(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->date('born')->nullable(), 'born date', [['id' => 1, 'born' => '2011-05-00'], ['id' => 2, 'born' => '2011-06-15']]);
+
+        $this->assertFinding('value.zero_date', Severity::Info, 1, [1]);
+    }
+
+    /**
+     * `double` unese řádově víc než `numeric(14,2)`.
+     *
+     * Bez nálezu by `COPY` spadl uprostřed importu na „numeric field
+     * overflow" — a týká se to i zůstatků a částek převodů.
+     */
+    public function test_a_number_too_big_for_the_target_blocks(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->decimal('amount', 14, 2)->nullable(), 'amount double', [['id' => 1, 'amount' => 1.0e13], ['id' => 2, 'amount' => 10.0]]);
+
+        $this->assertFinding('value.out_of_range', Severity::Blocker, 1, [1]);
+    }
+
+    /**
      * MySQL bajt NUL v textu dovolí, Postgres ne.
      *
      * Bez nálezu projede import ostatní tabulky a spadne až na tomhle

@@ -29,6 +29,12 @@ final readonly class TargetColumn
         return preg_match('/^numeric\(\d+,(\d+)\)$/', $this->type, $match) === 1 ? (int) $match[1] : null;
     }
 
+    /** Počet číslic, které `numeric` unese; u ostatních typů null. */
+    public function precision(): ?int
+    {
+        return preg_match('/^numeric\((\d+),\d+\)$/', $this->type, $match) === 1 ? (int) $match[1] : null;
+    }
+
     /** Nejvyšší hodnota celočíselného typu; u ostatních null. */
     public function integerMaximum(): ?int
     {

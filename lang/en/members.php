@@ -36,7 +36,6 @@ return [
     'actions' => 'Actions',
     'show' => 'Show member',
     'show_transfers' => 'Show transfers',
-    'delete' => 'Delete member',
     'delete_confirm' => 'Do you really want to delete this record?',
 
     'redirect' => [

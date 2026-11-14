@@ -61,13 +61,19 @@ return [
     | Application Timezone
     |--------------------------------------------------------------------------
     |
-    | Here you may specify the default timezone for your application, which
-    | will be used by the PHP date and date-time functions. The timezone
-    | is set to "UTC" by default as it is suitable for most use cases.
+    | Pásmo, ve kterém instalace čte a píše čas. Stará verze ho má natvrdo
+    | (`application/bootstrap.php:66`, i s poznámkou, že to není čisté) a
+    | převod z MySQL podle něj naivní `DATETIME` vykládá (N3), takže je to
+    | zároveň pásmo, ve kterém byla stará data zapsaná. Ukládá se dál v UTC
+    | (`timestamptz`); tohle je hodina, kterou uživatel vidí na zdi.
+    |
+    | Stejné pásmo dostává i sezení Postgresu (`config/database.php`), aby
+    | `CURRENT_DATE`, `to_char()` a datum ve filtru znamenaly týž den jako
+    | buňka v tabulce. Jiná instalace si ho přestaví `APP_TIMEZONE`.
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
 
     /*
     |--------------------------------------------------------------------------

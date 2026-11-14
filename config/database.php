@@ -126,6 +126,15 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+
+            /*
+             * Totéž pásmo jako `app.timezone`. Bez něj čte sezení v UTC a
+             * `to_char()`, `CURRENT_DATE` i datum ve filtru znamenají jiný
+             * den než ten, který uživatel vidí v buňce: komentář napsaný
+             * po půlnoci by nesl včerejšek a filtr „od 1. března" by
+             * záznam z 00:30 vynechal.
+             */
+            'timezone' => env('APP_TIMEZONE', 'Europe/Prague'),
         ],
 
         'sqlsrv' => [

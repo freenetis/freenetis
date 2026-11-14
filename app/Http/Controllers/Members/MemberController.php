@@ -116,7 +116,7 @@ class MemberController extends Controller
 
         $this->addressColumns($grid);
         $this->stateColumns($grid);
-        $this->filterOnlyColumns($grid);
+        $this->filterOnlyColumns($grid, $user);
         $this->actions($grid, $user);
 
         return $grid->mobileLayout((new MobileLayout)
@@ -137,6 +137,9 @@ class MemberController extends Controller
             ->filterable()
             ->link('sequences/show', 'sequence_name');
 
+        // Řadit podle pořadového čísla stará verze umí (`members.php:70`),
+        // filtrovat ne — formulář pro něj pole nemá. Je to tatáž data pod
+        // týmž nastavením a týmž oprávněním, takže přibylo.
         $grid->column('sequence_number', __('members.sequence_number'))->orderable()->filterable();
     }
 
@@ -183,13 +186,23 @@ class MemberController extends Controller
      * (5.2.4). `applicant_connected_from` tu není: patřilo modulu
      * samoregistrace, který se zahazuje (kapitola 8, O5).
      */
-    private function filterOnlyColumns(GridDefinition $grid): void
+    private function filterOnlyColumns(GridDefinition $grid, User $user): void
     {
         foreach (['entrance_date' => ColumnType::Date, 'leaving_date' => ColumnType::Date,
             'comment' => ColumnType::Text, 'organization_identifier' => ColumnType::Text,
-            'vat_organization_identifier' => ColumnType::Text, 'login' => ColumnType::Text,
+            'vat_organization_identifier' => ColumnType::Text,
             'added_by_login' => ColumnType::Text] as $name => $type) {
             $grid->column($name, __('members.'.$name))->type($type)->filterable()->hiddenByDefault();
+        }
+
+        // Filtr na přihlašovací jméno uživatele člena odpovídá na otázku
+        // „komu patří login X", a to nikde ve výpisu vidět není. Stará
+        // verze ho sice deklaruje, ale přijde o něj: `Filter_form::add()`
+        // klíčuje podle jména a druhé volání to první přepíše
+        // (`members.php:4759`), takže jí zbude jen „Přidal (přihl. jméno)".
+        // Tady jsou oba, a ten o uživatelích za právem je vidět.
+        if ($user->can('users.view')) {
+            $grid->column('login', __('members.login'))->filterable()->hiddenByDefault();
         }
 
         if ($this->settings->bool('membership_interrupt_enabled')) {

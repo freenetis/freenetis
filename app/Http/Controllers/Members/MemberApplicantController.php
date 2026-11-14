@@ -63,8 +63,11 @@ class MemberApplicantController extends Controller
         $grid->column('id', __('members.id'))->orderable()->type(ColumnType::Number)->filterable();
         $grid->column('name', __('members.name'))->orderable()->filterable()->searchable();
         $grid->column('street', __('members.street'))->orderable()->type(ColumnType::Select)->filterable()->searchable();
-        $grid->column('street_number', __('members.street_number'))
-            ->orderable()->type(ColumnType::Number)->filterable();
+        // Číslo popisné je text: v kopii produkce je 169 adres tvaru
+        // `86/9`. Filtrační formulář staré verze mu říká `number`, ale
+        // žádnou podmínku na tvar hodnoty nemá, takže `= '86/9'` tam byl
+        // platný dotaz; jako číslo deklarované by ho nová verze odmítla.
+        $grid->column('street_number', __('members.street_number'))->orderable()->filterable();
         $grid->column('town', __('members.town'))->orderable()->type(ColumnType::Select)->filterable()->searchable();
         $grid->column('applicant_registration_datetime', __('members.applicants.registration_time'))
             ->orderable()->type(ColumnType::Date)->filterable();

@@ -148,6 +148,18 @@ class UserGridTest extends TestCase
         $answer->assertJsonPath('data.table.data.datasource.0.id', $this->reader()->id);
     }
 
+    /** A „je prázdné" ho najít musí — ve staré verzi je to `LIKE ""` nad `IFNULL(…,'')`. */
+    public function test_a_user_with_no_e_mail_is_what_the_empty_filter_finds(): void
+    {
+        $withMail = User::factory()->createOne(['member_id' => Member::factory()]);
+        $this->giveContact($withMail, Contact::EMAIL, 'kdosi@example.org');
+
+        $answer = $this->filtered('email', 'is_null', null);
+
+        $answer->assertOk()->assertJsonCount(1, 'data.table.data.datasource');
+        $answer->assertJsonPath('data.table.data.datasource.0.id', $this->reader()->id);
+    }
+
     public function test_the_filter_can_pick_main_users_from_the_others(): void
     {
         User::factory()->createOne(['member_id' => Member::factory(), 'type' => UserKind::Other]);

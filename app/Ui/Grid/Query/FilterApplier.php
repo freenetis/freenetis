@@ -53,17 +53,17 @@ final class FilterApplier
 
         match ($condition->operator) {
             FilterOperator::Eq => $query->where($column, '=', $value),
-            FilterOperator::Neq => $query->where($column, '<>', $value),
+            FilterOperator::Neq => self::orEmpty($query, $column, static fn (Builder $one) => $one->where($column, '<>', $value)),
             FilterOperator::Lt => $query->where($column, '<', $value),
             FilterOperator::Lte => $query->where($column, '<=', $value),
             FilterOperator::Gt => $query->where($column, '>', $value),
             FilterOperator::Gte => $query->where($column, '>=', $value),
             FilterOperator::Contains => $query->where($column, 'ilike', LikePattern::contains(self::text($value))),
-            FilterOperator::NotContains => $query->where($column, 'not ilike', LikePattern::contains(self::text($value))),
+            FilterOperator::NotContains => self::orEmpty($query, $column, static fn (Builder $one) => $one->where($column, 'not ilike', LikePattern::contains(self::text($value)))),
             FilterOperator::StartsWith => $query->where($column, 'ilike', LikePattern::escape(self::text($value)).'%'),
             FilterOperator::EndsWith => $query->where($column, 'ilike', '%'.LikePattern::escape(self::text($value))),
             FilterOperator::In => $query->whereIn($column, self::values($value)),
-            FilterOperator::NotIn => $query->whereNotIn($column, self::values($value)),
+            FilterOperator::NotIn => self::orEmpty($query, $column, static fn (Builder $one) => $one->whereNotIn($column, self::values($value))),
             FilterOperator::Between => $query->whereBetween($column, self::pair($value)),
             FilterOperator::IsNull => $query->whereNull($column),
             FilterOperator::NotNull => $query->whereNotNull($column),
@@ -77,6 +77,26 @@ final class FilterApplier
             // odpověděl i na podřetězec: `5` by našlo `15`.
             FilterOperator::HasAny => self::raw($query, $column, '? = ANY (%s)', $value),
         };
+    }
+
+    /**
+     * Záporná podmínka platí i pro řádek, kde hodnota není.
+     *
+     * `NULL <> 'x'` i `NULL NOT ILIKE '%x%'` je v SQL `NULL`, takže
+     * „nerovná se" a „neobsahuje" by řádky bez hodnoty tiše vyhodily. Ve
+     * staré verzi se tomu předcházelo u zdroje — kontakty uživatele jsou
+     * `IFNULL(…,'')` —, jenže to zase rozbíjí „je prázdné". Rozhodnout to
+     * tady znamená, že na tom sloupec nemusí nic měnit.
+     *
+     * @param  Builder<covariant \Illuminate\Database\Eloquent\Model>  $query
+     * @param  callable(Builder<covariant \Illuminate\Database\Eloquent\Model>): mixed  $condition
+     */
+    private static function orEmpty(Builder $query, string $column, callable $condition): void
+    {
+        $query->where(static function (Builder $nested) use ($column, $condition): void {
+            $condition($nested);
+            $nested->orWhereNull($column);
+        });
     }
 
     /**

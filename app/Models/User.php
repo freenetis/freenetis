@@ -48,6 +48,17 @@ class User extends Authenticatable
 
     protected $table = 'users';
 
+    /**
+     * Čas jde do databáze i s posunem.
+     *
+     * Bez něj Eloquent zformátuje `Y-m-d H:i:s` v tom pásmu, které ta
+     * hodnota zrovna nese, a Postgres naivní řetězec přečte v pásmu
+     * sezení: správně ozónovaný `Carbon` by při zápisu o svůj posun
+     * přišel a okamžik by se tím posunul. S posunem v řetězci je zápis
+     * i čtení týž okamžik, ať hodnota přijde odkudkoli.
+     */
+    protected $dateFormat = 'Y-m-d H:i:sP';
+
     /** @var list<string> */
     protected $fillable = [
         'member_id',
@@ -391,14 +402,14 @@ class User extends Authenticatable
      * ale stará verze psala i zobrazovala pražský čas a převod z MySQL
      * naivní hodnoty jako pražské vykládá (N3), takže bez převodu zpátky
      * by každý importovaný údaj byl o hodinu nebo dvě dřív, než co stojí
-     * ve staré verzi. Pásmo je `freenetis.display_timezone`; nastavuje se
-     * explicitně, aby na hodnotě nezáleželo, jak má server Postgresu
-     * nastavené `TimeZone`.
+     * ve staré verzi. Pásmo je `app.timezone` a dostává ho i sezení
+     * Postgresu; převádí se tu znovu a výslovně, aby na hodnotě
+     * nezáleželo, jak se Carbon k té hodnotě dostal.
      */
     protected function serializeDate(DateTimeInterface $date): string
     {
         return Carbon::instance($date)
-            ->setTimezone(Config::string('freenetis.display_timezone'))
+            ->setTimezone(Config::string('app.timezone'))
             ->format('Y-m-d H:i:s');
     }
 }

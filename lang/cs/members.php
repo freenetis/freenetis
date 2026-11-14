@@ -36,7 +36,6 @@ return [
     'actions' => 'Akce',
     'show' => 'Zobrazit člena',
     'show_transfers' => 'Zobrazit převody',
-    'delete' => 'Smazat člena',
     'delete_confirm' => 'Chcete opravdu smazat tento záznam?',
 
     'redirect' => [

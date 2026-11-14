@@ -32,22 +32,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Časové pásmo, ve kterém instalace čte čas
-    |--------------------------------------------------------------------------
-    |
-    | Ukládá se v UTC (`timestamptz`), ale uživatel čte hodiny, které vidí na
-    | zdi. Stará verze měla pásmo natvrdo (`application/bootstrap.php:66`,
-    | i s poznámkou „@todo FIXME: This is not clean solution“) a převod
-    | z MySQL podle něj naivní `DATETIME` vykládá (N3), takže je to zároveň
-    | pásmo, ve kterém byla stará data zapsaná. Nastavitelné je proto, že
-    | jiná instalace může stát jinde.
-    |
-    */
-
-    'display_timezone' => env('FREENETIS_DISPLAY_TIMEZONE', 'Europe/Prague'),
-
-    /*
-    |--------------------------------------------------------------------------
     | Převod staré instalace
     |--------------------------------------------------------------------------
     |

@@ -244,6 +244,27 @@ class MemberGridTest extends TestCase
             ->assertJsonCount(2, 'data.table.data.buttons');
     }
 
+    /**
+     * Přidat člena jde i nad skrytou tabulkou.
+     *
+     * Stará verze drží tlačítka pro přidání mimo `hide_grid` a uvnitř má
+     * jen exporty (`members.php:148` proti `:188`) — jinak by správce na
+     * velké instalaci neměl jak člena založit, dokud něco nevyfiltruje.
+     */
+    public function test_adding_a_member_survives_the_hidden_grid(): void
+    {
+        app(Settings::class)->set('grid_hide_on_first_load', true);
+        $admin = $this->userWith('members.view', 'members.new');
+
+        $buttons = (array) $this->actingAs($admin)->getJson('/app/v1/members/show_all')
+            ->json('data.table.data.buttons');
+
+        $this->assertSame(
+            ['members/add'],
+            array_map(static fn (mixed $button): mixed => is_array($button) ? $button['uri'] : null, $buttons),
+        );
+    }
+
     /** Filtr na bílou listinu měla stará verze taky (`members.php:4746`). */
     public function test_the_whitelist_can_be_filtered_on(): void
     {
@@ -271,17 +292,46 @@ class MemberGridTest extends TestCase
      */
     public function test_a_value_the_column_cannot_hold_is_refused_instead_of_failing(): void
     {
-        foreach ([
-            ['id', 'eq'],
-            ['type', 'eq'],
-            ['whitelisted', 'eq'],
-            ['redirect_types', 'has_any'],
-            ['entrance_date', 'eq'],
-        ] as [$field, $operator]) {
-            $answer = $this->filtered($field, $operator, 'abc');
+        $wrong = [
+            ['id', 'eq', 'abc'],
+            ['type', 'eq', 'abc'],
+            ['whitelisted', 'eq', 'abc'],
+            ['redirect_types', 'has_any', 'abc'],
+            ['entrance_date', 'eq', 'abc'],
+            // Co `is_numeric()` a `strtotime()` berou a sloupec ne:
+            // mocnina mimo rozsah, neexistující den, posuvné „zítra“
+            // a časové razítko jako `@123`.
+            ['id', 'eq', '99999999999999999999'],
+            ['redirect_types', 'has_any', '1.5'],
+            ['entrance_date', 'eq', '2026-02-30'],
+            ['entrance_date', 'eq', 'tomorrow'],
+            ['entrance_date', 'eq', '@123'],
+        ];
+
+        foreach ($wrong as [$field, $operator, $value]) {
+            $answer = $this->filtered($field, $operator, $value);
 
             $answer->assertOk()->assertJsonCount(1, 'data.table.data.incomplete_filter');
             $answer->assertJsonPath('data.table.data.incomplete_filter.0.condition.field', $field);
+        }
+    }
+
+    /** A co sloupec unese, projít musí — jinak by pojistka brala i poctivé dotazy. */
+    public function test_a_value_the_column_can_hold_goes_through(): void
+    {
+        $right = [
+            ['id', 'eq', 1],
+            ['balance', 'gt', '12.50'],
+            ['entrance_date', 'eq', '2026-03-15'],
+            ['registration', 'eq', 't'],
+            ['town', 'eq', 'Luhačovice'],
+            ['redirect_types', 'has_any', 3],
+        ];
+
+        foreach ($right as [$field, $operator, $value]) {
+            $this->filtered($field, $operator, $value)
+                ->assertOk()
+                ->assertJsonCount(0, 'data.table.data.incomplete_filter');
         }
     }
 

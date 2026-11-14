@@ -72,9 +72,10 @@ class ApplicantGridTest extends TestCase
      * Buňka bez callbacku hodnotu jen vypíše, takže Eloquentní
      * `2026-03-01T08:30:00.000000Z` by se v tabulce ukázal i s těmi
      * mikrosekundami. Hodina je pražská: uloženo je v UTC, ale stará
-     * verze psala i zobrazovala pražský čas. Okamžik 7:30 UTC je proto
-     * v tabulce 8:30 — v březnu je Praha o hodinu napřed. Bez převodu
-     * zpátky by tam stálo 7:30, o hodinu dřív než ve staré verzi.
+     * verze psala i zobrazovala pražský čas, a nová taky: `app.timezone`
+     * i sezení Postgresu jsou `Europe/Prague`, takže se 8:30 zapíše jako
+     * okamžik 7:30 UTC a přečte zase jako 8:30. Čtení se o pásmo sezení
+     * neopírá — `serializeDate()` převádí výslovně.
      */
     public function test_the_list_carries_the_dates_and_the_comment_the_old_version_shows(): void
     {
@@ -84,7 +85,7 @@ class ApplicantGridTest extends TestCase
         Member::factory()->createOne([
             'type' => Member::APPLICANT,
             'address_point_id' => $point->id,
-            'applicant_registration_datetime' => '2026-03-01 07:30:00',
+            'applicant_registration_datetime' => '2026-03-01 08:30:00',
             'applicant_connected_from' => '2026-03-15',
             'comment' => 'Chce připojit chalupu',
             'registration' => true,

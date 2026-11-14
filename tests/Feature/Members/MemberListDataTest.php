@@ -236,12 +236,33 @@ class MemberListDataTest extends TestCase
         $member = Member::factory()->createOne();
         User::factory()->createOne(['member_id' => $member->id, 'login' => 'prvni']);
         $second = User::factory()->createOne(['member_id' => $member->id, 'login' => 'druhy']);
+        $reader = $this->userWith('members.view', 'users.view');
 
-        $this->filtered('login', 'contains', 'druhy')->assertJsonCount(1, 'data.table.data.datasource');
+        $this->byLogin($reader, 'druhy')->assertJsonCount(1, 'data.table.data.datasource');
 
         $second->delete();
 
-        $this->filtered('login', 'contains', 'druhy')->assertJsonCount(0, 'data.table.data.datasource');
+        $this->byLogin($reader, 'druhy')->assertJsonCount(0, 'data.table.data.datasource');
+    }
+
+    /**
+     * Ptát se „komu patří login X" smí ten, kdo smí vidět uživatele.
+     *
+     * Přihlašovací jméno ve výpisu vidět není a odpověď by jinak dostal
+     * i čtenář, který má jen `members.view` — sloupec, na který uživatel
+     * nemá právo, se nedeklaruje (5.2).
+     */
+    public function test_the_login_filter_is_refused_to_someone_who_may_not_see_users(): void
+    {
+        $member = Member::factory()->createOne();
+        User::factory()->createOne(['member_id' => $member->id, 'login' => 'tajny']);
+
+        $answer = $this->filtered('login', 'contains', 'tajny');
+
+        $answer->assertOk()->assertJsonPath(
+            'data.table.data.incomplete_filter.0.reason',
+            'takový sloupec grid neposílá',
+        );
     }
 
     /**
@@ -432,6 +453,17 @@ class MemberListDataTest extends TestCase
     private function list(string $query = ''): TestResponse
     {
         return $this->actingAs($this->reader())->getJson('/app/v1/members/show_all'.$query);
+    }
+
+    /** @return TestResponse<JsonResponse> */
+    private function byLogin(User $reader, string $login): TestResponse
+    {
+        return $this->actingAs($reader)->getJson('/app/v1/members/show_all?'.http_build_query([
+            'g' => ['members-show-all-grid' => ['filter' => [
+                'match' => 'all',
+                'conditions' => [['field' => 'login', 'op' => 'contains', 'value' => $login]],
+            ]]],
+        ]));
     }
 
     /** @return TestResponse<JsonResponse> */

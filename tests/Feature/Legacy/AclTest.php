@@ -201,6 +201,25 @@ class AclTest extends TestCase
         $this->assertSame([AclConversion::STEP], array_slice($steps, -1));
     }
 
+    /**
+     * Katalog oprávnění je předpoklad převodu, ne něco, co si doplní sám.
+     *
+     * Nad nenaplněným cílem si převod založí každé udělené jméno a spočítá
+     * ho jako „mimo katalog" — tedy ohlásí nález o staré instalaci za to,
+     * že v nové neproběhl seed. Na kopii produkce to vypadalo na 868
+     * oprávnění mimo katalog, který je přitom zná všechna.
+     */
+    public function test_a_target_without_the_permission_catalogue_is_refused(): void
+    {
+        $this->legacyAcl();
+        DB::table('permissions')->delete();
+
+        $this->expectException(ImportFailure::class);
+        $this->expectExceptionMessage('katalog oprávnění');
+
+        app(AclConversion::class)->run();
+    }
+
     /** Instalace bez ACL tabulek není chyba — nemá jen co převádět. */
     public function test_an_installation_without_the_old_permissions_has_nothing_to_convert(): void
     {

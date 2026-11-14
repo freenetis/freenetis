@@ -49,6 +49,7 @@ final readonly class AclConversion
     {
         $started = microtime(true);
         $this->refuseIfRolesExist();
+        $this->refuseWithoutCatalogue();
 
         $groups = $this->rules->groups();
         $grants = $this->rules->grants();
@@ -99,6 +100,21 @@ final readonly class AclConversion
     {
         if (DB::table('roles')->exists()) {
             throw new ImportFailure('Cílová databáze už má role. Převod oprávnění nahrává jen do databáze, kde žádné nejsou — jinak by se k nim přimíchaly ty staré.');
+        }
+    }
+
+    /**
+     * Katalog oprávnění musí v cíli stát, než se převádí.
+     *
+     * Bez něj si převod založí každé udělené jméno sám a spočítá je jako
+     * „mimo katalog" — tedy ohlásí nález o staré instalaci za to, že
+     * v nové neproběhl seed. Zkušební běh na kopii produkce takhle
+     * vykázal 868 oprávnění mimo katalog, který je přitom zná všechna.
+     */
+    private function refuseWithoutCatalogue(): void
+    {
+        if (! DB::table('permissions')->where('guard_name', Config::string('auth.defaults.guard', 'web'))->exists()) {
+            throw new ImportFailure('Cílová databáze nemá katalog oprávnění. Zmigrovaný cíl se nejdřív naplní (`php artisan db:seed`), jinak převod nepozná, co je ze staré instalace navíc.');
         }
     }
 

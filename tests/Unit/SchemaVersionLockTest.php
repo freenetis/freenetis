@@ -37,6 +37,23 @@ class SchemaVersionLockTest extends TestCase
         $this->assertSame(SchemaVersionCheck::EXPECTED, $found[1] ?? null);
     }
 
+    /**
+     * Dev stack startuje ze seedu, ne z upgradů — i ten musí být na zámku.
+     *
+     * Jinak převod odmítne vlastní vývojovou databázi hláškou „dotáhni ji
+     * vlastními db_upgrades", a tohle je třetí místo, kde zámek žije.
+     */
+    public function test_the_development_seed_is_at_the_locked_version(): void
+    {
+        $seed = @file_get_contents($this->legacyPath().'/docker/init.sql');
+
+        if ($seed === false) {
+            $this->markTestSkipped('Seed vývojové databáze v repu není.');
+        }
+
+        $this->assertStringContainsString("('db_schema_version','".SchemaVersionCheck::EXPECTED."')", $seed);
+    }
+
     /** Nejvyšší `db_upgrades`, který stará řada v repu má. */
     private function newestUpgrade(): string
     {

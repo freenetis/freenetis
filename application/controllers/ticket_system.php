@@ -1629,6 +1629,7 @@ class Ticket_system_Controller extends Controller
 		$planned_to = self::calendar_text($this->input->post('planned_date_end'));
 		$wanted_state = self::calendar_text($this->input->post('state'));
 		$moved = FALSE;
+		$drop_reminders = FALSE;
 
 		// Only the two states that carry a date of their own may be asked for
 		// here. The rest are reached by saying what happened to the work, which
@@ -1717,20 +1718,53 @@ class Ticket_system_Controller extends Controller
 			// the appointment away. Left standing it would wake up against
 			// whatever date the ticket is given next, which is every other
 			// path's reason for clearing them here too.
-			$reminders = new Tickets_reminder_Model();
-			$reminders->remove_all_reminders($ticket->id);
+			$drop_reminders = TRUE;
 		}
 
 		// Collected before the save, which is the only moment the old values are
 		// still there to be collected.
 		$changes = $ticket->get_ticket_changes();
 
+		// The reminders, the ticket and the line in its history are one change,
+		// as they are on every legacy path that makes it. Taken apart, a save
+		// that fails answers that nothing happened while the reminders are
+		// already gone.
 		try
 		{
+			$ticket->transaction_start();
+
+			if ($drop_reminders)
+			{
+				$reminders = new Tickets_reminder_Model();
+				$reminders->remove_all_reminders($ticket->id);
+			}
+
 			$ticket->save_throwable();
+
+			if (count($changes))
+			{
+				$change = new Tickets_change_Model();
+				$change->ticket_id = $ticket->id;
+				$change->user_id = $this->session->get('user_id');
+				$change->save_throwable();
+
+				foreach ($changes as $attribute => $values)
+				{
+					$detail = new Tickets_changes_detail_Model();
+					$detail->tickets_change_id = $change->id;
+					$detail->attribute = $attribute;
+					$detail->old_value = $values['old'];
+					$detail->new_value = $values['new'];
+					$detail->save_throwable();
+				}
+			}
+
+			$ticket->transaction_commit();
 		}
 		catch (Exception $e)
 		{
+			$ticket->transaction_rollback();
+
 			Log::add_exception($e);
 
 			self::calendar_answer(array
@@ -1738,24 +1772,6 @@ class Ticket_system_Controller extends Controller
 				'success' => FALSE,
 				'error' => __('Error - cannot update ticket time')
 			), 500);
-		}
-
-		if (count($changes))
-		{
-			$change = new Tickets_change_Model();
-			$change->ticket_id = $ticket->id;
-			$change->user_id = $this->session->get('user_id');
-			$change->save_throwable();
-
-			foreach ($changes as $attribute => $values)
-			{
-				$detail = new Tickets_changes_detail_Model();
-				$detail->tickets_change_id = $change->id;
-				$detail->attribute = $attribute;
-				$detail->old_value = $values['old'];
-				$detail->new_value = $values['new'];
-				$detail->save_throwable();
-			}
 		}
 
 		self::calendar_answer(array

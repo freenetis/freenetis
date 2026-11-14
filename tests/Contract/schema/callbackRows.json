@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.6.0/callbackRows.json",
+  "$id": "https://freenetis.org/contract/0.7.0/callbackRows.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "propertyNames": {

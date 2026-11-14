@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.6.0/wrappedGrid.json",
+  "$id": "https://freenetis.org/contract/0.7.0/wrappedGrid.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -108,6 +108,26 @@
                 "type": "boolean"
               },
               "summary": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "url": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "data_name": {
                 "anyOf": [
                   {
                     "type": "string"

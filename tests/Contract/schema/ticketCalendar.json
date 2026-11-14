@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.6.0/ticketCalendar.json",
+  "$id": "https://freenetis.org/contract/0.7.0/ticketCalendar.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -384,6 +384,26 @@
                             "type": "boolean"
                           },
                           "summary": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "url": {
+                            "anyOf": [
+                              {
+                                "type": "string"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "data_name": {
                             "anyOf": [
                               {
                                 "type": "string"
@@ -1271,6 +1291,26 @@
                       "type": "boolean"
                     },
                     "summary": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "url": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "data_name": {
                       "anyOf": [
                         {
                           "type": "string"

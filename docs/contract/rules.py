@@ -127,7 +127,7 @@ NEW_FOR_TYPE = {
     ("number", "not_null"): "protějšek k `is_null`",
     ("boolean", "eq"): "typ v číselníku staré verze nebyl, `bit` ho zastupoval",
     ("value_list", "has_any"): "seznam v buňce se jinak než obsažením filtrovat nedá",
-    ("value_list", "is_null"): "prázdný seznam je legitimní dotaz",
+    ("value_list", "is_null"): "buňka bez jediné hodnoty je legitimní dotaz; `array_agg` pod levým spojením vrací `NULL`, ne prázdné pole",
     ("value_list", "not_null"): "protějšek k `is_null`",
 }
 

@@ -76,7 +76,7 @@ Uložený pohled se při načtení ověřuje proti téhle tabulce: neznámé pol
 | `text` | `ends_with` | protějšek k `starts_with` |
 | `text` | `starts_with` | `pg_trgm` index zvládne předponu levněji než `contains` |
 | `value_list` | `has_any` | seznam v buňce se jinak než obsažením filtrovat nedá |
-| `value_list` | `is_null` | prázdný seznam je legitimní dotaz |
+| `value_list` | `is_null` | buňka bez jediné hodnoty je legitimní dotaz; `array_agg` pod levým spojením vrací `NULL`, ne prázdné pole |
 | `value_list` | `not_null` | protějšek k `is_null` |
 
 Nový typ sloupce: `boolean` — stará verze ho filtrovala jako `select` s volbami ano/ne, `value_list` — buňka s víc hodnotami; podřetězec v slitém textu není filtr.

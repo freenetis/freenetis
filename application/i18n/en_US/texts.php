@@ -18,6 +18,7 @@ $lang = array
 	'association members'   => 'Association members',
 	'freenetis_version' => 'FreenetIS version',
 	'from2' => 'from',
+	'new interface' => 'New interface',
 	'new member'   => 'New member',
 	'username' => 'Username',
 	'password' => 'Password',

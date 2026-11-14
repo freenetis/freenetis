@@ -194,6 +194,10 @@
 			
 			?>
 			
+			<?php if ($this->user_id && Config::get('allowed_frontend_domain')): ?>
+			<a href="<?php echo url_lang::frontend_site(url_lang::current()) . server::query_string() ?>"><?php echo __('New interface') ?></a>
+			<?php endif ?>
+			
 			<table>
 				<tr>
 					<td class="orange cellphone_hide"><?php echo $this->user_id ? __('Name').':' : '' ?></td>

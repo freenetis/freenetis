@@ -120,11 +120,11 @@ class Ticket extends Model
             'type' => 'integer',
             'state' => TicketState::class,
             'priority' => 'integer',
-            'planned_date_start' => 'date',
-            'planned_date_end' => 'date',
+            'planned_date_start' => 'date:Y-m-d',
+            'planned_date_end' => 'date:Y-m-d',
             'agreed_date' => 'datetime',
             'done_date' => 'datetime',
-            'auto_close_date' => 'date',
+            'auto_close_date' => 'date:Y-m-d',
             'create_date' => 'datetime',
         ];
     }

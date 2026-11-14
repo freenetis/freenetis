@@ -101,7 +101,7 @@ class Job extends Model
             'added_by_id' => 'integer',
             'approval_template_id' => 'integer',
             'suggest_amount' => 'integer',
-            'date' => 'date',
+            'date' => 'date:Y-m-d',
             'create_date' => 'datetime',
             'hours' => 'decimal:3',
             'km' => 'integer',

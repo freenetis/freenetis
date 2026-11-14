@@ -78,9 +78,9 @@ class Invoice extends Model
             'sequence_id' => 'integer',
             'invoice_nr' => 'integer',
             'invoice_type' => InvoiceDirection::class,
-            'date_inv' => 'date',
-            'date_due' => 'date',
-            'date_vat' => 'date',
+            'date_inv' => 'date:Y-m-d',
+            'date_due' => 'date:Y-m-d',
+            'date_vat' => 'date:Y-m-d',
             'vat' => 'boolean',
             'order_nr' => 'integer',
         ];

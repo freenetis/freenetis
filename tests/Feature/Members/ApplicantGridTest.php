@@ -65,6 +65,14 @@ class ApplicantGridTest extends TestCase
         ]))->assertJsonCount(1, 'data.table.data.datasource');
     }
 
+    /**
+     * Datum a čas odcházejí v tom tvaru, v jakém je posílala stará verze.
+     *
+     * Buňka bez callbacku hodnotu jen vypíše, takže Eloquentní
+     * `2026-03-01T08:30:00.000000Z` by se v tabulce ukázal i s těmi
+     * mikrosekundami; `App\Models\Model::serializeDate()` to vrací na
+     * `Y-m-d H:i:s` a sloupce, které jsou jen datum, na `Y-m-d`.
+     */
     public function test_the_list_carries_the_dates_and_the_comment_the_old_version_shows(): void
     {
         $town = Town::factory()->createOne(['town' => 'Luhačovice']);
@@ -82,7 +90,11 @@ class ApplicantGridTest extends TestCase
         $this->list()
             ->assertJsonPath('data.table.data.datasource.0.town', 'Luhačovice')
             ->assertJsonPath('data.table.data.datasource.0.street_number', '7')
-            ->assertJsonPath('data.table.data.datasource.0.applicant_connected_from', '2026-03-15T00:00:00.000000Z')
+            ->assertJsonPath('data.table.data.datasource.0.applicant_connected_from', '2026-03-15')
+            ->assertJsonPath(
+                'data.table.data.datasource.0.applicant_registration_datetime',
+                '2026-03-01 08:30:00',
+            )
             ->assertJsonPath('data.table.data.datasource.0.comment', 'Chce připojit chalupu')
             ->assertJsonPath('data.table.data.datasource.0.registration', true);
     }

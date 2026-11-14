@@ -61,7 +61,7 @@ class Request extends Model
             'approval_template_id' => 'integer',
             'type' => RequestKind::class,
             'suggest_amount' => 'decimal:2',
-            'date' => 'date',
+            'date' => 'date:Y-m-d',
             'state' => ApprovalState::class,
             'comments_thread_id' => 'integer',
         ];

@@ -50,8 +50,8 @@ class MembersFee extends Model
         return [
             'fee_id' => 'integer',
             'member_id' => 'integer',
-            'activation_date' => 'date',
-            'deactivation_date' => 'date',
+            'activation_date' => 'date:Y-m-d',
+            'deactivation_date' => 'date:Y-m-d',
             'priority' => 'integer',
         ];
     }

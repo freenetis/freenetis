@@ -112,7 +112,7 @@ class Device extends Model
             'access_time' => 'datetime',
             'price' => 'decimal:2',
             'payment_rate' => 'decimal:2',
-            'buy_date' => 'date',
+            'buy_date' => 'date:Y-m-d',
             'autobackup_type' => 'integer',
             'autobackup_state' => 'integer',
         ];

@@ -45,8 +45,8 @@ class Fee extends Model
         return [
             'readonly' => 'boolean',
             'fee' => 'decimal:2',
-            'from' => 'date',
-            'to' => 'date',
+            'from' => 'date:Y-m-d',
+            'to' => 'date:Y-m-d',
             'type_id' => 'integer',
             'special_type_id' => 'integer',
         ];

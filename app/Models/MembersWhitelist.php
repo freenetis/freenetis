@@ -43,8 +43,8 @@ class MembersWhitelist extends Model
         return [
             'member_id' => 'integer',
             'permanent' => 'boolean',
-            'since' => 'date',
-            'until' => 'date',
+            'since' => 'date:Y-m-d',
+            'until' => 'date:Y-m-d',
             'user_id' => 'integer',
         ];
     }

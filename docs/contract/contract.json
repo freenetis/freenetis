@@ -1527,7 +1527,8 @@
         "network_address",
         "number",
         "select",
-        "text"
+        "text",
+        "value_list"
       ]
     },
     {
@@ -1542,7 +1543,8 @@
         "network_address",
         "number",
         "select",
-        "text"
+        "text",
+        "value_list"
       ]
     },
     {
@@ -1587,6 +1589,15 @@
       "values": 1,
       "types": [
         "network_address"
+      ]
+    },
+    {
+      "name": "has_any",
+      "legacy_codes": [],
+      "meaning": "seznam v buňce obsahuje hodnotu",
+      "values": 1,
+      "types": [
+        "value_list"
       ]
     }
   ],
@@ -1667,6 +1678,11 @@
     ],
     "boolean": [
       "eq"
+    ],
+    "value_list": [
+      "has_any",
+      "is_null",
+      "not_null"
     ]
   }
 }

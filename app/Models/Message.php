@@ -15,6 +15,29 @@ class Message extends Model
     /** @use HasFactory<MessageFactory> */
     use HasFactory;
 
+    /**
+     * Typy přesměrování, které výpis členů umí pojmenovat
+     * (`Message_Model`).
+     *
+     * `type` zůstává číslem: dvě konstanty staré verze si berou totéž
+     * číslo 20 a v datech jsou pod ním obě zprávy, takže výčet by na něj
+     * nestačil (F3.2). Co pod žádnou z těchhle hodnot nepadne, je ve
+     * výpisu „zpráva uživatele", stejně jako ve staré verzi.
+     */
+    public const int USER = 0;
+
+    public const int INTERRUPTED_MEMBERSHIP = 4;
+
+    public const int DEBTOR = 5;
+
+    public const int PAYMENT_NOTICE = 6;
+
+    public const int UNALLOWED_CONNECTING_PLACE = 7;
+
+    public const int CONNECTION_TEST_EXPIRED = 16;
+
+    public const int FORMER_MEMBER = 19;
+
     protected $table = 'messages';
 
     /** @var list<string> */

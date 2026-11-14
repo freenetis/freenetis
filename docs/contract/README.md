@@ -9,10 +9,10 @@ python3 docs/contract/build.py
 | soubor | co je uvnitř |
 | --- | --- |
 | [`callbacks.md`](callbacks.md) | 168 jmen callbacků a kdo je vykresluje |
-| [`filters.md`](filters.md) | 19 operátorů filtru a co smí který typ sloupce |
+| [`filters.md`](filters.md) | 20 operátorů filtru a co smí který typ sloupce |
 | [`contract.json`](contract.json) | totéž strojově |
 | `app/Ui/Callbacks/CallbackName.php` | enum 137 jmen, z toho 13 vykresluje server |
-| `app/Ui/Grid/Filter/FilterOperator.php` | enum 19 operátorů |
+| `app/Ui/Grid/Filter/FilterOperator.php` | enum 20 operátorů |
 | `app/Ui/Grid/ColumnType.php` | typy sloupců a co smí který |
 | `tests/Contract/schema/` | kopie zmrazených schémat z frontendu |
 | `tests/Contract/frontend-rules.json` | 23 pravidel validace, která prohlížeč opravdu ověří |

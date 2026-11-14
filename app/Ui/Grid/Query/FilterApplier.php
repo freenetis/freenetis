@@ -73,6 +73,9 @@ final class FilterApplier
             // s `inet_aton` a maskou, protože typ pro adresu neexistoval.
             FilterOperator::InSubnet => self::raw($query, $column, '%s <<= ?', $value),
             FilterOperator::NotInSubnet => self::raw($query, $column, 'NOT (%s <<= ?)', $value),
+            // Buňka, ve které je víc hodnot než jedna. Slitý text by
+            // odpověděl i na podřetězec: `5` by našlo `15`.
+            FilterOperator::HasAny => self::raw($query, $column, '? = ANY (%s)', $value),
         };
     }
 

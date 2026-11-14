@@ -1,0 +1,236 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Members;
+
+use App\Domain\Members\FormerMembers;
+use App\Domain\Members\Queries\MembersOverview;
+use App\Http\Controllers\Controller;
+use App\Models\Member;
+use App\Models\User;
+use App\Support\Modules\Module;
+use App\Support\Modules\Modules;
+use App\Support\Settings\Settings;
+use App\Support\StringKeys;
+use App\Ui\Callbacks\CallbackName;
+use App\Ui\Envelope\UiView;
+use App\Ui\Grid\ColumnType;
+use App\Ui\Grid\FirstLoad;
+use App\Ui\Grid\GridDefinition;
+use App\Ui\Grid\GridRequest;
+use App\Ui\Grid\GridState;
+use App\Ui\Grid\MobileLayout;
+use App\Ui\Grid\Query\GridQuery;
+use App\Ui\Grid\RowAction;
+use App\Ui\Page\Breadcrumbs;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\App;
+
+/**
+ * Členové — `Members_Controller::show_all` staré verze.
+ *
+ * Co výpis ukazuje, rozhodují moduly a nastavení: číselné řady, finance,
+ * přesměrování a bílá listina si každé svůj sloupec přinesou, nebo ne.
+ * Sloupec vypnutého modulu se **nedeklaruje**, takže se podle něj nedá ani
+ * filtrovat — viditelnost je prezentace, oprávnění a moduly jsou něco
+ * jiného (5.2).
+ */
+class MemberController extends Controller
+{
+    public function __construct(
+        private readonly Settings $settings,
+        private readonly Modules $modules,
+        private readonly FormerMembers $formerMembers,
+    ) {}
+
+    public function showAll(Request $request, MembersOverview $members, FirstLoad $firstLoad): UiView
+    {
+        $user = $this->userOf($request);
+        $grid = $this->grid($user);
+        $state = GridRequest::stateFor($grid, StringKeys::of($request->query()), primary: true);
+
+        if ($firstLoad->hidesGrid($state)) {
+            $grid->state($state);
+        } else {
+            $this->buttons($grid, $user);
+            GridQuery::load($grid, $members->query(App::getLocale(), $this->asksForCloud($state)), $state);
+        }
+
+        return UiView::make('show_all', [
+            'title' => __('members.list'),
+            'headline' => __('members.list'),
+            'breadcrumbs' => Breadcrumbs::start()->text(__('members.members')),
+            'table' => $grid->wrapped(),
+        ]);
+    }
+
+    /** Spojení na cloudy stojí šest tabulek — přidá se, jen když se podle nich filtruje. */
+    private function asksForCloud(GridState $state): bool
+    {
+        foreach ($state->filter->filter->conditions as $condition) {
+            if ($condition->field === 'cloud') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function grid(User $user): GridDefinition
+    {
+        $grid = GridDefinition::for('members-show-all-grid', 'members/show_all')->defaultSort('id');
+
+        $grid->column('id', __('members.id'))->orderable()->type(ColumnType::Number)->filterable();
+
+        $this->sequenceColumns($grid);
+
+        $grid->column('registration', __('members.registration'))
+            ->orderable()
+            ->css('center')
+            ->type(ColumnType::Boolean)
+            ->filterable()
+            ->callback(CallbackName::RegistrationField);
+
+        $grid->column('type', __('members.type'))
+            ->sortBy('type_name')
+            ->type(ColumnType::Select)
+            ->filterable()
+            ->callback(CallbackName::MemberTypeField)
+            ->reads('type_name');
+
+        $this->addressColumns($grid);
+        $this->stateColumns($grid);
+        $this->filterOnlyColumns($grid);
+        $this->actions($grid, $user);
+
+        return $grid->mobileLayout((new MobileLayout)
+            ->title('name')
+            ->badges(['type', 'redirect', 'whitelisted'])
+            ->meta(['sequence_number', 'town', 'balance']));
+    }
+
+    private function sequenceColumns(GridDefinition $grid): void
+    {
+        if (! $this->settings->bool('member_sequence_numbers_enabled')) {
+            return;
+        }
+
+        $grid->column('sequence_id', __('members.sequence'))
+            ->orderable()
+            ->type(ColumnType::Select)
+            ->filterable()
+            ->link('sequences/show', 'sequence_name');
+
+        $grid->column('sequence_number', __('members.sequence_number'))->orderable()->filterable();
+    }
+
+    private function addressColumns(GridDefinition $grid): void
+    {
+        $grid->column('name', __('members.name'))->orderable()->filterable()->searchable();
+        $grid->column('street', __('members.street'))->orderable()->type(ColumnType::Select)->filterable()->searchable();
+        $grid->column('street_number', __('members.street_number'))->orderable()->filterable();
+        $grid->column('town', __('members.town'))->orderable()->type(ColumnType::Select)->filterable()->searchable();
+        $grid->column('quarter', __('members.quarter'))->orderable()->filterable();
+    }
+
+    private function stateColumns(GridDefinition $grid): void
+    {
+        if ($this->modules->enabled(Module::Finance)) {
+            $grid->column('balance', __('members.balance'))
+                ->orderable()
+                ->type(ColumnType::Number)
+                ->filterable()
+                ->callback(CallbackName::BalanceField)
+                ->reads('a_comment');
+        }
+
+        if ($this->settings->bool('redirection_enabled')) {
+            $grid->column('redirect', __('members.redirection'))
+                ->orderable()
+                ->callback(CallbackName::RedirectField)
+                ->reads('redirect_text');
+        }
+
+        if ($this->modules->enabled(Module::Notification)) {
+            $grid->column('whitelisted', __('members.whitelist'))
+                ->orderable()
+                ->callback(CallbackName::WhitelistedField);
+        }
+    }
+
+    /**
+     * Pole, podle kterých stará verze filtruje, ale sloupec pro ně nemá.
+     *
+     * Deklarované být musí, protože filtrovat smí jen deklarovaný sloupec
+     * (5.2.4). `applicant_connected_from` tu není: patřilo modulu
+     * samoregistrace, který se zahazuje (kapitola 8, O5).
+     */
+    private function filterOnlyColumns(GridDefinition $grid): void
+    {
+        foreach (['entrance_date' => ColumnType::Date, 'leaving_date' => ColumnType::Date,
+            'comment' => ColumnType::Text, 'organization_identifier' => ColumnType::Text,
+            'vat_organization_identifier' => ColumnType::Text, 'login' => ColumnType::Text,
+            'added_by_login' => ColumnType::Text] as $name => $type) {
+            $grid->column($name, __('members.'.$name))->type($type)->filterable()->hiddenByDefault();
+        }
+
+        if ($this->settings->bool('membership_interrupt_enabled')) {
+            $grid->column('membership_interrupt', __('members.membership_interrupt'))
+                ->type(ColumnType::Boolean)->filterable()->hiddenByDefault();
+        }
+
+        if ($this->modules->enabled(Module::Finance)) {
+            $grid->column('variable_symbol', __('members.variable_symbol'))->filterable()->hiddenByDefault();
+            $grid->column('entrance_fee', __('members.entrance_fee'))
+                ->type(ColumnType::Number)->filterable()->hiddenByDefault();
+        }
+
+        if ($this->settings->bool('redirection_enabled')) {
+            $grid->column('redirect_types', __('members.redirection'))
+                ->type(ColumnType::ValueList)->filterable()->hiddenByDefault();
+        }
+
+        if ($this->settings->bool('networks_enabled')) {
+            $grid->column('cloud', __('members.cloud'))
+                ->type(ColumnType::ValueList)->filterable()->hiddenByDefault();
+        }
+    }
+
+    private function buttons(GridDefinition $grid, User $user): void
+    {
+        if ($user->can('create', Member::class)) {
+            $grid->button('members/add', __('members.add_new'))->options(['title' => __('members.add_new')]);
+        }
+
+        $grid->button('export/vcard/members', __('members.export_contacts'))
+            ->options(['title' => __('members.export_contacts'), 'class' => 'popup_link']);
+
+        $grid->button('export/csv/members', __('members.export_csv'))
+            ->options(['title' => __('members.export_csv'), 'class' => 'popup_link']);
+
+        if ($this->modules->enabled(Module::Notification) && $user->can('notifications.members.new')) {
+            $grid->button('notifications/members', __('members.notifications'));
+        }
+    }
+
+    private function actions(GridDefinition $grid, User $user): void
+    {
+        $actions = $grid->actions(__('members.actions'));
+
+        $actions->add((new RowAction('id', __('members.show'), 'members/show'))->icon('member'));
+
+        if ($this->modules->enabled(Module::Finance) && $user->can('accounts.transfers.view')) {
+            $actions->add((new RowAction('aid', __('members.show_transfers'), 'transfers/show_by_account'))->icon('money'));
+        }
+
+        // Mazání se u člena ptá bez záznamu — `own` variantu nemá (`MemberPolicy`),
+        // a rozhodnout nad řádkem by znamenalo načíst 40 modelů kvůli jedné ikoně.
+        if ($user->can('members.delete')) {
+            $actions->add((new RowAction('id', __('members.delete'), 'members/delete_former'))
+                ->icon('delete')
+                ->when($this->formerMembers->mayBeDeleted(...))
+                ->confirm(__('members.delete_confirm')));
+        }
+    }
+}

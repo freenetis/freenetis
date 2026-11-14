@@ -21,6 +21,12 @@ class Column implements UiPayload
 
     private bool $orderable = false;
 
+    private ?string $sortColumn = null;
+
+    private ?string $url = null;
+
+    private ?string $dataName = null;
+
     private ?CallbackName $callback = null;
 
     /** @var list<mixed> */
@@ -64,6 +70,28 @@ class Column implements UiPayload
         return $this;
     }
 
+    /**
+     * Sloupec, podle kterého se řadí, když se jmenuje jinak než tenhle.
+     *
+     * Stará verze to umí druhým argumentem (`order_callback_field('type',
+     * 'type_name')`): v buňce je typ člena, ale abecedně se řadí podle jeho
+     * jména, ne podle čísla v `enum_types`. Bez toho by „řadit podle typu"
+     * míchalo členy v pořadí, které na obrazovce není vidět.
+     */
+    public function sortBy(string $column): static
+    {
+        $this->sortColumn = $column;
+        $this->orderable = true;
+
+        return $this;
+    }
+
+    /** Jméno, které půjde do `ORDER BY`. */
+    public function sortColumn(): string
+    {
+        return $this->sortColumn ?? $this->name;
+    }
+
     public function callback(CallbackName $callback, mixed ...$args): static
     {
         $this->callback = $callback;
@@ -90,6 +118,26 @@ class Column implements UiPayload
     public function type(ColumnType $type): static
     {
         $this->type = $type;
+
+        return $this;
+    }
+
+    /**
+     * Buňka jako odkaz — hodnota sloupce je ID, popisek je v jiném poli.
+     *
+     * Stará verze to umí jako `order_link_field('sequence_id')
+     * ->link('sequences/show', 'sequence_name')` a frontend to čte podle
+     * `url` a `data_name` (`grid/callbackCaller.tsx`): bez nich by
+     * v buňce bylo číslo číselné řady místo jejího jména.
+     */
+    public function link(string $target, ?string $label = null): static
+    {
+        $this->url = $target;
+        $this->dataName = $label;
+
+        if ($label !== null) {
+            $this->reads[] = $label;
+        }
 
         return $this;
     }
@@ -211,6 +259,8 @@ class Column implements UiPayload
             'direction' => null,
             'direction_label' => null,
             'return_link' => null,
+            'url' => $this->url,
+            'data_name' => $this->dataName,
             'type' => $this->type->value,
             'visible' => $this->visible,
             'summary' => $this->summary?->value,

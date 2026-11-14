@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ui\Grid\Query;
 
 use App\Ui\Grid\ActionColumn;
+use App\Ui\Grid\Column;
 use App\Ui\Grid\GridDefinition;
 use App\Ui\Grid\GridState;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,7 +38,7 @@ final class GridQuery
         $summaries = Summaries::of($grid, $query);
 
         self::narrow($grid, $query);
-        self::order($query, $state);
+        self::order($grid, $query, $state);
 
         // Bez přesného počtu se čte o řádek víc, než se vejde na stránku:
         // ten řádek je jediná odpověď na otázku, jestli další stránka je.
@@ -98,11 +99,26 @@ final class GridQuery
         ));
     }
 
-    /** @param Builder<covariant Model> $query */
-    private static function order(Builder $query, GridState $state): void
+    /**
+     * Řazení podle sloupce, který si o něj řekl.
+     *
+     * Sloupec smí řadit podle jiného jména, než jaké nese v buňce — typ
+     * člena je číslo v `enum_types`, ale řadí se podle jeho jména
+     * (`Column::sortBy()`).
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    private static function order(GridDefinition $grid, Builder $query, GridState $state): void
     {
+        $columns = $grid->columns();
+
         foreach ($state->sort as $sorting) {
-            $query->orderBy($sorting->column, $sorting->direction->value);
+            $column = $columns[$sorting->column] ?? null;
+
+            $query->orderBy(
+                $column instanceof Column ? $column->sortColumn() : $sorting->column,
+                $sorting->direction->value,
+            );
         }
 
         if ($state->sort === []) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Domain\Dashboard\WidgetRegistry;
+use App\Domain\Members\MemberCallbacks;
 use App\Support\Database\PostgresTypes;
 use App\Support\Hashing\LegacyAwareHasher;
 use App\Support\Locale\Locales;
@@ -50,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
     {
         PostgresTypes::register();
         AuthorizationWaiver::register();
+        MemberCallbacks::register($this->app->make(BackendCallbacks::class));
 
         // Session a CSRF token si drží server frontendu ve vlastních cookies
         // `httpOnly` a posílá je zpátky (15.3); prohlížeč backend nevidí.

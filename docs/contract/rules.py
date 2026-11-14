@@ -84,6 +84,7 @@ OPERATORS = [
     ("bit_clear", [12], "bit není nastavený", 1),
     ("in_subnet", [13], "adresa patří do podsítě", 1),
     ("not_in_subnet", [14], "adresa nepatří do podsítě", 1),
+    ("has_any", [], "seznam v buňce obsahuje hodnotu", 1),
 ]
 
 # Co smí který typ sloupce. Vychází z `Filter_form::$operation_types`;
@@ -102,6 +103,7 @@ TYPE_OPERATORS = {
     "network_address": ["eq", "neq", "contains", "not_contains", "in_subnet",
                         "not_in_subnet", "is_null", "not_null"],
     "boolean": ["eq"],
+    "value_list": ["has_any", "is_null", "not_null"],
 }
 
 # Operátory, které u daného typu v číselníku staré verze nebyly. Každý má
@@ -124,9 +126,18 @@ NEW_FOR_TYPE = {
     ("number", "is_null"): "číslo bez hodnoty je legitimní dotaz",
     ("number", "not_null"): "protějšek k `is_null`",
     ("boolean", "eq"): "typ v číselníku staré verze nebyl, `bit` ho zastupoval",
+    ("value_list", "has_any"): "seznam v buňce se jinak než obsažením filtrovat nedá",
+    ("value_list", "is_null"): "prázdný seznam je legitimní dotaz",
+    ("value_list", "not_null"): "protějšek k `is_null`",
 }
 
 # `boolean` ve staré verzi není — pravdivostní sloupec se filtroval jako
 # `select` s volbami ano/ne. V novém kontraktu má vlastní typ, aby se dal
 # vykreslit přepínačem.
-NEW_TYPES = {"boolean": "stará verze ho filtrovala jako `select` s volbami ano/ne"}
+NEW_TYPES = {
+    "boolean": "stará verze ho filtrovala jako `select` s volbami ano/ne",
+    # Buňka, ve které je víc hodnot než jedna — přesměrování člena, VLANy
+    # portu. Stará verze je slila do textu a filtrovala podřetězcem, takže
+    # `DB` našlo i `DBG` a dotaz závisel na jazyku popisků.
+    "value_list": "buňka s víc hodnotami; podřetězec v slitém textu není filtr",
+}

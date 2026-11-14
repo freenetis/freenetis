@@ -13,6 +13,15 @@ class AccountAttribute extends Model
     /** @use HasFactory<AccountAttributeFactory> */
     use HasFactory;
 
+    /**
+     * Účetní kód kreditního účtu člena (`Account_attribute_Model::CREDIT`).
+     *
+     * `account_attributes.id` **je** ten účetní kód, ne pořadové číslo —
+     * proto `$incrementing = false`. Jmenovaný je jen kód, na který se
+     * výpisy ptají, aby v nich nestálo číslo bez vysvětlení.
+     */
+    public const int CREDIT = 221100;
+
     protected $table = 'account_attributes';
 
     public $incrementing = false;

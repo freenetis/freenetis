@@ -27,12 +27,13 @@ Stará verze místo toho posílala **čtyři souběžná pole** (`on`, `types`, 
 | `in` | je jedna z hodnot | n | — | `combo`, `number`, `select`, `select_number` |
 | `not_in` | není žádná z hodnot | n | — | `combo`, `number`, `select`, `select_number` |
 | `between` | v rozsahu včetně krajů | 2 | — | `date`, `number` |
-| `is_null` | prázdné | 0 | 15 | `date`, `network_address`, `number`, `select`, `text` |
-| `not_null` | neprázdné | 0 | 16 | `date`, `network_address`, `number`, `select`, `text` |
+| `is_null` | prázdné | 0 | 15 | `date`, `network_address`, `number`, `select`, `text`, `value_list` |
+| `not_null` | neprázdné | 0 | 16 | `date`, `network_address`, `number`, `select`, `text`, `value_list` |
 | `bit_set` | bit je nastavený | 1 | 11 | `bit` |
 | `bit_clear` | bit není nastavený | 1 | 12 | `bit` |
 | `in_subnet` | adresa patří do podsítě | 1 | 13 | `network_address` |
 | `not_in_subnet` | adresa nepatří do podsítě | 1 | 14 | `network_address` |
+| `has_any` | seznam v buňce obsahuje hodnotu | 1 | — | `value_list` |
 
 **Dvakrát `eq`** není nedopatření. Stará verze rozlišovala `LIKE '{v}'` (bez ohledu na velikost písmen, kód 3) a `= '{v}'` (kód 5), protože v MySQL o tom rozhodoval operátor. V Postgresu o tom rozhoduje typ sloupce — `citext` na identitě (kapitola 5.8) —, takže operátor zůstává jeden a obě čísla se převedou na `eq`.
 
@@ -51,6 +52,7 @@ Uložený pohled se při načtení ověřuje proti téhle tabulce: neznámé pol
 | `select` | `eq`, `neq`, `in`, `not_in`, `is_null`, `not_null` |
 | `select_number` | `eq`, `neq`, `lt`, `lte`, `gt`, `gte`, `in`, `not_in` |
 | `text` | `contains`, `not_contains`, `eq`, `neq`, `starts_with`, `ends_with`, `is_null`, `not_null` |
+| `value_list` | `has_any`, `is_null`, `not_null` |
 
 ## Co je proti staré verzi nové
 
@@ -73,5 +75,8 @@ Uložený pohled se při načtení ověřuje proti téhle tabulce: neznámé pol
 | `select_number` | `not_in` | protějšek k `in` |
 | `text` | `ends_with` | protějšek k `starts_with` |
 | `text` | `starts_with` | `pg_trgm` index zvládne předponu levněji než `contains` |
+| `value_list` | `has_any` | seznam v buňce se jinak než obsažením filtrovat nedá |
+| `value_list` | `is_null` | prázdný seznam je legitimní dotaz |
+| `value_list` | `not_null` | protějšek k `is_null` |
 
-Nový typ sloupce: `boolean` — stará verze ho filtrovala jako `select` s volbami ano/ne.
+Nový typ sloupce: `boolean` — stará verze ho filtrovala jako `select` s volbami ano/ne, `value_list` — buňka s víc hodnotami; podřetězec v slitém textu není filtr.

@@ -90,7 +90,7 @@ final readonly class Datasource
         $actions = [];
 
         foreach ($column->actions() as $action) {
-            if (! isset($record[$action->name])) {
+            if (! isset($record[$action->name]) || ! $action->appliesTo($record)) {
                 continue;
             }
 

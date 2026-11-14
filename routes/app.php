@@ -7,9 +7,11 @@ use App\Http\Controllers\Auth\OneTimePasswordController;
 use App\Http\Controllers\Auth\SessionController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\WidgetController;
+use App\Http\Controllers\Members\MemberController;
 use App\Http\Controllers\Network\VlanController;
 use App\Http\Controllers\Users\UserController;
 use App\Http\Middleware\ThrottleLoginAttempts;
+use App\Models\Member;
 use App\Models\User;
 use App\Models\Vlan;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +63,10 @@ Route::middleware('auth')->group(function (): void {
     Route::get('dashboard/widgets/{widget}', WidgetController::class)
         ->name('app.dashboard.widget')
         ->withoutAuthorization('widget mimo katalog uživatele odpoví 404 — rozhoduje katalog podle modulů a oprávnění');
+
+    Route::get('members/show_all', [MemberController::class, 'showAll'])
+        ->name('app.members.show_all')
+        ->can('viewAny', Member::class);
 
     Route::get('users/show_all', [UserController::class, 'showAll'])
         ->name('app.users.show_all')

@@ -23,6 +23,7 @@ enum ColumnType: string
     case Select = 'select';
     case SelectNumber = 'select_number';
     case Text = 'text';
+    case ValueList = 'value_list';
 
     /** @return list<FilterOperator> */
     public function operators(): array
@@ -37,6 +38,7 @@ enum ColumnType: string
             self::Select => [FilterOperator::Eq, FilterOperator::Neq, FilterOperator::In, FilterOperator::NotIn, FilterOperator::IsNull, FilterOperator::NotNull],
             self::SelectNumber => [FilterOperator::Eq, FilterOperator::Neq, FilterOperator::Lt, FilterOperator::Lte, FilterOperator::Gt, FilterOperator::Gte, FilterOperator::In, FilterOperator::NotIn],
             self::Text => [FilterOperator::Contains, FilterOperator::NotContains, FilterOperator::Eq, FilterOperator::Neq, FilterOperator::StartsWith, FilterOperator::EndsWith, FilterOperator::IsNull, FilterOperator::NotNull],
+            self::ValueList => [FilterOperator::HasAny, FilterOperator::IsNull, FilterOperator::NotNull],
         };
     }
 }

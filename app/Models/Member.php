@@ -16,6 +16,19 @@ class Member extends Model
     /** @use HasFactory<MemberFactory> */
     use HasFactory, SoftDeletes;
 
+    /**
+     * Typy členů, na které se kód ptá (`Member_Model`).
+     *
+     * `type` zůstává číslem: je to odkaz do `enum_types`, kam správce
+     * přidává vlastní typy, a v datech jsou hodnoty, které žádná konstanta
+     * nejmenuje (F3.2). Jmenované jsou jen ty dvě, podle kterých se kód
+     * rozhoduje — žadatel má vlastní výpis, bývalý člen se po letech smí
+     * smazat.
+     */
+    public const int APPLICANT = 1;
+
+    public const int FORMER = 15;
+
     protected $table = 'members';
 
     /** @var list<string> */

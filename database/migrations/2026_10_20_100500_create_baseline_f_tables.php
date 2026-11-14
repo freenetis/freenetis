@@ -105,7 +105,7 @@ return new class extends Migration
             $table->bigIncrements('id');
             $table->bigInteger('user_id');
             $table->timestampTz('time')->nullable();
-            $table->ipAddress('IP_address');
+            $table->ipAddress('IP_address')->nullable();
             $table->index('time');
             $table->index('user_id');
         });

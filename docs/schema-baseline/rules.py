@@ -21,6 +21,17 @@ DECIDED = "rozhodnuto 2026-10-20"
 PG = "kapitola 5.8"
 PREFLIGHT = "preflight 2026-10-03"
 SNAPSHOT = "snímek alpha29"
+LOCK = "1.2.0~alpha31"
+LOCK_SOURCE = "rozhodnuto 2026-11-14"
+LOCK_NOTE = (
+    "Převod přijímá `%s`. Mezi tím a snímkem stojí dvě "
+    "verze staré řady: `alpha30` rozšířila `login_logs.IP_address` z "
+    "`varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale "
+    "nezmizely, pozná je `AddressCheck` z hodnoty — a `alpha31` změnila jen "
+    "data ve `messages`. Stará řada žije dál, takže zámek se bude posouvat: "
+    "každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se "
+    "schématem dělá, a teprve pak se zvedne (%s)." % (LOCK, LOCK_SOURCE)
+)
 
 # --- tabulky ---------------------------------------------------------------
 
@@ -387,6 +398,11 @@ DROPPED_UNIQUE_INDEXES = {
 
 # Sloupce, které nově NULL připouštějí, i když stará data žádný nemají.
 NULLABLE = {
+    ("login_logs", "IP_address"):
+        ("adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 "
+         "uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; "
+         "přihlášení se kvůli své adrese nemaže",
+         "kapitola 5.8, " + LOCK_SOURCE),
     ("files", "path"):
         ("prázdný klíč znamená, že obsah k dispozici není — při převodu na "
          "disku chyběl; záznam o souboru se kvůli tomu nemaže",

@@ -1,5 +1,6 @@
 {
  "schema_version": "1.2.0~alpha29",
+ "schema_lock": "1.2.0~alpha31",
  "tables": [
   {
    "name": "account_attributes",
@@ -9185,8 +9186,8 @@
      "name": "IP_address",
      "legacy_type": "varchar(15)",
      "type": "inet",
-     "nullable": false,
-     "null_reason": "",
+     "nullable": true,
+     "null_reason": "adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže",
      "default": null,
      "collation": "",
      "reason": "adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=`",

@@ -15,12 +15,15 @@ use App\Legacy\Schema\SchemaMap;
  * Adresy, které se z textu stávají `inet`, `macaddr` a `cidr` (5.8) — a ty
  * nesmysl neuloží.
  *
- * Deterministicky se převádí: prázdný řetězec na NULL, a IPv6 uříznutá na
- * 15 znaků v `login_logs` (`varchar(15)`) na NULL — celou adresu už z ní
- * nikdo nesestaví. Ostatní neplatné hodnoty převod zastaví.
+ * Deterministicky se převádí: prázdný řetězec na NULL, a IPv6 uříznutá
+ * starým `varchar(15)` na NULL — celou adresu už z ní nikdo nesestaví.
+ * Ostatní neplatné hodnoty převod zastaví.
  */
 final class AddressCheck implements Check
 {
+    /** Šířka, na které stará `varchar(15)` adresu uřízla. */
+    private const int CUT_AT = 15;
+
     public function findings(SchemaMap $map): iterable
     {
         foreach ($map->allColumns() as $pair) {
@@ -49,7 +52,7 @@ final class AddressCheck implements Check
                 continue;
             }
 
-            str_contains($value, ':') && $pair->target->typeName === 'inet' && $pair->legacy->maxLength === 15
+            $this->isTruncatedIpv6($pair, $value)
                 ? $truncated[$value] = $count
                 : $invalid[$value] = $count;
         }
@@ -63,6 +66,20 @@ final class AddressCheck implements Check
         if ($invalid !== []) {
             yield $this->finding($map, $pair, $invalid, 'value.invalid_address', Severity::Blocker, 'Hodnota, kterou cílový typ adresy nepřijme.');
         }
+    }
+
+    /**
+     * Pozná se z hodnoty, ne ze šířky sloupce: `login_logs` svou adresu od
+     * `1.2.0~alpha30` drží ve `varchar(45)`, ale řádky zapsané do té doby
+     * jsou pořád uříznuté na patnácti znacích. Nesmysl se tím za uříznutou
+     * adresu neprohlásí — zbývají jen znaky, ze kterých se adresa skládá.
+     */
+    private function isTruncatedIpv6(ColumnPair $pair, string $value): bool
+    {
+        return $pair->target->typeName === 'inet'
+            && strlen($value) === self::CUT_AT
+            && str_contains($value, ':')
+            && preg_match('/^[0-9a-f:.]+$/i', $value) === 1;
     }
 
     private function isValid(ColumnPair $pair, string $value): bool

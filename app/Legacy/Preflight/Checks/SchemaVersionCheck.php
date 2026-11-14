@@ -11,12 +11,18 @@ use App\Legacy\Schema\SchemaMap;
 use Illuminate\Database\QueryException;
 
 /**
- * Převod umí jedinou verzi schématu — poslední ve staré řadě (5.8, O3).
- * Cokoliv jiného odmítne: kombinatorika „z libovolné verze" se nedělá.
+ * Převod umí jedinou verzi schématu (5.8, O3) — tu, proti které je ověřená
+ * baseline. Cokoliv jiného odmítne: kombinatorika „z libovolné verze" se
+ * nedělá.
+ *
+ * Stará řada žije dál, než se předpokládalo, takže zámek se posouvá: každý
+ * `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá,
+ * a teprve pak se tahle verze zvedne. Zadání baseline nese u sebe tentýž
+ * zámek a `BaselineSchemaTest` hlídá, že se ta dvě čísla nerozejdou.
  */
 final class SchemaVersionCheck implements Check
 {
-    public const string EXPECTED = '1.2.0~alpha29';
+    public const string EXPECTED = '1.2.0~alpha31';
 
     public function findings(SchemaMap $map): iterable
     {

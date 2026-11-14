@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support;
 
+use App\Legacy\Preflight\Checks\SchemaVersionCheck;
 use App\Legacy\Schema\LegacySchema;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -72,7 +73,7 @@ trait LegacyTestDatabase
         DB::connection(LegacySchema::CONNECTION)->table($table)->insert($rows);
     }
 
-    protected function legacySchemaVersion(string $version = '1.2.0~alpha29'): void
+    protected function legacySchemaVersion(string $version = SchemaVersionCheck::EXPECTED): void
     {
         $this->legacyTable('CREATE TABLE config (name varchar(200) NOT NULL PRIMARY KEY, value text)');
         $this->legacyRows('config', [['name' => 'db_schema_version', 'value' => $version]]);

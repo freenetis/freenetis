@@ -137,6 +137,45 @@ class ValueChecksTest extends TestCase
         $this->assertNoFinding('value.invalid_address');
     }
 
+    /**
+     * `alpha30` sloupec rozšířila na `varchar(45)`, uříznuté adresy v něm
+     * ale zůstaly — nález je proto na hodnotě, ne na šířce sloupce.
+     */
+    public function test_an_ipv6_cut_by_the_old_column_is_found_after_it_was_widened(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
+            ['id' => 1, 'ip' => '2a05:2100:87a0:'],
+            ['id' => 2, 'ip' => '2a05:2100:87a0:1234:5678:9abc:def0:1'],
+        ]);
+
+        $this->assertFinding('value.truncated_ipv6', Severity::Info, 1, [1]);
+        $this->assertNoFinding('value.invalid_address');
+    }
+
+    public function test_fifteen_characters_of_nonsense_are_not_a_cut_ipv6(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
+            ['id' => 1, 'ip' => 'no-address:xyz1'],
+        ]);
+
+        $this->assertFinding('value.invalid_address', Severity::Blocker, 1, [1]);
+        $this->assertNoFinding('value.truncated_ipv6');
+    }
+
+    /**
+     * Uříznutí, které skončilo na `::`, platnou adresu dává — jen ukazuje
+     * na jiný prefix, než odkud se někdo přihlásil. Převod ji nechá být.
+     */
+    public function test_a_cut_ipv6_that_still_parses_is_taken_as_an_address(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
+            ['id' => 1, 'ip' => '2a09:bac0:114::'],
+        ]);
+
+        $this->assertNoFinding('value.truncated_ipv6');
+        $this->assertNoFinding('value.invalid_address');
+    }
+
     public function test_a_network_is_checked_together_with_its_mask(): void
     {
         $this->probe(static fn (Blueprint $t) => $t->cidr('network_address')->nullable(), 'network_address varchar(15), netmask varchar(15)', [

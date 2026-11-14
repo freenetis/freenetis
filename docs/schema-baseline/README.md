@@ -3,7 +3,7 @@
 **Generovaný soubor — needitovat ručně.** Vzniká z `rules.py` příkazem:
 
 ```bash
-python3 docs/schema-baseline/introspect.py   # snímek běžící alpha29
+python3 docs/schema-baseline/introspect.py   # snímek staré databáze
 python3 docs/schema-baseline/build.py        # zadání z pravidel
 ```
 
@@ -11,7 +11,7 @@ Co má baseline migrace (F2.2) postavit, sloupec po sloupci. Není to návrh: ty
 
 Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen z migrací, převod do něj data jen nahrává (5.8). Přejmenování tabulek a sloupců se nedělá.
 
-Vychází ze schématu `1.2.0~alpha29`.
+Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha31`. Mezi tím a snímkem stojí dvě verze staré řady: `alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — a `alpha31` změnila jen data ve `messages`. Stará řada žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne (rozhodnuto 2026-11-14).
 
 ## Souhrn
 
@@ -70,6 +70,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 | `dns_zones_map.ip_address_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `files.path` | prázdný klíč znamená, že obsah k dispozici není — při převodu na disku chyběl; záznam o souboru se kvůli tomu nemaže |
 | `jobs.date` | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
+| `login_logs.IP_address` | adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže |
 | `logs.id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `members.leaving_date` | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `members_whitelists.since` | `0000-00-00` v 3958 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |

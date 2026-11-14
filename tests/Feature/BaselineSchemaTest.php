@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Legacy\Preflight\Checks\SchemaVersionCheck;
 use Illuminate\Support\Facades\Schema;
 use Tests\Support\BaselineBrief;
 
@@ -80,6 +81,10 @@ it('declares every unique index the brief lists', function (string $name): void 
         BaselineBrief::uniqueIndexesInDatabase($name),
     ))->toBe([]);
 })->with('baseline tables');
+
+it('is locked to the same legacy version the conversion accepts', function (): void {
+    expect(BaselineBrief::schemaLock())->toBe(SchemaVersionCheck::EXPECTED);
+});
 
 it('builds nothing the brief does not describe', function (): void {
     $framework = ['migrations', 'cache', 'cache_locks', 'queue_jobs', 'job_batches',

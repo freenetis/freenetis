@@ -177,7 +177,7 @@ def build():
 
         tables.append(table)
 
-    model = {"schema_version": data["schema_version"], "tables": tables}
+    model = {"schema_version": data["schema_version"], "schema_lock": rules.LOCK, "tables": tables}
     retarget_foreign_keys(model)
     add_unique_indexes(model)
     keep_indexes(model)
@@ -371,7 +371,7 @@ def md_readme(model, open_columns):
     out = ["# Zadání schématu pro baseline (F1.2, F1.3)", "",
            "**Generovaný soubor — needitovat ručně.** Vzniká z `rules.py` "
            "příkazem:", "", "```bash",
-           "python3 docs/schema-baseline/introspect.py   # snímek běžící alpha29",
+           "python3 docs/schema-baseline/introspect.py   # snímek staré databáze",
            "python3 docs/schema-baseline/build.py        # zadání z pravidel",
            "```", "",
            "Co má baseline migrace (F2.2) postavit, sloupec po sloupci. Není "
@@ -382,7 +382,7 @@ def md_readme(model, open_columns):
            "Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen "
            "z migrací, převod do něj data jen nahrává (5.8). Přejmenování "
            "tabulek a sloupců se nedělá.", "",
-           "Vychází ze schématu `%s`." % model["schema_version"], "",
+           "Vychází ze snímku schématu `%s`. " % model["schema_version"] + rules.LOCK_NOTE, "",
            "## Souhrn", "",
            "| verdikt | tabulek |", "| --- | ---: |"]
     for verdict in (rules.PORT, rules.CONVERT, rules.FRAMEWORK, rules.DROP, rules.OPEN):

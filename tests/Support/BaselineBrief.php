@@ -25,6 +25,16 @@ final class BaselineBrief
     /** @var list<Table>|null */
     private static ?array $brief = null;
 
+    private static ?string $lock = null;
+
+    /** Verze staré řady, proti které je zadání ověřené. */
+    public static function schemaLock(): string
+    {
+        self::load();
+
+        return self::$lock ?? throw new RuntimeException('Zadání schématu nenese zámek verze.');
+    }
+
     /** @return list<string> jména tabulek, které baseline staví */
     public static function tableNames(): array
     {
@@ -295,8 +305,10 @@ final class BaselineBrief
                 throw new RuntimeException("Zadání schématu chybí: {$path}");
             }
 
-            /** @var array{tables: list<Table>} $brief */
+            /** @var array{schema_lock?: string, tables: list<Table>} $brief */
             $brief = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+
+            self::$lock = $brief['schema_lock'] ?? null;
 
             $tables = [];
             foreach ($brief['tables'] as $table) {

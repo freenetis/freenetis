@@ -18,7 +18,7 @@ final class RowAction implements UiPayload
     private string $method = 'get';
 
     /** @var (callable(array<string, mixed>): bool)|null */
-    private $condition = null;
+    private $condition;
 
     /**
      * @param  string  $name  sloupec, jehož hodnota se připojí na konec cíle

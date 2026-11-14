@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * srovnávala až `GROUP BY q.id`, takže z několika hodnot vybrala jednu
  * náhodnou: filtr na druhý variabilní symbol člena nenašel.
  */
-final class MembersOverview
+final readonly class MembersOverview
 {
     /**
      * Typy zpráv, kterým výpis říká „přesměrování“.
@@ -55,6 +55,8 @@ final class MembersOverview
         Message::CONNECTION_TEST_EXPIRED => 'connection_test_expired',
         Message::FORMER_MEMBER => 'former_member',
     ];
+
+    public function __construct(private MemberParts $parts) {}
 
     /**
      * @param  bool  $withCloud  spojení na cloudy stojí šest tabulek, takže
@@ -121,16 +123,9 @@ final class MembersOverview
 
     private function joinAddress(QueryBuilder $query): void
     {
-        $query->leftJoin('address_points', 'address_points.id', '=', 'members.address_point_id')
-            ->leftJoin('streets', 'streets.id', '=', 'address_points.street_id')
-            ->leftJoin('towns', 'towns.id', '=', 'address_points.town_id')
-            ->leftJoin('sequences', 'sequences.id', '=', 'members.sequence_id')
-            ->addSelect([
-                'streets.street',
-                'address_points.street_number',
-                'towns.town',
-                'towns.quarter',
-            ])
+        $this->parts->address($query);
+
+        $query->leftJoin('sequences', 'sequences.id', '=', 'members.sequence_id')
             ->selectRaw('sequences.name AS sequence_name');
     }
 
@@ -147,8 +142,14 @@ final class MembersOverview
                 ->where('accounts.account_attribute_id', AccountAttribute::CREDIT)
                 ->where('members.id', '<>', 1);
         })
-            ->leftJoinSub($this->symbolsOfAccount(), 'symbols', 'symbols.account_id', '=', 'accounts.id')
-            ->leftJoinSub($this->commentsOfThread(), 'thread', 'thread.comments_thread_id', '=', 'accounts.comments_thread_id')
+            ->leftJoinSub($this->parts->symbolsOfAccount(), 'symbols', 'symbols.account_id', '=', 'accounts.id')
+            ->leftJoinSub(
+                $this->parts->commentsOfThread('chr(10) || chr(10)'),
+                'thread',
+                'thread.comments_thread_id',
+                '=',
+                'accounts.comments_thread_id',
+            )
             ->selectRaw('accounts.id AS aid')
             ->addSelect([
                 'accounts.balance',
@@ -180,38 +181,6 @@ final class MembersOverview
                 .' AND members_fees.activation_date <= CURRENT_DATE'
                 .' AND members_fees.deactivation_date >= CURRENT_DATE) AS membership_interrupt'
             );
-    }
-
-    private function symbolsOfAccount(): QueryBuilder
-    {
-        return DB::table('variable_symbols')
-            ->select('variable_symbols.account_id')
-            ->selectRaw(
-                "string_agg(DISTINCT variable_symbols.variable_symbol, ', '"
-                .' ORDER BY variable_symbols.variable_symbol) AS variable_symbol'
-            )
-            ->groupBy('variable_symbols.account_id');
-    }
-
-    /**
-     * Komentáře účtu v jednom poli, nejnovější první.
-     *
-     * Tvar je ze staré verze včetně toho, že komentář autora bez příjmení
-     * zmizí: `CONCAT()` je v MySQL `NULL`, jakmile je `NULL` kterýkoli
-     * díl, a `||` v Postgresu se chová stejně — proto tu není `concat()`,
-     * které by `NULL` tiše přeskočilo.
-     */
-    private function commentsOfThread(): QueryBuilder
-    {
-        return DB::table('comments')
-            ->join('users', 'users.id', '=', 'comments.user_id')
-            ->select('comments.comments_thread_id')
-            ->selectRaw(
-                "string_agg(users.surname || ' ' || users.name || ' ('"
-                ." || to_char(comments.datetime, 'YYYY-MM-DD') || '):' || chr(10) || comments.text,"
-                .' chr(10) || chr(10) ORDER BY comments.datetime DESC) AS a_comment'
-            )
-            ->groupBy('comments.comments_thread_id');
     }
 
     /** Smazaný uživatel člena nedělá dohledatelným — stará verze mazala natvrdo. */

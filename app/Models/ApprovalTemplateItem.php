@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\ApprovalTemplateItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApprovalTemplateItem extends Model
 {
@@ -20,6 +21,18 @@ class ApprovalTemplateItem extends Model
         'approval_type_id',
         'priority',
     ];
+
+    /** @return BelongsTo<ApprovalTemplate, $this> */
+    public function approvalTemplate(): BelongsTo
+    {
+        return $this->belongsTo(ApprovalTemplate::class);
+    }
+
+    /** @return BelongsTo<ApprovalType, $this> */
+    public function approvalType(): BelongsTo
+    {
+        return $this->belongsTo(ApprovalType::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

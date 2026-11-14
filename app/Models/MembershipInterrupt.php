@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MembershipInterruptFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MembershipInterrupt extends Model
 {
@@ -21,6 +22,18 @@ class MembershipInterrupt extends Model
         'comment',
         'end_after_interrupt_end',
     ];
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<MembersFee, $this> */
+    public function membersFee(): BelongsTo
+    {
+        return $this->belongsTo(MembersFee::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\KeyFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Key extends Model
 {
@@ -24,6 +26,30 @@ class Key extends Model
         'user_id',
         'datetime',
     ];
+
+    /** @return BelongsTo<AddressPoint, $this> */
+    public function addressPoint(): BelongsTo
+    {
+        return $this->belongsTo(AddressPoint::class);
+    }
+
+    /** @return BelongsTo<Sequence, $this> */
+    public function sequence(): BelongsTo
+    {
+        return $this->belongsTo(Sequence::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<KeyBorrowing, $this> */
+    public function keyBorrowings(): HasMany
+    {
+        return $this->hasMany(KeyBorrowing::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

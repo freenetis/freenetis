@@ -6,6 +6,10 @@ namespace App\Models;
 
 use Database\Factories\SubnetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Subnet extends Model
@@ -28,6 +32,58 @@ class Subnet extends Model
         'dhcp_expired',
         'dns',
     ];
+
+    /** @return BelongsTo<SpeedClass, $this> */
+    public function applicantSpeedClass(): BelongsTo
+    {
+        return $this->belongsTo(SpeedClass::class);
+    }
+
+    /** @return BelongsTo<SpeedClass, $this> */
+    public function regularMemberSpeedClass(): BelongsTo
+    {
+        return $this->belongsTo(SpeedClass::class);
+    }
+
+    /** @return BelongsTo<SpeedGroup, $this> */
+    public function speedGroup(): BelongsTo
+    {
+        return $this->belongsTo(SpeedGroup::class);
+    }
+
+    /**
+     * Podsíť má jednoho vlastníka (`models/subnet.php:46`).
+     *
+     * @return HasOne<SubnetsOwner, $this>
+     */
+    public function subnetsOwner(): HasOne
+    {
+        return $this->hasOne(SubnetsOwner::class);
+    }
+
+    /** @return HasMany<AllowedSubnet, $this> */
+    public function allowedSubnets(): HasMany
+    {
+        return $this->hasMany(AllowedSubnet::class);
+    }
+
+    /** @return HasMany<ConnectionRequest, $this> */
+    public function connectionRequests(): HasMany
+    {
+        return $this->hasMany(ConnectionRequest::class);
+    }
+
+    /** @return HasMany<IpAddress, $this> */
+    public function ipAddresses(): HasMany
+    {
+        return $this->hasMany(IpAddress::class);
+    }
+
+    /** @return BelongsToMany<Cloud, $this> */
+    public function clouds(): BelongsToMany
+    {
+        return $this->belongsToMany(Cloud::class, 'clouds_subnets');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

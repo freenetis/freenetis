@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MembersDomicileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MembersDomicile extends Model
 {
@@ -19,6 +20,18 @@ class MembersDomicile extends Model
         'member_id',
         'address_point_id',
     ];
+
+    /** @return BelongsTo<AddressPoint, $this> */
+    public function addressPoint(): BelongsTo
+    {
+        return $this->belongsTo(AddressPoint::class);
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

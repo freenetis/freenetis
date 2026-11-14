@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\EnumTypeNameFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EnumTypeName extends Model
 {
@@ -18,4 +19,10 @@ class EnumTypeName extends Model
     protected $fillable = [
         'type_name',
     ];
+
+    /** @return HasMany<EnumType, $this> */
+    public function enumTypes(): HasMany
+    {
+        return $this->hasMany(EnumType::class, 'type_id');
+    }
 }

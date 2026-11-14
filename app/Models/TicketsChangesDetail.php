@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\TicketsChangesDetailFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TicketsChangesDetail extends Model
 {
@@ -21,6 +22,12 @@ class TicketsChangesDetail extends Model
         'old_value',
         'new_value',
     ];
+
+    /** @return BelongsTo<TicketsChange, $this> */
+    public function ticketsChange(): BelongsTo
+    {
+        return $this->belongsTo(TicketsChange::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

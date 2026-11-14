@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\JobReportMaterialFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class JobReportMaterial extends Model
 {
@@ -29,6 +30,30 @@ class JobReportMaterial extends Model
         'unit_price',
         'create_date',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<JobReport, $this> */
+    public function jobReport(): BelongsTo
+    {
+        return $this->belongsTo(JobReport::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function lastEditBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Material, $this> */
+    public function material(): BelongsTo
+    {
+        return $this->belongsTo(Material::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

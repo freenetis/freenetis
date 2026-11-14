@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MembershipTransferFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MembershipTransfer extends Model
 {
@@ -19,6 +20,18 @@ class MembershipTransfer extends Model
         'from_member_id',
         'to_member_id',
     ];
+
+    /** @return BelongsTo<Member, $this> */
+    public function fromMember(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function toMember(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

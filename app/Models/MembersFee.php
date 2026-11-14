@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\MembersFeeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class MembersFee extends Model
 {
@@ -23,6 +25,24 @@ class MembersFee extends Model
         'priority',
         'comment',
     ];
+
+    /** @return BelongsTo<Fee, $this> */
+    public function fee(): BelongsTo
+    {
+        return $this->belongsTo(Fee::class);
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return HasMany<MembershipInterrupt, $this> */
+    public function membershipInterrupts(): HasMany
+    {
+        return $this->hasMany(MembershipInterrupt::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\AllowedSubnetsCountFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AllowedSubnetsCount extends Model
 {
@@ -19,6 +20,12 @@ class AllowedSubnetsCount extends Model
         'member_id',
         'count',
     ];
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

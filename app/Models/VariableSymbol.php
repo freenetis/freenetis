@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\VariableSymbolFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VariableSymbol extends Model
 {
@@ -19,6 +20,12 @@ class VariableSymbol extends Model
         'account_id',
         'variable_symbol',
     ];
+
+    /** @return BelongsTo<Account, $this> */
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

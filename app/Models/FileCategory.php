@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\FileCategoryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FileCategory extends Model
 {
@@ -23,6 +25,30 @@ class FileCategory extends Model
         'creator_id',
         'edited',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<FileCategory, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(FileCategory::class, 'file_category_id');
+    }
+
+    /** @return HasMany<FileCategory, $this> */
+    public function children(): HasMany
+    {
+        return $this->hasMany(FileCategory::class);
+    }
+
+    /** @return HasMany<File, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(File::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

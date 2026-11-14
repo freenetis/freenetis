@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\DhcpLeaseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DhcpLease extends Model
 {
@@ -24,6 +25,12 @@ class DhcpLease extends Model
         'end',
         'count',
     ];
+
+    /** @return BelongsTo<Device, $this> */
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

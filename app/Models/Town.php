@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\TownFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Town extends Model
 {
@@ -21,4 +22,16 @@ class Town extends Model
         'quarter',
         'gps',
     ];
+
+    /** @return HasMany<AddressPoint, $this> */
+    public function addressPoints(): HasMany
+    {
+        return $this->hasMany(AddressPoint::class);
+    }
+
+    /** @return HasMany<Street, $this> */
+    public function streets(): HasMany
+    {
+        return $this->hasMany(Street::class);
+    }
 }

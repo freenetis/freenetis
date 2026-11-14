@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\StreetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Street extends Model
 {
@@ -20,6 +22,18 @@ class Street extends Model
         'street',
         'gps',
     ];
+
+    /** @return BelongsTo<Town, $this> */
+    public function town(): BelongsTo
+    {
+        return $this->belongsTo(Town::class);
+    }
+
+    /** @return HasMany<AddressPoint, $this> */
+    public function addressPoints(): HasMany
+    {
+        return $this->hasMany(AddressPoint::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

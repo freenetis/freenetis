@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\BankAccountsAutomaticalDownloadFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class BankAccountsAutomaticalDownload extends Model
 {
@@ -22,6 +23,12 @@ class BankAccountsAutomaticalDownload extends Model
         'email_enabled',
         'sms_enabled',
     ];
+
+    /** @return BelongsTo<BankAccount, $this> */
+    public function bankAccount(): BelongsTo
+    {
+        return $this->belongsTo(BankAccount::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -6,6 +6,9 @@ namespace App\Models;
 
 use Database\Factories\DnsZoneFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class DnsZone extends Model
 {
@@ -29,6 +32,24 @@ class DnsZone extends Model
         'ip_address_id',
         'access_time',
     ];
+
+    /** @return BelongsTo<IpAddress, $this> */
+    public function ipAddress(): BelongsTo
+    {
+        return $this->belongsTo(IpAddress::class);
+    }
+
+    /** @return HasMany<DnsRecord, $this> */
+    public function dnsRecords(): HasMany
+    {
+        return $this->hasMany(DnsRecord::class);
+    }
+
+    /** @return BelongsToMany<IpAddress, $this> */
+    public function mappedIpAddresses(): BelongsToMany
+    {
+        return $this->belongsToMany(IpAddress::class, 'dns_zones_map');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

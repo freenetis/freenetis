@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\DnsRecordFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DnsRecord extends Model
 {
@@ -23,6 +24,12 @@ class DnsRecord extends Model
         'value',
         'param',
     ];
+
+    /** @return BelongsTo<DnsZone, $this> */
+    public function dnsZone(): BelongsTo
+    {
+        return $this->belongsTo(DnsZone::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

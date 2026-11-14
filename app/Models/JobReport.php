@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\JobReportFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class JobReport extends Model
 {
@@ -29,6 +31,48 @@ class JobReport extends Model
         'concept',
         'payment_type',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<ApprovalTemplate, $this> */
+    public function approvalTemplate(): BelongsTo
+    {
+        return $this->belongsTo(ApprovalTemplate::class);
+    }
+
+    /** @return BelongsTo<Ticket, $this> */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
+    }
+
+    /** @return BelongsTo<Transfer, $this> */
+    public function transfer(): BelongsTo
+    {
+        return $this->belongsTo(Transfer::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<JobReportMaterial, $this> */
+    public function jobReportMaterials(): HasMany
+    {
+        return $this->hasMany(JobReportMaterial::class);
+    }
+
+    /** @return HasMany<Job, $this> */
+    public function jobs(): HasMany
+    {
+        return $this->hasMany(Job::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

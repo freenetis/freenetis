@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\ApiAccountLogFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ApiAccountLog extends Model
 {
@@ -22,6 +23,18 @@ class ApiAccountLog extends Model
         'description',
         'responsible_user_id',
     ];
+
+    /** @return BelongsTo<ApiAccount, $this> */
+    public function apiAccount(): BelongsTo
+    {
+        return $this->belongsTo(ApiAccount::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function responsibleUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

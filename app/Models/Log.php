@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\LogFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Log extends Model
 {
@@ -23,6 +24,12 @@ class Log extends Model
         'object_id',
         'user_id',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

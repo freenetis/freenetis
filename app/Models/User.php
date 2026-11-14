@@ -7,6 +7,9 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Spatie\Permission\Traits\HasRoles;
@@ -66,6 +69,263 @@ class User extends Authenticatable
         'password_request',
         'application_password',
     ];
+
+    /** @return HasMany<ConnectionRequest, $this> */
+    public function addedConnectionRequests(): HasMany
+    {
+        return $this->hasMany(ConnectionRequest::class, 'added_user_id');
+    }
+
+    /** @return HasMany<JobReportMaterial, $this> */
+    public function addedJobReportMaterials(): HasMany
+    {
+        return $this->hasMany(JobReportMaterial::class, 'added_by_id');
+    }
+
+    /** @return HasMany<JobReport, $this> */
+    public function addedJobReports(): HasMany
+    {
+        return $this->hasMany(JobReport::class, 'added_by_id');
+    }
+
+    /** @return HasMany<Job, $this> */
+    public function addedJobs(): HasMany
+    {
+        return $this->hasMany(Job::class, 'added_by_id');
+    }
+
+    /** @return HasMany<ApiAccountLog, $this> */
+    public function apiAccountLogs(): HasMany
+    {
+        return $this->hasMany(ApiAccountLog::class, 'responsible_user_id');
+    }
+
+    /** @return HasMany<ApiAccount, $this> */
+    public function apiAccounts(): HasMany
+    {
+        return $this->hasMany(ApiAccount::class);
+    }
+
+    /** @return HasMany<BankStatement, $this> */
+    public function bankStatements(): HasMany
+    {
+        return $this->hasMany(BankStatement::class);
+    }
+
+    /** @return HasMany<Comment, $this> */
+    public function comments(): HasMany
+    {
+        return $this->hasMany(Comment::class);
+    }
+
+    /** @return HasMany<ConnectionRequest, $this> */
+    public function decidedConnectionRequests(): HasMany
+    {
+        return $this->hasMany(ConnectionRequest::class, 'decided_user_id');
+    }
+
+    /** @return HasMany<DeviceAdmin, $this> */
+    public function deviceAdmins(): HasMany
+    {
+        return $this->hasMany(DeviceAdmin::class);
+    }
+
+    /** @return HasMany<DeviceEngineer, $this> */
+    public function deviceEngineers(): HasMany
+    {
+        return $this->hasMany(DeviceEngineer::class);
+    }
+
+    /** @return HasMany<Device, $this> */
+    public function devices(): HasMany
+    {
+        return $this->hasMany(Device::class);
+    }
+
+    /** @return HasMany<JobReportMaterial, $this> */
+    public function editedJobReportMaterials(): HasMany
+    {
+        return $this->hasMany(JobReportMaterial::class, 'last_edit_by_id');
+    }
+
+    /** @return HasMany<FileCategory, $this> */
+    public function fileCategories(): HasMany
+    {
+        return $this->hasMany(FileCategory::class, 'creator_id');
+    }
+
+    /** @return HasMany<File, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(File::class, 'creator_id');
+    }
+
+    /** @return HasMany<JobReport, $this> */
+    public function jobReports(): HasMany
+    {
+        return $this->hasMany(JobReport::class);
+    }
+
+    /** @return HasMany<Job, $this> */
+    public function jobs(): HasMany
+    {
+        return $this->hasMany(Job::class);
+    }
+
+    /** @return HasMany<KeyBorrowing, $this> */
+    public function keyBorrowings(): HasMany
+    {
+        return $this->hasMany(KeyBorrowing::class);
+    }
+
+    /** @return HasMany<Key, $this> */
+    public function keys(): HasMany
+    {
+        return $this->hasMany(Key::class);
+    }
+
+    /** @return HasMany<LogQueue, $this> */
+    public function logQueues(): HasMany
+    {
+        return $this->hasMany(LogQueue::class, 'closed_by_user_id');
+    }
+
+    /** @return HasMany<LoginLog, $this> */
+    public function loginLogs(): HasMany
+    {
+        return $this->hasMany(LoginLog::class);
+    }
+
+    /** @return HasMany<Log, $this> */
+    public function logs(): HasMany
+    {
+        return $this->hasMany(Log::class);
+    }
+
+    /** @return HasMany<Member, $this> */
+    public function members(): HasMany
+    {
+        return $this->hasMany(Member::class);
+    }
+
+    /** @return HasMany<MembersWhitelist, $this> */
+    public function membersWhitelists(): HasMany
+    {
+        return $this->hasMany(MembersWhitelist::class);
+    }
+
+    /** @return HasMany<PrivateUsersContact, $this> */
+    public function privateUsersContacts(): HasMany
+    {
+        return $this->hasMany(PrivateUsersContact::class);
+    }
+
+    /** @return HasMany<MailMessage, $this> */
+    public function receivedMailMessages(): HasMany
+    {
+        return $this->hasMany(MailMessage::class, 'to_id');
+    }
+
+    /** @return HasMany<Request, $this> */
+    public function requests(): HasMany
+    {
+        return $this->hasMany(Request::class);
+    }
+
+    /** @return HasMany<MailMessage, $this> */
+    public function sentMailMessages(): HasMany
+    {
+        return $this->hasMany(MailMessage::class, 'from_id');
+    }
+
+    /** @return HasMany<SmsMessage, $this> */
+    public function smsMessages(): HasMany
+    {
+        return $this->hasMany(SmsMessage::class);
+    }
+
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
+    /** @return HasMany<TicketsChange, $this> */
+    public function ticketsChanges(): HasMany
+    {
+        return $this->hasMany(TicketsChange::class);
+    }
+
+    /** @return HasMany<TicketsComment, $this> */
+    public function ticketsComments(): HasMany
+    {
+        return $this->hasMany(TicketsComment::class);
+    }
+
+    /** @return HasMany<TicketsReminder, $this> */
+    public function ticketsReminders(): HasMany
+    {
+        return $this->hasMany(TicketsReminder::class);
+    }
+
+    /** @return HasMany<Transfer, $this> */
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class);
+    }
+
+    /** @return HasMany<UserFavouritePage, $this> */
+    public function userFavouritePages(): HasMany
+    {
+        return $this->hasMany(UserFavouritePage::class);
+    }
+
+    /** @return HasMany<UsersKey, $this> */
+    public function usersKeys(): HasMany
+    {
+        return $this->hasMany(UsersKey::class);
+    }
+
+    /** @return HasMany<Vote, $this> */
+    public function votes(): HasMany
+    {
+        return $this->hasMany(Vote::class);
+    }
+
+    /** @return BelongsToMany<Ticket, $this> */
+    public function assignedTickets(): BelongsToMany
+    {
+        return $this->belongsToMany(Ticket::class, 'tickets_users');
+    }
+
+    /**
+     * `user_dashboards.user_id` je unikátní, takže rozložení je nejvýš jedno.
+     *
+     * @return HasOne<UserDashboard, $this>
+     */
+    public function dashboard(): HasOne
+    {
+        return $this->hasOne(UserDashboard::class);
+    }
+
+    /** @return HasMany<GridView, $this> */
+    public function gridViews(): HasMany
+    {
+        return $this->hasMany(GridView::class);
+    }
+
+    /** @return BelongsToMany<Cloud, $this> */
+    public function clouds(): BelongsToMany
+    {
+        return $this->belongsToMany(Cloud::class, 'clouds_users');
+    }
+
+    /** @return BelongsToMany<Contact, $this> */
+    public function contacts(): BelongsToMany
+    {
+        return $this->belongsToMany(Contact::class, 'users_contacts')
+            ->withPivot('mail_redirection', 'comment');
+    }
 
     /**
      * Člen, pod kterého uživatel patří.

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\VlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Vlan extends Model
 {
@@ -20,6 +21,12 @@ class Vlan extends Model
         'tag_802_1q',
         'comment',
     ];
+
+    /** @return HasMany<IfacesVlan, $this> */
+    public function ifacesVlans(): HasMany
+    {
+        return $this->hasMany(IfacesVlan::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

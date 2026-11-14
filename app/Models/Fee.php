@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\FeeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Fee extends Model
 {
@@ -24,6 +26,18 @@ class Fee extends Model
         'name',
         'special_type_id',
     ];
+
+    /** @return BelongsTo<EnumType, $this> */
+    public function type(): BelongsTo
+    {
+        return $this->belongsTo(EnumType::class);
+    }
+
+    /** @return HasMany<MembersFee, $this> */
+    public function membersFees(): HasMany
+    {
+        return $this->hasMany(MembersFee::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

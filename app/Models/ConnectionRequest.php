@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\ConnectionRequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ConnectionRequest extends Model
 {
@@ -31,6 +32,54 @@ class ConnectionRequest extends Model
         'comment',
         'comments_thread_id',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function addedUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<CommentsThread, $this> */
+    public function commentsThread(): BelongsTo
+    {
+        return $this->belongsTo(CommentsThread::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function decidedUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Device, $this> */
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
+    }
+
+    /** @return BelongsTo<DeviceTemplate, $this> */
+    public function deviceTemplate(): BelongsTo
+    {
+        return $this->belongsTo(DeviceTemplate::class);
+    }
+
+    /** @return BelongsTo<EnumType, $this> */
+    public function deviceType(): BelongsTo
+    {
+        return $this->belongsTo(EnumType::class);
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<Subnet, $this> */
+    public function subnet(): BelongsTo
+    {
+        return $this->belongsTo(Subnet::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

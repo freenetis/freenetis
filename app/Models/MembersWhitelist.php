@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MembersWhitelistFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MembersWhitelist extends Model
 {
@@ -23,6 +24,18 @@ class MembersWhitelist extends Model
         'comment',
         'user_id',
     ];
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

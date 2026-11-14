@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\CommentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Comment extends Model
 {
@@ -21,6 +22,18 @@ class Comment extends Model
         'text',
         'datetime',
     ];
+
+    /** @return BelongsTo<CommentsThread, $this> */
+    public function commentsThread(): BelongsTo
+    {
+        return $this->belongsTo(CommentsThread::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

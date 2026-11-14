@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\IfacesRelationshipFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class IfacesRelationship extends Model
 {
@@ -19,6 +20,18 @@ class IfacesRelationship extends Model
         'parent_iface_id',
         'iface_id',
     ];
+
+    /** @return BelongsTo<Iface, $this> */
+    public function iface(): BelongsTo
+    {
+        return $this->belongsTo(Iface::class);
+    }
+
+    /** @return BelongsTo<Iface, $this> */
+    public function parentIface(): BelongsTo
+    {
+        return $this->belongsTo(Iface::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

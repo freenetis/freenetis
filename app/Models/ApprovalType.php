@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\ApprovalTypeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ApprovalType extends Model
 {
@@ -26,6 +27,12 @@ class ApprovalType extends Model
         'min_suggest_amount',
         'one_vote',
     ];
+
+    /** @return HasMany<ApprovalTemplateItem, $this> */
+    public function approvalTemplateItems(): HasMany
+    {
+        return $this->hasMany(ApprovalTemplateItem::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

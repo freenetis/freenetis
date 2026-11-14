@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\EmailQueueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class EmailQueue extends Model
 {
@@ -30,6 +32,30 @@ class EmailQueue extends Model
         'create_date',
         'hash',
     ];
+
+    /** @return BelongsTo<EmailQueue, $this> */
+    public function previousEmailQueue(): BelongsTo
+    {
+        return $this->belongsTo(EmailQueue::class, 'prev_email_queue_id');
+    }
+
+    /** @return HasMany<File, $this> */
+    public function files(): HasMany
+    {
+        return $this->hasMany(File::class);
+    }
+
+    /** @return HasMany<EmailQueue, $this> */
+    public function followingEmailQueues(): HasMany
+    {
+        return $this->hasMany(EmailQueue::class, 'prev_email_queue_id');
+    }
+
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\TransferFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Transfer extends Model
 {
@@ -27,6 +29,60 @@ class Transfer extends Model
         'text',
         'amount',
     ];
+
+    /** @return BelongsTo<Account, $this> */
+    public function destination(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<Account, $this> */
+    public function origin(): BelongsTo
+    {
+        return $this->belongsTo(Account::class);
+    }
+
+    /** @return BelongsTo<Transfer, $this> */
+    public function previousTransfer(): BelongsTo
+    {
+        return $this->belongsTo(Transfer::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<BankTransfer, $this> */
+    public function bankTransfers(): HasMany
+    {
+        return $this->hasMany(BankTransfer::class);
+    }
+
+    /** @return HasMany<Transfer, $this> */
+    public function followingTransfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class, 'previous_transfer_id');
+    }
+
+    /** @return HasMany<JobReport, $this> */
+    public function jobReports(): HasMany
+    {
+        return $this->hasMany(JobReport::class);
+    }
+
+    /** @return HasMany<Job, $this> */
+    public function jobs(): HasMany
+    {
+        return $this->hasMany(Job::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

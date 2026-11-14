@@ -6,6 +6,9 @@ namespace App\Models;
 
 use Database\Factories\DeviceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Device extends Model
@@ -34,6 +37,61 @@ class Device extends Model
         'autobackup_type',
         'autobackup_state',
     ];
+
+    /** @return BelongsTo<AddressPoint, $this> */
+    public function addressPoint(): BelongsTo
+    {
+        return $this->belongsTo(AddressPoint::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<ConnectionRequest, $this> */
+    public function connectionRequests(): HasMany
+    {
+        return $this->hasMany(ConnectionRequest::class);
+    }
+
+    /** @return HasMany<DeviceAdmin, $this> */
+    public function deviceAdmins(): HasMany
+    {
+        return $this->hasMany(DeviceAdmin::class);
+    }
+
+    /** @return HasMany<DeviceEngineer, $this> */
+    public function deviceEngineers(): HasMany
+    {
+        return $this->hasMany(DeviceEngineer::class);
+    }
+
+    /** @return HasMany<DhcpLease, $this> */
+    public function dhcpLeases(): HasMany
+    {
+        return $this->hasMany(DhcpLease::class);
+    }
+
+    /** @return HasMany<Iface, $this> */
+    public function ifaces(): HasMany
+    {
+        return $this->hasMany(Iface::class);
+    }
+
+    /** @return HasMany<MonitorHost, $this> */
+    public function monitorHosts(): HasMany
+    {
+        return $this->hasMany(MonitorHost::class);
+    }
+
+    /** @return BelongsToMany<DeviceActiveLink, $this> */
+    public function activeLinks(): BelongsToMany
+    {
+        return $this->belongsToMany(DeviceActiveLink::class, 'device_active_links_map')
+            ->withPivot('type');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

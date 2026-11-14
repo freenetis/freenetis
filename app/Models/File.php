@@ -6,6 +6,9 @@ namespace App\Models;
 
 use Database\Factories\FileFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class File extends Model
@@ -30,6 +33,58 @@ class File extends Model
         'file_category_id',
         'email_queue_id',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<EmailQueue, $this> */
+    public function emailQueue(): BelongsTo
+    {
+        return $this->belongsTo(EmailQueue::class);
+    }
+
+    /** @return BelongsTo<FileCategory, $this> */
+    public function fileCategory(): BelongsTo
+    {
+        return $this->belongsTo(FileCategory::class);
+    }
+
+    /**
+     * Po převodu vede odkaz od náhledu k originálu, ne naopak
+     * (`App\Legacy\Files\ThumbnailLinks`).
+     *
+     * @return BelongsTo<File, $this>
+     */
+    public function original(): BelongsTo
+    {
+        return $this->belongsTo(File::class, 'file_id');
+    }
+
+    /**
+     * Převod otáčí dvojici jeden na jednoho: na originál ukazuje nejvýš jeden
+     * náhled.
+     *
+     * @return HasOne<File, $this>
+     */
+    public function thumbnail(): HasOne
+    {
+        return $this->hasOne(File::class);
+    }
+
+    /** @return BelongsToMany<AddressPoint, $this> */
+    public function addressPoints(): BelongsToMany
+    {
+        return $this->belongsToMany(AddressPoint::class, 'address_points_files');
+    }
+
+    /** @return BelongsToMany<Ticket, $this> */
+    public function tickets(): BelongsToMany
+    {
+        return $this->belongsToMany(Ticket::class, 'tickets_files');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

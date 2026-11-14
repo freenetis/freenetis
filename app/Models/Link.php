@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\LinkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Link extends Model
 {
@@ -29,6 +30,12 @@ class Link extends Model
         'comment',
         'gps',
     ];
+
+    /** @return HasMany<Iface, $this> */
+    public function ifaces(): HasMany
+    {
+        return $this->hasMany(Iface::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

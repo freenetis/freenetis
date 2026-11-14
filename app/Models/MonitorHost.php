@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MonitorHostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MonitorHost extends Model
 {
@@ -23,6 +24,12 @@ class MonitorHost extends Model
         'last_attempt_date',
         'last_notification_date',
     ];
+
+    /** @return BelongsTo<Device, $this> */
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\IfacesVlanFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class IfacesVlan extends Model
 {
@@ -21,6 +22,18 @@ class IfacesVlan extends Model
         'tagged',
         'port_vlan',
     ];
+
+    /** @return BelongsTo<Iface, $this> */
+    public function iface(): BelongsTo
+    {
+        return $this->belongsTo(Iface::class);
+    }
+
+    /** @return BelongsTo<Vlan, $this> */
+    public function vlan(): BelongsTo
+    {
+        return $this->belongsTo(Vlan::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

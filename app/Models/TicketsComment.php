@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\TicketsCommentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class TicketsComment extends Model
 {
@@ -21,6 +22,18 @@ class TicketsComment extends Model
         'comment',
         'create_date',
     ];
+
+    /** @return BelongsTo<Ticket, $this> */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

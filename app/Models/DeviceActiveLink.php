@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\DeviceActiveLinkFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class DeviceActiveLink extends Model
 {
@@ -23,6 +24,13 @@ class DeviceActiveLink extends Model
         'show_in_grid',
         'as_form',
     ];
+
+    /** @return BelongsToMany<Device, $this> */
+    public function devices(): BelongsToMany
+    {
+        return $this->belongsToMany(Device::class, 'device_active_links_map')
+            ->withPivot('type');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

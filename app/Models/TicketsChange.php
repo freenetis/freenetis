@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\TicketsChangeFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class TicketsChange extends Model
 {
@@ -20,6 +22,24 @@ class TicketsChange extends Model
         'user_id',
         'create_date',
     ];
+
+    /** @return BelongsTo<Ticket, $this> */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<TicketsChangesDetail, $this> */
+    public function ticketsChangesDetails(): HasMany
+    {
+        return $this->hasMany(TicketsChangesDetail::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

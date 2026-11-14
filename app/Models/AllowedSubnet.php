@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\AllowedSubnetFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AllowedSubnet extends Model
 {
@@ -21,6 +22,18 @@ class AllowedSubnet extends Model
         'enabled',
         'last_update',
     ];
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<Subnet, $this> */
+    public function subnet(): BelongsTo
+    {
+        return $this->belongsTo(Subnet::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

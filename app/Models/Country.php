@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\CountryFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Country extends Model
 {
@@ -21,6 +23,18 @@ class Country extends Model
         'country_code',
         'enabled',
     ];
+
+    /** @return HasMany<AddressPoint, $this> */
+    public function addressPoints(): HasMany
+    {
+        return $this->hasMany(AddressPoint::class);
+    }
+
+    /** @return BelongsToMany<Contact, $this> */
+    public function contacts(): BelongsToMany
+    {
+        return $this->belongsToMany(Contact::class, 'contacts_countries');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

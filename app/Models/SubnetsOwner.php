@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\SubnetsOwnerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SubnetsOwner extends Model
 {
@@ -20,6 +21,18 @@ class SubnetsOwner extends Model
         'member_id',
         'redirect',
     ];
+
+    /** @return BelongsTo<Member, $this> */
+    public function member(): BelongsTo
+    {
+        return $this->belongsTo(Member::class);
+    }
+
+    /** @return BelongsTo<Subnet, $this> */
+    public function subnet(): BelongsTo
+    {
+        return $this->belongsTo(Subnet::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

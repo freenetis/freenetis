@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\SequenceFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Sequence extends Model
 {
@@ -23,6 +24,24 @@ class Sequence extends Model
         'active',
         'type',
     ];
+
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /** @return HasMany<Key, $this> */
+    public function keys(): HasMany
+    {
+        return $this->hasMany(Key::class);
+    }
+
+    /** @return HasMany<Member, $this> */
+    public function members(): HasMany
+    {
+        return $this->hasMany(Member::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

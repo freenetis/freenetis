@@ -6,6 +6,9 @@ namespace App\Models;
 
 use Database\Factories\MemberFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Member extends Model
@@ -43,6 +46,130 @@ class Member extends Model
         'notification_by_email',
         'notification_by_sms',
     ];
+
+    /** @return BelongsTo<AddressPoint, $this> */
+    public function addressPoint(): BelongsTo
+    {
+        return $this->belongsTo(AddressPoint::class);
+    }
+
+    /** @return BelongsTo<Sequence, $this> */
+    public function sequence(): BelongsTo
+    {
+        return $this->belongsTo(Sequence::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Spočítaná kvóta je jeden řádek na člena (`models/member.php:98`).
+     *
+     * @return HasOne<AllowedSubnetsCount, $this>
+     */
+    public function allowedSubnetsCount(): HasOne
+    {
+        return $this->hasOne(AllowedSubnetsCount::class);
+    }
+
+    /** @return HasMany<Account, $this> */
+    public function accounts(): HasMany
+    {
+        return $this->hasMany(Account::class);
+    }
+
+    /** @return HasMany<AllowedSubnet, $this> */
+    public function allowedSubnets(): HasMany
+    {
+        return $this->hasMany(AllowedSubnet::class);
+    }
+
+    /** @return HasMany<BankAccount, $this> */
+    public function bankAccounts(): HasMany
+    {
+        return $this->hasMany(BankAccount::class);
+    }
+
+    /** @return HasMany<ConnectionRequest, $this> */
+    public function connectionRequests(): HasMany
+    {
+        return $this->hasMany(ConnectionRequest::class);
+    }
+
+    /** @return HasMany<MembershipTransfer, $this> */
+    public function incomingMembershipTransfers(): HasMany
+    {
+        return $this->hasMany(MembershipTransfer::class, 'to_member_id');
+    }
+
+    /** @return HasMany<Invoice, $this> */
+    public function invoices(): HasMany
+    {
+        return $this->hasMany(Invoice::class);
+    }
+
+    /** @return HasMany<IpAddress, $this> */
+    public function ipAddresses(): HasMany
+    {
+        return $this->hasMany(IpAddress::class);
+    }
+
+    /** @return HasMany<MembersDomicile, $this> */
+    public function membersDomiciles(): HasMany
+    {
+        return $this->hasMany(MembersDomicile::class);
+    }
+
+    /** @return HasMany<MembersFee, $this> */
+    public function membersFees(): HasMany
+    {
+        return $this->hasMany(MembersFee::class);
+    }
+
+    /** @return HasMany<MembersWhitelist, $this> */
+    public function membersWhitelists(): HasMany
+    {
+        return $this->hasMany(MembersWhitelist::class);
+    }
+
+    /** @return HasMany<MembershipInterrupt, $this> */
+    public function membershipInterrupts(): HasMany
+    {
+        return $this->hasMany(MembershipInterrupt::class);
+    }
+
+    /** @return HasMany<MembershipTransfer, $this> */
+    public function outgoingMembershipTransfers(): HasMany
+    {
+        return $this->hasMany(MembershipTransfer::class, 'from_member_id');
+    }
+
+    /** @return HasMany<SubnetsOwner, $this> */
+    public function subnetsOwners(): HasMany
+    {
+        return $this->hasMany(SubnetsOwner::class);
+    }
+
+    /** @return HasMany<Ticket, $this> */
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class);
+    }
+
+    /** @return HasMany<Transfer, $this> */
+    public function transfers(): HasMany
+    {
+        return $this->hasMany(Transfer::class);
+    }
+
+    /** @return HasMany<User, $this> */
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\SpeedGroupFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SpeedGroup extends Model
 {
@@ -21,6 +23,30 @@ class SpeedGroup extends Model
         'd_ceil',
         'u_ceil',
     ];
+
+    /** @return BelongsTo<SpeedGroup, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(SpeedGroup::class, 'speed_group_id');
+    }
+
+    /** @return HasMany<SpeedGroup, $this> */
+    public function children(): HasMany
+    {
+        return $this->hasMany(SpeedGroup::class);
+    }
+
+    /** @return HasMany<IpAddress, $this> */
+    public function ipAddresses(): HasMany
+    {
+        return $this->hasMany(IpAddress::class);
+    }
+
+    /** @return HasMany<Subnet, $this> */
+    public function subnets(): HasMany
+    {
+        return $this->hasMany(Subnet::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

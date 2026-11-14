@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\CloudFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Cloud extends Model
 {
@@ -18,4 +19,16 @@ class Cloud extends Model
     protected $fillable = [
         'name',
     ];
+
+    /** @return BelongsToMany<Subnet, $this> */
+    public function subnets(): BelongsToMany
+    {
+        return $this->belongsToMany(Subnet::class, 'clouds_subnets');
+    }
+
+    /** @return BelongsToMany<User, $this> */
+    public function users(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'clouds_users');
+    }
 }

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\KeyBorrowingFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class KeyBorrowing extends Model
 {
@@ -22,6 +23,18 @@ class KeyBorrowing extends Model
         'borrow_datetime',
         'return_datetime',
     ];
+
+    /** @return BelongsTo<Key, $this> */
+    public function key(): BelongsTo
+    {
+        return $this->belongsTo(Key::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

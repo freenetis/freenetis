@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\SpeedClassFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SpeedClass extends Model
 {
@@ -22,6 +23,24 @@ class SpeedClass extends Model
         'u_ceil',
         'u_rate',
     ];
+
+    /** @return HasMany<Subnet, $this> */
+    public function applicantSubnets(): HasMany
+    {
+        return $this->hasMany(Subnet::class, 'applicant_speed_class_id');
+    }
+
+    /** @return HasMany<IpAddress, $this> */
+    public function ipAddresses(): HasMany
+    {
+        return $this->hasMany(IpAddress::class);
+    }
+
+    /** @return HasMany<Subnet, $this> */
+    public function regularMemberSubnets(): HasMany
+    {
+        return $this->hasMany(Subnet::class, 'regular_member_speed_class_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

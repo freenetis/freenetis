@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\DeviceEngineerFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class DeviceEngineer extends Model
 {
@@ -19,6 +20,18 @@ class DeviceEngineer extends Model
         'device_id',
         'user_id',
     ];
+
+    /** @return BelongsTo<Device, $this> */
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

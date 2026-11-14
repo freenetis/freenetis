@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\SmsMessageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SmsMessage extends Model
 {
@@ -28,6 +30,24 @@ class SmsMessage extends Model
         'state',
         'message',
     ];
+
+    /** @return BelongsTo<SmsMessage, $this> */
+    public function parent(): BelongsTo
+    {
+        return $this->belongsTo(SmsMessage::class, 'sms_message_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<SmsMessage, $this> */
+    public function answers(): HasMany
+    {
+        return $this->hasMany(SmsMessage::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

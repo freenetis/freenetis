@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MessagesAutomaticalActivationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MessagesAutomaticalActivation extends Model
 {
@@ -24,6 +25,12 @@ class MessagesAutomaticalActivation extends Model
         'sms_enabled',
         'send_activation_to_email',
     ];
+
+    /** @return BelongsTo<Message, $this> */
+    public function message(): BelongsTo
+    {
+        return $this->belongsTo(Message::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

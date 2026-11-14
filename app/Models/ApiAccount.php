@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\ApiAccountFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ApiAccount extends Model
 {
@@ -24,6 +26,18 @@ class ApiAccount extends Model
         'allowed_paths',
         'user_id',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<ApiAccountLog, $this> */
+    public function apiAccountLogs(): HasMany
+    {
+        return $this->hasMany(ApiAccountLog::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

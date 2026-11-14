@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MaterialFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Material extends Model
 {
@@ -24,6 +25,12 @@ class Material extends Model
         'default_unit_price',
         'is_default',
     ];
+
+    /** @return HasMany<JobReportMaterial, $this> */
+    public function jobReportMaterials(): HasMany
+    {
+        return $this->hasMany(JobReportMaterial::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

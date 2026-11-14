@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\InvoiceItemFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class InvoiceItem extends Model
 {
@@ -26,6 +27,12 @@ class InvoiceItem extends Model
         'price',
         'vat',
     ];
+
+    /** @return BelongsTo<Invoice, $this> */
+    public function invoice(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

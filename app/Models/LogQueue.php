@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\LogQueueFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class LogQueue extends Model
 {
@@ -25,6 +26,18 @@ class LogQueue extends Model
         'exception_backtrace',
         'comments_thread_id',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function closedByUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<CommentsThread, $this> */
+    public function commentsThread(): BelongsTo
+    {
+        return $this->belongsTo(CommentsThread::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

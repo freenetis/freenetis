@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\UserFavouritePageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class UserFavouritePage extends Model
 {
@@ -21,6 +22,12 @@ class UserFavouritePage extends Model
         'page',
         'default_page',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

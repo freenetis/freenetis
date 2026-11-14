@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Database\Factories\JobFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Job extends Model
 {
@@ -32,6 +34,60 @@ class Job extends Model
         'transfer_id',
         'comments_thread_id',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function addedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<ApprovalTemplate, $this> */
+    public function approvalTemplate(): BelongsTo
+    {
+        return $this->belongsTo(ApprovalTemplate::class);
+    }
+
+    /** @return BelongsTo<CommentsThread, $this> */
+    public function commentsThread(): BelongsTo
+    {
+        return $this->belongsTo(CommentsThread::class);
+    }
+
+    /** @return BelongsTo<JobReport, $this> */
+    public function jobReport(): BelongsTo
+    {
+        return $this->belongsTo(JobReport::class);
+    }
+
+    /** @return BelongsTo<Job, $this> */
+    public function previousRejectedWork(): BelongsTo
+    {
+        return $this->belongsTo(Job::class);
+    }
+
+    /** @return BelongsTo<Ticket, $this> */
+    public function ticket(): BelongsTo
+    {
+        return $this->belongsTo(Ticket::class);
+    }
+
+    /** @return BelongsTo<Transfer, $this> */
+    public function transfer(): BelongsTo
+    {
+        return $this->belongsTo(Transfer::class);
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /** @return HasMany<Job, $this> */
+    public function replacements(): HasMany
+    {
+        return $this->hasMany(Job::class, 'previous_rejected_work_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

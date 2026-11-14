@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\MailMessageFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class MailMessage extends Model
 {
@@ -25,6 +26,23 @@ class MailMessage extends Model
         'from_deleted',
         'to_deleted',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function recipient(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'to_id');
+    }
+
+    /**
+     * Stará verze jim říká `from` a `to`; jako jméno metody by to stínilo
+     * `Builder::from()`.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function sender(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'from_id');
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

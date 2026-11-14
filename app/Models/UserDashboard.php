@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Database\Factories\UserDashboardFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Rozložení úvodní stránky jednoho uživatele (5.17) — pořadí widgetů
@@ -25,6 +26,12 @@ class UserDashboard extends Model
         'user_id',
         'layout',
     ];
+
+    /** @return BelongsTo<User, $this> */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     /** @return array<string, string> */
     protected function casts(): array

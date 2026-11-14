@@ -1025,6 +1025,38 @@ class Ticket_Model extends ORM
 
 		return $assigned;
 	}
+
+	/**
+	 * Tickets that are waiting to be given a time.
+	 *
+	 * An appointment is agreed_date, so a ticket without one has not been
+	 * arranged with anybody yet, however far along it otherwise is. What is
+	 * finished or gone to invoicing is not waiting for anything.
+	 *
+	 * @param integer $limit
+	 * @return Mysql_Result
+	 */
+	public function get_unplanned_tickets($limit = 100, $states = NULL)
+	{
+		$params = array(self::STATE_DONE, self::STATE_FOR_INVOICING);
+		$wanted = '';
+
+		// Narrowed here rather than after the fact: the list is capped, and a
+		// state picked out of a capped list would come back empty whenever its
+		// tickets all sat below the cap.
+		if ($states)
+		{
+			$wanted = ' AND t.state IN (' . $states . ')';
+		}
+
+		return $this->db->query('
+				SELECT t.*
+				FROM tickets t
+				WHERE t.agreed_date IS NULL
+					AND t.state NOT IN (?, ?)' . $wanted . '
+				ORDER BY t.priority DESC, t.create_date ASC
+				LIMIT ' . (int) $limit, $params);
+	}
 	
 	/**
 	 * Returns all enum attributes

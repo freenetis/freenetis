@@ -1228,6 +1228,7 @@ class Ticket_system_Controller extends Controller
 		if (Request::accepts_json())
 		{
 			$view->content->calendar_events = $this->calendar_events($ticket_model, $can_edit);
+			$view->content->calendar_unplanned = $this->calendar_unplanned($ticket_model, $can_edit);
 			$view->content->calendar_technicians = $technicians;
 			$view->content->calendar_user_id = $this->user_id ? (int) $this->user_id : NULL;
 			$view->content->calendar_can_edit = $can_edit;
@@ -1235,6 +1236,12 @@ class Ticket_system_Controller extends Controller
 
 		$view->render(TRUE);
 	}
+
+	/**
+	 * How many tickets waiting for a time the calendar is handed. A list to
+	 * pick from, not the whole backlog - the grids are where that is read.
+	 */
+	const CALENDAR_UNPLANNED_LIMIT = 100;
 
 	/**
 	 * The window the calendar is asking about, as timestamps.
@@ -1336,31 +1343,90 @@ class Ticket_system_Controller extends Controller
 				continue;
 			}
 
-			$events[] = array
-			(
-				'id' => (int) $ticket->id,
-				'title' => $ticket->title,
-				'contact_name' => $ticket->name,
-				'phone' => $ticket->phone,
-				'starts_at' => $starts_at,
-				'duration' => $ticket->duration,
-				'agreed_date' => $ticket->agreed_date,
-				'done_date' => $ticket->done_date,
-				'planned_date_start' => $ticket->planned_date_start,
-				'planned_date_end' => $ticket->planned_date_end,
-				'state_id' => (int) $ticket->state,
-				'state' => Ticket_Model::get_ticket_state($ticket->state),
-				'priority_id' => (int) $ticket->priority,
-				'priority' => Ticket_Model::get_ticket_priority($ticket->priority),
-				'type_id' => (int) $ticket->type,
-				'type' => Ticket_Model::get_ticket_type($ticket->type),
-				'member_id' => $ticket->member_id ? (int) $ticket->member_id : NULL,
-				'assigned_users' => isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
-				'can_edit' => (bool) $can_edit
+			$events[] = array('starts_at' => $starts_at) + self::calendar_ticket(
+					$ticket,
+					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+					$can_edit
 			);
 		}
 
 		return $events;
+	}
+
+	/**
+	 * One ticket as the calendar reads it, with the enumerations already
+	 * resolved into words - the calendar draws a state without knowing the
+	 * state table, and keeps the ids beside them because a colour and a filter
+	 * are numbers.
+	 *
+	 * @param object $ticket
+	 * @param array $assigned
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private static function calendar_ticket($ticket, $assigned, $can_edit)
+	{
+		return array
+		(
+			'id' => (int) $ticket->id,
+			'title' => $ticket->title,
+			'contact_name' => $ticket->name,
+			'phone' => $ticket->phone,
+			'duration' => $ticket->duration,
+			'agreed_date' => $ticket->agreed_date,
+			'done_date' => $ticket->done_date,
+			'planned_date_start' => $ticket->planned_date_start,
+			'planned_date_end' => $ticket->planned_date_end,
+			'state_id' => (int) $ticket->state,
+			'state' => Ticket_Model::get_ticket_state($ticket->state),
+			'priority_id' => (int) $ticket->priority,
+			'priority' => Ticket_Model::get_ticket_priority($ticket->priority),
+			'type_id' => (int) $ticket->type,
+			'type' => Ticket_Model::get_ticket_type($ticket->type),
+			'member_id' => $ticket->member_id ? (int) $ticket->member_id : NULL,
+			'assigned_users' => $assigned,
+			'can_edit' => (bool) $can_edit
+		);
+	}
+
+	/**
+	 * The tickets waiting to be given a time, for the reader to put into the
+	 * calendar.
+	 *
+	 * Not bounded by the window: a ticket with no appointment is not anywhere
+	 * in the calendar yet, so there is no period it would fall inside.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param boolean $can_edit
+	 * @return array
+	 */
+	private function calendar_unplanned($ticket_model, $can_edit)
+	{
+		$tickets = $ticket_model->get_unplanned_tickets(
+				self::CALENDAR_UNPLANNED_LIMIT,
+				self::calendar_id_list($this->input->get('plan_states'))
+		)->as_array();
+
+		$ticket_ids = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$ticket_ids[] = $ticket->id;
+		}
+
+		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
+		$waiting = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$waiting[] = self::calendar_ticket(
+					$ticket,
+					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+					$can_edit
+			);
+		}
+
+		return $waiting;
 	}
 
 	/**

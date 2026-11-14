@@ -114,6 +114,16 @@ class Curl_HTTP_Client
 	}
 
 	/**
+	 * Set HTTP headers
+	 * @param array headers (e.g. array('Content-Type: application/xml'))
+	 * @access public
+	 */
+	function set_headers($headers)
+	{
+		curl_setopt($this->ch, CURLOPT_HTTPHEADER, $headers);
+	}
+
+	/**
 	 * Set to receive output headers in all output functions
 	 * @param boolean true to include all response headers with output, false otherwise
 	 * @access public

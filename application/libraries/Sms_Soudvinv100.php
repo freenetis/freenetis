@@ -92,9 +92,10 @@ class Sms_Soudvinv100 extends Sms
 	 * @param string $sender	Sender of message (not used)
 	 * @param string $recipient	Recipier of message
 	 * @param string $message	Text of message
+	 * @param integer $message_id	ID of message in database (unused) [optional]
 	 * @return boolean			FALSE on error TRUE on success 
 	 */
-	public function send($sender, $recipient, $message)
+	public function send($sender, $recipient, $message, $message_id = NULL)
 	{
 		if (!$this->test_conn())
 		{

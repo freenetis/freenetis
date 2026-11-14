@@ -442,28 +442,28 @@ class Email_queues_Controller extends Controller
 		$hash = sha1($email_queue->id . $email_queue->to . $email_queue->body);
 		$email_queue->hash = $hash;
 		
-		// Build the HTML message
-		$html_message = email::create_preview_link($hash) . $email_queue->body;
-		$message = (new Symfony\Component\Mime\Email())
-			->subject($email_queue->subject)
-			->html($html_message)
-			->from(email::address([$email_queue->from, $email_queue->from_name]))
-			->to(email::address([$email_queue->to, $email_queue->to_name]));
-			
 		// Send
 		$state = TRUE;
 
-		if (!Config::get('unit_tester'))
+		try
 		{
-			try
+			// Build the HTML message (invalid address throws an exception here)
+			$html_message = email::create_preview_link($hash) . $email_queue->body;
+			$message = (new Symfony\Component\Mime\Email())
+				->subject($email_queue->subject)
+				->html($html_message)
+				->from(email::address([$email_queue->from, $email_queue->from_name]))
+				->to(email::address([$email_queue->to, $email_queue->to_name]));
+
+			if (!Config::get('unit_tester'))
 			{
 				$mailer->send($message);
 			}
-			catch (Exception $e)
-			{
-				Log::add_exception($e);
-				$state = FALSE;
-			}
+		}
+		catch (Exception $e)
+		{
+			Log::add_exception($e);
+			$state = FALSE;
 		}
 		
 		if ($state)

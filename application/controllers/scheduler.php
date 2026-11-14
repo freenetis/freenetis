@@ -1729,7 +1729,7 @@ class Scheduler_Controller extends Controller
 			$text = htmlspecialchars_decode($m->text);
 			
 			// sends SMS
-			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text))
+			if ($sms_drivers[$m->driver]->send($m->sender, $m->receiver, $text, $m->id))
 			{
 				$m->state = Sms_message_Model::SENT_OK;
 				$m->message = $sms_drivers[$m->driver]->get_status();
@@ -1797,6 +1797,12 @@ class Scheduler_Controller extends Controller
 					$sms_model->type = Sms_message_Model::RECEIVED;
 					$sms_model->state = Sms_message_Model::RECEIVED_UNREAD;
 					$sms_model->save();
+				}
+
+				// messages are stored, gate may forget them
+				if (count($messages))
+				{
+					$sms->confirm_received_messages();
 				}
 			}
 		}
@@ -1953,7 +1959,7 @@ class Scheduler_Controller extends Controller
 					// inform new former members (email and sms)
 					Notifications_Controller::notify(
 							$message, $today_former_members, NULL, NULL,
-							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE
+							FALSE, TRUE, TRUE, FALSE, FALSE, TRUE, TRUE
 					);
 				}
 			}
@@ -2062,28 +2068,29 @@ class Scheduler_Controller extends Controller
 			$hash = sha1($email->id . $email->to . $email->body);
 			$email->hash = $hash;
 			
-			// Build the HTML message
-			$html_message = email::create_preview_link($hash) . $email->body;
-			$message = (new Symfony\Component\Mime\Email())
-				->subject($email->subject)
-				->html($html_message)
-				->from(email::address([$email->from, $email->from_name]))
-				->to(email::address([$email->to, $email->to_name]));
-			
 			// Send
 			$email->state = Email_queue_Model::STATE_OK;
 
-			if (!Config::get('unit_tester'))
+			try
 			{
-				try
+				// Build the HTML message (invalid address throws an exception
+				// here, it must not stop sending of the rest of the queue)
+				$html_message = email::create_preview_link($hash) . $email->body;
+				$message = (new Symfony\Component\Mime\Email())
+					->subject($email->subject)
+					->html($html_message)
+					->from(email::address([$email->from, $email->from_name]))
+					->to(email::address([$email->to, $email->to_name]));
+
+				if (!Config::get('unit_tester'))
 				{
 					$mailer->send($message);
 				}
-				catch (Exception $e)
-				{
-					Log::add_exception($e);
-					$email->state = Email_queue_Model::STATE_FAIL;
-				}
+			}
+			catch (Exception $e)
+			{
+				Log::add_exception($e);
+				$email->state = Email_queue_Model::STATE_FAIL;
 			}
 				
 			$email->access_time = date('Y-m-d H:i:s');

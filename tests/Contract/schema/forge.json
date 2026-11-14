@@ -1,5 +1,5 @@
 {
-  "$id": "https://freenetis.org/contract/0.5.0/forge.json",
+  "$id": "https://freenetis.org/contract/0.6.0/forge.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "type": "object",
   "properties": {
@@ -138,6 +138,37 @@
                   "type": "null"
                 }
               ]
+            },
+            "collapsed": {
+              "type": "boolean"
+            },
+            "rows": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "additionalProperties": {}
+              }
+            },
+            "row": {
+              "type": "string"
             },
             "maxlength": {
               "anyOf": [

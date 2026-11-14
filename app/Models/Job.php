@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\ApprovalState;
 use Database\Factories\JobFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -104,7 +105,7 @@ class Job extends Model
             'create_date' => 'datetime',
             'hours' => 'decimal:3',
             'km' => 'integer',
-            'state' => 'integer',
+            'state' => ApprovalState::class,
             'transfer_id' => 'integer',
             'comments_thread_id' => 'integer',
         ];

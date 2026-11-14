@@ -6,18 +6,17 @@ use App\Models\Enums\DeviceLinkTarget;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\ModelEnums;
 
 /**
  * Výčty místo čísel ve sloupcích (fáze 3, F3.2).
  *
- * Cast na výčet je tvrzení o datech: hodnota, která v něm není, shodí čtení
- * celého záznamu. Testy proto jdou přes databázi, ne přes `::from()`.
+ * Cast na výčet je tvrzení o datech: hodnota, která ve výčtu není, shodí
+ * čtení celého záznamu. Testy proto jdou přes databázi, ne přes `::from()`.
  *
- * Co výčet nedostalo a proč, je v plánu u F3.2: sloupce, které odkazují do
- * `enum_types` (uživatelsky rozšiřitelný katalog — typ člena, zařízení,
- * kontaktu, tiketu), sloupce s nulou mimo výčet staré verze a `messages.type`,
- * kde si dvě konstanty staré verze berou totéž číslo.
+ * Testy se týkají výčtů v `App\Models\Enums`, tedy sloupců převedeného
+ * schématu; výčty nové vrstvy UI (`App\Ui\Grid\Views\ViewKind`) sem nepatří.
  */
 
 /** Výčty, které nejsou castem žádného sloupce — a proč. */
@@ -27,8 +26,54 @@ const WITHOUT_CAST = [
     DeviceLinkTarget::class,
 ];
 
-it('casts a column to every enum the models carry', function (): void {
-    $cast = array_keys(ModelEnums::all());
+/**
+ * Který výčet patří kterému sloupci. Že je výčet castovaný *někde*, nestačí:
+ * cast na jiném sloupci, než pro který výčet je, by projel — a všimlo by si
+ * toho jen místo, které ten sloupec čte, což u většiny z nich zatím není.
+ */
+it('casts each enum on the column it belongs to, and nowhere else', function (): void {
+    $pairs = array_map(ModelEnums::label(...), ModelEnums::pairs());
+
+    expect($pairs)->toBe([
+        'ActivityRule -> BankAccountsAutomaticalDownload::type',
+        'ActivityRule -> MessagesAutomaticalActivation::type',
+        'ApiRequestKind -> ApiAccountLog::type',
+        'ApprovalRule -> ApprovalType::type',
+        'ApprovalState -> Job::state',
+        'ApprovalState -> Request::state',
+        'BankAccountKind -> BankAccount::type',
+        'ConnectionRequestState -> ConnectionRequest::state',
+        'EmailState -> EmailQueue::state',
+        'FileCategoryKind -> FileCategory::type',
+        'InvoiceDirection -> Invoice::invoice_type',
+        'JobReportPayment -> JobReport::payment_type',
+        'JobReportState -> JobReport::state',
+        'LinkMedium -> Link::medium',
+        'LogAction -> Log::action',
+        'LogQueueSeverity -> LogQueue::type',
+        'LogQueueState -> LogQueue::state',
+        'MonitorState -> MonitorHost::state',
+        'ReminderState -> TicketsReminder::state',
+        'RequestKind -> Request::type',
+        'SelfCancel -> Message::self_cancel',
+        'SequenceKind -> Sequence::type',
+        'SmsDirection -> SmsMessage::type',
+        'TicketState -> Ticket::state',
+        'TransferKind -> Transfer::type',
+        'UserKind -> User::type',
+        'VoteChoice -> Vote::vote',
+        'VotedKind -> Vote::type',
+        'WatchedKind -> Watcher::type',
+        'WatcherSubject -> Watcher::aro_type',
+    ]);
+});
+
+it('casts a column to every enum there is', function (): void {
+    $cast = [];
+    foreach (ModelEnums::pairs() as $pair) {
+        $cast[] = $pair['enum'];
+    }
+    $cast = array_values(array_unique($cast));
     $expected = array_values(array_diff(ModelEnums::classes(), WITHOUT_CAST));
 
     sort($cast);
@@ -45,35 +90,35 @@ it('casts a column to every enum the models carry', function (): void {
  */
 it('keeps every enum column a number, not a flag', function (): void {
     $flags = [];
-    foreach (ModelEnums::all() as [$class, $column]) {
-        $table = (new $class)->getTable();
+    foreach (ModelEnums::pairs() as $pair) {
+        $table = (new $pair['model'])->getTable();
         $type = DB::scalar(<<<'SQL'
             SELECT data_type
             FROM information_schema.columns
             WHERE table_schema = current_schema() AND table_name = ? AND column_name = ?
-            SQL, [$table, $column]);
+            SQL, [$table, $pair['column']]);
 
         if (! in_array($type, ['smallint', 'integer', 'bigint'], true)) {
-            $flags[] = $table.'.'.$column.': '.(is_string($type) ? $type : 'bez sloupce');
+            $flags[] = ModelEnums::label($pair).': '.(is_string($type) ? $type : 'bez sloupce');
         }
     }
 
     expect($flags)->toBe([]);
 });
 
-it('reads back every case the enum offers', function (string $enum): void {
-    [$class, $column] = ModelEnums::all()[$enum];
+it('reads back every case the enum offers', function (string $label): void {
+    $pair = ModelEnums::byLabel($label);
 
-    foreach (ModelEnums::casesOf($enum) as $case) {
-        $model = Factory::factoryForModel($class)->createOne([$column => $case]);
+    foreach (ModelEnums::casesOf($pair['enum']) as $case) {
+        $model = Factory::factoryForModel($pair['model'])->createOne([$pair['column'] => $case]);
         $read = $model->fresh();
 
         expect($read)->not->toBeNull()
-            ->and($read?->getAttribute($column))->toBe($case);
+            ->and($read?->getAttribute($pair['column']))->toBe($case);
     }
 })->with(fn (): array => array_map(
-    static fn (string $enum): array => [$enum],
-    array_keys(ModelEnums::all()),
+    static fn (array $pair): array => [ModelEnums::label($pair)],
+    ModelEnums::pairs(),
 ));
 
 /**
@@ -94,6 +139,13 @@ it('leaves a plain number where an enum would be a lie', function (array $reason
             throw new RuntimeException($class.' není model.');
         }
 
+        $table = (new $class)->getTable();
+        if (! Schema::hasColumn($table, $column)) {
+            $wrong[] = $where.': sloupec v schématu není';
+
+            continue;
+        }
+
         $cast = (new $class)->getCasts()[$column] ?? null;
         if (is_string($cast) && in_array($cast, $enums, true)) {
             $wrong[] = $where.' => '.$cast;
@@ -102,12 +154,16 @@ it('leaves a plain number where an enum would be a lie', function (array $reason
 
     expect($wrong)->toBe([]);
 })->with([[[
-    // Odkaz do `enum_types`, což je katalog, do kterého správce přidává —
-    // v kopii produkce má typ člena deset řádků, typ zařízení 25 a typ
-    // tiketu 20, a hodnoty jako 103 nebo 129 v žádném výčtu kódu nejsou.
+    // Odkaz do `enum_types`, což je katalog, do kterého správce přidává.
+    // U typu člena, zařízení, tiketu a atributu účtu jsou v datech hodnoty,
+    // které žádná konstanta nejmenuje (103 a 105 u 3 171 z 5 017 členů), takže
+    // by cast shodil čtení. `contacts.type` je výjimka — tam jsou dnes všechny
+    // hodnoty konstanty staré verze a výčet by prošel; zůstává číslem proto,
+    // že do katalogu může správce přidat další typ kontaktu, ne proto, že by
+    // se čtení rozbilo.
     'Member::type' => 'enum_types (type_id 1)',
     'Device::type' => 'enum_types (type_id 2)',
-    'Contact::type' => 'enum_types (type_id 4)',
+    'Contact::type' => 'enum_types (type_id 4), rozšiřitelný katalog',
     'Ticket::type' => 'enum_types (type_id 17)',
     'AccountAttribute::type' => 'enum_types (type_id 5)',
     // V datech je nula, kterou výčet staré verze nezná: cast by shodil
@@ -124,6 +180,10 @@ it('leaves a plain number where an enum would be a lie', function (array $reason
     // Dvě konstanty staré verze si berou totéž číslo (`BIG_DEBTOR_MESSAGE`
     // a `VERIFY_CONTACT_MESSAGE` jsou 20) a v datech jsou pod ním dvě zprávy.
     'Message::type' => 'dvě konstanty na hodnotě 20',
+    // Modul autobackup se ruší (kapitola 8.2), sloupce zůstávají jako
+    // historie; výčet pro zrušenou funkci by byl na nic.
+    'Device::autobackup_state' => 'modul autobackup se ruší',
+    'Device::autobackup_type' => 'modul autobackup se ruší',
 ]]]);
 
 /**
@@ -143,8 +203,10 @@ it('numbers every case the way the old version did', function (): void {
     }
 
     expect($numbers)->toBe([
+        'ActivityRule' => [1, 2, 3, 4, 5, 6],
         'ApiRequestKind' => [1, 2, 3, 4, 5, 6, 7],
         'ApprovalRule' => [1, 2],
+        'ApprovalState' => [0, 1, 2, 3],
         'BankAccountKind' => [0, 1, 2, 3, 4],
         'ConnectionRequestState' => [0, 1, 2],
         'DeviceLinkTarget' => [1, 2],
@@ -160,7 +222,6 @@ it('numbers every case the way the old version did', function (): void {
         'MonitorState' => [0, 1, 2],
         'ReminderState' => [1, 2, 3],
         'RequestKind' => [0, 1],
-        'RequestState' => [0, 1, 2, 3],
         'SelfCancel' => [0, 1, 2],
         'SequenceKind' => [1, 2, 3],
         'SmsDirection' => [0, 1],

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\ApprovalState;
 use App\Models\Job;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -20,6 +21,7 @@ class JobFactory extends Factory
     public function definition(): array
     {
         return [
+            'state' => fake()->randomElement(ApprovalState::cases()),
             'user_id' => User::factory(),
         ];
     }

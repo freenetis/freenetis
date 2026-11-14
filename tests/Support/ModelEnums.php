@@ -9,13 +9,14 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * Výčty v `App\Models\Enums` a sloupce, které se na ně castují.
  *
- * Obojí se čte z toho, co je: soubory výčtů a casty modelů. Seznam v testu
- * by se dal zapomenout doplnit zároveň s novým výčtem.
+ * Obojí se čte z toho, co je: soubory výčtů a casty modelů. Výčty mimo ten
+ * adresář (`App\Ui\Grid\Views\ViewKind` na `grid_views`) sem nepatří —
+ * ty nejsou o sloupcích převedeného schématu.
  */
 final class ModelEnums
 {
-    /** @var array<class-string, array{class-string<Model>, string}>|null */
-    private static ?array $map = null;
+    /** @var list<array{enum: class-string, model: class-string<Model>, column: string}>|null */
+    private static ?array $pairs = null;
 
     /**
      * Případy výčtu, který se vybírá jménem třídy.
@@ -48,26 +49,56 @@ final class ModelEnums
     }
 
     /**
-     * Výčet => model a sloupec, který se na něj castuje.
+     * Páry výčet–sloupec, jak je nesou casty modelů. Jeden výčet smí patřit
+     * víc sloupcům (`ApprovalState` nese žádost i práci), takže klíčem je
+     * dvojice, ne výčet.
      *
-     * @return array<class-string, array{class-string<Model>, string}>
+     * @return list<array{enum: class-string, model: class-string<Model>, column: string}>
      */
-    public static function all(): array
+    public static function pairs(): array
     {
-        if (self::$map !== null) {
-            return self::$map;
+        if (self::$pairs !== null) {
+            return self::$pairs;
         }
 
-        $map = [];
+        $enums = self::classes();
+        $pairs = [];
         foreach (ModelRelations::classes() as $class) {
             foreach ((new $class)->getCasts() as $column => $cast) {
-                if (in_array($cast, self::classes(), true)) {
-                    $map[$cast] = [$class, $column];
+                if (in_array($cast, $enums, true)) {
+                    $pairs[] = ['enum' => $cast, 'model' => $class, 'column' => $column];
                 }
             }
         }
-        ksort($map);
 
-        return self::$map = $map;
+        usort($pairs, static fn (array $a, array $b): int => self::label($a) <=> self::label($b));
+
+        return self::$pairs = $pairs;
+    }
+
+    /**
+     * Pár podle své čitelné řádky.
+     *
+     * @return array{enum: class-string, model: class-string<Model>, column: string}
+     */
+    public static function byLabel(string $label): array
+    {
+        foreach (self::pairs() as $pair) {
+            if (self::label($pair) === $label) {
+                return $pair;
+            }
+        }
+
+        throw new \RuntimeException('Pár '.$label.' neexistuje.');
+    }
+
+    /**
+     * Pár jako jedna čitelná řádka.
+     *
+     * @param  array{enum: class-string, model: class-string<Model>, column: string}  $pair
+     */
+    public static function label(array $pair): string
+    {
+        return class_basename($pair['enum']).' -> '.class_basename($pair['model']).'::'.$pair['column'];
     }
 }

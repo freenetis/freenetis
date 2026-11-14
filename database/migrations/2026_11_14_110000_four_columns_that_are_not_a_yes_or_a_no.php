@@ -19,6 +19,11 @@ use Illuminate\Support\Facades\DB;
  * to příznaky: faktura je vydaná, nebo přijatá, zpráva přijatá, nebo
  * odeslaná. Stará verze je kreslí jako výběr, ne jako přepínač — stejné
  * rozhodnutí padlo ve formuláři (`invoices/add`, `no_bool_switch`).
+ *
+ * `messages.self_cancel` smí být NULL a v kopii produkce to u čtrnácti zpráv
+ * je; převod typu proto jde přes `::int`, aby NULL zůstalo NULL. Postgres
+ * neumí `boolean::smallint` přímo a `CASE WHEN sloupec THEN 1 ELSE 0 END` by
+ * z NULL udělal nulu — tichou změnu dat uvnitř migrace typu.
  */
 return new class extends Migration
 {
@@ -37,7 +42,7 @@ return new class extends Migration
     {
         foreach (self::COLUMNS as $table => $column) {
             DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} DROP DEFAULT");
-            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} TYPE smallint USING CASE WHEN {$column} THEN 1 ELSE 0 END");
+            DB::statement("ALTER TABLE {$table} ALTER COLUMN {$column} TYPE smallint USING {$column}::int::smallint");
         }
 
         $column = self::COLUMNS[self::WITH_DEFAULT];

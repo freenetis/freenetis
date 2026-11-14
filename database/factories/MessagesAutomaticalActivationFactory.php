@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\Enums\ActivityRule;
 use App\Models\Message;
 use App\Models\MessagesAutomaticalActivation;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -21,7 +22,7 @@ class MessagesAutomaticalActivationFactory extends Factory
     {
         return [
             'message_id' => Message::factory(),
-            'type' => fake()->numberBetween(1, 1000),
+            'type' => fake()->randomElement(ActivityRule::cases()),
         ];
     }
 }

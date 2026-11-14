@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\Enums\UserKind;
 use App\Models\Member;
 use App\Models\User;
 use App\Models\UserFavouritePage;
@@ -41,7 +42,7 @@ class DevelopmentSeeder extends Seeder
             'post_title' => null,
             'password' => Hash::make(self::PASSWORD),
             'password_is_onetime' => false,
-            'type' => 1,
+            'type' => UserKind::MainUser,
         ]);
         $user->assignRole($role);
 

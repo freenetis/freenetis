@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\ActivityRule;
 use Database\Factories\MessagesAutomaticalActivationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,7 +38,7 @@ class MessagesAutomaticalActivation extends Model
     {
         return [
             'message_id' => 'integer',
-            'type' => 'integer',
+            'type' => ActivityRule::class,
             'redirection_enabled' => 'boolean',
             'email_enabled' => 'boolean',
             'sms_enabled' => 'boolean',

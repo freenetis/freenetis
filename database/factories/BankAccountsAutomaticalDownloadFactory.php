@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\BankAccount;
 use App\Models\BankAccountsAutomaticalDownload;
+use App\Models\Enums\ActivityRule;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -21,7 +22,7 @@ class BankAccountsAutomaticalDownloadFactory extends Factory
     {
         return [
             'bank_account_id' => BankAccount::factory(),
-            'type' => fake()->numberBetween(1, 1000),
+            'type' => fake()->randomElement(ActivityRule::cases()),
         ];
     }
 }

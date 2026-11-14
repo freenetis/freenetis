@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Models\Enums\ApprovalState;
 use App\Models\Enums\RequestKind;
-use App\Models\Enums\RequestState;
 use Database\Factories\RequestFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -62,7 +62,7 @@ class Request extends Model
             'type' => RequestKind::class,
             'suggest_amount' => 'decimal:2',
             'date' => 'date',
-            'state' => RequestState::class,
+            'state' => ApprovalState::class,
             'comments_thread_id' => 'integer',
         ];
     }

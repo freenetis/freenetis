@@ -1254,8 +1254,8 @@ class Ticket_system_Controller extends Controller
 	 */
 	private function calendar_window()
 	{
-		$from = strtotime((string) $this->input->get('from'));
-		$to = strtotime((string) $this->input->get('to'));
+		$from = strtotime(self::calendar_text($this->input->get('from')));
+		$to = strtotime(self::calendar_text($this->input->get('to')));
 
 		if (!$from)
 		{
@@ -1271,6 +1271,20 @@ class Ticket_system_Controller extends Controller
 	}
 
 	/**
+	 * One parameter of the query string as a string.
+	 *
+	 * Anything can be asked for as an array - `from[]=` arrives as one - and a
+	 * cast of that is a warning and a 500 rather than an answer.
+	 *
+	 * @param mixed $value
+	 * @return string
+	 */
+	private static function calendar_text($value)
+	{
+		return is_scalar($value) ? (string) $value : '';
+	}
+
+	/**
 	 * A comma separated list of ids, as numbers and nothing else.
 	 *
 	 * get_tickets_in_interval() puts these straight into an IN (...) instead of
@@ -1283,7 +1297,7 @@ class Ticket_system_Controller extends Controller
 	{
 		$ids = array();
 
-		foreach (explode(',', (string) $value) as $id)
+		foreach (explode(',', self::calendar_text($value)) as $id)
 		{
 			$id = trim($id);
 
@@ -1446,6 +1460,9 @@ class Ticket_system_Controller extends Controller
 
 		die(json_encode(array
 		(
+			// The new frontend's POST path reads a refusal's reason from here;
+			// left only in the envelope, it would show its own English sentence.
+			'message' => isset($data['error']) ? $data['error'] : NULL,
 			'_global' => array
 			(
 				'uri' => url_lang::base() . 'ticket_system/show_calendar',
@@ -1464,9 +1481,10 @@ class Ticket_system_Controller extends Controller
 	 * ticket, and leaves that endpoint untouched for the legacy page.
 	 *
 	 * Which dates may move is the caller's business: an appointment moves
-	 * agreed_date, a planned span moves both of its days. The change is recorded
-	 * the way every other edit of a ticket is, or it would be the one change to
-	 * a ticket that its history does not remember.
+	 * agreed_date, a planned span moves both of its days. Dates are all it
+	 * writes - how long the work takes is not something a calendar knows. The
+	 * change is recorded the way every other edit of a ticket is, or it would be
+	 * the one change to a ticket that its history does not remember.
 	 *
 	 * @param integer $ticket_id
 	 */
@@ -1489,10 +1507,29 @@ class Ticket_system_Controller extends Controller
 			Controller::error(RECORD);
 		}
 
+		// An appointment that has been kept is no longer anybody's to move, and
+		// the original interface refuses the same three states. Giving a time to
+		// a ticket that has none is another thing, and stays allowed.
+		$settled = array
+		(
+			Ticket_Model::STATE_DONE,
+			Ticket_Model::STATE_FOR_INVOICING,
+			Ticket_Model::STATE_MAKE_CONTRACT
+		);
+
+		if (in_array((int) $ticket->state, array(Ticket_Model::STATE_DONE, Ticket_Model::STATE_FOR_INVOICING))
+				OR ($ticket->agreed_date AND in_array((int) $ticket->state, $settled)))
+		{
+			self::calendar_answer(array
+			(
+				'success' => FALSE,
+				'error' => __('Error - cannot update ticket time')
+			), 422);
+		}
+
 		$agreed = (string) $this->input->post('agreed_date');
 		$planned_from = (string) $this->input->post('planned_date_start');
 		$planned_to = (string) $this->input->post('planned_date_end');
-		$duration = (string) $this->input->post('duration');
 		$moved = FALSE;
 
 		if (trim($agreed) !== '')
@@ -1521,18 +1558,6 @@ class Ticket_system_Controller extends Controller
 			$ticket->planned_date_start = date('Y-m-d', $start);
 			$ticket->planned_date_end = date('Y-m-d', $end);
 			$moved = TRUE;
-		}
-
-		if (trim($duration) !== '')
-		{
-			$parts = explode(':', $duration);
-
-			if (count($parts) != 2 || !ctype_digit(trim($parts[0])) || !ctype_digit(trim($parts[1])))
-			{
-				self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
-			}
-
-			$ticket->duration = sprintf('%02d:%02d', (int) $parts[0], (int) $parts[1]);
 		}
 
 		if (!$moved)
@@ -1583,8 +1608,7 @@ class Ticket_system_Controller extends Controller
 			'id' => (int) $ticket->id,
 			'agreed_date' => $ticket->agreed_date,
 			'planned_date_start' => $ticket->planned_date_start,
-			'planned_date_end' => $ticket->planned_date_end,
-			'duration' => $ticket->duration
+			'planned_date_end' => $ticket->planned_date_end
 		));
 	}
 	

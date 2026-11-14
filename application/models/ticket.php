@@ -1044,7 +1044,10 @@ class Ticket_Model extends ORM
 		// Narrowed here rather than after the fact: the list is capped, and a
 		// state picked out of a capped list would come back empty whenever its
 		// tickets all sat below the cap.
-		if ($states)
+		// Checked here as well as by the caller: this is a public method that
+		// puts its argument into the statement, and the next caller will not
+		// know that from the signature.
+		if ($states AND preg_match('/^\d+(,\d+)*$/', $states))
 		{
 			$wanted = ' AND t.state IN (' . $states . ')';
 		}

@@ -1060,6 +1060,55 @@ class Ticket_Model extends ORM
 				ORDER BY t.priority DESC, t.create_date ASC
 				LIMIT ' . (int) $limit, $params);
 	}
+
+	/**
+	 * Returns tickets whose planned window touches the given interval
+	 *
+	 * get_tickets_in_interval() matches a planned ticket only when one end of
+	 * the interval falls inside its window, so a window lying wholly inside the
+	 * period - three planned days inside a month - is not among its answers.
+	 * A calendar that draws a plan as a band across its days needs every window
+	 * that touches the period at all.
+	 *
+	 * @param int $from - Timestamp
+	 * @param int $to - Timestamp
+	 * @param string $techs
+	 * @param string $types
+	 *
+	 * @return Mysql_result
+	 */
+	public function get_planned_tickets_in_interval($from, $to, $techs = NULL, $types = NULL)
+	{
+		$techsVal = '1';
+		$typesVal = '1';
+
+		// Put into the statement rather than bound, as get_tickets_in_interval()
+		// does and for the same reason - a list is not one placeholder - so what
+		// reaches here has to be integers already. Checked here as well as by
+		// the caller: the next one will not know that from the signature.
+		if ($techs AND preg_match('/^\d+(,\d+)*$/', $techs))
+		{
+			$techsVal = ' tu.user_id IN (' . $techs . ') ';
+		}
+
+		if ($types AND preg_match('/^\d+(,\d+)*$/', $types))
+		{
+			$typesVal = ' t.type IN (' . $types . ') ';
+		}
+
+		return $this->db->query('
+				SELECT DISTINCT t.*
+				FROM tickets t
+				LEFT JOIN tickets_users tu ON tu.ticket_id = t.id
+				WHERE t.state = ?
+					AND t.planned_date_start IS NOT NULL
+					AND t.planned_date_end IS NOT NULL
+					AND t.planned_date_start <= ?
+					AND t.planned_date_end >= ?
+					AND ' . $techsVal . ' AND ' . $typesVal . '
+				ORDER BY t.planned_date_start ASC, t.priority DESC
+		', array(self::STATE_PLANNED, date('Y-m-d', (int) $to), date('Y-m-d', (int) $from)));
+	}
 	
 	/**
 	 * Returns all enum attributes

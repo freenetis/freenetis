@@ -1357,7 +1357,72 @@ class Ticket_system_Controller extends Controller
 				continue;
 			}
 
-			$events[] = array('starts_at' => $starts_at) + self::calendar_ticket(
+			$events[] = array
+			(
+				'kind' => 'agreed',
+				'starts_at' => $starts_at,
+				'ends_at' => NULL
+			) + self::calendar_ticket(
+					$ticket,
+					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
+					$can_edit
+			);
+		}
+
+		return array_merge($events, $this->calendar_planned($ticket_model, $can_edit, $from, $to));
+	}
+
+	/**
+	 * The planned windows the period touches, as events of their own.
+	 *
+	 * A plan is a span of whole days rather than a meeting, so it carries the
+	 * day it ends on beside the one it starts on and the calendar draws it as a
+	 * band across them. Only a ticket that is actually planned is drawn this
+	 * way: a ticket keeps the window it once had after it has been agreed or
+	 * done, and drawing that as well would put the same work in the calendar
+	 * twice.
+	 *
+	 * @param Ticket_Model $ticket_model
+	 * @param boolean $can_edit
+	 * @param integer $from
+	 * @param integer $to
+	 * @return array
+	 */
+	private function calendar_planned($ticket_model, $can_edit, $from, $to)
+	{
+		$tickets = $ticket_model->get_planned_tickets_in_interval(
+				$from, $to,
+				self::calendar_id_list($this->input->get('technicians')),
+				self::calendar_id_list($this->input->get('types'))
+		)->as_array();
+
+		$ticket_ids = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$ticket_ids[] = $ticket->id;
+		}
+
+		$assigned = $ticket_model->get_assigned_users_of($ticket_ids);
+
+		$events = array();
+
+		foreach ($tickets as $ticket)
+		{
+			$starts = strtotime($ticket->planned_date_start);
+			$ends = strtotime($ticket->planned_date_end);
+
+			if (!$starts || !$ends || $ends < $starts)
+			{
+				continue;
+			}
+
+			$events[] = array
+			(
+				'kind' => 'planned',
+				'starts_at' => date('Y-m-d 00:00:00', $starts),
+				'ends_at' => date('Y-m-d 23:59:59', $ends)
+			) + self::calendar_ticket(
 					$ticket,
 					isset($assigned[$ticket->id]) ? $assigned[$ticket->id] : array(),
 					$can_edit
@@ -1481,8 +1546,10 @@ class Ticket_system_Controller extends Controller
 	 * ticket, and leaves that endpoint untouched for the legacy page.
 	 *
 	 * Which dates may move is the caller's business: an appointment moves
-	 * agreed_date, a planned span moves both of its days. Dates are all it
-	 * writes - how long the work takes is not something a calendar knows. The
+	 * agreed_date, a planned span moves both of its days, and the state told
+	 * along with them decides which of the two the ticket is now in - only
+	 * those two, because they are the states a calendar can say anything about.
+	 * How long the work takes is not something a calendar knows. The
 	 * change is recorded the way every other edit of a ticket is, or it would be
 	 * the one change to a ticket that its history does not remember.
 	 *
@@ -1527,10 +1594,45 @@ class Ticket_system_Controller extends Controller
 			), 422);
 		}
 
-		$agreed = (string) $this->input->post('agreed_date');
-		$planned_from = (string) $this->input->post('planned_date_start');
-		$planned_to = (string) $this->input->post('planned_date_end');
+		$agreed = self::calendar_text($this->input->post('agreed_date'));
+		$planned_from = self::calendar_text($this->input->post('planned_date_start'));
+		$planned_to = self::calendar_text($this->input->post('planned_date_end'));
+		$wanted_state = self::calendar_text($this->input->post('state'));
 		$moved = FALSE;
+
+		// Only the two states that carry a date of their own may be asked for
+		// here. The rest are reached by saying what happened to the work, which
+		// is the ticket's own form and not a calendar's business: a done ticket
+		// needs the day it was done on, a waiting one the day it closes itself.
+		if ($wanted_state !== '')
+		{
+			$allowed = array(Ticket_Model::STATE_PLANNED, Ticket_Model::STATE_AGREED);
+
+			if (!ctype_digit($wanted_state) OR !in_array((int) $wanted_state, $allowed))
+			{
+				self::calendar_answer(array
+				(
+					'success' => FALSE,
+					'error' => __('Error - invalid ticket state')
+				), 422);
+			}
+
+			$wanted_state = (int) $wanted_state;
+
+			// Each state is told by its own date, the way the original interface
+			// tells them apart, so one without the other would leave a ticket
+			// saying it is arranged with nothing saying when.
+			if (($wanted_state == Ticket_Model::STATE_AGREED AND trim($agreed) === '')
+					OR ($wanted_state == Ticket_Model::STATE_PLANNED
+						AND (trim($planned_from) === '' OR trim($planned_to) === '')))
+			{
+				self::calendar_answer(array
+				(
+					'success' => FALSE,
+					'error' => __('Error - invalid ticket date')
+				), 422);
+			}
+		}
 
 		if (trim($agreed) !== '')
 		{
@@ -1538,7 +1640,7 @@ class Ticket_system_Controller extends Controller
 
 			if (!$at)
 			{
-				self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Error - invalid ticket date')), 422);
 			}
 
 			$ticket->agreed_date = date('Y-m-d H:i:s', $at);
@@ -1552,7 +1654,7 @@ class Ticket_system_Controller extends Controller
 
 			if (!$start || !$end || $end < $start)
 			{
-				self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+				self::calendar_answer(array('success' => FALSE, 'error' => __('Error - invalid ticket date')), 422);
 			}
 
 			$ticket->planned_date_start = date('Y-m-d', $start);
@@ -1562,7 +1664,24 @@ class Ticket_system_Controller extends Controller
 
 		if (!$moved)
 		{
-			self::calendar_answer(array('success' => FALSE, 'error' => __('Invalid date')), 422);
+			self::calendar_answer(array('success' => FALSE, 'error' => __('Error - invalid ticket date')), 422);
+		}
+
+		// Which dates a ticket carries is decided by its state, and json/change_ticket_state
+		// decides it the same way: an arranged ticket has an appointment and no
+		// done date, a planned one has a window and no appointment. Left as they
+		// were, the two would disagree - a ticket planned for next week while
+		// still saying it is arranged for yesterday.
+		if ($wanted_state === Ticket_Model::STATE_AGREED)
+		{
+			$ticket->done_date = NULL;
+			$ticket->state = Ticket_Model::STATE_AGREED;
+		}
+		else if ($wanted_state === Ticket_Model::STATE_PLANNED)
+		{
+			$ticket->agreed_date = NULL;
+			$ticket->done_date = NULL;
+			$ticket->state = Ticket_Model::STATE_PLANNED;
 		}
 
 		// Collected before the save, which is the only moment the old values are
@@ -1608,7 +1727,9 @@ class Ticket_system_Controller extends Controller
 			'id' => (int) $ticket->id,
 			'agreed_date' => $ticket->agreed_date,
 			'planned_date_start' => $ticket->planned_date_start,
-			'planned_date_end' => $ticket->planned_date_end
+			'planned_date_end' => $ticket->planned_date_end,
+			'state_id' => (int) $ticket->state,
+			'state' => Ticket_Model::get_ticket_state($ticket->state)
 		));
 	}
 	

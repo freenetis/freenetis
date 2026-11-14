@@ -197,12 +197,4 @@ class VlanController extends Controller
             'form' => $form->wrapped(),
         ]);
     }
-
-    private function userOf(Request $request): User
-    {
-        $user = $request->user();
-        abort_unless($user instanceof User, 401);
-
-        return $user;
-    }
 }

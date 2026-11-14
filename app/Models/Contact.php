@@ -14,6 +14,21 @@ class Contact extends Model
     /** @use HasFactory<ContactFactory> */
     use HasFactory;
 
+    /**
+     * Typy kontaktů, které kód jmenuje (`Contact_Model`).
+     *
+     * `type` zůstává číslem, protože je to odkaz do `enum_types`, kam
+     * správce přidává vlastní typy (F3.2). Konstanta pojmenovává jen
+     * hodnotu, na kterou se kód ptá, a výčet tím neuzavírá.
+     */
+    public const int ICQ = 18;
+
+    public const int JABBER = 19;
+
+    public const int EMAIL = 20;
+
+    public const int PHONE = 21;
+
     protected $table = 'contacts';
 
     /** @var list<string> */

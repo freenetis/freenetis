@@ -106,6 +106,14 @@ Tyhle klíče jsou dnes deklarované a jejich cíl v novém schématu nevzniká.
 | --- | --- | --- |
 | — | — | žádná |
 
+### Klíče, které míří jinam, než říká sloupec
+
+Jméno sloupce nese jednu tabulku, deklarovaný klíč ukazuje na druhou. Baseline ho přesměruje tam, kam patří podle toho, jak sloupec používá aplikace.
+
+| sloupec | míří v baseline na | proč |
+| --- | --- | --- |
+| `requests.comments_thread_id` | `comments_threads` | stará verze míří na `comments` (`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno a aplikace ho tak používá (`controllers/requests.php:909` čte komentáře vlákna, `:921` odkazuje na `comments/add/<id>`); na kopii produkce má hodnotu 14 z 59 žádostí a všech 14 existuje i v `comments_threads`. Ponechaný klíč by při `ON DELETE SET NULL` odpojil vlákno žádosti ve chvíli, kdy zmizí komentář s týmž číslem |
+
 ## Sloupce, kde data narážejí na deklarovanou délku
 
 Nejdelší uložená hodnota je přesně tak dlouhá, kolik sloupec dovolí — tam, kde šířka není daná formátem, stará verze mlčky zkracuje. U `country_iso`, `api_accounts.token` nebo MAC adresy je to tvar hodnoty, ne zkrácení; zajímavé jsou volné texty.

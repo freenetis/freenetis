@@ -94,6 +94,19 @@ final class BaselineBrief
         return array_values(array_unique($columns));
     }
 
+    /** @return array<string, string> sloupec => tabulka, na kterou má mířit */
+    public static function foreignKeyTargets(string $name): array
+    {
+        $targets = [];
+        foreach (self::table($name)['foreign_keys'] as $key) {
+            $targets[$key['column']] = $key['references']['table'];
+        }
+
+        ksort($targets);
+
+        return $targets;
+    }
+
     /** @return list<list<string>> */
     public static function uniqueIndexes(string $name): array
     {
@@ -167,6 +180,35 @@ final class BaselineBrief
               AND c.relname = ?
               AND k.contype = 'f'
         SQL, [$table]), 'name')));
+    }
+
+    /** @return array<string, string> sloupec => tabulka, na kterou míří */
+    public static function foreignKeyTargetsInDatabase(string $table): array
+    {
+        $rows = self::query(<<<'SQL'
+            SELECT a.attname AS name, t.relname AS target
+            FROM pg_constraint k
+            JOIN pg_class c ON c.oid = k.conrelid
+            JOIN pg_class t ON t.oid = k.confrelid
+            JOIN pg_namespace n ON n.oid = c.relnamespace
+            JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY (k.conkey)
+            WHERE n.nspname = current_schema()
+              AND c.relname = ?
+              AND k.contype = 'f'
+        SQL, [$table]);
+
+        $targets = [];
+        foreach ($rows as $row) {
+            $column = $row['name'] ?? null;
+            $target = $row['target'] ?? null;
+            if (is_string($column) && is_string($target)) {
+                $targets[$column] = $target;
+            }
+        }
+
+        ksort($targets);
+
+        return $targets;
     }
 
     /** @return list<list<string>> */

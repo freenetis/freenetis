@@ -205,6 +205,12 @@ def retarget_foreign_keys(model):
                 continue
             seen.add(fk["column"])
             kept.append(fk)
+        for fk in kept:
+            retargeted = rules.RETARGETED.get((table["name"], fk["column"]))
+            if retargeted is not None:
+                fk["references"]["table"] = retargeted[0]
+                fk["retargeted"] = True
+
         for column_name, target in missing.get(table["name"], []):
             if column_name in seen:
                 continue
@@ -463,6 +469,17 @@ def md_readme(model, open_columns):
                    % (table_name, column_name, target, verdict))
     if not dangling:
         out.append("| — | — | žádná |")
+
+    out += ["", "### Klíče, které míří jinam, než říká sloupec", "",
+            "Jméno sloupce nese jednu tabulku, deklarovaný klíč ukazuje na "
+            "druhou. Baseline ho přesměruje tam, kam patří podle toho, jak "
+            "sloupec používá aplikace.", "",
+            "| sloupec | míří v baseline na | proč |", "| --- | --- | --- |"]
+    for (table_name, column_name), (target, reason) in sorted(rules.RETARGETED.items()):
+        out.append("| `%s.%s` | `%s` | %s |"
+                   % (table_name, column_name, target, reason))
+    if not rules.RETARGETED:
+        out.append("| — | — | žádný |")
 
     at_limit = []
     for table in in_baseline:

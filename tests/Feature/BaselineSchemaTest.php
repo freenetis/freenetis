@@ -58,6 +58,16 @@ it('declares every foreign key the brief lists', function (string $name): void {
         ->toEqualCanonicalizing(BaselineBrief::foreignKeyColumns($name));
 })->with('baseline tables');
 
+/**
+ * Nejen že klíč stojí, ale že míří tam, kam říká zadání. Bez toho by
+ * záměna cílové tabulky prošla oběma stranami: `requests.comments_thread_id`
+ * ukazovala na `comments` (F3.1).
+ */
+it('points every foreign key at the table the brief names', function (string $name): void {
+    expect(BaselineBrief::foreignKeyTargetsInDatabase($name))
+        ->toBe(BaselineBrief::foreignKeyTargets($name));
+})->with('baseline tables');
+
 it('keeps every index the brief lists', function (string $name): void {
     expect(missingIndexes(BaselineBrief::indexes($name), BaselineBrief::indexesInDatabase($name)))
         ->toBe([]);

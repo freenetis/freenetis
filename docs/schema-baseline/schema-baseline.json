@@ -11692,11 +11692,12 @@
      "name": "requests_ibfk_3",
      "column": "comments_thread_id",
      "references": {
-      "table": "comments",
+      "table": "comments_threads",
       "column": "id"
      },
      "on_delete": "SET NULL",
-     "on_update": "RESTRICT"
+     "on_update": "RESTRICT",
+     "retargeted": true
     },
     {
      "name": "requests_ibfk_1",

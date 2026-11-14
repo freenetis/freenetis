@@ -348,6 +348,21 @@ NOT_A_REFERENCE = {
                                  "a 28× NULL",
 }
 
+# Cizí klíč staré verze míří na jinou tabulku, než jakou nese jméno sloupce.
+# Baseline ho přesměruje tam, kam sloupec podle aplikace patří.
+RETARGETED = {
+    ("requests", "comments_thread_id"): (
+        "comments_threads",
+        "stará verze míří na `comments` "
+        "(`db_upgrades/upgrade_1.1.0.php:430`), ale sloupec nese vlákno "
+        "a aplikace ho tak používá (`controllers/requests.php:909` čte "
+        "komentáře vlákna, `:921` odkazuje na `comments/add/<id>`); "
+        "na kopii produkce má hodnotu 14 z 59 žádostí a všech 14 existuje "
+        "i v `comments_threads`. Ponechaný klíč by při `ON DELETE SET NULL` "
+        "odpojil vlákno žádosti ve chvíli, kdy zmizí komentář s týmž číslem",
+    ),
+}
+
 # Tabulky, které dnes primární klíč nemají. Měřeno na snímku: žádná z uvedených
 # kombinací nemá duplikát, takže PK jde postavit z existujících sloupců a nic
 # se nepřidává.

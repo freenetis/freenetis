@@ -8,7 +8,9 @@ use App\Legacy\Import\ImportFailure;
 use App\Legacy\Import\StepResult;
 use App\Legacy\Schema\LegacySchema;
 use App\Support\Settings\SettingCatalogue;
+use App\Support\Settings\SettingDefinition;
 use App\Support\Settings\Settings;
+use App\Support\Settings\SettingType;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -16,18 +18,27 @@ use InvalidArgumentException;
  * Nastavení staré verze do typované tabulky (F2b.8, 5.5).
  *
  * Stará verze drží `config` jako k/v tabulku, kde je všechno text a typ se
- * nehlídá. Nová má katalog (`docs/settings/`, 155 klíčů): typ, výchozí
+ * nehlídá. Nová má katalog (`docs/settings/`, 154 klíčů): typ, výchozí
  * hodnotu a jestli je klíč tajemství. V `settings` proto stojí jen to, co
  * instalace doopravdy nastavila — co tam není, platí z katalogu.
  *
- * **Prázdná hodnota znamená výchozí.** Stará verze čte
- * `!empty($value) ? $value : $default` (`libraries/Settings.php:376`),
- * a `empty('0')` je v PHP pravda — takže `''`, `NULL` i `'0'` znamenají, že
- * instalace jela na výchozí hodnotě z kódu. Katalog je z téhož kódu, takže
- * se takový klíč nepřenáší a chová se stejně. Zapsat `false` tam, kde stará
- * verze čte `true`, by chování změnilo: u `monitoring_notification` (v
- * produkci prázdné, výchozí zapnuto) by to rozeslalo e-maily, které dosud
- * nikdo neposílal.
+ * **Nese se uložený text, i když je prázdný.** `Settings::init()` natáhne
+ * celou tabulku do cache (`libraries/Settings.php:332`) a `get()` do té
+ * cache sahá **dřív** než na `!empty($value) ? $value : $default`
+ * (`:357`, `:376`). Klíč, který v `config` řádek má, se tedy čte přesně
+ * tak, jak je uložený — `''` i `'0'`. Vypnutý přepínač proto musí přijít
+ * vypnutý: `Settings::set($key, 0)` je ve staré verzi způsob, jak se modul
+ * vypíná (`controllers/settings.php:196`), a nechat ho dojít na výchozí
+ * hodnotu by moduly nad penězi a osobními údaji zapnulo zpátky.
+ *
+ * **Výjimka jsou klíče s `pass` v názvu.** Ty `Config_Model::get_all_values()`
+ * do cache nebere (`models/config.php:62`, `name not like '%pass%'`), takže
+ * se u nich na `!empty()` dojde — a prázdné heslo tam doopravdy znamená
+ * výchozí hodnotu.
+ *
+ * **Prázdný přepínač je nepravda.** `get()` vrátí `''`, což každé čtení
+ * bere jako vypnuto; `monitoring_notification` je v produkci prázdné, takže
+ * se monitorovací e-maily dnes neposílají a po převodu se posílat nezačnou.
  *
  * **Klíč mimo katalog se nepřevádí** — patří modulu, který se ruší, nebo
  * provoznímu stavu, který si nová verze vede jinak (`docs/settings/rules.py`).
@@ -46,15 +57,31 @@ final readonly class SettingsConversion
 
     public function __construct(private SettingCatalogue $catalogue, private Settings $settings) {}
 
-    /**
-     * Hodnota, kterou stará verze přečte jako prázdnou — tedy instalace
-     * jela na výchozí hodnotě z kódu. Je to `empty()` nad textem: prázdný
-     * řetězec a `'0'`. Chybějící klíč a `NULL` jsou vlastní případ a řeší
-     * se u volání.
-     */
+    /** Hodnota, kterou PHP nad textem vidí jako prázdnou: `''` a `'0'`. */
     public static function isEmpty(string $value): bool
     {
         return $value === '' || $value === '0';
+    }
+
+    /**
+     * Klíč, u kterého stará verze při prázdné hodnotě opravdu čte výchozí:
+     * do cache se nedostane (`models/config.php:62`), takže `get()` jde na
+     * `!empty($value) ? $value : $default`.
+     */
+    public static function fallsBackToDefault(string $name): bool
+    {
+        return str_contains($name, 'pass');
+    }
+
+    /**
+     * Uložený text jako hodnota svého typu. Prázdný přepínač je nepravda:
+     * `get()` vrátí `''` a každé čtení ho bere jako vypnuto.
+     */
+    public static function convert(SettingDefinition $definition, string $value): bool|int|string
+    {
+        return $definition->type === SettingType::Bool && $value === ''
+            ? false
+            : $definition->type->fromStorage($value);
     }
 
     /** @param  array<string, string>  $decided  hodnoty doplněné rozhodnutím správce */
@@ -76,40 +103,70 @@ final readonly class SettingsConversion
      */
     private function write(array $values, array $decided): array
     {
-        $written = 0;
-        $onDefault = 0;
-        $outside = 0;
-        $kept = 0;
+        $counts = ['written' => 0, 'onDefault' => 0, 'outside' => 0, 'kept' => 0];
 
         foreach ($values as $name => $value) {
-            $value = $decided[$name] ?? $value;
-
-            if (! $this->catalogue->has($name)) {
-                $outside++;
-
-                continue;
-            }
-
-            if ($value === null || self::isEmpty($value)) {
-                $onDefault++;
-
-                continue;
-            }
-
-            try {
-                $this->settings->set($name, $this->catalogue->get($name)->type->fromStorage($value));
-                $written++;
-            } catch (InvalidArgumentException) {
-                // Rozhodnutí `keep`: hodnota se nepřevede a platí výchozí.
-                $kept++;
-            }
+            $counts[$this->one($name, $value, $decided)]++;
         }
 
-        return [$written, array_filter([
-            'settings.on the default (empty in config)' => $onDefault,
-            'settings.on the default (not its type)' => $kept,
-            'settings.outside the catalogue' => $outside,
+        return [$counts['written'], array_filter([
+            'settings.on the default (empty password)' => $counts['onDefault'],
+            'settings.on the default (not its type)' => $counts['kept'],
+            'settings.outside the catalogue' => $counts['outside'],
         ])];
+    }
+
+    /**
+     * Co se s jedním klíčem stalo.
+     *
+     * @param  array<string, string>  $decided
+     * @return 'written'|'onDefault'|'outside'|'kept'
+     */
+    private function one(string $name, ?string $value, array $decided): string
+    {
+        if (! $this->catalogue->has($name)) {
+            return 'outside';
+        }
+
+        $definition = $this->catalogue->get($name);
+
+        if (isset($decided[$name])) {
+            $this->settings->set($name, $this->decided($definition, $decided[$name]));
+
+            return 'written';
+        }
+
+        if ($value === null || (self::isEmpty($value) && self::fallsBackToDefault($name))) {
+            return 'onDefault';
+        }
+
+        try {
+            $typed = self::convert($definition, $value);
+        } catch (InvalidArgumentException) {
+            // Nález `setting.not_its_type` s rozhodnutím `keep`: hodnota se
+            // nepřevede a platí výchozí. Bez rozhodnutí by import nezačal.
+            return 'kept';
+        }
+
+        $this->settings->set($name, $typed);
+
+        return 'written';
+    }
+
+    /**
+     * Hodnota, kterou doplnil správce. Rozhodnutí, které se neprovede, je
+     * horší než žádné, takže když se do typu nevejde, převod se zastaví
+     * a řekne u kterého klíče — hodnotu nevypisuje, klíč může být
+     * tajemství. Pravidlo o prázdné hodnotě se na ni nevztahuje: tohle
+     * správce napsal, není to pozůstatek ve staré tabulce.
+     */
+    private function decided(SettingDefinition $definition, string $value): bool|int|string
+    {
+        try {
+            return self::convert($definition, $value);
+        } catch (InvalidArgumentException $wrongType) {
+            throw new ImportFailure("Rozhodnutí u nastavení `{$definition->key}` nejde provést: hodnota není typu `{$definition->type->value}`.", 0, $wrongType);
+        }
     }
 
     /**

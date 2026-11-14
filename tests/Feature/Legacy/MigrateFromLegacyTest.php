@@ -166,6 +166,34 @@ class MigrateFromLegacyTest extends TestCase
         $this->assertSame([['code' => 'value.required_null', 'table' => 'probe', 'column' => 'type', 'action' => 'set-value', 'value' => '42']], $saved['resolutions'] ?? null);
     }
 
+    /**
+     * U nastavení se průvodce ptá podle katalogu, ne podle cílového sloupce.
+     *
+     * `config` v cíli není, takže obecná cesta by nenabídla typ ani
+     * nevalidovala — a hodnota, kterou typ nevezme, by zastavila převod až
+     * v posledním kroku importu.
+     */
+    public function test_a_setting_is_asked_about_with_its_type_from_the_catalogue(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY)');
+        $this->legacyRows('config', [['name' => 'allowed_subnets_default_count', 'value' => 'tři']]);
+
+        $this->wizard()
+            ->expectsConfirmation(self::START, 'yes')
+            ->expectsConfirmation(self::NOTICES, 'yes')
+            ->expectsChoice(self::ACTION, 'set-value', ['keep', 'set-value', 'later', 'Nechat výchozí hodnotu z katalogu', 'Doplnit hodnotu, kterou zadám', 'Rozhodnu později'])
+            ->expectsQuestion('Jakou hodnotu doplnit?', '9')
+            ->expectsChoice(self::NEXT, 'quit', ['convert', 'change', 'quit', 'Pokračovat k převodu', 'Rozhodnout nebo změnit rozhodnutí', 'Skončit — rozhodnutí zůstanou uložená'])
+            ->assertSuccessful();
+
+        $saved = json_decode((string) file_get_contents($this->resolutions), true);
+        $this->assertIsArray($saved);
+        $this->assertSame([['code' => 'setting.not_its_type', 'table' => 'config', 'column' => 'allowed_subnets_default_count', 'action' => 'set-value', 'value' => '9']], $saved['resolutions'] ?? null);
+    }
+
     public function test_putting_a_decision_off_leaves_the_conversion_blocked(): void
     {
         $this->orphan();

@@ -182,10 +182,10 @@ final readonly class Importer
         $values = [];
 
         foreach ($report->findings as $finding) {
-            $value = $finding->code === SettingsCheck::CODE ? $resolutions->decisionFor($finding)?->value : null;
+            $decision = $finding->code === SettingsCheck::CODE ? $resolutions->decisionFor($finding) : null;
 
-            if (is_string($value) && is_string($finding->column)) {
-                $values[$finding->column] = $value;
+            if ($decision?->action === Resolutions::SET_VALUE && is_string($decision->value) && is_string($finding->column)) {
+                $values[$finding->column] = $decision->value;
             }
         }
 

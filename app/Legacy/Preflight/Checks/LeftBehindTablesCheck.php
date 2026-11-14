@@ -21,7 +21,7 @@ final class LeftBehindTablesCheck implements Check
      * (F2b.4; verdikt „převést a zahodit" v zadání schématu).
      */
     private const array CONVERTED_ELSEWHERE = [
-        'config' => 'do typovaného nastavení (F2.5)',
+        'config' => 'do typovaného nastavení (F2b.8)',
         'filter_queries' => 'do uložených pohledů `grid_views`; mapování polí vzniká po doménách, takže ten krok je ještě před námi (5.2.4, K3)',
         'acl' => 'do rolí a oprávnění (5.5)',
         'aco' => 'do rolí a oprávnění (5.5)',

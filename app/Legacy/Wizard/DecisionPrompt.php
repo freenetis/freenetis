@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace App\Legacy\Wizard;
 
 use App\Legacy\Decision;
+use App\Legacy\Preflight\Checks\SettingsCheck;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\TargetColumn;
 use App\Legacy\Schema\TargetSchema;
+use App\Legacy\Settings\SettingsConversion;
+use App\Support\Settings\SettingCatalogue;
+use InvalidArgumentException;
 
 use function Laravel\Prompts\note;
 use function Laravel\Prompts\select;
@@ -21,7 +25,7 @@ use function Laravel\Prompts\text;
  */
 final readonly class DecisionPrompt
 {
-    public function __construct(private TargetSchema $target) {}
+    public function __construct(private TargetSchema $target, private SettingCatalogue $catalogue) {}
 
     /** @return Decision|null null = rozhodne později, nebo nechá dřívější rozhodnutí */
     public function ask(Finding $finding, string $position, ?Decision $current = null): ?Decision
@@ -49,7 +53,11 @@ final readonly class DecisionPrompt
             return null;
         }
 
-        $value = $action === Resolutions::SET_VALUE ? $this->value($column, $current?->value) : null;
+        $value = match (true) {
+            $action !== Resolutions::SET_VALUE => null,
+            $finding->code === SettingsCheck::CODE => $this->settingValue($finding, $current?->value),
+            default => $this->value($column, $current?->value),
+        };
 
         return Decision::about($finding, $action, $value);
     }
@@ -66,6 +74,32 @@ final readonly class DecisionPrompt
         }
 
         return implode(PHP_EOL, $lines);
+    }
+
+    /**
+     * U nastavení se cílového sloupce ptát nejde — `config` v cíli není.
+     * Typ zná katalog, a hodnota, kterou nevezme, by jinak zastavila převod
+     * až v posledním kroku importu.
+     */
+    private function settingValue(Finding $finding, ?string $current): string
+    {
+        $definition = $this->catalogue->get((string) $finding->column);
+
+        return text(
+            label: 'Jakou hodnotu doplnit?',
+            default: $current ?? '',
+            required: true,
+            validate: static function (string $value) use ($definition): ?string {
+                try {
+                    SettingsConversion::convert($definition, $value);
+
+                    return null;
+                } catch (InvalidArgumentException) {
+                    return "Nastavení {$definition->key} je typu {$definition->type->value}; tuhle hodnotu nevezme.";
+                }
+            },
+            hint: "Typ nastavení: {$definition->type->value}",
+        );
     }
 
     private function value(?TargetColumn $column, ?string $current): string

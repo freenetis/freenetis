@@ -14,8 +14,11 @@ use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
 use App\Legacy\Settings\SettingsConversion;
 use App\Support\Settings\Settings;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\PendingCommand;
 use Tests\Support\LegacyTestDatabase;
 use Tests\TestCase;
 
@@ -51,23 +54,40 @@ class SettingsConversionTest extends TestCase
     }
 
     /**
-     * Prázdná hodnota znamená, že instalace jela na výchozí hodnotě.
+     * Vypnutý přepínač přijde vypnutý.
      *
-     * Stará verze čte `!empty($value) ? $value : $default`, a `empty('0')`
-     * je v PHP pravda. `monitoring_notification` je v produkci prázdné
-     * a výchozí zapnuté — kdyby se přeneslo jako `false`, převod by
-     * monitorovací e-maily vypnul, místo aby nechal, co bylo.
+     * `Settings::init()` natáhne celou tabulku do cache a `get()` do ní sahá
+     * dřív než na `!empty($value) ? $value : $default`, takže klíč, který
+     * řádek má, se čte tak, jak je uložený. `'0'` je přitom způsob, jakým
+     * stará verze modul vypíná (`controllers/settings.php:196`), a prázdno
+     * čte každé čtení jako vypnuto. Nechat obojí dojít na výchozí hodnotu
+     * by moduly zapnulo zpátky.
      */
-    public function test_an_empty_value_leaves_the_setting_on_its_default(): void
+    public function test_a_switch_the_old_version_reads_as_off_arrives_off(): void
     {
         $this->config(['monitoring_notification' => '', 'allowed_subnets_enabled' => '0']);
 
         $result = app(SettingsConversion::class)->run();
 
+        $this->assertFalse(app(Settings::class)->bool('monitoring_notification'));
+        $this->assertFalse(app(Settings::class)->bool('allowed_subnets_enabled'));
+        $this->assertSame(2, $result->written);
+    }
+
+    /**
+     * U hesla prázdno výchozí hodnotu opravdu znamená.
+     *
+     * Klíče s `pass` v názvu `Config_Model::get_all_values()` do cache
+     * nebere (`models/config.php:62`), takže se u nich na `!empty()` dojde.
+     */
+    public function test_an_empty_password_stays_on_its_default(): void
+    {
+        $this->config(['email_password' => '']);
+
+        $result = app(SettingsConversion::class)->run();
+
         $this->assertSame(0, DB::table('settings')->count());
-        $this->assertTrue(app(Settings::class)->bool('monitoring_notification'));
-        $this->assertTrue(app(Settings::class)->bool('allowed_subnets_enabled'));
-        $this->assertSame(2, $result->changes['settings.on the default (empty in config)'] ?? null);
+        $this->assertSame(1, $result->changes['settings.on the default (empty password)'] ?? null);
     }
 
     /** Tajemství leží v tabulce zašifrované; v čistém textu by shodilo čtení všech nastavení. */
@@ -157,6 +177,116 @@ class SettingsConversionTest extends TestCase
         $steps = array_map(static fn (Step $step): string => $step->key(), app(Importer::class)->steps(new Report([])));
 
         $this->assertContains(SettingsConversion::STEP, $steps);
+    }
+
+    /** Rozhodnutí, které se neprovede, je horší než žádné — převod se zastaví. */
+    public function test_a_decided_value_that_does_not_fit_stops_the_conversion(): void
+    {
+        $this->config(['allowed_subnets_default_count' => 'tři']);
+
+        $this->expectException(ImportFailure::class);
+        $this->expectExceptionMessage('allowed_subnets_default_count');
+
+        app(SettingsConversion::class)->run(['allowed_subnets_default_count' => 'čtyři']);
+    }
+
+    /** Rozhodnutí správce se vezme, i když vypadá jako prázdná hodnota. */
+    public function test_a_decided_zero_is_the_value_not_a_fallback(): void
+    {
+        $this->config(['monitoring_notification' => 'ano']);
+
+        app(SettingsConversion::class)->run(['monitoring_notification' => '0']);
+
+        $this->assertFalse(app(Settings::class)->bool('monitoring_notification'));
+    }
+
+    /**
+     * Rozhodnutí dojde od souboru až do nastavení.
+     *
+     * `run($decided)` testuje parametr; tohle testuje cestu
+     * `resolutions.json` → preflight → `Importer::settingValues()` → krok.
+     */
+    public function test_a_decision_from_the_file_reaches_the_setting(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY)');
+        $this->config(['allowed_subnets_default_count' => 'tři']);
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'resolutions');
+        file_put_contents($path, (string) json_encode(['resolutions' => [[
+            'code' => 'setting.not_its_type',
+            'table' => 'config',
+            'column' => 'allowed_subnets_default_count',
+            'action' => 'set-value',
+            'value' => '9',
+        ]]]));
+        config(['freenetis.legacy_protocol' => $path.'.protocol.json']);
+
+        $pending = $this->artisan('freenetis:legacy:import', ['--resolutions' => $path]);
+        $this->assertInstanceOf(PendingCommand::class, $pending);
+
+        // `run()` výslovně: `PendingCommand` se jinak spustí až v destruktoru,
+        // tedy po asertacích pod ním.
+        $this->assertSame(0, $pending->run());
+        $this->assertSame(9, app(Settings::class)->int('allowed_subnets_default_count'));
+    }
+
+    /**
+     * `keep` znamená výchozí hodnotu, i kdyby u něj v souboru hodnota
+     * zůstala — provést se má rozhodnutá akce, ne co je po ruce.
+     */
+    public function test_a_kept_decision_does_not_set_a_value(): void
+    {
+        Schema::create('probe', static function (Blueprint $table): void {
+            $table->bigIncrements('id');
+        });
+        $this->legacyTable('CREATE TABLE probe (id int NOT NULL PRIMARY KEY)');
+        $this->config(['allowed_subnets_default_count' => 'tři']);
+
+        $path = (string) tempnam(sys_get_temp_dir(), 'resolutions');
+        file_put_contents($path, (string) json_encode(['resolutions' => [[
+            'code' => 'setting.not_its_type',
+            'table' => 'config',
+            'column' => 'allowed_subnets_default_count',
+            'action' => 'keep',
+            'value' => '9',
+        ]]]));
+        config(['freenetis.legacy_protocol' => $path.'.protocol.json']);
+
+        $pending = $this->artisan('freenetis:legacy:import', ['--resolutions' => $path]);
+        $this->assertInstanceOf(PendingCommand::class, $pending);
+
+        $this->assertSame(0, $pending->run());
+        $this->assertSame(1, app(Settings::class)->int('allowed_subnets_default_count'));
+    }
+
+    /** Instalace, která `config` nemá, ten krok v plánu nemá. */
+    public function test_the_step_stays_out_of_the_plan_without_the_old_config_table(): void
+    {
+        DB::connection('legacy')->statement('DROP TABLE config');
+
+        $steps = array_map(static fn (Step $step): string => $step->key(), app(Importer::class)->steps(new Report([])));
+
+        $this->assertNotContains(SettingsConversion::STEP, $steps);
+    }
+
+    /** Kolik nastavení nová verze nepřebírá, se musí dozvědět správce, ne jen protokol. */
+    public function test_preflight_counts_the_keys_outside_the_catalogue(): void
+    {
+        $this->config(['imap_enabled' => '1', 'phone_invoices_enabled' => '1']);
+
+        $counts = [];
+
+        foreach (app(Preflight::class)->run(app(SchemaMap::class), Resolutions::none())->findings as $finding) {
+            if ($finding->code === 'setting.left_behind') {
+                $counts[] = $finding->count;
+            }
+        }
+
+        // Tři: ještě `db_schema_version`, který katalog nezná.
+        $this->assertSame([3], $counts);
     }
 
     /** @param  array<string, ?string>  $values */

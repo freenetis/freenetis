@@ -16,7 +16,8 @@ use InvalidArgumentException;
  * Nastavení, které se do svého typu nevejde (F2b.8, 5.5).
  *
  * Stará `config` je k/v tabulka bez typů, nová má katalog, který u každého
- * klíče typ zná. Co se do něj nevejde, musí rozhodnout správce: buď hodnotu
+ * klíče typ zná. Co stará verze čte jako prázdné a co jako hodnotu, ví
+ * `SettingsConversion` — kontrola se ptá přes něj. Co se do něj nevejde, musí rozhodnout správce: buď hodnotu
  * doplní, nebo klíč zůstane na výchozí hodnotě. Přetypovat to potichu
  * nejde — z `'ano'` by bylo vypnuto a nikdo by se nic nedozvěděl.
  *
@@ -44,7 +45,11 @@ final readonly class SettingsCheck implements Check
                 continue;
             }
 
-            if ($value !== null && ! SettingsConversion::isEmpty($value) && ! $this->fits($name, $value)) {
+            if ($value === null || (SettingsConversion::isEmpty($value) && SettingsConversion::fallsBackToDefault($name))) {
+                continue;
+            }
+
+            if (! $this->fits($name, $value)) {
                 yield $this->notItsType($name);
             }
         }
@@ -60,10 +65,11 @@ final readonly class SettingsCheck implements Check
         }
     }
 
+    /** Ptá se přes převod sám, aby kontrola a převod nemohly měřit jinak. */
     private function fits(string $name, string $value): bool
     {
         try {
-            $this->catalogue->get($name)->type->fromStorage($value);
+            SettingsConversion::convert($this->catalogue->get($name), $value);
 
             return true;
         } catch (InvalidArgumentException) {

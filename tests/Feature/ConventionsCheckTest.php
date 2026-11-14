@@ -13,6 +13,9 @@ use Tests\TestCase;
  * Měřila jen `ClassMethod` a porovnávala jména tříd tak, jak jsou
  * napsaná: dlouhá uzávěrka, plně kvalifikované jméno fasády a dotaz
  * modelem v controlleru jí tím procházely.
+ *
+ * Od F3.3 hlídá i syntaxi MySQL v dotazech, a tam se musí poznat, co je
+ * dotaz a co česká věta.
  */
 class ConventionsCheckTest extends TestCase
 {
@@ -57,6 +60,43 @@ class ConventionsCheckTest extends TestCase
     public function test_a_controller_may_still_name_a_model_for_its_type_and_its_class(): void
     {
         $this->file('Http/Controllers/Typed.php', "<?php\n\nnamespace App\\Http\\Controllers;\n\nuse App\\Models\\User;\n\nclass Typed\n{\n    public function show(User \$user): string\n    {\n        return User::class;\n    }\n}\n");
+
+        $this->assertStringContainsString('0 chyb', $this->check());
+    }
+
+    public function test_it_sees_mysql_syntax_in_a_query(): void
+    {
+        $this->file('Domain/Queries/Old.php', "<?php\n\nnamespace App\\Domain\\Queries;\n\nclass Old\n{\n    public function sql(): string\n    {\n        return 'SELECT IFNULL(a, b) FROM t';\n    }\n}\n");
+
+        $this->assertStringContainsString('IFNULL() je syntaxe MySQL', $this->check());
+    }
+
+    public function test_it_sees_mysql_syntax_in_a_query_that_has_a_variable_in_it(): void
+    {
+        $this->file('Domain/Queries/Built.php', "<?php\n\nnamespace App\\Domain\\Queries;\n\nclass Built\n{\n    public function sql(string \$table): string\n    {\n        return \"SELECT GROUP_CONCAT(name) FROM `{\$table}` LIMIT 0, 10\";\n    }\n}\n");
+
+        $output = $this->check();
+
+        $this->assertStringContainsString('GROUP_CONCAT()', $output);
+        $this->assertStringContainsString('zpětný apostrof', $output);
+        $this->assertStringContainsString('LIMIT a, b', $output);
+    }
+
+    /**
+     * `IF(` i zpětný apostrof se v hlášce pro uživatele nebo v dokumentaci
+     * objeví běžně; chyba je to jen v dotazu.
+     */
+    public function test_it_leaves_prose_alone(): void
+    {
+        $this->file('Domain/Prose.php', "<?php\n\nnamespace App\\Domain;\n\nclass Prose\n{\n    public function says(): string\n    {\n        return 'Rozhodni o tom v průvodci `freenetis:migrate-from-legacy`, IF(ten průvodce, doběhl, jinak znovu).';\n    }\n}\n");
+
+        $this->assertStringContainsString('0 chyb', $this->check());
+    }
+
+    /** Vrstva převodu se ptá staré databáze, takže tam je to správná syntaxe. */
+    public function test_the_conversion_may_ask_mysql_in_mysql(): void
+    {
+        $this->file('Legacy/Checks/Asks.php', "<?php\n\nnamespace App\\Legacy\\Checks;\n\nclass Asks\n{\n    public function sql(): string\n    {\n        return 'SELECT IFNULL(a, b) FROM `members` WHERE x COLLATE utf8_bin LIKE ?';\n    }\n}\n");
 
         $this->assertStringContainsString('0 chyb', $this->check());
     }

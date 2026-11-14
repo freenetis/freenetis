@@ -938,11 +938,25 @@ class Address_points_Controller extends Controller
 
 		$view->content->headline = $full_address;
 		$view->title = $view->content->headline;
-		$view->content->links = $map_query
-				? array(html::anchor(
-						'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
-				))
-				: array();
+		$links = array();
+
+		if ($map_query)
+		{
+			$links[] = html::anchor(
+					'http://mapy.cz?q=' . urlencode($map_query) . '&z=18', __('Map')
+			);
+		}
+
+		// The edit action, for the new frontend's quick preview (PAGE-11).
+		if ($this->acl_check_edit(get_class($this), 'address_point'))
+		{
+			$links[] = html::anchor(
+					'address_points/edit/' . $ap->id, __('Edit'),
+					array('title' => __('Edit'), 'class' => 'popup_link')
+			);
+		}
+
+		$view->content->links = $links;
 		$view->content->detail = array
 		(
 			'sections' => array

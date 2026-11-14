@@ -371,7 +371,8 @@ def md_readme(model, open_columns):
     out = ["# Zadání schématu pro baseline (F1.2, F1.3)", "",
            "**Generovaný soubor — needitovat ručně.** Vzniká z `rules.py` "
            "příkazem:", "", "```bash",
-           "python3 docs/schema-baseline/introspect.py   # snímek staré databáze",
+           "python3 docs/schema-baseline/introspect.py   # snímek staré databáze; "
+           "ten v repu je z %s" % model["schema_version"],
            "python3 docs/schema-baseline/build.py        # zadání z pravidel",
            "```", "",
            "Co má baseline migrace (F2.2) postavit, sloupec po sloupci. Není "

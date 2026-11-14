@@ -98,20 +98,21 @@ class AuthActionsTest extends TestCase
     }
 
     /**
-     * Bez adresy se do `login_logs` nezapisuje.
+     * Přihlášení bez adresy se zapíše s NULL.
      *
-     * Sloupec je `inet NOT NULL` a stará verze adresu vždycky zná;
-     * vymyslet ji by znamenalo zápis, který lže, a spadnout na vložení
-     * znamená pětistovku po správném heslu.
+     * Adresa, kterou neznáme, nesmí znamenat, že se přihlášení nestalo —
+     * ze stejného důvodu sloupec NULL připouští i po převodu, kde 1587
+     * adres uřízl starý `varchar(15)`.
      */
-    public function test_a_login_without_an_address_is_not_recorded_and_does_not_fail(): void
+    public function test_a_login_without_an_address_is_recorded_without_one(): void
     {
         $user = $this->user();
 
         $attempt = app(AttemptLogin::class)('jan.novak', 'tajne-heslo', null);
 
         $this->assertSame(LoginOutcome::Ok, $attempt->outcome);
-        $this->assertSame(0, LoginLog::query()->where('user_id', $user->id)->count());
+        $this->assertSame(1, LoginLog::query()->where('user_id', $user->id)->count());
+        $this->assertNull(LoginLog::query()->where('user_id', $user->id)->value('IP_address'));
     }
 
     public function test_a_permission_to_change_a_one_time_password_lasts_an_hour(): void

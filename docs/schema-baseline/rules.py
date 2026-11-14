@@ -401,7 +401,10 @@ NULLABLE = {
     ("login_logs", "IP_address"):
         ("adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 "
          "uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; "
-         "přihlášení se kvůli své adrese nemaže",
+         "přihlášení se kvůli své adrese nemaže. Jedna uříznutá hodnota "
+         "(`2a09:bac0:114::`, 1 řádek) se trefila do `::`, takže jako "
+         "adresa platná je a převede se — ukazuje ale na kratší prefix, "
+         "než odkud se někdo přihlásil",
          "kapitola 5.8, " + LOCK_SOURCE),
     ("files", "path"):
         ("prázdný klíč znamená, že obsah k dispozici není — při převodu na "

@@ -46,16 +46,14 @@ final class AttemptLogin
             return LoginAttempt::passwordChangeRequired($user);
         }
 
-        // `IP_address` je `inet NOT NULL` a stará verze jinou možnost nemá:
-        // adresu vždycky zná. Vymyslet ji, když ji neznáme my, by znamenalo
-        // zápis, který lže; bez adresy se tedy nezapíše nic.
-        if ($ipAddress !== null) {
-            LoginLog::query()->create([
-                'user_id' => $user->id,
-                'time' => now(),
-                'IP_address' => $ipAddress,
-            ]);
-        }
+        // Adresu, kterou neznáme, nese NULL — vymyslet ji by znamenalo
+        // zápis, který lže, a zahodit kvůli ní celý záznam znamená, že se
+        // přihlášení nestalo. Sloupec proto NULL připouští (5.8).
+        LoginLog::query()->create([
+            'user_id' => $user->id,
+            'time' => now(),
+            'IP_address' => $ipAddress,
+        ]);
 
         return LoginAttempt::ok($user);
     }

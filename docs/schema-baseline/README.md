@@ -3,7 +3,7 @@
 **Generovaný soubor — needitovat ručně.** Vzniká z `rules.py` příkazem:
 
 ```bash
-python3 docs/schema-baseline/introspect.py   # snímek staré databáze
+python3 docs/schema-baseline/introspect.py   # snímek staré databáze; ten v repu je z 1.2.0~alpha29
 python3 docs/schema-baseline/build.py        # zadání z pravidel
 ```
 
@@ -70,7 +70,7 @@ Dnes jsou `NOT NULL` a drží `0000-00-00`, které v Postgresu neexistuje. Basel
 | `dns_zones_map.ip_address_id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `files.path` | prázdný klíč znamená, že obsah k dispozici není — při převodu na disku chyběl; záznam o souboru se kvůli tomu nemaže |
 | `jobs.date` | `0000-00-00` v 25 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
-| `login_logs.IP_address` | adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže |
+| `login_logs.IP_address` | adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže. Jedna uříznutá hodnota (`2a09:bac0:114::`, 1 řádek) se trefila do `::`, takže jako adresa platná je a převede se — ukazuje ale na kratší prefix, než odkud se někdo přihlásil |
 | `logs.id` | patří do primárního klíče, který baseline doplňuje, a ten NULL nepřipouští |
 | `members.leaving_date` | `0000-00-00` v 3486 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |
 | `members_whitelists.since` | `0000-00-00` v 3958 řádcích se převádí na NULL, takže sloupec musí NULL připouštět |

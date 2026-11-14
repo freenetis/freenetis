@@ -708,7 +708,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `user_id` | `int(11)` | `bigint` | ne | — | identifikátory jdou na `bigint`, aby se u rostoucích tabulek (`api_account_logs` 6,67 mil., `transfers` 573 tis.) neřešil strop `int` |
 | `time` | `datetime` | `timestamptz` | ano | — | aplikace dnes počítá s Europe/Prague natvrdo; letní čas přestane být zdrojem chyb |
-| `IP_address` | `varchar(15)` | `inet` | ano | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=`; adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže |
+| `IP_address` | `varchar(15)` | `inet` | ano | — | adresa jako `inet` je indexovatelná, nejde do ní uložit nesmysl a dotaz „která adresa patří do subnetu“ je operátor `<<=`; adresu, kterou nikdo nezná, nese NULL — 1 587 záznamů má IPv6 uříznutou starým `varchar(15)` a celá se z ní sestavit nedá; přihlášení se kvůli své adrese nemaže. Jedna uříznutá hodnota (`2a09:bac0:114::`, 1 řádek) se trefila do `::`, takže jako adresa platná je a převede se — ukazuje ale na kratší prefix, než odkud se někdo přihlásil |
 
 ## `logs`
 

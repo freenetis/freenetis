@@ -17,6 +17,15 @@ final class AddressFormat
         return filter_var($value, FILTER_VALIDATE_IP) !== false;
     }
 
+    /**
+     * Začátek IPv6 adresy, kterému chybí zbytek: doplní se dvojtečkami do
+     * konce. `2a05:2100:87a0:` prefix je, `192.168.10.1:80` ne.
+     */
+    public static function isIpv6Prefix(string $value): bool
+    {
+        return filter_var(rtrim($value, ':').'::', FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false;
+    }
+
     /** Zápisy, které `macaddr` přijme: `08:00:2b:01:02:03`, `08-00-…`, `0800.2b01.0203`, `08002b010203` … */
     public static function isMac(string $value): bool
     {

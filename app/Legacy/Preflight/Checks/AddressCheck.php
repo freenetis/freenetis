@@ -71,15 +71,19 @@ final class AddressCheck implements Check
     /**
      * Pozná se z hodnoty, ne ze šířky sloupce: `login_logs` svou adresu od
      * `1.2.0~alpha30` drží ve `varchar(45)`, ale řádky zapsané do té doby
-     * jsou pořád uříznuté na patnácti znacích. Nesmysl se tím za uříznutou
-     * adresu neprohlásí — zbývají jen znaky, ze kterých se adresa skládá.
+     * jsou pořád uříznuté na patnácti znacích.
+     *
+     * Uříznutá adresa je **začátek platné IPv6** — jen to se smí převést na
+     * NULL bez dotazu. Patnáct znaků, které začátkem adresy nejsou
+     * (`192.168.10.1:80`), i uříznutí, které skončilo uvnitř vložené IPv4
+     * (`::ffff:192.168.`), deterministickou odpověď nemají a převod je
+     * zastaví. Hodnota sem přichází jen taková, kterou cílový typ odmítl.
      */
     private function isTruncatedIpv6(ColumnPair $pair, string $value): bool
     {
         return $pair->target->typeName === 'inet'
             && strlen($value) === self::CUT_AT
-            && str_contains($value, ':')
-            && preg_match('/^[0-9a-f:.]+$/i', $value) === 1;
+            && AddressFormat::isIpv6Prefix($value);
     }
 
     private function isValid(ColumnPair $pair, string $value): bool

@@ -152,10 +152,49 @@ class ValueChecksTest extends TestCase
         $this->assertNoFinding('value.invalid_address');
     }
 
-    public function test_fifteen_characters_of_nonsense_are_not_a_cut_ipv6(): void
+    /**
+     * Patnáct znaků samo o sobě uříznutá adresa není — musí to být začátek
+     * platné IPv6. Jinak by se na NULL bez dotazu převedla i hodnota, ze
+     * které se adresa přečíst dá (`192.168.10.1:80`).
+     */
+    public function test_fifteen_characters_that_do_not_begin_an_address_are_not_a_cut_ipv6(): void
     {
         $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
             ['id' => 1, 'ip' => 'no-address:xyz1'],
+            ['id' => 2, 'ip' => '192.168.10.1:80'],
+            ['id' => 3, 'ip' => 'deadbeef:cafe:1'],
+        ]);
+
+        $this->assertFinding('value.invalid_address', Severity::Blocker, 3, [1, 2, 3]);
+        $this->assertNoFinding('value.truncated_ipv6');
+    }
+
+    /** Uřízlo se na patnácti znacích — kratší ani delší hodnota tím nevznikla. */
+    public function test_a_cut_ipv6_is_exactly_fifteen_characters_long(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
+            ['id' => 1, 'ip' => '2a05:2100:87a0'],
+            ['id' => 2, 'ip' => '2a05:2100:87a0:1'],
+        ]);
+
+        $this->assertFinding('value.invalid_address', Severity::Blocker, 2, [1, 2]);
+        $this->assertNoFinding('value.truncated_ipv6');
+    }
+
+    public function test_a_cut_ipv6_in_capitals_is_found_too(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->ipAddress('ip')->nullable(), 'ip varchar(45)', [
+            ['id' => 1, 'ip' => '2A05:2100:87A0:'],
+        ]);
+
+        $this->assertFinding('value.truncated_ipv6', Severity::Info, 1, [1]);
+    }
+
+    /** Dvojtečky nese i `macaddr`; tam patnáct znaků uříznutou adresu neznamená. */
+    public function test_only_an_address_column_has_a_cut_ipv6(): void
+    {
+        $this->probe(static fn (Blueprint $t) => $t->macAddress('mac')->nullable(), 'mac varchar(45)', [
+            ['id' => 1, 'mac' => '2a05:2100:87a0:'],
         ]);
 
         $this->assertFinding('value.invalid_address', Severity::Blocker, 1, [1]);

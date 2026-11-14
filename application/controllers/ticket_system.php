@@ -1326,6 +1326,12 @@ class Ticket_system_Controller extends Controller
 	{
 		list($from, $to) = $this->calendar_window();
 
+		// Which states are worth a place in the calendar is the reader's own
+		// question - most of the time an arrangement and a plan, but a month
+		// read to see what was done wants the done ones too.
+		$wanted = self::calendar_id_list($this->input->get('states'));
+		$wanted = $wanted ? array_map('intval', explode(',', $wanted)) : NULL;
+
 		$tickets = $ticket_model->get_tickets_in_interval(
 				$from, $to, NULL,
 				self::calendar_id_list($this->input->get('technicians')),
@@ -1345,6 +1351,11 @@ class Ticket_system_Controller extends Controller
 
 		foreach ($tickets as $ticket)
 		{
+			if ($wanted !== NULL AND !in_array((int) $ticket->state, $wanted))
+			{
+				continue;
+			}
+
 			$starts_at = $ticket->agreed_date ? $ticket->agreed_date : $ticket->done_date;
 			$at = $starts_at ? strtotime($starts_at) : FALSE;
 
@@ -1369,7 +1380,19 @@ class Ticket_system_Controller extends Controller
 			);
 		}
 
-		return array_merge($events, $this->calendar_planned($ticket_model, $can_edit, $from, $to));
+		if ($wanted !== NULL AND !in_array(Ticket_Model::STATE_PLANNED, $wanted))
+		{
+			return $events;
+		}
+
+		$drawn = array();
+
+		foreach ($events as $event)
+		{
+			$drawn[] = (int) $event['id'];
+		}
+
+		return array_merge($events, $this->calendar_planned($ticket_model, $can_edit, $from, $to, $drawn));
 	}
 
 	/**
@@ -1380,15 +1403,17 @@ class Ticket_system_Controller extends Controller
 	 * band across them. Only a ticket that is actually planned is drawn this
 	 * way: a ticket keeps the window it once had after it has been agreed or
 	 * done, and drawing that as well would put the same work in the calendar
-	 * twice.
+	 * twice. A ticket already drawn as an appointment is left out here for the
+	 * same reason.
 	 *
 	 * @param Ticket_Model $ticket_model
 	 * @param boolean $can_edit
 	 * @param integer $from
 	 * @param integer $to
+	 * @param array $drawn ids already answered with as appointments
 	 * @return array
 	 */
-	private function calendar_planned($ticket_model, $can_edit, $from, $to)
+	private function calendar_planned($ticket_model, $can_edit, $from, $to, $drawn = array())
 	{
 		$tickets = $ticket_model->get_planned_tickets_in_interval(
 				$from, $to,
@@ -1409,6 +1434,11 @@ class Ticket_system_Controller extends Controller
 
 		foreach ($tickets as $ticket)
 		{
+			if (in_array((int) $ticket->id, $drawn))
+			{
+				continue;
+			}
+
 			$starts = strtotime($ticket->planned_date_start);
 			$ends = strtotime($ticket->planned_date_end);
 
@@ -1682,6 +1712,13 @@ class Ticket_system_Controller extends Controller
 			$ticket->agreed_date = NULL;
 			$ticket->done_date = NULL;
 			$ticket->state = Ticket_Model::STATE_PLANNED;
+
+			// A reminder is set against an appointment, and this has just taken
+			// the appointment away. Left standing it would wake up against
+			// whatever date the ticket is given next, which is every other
+			// path's reason for clearing them here too.
+			$reminders = new Tickets_reminder_Model();
+			$reminders->remove_all_reminders($ticket->id);
 		}
 
 		// Collected before the save, which is the only moment the old values are

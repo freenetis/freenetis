@@ -11,7 +11,7 @@ Co má baseline migrace (F2.2) postavit, sloupec po sloupci. Není to návrh: ty
 
 Baseline je **zdroj pravdy pro převod**: cílové schéma vzniká jen z migrací, převod do něj data jen nahrává (5.8). Přejmenování tabulek a sloupců se nedělá.
 
-Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha31`. Mezi tím a snímkem stojí dvě verze staré řady: `alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — a `alpha31` změnila jen data ve `messages`. Stará řada žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne (rozhodnuto 2026-11-14).
+Vychází ze snímku schématu `1.2.0~alpha29`. Převod přijímá `1.2.0~alpha32`. Mezi tím a snímkem stojí tři verze staré řady a ani jedna se baseline nedotkla: `alpha30` rozšířila `login_logs.IP_address` z `varchar(15)` na `varchar(45)` — uříznuté adresy v datech tím ale nezmizely, pozná je `AddressCheck` z hodnoty — `alpha31` změnila jen data ve `messages` a `alpha32` rozšířila `email_queues.body` na `MEDIUMTEXT`, kde cíl stropem netrpí. Stará řada žije dál, takže zámek se bude posouvat: každý `db_upgrades` nad ním se nejdřív přečte a rozhodne, co se schématem dělá, a teprve pak se zvedne (rozhodnuto 2026-11-14).
 
 ## Souhrn
 

@@ -22,7 +22,7 @@ use Illuminate\Database\QueryException;
  */
 final class SchemaVersionCheck implements Check
 {
-    public const string EXPECTED = '1.2.0~alpha31';
+    public const string EXPECTED = '1.2.0~alpha32';
 
     public function findings(SchemaMap $map): iterable
     {

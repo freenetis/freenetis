@@ -195,7 +195,7 @@
 			?>
 			
 			<?php if ($this->user_id && Config::get('allowed_frontend_domain')): ?>
-			<a href="<?php echo url_lang::frontend_site(url_lang::current()) . server::query_string() ?>"><?php echo __('New interface') ?></a>
+			<a href="<?php echo html::specialchars(url_lang::frontend_site(url_lang::current()) . server::query_string(), FALSE) ?>"><?php echo __('New interface') ?></a>
 			<?php endif ?>
 			
 			<table>

@@ -94,11 +94,23 @@ class ConventionsCheckTest extends TestCase
     }
 
     /** Vrstva převodu se ptá staré databáze, takže tam je to správná syntaxe. */
-    public function test_the_conversion_may_ask_mysql_in_mysql(): void
+    public function test_the_conversion_may_quote_an_identifier_the_mysql_way(): void
     {
-        $this->file('Legacy/Checks/Asks.php', "<?php\n\nnamespace App\\Legacy\\Checks;\n\nclass Asks\n{\n    public function sql(): string\n    {\n        return 'SELECT IFNULL(a, b) FROM `members` WHERE x COLLATE utf8_bin LIKE ?';\n    }\n}\n");
+        $this->file('Legacy/Checks/Asks.php', "<?php\n\nnamespace App\\Legacy\\Checks;\n\nclass Asks\n{\n    public function sql(): string\n    {\n        return 'SELECT COUNT(*) FROM `members` WHERE name COLLATE utf8_bin LIKE ?';\n    }\n}\n");
 
         $this->assertStringContainsString('0 chyb', $this->check());
+    }
+
+    /**
+     * Výjimka je jen na syntaxi, kterou to spojení potřebuje. `app/Legacy`
+     * píše syrové SQL i do Postgresu (`Import`, `Verify`), takže `IFNULL`
+     * nebo `CURDATE()` jsou chyba i tam.
+     */
+    public function test_the_conversion_may_not_write_mysql_for_postgres(): void
+    {
+        $this->file('Legacy/Import/Writes.php', "<?php\n\nnamespace App\\Legacy\\Import;\n\nclass Writes\n{\n    public function sql(): string\n    {\n        return 'UPDATE accounts SET balance = IFNULL(s.total, 0) FROM s WHERE s.id = accounts.id';\n    }\n}\n");
+
+        $this->assertStringContainsString('IFNULL() je syntaxe MySQL', $this->check());
     }
 
     private function file(string $path, string $contents): void

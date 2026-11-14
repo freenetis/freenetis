@@ -6,7 +6,7 @@
 python3 docs/settings/build.py
 ```
 
-Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nová má typovanou třídu nad tabulkou (kapitola 5.5), takže každý klíč potřebuje typ, výchozí hodnotu a informaci, jestli je tajemství. Katalog je v `database/seeders/data/settings.php` — **155 klíčů**.
+Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nová má typovanou třídu nad tabulkou (kapitola 5.5), takže každý klíč potřebuje typ, výchozí hodnotu a informaci, jestli je tajemství. Katalog je v `database/seeders/data/settings.php` — **154 klíčů**.
 
 ## Typ se nedá uhodnout z hodnoty
 
@@ -15,7 +15,7 @@ Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nov
 | typ se ví z | klíčů |
 | --- | ---: |
 | formulář `controllers/settings.php` | 59 |
-| `libraries/Settings.php` | 38 |
+| `libraries/Settings.php` | 37 |
 | výchozí odhad | 30 |
 | registr modulů `controllers/settings.php:34` | 18 |
 | kapitola 5.15, rozhodnuto 2026-10-21 | 9 |
@@ -25,7 +25,7 @@ Stará verze drží nastavení v k/v tabulce `config`, kde je všechno text. Nov
 | --- | ---: |
 | `string` | 90 |
 | `bool` | 36 |
-| `int` | 29 |
+| `int` | 28 |
 
 ## Co o sobě zdroje nevědí
 
@@ -66,11 +66,11 @@ Ukládají se **zašifrovaně** a nesmí odejít v odpovědi. Stará verze je dr
 
 `backup_password`, `email_password`, `google_maps_token`, `mapycz_token`, `notification_server_token`
 
-## Klíče, které se nepřevádějí (59)
+## Klíče, které se nepřevádějí (60)
 
 Patří modulům, které se ruší, nebo jsou provozním stavem, který si nová verze vede jinak. Zdroj: kapitola 8, kapitola 12, rozhodnuto 2026-10-20.
 
-`cgi_arp_url`, `cgi_enabled`, `cron_last_active`, `cron_state`, `device_autobackup_address`, `device_autobackup_enabled`, `device_autobackup_password`, `device_autobackup_username`, `eon_token`, `eon_url`, `imap_autocreate_ticket`, `imap_email`, `imap_enabled`, `imap_password`, `imap_reply_enabled`, `imap_reply_smtp_encryption`, `imap_reply_smtp_port`, `imap_reply_smtp_server`, `imap_server`, `imap_ticket_blacklist`, `imap_ticket_default_type`, `imap_ticket_from_time`, `imap_ticket_only_unseen`, `imap_ticket_voip_address`, `imap_ticket_voip_default_member`, `imap_ticket_voip_enabled`, `imap_ticket_voip_only_known_hosts`, `imap_ticket_voip_type`, `mobile_app`, `pasword_check_for_md5`, `phone_invoices_enabled`, `self_registration`, `self_registration_applicant_email_not_required`, `self_registration_enable_additional_payment`, `self_registration_enable_approval_without_registration`, `sms_driver`, `sms_driver_state2`, `sms_driver_state3`, `sms_driver_state4`, `sms_hostname2`, `sms_password2`, `sms_password3`, `sms_password4`, `sms_permit_extensions`, `sms_sender_number`, `sms_sim_card_number2`, `sms_test_mode3`, `sms_user2`, `sms_user3`, `sms_user4`, `ulogd_active_count`, `ulogd_active_min`, `ulogd_active_type`, `ulogd_enabled`, `ulogd_update_interval`, `ulogd_update_last`, `vtiger_integration`, `vtiger_member_fields`, `vtiger_user_fields`
+`cgi_arp_url`, `cgi_enabled`, `cron_last_active`, `cron_state`, `db_schema_version`, `device_autobackup_address`, `device_autobackup_enabled`, `device_autobackup_password`, `device_autobackup_username`, `eon_token`, `eon_url`, `imap_autocreate_ticket`, `imap_email`, `imap_enabled`, `imap_password`, `imap_reply_enabled`, `imap_reply_smtp_encryption`, `imap_reply_smtp_port`, `imap_reply_smtp_server`, `imap_server`, `imap_ticket_blacklist`, `imap_ticket_default_type`, `imap_ticket_from_time`, `imap_ticket_only_unseen`, `imap_ticket_voip_address`, `imap_ticket_voip_default_member`, `imap_ticket_voip_enabled`, `imap_ticket_voip_only_known_hosts`, `imap_ticket_voip_type`, `mobile_app`, `pasword_check_for_md5`, `phone_invoices_enabled`, `self_registration`, `self_registration_applicant_email_not_required`, `self_registration_enable_additional_payment`, `self_registration_enable_approval_without_registration`, `sms_driver`, `sms_driver_state2`, `sms_driver_state3`, `sms_driver_state4`, `sms_hostname2`, `sms_password2`, `sms_password3`, `sms_password4`, `sms_permit_extensions`, `sms_sender_number`, `sms_sim_card_number2`, `sms_test_mode3`, `sms_user2`, `sms_user3`, `sms_user4`, `ulogd_active_count`, `ulogd_active_min`, `ulogd_active_type`, `ulogd_enabled`, `ulogd_update_interval`, `ulogd_update_last`, `vtiger_integration`, `vtiger_member_fields`, `vtiger_user_fields`
 
 Jeden klíč by prefix zahodil, ale zůstat musí:
 

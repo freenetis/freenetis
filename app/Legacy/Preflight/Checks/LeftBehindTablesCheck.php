@@ -22,7 +22,7 @@ final class LeftBehindTablesCheck implements Check
      */
     private const array CONVERTED_ELSEWHERE = [
         'config' => 'do typovaného nastavení (F2.5)',
-        'filter_queries' => 'do uložených pohledů `grid_views` (5.2.4)',
+        'filter_queries' => 'do uložených pohledů `grid_views`; mapování polí vzniká po doménách, takže ten krok je ještě před námi (5.2.4, K3)',
         'acl' => 'do rolí a oprávnění (5.5)',
         'aco' => 'do rolí a oprávnění (5.5)',
         'aco_map' => 'do rolí a oprávnění (5.5)',

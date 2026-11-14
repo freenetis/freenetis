@@ -37,7 +37,6 @@ return [
     'currency' => ['type' => 'string', 'default' => 'CZK', 'secret' => false],
     'cuzk_whisper_enabled' => ['type' => 'bool', 'default' => false, 'secret' => false],
     'cuzk_whisper_url' => ['type' => 'string', 'default' => '', 'secret' => false],
-    'db_schema_version' => ['type' => 'int', 'default' => 0, 'secret' => false],
     'db_trans_deadlock_repeats_count' => ['type' => 'int', 'default' => 4, 'secret' => false],
     'db_trans_deadlock_repeats_timeout' => ['type' => 'int', 'default' => 100, 'secret' => false],
     'debtor_boundary' => ['type' => 'string', 'default' => '', 'secret' => false],

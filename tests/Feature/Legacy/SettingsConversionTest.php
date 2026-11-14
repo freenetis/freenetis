@@ -1,0 +1,183 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Legacy;
+
+use App\Legacy\Import\Importer;
+use App\Legacy\Import\ImportFailure;
+use App\Legacy\Import\Step;
+use App\Legacy\Preflight\Preflight;
+use App\Legacy\Preflight\Report;
+use App\Legacy\Preflight\Severity;
+use App\Legacy\Resolutions;
+use App\Legacy\Schema\SchemaMap;
+use App\Legacy\Settings\SettingsConversion;
+use App\Support\Settings\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\Support\LegacyTestDatabase;
+use Tests\TestCase;
+
+/**
+ * Nastavení staré verze do typované tabulky (F2b.8, 5.5).
+ *
+ * Stará `config` je text bez typů a **prázdnou hodnotu čte jako výchozí**;
+ * převod proto nesmí zapsat to, co je uloženo, ale to, co stará instalace
+ * doopravdy používala.
+ */
+class SettingsConversionTest extends TestCase
+{
+    use LegacyTestDatabase;
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->setUpLegacyDatabase();
+        $this->legacySchemaVersion();
+    }
+
+    public function test_a_value_arrives_as_its_type(): void
+    {
+        $this->config(['allowed_subnets_default_count' => '3', 'address_ranges' => '10.0.0.0/8']);
+
+        app(SettingsConversion::class)->run();
+
+        $settings = app(Settings::class);
+        $this->assertSame(3, $settings->int('allowed_subnets_default_count'));
+        $this->assertSame('10.0.0.0/8', $settings->string('address_ranges'));
+    }
+
+    /**
+     * Prázdná hodnota znamená, že instalace jela na výchozí hodnotě.
+     *
+     * Stará verze čte `!empty($value) ? $value : $default`, a `empty('0')`
+     * je v PHP pravda. `monitoring_notification` je v produkci prázdné
+     * a výchozí zapnuté — kdyby se přeneslo jako `false`, převod by
+     * monitorovací e-maily vypnul, místo aby nechal, co bylo.
+     */
+    public function test_an_empty_value_leaves_the_setting_on_its_default(): void
+    {
+        $this->config(['monitoring_notification' => '', 'allowed_subnets_enabled' => '0']);
+
+        $result = app(SettingsConversion::class)->run();
+
+        $this->assertSame(0, DB::table('settings')->count());
+        $this->assertTrue(app(Settings::class)->bool('monitoring_notification'));
+        $this->assertTrue(app(Settings::class)->bool('allowed_subnets_enabled'));
+        $this->assertSame(2, $result->changes['settings.on the default (empty in config)'] ?? null);
+    }
+
+    /** Tajemství leží v tabulce zašifrované; v čistém textu by shodilo čtení všech nastavení. */
+    public function test_a_secret_is_stored_encrypted_and_reads_back(): void
+    {
+        $this->config(['email_password' => 'tajne-heslo']);
+
+        app(SettingsConversion::class)->run();
+
+        $this->assertNotSame('tajne-heslo', DB::table('settings')->where('name', 'email_password')->value('value'));
+        $this->assertSame('tajne-heslo', app(Settings::class)->string('email_password'));
+    }
+
+    /** Klíč zrušeného modulu se nepřevádí, ale spočítá. */
+    public function test_a_key_outside_the_catalogue_is_counted_not_converted(): void
+    {
+        $this->config(['imap_enabled' => '1', 'phone_invoices_enabled' => '1']);
+
+        $result = app(SettingsConversion::class)->run();
+
+        $this->assertSame(0, DB::table('settings')->count());
+        // Tři: ještě `db_schema_version`, který zapsal `legacySchemaVersion()`
+        // a který katalog taky nezná — verzi schématu si nová verze vede
+        // v `migrations`.
+        $this->assertSame(3, $result->changes['settings.outside the catalogue'] ?? null);
+    }
+
+    /** Hodnota, kterou typ nepřijme, je blokující nález — přetypovat ji potichu nejde. */
+    public function test_a_value_that_is_not_its_type_blocks(): void
+    {
+        $this->config(['allowed_subnets_default_count' => 'tři']);
+
+        $findings = $this->findings();
+
+        $this->assertArrayHasKey('allowed_subnets_default_count', $findings);
+        $this->assertSame(Severity::Blocker, $findings['allowed_subnets_default_count']);
+    }
+
+    /** Nález nenese hodnotu: klíč může být tajemství. */
+    public function test_the_finding_names_the_key_and_the_type_but_not_the_value(): void
+    {
+        $this->config(['email_password' => 'x', 'allowed_subnets_default_count' => 'tři']);
+
+        foreach (app(Preflight::class)->run(app(SchemaMap::class), Resolutions::none())->findings as $finding) {
+            if ($finding->code === 'setting.not_its_type') {
+                $this->assertStringContainsString('allowed_subnets_default_count', $finding->message);
+                $this->assertStringContainsString('`int`', $finding->message);
+                $this->assertStringNotContainsString('tři', $finding->message);
+            }
+        }
+    }
+
+    /** Rozhodnutí `keep` ponechá výchozí hodnotu, `set-value` zapíše doplněnou. */
+    public function test_a_decision_either_keeps_the_default_or_sets_a_value(): void
+    {
+        $this->config(['allowed_subnets_default_count' => 'tři']);
+
+        $kept = app(SettingsConversion::class)->run();
+
+        $this->assertSame(1, $kept->changes['settings.on the default (not its type)'] ?? null);
+        $this->assertSame(1, app(Settings::class)->int('allowed_subnets_default_count'));
+
+        DB::table('settings')->delete();
+        app(Settings::class)->forget();
+        app(SettingsConversion::class)->run(['allowed_subnets_default_count' => '7']);
+
+        $this->assertSame(7, app(Settings::class)->int('allowed_subnets_default_count'));
+    }
+
+    /** Nahrává se jen do instalace, která nastavení nemá. */
+    public function test_a_target_that_already_has_settings_is_refused(): void
+    {
+        $this->config(['address_ranges' => '10.0.0.0/8']);
+        app(Settings::class)->set('address_ranges', '192.168.0.0/16');
+
+        $this->expectException(ImportFailure::class);
+        $this->expectExceptionMessage('už má nastavení');
+
+        app(SettingsConversion::class)->run();
+    }
+
+    /** Krok je v plánu, jen když stará instalace `config` má. */
+    public function test_the_step_runs_when_the_old_installation_has_a_config_table(): void
+    {
+        $this->config(['address_ranges' => '']);
+
+        $steps = array_map(static fn (Step $step): string => $step->key(), app(Importer::class)->steps(new Report([])));
+
+        $this->assertContains(SettingsConversion::STEP, $steps);
+    }
+
+    /** @param  array<string, ?string>  $values */
+    private function config(array $values): void
+    {
+        foreach ($values as $name => $value) {
+            $this->legacyRows('config', [['name' => $name, 'value' => $value]]);
+        }
+    }
+
+    /** @return array<string, Severity> klíč => závažnost nálezu o typu */
+    private function findings(): array
+    {
+        $findings = [];
+
+        foreach (app(Preflight::class)->run(app(SchemaMap::class), Resolutions::none())->findings as $finding) {
+            if ($finding->code === 'setting.not_its_type' && $finding->column !== null) {
+                $findings[$finding->column] = $finding->severity;
+            }
+        }
+
+        return $findings;
+    }
+}

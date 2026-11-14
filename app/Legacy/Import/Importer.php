@@ -6,10 +6,12 @@ namespace App\Legacy\Import;
 
 use App\Legacy\Acl\AclConversion;
 use App\Legacy\Files\ThumbnailLinks;
+use App\Legacy\Preflight\Checks\SettingsCheck;
 use App\Legacy\Preflight\Finding;
 use App\Legacy\Preflight\Report;
 use App\Legacy\Resolutions;
 use App\Legacy\Schema\SchemaMap;
+use App\Legacy\Settings\SettingsConversion;
 use Closure;
 use Illuminate\Support\Facades\DB;
 use PDOException;
@@ -30,6 +32,7 @@ final readonly class Importer
         private TableImport $tables,
         private DeferredFill $fills,
         private AclConversion $acl,
+        private SettingsConversion $settings,
         private ImportLog $log,
     ) {}
 
@@ -127,6 +130,7 @@ final readonly class Importer
     {
         return [
             ...$this->recalculates($report) ? [Step::fill('accounts', 'balance')] : [],
+            ...in_array(SettingsConversion::TABLE, $this->map->legacy->tables(), true) ? [Step::semantic('settings')] : [],
             ...in_array('files', $this->map->convertedTables(), true) ? [Step::semantic('thumbnails')] : [],
             ...$this->convertsAcl() ? [Step::semantic('acl')] : [],
         ];
@@ -159,11 +163,33 @@ final readonly class Importer
 
         return match (true) {
             $step->key() === AclConversion::STEP => $this->acl->run(),
+            $step->key() === SettingsConversion::STEP => $this->settings->run($this->settingValues($report, $resolutions)),
             $step->key() === ThumbnailLinks::STEP => ThumbnailLinks::run(),
             $step->key() === 'accounts.balance' && $this->recalculates($report) => BalanceRecalculation::run(),
             $step->isFill() => $this->fills->run($step->table, (string) $step->column, $fates),
             default => $this->tables->run($step->table, $fates, $plan->deferredColumns($step->table)),
         };
+    }
+
+    /**
+     * Hodnoty, které správce doplnil u nastavení, co se do svého typu
+     * nevejde; kde rozhodl `keep`, zůstává výchozí a tady není.
+     *
+     * @return array<string, string>
+     */
+    private function settingValues(Report $report, Resolutions $resolutions): array
+    {
+        $values = [];
+
+        foreach ($report->findings as $finding) {
+            $value = $finding->code === SettingsCheck::CODE ? $resolutions->decisionFor($finding)?->value : null;
+
+            if (is_string($value) && is_string($finding->column)) {
+                $values[$finding->column] = $value;
+            }
+        }
+
+        return $values;
     }
 
     private function recalculates(Report $report): bool

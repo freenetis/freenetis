@@ -41,6 +41,7 @@ final class Choices
         'reference.cascade.set-null' => 'Vyprázdnit odkaz (NULL), řádky ponechat',
         'unique.duplicate.set-null' => 'Hodnotu nechat jen u nejnižšího id, ostatním vyprázdnit (NULL)',
         'gps.swapped.set-null' => 'Polohu u těchto bodů smazat',
+        'setting.not_its_type.keep' => 'Nechat výchozí hodnotu z katalogu',
     ];
 
     /**

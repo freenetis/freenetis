@@ -72,6 +72,10 @@ DROPPED_KEYS = {
     "pasword_check_for_md5": "md5 fallback se zahodil (F2.3)",
     "cron_state": "běh cronu si nová verze vede ve `schedule:`",
     "cron_last_active": "běh cronu si nová verze vede ve `schedule:`",
+    "db_schema_version": "verzi schématu si nová verze vede v `migrations`; "
+                         "ve staré `config` je to text (`1.2.0~alpha32`), "
+                         "zatímco výchozí hodnota v kódu je `0`, takže by "
+                         "katalog čekal číslo",
 }
 
 DROPPED_SOURCE = "kapitola 8, kapitola 12, " + DECIDED

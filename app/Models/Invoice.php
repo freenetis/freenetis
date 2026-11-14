@@ -45,10 +45,16 @@ class Invoice extends Model
         'note',
     ];
 
-    /** @return BelongsTo<Member, $this> */
-    public function member(): BelongsTo
+    /**
+     * Stará verze té vazbě říká `partner` (`models/invoice.php:67`)
+     * a když je `member_id` prázdné, bere odběratele ze sloupců
+     * `partner_*` (`:179`).
+     *
+     * @return BelongsTo<Member, $this>
+     */
+    public function partner(): BelongsTo
     {
-        return $this->belongsTo(Member::class);
+        return $this->belongsTo(Member::class, 'member_id');
     }
 
     /** @return BelongsTo<Sequence, $this> */

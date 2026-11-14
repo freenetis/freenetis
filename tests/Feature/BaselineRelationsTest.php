@@ -3,18 +3,38 @@
 declare(strict_types=1);
 
 use App\Models\Account;
+use App\Models\BankAccount;
+use App\Models\BankTransfer;
 use App\Models\CommentsThread;
+use App\Models\ConnectionRequest;
 use App\Models\Contact;
+use App\Models\Device;
+use App\Models\DeviceActiveLink;
 use App\Models\File;
+use App\Models\Iface;
+use App\Models\IfacesRelationship;
+use App\Models\Job;
+use App\Models\JobReport;
+use App\Models\JobReportMaterial;
+use App\Models\MailMessage;
+use App\Models\Member;
+use App\Models\MembershipTransfer;
 use App\Models\Request;
+use App\Models\SpeedClass;
+use App\Models\Subnet;
 use App\Models\Transfer;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneOrMany;
 use Illuminate\Database\Eloquent\Relations\Pivot;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Tests\Support\KeyPair;
 use Tests\Support\ModelRelations;
 
 /**
@@ -28,6 +48,11 @@ use Tests\Support\ModelRelations;
  * Tabulky frameworku a spatie model nemají, takže jejich klíče sem nepatří;
  * poznají se podle toho, že na cíl klíče žádný model neukazuje. Že model má
  * každá tabulka baseline, hlídá `BaselineModelsTest`.
+ *
+ * Jedna výjimka je vědomá: `messages_ip_addresses.user_id` nemá vztah ani
+ * z jedné strany. Tabulka je vedená jako pivot zprávy a adresy, protože tím
+ * je její primární klíč, a `user_id` je na ní údaj, kdo tu vazbu zapsal —
+ * jde proto přes `withPivot`, ne přes vztah na `User`.
  */
 
 /**
@@ -111,6 +136,35 @@ function pivotRelations(string $class, string $pivot): array
     return $found;
 }
 
+/**
+ * Klíč záznamu na druhé straně vztahu, který se vybírá jménem.
+ */
+function relatedKey(Model $model, string $relation): mixed
+{
+    $value = $model->getRelationValue($relation);
+
+    return $value instanceof Model ? $value->getKey() : null;
+}
+
+/**
+ * Klíče záznamů na druhé straně vztahu, který se vybírá jménem.
+ *
+ * @return list<mixed>
+ */
+function relatedKeys(Model $model, string $relation): array
+{
+    $value = $model->getRelationValue($relation);
+
+    $keys = [];
+    if ($value instanceof Collection) {
+        foreach ($value as $related) {
+            $keys[] = $related->getKey();
+        }
+    }
+
+    return $keys;
+}
+
 dataset('models', fn (): array => array_map(
     static fn (string $class): array => [$class],
     ModelRelations::classes(),
@@ -171,12 +225,28 @@ it('answers every foreign key with a relation on the table it points at', functi
 
 /**
  * Spojovací tabulka model nemá, takže ji drží `belongsToMany` z obou stran:
- * dvě vazby s otočenou dvojicí klíčů. Co tabulka nese nad ty dva klíče —
- * `users_contacts.mail_redirection`, `device_active_links_map.type`,
- * `messages_ip_addresses.user_id` — musí být ve `withPivot` u obou, jinak
- * se k tomu z jedné strany nikdo nedostane, i když v tabulce to je.
+ * dvě vazby s otočenou dvojicí klíčů, a oba klíče musí být opravdu cizí
+ * klíče té tabulky. Co nese nad ně — `users_contacts.mail_redirection`,
+ * `device_active_links_map.type`, `messages_ip_addresses.user_id` — musí být
+ * ve `withPivot` u obou, jinak to vidí jen jedna strana.
+ *
+ * Seznam spojovacích tabulek je sám tvrzení, které se dá zneužít: tabulka,
+ * která se do něj dostane, přestane kontrolu pokrytí zajímat. Proto se
+ * kontroluje i on — spojovací tabulka nemá model ani vlastní `id`.
  */
 it('joins both sides of every pivot table with belongsToMany', function (string $pivot): void {
+    $foreign = array_values(array_map(
+        static fn (array $key): string => $key['column'],
+        array_filter(
+            ModelRelations::foreignKeys(),
+            static fn (array $key): bool => $key['table'] === $pivot,
+        ),
+    ));
+
+    expect(ModelRelations::forTable($pivot))->toBeNull()
+        ->and(Schema::hasColumn($pivot, 'id'))->toBeFalse()
+        ->and(count($foreign))->toBeGreaterThanOrEqual(2);
+
     $relations = [];
     foreach (ModelRelations::classes() as $class) {
         foreach (pivotRelations($class, $pivot) as $relation) {
@@ -186,7 +256,7 @@ it('joins both sides of every pivot table with belongsToMany', function (string 
 
     expect($relations)->toHaveCount(2);
 
-    $keys = array_map(
+    $pairs = array_map(
         static fn (BelongsToMany $relation): array => [
             $relation->getForeignPivotKeyName(),
             $relation->getRelatedPivotKeyName(),
@@ -194,19 +264,62 @@ it('joins both sides of every pivot table with belongsToMany', function (string 
         $relations,
     );
 
-    expect($keys[1])->toBe(array_reverse($keys[0]));
+    expect($pairs[1])->toBe(array_reverse($pairs[0]))
+        ->and(array_diff($pairs[0], $foreign))->toBe([]);
 
     $columns = Schema::getColumnListing($pivot);
 
     foreach ($relations as $index => $relation) {
         $carried = array_filter($relation->getPivotColumns(), is_string(...));
         sort($carried);
-        $rest = array_values(array_diff($columns, $keys[$index]));
+        $rest = array_values(array_diff($columns, $pairs[$index]));
         sort($rest);
 
         expect($carried)->toBe($rest);
     }
 })->with('pivots');
+
+/**
+ * Kardinalitu schéma nevynucuje — cizí klíč na unikátním sloupci má jediný
+ * (`user_dashboards.user_id`). U ostatních je `hasOne` úsudek, a ten se
+ * nemá změnit mimochodem, proto je tu jejich seznam celý:
+ *
+ * - pět na `CommentsThread`: vlákno patří jednomu záznamu, který ho
+ *   založil (`models/comments_thread.php:28`);
+ * - `Member::allowedSubnetsCount` — spočítaná kvóta je řádek na člena
+ *   (`models/member.php:98`);
+ * - `Member::membersDomicile` — jedna adresa bydliště na člena, 967 řádků
+ *   na 967 členů (`controllers/members.php:3399`);
+ * - `Subnet::subnetsOwner` — podsíť má jednoho vlastníka
+ *   (`models/subnet.php:46`);
+ * - `File::thumbnail` — převod otáčí dvojici jeden na jednoho
+ *   (`App\Legacy\Files\ThumbnailLinks`);
+ * - `User::dashboard` — unikátní index na `user_dashboards.user_id`.
+ */
+it('promises a single record only where the old version does', function (): void {
+    $single = [];
+    foreach (ModelRelations::classes() as $class) {
+        foreach (ModelRelations::of($class) as $name => $relation) {
+            if ($relation instanceof HasOne) {
+                $single[] = class_basename($class).'::'.$name;
+            }
+        }
+    }
+    sort($single);
+
+    expect($single)->toBe([
+        'CommentsThread::account',
+        'CommentsThread::connectionRequest',
+        'CommentsThread::job',
+        'CommentsThread::logQueue',
+        'CommentsThread::request',
+        'File::thumbnail',
+        'Member::allowedSubnetsCount',
+        'Member::membersDomicile',
+        'Subnet::subnetsOwner',
+        'User::dashboard',
+    ]);
+});
 
 /**
  * A naopak: vztah, který ukazuje na sloupec nebo tabulku mimo schéma, se
@@ -266,25 +379,58 @@ it('points every declared relation at a column and table the schema has', functi
 /**
  * Co se z tvaru vztahu poznat nedá: že nejsou vyměněné.
  *
- * Dva klíče do téže tabulky projdou kontrolou pokrytí i tehdy, když si
+ * Dvě vazby do téže tabulky projdou kontrolou pokrytí i tehdy, když si
  * `origin()` a `destination()` prohodí sloupce — oba sloupce jsou pokryté,
- * každý jednou. Pozná to až řádek v databázi.
+ * každý jednou. Pozná to až řádek v databázi, a dvojic je deset.
  */
-it('reads a transfer from the account it leaves and the one it reaches', function (): void {
-    $origin = Account::factory()->create();
-    $destination = Account::factory()->create();
-    $transfer = Transfer::factory()->create([
-        'origin_id' => $origin->id,
-        'destination_id' => $destination->id,
+it('tells apart the two keys that lead into one table', function (KeyPair $pair): void {
+    $first = Factory::factoryForModel($pair->target)->createOne();
+    $second = Factory::factoryForModel($pair->target)->createOne();
+
+    $row = Factory::factoryForModel($pair->owner)->createOne([
+        $pair->columns[0] => $first->getKey(),
+        $pair->columns[1] => $second->getKey(),
     ]);
 
-    expect($transfer->origin?->id)->toBe($origin->id)
-        ->and($transfer->destination?->id)->toBe($destination->id)
-        ->and($origin->outgoingTransfers->pluck('id')->all())->toBe([$transfer->id])
-        ->and($origin->incomingTransfers)->toBeEmpty()
-        ->and($destination->incomingTransfers->pluck('id')->all())->toBe([$transfer->id])
-        ->and($destination->outgoingTransfers)->toBeEmpty();
-});
+    expect(relatedKey($row, $pair->relations[0]))->toBe($first->getKey())
+        ->and(relatedKey($row, $pair->relations[1]))->toBe($second->getKey())
+        ->and(relatedKeys($first, $pair->inverse[0]))->toBe([$row->getKey()])
+        ->and(relatedKeys($first, $pair->inverse[1]))->toBe([])
+        ->and(relatedKeys($second, $pair->inverse[1]))->toBe([$row->getKey()])
+        ->and(relatedKeys($second, $pair->inverse[0]))->toBe([]);
+})->with([
+    new KeyPair(Transfer::class, Account::class,
+        ['origin_id', 'destination_id'], ['origin', 'destination'],
+        ['outgoingTransfers', 'incomingTransfers']),
+    new KeyPair(BankTransfer::class, BankAccount::class,
+        ['origin_id', 'destination_id'], ['origin', 'destination'],
+        ['outgoingBankTransfers', 'incomingBankTransfers']),
+    new KeyPair(MembershipTransfer::class, Member::class,
+        ['from_member_id', 'to_member_id'], ['fromMember', 'toMember'],
+        ['outgoingMembershipTransfers', 'incomingMembershipTransfers']),
+    new KeyPair(MailMessage::class, User::class,
+        ['from_id', 'to_id'], ['sender', 'recipient'],
+        ['sentMailMessages', 'receivedMailMessages']),
+    new KeyPair(ConnectionRequest::class, User::class,
+        ['added_user_id', 'decided_user_id'], ['addedUser', 'decidedUser'],
+        ['addedConnectionRequests', 'decidedConnectionRequests']),
+    new KeyPair(JobReportMaterial::class, User::class,
+        ['added_by_id', 'last_edit_by_id'], ['addedBy', 'lastEditBy'],
+        ['addedJobReportMaterials', 'editedJobReportMaterials']),
+    new KeyPair(Job::class, User::class,
+        ['user_id', 'added_by_id'], ['user', 'addedBy'],
+        ['jobs', 'addedJobs']),
+    new KeyPair(JobReport::class, User::class,
+        ['user_id', 'added_by_id'], ['user', 'addedBy'],
+        ['jobReports', 'addedJobReports']),
+    new KeyPair(Subnet::class, SpeedClass::class,
+        ['applicant_speed_class_id', 'regular_member_speed_class_id'],
+        ['applicantSpeedClass', 'regularMemberSpeedClass'],
+        ['applicantSubnets', 'regularMemberSubnets']),
+    new KeyPair(IfacesRelationship::class, Iface::class,
+        ['iface_id', 'parent_iface_id'], ['iface', 'parentIface'],
+        ['parentRelationships', 'childRelationships']),
+]);
 
 /** Po převodu ukazuje náhled na originál, ne originál na náhled. */
 it('reads a thumbnail and its original in the direction the conversion left them', function (): void {
@@ -319,4 +465,32 @@ it('finds the record a comments thread was opened for', function (): void {
     expect($thread->request?->id)->toBe($request->id)
         ->and($thread->account)->toBeNull()
         ->and($request->commentsThread?->id)->toBe($thread->id);
+});
+
+/**
+ * `device_active_links_map` nese `type`, a ten rozhoduje, na co `device_id`
+ * míří: na zařízení (1), nebo na šablonu (2). Id se v obou tabulkách
+ * překrývají, takže bez filtru by se mezi zařízení připletly šablony — na
+ * kopii produkce je 296 řádků typu 2 a u 292 z nich `device_id` v `devices`
+ * není, zato v `device_templates` je.
+ */
+it('keeps the rows that mean a template out of a link\'s devices', function (): void {
+    $link = DeviceActiveLink::factory()->createOne();
+    $device = Device::factory()->createOne();
+
+    DB::table('device_active_links_map')->insert([
+        [
+            'device_active_link_id' => $link->id,
+            'device_id' => $device->id,
+            'type' => DeviceActiveLink::TYPE_DEVICE,
+        ],
+        [
+            'device_active_link_id' => $link->id,
+            'device_id' => $device->id,
+            'type' => DeviceActiveLink::TYPE_TEMPLATE,
+        ],
+    ]);
+
+    expect(relatedKeys($link, 'devices'))->toBe([$device->getKey()])
+        ->and(relatedKeys($device, 'activeLinks'))->toBe([$link->getKey()]);
 });

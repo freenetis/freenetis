@@ -45,7 +45,11 @@ class Iface extends Model
         return $this->belongsTo(Link::class);
     }
 
-    /** @return HasMany<IfacesRelationship, $this> */
+    /**
+     * Vazby, ve kterých je rozhraní to nadřízené.
+     *
+     * @return HasMany<IfacesRelationship, $this>
+     */
     public function childRelationships(): HasMany
     {
         return $this->hasMany(IfacesRelationship::class, 'parent_iface_id');

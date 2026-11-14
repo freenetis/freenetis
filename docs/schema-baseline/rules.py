@@ -489,6 +489,17 @@ NOTES = [
      "možnosti, a rozhodnutí se zapíše do `resolutions`, takže zkušební i "
      "ostrý běh dopadnou stejně. Stejně se řeší deset duplicitních IP. Platí "
      "to pro každou instalaci, ne jen pro tuhle."),
+    ("`device_active_links_map.device_id` není jeden cíl, rozhoduje `type`",
+     "Stará verze tam cizí klíč nemá a podle `type` mění join: 1 je "
+     "`devices`, 2 je `device_templates` "
+     "(`models/device_active_link.php:203`, tytéž konstanty při každém "
+     "zápisu). Baseline klíč na `devices` doplnila, takže z 5715 řádků, "
+     "které po jeho zavedení neprojdou, je 5423 opravdu osiřelých (zařízení "
+     "už není), ale **292 jsou platné odkazy na šablony** — ty by se "
+     "smazaly jako odpad. Vrstva vztahů proto obě strany filtruje na typ 1 "
+     "(F3.1), šablonová strana vztah nemá. Jak s tím naložit ve schématu — "
+     "polymorfní sloupec jako `watchers.fk_id`, dva sloupce, nebo přijmout "
+     "ztrátu 296 řádků — je otevřené rozhodnutí, ne nález převodu."),
     ("`users.application_password` je v databázi v otevřené podobě",
      "Není to pozůstatek `mobile_app`. Je to heslo pro služby za RADIUSem "
      "(VPN, aktivní prvky), nastavuje se z karty člena a nápověda staré verze "

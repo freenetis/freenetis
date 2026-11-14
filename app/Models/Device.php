@@ -86,11 +86,17 @@ class Device extends Model
         return $this->hasMany(MonitorHost::class);
     }
 
-    /** @return BelongsToMany<DeviceActiveLink, $this> */
+    /**
+     * Jen řádky typu „zařízení" — u typu 2 nese `device_id` id šablony
+     * (`DeviceActiveLink::TYPE_TEMPLATE`).
+     *
+     * @return BelongsToMany<DeviceActiveLink, $this>
+     */
     public function activeLinks(): BelongsToMany
     {
         return $this->belongsToMany(DeviceActiveLink::class, 'device_active_links_map')
-            ->withPivot('type');
+            ->withPivot('type')
+            ->wherePivot('type', DeviceActiveLink::TYPE_DEVICE);
     }
 
     /** @return array<string, string> */

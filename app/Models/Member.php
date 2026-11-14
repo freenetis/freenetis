@@ -117,10 +117,18 @@ class Member extends Model
         return $this->hasMany(IpAddress::class);
     }
 
-    /** @return HasMany<MembersDomicile, $this> */
-    public function membersDomiciles(): HasMany
+    /**
+     * Člen má jednu adresu bydliště — stará verze ji deklaruje jako
+     * `has_one` (`models/member.php:98`) a tak s ní i zachází: jeden
+     * řádek založí, přepíše, nebo smaže, když je shodná s adresou
+     * přípojného místa (`controllers/members.php:3399`). Na kopii
+     * produkce je 967 řádků na 967 členů.
+     *
+     * @return HasOne<MembersDomicile, $this>
+     */
+    public function membersDomicile(): HasOne
     {
-        return $this->hasMany(MembersDomicile::class);
+        return $this->hasOne(MembersDomicile::class);
     }
 
     /** @return HasMany<MembersFee, $this> */

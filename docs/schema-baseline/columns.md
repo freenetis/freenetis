@@ -553,7 +553,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `phone_number` | `varchar(15)` | `varchar(15)` | ano | — | — |
 | `email` | `varchar(255)` | `varchar(255)` | ano | — | — |
 | `invoice_nr` | `double` | `bigint` | ne | — | číslo faktury a objednávky se řadí číselně a generuje posloupností; `double` u nich nad 2^53 ztrácí přesnost |
-| `invoice_type` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `invoice_type` | `tinyint(1)` | `smallint` | ne | — | vydaná (0), nebo přijatá (1) faktura (`Invoice_Model`); není to pravda/nepravda a stejné rozhodnutí padlo i ve formuláři staré verze |
 | `account_nr` | `varchar(254)` | `varchar(254)` | ano | — | — |
 | `var_sym` | `double` | `text` | ne | — | variabilní i konstantní symbol může mít úvodní nuly, stejně jako `variable_symbols.variable_symbol` |
 | `con_sym` | `double` | `text` | ano | — | variabilní i konstantní symbol může mít úvodní nuly, stejně jako `variable_symbols.variable_symbol` |
@@ -615,7 +615,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `price_per_hour` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `price_per_km` | `double` | `numeric(14, 2)` | ne | — | peníze v `double` se nesčítají přesně; preflight našel 45 řádků, které se při převodu zaokrouhlí na haléře, a shoda financí na haléř je podmínka platnosti převodu |
 | `concept` | `tinyint(1)` | `boolean` | ne | — | drží jen 0 a 1 |
-| `payment_type` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `payment_type` | `tinyint(4)` | `smallint` | ne | — | kredit (0), hotovost (1), jinak (2) (`Job_report_Model::PAYMENT_OTHER`); ve snímku je jen 0 a 1 |
 
 ## `jobs`
 
@@ -841,7 +841,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `email_text` | `text` | `text` | ano | — | — |
 | `sms_text` | `varchar(760)` | `varchar(760)` | ano | — | — |
 | `type` | `tinyint(4)` | `smallint` | ano | — | nese stav, ne pravdivostní hodnotu |
-| `self_cancel` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
+| `self_cancel` | `tinyint(4)` | `smallint` | ano | — | vypnuto (0), člen (1), adresa (2) (`Message_Model::SELF_CANCEL_IP`); ve snímku je jen 0 a 1 |
 | `ignore_whitelist` | `tinyint(4)` | `boolean` | ano | — | drží jen 0 a 1 |
 
 ## `messages_automatical_activations`
@@ -927,7 +927,7 @@ Cílový typ každého sloupce, který jde do baseline. Sloupce zahozených tabu
 | `sender` | `varchar(14)` | `varchar(14)` | ne | — | — |
 | `receiver` | `varchar(14)` | `varchar(14)` | ne | — | — |
 | `driver` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
-| `type` | `tinyint(4)` | `boolean` | ne | — | drží jen 0 a 1 |
+| `type` | `tinyint(4)` | `smallint` | ne | — | přijatá (0), nebo odeslaná (1) zpráva (`Sms_message_Model`); směr, ne příznak |
 | `state` | `tinyint(4)` | `smallint` | ne | — | nese stav, ne pravdivostní hodnotu |
 | `message` | `varchar(100)` | `varchar(100)` | ano | — | — |
 

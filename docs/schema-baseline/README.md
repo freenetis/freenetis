@@ -30,10 +30,10 @@ Rozpad: [tabulky](tables.md) · [sloupce](columns.md). Strojově čitelná podob
 | dnes | nově | sloupců |
 | --- | --- | ---: |
 | `int` | `bigint` | 257 |
-| `tinyint` | `boolean` | 56 |
+| `tinyint` | `boolean` | 52 |
 | `datetime` | `timestamptz` | 44 |
 | `int` | `integer` | 42 |
-| `tinyint` | `smallint` | 26 |
+| `tinyint` | `smallint` | 30 |
 | `double` | `numeric` | 17 |
 | `—` | `timestamptz` | 8 |
 | `mediumtext` | `text` | 5 |

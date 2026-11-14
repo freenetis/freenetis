@@ -55,6 +55,10 @@ def target_type(table, column):
 
     kind = column["data_type"]
     if kind == "tinyint":
+        not_a_boolean = rules.NOT_A_BOOLEAN.get((table["name"], column["name"]))
+        if not_a_boolean is not None:
+            return "smallint", not_a_boolean, rules.ENUMS_SOURCE, True
+
         boolean = rules.is_boolean(column)
         key = "tinyint" if boolean else ("tinyint-state" if boolean is False else "tinyint-empty")
         pg_type, reason, source = default_rule(key)

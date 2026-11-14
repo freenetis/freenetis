@@ -281,6 +281,26 @@ def is_boolean(column):
     return float(low) >= 0 and float(high) <= 1
 
 
+ENUMS_SOURCE = "rozhodnuto 2026-11-14 (F3.2)"
+
+# Sloupec, který v datech snímku drží jen 0 a 1, ale v kódu má další hodnotu.
+# Pravidlo výše měří data, takže by z něj udělalo `boolean` — a převod by se
+# na instalaci, která tu hodnotu používá, zastavil.
+NOT_A_BOOLEAN = {
+    ("invoices", "invoice_type"): "vydaná (0), nebo přijatá (1) faktura "
+                                  "(`Invoice_Model`); není to pravda/nepravda "
+                                  "a stejné rozhodnutí padlo i ve formuláři "
+                                  "staré verze",
+    ("job_reports", "payment_type"): "kredit (0), hotovost (1), jinak (2) "
+                                     "(`Job_report_Model::PAYMENT_OTHER`); "
+                                     "ve snímku je jen 0 a 1",
+    ("messages", "self_cancel"): "vypnuto (0), člen (1), adresa (2) "
+                                 "(`Message_Model::SELF_CANCEL_IP`); "
+                                 "ve snímku je jen 0 a 1",
+    ("sms_messages", "type"): "přijatá (0), nebo odeslaná (1) zpráva "
+                              "(`Sms_message_Model`); směr, ne příznak",
+}
+
 DEFAULTS = [
     ("tinyint", "boolean", "drží jen 0 a 1",
      PG + ", " + PREFLIGHT + " (69 ze 102 sloupců)"),

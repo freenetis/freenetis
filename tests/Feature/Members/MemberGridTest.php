@@ -271,7 +271,13 @@ class MemberGridTest extends TestCase
      */
     public function test_a_value_the_column_cannot_hold_is_refused_instead_of_failing(): void
     {
-        foreach ([['id', 'eq'], ['redirect_types', 'has_any'], ['entrance_date', 'eq']] as [$field, $operator]) {
+        foreach ([
+            ['id', 'eq'],
+            ['type', 'eq'],
+            ['whitelisted', 'eq'],
+            ['redirect_types', 'has_any'],
+            ['entrance_date', 'eq'],
+        ] as [$field, $operator]) {
             $answer = $this->filtered($field, $operator, 'abc');
 
             $answer->assertOk()->assertJsonCount(1, 'data.table.data.incomplete_filter');

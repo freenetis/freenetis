@@ -103,13 +103,12 @@ final class FilterParser
             return null;
         }
 
+        // `Select` tu není: je to výčet, který může být číselný i textový,
+        // a typ sloupce to neřekne. Číselný výčet se proto deklaruje jako
+        // `SelectNumber` — jinak by `type = 'abc'` spadlo stejně jako `id`.
         return match ($column->columnType()) {
-            ColumnType::Number, ColumnType::SelectNumber, ColumnType::ValueList => self::everyValue(
-                $value,
-                static fn (mixed $one): bool => is_numeric($one),
-                'číslo',
-            ),
-            ColumnType::Bit => self::everyValue(
+            ColumnType::Number, ColumnType::SelectNumber,
+            ColumnType::ValueList, ColumnType::Bit => self::everyValue(
                 $value,
                 static fn (mixed $one): bool => is_numeric($one),
                 'číslo',

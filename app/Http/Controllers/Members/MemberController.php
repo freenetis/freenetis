@@ -109,7 +109,7 @@ class MemberController extends Controller
 
         $grid->column('type', __('members.type'))
             ->sortBy('type_name')
-            ->type(ColumnType::Select)
+            ->type(ColumnType::SelectNumber)
             ->filterable()
             ->callback(CallbackName::MemberTypeField)
             ->reads('type_name');
@@ -133,7 +133,7 @@ class MemberController extends Controller
 
         $grid->column('sequence_id', __('members.sequence'))
             ->orderable()
-            ->type(ColumnType::Select)
+            ->type(ColumnType::SelectNumber)
             ->filterable()
             ->link('sequences/show', 'sequence_name');
 
@@ -170,7 +170,7 @@ class MemberController extends Controller
         if ($this->modules->enabled(Module::Notification)) {
             $grid->column('whitelisted', __('members.whitelist'))
                 ->orderable()
-                ->type(ColumnType::Select)
+                ->type(ColumnType::SelectNumber)
                 ->filterable()
                 ->callback(CallbackName::WhitelistedField);
         }

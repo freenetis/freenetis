@@ -100,7 +100,7 @@ class UserController extends Controller
     private function filterOnlyColumns(GridDefinition $grid): void
     {
         $grid->column('member_id', __('users.member_id'))->type(ColumnType::Number)->filterable()->hiddenByDefault();
-        $grid->column('type', __('users.type'))->type(ColumnType::Select)->filterable()->hiddenByDefault();
+        $grid->column('type', __('users.type'))->type(ColumnType::SelectNumber)->filterable()->hiddenByDefault();
         $grid->column('birthday', __('users.birthday'))->type(ColumnType::Date)->filterable()->hiddenByDefault();
 
         foreach (['email', 'phone', 'jabber', 'icq'] as $contact) {

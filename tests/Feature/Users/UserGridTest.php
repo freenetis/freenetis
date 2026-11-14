@@ -130,6 +130,24 @@ class UserGridTest extends TestCase
         $this->filtered('phone', 'contains', '420777')->assertJsonCount(1, 'data.table.data.datasource');
     }
 
+    /**
+     * Uživatele bez e-mailu „neobsahuje“ nesmí vyhodit.
+     *
+     * Stará verze vybírá `IFNULL(email.value,'')`, takže prázdný řetězec
+     * podmínce vyhoví a uživatel ve výpisu zůstane; `NULL NOT ILIKE`
+     * je `NULL` a vyhodil by ho.
+     */
+    public function test_a_user_with_no_e_mail_survives_a_not_contains_filter(): void
+    {
+        $withMail = User::factory()->createOne(['member_id' => Member::factory()]);
+        $this->giveContact($withMail, Contact::EMAIL, 'kdosi@example.org');
+
+        $answer = $this->filtered('email', 'not_contains', 'kdosi');
+
+        $answer->assertOk()->assertJsonCount(1, 'data.table.data.datasource');
+        $answer->assertJsonPath('data.table.data.datasource.0.id', $this->reader()->id);
+    }
+
     public function test_the_filter_can_pick_main_users_from_the_others(): void
     {
         User::factory()->createOne(['member_id' => Member::factory(), 'type' => UserKind::Other]);

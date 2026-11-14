@@ -19,8 +19,11 @@ use Illuminate\Support\Facades\DB;
  * `WHERE users.member_name` byla chyba, ne výsledek. Uvnitř se spojuje,
  * venku se filtruje — stejně jako to dělá stará verze se svým `q`.
  *
- * Kontakty ve sloupci vidět nejsou, jen se podle nich filtruje, a jsou
- * **slité po typu**: uživatel má e-mailů kolik chce a stará verze z nich
+ * Kontakty ve sloupci vidět nejsou, jen se podle nich filtruje. Prázdné
+ * jsou prázdným řetězcem, ne `NULL`, protože stará verze je vybírá přes
+ * `IFNULL(email.value,'')` (`models/user.php:184`) a na `NULL` by
+ * `not_contains` neodpověděl: uživatele bez e-mailu by z výpisu vyhodil
+ * místo toho, aby ho nechal. Slité jsou po typu: uživatel má e-mailů kolik chce a stará verze z nich
  * přes `GROUP BY u.id` vybrala jeden náhodný, takže filtr druhý e-mail
  * neviděl. Slitý řetězec vidí všechny.
  */
@@ -56,7 +59,13 @@ final class UsersOverview
                 'users.deleted_at',
             ])
             ->selectRaw('members.name AS member_name')
-            ->selectRaw('reached.email, reached.phone, reached.jabber, reached.icq');
+            ->selectRaw(
+                // Prázdno je prázdný řetězec, ne `NULL` — a doplňuje se až
+                // tady, protože uživatel bez jediného kontaktu v seskupené
+                // podotázce řádek nemá a `COALESCE` uvnitř by ho minul.
+                "COALESCE(reached.email, '') AS email, COALESCE(reached.phone, '') AS phone,"
+                ." COALESCE(reached.jabber, '') AS jabber, COALESCE(reached.icq, '') AS icq"
+            );
     }
 
     /**

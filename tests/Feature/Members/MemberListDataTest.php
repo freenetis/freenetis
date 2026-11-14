@@ -274,6 +274,50 @@ class MemberListDataTest extends TestCase
         );
     }
 
+    /**
+     * Dvakrát zapsaný překlad nezdvojí člena.
+     *
+     * `translations` nemá na dvojici termín + jazyk unikátní index a
+     * v kopii produkce je dvanáct dvojic dvakrát; spojení přímo přes ni
+     * by takového člena ve výpisu ukázalo dvakrát. Stará verze to
+     * zametla `GROUP BY q.id`, odvozená tabulka žádné seskupení nemá.
+     */
+    public function test_a_term_translated_twice_still_lists_the_member_once(): void
+    {
+        $this->memberOfType('Regular member');
+
+        foreach (['Řádný člen', 'Řádný člen (jinak)'] as $translation) {
+            Translation::factory()->createOne([
+                'original_term' => 'Regular member',
+                'translated_term' => $translation,
+                'lang' => 'cs',
+            ]);
+        }
+
+        $this->actingAs($this->reader())
+            ->getJson('/app/v1/members/show_all', ['Accept-Language' => 'cs'])
+            ->assertJsonCount(2, 'data.table.data.datasource');
+    }
+
+    /** Druhý kreditní účet člena ho ve výpisu taky nezdvojí. */
+    public function test_a_second_credit_account_still_lists_the_member_once(): void
+    {
+        $member = Member::factory()->createOne();
+        $credit = AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]);
+
+        foreach (['10.00', '20.00'] as $balance) {
+            Account::factory()->createOne([
+                'member_id' => $member->id,
+                'account_attribute_id' => $credit->id,
+                'balance' => $balance,
+            ]);
+        }
+
+        $this->list()
+            ->assertJsonCount(2, 'data.table.data.datasource')
+            ->assertJsonPath('data.table.data.datasource.0.balance', '10.00');
+    }
+
     /** Oblast se připojí teprve, když se podle ní filtruje — stojí šest tabulek. */
     public function test_filtering_by_the_cloud_narrows_the_list(): void
     {
@@ -289,27 +333,40 @@ class MemberListDataTest extends TestCase
 
         Member::factory()->createOne();
 
-        $this->list()->assertJsonPath('data.table.data.datasource.0.cloud', null);
-
         $answer = $this->filtered('cloud', 'has_any', $cloud->id);
 
         $answer->assertOk()->assertJsonCount(1, 'data.table.data.datasource');
         $answer->assertJsonPath('data.table.data.datasource.0.id', $member->id);
     }
 
-    /** Smazat jde bývalý člen, který odešel dost dávno — a jen on. */
-    public function test_the_delete_action_waits_for_the_years_the_setting_names(): void
+    /**
+     * Výpis členů nemá akci „Smazat člena“ — stará verze ji taky nemá.
+     *
+     * Deklaruje ji pod podmínkou `is_former_for_more_than_limit_years`,
+     * jenže ta volá `test::object_has_attributes($item, 'type',
+     * 'leaving_date')` se dvěma řetězci místo pole, takže vrací `false`
+     * vždycky (`helpers/test.php:43`). Akce se proto nevykreslí nikdy
+     * a `members/delete_former` se stejnou podmínkou odmítne i přímý
+     * přístup. Jestli to nová verze má oživit, rozhodne F4.5 spolu s tou
+     * akcí; do té doby se tu nenabízí ani bývalému členovi, který odešel
+     * dávno.
+     */
+    public function test_the_list_offers_no_way_to_delete_a_member(): void
     {
         app(Settings::class)->set('member_former_limit_years', 5);
-        $old = Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(6)]);
-        $recent = Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYear()]);
+        Member::factory()->createOne(['type' => Member::FORMER, 'leaving_date' => now()->subYears(6)]);
         $admin = $this->userWith('members.view', 'members.delete');
 
-        $answer = $this->actingAs($admin)->getJson('/app/v1/members/show_all');
-        $rows = (array) $answer->json('data.table.data.datasource');
+        $rows = (array) $this->actingAs($admin)->getJson('/app/v1/members/show_all')
+            ->json('data.table.data.datasource');
 
-        $this->assertSame(['members/show', 'members/delete_former'], $this->targetsOf($rows, $old->id));
-        $this->assertSame(['members/show'], $this->targetsOf($rows, $recent->id));
+        $this->assertNotSame([], $rows);
+
+        foreach ($rows as $row) {
+            $id = is_array($row) && is_numeric($row['id'] ?? null) ? (int) $row['id'] : 0;
+
+            $this->assertNotContains('members/delete_former', $this->targetsOf($rows, $id));
+        }
     }
 
     /**

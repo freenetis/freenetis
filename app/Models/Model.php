@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Model as Eloquent;
+use Illuminate\Support\Facades\Config;
 
 /**
  * Společný předek modelů nad převedeným schématem.
@@ -28,9 +30,19 @@ abstract class Model extends Eloquent
      * vypíše, jak přišla, takže ISO tvar je v tabulce vidět i s těmi
      * mikrosekundami. Sloupce, které jsou jen datum, mají formát
      * u přetypování (`date:Y-m-d`).
+     *
+     * Tvar sám nestačí — čte se i **které** hodiny. Ukládá se v UTC,
+     * ale stará verze psala i zobrazovala pražský čas a převod z MySQL
+     * naivní hodnoty jako pražské vykládá (N3), takže bez převodu zpátky
+     * by každý importovaný údaj byl o hodinu nebo dvě dřív, než co stojí
+     * ve staré verzi. Pásmo je `freenetis.display_timezone`; nastavuje se
+     * explicitně, aby na hodnotě nezáleželo, jak má server Postgresu
+     * nastavené `TimeZone`.
      */
     protected function serializeDate(DateTimeInterface $date): string
     {
-        return $date->format('Y-m-d H:i:s');
+        return Carbon::instance($date)
+            ->setTimezone(Config::string('freenetis.display_timezone'))
+            ->format('Y-m-d H:i:s');
     }
 }

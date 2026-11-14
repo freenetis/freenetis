@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Ui\Grid\Filter;
 
 use App\Ui\Grid\Column;
+use App\Ui\Grid\ColumnType;
 
 /**
  * Přečte filtr z URL nebo z uloženého pohledu a ověří ho proti deklaraci.
@@ -82,7 +83,66 @@ final class FilterParser
             return 'operátor `'.$operator->value.'` není pro typ `'.$column->columnType()->value.'`';
         }
 
-        return self::refuseValue($operator, $condition['value'] ?? null);
+        $value = $condition['value'] ?? null;
+
+        return self::refuseValue($operator, $value) ?? self::refuseType($column, $operator, $value);
+    }
+
+    /**
+     * Hodnota, kterou sloupec nemůže mít.
+     *
+     * Podmínka se přikládá k dotazu jako vázaná hodnota, takže `id`
+     * rovno `abc` není dotaz, ale `SQLSTATE 22P02` a chyba serveru —
+     * z adresy i z uloženého pohledu, který se mezitím rozešel se
+     * sloupcem. `incomplete_filter` je přesně na to: podmínku, kterou
+     * grid nemůže splnit, odmítne a řekne proč.
+     */
+    private static function refuseType(Column $column, FilterOperator $operator, mixed $value): ?string
+    {
+        if (in_array($operator, [FilterOperator::IsNull, FilterOperator::NotNull], true)) {
+            return null;
+        }
+
+        return match ($column->columnType()) {
+            ColumnType::Number, ColumnType::SelectNumber, ColumnType::ValueList => self::everyValue(
+                $value,
+                static fn (mixed $one): bool => is_numeric($one),
+                'číslo',
+            ),
+            ColumnType::Bit => self::everyValue(
+                $value,
+                static fn (mixed $one): bool => is_numeric($one),
+                'číslo',
+            ),
+            ColumnType::Date => self::everyValue($value, self::isDate(...), 'datum'),
+            ColumnType::Boolean => self::everyValue($value, self::isBoolean(...), 'ano nebo ne'),
+            default => null,
+        };
+    }
+
+    /**
+     * @param  callable(mixed): bool  $accepts
+     * @return string|null důvod odmítnutí, nebo `null` když hodnota projde
+     */
+    private static function everyValue(mixed $value, callable $accepts, string $expected): ?string
+    {
+        foreach (is_array($value) ? $value : [$value] as $one) {
+            if (! $accepts($one)) {
+                return 'sloupec čeká '.$expected;
+            }
+        }
+
+        return null;
+    }
+
+    private static function isDate(mixed $value): bool
+    {
+        return is_string($value) && strtotime($value) !== false;
+    }
+
+    private static function isBoolean(mixed $value): bool
+    {
+        return is_bool($value) || in_array($value, ['0', '1', 0, 1, 'true', 'false'], true);
     }
 
     private static function refuseValue(FilterOperator $operator, mixed $value): ?string

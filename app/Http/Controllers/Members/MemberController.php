@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Members;
 
-use App\Domain\Members\FormerMembers;
 use App\Domain\Members\Queries\MembersOverview;
 use App\Http\Controllers\Controller;
 use App\Models\Member;
@@ -35,13 +34,27 @@ use Illuminate\Support\Facades\App;
  * Sloupec vypnutého modulu se **nedeklaruje**, takže se podle něj nedá ani
  * filtrovat — viditelnost je prezentace, oprávnění a moduly jsou něco
  * jiného (5.2).
+ *
+ * Dvě věci z téhle akce tu nejsou:
+ *
+ * * **režim `$regs`** — tlačítko „Upravit přihlášky“ promění výpis ve
+ *   formulář se zatržítky a hromadně je uloží (`members.php:169` a `:304`).
+ *   Kontrakt gridu drží `form` na `false` a je to zápis; patří k F4.5.
+ * * **akce „Smazat člena“** — stará verze ji deklaruje pod podmínkou
+ *   `is_former_for_more_than_limit_years`, jenže ta volá
+ *   `test::object_has_attributes($item, 'type', 'leaving_date')` se dvěma
+ *   řetězci místo pole, takže vrací `false` vždycky
+ *   (`helpers/test.php:43`). Akce se tím ve staré verzi nikdy nevykreslí
+ *   a `members/delete_former` se stejnou podmínkou odmítne i přímý
+ *   přístup (`members.php:3587`). Mazání bývalého člena je tedy ve staré
+ *   verzi nedosažitelné; jestli ho nová verze má oživit, rozhodne F4.5
+ *   spolu s tou akcí.
  */
 class MemberController extends Controller
 {
     public function __construct(
         private readonly Settings $settings,
         private readonly Modules $modules,
-        private readonly FormerMembers $formerMembers,
     ) {}
 
     public function showAll(Request $request, MembersOverview $members, FirstLoad $firstLoad): UiView
@@ -50,10 +63,12 @@ class MemberController extends Controller
         $grid = $this->grid($user);
         $state = GridRequest::stateFor($grid, StringKeys::of($request->query()), primary: true);
 
+        $this->addButton($grid, $user);
+
         if ($firstLoad->hidesGrid($state)) {
             $grid->state($state);
         } else {
-            $this->buttons($grid, $user);
+            $this->buttons($grid, $user, $request->getQueryString());
             GridQuery::load($grid, $members->query(App::getLocale(), $this->asksForCloud($state)), $state);
         }
 
@@ -142,7 +157,7 @@ class MemberController extends Controller
                 ->type(ColumnType::Number)
                 ->filterable()
                 ->callback(CallbackName::BalanceField)
-                ->reads('a_comment');
+                ->reads('a_comment', 'a_comments_thread_id', 'aid', 'member_id');
         }
 
         if ($this->settings->bool('redirection_enabled')) {
@@ -155,6 +170,8 @@ class MemberController extends Controller
         if ($this->modules->enabled(Module::Notification)) {
             $grid->column('whitelisted', __('members.whitelist'))
                 ->orderable()
+                ->type(ColumnType::Select)
+                ->filterable()
                 ->callback(CallbackName::WhitelistedField);
         }
     }
@@ -197,20 +214,33 @@ class MemberController extends Controller
         }
     }
 
-    private function buttons(GridDefinition $grid, User $user): void
+    /** Přidat člena jde i nad skrytou tabulkou — stará verze to tlačítko mimo skrytí drží. */
+    private function addButton(GridDefinition $grid, User $user): void
     {
         if ($user->can('create', Member::class)) {
             $grid->button('members/add', __('members.add_new'))->options(['title' => __('members.add_new')]);
         }
+    }
 
-        $grid->button('export/vcard/members', __('members.export_contacts'))
+    /**
+     * Exporty a upozornění berou s sebou, podle čeho je výpis zúžený.
+     *
+     * Stará verze k nim lepí `server::query_string()`, aby vCard, CSV
+     * i upozornění platily pro to, co je vidět, ne pro celou tabulku. Nové
+     * zúžení je v `g[<grid>][…]`, takže se přikládá celý dotaz.
+     */
+    private function buttons(GridDefinition $grid, User $user, ?string $query): void
+    {
+        $narrowed = $query === null || $query === '' ? '' : '?'.$query;
+
+        $grid->button('export/vcard/members'.$narrowed, __('members.export_contacts'))
             ->options(['title' => __('members.export_contacts'), 'class' => 'popup_link']);
 
-        $grid->button('export/csv/members', __('members.export_csv'))
+        $grid->button('export/csv/members'.$narrowed, __('members.export_csv'))
             ->options(['title' => __('members.export_csv'), 'class' => 'popup_link']);
 
         if ($this->modules->enabled(Module::Notification) && $user->can('notifications.members.new')) {
-            $grid->button('notifications/members', __('members.notifications'));
+            $grid->button('notifications/members'.$narrowed, __('members.notifications'));
         }
     }
 
@@ -222,15 +252,6 @@ class MemberController extends Controller
 
         if ($this->modules->enabled(Module::Finance) && $user->can('accounts.transfers.view')) {
             $actions->add((new RowAction('aid', __('members.show_transfers'), 'transfers/show_by_account'))->icon('money'));
-        }
-
-        // Mazání se u člena ptá bez záznamu — `own` variantu nemá (`MemberPolicy`),
-        // a rozhodnout nad řádkem by znamenalo načíst 40 modelů kvůli jedné ikoně.
-        if ($user->can('members.delete')) {
-            $actions->add((new RowAction('id', __('members.delete'), 'members/delete_former'))
-                ->icon('delete')
-                ->when($this->formerMembers->mayBeDeleted(...))
-                ->confirm(__('members.delete_confirm')));
         }
     }
 }

@@ -174,6 +174,9 @@ class Column implements UiPayload
     /**
      * Další pole záznamu, která potřebuje callback ve frontendu.
      *
+     * Přidává, nenahrazuje: `link()` si sem připisuje pole s popiskem
+     * a po `->link(…)->reads(…)` by o ně jinak přišel.
+     *
      * Do řádku jde jen to, co je deklarované (5.2). Callback ale někdy čte
      * sousední pole — `devices_field` počet zařízení i jejich jména do
      * tooltipu. Stará verze je posílala, protože posílala celý řádek; nová
@@ -181,7 +184,7 @@ class Column implements UiPayload
      */
     public function reads(string ...$fields): static
     {
-        $this->reads = array_values($fields);
+        $this->reads = array_values(array_unique([...$this->reads, ...$fields]));
 
         return $this;
     }

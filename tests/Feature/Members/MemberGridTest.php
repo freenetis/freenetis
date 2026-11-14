@@ -7,7 +7,9 @@ namespace Tests\Feature\Members;
 use App\Models\Account;
 use App\Models\AccountAttribute;
 use App\Models\AddressPoint;
+use App\Models\CommentsThread;
 use App\Models\Member;
+use App\Models\MembersWhitelist;
 use App\Models\Sequence;
 use App\Models\Street;
 use App\Models\Town;
@@ -60,6 +62,35 @@ class MemberGridTest extends TestCase
             ->assertJsonPath('data.table.data.datasource.0.street_number', '123/4')
             ->assertJsonPath('data.table.data.datasource.0.town', 'Slavičín')
             ->assertJsonPath('data.table.data.datasource.0.quarter', 'Hrádek');
+    }
+
+    /**
+     * Řádek nese jen deklarované sloupce — a všechna pole, na která se
+     * callbacky ptají.
+     *
+     * `balance_field` kreslí tlačítko „přidat komentář ke stavu“ jen
+     * tehdy, když v řádku najde `member_id` jiné než 1 a k tomu
+     * `a_comments_thread_id` nebo `aid`. Stará verze je posílá všechny
+     * tři; bez nich tlačítko z výpisu tiše zmizí a nic to nehlásí.
+     */
+    public function test_the_row_carries_what_the_balance_cell_needs(): void
+    {
+        $member = Member::factory()->createOne();
+        Account::factory()->createOne([
+            'member_id' => $member->id,
+            'account_attribute_id' => AccountAttribute::factory()->createOne(['id' => AccountAttribute::CREDIT]),
+            'comments_thread_id' => CommentsThread::factory(),
+        ]);
+
+        $row = $this->list()->json('data.table.data.datasource.0');
+
+        $this->assertIsArray($row);
+        $this->assertSame([
+            'id', 'registration', 'type', 'type_name', 'name', 'street', 'street_number',
+            'town', 'quarter', 'balance', 'a_comment', 'a_comments_thread_id', 'aid',
+            'member_id', 'redirect', 'redirect_text', 'whitelisted', 'actions',
+        ], array_keys($row));
+        $this->assertSame($member->id, $row['member_id']);
     }
 
     /** Karta na telefonu má svoje sloty, nezávisle na tom, co si uživatel vybral. */
@@ -211,6 +242,75 @@ class MemberGridTest extends TestCase
         $this->filtered('id', 'gte', 1)
             ->assertJsonCount(1, 'data.table.data.datasource')
             ->assertJsonCount(2, 'data.table.data.buttons');
+    }
+
+    /** Filtr na bílou listinu měla stará verze taky (`members.php:4746`). */
+    public function test_the_whitelist_can_be_filtered_on(): void
+    {
+        $member = Member::factory()->createOne();
+        MembersWhitelist::factory()->createOne([
+            'member_id' => $member->id,
+            'permanent' => true,
+            'since' => now()->subDay(),
+            'until' => now()->addDay(),
+        ]);
+
+        $answer = $this->filtered('whitelisted', 'eq', 1);
+
+        $answer->assertOk()->assertJsonCount(1, 'data.table.data.datasource');
+        $answer->assertJsonPath('data.table.data.datasource.0.id', $member->id);
+    }
+
+    /**
+     * Hodnota, kterou sloupec mít nemůže, je odmítnutá podmínka, ne chyba
+     * serveru.
+     *
+     * Podmínka chodí z adresy i z uloženého pohledu, který se mezitím se
+     * sloupcem rozešel, a jde do dotazu jako vázaná hodnota: `id` rovno
+     * `abc` je `SQLSTATE 22P02`. `incomplete_filter` je přesně na to.
+     */
+    public function test_a_value_the_column_cannot_hold_is_refused_instead_of_failing(): void
+    {
+        foreach ([['id', 'eq'], ['redirect_types', 'has_any'], ['entrance_date', 'eq']] as [$field, $operator]) {
+            $answer = $this->filtered($field, $operator, 'abc');
+
+            $answer->assertOk()->assertJsonCount(1, 'data.table.data.incomplete_filter');
+            $answer->assertJsonPath('data.table.data.incomplete_filter.0.condition.field', $field);
+        }
+    }
+
+    /**
+     * Člen bez ulice, bez města, bez účtu a bez uživatele je pořád řádek.
+     *
+     * Přípojné místo i město mít musí (`NOT NULL`), ale ulici, číslo,
+     * účet ani uživatele ne — a výpis stojí na samých levých spojeních,
+     * takže se na takovém členovi pozná, jestli některé z nich řádek
+     * nezahodí.
+     */
+    public function test_a_member_with_nothing_attached_is_still_listed(): void
+    {
+        $member = Member::factory()->createOne([
+            'address_point_id' => AddressPoint::factory()->createOne([
+                'street_id' => null,
+                'street_number' => null,
+            ]),
+        ]);
+
+        $this->list()
+            ->assertOk()
+            ->assertJsonPath('data.table.data.datasource.0.id', $member->id)
+            ->assertJsonPath('data.table.data.datasource.0.street', null)
+            ->assertJsonPath('data.table.data.datasource.0.street_number', null)
+            ->assertJsonPath('data.table.data.datasource.0.balance', null)
+            ->assertJsonPath('data.table.data.datasource.0.whitelisted', 0);
+    }
+
+    public function test_an_empty_list_is_an_empty_list(): void
+    {
+        $this->filtered('id', 'gt', 100000)
+            ->assertOk()
+            ->assertJsonCount(0, 'data.table.data.datasource')
+            ->assertJsonPath('data.table.data.paginator.total_items', 0);
     }
 
     public function test_a_deleted_member_is_not_in_the_list(): void

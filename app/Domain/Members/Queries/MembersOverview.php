@@ -20,8 +20,8 @@ use Illuminate\Support\Facades\DB;
  * řadí a stránkuje podle jmen, která deklaroval. `town` ani `balance` na
  * `members` nejsou, takže by `WHERE members.town` byla chyba, ne výsledek.
  *
- * Všechno, co by řádky znásobilo, je slité předem v seskupeném
- * podotázce — uživatelé člena, variabilní symboly účtu, komentáře,
+ * Všechno, co by řádky znásobilo, je slité nebo zúžené předem
+ * v podotázce — uživatelé člena, variabilní symboly účtu, komentáře,
  * přesměrování, bílá listina. Stará verze je připojovala přímo a výsledek
  * srovnávala až `GROUP BY q.id`, takže z několika hodnot vybrala jednu
  * náhodnou: filtr na druhý variabilní symbol člena nenašel.
@@ -35,7 +35,7 @@ final readonly class MembersOverview
      * pořadí: popisky se dosazují za `?` v tom pořadí, v jakém tu stojí
      * `WHEN`. Co pod žádnou větev nepadne, je zpráva uživatele — stejně
      * jako v `IF(ms.type = 4, …)` staré verze, kde je `UM` poslední
-     * větev. Že se obě poloviny neminuly, drží `MemberGridTest`.
+     * větev. Že se obě poloviny neminuly, drží `MemberListDataTest`.
      */
     private const string REDIRECT_CASE = 'CASE messages.type'
         .' WHEN '.Message::INTERRUPTED_MEMBERSHIP.' THEN ?'
@@ -94,7 +94,7 @@ final readonly class MembersOverview
     /** @return list<string> */
     private function ownColumns(): array
     {
-        return array_map(static fn (string $column): string => 'members.'.$column, [
+        $columns = array_map(static fn (string $column): string => 'members.'.$column, [
             'id', 'name', 'registration', 'type', 'sequence_id', 'sequence_number',
             'entrance_date', 'leaving_date', 'entrance_fee', 'debt_payment_rate',
             'comment', 'organization_identifier', 'vat_organization_identifier',
@@ -102,6 +102,14 @@ final readonly class MembersOverview
             'notification_by_redirection', 'notification_by_email',
             'notification_by_sms', 'deleted_at',
         ]);
+
+        // `id` ještě jednou pod jménem `member_id`: callback `balance_field`
+        // podle něj pozná, že řádek je člen a který, a teprve pak nabídne
+        // přidání komentáře k jeho stavu — stará verze ho vybírá ze stejného
+        // důvodu (`models/member.php:394`).
+        $columns[] = 'members.id AS member_id';
+
+        return $columns;
     }
 
     /**
@@ -114,11 +122,31 @@ final readonly class MembersOverview
     private function joinType(QueryBuilder $query, string $locale): void
     {
         $query->leftJoin('enum_types', 'enum_types.id', '=', 'members.type')
-            ->leftJoin('translations', static function (JoinClause $join) use ($locale): void {
-                $join->on('translations.original_term', '=', 'enum_types.value')
-                    ->where('translations.lang', $locale);
-            })
+            ->leftJoinSub(
+                $this->translationsIn($locale),
+                'translations',
+                'translations.original_term',
+                '=',
+                'enum_types.value',
+            )
             ->selectRaw('COALESCE(translations.translated_term, enum_types.value) AS type_name');
+    }
+
+    /**
+     * Jeden překlad na termín.
+     *
+     * `translations` nemá na dvojici termín + jazyk unikátní index a v kopii
+     * produkce je dvanáct dvojic dvakrát. Spojení přímo přes ni by člena
+     * takového typu ve výpisu zdvojilo: stará verze to zametla až
+     * `GROUP BY q.id`, odvozená tabulka žádné seskupení nemá.
+     */
+    private function translationsIn(string $locale): QueryBuilder
+    {
+        return DB::table('translations')
+            ->select('translations.original_term')
+            ->selectRaw('MIN(translations.translated_term) AS translated_term')
+            ->where('translations.lang', $locale)
+            ->groupBy('translations.original_term');
     }
 
     private function joinAddress(QueryBuilder $query): void
@@ -137,10 +165,8 @@ final readonly class MembersOverview
      */
     private function joinFinance(QueryBuilder $query): void
     {
-        $query->leftJoin('accounts', static function (JoinClause $join): void {
-            $join->on('accounts.member_id', '=', 'members.id')
-                ->where('accounts.account_attribute_id', AccountAttribute::CREDIT)
-                ->where('members.id', '<>', 1);
+        $query->leftJoinSub($this->creditAccounts(), 'accounts', static function (JoinClause $join): void {
+            $join->on('accounts.member_id', '=', 'members.id')->where('members.id', '<>', 1);
         })
             ->leftJoinSub($this->parts->symbolsOfAccount(), 'symbols', 'symbols.account_id', '=', 'accounts.id')
             ->leftJoinSub(
@@ -160,6 +186,23 @@ final readonly class MembersOverview
     }
 
     /** Přihlašovací jména uživatelů člena a toho, kdo ho zavedl. */
+    /**
+     * Kreditní účet člena, a to jeden.
+     *
+     * Druhý kreditní účet by člena ve výpisu zdvojil; stará verze je
+     * srovnala `GROUP BY q.id` a nechala si náhodný, tady vyhrává ten
+     * starší. V kopii produkce nemá dva kreditní účty nikdo.
+     */
+    private function creditAccounts(): QueryBuilder
+    {
+        return DB::table('accounts')
+            ->selectRaw('DISTINCT ON (accounts.member_id) accounts.member_id')
+            ->addSelect(['accounts.id', 'accounts.balance', 'accounts.comments_thread_id'])
+            ->where('accounts.account_attribute_id', AccountAttribute::CREDIT)
+            ->orderBy('accounts.member_id')
+            ->orderBy('accounts.id');
+    }
+
     private function joinPeople(QueryBuilder $query): void
     {
         $query->leftJoinSub($this->loginsOfMember(), 'own', 'own.member_id', '=', 'members.id')

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Models\Enums\UserKind;
+use Carbon\Carbon;
 use Database\Factories\UserFactory;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Config;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -384,9 +386,19 @@ class User extends Authenticatable
      * vypíše, jak přišla, takže ISO tvar je v tabulce vidět i s těmi
      * mikrosekundami. Sloupce, které jsou jen datum, mají formát
      * u přetypování (`date:Y-m-d`).
+     *
+     * Tvar sám nestačí — čte se i **které** hodiny. Ukládá se v UTC,
+     * ale stará verze psala i zobrazovala pražský čas a převod z MySQL
+     * naivní hodnoty jako pražské vykládá (N3), takže bez převodu zpátky
+     * by každý importovaný údaj byl o hodinu nebo dvě dřív, než co stojí
+     * ve staré verzi. Pásmo je `freenetis.display_timezone`; nastavuje se
+     * explicitně, aby na hodnotě nezáleželo, jak má server Postgresu
+     * nastavené `TimeZone`.
      */
     protected function serializeDate(DateTimeInterface $date): string
     {
-        return $date->format('Y-m-d H:i:s');
+        return Carbon::instance($date)
+            ->setTimezone(Config::string('freenetis.display_timezone'))
+            ->format('Y-m-d H:i:s');
     }
 }

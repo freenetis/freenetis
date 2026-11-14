@@ -45,7 +45,7 @@ class UserController extends Controller
         if ($firstLoad->hidesGrid($state)) {
             $grid->state($state);
         } else {
-            $this->buttons($grid);
+            $this->buttons($grid, $request->getQueryString());
             GridQuery::load($grid, $users->query(), $state);
         }
 
@@ -108,10 +108,18 @@ class UserController extends Controller
         }
     }
 
-    /** Export kontaktů — stará verze ho nad skrytou tabulkou nenabízí. */
-    private function buttons(GridDefinition $grid): void
+    /**
+     * Export kontaktů — stará verze ho nad skrytou tabulkou nenabízí.
+     *
+     * Bere s sebou, podle čeho je výpis zúžený: stará verze k němu lepí
+     * `server::query_string()` (`users.php:174`), aby vCard platila pro to,
+     * co je vidět, ne pro všechny uživatele.
+     */
+    private function buttons(GridDefinition $grid, ?string $query): void
     {
-        $grid->button('export/vcard/users', __('users.export_contacts'))
+        $narrowed = $query === null || $query === '' ? '' : '?'.$query;
+
+        $grid->button('export/vcard/users'.$narrowed, __('users.export_contacts'))
             ->options(['title' => __('users.export_contacts'), 'class' => 'popup_link']);
     }
 
